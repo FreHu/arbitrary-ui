@@ -65,16 +65,6 @@ describe('a table shown as code', () => {
 		}))
 	});
 
-	it('the columns button offers it too, under the column list', async () => {
-		await showText(many);
-		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		await page.getByRole('menuitem', { name: 'Show as code' }).click();
-		// The file's own text: written without spaces.
-		await expect.poll(code).toContain('"city":"Brno"');
-		expect(document.querySelector('.au-table')).toBeNull();
-	});
-
 	it('the toolbar switches rows, cards and code; back from code as cards, then as the reader leaves it', async () => {
 		await showText(many);
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);

@@ -17,8 +17,11 @@ const detailKeys = () =>
 			d.getAttribute('data-key')
 		)
 	);
-const cardsButton = () =>
-	page.getByRole('menuitemcheckbox', { name: 'Show as cards', exact: true });
+/** Finds the toolbar's Rows, Cards or Code button. */
+const modeButton = (name: 'Rows' | 'Cards' | 'Code') =>
+	page
+		.getByRole('group', { name: 'Show as' })
+		.getByRole('button', { name, exact: true });
 
 describe('a column shown below its row from the column chooser', () => {
 	it('moves out of the columns into each row’s detail, and back', async () => {
@@ -69,10 +72,12 @@ describe('a column shown below its row from the column chooser', () => {
 });
 
 describe('cards', () => {
-	it('every column below its row, a card per row; pressed again, columns', async () => {
+	it('every column below its row, a card per row; Rows, columns again', async () => {
 		const edits = await showReporting(orders);
-		await chooser().click();
-		await cardsButton().click();
+		await expect
+			.element(modeButton('Rows'))
+			.toHaveAttribute('aria-pressed', 'true');
+		await modeButton('Cards').click();
 		await expect.poll(headings).toEqual([]);
 		expect(table().classList).toContain('au-cards');
 		const cards = detailKeys();
@@ -83,7 +88,9 @@ describe('cards', () => {
 		expect(
 			table().querySelector('tr.au-detail .detail-label')?.textContent?.trim()
 		).toBe('ID');
-		expect(menuLines()[0]).toBe('Show all columns [Show as cards] [x]');
+		await expect
+			.element(modeButton('Cards'))
+			.toHaveAttribute('aria-pressed', 'true');
 		// Saved as one hint on the table, not as each column's detail.
 		await expect.poll(edits).toEqual([
 			{
@@ -93,7 +100,7 @@ describe('cards', () => {
 			}
 		]);
 
-		await cardsButton().click();
+		await modeButton('Rows').click();
 		await expect.poll(headings).toContain('status');
 		expect(table().classList).not.toContain('au-cards');
 		expect(detailKeys()).toEqual([]);
@@ -109,8 +116,7 @@ describe('cards', () => {
 		expect(detailKeys()[0]).toContain('orderNumber');
 		expect(detailKeys()[0]).not.toContain('status');
 
-		await chooser().click();
-		await cardsButton().click();
+		await modeButton('Cards').click();
 		await expect.poll(headings).toEqual([]);
 		// The hint that kept it out comes off the key it is written on.
 		await expect.poll(edits).toEqual([
@@ -121,7 +127,7 @@ describe('cards', () => {
 			}
 		]);
 		// Off again: back to how the hints opened it.
-		await cardsButton().click();
+		await modeButton('Rows').click();
 		await expect.poll(headings).toEqual(['status']);
 		await expect.poll(edits).toEqual([]);
 	});
@@ -129,8 +135,7 @@ describe('cards', () => {
 	it('cards a hint made, turned off, come off the table', async () => {
 		const edits = await showReporting(orders, '{ "$": { "cards": true } }');
 		await expect.poll(headings).toEqual([]);
-		await chooser().click();
-		await cardsButton().click();
+		await modeButton('Rows').click();
 		await expect.poll(() => headings().length).toBeGreaterThan(5);
 		expect(detailKeys()).toEqual([]);
 		await expect.poll(edits).toEqual([
@@ -277,8 +282,10 @@ describe('cards', () => {
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Show Status below the row' })
 			.click();
-		await cardsButton().click();
+		await userEvent.keyboard('{Escape}');
+		await modeButton('Cards').click();
 		await expect.poll(headings).toEqual([]);
+		await chooser().click();
 		await page
 			.getByRole('menuitem', { name: 'Show all columns', exact: true })
 			.click();
@@ -287,35 +294,32 @@ describe('cards', () => {
 		expect(detailKeys()[0]).toEqual(['status']);
 	});
 
-	it('the keyboard reaches the cards button and a column’s', async () => {
+	it('the keyboard reaches the Cards button and a column’s', async () => {
 		await showReporting(orders);
+		modeButton('Cards').element().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(headings).toEqual([]);
+		modeButton('Rows').element().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(headings).toContain('status');
 		chooser().element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.element(page.getByRole('menu')).toBeVisible();
-		// Show all columns is off while nothing is hidden: the cards button takes the keyboard.
-		await expect.element(cardsButton()).toHaveFocus();
-		await userEvent.keyboard('{Enter}');
-		await expect.poll(headings).toEqual([]);
-		await userEvent.keyboard('{Enter}');
-		await expect.poll(headings).toContain('status');
-		// Down past the first column's line, to its button.
-		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
-		await expect
-			.element(
-				page.getByRole('menuitemcheckbox', { name: 'Show ID below the row' })
-			)
-			.toHaveFocus();
+		const idButton = page.getByRole('menuitemcheckbox', {
+			name: 'Show ID below the row'
+		});
+		// Down to the first column's button, past its line.
+		for (let i = 0; i < 4 && document.activeElement !== idButton.element(); i++)
+			await userEvent.keyboard('{ArrowDown}');
+		await expect.element(idButton).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).not.toContain('id');
 	});
 
 	it('a table inside a card opens its own menu, and only that', async () => {
 		await showReporting(nested);
-		await chooser().click();
-		await cardsButton().click();
+		await modeButton('Cards').click();
 		await expect.poll(headings).toEqual([]);
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
 		const innerHeading = () =>
 			table().querySelector('.au-detail .au-table th[data-key]');
 		await expect.poll(innerHeading).toBeTruthy();

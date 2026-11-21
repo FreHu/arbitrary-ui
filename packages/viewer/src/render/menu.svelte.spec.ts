@@ -131,7 +131,7 @@ describe('the orders table', () => {
 			const lines = menuLines();
 			// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
 			expect(lines.slice(0, 2)).toEqual([
-				'Show all columns (off) [Show as cards]',
+				'Show all columns (off)',
 				'» Columns'
 			]);
 			expect(lines).toContain('Status [x] [Show Status below the row]');

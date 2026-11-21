@@ -382,23 +382,14 @@
 		cells?: Row['cells'];
 		/** Holds the right-clicked row, for the host's own actions on it. */
 		row?: Row['key'];
-		/** Marks a menu opened from the toolbar's columns button: the column list, and Show as code. */
+		/** Marks a menu opened from the toolbar's columns button: the column list. */
 		columns?: true;
 	}>();
 	// Derives the items so check marks follow toggles while the menu stays open.
 	const menuItems = $derived.by(() => {
 		if (!menu) return [];
 		return menu.columns
-			? [
-					...columnList(),
-					// The table's other way to be shown, found here as well as on a right-click.
-					...(oncode
-						? [
-								{ separator: true } as const,
-								{ label: t('menu.showAsCode'), onclick: oncode }
-							]
-						: [])
-				]
+			? columnList()
 			: [
 					...hostRowItems(menu.row),
 					...buildMenu(menu.column, menu.cell, menu.cells)
@@ -563,7 +554,7 @@
 				else userHidden.set(c, !isHidden(c));
 			},
 			toggleDetail: cm.toggleDetail,
-			cards: { on: cm.cards, toggle: () => cm.setCards(!cm.cards) },
+			cards: cm.cards,
 			visibleCount: cm.columns.length
 		});
 	}

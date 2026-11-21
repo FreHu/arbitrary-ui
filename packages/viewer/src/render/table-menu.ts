@@ -16,7 +16,6 @@ import IconDownload from '~icons/lucide/download';
 import IconEyeOff from '~icons/lucide/eye-off';
 import IconFunnel from '~icons/lucide/funnel';
 import IconGroup from '~icons/lucide/group';
-import IconIdCard from '~icons/lucide/id-card';
 import IconListChecks from '~icons/lucide/list-checks';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
@@ -536,7 +535,7 @@ export function totalItems(o: {
 
 /**
  * Lists every column, ticked while shown, with a button that shows it below its row instead; the last
- * visible one stays. Beside Show all columns, cards: every column below its row.
+ * visible one stays. Show all columns also ends cards (`cards`), which the toolbar turns on.
  */
 export function columnsItems(o: {
 	columns: { key: ColumnKey; label: string; shown: boolean; detail: boolean }[];
@@ -544,23 +543,16 @@ export function columnsItems(o: {
 	showAll: () => void;
 	toggle: (c: ColumnKey) => void;
 	toggleDetail: (c: ColumnKey) => void;
-	cards: { on: boolean; toggle: () => void };
+	cards: boolean;
 	visibleCount: number;
 }): MenuItem[] {
 	// Always there, off while nothing is hidden: the list below doesn't jump when it comes and goes.
 	const items: MenuItem[] = [
 		{
 			label: t('menu.showAllColumns'),
-			disabled: !o.hiddenCount && !o.cards.on,
+			disabled: !o.hiddenCount && !o.cards,
 			keepOpen: true,
-			onclick: o.showAll,
-			action: {
-				label: t('menu.cards'),
-				icon: IconIdCard,
-				title: o.cards.on ? t('menu.cardsOffTitle') : t('menu.cardsTitle'),
-				checked: o.cards.on,
-				onclick: o.cards.toggle
-			}
+			onclick: o.showAll
 		}
 	];
 	items.push({ heading: t('menu.columns') });

@@ -1009,9 +1009,6 @@ menu:
   detailTitle: 'Zobraziť celé na vlastnom riadku pod každým riadkom, cez celú tabuľku'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Zobraziť znova ako stĺpec'
-  cards: 'Zobraziť ako karty'
-  cardsTitle: 'Každý stĺpec pod svojím riadkom: každý riadok sa číta ako karta s poľami'
-  cardsOffTitle: 'Zobraziť polia znova ako stĺpce'
   # Section heading in a column's menu above a list of nested fields; ticking one adds it to the
   # table as a column of its own.
   projectColumn: 'Vytiahnuť'

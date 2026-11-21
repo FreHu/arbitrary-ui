@@ -1090,13 +1090,6 @@ menu:
   detailTitle: 'Show in full on a line under each row, across the table'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Show as a column again'
-  # Icon button at the end of the Show all columns line: shows every column on a line under
-  # its row, so each row reads as a card of its fields. Pressed again, back to columns.
-  cards: 'Show as cards'
-  # Tooltip of the cards button while the table shows columns.
-  cardsTitle: 'Every column below its row, so each row reads as a card of its fields'
-  # Tooltip of the cards button while the table shows cards.
-  cardsOffTitle: 'Show the fields as columns again'
   # Icon button at the end of a field's line under projectColumn: shows that field in full on a line
   # under each row instead of as a column. {field} is the field's name.
   detailField: 'Show {field} below the row'
