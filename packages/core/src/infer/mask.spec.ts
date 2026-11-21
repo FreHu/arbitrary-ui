@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseHints } from './hints';
 import { maskValue, REDACTED } from './mask';
+import { MarkdownDoc, parseMarkdown } from './markdown';
 
 const hints = (text: string) => parseHints(text).hints;
 
@@ -20,6 +21,40 @@ describe('maskValue', () => {
 				{ card: REDACTED, amount: 7 }
 			]
 		});
+	});
+
+	it('masks the data in a markdown file: a code block by its path, a table and front matter by name', () => {
+		const doc = parseMarkdown(
+			[
+				'---',
+				'email: owner@example.com',
+				'---',
+				'Orders:',
+				'```json',
+				'[{ "email": "ann@example.com" }]',
+				'```',
+				'| email |',
+				'| --- |',
+				'| bob@example.com |',
+				''
+			].join('\n')
+		);
+		const byPath = maskValue(
+			doc,
+			hints('{"$.blocks[1].value[].email": {"mask": "redact"}}')
+		) as MarkdownDoc;
+		expect(byPath).toBeInstanceOf(MarkdownDoc);
+		expect(byPath.blocks[1]).toMatchObject({ value: [{ email: REDACTED }] });
+		expect(byPath.blocks[2]).toBe(doc.blocks[2]);
+		const byName = maskValue(
+			doc,
+			hints('{"email": {"mask": "redact"}}')
+		) as MarkdownDoc;
+		expect(byName.frontMatter).toEqual({ email: REDACTED });
+		expect(byName.blocks[2]).toMatchObject({ rows: [{ email: REDACTED }] });
+		expect(byName.blocks[0]).toBe(doc.blocks[0]);
+		// Nothing masked: the same document, not a copy.
+		expect(maskValue(doc, hints('{"card": {"mask": "redact"}}'))).toBe(doc);
 	});
 
 	it('masks by path only where the path says', () => {

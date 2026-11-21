@@ -2,6 +2,7 @@
 // it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
 // exported pages, which carry the document as JSON.
 import { mapChildren } from './children';
+import { MarkdownDoc, type MarkdownBlock } from './markdown';
 import {
 	parsePattern,
 	resolveHint,
@@ -103,7 +104,37 @@ export function maskValue(
 		depth: number
 	): unknown => {
 		if (depth > 500) return v;
+		if (v instanceof MarkdownDoc) return markdown(v, path, depth);
 		return mapChildren(v, (x, k) => visit(x, [...path, k], depth));
+	};
+	/**
+	 * Masks a markdown file's data where the hints name it: its front matter, a data block's value,
+	 * a table's rows (`$.blocks[3].value[].email`). The text around them has no paths to mask.
+	 */
+	const markdown = (
+		doc: MarkdownDoc,
+		path: (string | number)[],
+		depth: number
+	): MarkdownDoc => {
+		const frontMatter = visit(doc.frontMatter, [...path, 'frontMatter'], depth);
+		let changed = frontMatter !== doc.frontMatter;
+		const blocks = doc.blocks.map((b, i): MarkdownBlock => {
+			const at = [...path, 'blocks', i];
+			if (b.kind === 'data') {
+				const value = visit(b.value, [...at, 'value'], depth);
+				if (value === b.value) return b;
+				changed = true;
+				return { ...b, value };
+			}
+			if (b.kind === 'table') {
+				const rows = visit(b.rows, [...at, 'rows'], depth);
+				if (rows === b.rows) return b;
+				changed = true;
+				return { ...b, rows: rows as typeof b.rows };
+			}
+			return b;
+		});
+		return changed ? new MarkdownDoc(frontMatter, blocks) : doc;
 	};
 	const visit = (
 		v: unknown,

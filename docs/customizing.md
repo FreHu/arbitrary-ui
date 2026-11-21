@@ -64,7 +64,7 @@ What a field is called and whether it shows:
 - `label`: the name shown instead of the key. Without it, a key reads as words (`orderTotal` → "Order Total", `priceCZK` → "Price CZK"), and a heading a person wrote shows as written: every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`); a CSV header shaped like a key (`unit_price`) reads as a key does.
 - `description`: what the field means, on hover over its name.
 - `hidden`: don't show the field. A table column starts hidden but stays in the column list, so a reader can show it. In a table of 50 rows or more, a column that fewer than 1 in 20 rows fill starts hidden on its own, except in a log; `false` shows it.
-- `mask`: hide the value itself. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. `hidden` only stops showing a field; an exported page still carries it.
+- `mask`: hide the value itself. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). `hidden` only stops showing a field; an exported page still carries it.
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
   - `"ends"`: the last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. Recognisable by its end, but it shows the value's length and layout.
   - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. Which key it is shows, its length doesn't.

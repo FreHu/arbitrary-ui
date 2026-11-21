@@ -195,7 +195,10 @@
 	// the result.
 	const doc = $derived(
 		shownValue instanceof MarkdownDoc
-			? { value: shownValue as unknown, ids: new Map<string, unknown>() }
+			? {
+					value: maskValue(shownValue, hints, shownPath),
+					ids: new Map<string, unknown>()
+				}
 			: normalizeRefs(normalize(maskValue(shownValue, hints, shownPath)))
 	);
 	/** Holds the field the value is, for what a field's name tells (`tags` as chips). */
