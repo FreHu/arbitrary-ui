@@ -2983,10 +2983,20 @@
 			}
 		}
 		.app :global {
+			/* Framed as the viewer's controls are (controls.css), so a theme's frame and shadow reach
+			   it: the frame on each button, overlapping its neighbour's, the shadow under the row. */
+			:has(> .segment):not(:has(> :not(.segment))) {
+				box-shadow: var(--control-shadow, none);
+			}
+			/* A segment alone among other things (the clicked file's Open, beside its close): its own. */
+			:has(> :not(.segment)) > .segment:only-of-type {
+				box-shadow: var(--control-shadow, none);
+			}
 			.segment {
-				margin-left: -1px;
+				margin-left: calc(-1 * var(--control-border-width, 1px));
 				padding: 0.25rem 0.625rem;
-				border: 1px solid var(--color-line);
+				border: var(--control-border-width, 1px) solid
+					var(--control-border-color, var(--color-line));
 				background-color: var(--color-surface);
 				color: var(--color-ink-soft);
 				&:first-child {
@@ -2999,8 +3009,8 @@
 					border-bottom-right-radius: var(--radius-md);
 				}
 				&[aria-pressed='true'] {
-					background-color: var(--color-ink);
-					color: var(--color-surface);
+					background-color: var(--control-on-background, var(--color-ink));
+					color: var(--control-on-color, var(--color-surface));
 				}
 				@media (hover: hover) {
 					&:not([aria-pressed='true']):hover {

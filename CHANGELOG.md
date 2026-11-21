@@ -29,6 +29,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - A table's column headings have a faint divider at each edge where a drag resizes the column, so the grip can be found before it's hovered.
 - Tiles (the home page, a folder's icons) draw their own icons: a light fill in each kind's colour under its outline, folders amber with their tab behind, a file's corner folded and a mark for what it holds.
 - Scrollbars are thin, without arrows, and show only on the box under the pointer or with the keyboard in it; a code block fades out at the side with more to scroll to.
+- The Raw theme reaches the app's own buttons too, frames only a document's top sections, keeps a table inside a section from doubling its edge and a pinned column's edge faint, and in dark mode draws its rules and shadows in grey under a softer white.
 
 ## 2026-11-20
 

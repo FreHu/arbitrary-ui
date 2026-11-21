@@ -41,7 +41,7 @@
 						"colour-blind-safe",
 						"paper",
 						"nord",
-						"outline",
+						"raw",
 						"terminal"
 					],
 					"enumItemLabels": [
@@ -49,7 +49,7 @@
 						"Colour-blind safe",
 						"Paper",
 						"Nord",
-						"Outline",
+						"Raw",
 						"Terminal"
 					],
 					"description": "%config.theme.description%"

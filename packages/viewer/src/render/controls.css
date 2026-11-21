@@ -2,16 +2,30 @@
    a component uses it instead of copying the rules (docs/styling.md lists them). Imported by
    layout.css. */
 @layer components {
+	/*
+	 * What can be pressed takes its frame and shadow from variables a theme sets (the Raw theme's ink
+	 * frame and hard shadow), which reach the app around the preview too: --control-border-width,
+	 * --control-border-color, --control-shadow, and --control-press-shift, how far a pressed one sinks
+	 * onto its shadow. Unset, a hairline in the line colour and no shadow.
+	 */
 	/* A bordered button among others: the table's toolbar and pager (table-view.ts names it). */
 	.tool-button {
 		padding: 0.25rem 0.5rem;
-		border: 1px solid var(--color-line);
+		border: var(--control-border-width, 1px) solid
+			var(--control-border-color, var(--color-line));
 		border-radius: var(--radius-md);
+		box-shadow: var(--control-shadow, none);
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
 		color: var(--color-ink-soft);
 		&:disabled {
 			opacity: 0.4;
+			border-color: var(--color-line);
+			box-shadow: none;
+		}
+		&:active:not(:disabled) {
+			box-shadow: none;
+			translate: var(--control-press-shift, 0) var(--control-press-shift, 0);
 		}
 		@media (hover: hover) {
 			&:hover {
@@ -34,9 +48,11 @@
 	}
 	/* Pressed, or the chosen one of several. After the hover, so hovering keeps it accented. */
 	.tool-button.on {
-		border-color: var(--color-accent-line);
-		background-color: var(--color-accent-soft);
-		color: var(--color-accent);
+		border-color: var(--control-on-border, var(--color-accent-line));
+		background-color: var(--control-on-background, var(--color-accent-soft));
+		color: var(--control-on-color, var(--color-accent));
+		box-shadow: none;
+		translate: var(--control-press-shift, 0) var(--control-press-shift, 0);
 	}
 	/* A button led by an icon: a zero-width strut a text line tall keeps it as tall as the others. */
 	.tool-icon-button {
@@ -162,14 +178,17 @@
 	.primary-button {
 		padding: 0.375rem 0.75rem;
 		border-radius: var(--radius-md);
+		box-shadow: var(--control-shadow, none);
 		background-color: var(--color-accent-solid);
 		color: var(--color-on-accent);
 		font-weight: 500;
 	}
 	.secondary-button {
 		padding: 0.375rem 0.75rem;
-		border: 1px solid var(--color-line);
+		border: var(--control-border-width, 1px) solid
+			var(--control-border-color, var(--color-line));
 		border-radius: var(--radius-md);
+		box-shadow: var(--control-shadow, none);
 		font-weight: 500;
 		@media (hover: hover) {
 			&:hover {
@@ -215,11 +234,19 @@
 	/* A text input, number or select in a form or a header. */
 	.form-control {
 		padding: 0.25rem 0.5rem;
-		border: 1px solid var(--color-line);
+		border: var(--control-border-width, 1px) solid
+			var(--control-border-color, var(--color-line));
 		border-radius: var(--radius-md);
 		background-color: var(--color-surface);
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
+	}
+	:is(button, select).form-control {
+		box-shadow: var(--control-shadow, none);
+		&:active:not(:disabled) {
+			box-shadow: none;
+			translate: var(--control-press-shift, 0) var(--control-press-shift, 0);
+		}
 	}
 	/* A label holding its checkbox, the box before the words: on the first line's baseline, then
 	   moved down onto its capitals as a .line-icon is, so a label that wraps keeps the box by its

@@ -40,8 +40,22 @@
 	--radius-2xl: 0;
 	--radius-3xl: 0;
 	--radius-4xl: 0;
-	/* The shadow under what can be pressed, in the ink. */
-	--raw-shadow: 3px 3px 0 var(--color-ink);
+	/* What can be pressed, here and in the app around the preview: framed in the ink, on a hard
+	   shadow it sinks onto when pressed (controls.css). */
+	--control-border-width: 2px;
+	--control-border-color: var(--color-ink);
+	--control-shadow: 3px 3px 0 var(--color-ink);
+	--control-press-shift: 3px;
+	--control-on-border: var(--color-ink);
+	--control-on-background: var(--color-ink);
+	--control-on-color: var(--color-canvas);
+	/* Tiles' icons (a folder's files, the home page) in the ink, not a colour each kind. */
+	--tile-all: var(--color-ink);
+	/* Scrollbars: a square bar on a faint track, no arrows, grey until the pointer takes it (layout.css). */
+	--scrollbar-thumb: var(--color-muted);
+	--scrollbar-thumb-hover: var(--color-ink);
+	--scrollbar-track: var(--color-line-faint);
+	--scrollbar-radius: 0;
 }
 
 :root[data-theme='dark'] & {
@@ -49,17 +63,26 @@
 	--color-surface: #141413;
 	--color-subtle: #141413;
 	--color-tint: #24241f;
-	--color-ink: #f4f4ef;
-	--color-ink-soft: #e2e2dc;
-	--color-muted: #a6a69e;
+	/* Light on dark glares where dark on light doesn't: the text a softer white, and the rules,
+	   frames and shadows a grey under it rather than the text's own white. */
+	--color-ink: #e4e4de;
+	--color-ink-soft: #d2d2cb;
+	--color-muted: #a2a29a;
 	--color-line-faint: #2a2a26;
 	--color-line: #3a3a35;
-	--color-line-strong: #f4f4ef;
+	--color-line-strong: #6f6f68;
 	--color-accent: #8ab4ff;
-	--color-accent-solid: #f4f4ef;
+	--color-accent-solid: #c9c9c2;
 	--color-on-accent: #141413;
 	--color-bad: #ff7a4d;
-	--color-code: #f4f4ef;
+	--color-code: #e4e4de;
+	--control-border-color: var(--color-line-strong);
+	--control-shadow: 3px 3px 0 var(--color-line-strong);
+	--control-on-border: var(--color-line-strong);
+	--control-on-background: var(--color-line-strong);
+	--control-on-color: var(--color-ink);
+	--scrollbar-thumb: var(--color-line-strong);
+	--scrollbar-thumb-hover: var(--color-muted);
 }
 
 /* Links as the web first drew them: blue, underlined. */
@@ -71,7 +94,8 @@ a {
 /* A table and a section begin and end with a rule in the ink. */
 .au-table-box {
 	--edge-bg: var(--color-canvas);
-	--edge-line: var(--color-line-strong);
+	/* The header's and totals' rules in the ink; a pinned column's edge stays faint. */
+	--edge-rule: var(--color-line-strong);
 	border: 2px solid var(--color-line-strong);
 }
 
@@ -81,10 +105,17 @@ a {
 	box-shadow: none;
 }
 
-/* Inside a section, no box in a box: one rule over its title. */
-.au-section .au-section {
+/* Only a document's own sections are boxes (the viewer's cards); any deeper one, inside a section
+   or in a table's opened row, hangs off its guide line under one rule over its title. A table that
+   is all a section holds sits against its frame, which draws its left and bottom edges. */
+.au-section:not(.card) {
 	border: 0;
 	border-top: 2px solid var(--color-line-strong);
+}
+
+.au-section-body:has(> .au-table-block:only-child) .au-table-box {
+	border-left: 0;
+	border-bottom: 0;
 }
 
 .au-section-title {
@@ -94,29 +125,6 @@ a {
 /* Headings over columns: bold ink on the page, no fill. */
 .au-th {
 	font-weight: 700;
-}
-
-/* What can be pressed stands on a hard shadow; pressed, it sits down on it. */
-.tool-button,
-.secondary-button,
-.primary-button {
-	border: 2px solid var(--color-ink);
-	box-shadow: var(--raw-shadow);
-	&:active,
-	&.on {
-		box-shadow: none;
-		translate: 3px 3px;
-	}
-	/* Nothing to press: no shadow to stand on, a faint frame. */
-	&:disabled {
-		border-color: var(--color-line);
-		box-shadow: none;
-	}
-}
-
-.tool-button.on {
-	background-color: var(--color-ink);
-	color: var(--color-canvas);
 }
 
 /* Chips and badges: square tags, set in the text's weight. */
