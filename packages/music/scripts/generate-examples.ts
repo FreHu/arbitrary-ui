@@ -2,7 +2,7 @@
  * Writes music's examples to packages/music/src/examples/06-audio/. Deterministic: re-running
  * produces identical files. `npm run examples` runs it after the app's own.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { random, round } from '../../../scripts/lib/random-data.ts';
@@ -249,6 +249,63 @@ function soundtrack() {
 	writeFileSync(join(dir, 'read-me-first.wav'), song);
 	writeFileSync(join(dir, 'read-me-first.lrc'), lrc);
 	console.log('wrote music: 06-audio/claude-md');
+}
+
+/**
+ * Writes the music tour, 00-songs-and-notes.md: the Spoken lyrics song as a WAV and its LRC beside
+ * the page, in a music block, and the four-chord MIDI song as a JSON block that draws as a piano
+ * roll. The song comes out of spoken-lyrics.json, written once by speak-lyrics.ts with Windows'
+ * own speech engine, which a regenerate can't call.
+ */
+{
+	const dir = join(OUT, '06-audio', 'songs-and-notes');
+	mkdirSync(dir, { recursive: true });
+	const spoken = JSON.parse(
+		readFileSync(join(OUT, '06-audio', 'spoken-lyrics.json'), 'utf8')
+	) as { sound: string; lyrics: string };
+	writeFileSync(
+		join(dir, 'spoken-lyrics.wav'),
+		Buffer.from(spoken.sound.slice(spoken.sound.indexOf(',') + 1), 'base64')
+	);
+	writeFileSync(join(dir, 'spoken-lyrics.lrc'), spoken.lyrics);
+	const fence = '```';
+	const page = `# Songs and notes
+
+The Music plugin plays sound files and sound inside data, follows a song with its lyrics, and draws note data as a piano roll that plays. This page is a markdown file with one of each: a song in a music block, and a short tune as a block of JSON.
+
+## A song with its lyrics
+
+${fence}music
+songs-and-notes/spoken-lyrics.wav
+songs-and-notes/spoken-lyrics.lrc
+${fence}
+
+The song is a WAV file beside this page, read aloud by Windows' speech engine. Its lyrics are an LRC file beside it, timed word by word from where the engine said each word starts. The music block above lists the two by their paths, from this file's folder.
+
+- Play it: the line being sung lights up word by word, and shows large under the waveform. A click on a line plays from there.
+- The waveform marks where each line starts; a click on it jumps.
+- Over the song, the spectrogram scrolls as it plays. **Bars**, **Scope**, **Tunnel**, **Stars** and **Birds** draw it another way, and **Full screen** sings the lyrics over the picture in large type.
+- It plays on while you read and edit, and in the status bar once you open something else.
+
+## A tune as notes
+
+Four chords, as a MIDI file reads into JSON (Tone.js's format): each note a time, a length and a MIDI number, a track for each instrument. Nobody said this is music; the notes say it. They draw as a piano roll, one row per pitch, and play on a small synth; 60 is middle C, C4.
+
+${fence}json
+${JSON.stringify(midiSong(), null, 2)}
+${fence}
+
+## Bringing your own
+
+- A sound file (MP3, FLAC, WAV, Ogg, Opus, M4A) opens as a player with its tags, its cover and its lyrics. **Check quality** says whether it is the quality it claims.
+- A folder of songs plays as a playlist.
+- A \`.lrc\` beside a song gives it lyrics, over the ones in its tags.
+- A \`.frag\` in a music block is a visualizer of your own: the **CLAUDE.md with a soundtrack** example has one.
+`;
+	const path = join(OUT, '06-audio', '00-songs-and-notes.md');
+	const options = await resolveConfig(path);
+	writeFileSync(path, await format(page, { ...options, filepath: path }));
+	console.log('wrote music: 06-audio/00-songs-and-notes');
 }
 
 for (const e of examples) {

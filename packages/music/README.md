@@ -43,6 +43,7 @@ Open several songs together, or pick **Playlist** among the modes of a folder th
   - the song's own tags (ID3 `SYLT`/`USLT`, `LYRICS` in FLAC, Ogg and Opus, M4A `©lyr`)
   - a `song.lrc` beside `song.mp3`, which wins over the tags
 - The **Spoken lyrics** example is read aloud by Windows' speech engine, so you can hear the timing match.
+- The **Songs and notes** example puts that song and a MIDI tune in one markdown page, each with what to try.
 
 ## In markdown
 

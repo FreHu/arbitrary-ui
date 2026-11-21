@@ -21,6 +21,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - A click on a heading in the outline scrolls the document's own box, and no longer the page around it, where a page's header could cover the heading.
 - A document filling the window keeps the colour it sat on (an embed's box, a panel) instead of the viewer's page colour.
 - A new example, What tools get wrong: the values a spreadsheet rewrites when it opens a CSV (ZIP codes, long IDs, gene names, versions, formulas), a table per kind of damage, read here as written, with what Excel does to each.
+- A new example, Songs and notes: the spoken song with its lyrics and the four-chord MIDI tune in one markdown page, each with what to try.
 
 ## 2026-11-20
 
