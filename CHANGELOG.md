@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A table shown as a tree has Expand all and Collapse all in its toolbar, for the whole tree: its top level, a folder's own files, has no line to right-click.
 - A right-click on a file or folder in a folder's table shows what can be done with it, each with an icon, and no longer the column's filters, sorts, totals and copies under them: those stay on the column's heading.
 - A right-click on a folder's line in the tree opens its menu: open it as a table, new file or folder in it, rename, delete, copy its path, and expand or collapse everything below; a folder's row makes a file or folder in it too, and every file and folder copies its path.
 - The installed web app is in the system's Open with for data files (JSON, YAML, CSV, XML, logs, Markdown and the rest) and sounds: the file opens in it as one picked does, kept on the home page, saved back to when edited.

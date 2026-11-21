@@ -652,6 +652,8 @@
 	"table.cardsPerRowTitle": "Kolik karet stojí vedle sebe; do úzkého panelu se jich vejde méně",
 	"table.expandAll": "Rozbalit vše",
 	"table.collapseAll": "Sbalit vše",
+	"table.expandAllTitle": "Rozbalit všechny skupiny stromu",
+	"table.collapseAllTitle": "Sbalit všechny skupiny stromu",
 	"table.printedColumns": "Sloupce na papíře: {shown} z {total}; ostatní se na šířku stránky nevejdou",
 	"table.searchMatches": "{matched} z {total}",
 	"table.searchingMatches": "{matched} z {total} · hledám {percent, number, percent}",

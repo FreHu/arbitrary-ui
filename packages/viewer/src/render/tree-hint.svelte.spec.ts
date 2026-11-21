@@ -53,6 +53,31 @@ describe('a tree hint', () => {
 		expect(opened.at(-1)).toBe('docs/guide/setup.md');
 	});
 
+	it('the toolbar opens and closes the whole tree, whose top level has no line to right-click', async () => {
+		// More than a small table, which has no toolbar.
+		const many = [
+			...files,
+			...['a', 'b', 'c'].map((n, i) => ({ path: `src/lib/${n}.ts`, size: i }))
+		];
+		await show(many, tree);
+		await expect.poll(groups).toEqual(['docs', 'src › lib']);
+		await page.getByRole('button', { name: 'Expand all', exact: true }).click();
+		await expect.poll(groups).toEqual(['docs', 'guide', 'src › lib']);
+		await expect
+			.element(page.getByRole('link', { name: 'setup.md' }))
+			.toBeVisible();
+		await page
+			.getByRole('button', { name: 'Collapse all', exact: true })
+			.click();
+		await expect.poll(groups).toEqual(['docs', 'src › lib']);
+		expect(page.getByRole('link', { name: 'a.ts' }).query()).toBeNull();
+		// Flat, there is nothing to open or close.
+		await page.getByRole('button', { name: 'Flat', exact: true }).click();
+		expect(
+			page.getByRole('button', { name: 'Expand all', exact: true }).query()
+		).toBeNull();
+	});
+
 	it('a group line’s right-click menu: the host’s commands on it, then opening or closing all below', async () => {
 		const asked: string[][] = [];
 		const ran: string[] = [];

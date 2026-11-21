@@ -1529,6 +1529,25 @@
 						>
 							{rv.treeMode ? t('table.flat') : t('table.tree')}
 						</button>
+						{#if rv.tree}
+							<!-- The top level has no line to right-click: the whole tree opens and closes here. -->
+							<button
+								class="{ICON_BUTTON} tool"
+								aria-label={t('table.expandAll')}
+								use:tooltip={t('table.expandAllTitle')}
+								onclick={() => rv.setOpenAll(true)}
+							>
+								<IconChevronsUpDown aria-hidden="true" />
+							</button>
+							<button
+								class="{ICON_BUTTON} tool"
+								aria-label={t('table.collapseAll')}
+								use:tooltip={t('table.collapseAllTitle')}
+								onclick={() => rv.setOpenAll(false)}
+							>
+								<IconChevronsDownUp aria-hidden="true" />
+							</button>
+						{/if}
 					{/if}
 					<FilterChips
 						filters={filters.shown}

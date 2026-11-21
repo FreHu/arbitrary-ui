@@ -629,6 +629,7 @@ export interface MessageArgs {
 	'table.clearSelection': never;
 	'table.closeSearch': never;
 	'table.collapseAll': never;
+	'table.collapseAllTitle': never;
 	'table.convertedColumn': { column: string | number; currency: string | number };
 	'table.convertedColumnNoCurrency': { column: string | number };
 	'table.convertedHere': { source: string | number };
@@ -640,6 +641,7 @@ export interface MessageArgs {
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
 	'table.expandAll': never;
+	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };
 	'table.filterChip': { column: string | number; filter: string | number };
 	'table.filteredBy': { filter: string | number };

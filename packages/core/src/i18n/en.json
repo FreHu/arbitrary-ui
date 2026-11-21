@@ -652,6 +652,8 @@
 	"table.cardsPerRowTitle": "Cards side by side; a narrow pane fits fewer",
 	"table.expandAll": "Expand all",
 	"table.collapseAll": "Collapse all",
+	"table.expandAllTitle": "Open every group of the tree",
+	"table.collapseAllTitle": "Close every group of the tree",
 	"table.printedColumns": "Columns on paper: {shown} of {total}; the rest don't fit across the page",
 	"table.searchMatches": "{matched} of {total}",
 	"table.searchingMatches": "{matched} of {total} · searching {percent, number, percent}",

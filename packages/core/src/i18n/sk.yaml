@@ -1540,6 +1540,8 @@ table:
   cardsPerRowTitle: 'Koľko kariet stojí vedľa seba; do úzkeho panela sa ich zmestí menej'
   expandAll: 'Rozbaliť všetko'
   collapseAll: 'Zbaliť všetko'
+  expandAllTitle: 'Rozbaliť všetky skupiny stromu'
+  collapseAllTitle: 'Zbaliť všetky skupiny stromu'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Stĺpce na papieri: {shown} z {total}; ostatné sa na šírku strany nezmestia'

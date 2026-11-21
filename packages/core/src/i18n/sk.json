@@ -652,6 +652,8 @@
 	"table.cardsPerRowTitle": "Koľko kariet stojí vedľa seba; do úzkeho panela sa ich zmestí menej",
 	"table.expandAll": "Rozbaliť všetko",
 	"table.collapseAll": "Zbaliť všetko",
+	"table.expandAllTitle": "Rozbaliť všetky skupiny stromu",
+	"table.collapseAllTitle": "Zbaliť všetky skupiny stromu",
 	"table.printedColumns": "Stĺpce na papieri: {shown} z {total}; ostatné sa na šírku strany nezmestia",
 	"table.searchMatches": "{matched} z {total}",
 	"table.searchingMatches": "{matched} z {total} · hľadám {percent, number, percent}",

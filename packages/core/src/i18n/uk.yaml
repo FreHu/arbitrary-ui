@@ -1545,6 +1545,8 @@ table:
   cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше'
   expandAll: 'Розгорнути все'
   collapseAll: 'Згорнути все'
+  expandAllTitle: 'Розгорнути всі групи дерева'
+  collapseAllTitle: 'Згорнути всі групи дерева'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки'

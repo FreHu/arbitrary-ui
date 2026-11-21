@@ -652,6 +652,8 @@
 	"table.cardsPerRowTitle": "Скільки карток стоїть поруч; у вузькій панелі вміщується менше",
 	"table.expandAll": "Розгорнути все",
 	"table.collapseAll": "Згорнути все",
+	"table.expandAllTitle": "Розгорнути всі групи дерева",
+	"table.collapseAllTitle": "Згорнути всі групи дерева",
 	"table.printedColumns": "Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки",
 	"table.searchMatches": "{matched} з {total}",
 	"table.searchingMatches": "{matched} з {total} · шукаю {percent, number, percent}",

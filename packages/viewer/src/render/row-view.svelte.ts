@@ -356,15 +356,18 @@ export class RowView {
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);
 	toggleGroup = (g: TreeGroup) => toggleIn(this.toggled, g.id);
 	/** Opens or closes `g` and every group below it. */
-	setOpenBelow = (g: TreeGroup, open: boolean) => {
+	setOpenBelow = (g: TreeGroup, open: boolean) => this.#setOpen([g], open);
+	/** Opens or closes every group of the tree: what the toolbar's Expand all and Collapse all do. */
+	setOpenAll = (open: boolean) => this.#setOpen(this.tree ?? [], open);
+	#setOpen(nodes: readonly TreeNode[], open: boolean) {
 		const visit = (n: TreeNode) => {
 			if (n.kind !== 'group') return;
 			if (this.#openByDefault(n) === open) this.toggled.delete(n.id);
 			else this.toggled.add(n.id);
 			n.children.forEach(visit);
 		};
-		visit(g);
-	};
+		nodes.forEach(visit);
+	}
 
 	/** Holds what gets paged: tree lines, or plain rows. */
 	readonly lines = $derived.by((): TreeNode[] =>
