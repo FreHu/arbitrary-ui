@@ -6,6 +6,10 @@ import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import { decks } from '#web/workspace/test-plugin.ts';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
+import {
+	menuLines,
+	rightClick
+} from '@arbitrary-ui/viewer/render/table-testing';
 
 /*
  * The app page as a whole: what opens replaces what showed, and nothing of the document before
@@ -475,6 +479,89 @@ describe('a folder', { timeout: 60_000 }, () => {
 		// `notes` holds plan.json and, a folder further down, later.json.
 		await expect.poll(table).toMatch(/notes\s*2 items/);
 		expect(table()).not.toContain('node_modules');
+	});
+
+	it('as a tree, a folder’s line has a menu: open it, make, rename, delete, copy its path, open or close all below', async () => {
+		// Two files: a folder of one shows as one line with its file, no group.
+		await rememberFolder({ ...FILES, 'notes/later.json': '[]' });
+		await openApp({ folder: 'page-spec' });
+		await page.getByRole('button', { name: 'Tree', exact: true }).click();
+		const line = (name: string) =>
+			[...document.querySelectorAll('tr.au-group')].find(
+				(tr) => tr.querySelector('.group-label')?.textContent?.trim() === name
+			);
+		await expect.poll(() => line('notes')).toBeTruthy();
+		rightClick(line('notes')!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(menuLines()).toEqual([
+			'Open',
+			'New file…',
+			'New folder…',
+			'Rename…',
+			'Delete…',
+			'Copy path',
+			'—',
+			'Expand all',
+			'Collapse all'
+		]);
+		const copied = vi
+			.spyOn(navigator.clipboard, 'writeText')
+			.mockResolvedValue();
+		const asked = vi.spyOn(window, 'prompt');
+		try {
+			await page.getByRole('menuitem', { name: 'Copy path' }).click();
+			expect(copied).toHaveBeenCalledWith('notes');
+
+			asked.mockReturnValueOnce('drafts');
+			rightClick(line('notes')!);
+			await page.getByRole('menuitem', { name: 'New folder…' }).click();
+			const top = await (
+				await navigator.storage.getDirectory()
+			).getDirectoryHandle('page-spec');
+			const notes = await top.getDirectoryHandle('notes');
+			await expect
+				.poll(() =>
+					notes.getDirectoryHandle('drafts').then(
+						() => true,
+						() => false
+					)
+				)
+				.toBe(true);
+
+			asked.mockReturnValueOnce('plans');
+			rightClick(line('notes')!);
+			await page.getByRole('menuitem', { name: 'Rename…' }).click();
+			expect(asked.mock.calls.at(-1)?.[0]).toBe('New name for “notes”');
+			await expect.poll(() => line('plans')).toBeTruthy();
+
+			rightClick(line('plans')!);
+			await page.getByRole('menuitem', { name: 'Open' }).click();
+			await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'plans']);
+		} finally {
+			copied.mockRestore();
+			asked.mockRestore();
+		}
+	});
+
+	it('a folder’s row makes a file or folder in it and copies its path; a file’s copies its own', async () => {
+		await rememberFolder(FILES);
+		await openApp({ folder: 'page-spec' });
+		const row = (name: string) =>
+			page.getByRole('link', { name, exact: true }).element().closest('td')!;
+		await expect
+			.element(page.getByRole('link', { name: 'notes' }))
+			.toBeVisible();
+		rightClick(row('notes'));
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		const lines = menuLines();
+		expect(lines).toContain('New file…');
+		expect(lines).toContain('New folder…');
+		expect(lines).toContain('Copy path');
+		await userEvent.keyboard('{Escape}');
+		rightClick(row('cities.json'));
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(menuLines()).not.toContain('New file…');
+		expect(menuLines()).toContain('Copy path');
 	});
 
 	it('reads the columns that start hidden once shown: what .gitignore leaves out, and a kind of file’s own', async () => {

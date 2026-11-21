@@ -1,10 +1,12 @@
 // Shows a folder in the preview as a table of its files: what each row's commands do, on its menu,
 // its keys and a click on its name.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { isInFolder } from '@arbitrary-ui/core/input/folder-path';
+import { isInFolder, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
+import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {
+	GroupCommands,
 	PickedCommands,
 	RowCommand,
 	RowCommands
@@ -16,7 +18,12 @@ import {
 } from '#web/workspace/listing.ts';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { askToDelete } from './ask-delete.svelte';
-import { confirmRemove, renameEdit } from './file-actions';
+import {
+	confirmRemove,
+	promptCreate,
+	promptRename,
+	renameEdit
+} from './file-actions';
 
 /** Holds the `id` that names the examples, which show as folders of their categories; never an opened folder's. */
 export const EXAMPLES_FOLDER = '\u0000examples';
@@ -52,7 +59,7 @@ export interface FolderDoes {
 
 /**
  * Lists a row's commands: open it (Enter, a click), the other way for a file (Shift+Enter, a
- * Shift-click), then rename (F2), duplicate and delete (Delete) where the folder may be changed.
+ * Shift-click), then, where the folder may be changed, what it can do on disk (onDiskCommands).
  */
 export function folderRowCommands(
 	rows: () => readonly FileRow[],
@@ -86,30 +93,83 @@ export function folderRowCommands(
 				}
 			);
 		}
-		const c = does.changes;
-		if (!c) return out;
-		const attempt = (work: () => Promise<unknown>) => () =>
-			inBackground(work().catch(c.failed));
-		out.push({
-			label: t('folders.rename'),
-			key: 'F2',
-			edit: renameEdit(c.ws, c.id, path)
-		});
-		if (!folder)
-			out.push({
-				label: t('folders.duplicate'),
-				run: attempt(() => c.ws.duplicate(c.id, path))
-			});
-		out.push({
+		return does.changes
+			? [...out, ...onDiskCommands(does.changes, path, folder, true)]
+			: out;
+	};
+}
+
+/**
+ * Lists what a file or folder at `path` in an opened folder can do on disk: make a file or folder in
+ * a folder, rename (in its row with F2 where `inPlace`, else by asking), duplicate a file, delete
+ * (Delete), and copy its path from the opened folder.
+ */
+function onDiskCommands(
+	c: NonNullable<FolderDoes['changes']>,
+	path: string,
+	folder: boolean,
+	inPlace: boolean
+): RowCommand[] {
+	const attempt = (work: () => Promise<unknown>) => () =>
+		inBackground(work().catch(c.failed));
+	return [
+		...(folder
+			? (['file', 'folder'] as const).map((kind) => ({
+					label: t(kind === 'file' ? 'folders.newFile' : 'folders.newFolder'),
+					run: attempt(() => promptCreate(c.ws, c.id, path, kind))
+				}))
+			: []),
+		inPlace
+			? {
+					label: t('folders.rename'),
+					key: 'F2',
+					edit: renameEdit(c.ws, c.id, path)
+				}
+			: {
+					label: t('folders.rename'),
+					run: attempt(() => promptRename(c.ws, c.id, path))
+				},
+		...(folder
+			? []
+			: [
+					{
+						label: t('folders.duplicate'),
+						run: attempt(() => c.ws.duplicate(c.id, path))
+					}
+				]),
+		{
 			label: t('folders.delete'),
-			key: 'Delete',
+			...(inPlace && { key: 'Delete' }),
 			run: attempt(async () => {
 				const kind = folder ? 'folder' : 'file';
 				if (await confirmRemove(c.ws, c.id, path, kind))
 					await c.ws.remove(c.id, path);
 			})
-		});
-		return out;
+		},
+		{
+			label: t('folders.copyPath'),
+			run: () => inBackground(copyText(path))
+		}
+	];
+}
+
+/**
+ * Lists the commands on a folder that shows as a group line of the tree (`segments` under the folder
+ * on show): open it as its own table, then what it can do on disk, as a folder's row can.
+ */
+export function folderGroupCommands(
+	at: ShownFolder,
+	does: FolderDoes
+): GroupCommands {
+	return (_table, segments) => {
+		const path = joinPath(at.dir, segments.join('/'));
+		const open: RowCommand = {
+			label: t('folders.open'),
+			run: () => does.enter(path)
+		};
+		return does.changes
+			? [open, ...onDiskCommands(does.changes, path, true, false)]
+			: [open];
 	};
 }
 

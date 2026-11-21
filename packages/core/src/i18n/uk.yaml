@@ -1364,6 +1364,7 @@ folders:
   open: 'Відкрити'
   # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
   showBeside: 'Показати поруч'
+  copyPath: 'Копіювати шлях'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Видалити {n} вибраний файл чи теку з усім вмістом? Їх буде видалено з диска, а не переміщено в кошик.} few {Видалити {n} вибрані файли й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} many {Видалити {n} вибраних файлів і тек з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} other {Видалити {n} вибраного файлу й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.}}'
@@ -1542,6 +1543,8 @@ table:
   modeCodeTitle: 'Елементи так, як їх записано у файлі'
   cardsPerRow: 'Карток поруч'
   cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше'
+  expandAll: 'Розгорнути все'
+  collapseAll: 'Згорнути все'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки'

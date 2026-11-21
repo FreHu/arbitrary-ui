@@ -390,6 +390,7 @@ export interface MessageArgs {
 	'find.wholeDocument': never;
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
+	'folders.copyPath': never;
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };
 	'folders.deleteConfirmPicked': { count: number; n: string | number };
@@ -627,6 +628,7 @@ export interface MessageArgs {
 	'table.chooseColumnsWithHidden': { count: number; n: string | number };
 	'table.clearSelection': never;
 	'table.closeSearch': never;
+	'table.collapseAll': never;
 	'table.convertedColumn': { column: string | number; currency: string | number };
 	'table.convertedColumnNoCurrency': { column: string | number };
 	'table.convertedHere': { source: string | number };
@@ -637,6 +639,7 @@ export interface MessageArgs {
 	'table.distributionMixed': { column: string | number };
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
+	'table.expandAll': never;
 	'table.fieldSpan': { field: string | number };
 	'table.filterChip': { column: string | number; filter: string | number };
 	'table.filteredBy': { filter: string | number };

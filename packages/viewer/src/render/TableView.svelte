@@ -385,10 +385,39 @@
 		row?: Row['key'];
 		/** Marks a menu opened from the toolbar's columns button: the column list. */
 		columns?: true;
+		/** Holds the right-clicked group line of a tree, for the host's actions on it and opening all below. */
+		group?: TreeGroup;
 	}>();
+	/** Lists a group line's menu: the host's commands on it, then opening or closing all below it. */
+	function groupItems(g: TreeGroup): MenuItem[] {
+		const own = commandItems(s.groupCommands?.(path, groupSegments(g)) ?? []);
+		return [
+			...own,
+			...(own.length ? [{ separator: true } as const] : []),
+			{
+				label: t('table.expandAll'),
+				onclick: () => rv.setOpenBelow(g, true)
+			},
+			{
+				label: t('table.collapseAll'),
+				onclick: () => rv.setOpenBelow(g, false)
+			}
+		];
+	}
+	/** Opens a group line's menu where it was clicked, or under its button from the keyboard. */
+	function openGroupMenu(e: MouseEvent, g: TreeGroup) {
+		e.preventDefault();
+		const button = (e.currentTarget as Element).querySelector('.group-toggle');
+		const at =
+			e.clientX || e.clientY || !button
+				? { x: e.clientX, y: e.clientY }
+				: below(button);
+		menu = { ...at, group: g };
+	}
 	// Derives the items so check marks follow toggles while the menu stays open.
 	const menuItems = $derived.by(() => {
 		if (!menu) return [];
+		if (menu.group) return groupItems(menu.group);
 		return menu.columns
 			? columnList()
 			: [
@@ -1805,6 +1834,7 @@
 								<tr
 									class="au-group"
 									class:au-differs={line.flagged > 0}
+									oncontextmenu={(e) => openGroupMenu(e, line)}
 								>
 									<td
 										colspan={span}

@@ -14,6 +14,7 @@ import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { joinPath } from '@arbitrary-ui/core/input/folder-path';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {
+	GroupCommands,
 	PickedCommands,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
@@ -35,6 +36,7 @@ import type { FolderPlace } from './address.ts';
 import { changeFailed } from './file-actions';
 import {
 	EXAMPLES_FOLDER,
+	folderGroupCommands,
 	folderPickedCommands,
 	folderRowCommands,
 	type FolderDoes,
@@ -106,6 +108,8 @@ export interface FolderKind {
 	commands(rows: () => readonly FileRow[], at: ShownFolder): RowCommands;
 	/** Builds what several rows picked at once do. */
 	picked(rows: () => readonly FileRow[], at: ShownFolder): PickedCommands;
+	/** Builds what a folder does that shows as a group line of the tree; none where nothing shows as one. */
+	groups?(at: ShownFolder): GroupCommands;
 	/** Opens the file at `path` in place of the table. */
 	open(path: string): void;
 	/** Reads the file at `path` to show beside the table. */
@@ -174,6 +178,7 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 		commands: (rows, at) => folderRowCommands(rows, doesFor(h, kind, at, true)),
 		picked: (rows, at) =>
 			folderPickedCommands(rows, doesFor(h, kind, at, true)),
+		groups: (at) => folderGroupCommands(at, doesFor(h, kind, at, true)),
 		open: (path) => inBackground(h.host.openDoc({ id, path })),
 		async read(path) {
 			const d = await h.ws.peek({ id, path });
@@ -232,6 +237,7 @@ export function examplesKind(
 		commands: (rows, at) =>
 			folderRowCommands(rows, doesFor(h, kind, at, false)),
 		picked: () => () => [],
+		groups: (at) => folderGroupCommands(at, doesFor(h, kind, at, false)),
 		open(path) {
 			const id = exampleAt(path);
 			if (id) inBackground(h.host.openExample(id));

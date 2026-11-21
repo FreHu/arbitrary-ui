@@ -25,6 +25,7 @@ import {
 	type FileType
 } from '@arbitrary-ui/core/plugins';
 import type {
+	GroupCommands,
 	PickedCommands,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
@@ -298,6 +299,12 @@ export class Folders implements KindHost {
 	readonly pickedCommands = $derived.by((): PickedCommands | undefined => {
 		const at = this.onShow;
 		return at && this.#kind?.picked(() => this.#shownRows, at);
+	});
+
+	/** Builds the commands on a folder that shows as a group line of the tree: the kind's. */
+	readonly groupCommands = $derived.by((): GroupCommands | undefined => {
+		const at = this.onShow;
+		return at && this.#kind?.groups?.(at);
 	});
 
 	/** Goes up a folder from the one on show, to the home page from an opened folder or the examples (Backspace). */

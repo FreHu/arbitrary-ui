@@ -1358,6 +1358,7 @@ folders:
   open: 'Otevřít'
   # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
   showBeside: 'Zobrazit vedle'
+  copyPath: 'Kopírovat cestu'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Smazat vybraný soubor nebo složku se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} few {Smazat {n} vybrané soubory a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} many {Smazat {n} vybraného souboru a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} other {Smazat {n} vybraných souborů a složek i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.}}'
@@ -1537,6 +1538,8 @@ table:
   modeCodeTitle: 'Položky tak, jak jsou zapsané v souboru'
   cardsPerRow: 'Karet vedle sebe'
   cardsPerRowTitle: 'Kolik karet stojí vedle sebe; do úzkého panelu se jich vejde méně'
+  expandAll: 'Rozbalit vše'
+  collapseAll: 'Sbalit vše'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Sloupce na papíře: {shown} z {total}; ostatní se na šířku stránky nevejdou'

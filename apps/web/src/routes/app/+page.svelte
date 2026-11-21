@@ -2143,6 +2143,7 @@
 							: openLinkedFile}
 						rowCommands={folders.rowCommands}
 						pickedCommands={folders.pickedCommands}
+						groupCommands={folders.groupCommands}
 						atHeading={linkedHeading}
 						hints={settings.hints}
 						format={settings.format}

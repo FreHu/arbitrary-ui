@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A right-click on a folder's line in the tree opens its menu: open it as a table, new file or folder in it, rename, delete, copy its path, and expand or collapse everything below; a folder's row makes a file or folder in it too, and every file and folder copies its path.
 - The installed web app is in the system's Open with for data files (JSON, YAML, CSV, XML, logs, Markdown and the rest) and sounds: the file opens in it as one picked does, kept on the home page, saved back to when edited.
 - A folder whose subfolders couldn't be listed names the first three and counts the rest, rather than every path: a folder deleted while it was being listed no longer fills the screen.
 - The cards-per-row box is a plain number, stepped with the arrow keys and no spin buttons; left empty, it is one.

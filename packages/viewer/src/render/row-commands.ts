@@ -40,6 +40,16 @@ const perform = (c: RowCommand, onEdit?: (edit: RowEdit) => void) =>
 export type RowCommands = (path: Path) => RowCommand[];
 
 /**
+ * Lists what a host can do with a group line of the table at `tablePath` shown as a tree, by the key
+ * segments the group stands for from the tree's root (`["docs", "guides"]`: a folder in a folder's
+ * table). No key runs these, and none edits in place: the line has no cell to turn into a field.
+ */
+export type GroupCommands = (
+	tablePath: Path,
+	segments: string[]
+) => RowCommand[];
+
+/**
  * Lists what a host can do with several rows picked at once (`[[3], [5]]`): in the table's selection
  * bar, and on their keys while rows are picked. One command for them all, so a delete asks once.
  */

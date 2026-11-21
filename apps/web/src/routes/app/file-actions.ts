@@ -83,6 +83,17 @@ export function renameEdit(ws: Workspace, id: string, path: string): RowEdit {
 	};
 }
 
+/**
+ * Asks for a new name for `path` and renames it, where it can't be renamed in place (a folder that
+ * shows as a tree's group line, with no cell to turn into a field). Returns the new path, or undefined.
+ */
+export function promptRename(ws: Workspace, id: string, path: string) {
+	const was = baseName(path);
+	return askName(t('folders.renameTo', { name: was }), was, (name) =>
+		ws.rename(id, path, name)
+	);
+}
+
 /** Asks for a name and makes an empty file or folder of it in `dir`. Returns its path, or undefined when the reader gave up. */
 export function promptCreate(
 	ws: Workspace,

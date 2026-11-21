@@ -11,7 +11,11 @@ import {
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { PinSide } from './table-columns';
-import type { PickedCommands, RowCommands } from './row-commands';
+import type {
+	GroupCommands,
+	PickedCommands,
+	RowCommands
+} from './row-commands';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
 	missingColumnText,
@@ -83,6 +87,8 @@ export interface RenderSettings {
 	readonly rowCommands?: RowCommands;
 	/** Holds the host's commands on several rows picked at once, in the selection bar and on their keys. */
 	readonly pickedCommands?: PickedCommands;
+	/** Holds the host's commands on a group line of a table shown as a tree, first in its menu. */
+	readonly groupCommands?: GroupCommands;
 }
 
 export interface CodeView {
