@@ -403,7 +403,8 @@ chart:
       other {# нетипового значення}}
   # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
-  pieTooManyGroups: 'Забагато груп для кругової діаграми: {share} потрапило б до «Інше». У таблиці нижче є всі групи; групування за стовпцем із меншою кількістю значень дасть читабельну діаграму.'
+  pieTooManyGroups: 'Забагато груп для кругової діаграми: {share} потрапило б до «Інше». Деревоподібна карта покаже всі групи, як і таблиця нижче.'
+  pieShowTreemap: 'Показати як деревоподібну карту'
   pieLargestFirst: 'Від найбільшого'
   pieOrder: 'Порядок'
   pieShare: 'Частка'
@@ -856,6 +857,7 @@ group:
   # groups merged, e.g. Other (7).
   other: 'Інше ({count})'
   pie: 'Кругова'
+  treemap: 'Деревоподібна карта'
   # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
   quarterOfYear: '{quarter} кв. {year}'
   # Button label that shows the grouped table as a box plot (how values are spread out within each

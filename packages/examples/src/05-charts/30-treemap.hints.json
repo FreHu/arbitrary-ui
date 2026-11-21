@@ -1,0 +1,15 @@
+{
+	"cost": {
+		"format": "money",
+		"currency": "USD",
+		"aggregate": "sum"
+	},
+	"sku": {
+		"label": "SKU"
+	},
+	"$": {
+		"groupBy": "service",
+		"chart": "treemap",
+		"measure": "cost"
+	}
+}

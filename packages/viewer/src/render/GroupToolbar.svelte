@@ -6,6 +6,7 @@
 	import IconChartColumn from '~icons/lucide/chart-column';
 	import IconChartLine from '~icons/lucide/chart-line';
 	import IconChartPie from '~icons/lucide/chart-pie';
+	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import IconX from '~icons/lucide/x';
 	import type { ChartKind } from '@arbitrary-ui/core/infer/hints';
 	import {
@@ -111,6 +112,7 @@
 			// A line runs over time: only beside columns.
 			...(columns ? ([['line', t('group.line'), IconChartLine]] as const) : []),
 			['pie', t('group.pie'), IconChartPie],
+			['treemap', t('group.treemap'), IconLayoutDashboard],
 			...(spreadable
 				? ([['spread', t('group.spread'), IconChartCandlestick]] as const)
 				: [])

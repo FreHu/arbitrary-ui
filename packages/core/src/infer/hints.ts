@@ -144,7 +144,7 @@ export type ColorScale = (typeof SCALES)[number];
 /** Lists how a value is masked (mask.ts): `redact` whole, `ends` but for its last characters, `prefix` a secret but for its kind, `email` but for its first letter and domain. */
 export const MASKS = ['redact', 'ends', 'prefix', 'email'] as const;
 export type Mask = (typeof MASKS)[number];
-const CHARTS = ['bars', 'line', 'pie', 'spread'] as const;
+const CHARTS = ['bars', 'line', 'pie', 'treemap', 'spread'] as const;
 export type ChartKind = (typeof CHARTS)[number];
 /** Lists what a date column's groups can span: a calendar period, or each timestamp its own group. */
 export const PERIODS = [...DATE_BUCKETS, 'exact'] as const;

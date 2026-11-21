@@ -479,9 +479,11 @@ chart:
     {count, plural,
       one {# outlier}
       other {# outliers}}
-  # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
-  # is lumped into the Other slice, e.g. 38%. The table below lists every group.
-  pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. The table below has every group; grouping by a column with fewer values gives a readable chart.'
+  # Message in place of a pie chart with too many groups to read. {share} is a formatted percentage
+  # that is lumped into the Other slice, e.g. 38%. The table below lists every group.
+  pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. A treemap shows every group, as the table below does.'
+  # Button beside that message: shows the groups as a treemap instead of the pie.
+  pieShowTreemap: 'Show as treemap'
   # A choice on a pie chart's Order line: slices from the largest.
   pieLargestFirst: 'Largest first'
   # Line in a pie chart's right-click menu: the order its slices go round in.
@@ -922,6 +924,8 @@ group:
   # groups merged, e.g. Other (7).
   other: 'Other ({count})'
   pie: 'Pie'
+  # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
+  treemap: 'Treemap'
   # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
   quarterOfYear: 'Q{quarter} {year}'
   # Button label that shows the grouped table as a box plot (how values are spread out within each

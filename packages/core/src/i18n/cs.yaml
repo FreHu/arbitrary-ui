@@ -405,7 +405,8 @@ chart:
       other {# odlehlých hodnot}}
   # Message under a pie chart with too many groups to read. {share} is a formatted percentage that
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
-  pieTooManyGroups: 'Příliš mnoho skupin pro koláčový graf: {share} by připadlo do „Ostatní“. Tabulka níže obsahuje všechny skupiny; seskupení podle sloupce s menším počtem hodnot dá čitelný graf.'
+  pieTooManyGroups: 'Příliš mnoho skupin pro koláčový graf: {share} by připadlo do „Ostatní“. Stromová mapa ukáže všechny skupiny, stejně jako tabulka níže.'
+  pieShowTreemap: 'Zobrazit jako stromovou mapu'
   pieLargestFirst: 'Od největšího'
   pieOrder: 'Pořadí'
   pieShare: 'Podíl'
@@ -849,6 +850,7 @@ group:
   # groups merged, e.g. Other (7).
   other: 'Ostatní ({count})'
   pie: 'Koláčový'
+  treemap: 'Stromová mapa'
   # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
   quarterOfYear: 'Q{quarter} {year}'
   # Button label that shows the grouped table as a box plot (how values are spread out within each

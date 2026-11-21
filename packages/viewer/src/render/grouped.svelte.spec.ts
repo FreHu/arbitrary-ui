@@ -6,6 +6,8 @@ import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json
 import overTimeHints from '@arbitrary-ui/examples/05-charts/28-columns-over-time.hints.json?raw';
 import pie from '@arbitrary-ui/examples/05-charts/29-pie-chart.json';
 import pieHints from '@arbitrary-ui/examples/05-charts/29-pie-chart.hints.json?raw';
+import treemap from '@arbitrary-ui/examples/05-charts/30-treemap.json';
+import treemapHints from '@arbitrary-ui/examples/05-charts/30-treemap.hints.json?raw';
 import line from '@arbitrary-ui/examples/05-charts/37-line-chart.json';
 import deliveries from '@arbitrary-ui/examples/05-charts/40-spread-by-group.json';
 import deliveryHints from '@arbitrary-ui/examples/05-charts/40-spread-by-group.hints.json?raw';
@@ -293,5 +295,89 @@ describe('the line chart example', () => {
 		await expect.poll(lineTip).toBeTruthy();
 		pointer(document.body, 'pointerdown', 'touch');
 		await expect.poll(lineTip).toBeFalsy();
+	});
+});
+
+describe('the treemap example', () => {
+	renderOnce(async () => {
+		await show(treemap, hintsOf(treemapHints));
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-treemap .cell').length)
+			.toBeGreaterThan(0);
+	});
+	const figure = () =>
+		document.querySelector<HTMLElement>('figure.au-treemap')!;
+	const cells = () => [...figure().querySelectorAll('.cell')];
+	const area = (g: Element) => {
+		const r = g.querySelector('rect')!;
+		return Number(r.getAttribute('width')) * Number(r.getAttribute('height'));
+	};
+	const services = new Set(treemap.map((r) => r.service));
+
+	it('a rectangle per group, every one of them, the biggest first and largest', async () => {
+		expect(cells()).toHaveLength(services.size);
+		const areas = cells().map(area);
+		expect(areas.every((a) => a > 0)).toBe(true);
+		expect(areas[0]).toBe(Math.max(...areas));
+		expect(cells()[0].querySelector('.name')?.textContent).toBe('Compute');
+		// The smallest is too small for words; its name is on hover.
+		expect(cells().at(-1)!.querySelector('.name')).toBeNull();
+		expect(figure().querySelector('.chart-title')?.textContent?.trim()).toBe(
+			'Σ Cost by service'
+		);
+	});
+
+	it('hovering a rectangle names its group, its amount and its share', async () => {
+		await userEvent.hover(cells()[0].querySelector('rect')!);
+		await expect
+			.poll(() => tooltip('.au-treemap'))
+			.toMatch(/^Compute \$[\d,.]+ · \d+%$/);
+		await userEvent.unhover(cells()[0].querySelector('rect')!);
+	});
+
+	it('copies as a picture, an SVG or CSV, like the other charts', async () => {
+		rightClick(figure());
+		await expect
+			.poll(
+				() =>
+					page.getByRole('menuitemradio', { name: 'Download' }).elements()
+						.length
+			)
+			.toBe(3);
+		await userEvent.keyboard('{Escape}');
+		const svg = chartSvg(figure())!;
+		expect(svg.querySelectorAll('rect').length).toBeGreaterThanOrEqual(
+			services.size
+		);
+	});
+});
+
+describe('a pie with too many groups', () => {
+	it('offers the treemap, which shows every group', async () => {
+		// Thirty stores of about the same size: folded, "Other" would hold most of the pie.
+		const rows = Array.from({ length: 30 }, (_, i) => ({
+			store: `Store ${i + 1}`,
+			sales: 100 + i
+		}));
+		await show(
+			rows,
+			hintsOf(
+				JSON.stringify({
+					sales: { aggregate: 'sum' },
+					$: {
+						groupBy: 'store',
+						chart: 'pie',
+						measure: 'sales'
+					}
+				})
+			)
+		);
+		await page.getByRole('button', { name: 'Show as treemap' }).click();
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-treemap .cell').length)
+			.toBe(30);
+		await expect
+			.element(page.getByRole('button', { name: 'Treemap', exact: true }))
+			.toHaveAttribute('aria-pressed', 'true');
 	});
 });

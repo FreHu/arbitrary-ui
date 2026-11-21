@@ -1,0 +1,758 @@
+[
+	{
+		"id": "LI-0001",
+		"service": "Compute",
+		"sku": "On-demand instances",
+		"region": "eu-central",
+		"cost": 2938.35
+	},
+	{
+		"id": "LI-0002",
+		"service": "Compute",
+		"sku": "Reserved instances",
+		"region": "eu-central",
+		"cost": 4608.46
+	},
+	{
+		"id": "LI-0003",
+		"service": "Compute",
+		"sku": "Reserved instances",
+		"region": "ap-southeast",
+		"cost": 714.35
+	},
+	{
+		"id": "LI-0004",
+		"service": "Compute",
+		"sku": "Spot instances",
+		"region": "eu-central",
+		"cost": 2328.05
+	},
+	{
+		"id": "LI-0005",
+		"service": "Compute",
+		"sku": "Spot instances",
+		"region": "ap-southeast",
+		"cost": 791.06
+	},
+	{
+		"id": "LI-0006",
+		"service": "Kubernetes",
+		"sku": "Cluster management",
+		"region": "eu-central",
+		"cost": 3955.38
+	},
+	{
+		"id": "LI-0007",
+		"service": "Kubernetes",
+		"sku": "Cluster management",
+		"region": "us-east",
+		"cost": 1314.96
+	},
+	{
+		"id": "LI-0008",
+		"service": "Kubernetes",
+		"sku": "Worker nodes",
+		"region": "eu-central",
+		"cost": 3948.37
+	},
+	{
+		"id": "LI-0009",
+		"service": "Kubernetes",
+		"sku": "Worker nodes",
+		"region": "us-east",
+		"cost": 1765.88
+	},
+	{
+		"id": "LI-0010",
+		"service": "Kubernetes",
+		"sku": "Worker nodes",
+		"region": "ap-southeast",
+		"cost": 339.79
+	},
+	{
+		"id": "LI-0011",
+		"service": "Database",
+		"sku": "Instance hours",
+		"region": "eu-central",
+		"cost": 1671.37
+	},
+	{
+		"id": "LI-0012",
+		"service": "Database",
+		"sku": "Instance hours",
+		"region": "us-east",
+		"cost": 456.34
+	},
+	{
+		"id": "LI-0013",
+		"service": "Database",
+		"sku": "Instance hours",
+		"region": "ap-southeast",
+		"cost": 229.89
+	},
+	{
+		"id": "LI-0014",
+		"service": "Database",
+		"sku": "Storage",
+		"region": "eu-central",
+		"cost": 1684.19
+	},
+	{
+		"id": "LI-0015",
+		"service": "Database",
+		"sku": "Storage",
+		"region": "us-east",
+		"cost": 561.65
+	},
+	{
+		"id": "LI-0016",
+		"service": "Database",
+		"sku": "Storage",
+		"region": "ap-southeast",
+		"cost": 167.32
+	},
+	{
+		"id": "LI-0017",
+		"service": "Database",
+		"sku": "Backups",
+		"region": "eu-central",
+		"cost": 1287.87
+	},
+	{
+		"id": "LI-0018",
+		"service": "Database",
+		"sku": "Backups",
+		"region": "us-east",
+		"cost": 483.89
+	},
+	{
+		"id": "LI-0019",
+		"service": "Database",
+		"sku": "I/O requests",
+		"region": "eu-central",
+		"cost": 1042.85
+	},
+	{
+		"id": "LI-0020",
+		"service": "Object storage",
+		"sku": "Standard storage",
+		"region": "eu-central",
+		"cost": 1145.98
+	},
+	{
+		"id": "LI-0021",
+		"service": "Object storage",
+		"sku": "Standard storage",
+		"region": "us-east",
+		"cost": 349.63
+	},
+	{
+		"id": "LI-0022",
+		"service": "Object storage",
+		"sku": "Standard storage",
+		"region": "ap-southeast",
+		"cost": 192.28
+	},
+	{
+		"id": "LI-0023",
+		"service": "Object storage",
+		"sku": "Infrequent access",
+		"region": "eu-central",
+		"cost": 1381.08
+	},
+	{
+		"id": "LI-0024",
+		"service": "Object storage",
+		"sku": "Infrequent access",
+		"region": "ap-southeast",
+		"cost": 120.61
+	},
+	{
+		"id": "LI-0025",
+		"service": "Object storage",
+		"sku": "Requests",
+		"region": "eu-central",
+		"cost": 939.94
+	},
+	{
+		"id": "LI-0026",
+		"service": "Object storage",
+		"sku": "Requests",
+		"region": "us-east",
+		"cost": 521.47
+	},
+	{
+		"id": "LI-0027",
+		"service": "Object storage",
+		"sku": "Requests",
+		"region": "ap-southeast",
+		"cost": 115.63
+	},
+	{
+		"id": "LI-0028",
+		"service": "Data transfer",
+		"sku": "Internet egress",
+		"region": "eu-central",
+		"cost": 1076.01
+	},
+	{
+		"id": "LI-0029",
+		"service": "Data transfer",
+		"sku": "Internet egress",
+		"region": "us-east",
+		"cost": 491.91
+	},
+	{
+		"id": "LI-0030",
+		"service": "Data transfer",
+		"sku": "Internet egress",
+		"region": "ap-southeast",
+		"cost": 127.31
+	},
+	{
+		"id": "LI-0031",
+		"service": "Data transfer",
+		"sku": "Inter-region",
+		"region": "eu-central",
+		"cost": 749.23
+	},
+	{
+		"id": "LI-0032",
+		"service": "Data transfer",
+		"sku": "Inter-region",
+		"region": "us-east",
+		"cost": 433.69
+	},
+	{
+		"id": "LI-0033",
+		"service": "Data transfer",
+		"sku": "Inter-region",
+		"region": "ap-southeast",
+		"cost": 111.19
+	},
+	{
+		"id": "LI-0034",
+		"service": "Data transfer",
+		"sku": "Inter-zone",
+		"region": "eu-central",
+		"cost": 632.06
+	},
+	{
+		"id": "LI-0035",
+		"service": "Content delivery",
+		"sku": "Requests",
+		"region": "eu-central",
+		"cost": 892.51
+	},
+	{
+		"id": "LI-0036",
+		"service": "Content delivery",
+		"sku": "Requests",
+		"region": "us-east",
+		"cost": 543.6
+	},
+	{
+		"id": "LI-0037",
+		"service": "Content delivery",
+		"sku": "Requests",
+		"region": "ap-southeast",
+		"cost": 110.41
+	},
+	{
+		"id": "LI-0038",
+		"service": "Content delivery",
+		"sku": "Edge traffic",
+		"region": "eu-central",
+		"cost": 1167.78
+	},
+	{
+		"id": "LI-0039",
+		"service": "Content delivery",
+		"sku": "Edge traffic",
+		"region": "us-east",
+		"cost": 554.53
+	},
+	{
+		"id": "LI-0040",
+		"service": "Load balancing",
+		"sku": "Load balancer hours",
+		"region": "eu-central",
+		"cost": 844.18
+	},
+	{
+		"id": "LI-0041",
+		"service": "Load balancing",
+		"sku": "Load balancer hours",
+		"region": "us-east",
+		"cost": 307.66
+	},
+	{
+		"id": "LI-0042",
+		"service": "Load balancing",
+		"sku": "Load balancer hours",
+		"region": "ap-southeast",
+		"cost": 130.4
+	},
+	{
+		"id": "LI-0043",
+		"service": "Load balancing",
+		"sku": "Processed traffic",
+		"region": "eu-central",
+		"cost": 448.59
+	},
+	{
+		"id": "LI-0044",
+		"service": "Load balancing",
+		"sku": "Processed traffic",
+		"region": "us-east",
+		"cost": 314.72
+	},
+	{
+		"id": "LI-0045",
+		"service": "Load balancing",
+		"sku": "Processed traffic",
+		"region": "ap-southeast",
+		"cost": 89.31
+	},
+	{
+		"id": "LI-0046",
+		"service": "Data warehouse",
+		"sku": "Queries",
+		"region": "eu-central",
+		"cost": 761.95
+	},
+	{
+		"id": "LI-0047",
+		"service": "Data warehouse",
+		"sku": "Queries",
+		"region": "ap-southeast",
+		"cost": 114.83
+	},
+	{
+		"id": "LI-0048",
+		"service": "Data warehouse",
+		"sku": "Storage",
+		"region": "eu-central",
+		"cost": 541.02
+	},
+	{
+		"id": "LI-0049",
+		"service": "Data warehouse",
+		"sku": "Storage",
+		"region": "us-east",
+		"cost": 296.96
+	},
+	{
+		"id": "LI-0050",
+		"service": "Logging",
+		"sku": "Ingestion",
+		"region": "eu-central",
+		"cost": 364.52
+	},
+	{
+		"id": "LI-0051",
+		"service": "Logging",
+		"sku": "Ingestion",
+		"region": "us-east",
+		"cost": 188.19
+	},
+	{
+		"id": "LI-0052",
+		"service": "Logging",
+		"sku": "Ingestion",
+		"region": "ap-southeast",
+		"cost": 69.88
+	},
+	{
+		"id": "LI-0053",
+		"service": "Logging",
+		"sku": "Retention",
+		"region": "eu-central",
+		"cost": 468.86
+	},
+	{
+		"id": "LI-0054",
+		"service": "Logging",
+		"sku": "Retention",
+		"region": "ap-southeast",
+		"cost": 86.11
+	},
+	{
+		"id": "LI-0055",
+		"service": "Cache",
+		"sku": "Node hours",
+		"region": "eu-central",
+		"cost": 512.67
+	},
+	{
+		"id": "LI-0056",
+		"service": "Cache",
+		"sku": "Node hours",
+		"region": "us-east",
+		"cost": 309.05
+	},
+	{
+		"id": "LI-0057",
+		"service": "Monitoring",
+		"sku": "Metrics",
+		"region": "eu-central",
+		"cost": 221.62
+	},
+	{
+		"id": "LI-0058",
+		"service": "Monitoring",
+		"sku": "Metrics",
+		"region": "us-east",
+		"cost": 135.56
+	},
+	{
+		"id": "LI-0059",
+		"service": "Monitoring",
+		"sku": "Metrics",
+		"region": "ap-southeast",
+		"cost": 44.34
+	},
+	{
+		"id": "LI-0060",
+		"service": "Monitoring",
+		"sku": "Alerts",
+		"region": "eu-central",
+		"cost": 163.01
+	},
+	{
+		"id": "LI-0061",
+		"service": "Monitoring",
+		"sku": "Alerts",
+		"region": "us-east",
+		"cost": 109.99
+	},
+	{
+		"id": "LI-0062",
+		"service": "Monitoring",
+		"sku": "Alerts",
+		"region": "ap-southeast",
+		"cost": 28.18
+	},
+	{
+		"id": "LI-0063",
+		"service": "Monitoring",
+		"sku": "Dashboards",
+		"region": "eu-central",
+		"cost": 175.25
+	},
+	{
+		"id": "LI-0064",
+		"service": "Monitoring",
+		"sku": "Dashboards",
+		"region": "us-east",
+		"cost": 76.85
+	},
+	{
+		"id": "LI-0065",
+		"service": "NAT gateway",
+		"sku": "Gateway hours",
+		"region": "eu-central",
+		"cost": 145.07
+	},
+	{
+		"id": "LI-0066",
+		"service": "NAT gateway",
+		"sku": "Processed traffic",
+		"region": "eu-central",
+		"cost": 276.41
+	},
+	{
+		"id": "LI-0067",
+		"service": "NAT gateway",
+		"sku": "Processed traffic",
+		"region": "ap-southeast",
+		"cost": 44.75
+	},
+	{
+		"id": "LI-0068",
+		"service": "Serverless functions",
+		"sku": "Invocations",
+		"region": "eu-central",
+		"cost": 172.41
+	},
+	{
+		"id": "LI-0069",
+		"service": "Serverless functions",
+		"sku": "Compute time",
+		"region": "eu-central",
+		"cost": 215.75
+	},
+	{
+		"id": "LI-0070",
+		"service": "Serverless functions",
+		"sku": "Compute time",
+		"region": "ap-southeast",
+		"cost": 29.46
+	},
+	{
+		"id": "LI-0071",
+		"service": "Message queues",
+		"sku": "Requests",
+		"region": "eu-central",
+		"cost": 183.71
+	},
+	{
+		"id": "LI-0072",
+		"service": "Search",
+		"sku": "Instance hours",
+		"region": "eu-central",
+		"cost": 162.35
+	},
+	{
+		"id": "LI-0073",
+		"service": "Search",
+		"sku": "Instance hours",
+		"region": "ap-southeast",
+		"cost": 16.01
+	},
+	{
+		"id": "LI-0074",
+		"service": "Search",
+		"sku": "Storage",
+		"region": "eu-central",
+		"cost": 95.74
+	},
+	{
+		"id": "LI-0075",
+		"service": "Search",
+		"sku": "Storage",
+		"region": "us-east",
+		"cost": 65.08
+	},
+	{
+		"id": "LI-0076",
+		"service": "Container registry",
+		"sku": "Storage",
+		"region": "eu-central",
+		"cost": 85.73
+	},
+	{
+		"id": "LI-0077",
+		"service": "Container registry",
+		"sku": "Storage",
+		"region": "us-east",
+		"cost": 29.97
+	},
+	{
+		"id": "LI-0078",
+		"service": "Container registry",
+		"sku": "Storage",
+		"region": "ap-southeast",
+		"cost": 15.98
+	},
+	{
+		"id": "LI-0079",
+		"service": "Container registry",
+		"sku": "Transfer",
+		"region": "eu-central",
+		"cost": 68.46
+	},
+	{
+		"id": "LI-0080",
+		"service": "Container registry",
+		"sku": "Transfer",
+		"region": "us-east",
+		"cost": 30.31
+	},
+	{
+		"id": "LI-0081",
+		"service": "Machine learning",
+		"sku": "Training hours",
+		"region": "eu-central",
+		"cost": 60.78
+	},
+	{
+		"id": "LI-0082",
+		"service": "Machine learning",
+		"sku": "Training hours",
+		"region": "us-east",
+		"cost": 37.87
+	},
+	{
+		"id": "LI-0083",
+		"service": "Machine learning",
+		"sku": "Training hours",
+		"region": "ap-southeast",
+		"cost": 8.7
+	},
+	{
+		"id": "LI-0084",
+		"service": "Machine learning",
+		"sku": "Endpoints",
+		"region": "eu-central",
+		"cost": 58.29
+	},
+	{
+		"id": "LI-0085",
+		"service": "Machine learning",
+		"sku": "Endpoints",
+		"region": "us-east",
+		"cost": 22.03
+	},
+	{
+		"id": "LI-0086",
+		"service": "Backup",
+		"sku": "Snapshot storage",
+		"region": "eu-central",
+		"cost": 82.84
+	},
+	{
+		"id": "LI-0087",
+		"service": "Backup",
+		"sku": "Snapshot storage",
+		"region": "ap-southeast",
+		"cost": 23.55
+	},
+	{
+		"id": "LI-0088",
+		"service": "Secrets manager",
+		"sku": "Secrets",
+		"region": "eu-central",
+		"cost": 29.07
+	},
+	{
+		"id": "LI-0089",
+		"service": "Secrets manager",
+		"sku": "Secrets",
+		"region": "us-east",
+		"cost": 16.29
+	},
+	{
+		"id": "LI-0090",
+		"service": "Secrets manager",
+		"sku": "Secrets",
+		"region": "ap-southeast",
+		"cost": 8
+	},
+	{
+		"id": "LI-0091",
+		"service": "Secrets manager",
+		"sku": "API calls",
+		"region": "eu-central",
+		"cost": 39.38
+	},
+	{
+		"id": "LI-0092",
+		"service": "Secrets manager",
+		"sku": "API calls",
+		"region": "ap-southeast",
+		"cost": 3.78
+	},
+	{
+		"id": "LI-0093",
+		"service": "Email delivery",
+		"sku": "Messages",
+		"region": "eu-central",
+		"cost": 38.34
+	},
+	{
+		"id": "LI-0094",
+		"service": "Email delivery",
+		"sku": "Messages",
+		"region": "ap-southeast",
+		"cost": 9.96
+	},
+	{
+		"id": "LI-0095",
+		"service": "Key management",
+		"sku": "Keys",
+		"region": "eu-central",
+		"cost": 25.12
+	},
+	{
+		"id": "LI-0096",
+		"service": "Key management",
+		"sku": "Keys",
+		"region": "us-east",
+		"cost": 8
+	},
+	{
+		"id": "LI-0097",
+		"service": "Key management",
+		"sku": "Keys",
+		"region": "ap-southeast",
+		"cost": 3.14
+	},
+	{
+		"id": "LI-0098",
+		"service": "Key management",
+		"sku": "Requests",
+		"region": "eu-central",
+		"cost": 27.98
+	},
+	{
+		"id": "LI-0099",
+		"service": "Key management",
+		"sku": "Requests",
+		"region": "ap-southeast",
+		"cost": 4.85
+	},
+	{
+		"id": "LI-0100",
+		"service": "DNS",
+		"sku": "Hosted zones",
+		"region": "eu-central",
+		"cost": 12.24
+	},
+	{
+		"id": "LI-0101",
+		"service": "DNS",
+		"sku": "Hosted zones",
+		"region": "ap-southeast",
+		"cost": 3.35
+	},
+	{
+		"id": "LI-0102",
+		"service": "DNS",
+		"sku": "Queries",
+		"region": "eu-central",
+		"cost": 14.26
+	},
+	{
+		"id": "LI-0103",
+		"service": "DNS",
+		"sku": "Queries",
+		"region": "ap-southeast",
+		"cost": 2.13
+	},
+	{
+		"id": "LI-0104",
+		"service": "VPN",
+		"sku": "Connection hours",
+		"region": "eu-central",
+		"cost": 14.96
+	},
+	{
+		"id": "LI-0105",
+		"service": "VPN",
+		"sku": "Connection hours",
+		"region": "ap-southeast",
+		"cost": 4.45
+	},
+	{
+		"id": "LI-0106",
+		"service": "Certificates",
+		"sku": "Private certificates",
+		"region": "eu-central",
+		"cost": 6.82
+	},
+	{
+		"id": "LI-0107",
+		"service": "Certificates",
+		"sku": "Private certificates",
+		"region": "us-east",
+		"cost": 4.81
+	},
+	{
+		"id": "LI-0108",
+		"service": "Certificates",
+		"sku": "Private certificates",
+		"region": "ap-southeast",
+		"cost": 1.42
+	}
+]

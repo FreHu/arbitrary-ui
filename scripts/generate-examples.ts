@@ -961,6 +961,75 @@ function dailyCandles() {
  * Generates parcel deliveries: each carrier with its own typical time and how much it varies, a few parcels
  * stuck for days. A sum or an average per carrier would hide all of that.
  */
+/**
+ * Builds a month's cloud bill as its line items: a service, what of it was used (SKU), a region and
+ * the cost. A few services cost most of it and a long tail costs little each, as a real bill runs:
+ * too many groups for a pie, which a treemap shows whole.
+ */
+function cloudBill() {
+	const r = random(31);
+	const services: [string, number, string[]][] = [
+		// Service, its rough monthly cost in USD, what is billed under it.
+		[
+			'Compute',
+			18400,
+			['On-demand instances', 'Reserved instances', 'Spot instances']
+		],
+		['Kubernetes', 9600, ['Cluster management', 'Worker nodes']],
+		[
+			'Database',
+			8200,
+			['Instance hours', 'Storage', 'Backups', 'I/O requests']
+		],
+		[
+			'Object storage',
+			5100,
+			['Standard storage', 'Infrequent access', 'Requests']
+		],
+		['Data transfer', 4300, ['Internet egress', 'Inter-region', 'Inter-zone']],
+		['Content delivery', 2900, ['Requests', 'Edge traffic']],
+		['Load balancing', 2100, ['Load balancer hours', 'Processed traffic']],
+		['Data warehouse', 1900, ['Queries', 'Storage']],
+		['Logging', 1500, ['Ingestion', 'Retention']],
+		['Cache', 1200, ['Node hours']],
+		['Monitoring', 980, ['Metrics', 'Alerts', 'Dashboards']],
+		['NAT gateway', 760, ['Gateway hours', 'Processed traffic']],
+		['Serverless functions', 640, ['Invocations', 'Compute time']],
+		['Message queues', 420, ['Requests']],
+		['Search', 390, ['Instance hours', 'Storage']],
+		['Container registry', 260, ['Storage', 'Transfer']],
+		['Machine learning', 240, ['Training hours', 'Endpoints']],
+		['Backup', 210, ['Snapshot storage']],
+		['Secrets manager', 120, ['Secrets', 'API calls']],
+		['Email delivery', 95, ['Messages']],
+		['Key management', 70, ['Keys', 'Requests']],
+		['DNS', 48, ['Hosted zones', 'Queries']],
+		['VPN', 36, ['Connection hours']],
+		['Certificates', 12, ['Private certificates']]
+	];
+	const regions: [string, number][] = [
+		['eu-central', 6],
+		['us-east', 3],
+		['ap-southeast', 1]
+	];
+	const rows: Record<string, unknown>[] = [];
+	for (const [service, monthly, skus] of services)
+		for (const sku of skus)
+			for (const [region, weight] of regions) {
+				// A service runs mostly where the customers are; some SKUs aren't used in every region.
+				if (region !== 'eu-central' && r.chance(0.35)) continue;
+				const share = weight / 10 / skus.length;
+				rows.push({
+					id: `LI-${String(rows.length + 1).padStart(4, '0')}`,
+					service,
+					sku,
+					region,
+					cost: cents(monthly * share * r.between(0.6, 1.4))
+				});
+			}
+	return rows;
+}
+
 function deliveries() {
 	const r = random(40);
 	const carriers: [string, number, number, number][] = [
@@ -4554,6 +4623,25 @@ const examples: Example[] = [
 				groupBy: 'channel',
 				chart: 'pie',
 				measure: 'revenue'
+			}
+		}
+	},
+	// A month's cloud bill by service (`chart: treemap`): two dozen services, a few costing most of it,
+	// every one shown, where a pie would lump the tail into "Other".
+	{
+		file: '05-charts/30-treemap',
+		data: cloudBill(),
+		hints: {
+			cost: {
+				format: 'money',
+				currency: 'USD',
+				aggregate: 'sum'
+			},
+			sku: { label: 'SKU' },
+			$: {
+				groupBy: 'service',
+				chart: 'treemap',
+				measure: 'cost'
 			}
 		}
 	},

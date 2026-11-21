@@ -27,6 +27,7 @@
 	import LineChart from './LineChart.svelte';
 	import PieChart, { foldSlices, type Slice } from './PieChart.svelte';
 	import TableView from './TableView.svelte';
+	import TreemapChart from './TreemapChart.svelte';
 	import { aggregatedColumns, groupBucket, groupedRows } from './table-figures';
 
 	/**
@@ -240,10 +241,9 @@
 			: formatValue(group, raw, r.cells, s.format, hintOf(group)).text;
 	}
 
-	const pie = $derived.by(() => {
+	/** Lists each group's share of the measure, for a pie or a treemap, with the chart's title. */
+	const shares = $derived.by(() => {
 		const m = chartMeasure;
-		// The summed rows' shared fields: all in EUR, an "Other" slice reads in euros too.
-		const common = commonFields(filtered);
 		const slices: Slice[] = grouped.rows.map((r) => {
 			const n = measureOf(r, m.key);
 			return {
@@ -253,11 +253,20 @@
 			};
 		});
 		return {
-			slices: foldSlices(slices, (n) => measureText(m.key, n, common)),
+			slices,
 			title: t('group.chartTitle', {
 				measure: m.label,
 				group: inSentence(labelOf(group))
 			})
+		};
+	});
+	const pie = $derived.by(() => {
+		// The summed rows' shared fields: all in EUR, an "Other" slice reads in euros too.
+		const common = commonFields(filtered);
+		const m = chartMeasure;
+		return {
+			slices: foldSlices(shares.slices, (n) => measureText(m.key, n, common)),
+			title: shares.title
 		};
 	});
 
@@ -378,6 +387,12 @@
 		<PieChart
 			slices={pie.slices}
 			title={pie.title}
+			ontreemap={() => (chart = 'treemap')}
+		/>
+	{:else if drawn === 'treemap'}
+		<TreemapChart
+			cells={shares.slices}
+			title={shares.title}
 		/>
 	{/if}
 {/snippet}

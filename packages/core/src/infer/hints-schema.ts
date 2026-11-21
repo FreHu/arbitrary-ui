@@ -610,6 +610,10 @@ const HINT_PROPERTIES = {
 		['bars', 'Bars, as columns when grouped by date'],
 		['line', 'A line, when grouped by date; otherwise bars'],
 		['pie', "Each group's share of the whole"],
+		[
+			'treemap',
+			"Each group's share of the whole as a rectangle sized by it: every group, however many, the biggest first"
+		],
 		['spread', 'Each group\'s values as a box plot: the `"measure"` column\'s']
 	] satisfies [ChartKind, string][]),
 	measure: {

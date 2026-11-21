@@ -215,6 +215,7 @@ export interface MessageArgs {
 	'chart.pieLargestFirst': never;
 	'chart.pieOrder': never;
 	'chart.pieShare': never;
+	'chart.pieShowTreemap': never;
 	'chart.pieSlice': never;
 	'chart.pieTooManyGroups': { share: string | number };
 	'chart.pieValue': never;
@@ -442,6 +443,7 @@ export interface MessageArgs {
 	'group.stackBy': never;
 	'group.stackByTitle': never;
 	'group.stackedBy': { column: string | number };
+	'group.treemap': never;
 	'group.ungroup': never;
 	'hints.errorBadLabel': { pattern: string | number };
 	'hints.errorBadLabelIn': { lang: string | number; pattern: string | number };

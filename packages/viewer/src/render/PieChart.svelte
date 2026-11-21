@@ -48,6 +48,7 @@
 	import ChartTip from './ChartTip.svelte';
 	import ChartMenu from './ChartMenu.svelte';
 	import type { MenuItem } from './menu';
+	import { BUTTON } from './table-view';
 	import './palette.css';
 
 	/**
@@ -57,11 +58,14 @@
 	let {
 		slices: given,
 		title,
-		menu: extra
+		menu: extra,
+		ontreemap
 	}: {
 		slices: Slice[];
 		title: string;
 		menu?: () => MenuItem[];
+		/** Shows the groups as a treemap instead, offered when there are too many for a pie. */
+		ontreemap?: () => void;
 	} = $props();
 
 	let largestFirst = $state(false);
@@ -130,9 +134,19 @@
 
 {#if otherShare > OTHER_WARN}
 	<!-- A pie whose biggest slice is "Other" answers nothing; say so instead of drawing it. -->
-	<p class="au-pie warning">
-		{t('chart.pieTooManyGroups', { share: pct(slices.at(-1)!.value) })}
-	</p>
+	<div class="au-pie too-many">
+		<p class="warning">
+			{t('chart.pieTooManyGroups', { share: pct(slices.at(-1)!.value) })}
+		</p>
+		{#if ontreemap}
+			<button
+				class={BUTTON}
+				onclick={ontreemap}
+			>
+				{t('chart.pieShowTreemap')}
+			</button>
+		{/if}
+	</div>
 {:else}
 	<figure
 		class="au-pie pie"
@@ -226,6 +240,12 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		.too-many {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem 0.75rem;
+		}
 		.warning {
 			max-width: 28rem;
 			font-size: var(--text-xs);

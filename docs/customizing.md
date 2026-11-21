@@ -144,7 +144,7 @@ Layout (`view`), which forces how a structure is laid out:
 
 Charts, on the table: `$` when the data is the list itself, the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`):
 
-- `groupBy` with `chart` (`bars`, `line`, `pie`, `spread`), `measure` and `split` (the column to stack by, one with 2 to 12 values); without `groupBy` they do nothing, and a `line` over groups that aren't dates draws bars. `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table; unset, the chart counts rows. For `spread`, the column whose values it spreads.
+- `groupBy` with `chart` (`bars`, `line`, `pie`, `treemap`, `spread`), `measure` and `split` (the column to stack by, one with 2 to 12 values); without `groupBy` they do nothing, and a `line` over groups that aren't dates draws bars. `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table; unset, the chart counts rows. For `spread`, the column whose values it spreads.
 
   ```json
   { "$.orders": { "groupBy": "city", "chart": "pie", "measure": "items" } }
