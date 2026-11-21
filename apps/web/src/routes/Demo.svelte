@@ -51,6 +51,13 @@
 
 	let current = $state<(typeof DEMOS)[number]['id']>(DEMOS[0].id);
 	let doc = $state.raw<ViewerDoc>();
+	/** Holds the example on show, whose files beside it (a song, its lyrics) its page names. */
+	let shownExample = $state.raw<(typeof ALL)[number]>();
+	/** Reads a file the example names by its path, from the files beside it: the app's example folder, here. */
+	const host = {
+		localFile: async (path: string) =>
+			shownExample?.beside?.[path.replace(/^\.\//, '')]?.()
+	};
 	/** Holds the page's light or dark, read before the viewer sets its own on the html element. */
 	let mode = $state<'light' | 'dark'>();
 	const tabs = $state<HTMLButtonElement[]>([]);
@@ -112,6 +119,7 @@
 		inBackground(
 			loadExample(example).then((l) => {
 				if (stale) return;
+				shownExample = example;
 				doc = docOf({
 					text: l.text,
 					name: example.file,
@@ -220,7 +228,10 @@
 			<CrossFade {showText}>
 				{#snippet page()}
 					{#if doc}
-						<Viewer {doc} />
+						<Viewer
+							{doc}
+							{host}
+						/>
 					{/if}
 				{/snippet}
 				{#snippet file()}
