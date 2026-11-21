@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- Open folder and Open files… start where you last picked a folder or files, each remembering its own place.
 - A folder opens at once whatever its size, node_modules and all: it lists what it holds itself, a subfolder when you open it, and its tree every file below but .git and what .gitignore names, filling in as it goes; a subfolder's row no longer counts its files.
 - A decoded value's badge (base64 JSON, JWT) shows the value as written when clicked, and hides it again: the raw link beside it is gone.
 - The icon before a field's name says the kind of value it holds when you hover it: Date and time, Category, Amount of money.

@@ -29,11 +29,15 @@ interface DataTransferItem {
 
 interface Window {
 	showOpenFilePicker(o?: {
+		/** Names the picker, so the browser opens it where the last one of that name was left. */
+		id?: string;
 		multiple?: boolean;
 		types?: FilePickerAcceptType[];
 		startIn?: FileSystemHandle | 'documents' | 'downloads' | 'desktop';
 	}): Promise<FileSystemFileHandle[]>;
 	showDirectoryPicker(o?: {
+		/** Names the picker, so the browser opens it where the last one of that name was left. */
+		id?: string;
 		mode?: 'read' | 'readwrite';
 		startIn?: FileSystemHandle | 'documents' | 'downloads' | 'desktop';
 	}): Promise<FileSystemDirectoryHandle>;

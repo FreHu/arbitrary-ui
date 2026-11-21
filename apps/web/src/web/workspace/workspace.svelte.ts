@@ -741,6 +741,7 @@ export class Workspace {
 		let handles: FileSystemFileHandle[];
 		try {
 			handles = await window.showOpenFilePicker({
+				id: 'open-files',
 				multiple: true,
 				types: [
 					{
@@ -797,6 +798,7 @@ export class Workspace {
 		let handle: FileSystemDirectoryHandle;
 		try {
 			handle = await window.showDirectoryPicker({
+				id: 'open-folder',
 				mode: 'read'
 			});
 		} catch {
