@@ -38,8 +38,8 @@ try {
 	await report(`open ${total} rows`, Date.now() - t);
 
 	await page.getByRole('button', { name: 'Search items' }).first().click();
-	// The table's own box, by its placeholder ("Search 1,000,000 rows…"): the header's searches the document.
-	const search = page.getByPlaceholder(/^Search [\d,]+ rows?…$/).first();
+	// The table's own box, by its placeholder ("Search 1,000,000 items…"): the header's searches the document.
+	const search = page.getByPlaceholder(/^Search [\d,]+ items?…$/).first();
 	t = Date.now();
 	await search.fill('vienna');
 	await page
