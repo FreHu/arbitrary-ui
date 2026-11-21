@@ -1,4 +1,6 @@
+import { headingAnchor } from '@arbitrary-ui/core/infer/markdown-hints';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { shadowOf } from './shadow';
 
 /** Describes what a host did with a link in the document to a path (ViewerHost.openLink). */
 export type LinkOpened =
@@ -64,14 +66,7 @@ export function shutBecause(r: LinkOpened, file: string): string | undefined {
 	return undefined;
 }
 
-const slug = (text: string) =>
-	text
-		.trim()
-		.toLowerCase()
-		.replace(/[^\p{L}\p{N}\s-]/gu, '')
-		.replace(/\s+/g, '-');
-
-/** Finds the element a `#fragment` names in `root`: by its id, else the heading whose slug it is. */
+/** Finds the element a `#fragment` names in `root`: by its id, else the heading whose anchor it is. */
 export function headingIn(
 	root: ParentNode,
 	fragment: string
@@ -85,14 +80,41 @@ export function headingIn(
 	return (
 		target
 		?? [...root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')].find(
-			(h) => slug(h.textContent ?? '') === slug(fragment)
+			(h) => headingAnchor(h.textContent ?? '') === headingAnchor(fragment)
 		)
 	);
 }
 
-/** Scrolls to `el` and puts the keyboard there, so Tab goes on from it. */
+/**
+ * Scrolls to `el` and puts the keyboard there, so Tab goes on from it. Only the box the document
+ * scrolls in moves: scrolling the page around it too would put a page's own sticky header over `el`
+ * (a viewer embedded in a landing page).
+ */
 export function goTo(el: HTMLElement) {
 	el.setAttribute('tabindex', '-1');
 	el.focus({ preventScroll: true });
-	el.scrollIntoView({ block: 'start' });
+	const box = scrollerOf(el);
+	if (!box) {
+		el.scrollIntoView({ block: 'start' });
+		return;
+	}
+	box.scrollTo({
+		top:
+			box.scrollTop
+			+ el.getBoundingClientRect().top
+			- box.getBoundingClientRect().top
+			- parseFloat(getComputedStyle(el).scrollMarginTop || '0')
+	});
+}
+
+/** Finds the nearest box `el` scrolls in, across a shadow root's edge; undefined when it's the window. */
+export function scrollerOf(el: HTMLElement): HTMLElement | undefined {
+	let at: Element | null = el.parentElement;
+	while (at) {
+		if (at === document.documentElement || at === document.body) return;
+		if (/auto|scroll|overlay/.test(getComputedStyle(at).overflowY))
+			return at as HTMLElement;
+		at = at.parentElement ?? shadowOf(at)?.host ?? null;
+	}
+	return undefined;
 }

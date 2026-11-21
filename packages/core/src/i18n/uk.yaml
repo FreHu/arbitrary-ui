@@ -1885,9 +1885,16 @@ changelog:
 document:
   # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Показати як'
-  # Heading of a markdown document's list of its headings, beside its text; each one a click
-  # away. The reader can close it.
+  # Name of a markdown document's list of its headings, beside its text, for screen readers; each
+  # one a click away.
   onThisPage: 'На цій сторінці'
+  # Icon button in a markdown document's corner: shows or hides its outline, the list of its
+  # headings. Pressed while the outline shows.
+  outline: 'Зміст'
+  # Tooltip of the outline button while the outline is hidden.
+  outlineShow: 'Показати зміст заголовків'
+  # Tooltip of the outline button while the outline shows.
+  outlineHide: 'Сховати зміст заголовків'
   # The same list where there is no room beside the text: a heading that opens it above the text.
   contents: 'Зміст'
   # Placeholder and screen-reader name of the box above that list that narrows it to the headings

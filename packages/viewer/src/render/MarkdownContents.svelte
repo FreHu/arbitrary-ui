@@ -13,7 +13,7 @@
 	/** Sets the entry count past which the outline has a box to filter them. */
 	const FILTER_FROM = 10;
 
-	/** Picks the headings an outline lists, by their place in `markdownHeadings`: all but the title. */
+	/** Picks the headings under the title, by their place in `markdownHeadings`: the title is listed apart, first. */
 	export function contentsOf(doc: MarkdownDoc): number[] {
 		const headings = markdownHeadings(doc);
 		const title = titleIndex(headings);
@@ -22,9 +22,6 @@
 
 	export const hasContents = (doc: MarkdownDoc) =>
 		contentsOf(doc).length >= AT_LEAST;
-
-	/** The reader closed the outline beside the text: it stays closed for the next document. */
-	let closed = $state(false);
 </script>
 
 <script lang="ts">
@@ -32,14 +29,13 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import HeadingList from './HeadingList.svelte';
 	import { pathAttr, settings } from './context';
-	import { goTo } from './links';
-	import { shadowOf } from './shadow';
+	import { goTo, scrollerOf } from './links';
 
 	/**
 	 * Shows a markdown document's outline, part of the document: "On this page" beside the text when
 	 * there is room, a "Contents" that opens above it when there isn't. It marks the section being
-	 * read as the text scrolls and goes to a heading on a click. It lists the two levels under the
-	 * title, the second only in the section being read, and every heading once filtered.
+	 * read as the text scrolls and goes to a heading on a click. It lists the title, then the two
+	 * levels under it, the second only in the section being read, and every heading once filtered.
 	 */
 	let {
 		doc,
@@ -71,18 +67,27 @@
 		return out;
 	});
 
+	/** Holds the document's title: listed first, it takes the reader back to the top. */
+	const title = $derived(titleIndex(headings));
+	/** Lists the title, when there is one, before the headings under it. */
+	const withTitle = (entries: number[]) =>
+		title >= 0 ? [title, ...entries] : entries;
+
 	/** Holds the heading whose section is being read, by its place in `headings`. */
 	let reading = $state(-1);
-	/** Finds the listed entry for it: itself, or the heading it sits under. */
+	/** Finds the listed entry for it: itself, or the heading it sits under; the title while its text is read. */
 	const marked = $derived.by(() => {
-		const listed = new Set(candidates);
+		const listed = new Set(withTitle(candidates));
 		for (let i = reading; i >= 0; i--) if (listed.has(i)) return i;
 		return -1;
 	});
 	const listed = $derived(
-		candidates.filter(
-			(i) =>
-				headings[i].level === top || (marked >= 0 && topOf[i] === topOf[marked])
+		withTitle(
+			candidates.filter(
+				(i) =>
+					headings[i].level === top
+					|| (marked >= 0 && marked !== title && topOf[i] === topOf[marked])
+			)
 		)
 	);
 
@@ -100,18 +105,6 @@
 		const nth = headings.filter((o, j) => j < i && o.block === h.block).length;
 		return parts.filter((p) => p.matches('h1,h2,h3,h4,h5,h6'))[nth] as
 			HTMLElement | undefined;
-	}
-
-	/** Finds the nearest box the document scrolls in; undefined when it's the window. */
-	function scrollerOf(el: HTMLElement): HTMLElement | undefined {
-		let at: Element | null = el.parentElement;
-		while (at) {
-			if (at === document.documentElement || at === document.body) return;
-			if (/auto|scroll|overlay/.test(getComputedStyle(at).overflowY))
-				return at as HTMLElement;
-			at = at.parentElement ?? shadowOf(at)?.host ?? null;
-		}
-		return undefined;
 	}
 
 	let height = $state<number>();
@@ -183,8 +176,9 @@
 	<HeadingList
 		{headings}
 		{listed}
-		all={candidates.length >= FILTER_FROM ? all : candidates}
+		all={withTitle(candidates.length >= FILTER_FROM ? all : candidates)}
 		current={marked}
+		{title}
 		filterable={candidates.length >= FILTER_FROM}
 		{pathOf}
 		onpick={pick}
@@ -198,18 +192,8 @@
 		aria-label={t('document.onThisPage')}
 		style:--contents-height={height ? `${height}px` : undefined}
 	>
-		<button
-			class="toggle"
-			aria-expanded={!closed}
-			onclick={() => (closed = !closed)}
-		>
-			<IconChevronRight
-				class="chevron line-icon {closed ? '' : 'open'}"
-				aria-hidden="true"
-			/>
-			{t('document.onThisPage')}
-		</button>
-		{#if !closed}{@render list(t('document.onThisPage'))}{/if}
+		<!-- The headings alone: beside the text they need no caption to say what they are. -->
+		{@render list(t('document.onThisPage'))}
 	</nav>
 {:else}
 	<details class="au-contents contents narrow">
@@ -260,9 +244,6 @@
 		.toggle :global(.chevron) {
 			color: var(--color-ink-soft);
 			transition: rotate 0.15s;
-		}
-		.toggle :global(.chevron.open) {
-			rotate: 90deg;
 		}
 		/* Folded, as tall as a tool button (1.625rem, border included), so it sits in a row of them. */
 		.narrow {

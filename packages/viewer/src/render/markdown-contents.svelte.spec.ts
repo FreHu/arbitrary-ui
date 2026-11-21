@@ -39,13 +39,28 @@ describe("a markdown document's outline", () => {
 			await expect.element(nav()).toBeVisible();
 		});
 
-		it('lists the sections beside the text, the title left out', () => {
+		it('lists the title, then the sections beside the text, the title at their indent', () => {
 			expect(entries()).toEqual([
+				'Release notes',
 				'Version 1',
 				'Fixed in 1',
 				...Array.from({ length: 11 }, (_, i) => `Version ${i + 2}`)
 			]);
 			expect(current()).toBe('Version 1');
+			const depth = (text: string) =>
+				[...document.querySelectorAll<HTMLElement>('.au-contents li')]
+					.find((li) => li.textContent?.trim() === text)
+					?.style.getPropertyValue('--depth');
+			expect(depth('Release notes')).toBe(depth('Version 1'));
+		});
+
+		it('goes back to the top from the title', async () => {
+			window.scrollTo(0, headingTop('Version 4') + window.scrollY);
+			await expect.poll(current).toBe('Version 4');
+			await nav()
+				.getByRole('button', { name: 'Release notes', exact: true })
+				.click();
+			await expect.poll(() => window.scrollY).toBeLessThan(20);
 		});
 
 		it('marks the section being read as the text scrolls', async () => {
@@ -85,13 +100,22 @@ describe("a markdown document's outline", () => {
 			await userEvent.fill(search, '');
 		});
 
-		it('closes beside the text, and stays closed', async () => {
-			const toggle = nav().getByRole('button', { name: 'On this page' });
-			await toggle.click();
-			await expect.element(toggle).toHaveAttribute('aria-expanded', 'false');
-			expect(entries()).toEqual([]);
-			await toggle.click();
-			await expect.element(toggle).toHaveAttribute('aria-expanded', 'true');
+		it('shows the headings alone beside the text, with no caption over them', () => {
+			const nav = document.querySelector('nav.au-contents')!;
+			expect(nav.querySelector('[aria-expanded]')).toBeNull();
+			expect(nav.textContent).not.toContain('On this page');
+		});
+
+		it('hides and shows again from the button in the document’s corner', async () => {
+			const button = page.getByRole('button', { name: 'Outline', exact: true });
+			await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+			await button.click();
+			await expect
+				.poll(() => document.querySelector('.au-contents'))
+				.toBeNull();
+			await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+			await button.click();
+			await expect.element(nav()).toBeVisible();
 		});
 	});
 

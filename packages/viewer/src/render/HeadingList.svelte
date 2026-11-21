@@ -14,6 +14,7 @@
 		listed,
 		all = listed,
 		current = -1,
+		title = -1,
 		filterable = false,
 		pathOf,
 		onpick,
@@ -24,6 +25,8 @@
 		listed: number[];
 		/** Picks which the box filters, by their place in `headings`. */
 		all?: number[];
+		/** Holds the document's title, by its place in `headings`: listed first, at the top level's indent. */
+		title?: number;
 		/** Holds the one marked as being read, by its place in `headings`. */
 		current?: number;
 		filterable?: boolean;
@@ -39,7 +42,9 @@
 	const rows = $derived(
 		folded ? all.filter((i) => fold(headings[i].text).includes(folded)) : listed
 	);
-	const top = $derived(Math.min(...all.map((i) => headings[i].level)));
+	const top = $derived(
+		Math.min(...all.filter((i) => i !== title).map((i) => headings[i].level))
+	);
 
 	let list = $state<HTMLElement>();
 	// The entry being read stays in view in the list, which scrolls on its own: scrollIntoView
@@ -80,7 +85,7 @@
 >
 	{#each rows as i (i)}
 		{@const h = headings[i]}
-		<li style:--depth={h.level - top}>
+		<li style:--depth={i === title ? 0 : h.level - top}>
 			<button
 				class="au-heading-entry entry"
 				class:current={i === current}

@@ -6,6 +6,7 @@
 	import { pathAttr, settings } from './context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
 	import MarkdownContents, { hasContents } from './MarkdownContents.svelte';
+	import { outline } from './outline-shown.svelte';
 	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
@@ -57,10 +58,10 @@
 <article
 	bind:this={article}
 	class="au-markdown-doc doc"
-	class:wide={contents && wide}
+	class:wide={contents && wide && outline.shown}
 	{@attach measure}
 >
-	{#if contents && article && !wide}
+	{#if contents && article && !wide && outline.shown}
 		<MarkdownContents
 			{doc}
 			root={article}
@@ -105,7 +106,7 @@
 			</div>
 		{/if}
 	</div>
-	{#if contents && article && wide}
+	{#if contents && article && wide && outline.shown}
 		<MarkdownContents
 			{doc}
 			root={article}

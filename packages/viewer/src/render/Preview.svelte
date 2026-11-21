@@ -41,6 +41,10 @@
 	} from './context';
 	import DocumentSearch from './DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
+	import { hasContents } from './MarkdownContents.svelte';
+	import { outline } from './outline-shown.svelte';
+	import { tooltip } from './tooltip';
+	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import { maximize, restoreOnEscape } from './maximize';
 	import IconSprite from './IconSprite.svelte';
 	import LinkNote from './LinkNote.svelte';
@@ -211,6 +215,10 @@
 					ids: new Map<string, unknown>()
 				}
 			: normalizeRefs(normalize(maskValue(shownValue, hints, shownPath)))
+	);
+	/** Tells whether the document is a markdown page with an outline, which the corner shows or hides. */
+	const outlined = $derived(
+		doc.value instanceof MarkdownDoc && hasContents(doc.value)
 	);
 	/** Holds the field the value is, for what a field's name tells (`tags` as chips). */
 	const key = $derived(
@@ -508,11 +516,29 @@
 </script>
 
 {#snippet docTools()}
-	<MaximizeButton
-		{maximized}
-		onclick={() => (maximized = !maximized)}
-		class="code-tool"
-	/>
+	{#if maximizable}
+		<MaximizeButton
+			{maximized}
+			onclick={() => (maximized = !maximized)}
+			class="code-tool"
+		/>
+	{/if}
+	{#if outlined}
+		<button
+			class="code-tool"
+			aria-label={t('document.outline')}
+			aria-pressed={outline.shown}
+			use:tooltip={outline.shown
+				? t('document.outlineHide')
+				: t('document.outlineShow')}
+			onclick={() => (outline.shown = !outline.shown)}
+		>
+			<IconTableOfContents
+				class="icon"
+				aria-hidden="true"
+			/>
+		</button>
+	{/if}
 {/snippet}
 
 <svelte:window
@@ -534,11 +560,11 @@
 			value={doc.value}
 			source={searchSource}
 			onreveal={revealFound}
-			tools={maximizable ? docTools : undefined}
+			tools={maximizable || outlined ? docTools : undefined}
 			opener={searchOpener}
 			opens={openSearch}
 		/>
-	{:else if maximizable}
+	{:else if maximizable || outlined}
 		<div class="au-doc-tools corner-tools screen-only">
 			{@render docTools()}
 		</div>

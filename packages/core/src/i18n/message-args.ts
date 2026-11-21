@@ -275,6 +275,9 @@ export interface MessageArgs {
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
 	'document.onThisPage': never;
+	'document.outline': never;
+	'document.outlineHide': never;
+	'document.outlineShow': never;
 	'document.showAs': never;
 	'editor.loadFailed': never;
 	'editor.loading': never;

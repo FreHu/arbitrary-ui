@@ -16,6 +16,10 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - A new example, Charts: a table grouped into bars, columns over time and a scatter, step by step; the welcome page leaves its chart to it.
 - Scatter from a column's menu leaves ID columns out: an amount plots against the next amount, and an ID offers no scatter.
 - A markdown file's code block of data is named on its fence (` ```csv #sales `) and its hints reach it by that name, `$.blocks.sales`, wherever the text moves it; Save to hints writes the name, and no longer writes one block's sort or filter for every block.
+- The outline of a markdown file lists its title too, first: a click on it goes back to the top, and it is marked while you read the text before the first section.
+- The outline beside a markdown page has no caption over it: the headings alone. A button in the document's corner hides it or shows it again, and the corner's buttons stay in sight as the document scrolls.
+- A click on a heading in the outline scrolls the document's own box, and no longer the page around it, where a page's header could cover the heading.
+- A document filling the window keeps the colour it sat on (an embed's box, a panel) instead of the viewer's page colour.
 
 ## 2026-11-20
 

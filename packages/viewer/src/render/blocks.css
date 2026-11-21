@@ -151,14 +151,19 @@
 			opacity: 0;
 		}
 	}
-	/* The document's buttons (fill the window, the search) in the preview's top corner, taking no
-	   line of their own: one under the other in the gutter Preview keeps beside the content for
-	   them. Shown as a code block's are, and always while the document fills the window, so
-	   Restore is there. */
+	/* The document's buttons (fill the window, the outline, the search) in the preview's top corner,
+	   taking no line of their own: one under the other in the gutter Preview keeps beside the content
+	   for them, staying at the top as the document scrolls (sticky, floated into the gutter with no
+	   height of their own, so the text beside them doesn't move). Shown as a code block's are, and
+	   always while the document fills the window, so Restore is there. */
 	.corner-tools {
-		position: absolute;
+		position: sticky;
 		top: 0.25rem;
-		right: 0.25rem;
+		float: right;
+		height: 0;
+		/* Up and out of the padding to the corner: 4px from its edges. */
+		margin-top: -0.25rem;
+		margin-right: -1.75rem;
 		z-index: 5;
 		display: flex;
 		flex-direction: column;

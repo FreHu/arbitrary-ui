@@ -1,7 +1,22 @@
-import { overlayParent } from './shadow';
+import { overlayParent, shadowOf } from './shadow';
 
 /** Holds the nodes shown over the window, the last on top: a table maximized inside a maximized document. */
 const shown: HTMLElement[] = [];
+
+/**
+ * Finds the background `node` shows on: its own, else the first of its ancestors', across a shadow root's edge,
+ * with a colour of its own. Undefined when none has one, and the page's own colour shows.
+ */
+function backdropOf(node: HTMLElement): string | undefined {
+	let at: Element | null = node;
+	while (at) {
+		const colour = getComputedStyle(at).backgroundColor;
+		if (colour && colour !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(colour))
+			return colour;
+		at = at.parentElement ?? shadowOf(at)?.host ?? null;
+	}
+	return undefined;
+}
 
 /** Tells whether `node` is the one on top, which Esc restores first. */
 const onTop = (node: HTMLElement | undefined) =>
@@ -50,6 +65,9 @@ export function maximize(node: HTMLElement, on: boolean) {
 			// au-root, so the user's custom CSS still reaches what it shows; au-maximized's looks
 			// are in hooks.css.
 			overlay.className = 'au-root au-maximized';
+			// The colour it sat on, which the body it moves to doesn't have: an embed's box, a host's panel.
+			const backdrop = backdropOf(node);
+			if (backdrop) overlay.style.backgroundColor = backdrop;
 			overlay.append(node);
 			parent.append(overlay);
 			shown.push(node);
