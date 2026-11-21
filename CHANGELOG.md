@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A folder whose subfolders couldn't be listed names the first three and counts the rest, rather than every path: a folder deleted while it was being listed no longer fills the screen.
 - The cards-per-row box is a plain number, stepped with the arrow keys and no spin buttons; left empty, it is one.
 - A markdown file's data block shows like any table at the top of a document: Rows, Cards and Code above it however few its rows, a base64 block's "decoded from" note at the end of that toolbar, and cards with one frame each, lined up with the toolbar, JSON written in a cell under its label.
 - A table shown as code has the table's toolbar above it, not small buttons over its corner: Rows, Cards and Code, Copy, wrapping the lines and Maximize, always in sight.

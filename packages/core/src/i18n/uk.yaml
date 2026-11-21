@@ -1342,7 +1342,13 @@ folders:
   # Banner over an opened folder's table naming its subfolders that couldn't be listed (the system
   # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
   # listed. {names} are the subfolders' paths, comma-separated.
-  unlisted: 'Не вдалося показати вміст {names}: пропущено'
+  unlisted: |-
+    {count, plural,
+      =0 {Не вдалося показати вміст {names}: пропущено}
+      one {Не вдалося показати вміст {names} та ще {n} папки: пропущено}
+      few {Не вдалося показати вміст {names} та ще {n} папок: пропущено}
+      many {Не вдалося показати вміст {names} та ще {n} папок: пропущено}
+      other {Не вдалося показати вміст {names} та ще {n} папки: пропущено}}
   # Banner over a folder's table shown as a tree while the app is still listing every file below
   # it, what .gitignore names left out. {n} is how many files it has listed so far.
   walking: '{count, plural, =0 {Показуємо файли з усіх тек нижче…} other {Показуємо файли з усіх тек нижче: поки що {n}…}}'

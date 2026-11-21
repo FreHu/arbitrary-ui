@@ -60,6 +60,22 @@ import {
 import { EXAMPLES_FOLDER, HOME_FOLDER, type ShownFolder } from './folder-view';
 import { homeKind } from './home';
 
+/** Counts the subfolders that couldn't be listed named in the notice; it counts the rest. */
+const UNLISTED_NAMED = 3;
+
+/**
+ * Says which subfolders couldn't be listed: a few by name and how many more, as a folder deleted
+ * while it was being listed can leave hundreds.
+ */
+export function unlistedNotice(names: readonly string[]): string {
+	const more = Math.max(0, names.length - UNLISTED_NAMED);
+	return t('folders.unlisted', {
+		names: names.slice(0, UNLISTED_NAMED).join(', '),
+		count: more,
+		n: more.toLocaleString()
+	});
+}
+
 const STORE = {
 	fileClick: 'arbitrary-ui:file-click',
 	folderMode: 'arbitrary-ui:folder-mode',
@@ -187,11 +203,7 @@ export class Folders implements KindHost {
 		if (!at || !o || !o.files) return [];
 		const out: string[] = [];
 		if (o.unlisted?.length)
-			out.push(
-				t('folders.unlisted', {
-					names: o.unlisted.map((u) => u.name).join(', ')
-				})
-			);
+			out.push(unlistedNotice(o.unlisted.map((u) => u.name)));
 		const tree = at.mode === 'tree' && treeOf(o, at.dir)?.tree;
 		if (tree && !tree.done)
 			out.push(

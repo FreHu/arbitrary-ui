@@ -1337,7 +1337,12 @@ folders:
   # Banner over an opened folder's table naming its subfolders that couldn't be listed (the system
   # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
   # listed. {names} are the subfolders' paths, comma-separated.
-  unlisted: 'Nepodarilo sa vypísať {names}: vynechané'
+  unlisted: |-
+    {count, plural,
+      =0 {Nepodarilo sa vypísať {names}: vynechané}
+      one {Nepodarilo sa vypísať {names} a {n} ďalší priečinok: vynechané}
+      few {Nepodarilo sa vypísať {names} a {n} ďalšie priečinky: vynechané}
+      other {Nepodarilo sa vypísať {names} a {n} ďalších priečinkov: vynechané}}
   # Banner over a folder's table shown as a tree while the app is still listing every file below
   # it, what .gitignore names left out. {n} is how many files it has listed so far.
   walking: '{count, plural, =0 {Vypisujú sa súbory zo všetkých priečinkov nižšie…} other {Vypisujú sa súbory zo všetkých priečinkov nižšie: zatiaľ {n}…}}'

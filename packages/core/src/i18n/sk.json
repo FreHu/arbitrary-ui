@@ -571,7 +571,7 @@
 	"folders.examples": "Príklady",
 	"folders.forget": "Zabudnúť {name}",
 	"folders.openFolder": "Otvoriť priečinok",
-	"folders.unlisted": "Nepodarilo sa vypísať {names}: vynechané",
+	"folders.unlisted": "{count, plural,\n  =0 {Nepodarilo sa vypísať {names}: vynechané}\n  one {Nepodarilo sa vypísať {names} a {n} ďalší priečinok: vynechané}\n  few {Nepodarilo sa vypísať {names} a {n} ďalšie priečinky: vynechané}\n  other {Nepodarilo sa vypísať {names} a {n} ďalších priečinkov: vynechané}}",
 	"folders.walking": "{count, plural, =0 {Vypisujú sa súbory zo všetkých priečinkov nižšie…} other {Vypisujú sa súbory zo všetkých priečinkov nižšie: zatiaľ {n}…}}",
 	"folders.newFile": "Nový súbor…",
 	"folders.newFileName": "Názov nového súboru",

@@ -1431,8 +1431,13 @@ folders:
   openFolder: 'Open folder'
   # Banner over an opened folder's table naming its subfolders that couldn't be listed (the system
   # refused, as Windows does for the old "My Music" links in Documents); the rest of the folder is
-  # listed. {names} are the subfolders' paths, comma-separated.
-  unlisted: "Couldn't list {names}: left out"
+  # listed. {names} are the first few subfolders' paths, comma-separated; {n} (count) how many
+  # more there are, 0 when {names} has them all.
+  unlisted: |-
+    {count, plural,
+      =0 {Couldn't list {names}: left out}
+      one {Couldn't list {names} and {n} more folder: left out}
+      other {Couldn't list {names} and {n} more folders: left out}}
   # Banner over a folder's table shown as a tree while the app is still listing every file below
   # it, what .gitignore names left out. {n} is how many files it has listed so far.
   walking: '{count, plural, =0 {Listing the files in every folder below…} other {Listing the files in every folder below: {n} so far…}}'

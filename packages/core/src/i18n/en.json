@@ -571,7 +571,7 @@
 	"folders.examples": "Examples",
 	"folders.forget": "Forget {name}",
 	"folders.openFolder": "Open folder",
-	"folders.unlisted": "Couldn't list {names}: left out",
+	"folders.unlisted": "{count, plural,\n  =0 {Couldn't list {names}: left out}\n  one {Couldn't list {names} and {n} more folder: left out}\n  other {Couldn't list {names} and {n} more folders: left out}}",
 	"folders.walking": "{count, plural, =0 {Listing the files in every folder below…} other {Listing the files in every folder below: {n} so far…}}",
 	"folders.newFile": "New file…",
 	"folders.newFileName": "Name of the new file",

@@ -418,7 +418,7 @@ export interface MessageArgs {
 	'folders.sizeColumn': never;
 	'folders.tileState': { state: 'failed' | 'gone' | 'reconnect' };
 	'folders.typeColumn': never;
-	'folders.unlisted': { names: string | number };
+	'folders.unlisted': { count: number; n: string | number; names: string | number };
 	'folders.walking': { count: number; n: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
 	'group.bars': never;

@@ -571,7 +571,7 @@
 	"folders.examples": "Приклади",
 	"folders.forget": "Забути {name}",
 	"folders.openFolder": "Відкрити папку",
-	"folders.unlisted": "Не вдалося показати вміст {names}: пропущено",
+	"folders.unlisted": "{count, plural,\n  =0 {Не вдалося показати вміст {names}: пропущено}\n  one {Не вдалося показати вміст {names} та ще {n} папки: пропущено}\n  few {Не вдалося показати вміст {names} та ще {n} папок: пропущено}\n  many {Не вдалося показати вміст {names} та ще {n} папок: пропущено}\n  other {Не вдалося показати вміст {names} та ще {n} папки: пропущено}}",
 	"folders.walking": "{count, plural, =0 {Показуємо файли з усіх тек нижче…} other {Показуємо файли з усіх тек нижче: поки що {n}…}}",
 	"folders.newFile": "Новий файл…",
 	"folders.newFileName": "Назва нового файлу",
