@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A table shown as a tree that sums a column draws as a treemap from its toolbar: each group a frame with its name and total around its own cells, a click opening it and a path above going back up; a folder's tree by size, for one.
 - A folder's tree gives each folder's size and newest change on its line, and the whole folder's in the footer; sorted by size, folders rank beside files.
 - In a table shown as a tree, each group's line totals its own rows under every column the table totals, and sorting by such a column ranks each level's groups by their totals beside its rows.
 - Grouped tables chart as a treemap: every group a rectangle sized by its share, the biggest first, however many there are; a pie with too many groups offers it, and the new Treemap example shows a month's cloud bill by service.

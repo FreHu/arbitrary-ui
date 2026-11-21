@@ -407,6 +407,9 @@ chart:
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Príliš veľa skupín pre koláčový graf: {share} by pripadlo do „Ostatné“. Stromová mapa ukáže všetky skupiny, rovnako ako tabuľka nižšie.'
   pieShowTreemap: 'Zobraziť ako stromovú mapu'
+  treemapPath: 'Kde sa stromová mapa nachádza'
+  treemapTop: 'Všetko'
+  treemapOpen: 'Otvoriť „{name}“'
   pieLargestFirst: 'Od najväčšieho'
   pieOrder: 'Poradie'
   pieShare: 'Podiel'
@@ -1542,6 +1545,8 @@ table:
   cardsPerRowTitle: 'Koľko kariet stojí vedľa seba; do úzkeho panela sa ich zmestí menej'
   expandAll: 'Rozbaliť všetko'
   collapseAll: 'Zbaliť všetko'
+  treemap: 'Stromová mapa'
+  treemapTitle: 'Nakresliť strom ako obdĺžniky podľa stĺpca {column}'
   expandAllTitle: 'Rozbaliť všetky skupiny stromu'
   collapseAllTitle: 'Zbaliť všetky skupiny stromu'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,

@@ -56,12 +56,15 @@
 		type Hint,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
-	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { finiteNumber, isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import {
+		formatValue,
 		keyTooltip,
 		nestedJson,
 		opensBelow
 	} from '@arbitrary-ui/core/infer/values';
+	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
+	import TreemapChart, { type TreemapNode } from './TreemapChart.svelte';
 	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 
 	import EmptyValue from './EmptyValue.svelte';
@@ -698,6 +701,53 @@
 	);
 	/** Tells whether rows, cards and code are offered: not for a comparison, nor a list of bare values. */
 	const hasModes = $derived(!pivot && cm.available.length > 1);
+
+	/**
+	 * Finds the column a tree's treemap sizes its rectangles by: one the table sums, the `measure`
+	 * hint's if it names one, else the first. None for a comparison, nor a table that sums nothing.
+	 */
+	const treeMeasure = $derived.by(() => {
+		if (!rv.tree || pivot) return undefined;
+		const summed = cm.columns.filter((c) => cm.aggregateOf(c) === 'sum');
+		const hinted = summed.find((c) => c === hint?.measure);
+		return hinted ?? summed[0];
+	});
+	/** Shows the tree as a treemap above the table: from the toolbar, or opened by `chart: "treemap"`. */
+	let treemapOn = $state(untrack(() => hint?.chart === 'treemap'));
+	/** Turns the tree into the treemap's cells: a row by its amount, a group by its rows' sum. */
+	const treeCells = $derived.by((): TreemapNode[] | undefined => {
+		const c = treeMeasure;
+		if (!treemapOn || !rv.tree || !c) return undefined;
+		const own = cm.columnHints.get(c);
+		const text = (n: number, cells?: Record<string, unknown>) =>
+			formatValue(c, n, cells, s.format, own).text;
+		/** Names a cell by its segments; a group's own row has none, and goes by its tree column's value. */
+		const named = (n: TreeNode) => {
+			if (n.label.length || n.kind !== 'leaf' || !treeSource)
+				return n.label.join(' › ');
+			const v = n.row.cells[treeSource.column];
+			return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+		};
+		const node = (n: TreeNode): TreemapNode => {
+			if (n.kind === 'leaf') {
+				const v = finiteNumber(n.row.cells[c]) ?? 0;
+				return {
+					label: named(n),
+					value: v,
+					display: text(v, n.row.cells)
+				};
+			}
+			const children = n.children.map(node);
+			const sum = children.reduce((a, k) => a + k.value, 0);
+			return {
+				label: named(n),
+				value: sum,
+				display: text(sum),
+				children
+			};
+		};
+		return rv.tree.map(node);
+	});
 	/** Switches between rows, cards and code, from the toolbar. */
 	function setMode(mode: TableMode) {
 		if (mode === 'code') oncode?.();
@@ -1390,6 +1440,13 @@
 			{charts}
 			{labelOf}
 		/>
+		{#if treeCells && treeMeasure}
+			<TreemapChart
+				cells={treeCells}
+				title={t('table.sumOf', { column: labelOf(treeMeasure) })}
+				onclose={() => (treemapOn = false)}
+			/>
+		{/if}
 		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far
 		     edge. Tiny tables stretch to the block's minimum so the toolbar lines up with them. -->
 		<!-- centred: in the middle of the window when over it, this table maximized or the document
@@ -1548,6 +1605,20 @@
 							>
 								<IconChevronsDownUp aria-hidden="true" />
 							</button>
+							{#if treeMeasure}
+								<button
+									class="{ICON_BUTTON} tool"
+									class:on={treemapOn}
+									aria-pressed={treemapOn}
+									aria-label={t('table.treemap')}
+									use:tooltip={t('table.treemapTitle', {
+										column: labelOf(treeMeasure)
+									})}
+									onclick={() => (treemapOn = !treemapOn)}
+								>
+									<IconLayoutDashboard aria-hidden="true" />
+								</button>
+							{/if}
 						{/if}
 					{/if}
 					<FilterChips

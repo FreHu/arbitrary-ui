@@ -405,6 +405,9 @@ chart:
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Забагато груп для кругової діаграми: {share} потрапило б до «Інше». Деревоподібна карта покаже всі групи, як і таблиця нижче.'
   pieShowTreemap: 'Показати як деревоподібну карту'
+  treemapPath: 'Де зараз деревоподібна карта'
+  treemapTop: 'Усе'
+  treemapOpen: 'Відкрити «{name}»'
   pieLargestFirst: 'Від найбільшого'
   pieOrder: 'Порядок'
   pieShare: 'Частка'
@@ -1547,6 +1550,8 @@ table:
   cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше'
   expandAll: 'Розгорнути все'
   collapseAll: 'Згорнути все'
+  treemap: 'Деревоподібна карта'
+  treemapTitle: 'Намалювати дерево прямокутниками за стовпцем {column}'
   expandAllTitle: 'Розгорнути всі групи дерева'
   collapseAllTitle: 'Згорнути всі групи дерева'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,

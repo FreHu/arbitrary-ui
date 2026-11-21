@@ -484,6 +484,12 @@ chart:
   pieTooManyGroups: 'Too many groups for a pie: {share} would land in “Other”. A treemap shows every group, as the table below does.'
   # Button beside that message: shows the groups as a treemap instead of the pie.
   pieShowTreemap: 'Show as treemap'
+  # Screen-reader name of the path above a tree's treemap: the top, then each group opened in it.
+  treemapPath: 'Where the treemap is'
+  # First step of that path: the whole tree.
+  treemapTop: 'All'
+  # Screen-reader name of a group's rectangle in a tree's treemap: a click opens it. {name} is its name.
+  treemapOpen: 'Open “{name}”'
   # A choice on a pie chart's Order line: slices from the largest.
   pieLargestFirst: 'Largest first'
   # Line in a pie chart's right-click menu: the order its slices go round in.
@@ -1644,6 +1650,10 @@ table:
   expandAll: 'Expand all'
   # Item in the same menu: closes that group and every group below it.
   collapseAll: 'Collapse all'
+  # Toolbar button shown while the table is a tree that totals a column: draws the tree as
+  # rectangles sized by that total. Its tooltip names the column, e.g. Size.
+  treemap: 'Treemap'
+  treemapTitle: 'Draw the tree as rectangles sized by {column}'
   # Tooltip of the toolbar's Expand all button, shown while the table is a tree: opens all of it.
   expandAllTitle: 'Open every group of the tree'
   # Tooltip of the toolbar's Collapse all button: closes all of the tree.

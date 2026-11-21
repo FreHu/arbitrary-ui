@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { menuLines, rightClick, show } from './table-testing';
 
@@ -102,6 +102,48 @@ describe('a tree hint', () => {
 				'setup.md',
 				'README.md'
 			]);
+	});
+
+	it('draws the tree as a treemap of what it sums: a group opens on a click, the path goes back up', async () => {
+		// More than a small table, so the toolbar shows.
+		const many = [
+			...files,
+			{ path: 'src/a.ts', size: 50 },
+			{ path: 'src/b.ts', size: 25 }
+		];
+		await show(many, {
+			...tree,
+			size: { aggregate: 'sum' },
+			$: { ...tree.$, chart: 'treemap' }
+		});
+		const figure = () => document.querySelector('figure.au-treemap');
+		const outer = () =>
+			[...(figure()?.querySelectorAll('.cell:not(.inner)') ?? [])].map(
+				// The name alone: a group's strip goes on with its amount.
+				(g) => g.querySelector('.name')?.firstChild?.textContent?.trim() ?? ''
+			);
+		// src 75, docs 60, README 40: the biggest first; the groups hold their own cells.
+		await expect.poll(outer).toEqual(['src', 'docs', 'README.md']);
+		expect(figure()!.querySelectorAll('.cell.inner').length).toBe(4);
+		expect(figure()!.querySelector('.chart-title')?.textContent).toBe('Σ Size');
+
+		// By the keyboard, as by a click: Enter on the group's rectangle.
+		page.getByRole('button', { name: 'Open “docs”' }).element().focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(outer).toEqual(['guide', 'notes.md']);
+		const trail = () =>
+			[...figure()!.querySelectorAll('nav button')].map((b) => b.textContent);
+		expect(trail()).toEqual(['All', 'docs']);
+		await page.getByRole('button', { name: 'All', exact: true }).click();
+		await expect.poll(outer).toEqual(['src', 'docs', 'README.md']);
+
+		// The toolbar's Treemap button closes it and opens it again.
+		const toggle = page.getByRole('button', { name: 'Treemap', exact: true });
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
+		await toggle.click();
+		await expect.poll(figure).toBeNull();
+		await toggle.click();
+		await expect.poll(figure).toBeTruthy();
 	});
 
 	it('a group line of a table that totals nothing is its name alone', async () => {

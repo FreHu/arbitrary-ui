@@ -228,6 +228,9 @@ export interface MessageArgs {
 	'chart.spreadMiddle': { q1: string | number; q3: string | number };
 	'chart.spreadRange': { max: string | number; min: string | number };
 	'chart.total': { total: string | number };
+	'chart.treemapOpen': { name: string | number };
+	'chart.treemapPath': never;
+	'chart.treemapTop': never;
 	'chart.values': { count: number; n: string | number };
 	'column.listCount': { list: string | number };
 	'column.listSpan': { field: string | number; list: string | number };
@@ -707,6 +710,8 @@ export interface MessageArgs {
 	'table.tree': never;
 	'table.treeModeTitle': never;
 	'table.treeTitle': { from: string | number; to: string | number };
+	'table.treemap': never;
+	'table.treemapTitle': { column: string | number };
 	'table.value': never;
 	'value.allFieldsHidden': { count: number; n: string | number };
 	'value.ariaCaption': { count: number; n: string | number };
