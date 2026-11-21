@@ -3692,7 +3692,15 @@ const examples: Example[] = [
 			}
 		}))
 	},
-	{ file: '01-tables/02-orders-with-nested-objects', data: nestedOrders(30) },
+	// Without the notes: a column of mostly empty lists, which only widened the table.
+	{
+		file: '01-tables/02-orders-with-nested-objects',
+		data: nestedOrders(30).map((order) => {
+			const shown: Partial<typeof order> = { ...order };
+			delete shown.notes;
+			return shown;
+		})
+	},
 	// Columns that aren't in the file: `arbitrary-ui add-fields` writes them into a copy.
 	{
 		file: '01-tables/65-orders-with-added-columns',
