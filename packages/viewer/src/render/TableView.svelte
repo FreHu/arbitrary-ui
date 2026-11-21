@@ -116,6 +116,8 @@
 	import type { MenuItem } from './menu';
 	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
 	import RenameField from './RenameField.svelte';
+	import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
+	import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
 	import IconCalculator from '~icons/lucide/calculator';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
@@ -396,10 +398,12 @@
 			...(own.length ? [{ separator: true } as const] : []),
 			{
 				label: t('table.expandAll'),
+				icon: IconChevronsUpDown,
 				onclick: () => rv.setOpenBelow(g, true)
 			},
 			{
 				label: t('table.collapseAll'),
+				icon: IconChevronsDownUp,
 				onclick: () => rv.setOpenBelow(g, false)
 			}
 		];
@@ -418,12 +422,10 @@
 	const menuItems = $derived.by(() => {
 		if (!menu) return [];
 		if (menu.group) return groupItems(menu.group);
-		return menu.columns
-			? columnList()
-			: [
-					...hostRowItems(menu.row),
-					...buildMenu(menu.column, menu.cell, menu.cells)
-				];
+		if (menu.columns) return columnList();
+		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
+		const host = hostRowItems(menu.row);
+		return host.length ? host : buildMenu(menu.column, menu.cell, menu.cells);
 	});
 	/**
 	 * Whether every value in the menu's column is unique (which turns its count totals off) reads
@@ -485,11 +487,9 @@
 			? []
 			: s.pickedCommands(rows.map((r) => [...path, r.key]));
 
-	/** Lists the host's commands on the right-clicked row, above the viewer's own. */
+	/** Lists the host's commands on the right-clicked row, which then make its whole menu. */
 	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
-		if (row === undefined) return [];
-		const items = commandItems(commandsOn(row), editOn(row));
-		return items.length ? [...items, { separator: true }] : [];
+		return row === undefined ? [] : commandItems(commandsOn(row), editOn(row));
 	}
 
 	/**

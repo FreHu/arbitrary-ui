@@ -116,6 +116,12 @@
 					/>
 				</span>
 			{/if}
+			{#if item.icon}
+				<item.icon
+					class="icon item-icon"
+					aria-hidden="true"
+				/>
+			{/if}
 			<span class="item-label">{item.label}</span>
 			{#if item.shortcut}
 				<!-- aria-keyshortcuts names the key to a screen reader: not again in the label. -->
@@ -401,6 +407,9 @@
 		.item-mark {
 			display: inline-flex;
 			flex-shrink: 0;
+			color: var(--color-muted);
+		}
+		.menu :global(.item-icon) {
 			color: var(--color-muted);
 		}
 		.group {

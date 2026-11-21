@@ -560,8 +560,19 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await userEvent.keyboard('{Escape}');
 		rightClick(row('cities.json'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
-		expect(menuLines()).not.toContain('New file…');
-		expect(menuLines()).toContain('Copy path');
+		// The file's own commands, each with its icon, and nothing of the column's menu.
+		expect(menuLines()).toEqual([
+			// A click shows a file beside the table here: Enter does that, Shift+Enter opens it.
+			'Show beside Enter',
+			'Open Shift+Enter',
+			'Rename… F2',
+			'Duplicate',
+			'Delete… Delete',
+			'Copy path'
+		]);
+		expect(
+			document.querySelectorAll('[role=menu] [role^=menuitem] .item-icon')
+		).toHaveLength(6);
 	});
 
 	it('reads the columns that start hidden once shown: what .gitignore leaves out, and a kind of file’s own', async () => {

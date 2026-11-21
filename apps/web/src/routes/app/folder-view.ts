@@ -1,5 +1,14 @@
 // Shows a folder in the preview as a table of its files: what each row's commands do, on its menu,
 // its keys and a click on its name.
+import IconClipboardCopy from '~icons/lucide/clipboard-copy';
+import IconCopyPlus from '~icons/lucide/copy-plus';
+import IconFilePlus from '~icons/lucide/file-plus';
+import IconFileText from '~icons/lucide/file-text';
+import IconFolderOpen from '~icons/lucide/folder-open';
+import IconFolderPlus from '~icons/lucide/folder-plus';
+import IconPanelRight from '~icons/lucide/panel-right';
+import IconPencil from '~icons/lucide/pencil';
+import IconTrash from '~icons/lucide/trash-2';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isInFolder, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
@@ -74,20 +83,24 @@ export function folderRowCommands(
 		if (folder)
 			out.push({
 				label: t('folders.open'),
+				icon: IconFolderOpen,
 				key: 'Enter',
 				run: () => does.enter(path)
 			});
 		else if (!row.binary) {
 			const beside = does.fileClick() === 'beside';
-			const way = (b: boolean) => t(b ? 'folders.showBeside' : 'folders.open');
+			const way = (b: boolean) =>
+				b
+					? { label: t('folders.showBeside'), icon: IconPanelRight }
+					: { label: t('folders.open'), icon: IconFileText };
 			out.push(
 				{
-					label: way(beside),
+					...way(beside),
 					key: 'Enter',
 					run: () => does.open(path, beside)
 				},
 				{
-					label: way(!beside),
+					...way(!beside),
 					key: 'Shift+Enter',
 					run: () => does.open(path, !beside)
 				}
@@ -116,17 +129,20 @@ function onDiskCommands(
 		...(folder
 			? (['file', 'folder'] as const).map((kind) => ({
 					label: t(kind === 'file' ? 'folders.newFile' : 'folders.newFolder'),
+					icon: kind === 'file' ? IconFilePlus : IconFolderPlus,
 					run: attempt(() => promptCreate(c.ws, c.id, path, kind))
 				}))
 			: []),
 		inPlace
 			? {
 					label: t('folders.rename'),
+					icon: IconPencil,
 					key: 'F2',
 					edit: renameEdit(c.ws, c.id, path)
 				}
 			: {
 					label: t('folders.rename'),
+					icon: IconPencil,
 					run: attempt(() => promptRename(c.ws, c.id, path))
 				},
 		...(folder
@@ -134,11 +150,13 @@ function onDiskCommands(
 			: [
 					{
 						label: t('folders.duplicate'),
+						icon: IconCopyPlus,
 						run: attempt(() => c.ws.duplicate(c.id, path))
 					}
 				]),
 		{
 			label: t('folders.delete'),
+			icon: IconTrash,
 			...(inPlace && { key: 'Delete' }),
 			run: attempt(async () => {
 				const kind = folder ? 'folder' : 'file';
@@ -148,6 +166,7 @@ function onDiskCommands(
 		},
 		{
 			label: t('folders.copyPath'),
+			icon: IconClipboardCopy,
 			run: () => inBackground(copyText(path))
 		}
 	];
@@ -165,6 +184,7 @@ export function folderGroupCommands(
 		const path = joinPath(at.dir, segments.join('/'));
 		const open: RowCommand = {
 			label: t('folders.open'),
+			icon: IconFolderOpen,
 			run: () => does.enter(path)
 		};
 		return does.changes

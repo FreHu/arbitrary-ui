@@ -1,12 +1,16 @@
 // Runs a host's commands on a table's or tiles' row: the same list fills the row's menu, answers
 // the keys pressed while the row has focus, and runs on a click on the row's link. The viewer does
 // the mechanics; what a command means is the host's (rename the file a row names).
+import type { Component } from 'svelte';
+import type { SVGAttributes } from 'svelte/elements';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { MenuItem } from './menu';
 
 /** Describes one thing a host can do with a row. */
 export interface RowCommand {
 	label: string;
+	/** Shows before the label in the menu, e.g. a `~icons/lucide/*` component. */
+	icon?: Component<SVGAttributes<SVGSVGElement>>;
 	/**
 	 * Names the key that runs it while the row has focus, modifiers first: 'F2', 'Delete', 'Enter',
 	 * 'Shift+Enter'. The Enter command is also what a click on the row's link does; Shift+Enter
@@ -166,6 +170,7 @@ export const commandItems = (
 		return {
 			label: c.label,
 			onclick: () => perform(c, onEdit),
+			...(c.icon && { icon: c.icon }),
 			...(shortcut && { shortcut })
 		};
 	});

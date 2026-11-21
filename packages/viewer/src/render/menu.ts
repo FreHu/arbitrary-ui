@@ -20,6 +20,8 @@ export type MenuItem =
 			label: string;
 			onclick: () => void;
 			disabled?: boolean;
+			/** Shows before the label, e.g. a `~icons/lucide/*` component: a host's command on a row. */
+			icon?: Component<SVGAttributes<SVGSVGElement>>;
 			/** Shows a check mark slot; `true` draws the mark. */
 			checked?: boolean;
 			/** Names the key that does the same, shown beside the label: 'F2', 'Shift+Enter'. */

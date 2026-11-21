@@ -2,6 +2,8 @@
 // Open files…), then each folder and file the reader opened. A tile is keyed by what it opens, an
 // opened entry by its id, so two folders of the same name are two tiles; the names it shows come
 // from the path column's `values` hint. Its kind (homeKind) is what its tiles do.
+import IconFolderOpen from '~icons/lucide/folder-open';
+import IconX from '~icons/lucide/x';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
@@ -119,6 +121,7 @@ export function homeKind(h: KindHost): FolderKind {
 			if (key === undefined) return [];
 			const opening: RowCommand = {
 				label: t('folders.open'),
+				icon: IconFolderOpen,
 				key: 'Enter',
 				run: () => inBackground(open(key))
 			};
@@ -128,6 +131,7 @@ export function homeKind(h: KindHost): FolderKind {
 				opening,
 				{
 					label: t('folders.forget', { name: o.entry.name }),
+					icon: IconX,
 					key: 'Delete',
 					run: () => h.forget([o])
 				}
