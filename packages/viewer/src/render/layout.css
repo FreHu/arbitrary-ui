@@ -40,9 +40,103 @@
 		background-color: var(--color-canvas);
 		color: var(--color-ink);
 	}
-	* {
-		scrollbar-width: thin;
-		scrollbar-color: var(--color-line-strong) transparent;
+	/*
+	 * Scrollbars: a thin thumb and no arrows, from variables a theme sets (the Raw theme's square ink
+	 * one), which reach the app around the preview too: --scrollbar-size, --scrollbar-thumb,
+	 * --scrollbar-thumb-hover, --scrollbar-track, --scrollbar-radius. Chromium's own pseudo-elements,
+	 * as the standard scrollbar-width and scrollbar-color keep Windows' arrows and can't shape the
+	 * thumb; Chromium ignores these where those are set, so they aren't. The thumb is drawn inside a
+	 * transparent border, thin, and fills it under the pointer.
+	 */
+	::-webkit-scrollbar {
+		width: var(--scrollbar-size, 10px);
+		height: var(--scrollbar-size, 10px);
+		background: transparent;
+	}
+	::-webkit-scrollbar-button {
+		display: none;
+	}
+	/* Out of sight until the box is under the pointer or has the keyboard: many boxes scroll, and
+	   bars on all of them at once are noise. A touch screen, with nothing to hover, always shows them. */
+	::-webkit-scrollbar-track {
+		background: transparent;
+	}
+	::-webkit-scrollbar-thumb {
+		border: 3px solid transparent;
+		border-radius: var(--scrollbar-radius, 999px);
+		background-color: transparent;
+		background-clip: padding-box;
+	}
+	/* Marked by scrollbars.ts, as a box's :hover doesn't repaint its bars in Chromium. */
+	[data-au-scrollbars]::-webkit-scrollbar-track {
+		background: var(--scrollbar-track, transparent);
+	}
+	[data-au-scrollbars]::-webkit-scrollbar-thumb {
+		background-color: var(--scrollbar-thumb, var(--color-line));
+	}
+	@media (hover: none) {
+		::-webkit-scrollbar-thumb {
+			background-color: var(--scrollbar-thumb, var(--color-line));
+		}
+	}
+	::-webkit-scrollbar-thumb:hover,
+	::-webkit-scrollbar-thumb:active {
+		border-width: 1px;
+		background-color: var(--scrollbar-thumb-hover, var(--color-line-strong));
+	}
+	::-webkit-scrollbar-corner {
+		background: transparent;
+	}
+	/* A browser without them (Firefox) takes the standard pair. */
+	@supports not selector(::-webkit-scrollbar) {
+		* {
+			scrollbar-width: thin;
+			scrollbar-color: var(--scrollbar-thumb, var(--color-line-strong))
+				transparent;
+		}
+	}
+	/*
+	 * A code block that scrolls sideways fades its content out at the side with more to see, and only
+	 * there: a scroll-driven animation moves the fade with the scroll. Not a table: a mask on a box
+	 * that scrolls covers its own scrollbars too, and a table also scrolls down, its bar at the edge
+	 * the fade dims.
+	 */
+	@property --fade-start {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+	@property --fade-end {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: 0px;
+	}
+	@keyframes au-edge-fade {
+		0% {
+			--fade-start: 0px;
+			--fade-end: 2rem;
+		}
+		4% {
+			--fade-start: 2rem;
+		}
+		96% {
+			--fade-end: 2rem;
+		}
+		100% {
+			--fade-start: 2rem;
+			--fade-end: 0px;
+		}
+	}
+	pre.code-block {
+		animation: au-edge-fade linear both;
+		animation-timeline: scroll(self inline);
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 var(--fade-start),
+			#000 calc(100% - var(--fade-end)),
+			transparent
+		);
 	}
 	.sr-only {
 		position: absolute;

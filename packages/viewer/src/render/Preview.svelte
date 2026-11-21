@@ -46,6 +46,7 @@
 	import { tooltip } from './tooltip';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import { maximize, restoreOnEscape } from './maximize';
+	import { showScrollbarsOnHover } from './scrollbars';
 	import IconSprite from './IconSprite.svelte';
 	import LinkNote from './LinkNote.svelte';
 	import {
@@ -315,6 +316,8 @@
 		}
 	};
 	setSettings(rendering);
+	// Scrollbars show on the box under the pointer only, across the page (scrollbars.ts).
+	$effect(showScrollbarsOnHover);
 
 	/** Holds each table's edits, for Save view; a document's own, so another starts with none. */
 	const viewEdits = new SvelteMap<object, readonly HintEdit[]>();
