@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- Cards start right under the table's buttons and end at its edge: the space above the first and under the last is gone.
 - Cards can sit side by side: a table's `cardsPerRow` hint lays up to that many on a line, fewer where the pane is too narrow, each card with its checkbox in its corner while picking.
 - In cards, an object, list or table goes under its label, indented on a guide line as a nested section is, instead of squeezed into the column beside it.
 - Tiles show a page at a time, as a table does, with the same page buttons where the hints or the display settings put them: a list of 100,000 shown as tiles opens in under half a second instead of freezing the page.

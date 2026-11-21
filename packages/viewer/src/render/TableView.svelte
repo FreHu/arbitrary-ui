@@ -2703,6 +2703,13 @@
 				border-bottom-color: transparent;
 				color: inherit;
 			}
+			/* Space between cards, not above the first or under the last: the toolbar's gap does that. */
+			& > tbody > tr:nth-child(1 of .au-detail) > td {
+				padding-top: 0;
+			}
+			& > tbody > tr:nth-last-child(1 of .au-detail) > td {
+				padding-bottom: 0;
+			}
 			& .details {
 				display: grid;
 				grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
