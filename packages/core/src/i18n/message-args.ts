@@ -622,6 +622,8 @@ export interface MessageArgs {
 	'table.before': never;
 	'table.calculated': never;
 	'table.calculatedHere': never;
+	'table.cardsPerRow': never;
+	'table.cardsPerRowTitle': never;
 	'table.chooseColumns': never;
 	'table.chooseColumnsHidden': { columns: string | number };
 	'table.chooseColumnsMore': { count: number; n: string | number };
@@ -658,6 +660,12 @@ export interface MessageArgs {
 	'table.missingOnly': { n: string | number };
 	'table.mixedCurrenciesTotal': never;
 	'table.mixedTotal': never;
+	'table.modeCards': never;
+	'table.modeCardsTitle': never;
+	'table.modeCode': never;
+	'table.modeCodeTitle': never;
+	'table.modeRows': never;
+	'table.modeRowsTitle': never;
 	'table.nextPage': never;
 	'table.noDifferences': never;
 	'table.noMatches': never;
@@ -685,6 +693,7 @@ export interface MessageArgs {
 	'table.selectItemsTitle': never;
 	'table.selectedOf': { selected: string | number; total: string | number };
 	'table.selectionKeys': never;
+	'table.showAs': never;
 	'table.sortedByCurrency': never;
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
@@ -757,8 +766,6 @@ export interface MessageArgs {
 	'value.refNotFound': never;
 	'value.refOpen': { ref: string | number };
 	'value.renderFailed': { reason: string | number };
-	'value.showAsTable': never;
-	'value.showAsTableTitle': never;
 	'value.showLess': never;
 	'value.showMore': { n: string | number };
 	'value.showMoreFields': { count: number; n: string | number; shown: string | number };

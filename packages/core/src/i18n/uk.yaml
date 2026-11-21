@@ -1530,6 +1530,15 @@ table:
     {count, plural, one {{n} елемент} few {{n} елементи} many {{n} елементів} other {{n} елемента}} · {groupCount, plural, one {{groups} група} few {{groups} групи} many {{groups} груп} other {{groups} групи}}
   # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
   itemsPerPage: 'Елементів на сторінці'
+  showAs: 'Показати як'
+  modeRows: 'Рядки'
+  modeRowsTitle: 'Кожен елемент — рядок, його поля в стовпцях'
+  modeCards: 'Картки'
+  modeCardsTitle: 'Кожен елемент — картка з його полями'
+  modeCode: 'Код'
+  modeCodeTitle: 'Елементи так, як їх записано у файлі'
+  cardsPerRow: 'Карток поруч'
+  cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки'
@@ -1613,8 +1622,6 @@ value:
   codeWrapTitle: 'Переносити довгі рядки в цьому блоці'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Копіювати оригінал'
-  showAsTable: 'Показати як таблицю'
-  showAsTableTitle: 'Показати елементи як таблицю, а не так, як їх записано у файлі'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Зображення {format}, пошкоджене під час експорту'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and

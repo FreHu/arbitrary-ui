@@ -70,8 +70,14 @@
 			? hinted
 			: { ...hinted, view: chosen ? 'code' : 'table' }
 	);
-	const showAsCode = (code: boolean) =>
-		s.codeViews?.set(pathKey(path), { path, code });
+	const showAsCode = (code: boolean, cards?: boolean) =>
+		s.codeViews?.set(pathKey(path), {
+			path,
+			code,
+			cards
+		});
+	/** Holds the mode picked above the code, for the table to open in once. */
+	const startCards = $derived(s.codeViews?.get(pathKey(path))?.cards);
 	const shape = $derived.by(() => {
 		const found = shapeFor(value, key, hint?.view);
 		// A comparison's keys explained: YAML comments or a schema's descriptions, in any column.
@@ -232,7 +238,7 @@
 			{path}
 			asWritten
 			ontable={s.codeViews && shapeFor(value, key, 'table').kind === 'table'
-				? () => showAsCode(false)
+				? (cards) => showAsCode(false, cards)
 				: undefined}
 		/>
 	{:else if shape.kind === 'empty'}
@@ -333,6 +339,8 @@
 					oncode={s.codeViews && !shape.pivot
 						? () => showAsCode(true)
 						: undefined}
+					{startCards}
+					onstarted={() => showAsCode(false)}
 				/>
 			{/if}
 		{/key}

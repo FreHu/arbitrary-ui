@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A table's toolbar switches it between rows, cards and code, with a box beside Cards for how many sit side by side; the same buttons above the code turn it back, as rows or as cards.
 - Cards start right under the table's buttons and end at its edge: the space above the first and under the last is gone.
 - Cards can sit side by side: a table's `cardsPerRow` hint lays up to that many on a line, fewer where the pane is too narrow, each card with its checkbox in its corner while picking.
 - In cards, an object, list or table goes under its label, indented on a guide line as a nested section is, instead of squeezed into the column beside it.

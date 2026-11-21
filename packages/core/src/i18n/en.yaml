@@ -1618,6 +1618,22 @@ table:
     {count, plural, one {{n} item} other {{n} items}} · {groupCount, plural, one {{groups} group} other {{groups} groups}}
   # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
   itemsPerPage: 'Items per page'
+  # Screen-reader name of the buttons in a table's toolbar, and above its code, that switch how
+  # its items show: as rows, as cards or as code.
+  showAs: 'Show as'
+  # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
+  modeRows: 'Rows'
+  modeRowsTitle: 'Each item a row, its fields in columns'
+  # Button in that group: each item a card listing its fields.
+  modeCards: 'Cards'
+  modeCardsTitle: 'Each item a card of its fields'
+  # Button in that group: the items as the file's text (or JSON) instead of a table.
+  modeCode: 'Code'
+  modeCodeTitle: 'The items as the file writes them'
+  # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
+  # side by side.
+  cardsPerRow: 'Cards per row'
+  cardsPerRowTitle: 'Cards side by side; a narrow pane fits fewer'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page"
@@ -1699,8 +1715,6 @@ value:
   codeWrapTitle: 'Wrap long lines in this block'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Copy the original'
-  showAsTable: 'Show as table'
-  showAsTableTitle: 'Show the items as a table, not as the file writes them'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: '{format} image, damaged in export'
   # Tooltip on a damaged image. The export is the program that produced the data file.

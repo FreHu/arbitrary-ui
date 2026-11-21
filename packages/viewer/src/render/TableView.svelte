@@ -74,6 +74,7 @@
 	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import Pager from './Pager.svelte';
+	import TableModes from './TableModes.svelte';
 	import './palette.css';
 	import { PinOffsets } from './pins.svelte';
 	import {
@@ -137,7 +138,8 @@
 		LONG_TEXT,
 		PIN_INDEX,
 		PIN_SELECT,
-		type Strip
+		type Strip,
+		type TableMode
 	} from './table-view';
 	import {
 		countFormatter,
@@ -187,7 +189,9 @@
 		onlyIn,
 		calculated,
 		onmatched,
-		oncode
+		oncode,
+		startCards,
+		onstarted
 	}: {
 		columns: ColumnKey[];
 		rows: Row[];
@@ -222,6 +226,10 @@
 		onmatched?: (rows: Row[]) => void;
 		/** Shows the table as the file writes it instead (`view: "code"`); unset, the menu doesn't offer it. */
 		oncode?: () => void;
+		/** Opens it as cards (`true`) or rows (`false`), as picked above its code; unset, as it was. */
+		startCards?: boolean;
+		/** Says startCards was taken: a table made again later opens as the reader left it. */
+		onstarted?: () => void;
 	} = $props();
 
 	/*
@@ -644,7 +652,20 @@
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
 	/** Counts the cards side by side, as the `cardsPerRow` hint says: one unless cards are on. */
-	const cardsPerRow = $derived(cm.cards ? (hint?.cardsPerRow ?? 1) : 1);
+	const cardsPerRow = $derived(
+		cm.cards ? (cm.userCardsPerRow ?? hint?.cardsPerRow ?? 1) : 1
+	);
+	// Picked above its code: back in that mode.
+	untrack(() => {
+		if (startCards === undefined) return;
+		if (startCards !== cm.cards) cm.setCards(startCards);
+		onstarted?.();
+	});
+	/** Switches between rows, cards and code, from the toolbar. */
+	function setMode(mode: TableMode) {
+		if (mode === 'code') oncode?.();
+		else cm.setCards(mode === 'cards');
+	}
 	/** Holds the scrolling box around the table. */
 	let box = $state<HTMLDivElement>();
 	/** Holds the table itself: a grid, focused while selecting, so the keys reach it. */
@@ -730,6 +751,7 @@
 					scatter: charts.scatterOf,
 					pageSize:
 						chosenPageSize === rv.defaultPageSize() ? null : chosenPageSize,
+					cardsPerRow: cm.userCardsPerRow === 1 ? null : cm.userCardsPerRow,
 					filters: filters.all
 				})
 	);
@@ -1437,6 +1459,16 @@
 								{/if}
 							</button>
 						{/if}
+						<!-- A pivot compares; a list of bare values has no fields for a card. -->
+						{#if !pivot && cm.available.length > 1}
+							<TableModes
+								mode={cm.cards ? 'cards' : 'rows'}
+								perRow={cardsPerRow}
+								withCode={!!oncode}
+								onmode={setMode}
+								onperrow={(n) => (cm.userCardsPerRow = n)}
+							/>
+						{/if}
 						<MaximizeButton
 							{maximized}
 							onclick={() => setMaximized(!maximized)}
@@ -1900,6 +1932,18 @@
 	{/if}
 </div>
 
+{#snippet rowCheckbox(row: Row)}
+	<!-- Picks the row while selecting: in its own cell, or in its card's corner side by side. -->
+	<input
+		type="checkbox"
+		aria-label={t('table.selectItem')}
+		tabindex="-1"
+		checked={sel.selected.has(row.key)}
+		onclick={(e) => sel.clickCheckbox(e, row)}
+		class="checkbox"
+	/>
+{/snippet}
+
 {#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
 	{@const row = line.row}
 	{@const detailed = cm.details.filter((c) => !isEmpty(row.cells[c]))}
@@ -1923,14 +1967,7 @@
 				class:pinned={!!pin(PIN_SELECT)}
 				style:left={pin(PIN_SELECT)}
 			>
-				<input
-					type="checkbox"
-					aria-label={t('table.selectItem')}
-					tabindex="-1"
-					checked={sel.selected.has(row.key)}
-					onclick={(e) => sel.clickCheckbox(e, row)}
-					class="checkbox"
-				/>
+				{@render rowCheckbox(row)}
 			</td>
 		{/if}
 		{#if showIndex}
@@ -2227,14 +2264,7 @@
 					<!-- Side by side, a card can't have the row above it: its checkbox and index go in its corner. -->
 					<div class="card-corner">
 						{#if sel.on}
-							<input
-								type="checkbox"
-								aria-label={t('table.selectItem')}
-								tabindex="-1"
-								checked={sel.selected.has(row.key)}
-								onclick={(e) => sel.clickCheckbox(e, row)}
-								class="checkbox"
-							/>
+							{@render rowCheckbox(row)}
 						{/if}
 						{#if showIndex}<span class="readout">{row.key}</span>{/if}
 					</div>

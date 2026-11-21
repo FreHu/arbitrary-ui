@@ -52,18 +52,20 @@ describe('a table shown as code', () => {
 			}
 		]);
 
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('button', { name: 'Rows', exact: true }).click();
 		await expect.poll(() => bodyRows().length).toBe(2);
 		await expect.poll(edits).toEqual([]);
 	});
 
+	/** Holds a list long enough for a toolbar, written without spaces. */
+	const many = JSON.stringify({
+		orders: Array.from({ length: 30 }, (_, i) => ({
+			id: i + 1,
+			city: 'Brno'
+		}))
+	});
+
 	it('the columns button offers it too, under the column list', async () => {
-		const many = JSON.stringify({
-			orders: Array.from({ length: 30 }, (_, i) => ({
-				id: i + 1,
-				city: 'Brno'
-			}))
-		});
 		await showText(many);
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
 		await page.getByRole('button', { name: /^Choose columns/ }).click();
@@ -71,6 +73,42 @@ describe('a table shown as code', () => {
 		// The file's own text: written without spaces.
 		await expect.poll(code).toContain('"city":"Brno"');
 		expect(document.querySelector('.au-table')).toBeNull();
+	});
+
+	it('the toolbar switches rows, cards and code; back from code as cards, then as the reader leaves it', async () => {
+		await showText(many);
+		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
+		const modes = page.getByRole('group', { name: 'Show as' });
+		const button = (name: string) =>
+			modes.getByRole('button', { name, exact: true });
+		const cards = () => document.querySelectorAll('.au-cards .au-detail');
+		await expect
+			.element(button('Rows'))
+			.toHaveAttribute('aria-pressed', 'true');
+		expect(
+			page.getByRole('spinbutton', { name: 'Cards per row' }).query()
+		).toBeNull();
+
+		await button('Cards').click();
+		await expect.poll(() => cards().length).toBeGreaterThan(5);
+		const perRow = page.getByRole('spinbutton', { name: 'Cards per row' });
+		await perRow.fill('3');
+		await expect
+			.poll(() => document.querySelector('.au-cards-grid'))
+			.toBeTruthy();
+
+		await button('Code').click();
+		await expect.poll(code).toContain('"city":"Brno"');
+		await button('Cards').click();
+		await expect.poll(() => cards().length).toBeGreaterThan(5);
+		// The count picked before the code is kept.
+		await expect.element(perRow).toHaveValue(3);
+
+		await button('Code').click();
+		await expect.poll(code).toContain('"city":"Brno"');
+		await button('Rows').click();
+		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
+		expect(cards()).toHaveLength(0);
 	});
 
 	it('a markdown table hinted as code shows its pipes; back to a table takes the hint off', async () => {
@@ -81,7 +119,7 @@ describe('a table shown as code', () => {
 			'prices.md'
 		);
 		await expect.poll(code).toBe('| Item | Price |\n|:--|--:|\n| Tea | 3.50 |');
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('button', { name: 'Rows', exact: true }).click();
 		await expect.poll(() => bodyRows().length).toBe(1);
 		await expect.poll(edits).toEqual([
 			{
@@ -104,7 +142,7 @@ describe('a table shown as code', () => {
 			page.getByRole('button', { name: 'Copy', exact: true }).query()
 		).toBeTruthy();
 		expect(
-			page.getByRole('button', { name: 'Show as table' }).query()
+			page.getByRole('button', { name: 'Rows', exact: true }).query()
 		).toBeNull();
 	});
 

@@ -117,6 +117,8 @@ export class ColumnModel {
 	readonly userDetails: SvelteMap<string, boolean>;
 	/** Holds the widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
 	readonly userWidths: SvelteMap<string, number | null>;
+	/** Holds how many cards the reader set side by side, over the `cardsPerRow` hint. */
+	userCardsPerRow = $state<number>();
 	/** Holds menu choices; `null` turns off an aggregate that came from a hint. */
 	readonly userAggregates = new SvelteMap<string, Aggregate | null>();
 	/** Holds colour scales from the menu; `null` turns off one a hint set. */
@@ -135,6 +137,7 @@ export class ColumnModel {
 		this.userPins = new SvelteMap(saved?.pins);
 		this.userDetails = new SvelteMap(saved?.details);
 		this.userWidths = new SvelteMap(saved?.widths);
+		this.userCardsPerRow = saved?.cardsPerRow;
 		// A log's rare field is often the one it was opened for: `err` on the lines that failed.
 		this.#rare = untrack(
 			() =>
@@ -149,7 +152,8 @@ export class ColumnModel {
 				hidden: [...this.userHidden],
 				pins: [...this.userPins],
 				details: [...this.userDetails],
-				widths: [...this.userWidths]
+				widths: [...this.userWidths],
+				cardsPerRow: this.userCardsPerRow
 			});
 		});
 	}

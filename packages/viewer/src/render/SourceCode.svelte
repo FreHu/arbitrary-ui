@@ -1,5 +1,4 @@
 <script lang="ts">
-	import IconTable from '~icons/lucide/table';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
@@ -10,7 +9,7 @@
 	import { codeBlockTools } from './code-blocks';
 	import { settings } from './context';
 	import { decodedToggles } from './decoded';
-	import { tooltip } from './tooltip';
+	import TableModes from './TableModes.svelte';
 
 	/**
 	 * Shows a value as code, coloured, in the frame markdown's code blocks have: as the file writes it
@@ -27,8 +26,8 @@
 		path: Path;
 		/** Uses the file's own text where it has the value; otherwise JSON. */
 		asWritten?: boolean;
-		/** Shows it as a table again; unset, no button offers it. */
-		ontable?: () => void;
+		/** Shows it as a table again, as cards (`true`) or rows; unset, no button offers it. */
+		ontable?: (cards: boolean) => void;
 	} = $props();
 
 	const s = settings();
@@ -57,17 +56,12 @@
 	<!-- eslint-enable svelte/no-at-html-tags -->
 	<div class="code-tools">
 		{#if ontable}
-			<button
-				class="code-tool"
-				aria-label={t('value.showAsTable')}
-				use:tooltip={t('value.showAsTableTitle')}
-				onclick={ontable}
-			>
-				<IconTable
-					class="icon"
-					aria-hidden="true"
-				/>
-			</button>
+			<TableModes
+				mode="code"
+				withCode
+				small
+				onmode={(m) => ontable(m === 'cards')}
+			/>
 		{/if}
 		<button
 			class="code-tool"

@@ -88,6 +88,8 @@ export interface RenderSettings {
 export interface CodeView {
 	readonly path: Path;
 	readonly code: boolean;
+	/** Holds the mode picked above the code to come back in: cards, or rows; unset, as it was. */
+	readonly cards?: boolean;
 }
 
 export interface DocumentText {
@@ -224,6 +226,8 @@ export interface TableLayout {
 	details?: [string, boolean][];
 	/** Holds column widths in px, dragged at the heading's edge. */
 	widths?: [string, number | null][];
+	/** Holds how many cards the reader set side by side. */
+	cardsPerRow?: number;
 }
 
 /**

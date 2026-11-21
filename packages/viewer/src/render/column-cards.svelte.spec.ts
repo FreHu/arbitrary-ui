@@ -204,6 +204,31 @@ describe('cards', () => {
 			await page.viewport(1400, 1000);
 		});
 
+		it('the reader’s count from the toolbar wins over the hint and is written to it', async () => {
+			const edits = await showReporting(orders, perRow(3));
+			await expect.poll(() => cards().length).toBeGreaterThan(3);
+			const box = page.getByRole('spinbutton', { name: 'Cards per row' });
+			await expect.element(box).toHaveValue(3);
+			await box.fill('2');
+			await expect.poll(onFirstLine).toBe(2);
+			await expect.poll(edits).toEqual([
+				{
+					pattern: '$',
+					option: 'cardsPerRow',
+					value: 2
+				}
+			]);
+			await box.fill('1');
+			await expect.poll(onFirstLine).toBe(1);
+			await expect.poll(edits).toEqual([
+				{
+					pattern: '$',
+					option: 'cardsPerRow',
+					value: undefined
+				}
+			]);
+		});
+
 		it('ignored without cards', async () => {
 			await showReporting(nested, '{ "$": { "cardsPerRow": 3 } }');
 			await expect.poll(() => headings().length).toBeGreaterThan(3);

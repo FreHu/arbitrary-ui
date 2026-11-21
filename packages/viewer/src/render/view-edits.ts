@@ -109,6 +109,8 @@ export interface TableChoices {
 	scatter: Hint['scatter'];
 	/** Holds the page size; `null` when it is the table's default. */
 	pageSize: number | null;
+	/** Holds the cards side by side the reader set; `null` for one, the default. */
+	cardsPerRow?: number | null;
 	/** Holds the column filters as the reader left them; `null` where they cleared a hinted one. */
 	filters: ReadonlyMap<ColumnKey, ColumnFilter | null>;
 }
@@ -160,6 +162,7 @@ export function tableViewEdits(
 		),
 		...edit(path, 'scatter', choices.scatter ?? null, hint?.scatter),
 		...edit(path, 'pageSize', choices.pageSize, hint?.pageSize),
+		...edit(path, 'cardsPerRow', choices.cardsPerRow, hint?.cardsPerRow),
 		// Fields pulled up from the menu, beside what the hints already add.
 		...edit(
 			path,

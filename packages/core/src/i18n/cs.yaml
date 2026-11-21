@@ -1526,6 +1526,15 @@ table:
     {count, plural, one {{n} položka} few {{n} položky} other {{n} položek}} · {groupCount, plural, one {{groups} skupina} few {{groups} skupiny} other {{groups} skupin}}
   # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
   itemsPerPage: 'Položek na stránku'
+  showAs: 'Zobrazit jako'
+  modeRows: 'Řádky'
+  modeRowsTitle: 'Každá položka jako řádek, její pole ve sloupcích'
+  modeCards: 'Karty'
+  modeCardsTitle: 'Každá položka jako karta s jejími poli'
+  modeCode: 'Kód'
+  modeCodeTitle: 'Položky tak, jak jsou zapsané v souboru'
+  cardsPerRow: 'Karet vedle sebe'
+  cardsPerRowTitle: 'Kolik karet stojí vedle sebe; do úzkého panelu se jich vejde méně'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
   printedColumns: 'Sloupce na papíře: {shown} z {total}; ostatní se na šířku stránky nevejdou'
@@ -1607,8 +1616,6 @@ value:
   codeWrapTitle: 'Zalomit dlouhé řádky v tomto bloku'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
   copyOriginal: 'Zkopírovat originál'
-  showAsTable: 'Zobrazit jako tabulku'
-  showAsTableTitle: 'Zobrazit položky jako tabulku, ne tak, jak jsou zapsané v souboru'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Obrázek {format}, poškozený při exportu'
   # Tooltip on a damaged image. The export is the program that produced the data file; base64 and
