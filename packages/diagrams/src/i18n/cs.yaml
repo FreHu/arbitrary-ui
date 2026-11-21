@@ -37,5 +37,6 @@ diagrams:
       few {Stavový diagram · {n} stavy}
       other {Stavový diagram · {n} stavů}}
   pie: 'Koláčový graf'
+  quadrantChart: 'Kvadrantový graf'
   xyChart: 'Graf'
   series: 'Řada {n}'

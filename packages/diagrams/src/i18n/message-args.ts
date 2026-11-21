@@ -8,6 +8,7 @@ export interface MessageArgs {
 	'diagrams.mirrored': never;
 	'diagrams.numbered': never;
 	'diagrams.pie': never;
+	'diagrams.quadrantChart': never;
 	'diagrams.sequence': { count: number; n: string | number };
 	'diagrams.series': { n: string | number };
 	'diagrams.showCode': never;

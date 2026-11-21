@@ -14,6 +14,7 @@
 	"diagrams.sequence": "{count, plural,\n  one {Діаграма послідовності · {n} учасник}\n  few {Діаграма послідовності · {n} учасники}\n  many {Діаграма послідовності · {n} учасників}\n  other {Діаграма послідовності · {n} учасника}}",
 	"diagrams.states": "{count, plural,\n  one {Діаграма станів · {n} стан}\n  few {Діаграма станів · {n} стани}\n  many {Діаграма станів · {n} станів}\n  other {Діаграма станів · {n} стану}}",
 	"diagrams.pie": "Кругова діаграма",
+	"diagrams.quadrantChart": "Квадрантна діаграма",
 	"diagrams.xyChart": "Діаграма",
 	"diagrams.series": "Ряд {n}"
 }

@@ -5,6 +5,7 @@
 	import { t } from './i18n/index';
 	import { readMermaid } from './mermaid';
 	import MermaidPie from './MermaidPie.svelte';
+	import MermaidQuadrant from './MermaidQuadrant.svelte';
 	import MermaidXyChart from './MermaidXyChart.svelte';
 	import SequenceDiagram from './SequenceDiagram.svelte';
 
@@ -33,6 +34,8 @@
 	/>
 {:else if read?.kind === 'pie'}
 	<MermaidPie pie={read.pie} />
+{:else if read?.kind === 'quadrant'}
+	<MermaidQuadrant chart={read.chart} />
 {:else if read?.kind === 'xychart'}
 	<MermaidXyChart chart={read.chart} />
 {:else if read?.kind === 'sequence'}

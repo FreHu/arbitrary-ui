@@ -14,6 +14,7 @@
 	"diagrams.sequence": "{count, plural,\n  one {Sequence diagram · {n} participant}\n  other {Sequence diagram · {n} participants}}",
 	"diagrams.states": "{count, plural,\n  one {State diagram · {n} state}\n  other {State diagram · {n} states}}",
 	"diagrams.pie": "Pie chart",
+	"diagrams.quadrantChart": "Quadrant chart",
 	"diagrams.xyChart": "Chart",
 	"diagrams.series": "Series {n}"
 }

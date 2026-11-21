@@ -55,6 +55,9 @@ describe('Mermaid diagrams', () => {
 					'pie title Orders by channel\n  "Web" : 612\n  "Phone" : 140\n  "Marketplace" : 248'
 				),
 				fence(
+					'quadrantChart\n  title Reach and engagement of campaigns\n  x-axis Low Reach --> High Reach\n  y-axis Low Engagement --> High Engagement\n  quadrant-1 We should expand\n  quadrant-2 Need to promote\n  quadrant-3 Re-evaluate\n  quadrant-4 May be improved\n  Campaign A: [0.3, 0.6]\n  Campaign B: [0.45, 0.23]\n  Campaign C: [0.57, 0.69] radius: 12'
+				),
+				fence(
 					'xychart-beta\n  title Orders per month\n  x-axis Month [Jul, Aug, Sep]\n  y-axis "Orders" 0 --> 1200\n  bar [740, 810, 905]\n  line "Web" [500, 520, 610]\n  line "Phone" [240, 290, 295]'
 				),
 				fence(
@@ -226,6 +229,37 @@ describe('Mermaid diagrams', () => {
 		expect(
 			[...figure.querySelectorAll('.value')].map((v) => v.textContent)
 		).toEqual(['612', '140', '248']);
+		await showCodeFrom(figure);
+	});
+
+	it('draw a quadrant chart as Mermaid does, in the viewer’s own: quarters and points named, axes by their ends, no numbers', async () => {
+		const title = page.getByText('Reach and engagement of campaigns');
+		await expect.element(title).toBeVisible();
+		const figure = title.element().closest<HTMLElement>('figure.au-scatter')!;
+		expect(
+			[...figure.querySelectorAll('.au-quadrant')].map((q) => q.textContent)
+		).toEqual([
+			'We should expand',
+			'Need to promote',
+			'Re-evaluate',
+			'May be improved'
+		]);
+		await expect
+			.poll(() =>
+				[...figure.querySelectorAll('text.point-name')]
+					.filter((t) => t.getAttribute('visibility') !== 'hidden')
+					.map((t) => t.textContent)
+					.sort()
+			)
+			.toEqual(['Campaign A', 'Campaign B', 'Campaign C']);
+		// Each axis's ends under (beside) its halves, as Mermaid draws them; its 0–1 positions not shown.
+		expect(
+			[...figure.querySelectorAll('text.end')].map((e) => e.textContent)
+		).toEqual(['Low Reach', 'High Reach', 'Low Engagement', 'High Engagement']);
+		expect(figure.querySelectorAll('text.tick')).toHaveLength(0);
+		expect(figure.textContent).not.toContain('correlation');
+		// No column to plot against: the scatter's choice of one isn't offered.
+		expect(figure.querySelector('select')).toBeNull();
 		await showCodeFrom(figure);
 	});
 

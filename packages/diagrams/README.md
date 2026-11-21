@@ -48,6 +48,10 @@ A ` ```mermaid ` block that starts with `stateDiagram-v2` or `stateDiagram` is d
 
 A ` ```mermaid ` block that starts with `pie` (`pie showData`, `pie title Orders`) shows as the viewer's own pie chart: its colours, its legend with each value as written and its share, its tooltips, and its right-click menu, which orders the slices and copies or downloads them as CSV, with **Show the code** added. Each slice is a line `"Label" : value`; `title` names it on a line of its own too. Past eight slices the smallest share one, as in any pie here.
 
+## Mermaid quadrant charts
+
+A ` ```mermaid ` block that starts with `quadrantChart` shows as the viewer's own quadrant chart, laid out as Mermaid lays it out: a square split into four, each quarter faintly tinted and named in its corner (`quadrant-1` top right, `quadrant-2` top left, `quadrant-3` bottom left, `quadrant-4` bottom right), each axis's ends under (beside) its halves (`x-axis Low Reach --> High Reach`, or one end alone), and no numbers. Each point is a line `Campaign A: [0.3, 0.6]`, named beside its dot where there's room and on hover always. `title` names it; a point's `radius`, `color` and `:::class`, and `classDef`, are read and left out: the chart takes the viewer's colours. Its right-click menu copies or downloads it as a picture or CSV, with **Show the code** added.
+
 ## Mermaid XY charts
 
 A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the viewer's own bar chart, with their colours, tooltips and right-click menu (copy or download as a picture or as CSV), with **Show the code** added. What it reads, by [Mermaid's documentation](https://mermaid.js.org/syntax/xyChart.html) and its grammar:

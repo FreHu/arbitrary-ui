@@ -7,6 +7,7 @@ What it does for reader: [README.md](README.md). Plugin layout + what a plugin m
 - `src/flowchart.ts`, `src/layout.ts`, `src/Flowchart.svelte`: reading a flowchart, placing it with dagre, drawing it.
 - `src/sequence.ts`, `src/sequence-layout.ts`, `src/SequenceDiagram.svelte`: same for sequence diagram.
 - `src/pie.ts`, `src/MermaidPie.svelte`: reading a pie, shown by viewer's `PieChart`.
+- `src/quadrant.ts`, `src/MermaidQuadrant.svelte`: reading a quadrant chart, shown by viewer's `ScatterChart` as a quadrant chart (Mermaid's layout: square, axis ends, no numbers).
 - `src/xychart.ts`, `src/MermaidXyChart.svelte`: reading XY chart, shown by viewer's `BarChart` (grouped, with lines, axis titles, range).
 - `src/states.ts`: reading state diagram into flowchart's nodes, edges, subgraphs - flowchart's layout + drawing take over from there.
 - shared by every diagram: `src/Diagram.svelte`, `src/code-toggle.svelte.ts`, `src/measure.ts`, `src/TextLines.svelte`, `svg-file.ts` (viewer's, `packages/viewer/src/render/`).

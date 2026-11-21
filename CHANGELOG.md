@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- Mermaid quadrant charts in markdown are drawn as the viewer's own quadrant chart, laid out as Mermaid lays them out: a square of four named quarters, each axis named by its ends, each point named beside it.
 - A scatter can be a quadrant chart (`quadrants` on the `scatter` hint): split into four at the middle of the scale its values are on, the quarters named, each dot named beside it; the new Quadrant chart example sorts feature ideas by how useful and how cool they are.
 - A table shown as a tree that sums a column draws as a treemap from its toolbar: each group a frame with its name and total around its own cells, a click opening it and a path above going back up; a folder's tree by size, for one.
 - A folder's tree gives each folder's size and newest change on its line, and the whole folder's in the footer; sorted by size, folders rank beside files.
