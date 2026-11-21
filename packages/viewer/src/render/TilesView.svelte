@@ -22,7 +22,9 @@
 	import { titleRank, type Row } from '@arbitrary-ui/core/infer/shape';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import ContextMenu from './ContextMenu.svelte';
-	import { hintAt, settings } from './context';
+	import { countFormatter, hintAt, settings } from './context';
+	import { Paged } from './paged.svelte';
+	import Pager from './Pager.svelte';
 	import type { MenuItem } from './menu';
 	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
 	import RenameField from './RenameField.svelte';
@@ -137,14 +139,33 @@
 
 	/** Holds the tiles as rows, keyed by their place, for the selection the table has too. */
 	const rows = $derived(items.map((cells, key): Row => ({ key, cells })));
+	const count = countFormatter();
+	/** Holds the pages: a big list draws one page of tiles, as a table draws one page of rows. */
+	const paged = new Paged({
+		hint: () => hint,
+		defaultSize: () => s.paging?.pageSize ?? 100,
+		count: () => items.length,
+		format: count
+	});
+	/** Holds the tiles of the page shown, each with its place among every tile. */
+	const shown = $derived(
+		paged.slice(items).map((row, j) => ({ row, i: paged.start + j }))
+	);
+	/** Holds where the page controls go: where the `pager` hint says, else the reader's setting. */
+	const pagerAt = $derived(hint?.pager ?? s.paging?.controls ?? 'both');
 	let grid = $state<HTMLUListElement>();
 	const sel = new RowSelection({
 		rows: () => rows,
 		lineOf: (key) => (typeof key === 'number' ? key : undefined),
-		pageSize: () => Math.max(1, rows.length),
-		goToPage: () => {},
+		pageSize: () => paged.size,
+		goToPage: (p) => (paged.page = p),
 		box: () => grid
 	});
+	/** Shows another page from its first tile. */
+	function toPage(p: number) {
+		paged.page = p;
+		grid?.scrollIntoView({ block: 'nearest' });
+	}
 	/** Says whether tiles can be picked: only where the host can do something with them. */
 	const picking = $derived(!!s.pickedCommands);
 	/** Lists the host's commands on the picked tiles. */
@@ -229,6 +250,7 @@
 			{/if}
 		</div>
 	{/if}
+	{#if paged.count > 1 && pagerAt !== 'bottom'}{@render pager()}{/if}
 	<!-- While picking, the grid has the keyboard (arrows, Space) and names the tile they reached. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<ul
@@ -243,7 +265,7 @@
 		tabindex={sel.on ? 0 : undefined}
 		onkeydown={onGridKey}
 	>
-		{#each items as row, i (i)}
+		{#each shown as { row, i } (i)}
 			{@const picture = pictureOf(row)}
 			{@const iconName = iconOf(row)}
 			{@const badge = badgeOf(row)}
@@ -331,7 +353,28 @@
 			</li>
 		{/each}
 	</ul>
+	{#if paged.count > 1 && pagerAt !== 'top'}{@render pager()}{/if}
 </div>
+
+{#snippet pager()}
+	<div class="pager-row">
+		<Pager
+			current={paged.current}
+			pageCount={paged.count}
+			rangeText={paged.rangeText}
+			lineCount={items.length}
+			pageSizes={paged.sizes}
+			bind:pageSize={paged.size}
+			selecting={sel.on}
+			canJump={rows.length > 0}
+			onpage={toPage}
+			onjump={(key) => {
+				sel.jump(key);
+				sel.focus();
+			}}
+		/>
+	</div>
+{/snippet}
 
 {#if menu}
 	<ContextMenu
@@ -435,6 +478,11 @@
 			font-size: var(--text-sm);
 		}
 		/* Picking tiles: the bar over them, a box on each, picked tiles washed, the keyboard's outlined, as a table's rows. */
+		.pager-row {
+			display: flex;
+			contain: inline-size;
+			margin-block: 0.5rem;
+		}
 		.pick-bar {
 			display: flex;
 			flex-wrap: wrap;

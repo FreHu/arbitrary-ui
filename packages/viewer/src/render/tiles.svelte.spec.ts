@@ -202,4 +202,53 @@ describe('the tiles view', () => {
 			page.getByRole('button', { name: 'Select items' }).query()
 		).toBeNull();
 	});
+
+	// Drawing every tile of a big list froze the page for 40 s at 100,000 rows.
+	it('draws one page of a big list, as a table does, the pager where the hints put it', async () => {
+		const many = Array.from({ length: 250 }, (_, i) => ({
+			path: `file-${i + 1}.json`,
+			type: 'json'
+		}));
+		const shown = () =>
+			[...document.querySelectorAll('.au-tile')].map((t) =>
+				t.textContent?.trim()
+			);
+		await render(Preview, {
+			value: many,
+			hints: { ...hints, $: { ...hints.$, pager: 'bottom' as const } }
+		});
+		await expect.poll(() => shown().length).toBe(100);
+		expect(shown()[0]).toBe('file-1.json');
+		await expect
+			.element(page.getByText('1–100 of 250', { exact: true }))
+			.toBeVisible();
+		// Below the tiles only, as the hint says.
+		expect(document.querySelectorAll('.au-tiles .pager')).toHaveLength(1);
+		const grid = document.querySelector('.au-tiles .grid')!;
+		expect(
+			grid.compareDocumentPosition(document.querySelector('.au-tiles .pager')!)
+				& Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+		await page.getByRole('button', { name: 'Next page' }).click();
+		await expect.poll(() => shown()[0]).toBe('file-101.json');
+		await page.getByRole('button', { name: 'Last page' }).click();
+		await expect.poll(() => shown()).toHaveLength(50);
+		expect(shown().at(-1)).toBe('file-250.json');
+	});
+
+	it('pages by the pageSize hint', async () => {
+		const many = Array.from({ length: 30 }, (_, i) => ({
+			path: `file-${i + 1}.json`
+		}));
+		await render(Preview, {
+			value: many,
+			hints: { $: { ...hints.$, pageSize: 10 } }
+		});
+		await expect
+			.poll(() => document.querySelectorAll('.au-tile').length)
+			.toBe(10);
+		await expect
+			.element(page.getByText('1–10 of 30', { exact: true }).first())
+			.toBeVisible();
+	});
 });
