@@ -289,8 +289,17 @@ export function fileTableHints(mode: FolderMode): Hints {
 			linkUnless: columnKey('binary')
 		},
 		type: { label: t('folders.typeColumn'), icons: TYPE_ICONS },
-		modified: { label: t('folders.changedColumn'), dateFormat: 'relative' },
-		size: { label: t('folders.sizeColumn'), format: 'bytes' },
+		// In the tree, each folder's line, and the footer for all of it: its size, and its newest change.
+		modified: {
+			label: t('folders.changedColumn'),
+			dateFormat: 'relative',
+			...(mode === 'tree' && { aggregate: 'max' as const })
+		},
+		size: {
+			label: t('folders.sizeColumn'),
+			format: 'bytes',
+			...(mode === 'tree' && { aggregate: 'sum' as const })
+		},
 		// Read only once shown (readOnShow): a folder's .gitignore files, a kind of file's own.
 		ignored: {
 			label: t('folders.ignoredColumn'),

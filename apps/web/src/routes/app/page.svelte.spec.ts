@@ -481,15 +481,36 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(table()).not.toContain('node_modules');
 	});
 
-	it('as a tree, a folder’s line has a menu: open it, make, rename, delete, copy its path, open or close all below', async () => {
-		// Two files: a folder of one shows as one line with its file, no group.
+	/**
+	 * Opens the folder as a tree, `notes` holding two files (plan.json, 15 bytes, and later.json, 2):
+	 * a folder of one shows as one line with its file, no group. Returns how to find a folder's line.
+	 */
+	async function openTree() {
 		await rememberFolder({ ...FILES, 'notes/later.json': '[]' });
 		await openApp({ folder: 'page-spec' });
 		await page.getByRole('button', { name: 'Tree', exact: true }).click();
-		const line = (name: string) =>
+		return (name: string) =>
 			[...document.querySelectorAll('tr.au-group')].find(
 				(tr) => tr.querySelector('.group-label')?.textContent?.trim() === name
 			);
+	}
+
+	it('as a tree, a folder’s line says how big it is, and the footer how big all of it is', async () => {
+		const line = await openTree();
+		const notesSize = () =>
+			line('notes')
+				?.querySelector('.au-subtotal[data-key="size"]')
+				?.textContent?.trim();
+		await expect.poll(notesSize).toBe('17 B');
+		await expect
+			.poll(
+				() => document.querySelector('.au-tf[data-key="size"]')?.textContent
+			)
+			.toContain('34 B');
+	});
+
+	it('as a tree, a folder’s line has a menu: open it, make, rename, delete, copy its path, open or close all below', async () => {
+		const line = await openTree();
 		await expect.poll(() => line('notes')).toBeTruthy();
 		rightClick(line('notes')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
