@@ -8,9 +8,6 @@ export interface Pie {
 	slices: { label: string; value: number; written: string }[];
 }
 
-/** Matches lines that describe it for screen readers: read and left out. */
-const IGNORED = /^(?:accTitle|accDescr)\b/;
-
 /** Returns the pie `source` holds, or undefined when it isn't one this reads whole. */
 export function parsePie(source: string): Pie | undefined {
 	// `pie`, `pie showData`, `pie title Fruit`, `pie showData title Fruit`.
@@ -21,7 +18,6 @@ export function parsePie(source: string): Pie | undefined {
 	const slices: Pie['slices'] = [];
 	for (const line of lines) {
 		let m: RegExpExecArray | null;
-		if (IGNORED.test(line)) continue;
 		if ((m = /^title\s+(.*)$/.exec(line))) {
 			title = m[1].trim();
 			continue;

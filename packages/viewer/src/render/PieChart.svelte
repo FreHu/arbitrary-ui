@@ -59,13 +59,16 @@
 		slices: given,
 		title,
 		menu: extra,
-		ontreemap
+		ontreemap,
+		described
 	}: {
 		slices: Slice[];
 		title: string;
 		menu?: () => MenuItem[];
 		/** Shows the groups as a treemap instead, offered when there are too many for a pie. */
 		ontreemap?: () => void;
+		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
+		described?: { title?: string; description?: string };
 	} = $props();
 
 	let largestFirst = $state(false);
@@ -159,10 +162,10 @@
 			<svg
 				viewBox="0 0 200 200"
 				role="img"
-				aria-label="{title}: {slices
-					.map((s) => `${s.label} ${pct(s.value)}`)
-					.join(', ')}"
+				aria-label={described?.title
+					|| `${title}: ${slices.map((s) => `${s.label} ${pct(s.value)}`).join(', ')}`}
 			>
+				{#if described?.description}<desc>{described.description}</desc>{/if}
 				{#each slices as s, i (s.label)}
 					{#if arcs[i].full}
 						<circle

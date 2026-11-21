@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Described } from './source-lines';
 	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 	import IconArrowDown from '~icons/lucide/arrow-down';
 	import IconArrowLeft from '~icons/lucide/arrow-left';
@@ -19,9 +20,12 @@
 	let {
 		chart,
 		label,
+		described,
 		file = 'flowchart.svg'
 	}: {
 		chart: Flowchart;
+		/** Holds what the code says for screen readers (`accTitle`, `accDescr`). */
+		described?: Described;
 		/** Says what it is, for screen readers, when it's not a flowchart: a state diagram drawn as one. */
 		label?: string;
 		/** Holds the name a download gets. */
@@ -142,6 +146,7 @@
 <Diagram
 	bind:svg
 	{uid}
+	{described}
 	label={label
 		?? t('diagrams.flowchart', {
 			count: chart.nodes.length,

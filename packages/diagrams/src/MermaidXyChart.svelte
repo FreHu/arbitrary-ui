@@ -4,6 +4,7 @@
 	import { countFormatter } from '@arbitrary-ui/viewer/render/context';
 	import { codeToggle } from './code-toggle.svelte';
 	import { t } from './i18n/index';
+	import type { Described } from './source-lines';
 	import type { XyChart, XySeries } from './xychart';
 
 	/**
@@ -11,7 +12,8 @@
 	 * lines over them on the same scale, with the axis titles and the y range. The right-click menu
 	 * (picture, CSV) has "Show the code" added.
 	 */
-	let { chart }: { chart: XyChart } = $props();
+	let { chart, described }: { chart: XyChart; described?: Described } =
+		$props();
 
 	let box = $state<HTMLElement>();
 	const showCode = codeToggle(() => box);
@@ -59,5 +61,6 @@
 		valueTitle={chart.y.title}
 		range={chart.y.range}
 		{menu}
+		{described}
 	/>
 </div>

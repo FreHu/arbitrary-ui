@@ -46,11 +46,10 @@ describe('quadrant charts', () => {
 		});
 	});
 
-	it('read an axis with its low end alone, and leave out styling and descriptions', () => {
+	it('read an axis with its low end alone, and leave out styling', () => {
 		const q = parseQuadrant(
 			[
 				'quadrantChart',
-				'  accTitle: Campaigns',
 				'  x-axis Reach',
 				'  Point A:::hot: [0.9, 0.1] radius: 12, color: #ff3300',
 				'  "Point B": [0.2, 0.8]',

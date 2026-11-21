@@ -28,9 +28,7 @@ describe('XY charts', () => {
 	});
 
 	it('take `xychart` too, horizontal, and statements ended by `;`', () => {
-		const chart = parseXyChart(
-			'xychart horizontal\n  title Sales; bar [1, 2]\n  accTitle: Sales by quarter\n  accDescr {\n    Two quarters\n  }'
-		);
+		const chart = parseXyChart('xychart horizontal\n  title Sales; bar [1, 2]');
 		expect(chart?.horizontal).toBe(true);
 		expect(chart?.title).toBe('Sales');
 		expect(chart?.series).toHaveLength(1);

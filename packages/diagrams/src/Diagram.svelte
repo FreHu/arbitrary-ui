@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { Described } from './source-lines';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 	import {
@@ -21,6 +22,7 @@
 		svg = $bindable(),
 		uid,
 		label,
+		described,
 		width,
 		height,
 		file,
@@ -32,6 +34,8 @@
 		uid: string;
 		/** Says what it is, for screen readers. */
 		label: string;
+		/** Holds what the code says for screen readers (`accTitle`, `accDescr`): its title wins over `label`. */
+		described?: Described;
 		width: number;
 		height: number;
 		/** Holds the name a download gets: `flowchart.svg`. */
@@ -73,11 +77,12 @@
 	<svg
 		bind:this={svg}
 		role="img"
-		aria-label={label}
+		aria-label={described?.title || label}
 		{width}
 		{height}
 		viewBox="0 0 {width} {height}"
 	>
+		{#if described?.description}<desc>{described.description}</desc>{/if}
 		<defs>
 			{#each ['start', 'end'] as side (side)}
 				{#each ENDS as end (end)}

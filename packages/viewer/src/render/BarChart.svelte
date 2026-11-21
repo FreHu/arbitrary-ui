@@ -38,7 +38,8 @@
 		categoryTitle = '',
 		valueTitle = '',
 		range,
-		menu
+		menu,
+		described
 	}: {
 		/** Holds the bars: one series draws plain bars (negatives allowed); more stack, in series order, or stand side by side when `grouped`. */
 		stack: Stack;
@@ -57,9 +58,12 @@
 		range?: { min: number; max: number };
 		/** Adds the caller's own lines above the right-click menu's picture and CSV. */
 		menu?: () => MenuItem[];
+		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
+		described?: { title?: string; description?: string };
 	} = $props();
 
 	const uid = $props.id();
+	const descId = `${uid}-desc`;
 
 	/** Limits the bars drawn: beyond this they get too thin to point at; the table has the rest. */
 	const LIMIT = $derived(vertical ? 60 : 40);
@@ -305,7 +309,9 @@
 <figure
 	class="au-bars chart"
 	bind:this={tip.box}
-	aria-label="{title}: {bars.map(spoken).join(byGroup ? '; ' : ', ')}"
+	aria-label={described?.title
+		|| `${title}: ${bars.map(spoken).join(byGroup ? '; ' : ', ')}`}
+	aria-describedby={described?.description ? descId : undefined}
 >
 	<figcaption class="caption">
 		<span class="chart-title">{title}</span>
@@ -628,6 +634,14 @@
 				</div>
 			{/if}
 		</ChartTip>
+	{/if}
+	{#if described?.description}
+		<p
+			id={descId}
+			class="sr-only"
+		>
+			{described.description}
+		</p>
 	{/if}
 </figure>
 

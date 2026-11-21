@@ -63,6 +63,30 @@ describe('names beside dots', () => {
 		expect(pair.map((p) => p.anchor)).toEqual(['end', 'start']);
 	});
 
+	it('keep clear of what is in the way: a quarter’s name', () => {
+		const [placed] = placeLabels(
+			[
+				{
+					x: 100,
+					y: 100,
+					width: 50
+				}
+			],
+			bounds,
+			{
+				blocked: [
+					{
+						left: 100,
+						top: 90,
+						right: 200,
+						bottom: 110
+					}
+				]
+			}
+		);
+		expect(placed.anchor).toBe('end');
+	});
+
 	it('leave a dot unnamed where every spot is taken', () => {
 		// Five dots on one spot: four sides, and no fifth.
 		const crowd = Array.from({ length: 5 }, () => ({

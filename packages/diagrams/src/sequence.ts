@@ -48,8 +48,8 @@ export interface Sequence {
 	numbered: boolean;
 }
 
-/** Matches lines that describe it for screen readers or link its participants elsewhere: read and left out. */
-const IGNORED = /^(?:title|accTitle|accDescr|links?|properties|details)\b/;
+/** Matches its title and lines that link its participants elsewhere: read and left out. */
+const IGNORED = /^(?:title|links?|properties|details)\b/;
 
 /** Lists arrows, longest first: `-->>` before `->>` before `-->` before `->`. */
 const ARROWS: [

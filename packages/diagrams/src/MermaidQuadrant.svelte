@@ -2,6 +2,7 @@
 	import ScatterChart from '@arbitrary-ui/viewer/render/ScatterChart.svelte';
 	import { codeToggle } from './code-toggle.svelte';
 	import { t } from './i18n/index';
+	import type { Described } from './source-lines';
 	import type { Quadrant } from './quadrant';
 
 	/**
@@ -9,7 +10,8 @@
 	 * split at the middle of its 0–1 axes, the quarters named, each axis's ends under its halves and
 	 * no numbers, as Mermaid draws it. The right-click menu (picture, CSV) has "Show the code" added.
 	 */
-	let { chart }: { chart: Quadrant } = $props();
+	let { chart, described }: { chart: Quadrant; described?: Described } =
+		$props();
 
 	let box = $state<HTMLElement>();
 	const showCode = codeToggle(() => box);
@@ -43,5 +45,6 @@
 		ends={{ x: chart.x, y: chart.y }}
 		numbered={false}
 		menu={() => [showCode()]}
+		{described}
 	/>
 </div>

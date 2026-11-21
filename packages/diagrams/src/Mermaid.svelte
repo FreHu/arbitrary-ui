@@ -22,7 +22,10 @@
 </script>
 
 {#if read?.kind === 'flowchart'}
-	<Flowchart chart={read.chart} />
+	<Flowchart
+		chart={read.chart}
+		described={read.described}
+	/>
 {:else if read?.kind === 'state'}
 	<Flowchart
 		chart={read.chart}
@@ -31,13 +34,26 @@
 			n: String(states(read.chart))
 		})}
 		file="states.svg"
+		described={read.described}
 	/>
 {:else if read?.kind === 'pie'}
-	<MermaidPie pie={read.pie} />
+	<MermaidPie
+		pie={read.pie}
+		described={read.described}
+	/>
 {:else if read?.kind === 'quadrant'}
-	<MermaidQuadrant chart={read.chart} />
+	<MermaidQuadrant
+		chart={read.chart}
+		described={read.described}
+	/>
 {:else if read?.kind === 'xychart'}
-	<MermaidXyChart chart={read.chart} />
+	<MermaidXyChart
+		chart={read.chart}
+		described={read.described}
+	/>
 {:else if read?.kind === 'sequence'}
-	<SequenceDiagram diagram={read.diagram} />
+	<SequenceDiagram
+		diagram={read.diagram}
+		described={read.described}
+	/>
 {/if}

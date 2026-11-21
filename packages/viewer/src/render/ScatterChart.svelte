@@ -14,7 +14,7 @@
 		quadrantScale
 	} from '@arbitrary-ui/core/infer/scatter';
 	import { textWidth } from './chart-rows.svelte';
-	import { placeLabels } from './point-labels';
+	import { placeLabels, type Box } from './point-labels';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
@@ -42,6 +42,7 @@
 		ends,
 		numbered = true,
 		menu: extra,
+		described,
 		onclose
 	}: {
 		points: ScatterPoint[];
@@ -74,6 +75,8 @@
 		numbered?: boolean;
 		/** Adds the caller's own lines above the right-click menu's (picture, CSV): a diagram's code. */
 		menu?: () => MenuItem[];
+		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
+		described?: { title?: string; description?: string };
 		onclose?: () => void;
 	} = $props();
 
@@ -125,6 +128,74 @@
 	/** Holds a label, measured for the font the dots' names are drawn in. */
 	let probe = $state<SVGTextElement>();
 	const measure = $derived(textWidth(probe));
+	/** Holds a label in the quarter names' font, to measure them by. */
+	let quarterProbe = $state<SVGTextElement>();
+	const measureQuarter = $derived(textWidth(quarterProbe));
+	/**
+	 * Places each quarter's name (top right, top left, bottom left, bottom right): in its outer corner,
+	 * or in its middle while there are no dots, as Mermaid draws a chart only sketched out.
+	 */
+	const nameSpots = $derived.by(() => {
+		if (!at || !names) return [];
+		const midX = px(at.x);
+		const midY = py(at.y);
+		const right = left + plotW;
+		const foot = PAD.top + plotH;
+		if (!shown.length)
+			return [
+				[(midX + right) / 2, (PAD.top + midY) / 2],
+				[(left + midX) / 2, (PAD.top + midY) / 2],
+				[(left + midX) / 2, (midY + foot) / 2],
+				[(midX + right) / 2, (midY + foot) / 2]
+			].map(([x, y]) => ({
+				x,
+				y: y + 4,
+				anchor: 'middle' as const
+			}));
+		return [
+			{
+				x: right - 8,
+				y: PAD.top + 16,
+				anchor: 'end' as const
+			},
+			{
+				x: left + 8,
+				y: PAD.top + 16,
+				anchor: 'start' as const
+			},
+			{
+				x: left + 8,
+				y: foot - 8,
+				anchor: 'start' as const
+			},
+			{
+				x: right - 8,
+				y: foot - 8,
+				anchor: 'end' as const
+			}
+		];
+	});
+	/** Holds the quarter names' boxes, which the dots' names keep clear of. */
+	const nameBoxes = $derived(
+		(names ?? []).map((name, q): Box => {
+			const { x, y, anchor } = nameSpots[q];
+			const w = measureQuarter(name);
+			const from =
+				x
+				- w
+					* {
+						start: 0,
+						middle: 0.5,
+						end: 1
+					}[anchor];
+			return {
+				left: from,
+				top: y - 12,
+				right: from + w,
+				bottom: y + 3
+			};
+		})
+	);
 	/** Past this many, names would be a wall of text: hover names each dot. */
 	const NAMED = 150;
 	const labels = $derived.by(() => {
@@ -140,7 +211,8 @@
 				top: PAD.top,
 				right: left + plotW,
 				bottom: PAD.top + plotH
-			}
+			},
+			{ blocked: nameBoxes }
 		);
 	});
 	const px = (v: number) =>
@@ -250,13 +322,15 @@
 				{width}
 				height={H}
 				role="img"
-				aria-label={t('chart.scatterLabel', {
-					title,
-					x: xLabel,
-					y: yLabel,
-					count: points.length
-				})}
+				aria-label={described?.title
+					|| t('chart.scatterLabel', {
+						title,
+						x: xLabel,
+						y: yLabel,
+						count: points.length
+					})}
 			>
+				{#if described?.description}<desc>{described.description}</desc>{/if}
 				{#if at}
 					<!-- A quadrant chart's quarters as areas: a frame, the diagonal pairs tinted alike. -->
 					{#each [0, 1] as row (row)}
@@ -344,8 +418,19 @@
 				>
 					M
 				</text>
+				{#if names}
+					<!-- Measures the quarters' names, which the dots' names keep clear of; never shown. -->
+					<text
+						bind:this={quarterProbe}
+						class="quadrant"
+						visibility="hidden"
+						aria-hidden="true"
+					>
+						M
+					</text>
+				{/if}
 				{#if at}
-					<!-- The quarters: the lines that split them, each one's name in its outer corner. -->
+					<!-- The quarters: the lines that split them, each one's name in its outer corner (its middle while there are no dots). -->
 					<line
 						x1={px(at.x)}
 						x2={px(at.x)}
@@ -361,34 +446,12 @@
 						class="split"
 					/>
 					{#if names}
-						{@const corners = [
-							{
-								x: left + plotW - 8,
-								y: PAD.top + 16,
-								anchor: 'end'
-							},
-							{
-								x: left + 8,
-								y: PAD.top + 16,
-								anchor: 'start'
-							},
-							{
-								x: left + 8,
-								y: PAD.top + plotH - 8,
-								anchor: 'start'
-							},
-							{
-								x: left + plotW - 8,
-								y: PAD.top + plotH - 8,
-								anchor: 'end'
-							}
-						] as const}
 						{#each names as name, q (q)}
 							<text
 								class="au-quadrant quadrant"
-								x={corners[q].x}
-								y={corners[q].y}
-								text-anchor={corners[q].anchor}
+								x={nameSpots[q].x}
+								y={nameSpots[q].y}
+								text-anchor={nameSpots[q].anchor}
 							>
 								{name}
 							</text>

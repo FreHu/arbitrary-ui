@@ -15,6 +15,47 @@ export function sourceLines(
 	return head ? { head, lines } : undefined;
 }
 
+/** Describes a diagram for screen readers, as Mermaid's `accTitle` and `accDescr` write it. */
+export interface Described {
+	title?: string;
+	description?: string;
+}
+
+/**
+ * Takes Mermaid's lines for screen readers out of a diagram's text: `accTitle: …`, `accDescr: …`, and
+ * `accDescr { … }` over several lines, in any kind of diagram. Returns the text without them, and
+ * what they said.
+ */
+export function takeDescribed(text: string): {
+	text: string;
+	described: Described;
+} {
+	const described: Described = {};
+	const kept: string[] = [];
+	let block: string[] | undefined;
+	for (const line of text.replace(/\r\n?/g, '\n').split('\n')) {
+		const l = line.trim();
+		let m: RegExpExecArray | null;
+		if (block) {
+			const end = l.indexOf('}');
+			block.push(end < 0 ? l : l.slice(0, end));
+			if (end >= 0) {
+				described.description = block.filter(Boolean).join(' ').trim();
+				block = undefined;
+			}
+		} else if ((m = /^accTitle\s*:\s*(.*)$/.exec(l)))
+			described.title = m[1].trim();
+		else if ((m = /^accDescr\s*:\s*(.*)$/.exec(l)))
+			described.description = m[1].trim();
+		else if ((m = /^accDescr\s*\{(.*)$/.exec(l))) {
+			const end = m[1].indexOf('}');
+			if (end >= 0) described.description = m[1].slice(0, end).trim();
+			else block = [m[1].trim()];
+		} else kept.push(line);
+	}
+	return { text: kept.join('\n'), described };
+}
+
 /** Splits a line into statements: split at `;` outside quotes and brackets, trimmed, empty ones left out. */
 export function statementsOf(line: string): string[] {
 	const out: string[] = [];

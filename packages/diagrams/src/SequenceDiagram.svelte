@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Described } from './source-lines';
 	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 	import Diagram from './Diagram.svelte';
 	import { t } from './i18n/index';
@@ -17,7 +18,14 @@
 	 * down between them, blocks framed around what they hold. Right-click to number the messages,
 	 * leave out the participants at the bottom, show its code or take it along as SVG.
 	 */
-	let { diagram }: { diagram: Sequence } = $props();
+	let {
+		diagram,
+		described
+	}: {
+		diagram: Sequence;
+		/** Holds what the code says for screen readers (`accTitle`, `accDescr`). */
+		described?: Described;
+	} = $props();
 
 	const uid = $props.id();
 	let svg = $state<SVGSVGElement>();
@@ -119,6 +127,7 @@
 <Diagram
 	bind:svg
 	{uid}
+	{described}
 	label={t('diagrams.sequence', {
 		count: diagram.participants.length,
 		n: String(diagram.participants.length)

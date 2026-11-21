@@ -18,21 +18,22 @@ export interface PlacedLabel {
 	anchor: 'start' | 'middle' | 'end';
 }
 
-type Box = { left: number; top: number; right: number; bottom: number };
+/** Describes a box on the chart, in pixels. */
+export type Box = { left: number; top: number; right: number; bottom: number };
 
 const overlaps = (a: Box, b: Box) =>
 	a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /**
  * Names as many dots as there is room for: each tries right of its dot, then left, above and below,
- * and takes the first spot inside `bounds` that covers no name placed before it and no dot. A dot
- * with no such spot goes unnamed: its name is on hover. Dots are named in the order given, so the
- * caller puts first the ones that matter most.
+ * and takes the first spot inside `bounds` that covers no name placed before it, no dot and nothing
+ * in `blocked` (a quadrant chart's quarter names). A dot with no such spot goes unnamed: its name
+ * is on hover. Dots are named in the order given, so the caller puts first the ones that matter most.
  */
 export function placeLabels(
 	dots: LabelledDot[],
 	bounds: Box,
-	{ height = 12, gap = 6, radius = 4 } = {}
+	{ height = 12, gap = 6, radius = 4, blocked = [] as Box[] } = {}
 ): PlacedLabel[] {
 	const dotBoxes: Box[] = dots.map((d) => ({
 		left: d.x - radius,
@@ -40,7 +41,7 @@ export function placeLabels(
 		right: d.x + radius,
 		bottom: d.y + radius
 	}));
-	const taken: Box[] = [];
+	const taken: Box[] = [...blocked];
 	const placed: PlacedLabel[] = [];
 	dots.forEach((d, i) => {
 		const spots: [Box, PlacedLabel][] = [

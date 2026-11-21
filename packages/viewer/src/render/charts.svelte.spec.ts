@@ -267,12 +267,15 @@ describe('the quadrant chart example', () => {
 		).toEqual(['Build now', 'Toys', 'Drop', 'Chores']);
 	});
 
-	it('names every dot where there is room, none over another name', () => {
+	it('names every dot where there is room, none over another name or a quarter’s', () => {
 		const names = [...figure().querySelectorAll('text.point-name')].filter(
 			(t) => t.getAttribute('visibility') !== 'hidden'
 		);
 		expect(names.length).toBe(ideas.length);
-		const boxes = names.map((n) => n.getBoundingClientRect());
+		const boxes = [
+			...names,
+			...figure().querySelectorAll('text.au-quadrant')
+		].map((n) => n.getBoundingClientRect());
 		for (const [i, a] of boxes.entries())
 			for (const b of boxes.slice(i + 1))
 				expect(

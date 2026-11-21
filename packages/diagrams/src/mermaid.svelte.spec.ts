@@ -63,6 +63,15 @@ describe('Mermaid diagrams', () => {
 				fence(
 					'xychart horizontal\n  x-axis [North, South]\n  bar "Web" [3, 5]\n  bar "Phone" [2, 4]\n  line "Target" [4, 4]'
 				),
+				fence(
+					'quadrantChart\n  title Ideas to sort\n  quadrant-1 Build now\n  quadrant-2 Toys\n  quadrant-3 Drop\n  quadrant-4 Chores'
+				),
+				fence(
+					'flowchart LR\n  accTitle: Returns route\n  accDescr {\n    A return is checked,\n    then refunded.\n  }\n  R[Return] --> F[Refund]'
+				),
+				fence(
+					'pie\n  accTitle: Payment methods\n  accDescr: Cards take most orders.\n  "Card" : 8\n  "Cash" : 2'
+				),
 				fence('classDiagram\n  A <|-- B')
 			].join('\n')
 		)
@@ -261,6 +270,47 @@ describe('Mermaid diagrams', () => {
 		// No column to plot against: the scatter's choice of one isn't offered.
 		expect(figure.querySelector('select')).toBeNull();
 		await showCodeFrom(figure);
+	});
+
+	it('draw a quadrant chart with no points yet as Mermaid does: each quarter’s name in its middle', async () => {
+		const title = page.getByText('Ideas to sort');
+		await expect.element(title).toBeVisible();
+		const figure = title.element().closest<HTMLElement>('figure.au-scatter')!;
+		const centre = (e: Element) => {
+			const r = e.getBoundingClientRect();
+			return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+		};
+		const quarters = [...figure.querySelectorAll('rect.quarter')].map(centre);
+		const names = [...figure.querySelectorAll('.au-quadrant')];
+		expect(names.map((n) => n.textContent?.trim())).toEqual([
+			'Build now',
+			'Toys',
+			'Drop',
+			'Chores'
+		]);
+		// Drawn top left, top right, bottom left, bottom right; named top right first, as Mermaid counts.
+		const order = [1, 0, 2, 3];
+		for (const [q, name] of names.entries()) {
+			const at = centre(name);
+			const quarter = quarters[order[q]];
+			expect(Math.abs(at.x - quarter.x)).toBeLessThan(2);
+			expect(Math.abs(at.y - quarter.y)).toBeLessThan(4);
+		}
+	});
+
+	it('name and describe a diagram for screen readers as its accTitle and accDescr say', async () => {
+		const route = page.getByRole('img', { name: 'Returns route' });
+		await expect.element(route).toBeVisible();
+		expect(route.element().querySelector('desc')?.textContent).toBe(
+			'A return is checked, then refunded.'
+		);
+		// Its lines aren't read as steps.
+		expect(route.element().querySelectorAll('.node')).toHaveLength(2);
+		const pie = page.getByRole('img', { name: 'Payment methods' });
+		await expect.element(pie).toBeVisible();
+		expect(pie.element().querySelector('desc')?.textContent).toBe(
+			'Cards take most orders.'
+		);
 	});
 
 	it('draw an XY chart as one of the viewer’s bar charts: its bars as columns, its lines over them', async () => {

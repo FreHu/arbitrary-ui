@@ -13,8 +13,8 @@ export interface Quadrant {
 	points: { label: string; x: number; y: number }[];
 }
 
-/** Matches lines that describe it for screen readers, and the styling the viewer's colours replace. */
-const IGNORED = /^(?:accTitle|accDescr|classDef)\b/;
+/** Matches the styling the viewer's colours replace. */
+const IGNORED = /^classDef\b/;
 /** Matches an axis: `x-axis Low --> High`, or its low end alone. */
 const AXIS = /^([xy])-axis\s+(.*?)(?:\s*-->\s*(.*))?$/;
 /** Matches a point: `Campaign A: [0.3, 0.6]`, a `:::class` after its name and styling after it left out. */

@@ -45,9 +45,6 @@ const PLOT = new RegExp(
 	'i'
 );
 const POINT = new RegExp(String.raw`^(${NUMBER})(?:\s*"[^"]*")?$`);
-/** Matches lines that describe it for screen readers: read and left out. */
-const ACC = /^acc(?:Title|Descr)\s*:/;
-const ACC_BLOCK = /^accDescr\s*\{/;
 
 /** Unquotes a text, or puts its words one space apart (Mermaid runs them together). */
 function text(raw: string | undefined): string {
@@ -119,13 +116,7 @@ export function parseXyChart(source: string): XyChart | undefined {
 		series: []
 	};
 	const x: XAxis = {};
-	let inDescription = false;
 	for (const line of read.lines) {
-		if (inDescription || ACC_BLOCK.test(line)) {
-			inDescription = !line.includes('}');
-			continue;
-		}
-		if (ACC.test(line)) continue;
 		if (!statementsOf(line).every((s) => readStatement(s, chart, x)))
 			return undefined;
 	}

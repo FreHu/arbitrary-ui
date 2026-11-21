@@ -4,13 +4,14 @@
 	} from '@arbitrary-ui/viewer/render/PieChart.svelte';
 	import { codeToggle } from './code-toggle.svelte';
 	import { t } from './i18n/index';
+	import type { Described } from './source-lines';
 	import type { Pie } from './pie';
 
 	/**
 	 * Draws a Mermaid pie as the viewer's own pie chart: its colours, legend and tooltips, and its
 	 * right-click menu (order, CSV), with "Show the code" added.
 	 */
-	let { pie }: { pie: Pie } = $props();
+	let { pie, described }: { pie: Pie; described?: Described } = $props();
 
 	let box = $state<HTMLElement>();
 	const showCode = codeToggle(() => box);
@@ -32,5 +33,6 @@
 		{slices}
 		title={pie.title || t('diagrams.pie')}
 		menu={() => [showCode()]}
+		{described}
 	/>
 </div>

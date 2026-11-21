@@ -2,7 +2,7 @@
 
 A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): Mermaid's flowcharts, sequence and state diagrams in markdown, drawn in the viewer's own colours, light and dark, in every theme. They are most of the Mermaid in markdown files: on GitHub, about 70% flowcharts, 15% sequence and 3% state diagrams.
 
-Every drawn diagram stays text in the page, for search and copying. **Right-click** one to show its code under it, or for **SVG**: copy it or download it as a file, in the colours it has on the page. A diagram with a line it can't read stays its code, as do the other kinds of Mermaid diagram, under the caption "Mermaid diagram": a drawing that's wrong would be worse.
+Every drawn diagram stays text in the page, for search and copying. **Right-click** one to show its code under it, or for **SVG**: copy it or download it as a file, in the colours it has on the page. A diagram with a line it can't read stays its code, as do the other kinds of Mermaid diagram, under the caption "Mermaid diagram": a drawing that's wrong would be worse. Whatever its kind, a diagram's `accTitle` names it to a screen reader and its `accDescr` (one line, or a `{ … }` block) describes it, as Mermaid does.
 
 ## Mermaid flowcharts
 
@@ -50,7 +50,7 @@ A ` ```mermaid ` block that starts with `pie` (`pie showData`, `pie title Orders
 
 ## Mermaid quadrant charts
 
-A ` ```mermaid ` block that starts with `quadrantChart` shows as the viewer's own quadrant chart, laid out as Mermaid lays it out: a square split into four, each quarter faintly tinted and named in its corner (`quadrant-1` top right, `quadrant-2` top left, `quadrant-3` bottom left, `quadrant-4` bottom right), each axis's ends under (beside) its halves (`x-axis Low Reach --> High Reach`, or one end alone), and no numbers. Each point is a line `Campaign A: [0.3, 0.6]`, named beside its dot where there's room and on hover always. `title` names it; a point's `radius`, `color` and `:::class`, and `classDef`, are read and left out: the chart takes the viewer's colours. Its right-click menu copies or downloads it as a picture or CSV, with **Show the code** added.
+A ` ```mermaid ` block that starts with `quadrantChart` shows as the viewer's own quadrant chart, laid out as Mermaid lays it out: a square split into four, each quarter faintly tinted and named in its corner, or in its middle while there are no points yet (`quadrant-1` top right, `quadrant-2` top left, `quadrant-3` bottom left, `quadrant-4` bottom right), each axis's ends under (beside) its halves (`x-axis Low Reach --> High Reach`, or one end alone), and no numbers. Each point is a line `Campaign A: [0.3, 0.6]`, named beside its dot where there's room, clear of the quarters' names, and on hover always. `title` names it; a point's `radius`, `color` and `:::class`, and `classDef`, are read and left out: the chart takes the viewer's colours. Its right-click menu copies or downloads it as a picture or CSV, with **Show the code** added.
 
 ## Mermaid XY charts
 
@@ -60,7 +60,7 @@ A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the
 - `x-axis` with an optional title, then a list of categories (`[Jul, Aug, "Sep 2026"]`) or a range (`2020 --> 2026`), whose numbers are spread over the points as Mermaid places them. With no x axis, the points are numbered from 1.
 - `y-axis` with an optional title and range.
 - `bar [...]` and `line [...]`, named or not (`line "Target" [...]`), as many as written. A line's point labels (`5 "high"`) are read and left out.
-- Text as Mermaid's grammar reads it: quoted, a markdown string (``"`**bold**`"``, shown plain), or unquoted words in ASCII letters and digits. `accTitle`, `accDescr` and `%%` comments are read and left out.
+- Text as Mermaid's grammar reads it: quoted, a markdown string (``"`**bold**`"``, shown plain), or unquoted words in ASCII letters and digits. `%%` comments are read and left out.
 
 One block draws one chart: its bars as columns (across with `horizontal`), its lines over them on the same scale, each point at the middle of its category (with `horizontal`, the lines run down the chart), the axis titles along their axes. Hovering a category shows every series' value there, the legend names each, and the picture and CSV take the lines along. An unnamed series takes the y axis' title when it's the only one, else "Series 2".
 

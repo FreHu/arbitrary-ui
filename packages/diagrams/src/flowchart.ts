@@ -66,9 +66,8 @@ export interface Flowchart {
 const HEADER =
 	/^(?:flowchart|graph)(?:[ \t]+(TB|TD|BT|RL|LR))?[ \t]*;?[ \t]*$/i;
 
-/** Matches lines that style or link what's drawn, or describe it for screen readers: read and left out. */
-const IGNORED =
-	/^(?:classDef|class|style|linkStyle|click|accTitle|accDescr|direction)\b/;
+/** Matches lines that style or link what's drawn: read and left out. */
+const IGNORED = /^(?:classDef|class|style|linkStyle|click|direction)\b/;
 
 /** Returns the chart `text` holds, or undefined when it isn't a flowchart this reads whole. */
 export function parseFlowchart(text: string): Flowchart | undefined {

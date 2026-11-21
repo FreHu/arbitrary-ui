@@ -14,8 +14,7 @@ import type {
 const HEADER = /^stateDiagram(?:-v2)?\s*$/;
 
 /** Matches lines that style it or say how big to draw it: read and left out. */
-const IGNORED =
-	/^(?:classDef|class|style|scale|hide empty description|accTitle|accDescr)\b/;
+const IGNORED = /^(?:classDef|class|style|scale|hide empty description)\b/;
 
 /** Matches a state's id: letters, digits, `_`, `-` and `.`, a `:::class` after it left out. */
 const ID = '(?:\\[\\*\\]|[\\p{L}\\p{N}_.-]+)(?::::[\\w-]+)?';

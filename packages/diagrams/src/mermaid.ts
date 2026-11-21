@@ -6,14 +6,22 @@ import { parsePie, type Pie } from './pie';
 import { parseQuadrant, type Quadrant } from './quadrant';
 import { parseSequence, type Sequence } from './sequence';
 import { parseStates } from './states';
+import { takeDescribed, type Described } from './source-lines';
 import { parseXyChart, type XyChart } from './xychart';
 
-export type MermaidDiagram =
+/** Leaves out `K` from each member of a union, keeping it a union. */
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+	? Omit<T, K>
+	: never;
+
+/** Describes a diagram this draws, with what its `accTitle` and `accDescr` tell a screen reader. */
+export type MermaidDiagram = (
 	| { kind: 'flowchart' | 'state'; chart: Flowchart }
 	| { kind: 'sequence'; diagram: Sequence }
 	| { kind: 'pie'; pie: Pie }
 	| { kind: 'quadrant'; chart: Quadrant }
-	| { kind: 'xychart'; chart: XyChart };
+	| { kind: 'xychart'; chart: XyChart }
+) & { described: Described };
 
 /** Remembers each text it reads, so it reads once: the viewer asks whether it draws a block, then the component draws it. */
 const read = new Map<string, MermaidDiagram | undefined>();
@@ -22,14 +30,20 @@ const read = new Map<string, MermaidDiagram | undefined>();
 export function readMermaid(code: string): MermaidDiagram | undefined {
 	if (read.has(code)) return read.get(code);
 	// Front matter (`---\ntitle: …\n---`) says how to draw it, not what: left out.
-	const text = code.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+	// The lines for screen readers come out first, the same in every kind: no reader meets them.
+	const { text, described } = takeDescribed(
+		code.replace(/^\s*---\r?\n[\s\S]*?\r?\n---\r?\n/, '')
+	);
 	if (read.size > 200) read.clear();
-	const diagram = readText(text);
+	const found = readText(text);
+	const diagram = found && { ...found, described };
 	read.set(code, diagram);
 	return diagram;
 }
 
-function readText(text: string): MermaidDiagram | undefined {
+function readText(
+	text: string
+): DistributiveOmit<MermaidDiagram, 'described'> | undefined {
 	const flowchart = parseFlowchart(text);
 	if (flowchart) return { kind: 'flowchart', chart: flowchart };
 	const states = parseStates(text);
