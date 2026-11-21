@@ -202,9 +202,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(brno).toBeVisible();
 		// The file's pane has no search of its own: the status bar's is the one.
 		const pane = document.querySelector('.detail-pane')!;
-		expect(
-			pane.querySelector('[aria-label="Search the document"]')
-		).toBeNull();
+		expect(pane.querySelector('[aria-label="Search the document"]')).toBeNull();
 		await expect
 			.element(page.getByPlaceholder('Search page-spec…'))
 			.toBeVisible();

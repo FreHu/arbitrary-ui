@@ -28,21 +28,18 @@ The block below is one order as an online shop might store it, every value a pla
 
 ```json
 {
-  "orderNumber": "ORD-202600042",
-  "status": "shipped",
-  "placedAt": "2026-03-05T14:30:00Z",
-  "total": 1249.9,
-  "currency": "CZK",
-  "weightKg": 2.4,
-  "deliveryTime": "P2DT4H",
-  "country": "CZ",
-  "website": "example.com",
-  "phone": "+420 777 123 456",
-  "tags": [
-    "gift",
-    "express"
-  ],
-  "brandColor": "#0ea5e9"
+	"orderNumber": "ORD-202600042",
+	"status": "shipped",
+	"placedAt": "2026-03-05T14:30:00Z",
+	"total": 1249.9,
+	"currency": "CZK",
+	"weightKg": 2.4,
+	"deliveryTime": "P2DT4H",
+	"country": "CZ",
+	"website": "example.com",
+	"phone": "+420 777 123 456",
+	"tags": ["gift", "express"],
+	"brandColor": "#0ea5e9"
 }
 ```
 
@@ -54,30 +51,30 @@ Names only go so far. These are a night's jobs as a scheduler logs them. `durati
 
 ```json
 [
-  {
-    "job": "backup",
-    "startedAt": "2026-03-05 02:00:00",
-    "duration": 5400,
-    "cpuPercent": 0.42
-  },
-  {
-    "job": "reindex",
-    "startedAt": "2026-03-05 02:30:00",
-    "duration": 1260,
-    "cpuPercent": 0.87
-  },
-  {
-    "job": "report",
-    "startedAt": "2026-03-05 03:15:00",
-    "duration": 95,
-    "cpuPercent": 0.08
-  },
-  {
-    "job": "cleanup",
-    "startedAt": "2026-03-05 04:00:00",
-    "duration": 30,
-    "cpuPercent": 0.03
-  }
+	{
+		"job": "backup",
+		"startedAt": "2026-03-05 02:00:00",
+		"duration": 5400,
+		"cpuPercent": 0.42
+	},
+	{
+		"job": "reindex",
+		"startedAt": "2026-03-05 02:30:00",
+		"duration": 1260,
+		"cpuPercent": 0.87
+	},
+	{
+		"job": "report",
+		"startedAt": "2026-03-05 03:15:00",
+		"duration": 95,
+		"cpuPercent": 0.08
+	},
+	{
+		"job": "cleanup",
+		"startedAt": "2026-03-05 04:00:00",
+		"duration": 30,
+		"cpuPercent": 0.03
+	}
 ]
 ```
 
@@ -85,30 +82,30 @@ Say it once and it stays said. The same jobs again, with three hints for what th
 
 ```json #jobs-hinted
 [
-  {
-    "job": "backup",
-    "startedAt": "2026-03-05 02:00:00",
-    "duration": 5400,
-    "cpuPercent": 0.42
-  },
-  {
-    "job": "reindex",
-    "startedAt": "2026-03-05 02:30:00",
-    "duration": 1260,
-    "cpuPercent": 0.87
-  },
-  {
-    "job": "report",
-    "startedAt": "2026-03-05 03:15:00",
-    "duration": 95,
-    "cpuPercent": 0.08
-  },
-  {
-    "job": "cleanup",
-    "startedAt": "2026-03-05 04:00:00",
-    "duration": 30,
-    "cpuPercent": 0.03
-  }
+	{
+		"job": "backup",
+		"startedAt": "2026-03-05 02:00:00",
+		"duration": 5400,
+		"cpuPercent": 0.42
+	},
+	{
+		"job": "reindex",
+		"startedAt": "2026-03-05 02:30:00",
+		"duration": 1260,
+		"cpuPercent": 0.87
+	},
+	{
+		"job": "report",
+		"startedAt": "2026-03-05 03:15:00",
+		"duration": 95,
+		"cpuPercent": 0.08
+	},
+	{
+		"job": "cleanup",
+		"startedAt": "2026-03-05 04:00:00",
+		"duration": 30,
+		"cpuPercent": 0.03
+	}
 ]
 ```
 
@@ -120,60 +117,60 @@ A list of objects that share their fields is a table. Click a heading to sort, c
 
 ```json
 [
-  {
-    "orderNumber": "ORD-202600001",
-    "customer": "Ann Berg",
-    "city": "Vienna",
-    "status": "cancelled",
-    "amount": 1830.91,
-    "currency": "EUR",
-    "createdAt": "2026-01-15T20:52:28.608Z"
-  },
-  {
-    "orderNumber": "ORD-202600002",
-    "customer": "Jan Horvat",
-    "city": "Vienna",
-    "status": "shipped",
-    "amount": 915.17,
-    "currency": "CZK",
-    "createdAt": "2026-08-07T08:20:20.809Z"
-  },
-  {
-    "orderNumber": "ORD-202600003",
-    "customer": "Bob Silva",
-    "city": "Brno",
-    "status": "shipped",
-    "amount": 1403.02,
-    "currency": "USD",
-    "createdAt": "2026-04-11T06:31:08.263Z"
-  },
-  {
-    "orderNumber": "ORD-202600004",
-    "customer": "Jan Novak",
-    "city": "Brno",
-    "status": "shipped",
-    "amount": 32.5,
-    "currency": "CZK",
-    "createdAt": "2026-08-05T09:24:34.186Z"
-  },
-  {
-    "orderNumber": "ORD-202600005",
-    "customer": "Dan Berg",
-    "city": "Prague",
-    "status": "paid",
-    "amount": 244.55,
-    "currency": "EUR",
-    "createdAt": "2026-07-19T06:32:30.362Z"
-  },
-  {
-    "orderNumber": "ORD-202600006",
-    "customer": "Ann Silva",
-    "city": "Vienna",
-    "status": "delivered",
-    "amount": 587,
-    "currency": "EUR",
-    "createdAt": "2026-03-13T00:52:58.594Z"
-  }
+	{
+		"orderNumber": "ORD-202600001",
+		"customer": "Ann Berg",
+		"city": "Vienna",
+		"status": "cancelled",
+		"amount": 1830.91,
+		"currency": "EUR",
+		"createdAt": "2026-01-15T20:52:28.608Z"
+	},
+	{
+		"orderNumber": "ORD-202600002",
+		"customer": "Jan Horvat",
+		"city": "Vienna",
+		"status": "shipped",
+		"amount": 915.17,
+		"currency": "CZK",
+		"createdAt": "2026-08-07T08:20:20.809Z"
+	},
+	{
+		"orderNumber": "ORD-202600003",
+		"customer": "Bob Silva",
+		"city": "Brno",
+		"status": "shipped",
+		"amount": 1403.02,
+		"currency": "USD",
+		"createdAt": "2026-04-11T06:31:08.263Z"
+	},
+	{
+		"orderNumber": "ORD-202600004",
+		"customer": "Jan Novak",
+		"city": "Brno",
+		"status": "shipped",
+		"amount": 32.5,
+		"currency": "CZK",
+		"createdAt": "2026-08-05T09:24:34.186Z"
+	},
+	{
+		"orderNumber": "ORD-202600005",
+		"customer": "Dan Berg",
+		"city": "Prague",
+		"status": "paid",
+		"amount": 244.55,
+		"currency": "EUR",
+		"createdAt": "2026-07-19T06:32:30.362Z"
+	},
+	{
+		"orderNumber": "ORD-202600006",
+		"customer": "Ann Silva",
+		"city": "Vienna",
+		"status": "delivered",
+		"amount": 587,
+		"currency": "EUR",
+		"createdAt": "2026-03-13T00:52:58.594Z"
+	}
 ]
 ```
 

@@ -110,7 +110,8 @@
 		<div class="arrival">
 			<h2 class="site-heading">But you have Arbitrary UI</h2>
 			<p class="house-voice">
-				So you drop the <span class="file-word">file</span> in and scroll past the slop.
+				So you drop the <span class="file-word">file</span> in and scroll past the
+				slop.
 			</p>
 			<figure
 				id="opened"
@@ -122,14 +123,14 @@
 					<div class="note-placeholder"></div>
 				{/if}
 				<figcaption>
-					Yes, it shows the same thing multiple times. Here, it is the point. The data was different in representation, but not in meaning. And the meaning is what you care about.
+					Yes, it shows the same thing multiple times. Here, it is the point.
+					The data was different in representation, but not in meaning. And the
+					meaning is what you care about.
 				</figcaption>
 			</figure>
 			<!-- The punchline, once the reader has seen all six undone. -->
 			<h2 class="site-heading slogan">Arbitrary input, reasonable output.</h2>
-			<p class="house-voice">
-				And one Markdown to show them all.
-			</p>
+			<p class="house-voice">And one Markdown to show them all.</p>
 		</div>
 	</div>
 </section>

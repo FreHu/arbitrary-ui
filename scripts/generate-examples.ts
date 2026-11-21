@@ -5070,7 +5070,8 @@ for (const e of examples) {
 	// Huge files skip formatting: indentation would add megabytes for nothing.
 	if (HUGE.includes(`${e.file}.json`))
 		writeFileSync(`${base}.json`, JSON.stringify(e.data));
-	// Prettier has no CSV formatter: written as built.
+	// Markdown formatted as `npm run format` would; Prettier has no CSV formatter: written as built.
+	else if (e.raw?.ext === 'md') await write(`${base}.md`, e.raw.text);
 	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
 	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
 	if (e.hints) await write(`${base}.hints.json`, formatHints(e.hints as Hints));
