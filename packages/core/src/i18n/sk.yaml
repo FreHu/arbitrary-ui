@@ -1460,8 +1460,11 @@ table:
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Kľúč'
   lastPage: 'Posledná stránka'
-  # Badge shown in a cell of a translation table where a value does not exist.
+  # Name, for screen readers, of the icon in a cell of a translation table where a value does not
+  # exist (the cell is tinted).
   missingCell: 'chýba'
+  # Tooltip of that icon: why the cell is tinted.
+  missingCellTitle: 'Ostatné túto položku majú, tu chýba'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Len chýbajúce ({n})'

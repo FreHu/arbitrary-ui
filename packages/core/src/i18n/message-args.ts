@@ -652,6 +652,7 @@ export interface MessageArgs {
 	'table.key': never;
 	'table.lastPage': never;
 	'table.missingCell': never;
+	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };
 	'table.mixedCurrenciesTotal': never;
 	'table.mixedTotal': never;

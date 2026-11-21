@@ -114,6 +114,7 @@
 	import type { MenuItem } from './menu';
 	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
 	import RenameField from './RenameField.svelte';
+	import IconCircleDashed from '~icons/lucide/circle-dashed';
 	import IconCalculator from '~icons/lucide/calculator';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
 	import IconChevronDown from '~icons/lucide/chevron-down';
@@ -1997,8 +1998,17 @@
 						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
 					</span>
 				{:else if v === undefined && pivot && isComparedColumn(c)}
-					<span class="au-missing badge changed missing">
-						{t('table.missingCell')}
+					<!-- The cell is tinted (td:has(.missing)); the icon says what the tint means. -->
+					<span
+						class="au-missing missing"
+						role="img"
+						aria-label={t('table.missingCell')}
+						use:tooltip={t('table.missingCellTitle')}
+					>
+						<IconCircleDashed
+							class="line-icon"
+							aria-hidden="true"
+						/>
 					</span>
 				{:else if v === undefined}
 					<!-- The row has no such field: a faint dot, unlike null, [] and {} which it does have. -->
@@ -2599,10 +2609,12 @@
 				transparent
 			);
 		}
+		/* A compared value one side lacks: the cell tinted as a change, its icon in the change's ink. */
+		td:has(> .missing) {
+			background-color: var(--color-changed-soft);
+		}
 		.missing {
-			padding-block: 0.125rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
+			color: var(--color-changed-ink);
 		}
 		.absent {
 			color: var(--color-faint);

@@ -619,6 +619,7 @@
 	"table.key": "Key",
 	"table.lastPage": "Last page",
 	"table.missingCell": "missing",
+	"table.missingCellTitle": "The others have this entry; this one doesn’t",
 	"table.missingOnly": "Missing only ({n})",
 	"table.mixedCurrenciesTotal": "Items use different currencies; this is a raw sum.",
 	"table.totalLeftOut": "{count, plural,\n  one {{n} value isn't a number and is left out.}\n  other {{n} values aren't numbers and are left out.}}",

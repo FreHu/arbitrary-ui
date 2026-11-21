@@ -619,6 +619,7 @@
 	"table.key": "Ключ",
 	"table.lastPage": "Остання сторінка",
 	"table.missingCell": "бракує",
+	"table.missingCellTitle": "В інших цей запис є, тут його немає",
 	"table.missingOnly": "Лише неповні ({n})",
 	"table.mixedCurrenciesTotal": "Елементи мають різні валюти; це проста сума.",
 	"table.totalLeftOut": "{count, plural,\n  one {{n} значення не є числом і пропущене.}\n  few {{n} значення не є числами і пропущені.}\n  many {{n} значень не є числами і пропущені.}\n  other {{n} значення не є числами і пропущені.}}",

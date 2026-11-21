@@ -619,6 +619,7 @@
 	"table.key": "Kľúč",
 	"table.lastPage": "Posledná stránka",
 	"table.missingCell": "chýba",
+	"table.missingCellTitle": "Ostatné túto položku majú, tu chýba",
 	"table.missingOnly": "Len chýbajúce ({n})",
 	"table.mixedCurrenciesTotal": "Položky majú rôzne meny; toto je prostý súčet.",
 	"table.totalLeftOut": "{count, plural,\n  one {{n} hodnota nie je číslo a je vynechaná.}\n  few {{n} hodnoty nie sú čísla a sú vynechané.}\n  other {{n} hodnôt nie sú čísla a sú vynechané.}}",

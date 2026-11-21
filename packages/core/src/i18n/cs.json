@@ -619,6 +619,7 @@
 	"table.key": "Klíč",
 	"table.lastPage": "Poslední stránka",
 	"table.missingCell": "chybí",
+	"table.missingCellTitle": "Ostatní tuto položku mají, tady chybí",
 	"table.missingOnly": "Jen chybějící ({n})",
 	"table.mixedCurrenciesTotal": "Položky mají různé měny; toto je prostý součet.",
 	"table.totalLeftOut": "{count, plural,\n  one {{n} hodnota není číslo a je vynechána.}\n  few {{n} hodnoty nejsou čísla a jsou vynechány.}\n  other {{n} hodnot nejsou čísla a jsou vynechány.}}",
