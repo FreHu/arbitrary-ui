@@ -96,7 +96,7 @@ npm run check && npm run lint
 npm test
 ```
 
-- `--project browser` + `npm test` share one Chromium: one at a time.
+- `--project browser` + `npm test` share one Chromium: one at a time, through `node scripts/browser-lock.ts -- <command>` when other agents may run them ([docs/testing.md](docs/testing.md)).
 - VS Code UI tests + builds = for changes to what they cover, not routine checks.
 - fresh clone: run `npm run examples` once - `01-tables/07-huge-table.json` (~20 MB) isn't committed.
 - jscpd fails on copied block `.jscpd-baseline.json` doesn't list: move copy into one shared function, don't list it.
