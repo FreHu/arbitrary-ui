@@ -1,0 +1,126 @@
+/* Raw: black on white, square, nothing that isn't needed. */
+
+/*
+ * See paper.theme.css for what a theme can set. This one is ink on paper and nothing more: no
+ * tints behind tables and sections, square corners, rules drawn in the ink itself where a thing
+ * begins and ends, links blue and underlined as the web first drew them, and one hard shadow under
+ * what can be pressed. Colour is kept for what the data means (a status, a chart) and red for
+ * what's broken.
+ */
+
+& {
+	font-family:
+		system-ui,
+		-apple-system,
+		'Segoe UI',
+		Roboto,
+		sans-serif;
+	background: var(--color-canvas);
+	--color-canvas: #ffffff;
+	--color-surface: #ffffff;
+	--color-subtle: #ffffff;
+	--color-tint: #f1f1ec;
+	--color-ink: #141413;
+	--color-ink-soft: #2b2b28;
+	--color-muted: #55554f;
+	--color-line-faint: #e6e6e0;
+	--color-line: #d8d8d2;
+	--color-line-strong: #141413;
+	--color-accent: #0000ee;
+	--color-accent-solid: #141413;
+	--color-on-accent: #ffffff;
+	--color-bad: #c73a0c;
+	--color-code-background: transparent;
+	--color-code: #141413;
+	--radius-xs: 0;
+	--radius-sm: 0;
+	--radius-md: 0;
+	--radius-lg: 0;
+	--radius-xl: 0;
+	--radius-2xl: 0;
+	--radius-3xl: 0;
+	--radius-4xl: 0;
+	/* The shadow under what can be pressed, in the ink. */
+	--raw-shadow: 3px 3px 0 var(--color-ink);
+}
+
+:root[data-theme='dark'] & {
+	--color-canvas: #141413;
+	--color-surface: #141413;
+	--color-subtle: #141413;
+	--color-tint: #24241f;
+	--color-ink: #f4f4ef;
+	--color-ink-soft: #e2e2dc;
+	--color-muted: #a6a69e;
+	--color-line-faint: #2a2a26;
+	--color-line: #3a3a35;
+	--color-line-strong: #f4f4ef;
+	--color-accent: #8ab4ff;
+	--color-accent-solid: #f4f4ef;
+	--color-on-accent: #141413;
+	--color-bad: #ff7a4d;
+	--color-code: #f4f4ef;
+}
+
+/* Links as the web first drew them: blue, underlined. */
+a {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+/* A table and a section begin and end with a rule in the ink. */
+.au-table-box {
+	--edge-bg: var(--color-canvas);
+	--edge-line: var(--color-line-strong);
+	border: 2px solid var(--color-line-strong);
+}
+
+.au-section {
+	border: 2px solid var(--color-line-strong);
+	background: none;
+	box-shadow: none;
+}
+
+/* Inside a section, no box in a box: one rule over its title. */
+.au-section .au-section {
+	border: 0;
+	border-top: 2px solid var(--color-line-strong);
+}
+
+.au-section-title {
+	font-weight: 800;
+}
+
+/* Headings over columns: bold ink on the page, no fill. */
+.au-th {
+	font-weight: 700;
+}
+
+/* What can be pressed stands on a hard shadow; pressed, it sits down on it. */
+.tool-button,
+.secondary-button,
+.primary-button {
+	border: 2px solid var(--color-ink);
+	box-shadow: var(--raw-shadow);
+	&:active,
+	&.on {
+		box-shadow: none;
+		translate: 3px 3px;
+	}
+	/* Nothing to press: no shadow to stand on, a faint frame. */
+	&:disabled {
+		border-color: var(--color-line);
+		box-shadow: none;
+	}
+}
+
+.tool-button.on {
+	background-color: var(--color-ink);
+	color: var(--color-canvas);
+}
+
+/* Chips and badges: square tags, set in the text's weight. */
+.badge,
+.au-chip {
+	border-radius: 0;
+}

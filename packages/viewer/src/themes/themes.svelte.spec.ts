@@ -30,25 +30,29 @@ describe('themes', () => {
 		expect(builtInThemes.map((t) => t.name)).toEqual([
 			'Colour-blind safe',
 			'Nord',
-			'Outline',
 			'Paper',
+			'Raw',
 			'Terminal'
 		]);
 		for (const t of builtInThemes) expect(t.css).toContain('{');
 	});
-	it('Outline drops sections’ frames and hangs their content off a guide line', async () => {
-		const outline = builtInTheme('outline')!;
+	it('Raw frames a section in ink, square, and a section inside it with one rule', async () => {
+		const raw = builtInTheme('raw')!;
 		await render(Preview, {
-			value: { info: { title: 'Pet shop', version: '1.0.0' } },
-			theme: outline.css
+			value: { info: { title: 'Pet shop', contact: { name: 'Ann' } } },
+			theme: raw.css
 		});
 		await expect
-			.poll(() => document.querySelector('.au-section-body'))
-			.toBeTruthy();
-		const section = getComputedStyle(document.querySelector('.au-section')!);
-		const body = getComputedStyle(document.querySelector('.au-section-body')!);
-		expect(section.borderTopWidth).toBe('0px');
-		expect(body.borderLeftWidth).toBe('1px');
+			.poll(() => document.querySelectorAll('.au-section').length)
+			.toBe(2);
+		const [outer, inner] = [...document.querySelectorAll('.au-section')].map(
+			(s) => getComputedStyle(s)
+		);
+		expect(outer.borderLeftWidth).toBe('2px');
+		expect(outer.borderTopLeftRadius).toBe('0px');
+		expect(outer.borderLeftColor).toBe(outer.color);
+		expect(inner.borderLeftWidth).toBe('0px');
+		expect(inner.borderTopWidth).toBe('2px');
 	});
 	describe('a theme on the preview', () => {
 		renderOnce(() => renderView(Preview, { value: orders, theme: paper.css }));

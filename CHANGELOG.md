@@ -24,6 +24,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - A new example, Songs and notes: the spoken song with its lyrics and the four-chord MIDI tune in one markdown page, each with what to try.
 - A value missing from one side of a comparison (a translation one language lacks) shows as a tinted cell with an icon instead of a "missing" badge, which sat off the line.
 - The Orders with nested objects example has no notes column: mostly empty lists that only made the table wider.
+- A new theme, Raw: black on white, square, rules in the ink, links blue and underlined, a hard shadow under buttons. It replaces Outline, which changed little.
 
 ## 2026-11-20
 

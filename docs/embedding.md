@@ -40,7 +40,7 @@ The script is `apps/element/build/arbitrary-ui.js` (`npm run build:element`); th
 
 | Attribute                         | Values                                                                           |
 | --------------------------------- | -------------------------------------------------------------------------------- |
-| `theme`                           | `paper`, `nord`, `outline`, `terminal`; unset, the default look                  |
+| `theme`                           | `colour-blind-safe`, `paper`, `nord`, `raw`, `terminal`; unset, the default look |
 | `mode`                            | `light`, `dark`; unset, the reader's                                             |
 | `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`; unset, the page's, else the browser's |
 | `locale`                          | Numbers and dates in this locale; unset, the reader's                            |
