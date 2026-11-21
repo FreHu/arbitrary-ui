@@ -113,6 +113,7 @@ Tables:
 - `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
 - `cards`, on the table: `true` shows every column below its row, so each row reads as a card of fields, as the column chooser's **Show as cards** does, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
 - `pageSize`: items per page. Unset, the reader's **Items per page** in the display settings, else 25.
+- `pager`: where the page buttons sit: `"top"`, `"bottom"` (the row count shown even on one page) or `"both"`. Unset, as the reader's display settings say; set, it wins over them for this table. Folder tables in the web app set `"bottom"`.
 - `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - `filter`, on a column: what it opens filtered to. The reader can change or clear it; cleared, it stays cleared.
   - `["paid", "shipped"]`: these values; `null` keeps empty cells.

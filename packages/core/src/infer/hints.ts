@@ -127,6 +127,9 @@ export type TileIcon = (typeof TILE_ICONS)[number];
 /** Lists how big a tiles view's tiles can be (see Hint.tileSize). */
 export const TILE_SIZES = ['small', 'medium', 'large'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
+/** Says where a table puts its page controls: above it, below it, or both (see Hint.pager). */
+export const PAGER_PLACES = ['top', 'bottom', 'both'] as const;
+export type PagerPlace = (typeof PAGER_PLACES)[number];
 /** Names a built-in view, or one a plugin adds (see plugins.ts). */
 export type View = (typeof VIEWS)[number] | (string & {});
 /** Lists the views a hint can name: the built-in ones and those installed plugins draw on request. */
@@ -237,6 +240,8 @@ export interface Hint {
 	/** Holds a table column's width in px, as dragging its edge sets it. */
 	width?: number;
 	pageSize?: number;
+	/** Puts a table's page controls above it, below it or both, whatever the reader's display settings say. */
+	pager?: PagerPlace;
 	collapsed?: boolean;
 	/** Shows a total of a table column in the footer row. */
 	aggregate?: Aggregate;
@@ -789,6 +794,10 @@ export function parseHints(text: string): ParsedHints {
 						&& v <= PAGE_SIZES.max
 					)
 						hint[k] = v;
+					else bad();
+					break;
+				case 'pager':
+					if (isOneOf(PAGER_PLACES, v)) hint.pager = v;
 					else bad();
 					break;
 				case 'format':

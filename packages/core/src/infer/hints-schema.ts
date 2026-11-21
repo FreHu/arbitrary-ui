@@ -335,6 +335,14 @@ const HINT_PROPERTIES = {
 		maximum: PAGE_SIZES.max,
 		description: 'On the table: rows per page. Unset, 25'
 	},
+	pager: choices(
+		"On the table: where its page buttons sit, whatever the reader's display settings say. Unset, as they say",
+		[
+			['top', 'Above the table'],
+			['bottom', 'Below the table, the row count shown even on one page'],
+			['both', 'Above and below']
+		]
+	),
 	collapsed: {
 		type: 'boolean',
 		description:

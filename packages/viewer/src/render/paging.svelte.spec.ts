@@ -70,6 +70,16 @@ describe('where the page controls sit', () => {
 		expect(above()).toBe(0);
 	});
 
+	it('where the table’s pager hint says, over the reader’s pick', async () => {
+		await render(Preview, {
+			value: orders,
+			hints: { $: { pager: 'bottom' } },
+			paging: paging({ controls: 'top' })
+		});
+		await expect.poll(below).toBe(1);
+		expect(above()).toBe(0);
+	});
+
 	it('only below, a table that fits one page still shows its row count', async () => {
 		await render(Preview, {
 			value: orders.slice(0, 40),

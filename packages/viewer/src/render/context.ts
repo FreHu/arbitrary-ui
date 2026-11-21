@@ -25,9 +25,9 @@ import {
 	type VariantAt
 } from './schema-index';
 
-/** Says where a table puts its page controls: above it, below it, or both. */
-export const PAGER_PLACES = ['top', 'bottom', 'both'] as const;
-export type PagerPlace = (typeof PAGER_PLACES)[number];
+import type { PagerPlace } from '@arbitrary-ui/core/infer/hints';
+
+export { PAGER_PLACES, type PagerPlace } from '@arbitrary-ui/core/infer/hints';
 
 /** Holds how the reader wants tables paged: how many rows a page starts with, and where the controls sit. */
 export interface Paging {

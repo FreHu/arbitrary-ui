@@ -231,6 +231,8 @@ export function fileTableHints(mode: FolderMode): Hints {
 	return {
 		$: {
 			order: ['path', 'type', 'modified', 'size'].map(columnKey),
+			// Page controls under the files, as a file manager's status bar sits.
+			pager: 'bottom',
 			// A table even of one file, which would otherwise show as that row's fields.
 			...(!isOneOf(TILE_SIZES, mode) && { view: 'table' }),
 			...(mode === 'tree' && { tree: columnKey('path') }),

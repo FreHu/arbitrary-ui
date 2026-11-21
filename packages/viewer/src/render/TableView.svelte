@@ -801,17 +801,15 @@
 
 	let searchOpen = $state(false);
 	/**
-	 * Holds where the reader wants the page controls. Without a toolbar (a small table) or with the
+	 * Holds where the page controls go: where the table's `pager` hint says, else where the reader
+	 * wants them. Without a toolbar (a small table) or with the
 	 * search covering it, the controls sit below whatever the pick, so no table is left unpageable.
 	 */
-	const pagerAbove = $derived((s.paging?.controls ?? 'both') !== 'bottom');
-	const pagerBelow = $derived(
-		(s.paging?.controls ?? 'both') !== 'top' || !toolbar || searchOpen
-	);
+	const pagerAt = $derived(hint?.pager ?? s.paging?.controls ?? 'both');
+	const pagerAbove = $derived(pagerAt !== 'bottom');
+	const pagerBelow = $derived(pagerAt !== 'top' || !toolbar || searchOpen);
 	/** Below-only shows the rows and the page size of a one-page table too, where above-and-below needn't. */
-	const pagerAlways = $derived(
-		(s.paging?.controls ?? 'both') === 'bottom' && toolbar
-	);
+	const pagerAlways = $derived(pagerAt === 'bottom' && toolbar);
 	let searchInput = $state<HTMLInputElement>();
 	function closeSearch() {
 		rv.query = '';

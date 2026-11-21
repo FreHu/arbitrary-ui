@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A folder's page buttons sit under its files only, in every view of it; a table's `pager` hint puts them above, below or both, whatever the display settings say.
 - Open folder and Open files… start where you last picked a folder or files, each remembering its own place.
 - A folder opens at once whatever its size, node_modules and all: it lists what it holds itself, a subfolder when you open it, and its tree every file below but .git and what .gitignore names, filling in as it goes; a subfolder's row no longer counts its files.
 - A decoded value's badge (base64 JSON, JWT) shows the value as written when clicked, and hides it again: the raw link beside it is gone.
