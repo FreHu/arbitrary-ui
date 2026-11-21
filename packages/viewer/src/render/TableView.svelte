@@ -142,7 +142,8 @@
 		PIN_INDEX,
 		PIN_SELECT,
 		type Strip,
-		type TableMode
+		type TableMode,
+		type Total
 	} from './table-view';
 	import {
 		countFormatter,
@@ -1849,53 +1850,23 @@
 					<tbody>
 						{#each rv.visible as line (line.kind === 'group' ? `\u0001${line.id}` : line.row.key)}
 							{#if line.kind === 'group'}
-								{@const open = isOpen(line)}
+								{@const subtotals = rv.groupTotals(line)}
 								<tr
 									class="au-group"
 									class:au-differs={line.flagged > 0}
 									oncontextmenu={(e) => openGroupMenu(e, line)}
 								>
-									<td
-										colspan={span}
-										class="group-cell"
-										style:padding-left="{0.75 + line.depth * 1.25}rem"
-									>
-										<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
-										<button
-											class="group-toggle"
-											style:left="{0.75 + line.depth * 1.25}rem"
-											aria-expanded={open}
-											onclick={() => toggleGroup(line)}
+									{#if subtotals}
+										{@render groupCells(line, subtotals)}
+									{:else}
+										<td
+											colspan={span}
+											class="group-cell"
+											style:padding-left="{0.75 + line.depth * 1.25}rem"
 										>
-											<span class="group-chevron">
-												<IconChevronRight
-													class="chevron line-icon {open ? 'open' : ''}"
-													aria-hidden="true"
-												/>
-											</span>
-											<span
-												class="key-path group-label"
-												class:flagged={line.flagged}
-												use:tooltip={groupNote(line)}
-											>
-												{line.label.join(' › ')}
-											</span>
-											<span class="group-size">
-												{t(pivot ? 'table.groupKeys' : 'count.items', {
-													count: line.size,
-													n: fmtCount(line.size)
-												})}
-											</span>
-											{#if line.flagged}
-												{@const flagged = { n: fmtCount(line.flagged) }}
-												<span class="badge changed group-flagged">
-													{pivot === 'missing'
-														? t('table.groupMissing', flagged)
-														: t('table.groupDiffer', flagged)}
-												</span>
-											{/if}
-										</button>
-									</td>
+											{@render groupToggle(line)}
+										</td>
+									{/if}
 								</tr>
 							{:else}
 								{@render dataRow(line)}
@@ -1985,6 +1956,105 @@
 		/>
 	{/if}
 </div>
+
+{#snippet groupToggle(line: TreeGroup)}
+	{@const open = isOpen(line)}
+	<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
+	<button
+		class="group-toggle"
+		style:left="{0.75 + line.depth * 1.25}rem"
+		aria-expanded={open}
+		onclick={() => toggleGroup(line)}
+	>
+		<span class="group-chevron">
+			<IconChevronRight
+				class="chevron line-icon {open ? 'open' : ''}"
+				aria-hidden="true"
+			/>
+		</span>
+		<span
+			class="key-path group-label"
+			class:flagged={line.flagged}
+			use:tooltip={groupNote(line)}
+		>
+			{line.label.join(' › ')}
+		</span>
+		<span class="group-size">
+			{t(pivot ? 'table.groupKeys' : 'count.items', {
+				count: line.size,
+				n: fmtCount(line.size)
+			})}
+		</span>
+		{#if line.flagged}
+			{@const flagged = { n: fmtCount(line.flagged) }}
+			<span class="badge changed group-flagged">
+				{pivot === 'missing'
+					? t('table.groupMissing', flagged)
+					: t('table.groupDiffer', flagged)}
+			</span>
+		{/if}
+	</button>
+{/snippet}
+
+<!-- A group line with the table's totals over its own rows: its name in the first column, each
+     subtotal under its column, as the footer lays out the totals. -->
+{#snippet groupCells(line: TreeGroup, subtotals: (Total | undefined)[])}
+	{#if sel.on}<td
+			class="group-cell"
+			class:pinned={!!pin(PIN_SELECT)}
+			style:left={pin(PIN_SELECT)}
+		></td>{/if}
+	{#if showIndex}<td
+			class="group-cell"
+			class:pinned={!!pin(PIN_INDEX)}
+			style:left={pin(PIN_INDEX)}
+		></td>{/if}
+	{#snippet cell(c: ColumnKey, i: number, first: boolean)}
+		{#if first}
+			<td
+				data-key={c}
+				class="group-cell group-name"
+				class:pinned={!!pin(c)}
+				style:left={pin(c)}
+				style:padding-left="{0.75 + line.depth * 1.25}rem"
+			>
+				{@render groupToggle(line)}
+			</td>
+		{:else}
+			{@const sub = subtotals[i]}
+			<td
+				data-key={c}
+				data-aggregate={sub?.fn}
+				class="au-subtotal group-cell group-total"
+				class:right={cm.numeric[i]
+					|| sub?.fn === 'count'
+					|| sub?.fn === 'distinct'}
+				class:pinned={!!(pin(c) || pinRight(c))}
+				style:left={pin(c)}
+				style:right={pinRight(c)}
+			>
+				{sub?.text ?? ''}
+			</td>
+		{/if}
+	{/snippet}
+	{#each strip.lead as c, i (c)}
+		{@render cell(c, i, i === 0)}
+	{/each}
+	{#if strip.before > 0}<td
+			class="group-cell"
+			aria-hidden="true"
+		></td>{/if}
+	{#each strip.shown as c, j (c)}
+		{@render cell(c, strip.start + j, !strip.lead.length && j === 0)}
+	{/each}
+	{#if strip.after > 0}<td
+			class="group-cell"
+			aria-hidden="true"
+		></td>{/if}
+	{#each strip.trail as c, j (c)}
+		{@render cell(c, strip.trailStart + j, false)}
+	{/each}
+{/snippet}
 
 {#snippet toolbarNoteText()}
 	{#if note?.text}<span
@@ -2665,6 +2735,20 @@
 				var(--color-subtle) 50%,
 				transparent
 			);
+		}
+		/* The name may run past its column into the empty cells beside it. */
+		.group-name {
+			overflow: visible;
+			white-space: nowrap;
+		}
+		.group-total {
+			padding-inline: 0.75rem;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+			color: var(--color-ink-soft);
+			&.right {
+				text-align: right;
+			}
 		}
 		.group-toggle {
 			position: sticky;

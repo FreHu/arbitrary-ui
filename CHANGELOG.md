@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- In a table shown as a tree, each group's line totals its own rows under every column the table totals, and sorting by such a column ranks each level's groups by their totals beside its rows.
 - Grouped tables chart as a treemap: every group a rectangle sized by its share, the biggest first, however many there are; a pie with too many groups offers it, and the new Treemap example shows a month's cloud bill by service.
 - A table shown as a tree has Expand all and Collapse all in its toolbar, for the whole tree: its top level, a folder's own files, has no line to right-click.
 - A right-click on a file or folder in a folder's table shows what can be done with it, each with an icon, and no longer the column's filters, sorts, totals and copies under them: those stay on the column's heading.

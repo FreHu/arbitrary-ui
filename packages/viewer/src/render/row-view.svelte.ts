@@ -14,9 +14,11 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,
+	compareValues,
 	notAmounts,
 	commonFields,
 	sortRows,
+	type Aggregate,
 	type SortDir
 } from '@arbitrary-ui/core/infer/table';
 import {
@@ -39,6 +41,40 @@ import { toggleIn, type Total } from './table-view';
 export interface TreeSource {
 	column: ColumnKey;
 	segments: (r: Row) => string[];
+}
+
+/** Lists the rows under `n`: itself for a row, every row below for a group. */
+const leavesOf = (n: TreeNode): Row[] =>
+	n.kind === 'leaf' ? [n.row] : n.children.flatMap(leavesOf);
+
+/**
+ * Orders each level of a tree by `column`: a row by its cell, a group by `fn` over its rows (a
+ * folder by its size), `sign` 1 for ascending; empty values last, as the table's sort puts them.
+ */
+function sortByTotals(
+	nodes: TreeNode[],
+	column: ColumnKey,
+	fn: Aggregate,
+	sign: 1 | -1
+): TreeNode[] {
+	const valued = nodes.map((n) => ({
+		n:
+			n.kind === 'group'
+				? { ...n, children: sortByTotals(n.children, column, fn, sign) }
+				: n,
+		v:
+			n.kind === 'leaf'
+				? n.row.cells[column]
+				: aggregate(leavesOf(n), column, fn)
+	}));
+	const empty = (v: unknown) => v === undefined || v === null || v === '';
+	return valued
+		.sort((a, b) =>
+			empty(a.v) || empty(b.v)
+				? Number(empty(a.v)) - Number(empty(b.v))
+				: sign * compareValues(a.v, b.v)
+		)
+		.map((x) => x.n);
 }
 
 /** Describes what a table hands its rows: its columns, its hints, and what a comparison or diff adds. */
@@ -282,6 +318,49 @@ export class RowView {
 		});
 	});
 
+	/** Holds the subtotals worked out for group lines so far: anew whenever the tree or the totals change. */
+	readonly #subtotals = $derived.by(() => {
+		void this.tree;
+		void this.totals;
+		return new WeakMap<TreeGroup, (Total | undefined)[]>();
+	});
+
+	/**
+	 * Totals the rows under `g` column by column, as the footer totals the table's: a group line's
+	 * subtotals. Worked out when a line shows, once. None where the table totals nothing, nor in a
+	 * comparison, whose groups count what differs.
+	 */
+	groupTotals = (g: TreeGroup): (Total | undefined)[] | undefined => {
+		if (!this.totals || this.#host.pivot()) return undefined;
+		const cache = this.#subtotals;
+		const known = cache.get(g);
+		if (known) return known;
+		const rows = leavesOf(g);
+		const cm = this.#host.columns;
+		const shared = commonFields(rows);
+		const out = cm.columns.map((c): Total | undefined => {
+			const fn = cm.aggregateOf(c);
+			const v = fn && aggregate(rows, c, fn);
+			if (!fn || v === undefined) return undefined;
+			const { text, mixed = false } = totalText(
+				c,
+				fn,
+				v,
+				rows,
+				shared,
+				this.#host.settings.format,
+				cm.columnHints.get(c)
+			);
+			return {
+				fn,
+				text,
+				mixed
+			};
+		});
+		cache.set(g, out);
+		return out;
+	};
+
 	// The component outlives its data (switching examples reuses it), so state naming a column
 	// the current data doesn't have is ignored rather than shown as an empty sort or detail row.
 	// `null`: the reader cleared the hinted sort.
@@ -342,7 +421,14 @@ export class RowView {
 	readonly tree = $derived.by(() => {
 		const tree = this.#host.tree();
 		if (!this.treeOn || !tree) return undefined;
-		return buildTree(this.sorted, tree.segments, this.differs);
+		const nodes = buildTree(this.sorted, tree.segments, this.differs);
+		// Sorted by a column the table totals, groups rank by their totals among their siblings, as
+		// a folder's size ranks it beside its files; otherwise by their first row, as they come.
+		const on = this.activeSort;
+		const fn = on && this.#host.columns.aggregateOf(on.column);
+		return on && fn && !this.#host.pivot()
+			? sortByTotals(nodes, on.column, fn, on.dir === 'asc' ? 1 : -1)
+			: nodes;
 	});
 
 	/**

@@ -53,6 +53,63 @@ describe('a tree hint', () => {
 		expect(opened.at(-1)).toBe('docs/guide/setup.md');
 	});
 
+	it('a group line totals its own rows under each column the table totals', async () => {
+		const subtotal = (label: string) =>
+			[...document.querySelectorAll('tr.au-group')]
+				.find(
+					(tr) =>
+						tr.querySelector('.group-label')?.textContent?.trim() === label
+				)
+				?.querySelector('[data-key="size"]')
+				?.textContent?.trim();
+		await show(files, {
+			...tree,
+			size: { aggregate: 'sum' }
+		});
+		// docs: setup 10, usage 20, notes 30; its guide folder: 30.
+		await expect.poll(() => subtotal('docs')).toBe('60');
+		await page.getByRole('button', { name: /docs/ }).click();
+		await expect.poll(() => subtotal('guide')).toBe('30');
+		await expect
+			.element(page.getByText('100', { exact: true }).last())
+			.toBeVisible();
+	});
+
+	it('sorted by a column it totals, each level ranks its groups by their totals beside its rows', async () => {
+		await show(files, {
+			...tree,
+			size: { aggregate: 'sum' },
+			$: { ...tree.$, sort: { by: columnKey('size'), dir: 'desc' } }
+		});
+		// A small table has no toolbar: its folders open by a click.
+		await page.getByRole('button', { name: /docs/ }).click();
+		await page.getByRole('button', { name: /guide/ }).click();
+		const lines = () =>
+			[...document.querySelectorAll('.au-table tbody tr')].map(
+				(tr) =>
+					tr.querySelector('.group-label')?.textContent?.trim()
+					?? tr.querySelector('a')?.textContent?.trim()
+			);
+		// docs (60) above README (40); in docs, notes.md (30) and guide (30) tie and stay as they
+		// came, then guide's files, 20 and 10.
+		await expect
+			.poll(lines)
+			.toEqual([
+				'docs',
+				'notes.md',
+				'guide',
+				'usage.md',
+				'setup.md',
+				'README.md'
+			]);
+	});
+
+	it('a group line of a table that totals nothing is its name alone', async () => {
+		await show(files, tree);
+		await expect.poll(() => document.querySelector('tr.au-group')).toBeTruthy();
+		expect(document.querySelector('tr.au-group .au-subtotal')).toBeNull();
+	});
+
 	it('the toolbar opens and closes the whole tree, whose top level has no line to right-click', async () => {
 		// More than a small table, which has no toolbar.
 		const many = [

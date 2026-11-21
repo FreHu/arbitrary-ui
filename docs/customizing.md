@@ -125,7 +125,7 @@ Tables:
   - `"duplicates"`: rows whose value appears more than once.
   - `"empty"`: empty cells, on any kind of column: no such field (shown as —), `null` or `""`. `"notEmpty"`: every other cell; `0`, `false` and `[]` are values.
   - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`). For an API where they mean different things: never sent, cleared, typed blank.
-- `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu.
+- `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu. In a table shown as a tree, each group's line carries its own rows' total under the column too, and sorting by that column ranks each level's groups by their totals beside its rows (a folder by its size).
 - `scale`: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
 - `range`: the values that colour scale runs between, low to high: `[1, 5]` for a rating out of 5. Unset, the column's own lowest and highest.
 - `convert`: convert money to one currency. See [Currency conversion](#currency-conversion).
