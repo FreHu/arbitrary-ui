@@ -38,6 +38,8 @@
 		})}
 		xLabel={labelOf(scatter.x)}
 		yLabel={labelOf(scatter.y)}
+		quadrants={scatter.quadrants}
+		split={scatter.split}
 		formatX={scatter.formatX}
 		formatY={scatter.formatY}
 		yOptions={charts

@@ -285,8 +285,19 @@ export interface Hint {
 	description?: string;
 	/** Puts table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
 	order?: ColumnKey[];
-	/** Draws a table's rows as dots: one number column across, another up, optionally coloured by a third. */
-	scatter?: { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
+	/**
+	 * Draws a table's rows as dots: one number column across, another up, optionally coloured by a
+	 * third. With `quadrants`, split into four at the middle of each axis's scale (or at `split`),
+	 * each dot named, the quarters named by the four names given (top right, top left, bottom left,
+	 * bottom right, as Mermaid's quadrant charts number them) or not at all (`true`).
+	 */
+	scatter?: {
+		x: ColumnKey;
+		y: ColumnKey;
+		color?: ColumnKey;
+		quadrants?: true | [string, string, string, string];
+		split?: { x?: number; y?: number };
+	};
 	/** Sorts the table when it opens. */
 	sort?: SortHint;
 	/** Filters the column when the table opens (filterFromHint reads it against the column). */
@@ -552,6 +563,55 @@ function parseConversion(o: unknown): Conversion | undefined {
 			c.rates = Object.fromEntries(entries) as Record<string, number>;
 	}
 	return c.rate || c.rates ? c : undefined;
+}
+
+/**
+ * Parses `{ "x": "useful", "y": "cool" }`, with `"color"`, and for a quadrant chart `"quadrants"`
+ * (`true`, or four names) and `"split": { "x": 3 }`.
+ */
+function parseScatter(v: unknown): Hint['scatter'] {
+	if (!isPlainObject(v)) return undefined;
+	const { x, y, color, quadrants, split } = v;
+	const known = ['x', 'y', 'color', 'quadrants', 'split'];
+	if (
+		typeof x !== 'string'
+		|| typeof y !== 'string'
+		|| !x
+		|| !y
+		|| !Object.keys(v).every((k) => known.includes(k))
+		|| (color !== undefined && typeof color !== 'string')
+	)
+		return undefined;
+	const named =
+		Array.isArray(quadrants)
+		&& quadrants.length === 4
+		&& quadrants.every((q) => typeof q === 'string');
+	if (quadrants !== undefined && quadrants !== true && !named) return undefined;
+	const at = (n: unknown) =>
+		typeof n === 'number' && Number.isFinite(n) ? n : undefined;
+	if (
+		split !== undefined
+		&& !(
+			isPlainObject(split)
+			&& Object.keys(split).every((k) => k === 'x' || k === 'y')
+			&& Object.values(split).every((n) => at(n) !== undefined)
+		)
+	)
+		return undefined;
+	return {
+		x: columnKey(x),
+		y: columnKey(y),
+		...(color && { color: columnKey(color) }),
+		...(quadrants !== undefined && {
+			quadrants: named ? (quadrants as [string, string, string, string]) : true
+		}),
+		...(isPlainObject(split) && {
+			split: {
+				...(at(split.x) !== undefined && { x: at(split.x) }),
+				...(at(split.y) !== undefined && { y: at(split.y) })
+			}
+		})
+	};
 }
 
 /** Parses `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
@@ -922,20 +982,12 @@ export function parseHints(text: string): ParsedHints {
 					if (isTextMap(v)) hint.values = v;
 					else bad();
 					break;
-				case 'scatter':
-					if (
-						isTextMap(v)
-						&& v.x
-						&& v.y
-						&& Object.keys(v).every((k) => ['x', 'y', 'color'].includes(k))
-					)
-						hint.scatter = {
-							x: columnKey(v.x),
-							y: columnKey(v.y),
-							...(v.color && { color: columnKey(v.color) })
-						};
+				case 'scatter': {
+					const s = parseScatter(v);
+					if (s) hint.scatter = s;
 					else bad();
 					break;
+				}
 				case 'sort': {
 					const s = parseSort(v);
 					if (s) hint.sort = s;

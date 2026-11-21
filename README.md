@@ -98,7 +98,7 @@ Open several files together (**Open files…**, or drop them on the page) and th
   - treemap: every group as a rectangle sized by its share, the biggest first, however many there are (a cloud bill's two dozen services); a pie with too many groups offers it. A table shown as a tree that sums a column draws as nested rectangles too (the toolbar's **Treemap**), each group framed with its name and total, a click opening it, a path above going back up: a folder's tree by size, for one
   - box plots (**Spread**) of a number per group
 - **Histogram** of a number column, from its menu.
-- **Scatter** of two number columns, coloured by a third, with the correlation; from a number column's menu, against the next one (an ID or a code isn't offered).
+- **Scatter** of two number columns, coloured by a third, with the correlation; from a number column's menu, against the next one (an ID or a code isn't offered). As a **quadrant chart** (the `scatter` hint's `quadrants`): split into four at the middle of the scale the values are on (1–5 at 3), the quarters named, each dot named beside it where there's room (features by how useful and how cool).
 - **Colour scales** behind a number column: shade, bars, or red and blue around zero.
 
 The **Charts** examples show each.

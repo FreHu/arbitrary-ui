@@ -166,7 +166,7 @@ Charts, on the table: `$` when the data is the list itself, the list's path when
   }
   ```
 
-- `scatter`: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
+- `scatter`: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`. With `quadrants` it is a quadrant chart: each axis on the scale its values are given on (0–1, 1–5, 0–10, 0–100, else their range), split at its middle or at `split` (`{ "x": 3, "y": 3 }`), each dot named by the table's `title` field, the quarters named by four names, top right, top left, bottom left, bottom right, or not at all (`true`): `"$": { "title": "feature", "scatter": { "x": "useful", "y": "cool", "quadrants": ["Build now", "Toys", "Drop", "Chores"] } }`.
 
 ## Currency conversion
 

@@ -484,10 +484,33 @@ const HINT_PROPERTIES = {
 			color: {
 				type: 'string',
 				description: 'Column the dots are coloured by'
+			},
+			quadrants: {
+				oneOf: [
+					{ const: true },
+					{
+						type: 'array',
+						items: { type: 'string' },
+						minItems: 4,
+						maxItems: 4
+					}
+				],
+				description:
+					'Splits the plot into four, each dot named (by "title"): true, or the quarters\' names, top right, top left, bottom left, bottom right, e.g. ["Build now", "Toys", "Drop", "Chores"]'
+			},
+			split: {
+				type: 'object',
+				additionalProperties: false,
+				properties: {
+					x: { type: 'number', description: 'Where across the plot splits' },
+					y: { type: 'number', description: 'Where up the plot splits' }
+				},
+				description:
+					'With "quadrants": where each axis splits; unset, the middle of the scale its values are on (0–1, 1–5, 0–10, 0–100), else of their range'
 			}
 		},
 		description:
-			'On the table: its rows as dots above it, one number column against another'
+			'On the table: its rows as dots above it, one number column against another; with "quadrants", a quadrant chart'
 	},
 	values: {
 		type: 'object',

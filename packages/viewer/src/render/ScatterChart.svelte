@@ -8,7 +8,13 @@
 
 <script lang="ts">
 	import ChartCloseButton from './ChartCloseButton.svelte';
-	import { axis, correlation } from '@arbitrary-ui/core/infer/scatter';
+	import {
+		axis,
+		correlation,
+		quadrantScale
+	} from '@arbitrary-ui/core/infer/scatter';
+	import { textWidth } from './chart-rows.svelte';
+	import { placeLabels } from './point-labels';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
@@ -17,6 +23,7 @@
 	import { countFormatter } from './context';
 	import './palette.css';
 	import ChartMenu from './ChartMenu.svelte';
+	import type { MenuItem } from './menu';
 
 	let {
 		points,
@@ -26,10 +33,15 @@
 		yLabel,
 		formatX,
 		formatY,
-		yOptions,
+		yOptions = [],
 		y = $bindable(),
-		colorOptions,
+		colorOptions = [],
 		color = $bindable(),
+		quadrants,
+		split,
+		ends,
+		numbered = true,
+		menu: extra,
 		onclose
 	}: {
 		points: ScatterPoint[];
@@ -40,12 +52,28 @@
 		yLabel: string;
 		formatX: (n: number) => string;
 		formatY: (n: number) => string;
-		/** Lists the columns the vertical axis can show. */
-		yOptions: { key: string; label: string }[];
-		y: string;
+		/** Lists the columns the vertical axis can show; none, no choice is offered. */
+		yOptions?: { key: string; label: string }[];
+		y?: string;
 		/** Lists the columns the dots can be coloured by. */
-		colorOptions: { key: string; label: string }[];
-		color: string | undefined;
+		colorOptions?: { key: string; label: string }[];
+		color?: string | undefined;
+		/**
+		 * Makes it a quadrant chart: the axes on the scale their values are given on, split at its
+		 * middle (or at `split`) into four, each dot named, the quarters named by the four names (top
+		 * right, top left, bottom left, bottom right) or not at all (`true`).
+		 */
+		quadrants?: true | readonly [string, string, string, string];
+		split?: { x?: number; y?: number };
+		/**
+		 * Names each axis by its ends, as a Mermaid quadrant chart does ("Slow", "Fast"): each under
+		 * its half of the axis, one alone under the whole of it; in place of the column names below.
+		 */
+		ends?: { x?: readonly string[]; y?: readonly string[] };
+		/** Shows the axes' numbers and gridlines; off where positions mean nothing (Mermaid's 0–1). */
+		numbered?: boolean;
+		/** Adds the caller's own lines above the right-click menu's (picture, CSV): a diagram's code. */
+		menu?: () => MenuItem[];
 		onclose?: () => void;
 	} = $props();
 
@@ -59,7 +87,6 @@
 			: points.filter((_, i) => i % Math.ceil(points.length / LIMIT) === 0)
 	);
 
-	const H = 260;
 	const PAD = {
 		top: 8,
 		right: 12,
@@ -67,8 +94,15 @@
 		left: 52
 	};
 	let width = $state(0);
-	const plotW = $derived(Math.max(0, width - PAD.left - PAD.right));
-	const plotH = H - PAD.top - PAD.bottom;
+	const room = $derived(Math.max(0, width - PAD.left - PAD.right));
+	/** Sets the plot: a quadrant chart's square, as wide as the pane allows up to 480px, centred. */
+	const plotW = $derived(quadrants ? Math.min(room, 480) : room);
+	const plotH = $derived(quadrants ? plotW : 260 - PAD.top - PAD.bottom);
+	/** Holds the plot's left edge: past the ticks, and centred where it's narrower than the pane. */
+	const left = $derived(PAD.left + (room - plotW) / 2);
+	/** Holds the room under the plot: the ticks, and the axis's ends under them when there are any. */
+	const bottom = $derived(PAD.bottom + (ends?.x?.length ? 16 : 0));
+	const H = $derived(PAD.top + plotH + bottom);
 
 	/** Spread into Math.min, a column's every value overflows the stack. */
 	const axisOver = (values: number[]) => {
@@ -77,10 +111,40 @@
 	};
 	const xs = $derived(points.map((p) => p.x));
 	const ys = $derived(points.map((p) => p.y));
-	const xAxis = $derived(axisOver(xs));
-	const yAxis = $derived(axisOver(ys));
+	const xAxis = $derived(quadrants ? quadrantScale(xs) : axisOver(xs));
+	const yAxis = $derived(quadrants ? quadrantScale(ys) : axisOver(ys));
+	/** Holds where a quadrant chart splits: `split`, else the middle of each axis's scale. */
+	const at = $derived(
+		quadrants && {
+			x: split?.x ?? (xAxis.min + xAxis.max) / 2,
+			y: split?.y ?? (yAxis.min + yAxis.max) / 2
+		}
+	);
+	/** Holds the quarters' names, in Mermaid's order: top right, top left, bottom left, bottom right. */
+	const names = $derived(Array.isArray(quadrants) ? quadrants : undefined);
+	/** Holds a label, measured for the font the dots' names are drawn in. */
+	let probe = $state<SVGTextElement>();
+	const measure = $derived(textWidth(probe));
+	/** Past this many, names would be a wall of text: hover names each dot. */
+	const NAMED = 150;
+	const labels = $derived.by(() => {
+		if (!quadrants || !width || shown.length > NAMED) return [];
+		return placeLabels(
+			shown.map((p) => ({
+				x: px(p.x),
+				y: py(p.y),
+				width: measure(p.label)
+			})),
+			{
+				left,
+				top: PAD.top,
+				right: left + plotW,
+				bottom: PAD.top + plotH
+			}
+		);
+	});
 	const px = (v: number) =>
-		PAD.left + ((v - xAxis.min) / (xAxis.max - xAxis.min)) * plotW;
+		left + ((v - xAxis.min) / (xAxis.max - xAxis.min)) * plotW;
 	const py = (v: number) =>
 		PAD.top + plotH - ((v - yAxis.min) / (yAxis.max - yAxis.min)) * plotH;
 	const r = $derived(correlation(xs, ys));
@@ -116,6 +180,7 @@
 	for={figure}
 	{title}
 	rows={csvRows}
+	items={() => extra?.() ?? []}
 />
 
 <figure
@@ -126,20 +191,23 @@
 		<span class="chart-title">{title}</span>
 		<span>
 			· {t('count.items', { count: points.length, n: count(points.length) })}
-			{#if r !== undefined}
+			<!-- A quadrant chart asks which quarter, not how the two go together. -->
+			{#if r !== undefined && !quadrants}
 				· {t('chart.correlation', { r: r.toFixed(2) })}
 			{/if}
 		</span>
-		<select
-			bind:value={y}
-			aria-label={t('chart.scatterAgainst')}
-			use:tooltip={t('chart.scatterAgainst')}
-			class={SELECT}
-		>
-			{#each yOptions as o (o.key)}<option value={o.key}>
-					{o.label}
-				</option>{/each}
-		</select>
+		{#if yOptions.length}
+			<select
+				bind:value={y}
+				aria-label={t('chart.scatterAgainst')}
+				use:tooltip={t('chart.scatterAgainst')}
+				class={SELECT}
+			>
+				{#each yOptions as o (o.key)}<option value={o.key}>
+						{o.label}
+					</option>{/each}
+			</select>
+		{/if}
 		{#if colorOptions.length}
 			<select
 				bind:value={color}
@@ -189,16 +257,40 @@
 					count: points.length
 				})}
 			>
-				{#each yAxis.ticks as v (v)}
+				{#if at}
+					<!-- A quadrant chart's quarters as areas: a frame, the diagonal pairs tinted alike. -->
+					{#each [0, 1] as row (row)}
+						{#each [0, 1] as col (col)}
+							{@const x0 = col ? px(at.x) : left}
+							{@const y0 = row ? py(at.y) : PAD.top}
+							<rect
+								x={x0}
+								y={y0}
+								width={col ? left + plotW - x0 : px(at.x) - left}
+								height={row ? PAD.top + plotH - y0 : py(at.y) - PAD.top}
+								class="quarter"
+								class:other={row !== col}
+							/>
+						{/each}
+					{/each}
+					<rect
+						x={left}
+						y={PAD.top}
+						width={plotW}
+						height={plotH}
+						class="frame"
+					/>
+				{/if}
+				{#each numbered ? yAxis.ticks : [] as v (v)}
 					<line
-						x1={PAD.left}
-						x2={PAD.left + plotW}
+						x1={left}
+						x2={left + plotW}
 						y1={py(v)}
 						y2={py(v)}
 						class="gridline"
 					/>
 					<text
-						x={PAD.left - 6}
+						x={left - 6}
 						y={py(v)}
 						dy="0.32em"
 						text-anchor="end"
@@ -207,7 +299,7 @@
 						{formatY(v)}
 					</text>
 				{/each}
-				{#each xAxis.ticks as v, i (v)}
+				{#each numbered ? xAxis.ticks : [] as v, i (v)}
 					<text
 						x={px(v)}
 						y={PAD.top + plotH + 16}
@@ -217,6 +309,92 @@
 						{formatX(v)}
 					</text>
 				{/each}
+				<!-- Each axis's ends as words, under (beside) its two halves: Slow, Fast; Expensive, Cheap. -->
+				{#each ends?.x ?? [] as end, i (i)}
+					{@const halves = ends!.x!.length}
+					<text
+						class="end"
+						x={left + (plotW * (2 * i + 1)) / (2 * halves)}
+						y={PAD.top + plotH + (numbered ? 34 : 18)}
+						text-anchor="middle"
+					>
+						{end}
+					</text>
+				{/each}
+				{#each ends?.y ?? [] as end, i (i)}
+					{@const halves = ends!.y!.length}
+					{@const cy = PAD.top + plotH - (plotH * (2 * i + 1)) / (2 * halves)}
+					{@const cx = left - (numbered ? 40 : 10)}
+					<text
+						class="end"
+						x={cx}
+						y={cy}
+						text-anchor="middle"
+						transform="rotate(-90 {cx} {cy})"
+					>
+						{end}
+					</text>
+				{/each}
+				<!-- Measures the dots' names in the font they are drawn in; never shown. -->
+				<text
+					bind:this={probe}
+					class="point-name"
+					visibility="hidden"
+					aria-hidden="true"
+				>
+					M
+				</text>
+				{#if at}
+					<!-- The quarters: the lines that split them, each one's name in its outer corner. -->
+					<line
+						x1={px(at.x)}
+						x2={px(at.x)}
+						y1={PAD.top}
+						y2={PAD.top + plotH}
+						class="split"
+					/>
+					<line
+						x1={left}
+						x2={left + plotW}
+						y1={py(at.y)}
+						y2={py(at.y)}
+						class="split"
+					/>
+					{#if names}
+						{@const corners = [
+							{
+								x: left + plotW - 8,
+								y: PAD.top + 16,
+								anchor: 'end'
+							},
+							{
+								x: left + 8,
+								y: PAD.top + 16,
+								anchor: 'start'
+							},
+							{
+								x: left + 8,
+								y: PAD.top + plotH - 8,
+								anchor: 'start'
+							},
+							{
+								x: left + plotW - 8,
+								y: PAD.top + plotH - 8,
+								anchor: 'end'
+							}
+						] as const}
+						{#each names as name, q (q)}
+							<text
+								class="au-quadrant quadrant"
+								x={corners[q].x}
+								y={corners[q].y}
+								text-anchor={corners[q].anchor}
+							>
+								{name}
+							</text>
+						{/each}
+					{/if}
+				{/if}
 				{#each shown as p, i (i)}
 					<circle
 						cx={px(p.x)}
@@ -230,11 +408,28 @@
 						{...tip.on(i)}
 					/>
 				{/each}
+				{#each labels as l (l.i)}
+					<text
+						class="point-name"
+						x={l.x}
+						y={l.y}
+						text-anchor={l.anchor}
+					>
+						{shown[l.i].label}
+					</text>
+				{/each}
 			</svg>
-			<div class="axis-label axes">
-				<span style:padding-left="{PAD.left}px">↑ {yLabel}</span>
-				<span>{xLabel} →</span>
-			</div>
+			<!-- An axis named by its ends says it in the plot; the column names say it here. -->
+			{#if !ends}
+				<!-- As wide as the plot reaches: a centred square's right edge, not the pane's. -->
+				<div
+					class="axis-label axes"
+					style:width="{left + plotW}px"
+				>
+					<span style:padding-left="{left}px">↑ {yLabel}</span>
+					<span>{xLabel} →</span>
+				</div>
+			{/if}
 		{/if}
 	</div>
 	{#if tip.active !== undefined && tip.at}
@@ -283,6 +478,37 @@
 		.axes {
 			display: flex;
 			justify-content: space-between;
+		}
+		/* A quadrant chart's split: stronger than the gridlines it crosses. */
+		.split {
+			stroke: var(--color-line-strong);
+			stroke-width: 1.5;
+		}
+		.quadrant {
+			fill: var(--color-muted);
+			font-size: 12px;
+			font-weight: 600;
+		}
+		/* The quarters as areas, the diagonal pairs alike, the frame around them. */
+		.quarter {
+			fill: var(--color-ink);
+			fill-opacity: 0.03;
+			&.other {
+				fill-opacity: 0.07;
+			}
+		}
+		.frame {
+			fill: none;
+			stroke: var(--color-line-strong);
+		}
+		.end {
+			fill: var(--color-ink-soft);
+			font-size: 12px;
+		}
+		.point-name {
+			fill: var(--color-ink-soft);
+			font-size: 11px;
+			pointer-events: none;
 		}
 	}
 </style>

@@ -33,6 +33,47 @@ export function correlation(xs: number[], ys: number[]): number | undefined {
  * Builds an axis over the values: round ends just outside them and at most `count` round steps between,
  * and the decimals a tick needs to show its step.
  */
+/** Lists the scales ratings and scores are given on, smallest first: a quadrant chart splits at their middle. */
+const RATING_SCALES: [number, number][] = [
+	[0, 1],
+	[1, 5],
+	[0, 5],
+	[1, 10],
+	[0, 10],
+	[0, 100]
+];
+
+/**
+ * Finds the scale values are given on, for a quadrant chart's axis, split at its middle: the smallest
+ * rating scale holding them all (0–1, 1–5, 0–10, 0–100…), else the axis over them. The middle of
+ * the scale, not of the data: when most features are useful, most sit on the useful side.
+ */
+export function quadrantScale(values: number[]): {
+	min: number;
+	max: number;
+	ticks: number[];
+	digits: number;
+	middle: number;
+} {
+	let lo = Infinity;
+	let hi = -Infinity;
+	for (const v of values) {
+		if (v < lo) lo = v;
+		if (v > hi) hi = v;
+	}
+	if (!values.length) [lo, hi] = [0, 1];
+	const scale = RATING_SCALES.find(([a, b]) => lo >= a && hi <= b);
+	const a = scale ? axis(scale[0], scale[1]) : axis(lo, hi);
+	const [min, max] = scale ?? [a.min, a.max];
+	return {
+		...a,
+		min,
+		max,
+		ticks: a.ticks.filter((t) => t >= min && t <= max),
+		middle: (min + max) / 2
+	};
+}
+
 export function axis(
 	lo: number,
 	hi: number,

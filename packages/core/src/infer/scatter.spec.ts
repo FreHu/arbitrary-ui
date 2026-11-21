@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axis, correlation } from './scatter';
+import { axis, correlation, quadrantScale } from './scatter';
 
 describe('correlation', () => {
 	it('is 1, -1 or near 0 as values rise together, oppose, or don’t relate', () => {
@@ -29,5 +29,38 @@ describe('axis', () => {
 		const a = axis(5, 5);
 		expect(a.min).toBeLessThan(5);
 		expect(a.max).toBeGreaterThan(5);
+	});
+});
+
+describe('a quadrant chart’s scale', () => {
+	it('is the smallest rating scale holding the values, split at its middle', () => {
+		expect(quadrantScale([0.2, 0.9])).toMatchObject({
+			min: 0,
+			max: 1,
+			middle: 0.5
+		});
+		expect(quadrantScale([2.4, 4.8])).toMatchObject({
+			min: 1,
+			max: 5,
+			middle: 3
+		});
+		expect(quadrantScale([0, 4])).toMatchObject({
+			min: 0,
+			max: 5,
+			middle: 2.5
+		});
+		expect(quadrantScale([3, 9.5])).toMatchObject({ min: 1, max: 10 });
+		expect(quadrantScale([12, 88])).toMatchObject({
+			min: 0,
+			max: 100,
+			middle: 50
+		});
+	});
+	it('is the axis over the values where no rating scale holds them, its ticks inside it', () => {
+		const s = quadrantScale([120, 480]);
+		expect(s.min).toBeLessThanOrEqual(120);
+		expect(s.max).toBeGreaterThanOrEqual(480);
+		expect(s.middle).toBe((s.min + s.max) / 2);
+		expect(s.ticks.every((t) => t >= s.min && t <= s.max)).toBe(true);
 	});
 });

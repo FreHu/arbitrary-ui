@@ -962,6 +962,41 @@ function dailyCandles() {
  * stuck for days. A sum or an average per carrier would hide all of that.
  */
 /**
+ * Lists feature ideas with the average of a team's votes, 1 to 5, on how useful each is and how cool:
+ * a quadrant chart's points, a few in every quarter and some close together.
+ */
+function featureIdeas() {
+	const ideas: [string, string, number, number][] = [
+		// Feature, area, useful, cool.
+		['CSV export', 'Data', 4.6, 2.1],
+		['Dark mode', 'Look', 3.1, 4.4],
+		['Keyboard shortcuts', 'Speed', 4.2, 3.6],
+		['Undo history', 'Editing', 4.7, 3.2],
+		['Animated charts', 'Look', 1.8, 4.6],
+		['Saved filters', 'Data', 4.1, 2.6],
+		['Emoji reactions', 'Social', 1.6, 3.4],
+		['Offline mode', 'Speed', 3.9, 4.1],
+		['Custom themes', 'Look', 2.4, 4.2],
+		['Audit log', 'Data', 3.7, 1.4],
+		['Live cursors', 'Social', 2.9, 4.8],
+		['Print layout', 'Data', 3.3, 1.7],
+		['Sound effects', 'Look', 1.2, 2.2],
+		['Spreadsheet import', 'Data', 4.4, 2.9],
+		['Achievement badges', 'Social', 1.5, 2.6],
+		['Command palette', 'Speed', 3.8, 4.3],
+		['Weekly digest email', 'Social', 2.2, 1.6],
+		['Two-factor sign-in', 'Data', 4.0, 1.9]
+	];
+	return ideas.map(([feature, area, useful, cool], i) => ({
+		id: i + 1,
+		feature,
+		area,
+		useful,
+		cool
+	}));
+}
+
+/**
  * Builds a month's cloud bill as its line items: a service, what of it was used (SKU), a region and
  * the cost. A few services cost most of it and a long tail costs little each, as a real bill runs:
  * too many groups for a pie, which a treemap shows whole.
@@ -4642,6 +4677,25 @@ const examples: Example[] = [
 				groupBy: 'service',
 				chart: 'treemap',
 				measure: 'cost'
+			}
+		}
+	},
+	// Feature ideas scored by votes on how useful and how cool each is (`scatter` with `quadrants`):
+	// which to build now, which are chores, toys, or to drop.
+	{
+		file: '05-charts/41-quadrant-chart',
+		data: featureIdeas(),
+		hints: {
+			useful: { label: 'Useful', decimals: 1 },
+			cool: { label: 'Cool', decimals: 1 },
+			$: {
+				title: 'feature',
+				scatter: {
+					x: 'useful',
+					y: 'cool',
+					color: 'area',
+					quadrants: ['Build now', 'Toys', 'Drop', 'Chores']
+				}
 			}
 		}
 	},

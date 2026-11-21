@@ -66,7 +66,7 @@ function whenIdle(jobs: (() => void)[]): () => void {
 }
 
 type Ends = [ColumnKey, ColumnKey];
-type Scatter = { x: ColumnKey; y: ColumnKey; color?: ColumnKey };
+type Scatter = NonNullable<Hint['scatter']>;
 
 /** Holds the charts a table opens above itself: a histogram, a scatter plot, a graph of its rows. */
 export class TableChartState {
@@ -267,6 +267,8 @@ export class TableChartState {
 			x: sc.x,
 			y: sc.y,
 			color,
+			quadrants: sc.quadrants,
+			split: sc.split,
 			formatX: fmt(sc.x),
 			formatY: fmt(sc.y)
 		};

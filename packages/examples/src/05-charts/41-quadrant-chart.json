@@ -1,0 +1,128 @@
+[
+	{
+		"id": 1,
+		"feature": "CSV export",
+		"area": "Data",
+		"useful": 4.6,
+		"cool": 2.1
+	},
+	{
+		"id": 2,
+		"feature": "Dark mode",
+		"area": "Look",
+		"useful": 3.1,
+		"cool": 4.4
+	},
+	{
+		"id": 3,
+		"feature": "Keyboard shortcuts",
+		"area": "Speed",
+		"useful": 4.2,
+		"cool": 3.6
+	},
+	{
+		"id": 4,
+		"feature": "Undo history",
+		"area": "Editing",
+		"useful": 4.7,
+		"cool": 3.2
+	},
+	{
+		"id": 5,
+		"feature": "Animated charts",
+		"area": "Look",
+		"useful": 1.8,
+		"cool": 4.6
+	},
+	{
+		"id": 6,
+		"feature": "Saved filters",
+		"area": "Data",
+		"useful": 4.1,
+		"cool": 2.6
+	},
+	{
+		"id": 7,
+		"feature": "Emoji reactions",
+		"area": "Social",
+		"useful": 1.6,
+		"cool": 3.4
+	},
+	{
+		"id": 8,
+		"feature": "Offline mode",
+		"area": "Speed",
+		"useful": 3.9,
+		"cool": 4.1
+	},
+	{
+		"id": 9,
+		"feature": "Custom themes",
+		"area": "Look",
+		"useful": 2.4,
+		"cool": 4.2
+	},
+	{
+		"id": 10,
+		"feature": "Audit log",
+		"area": "Data",
+		"useful": 3.7,
+		"cool": 1.4
+	},
+	{
+		"id": 11,
+		"feature": "Live cursors",
+		"area": "Social",
+		"useful": 2.9,
+		"cool": 4.8
+	},
+	{
+		"id": 12,
+		"feature": "Print layout",
+		"area": "Data",
+		"useful": 3.3,
+		"cool": 1.7
+	},
+	{
+		"id": 13,
+		"feature": "Sound effects",
+		"area": "Look",
+		"useful": 1.2,
+		"cool": 2.2
+	},
+	{
+		"id": 14,
+		"feature": "Spreadsheet import",
+		"area": "Data",
+		"useful": 4.4,
+		"cool": 2.9
+	},
+	{
+		"id": 15,
+		"feature": "Achievement badges",
+		"area": "Social",
+		"useful": 1.5,
+		"cool": 2.6
+	},
+	{
+		"id": 16,
+		"feature": "Command palette",
+		"area": "Speed",
+		"useful": 3.8,
+		"cool": 4.3
+	},
+	{
+		"id": 17,
+		"feature": "Weekly digest email",
+		"area": "Social",
+		"useful": 2.2,
+		"cool": 1.6
+	},
+	{
+		"id": 18,
+		"feature": "Two-factor sign-in",
+		"area": "Data",
+		"useful": 4,
+		"cool": 1.9
+	}
+]

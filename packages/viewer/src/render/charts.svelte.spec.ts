@@ -6,6 +6,8 @@ import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
 import watch from '@arbitrary-ui/examples/05-charts/39-sparklines.json';
 import watchHints from '@arbitrary-ui/examples/05-charts/39-sparklines.hints.json?raw';
 import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
+import ideas from '@arbitrary-ui/examples/05-charts/41-quadrant-chart.json';
+import ideasHints from '@arbitrary-ui/examples/05-charts/41-quadrant-chart.hints.json?raw';
 import {
 	heading,
 	hintsOf,
@@ -236,6 +238,51 @@ const copyCsv = async (chart: Element) => {
 	// CSV is the last line.
 	await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
 };
+
+describe('the quadrant chart example', () => {
+	renderOnce(async () => {
+		await show(ideas, hintsOf(ideasHints));
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)
+			.toBe(ideas.length);
+	});
+	const figure = () => document.querySelector('figure.au-scatter')!;
+
+	it('splits at the middle of the 1–5 scale, the quarters named in their corners', () => {
+		const [vertical, horizontal] = [...figure().querySelectorAll('line.split')];
+		const ticks = [...figure().querySelectorAll('text.tick')];
+		// The x axis runs 1 to 5, whatever the votes' own lowest and highest; 3 is its middle.
+		const three = ticks.find(
+			(t) =>
+				t.textContent?.trim() === '3.0'
+				&& t.getAttribute('text-anchor') === 'middle'
+		)!;
+		expect(Number(vertical.getAttribute('x1'))).toBeCloseTo(
+			Number(three.getAttribute('x')),
+			0
+		);
+		expect(horizontal).toBeTruthy();
+		expect(
+			[...figure().querySelectorAll('.au-quadrant')].map((q) => q.textContent)
+		).toEqual(['Build now', 'Toys', 'Drop', 'Chores']);
+	});
+
+	it('names every dot where there is room, none over another name', () => {
+		const names = [...figure().querySelectorAll('text.point-name')].filter(
+			(t) => t.getAttribute('visibility') !== 'hidden'
+		);
+		expect(names.length).toBe(ideas.length);
+		const boxes = names.map((n) => n.getBoundingClientRect());
+		for (const [i, a] of boxes.entries())
+			for (const b of boxes.slice(i + 1))
+				expect(
+					a.left < b.right
+						&& b.left < a.right
+						&& a.top < b.bottom
+						&& b.top < a.bottom
+				).toBe(false);
+	});
+});
 
 describe('a number column’s menu, on a table of flats', () => {
 	renderOnce(() => show(flats));
