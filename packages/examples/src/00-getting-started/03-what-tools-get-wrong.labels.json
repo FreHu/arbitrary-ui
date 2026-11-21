@@ -1,5 +1,5 @@
 {
-	"ZIP": { "cs": "PSČ", "sk": "PSČ", "uk": "Індекс" },
+	"ZIP": { "en": "ZIP", "cs": "PSČ", "sk": "PSČ", "uk": "Індекс" },
 	"Order ID": {
 		"cs": "Číslo objednávky",
 		"sk": "Číslo objednávky",
@@ -21,6 +21,5 @@
 	"Time": { "cs": "Čas", "sk": "Čas", "uk": "Час" },
 	"Discount": { "cs": "Sleva", "sk": "Zľava", "uk": "Знижка" },
 	"Active": { "cs": "Aktivní", "sk": "Aktívny", "uk": "Активний" },
-	"Comment": { "cs": "Komentář", "sk": "Komentár", "uk": "Коментар" },
-	"Note": { "cs": "Poznámka", "sk": "Poznámka", "uk": "Примітка" }
+	"Comment": { "cs": "Komentář", "sk": "Komentár", "uk": "Коментар" }
 }

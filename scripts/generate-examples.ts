@@ -558,12 +558,12 @@ function whatToolsGetWrong(): Example {
 	const page = markdownPage([
 		`# What tools get wrong
 
-A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeros, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
+A CSV is text. Every value in it is written the way the program that made it meant it: a ZIP code with its leading zeroes, an order number nineteen digits long, a gene called MARCH1. Open it in a spreadsheet and the spreadsheet decides what each value is, before you see it, and often decides wrong. Save it back and the damage is in the file.
 
-The tables below are those values, a kind of damage each, as CSV blocks in this page. This page reads them as they are written, and the notes under each table say what Excel does to them instead (Excel for Microsoft 365, default settings; Google Sheets and LibreOffice do most of the same). A column here becomes numbers, dates or yes/no only when every value in it agrees.`,
+The tables below are those values, a kind of damage each, as CSV blocks in this page. This page reads them as they are written, and the notes under each table say what Excel does to them instead (Excel for Microsoft 365 with its default settings. Google Sheets and LibreOffice do most of the same.). A column here becomes numbers, dates or yes/no only when every value in it agrees.`,
 		...section(
 			'Identifiers that look like numbers',
-			'A ZIP code, an order number, a card, a phone number: digits, but nobody adds them up. Leading zeros, every digit past the fifteenth and the + of a phone number are part of them.',
+			'A ZIP code, an order number, a card, a phone number: digits, but not numbers to be summed. Leading zeroes, every digit past the fifteenth and the + of a phone number are part of them.',
 			['ZIP', 'Order ID', 'Card', 'Phone']
 		),
 		...section(
@@ -587,17 +587,92 @@ The tables below are those values, a kind of damage each, as CSV blocks in this 
 			['Discount', 'Active']
 		),
 		...section(
-			'Text that runs',
+			'Text that becomes code',
 			'A note that starts with = or - is a formula to a spreadsheet. Here it is the text it is, and nothing in a file ever runs.',
 			['Comment']
-		),
-		`## The same file in one table
-
-All of it together, a column per kind and a note on each row, is the **What spreadsheets change** example under Tables.`
+		)
 	]);
 	return {
 		file: '00-getting-started/03-what-tools-get-wrong',
-		raw: { ext: 'md', text: page.text }
+		raw: { ext: 'md', text: page.text },
+		labels: {
+			ZIP: {
+				en: 'ZIP',
+				cs: 'PSČ',
+				sk: 'PSČ',
+				uk: 'Індекс'
+			},
+			'Order ID': {
+				cs: 'Číslo objednávky',
+				sk: 'Číslo objednávky',
+				uk: 'Номер замовлення'
+			},
+			Card: {
+				cs: 'Karta',
+				sk: 'Karta',
+				uk: 'Картка'
+			},
+			Phone: {
+				cs: 'Telefon',
+				sk: 'Telefón',
+				uk: 'Телефон'
+			},
+			Date: {
+				cs: 'Datum',
+				sk: 'Dátum',
+				uk: 'Дата'
+			},
+			'US date': {
+				cs: 'Datum v USA',
+				sk: 'Dátum v USA',
+				uk: 'Дата в США'
+			},
+			'Part no.': {
+				cs: 'Číslo dílu',
+				sk: 'Číslo dielu',
+				uk: 'Номер деталі'
+			},
+			Gene: {
+				cs: 'Gen',
+				sk: 'Gén',
+				uk: 'Ген'
+			},
+			'Product code': {
+				cs: 'Kód výrobku',
+				sk: 'Kód výrobku',
+				uk: 'Код товару'
+			},
+			Version: {
+				cs: 'Verze',
+				sk: 'Verzia',
+				uk: 'Версія'
+			},
+			Size: {
+				cs: 'Rozměr',
+				sk: 'Rozmer',
+				uk: 'Розмір'
+			},
+			Time: {
+				cs: 'Čas',
+				sk: 'Čas',
+				uk: 'Час'
+			},
+			Discount: {
+				cs: 'Sleva',
+				sk: 'Zľava',
+				uk: 'Знижка'
+			},
+			Active: {
+				cs: 'Aktivní',
+				sk: 'Aktívny',
+				uk: 'Активний'
+			},
+			Comment: {
+				cs: 'Komentář',
+				sk: 'Komentár',
+				uk: 'Коментар'
+			}
+		}
 	};
 }
 
@@ -2704,7 +2779,7 @@ const SPREADSHEET_TRAPS: { name: string; values: string[]; note: string }[] = [
 	{
 		name: 'ZIP',
 		values: ['00100', '01067', '10115', '02134'],
-		note: 'ZIP 00100: Excel drops the leading zeros and writes 100.'
+		note: 'ZIP 00100: Excel drops the leading zeroes and writes 100.'
 	},
 	{
 		name: 'Order ID',
@@ -2713,12 +2788,12 @@ const SPREADSHEET_TRAPS: { name: string; values: string[]; note: string }[] = [
 			'9876543210987654321',
 			'1000000000000000001'
 		],
-		note: 'Order ID 1234567890123456789: Excel keeps 15 digits and shows 1.23457E+18; saved back, the last four digits are zeros.'
+		note: 'Order ID 1234567890123456789: Excel keeps 15 digits and shows 1.23457E+18. When you save it back, the last four digits are zeroes.'
 	},
 	{
 		name: 'Card',
 		values: ['4111111111111111', '5500005555555559', '6011000000000004'],
-		note: 'Card 4111111111111111: Excel shows 4.11111E+15, and saved back the last digit is a zero.'
+		note: 'Card 4111111111111111: Excel shows 4.11111E+15. When you save it back, the last digit is a zero.'
 	},
 	{
 		name: 'Phone',
@@ -2733,7 +2808,7 @@ const SPREADSHEET_TRAPS: { name: string; values: string[]; note: string }[] = [
 	{
 		name: 'US date',
 		values: ['3/4/2026', '1/2/2026', '12/31/2026', '2/28/2026'],
-		note: 'US date 3/4/2026: on a computer set to day-first dates Excel reads 3 April, not March 4; 12/31/2026 stays text there.'
+		note: 'US date 3/4/2026: on a computer set to day-first dates, Excel reads 3 April, not March 4. There, 12/31/2026 stays text.'
 	},
 	{
 		name: 'Part no.',
@@ -2753,7 +2828,7 @@ const SPREADSHEET_TRAPS: { name: string; values: string[]; note: string }[] = [
 	{
 		name: 'Version',
 		values: ['1.10', '2.0', '10.20', '3.00'],
-		note: 'Version 1.10: Excel writes 1.1, and 3.00 as 3: a different version.'
+		note: 'Version 1.10: Excel writes 1.1, a different version, and 3.00 as 3.'
 	},
 	{
 		name: 'Size',
@@ -2781,22 +2856,6 @@ const SPREADSHEET_TRAPS: { name: string; values: string[]; note: string }[] = [
 		note: 'Comment =1+1: Excel runs it as a formula and writes 2. A comment starting with - (-foo) becomes #NAME?.'
 	}
 ];
-
-/**
- * Generates one column per kind of value a spreadsheet rewrites when it opens a CSV, one row per column:
- * the row's Note says what Excel does to its value in that column. The other cells are more values
- * of the same kinds.
- */
-function spreadsheetChangesCsv(): string {
-	const columns = SPREADSHEET_TRAPS;
-	const rows = columns.map((_, row) => [
-		...columns.map(
-			(c, col) => c.values[(row - col + c.values.length * 15) % c.values.length]
-		),
-		columns[row].note
-	]);
-	return csv([[...columns.map((c) => c.name), 'Note'], ...rows]);
-}
 
 /** Draws `count` different full names, in the order drawn. */
 function names(r: ReturnType<typeof random>, count: number): string[] {
@@ -4951,94 +5010,6 @@ const examples: Example[] = [
 				cs: 'Metadata',
 				sk: 'Metadáta',
 				uk: 'Метадані'
-			}
-		}
-	},
-	// Every kind of value a spreadsheet rewrites on opening a CSV, each row's note saying how.
-	{
-		file: '01-tables/77-what-spreadsheets-change',
-		raw: { ext: 'csv', text: spreadsheetChangesCsv() },
-		hints: { Note: { detail: true } },
-		labels: {
-			ZIP: {
-				cs: 'PSČ',
-				sk: 'PSČ',
-				uk: 'Індекс'
-			},
-			'Order ID': {
-				cs: 'Číslo objednávky',
-				sk: 'Číslo objednávky',
-				uk: 'Номер замовлення'
-			},
-			Card: {
-				cs: 'Karta',
-				sk: 'Karta',
-				uk: 'Картка'
-			},
-			Phone: {
-				cs: 'Telefon',
-				sk: 'Telefón',
-				uk: 'Телефон'
-			},
-			Date: {
-				cs: 'Datum',
-				sk: 'Dátum',
-				uk: 'Дата'
-			},
-			'US date': {
-				cs: 'Datum v USA',
-				sk: 'Dátum v USA',
-				uk: 'Дата в США'
-			},
-			'Part no.': {
-				cs: 'Číslo dílu',
-				sk: 'Číslo dielu',
-				uk: 'Номер деталі'
-			},
-			Gene: {
-				cs: 'Gen',
-				sk: 'Gén',
-				uk: 'Ген'
-			},
-			'Product code': {
-				cs: 'Kód výrobku',
-				sk: 'Kód výrobku',
-				uk: 'Код товару'
-			},
-			Version: {
-				cs: 'Verze',
-				sk: 'Verzia',
-				uk: 'Версія'
-			},
-			Size: {
-				cs: 'Rozměr',
-				sk: 'Rozmer',
-				uk: 'Розмір'
-			},
-			Time: {
-				cs: 'Čas',
-				sk: 'Čas',
-				uk: 'Час'
-			},
-			Discount: {
-				cs: 'Sleva',
-				sk: 'Zľava',
-				uk: 'Знижка'
-			},
-			Active: {
-				cs: 'Aktivní',
-				sk: 'Aktívny',
-				uk: 'Активний'
-			},
-			Comment: {
-				cs: 'Komentář',
-				sk: 'Komentár',
-				uk: 'Коментар'
-			},
-			Note: {
-				cs: 'Poznámka',
-				sk: 'Poznámka',
-				uk: 'Примітка'
 			}
 		}
 	},

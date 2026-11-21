@@ -19,7 +19,7 @@
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
 		{ id: 'translations', label: 'Comparisons' },
 		{ id: 'stacked-bar-chart', label: 'Charts' },
-		{ id: 'what-spreadsheets-change', label: 'Excel killer' },
+		{ id: 'what-tools-get-wrong', label: 'What tools get wrong' },
 		{ id: 'spoken-lyrics', label: 'Song with lyrics' },
 		{ id: 'midi-song', label: 'MIDI' },
 		{ id: LIVE, label: 'Live data' }
