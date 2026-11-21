@@ -18,10 +18,9 @@
 	const DEMOS = [
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
 		{ id: 'translations', label: 'Comparisons' },
-		{ id: 'stacked-bar-chart', label: 'Charts' },
+		{ id: 'charts', label: 'Charts' },
 		{ id: 'what-tools-get-wrong', label: 'What tools get wrong' },
-		{ id: 'spoken-lyrics', label: 'Song with lyrics' },
-		{ id: 'midi-song', label: 'MIDI' },
+		{ id: 'songs-and-notes', label: 'Songs and notes' },
 		{ id: LIVE, label: 'Live data' }
 	] as const;
 	const ALL = examples(Object.values(shippedExamples).flat());
