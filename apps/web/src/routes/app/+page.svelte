@@ -572,7 +572,12 @@
 	const lastFile = loadJson(STORE.current, isCurrent, null);
 	// Until the last visit's folders and file are back, say so rather than show nothing opened.
 	let restoring = $state(true);
+	/** Offers to go on without what's still restoring, once it has taken long enough to be stuck. */
+	let restoreSkippable = $state(false);
+	/** Sets how long the restore runs before the reader may skip the rest, in ms. */
+	const SKIP_AFTER = 3000;
 	onMount(() => {
+		const offerSkip = setTimeout(() => (restoreSkippable = true), SKIP_AFTER);
 		const stop = receiveFromExtension(
 			(h) => {
 				ws.current = undefined;
@@ -609,7 +614,10 @@
 				waitFor(waiting);
 			})().finally(() => (restoring = false))
 		);
-		return stop;
+		return () => {
+			stop();
+			clearTimeout(offerSkip);
+		};
 	});
 	$effect(() => {
 		if (ws.current) save(STORE.current, JSON.stringify(ws.current));
@@ -1895,14 +1903,34 @@
 	>
 		{#if first}
 			{#if restoring}
-				<Banner tone="note">
+				<!-- Says which folder it waits on; a few seconds in, the reader may go on without it. -->
+				{@const folder = Object.values(ws.listing)[0]}
+				<Banner
+					tone="note"
+					class="restoring"
+				>
 					<span class="au-loading">
 						<span
 							class="au-spinner"
 							aria-hidden="true"
 						></span>
-						{t('app.restoring')}
+						{folder
+							? t('app.restoringFolder', {
+									name: folder.name,
+									count: folder.seen,
+									n: formatCount(folder.seen, format.locale)
+								})
+							: t('app.restoring')}
 					</span>
+					{#if restoreSkippable}
+						<button
+							class="link skip-restore"
+							use:tooltip={t('app.restoringSkipTitle')}
+							onclick={() => (restoring = false)}
+						>
+							{t('app.restoringSkip')}
+						</button>
+					{/if}
 				</Banner>
 			{/if}
 			<!-- While the last visit's file comes back, the text may be read before its name is known. -->
@@ -2940,6 +2968,20 @@
 			margin-right: auto;
 		}
 		/* Buttons in a row drawn as one control: here and in LayoutMenu. */
+		/* What's restoring, and the way on without it at the end of the strip. */
+		.app :global(.restoring) {
+			display: flex;
+			align-items: center;
+			gap: 0.75rem;
+			& > .au-loading {
+				flex: 1;
+				min-width: 0;
+			}
+			& > .skip-restore {
+				flex-shrink: 0;
+				font-weight: 500;
+			}
+		}
 		.app :global {
 			.segment {
 				margin-left: -1px;

@@ -209,20 +209,38 @@ export class Workspace {
 	textLocale = '';
 	/** Stays true until the folders remembered from the last visit are listed. */
 	loading = $state(true);
+	/**
+	 * Holds the remembered folders still being listed, by id: each one's name and how many entries
+	 * the listing has seen, for the page to say what it waits on.
+	 */
+	listing = $state<Record<string, { name: string; seen: number }>>({});
 
 	async init() {
 		try {
 			const entries = await listEntries();
+			const ids = entries.map((e) => e.id);
+			const views: (Opened | undefined)[] = entries.map(() => undefined);
+			// Each joins the list as it's ready, in the order they were opened: one slow folder
+			// doesn't hold the others back. What the reader opened meanwhile stays, first.
 			// #view doesn't throw: a folder that can't be listed comes back `failed`.
 			// eslint-disable-next-line no-restricted-syntax
-			this.opened = await Promise.all(entries.map((e) => this.#view(e, false)));
+			await Promise.all(
+				entries.map(async (e, i) => {
+					views[i] = await this.#view(e, false, true);
+					this.opened = [
+						...this.opened.filter((o) => !ids.includes(o.entry.id)),
+						...views.filter((v): v is Opened => v !== undefined)
+					];
+				})
+			);
 			await this.refreshThemes();
 		} finally {
 			this.loading = false;
 		}
 	}
 
-	async #view(entry: Entry, request: boolean): Promise<Opened> {
+	/** Lists an opened folder; `track`: says so in `listing` while it does. */
+	async #view(entry: Entry, request: boolean, track = false): Promise<Opened> {
 		let access: Access;
 		try {
 			access = await permission(entry, request);
@@ -238,6 +256,11 @@ export class Workspace {
 		const unlisted: SkippedFile[] = [];
 		const deeper: string[] = [];
 		const capped = { reached: false };
+		if (track) this.listing[entry.id] = { name: entry.name, seen: 0 };
+		const progress = (seen: number) => {
+			const shown = this.listing[entry.id];
+			if (shown) shown.seen = seen;
+		};
 		try {
 			// One folder's three listings: what fails one fails them all.
 			// eslint-disable-next-line no-restricted-syntax
@@ -246,7 +269,8 @@ export class Workspace {
 					emptyDirs,
 					unlisted,
 					deeper,
-					capped
+					capped,
+					...(track && { progress })
 				}),
 				listThemeFiles(dir),
 				listCatalogFiles(dir)
@@ -264,6 +288,8 @@ export class Workspace {
 			};
 		} catch (e) {
 			return failedView(entry, access, e);
+		} finally {
+			if (track) delete this.listing[entry.id];
 		}
 	}
 

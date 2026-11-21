@@ -125,6 +125,9 @@ export interface MessageArgs {
 	'app.resizeSplit': never;
 	'app.resizeSplitTitle': never;
 	'app.restoring': never;
+	'app.restoringFolder': { count: number; n: string | number; name: string | number };
+	'app.restoringSkip': never;
+	'app.restoringSkipTitle': never;
 	'app.save': never;
 	'app.saveBeside': never;
 	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' };

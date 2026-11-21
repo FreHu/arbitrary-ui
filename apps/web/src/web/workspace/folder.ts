@@ -44,7 +44,12 @@ interface Limits {
 	deeper?: string[];
 	/** Notes that files were left out at `maxFiles`. */
 	capped?: { reached: boolean };
+	/** Hears how many entries (files and folders) the walk has seen so far, every few dozen. */
+	progress?: (seen: number) => void;
 }
+
+/** Sets how many entries a walk sees between two progress reports. */
+const PROGRESS_EVERY = 25;
 
 /**
  * Lists the folder's files that `accept` takes, sorted by path. Stops at `maxFiles` and `maxDepth`
@@ -59,10 +64,12 @@ async function walkFiles(
 		emptyDirs,
 		unlisted,
 		deeper,
-		capped
+		capped,
+		progress
 	}: Limits = {}
 ): Promise<FolderFile[]> {
 	const out: FolderFile[] = [];
+	let seen = 0;
 	const walk = async (
 		dir: FileSystemDirectoryHandle,
 		prefix: string,
@@ -87,6 +94,7 @@ async function walkFiles(
 		let empty = true;
 		for await (const h of dir.values()) {
 			empty = false;
+			if (++seen % PROGRESS_EVERY === 0) progress?.(seen);
 			if (out.length >= maxFiles) {
 				if (capped) capped.reached = true;
 				return;

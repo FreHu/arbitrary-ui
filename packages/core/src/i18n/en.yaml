@@ -92,6 +92,13 @@ app:
   folderDetails: 'Details'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Opening your files…'
+  # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
+  # {n} how many files and folders it has seen so far.
+  restoringFolder: '{count, plural, =0 {Opening your files: listing “{name}”…} other {Opening your files: listing “{name}”, {n} items so far…}}'
+  # Link at the end of that strip, a few seconds in: shows the page without waiting further.
+  restoringSkip: 'Skip'
+  # Tooltip of restoringSkip.
+  restoringSkipTitle: 'Show the page now; what is still being listed joins it when it’s ready'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; in the Hints tab it names this value.
   cursorPathTitle: 'Where the cursor is in the data. Click to copy; the Hints tab uses it to name this value.'

@@ -66,6 +66,13 @@ app:
   folderMode: 'Show the folder as'
   folderDetails: 'Details'
   restoring: 'Otváram vaše súbory…'
+  # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
+  # {n} how many files and folders it has seen so far.
+  restoringFolder: '{count, plural, =0 {Otváram vaše súbory: prechádzam „{name}“…} other {Otváram vaše súbory: prechádzam „{name}“, zatiaľ {n} položiek…}}'
+  # Link at the end of that strip, a few seconds in: shows the page without waiting further.
+  restoringSkip: 'Preskočiť'
+  # Tooltip of restoringSkip.
+  restoringSkipTitle: 'Ukázať stránku hneď; čo sa ešte prechádza, sa pridá, keď bude hotové'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
   cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím skopírujete; karta Pokyny to použije na pomenovanie tejto hodnoty.'
