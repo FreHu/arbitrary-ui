@@ -278,6 +278,25 @@ describe('cards', () => {
 			]);
 		});
 
+		it('the count box, emptied, waits for a number; left empty, it is one', async () => {
+			await showReporting(orders, perRow(3));
+			const box = page.getByRole('spinbutton', { name: 'Cards per row' });
+			await expect.element(box).toHaveValue(3);
+			await box.fill('');
+			// On the way to another number: the cards stay as they are.
+			expect(onFirstLine()).toBe(3);
+			await userEvent.keyboard('2');
+			await expect.poll(onFirstLine).toBe(2);
+			await box.fill('');
+			box.element().blur();
+			await expect.element(box).toHaveValue(1);
+			await expect.poll(onFirstLine).toBe(1);
+			// The arrow keys step it, with no spin buttons on screen.
+			box.element().focus();
+			await userEvent.keyboard('{ArrowUp}');
+			await expect.poll(onFirstLine).toBe(2);
+		});
+
 		it('ignored without cards', async () => {
 			await showReporting(nested, '{ "$": { "cardsPerRow": 3 } }');
 			await expect.poll(() => headings().length).toBeGreaterThan(3);

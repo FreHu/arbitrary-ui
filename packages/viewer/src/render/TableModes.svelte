@@ -66,6 +66,12 @@
 				if (Number.isInteger(n) && n >= 1 && n <= MAX_CARDS_PER_ROW)
 					onperrow(n);
 			}}
+			onchange={(e) => {
+				// Left empty, one: while typing, emptied on the way to another number, it waits.
+				if (e.currentTarget.value !== '') return;
+				e.currentTarget.value = '1';
+				onperrow(1);
+			}}
 		/>
 	{/if}
 </div>
@@ -78,11 +84,19 @@
 			align-items: center;
 			gap: 0.125rem;
 		}
+		/* A number to type, or step with the arrow keys: no spin buttons taking its room. */
 		.per-row {
-			width: 3.25rem;
+			width: 2.25rem;
 			margin-left: 0.25rem;
 			padding-block: 0.125rem;
+			text-align: center;
 			font-variant-numeric: tabular-nums;
+			appearance: textfield;
+			&::-webkit-inner-spin-button,
+			&::-webkit-outer-spin-button {
+				appearance: none;
+				margin: 0;
+			}
 		}
 	}
 </style>
