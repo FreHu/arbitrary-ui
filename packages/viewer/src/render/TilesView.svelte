@@ -33,6 +33,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';
+	import TileGlyph from './TileGlyph.svelte';
 
 	let {
 		items,
@@ -96,15 +97,15 @@
 		return undefined;
 	}
 
-	/** Finds the icon a column's `icons` hint gives one of the row's values; a file's, else. */
+	/** Names the icon a column's `icons` hint gives one of the row's values; a file's, else. */
 	function iconOf(row: Record<string, unknown>) {
 		for (const k of keys) {
 			// The badge's icon marks the tile; it doesn't stand for it.
 			if (k === hint?.badge) continue;
 			const name = columnHints.get(k)?.icons?.[String(row[k])];
-			if (name) return ICONS[name];
+			if (name) return name;
 		}
-		return IconFile;
+		return 'file' as const;
 	}
 
 	/**
@@ -244,7 +245,7 @@
 	>
 		{#each items as row, i (i)}
 			{@const picture = pictureOf(row)}
-			{@const Icon = iconOf(row)}
+			{@const iconName = iconOf(row)}
 			{@const badge = badgeOf(row)}
 			<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
 			<li
@@ -280,7 +281,10 @@
 				{/if}
 				<div class="glyph">
 					{#snippet icon()}
-						<Icon class="icon" />
+						<TileGlyph
+							name={iconName}
+							class="icon"
+						/>
 					{/snippet}
 					{#if picture}
 						<TileThumb

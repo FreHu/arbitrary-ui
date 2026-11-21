@@ -27,6 +27,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 - A new theme, Raw: black on white, square, rules in the ink, links blue and underlined, a hard shadow under buttons. It replaces Outline, which changed little.
 - Opening your files says which folder it is listing and how far it has got, and after a few seconds offers Skip; each remembered folder joins the home page as soon as it is listed.
 - A table's column headings have a faint divider at each edge where a drag resizes the column, so the grip can be found before it's hovered.
+- Tiles (the home page, a folder's icons) draw their own icons: a light fill in each kind's colour under its outline, folders amber with their tab behind, a file's corner folded and a mark for what it holds.
 
 ## 2026-11-20
 
