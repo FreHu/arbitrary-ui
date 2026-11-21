@@ -12,6 +12,7 @@
 	import { decodedToggles } from './decoded';
 	import { BUTTON } from './table-view';
 	import TableModes from './TableModes.svelte';
+	import { toolbarNote } from './toolbar-note.svelte';
 
 	/**
 	 * Shows a value as code, coloured, in the frame markdown's code blocks have: as the file writes it
@@ -46,6 +47,8 @@
 	/** Holds what fills the window from the toolbar: the toolbar and the code. */
 	let block = $state<HTMLElement>();
 	let pre = $state<HTMLElement>();
+	/** Holds a note the block around offers the toolbar (see toolbar-note), as the table's had it. */
+	const note = toolbarNote();
 </script>
 
 {#snippet source()}
@@ -90,6 +93,12 @@
 					toolbar
 				/>
 			{/if}
+			{#if note?.text}<span
+					class="toolbar-note"
+					{@attach note.shown}
+				>
+					{note.text}
+				</span>{/if}
 		</div>
 		<div class="code-frame">{@render source()}</div>
 	</div>

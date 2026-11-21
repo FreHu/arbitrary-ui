@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A markdown file's data block shows like any table at the top of a document: Rows, Cards and Code above it however few its rows, a base64 block's "decoded from" note at the end of that toolbar, and cards with one frame each, lined up with the toolbar, JSON written in a cell under its label.
 - A table shown as code has the table's toolbar above it, not small buttons over its corner: Rows, Cards and Code, Copy, wrapping the lines and Maximize, always in sight.
 - Cards and code are turned on from the table's toolbar only: the column chooser no longer has Show as cards, nor the column list Show as code.
 - A table's toolbar switches it between rows, cards and code, with a box beside Cards for how many sit side by side; the same buttons above the code turn it back, as rows or as cards.

@@ -94,6 +94,14 @@
 		color: var(--color-muted);
 	}
 
+	/* A note at the end of a table's or code's toolbar on what it shows ("CSV, decoded from base64"). */
+	.toolbar-note {
+		margin-left: auto;
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-muted);
+	}
+
 	/* A wait, said plainly: a small spinner and the words beside it. */
 	.au-loading {
 		display: inline-flex;

@@ -168,6 +168,50 @@ describe('cards', () => {
 		expect(plainValue.left).toBeGreaterThan(plainLabel.right);
 	});
 
+	it('JSON written in a cell goes under its label too, whole or cut short, and the cards have no frame around them all', async () => {
+		const whole = JSON.stringify({
+			by: 'support',
+			type: 'refund',
+			fact: 'Two lamps were backordered; the customer is refunded for both.'
+		});
+		const rows = [
+			{ id: 1, fact: whole },
+			// As an export cuts it, partway through a string.
+			{ id: 2, fact: whole.slice(0, 70) }
+		];
+		await showReporting(rows, '{ "$": { "cards": true } }');
+		const facts = () => [
+			...table().querySelectorAll('.details > [data-key="fact"]')
+		];
+		await expect.poll(() => facts().length).toBe(2);
+		expect(facts().map((f) => f.classList.contains('structured'))).toEqual([
+			true,
+			true
+		]);
+		expect(getComputedStyle(table().parentElement!).borderTopWidth).toBe('0px');
+		// Edge to edge with the table, lined up with its toolbar.
+		const card = table().querySelector('.details')!.getBoundingClientRect();
+		const box = table().getBoundingClientRect();
+		expect(Math.abs(card.left - box.left)).toBeLessThan(1);
+		expect(Math.abs(card.right - box.right)).toBeLessThan(1);
+	});
+
+	it('a small table at the top keeps Rows, Cards and Code, and only those; one inside a card has none', async () => {
+		await showReporting(nested.slice(0, 3));
+		const toolbar = () =>
+			table().closest('.au-table-block')!.querySelector('.au-table-toolbar');
+		await expect.poll(toolbar).toBeTruthy();
+		expect(toolbar()!.querySelector('[role=group]')).toBeTruthy();
+		expect(
+			page.getByRole('button', { name: 'Search items' }).query()
+		).toBeNull();
+		await modeButton('Cards').click();
+		await expect.poll(headings).toEqual([]);
+		const inner = table().querySelector('.au-detail .au-table-block');
+		expect(inner).toBeTruthy();
+		expect(inner!.querySelector('.au-table-toolbar')).toBeNull();
+	});
+
 	describe('side by side', () => {
 		const cards = () => [
 			...table().querySelectorAll(':scope > tbody > tr.au-detail')

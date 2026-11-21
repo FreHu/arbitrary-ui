@@ -3,12 +3,14 @@
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
 	import { hintAt, settings } from './context';
+	import { markToolbarNote, ToolbarNote } from './toolbar-note.svelte';
 	import Value from './Value.svelte';
 
 	/**
 	 * Renders a markdown file's fenced block of data (```json, ```csv) as the data it holds, the way its
-	 * tables render: a JSON object as fields, a CSV as rows to sort and filter, with the table's Show
-	 * as code for its text. A block of base64 says what it was decoded to.
+	 * tables render: a JSON object as fields, a CSV as rows to sort and filter, with the table's Rows,
+	 * Cards and Code above it. A block of base64 says what it was decoded to, at the end of that
+	 * toolbar where there is one.
 	 */
 	let {
 		block,
@@ -16,6 +18,11 @@
 	}: { block: Extract<MarkdownBlock, { kind: 'data' }>; path: Path } = $props();
 
 	const s = settings();
+	/** Says what was decoded in the toolbar of the table or code shown for it; on a line of its own while there's none. */
+	const note = new ToolbarNote(() =>
+		block.decoded ? t('value.markdownDataDecoded', { lang: block.lang }) : ''
+	);
+	markToolbarNote(note);
 	/** Keeps a CSV a table at any size, one row included, as a markdown table stays one; a hint's `view` still wins. */
 	const hint = $derived.by(() => {
 		const given = hintAt(s, path);
@@ -25,7 +32,7 @@
 </script>
 
 <div class="au-markdown-data data">
-	{#if block.decoded}
+	{#if block.decoded && !note.placed}
 		<span class="decoded">
 			{t('value.markdownDataDecoded', { lang: block.lang })}
 		</span>

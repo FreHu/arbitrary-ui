@@ -75,6 +75,7 @@
 	import MaximizeButton from './MaximizeButton.svelte';
 	import Pager from './Pager.svelte';
 	import TableModes from './TableModes.svelte';
+	import { toolbarNote } from './toolbar-note.svelte';
 	import './palette.css';
 	import { PinOffsets } from './pins.svelte';
 	import {
@@ -652,6 +653,21 @@
 		if (startCards !== cm.cards) cm.setCards(startCards);
 		onstarted?.();
 	});
+	/**
+	 * Tells whether a card's field shows a structure, which goes under its label: an object or list, or
+	 * a string that reads as one (JSON, JSON cut short, base64 JSON, a token), unless hinted as text.
+	 */
+	const isStructure = (v: unknown, c: ColumnKey) =>
+		!isPrimitive(v)
+		|| (typeof v === 'string'
+			&& cm.columnHints.get(c)?.format !== 'text'
+			&& (nestedJson(v) !== undefined || !!encodedKind(v)));
+	/** Holds a note the block around offers this table's toolbar (see toolbar-note): a document-level one's only. */
+	const note = untrack(() =>
+		depth === 0 && !nested ? toolbarNote() : undefined
+	);
+	/** Tells whether rows, cards and code are offered: not for a comparison, nor a list of bare values. */
+	const hasModes = $derived(!pivot && cm.available.length > 1);
 	/** Switches between rows, cards and code, from the toolbar. */
 	function setMode(mode: TableMode) {
 		if (mode === 'code') oncode?.();
@@ -1450,16 +1466,7 @@
 								{/if}
 							</button>
 						{/if}
-						<!-- A pivot compares; a list of bare values has no fields for a card. -->
-						{#if !pivot && cm.available.length > 1}
-							<TableModes
-								mode={cm.cards ? 'cards' : 'rows'}
-								perRow={cardsPerRow}
-								withCode={!!oncode}
-								onmode={setMode}
-								onperrow={(n) => (cm.userCardsPerRow = n)}
-							/>
-						{/if}
+						{#if hasModes}{@render modes()}{/if}
 						<MaximizeButton
 							{maximized}
 							onclick={() => setMaximized(!maximized)}
@@ -1501,6 +1508,13 @@
 						onopen={openFilterUnder}
 						onremove={removeFilter}
 					/>
+					{@render toolbarNoteText()}
+				</div>
+			{:else if hasModes && depth === 0 && !nested}
+				<!-- A small table at the top of a document keeps the way to cards and code, and only that. -->
+				<div class="au-table-toolbar toolbar">
+					{@render modes()}
+					{@render toolbarNoteText()}
 				</div>
 			{/if}
 			{@render belowToolbar?.()}
@@ -1923,6 +1937,25 @@
 	{/if}
 </div>
 
+{#snippet toolbarNoteText()}
+	{#if note?.text}<span
+			class="toolbar-note"
+			{@attach note.shown}
+		>
+			{note.text}
+		</span>{/if}
+{/snippet}
+
+{#snippet modes()}
+	<TableModes
+		mode={cm.cards ? 'cards' : 'rows'}
+		perRow={cardsPerRow}
+		withCode={!!oncode}
+		onmode={setMode}
+		onperrow={(n) => (cm.userCardsPerRow = n)}
+	/>
+{/snippet}
+
 {#snippet rowCheckbox(row: Row)}
 	<!-- Picks the row while selecting: in its own cell, or in its card's corner side by side. -->
 	<input
@@ -2262,14 +2295,14 @@
 				{/if}
 				<div
 					class="details"
-					style:max-width={boxWidth && cardsPerRow === 1
+					style:max-width={boxWidth && !cm.cards
 						? `${boxWidth - 24}px`
 						: undefined}
 				>
 					{#each detailed as c (c)}
 						<div
 							data-key={c}
-							class:structured={!isPrimitive(row.cells[c])}
+							class:structured={isStructure(row.cells[c], c)}
 						>
 							{#if cm.details.length > 1 || cm.cards}
 								<span class="detail-label">
@@ -2521,6 +2554,11 @@
 				box-shadow: 0 0 0 2px
 					color-mix(in oklab, var(--color-accent-solid) 50%, transparent);
 			}
+			/* Each card has its own frame: none around them all. */
+			&:has(> .au-cards) {
+				border-width: 0;
+				border-radius: 0;
+			}
 		}
 		.rows-table {
 			width: 100%;
@@ -2721,6 +2759,7 @@
 			}
 			& .au-detail > td {
 				padding-block: 0.375rem;
+				padding-inline: 0;
 				border-bottom-color: transparent;
 				color: inherit;
 			}
@@ -2754,6 +2793,10 @@
 						border-left: 1px solid var(--color-line);
 					}
 				}
+			}
+			/* Lined up with the toolbar: cards don't scroll sideways, so nothing to stick to. */
+			& .details {
+				left: 0;
 			}
 			& .detail-label {
 				margin-right: 0;

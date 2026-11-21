@@ -65,6 +65,20 @@ describe('markdown', () => {
 			.element(page.getByText('CSV, decoded from base64'))
 			.toBeVisible();
 		expect(document.querySelector('pre')).toBeNull();
+		// In the table's toolbar, once, not on a line of its own above it.
+		const notes = () =>
+			[...document.querySelectorAll('.au-markdown-data *')].filter(
+				(e) =>
+					e.children.length === 0
+					&& e.textContent?.trim() === 'CSV, decoded from base64'
+			);
+		expect(notes()).toHaveLength(1);
+		expect(notes()[0].closest('.au-table-toolbar')).toBeTruthy();
+		// Shown as code, the code's toolbar has it.
+		await page.getByRole('button', { name: 'Code', exact: true }).click();
+		await expect.poll(() => document.querySelector('pre')).toBeTruthy();
+		await expect.poll(() => notes().length).toBe(1);
+		expect(notes()[0].closest('.au-code-view')).toBeTruthy();
 	});
 
 	it('colours a fenced code block by its language', async () => {
