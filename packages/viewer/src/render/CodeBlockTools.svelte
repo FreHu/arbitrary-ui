@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import { maximize, restoreOnEscape } from './maximize';
 	import MaximizeButton from './MaximizeButton.svelte';
+	import { ICON_BUTTON } from './table-view';
 	import { tooltip } from './tooltip';
 
 	/**
@@ -12,12 +13,16 @@
 	 */
 	let {
 		frame,
-		pre
+		pre,
+		toolbar = false
 	}: {
 		/** Holds what fills the window: the block and these buttons. */
 		frame: HTMLElement;
 		pre: HTMLElement;
+		/** Draws them as a table toolbar's buttons, fill the window always offered, as a table's is. */
+		toolbar?: boolean;
 	} = $props();
+	const buttonClass = $derived(toolbar ? `${ICON_BUTTON} tool` : 'code-tool');
 
 	let overflowing = $state(false);
 	let wrapped = $state(false);
@@ -59,7 +64,7 @@
 	function setMaximized(on: boolean) {
 		maximized = on;
 		shown?.update(on);
-		frame.querySelector<HTMLElement>('.code-tools .fill')?.focus();
+		frame.querySelector<HTMLElement>('.fill')?.focus();
 	}
 </script>
 
@@ -71,7 +76,8 @@
 
 {#if overflowing || wrapped || maximized}
 	<button
-		class="code-tool"
+		class={buttonClass}
+		class:on={toolbar && wrapped}
 		aria-pressed={wrapped}
 		aria-label={t('value.codeWrap')}
 		use:tooltip={t('value.codeWrapTitle')}
@@ -82,8 +88,10 @@
 			aria-hidden="true"
 		/>
 	</button>
+{/if}
+{#if overflowing || wrapped || maximized || toolbar}
 	<MaximizeButton
-		class="code-tool fill"
+		class="{buttonClass} fill"
 		{maximized}
 		onclick={() => setMaximized(!maximized)}
 	/>

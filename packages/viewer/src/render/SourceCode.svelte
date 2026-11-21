@@ -7,14 +7,17 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { copyText } from './clipboard';
 	import { codeBlockTools } from './code-blocks';
+	import CodeBlockTools from './CodeBlockTools.svelte';
 	import { settings } from './context';
 	import { decodedToggles } from './decoded';
+	import { BUTTON } from './table-view';
 	import TableModes from './TableModes.svelte';
 
 	/**
 	 * Shows a value as code, coloured, in the frame markdown's code blocks have: as the file writes it
 	 * (`view: "code"`), or written out as JSON (`view: "json"`, and `code` without the text: a
-	 * masked or selected document, a host that has none).
+	 * masked or selected document, a host that has none). A table shown as code gets the table's
+	 * toolbar above it, its way back to rows or cards; other code keeps a code block's corner buttons.
 	 */
 	let {
 		value,
@@ -40,42 +43,98 @@
 	const html = $derived(
 		syntaxHtml(code.text, code.language) ?? escapeHtml(code.text)
 	);
+	/** Holds what fills the window from the toolbar: the toolbar and the code. */
+	let block = $state<HTMLElement>();
+	let pre = $state<HTMLElement>();
 </script>
 
-<div
-	class="au-code-view code-frame"
-	{@attach codeBlockTools}
->
+{#snippet source()}
 	<!-- eslint-disable svelte/no-at-html-tags -- syntaxHtml's output: the text escaped, spans of ours around it -->
 	<pre
+		bind:this={pre}
 		class={['code-block', 'source', code.language === 'json' && 'au-json']}
 		{@attach (node) => {
 			void html;
 			return decodedToggles(node);
 		}}>{@html html}</pre>
 	<!-- eslint-enable svelte/no-at-html-tags -->
-	<div class="code-tools">
-		{#if ontable}
+{/snippet}
+
+{#snippet copyButton(cls: string)}
+	<button
+		class={cls}
+		onclick={(e) => {
+			copyText(code.text, e.currentTarget);
+		}}
+	>
+		{t('common.copy')}
+	</button>
+{/snippet}
+
+{#if ontable}
+	<div
+		bind:this={block}
+		class="au-code-view code-view"
+	>
+		<div class="au-table-toolbar code-toolbar">
 			<TableModes
 				mode="code"
 				withCode
-				small
 				onmode={(m) => ontable(m === 'cards')}
 			/>
-		{/if}
-		<button
-			class="code-tool"
-			onclick={(e) => {
-				copyText(code.text, e.currentTarget);
-			}}
-		>
-			{t('common.copy')}
-		</button>
+			{@render copyButton(BUTTON)}
+			{#if block && pre}
+				<CodeBlockTools
+					frame={block}
+					{pre}
+					toolbar
+				/>
+			{/if}
+		</div>
+		<div class="code-frame">{@render source()}</div>
 	</div>
-</div>
+{:else}
+	<div
+		class="au-code-view code-frame"
+		{@attach codeBlockTools}
+	>
+		{@render source()}
+		<div class="code-tools">{@render copyButton('code-tool')}</div>
+	</div>
+{/if}
 
 <style>
 	pre {
 		max-height: 32rem;
+	}
+	/* As a table's block: its toolbar, then the code. */
+	.code-view {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+	.code-toolbar {
+		display: flex;
+		min-height: 1.75rem;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		@media print {
+			display: none;
+		}
+	}
+	/* Filling the window, the code takes the height under the toolbar. */
+	:global(.au-maximized) > .code-view {
+		min-height: 100%;
+		& > .code-frame {
+			display: flex;
+			flex-grow: 1;
+			flex-direction: column;
+		}
+		& pre {
+			max-height: none;
+			flex-grow: 1;
+		}
 	}
 </style>

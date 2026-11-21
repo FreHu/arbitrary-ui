@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-21
 
+- A table shown as code has the table's toolbar above it, not small buttons over its corner: Rows, Cards and Code, Copy, wrapping the lines and Maximize, always in sight.
 - Cards and code are turned on from the table's toolbar only: the column chooser no longer has Show as cards, nor the column list Show as code.
 - A table's toolbar switches it between rows, cards and code, with a box beside Cards for how many sit side by side; the same buttons above the code turn it back, as rows or as cards.
 - Cards start right under the table's buttons and end at its edge: the space above the first and under the last is gone.

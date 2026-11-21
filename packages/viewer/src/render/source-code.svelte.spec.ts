@@ -101,6 +101,29 @@ describe('a table shown as code', () => {
 		expect(cards()).toHaveLength(0);
 	});
 
+	it('a table as code has the table’s toolbar above the code, filling the window with it', async () => {
+		await showText(many, { '$.orders': { view: 'code' } });
+		await expect.poll(code).toContain('"city":"Brno"');
+		const view = document.querySelector('.au-code-view')!;
+		const toolbar = view.querySelector('.au-table-toolbar')!;
+		const pre = view.querySelector('pre')!;
+		// Above the code, not over its corner.
+		expect(pre.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+			toolbar.getBoundingClientRect().bottom
+		);
+		expect(view.querySelector('.code-tools')).toBeNull();
+		expect(toolbar.querySelector('[role=group]')).toBeTruthy();
+		const inToolbar = page.elementLocator(toolbar);
+		await inToolbar
+			.getByRole('button', { name: 'Maximize', exact: true })
+			.click();
+		await expect
+			.poll(() => document.querySelector('.au-maximized .au-table-toolbar'))
+			.toBeTruthy();
+		await page.getByRole('button', { name: 'Restore size' }).click();
+		await expect.poll(() => document.querySelector('.au-maximized')).toBeNull();
+	});
+
 	it('a markdown table hinted as code shows its pipes; back to a table takes the hint off', async () => {
 		const md = '# Prices\n\n| Item | Price |\n|:--|--:|\n| Tea | 3.50 |\n';
 		const edits = await showText(

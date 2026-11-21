@@ -15,7 +15,6 @@
 		mode,
 		perRow = 1,
 		withCode,
-		small = false,
 		onmode,
 		onperrow
 	}: {
@@ -24,8 +23,6 @@
 		perRow?: number;
 		/** Offers Code: where the host can show the items as code. */
 		withCode: boolean;
-		/** Draws the buttons as a code block's small ones, above the code. */
-		small?: boolean;
 		onmode: (mode: TableMode) => void;
 		onperrow?: (n: number) => void;
 	} = $props();
@@ -40,14 +37,13 @@
 
 <div
 	class="au-table-modes modes"
-	class:small
 	role="group"
 	aria-label={t('table.showAs')}
 >
 	{#each shown as [m, name, title, Icon] (m)}
 		<button
-			class={small ? 'code-tool' : `${ICON_BUTTON} tool`}
-			class:on={!small && mode === m}
+			class="{ICON_BUTTON} tool"
+			class:on={mode === m}
 			aria-pressed={mode === m}
 			aria-label={t(name)}
 			use:tooltip={t(title)}
@@ -81,9 +77,6 @@
 			display: inline-flex;
 			align-items: center;
 			gap: 0.125rem;
-			&.small {
-				gap: 0.25rem;
-			}
 		}
 		.per-row {
 			width: 3.25rem;
