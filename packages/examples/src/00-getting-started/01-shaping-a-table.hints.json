@@ -1,0 +1,11 @@
+{
+	"$.blocks[3].value": {
+		"add": ["customer.name", "customer.email", "lineItems[].total:sum"]
+	},
+	"$.blocks[3].value[].orderNumber": {
+		"pinned": "left"
+	},
+	"$.blocks[3].value[].customer.email": {
+		"mask": "ends"
+	}
+}

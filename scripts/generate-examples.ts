@@ -431,6 +431,56 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 	};
 }
 
+/**
+ * Generates the page on shaping a table: orders with their customer and lines nested inside,
+ * first as they come, then with the order number pinned, the customer's name and e-mail and
+ * the lines' total pulled up as columns, and the e-mail masked; then what each export keeps.
+ */
+function shapingATable(): Example {
+	const nested = nestedOrders(8);
+	const page = markdownPage([
+		`# Shaping a table
+
+An online shop's export, eight orders. Each carries its customer, its lines and its payment as objects inside it, the way an API or a document database returns them. Most tools either show that as text or flatten it into dozens of columns. Here it is a table whose nested parts open where they are.
+
+## As it comes
+
+Click a customer or a list of lines to open it in place. What you'd look for first, who ordered and how much, is one click deep in every row.`,
+		json(nested),
+		`## Arranged
+
+The same orders, arranged with a few clicks, each saved to the hints beside this file:
+
+- **The order number is pinned**: right-click its heading, **Pin left**. It stays at the edge while the table scrolls sideways.
+- **The customer's name and e-mail are columns**: right-click the Customer heading and pick them under **Pull up**. They sit beside the customer, marked as pulled up; the customer still opens whole.
+- **The order's subtotal is a column**, Line Items · Σ Total: under the Line Items heading's **Pull up**, the lines' totals summed, marked as calculated. Nothing in the file holds that number.
+- **The e-mail is masked**: the one step that is a hint written by hand, \`"mask": "ends"\` on \`customer.email\`. It shows only its end, and so does everything made from this page: search, copies, exports.`,
+		{
+			...json(nested),
+			hints: {
+				add: ['customer.name', 'customer.email', 'lineItems[].total:sum']
+			},
+			columns: {
+				orderNumber: { pinned: 'left' },
+				'customer.email': { mask: 'ends' }
+			}
+		},
+		`## Taking it along
+
+**Export**, at the top right, takes it out of the app in the shape you see:
+
+- **A page** (\`.html\`): this table as it is here, pinned, pulled up and masked, still sorting and filtering, for someone without the app. It opens offline; the e-mail is masked inside it too, not just hidden.
+- **A PDF**: the rows and totals shown, for paper or a message.
+- **The data with the added columns**: a copy of the file where the pulled-up name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. \`arbitrary-ui add-fields\` writes the same from a terminal.
+- **The files, to keep working on**: the data with its hints, zipped, for someone who will open it here and keep arranging.`
+	]);
+	return {
+		file: '00-getting-started/01-shaping-a-table',
+		raw: { ext: 'md', text: page.text },
+		hints: page.hints
+	};
+}
+
 /** Orders as `mongoexport` writes them: Extended JSON for ids, dates and exact numbers. */
 function mongoOrders() {
 	return orders(6).map((o, i) => ({
@@ -3396,6 +3446,7 @@ const HUGE = ['01-tables/07-huge-table.json'];
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
+	shapingATable(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({
