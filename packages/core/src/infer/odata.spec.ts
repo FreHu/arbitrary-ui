@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { odataColumns } from './odata';
 import { EN_UTC, rowsOf } from './testing';
 import { formatValue } from './values';
+import { normalize } from './normalize';
+import { parseXml } from './xml';
+import { writtenAt } from './written-digits';
 
 /** Holds an order as OData v2 sends one (SAP Gateway, SharePoint): metadata, data, a deferred relation. */
 const v2 = (id: number, type = 'Shop.Order') => ({
@@ -62,6 +65,80 @@ describe("OData's own fields", () => {
 		});
 		const rows = [row('import', 'a@b.cz'), row('form', 'c@d.cz')];
 		expect(odata(rows)).toEqual([]);
+	});
+});
+
+describe("OData's Atom feed as records", () => {
+	// Two orders as OData v2's Atom writes them: the first with its lines and customer expanded.
+	const entry = (
+		id: number,
+		links: string
+	) => `<entry m:etag="W/&quot;${id}&quot;">
+    <id>https://shop.example.com/odata/Orders(${id})</id>
+    <category term="Shop.Order" scheme="http://schemas.microsoft.com/ado/2007/08/dataservices/scheme" />
+    <link rel="edit" title="Order" href="Orders(${id})" />
+    ${links}
+    <title /><updated>2026-11-22T10:00:00Z</updated><author><name /></author>
+    <content type="application/xml"><m:properties>
+      <d:OrderID m:type="Edm.Int32">${id}</d:OrderID>
+      <d:Freight m:type="Edm.Decimal">32.3800</d:Freight>
+    </m:properties></content>
+  </entry>`;
+	const related = (name: string, inner = '') =>
+		`<link rel="http://schemas.microsoft.com/ado/2007/08/dataservices/related/${name}" title="${name}" href="Orders(1)/${name}">${inner}</link>`;
+	const line = (sku: string) =>
+		`<entry><id>https://shop.example.com/odata/Lines('${sku}')</id><content type="application/xml"><m:properties><d:Sku>${sku}</d:Sku><d:Price m:type="Edm.Decimal">9.90</d:Price></m:properties></content></entry>`;
+	const feed = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
+  <id>https://shop.example.com/odata/Orders</id><title type="text">Orders</title>
+  ${entry(1, related('Lines', `<m:inline><feed>${line('A-1')}${line('B-2')}</feed></m:inline>`) + related('Customer', '<m:inline />'))}
+  ${entry(2, related('Lines') + related('Customer'))}
+</feed>`;
+	const doc = normalize(parseXml(feed).value) as {
+		feed: { entry: Record<string, unknown>[] };
+	};
+	const [first, second] = doc.feed.entry;
+
+	it("an entry is its record: the properties as fields, the entry's address, type and version as __metadata", () => {
+		expect(first).toMatchObject({
+			__metadata: {
+				uri: 'https://shop.example.com/odata/Orders(1)',
+				type: 'Shop.Order',
+				etag: 'W/"1"'
+			},
+			'd:OrderID': 1,
+			'd:Freight': 32.38
+		});
+		expect(Object.keys(first)).not.toContain('content');
+		// The digits the feed wrote stay, through the copy.
+		expect(writtenAt(first, 'd:Freight')).toBe('32.3800');
+	});
+	it('a relation expanded is its records, one not expanded a deferred link, an empty one null', () => {
+		expect(first.Lines).toMatchObject([
+			{ 'd:Sku': 'A-1', 'd:Price': 9.9 },
+			{ 'd:Sku': 'B-2', 'd:Price': 9.9 }
+		]);
+		expect(writtenAt((first.Lines as object[])[0], 'd:Price')).toBe('9.90');
+		expect(first.Customer).toBeNull();
+		expect(second.Lines).toEqual({ __deferred: { uri: 'Orders(1)/Lines' } });
+	});
+	it("so a table of the feed shows the orders' fields, OData's own hidden", () => {
+		const rows = rowsOf(doc.feed.entry);
+		const columns = [...new Set(doc.feed.entry.flatMap(Object.keys))];
+		expect(columns).toEqual([
+			'__metadata',
+			'd:OrderID',
+			'd:Freight',
+			'Lines',
+			'Customer'
+		]);
+		// Customer holds no record in either row (null, a deferred link): nothing to show yet.
+		expect(odataColumns(rows, columns)).toEqual(['__metadata', 'Customer']);
+	});
+	it('an Atom entry with no OData properties, a blog post, stays as it is', () => {
+		const post = parseXml(
+			'<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>urn:post:1</id><title>Hello</title><content type="html">&lt;p&gt;Hi&lt;/p&gt;</content></entry></feed>'
+		).value;
+		expect(normalize(post)).toBe(post);
 	});
 });
 

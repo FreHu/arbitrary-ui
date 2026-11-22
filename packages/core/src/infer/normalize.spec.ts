@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { parseJson } from './json';
 import { normalize, pairsObject } from './normalize';
+import { writtenAt } from './written-digits';
+
+describe('a copy made to replace a wrapper', () => {
+	it('keeps the digits its other numbers were written with', () => {
+		const doc = parseJson(
+			'{"price": 0.123456789012345678901, "count": {"$numberLong": "5"}}'
+		);
+		const out = normalize(doc) as Record<string, unknown>;
+		expect(out).not.toBe(doc);
+		expect(out.count).toBe(5);
+		expect(writtenAt(out, 'price')).toBe('0.123456789012345678901');
+	});
+});
 
 describe('key/value lists', () => {
 	it('become an object, whichever pair fields they use', () => {

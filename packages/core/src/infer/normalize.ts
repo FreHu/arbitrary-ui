@@ -1,7 +1,8 @@
 // Replaces wrappers that stand between a reader and the data with what they wrap before anything
-// is shown: database type wrappers become their value, GraphQL connections their list,
-// key/value lists an object.
+// is shown: database type wrappers become their value, GraphQL connections their list, OData's
+// Atom entries the record they carry, key/value lists an object.
 import { connectionItems } from './graphql';
+import { atomEntryRecord } from './odata';
 import { mapChildren } from './children';
 import { isPlainObject } from './guards';
 import { NOT_TYPED, typedValue } from './typed';
@@ -48,7 +49,9 @@ export function pairsObject(v: unknown): Record<string, unknown> | undefined {
 function replacement(v: unknown, key: string | undefined): unknown {
 	const typed = typedValue(v, key);
 	if (typed !== NOT_TYPED) return typed;
-	return connectionItems(v) ?? pairsObject(v) ?? NOT_TYPED;
+	return (
+		connectionItems(v) ?? pairsObject(v) ?? atomEntryRecord(v) ?? NOT_TYPED
+	);
 }
 
 /** Copies the document with each wrapper replaced; nothing to replace, no copy. */

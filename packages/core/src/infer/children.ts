@@ -1,8 +1,10 @@
 import { isPlainObject } from './guards';
+import { rememberWritten, writtenAt } from './written-digits';
 
 /**
  * Returns an array or object with each child replaced by `f(child, key)`; the same one when no child
- * changed, so a walk that changes nothing copies nothing. Anything else as it is.
+ * changed, so a walk that changes nothing copies nothing. Anything else as it is. A copy keeps the
+ * digits its unchanged numbers were written with (`32.3800`), as the original had them.
  */
 export function mapChildren(
 	v: unknown,
@@ -14,12 +16,27 @@ export function mapChildren(
 		if (y !== x) changed = true;
 		return y;
 	};
+	const keepWritten = (out: object) => {
+		for (const k of Object.keys(out)) {
+			const written = writtenAt(v, k);
+			if (
+				written !== undefined
+				&& (out as Record<string, unknown>)[k]
+					=== (v as Record<string, unknown>)[k]
+			)
+				rememberWritten(out, k, written);
+		}
+	};
 	if (Array.isArray(v)) {
 		const out = v.map(each);
-		return changed ? out : v;
+		if (!changed) return v;
+		keepWritten(out);
+		return out;
 	}
 	if (!isPlainObject(v)) return v;
 	const out: Record<string, unknown> = {};
 	for (const [k, x] of Object.entries(v)) out[k] = each(x, k);
-	return changed ? out : v;
+	if (!changed) return v;
+	keepWritten(out);
+	return out;
 }

@@ -1,4 +1,6 @@
 import { isPlainObject } from './guards';
+import { setOwn } from './record';
+import { rememberWritten, writtenAt } from './written-digits';
 
 /**
  * OData (SAP Gateway, SharePoint, Dynamics, Microsoft Graph) puts its own fields on every record
@@ -38,6 +40,79 @@ export function edmTimeOfDay(s: string): string | undefined {
 	if (!m) return undefined;
 	const two = (part: string | undefined) => (part ?? '0').padStart(2, '0');
 	return `${two(m[1])}:${two(m[2])}:${two(m[3])}`;
+}
+
+/** Matches the `rel` of an Atom link to related records: `…/dataservices/related/Order_Details`. */
+const RELATED = /\/related\/([^/]+)$/;
+/** Matches a key by its name after any namespace prefix: `m:properties` for `properties`. */
+const named = (name: string) => new RegExp(`^(?:[^:@]+:)?${name}$`);
+const PROPERTIES = named('properties');
+const INLINE = named('inline');
+const ETAG = /^@(?:[^:]+:)?etag$/;
+
+/** Returns the value under a key with this name, whatever its prefix. */
+function ownNamed(
+	o: Record<string, unknown>,
+	pattern: RegExp
+): unknown | undefined {
+	return Object.entries(o).find(([k]) => pattern.test(k))?.[1];
+}
+
+/** Returns the records an expanded relation's `m:inline` holds: a feed's entries, an entry, or null. */
+function inlineRecords(inline: unknown): unknown {
+	if (!isPlainObject(inline)) return null;
+	const feed = inline.feed;
+	if (isPlainObject(feed)) {
+		const entry = feed.entry;
+		if (Array.isArray(entry)) return entry;
+		return entry === undefined ? [] : [entry];
+	}
+	return inline.entry ?? null;
+}
+
+/**
+ * Turns an entry of OData's Atom feed into the record OData's JSON sends for it, so a feed reads as a
+ * table of its records' fields: `m:properties` (in `content`, or beside it for a media entry) as its
+ * fields, its address, type and version tag as `__metadata`, a relation not expanded as
+ * `{ "__deferred": { "uri" } }`, an expanded one (`m:inline`) as its records. Undefined for anything
+ * else, an Atom entry without properties (a blog's post) too.
+ */
+export function atomEntryRecord(
+	v: unknown
+): Record<string, unknown> | undefined {
+	if (!isPlainObject(v) || typeof v.id !== 'string') return undefined;
+	const content = isPlainObject(v.content) ? v.content : {};
+	const props = ownNamed(content, PROPERTIES) ?? ownNamed(v, PROPERTIES);
+	if (!isPlainObject(props)) return undefined;
+	const type = isPlainObject(v.category) ? v.category['@term'] : undefined;
+	const etag = ownNamed(v, ETAG);
+	const record: Record<string, unknown> = {
+		__metadata: {
+			uri: v.id,
+			...(typeof type === 'string' && { type }),
+			...(typeof etag === 'string' && { etag })
+		}
+	};
+	for (const [k, x] of Object.entries(props)) {
+		setOwn(record, k, x);
+		const written = writtenAt(props, k);
+		if (written !== undefined) rememberWritten(record, k, written);
+	}
+	const links = Array.isArray(v.link) ? v.link : [v.link];
+	for (const link of links) {
+		if (!isPlainObject(link) || typeof link['@rel'] !== 'string') continue;
+		const name = RELATED.exec(link['@rel'])?.[1];
+		if (!name || Object.hasOwn(record, name)) continue;
+		const inline = ownNamed(link, INLINE);
+		setOwn(
+			record,
+			name,
+			inline === undefined
+				? { __deferred: { uri: link['@href'] } }
+				: inlineRecords(inline)
+		);
+	}
+	return record;
 }
 
 /** Matches an OData annotation's key: `@odata.etag`, `Orders@odata.navigationLink` (v4), `odata.type` (v3). */
