@@ -940,7 +940,10 @@ function guess(
 			if (COUNT_LAST.has(last))
 				return {
 					kind: 'number',
-					text: formatNumber(n, o, { decimals: ownDecimals(n) }),
+					// From its text, digit for digit: an Int64 past 2^53, as OData v2 writes one.
+					text: formatNumber(s as DecimalText, o, {
+						decimals: ownDecimals(n)
+					}),
 					title: s,
 					align: 'right'
 				};

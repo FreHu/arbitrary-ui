@@ -122,4 +122,10 @@ describe('integers past 2^53', () => {
 	it('stays exact in JSON written inside a string', () => {
 		expect(parseJsonStringFresh(`{"id": ${ID}}`)).toEqual({ id: ID });
 	});
+
+	it('written as a string, a count keeps its digits: an Int64 as OData v2 sends one', () => {
+		expect(formatValue('Quantity', '9007199254740993', {}, EN_UTC).text).toBe(
+			'9,007,199,254,740,993'
+		);
+	});
 });

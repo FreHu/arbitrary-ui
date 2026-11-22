@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A count written as a string past 2^53 (an Int64 as OData v2 sends one, `"9007199254740993"`) shows its own digits, not the nearest double's.
+
 - A link too wide for its table column keeps its end, where a column of them differs: `services.odata.org/V2/…/Orders(10248)`, not the same `services.odata.org/V2/Northwind/North…` in every row.
 
 - XML's headings leave the namespace prefix out: OData's `d:CustomerID` reads "Customer ID" and `dc:creator` "Creator", not "D Customer ID" and "Dc Creator"; where a field beside it has the same name without one (RSS's `link` and `atom:link`), the prefix stays.
