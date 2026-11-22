@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A link too wide for its table column keeps its end, where a column of them differs: `services.odata.org/V2/…/Orders(10248)`, not the same `services.odata.org/V2/Northwind/North…` in every row.
+
 - XML's headings leave the namespace prefix out: OData's `d:CustomerID` reads "Customer ID" and `dc:creator` "Creator", not "D Customer ID" and "Dc Creator"; where a field beside it has the same name without one (RSS's `link` and `atom:link`), the prefix stays.
 
 - A table of OData records (SAP Gateway, SharePoint, Dynamics) starts with the fields OData adds beside the data hidden, still in the column menu: `__metadata`, links to related records it left out, `@odata.*`; the record's type stays when rows differ in it.

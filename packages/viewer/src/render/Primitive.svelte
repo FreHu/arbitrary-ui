@@ -155,13 +155,16 @@
 			&& !webFailed
 	);
 	/**
-	 * Counts, in a table cell, the characters a value too wide for its column keeps after the "…": a path's
-	 * or an ID's end unless the `ellipsis` hint says otherwise, none for `end`; undefined where
-	 * the value wraps instead.
+	 * Counts, in a table cell, the characters a value too wide for its column keeps after the "…": a path's,
+	 * an address's or an ID's end unless the `ellipsis` hint says otherwise, none for `end`; undefined
+	 * where the value wraps instead. An address's end is the record's own part (`…/Orders(10248)`),
+	 * where a column of them all start the same.
 	 */
 	const tail = $derived.by(() => {
-		if (!clamp || open || f.href || (f.kind !== 'plain' && f.kind !== 'text'))
-			return undefined;
+		const cuts =
+			f.kind === 'url'
+			|| (!f.href && (f.kind === 'plain' || f.kind === 'text'));
+		if (!clamp || open || !cuts) return undefined;
 		if (hint?.ellipsis === 'none') return undefined;
 		if (hint?.ellipsis === 'end') return 0;
 		return middleTail(f.text, hint?.ellipsis === 'middle');
@@ -319,14 +322,27 @@
 			value={typeof value === 'string' ? value : undefined}
 		/>
 	{:else if f.kind === 'url'}
+		<!-- Too narrow, an address reads "services.odata.org/V2/…/Orders(10248)", cut as the plain
+		     values below are; one with no end to keep is cut at the end. -->
 		<a
-			class={['au-url', 'url-link', clamp && 'cut-url']}
+			class={[
+				'au-url',
+				'url-link',
+				clamp && (tail === undefined ? 'cut-url' : 'au-ellipsis cut url-cut')
+			]}
 			href={f.href}
 			use:tooltip={f.title}
+			data-titled={tail !== undefined && f.title ? '' : undefined}
+			data-end={tail ? f.text.slice(-tail) : undefined}
+			{@attach tail !== undefined && ellipsis}
 			target="_blank"
 			rel="noreferrer noopener"
 		>
-			{f.text}
+			{#if tail === undefined}
+				{f.text}
+			{:else}
+				<span class="cut-text">{f.text}</span>
+			{/if}
 		</a>
 	{:else if Plugged}
 		<Plugged
@@ -849,6 +865,10 @@
 			display: inline-flex;
 			max-width: 100%;
 			vertical-align: bottom;
+		}
+		/* As wide as an address cut at its end (.cut-url) may be. */
+		.url-cut {
+			max-width: min(100%, 32ch);
 		}
 		.cut-text {
 			display: -webkit-box;

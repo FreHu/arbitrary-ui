@@ -153,6 +153,29 @@ describe('a path or an ID too wide for its column', () => {
 	});
 });
 
+describe('a long address in a cell', () => {
+	it("keeps its end, the record's own part, where a column of them start the same", async () => {
+		const at = (id: number) =>
+			`https://services.odata.org/V2/Northwind/Northwind.svc/Orders(${id})`;
+		await show([
+			{ id: at(10248), customer: 'VINET' },
+			{ id: at(10249), customer: 'TOMSP' }
+		]);
+		const link = document.querySelector<HTMLAnchorElement>('a.au-url')!;
+		await expect.poll(() => link.hasAttribute('data-overflowing')).toBe(true);
+		expect(link.dataset.end).toBe('/Orders(10248)');
+		expect(getComputedStyle(link, '::after').content).toContain(
+			'Orders(10248)'
+		);
+		// Still the whole link, and its whole address once, in the page and its tooltip.
+		expect(link.href).toBe(at(10248));
+		expect(link.textContent?.trim()).toBe(
+			'services.odata.org/V2/Northwind/Northwind.svc/Orders(10248)'
+		);
+		expect(link.dataset.tooltip).toBe(at(10248));
+	});
+});
+
 describe('long text in a cell', () => {
 	const thinking = `${'The page has a search box and a cart. '.repeat(12)}Done.`;
 
