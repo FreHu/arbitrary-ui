@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- Shift+F11 maximizes the view you last clicked (the document, a table or a code block) and restores it; maximizing and restoring ease in.
+
 - A maximized markdown file is a column in the middle of the window, its tables lined up with its text.
 
 - A log whose lines start with a clock time, as Vite and Gulp write them (`2:39:25 AM [vite] …`, `[14:02:11] …`), reads as rows of time, source and message.

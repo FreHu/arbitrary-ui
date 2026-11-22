@@ -18,6 +18,60 @@ function backdropOf(node: HTMLElement): string | undefined {
 	return undefined;
 }
 
+/** Holds every node that can be maximized, shown or not: the shortcut picks among them. */
+const maximizable = new Set<HTMLElement>();
+
+/** Remembers what the reader last clicked or moved focus to: the view the shortcut means. */
+let lastTouched: Element | undefined;
+function noteTouched(e: Event) {
+	const target = e.composedPath()[0];
+	if (target instanceof Element) lastTouched = target;
+}
+let listening = false;
+function listen() {
+	if (listening) return;
+	listening = true;
+	document.addEventListener('pointerdown', noteTouched, true);
+	document.addEventListener('focusin', noteTouched, true);
+}
+
+/** Tells whether `outer` holds `inner`, across shadow roots' edges. */
+function holds(outer: Node, inner: Node): boolean {
+	for (let at: Node | null = inner; at;) {
+		if (at === outer) return true;
+		const up: Node | null = at.parentNode;
+		at = up instanceof ShadowRoot ? up.host : up;
+	}
+	return false;
+}
+
+/**
+ * Shift+F11 on the window calls `toggle` when `node` is the innermost maximizable view holding
+ * what the reader last clicked or focused: a table over its document, a code block over its table.
+ */
+export function toggleOnShortcut(
+	e: KeyboardEvent,
+	node: HTMLElement | undefined,
+	toggle: () => void
+) {
+	if (e.key !== 'F11' || !e.shiftKey || e.defaultPrevented || !node) return;
+	const at = lastTouched?.isConnected ? lastTouched : undefined;
+	if (!at || !holds(node, at)) return;
+	for (const other of maximizable)
+		if (other !== node && holds(node, other) && holds(other, at)) return;
+	e.preventDefault();
+	toggle();
+}
+
+/** Plays a short fade and grow on `node`, unless the reader asked for less motion. */
+function settle(node: HTMLElement, from: Keyframe) {
+	if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+	node.animate([from, { opacity: 1, transform: 'none' }], {
+		duration: 400,
+		easing: 'cubic-bezier(0.2, 0, 0, 1)'
+	});
+}
+
 /** Tells whether `node` is the one on top, which Esc restores first. */
 const onTop = (node: HTMLElement | undefined) =>
 	!!node && shown.at(-1) === node;
@@ -54,7 +108,10 @@ export function maximize(node: HTMLElement, on: boolean) {
 		overlay = marker = undefined;
 		const i = shown.indexOf(node);
 		if (i >= 0) shown.splice(i, 1);
+		settle(node, { opacity: 0.6, transform: 'scale(1.01)' });
 	}
+	maximizable.add(node);
+	listen();
 
 	function apply(next: boolean) {
 		if (next && !overlay) {
@@ -74,6 +131,7 @@ export function maximize(node: HTMLElement, on: boolean) {
 			overlay.append(node);
 			parent.append(overlay);
 			shown.push(node);
+			settle(overlay, { opacity: 0, transform: 'scale(0.98)' });
 		} else if (!next && overlay) restore();
 	}
 
@@ -81,6 +139,7 @@ export function maximize(node: HTMLElement, on: boolean) {
 	return {
 		update: apply,
 		destroy() {
+			maximizable.delete(node);
 			overlay?.remove();
 			marker?.remove();
 			const i = shown.indexOf(node);

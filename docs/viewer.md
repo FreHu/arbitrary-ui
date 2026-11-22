@@ -39,6 +39,10 @@ Other shapes get their own layout:
 
 One search covers every value and field name in the document. It lists where each match is and steps through them.
 
+## Maximizing
+
+The document, a table or a code block can fill the window from the button in its corner. Shift+F11 does the same for the one you last clicked, and Esc or Shift+F11 again restores it.
+
 ## Comparing files
 
 When you open several files together, they become one document:

@@ -66,6 +66,21 @@ describe('maximizing', () => {
 		await expect.poll(shown).toEqual([]);
 	});
 
+	it('Shift+F11 maximizes the view last clicked, the innermost one, and restores it', async () => {
+		// A cell of the table: the table, not the document around it.
+		await userEvent.click(page.getByText('ORD-1003', { exact: true }));
+		await userEvent.keyboard('{Shift>}{F11}{/Shift}');
+		await expect.poll(shown).toEqual(['table']);
+		await userEvent.keyboard('{Shift>}{F11}{/Shift}');
+		await expect.poll(shown).toEqual([]);
+		// The shop's name, outside the table: the document.
+		await userEvent.click(page.getByText('Novák & syn', { exact: true }));
+		await userEvent.keyboard('{Shift>}{F11}{/Shift}');
+		await expect.poll(shown).toEqual(['document']);
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(shown).toEqual([]);
+	});
+
 	it('restores the document by its button too', async () => {
 		await userEvent.click(documentMaximize());
 		await userEvent.click(page.getByRole('button', { name: 'Restore size' }));

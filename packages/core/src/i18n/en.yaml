@@ -29,7 +29,7 @@ common:
   # A verb: the button that shows a table, a code block or the document over the whole view.
   maximize: 'Maximize'
   # Its tooltip; 'this part' is what it shows.
-  maximizeTitle: 'Maximize this part'
+  maximizeTitle: 'Maximize this part (Shift+F11)'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -1620,7 +1620,7 @@ table:
   removeFilter: 'Remove the {column} filter'
   # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
   # shortcut.
-  restoreSizeTitle: 'Restore size (Esc)'
+  restoreSizeTitle: 'Restore size (Esc or Shift+F11)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(value)'
   # Count in the toolbar of a table whose items are grouped into sections, the same whichever

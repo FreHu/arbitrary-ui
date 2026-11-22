@@ -45,7 +45,7 @@
 	import { outline } from './outline-shown.svelte';
 	import { tooltip } from './tooltip';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
-	import { maximize, restoreOnEscape } from './maximize';
+	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
 	import { showScrollbarsOnHover } from './scrollbars';
 	import IconSprite from './IconSprite.svelte';
 	import LinkNote from './LinkNote.svelte';
@@ -557,6 +557,7 @@
 <svelte:window
 	onkeydown={(e) => {
 		if (maximized) restoreOnEscape(e, root, () => (maximized = false));
+		toggleOnShortcut(e, root, () => (maximized = !maximized));
 	}}
 />
 

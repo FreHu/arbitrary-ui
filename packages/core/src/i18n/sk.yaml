@@ -23,7 +23,7 @@ common:
   # items a graph's link stands for.
   items: 'Položky'
   maximize: 'Maximalizovať'
-  maximizeTitle: 'Maximalizovať túto časť'
+  maximizeTitle: 'Maximalizovať túto časť (Shift+F11)'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -1525,7 +1525,7 @@ table:
   removeFilter: 'Odobrať filter {column}'
   # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
   # shortcut.
-  restoreSizeTitle: 'Obnoviť veľkosť (Esc)'
+  restoreSizeTitle: 'Obnoviť veľkosť (Esc alebo Shift+F11)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(hodnota)'
   # Count in the toolbar of a table whose items are grouped into sections, the same whichever

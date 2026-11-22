@@ -2,7 +2,7 @@
 	import IconWrapText from '~icons/lucide/wrap-text';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { onMount } from 'svelte';
-	import { maximize, restoreOnEscape } from './maximize';
+	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { ICON_BUTTON } from './table-view';
 	import { tooltip } from './tooltip';
@@ -71,6 +71,7 @@
 <svelte:window
 	onkeydown={(e) => {
 		if (maximized) restoreOnEscape(e, frame, () => setMaximized(false));
+		toggleOnShortcut(e, frame, () => setMaximized(!maximized));
 	}}
 />
 

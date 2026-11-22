@@ -144,7 +144,7 @@
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
 	import IconX from '~icons/lucide/x';
-	import { maximize, restoreOnEscape } from './maximize';
+	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
 	import {
 		ARIA_SORT,
 		BUTTON,
@@ -1383,6 +1383,7 @@
 		// Not while a menu or a column's filter is open: Esc closes that first.
 		if (maximized && !menu && !filters.popup)
 			restoreOnEscape(e, block, () => setMaximized(false));
+		toggleOnShortcut(e, block, () => setMaximized(!maximized));
 	}}
 />
 

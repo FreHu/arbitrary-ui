@@ -23,7 +23,7 @@ common:
   # items a graph's link stands for.
   items: 'Елементи'
   maximize: 'Розгорнути'
-  maximizeTitle: 'Розгорнути цю частину'
+  maximizeTitle: 'Розгорнути цю частину (Shift+F11)'
 
 # Names of the calculations (sum, average, …) a user can pick for a column when grouping rows.
 aggregate:
@@ -1530,7 +1530,7 @@ table:
   removeFilter: 'Вилучити фільтр «{column}»'
   # Tooltip of the button that returns a maximized table to normal size; (Esc) names the keyboard
   # shortcut.
-  restoreSizeTitle: 'Відновити розмір (Esc)'
+  restoreSizeTitle: 'Відновити розмір (Esc або Shift+F11)'
   # Label for the top-level entry of a tree, which has no key of its own.
   rootValue: '(значення)'
   # Count in the toolbar of a table whose items are grouped into sections, the same whichever
