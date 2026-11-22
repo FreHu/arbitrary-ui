@@ -1,7 +1,6 @@
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
 import js from '@eslint/js';
-import stylistic from '@stylistic/eslint-plugin';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
@@ -86,30 +85,6 @@ export default defineConfig(
 			'no-unused-expressions': 'error',
 			'default-case-last': 'error',
 			'max-depth': ['error', 4]
-		}
-	},
-	{
-		// An object of three properties or more is written a property per line, as hints files are.
-		// This rule breaks the line after its `{`; Prettier, which keeps an object broken there, then
-		// puts each property on a line of its own. Fewer than three stay as written.
-		plugins: { '@stylistic': stylistic },
-		rules: {
-			'@stylistic/object-curly-newline': [
-				'error',
-				{
-					ObjectExpression: {
-						minProperties: 3,
-						multiline: true,
-						consistent: true
-					}
-				}
-			],
-			// A blank line between a class's methods; one-line members (fields, $state) may sit together.
-			'@stylistic/lines-between-class-members': [
-				'error',
-				'always',
-				{ exceptAfterSingleLine: true }
-			]
 		}
 	},
 	{
