@@ -178,11 +178,11 @@ Copy, the words themselves:
 
 ## Commits
 
-One commit per change, on main. Subject = sentence describing what user now sees ("Cells open in several rows at once: opening one leaves the others open"). Body says why + what was measured.
+One commit per change, on main. Subject = what user now sees, short, one clause ("Several cells stay open at once"); the detail goes in the body. Body says why + what was measured.
 
 The changelog:
 
-- change a reader sees (feature, fix to what they saw, new format or example) -> line in [CHANGELOG.md](CHANGELOG.md) in same commit, worded as commit subject.
+- change a reader sees (feature, fix to what they saw, new format or example) -> line in [CHANGELOG.md](CHANGELOG.md) in same commit, worded as commit subject: one short sentence a reader skims.
 - goes under today's heading (`## YYYY-MM-DD`, added at top when first of the day).
 - refactors, specs, scripts, docs, lint changes get none.
 - heading = a release: web app shows its date as version + its lines under **What's new**.
