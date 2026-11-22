@@ -1,3 +1,13 @@
+/**
+ * Reads `o[k]` only where `o` has it as its own field: never what every object inherits, which names
+ * met in data, hints or files can ask for (`constructor`, `toString`, `__proto__`). For tables looked
+ * up by such a name.
+ */
+export const own = <T>(
+	o: Readonly<Record<string, T>>,
+	k: string
+): T | undefined => (Object.hasOwn(o, k) ? o[k] : undefined);
+
 /** Sets `o[k]`, also `__proto__`, as JSON.parse does: an own field, never the prototype. */
 export function setOwn(o: object, k: string | number, value: unknown): void {
 	if (k === '__proto__')

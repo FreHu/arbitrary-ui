@@ -1,4 +1,5 @@
 // Reads the units a key ends in (`weightKg`, `distance_km`, `tempC`), as the units Intl can format.
+import { own } from './record';
 
 const UNITS: Record<string, string> = {
 	kg: 'kilogram',
@@ -104,11 +105,11 @@ export function unitOf(words: string[]): Unit | undefined {
 	const last = words.at(-1);
 	if (!last || words.length < 2) return undefined;
 	if (last === 'gal' || last === 'gallons') {
-		return GALLONS[words.at(-2)!] ?? { label: 'gal' };
+		return own(GALLONS, words.at(-2)!) ?? { label: 'gal' };
 	}
-	const one = ONE_LETTER[last];
+	const one = own(ONE_LETTER, last);
 	if (one)
 		return words.some((w) => one[1].has(w)) ? { intl: one[0] } : undefined;
-	const intl = UNITS[last];
+	const intl = own(UNITS, last);
 	return intl ? { intl } : undefined;
 }

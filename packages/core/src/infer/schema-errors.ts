@@ -16,7 +16,7 @@ const TYPES = {
 } as const;
 
 const typeName = (type: unknown) =>
-	typeof type === 'string' && type in TYPES
+	typeof type === 'string' && Object.hasOwn(TYPES, type)
 		? t(TYPES[type as keyof typeof TYPES])
 		: String(type);
 

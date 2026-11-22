@@ -9,11 +9,11 @@ import {
 } from './guards';
 import { toDate } from './dates';
 
-/** Reads the value at a path such as `customer.address.city`, or returns undefined. */
+/** Reads the value at a path such as `customer.address.city`, or returns undefined: own fields only. */
 export function getPath(value: unknown, path: string[]): unknown {
 	let v = value;
 	for (const k of path) {
-		if (!isPlainObject(v)) return undefined;
+		if (!isPlainObject(v) || !Object.hasOwn(v, k)) return undefined;
 		v = v[k];
 	}
 	return v;

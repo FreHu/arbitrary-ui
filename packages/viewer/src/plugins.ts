@@ -4,6 +4,7 @@ import {
 	plugins,
 	type Plugin
 } from '@arbitrary-ui/core/plugins';
+import { own } from '@arbitrary-ui/core/infer/record';
 import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
 import type { Formatted } from '@arbitrary-ui/core/infer/values';
 
@@ -124,7 +125,7 @@ export const install = (...p: ViewerPlugin[]) => installCore(...p);
 
 function componentNamed(name: string) {
 	for (const p of plugins() as ViewerPlugin[]) {
-		const c = p.components?.[name];
+		const c = p.components && own(p.components, name);
 		if (c) return c;
 	}
 	return undefined;
@@ -161,7 +162,7 @@ export function iconFor(
 ): Component<{ class?: string }> | undefined {
 	if (name === undefined) return undefined;
 	for (const p of plugins() as ViewerPlugin[]) {
-		const icon = p.icons?.[name];
+		const icon = p.icons && own(p.icons, name);
 		if (icon) return icon;
 	}
 	return undefined;

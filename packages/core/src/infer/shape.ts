@@ -1,6 +1,6 @@
 import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
 import { repairCutJson } from './cut-json';
-import { recordOf } from './record';
+import { recordOf, setOwn } from './record';
 import {
 	internalKey,
 	isFiniteNumber,
@@ -239,6 +239,32 @@ export function isPositional(value: unknown[]): boolean {
 }
 
 export function detectShape(value: unknown, key?: string): Shape {
+	return ownCells(shapeOf(value, key));
+}
+
+/**
+ * Gives a table's rows their own empty field for each column named as something every object inherits
+ * (`constructor`, `toString`, `__proto__`), where a row lacks it: read by name, a cell would otherwise
+ * show what the row inherits. Copies those rows only; the document's own objects stay as they are, and a
+ * table without such a column is returned as it is.
+ */
+function ownCells(shape: Shape): Shape {
+	if (shape.kind !== 'table') return shape;
+	const inherited = shape.columns.filter((c) => c in Object.prototype);
+	if (!inherited.length) return shape;
+	return {
+		...shape,
+		rows: shape.rows.map((r) => {
+			const missing = inherited.filter((c) => !Object.hasOwn(r.cells, c));
+			if (!missing.length) return r;
+			const cells = { ...r.cells };
+			for (const c of missing) setOwn(cells, c, undefined);
+			return { ...r, cells };
+		})
+	};
+}
+
+function shapeOf(value: unknown, key?: string): Shape {
 	if (isPrimitive(value)) return { kind: 'primitive' };
 	if (refOf(value) !== undefined) return { kind: 'ref' };
 	if (moneyOf(value)) return { kind: 'money' };

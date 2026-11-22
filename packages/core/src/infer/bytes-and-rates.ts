@@ -87,7 +87,7 @@ const BIT_SCALE: Record<BitrateUnit, number> = {
 	Mbps: 1e6
 };
 const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
-	u !== undefined && u in BIT_SCALE;
+	u !== undefined && Object.hasOwn(BIT_SCALE, u);
 
 /**
  * Finds the unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare

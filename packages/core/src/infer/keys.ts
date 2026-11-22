@@ -1,3 +1,4 @@
+import { own } from './record';
 import type { Brand } from './guards';
 import type { FormatOptions } from './values';
 const ACRONYMS = new Set([
@@ -91,7 +92,8 @@ export function humanizeKey(key: string): string {
 	return written
 		.map((as, i) => {
 			const w = as.toLowerCase();
-			if (SPELLED[w]) return SPELLED[w];
+			const spelled = own(SPELLED, w);
+			if (spelled) return spelled;
 			if (!shouted && CAPITALS.test(as)) return as;
 			if (ACRONYMS.has(w)) return w === 'ids' ? 'IDs' : w.toUpperCase();
 			if (i > 0 && MINOR.has(w)) return w;

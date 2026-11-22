@@ -9,6 +9,7 @@ import { applyEdits, format } from 'jsonc-parser';
 import { t } from '../i18n/language.svelte';
 import { decodeBase64, parseBase64Json } from './encoded';
 import { escapeHtml } from './escape-html';
+import { own } from './record';
 
 /**
  * Colours code by what each piece is: a fenced block in markdown, a query in a string. The
@@ -131,8 +132,10 @@ const INTERNAL = new Set(['todo', 'jsdoc', 'plain', 'leanpub-md']);
 
 export function syntaxLanguage(name: string): string | undefined {
 	const n = name.toLowerCase();
-	const lang = ALIASES[n] ?? n;
-	return lang in GRAMMARS && !INTERNAL.has(lang) ? lang : undefined;
+	const lang = own(ALIASES, n) ?? n;
+	return Object.hasOwn(GRAMMARS, lang) && !INTERNAL.has(lang)
+		? lang
+		: undefined;
 }
 
 /** Splits code into coloured pieces; returns undefined for a language there's no grammar for. */

@@ -1162,8 +1162,8 @@ export function sharedLabels(
 	}));
 	const out: SharedLabel[] = [];
 	for (const field of fields) {
-		if (own[field]) continue;
-		const file = files.find((f) => f.hints[field]);
+		if (Object.hasOwn(own, field)) continue;
+		const file = files.find((f) => Object.hasOwn(f.hints, field));
 		if (file)
 			out.push({
 				field,

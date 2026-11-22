@@ -43,7 +43,7 @@ export function calloutKind(type: string): {
 	known: boolean;
 } {
 	const lower = type.toLowerCase();
-	return lower in KINDS
+	return Object.hasOwn(KINDS, lower)
 		? { kind: KINDS[lower as keyof typeof KINDS], known: true }
 		: { kind: 'note', known: false };
 }

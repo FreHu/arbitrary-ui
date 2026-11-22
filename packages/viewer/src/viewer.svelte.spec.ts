@@ -443,6 +443,21 @@ describe('a viewer', () => {
 		expect(warningLines('stray-quotes')).toEqual([]);
 	});
 
+	it('a column named as something every object has shows only what the data holds', async () => {
+		await render(Viewer, {
+			doc: doc(
+				'[{"id": 1, "name": "a"}, {"id": 2, "name": "b", "constructor": "x", "toString": "y"}]'
+			)
+		});
+		await expect.poll(rows).toBe(2);
+		expect(
+			[...document.querySelectorAll('.au-table th')].map((th) =>
+				th.textContent.trim()
+			)
+		).toEqual(expect.arrayContaining(['Constructor', 'To String']));
+		expect(document.body.textContent).not.toContain('native code');
+	});
+
 	it('lists a few repeated keys and counts the rest', async () => {
 		await render(Viewer, {
 			doc: doc('a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\nc: 2\nd: 1\nd: 2\n')

@@ -7,6 +7,7 @@ import {
 import { parseJsonString } from './json';
 import { CUT_SHORT, MAX_GUESS_LENGTH } from './cut-json';
 import { memoLong } from './memo';
+import { own } from './record';
 
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 const JWT = /^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$/;
@@ -114,7 +115,7 @@ export function imageOf(s: string): InlineImage | undefined {
 	const m = DATA_IMAGE.exec(s);
 	if (m) {
 		const sub = m[1].toLowerCase();
-		const format = IMAGE_FORMAT[sub] ?? sub.toUpperCase();
+		const format = own(IMAGE_FORMAT, sub) ?? sub.toUpperCase();
 		return {
 			src: s,
 			format,

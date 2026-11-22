@@ -52,6 +52,7 @@ import {
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { moneyOf } from '@arbitrary-ui/core/infer/money';
+import { own } from '@arbitrary-ui/core/infer/record';
 import { hintAt, missingColumnsTitle, type RenderSettings } from './context';
 import { scaleFill, scaleLayer } from './scale';
 import { clamp01 } from './clamp';
@@ -478,10 +479,16 @@ export class ColumnModel {
 		if (c === NOTE_COLUMN) return t('table.note');
 	}
 
+	/** Finds the heading the caller gives a field, its own entry only: never one every object inherits. */
+	#givenLabel(k: string): string | undefined {
+		const labels = this.#host.labels();
+		return labels && own(labels, k);
+	}
+
 	/** Finds a column's heading: given by the caller, ours, a derived column's, or its hint's or key's. */
 	labelOf = (c: ColumnKey): Label => {
 		const given =
-			this.#host.labels()?.[c] ?? this.#ownLabel(c) ?? this.#derivedLabel(c);
+			this.#givenLabel(c) ?? this.#ownLabel(c) ?? this.#derivedLabel(c);
 		return given === undefined
 			? keyLabel(c, this.#host.settings.format, this.columnHints.get(c)?.label)
 			: asLabel(given);
@@ -489,7 +496,7 @@ export class ColumnModel {
 
 	/** Finds a field's heading as its own column would show it, labels files included. */
 	#fieldLabel = (k: string) =>
-		this.#host.labels()?.[k]
+		this.#givenLabel(k)
 		?? keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
 
 	/** Finds a list or time projection's own heading, unless a hint names it or names are shown raw. */

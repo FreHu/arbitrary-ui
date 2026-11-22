@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A field named as something every JavaScript object has (`constructor`, `toString`, `valueOf`) shows its own heading and values: a row without it has an empty cell, not `function Object() { [native code] }`, and a field whose name ends in such a word no longer stops its value from showing. The same goes for a code language, picture type, callout kind or label named that way.
+- A number too large or too small to hold (`1e400`, `1e-400`) shows as written, in JSON, YAML, CSV and text alike, instead of as Infinity or 0; a YAML `!!timestamp` shows as the date it names instead of `{}`.
 - A markdown file that would take more than two seconds to lay out shows as its text, with a note saying why, instead of freezing the page.
 - A markdown file opens in about two thirds of the time, and in under half where its text is slow to read: it is read once for its view, its HTML and where its parts sit, not three times.
 - A CSV file that doesn't read as a table opens as its text instead of being skipped, with a warning naming the first row that isn't as wide as the header, a click selecting it in the editor.

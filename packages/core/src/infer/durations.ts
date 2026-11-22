@@ -3,6 +3,7 @@
 import type { DurationUnit, Hint, SourceUnit } from './hints';
 import type { Formatted, FormatOptions } from './values';
 import { NUMERIC_STRING } from './guards';
+import { own } from './record';
 import { asWritten } from './number-format';
 import { DAY_MS, HOUR_MS, MINUTE_MS } from './time-units';
 import { numberFormat } from '../i18n/intl';
@@ -157,7 +158,7 @@ const UNIT_MS_LAST: Record<string, number> = {
  */
 function statedUnitMs(words: string[]): number | undefined {
 	const last = words.at(-1) ?? '';
-	const ms = UNIT_MS_LAST[last];
+	const ms = own(UNIT_MS_LAST, last);
 	if (ms === undefined) return undefined;
 	if (last === 'micros' && !words.some((w) => SPAN_ANY.has(w)))
 		return undefined;
@@ -165,7 +166,7 @@ function statedUnitMs(words: string[]): number | undefined {
 }
 /** Decides whether a hint names a unit of time. */
 export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
-	u !== undefined && u in UNIT_MS;
+	u !== undefined && Object.hasOwn(UNIT_MS, u);
 
 /** Holds the milliseconds in each unit a hint can name. */
 export const UNIT_MS: Record<DurationUnit, number> = {
