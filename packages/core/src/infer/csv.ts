@@ -33,6 +33,18 @@ export interface CsvProblems {
 	 * fields aren't listed: exporters leave off empty fields at a row's end.
 	 */
 	longRows?: LongRow[];
+	/** Says the file is shown as its text, not as a table: it doesn't read as one (readsAsDelimitedFile). */
+	asText?: AsText;
+}
+
+/**
+ * Says why a file named as CSV is shown as its text: how many fields its header has, and the first row
+ * that isn't as wide (its index among the rows, the line it starts on, from 1), when one is.
+ */
+export interface AsText {
+	header: number;
+	row?: number;
+	line?: number;
 }
 
 /** Names a row by a quote in it: the row's index among the rows, and the line the quote is on, from 1. */
@@ -806,9 +818,45 @@ export function looksDelimited(text: string): boolean {
 }
 
 /**
+ * Says why a file named as CSV doesn't read as one (AsText): how wide its header is and the first row
+ * that isn't, read row by row and stopped there.
+ */
+export function asTextReason(text: string): AsText {
+	const input = withoutBom(text);
+	const bom = text.length - input.length;
+	let header: number | undefined;
+	let start = 0;
+	let row = -1;
+	let found: { row: number; start: number } | undefined;
+	walkRows(
+		input,
+		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
+		{
+			row: (cells, end) => {
+				if (header === undefined) header = cells.length;
+				else if (cells.length !== header) found = { row, start };
+				row++;
+				start = end;
+				return !!found;
+			}
+		},
+		64_000
+	);
+	if (!found) return { header: header ?? 0 };
+	const lines = lineCounter(text);
+	lines.count(found.start + bom);
+	return {
+		header: header ?? 0,
+		row: found.row,
+		line: lines.line
+	};
+}
+
+/**
  * Decides whether a file named as CSV or TSV reads as one: a header of two fields or more, and most of
  * the first rows as wide as it. Its name already says what it is, so a row or two of another width (a
- * value with an unquoted comma) doesn't turn the whole file down, as it does pasted text (looksDelimited).
+ * value with an unquoted comma) doesn't make it text, as it does pasted text (looksDelimited); one that
+ * doesn't read as one shows as its text (asTextReason says why).
  */
 export function readsAsDelimitedFile(text: string): boolean {
 	const [head, ...body] = sampleRows(withoutBom(text));

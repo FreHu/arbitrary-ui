@@ -1,6 +1,7 @@
 import { listOf, t } from '../i18n/language.svelte';
 import { parseJson } from './json';
 import {
+	asTextReason,
 	isDelimitedName,
 	looksDelimited,
 	parseDelimited,
@@ -123,10 +124,15 @@ function readText(text: string): Parsed {
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name)) return readMarkdown(text);
 	if (name && isXmlName(name)) return readXml(text);
-	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile).
+	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile); else its
+	// text as it is, with why it isn't a table.
 	if (name && isDelimitedName(name)) {
 		if (readsAsDelimitedFile(text)) return readDelimited(text);
-		throw new Error(t('wire.notDelimited'));
+		return {
+			value: text,
+			comments: { $: { format: 'text' } },
+			csvProblems: { asText: asTextReason(text) }
+		};
 	}
 	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
 	const type = name ? fileTypeOf(name) : undefined;

@@ -273,6 +273,8 @@ export interface MessageArgs {
 	'diff.swap': never;
 	'diff.swapTitle': never;
 	'document.contents': never;
+	'document.csvAsText': { count: number; n: string | number };
+	'document.csvAsTextNoRows': never;
 	'document.duplicateKey': { count: number; n: string | number; path: string | number };
 	'document.duplicateKeyTitle': never;
 	'document.duplicateKeys': { count: number; n: string | number };
@@ -814,7 +816,6 @@ export interface MessageArgs {
 	'wire.afterGuard': { guard: string | number };
 	'wire.httpChunks': never;
 	'wire.markdownAlone': never;
-	'wire.notDelimited': never;
 	'wire.sizePrefixed': never;
 	'wire.valuePerLine': never;
 }

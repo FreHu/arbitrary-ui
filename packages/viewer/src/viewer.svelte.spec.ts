@@ -392,6 +392,21 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['2,Smith, John']);
 	});
 
+	it('shows a CSV file that doesn’t read as a table as its text, and names the first row that doesn’t fit', async () => {
+		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n6;f;6\n';
+		const shown = await renderShowingSource(text, 'orders.csv');
+		await expect
+			.element(page.getByText('4;d;4', { exact: false }))
+			.toBeVisible();
+		expect(rows()).toBe(0);
+		expect(warningLines('csv-as-text')).toEqual([
+			"Shown as text, not as a table: the header has 3 fields, and too few rows have as many. The first that doesn't:",
+			'line 5'
+		]);
+		await userEvent.click(page.getByRole('button', { name: 'line 5' }));
+		expect(shown()).toEqual(['4;d;4']);
+	});
+
 	it('says where a CSV cut off inside its quotes leaves the rest in one cell', async () => {
 		await renderShowingSource('id,fact\n1,ok\n2,"{\n  ""a"": 1,\n  ""b');
 		await expect.poll(rows).toBe(2);

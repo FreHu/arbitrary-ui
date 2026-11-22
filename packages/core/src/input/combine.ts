@@ -1,11 +1,7 @@
 import { isPlainObject, messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { isYamlName, parseYaml } from '../infer/yaml';
-import {
-	isDelimitedName,
-	parseDelimited,
-	readsAsDelimitedFile
-} from '../infer/csv';
+import { isDelimitedName, parseDelimited } from '../infer/csv';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
 import { editHints } from '../infer/hints-edit';
@@ -273,22 +269,14 @@ function rootPattern(
 function combineData(
 	files: InputFile[]
 ): Omit<Combined, 'labels' | 'problems'> {
-	// A lone CSV goes in as it is and the page parses it once: a full parse here only to check
-	// it doubled the wait on a large file. Its shape is check enough.
-	if (files.length === 1 && isDelimitedName(files[0].name)) {
-		const [f] = files;
-		return readsAsDelimitedFile(f.text)
-			? {
-					text: f.text,
-					skipped: [],
-					sources: [{ index: 0 }]
-				}
-			: {
-					text: '',
-					skipped: [{ name: f.name, error: t('wire.notDelimited') }],
-					sources: []
-				};
-	}
+	// A lone CSV goes in as it is and the page parses it once, as a table or, when it doesn't read
+	// as one, as its text with why: a full parse here only to check it doubled the wait on a large file.
+	if (files.length === 1 && isDelimitedName(files[0].name))
+		return {
+			text: files[0].text,
+			skipped: [],
+			sources: [{ index: 0 }]
+		};
 	// A lone log too: the page reads it, and says so if it can't.
 	// A lone markdown file or plugin text file too: the page reads it by its name.
 	if (

@@ -1125,9 +1125,16 @@
 		pane.of.data?.select(range.start, range.end);
 	}
 
-	/** Selects the value at `path` in the data editor, as selectInEditor does, where the text has it. */
-	function selectPathInEditor(path: Path, from: Element) {
-		const range = locate(text, path, textFormat);
+	/**
+	 * Selects the value at `path` in the data editor, as selectInEditor does, where the text has it, found
+	 * as `format` lays the text out.
+	 */
+	function selectPathInEditor(
+		path: Path,
+		from: Element,
+		format: TextFormat = textFormat
+	) {
+		const range = locate(text, path, format);
 		if (range) inBackground(selectInEditor(range, from));
 	}
 
@@ -1978,7 +1985,7 @@
 				<CsvWarnings
 					problems={csvProblems}
 					locale={format.locale}
-					onreveal={selectPathInEditor}
+					onreveal={(path, from) => selectPathInEditor(path, from, 'csv')}
 				/>
 			{/if}
 			{#if linkWaiting}

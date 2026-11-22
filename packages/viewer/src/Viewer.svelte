@@ -2,6 +2,7 @@
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import CsvWarnings from './render/CsvWarnings.svelte';
 	import { untrack } from 'svelte';
@@ -82,13 +83,15 @@
 	const error = $derived(read.error);
 	const duplicates = $derived(read.duplicates);
 	const csvProblems = $derived(read.csvProblems);
-	/** Shows the value at `path` in the host's editor; unset where the host has none to show. */
-	const revealPath = $derived(
+	/** Shows the value at `path`, found in the text as `format` lays it out, in the host's editor; unset where the host has none to show. */
+	const revealer = (format: TextFormat) =>
 		host.showInSource
 			? (path: Path) =>
-					host.showInSource?.(locate(doc.text, path, textFormat), path)
-			: undefined
-	);
+					host.showInSource?.(locate(doc.text, path, format), path)
+			: undefined;
+	const revealPath = $derived(revealer(textFormat));
+	// A CSV warning names a row of the CSV, also when the file is shown as its text.
+	const revealRow = $derived(revealer('csv'));
 	$effect(() => {
 		const [v, src] = [value, source];
 		untrack(() => onread?.(v, src));
@@ -154,7 +157,7 @@
 	<CsvWarnings
 		problems={csvProblems}
 		locale={doc.format.locale}
-		onreveal={revealPath}
+		onreveal={revealRow}
 	/>
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}

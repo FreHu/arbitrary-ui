@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A CSV file that doesn't read as a table opens as its text instead of being skipped, with a warning naming the first row that isn't as wide as the header, a click selecting it in the editor.
 - A CSV file with a row or two wider than its header opens instead of being turned down, with a warning above the preview naming each such row's line and how many fields it has; a file with lines ended by a carriage return alone opens too.
 - JSON in a text value opens up however short it is (`{"by":"support"}` reads as its field); only JSON that would show nothing opened up (`[]`, `{}`, `[""]`) stays as written.
 - A CSV row with a stray quote shows as written, and the rows after it read as their own rows instead of one cell holding the rest of the file or everything up to the next quoted field; a warning above the preview names the line of each such quote, a click selecting it in the editor. A quote that still leaves the rest of the file in one cell, a file cut off inside a quoted field among them, gets a warning naming its line.

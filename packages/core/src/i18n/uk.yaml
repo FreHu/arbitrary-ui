@@ -1860,9 +1860,6 @@ wire:
   httpChunks: 'у блоках HTTP'
   # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
   markdownAlone: 'markdown відкривається окремо, не в порівнянні'
-  # Error shown for a file named as CSV that has no rows under a header of two columns or more, or in
-  # which most rows have another number of columns than the header row.
-  notDelimited: 'замало рядків мають стільки полів, скільки заголовок'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'блоки з префіксом розміру'
@@ -1985,6 +1982,12 @@ document:
   longRow: 'рядок {line} ({count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}})'
   # After the rows listed, when there are more. {count} is how many more, {n} the same number formatted.
   longRowsMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
+  # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
+  # how many fields the header has, {n} the same number formatted.
+  csvAsText: 'Показано як текст, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, і замало рядків мають стільки ж. Перший, що ні:'
+  # The same, for a file with no rows under a header of two fields or more.
+  csvAsTextNoRows: 'Показано як текст, а не як таблицю: під заголовком із двох і більше полів немає рядків.'
   exportedFrom: 'Експортовано з {brand}'
 
 link:

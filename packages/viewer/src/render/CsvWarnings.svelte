@@ -8,7 +8,9 @@
 	/**
 	 * Shows strips above a CSV table about what in its text is out of place: rows shown as written past a
 	 * stray quote, the row whose quote is never closed (its last cell holding the rest of the file), rows
-	 * with more fields than the header. Each names the lines.
+	 * with more fields than the header; or why a file named as CSV is shown as its text. Each names the
+	 * lines. A line's path is a row of the CSV, whatever the document is shown as: `onreveal` finds it as
+	 * one.
 	 */
 	let {
 		problems,
@@ -56,6 +58,23 @@
 		kind="unclosed-quote"
 		intro={t('document.unclosedQuote')}
 		places={[quoteAt(problems.unclosedQuote)]}
+		revealTitle={t('document.quoteLineTitle')}
+		{onreveal}
+	/>
+{/if}
+{#if problems.asText}
+	{@const asText = problems.asText}
+	<PlacesStrip
+		kind="csv-as-text"
+		intro={asText.line === undefined
+			? t('document.csvAsTextNoRows')
+			: t('document.csvAsText', {
+					count: asText.header,
+					n: count(asText.header)
+				})}
+		places={asText.row === undefined || asText.line === undefined
+			? []
+			: [quoteAt({ row: asText.row, line: asText.line })]}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}
 	/>

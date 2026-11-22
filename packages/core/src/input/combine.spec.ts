@@ -133,20 +133,18 @@ describe('combineFiles', () => {
 		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
 		expect(doc.test).toEqual({ config: { '@pool': 5, host: 'db' } });
 	});
-	it('one CSV file goes in as it is, checked by its shape; a file that isn’t rows is skipped', () => {
-		const csv = { name: 'orders.csv', text: 'id,total\n1,5\n2,7\n' };
-		expect(combineFiles([csv])).toEqual({
-			labels: {},
-			text: csv.text,
-			skipped: [],
-			problems: [],
-			sources: [{ index: 0 }]
-		});
-		const notes = combineFiles([
+	it('one CSV file goes in as it is, rows or not: the page shows one that isn’t rows as its text', () => {
+		for (const csv of [
+			{ name: 'orders.csv', text: 'id,total\n1,5\n2,7\n' },
 			{ name: 'notes.csv', text: 'just a sentence' }
-		]);
-		expect(notes.text).toBe('');
-		expect(notes.skipped.map((s) => s.name)).toEqual(['notes.csv']);
+		])
+			expect(combineFiles([csv])).toEqual({
+				labels: {},
+				text: csv.text,
+				skipped: [],
+				problems: [],
+				sources: [{ index: 0 }]
+			});
 	});
 	it('YAML files together stay YAML, each under its key, their comments with them', () => {
 		const c = combineFiles([

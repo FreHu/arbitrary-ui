@@ -1,6 +1,6 @@
 /**
  * CSV files that tools upstream got wrong, by how hostile they are. Commonly hostile ones show as
- * written. In rarely hostile ones every row is still there, or the file is turned down. Adversarial
+ * written. In rarely hostile ones every row is still there, or the file shows as its text. Adversarial
  * ones stay within a time budget.
  *
  * `it.fails` marks a gap still open: it passes while the product gets the case wrong and fails once
@@ -19,13 +19,12 @@ function file(n: number, at: Record<number, string> = {}, header = HEADER) {
 	return `${header}\n${lines.join('\n')}\n`;
 }
 
-/** Reads a file as one named `.csv` opens: its rows, or undefined where it is turned down. */
+/** Reads a file as one named `.csv` opens: its rows, or undefined where it shows as its text. */
 function opened(text: string) {
-	try {
-		return parseResponse(text, 'data.csv').value as Record<string, unknown>[];
-	} catch {
-		return undefined;
-	}
+	const { value } = parseResponse(text, 'data.csv');
+	return Array.isArray(value)
+		? (value as Record<string, unknown>[])
+		: undefined;
 }
 
 describe('commonly hostile CSV shows as written', () => {
@@ -276,11 +275,25 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		expect(looksDelimited(file(1000, { 10: '10,a,1,EXTRA' }))).toBe(false);
 	});
 
-	it('a file named as CSV whose rows mostly don’t match the header is turned down', () => {
-		const text = `a,b\n${Array.from({ length: 20 }, (_, i) => `${i}`).join('\n')}\n`;
-		expect(() => parseResponse(text, 'data.csv')).toThrow(
-			'too few rows have as many fields as the header'
-		);
+	it('a file named as CSV whose rows mostly don’t match the header shows as its text, saying where', () => {
+		// The separator switches to `;` at line 5.
+		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n6;f;6\n';
+		expect(parseResponse(text, 'data.csv')).toMatchObject({
+			value: text,
+			comments: { $: { format: 'text' } },
+			csvProblems: {
+				asText: {
+					header: 3,
+					row: 3,
+					line: 5
+				}
+			}
+		});
+		// No rows to point at: why, without a line.
+		expect(parseResponse('just a sentence', 'notes.csv')).toMatchObject({
+			value: 'just a sentence',
+			csvProblems: { asText: { header: 1 } }
+		});
 	});
 });
 
