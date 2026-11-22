@@ -33,52 +33,49 @@
 
 <Banner
 	tone={total || made.unchecked !== undefined ? 'warn' : 'note'}
-	class="banner-row schema-made"
+	class="schema-made"
 >
-	<div class="banner-text">
-		<div>
-			{made.beside
-				? t('app.schemaWritten', { name: made.name })
-				: t('app.schemaDownloaded', { name: made.name })}
-		</div>
-		{#if made.unchecked !== undefined}
-			<div>{t('app.schemaUnchecked', { reason: made.unchecked })}</div>
-		{:else if total}
-			<div>
-				{t('app.schemaBreaks', {
-					count: total,
-					n: formatCount(total, locale)
-				})}
-			</div>
-			<ul class="breaks">
-				{#each made.breaks as b, i (i)}
-					<li>
-						<button
-							class="reveal"
-							use:tooltip={t('app.schemaBreakTitle')}
-							onclick={(e) => onreveal(b.at, e.currentTarget)}
-						>
-							<span class="path">{b.path}</span>
-						</button>{`: ${b.text}`}
-					</li>
-				{/each}
-				{#if made.more}
-					<li>
-						{t('app.schemaBreaksMore', {
-							count: made.more,
-							n: formatCount(made.more, locale)
-						})}
-					</li>
-				{/if}
-			</ul>
-		{/if}
+	<div>
+		{made.beside
+			? t('app.schemaWritten', { name: made.name })
+			: t('app.schemaDownloaded', { name: made.name })}
 	</div>
-	<button
-		class="banner-action"
-		onclick={ondismiss}
-	>
-		{t('app.dismiss')}
-	</button>
+	{#if made.unchecked !== undefined}
+		<div>{t('app.schemaUnchecked', { reason: made.unchecked })}</div>
+	{:else if total}
+		<div>
+			{t('app.schemaBreaks', {
+				count: total,
+				n: formatCount(total, locale)
+			})}
+		</div>
+		<ul class="breaks">
+			{#each made.breaks as b, i (i)}
+				<li>
+					<button
+						class="reveal"
+						use:tooltip={t('app.schemaBreakTitle')}
+						onclick={(e) => onreveal(b.at, e.currentTarget)}
+					>
+						<span class="path">{b.path}</span>
+					</button>{`: ${b.text}`}
+				</li>
+			{/each}
+			{#if made.more}
+				<li>
+					{t('app.schemaBreaksMore', {
+						count: made.more,
+						n: formatCount(made.more, locale)
+					})}
+				</li>
+			{/if}
+		</ul>
+	{/if}
+	{#snippet actions()}
+		<button onclick={ondismiss}>
+			{t('app.dismiss')}
+		</button>
+	{/snippet}
 </Banner>
 
 <style>

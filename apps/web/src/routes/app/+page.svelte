@@ -2013,24 +2013,20 @@
 			{#if onDisk.conflict}
 				<Banner
 					tone="warn"
-					class="banner-row centred"
+					centred
 				>
-					<span class="banner-text">
-						{t('app.conflict')}
-					</span>
-					<button
-						class="banner-action"
-						onclick={() => onDisk.takeConflict()}
-					>
-						{t('app.loadFromDisk')}
-					</button>
-					<button
-						class="banner-action"
-						use:tooltip={t('app.keepMineTitle')}
-						onclick={() => (onDisk.conflict = undefined)}
-					>
-						{t('app.keepMine')}
-					</button>
+					{t('app.conflict')}
+					{#snippet actions()}
+						<button onclick={() => onDisk.takeConflict()}>
+							{t('app.loadFromDisk')}
+						</button>
+						<button
+							use:tooltip={t('app.keepMineTitle')}
+							onclick={() => (onDisk.conflict = undefined)}
+						>
+							{t('app.keepMine')}
+						</button>
+					{/snippet}
 				</Banner>
 			{/if}
 			{#if folders.modesAt && folders.failure}
@@ -2059,49 +2055,37 @@
 				/>
 			{/if}
 			{#if onDisk.savedAsUtf8 && ws.current}
-				<Banner
-					tone="warn"
-					class="banner-row"
-				>
-					<div class="banner-text">
-						{t('encoding.savedAsUtf8', {
-							...onDisk.savedAsUtf8,
-							code: `U+${onDisk.savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
-						})}
-					</div>
-					<button
-						class="banner-action"
-						onclick={() => (onDisk.savedAsUtf8 = undefined)}
-					>
-						{t('app.dismiss')}
-					</button>
+				<Banner tone="warn">
+					{t('encoding.savedAsUtf8', {
+						...onDisk.savedAsUtf8,
+						code: `U+${onDisk.savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+					})}
+					{#snippet actions()}
+						<button onclick={() => (onDisk.savedAsUtf8 = undefined)}>
+							{t('app.dismiss')}
+						</button>
+					{/snippet}
 				</Banner>
 			{/if}
 			{#if skippedFiles.length}
-				<Banner
-					tone="warn"
-					class="banner-row"
-				>
-					<div class="banner-text">
-						{#each skippedFiles as f (f.name)}
-							{@const [before, after] = t('app.skippedFile', {
-								name: '\u0000',
-								error: f.error
-							}).split('\u0000')}
-							<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
-							<div class="skipped">
-								{before}
-								<strong>{f.name}</strong>
-								{after}
-							</div>
-						{/each}
-					</div>
-					<button
-						class="banner-action"
-						onclick={() => (skippedFiles = [])}
-					>
-						{t('app.dismiss')}
-					</button>
+				<Banner tone="warn">
+					{#each skippedFiles as f (f.name)}
+						{@const [before, after] = t('app.skippedFile', {
+							name: '\u0000',
+							error: f.error
+						}).split('\u0000')}
+						<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
+						<div class="skipped">
+							{before}
+							<strong>{f.name}</strong>
+							{after}
+						</div>
+					{/each}
+					{#snippet actions()}
+						<button onclick={() => (skippedFiles = [])}>
+							{t('app.dismiss')}
+						</button>
+					{/snippet}
 				</Banner>
 			{/if}
 			{#if schemaMade && schemaMade.of === exportName}
@@ -3228,26 +3212,6 @@
 			@media (width >= 48rem) {
 				margin-inline: -1rem;
 				padding-inline: 1rem;
-			}
-		}
-		.pane :global(.banner-row) {
-			display: flex;
-			align-items: flex-start;
-			gap: 0.75rem;
-		}
-		.pane :global(.banner-row.centred) {
-			align-items: center;
-		}
-		.banner-text {
-			min-width: 0;
-			flex: 1;
-		}
-		.banner-action {
-			flex-shrink: 0;
-			@media (hover: hover) {
-				&:hover {
-					text-decoration-line: underline;
-				}
 			}
 		}
 		.skipped {

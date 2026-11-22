@@ -24,51 +24,27 @@
 
 <Banner
 	tone="warn"
-	class="banner-row centred"
+	centred
 >
-	<span class="text">
-		{#if problem === 'reconnect'}
-			{t('app.linkReconnect', values)}
-		{:else if problem === 'unknown'}
-			{t('app.linkUnknownFolder', values)}
-		{:else if problem === 'missing'}
-			{t('app.linkMissing', values)}
-		{:else}
-			{t('app.linkUnsupported', values)}
-		{/if}
-	</span>
-	{#if problem === 'reconnect' || problem === 'unknown'}
-		<button
-			class="action"
-			onclick={onaction}
-		>
-			{problem === 'reconnect'
-				? t('app.linkReconnectButton')
-				: t('app.linkOpenFolder')}
-		</button>
+	{#if problem === 'reconnect'}
+		{t('app.linkReconnect', values)}
+	{:else if problem === 'unknown'}
+		{t('app.linkUnknownFolder', values)}
+	{:else if problem === 'missing'}
+		{t('app.linkMissing', values)}
+	{:else}
+		{t('app.linkUnsupported', values)}
 	{/if}
-	<button
-		class="action"
-		onclick={ondismiss}
-	>
-		{t('app.dismiss')}
-	</button>
+	{#snippet actions()}
+		{#if problem === 'reconnect' || problem === 'unknown'}
+			<button onclick={onaction}>
+				{problem === 'reconnect'
+					? t('app.linkReconnectButton')
+					: t('app.linkOpenFolder')}
+			</button>
+		{/if}
+		<button onclick={ondismiss}>
+			{t('app.dismiss')}
+		</button>
+	{/snippet}
 </Banner>
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		.text {
-			min-width: 0;
-			flex: 1;
-		}
-		.action {
-			flex-shrink: 0;
-			@media (hover: hover) {
-				&:hover {
-					text-decoration-line: underline;
-				}
-			}
-		}
-	}
-</style>
