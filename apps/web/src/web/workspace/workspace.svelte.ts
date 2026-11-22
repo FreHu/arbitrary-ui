@@ -203,6 +203,17 @@ function pickerAccept(): Record<string, string[]> {
 export const supported = () =>
 	typeof window !== 'undefined' && 'showOpenFilePicker' in window;
 
+/** Holds the file open in the page: its entry, its data, what it was last read as. */
+interface OpenFile {
+	entry: Entry;
+	data: FileSystemFileHandle;
+	/** Marks a folder's file: its hints and CSS are written beside it without asking. */
+	dir?: FileSystemDirectoryHandle;
+	/** Records when it was last read or written, as versionOf says: a change on disk is a new one. */
+	version: string;
+	disk: Loaded;
+}
+
 export class Workspace {
 	/** Holds what the reader opened; raw, as a folder's files can number tens of thousands. */
 	opened = $state.raw<Opened[]>([]);
@@ -879,15 +890,7 @@ export class Workspace {
 	}
 
 	/** Holds the open file as last read or written, to tell the reader's edits from changes on disk. */
-	#open?: {
-		entry: Entry;
-		data: FileSystemFileHandle;
-		/** Marks a folder's file: its hints and CSS are written beside it without asking. */
-		dir?: FileSystemDirectoryHandle;
-		/** Records when it was last read or written, as versionOf says: a change on disk is a new one. */
-		version: string;
-		disk: Loaded;
-	};
+	#open?: OpenFile;
 
 	async #read(at: Current) {
 		const o = this.openedOf(at.id);
@@ -1110,20 +1113,25 @@ export class Workspace {
 		text: string
 	): Promise<'saved' | 'unchanged' | 'needs-pick'> {
 		const open = this.#open;
-		if (!open || text === (diskText(open.disk, kind) ?? '')) return 'unchanged';
+		if (!open || text === (sidecarSlot(kind).get(open.disk) ?? ''))
+			return 'unchanged';
 		if (open.dir) {
 			// The first change asks the browser to write the folder, from the typing; refused, a click asks again.
 			if (!(await writable(open.entry.handle))) return 'needs-pick';
-			await writeSidecar(open.dir, sidecarName(open.data.name, kind), text);
+			await writeSidecar(
+				open.dir,
+				sidecarSlot(kind).name(open.data.name),
+				text
+			);
 		} else {
-			const h = handleOf(open.entry, kind);
+			const h = sidecarSlot(kind).get(open.entry);
 			if (!h) return text.trim() ? 'needs-pick' : 'unchanged';
 			// Picked with its data file, it may only be read; asking needs a click.
 			if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted')
 				return 'needs-pick';
 			await writeFile(h, text);
 		}
-		open.disk = withDiskText(open.disk, kind, text);
+		this.#wrote(open, kind, text);
 		return 'saved';
 	}
 
@@ -1134,35 +1142,44 @@ export class Workspace {
 		// In a folder the place is known: only writing it needs asking, from this click.
 		if (open.dir) {
 			if (!(await writable(open.entry.handle))) return false;
-			await writeSidecar(open.dir, sidecarName(open.data.name, kind), text);
-			open.disk = withDiskText(open.disk, kind, text);
+			await writeSidecar(
+				open.dir,
+				sidecarSlot(kind).name(open.data.name),
+				text
+			);
+			this.#wrote(open, kind, text);
 			return true;
 		}
 		// Already has one, picked with the data and only readable: asking to write it is enough.
-		const known = handleOf(open.entry, kind);
+		const known = sidecarSlot(kind).get(open.entry);
 		if (known && (await writable(known))) {
 			await writeFile(known, text);
-			open.disk = withDiskText(open.disk, kind, text);
+			this.#wrote(open, kind, text);
 			return true;
 		}
 		let h: FileSystemFileHandle;
 		try {
 			h = await window.showSaveFilePicker({
-				suggestedName: sidecarName(open.data.name, kind),
+				suggestedName: sidecarSlot(kind).name(open.data.name),
 				startIn: open.data,
 				types: [pickerType(kind)]
 			});
 		} catch {
 			return false; // cancelled
 		}
-		open.entry = withHandle(open.entry, kind, h);
+		open.entry = sidecarSlot(kind).set(open.entry, h);
 		await putEntry($state.snapshot<Entry>(open.entry));
 		this.opened = this.opened.map((o) =>
 			o.entry.id === open.entry.id ? { ...o, entry: open.entry } : o
 		);
 		await writeFile(h, text);
-		open.disk = withDiskText(open.disk, kind, text);
+		this.#wrote(open, kind, text);
 		return true;
+	}
+
+	/** Records `text` as what the sidecar `kind` of `open` holds on disk, after writing it. */
+	#wrote(open: OpenFile, kind: Sidecar, text: string) {
+		open.disk = sidecarSlot(kind).set(open.disk, text);
 	}
 }
 
@@ -1188,41 +1205,34 @@ function pickerType(kind: Sidecar): FilePickerAcceptType {
 	};
 }
 
-const labelsLang = (kind: Sidecar) =>
-	kind.startsWith('labels:') ? kind.slice('labels:'.length) : undefined;
-
-type Single = Exclude<Sidecar, `labels:${string}`>;
-
-function sidecarName(dataName: string, kind: Sidecar): string {
-	const lang = labelsLang(kind);
-	const names = sidecarNames(dataName);
-	return lang ? names.labels(lang) : names[kind as Single];
+/** Holds a value for each sidecar kind: one per single kind, and one per language of labels. */
+interface SidecarValues<V> {
+	hints?: V;
+	css?: V;
+	schema?: V;
+	ownLabels?: V;
+	labels?: Record<string, V>;
 }
 
-function diskText(disk: Loaded, kind: Sidecar): string | undefined {
-	const lang = labelsLang(kind);
-	return lang ? disk.labels?.[lang] : disk[kind as Single];
-}
-
-function withDiskText(disk: Loaded, kind: Sidecar, text: string): Loaded {
-	const lang = labelsLang(kind);
-	return lang
-		? { ...disk, labels: { ...disk.labels, [lang]: text } }
-		: { ...disk, [kind]: text };
-}
-
-function handleOf(entry: Entry, kind: Sidecar) {
-	const lang = labelsLang(kind);
-	return lang ? entry.labels?.[lang] : entry[kind as Single];
-}
-
-function withHandle(
-	entry: Entry,
-	kind: Sidecar,
-	h: FileSystemFileHandle
-): Entry {
-	const lang = labelsLang(kind);
-	return lang
-		? { ...entry, labels: { ...entry.labels, [lang]: h } }
-		: { ...entry, [kind]: h };
+/** Finds where the sidecar `kind` sits in a record by kind (a file's text, a file's handles), and in the names beside a data file. */
+function sidecarSlot(kind: Sidecar) {
+	const lang = kind.startsWith('labels:')
+		? kind.slice('labels:'.length)
+		: undefined;
+	const single = kind as Exclude<Sidecar, `labels:${string}`>;
+	return {
+		/** Names the file holding it beside the data file `dataName`. */
+		name: (dataName: string) => {
+			const names = sidecarNames(dataName);
+			return lang ? names.labels(lang) : names[single];
+		},
+		/** Reads its value out of `from`. */
+		get: <V>(from: SidecarValues<V>): V | undefined =>
+			lang ? from.labels?.[lang] : from[single],
+		/** Copies `from` with its value replaced. */
+		set: <V, R extends SidecarValues<V>>(from: R, value: V): R =>
+			lang
+				? { ...from, labels: { ...from.labels, [lang]: value } }
+				: { ...from, [single]: value }
+	};
 }
