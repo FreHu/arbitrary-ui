@@ -30,6 +30,15 @@ jobs:
       - run: npm run check
       - run: npm run lint
       - run: npm test
+      # Each failing browser spec leaves a screenshot of its page here: what a timeout was waiting on.
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: failure-screenshots
+          path: .vitest/attachments
+          retention-days: 14
+          if-no-files-found: ignore
       # Fails on an advisory audit-reviewed.json doesn't list.
       - run: npm run audit
 
