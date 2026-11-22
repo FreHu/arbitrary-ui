@@ -2,13 +2,11 @@
 // `--mode devtools` builds the DevTools tab alone into build/extension-devtools.
 // `npm run dev` here (`npm run dev:extension` from the repository's root) rebuilds on change, and
 // the loaded extension reloads itself.
-import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { shippedLicenses } from '../../scripts/licenses.ts';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import Icons from 'unplugin-icons/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { appPlugins } from '../../scripts/vite-common.ts';
 
 const outDir = join(import.meta.dirname, 'build', 'extension');
 const publicDir = join(import.meta.dirname, 'public');
@@ -76,13 +74,8 @@ export default defineConfig(({ mode }) => {
 		root: import.meta.dirname,
 		// Extension pages load files relative to themselves.
 		base: './',
-		plugins: [
-			shippedLicenses(),
-			// The panel renders the same components, so it resolves the same icons.
-			Icons({ compiler: 'svelte' }),
-			svelte({ compilerOptions: { runes: true } }),
-			devtools ? devtoolsOnly(dir) : devReload()
-		],
+		// The panel renders the same components, so it resolves the same icons.
+		plugins: [...appPlugins(), devtools ? devtoolsOnly(dir) : devReload()],
 		build: {
 			outDir: dir,
 			emptyOutDir: true,

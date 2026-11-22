@@ -1,21 +1,16 @@
-import { shippedLicenses } from '../../scripts/licenses.ts';
 import { defineConfig, searchForWorkspaceRoot } from 'vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import Icons from 'unplugin-icons/vite';
 import { freezeSink } from '../../scripts/freeze-sink.ts';
 import { monacoSlim } from '../../scripts/monaco-slim.ts';
+import { appPlugins } from '../../scripts/vite-common.ts';
 import { CSP_DIRECTIVES } from './src/csp.ts';
 import { EDITOR_LANGUAGES } from './src/web/editor/languages.ts';
 
 export default defineConfig({
-	plugins: [
-		shippedLicenses(),
-		freezeSink(),
-		monacoSlim(EDITOR_LANGUAGES),
-		// `import X from '~icons/lucide/<name>'`: one Svelte component per Lucide icon used.
-		Icons({ compiler: 'svelte' }),
-		sveltekit({
+	plugins: appPlugins({
+		before: [freezeSink(), monacoSlim(EDITOR_LANGUAGES)],
+		framework: sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
 				runes: ({ filename }) =>
@@ -28,7 +23,7 @@ export default defineConfig({
 			adapter: adapter(),
 			csp: { mode: 'hash', directives: CSP_DIRECTIVES }
 		})
-	],
+	}),
 	// The packages ship as TypeScript source with extensionless imports: only Vite resolves them,
 	// so prerendering (/about) bundles them rather than handing them to Node.
 	ssr: { noExternal: [/^@arbitrary-ui\//] },

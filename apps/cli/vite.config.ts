@@ -1,12 +1,11 @@
 // Builds the command into build/cli.mjs: Node, one file, the workspace packages bundled in (they
 // ship as TypeScript source, and core's runes modules need Svelte's compiler). The export
 // renderer (`npm run build:export`) and the hints schema go in as text, as they are at build.
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { hintsSchemaJson } from '../../scripts/hints-schema.ts';
-import { shippedLicenses } from '../../scripts/licenses.ts';
+import { appPlugins, nodeBundle } from '../../scripts/vite-common.ts';
 import { RUNTIME_FILES } from '../web/src/export/runtime-files.ts';
 
 const RUNTIME_DIR = join(import.meta.dirname, '..', 'web', 'static', 'export');
@@ -45,24 +44,16 @@ export const hintsSchema = ${JSON.stringify(await hintsSchemaJson())};`;
 };
 
 export default defineConfig({
-	root: import.meta.dirname,
-	plugins: [
-		shippedLicenses({ server: true }),
-		cliAssets,
-		svelte({ compilerOptions: { runes: true } })
-	],
-	ssr: { noExternal: true },
-	build: {
-		outDir: join(import.meta.dirname, 'build'),
-		emptyOutDir: true,
-		ssr: join(import.meta.dirname, 'src', 'cli.ts'),
-		target: 'node20',
-		rollupOptions: {
-			output: {
-				format: 'es',
-				entryFileNames: 'cli.mjs',
-				banner: '#!/usr/bin/env node'
-			}
-		}
-	}
+	...nodeBundle({
+		dir: import.meta.dirname,
+		entry: 'src/cli.ts',
+		format: 'es',
+		fileName: 'cli.mjs',
+		banner: '#!/usr/bin/env node'
+	}),
+	plugins: appPlugins({
+		icons: false,
+		server: true,
+		before: [cliAssets]
+	})
 });

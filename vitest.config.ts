@@ -4,16 +4,9 @@
 // headless Chromium. The web app's specs use the Svelte plugins alone, without SvelteKit, which
 // wants to be started from the app's own folder.
 import { fileURLToPath } from 'node:url';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { playwright } from '@vitest/browser-playwright';
-import Icons from 'unplugin-icons/vite';
 import { defineConfig } from 'vitest/config';
-
-const plugins = () => [
-	// `import X from '~icons/lucide/<name>'`: one Svelte component per Lucide icon used.
-	Icons({ compiler: 'svelte' }),
-	svelte({ compilerOptions: { runes: true } })
-];
+import { componentPlugins as plugins } from './scripts/vite-common.ts';
 
 const node = (name: string, root: string, specs = 'src') => ({
 	plugins: plugins(),

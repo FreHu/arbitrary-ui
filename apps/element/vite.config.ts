@@ -1,10 +1,8 @@
 // Builds <arbitrary-ui> into build/: one script, its stylesheet and fonts inside it, nothing to
 // fetch. The demo page beside it (demo/) is copied in as it is.
-import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { shippedLicenses } from '../../scripts/licenses.ts';
 import { join } from 'node:path';
-import Icons from 'unplugin-icons/vite';
 import { defineConfig, type Plugin } from 'vite';
+import { appPlugins, iifeBundle } from '../../scripts/vite-common.ts';
 
 /**
  * Inlines the palette: the charts import palette.css for its colours, which a page build emits as a file of its own:
@@ -18,25 +16,16 @@ const paletteInSheet: Plugin = {
 };
 
 export default defineConfig({
-	root: import.meta.dirname,
+	...iifeBundle({
+		dir: import.meta.dirname,
+		entry: 'src/main.ts',
+		name: 'arbitraryUiElement',
+		fileName: 'arbitrary-ui.js'
+	}),
 	publicDir: join(import.meta.dirname, 'demo'),
-	plugins: [
-		shippedLicenses(),
-		paletteInSheet,
-		Icons({ compiler: 'svelte' }),
+	plugins: appPlugins({
+		before: [paletteInSheet],
 		// Components' own styles go where each is mounted, the shadow root, not into a file.
-		svelte({ compilerOptions: { runes: true, css: 'injected' } })
-	],
-	build: {
-		outDir: join(import.meta.dirname, 'build'),
-		emptyOutDir: true,
-		assetsInlineLimit: Number.POSITIVE_INFINITY,
-		lib: {
-			entry: join(import.meta.dirname, 'src', 'main.ts'),
-			// A classic script runs from a page opened as a file too, where a module is refused.
-			formats: ['iife'],
-			name: 'arbitraryUiElement',
-			fileName: () => 'arbitrary-ui.js'
-		}
-	}
+		compilerOptions: { css: 'injected' }
+	})
 });

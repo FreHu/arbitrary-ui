@@ -331,9 +331,9 @@ describe('menu items', () => {
 
 describe('build output', () => {
 	it("is where package.json's main points", () => {
-		expect(hostBuild).toContain(`outDir: join(import.meta.dirname, 'build')`);
+		// `nodeBundle` writes into the app's `build/`.
 		expect(manifest.main).toBe(
-			`./build/${/entryFileNames: '([^']+)'/.exec(hostBuild)?.[1]}`
+			`./build/${/nodeBundle\(\{[^}]*fileName: '([^']+)'/s.exec(hostBuild)?.[1]}`
 		);
 	});
 
