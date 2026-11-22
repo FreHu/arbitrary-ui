@@ -3,6 +3,7 @@ import { matchingKeys } from './hints';
 import { locate, pathAt } from './locate';
 import { parseResponse } from './wire';
 import { parseXml } from './xml';
+import { writtenAt } from './written-digits';
 
 // Mirrors the shape of the RSS 2.0 specification's sample feed (rssboard.org): a channel's fields, then
 // items, one of them with no title.
@@ -248,6 +249,50 @@ describe('parseXml', () => {
 	it('throws on text that is not well-formed', () => {
 		expect(() => parseXml('<a><b></a>')).toThrow();
 		expect(() => parseXml('<a>')).toThrow(/unclosed/);
+	});
+});
+
+describe("OData's Atom feed", () => {
+	// An entry's properties as OData v2's Atom writes them: each typed by `m:type`, a null by `m:null`.
+	const props = `<m:properties xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata" xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices">
+  <d:OrderID m:type="Edm.Int32">10248</d:OrderID>
+  <d:Serial m:type="Edm.Int64">9007199254740993</d:Serial>
+  <d:CustomerID>VINET</d:CustomerID>
+  <d:PostalCode>05022</d:PostalCode>
+  <d:Freight m:type="Edm.Decimal">32.3800</d:Freight>
+  <d:Ratio m:type="Edm.Double">INF</d:Ratio>
+  <d:Discontinued m:type="Edm.Boolean">false</d:Discontinued>
+  <d:OrderDate m:type="Edm.DateTime">1996-07-04T00:00:00</d:OrderDate>
+  <d:DeliveryTime m:type="Edm.Time">PT14H30M00S</d:DeliveryTime>
+  <d:Code m:type="Edm.String">007</d:Code>
+  <d:ShipRegion m:type="Edm.String" m:null="true" />
+  <d:Location m:type="Edm.GeographyPoint"><gml:Point xmlns:gml="http://www.opengis.net/gml"><gml:pos>47.6 -122.3</gml:pos></gml:Point></d:Location>
+</m:properties>`;
+	const p = parseXml(props).value['m:properties'] as Rec;
+
+	it('reads each property as the value its EDM type says, not as its type and text', () => {
+		expect(p).toMatchObject({
+			'd:OrderID': 10248,
+			'd:Serial': 9007199254740993n,
+			'd:CustomerID': 'VINET',
+			'd:Freight': 32.38,
+			'd:Ratio': 'INF',
+			'd:Discontinued': false,
+			'd:OrderDate': '1996-07-04T00:00:00',
+			'd:Code': '007',
+			'd:ShipRegion': null
+		});
+		// Its type says a string: digits stay as written.
+		expect(p['d:Code']).toBe('007');
+	});
+	it('a decimal keeps the digits the feed wrote', () => {
+		expect(writtenAt(p, 'd:Freight')).toBe('32.3800');
+	});
+	it('Edm.Time is a time of day: v2 and v3 have no duration type', () => {
+		expect(p['d:DeliveryTime']).toBe('14:30:00');
+	});
+	it('a geography, whose elements are its data, stays as they are', () => {
+		expect(at(p, 'd:Location', 'gml:Point', 'gml:pos')).toBe('47.6 -122.3');
 	});
 });
 

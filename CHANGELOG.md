@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- An OData Atom feed's properties read as their values: `<d:Freight m:type="Edm.Decimal">32.3800</d:Freight>` is 32.3800, not a section holding its type and text; `m:null="true"` is empty, `Edm.Time` the time of day it is, and a property typed as a string keeps its digits as written.
+
 - A count written as a string past 2^53 (an Int64 as OData v2 sends one, `"9007199254740993"`) shows its own digits, not the nearest double's.
 
 - A link too wide for its table column keeps its end, where a column of them differs: `services.odata.org/V2/…/Orders(10248)`, not the same `services.odata.org/V2/Northwind/North…` in every row.

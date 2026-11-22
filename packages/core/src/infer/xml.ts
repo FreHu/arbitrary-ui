@@ -22,6 +22,7 @@ import {
 } from './hints';
 import type { TextRange } from './locate';
 import { setOwn } from './record';
+import { rememberWritten } from './written-digits';
 
 /** Tells whether a name is XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
 export const isXmlName = (name: string) => readerKindOf(name) === 'xml';
@@ -168,6 +169,57 @@ function byName(el: Element): Map<string, Element[]> {
 	return groups;
 }
 
+/** Matches OData's v2/v3 `Edm.Time`, a time of day written as a duration: `PT14H30M00S`. */
+const EDM_TIME = /^PT(?:(\d{1,2})H)?(?:(\d{1,2})M)?(?:(\d{1,2})(?:\.\d+)?S)?$/;
+/** Matches a decimal as OData's Atom writes `Edm.Decimal`, `Double` and `Single`; `INF` and `NaN` aren't. */
+const EDM_DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
+
+/**
+ * Reads an element OData's Atom feed types, `<d:Freight m:type="Edm.Decimal">32.3800</d:Freight>`, as
+ * the value its EDM type says, from its text as written: an integer exact past 2^53, a decimal with
+ * its written digits (`written`), a boolean, `Edm.Time` (v2 and v3 have no duration type) as the time
+ * of day it is, anything else, a string or a date, as its text. `m:null="true"` is null. Undefined
+ * for any other element, and for one whose child elements are its data (a geography's GML).
+ */
+function edmValue(
+	el: Element
+): { value: unknown; written?: string } | undefined {
+	if (el.children.length) return undefined;
+	let type: string | undefined;
+	for (const [name, v] of el.attributes) {
+		if (/^[^:]+:null$/.test(name) && v === 'true') return { value: null };
+		if (/^[^:]+:type$/.test(name) && /^Edm\.\w+$/.test(v)) type = v.slice(4);
+	}
+	if (type === undefined) return undefined;
+	const text = textOf(el) ?? '';
+	switch (type) {
+		case 'Boolean':
+			return { value: text === 'true' || text === '1' };
+		case 'Byte':
+		case 'SByte':
+		case 'Int16':
+		case 'Int32':
+		case 'Int64': {
+			if (!/^-?\d+$/.test(text)) break;
+			const n = Number(text);
+			return { value: Number.isSafeInteger(n) ? n : BigInt(text) };
+		}
+		case 'Decimal':
+		case 'Double':
+		case 'Single':
+			if (EDM_DECIMAL.test(text)) return { value: Number(text), written: text };
+			break;
+		case 'Time': {
+			const m = EDM_TIME.exec(text);
+			if (m) {
+				const two = (s: string | undefined) => (s ?? '0').padStart(2, '0');
+				return { value: `${two(m[1])}:${two(m[2])}:${two(m[3])}` };
+			}
+		}
+	}
+	return { value: text };
+}
+
 function valueOf(el: Element, key: string, shape: Shape): unknown {
 	const typed = (k: string, value: string) => {
 		const r = shape.reads.get(k);
@@ -186,8 +238,19 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 	if (text !== undefined) setOwn(obj, TEXT_KEY, typed(textKey, text));
 	for (const [name, children] of byName(el)) {
 		const k = childKey(key, name);
-		const values = children.map((c) => valueOf(c, k, shape));
-		setOwn(obj, name, shape.lists.has(k) ? values : values[0]);
+		const reads = children.map(
+			(c) => edmValue(c) ?? { value: valueOf(c, k, shape) }
+		);
+		const values = reads.map((r) => r.value);
+		const list = shape.lists.has(k);
+		setOwn(obj, name, list ? values : values[0]);
+		// A decimal keeps the digits its feed wrote (`32.3800`), as a JSON file's do.
+		reads.forEach((r, i) => {
+			if (r.written !== undefined && list)
+				rememberWritten(values, i, r.written);
+			else if (r.written !== undefined && i === 0)
+				rememberWritten(obj, name, r.written);
+		});
 	}
 	return obj;
 }
