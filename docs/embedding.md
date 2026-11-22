@@ -1,10 +1,10 @@
 # Embedding
 
-A company shows its customers JSON: a webhook inspector, an API console, an admin panel. Under an agreement for building Arbitrary UI into a product ([LICENSING.md](../LICENSING.md#what-a-commercial-license-covers)) it puts Arbitrary UI's view inside its own page. This is how, and how to put its own name under the view.
+Say a company shows its customers JSON, in a webhook inspector, an API console or an admin panel. Under an agreement for building Arbitrary UI into a product ([LICENSING.md](../LICENSING.md#what-a-commercial-license-covers)), it can put Arbitrary UI's view inside its own page. This doc says how, and how to put the company's own name under the view.
 
 ## The `<arbitrary-ui>` tag
 
-One script and one tag, in any page, whatever framework it is built with (React, Angular, Vue, plain HTML):
+You need one script and one tag. They work in any page, whatever framework it is built with (React, Angular, Vue, plain HTML):
 
 ```html
 <script src="arbitrary-ui.js"></script>
@@ -22,68 +22,91 @@ One script and one tag, in any page, whatever framework it is built with (React,
 </script>
 ```
 
-The script is `apps/element/build/arbitrary-ui.js` (`npm run build:element`); the demo page beside it embeds the tag in a page with hostile styles.
+The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:element`. The demo page beside it embeds the tag in a page with hostile styles.
 
-**Properties**, set from script. The data never goes in an attribute: 20 MB of markup is wrong.
+### Properties
 
-| Property    | What it takes                                                                                                                                                                                                                                                                                                                                   |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log; markdown with a `.md` `name`                                                                                                                                                                                                                                                        |
-| `value`     | Data already read (`await response.json()`), shown as it is; setting it clears `text`, and the other way round                                                                                                                                                                                                                                  |
-| `name`      | The file's name, when there is one: `notes.md` reads as markdown                                                                                                                                                                                                                                                                                |
-| `hints`     | Hints as a hints file holds them, an object or its JSON text ([customizing.md](customizing.md#hints)); a mistake is logged to the console                                                                                                                                                                                                       |
-| `css`       | CSS for the view, as a data file's own: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                                                                                                                                                                                                                                   |
-| `brand`     | The line under the document: `{ text, link }`, or `false` (below); the attributes win over it                                                                                                                                                                                                                                                   |
-| `localFile` | A function `(path) => Promise<Blob \| undefined>` reading a file by its path from the document as the data writes it, for data and markdown that name sounds and images beside it: `..` and a leading `/` (from the folder's root) included, resolved with core's `folderPath`, which refuses what lies out of the folder. Set it before `text` |
+Set properties from script. The data never goes in an attribute, because 20 MB of markup is wrong.
 
-**Attributes**, small settings in the markup. Changing one updates the view.
+| Property    | What it takes                                                                                                                                |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                               |
+| `value`     | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                               |
+| `name`      | The file's name, when there is one. `notes.md` reads as markdown                                                                             |
+| `hints`     | Hints as a hints file holds them, as an object or its JSON text ([customizing.md](customizing.md#hints)). A mistake is logged to the console |
+| `css`       | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                            |
+| `brand`     | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                |
+| `localFile` | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                             |
+
+`localFile` is for data and markdown that name sounds and images beside them.
+
+- It gets the path as the data writes it, including `..` and a leading `/` (from the folder's root).
+- The path is resolved with core's `folderPath`, which refuses anything outside the folder.
+
+### Attributes
+
+Attributes hold small settings in the markup. Changing one updates the view.
 
 | Attribute                         | Values                                                                           |
 | --------------------------------- | -------------------------------------------------------------------------------- |
-| `theme`                           | `colour-blind-safe`, `paper`, `nord`, `raw`, `terminal`; unset, the default look |
-| `mode`                            | `light`, `dark`; unset, the reader's                                             |
-| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`; unset, the page's, else the browser's |
-| `locale`                          | Numbers and dates in this locale; unset, the reader's                            |
-| `time-zone`                       | Times in this zone (`Europe/Prague`); unset, the reader's                        |
-| `fonts`                           | `system`: the reader's own fonts; unset, Inter and JetBrains Mono                |
-| `brand`, `brand-link`, `no-brand` | The line under the document (below)                                              |
+| `theme`                           | `colour-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look |
+| `mode`                            | `light`, `dark`. Unset: the reader's                                             |
+| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's |
+| `locale`                          | Numbers and dates in this locale. Unset: the reader's                            |
+| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                        |
+| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                |
+| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))              |
 
-**Events.** An Alt+click on a value fires `show-in-source` (bubbling out of the tag) with `detail.range`, where the value sits in `text` (`{ start, end }`; unset for a value the text doesn't have, such as a column the hints add), and `detail.path`, its keys and indexes (`[1, "sku"]`).
+### Events
+
+An Alt+click on a value fires `show-in-source`, which bubbles out of the tag. Its `detail` holds:
+
+- `range`: where the value sits in `text`, as `{ start, end }`. It is unset for a value the text doesn't have, such as a column the hints add.
+- `path`: the value's keys and indexes, such as `[1, "sku"]`.
 
 ### Styles
 
-The tag draws in a **shadow root**: a private part of the page that the page's styles don't reach and the viewer's styles don't leave. A page's `table { … }` rule or CSS reset can't break the view, and the viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
+The tag draws in a **shadow root**: a private part of the page. The page's styles don't reach into it, and the viewer's styles don't leak out of it.
 
-- Properties that inherit (font, colour, letter spacing) would cross into the shadow root through the tag; the view resets them and starts from its own.
-- The fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page; a page that declares its own `Inter Variable` font shares the name.
-- Light or dark is set on the tag's own element inside the shadow root: the page's `<html>` keeps its own `data-theme`.
-- The page styles the tag's box (`arbitrary-ui { border: … }`; it is a block unless the page says otherwise) and the line under the document (`arbitrary-ui::part(brand)`), nothing inside.
+- A page's `table { … }` rule or CSS reset can't break the view.
+- The viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
+- Properties that inherit, such as font, colour and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
+- Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A page that declares its own `Inter Variable` font shares the name.
+- Light or dark is set on the tag's own element inside the shadow root. The page's `<html>` keeps its own `data-theme`.
+- The page can style the tag's box (`arbitrary-ui { border: … }`) and the line under the document (`arbitrary-ui::part(brand)`), but nothing inside. The tag is a block unless the page says otherwise.
 
 ### What the page's security policy must allow
 
-The view fetches nothing. Under a Content Security Policy the page needs, beside the script itself:
+The view fetches nothing. Under a Content Security Policy, the page needs this beside the script itself:
 
 ```
 style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:
 ```
 
-`style-src 'unsafe-inline'` because the viewer writes styles into the shadow root as it shows (the theme, the `css` property, components' own); `worker-src blob:` because search, JSONPath selection, the schema check and a song's quality check run in workers carried inside the script. Data that links images or sounds on the web asks the reader before loading them; to allow them, add `https:` to `img-src` and `media-src`.
+- `style-src 'unsafe-inline'` is needed because the viewer writes styles into the shadow root as it shows. These are the theme, the `css` property, and components' own styles.
+- `worker-src blob:` is needed because some work runs in workers carried inside the script: search, JSONPath selection, the schema check and a song's quality check.
+
+Data that links images or sounds on the web asks the reader before loading them. To allow them, add `https:` to `img-src` and `media-src`.
 
 ### Not yet
 
-- One language for every tag on a page: the UI's language is the page's, so two tags with different `lang` show both in whichever was set last.
-- No `src` attribute: the tag doesn't fetch. The page already has the data in hand.
-- A sound from the web asks in a dialog placed in the page's body, outside the shadow root, where the viewer's styles don't reach it.
+- **One language for every tag on a page.** The UI's language is the page's. Two tags with different `lang` both show in whichever was set last.
+- **No `src` attribute.** The tag doesn't fetch, because the page already has the data in hand.
+- **A sound from the web asks in a dialog in the page's body.** The dialog sits outside the shadow root, where the viewer's styles don't reach it.
 
 ## From script: `mountViewer`
 
-A page that bundles the viewer packages itself calls `mountViewer(element, doc, host)` (`@arbitrary-ui/viewer/mount.svelte.ts`), which returns `update`, `reveal`, `revealAt` and `destroy`; a Svelte app renders `Viewer.svelte`. The stylesheet is the host's to bring (`@arbitrary-ui/shipped/layout.css`). Given an element inside a shadow root, the viewer sets the colour scheme on that element and writes its styles inside the root; the stylesheet's `:root` then has to become that element, as `apps/element/src/styles.ts` does for the tag.
+A page that bundles the viewer packages itself calls `mountViewer(element, doc, host)` from `@arbitrary-ui/viewer/mount.svelte.ts`. It returns `update`, `reveal`, `revealAt` and `destroy`. A Svelte app renders `Viewer.svelte` instead.
+
+The host brings the stylesheet (`@arbitrary-ui/shipped/layout.css`).
+
+Given an element inside a shadow root, the viewer sets the colour scheme on that element and writes its styles inside the root. The stylesheet's `:root` then has to become that element, as `apps/element/src/styles.ts` does for the tag.
 
 ## The line under the document
 
-Under the document, small, a line names what shows it: by default **Arbitrary UI**, linking to the web app. A licensee puts its own name and link there, or none.
+A small line under the document names what shows it. By default it says **Arbitrary UI** and links to the web app. A licensee can put its own name and link there, or no line at all.
 
-It is a setting of the host, the page or app that shows the view, never a hint: hints live beside the data, where anyone who has the data file can change them.
+It is a setting of the host, the page or app that shows the view. It is never a hint, because hints live beside the data, where anyone who has the data file can change them.
 
 | Host                                | Shows the line | How to set it                                                                                     |
 | ----------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
@@ -109,5 +132,6 @@ mountViewer(element, {
 
 - A link that isn't `http:` or `https:` shows as plain text.
 - Blank text shows no line, as `false` does.
-- It isn't printed: paper already carries the line naming the file and when it was printed, and a link on paper can't be followed.
-- It sits outside `.au-root`, so the data's CSS, which is nested under `.au-root`, can't hide it. The host's own stylesheet restyles it with the `.au-brand` hook ([customizing.md](customizing.md#custom-css)); a page around the tag with `arbitrary-ui::part(brand)`.
+- The line isn't printed. Paper already carries the line naming the file and when it was printed, and a link on paper can't be followed.
+- It sits outside `.au-root`, so the data's CSS, which is nested under `.au-root`, can't hide it.
+- The host's own stylesheet restyles it with the `.au-brand` hook ([customizing.md](customizing.md#custom-css)). A page around the tag uses `arbitrary-ui::part(brand)`.

@@ -1,11 +1,27 @@
 # Writing a schema from the data
 
-A team receives an orders export every week and has never had a description of it. Someone wants to know which fields every order has, which statuses exist, and whether this week's file holds anything odd. `arbitrary-ui infer-schema` reads the file and writes a JSON Schema of it: what type each field is, which dates, emails and links it holds, which fields take only a few values, which fields every row has. Every rule says in a comment what it rests on, and a value that looks like a mistake (one `shiped` among a thousand `shipped`) is left outside the schema, so the page and the command both point at it.
+Say your team receives an orders export every week and has never had a description of it. You want to know which fields every order has, which statuses exist, and whether this week's file holds anything odd.
 
-The schema is a starting point to edit, not a contract: it describes this file, and the next one may hold a status this one didn't.
+`arbitrary-ui infer-schema` reads the file and writes a JSON Schema of it. The schema says:
+
+- what type each field is
+- which fields hold dates, emails and links
+- which fields take only a few values
+- which fields every row has
+
+Every rule says in a comment what it rests on. A value that looks like a mistake, such as one `shiped` among a thousand `shipped`, is left outside the schema. That way the page and the command both point at it.
+
+The schema is a starting point to edit, not a contract. It describes this file, and the next one may hold a status this one didn't.
 
 - [Running it](#running-it)
-- [What it writes](#what-it-writes): [types](#types), [formats](#formats), [allowed values](#allowed-values), [required fields](#required-fields), [values that look like mistakes](#values-that-look-like-mistakes), [objects keyed by name](#objects-keyed-by-name), [CSV](#csv)
+- [What it writes](#what-it-writes)
+  - [types](#types)
+  - [formats](#formats)
+  - [allowed values](#allowed-values)
+  - [required fields](#required-fields)
+  - [values that look like mistakes](#values-that-look-like-mistakes)
+  - [objects keyed by name](#objects-keyed-by-name)
+  - [CSV](#csv)
 - [Using the schema](#using-the-schema)
 - [Limits](#limits)
 
@@ -18,18 +34,23 @@ arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and p
 
 - **It reads** whatever the app opens: JSON, JSONC, YAML, CSV and TSV, JSON lines and other logs, XML.
 - **It writes** JSON Schema draft 2020-12, indented with tabs.
-- **Values that break the schema it just wrote** go to stderr as `warning:` lines, by path, the first 20 and a count of the rest. They are the [values that look like mistakes](#values-that-look-like-mistakes).
+- **Values that break the schema it just wrote** go to stderr as `warning:` lines, by path. It lists the first 20 and a count of the rest. They are the [values that look like mistakes](#values-that-look-like-mistakes).
 - **A file it can't read** stops it with exit code 1.
 
-The web app writes the same schema from **Export → JSON Schema of this data**: beside the data file when it was opened from disk (a folder's file at once, a single file where you save it), and checked against at once; otherwise downloaded. The values that break it show in a bar over the preview, each a link to its place in the editor. Its comments stay in the schema, as `--comments schema` writes them.
+The web app writes the same schema from **Export → JSON Schema of this data**.
+
+- When the data file was opened from disk, the schema goes beside it, and the data is checked against it at once. A folder's file gets its schema right away. For a single file, you choose where to save it.
+- Otherwise the schema is downloaded.
+- The values that break it show in a bar over the preview. Each one links to its place in the editor.
+- Its comments stay in the schema, as `--comments schema` writes them.
 
 ### Where the comments go
 
 `--comments` says where each rule's explanation goes:
 
 - **`schema`** (the default): inside the schema, as `$comment` on each field.
-- **`stdout`**: the schema is written without them, and they are listed after its path, one per field by the data path it describes. It needs `-o`, so the list never mixes with the schema's JSON.
-- **`none`**: left out.
+- **`stdout`**: the schema is written without them. They are listed after the schema's path, one per field, by the data path each describes. It needs `-o`, so the list never mixes with the schema's JSON.
+- **`none`**: the comments are left out.
 
 ```
 $ arbitrary-ui infer-schema orders.json --comments stdout -o orders.schema.json
@@ -41,11 +62,14 @@ $[].status: In all 1,200 rows. 4 values in 1,200 rows, and 1 other ("shiped")
 $[].total: In all 1,200 rows. All 1,199 are whole numbers. Exceptions: 1 string ("n/a")
 ```
 
-The paths are written as hints name fields: `$[]` for every row of a list, `.*` for every entry of an object keyed by name (`$.locales.*.decimal`).
+The paths are written the way hints name fields:
 
-Installing the command: [cli.md](cli.md#installing).
+- `$[]` for every row of a list
+- `.*` for every entry of an object keyed by name (`$.locales.*.decimal`)
 
-In the examples below, the input is shown as the data, and the output trimmed to the part the example is about. Every output is what the command wrote for that input.
+[cli.md](cli.md#installing) says how to install the command.
+
+In the examples below, the input is shown as the data. The output is trimmed to the part the example is about. Every output is what the command wrote for that input.
 
 ## What it writes
 
@@ -64,7 +88,11 @@ Each field's `$comment` then says what its rules rest on: how many rows have it,
 
 ### Types
 
-A field's type is the one its values have. Whole numbers are `integer`, numbers with a fraction `number`. A field that is sometimes `null` takes both types; a list's items get a schema of their own.
+A field's type is the one its values have.
+
+- Whole numbers are `integer`, and numbers with a fraction are `number`.
+- A field that is sometimes `null` takes both types.
+- A list's items get a schema of their own.
 
 ```json
 [
@@ -121,7 +149,7 @@ A field's type is the one its values have. Whole numbers are `integer`, numbers 
 
 ### Formats
 
-A string field gets a `format` when the viewer recognises its values as one JSON Schema defines, and a JSON Schema validator agrees: `date-time`, `date`, `email`, `uri`, `duration`.
+A string field gets a `format` when the viewer recognises its values as a format that JSON Schema defines, and a JSON Schema validator agrees. These are `date-time`, `date`, `email`, `uri` and `duration`.
 
 ```json
 [
@@ -170,13 +198,13 @@ A string field gets a `format` when the viewer recognises its values as one JSON
 
 ### Allowed values
 
-A string field gets an `enum` when its values are 2 to 12 short words, over at least 50 values, most common first. Fewer than 50 values can't tell a short list from a field that happens to repeat itself.
+A string field gets an `enum` when its values are 2 to 12 different short words, over at least 50 values. The `enum` lists the most common first. Fewer than 50 values can't tell a short list from a field that happens to repeat itself.
 
-No `enum` for:
+These get no `enum`:
 
-- a field with a format (dates, emails, links);
-- identifiers, numbers and anything longer than a short label;
-- a field named like a name or a person: `name`, `title`, `username`, `email`, `customer`, `assignee`, `author` and the like. Names grow with the data, however few a file holds.
+- a field with a format (dates, emails, links)
+- identifiers, numbers and anything longer than a short label
+- a field named like a name or a person, such as `name`, `title`, `username`, `email`, `customer`, `assignee` or `author`. Names grow with the data, however few a file holds.
 
 60 orders:
 
@@ -223,7 +251,7 @@ No `enum` for:
 
 ### Required fields
 
-A field is `required` when all but 1 in 1,000 of the objects have it. It takes at least two objects: one can't tell a required field from one it happens to have. A field only some objects have says how many in its comment.
+A field is `required` when all but 1 in 1,000 of the objects have it. This takes at least two objects, because one object can't tell a required field from one it happens to have. A field that only some objects have says how many in its comment.
 
 ```json
 [
@@ -263,9 +291,15 @@ A field is `required` when all but 1 in 1,000 of the objects have it. It takes a
 
 ### Values that look like mistakes
 
-A value that breaks a rule the rest of the field keeps, 1 in 1,000 values or fewer, is taken for a mistake in the data: the rule holds, the comment counts the value and quotes it, and the command names it on stderr. More often than that, and the rule bends instead: the field takes both types, loses its `enum` or its format, or stops being required.
+Sometimes a value breaks a rule that the rest of the field keeps. When that happens in 1 in 1,000 values or fewer, the value is taken for a mistake in the data:
 
-1,200 orders, one with the status `shiped`, one with the total `"n/a"`:
+- The rule holds.
+- The comment counts the value and quotes it.
+- The command names it on stderr.
+
+When it happens more often, the rule bends instead. The field takes both types, loses its `enum` or its format, or stops being required.
+
+Here are 1,200 orders, one with the status `shiped` and one with the total `"n/a"`:
 
 ```json
 [
@@ -307,11 +341,11 @@ warning: $[640].total: The schema expects a whole number here, not text
 }
 ```
 
-Below 1,000 values a single odd one is already more than 1 in 1,000, so in a small file every value counts and nothing is left out.
+Below 1,000 values, a single odd one is already more than 1 in 1,000. So in a small file every value counts, and nothing is left out.
 
 ### Objects keyed by name
 
-An object whose keys are names, each holding the same kind of object (a locale bundle, `package-lock.json`'s `packages`), gets one schema for every key, under `additionalProperties`, not a field per name.
+Some objects use names as keys, and each key holds the same kind of object. Examples are a locale bundle or `package-lock.json`'s `packages`. Such an object gets one schema for every key, under `additionalProperties`, not a field per name.
 
 ```json
 {
@@ -362,7 +396,7 @@ An object whose keys are names, each holding the same kind of object (a locale b
 
 ### CSV
 
-A CSV's types are the ones the app reads in it: a column becomes numbers or yes/no only when every value agrees, and ZIP codes, phone numbers, long IDs and versions stay text ([README](../README.md#what-it-reads)).
+A CSV's types are the ones the app reads in it ([viewer.md](viewer.md#what-it-reads)). A column is read as numbers or yes/no only if all its values are. ZIP codes, phone numbers, long IDs and versions stay text.
 
 ```csv
 zip,phone,version,joined,newsletter
@@ -397,20 +431,23 @@ zip,phone,version,joined,newsletter
 
 ## Using the schema
 
-Save it beside the data as `orders.schema.json`, and the app and `arbitrary-ui export` read it ([customizing.md](customizing.md#json-schema)): allowed values show as chips, and the values that look like mistakes carry a red flag that says what the schema expects.
+Save it beside the data as `orders.schema.json`. The app and `arbitrary-ui export` then read it ([customizing.md](customizing.md#json-schema)):
+
+- Allowed values show as chips.
+- The values that look like mistakes carry a red flag that says what the schema expects.
 
 Edit it before relying on it:
 
-- Add `title` and `description` to the fields: the app shows them as names and on hover.
-- Drop an `enum` that only this file's values make: a list of warehouses that will grow, products, customers.
-- Widen what next week's file may hold: a field required here may be optional in fact.
+- Add `title` and `description` to the fields. The app shows them as names and on hover.
+- Drop an `enum` that only this file's values make, such as a list of warehouses that will grow, products or customers.
+- Widen what next week's file may hold. A field required here may in fact be optional.
 
-An agent with no schema to start from runs `infer-schema` first, and reads its warnings as the values to ask about ([cli.md](cli.md#for-agents)).
+An agent with no schema to start from runs `infer-schema` first. It reads the warnings as the values to ask about ([cli.md](cli.md#for-agents)).
 
 ## Limits
 
-- **It describes one file.** A status the file doesn't hold isn't in the `enum`; a field every row of this file has may still be optional.
-- **A short list of names becomes an `enum`** when the field is named neither like a name nor like a person: 60 orders from 4 people in a field called `placedBy` give an `enum` of the 4 names.
-- **No titles or descriptions**: the data doesn't say what a field means.
+- **It describes one file.** A status the file doesn't hold isn't in the `enum`. A field every row of this file has may still be optional.
+- **A short list of names becomes an `enum`** when the field is named neither like a name nor like a person. For example, 60 orders from 4 people in a field called `placedBy` give an `enum` of the 4 names.
+- **No titles or descriptions.** The data doesn't say what a field means.
 - **Only the formats JSON Schema defines.** Money, percentages and colours, which the viewer recognises, have no JSON Schema format.
 - **One schema per field across the file.** Where a field holds different kinds of values in different rows, it gets a list of types, not a separate shape for each kind of row (`oneOf`).

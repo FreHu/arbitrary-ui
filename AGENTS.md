@@ -22,7 +22,7 @@ Keep in step with code:
 - new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
 - hint option / CSS hook -> line in customizing.md.
 - new permission, CSP source, network request -> changes security.md.
-- plugin's features -> its own README (`packages/music/README.md`), which README's **Built-in plugins** links.
+- plugin's features -> its own README (`packages/music/README.md`), which README's **Media, formulas and diagrams** links (user-facing docs never say "plugin": the reader always has them all).
 - **A change leaves no doc stale**, even when that touches files it otherwise wouldn't.
   - every doc the change makes wrong is fixed in same change (another package's `AGENTS.md`, a README, `docs/`, a catalog's note to translators). same for a stale line come across on the way.
   - removed feature takes its catalog keys with it.

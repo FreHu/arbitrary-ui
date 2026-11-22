@@ -1,18 +1,25 @@
 # Math
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): formulas in markdown, written in TeX, drawn as formulas.
+A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It draws formulas written in TeX inside markdown.
 
 ## Formulas in markdown
 
-As GitHub, GitLab, Obsidian, Jupyter and Pandoc write them:
+It reads formulas the way GitHub, GitLab, Obsidian, Jupyter and Pandoc write them:
 
-- `$\pi r^2$` in a line. No space just inside the dollars, and no digit right after the closing one, so "it costs $5 and $10" stays text (Pandoc's rule, which GitHub follows). `\$` is a dollar.
+- `$\pi r^2$` inside a line.
 - ``$`\pi r^2`$``, GitLab's form, which GitHub also reads.
-- `$$E = mc^2$$` in a line, displayed on its own line.
+- `$$E = mc^2$$` inside a line, displayed on its own line.
 - A block between two `$$` lines, or a fenced block of `math`, displayed.
 
-Each is drawn as MathML by [Temml](https://temml.org) (MIT): the browser lays it out and screen readers read it, and the TeX stays in it as an annotation. TeX it can't read shows as written, underlined, saying so in its tooltip. `\href` and the other commands that make links or load anything are left out.
+A single `$` only starts a formula when it is followed by no space. The closing `$` must have no space before it and no digit after it. That way "it costs $5 and $10" stays text. This is Pandoc's rule, and GitHub follows it. `\$` is a plain dollar sign.
 
-Without the plugin, formulas stay as written: `$…$` as text, math blocks as code under the caption "Formula".
+[Temml](https://temml.org) (MIT) draws each formula as MathML:
 
-`\(…\)` and `\[…\]` aren't read: in markdown `\(` is an escaped bracket, and its backslash is gone before a formula could be found.
+- The browser lays it out, and screen readers read it.
+- The TeX stays in it as an annotation.
+- TeX it can't read shows as written, underlined, and its tooltip says so.
+- `\href` and the other commands that make links or load anything are left out.
+
+Without the plugin, formulas stay as written. `$…$` stays text, and math blocks show as code under the caption "Formula".
+
+`\(…\)` and `\[…\]` aren't read. In markdown, `\(` is an escaped bracket, so its backslash is gone before a formula could be found.

@@ -1,57 +1,109 @@
 # Music
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): sound files and sounds inside data play, synchronized lyrics follow them, note data draws as a piano roll, and folders of songs play as playlists. Its examples are under **Audio** in the example library.
+A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It covers sound and music:
+
+- Sound files and sounds inside data play.
+- Synchronized lyrics follow the sound.
+- Note data draws as a piano roll.
+- Folders of songs play as playlists.
+
+Its examples are under **Audio** in the example library.
 
 ## Sound
 
-- **Sound files** (`.mp3`, `.mpga`, `.mpeg`, `.wav`, `.flac`, `.ogg`, `.opus`, `.aac`, `.m4a`, `.weba`, `.webm`) open as a player across the page:
-  - a waveform you can click to jump
-  - a spectrogram that scrolls as it plays, up to the highest frequency playback carries (24 kHz at 48 kHz), so a lossy file's cutoff shows, or a visualization picked over it: spectrum **Bars** as old music players had, an oscilloscope (**Scope**), a **Tunnel** of rings flying outward, a flight through **Stars**, **Birds**: a small flock for each band of the spectrum, in its colour, flying as high as its band is loud and rippling on each beat
-  - **Full screen** for the picture, with the lyrics sung over it in large type; Esc returns
-  - its tags: title, artist, album, year, track, genre, cover, lyrics
-  - its stream: length, sample rate, bit depth, channels
-  - **Check quality**: whether the file is the quality it claims. It reads and decodes the whole file (seconds; a long MP3 a slice at a time, so a 66-minute one takes about 10) and says what it found: lossless, sound up to 21.9 kHz; a "lossless" file made from a lossy one, nothing above 20 kHz; a hi-res file upsampled from 48 kHz; a lossy file re-encoded from another; 24 bits that hold only 16; where it clips. The whole track draws under it as evidence, frequency linear up to the file's own top, where an encoder's cutoff stands out, marked.
+### Sound files
 
-  Tags are read from MP3 (ID3), FLAC, Ogg Vorbis, Opus, M4A and WAV. A 150 MB FLAC plays and draws in seconds, and nothing is written back to the file.
+Sound files (`.mp3`, `.mpga`, `.mpeg`, `.wav`, `.flac`, `.ogg`, `.opus`, `.aac`, `.m4a`, `.weba`, `.webm`) open as a player across the page. It shows:
 
-- **Sounds inside data** play too: `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio on the web, which play from where they live, once the reader agrees: each asks before it first plays, as loading it tells that site the reader's IP address, unless **Load images and sounds from the web** is on in the display settings.
-- **Paths to sound files beside the data** (`clips/voice_123.mp3`, as a dataset lists its clips) play when the data is opened from a folder.
-- **Waveforms** in the data (BBC audiowaveform JSON, a `peaks` or `waveform` list of levels) are drawn, not listed.
-- **Notes** (`{ time, duration, midi }` events, Tone.js MIDI JSON) draw as a piano roll that plays on a small synth. A MIDI number under a `midi` key, or a `pitch` beside a duration, reads as a note name: 60 is C4.
+- **A waveform.** Click it to jump to that point.
+- **A spectrogram** that scrolls as the sound plays. It reaches up to the highest frequency playback carries (24 kHz at 48 kHz), so a lossy file's cutoff shows.
+- **Or a visualization** you pick instead of the spectrogram:
+  - **Bars**: spectrum bars, as old music players had.
+  - **Scope**: an oscilloscope.
+  - **Tunnel**: rings flying outward.
+  - **Stars**: a flight through stars.
+  - **Birds**: a small flock for each band of the spectrum, in its colour. Each flock flies as high as its band is loud and ripples on each beat.
+- **Full screen** for the picture, with the lyrics sung over it in large type. Esc returns.
+- **Its tags:** title, artist, album, year, track, genre, cover and lyrics.
+- **Its stream:** length, sample rate, bit depth and channels.
+- **Check quality**, described below.
+
+Tags are read from MP3 (ID3), FLAC, Ogg Vorbis, Opus, M4A and WAV. A 150 MB FLAC plays and draws in seconds. Nothing is written back to the file.
+
+### Check quality
+
+**Check quality** tells you whether the file is the quality it claims. It reads and decodes the whole file, which takes seconds. A long MP3 is read a slice at a time, so a 66-minute one takes about 10 seconds.
+
+It says what it found, for example:
+
+- lossless, with sound up to 21.9 kHz
+- a "lossless" file made from a lossy one, with nothing above 20 kHz
+- a hi-res file upsampled from 48 kHz
+- a lossy file re-encoded from another
+- 24 bits that hold only 16
+- where it clips
+
+Under the result, the whole track is drawn as evidence. Frequency is linear up to the file's own top, so an encoder's cutoff stands out. The cutoff is marked.
+
+### Sounds in data
+
+- **Sounds inside data** play too. That covers `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio on the web.
+- **Links to audio on the web** play from where they live. Each one asks before it first plays, because loading it tells that site your IP address. It doesn't ask if **Load images and sounds from the web** is on in the display settings.
+- **Paths to sound files beside the data** play when you open the data from a folder. For example, a dataset may list its clips as `clips/voice_123.mp3`.
+- **Waveforms** in the data are drawn, not listed. That covers BBC audiowaveform JSON and a `peaks` or `waveform` list of levels.
+- **Notes** draw as a piano roll that plays on a small synth. That covers `{ time, duration, midi }` events and Tone.js MIDI JSON. A MIDI number under a `midi` key, or a `pitch` beside a duration, reads as a note name: 60 is C4.
 
 ## In a folder's table
 
-A folder's table in the web app can show **Artist**, **Album** and **Length** for its songs: hidden at first, shown from the column list. They're read from each song's tags at its start and its last 64 KB, never the audio between: a folder of FLAC files lists as quickly as one of MP3s.
+A folder's table in the web app can show **Artist**, **Album** and **Length** for its songs. These columns are hidden at first; you show them from the column list.
+
+They're read from each song's tags at its start and its last 64 KB, never from the audio between. So a folder of FLAC files lists as quickly as one of MP3s.
 
 ## Playlists
 
-Open several songs together, or pick **Playlist** among the modes of a folder that holds songs, beside Details and Tree. The list is in file-name order:
+To get a playlist, open several songs together. Or, in a folder that holds songs, pick **Playlist** among its modes, beside Details and Tree. The songs are in file-name order.
 
 - The track playing fills the page.
 - The songs are listed beside it, under the playing song's cover when it has one.
-- Click one to play it. The next starts when one ends.
-- The songs play on while you open other files. In the web app a small player in the status bar shows the song, its time and the lyric line being sung where there's room, with play and pause, the song before and after, and stop. The keyboard's media keys work too. Only the song playing is read from disk, and only as it plays. In the VS Code preview and the Chrome extension, which have no status bar, the songs stop with their page.
-- **Check the songs' quality**, under the list, checks them one after another (a downloaded album: is it the lossless it says?) and writes what each turned out to be under its title; the song playing shows its full result.
+- Click a song to play it. The next one starts when one ends.
+- **Check the songs' quality**, under the list, checks the songs one after another. Use it, for example, to see whether a downloaded album is really lossless. It writes what each song turned out to be under its title. The song playing shows its full result.
+
+The songs play on while you open other files. In the web app, a small player in the status bar shows:
+
+- the song and its time
+- the lyric line being sung, where there's room
+- play and pause, the song before and after, and stop
+
+The keyboard's media keys work too. Only the song playing is read from disk, and only as it plays.
+
+The VS Code preview and the Chrome extension have no status bar. There, the songs stop when you leave their page.
 
 ## Lyrics
 
-- Synchronized lyrics (LRC, as `.lrc` files and lrclib.net write them) show as lines with their times.
-- Beside a sound, they follow it:
-  - The line being sung lights up, word by word when the file times words.
-  - It shows large under the waveform.
-  - Click a line to play from there.
-  - The waveform marks where each line starts.
-  - On a wide page they take a column of their own.
-- Lyrics come from:
-  - a field in the data
-  - the song's own tags (ID3 `SYLT`/`USLT`, `LYRICS` in FLAC, Ogg and Opus, M4A `©lyr`)
-  - a `song.lrc` beside `song.mp3`, which wins over the tags
-- The **Spoken lyrics** example is read aloud by Windows' speech engine, so you can hear the timing match.
-- The **Songs and notes** example puts that song and a MIDI tune in one markdown page, each with what to try.
+Synchronized lyrics show as lines with their times. That covers LRC, as `.lrc` files and lrclib.net write them.
+
+Beside a sound, the lyrics follow it:
+
+- The line being sung lights up, word by word when the file times words.
+- It shows large under the waveform.
+- Click a line to play from there.
+- The waveform marks where each line starts.
+- On a wide page the lyrics take a column of their own.
+
+Lyrics come from:
+
+- a field in the data
+- the song's own tags (ID3 `SYLT`/`USLT`, `LYRICS` in FLAC, Ogg and Opus, M4A `©lyr`)
+- a `song.lrc` beside `song.mp3`, which wins over the tags
+
+Two examples show this:
+
+- **Spoken lyrics** is read aloud by Windows' speech engine, so you can hear the timing match.
+- **Songs and notes** puts that song and a MIDI tune in one markdown page, each with what to try.
 
 ## In markdown
 
-A ` ```music ` block lists songs by their paths in the opened folder, one per line, from the markdown file's own folder (`songs/intro.mp3`, `../music/intro.flac`, `/music/intro.mp3` from the folder's root):
+A ` ```music ` block lists songs by their paths in the opened folder, one per line. Paths start from the markdown file's own folder (`songs/intro.mp3`, `../music/intro.flac`). A path that starts with `/` starts from the folder's root (`/music/intro.mp3`).
 
 ````md
 ```music
@@ -59,21 +111,58 @@ songs/02 Afternoon.mp3
 ```
 ````
 
-- One song plays in the text: its cover, title and artist from its tags, the waveform, and the spectrogram or a visualization once it plays. Its lyrics come from a `.lrc` beside it, or else from its tags, and the line being sung shows under the waveform. It plays on while you edit the markdown, and in the status bar as a playlist does.
-- A `.lrc` the block lists shows in full under its song, each line with its time: the line being sung lights up, and a click on one plays from there. It goes with the song of the same name, or with the only song when there's one. Lyrics the block lists for no song show on their own.
-- A `.frag` or `.glsl` the block lists is a visualizer of your own: one more choice over the song's picture (each track's, when the block is a playlist), named by its file, full screen included. It's a fragment shader in [Shadertoy](https://www.shadertoy.com)'s terms: `mainImage(out vec4 fragColor, in vec2 fragCoord)` with `iTime`, `iResolution` and the sound as `iChannel0`, its spectrum in the top row (`y` 0.25) and its waveform in the bottom one (`y` 0.75), so a Shadertoy audio shader pastes in as it is. It runs on the graphics card, where it can read only the sound and draw only pixels: nothing on the page, in your files or on the web. Full screen draws at most 720p, stretched to fit; a corner says how many frames a second it keeps up and the size it's drawn at. A shader that doesn't compile shows the error, by its own line numbers. With **Reduce motion** on in your system, a visualizer starts only when you pick it, as it may flash.
-- Several songs play as a playlist, which goes on in the status bar as any playlist does.
-- Only files in the opened folder play. A link or anything else that isn't such a path is named over the player as not played, and a block of links alone stays code. A link to a song elsewhere in the text stays a link.
-- Its tags are read from the file's first 8 MB and last 128 bytes, not the whole of it.
+### One song
+
+One song plays inside the text. It shows:
+
+- its cover, title and artist from its tags
+- the waveform
+- the spectrogram or a visualization, once it plays
+- the line being sung, under the waveform
+
+Its lyrics come from a `.lrc` beside it, or else from its tags. It plays on while you edit the markdown, and shows in the status bar as a playlist does.
+
+Several songs play as a playlist, which goes on in the status bar as any playlist does.
+
+### Lyrics in the block
+
+A `.lrc` that the block lists shows in full under its song, each line with its time. The line being sung lights up, and a click on a line plays from there.
+
+The `.lrc` goes with the song of the same name, or with the only song when there's one. Lyrics the block lists for no song show by themselves.
+
+### Your own visualizer
+
+A `.frag` or `.glsl` file that the block lists is a visualizer of your own. It is one more choice over the song's picture, named by its file, and works full screen too. In a playlist block, it is offered for each track.
+
+It is a fragment shader in [Shadertoy](https://www.shadertoy.com)'s terms, so a Shadertoy audio shader pastes in as it is:
+
+- The entry point is `mainImage(out vec4 fragColor, in vec2 fragCoord)`.
+- It gets `iTime` and `iResolution`.
+- The sound comes in as `iChannel0`. Its spectrum is in the top row (`y` 0.25) and its waveform in the bottom one (`y` 0.75).
+
+It runs on the graphics card. There it can read only the sound and draw only pixels. It can't reach anything on the page, in your files or on the web.
+
+- Full screen draws at most 720p, stretched to fit.
+- A corner says how many frames a second it keeps up and the size it's drawn at.
+- A shader that doesn't compile shows the error, with its own line numbers.
+- With **Reduce motion** on in your system, a visualizer starts only when you pick it, because it may flash.
+
+### What plays
+
+- Only files in the opened folder play.
+- A link, or anything else that isn't such a path, is named over the player as not played.
+- A block of links alone stays code.
+- A link to a song elsewhere in the text stays a link.
+- Its tags are read from the file's first 8 MB and last 128 bytes, not the whole file.
 
 ## Hints
 
 - `"format": "audio"`: a player for any link, a `data:audio/…` URI or base64 sound.
-- `"view": "playlist"`: plays rows that each hold a sound one after another.
+- `"view": "playlist"`: plays rows that each hold a sound, one after another.
 
 ## CSS hooks
 
-As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
+These work like the app's own hooks ([customizing.md](../../docs/customizing.md#custom-css)):
 
 | Hook                                                     | What it is                                                                     |
 | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -90,4 +179,4 @@ As the app's own ([customizing.md](../../docs/customizing.md#custom-css)):
 
 ## Translations
 
-Music's words are in [src/i18n](src/i18n/en.yaml), under `music:`, in every language the app ships. A translation of your own can cover them too: copy that section into your `xx.ui.yaml`.
+Music's words are in [src/i18n](src/i18n/en.yaml), under `music:`, in every language the app ships. Your own translation can cover them too: copy that section into your `xx.ui.yaml`.

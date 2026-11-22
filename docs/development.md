@@ -1,6 +1,10 @@
 # Development
 
-Running, building, loading and deploying arbitrary-ui. What it does for its users is in the [README](../README.md); how the code is laid out, and the rules it follows, is in [AGENTS.md](../AGENTS.md) and each package's and app's own `AGENTS.md`; how the specs work is in [testing.md](testing.md).
+This doc covers running, building, loading and deploying arbitrary-ui. Other things are written down elsewhere:
+
+- what it does for its users: the [README](../README.md)
+- how the code is laid out, and the rules it follows: [AGENTS.md](../AGENTS.md), and each package's and app's own `AGENTS.md`
+- how the specs work: [testing.md](testing.md)
 
 ## Running
 
@@ -10,25 +14,41 @@ npm run examples   # once on a fresh clone: writes the gitignored huge example
 npm run dev        # http://localhost:5317: the landing page, the app at /app
 ```
 
-| Command                | Does                                                                                                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Every test project: pure TypeScript in node, rendering specs in headless Chromium                                                                                      |
-| `npm run test:node`    | The node specs alone: no Chromium, so it can run beside a browser run                                                                                                  |
-| `npm run test:browser` | The rendering specs alone, in headless Chromium                                                                                                                        |
-| `npm run test:a11y`    | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                                                                              |
-| `npm run test:vscode`  | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                                                                           |
-| `npm run bench`        | Every benchmark (`*.bench.ts`): prints timings, never fails                                                                                                            |
-| `npm run check`        | svelte-check over everything, the packages again without Node's types, all at once, each step timed                                                                    |
-| `npm run lint`         | prettier, ESLint with type-aware rules and jscpd, at once, each timed: jscpd fails on copied code `.jscpd-baseline.json` doesn't list                                  |
-| `npm run audit`        | npm audit, less the advisories `audit-reviewed.json` lists with why each doesn't apply here; fails on any other. Upgrade past a new one, or review it and add it there |
-| `npm run format`       | prettier --write over everything                                                                                                                                       |
-| `npm run examples`     | Rewrites the generated examples                                                                                                                                        |
-| `npm run i18n`         | Writes the UI catalogs' JSON from their YAML                                                                                                                           |
-| `npm run build`        | The web app, into `apps/web/build/`                                                                                                                                    |
+| Command                | Does                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `npm test`             | Every test project: pure TypeScript in node, rendering specs in headless Chromium                             |
+| `npm run test:node`    | The node specs alone. Needs no Chromium, so it can run beside a browser run                                   |
+| `npm run test:browser` | The rendering specs alone, in headless Chromium                                                               |
+| `npm run test:a11y`    | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                     |
+| `npm run test:vscode`  | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                  |
+| `npm run bench`        | Every benchmark (`*.bench.ts`). Prints timings, never fails                                                   |
+| `npm run check`        | svelte-check over everything, then the packages again without Node's types. Runs all at once, times each step |
+| `npm run lint`         | prettier, ESLint with type-aware rules, and jscpd, all at once, each timed. See below for jscpd               |
+| `npm run audit`        | npm audit, less the advisories `audit-reviewed.json` lists. See below                                         |
+| `npm run format`       | prettier --write over everything                                                                              |
+| `npm run examples`     | Rewrites the generated examples                                                                               |
+| `npm run i18n`         | Writes the UI catalogs' JSON from their YAML                                                                  |
+| `npm run build`        | The web app, into `apps/web/build/`                                                                           |
 
-Accessibility: `packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) over every example, in light and dark, and over what a reader opens (menus, dialogs, the searches, the outline), against WCAG 2.2 A and AA. A violation fails it unless its `KNOWN` list names it with why it is still open; colour contrast is reported in the test's annotations (`--reporter=verbose`), not failed. The keyboard flows (a table's menus and filter, the document search, the outline as a tree), each closing with focus back where it was, are in `packages/viewer/src/render/keyboard.svelte.spec.ts`.
+- **jscpd** fails on copied code that `.jscpd-baseline.json` doesn't list.
+- **`npm run audit`** skips the advisories that `audit-reviewed.json` lists, each with the reason it doesn't apply here. It fails on any other advisory. Upgrade past a new one, or review it and add it to that file.
 
-`npm run test:a11y` runs them, with the themes' contrast spec. Contrast as the running app shows it: `node scripts/check-contrast.ts`.
+### Accessibility
+
+`packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) against WCAG 2.2 A and AA. It checks every example, in light and dark. It also checks what a reader opens: menus, dialogs, the searches and the outline.
+
+- A violation fails the spec unless its `KNOWN` list names it, with the reason it is still open.
+- Colour contrast is not failed. It is reported in the test's annotations (`--reporter=verbose`).
+
+The keyboard flows are in `packages/viewer/src/render/keyboard.svelte.spec.ts`. Each one closes with focus back where it was. They cover:
+
+- a table's menus and filter
+- the document search
+- the outline as a tree
+
+`npm run test:a11y` runs these specs, together with the themes' contrast spec. To check contrast as the running app shows it, run `node scripts/check-contrast.ts`.
+
+### Benchmarks
 
 `npm run bench` runs every benchmark. The formatting and search benchmark runs on the 100,000-row example:
 
@@ -36,7 +56,7 @@ Accessibility: `packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deq
 npx vitest bench --run packages/core/src/infer/infer.bench.ts
 ```
 
-Validating 100,000 rows against a JSON Schema, in node and in Chromium (`--reporter=verbose` prints the table):
+This one validates 100,000 rows against a JSON Schema, in node and in Chromium. `--reporter=verbose` prints the table:
 
 ```sh
 npx vitest bench --run --reporter=verbose packages/core/src/infer/validate.bench.ts
@@ -44,46 +64,80 @@ npx vitest bench --run --reporter=verbose packages/core/src/infer/validate.bench
 
 ## The web app's parts
 
-The landing page is at `/`, the app at `/app`, both from `apps/web`. Where each part of it lives (the app page, opened files, the editor, the exported page's renderer): [apps/web/AGENTS.md](../apps/web/AGENTS.md).
+`apps/web` serves the landing page at `/` and the app at `/app`. [apps/web/AGENTS.md](../apps/web/AGENTS.md) says where each part lives, such as the app page, opened files, the editor and the exported page's renderer.
 
-**Open with, from the system.** The installed app is listed in the system's Open with for the kinds of file `file_handlers` in `apps/web/static/manifest.webmanifest` names; the page takes each launch's files from `window.launchQueue`. To try it, install the app from the dev server (Chrome or Edge, `localhost` counts as secure: the install button in the address bar), then right-click a `.csv` in Explorer → Open with → Arbitrary UI. The system learns the list when the app is installed: after changing it, uninstall and install again rather than wait for the browser to read the manifest anew. No test drives the system's own menu; `page.svelte.spec.ts` hands the page files as a launch would.
+### Open with, from the system
+
+The installed app is listed in the system's **Open with** menu for the kinds of file that `file_handlers` names in `apps/web/static/manifest.webmanifest`. The page takes each launch's files from `window.launchQueue`.
+
+To try it:
+
+1. Install the app from the dev server, in Chrome or Edge, with the install button in the address bar. `localhost` counts as secure.
+2. Right-click a `.csv` in Explorer → Open with → Arbitrary UI.
+
+The system learns the list of file kinds when the app is installed. After changing it, uninstall and install again, rather than wait for the browser to read the manifest anew.
+
+No test drives the system's own menu. `page.svelte.spec.ts` hands the page files as a launch would.
 
 ## Examples
 
-The examples in the picker live in category folders of `packages/examples/src/`, each with its hints, CSS and labels beside it. Most are written by `npm run examples` (`scripts/generate-examples.ts`): edit the script, not the files, and run it again. How a file becomes an example, and how to add one: [packages/examples/AGENTS.md](../packages/examples/AGENTS.md).
+The examples in the picker live in category folders of `packages/examples/src/`. Each has its hints, CSS and labels beside it.
+
+Most are written by `npm run examples` (`scripts/generate-examples.ts`). Edit the script, not the files, and run it again. [packages/examples/AGENTS.md](../packages/examples/AGENTS.md) says how a file becomes an example, and how to add one.
 
 ## Deploying
 
-A push to `main` that passes CI is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/: the landing page at `/`, the app at `/app`.
+A push to `main` that passes CI is a release. Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/, with the landing page at `/` and the app at `/app`.
 
-- CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`: `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`. When all pass, its deploy job moves the `deploy` branch to that commit. A commit that fails never reaches the site; the next one that passes carries it along.
-- Pages builds `deploy`, its production branch, never `main`. In the Pages project's settings: production branch `deploy`, and no preview deployments of `main`.
-- Pages runs the build command set in its project settings (`npm run build`) and serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
-- Nothing uploads a build from this machine. A local build would carry whatever sits in the examples folder, gitignored or not.
-- Pages adds Cloudflare's error-reporting headers (`NEL`, `Report-To`) to every response. A Response Header Transform Rule on the `idempotent.space` zone removes them; `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
-- To roll back, promote an earlier deployment in the Pages project's Deployments list, then fix forward on `main`.
+- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`.
+- **When all pass**, CI's deploy job moves the `deploy` branch to that commit. A commit that fails never reaches the site. The next commit that passes carries it along.
+- **Pages builds `deploy`**, its production branch, never `main`. The Pages project's settings have production branch `deploy`, and no preview deployments of `main`.
+- **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
+- **Nothing uploads a build from this machine.** A local build would carry whatever sits in the examples folder, gitignored or not.
+- **Error-reporting headers:** Pages adds Cloudflare's `NEL` and `Report-To` headers to every response. A Response Header Transform Rule on the `idempotent.space` zone removes them. `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
+- **To roll back**, promote an earlier deployment in the Pages project's Deployments list. Then fix forward on `main`.
 
 ## Releasing
 
-The VS Code extension, the browser extension and the command line ship together, all with one version, from a pushed `v*` tag. The release workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds them while CI's checks run, and once both pass it attaches them to a GitHub Release of this repository. Nothing goes to a store.
+The VS Code extension, the browser extension and the command line ship together, all with one version, from a pushed `v*` tag. The release workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds them while CI's checks run. Once both pass, it attaches them to a GitHub Release of this repository. Nothing goes to a store.
 
 ```sh
 node scripts/release.ts version 0.2.0   # writes 0.2.0 into each artifact's manifest
 git commit -am "Release 0.2.0" && git tag v0.2.0 && git push origin main v0.2.0
 ```
 
-- A version is three numbers: the Chrome Web Store takes no suffix and the VS Code Marketplace no pre-release. `version` writes it into the root `package.json`, the three apps' `package.json` and `package-lock.json` (through `npm version`), and `apps/chrome/public/manifest.json`. The workflow stops when the tag and any of them differ (`node scripts/release.ts check v0.2.0`).
-- What the release attaches (`node scripts/release.ts pack` writes the same into `release/`):
-  - `arbitrary-ui-vscode-<version>.vsix`
-  - `arbitrary-ui-chrome-<version>.zip`: the extension's folder, zipped as the Chrome Web Store takes it
-  - `arbitrary-ui-chrome-devtools-<version>.zip`: the DevTools tab alone ([Browser extension](#browser-extension))
-  - `arbitrary-ui-cli-<version>.tgz`
-  - `SHA256SUMS.txt`, read by `sha256sum -c`
-- The notes are the commit subjects since the previous tag (`node scripts/release.ts notes v0.2.0`); the first release says only that it is the first.
-- To release a tag again, or while `main`'s checks fail for reasons that aren't the release's: Actions → Release → Run workflow, the tag as the ref, **skip-checks** ticked if needed. An existing release gets its files replaced.
-- As with the site, a release is built in CI only; a local `pack` is for trying the files.
+### The version
 
-Installing from a release (the repository is private, so through `gh`, signed in):
+A version is three numbers. The Chrome Web Store takes no suffix, and the VS Code Marketplace no pre-release.
+
+`version` writes it into:
+
+- the root `package.json`
+- the three apps' `package.json`
+- `package-lock.json` (through `npm version`)
+- `apps/chrome/public/manifest.json`
+
+The workflow stops when the tag and any of them differ (`node scripts/release.ts check v0.2.0`).
+
+### What the release attaches
+
+`node scripts/release.ts pack` writes the same files into `release/`.
+
+- `arbitrary-ui-vscode-<version>.vsix`
+- `arbitrary-ui-chrome-<version>.zip`: the extension's folder, zipped as the Chrome Web Store takes it
+- `arbitrary-ui-chrome-devtools-<version>.zip`: the DevTools tab alone ([Browser extension](#browser-extension))
+- `arbitrary-ui-cli-<version>.tgz`
+- `SHA256SUMS.txt`, read by `sha256sum -c`
+
+### Notes and re-runs
+
+- The release notes are the commit subjects since the previous tag (`node scripts/release.ts notes v0.2.0`). The first release says only that it is the first.
+- You can release a tag again, or release while `main`'s checks fail for reasons that aren't the release's. Go to Actions → Release → Run workflow, with the tag as the ref. Tick **skip-checks** if needed. An existing release gets its files replaced.
+- As with the site, a release is built in CI only. A local `pack` is for trying the files.
+
+### Installing from a release
+
+The repository is private, so install through `gh`, signed in:
 
 ```sh
 gh release download -R FreHu/arbitrary-ui -p '*.vsix' -p '*.tgz' -p 'arbitrary-ui-chrome-[0-9]*.zip' -D arbitrary-ui-release
@@ -91,11 +145,13 @@ code --install-extension arbitrary-ui-release/arbitrary-ui-vscode-<version>.vsix
 npm install -g ./arbitrary-ui-release/arbitrary-ui-cli-<version>.tgz
 ```
 
-Without a tag, `gh release download` takes the latest release. Chrome installs an extension from outside its store only unpacked: unzip the `.zip` and **Load unpacked** it as in [Browser extension](#browser-extension).
+Without a tag, `gh release download` takes the latest release.
+
+Chrome installs an extension from outside its store only unpacked. Unzip the `.zip` and **Load unpacked** it as in [Browser extension](#browser-extension).
 
 ## Exported pages
 
-The renderer an exported page carries is built by `npm run build:export` into `apps/web/static/export/` (gitignored). `npm run dev` and `npm run build` run it first; `npm run dev:export` rebuilds it on change.
+`npm run build:export` builds the renderer that an exported page carries, into `apps/web/static/export/` (gitignored). `npm run dev` and `npm run build` run it first. `npm run dev:export` rebuilds it on change.
 
 - `node scripts/check-export.ts` exports an example and opens the file with the network cut off.
 - `node scripts/measure-export-size.ts` breaks down what the page adds on top of the data.
@@ -107,7 +163,7 @@ npm run build:cli   # apps/cli/build/cli.mjs, with the export renderer built in
 npm run pack:cli    # the same, and apps/cli/build/arbitrary-ui-cli-<version>.tgz
 ```
 
-`build:cli` runs `build:export` first, so the command carries the renderer of the commit it was built from. The renderer's own notices and SBOM go into `build/export-renderer/`. Using it: [cli.md](cli.md).
+`build:cli` runs `build:export` first, so the command carries the renderer of the commit it was built from. The renderer's own notices and SBOM go into `build/export-renderer/`. [cli.md](cli.md) says how to use it.
 
 ## The `<arbitrary-ui>` tag
 
@@ -116,7 +172,7 @@ npm run build:element   # apps/element/build/arbitrary-ui.js, with the demo page
 npm run demo:element    # the same, then serves the demo at http://localhost:5331/
 ```
 
-One classic script (it runs from a page opened as a file too), its stylesheet, fonts and workers inside it. Using it: [embedding.md](embedding.md#the-arbitrary-ui-tag).
+The build is one classic script, so it runs from a page opened as a file too. Its stylesheet, fonts and workers are inside it. [embedding.md](embedding.md#the-arbitrary-ui-tag) says how to use it.
 
 ## Browser extension
 
@@ -124,19 +180,44 @@ One classic script (it runs from a page opened as a file too), its stylesheet, f
 npm run build:extension
 ```
 
-Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `apps/chrome/build/extension`. Click the toolbar button on any site to open the panel.
+1. Open `chrome://extensions` and turn on Developer mode.
+2. Click **Load unpacked** and pick `apps/chrome/build/extension`.
+3. Click the toolbar button on any site to open the panel.
 
-- What it may read (`apps/chrome/public/manifest.json`): no site at install. Three ways in, each the person's own doing:
-  - The click on the toolbar button lends the tab (`activeTab`) until it leaves the site: the panel puts the page scripts in then (`putIn` in `SidePanel.svelte`).
-  - A lent tab's scripts go in after its page has started, so a reload can't be read from its first response. **Reload to capture** on such a tab grants its site first (`captureFromStart`), **On for every site** all of them (`optional_host_permissions`, asked with `chrome.permissions.request`). `background.js` registers the page scripts for exactly the granted sites, to run from a page's start.
-  - Both prompts are the browser's own: read them by hand after a change to the manifest, in Chrome and in Edge.
-- How a capture travels from the page to the panel, and where each part lives: [apps/chrome/AGENTS.md](../apps/chrome/AGENTS.md).
-- `npm run build:extension:devtools` builds the DevTools tab alone into `apps/chrome/build/extension-devtools`: no side panel, no page scripts, a manifest that asks for nothing.
-- While working on it, load the folder once and run `npm run dev:extension`: it rebuilds on every change, and the loaded extension picks the rebuild up by itself.
-  - A change to the panel reloads the panel.
-  - A change to `apps/chrome/public/` (page scripts, manifest) reloads the whole extension, which closes the panel; open tabs need a reload to get the new page scripts.
-- `npm run try:extension` builds it and checks it end to end in Chromium against fake sites: one granted, one not. Playwright can't click the toolbar button or answer the browser's question, so the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those two steps are checked by hand.
-- `node scripts/measure-extension-cost.ts` measures what the extension adds to a page fetching large JSON: on a site that isn't granted and on a granted one without a panel (both should match no extension), and with a panel watching.
+### What it may read
+
+`apps/chrome/public/manifest.json` gives it no site at install. There are three ways in, and each is your own doing:
+
+- **The toolbar button.** A click lends the extension the tab (`activeTab`) until the tab leaves the site. The panel puts the page scripts in then (`putIn` in `SidePanel.svelte`).
+- **Reload to capture.** A lent tab's scripts go in after its page has started, so a reload can't be read from its first response. **Reload to capture** on such a tab grants its site first (`captureFromStart`).
+- **On for every site.** This grants all sites (`optional_host_permissions`, asked with `chrome.permissions.request`).
+
+`background.js` registers the page scripts for exactly the granted sites, to run from a page's start.
+
+Both prompts are the browser's own. After a change to the manifest, read them by hand, in Chrome and in Edge.
+
+[apps/chrome/AGENTS.md](../apps/chrome/AGENTS.md) says how a capture travels from the page to the panel, and where each part lives.
+
+### The DevTools build
+
+`npm run build:extension:devtools` builds the DevTools tab alone into `apps/chrome/build/extension-devtools`. It has no side panel and no page scripts, and its manifest asks for nothing.
+
+### Working on it
+
+Load the folder once and run `npm run dev:extension`. It rebuilds on every change, and the loaded extension picks up the rebuild by itself.
+
+- A change to the panel reloads the panel.
+- A change to `apps/chrome/public/` (page scripts, manifest) reloads the whole extension, which closes the panel. Open tabs need a reload to get the new page scripts.
+
+### Checking it
+
+`npm run try:extension` builds it and checks it end to end in Chromium against fake sites, one granted and one not. Playwright can't click the toolbar button or answer the browser's question. So the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those two steps are checked by hand.
+
+`node scripts/measure-extension-cost.ts` measures what the extension adds to a page that fetches large JSON. It measures three cases:
+
+- on a site that isn't granted (should match no extension)
+- on a granted site without a panel (should match no extension)
+- with a panel watching
 
 ## VS Code extension
 
@@ -144,7 +225,7 @@ Open `chrome://extensions`, turn on Developer mode, **Load unpacked** and pick `
 npm run build:vscode
 ```
 
-Press F5 in this repo ("VS Code extension"): a VS Code window opens with it loaded, on the examples: the app's and each built-in plugin's, as the folders of `.vscode/examples.code-workspace`.
+Press F5 in this repo ("VS Code extension"). A VS Code window opens with the extension loaded, on the examples: the app's and each built-in plugin's, as the folders of `.vscode/examples.code-workspace`.
 
 To install it in your own VS Code, build a VSIX and install that:
 
@@ -161,22 +242,45 @@ code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 npm run test:vscode                # builds, then runs apps/vscode/ui-tests/*.uitest.ts in a real VS Code
 ```
 
-They check that the extension works as the web app does, with VS Code in the editor's and the sidebar's place: a file opened from the Explorer or the editor's title shows beside it, the preview follows the active file and its saves, hints and CSS files apply, the cursor and Alt+click point between editor and preview, and files picked or a folder combine into one comparison. The viewer's own behaviour (sorting, filtering, formats) is the component specs' job, not theirs.
+They check that the extension works as the web app does, with VS Code in place of the editor and the sidebar:
 
-The first run downloads a pinned VS Code into `.vscode-test/`. Every session is recorded to `screenshots/vscode-ui-tests/<session>.webm`, and a failing test also leaves `<test>.failed.png` there. How the harness works, running one test, and the timings each run keeps: [apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md).
+- A file opened from the Explorer or the editor's title shows beside it.
+- The preview follows the active file and its saves.
+- Hints and CSS files apply.
+- The cursor and Alt+click point between editor and preview.
+- Files picked, or a folder, combine into one comparison.
+
+The viewer's own behaviour, such as sorting, filtering and formats, is the component specs' job, not theirs.
+
+The first run downloads a pinned VS Code into `.vscode-test/`. Every session is recorded to `screenshots/vscode-ui-tests/<session>.webm`. A failing test also leaves `<test>.failed.png` there.
+
+[apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md) says how the harness works, how to run one test, and which timings each run keeps.
 
 ## Plugins
 
-Why they exist, what a plugin may and may not do, the hooks, how to add or leave one out, and the backlog: [plugins.md](plugins.md). Music (`packages/music`) is the worked example of each hook.
+[plugins.md](plugins.md) covers why plugins exist, what a plugin may and may not do, the hooks, how to add or leave one out, and the backlog. Music (`packages/music`) is the worked example of each hook.
 
 ## Checks against the running app
 
-`scripts/` holds Playwright probes against the dev server and the built extension. They expect the dev server on port 5317. To know a table is up, they wait for its `au:table` performance mark (`tableShown` in `scripts/lib/app.ts`), which carries the row count, not for text on the page; the same marks show on DevTools' Performance timeline.
+`scripts/` holds Playwright probes against the dev server and the built extension. They expect the dev server on port 5317.
 
-- `scripts/check-*.ts` check that something is right: exports open and still sort, screenshots against a baseline; contrast lists the failing pairs, and printing writes PDFs to look at.
-- `scripts/measure-*.ts` only report numbers: loading, scrolling, sorting, searching, menus, a million rows, the exported page's size and opening time, what the extension costs a page, how well encodings are guessed. Each says at its top what it takes (a row count, a CPU slowdown) and runs while you investigate one question, so no command runs them all. [testing.md](testing.md#performance) says which to reach for.
-- `node scripts/measure-encodings.ts` measures the encoding detector on its corpus. Short texts fool it: a Czech two-sentence text is guessed right at low confidence, German in Mac Roman wrong at high confidence. DOS code pages (CP852, CP850) can't be read at all: browsers don't decode them.
+To know a table is up, they wait for its `au:table` performance mark (`tableShown` in `scripts/lib/app.ts`), not for text on the page. The mark carries the row count. The same marks show on DevTools' Performance timeline.
+
+- **`scripts/check-*.ts`** check that something is right. Examples: exports open and still sort, and screenshots match a baseline. The contrast check lists the failing pairs, and the print check writes PDFs to look at.
+- **`scripts/measure-*.ts`** only report numbers. They cover loading, scrolling, sorting, searching, menus, a million rows, the exported page's size and opening time, what the extension costs a page, and how well encodings are guessed.
+  - Each script says at its top what it takes, such as a row count or a CPU slowdown.
+  - Each one answers one question while you investigate it, so no command runs them all.
+  - [testing.md](testing.md#performance) says which one to reach for.
+- **`node scripts/measure-encodings.ts`** measures the encoding detector on its corpus.
+  - Short texts fool it. A Czech two-sentence text is guessed right at low confidence, and German in Mac Roman wrong at high confidence.
+  - DOS code pages (CP852, CP850) can't be read at all, because browsers don't decode them.
 
 ## Licenses
 
-Every build runs `scripts/licenses.ts`: it fails on a shipped package whose license isn't on its allowlist, and writes `THIRD-PARTY-NOTICES.txt`, `sbom.cdx.json` (a CycloneDX SBOM of what that build ships) and `LICENSE.md` into the output. See [LICENSING.md](../LICENSING.md).
+Every build runs `scripts/licenses.ts`. It fails on a shipped package whose license isn't on its allowlist. It writes these into the output:
+
+- `THIRD-PARTY-NOTICES.txt`
+- `sbom.cdx.json`, a CycloneDX SBOM of what that build ships
+- `LICENSE.md`
+
+See [LICENSING.md](../LICENSING.md).

@@ -1,25 +1,38 @@
 # Pictures
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)): a picture file opens as the picture, with what its file says about it.
+A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). A picture file opens as the picture, together with what its file says about it.
 
 ## Picture files
 
-- **Opened** (`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.heic`, `.heif`, `.tif`, `.tiff`, `.bmp`): the picture, fitted to the pane (a click shows it at its own size), and below it:
-  - its format, file size, size in pixels, bit depth, colours (RGB, with alpha, grayscale, palette, CMYK), the frames of an animation, and the DPI it asks to be printed at
-  - from its EXIF: when it was taken (with the time zone offset when the camera wrote one; without one it stays the camera's local time, as EXIF doesn't say which zone), the camera and lens, exposure, aperture, ISO, focal length, flash, the software that last saved it, its artist, copyright and description, its colour profile
-  - where it was taken, as latitude and longitude (and altitude), when the file holds GPS: shown as numbers, nothing is looked up on a map
-  - the text a PNG carries: an AI image tool's prompt and settings (`parameters`, a ComfyUI `prompt` or `workflow`, shown as the structure it is), comments, titles
-- Nothing is written back to the file.
+It opens `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.heic`, `.heif`, `.tif`, `.tiff` and `.bmp` files. The picture is fitted to the pane, and a click shows it at its own size. Below it you see:
 
-The headers are read by each format's spec; EXIF, XMP, ICC and IPTC by [exifr](https://github.com/MikeKovarik/exifr) (MIT), its full browser build.
+- **The file:** format, file size, size in pixels, bit depth, colours (RGB, with alpha, grayscale, palette, CMYK), the frames of an animation, and the DPI it asks to be printed at.
+- **From its EXIF:**
+  - when it was taken
+  - the camera and lens
+  - exposure, aperture, ISO, focal length and flash
+  - the software that last saved it
+  - its artist, copyright and description
+  - its colour profile
+- **Where it was taken**, when the file holds GPS: latitude, longitude and altitude, as numbers. Nothing is looked up on a map.
+- **The text a PNG carries**, such as comments, titles, or an AI image tool's prompt and settings (`parameters`, or a ComfyUI `prompt` or `workflow`, shown as the structure it is).
 
-In VS Code, **Open With… → Arbitrary UI** on a picture opens it this way; VS Code's own image preview stays the default.
+The time it was taken includes the time zone offset when the camera wrote one. Without an offset it stays the camera's local time, because EXIF doesn't say which zone that is.
+
+Nothing is written back to the file.
+
+The headers are read according to each format's spec. EXIF, XMP, ICC and IPTC are read by [exifr](https://github.com/MikeKovarik/exifr) (MIT), using its full browser build.
+
+In VS Code, **Open With… → Arbitrary UI** on a picture opens it this way. VS Code's own image preview stays the default.
 
 ## A folder of pictures
 
-- A folder holding two or more pictures offers **Gallery** among its modes in the web app, beside Details and Tree: they open together as a gallery, in the order of their names.
-- Thumbnails, ordered by name or by date taken (pictures without a date last), read from the files themselves as they scroll into view; nothing is fetched from the web.
-- A click shows one large over the page with all its details; the arrow keys step to the previous and next, Esc closes.
-- A folder's table in the web app can show **Dimensions**, **Taken** and **Camera** for its pictures: hidden at first, shown from the column list, read from each picture's first 256 KB.
-- Below them a table of each picture's name, date taken, camera, size, dimensions and location (as numbers, no map): its search and filters narrow the thumbnails.
-- Any data whose rows each hold a picture (a path in the opened folder, or one in the data) shows this way under `"view": "gallery"`.
+In the web app, a folder that holds two or more pictures offers **Gallery** among its modes, beside Details and Tree. The pictures open together as a gallery, in the order of their names.
+
+- **Thumbnails** are ordered by name or by date taken, with pictures without a date last. They are read from the files themselves as they scroll into view. Nothing is fetched from the web.
+- **A click** shows one picture large, over the page, with all its details. The arrow keys step to the previous and next picture, and Esc closes it.
+- **A table below** lists each picture's name, date taken, camera, size, dimensions and location (as numbers, no map). Its search and filters narrow the thumbnails.
+
+A folder's table in the web app can also show **Dimensions**, **Taken** and **Camera** for its pictures. These columns are hidden at first; you show them from the column list. They are read from each picture's first 256 KB.
+
+Any data whose rows each hold a picture shows this way under `"view": "gallery"`. The picture can be a path in the opened folder or one in the data.

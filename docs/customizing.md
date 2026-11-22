@@ -1,9 +1,17 @@
 # Customizing
 
-How to change what the preview shows and how it looks. Everything here lives in files beside the data (`orders.json` → `orders.hints.json`, `orders.css`, `orders.cs.labels.json`, `orders.schema.json`), so it travels with the data. In the web app, each has its own tab beside the Data tab.
+This doc says how to change what the preview shows and how it looks. Everything here lives in files beside the data, so it travels with the data. For `orders.json`, these are:
+
+- `orders.hints.json`
+- `orders.css`
+- `orders.cs.labels.json`
+- `orders.schema.json`
+
+In the web app, each has its own tab beside the Data tab.
 
 - [Hints](#hints)
 - [Currency conversion](#currency-conversion)
+- [Comparison rules](#comparison-rules)
 - [JSON Schema](#json-schema)
 - [Comments in YAML](#comments-in-yaml)
 - [XML](#xml)
@@ -15,9 +23,31 @@ How to change what the preview shows and how it looks. Everything here lives in 
 
 ## Hints
 
-The Hints tab takes a JSON object. Each key says which field it applies to; each value says how to render it. The editor checks and completes it as you type, and **Reference** beside it shows what the option under the cursor does, its values listed with what each does (in the web app; the Hints schema example lists every option the same way).
+The Hints tab takes a JSON object. Each key says which field it applies to. Each value says how to render it.
 
-Most of what a table's menus set can also go into the hints: sort, filters, totals, grouping and its chart, a scatter plot, the page size, hidden, pinned and below-the-row columns, their widths, fields pulled up from nested objects, colour scales, date styles and conversions. A column hidden or shown is written only where it differs from hiding the columns few rows fill. Until they're in the hints, a strip above the preview offers **Save to hints**, which writes them on the table's own path (`"$.orders"`, `"$.orders[].status"`), leaving the rest of the file as it was, **Always save**, which does the same and from then on saves every file's table changes at once, and **Discard**. The settings turn always saving off again (**Save table changes to hints** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code). A table opened inside a list's row is written for every row's (`"$.orders[].lineItems"`), as they share one layout; a pivot's or a grouped table's isn't written.
+The editor checks and completes the hints as you type. In the web app, **Reference** beside it shows what the option under the cursor does, with each of its values and what that value does. The Hints schema example lists every option the same way.
+
+Most of what a table's menus set can also go into the hints:
+
+- sort, filters and totals
+- grouping and its chart
+- a scatter plot
+- the page size
+- hidden, pinned and below-the-row columns, and their widths
+- fields pulled up from nested objects
+- colour scales, date styles and conversions
+
+A column hidden or shown is written only where it differs from the default, which hides the columns that few rows fill.
+
+### Saving what you set in a table
+
+Until what you set is in the hints, a strip above the preview offers three choices:
+
+- **Save to hints** writes it on the table's own path (`"$.orders"`, `"$.orders[].status"`). It leaves the rest of the file as it was.
+- **Always save** does the same, and from then on saves every file's table changes at once. The settings turn this off again: **Save table changes to hints** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code.
+- **Discard** throws the changes away.
+
+A table opened inside a list's row is written for every row (`"$.orders[].lineItems"`), because the rows share one layout. A pivot's or a grouped table's settings aren't written.
 
 ```json
 {
@@ -57,103 +87,227 @@ Most of what a table's menus set can also go into the hints: sort, filters, tota
 
 ### Keys in a markdown file
 
-A markdown file's tables and code blocks of data are reached by name, so editing the text around them doesn't move the hints off them:
+A markdown file's tables and code blocks of data are reached by name. That way, editing the text around them doesn't move the hints off them. There are three ways to name a block:
 
-- **The name on the fence**, after the language: ` ```csv #sales ` (or Pandoc's `{#sales}`) is `"$.blocks.sales"`, its column `"$.blocks.sales[].city"`. GitHub and other renderers show the language alone and ignore the name.
-- **The heading above it**: the first table or code block under `## Over time` is `"$.blocks[\"#over-time\"]"`, the heading's anchor as GitHub links to it. A renamed heading loses its hints.
-- **Its place**, counting the text between blocks as blocks too: `"$.blocks[3].value"` for a code block, `"$.blocks[5].rows"` for a table. Adding a paragraph above it moves it.
+- **The name on the fence**, after the language. ` ```csv #sales ` (or Pandoc's `{#sales}`) is `"$.blocks.sales"`, and its column is `"$.blocks.sales[].city"`. GitHub and other renderers show the language alone and ignore the name.
+- **The heading above it.** The first table or code block under `## Over time` is `"$.blocks[\"#over-time\"]"`. That is the heading's anchor, as GitHub links to it. A renamed heading loses its hints.
+- **Its place**, counting the text between blocks as blocks too. `"$.blocks[3].value"` is a code block, and `"$.blocks[5].rows"` a table. Adding a paragraph above it moves it.
 
-**Save to hints** writes a block by its fence name, else by its heading, and by its place only when it has neither.
+**Save to hints** names a block by its fence name, else by its heading. It uses the block's place only when it has neither.
 
 ### Options
 
-What a field is called and whether it shows:
+#### What a field is called and whether it shows
 
-- `heading`, on `$` only: the document's title, in big letters above everything, and an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
-- `select`, on `$` only: a JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), and only what it finds shows: `"$.data.products"`, `"$..orders[?@.total > 100]"`. One match shows as that value, still at its place in the document, so the other hints name it by its paths in the document (`$.data.products[].price`) and Alt+click still finds it in the editor. Several show as a list of them under a caption that counts them: a document of its own, which other hints name from `$` (`$[*].price`), with no Alt+click and no schema flags, as the list has no place in the file. Field names apply either way, and so do masks. Nothing found, or a query that isn't JSONPath, says so where the document would be. The query runs in the background, so a slow one (a filter's `match()` or `search()` with a pattern like `(a+)+$`) never freezes the page: change the hint and it stops (in the Chromium extension, whose pages can't start a background worker, it runs on the page). An export carries the whole document and selects again when it opens; the command line's `--select`, or this hint read there, carries only what it finds.
-- `label`: the name shown instead of the key. Without it, a key reads as words (`orderTotal` → "Order Total", `priceCZK` → "Price CZK"), and a heading a person wrote shows as written: every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`); a CSV header shaped like a key (`unit_price`) reads as a key does.
-- `description`: what the field means, on hover over its name.
-- `hidden`: don't show the field. A table column starts hidden but stays in the column list, so a reader can show it. In a table of 50 rows or more, a column that fewer than 1 in 20 rows fill starts hidden on its own, except in a log, and so do OData's own fields in any table (`__metadata`, a column of `__deferred` links, `@odata.*` and `odata.*` annotations; `__metadata` and `@odata.type` stay when the rows' types differ); `false` shows it.
-- `mask`: hide the value itself. Masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). `hidden` only stops showing a field; an exported page still carries it.
+- **`heading`**, on `$` only: the document's title, in big letters above everything. It is also an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
+- **`select`**, on `$` only: a JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)). Only what it finds shows, for example `"$.data.products"` or `"$..orders[?@.total > 100]"`.
+  - **One match** shows as that value, still at its place in the document. So the other hints name it by its paths in the document (`$.data.products[].price`), and Alt+click still finds it in the editor.
+  - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other hints name from `$` (`$[*].price`). It has no Alt+click and no schema flags, because the list has no place in the file.
+  - Field names apply either way, and so do masks.
+  - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
+  - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the hint and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
+  - An export carries the whole document and selects again when it opens. The command line's `--select`, or this hint read there, carries only what it finds.
+- **`label`**: the name shown instead of the key.
+  - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
+  - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).
+  - A CSV header shaped like a key (`unit_price`) reads as a key does.
+- **`description`**: what the field means, shown on hover over its name.
+- **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
+  - in a table of 50 rows or more, a column that fewer than 1 in 20 rows fill, except in a log
+  - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the rows' types differ.
+- **`mask`**: hide the value itself. It is masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). By contrast, `hidden` only stops showing a field, and an exported page still carries it. The masks are:
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
-  - `"ends"`: the last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. Recognisable by its end, but it shows the value's length and layout.
-  - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. Which key it is shows, its length doesn't.
-  - `"email"`: the first letter and the domain, `z•••@example.com`; a value that isn't an email is redacted.
+  - `"ends"`: the last letters and digits, a quarter of them and at most 4, with separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. You can recognise it by its end, but it shows the value's length and layout.
+  - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. It shows which key it is, but not its length.
+  - `"email"`: the first letter and the domain, `z•••@example.com`. A value that isn't an email is redacted.
 
-  A list or object is redacted whole, whatever the mask; an empty value stays empty.
+  A list or object is redacted whole, whatever the mask. An empty value stays empty.
 
-- `collapsed`: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
-- `title`: the field that names these objects in summaries, e.g. `"method"` for payments. Without it, a name-like field wins (`name`, `displayName`…), then a code (`orderNumber`, `sku`), then an id, then a category.
+- **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
+- **`title`**: the field that names these objects in summaries, such as `"method"` for payments. Without it, the first of these wins:
+  1. a name-like field (`name`, `displayName`…)
+  2. a code (`orderNumber`, `sku`)
+  3. an id
+  4. a category
 
-How a value shows:
+#### How a value shows
 
-- `format`: one of `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`, `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`, `code` (as written, in the code font: a shell command, an expression; CSS, HTML, XML and SQL as a block, laid out), or one a plugin adds (Music's `audio`; see each plugin's README). Ignored when the value can't be shown that way. A number under `percent` reads 15 as 15% and one of 1 or less as written unless `sourceUnit` gives its scale, under `duration` in the unit `sourceUnit` names and otherwise as written, its column heading marked, under `date` as Unix seconds or milliseconds from 1973 to 2096, or in the unit `sourceUnit` or a key ending in `micros` or `nanos` names; another number shows as written. Under `date` a string must be ISO 8601 or `/Date(ms)/` as old ASP.NET and OData v2 write it: `05/03/2024` is March 5 or May 3 depending on the country.
-- `linkTemplate`: make every value the key matches a link, e.g. `"https://store.steampowered.com/app/{value}"`. `{value}` is the value as written, URL-encoded, so a slash in it stays inside one path segment; the value itself still reads as it did. A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`), opened as a markdown link to it is; there a slash in the value stays a folder, and a path that climbs out with `..` or starts at `/` gets no link. Only `http` and `https` templates and paths count, one without `{value}` is ignored, and `null`, an empty string, a structure, a chip or an image gets no link. The hint belongs to whoever wrote it: nothing is fetched until the link is clicked. A link that needs two fields, like a coordinate, isn't expressible.
-- `text`: a simple value as markdown would set it: `h1`–`h6`, `bold`, `italic`, `underline`, one or a list (`["h2", "bold"]`, one heading level at most). In an object, a heading takes the field's row without its name; in a table cell it only looks like one. Chips keep their own size.
-- `ellipsis`: where a table cell's value too wide for its column shows "…": `middle` keeps its end (`3f2a8c4e-…41ab07`, a path's file name, a link's last segment: `…/Orders(10248)`), `end` keeps its start, `none` wraps the whole value. Unset, paths, links and IDs get `middle` and other text wraps.
-- `currency`: an ISO 4217 code for money, e.g. `"EUR"`; a number with it shows as money. It wins over the row's own currency field (`currency`, `currencyCode`…), so leave it out when rows name theirs. Inferred, an amount is money only when a field names its currency: the row's `currency`, a field of its own (`priceCurrency` beside `price`, as schema.org writes an Offer; money-rails' `price_currency` beside `price_cents`), or the key's own suffix (`total_price_usd`). A paginator's `total` of 194 shows as 194, not 194.00.
-- `sourceUnit`: what a duration's number counts: `ms`, `s`, `min` or `h`; a number with it shows as a duration (`90` with `"s"` reads 1.5 min). Without it, a number under a key that only says `duration`, `elapsed`, `latency`, `ttl`, `timeout`, `interval`, `uptime` or `delay` shows as written, its column heading marked: 180 is three minutes in one API and 0.18 s in another. A key that says its unit (`durationMs`, `retentionInDays`, `elapsedMicros`) or an ISO 8601 duration (`PT3M`) needs none. For a percentage, `fraction` (0.15 is 15%) or `percent` (15 is 15%). Without it, a percentage of 1 or less shows as written, its column heading marked, as 0.5 may be half or half a percent; one value above 1 puts its whole column on 0-100, and a `range` of `[0, 1]` or `[0, 100]` says the scale too. A ratio, probability or confidence, and a rate the key qualifies (`conversionRate`, `errorRate`), is a fraction; a bare rate, share or progress shows as written. For a bitrate, `bps`, `kbps` or `Mbps`: a bare `bitrate` shows as written, its column heading marked, as Subsonic's `bitRate` of 320 is kbps and ffprobe's `bit_rate` bits per second; a key that says its unit (`bitrateKbps`, `bitsPerSecond`) needs none. For basis points, `bp`: 30 reads `30 bp` with `0.30%` on hover; `basisPoints` needs none, while a bare `bp` (also base pairs) shows the unit without the percent. It names the data's unit, not how it shows.
-- `decimals`: fixed digits after the decimal point, 0 to 100, for numbers, money and percentages.
-- `sourceDecimals`: the digits after the decimal point the numbers are written with (`1004.40` has 2); they keep them, and so do the column's totals and chart labels. A CSV or markdown table column whose numbers are all written with the same digits after the point (`1004.40`, `148.00`) sets it on its own; one whose numbers differ (`12.5` beside `3.25`) shows each as precise as it is. Money and prices keep at least the digits they would anyway (a price `12.5` still reads 12.50, an amount in dollars at least cents); percentages, bytes, durations, a key with its own scale (`cost_micros`) and a column under a `multiplier` go by their own rules; `decimals` wins over it. JSON and YAML numbers don't set it: once read they are values, and most writers drop a trailing zero anyway.
-- `multiplier`: multiply a number before showing it, for a column written in thousands or 万元: `10000` reads `1,234` as `12,340,000`. Totals scale with it; the hover keeps the value as the data has it, as `1234 × 10000`.
-- `dateFormat`: `auto`, `date`, `datetime`, `time`, `iso`, or `relative` ("3 days ago", the exact date on hover). Also per column from its right-click menu.
-- `sourceClock`: what a two-part clock under a duration counts: `h:mm` (a flight's `2:15`, a timesheet's `7:30`) or `m:ss` (a track's `3:45`). Without it such a clock shows as written, its column heading marked, unless one clock in its column has hours (`45:00` beside `1:00:00`, as players write lengths), which puts the column on `m:ss`. A song's length beside its sound is `m:ss` with the Music plugin.
-- `sourceZone`: the IANA time zone a date-time without an offset was written in: `"UTC"` for Python's `utcnow().isoformat()`, `"Europe/Prague"` for a MySQL `DATETIME` written there. Without it, such a time (`2024-03-05T14:30:00`) shows as written, whatever the reader's time zone, never as "in 5 hours", its column heading marked; with it, it is a moment like one with an offset.
-- `values`: what a value reads as, e.g. `{ "P": "Paid" }`. The value itself shows on hover; `tones` and CSS keep using it.
-- `tones`: a chip's colour per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip (or a yes/no mark) takes it; give another `"format": "chip"`.
+- **`format`**: how to show the value. It is ignored when the value can't be shown that way. The formats are:
+  - `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`
+  - `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`
+  - `code`: as written, in the code font, such as a shell command or an expression. CSS, HTML, XML and SQL show as a block, laid out.
+  - `audio`: a sound the value links to or carries, with a player
 
-Tables:
+  How a number reads under some formats:
+  - `percent`: 15 reads as 15%. A number of 1 or less shows as written, unless `sourceUnit` gives its scale.
+  - `duration`: in the unit `sourceUnit` names. Otherwise it shows as written, and its column heading is marked.
+  - `date`: as Unix seconds or milliseconds from 1973 to 2096, or in the unit that `sourceUnit` or a key ending in `micros` or `nanos` names. Another number shows as written.
 
-- `columns`: the only columns the table has, in this order; the others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
-- `add`, on the table: nested fields to pull up as columns (`["customer.name"]`), each beside the field it comes from; unlike `columns`, the others still show.
-- Columns pulled up or converted aren't in the file; `arbitrary-ui add-fields` writes a copy of it where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
-- `width`, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
-- `order`: the columns to lead with; the others follow instead of hiding.
-- `pinned`: keep a column at an edge while the table scrolls sideways: `true` or `"left"` for the left, `"right"` for the right (a total, a status). Also from the column's menu.
-- `detail`: show a column in full on a line under each row instead of as a column (a description, a message). Search, sort and filters still use it.
-- `cards`, on the table: `true` shows every column below its row, so each row reads as a card of fields (an object, list or table under its label, indented), as the toolbar's **Cards** does, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
-- `cardsPerRow`, on the table, with cards: lays up to that many side by side, fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and Save to hints writes it.
-- `pageSize`: items per page. Unset, the reader's **Items per page** in the display settings, else 25.
-- `pager`: where the page buttons sit: `"top"`, `"bottom"` (the row count shown even on one page) or `"both"`. Unset, as the reader's display settings say; set, it wins over them for this table. Folder tables in the web app set `"bottom"`.
-- `sort`, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by, `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
-- `filter`, on a column: what it opens filtered to. The reader can change or clear it; cleared, it stays cleared.
-  - `["paid", "shipped"]`: these values; `null` keeps empty cells.
-  - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, numbers or `yyyy-mm-dd` days.
-  - `{ "min": 100, "max": 500 }`, either alone, with `except` for numbers inside the range to leave out.
-  - `{ "from": "2026-03-01", "to": "2026-03-31" }`, days in the display time zone, either alone, with `except` for days.
+  Under `date`, a string must be ISO 8601, or `/Date(ms)/` as old ASP.NET and OData v2 write it. `05/03/2024` is March 5 or May 3, depending on the country.
+
+- **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
+  - `{value}` is the value as written, URL-encoded, so a slash in it stays inside one path segment. The value itself still reads as it did.
+  - A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`). It opens the way a markdown link to that file does. There, a slash in the value stays a folder. A path that climbs out with `..` or starts at `/` gets no link.
+  - Only `http` and `https` templates and paths count. A template without `{value}` is ignored.
+  - `null`, an empty string, a structure, a chip or an image gets no link.
+  - The hint belongs to whoever wrote it: nothing is fetched until you click the link.
+  - A link that needs two fields, such as a coordinate, can't be expressed.
+- **`text`**: a simple value styled as markdown would style it: `h1`–`h6`, `bold`, `italic`, `underline`. Give one, or a list (`["h2", "bold"]`) with one heading level at most.
+  - In an object, a heading takes the field's row, without its name.
+  - In a table cell it only looks like a heading.
+  - Chips keep their own size.
+- **`ellipsis`**: where "…" shows when a table cell's value is too wide for its column.
+  - `middle` keeps its end: `3f2a8c4e-…41ab07`, a path's file name, or a link's last segment (`…/Orders(10248)`).
+  - `end` keeps its start.
+  - `none` wraps the whole value.
+  - Unset, paths, links and IDs get `middle`, and other text wraps.
+- **`currency`**: an ISO 4217 code for money, such as `"EUR"`. A number with it shows as money.
+  - It wins over the row's own currency field (`currency`, `currencyCode`…), so leave it out when rows name theirs.
+  - Without the hint, an amount is money only when a field names its currency. That can be the row's `currency`, a field of its own, or the key's own suffix (`total_price_usd`). An example of a field of its own is `priceCurrency` beside `price`.
+  - So a paginator's `total` of 194 shows as 194, not 194.00.
+- **`sourceUnit`**: the unit the data's number is in. It names the data's unit, not how it shows. See [below](#units-sourceunit).
+- **`decimals`**: fixed digits after the decimal point, 0 to 100, for numbers, money and percentages.
+- **`sourceDecimals`**: the digits after the decimal point that the numbers are written with. `1004.40` has 2. The numbers keep them, and so do the column's totals and chart labels.
+  - A CSV or markdown table column sets it on its own when all its numbers are written with the same digits after the point (`1004.40`, `148.00`).
+  - A column whose numbers differ (`12.5` beside `3.25`) shows each as precise as it is.
+  - Money and prices keep at least the digits they would anyway. A price `12.5` still reads 12.50, and an amount in dollars has at least cents.
+  - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
+  - `decimals` wins over it.
+  - JSON and YAML numbers don't set it. Once read, they are values, and most writers drop a trailing zero anyway.
+- **`multiplier`**: multiply a number before showing it, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover keeps the value as the data has it, as `1234 × 10000`.
+- **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column from its right-click menu.
+- **`sourceClock`**: what a two-part clock under a duration counts.
+  - `h:mm`, such as a flight's `2:15` or a timesheet's `7:30`.
+  - `m:ss`, such as a track's `3:45`.
+
+  Without it, such a clock shows as written, and its column heading is marked. One exception: when one clock in the column has hours (`45:00` beside `1:00:00`, as players write lengths), the column is read as `m:ss`. With the Music plugin, a song's length beside its sound is `m:ss`.
+
+- **`sourceZone`**: the IANA time zone that a date-time without an offset was written in. Examples: `"UTC"` for Python's `utcnow().isoformat()`, or `"Europe/Prague"` for a MySQL `DATETIME` written there.
+  - Without it, such a time (`2024-03-05T14:30:00`) shows as written, whatever your time zone, and never as "in 5 hours". Its column heading is marked.
+  - With it, the time is a moment, like one with an offset.
+- **`values`**: what a value reads as, such as `{ "P": "Paid" }`. The value itself shows on hover. `tones` and CSS keep using the value itself.
+- **`tones`**: a chip's colour per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip, or a yes/no mark, takes it. Give another value `"format": "chip"`.
+
+##### Units (`sourceUnit`)
+
+`sourceUnit` names the unit the data's number is in, not how it shows.
+
+| The number is | `sourceUnit`            | Without it                                                                                 |
+| ------------- | ----------------------- | ------------------------------------------------------------------------------------------ |
+| A duration    | `ms`, `s`, `min` or `h` | Shows as written under some keys, its column heading marked (see below)                    |
+| A percentage  | `fraction` or `percent` | A value of 1 or less shows as written, its column heading marked (see below)               |
+| A bitrate     | `bps`, `kbps` or `Mbps` | A bare `bitrate` shows as written, its column heading marked                               |
+| Basis points  | `bp`                    | `basisPoints` needs none. A bare `bp` (also base pairs) shows the unit without the percent |
+
+- **Durations.** A number with a unit shows as a duration: `90` with `"s"` reads 1.5 min.
+  - Without it, a number under a key that only says `duration`, `elapsed`, `latency`, `ttl`, `timeout`, `interval`, `uptime` or `delay` shows as written, and its column heading is marked. 180 is three minutes in one API and 0.18 s in another.
+  - A key that says its unit (`durationMs`, `retentionInDays`, `elapsedMicros`) needs none, nor does an ISO 8601 duration (`PT3M`).
+- **Percentages.** `fraction` means 0.15 is 15%. `percent` means 15 is 15%.
+  - Without it, a percentage of 1 or less shows as written, and its column heading is marked, because 0.5 may be half or half a percent.
+  - One value above 1 puts its whole column on 0–100.
+  - A `range` of `[0, 1]` or `[0, 100]` also says the scale.
+  - A ratio, probability or confidence is a fraction, and so is a rate the key qualifies (`conversionRate`, `errorRate`).
+  - A bare rate, share or progress shows as written.
+- **Bitrates.** A bare `bitrate` shows as written, and its column heading is marked. Subsonic's `bitRate` of 320 is kbps, while ffprobe's `bit_rate` is bits per second. A key that says its unit (`bitrateKbps`, `bitsPerSecond`) needs none.
+- **Basis points.** With `bp`, 30 reads `30 bp`, with `0.30%` on hover.
+
+#### Tables
+
+- **`columns`**: the only columns the table has, in this order. The others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
+- **`add`**, on the table: nested fields to pull up as columns (`["customer.name"]`). Each one goes beside the field it comes from. Unlike with `columns`, the other columns still show.
+- Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
+- **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
+- **`order`**: the columns to lead with. The others follow instead of hiding.
+- **`pinned`**: keep a column at an edge while the table scrolls sideways. `true` or `"left"` pins it on the left, and `"right"` on the right, for example a total or a status. You can also set it from the column's menu.
+- **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
+- **`cards`**, on the table: `true` shows every column below its row, so each row reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
+- **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and Save to hints writes it.
+- **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25.
+- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the row count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table. Folder tables in the web app set `"bottom"`.
+- **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by. Give `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
+- **`filter`**, on a column: what it opens filtered to. You can change or clear it, and once cleared, it stays cleared. The filters are:
+  - `["paid", "shipped"]`: these values. `null` keeps empty cells.
+  - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, give numbers or `yyyy-mm-dd` days.
+  - `{ "min": 100, "max": 500 }`, or either alone. Add `except` for numbers inside the range to leave out.
+  - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. Add `except` for days to leave out.
   - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text, ignoring case.
   - `"duplicates"`: rows whose value appears more than once.
-  - `"empty"`: empty cells, on any kind of column: no such field (shown as —), `null` or `""`. `"notEmpty"`: every other cell; `0`, `false` and `[]` are values.
-  - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`). For an API where they mean different things: never sent, cleared, typed blank.
-- `aggregate`: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. Also from the column's menu. In a table shown as a tree, each group's line carries its own rows' total under the column too, and sorting by that column ranks each level's groups by their totals beside its rows (a folder by its size).
-- `scale`: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
-- `range`: the values that colour scale runs between, low to high: `[1, 5]` for a rating out of 5. Unset, the column's own lowest and highest.
-- `convert`: convert money to one currency. See [Currency conversion](#currency-conversion).
+  - `"empty"`: empty cells, on any kind of column. Empty means no such field (shown as —), `null` or `""`.
+  - `"notEmpty"`: every other cell. `0`, `false` and `[]` are values.
+  - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`). This is for an API where they mean different things: never sent, cleared, typed blank.
+- **`aggregate`**: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. You can also set it from the column's menu. In a table shown as a tree:
+  - Each group's line carries its own rows' total under the column too.
+  - Sorting by that column ranks each level's groups by their totals, beside its rows. For example, a folder ranks by its size.
+- **`scale`**: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
+- **`range`**: the values that colour scale runs between, low to high, such as `[1, 5]` for a rating out of 5. Unset, it runs between the column's own lowest and highest.
+- **`convert`**: convert money to one currency. See [Currency conversion](#currency-conversion).
 
-Layout (`view`), which forces how a structure is laid out:
+#### Layout (`view`)
 
-- `auto`, `table`, `list`, `object`, `chips`
-- `json`: the structure written out as JSON, coloured, with Copy, whatever the file's format: a YAML file's part reads as JSON.
-- `code`: the structure as the file writes it, comments and spacing kept, without its key and in the file's language (a markdown table as its pipes), coloured, with Copy. A masked or selected document, or a host without the text, writes it out as JSON. A table's toolbar sets it (**Code**), as its right-click menu does (**Show as code**), and the **Rows** and **Cards** buttons above the code take it off; **Save to hints** writes either on the table's own path.
-- `pivot`: turns `{ a: {…}, b: {…} }` into one row per key with a column for each of `a`, `b`. It's automatic for translations keyed by language (missing keys highlighted) and configs keyed by environment (differences highlighted).
-- `diff`: compares two lists of rows, matched by a key column. Both comparisons follow the `compare` rules: see [Comparison rules](#comparison-rules).
-- `graph`: draws a table's rows as links between two of its columns, named by `from` and `to` (e.g. `"origin"`, `"destination"`).
-- `tiles`: a list as a file manager's icons, each row a tile named by its `title` field (`"title": "path"`) and showing a picture it holds, or the icon a column's `icons` hint gives its value (`"type": { "icons": { "folder": "folder", "json": "file-json" } }`; icons: `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `alert`, `lock`). `tileSize` is `small`, `medium` (unset) or `large`. Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` hints; unset, the reader's **Items per page**, else 100. `badge` names a field whose value, where a row has one, marks its tile with a small icon in the corner (that field's `icons` hint) and a name on hover (its `values` hint): `{ "$": { "view": "tiles", "badge": "state" }, "state": { "hidden": true, "icons": { "gone": "alert" }, "values": { "gone": "Not there" } } }`.
-- `gallery` (the Pictures plugin): thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them.
-- one a plugin adds (Music's `playlist`; see each plugin's README).
+`view` forces how a structure is laid out:
 
-Charts, on the table: `$` when the data is the list itself, the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`):
+- **`auto`, `table`, `list`, `object`, `chips`.**
+- **`json`**: the structure written out as JSON, coloured, with Copy, whatever the file's format. A YAML file's part reads as JSON.
+- **`code`**: the structure as the file writes it, coloured, with Copy.
+  - Comments and spacing are kept. It shows without its key, in the file's language. A markdown table shows as its pipes.
+  - A masked or selected document, or a host without the text, writes it out as JSON.
+  - A table's toolbar sets it (**Code**), and so does its right-click menu (**Show as code**). The **Rows** and **Cards** buttons above the code take it off.
+  - **Save to hints** writes either on the table's own path.
+- **`pivot`**: turns `{ a: {…}, b: {…} }` into one row per key, with a column for each of `a` and `b`. It's automatic for:
+  - translations keyed by language, with missing keys highlighted
+  - configs keyed by environment, with differences highlighted
+- **`diff`**: compares two lists of rows, matched by a key column. Both comparisons, `pivot` and `diff`, follow the `compare` rules. See [Comparison rules](#comparison-rules).
+- **`graph`**: draws a table's rows as links between two of its columns, named by `from` and `to` (such as `"origin"` and `"destination"`).
+- **`tiles`**: a list shown as a file manager's icons. See [below](#tiles).
+- **`gallery`**: thumbnails of rows that each hold a picture, with their details in a table under them. The picture can be a path in the opened folder, or one in the data.
+- **`playlist`** and the other views for sound, pictures and video: see [sound and music](../packages/music/README.md), [pictures](../packages/pictures/README.md) and [video](../packages/video/README.md).
 
-- `chart: "treemap"` with `tree` (no `groupBy`): the tree as nested rectangles sized by a column the table sums (`aggregate: "sum"`; `measure` picks one where it sums several), a click on a group opening it, a path above going back up. The toolbar's Treemap button opens and closes it too.
-- `groupBy` with `chart` (`bars`, `line`, `pie`, `treemap`, `spread`), `measure` and `split` (the column to stack by, one with 2 to 12 values); without `groupBy` they do nothing, and a `line` over groups that aren't dates draws bars. `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table; unset, the chart counts rows. For `spread`, the column whose values it spreads.
+##### Tiles
+
+- Each row is a tile, named by its `title` field (`"title": "path"`).
+- A tile shows a picture it holds, or the icon a column's `icons` hint gives its value: `"type": { "icons": { "folder": "folder", "json": "file-json" } }`.
+- The icons are `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `alert` and `lock`.
+- `tileSize` is `small`, `medium` (unset) or `large`.
+- Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` hints. Unset, the reader's **Items per page** applies, else 100.
+- `badge` names a field whose value marks its tile, where a row has one. The mark is a small icon in the corner (that field's `icons` hint), with a name on hover (its `values` hint):
+
+  ```json
+  {
+  	"$": { "view": "tiles", "badge": "state" },
+  	"state": {
+  		"hidden": true,
+  		"icons": { "gone": "alert" },
+  		"values": { "gone": "Not there" }
+  	}
+  }
+  ```
+
+#### Charts
+
+Chart hints go on the table: on `$` when the data is the list itself, or on the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`).
+
+- **`chart: "treemap"` with `tree`** (no `groupBy`): the tree as nested rectangles.
+  - The rectangles are sized by a column the table sums (`aggregate: "sum"`). Where it sums several, `measure` picks one.
+  - A click on a group opens it, and a path above goes back up.
+  - The toolbar's Treemap button opens and closes it too.
+- **`groupBy` with `chart`, `measure` and `split`**:
+  - `chart` is `bars`, `line`, `pie`, `treemap` or `spread`.
+  - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts rows. For `spread`, it is the column whose values it spreads.
+  - `split` is the column to stack by, one with 2 to 12 values.
+  - Without `groupBy`, they do nothing.
+  - A `line` over groups that aren't dates draws bars.
 
   ```json
   { "$.orders": { "groupBy": "city", "chart": "pie", "measure": "items" } }
   ```
 
-  Items by city: each slice is the sum of `items` over that city's orders.
+  This charts items by city: each slice is the sum of `items` over that city's orders.
 
-- `period`, when `groupBy` names a date column: what each group spans, `day`, `week` (ISO weeks, from Monday), `month`, `quarter` or `year`, in the time zone the dates are shown in; `exact` makes each distinct value its own group. Unset, the period that gives a handful to a few dozen groups over the dates' span. Picking one in the table's **Group dates by** and **Save to hints** writes it.
+- **`period`**, when `groupBy` names a date column: what each group spans, in the time zone the dates are shown in.
+  - `day`, `week` (ISO weeks, from Monday), `month`, `quarter` or `year`.
+  - `exact` makes each distinct value its own group.
+  - Unset, it is the period that gives a handful to a few dozen groups over the dates' span.
+  - Picking one in the table's **Group dates by**, then **Save to hints**, writes it.
 
   ```json
   {
@@ -166,11 +320,29 @@ Charts, on the table: `$` when the data is the list itself, the list's path when
   }
   ```
 
-- `scatter`: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`. With `quadrants` it is a quadrant chart: each axis on the scale its values are given on (0–1, 1–5, 0–10, 0–100, else their range), split at its middle or at `split` (`{ "x": 3, "y": 3 }`), each dot named by the table's `title` field, the quarters named by four names, top right, top left, bottom left, bottom right, or not at all (`true`): `"$": { "title": "feature", "scatter": { "x": "useful", "y": "cool", "quadrants": ["Build now", "Toys", "Drop", "Chores"] } }`.
+- **`scatter`**: `"$": { "scatter": { "x": "area", "y": "price", "color": "city" } }`.
+- **`scatter` with `quadrants`** makes a quadrant chart:
+  - Each axis is on the scale its values are given on: 0–1, 1–5, 0–10, 0–100, or else their range.
+  - Each axis is split at its middle, or at `split` (`{ "x": 3, "y": 3 }`).
+  - Each dot is named by the table's `title` field.
+  - The quarters are named by four names (top right, top left, bottom left, bottom right), or not at all (`true`).
+
+  ```json
+  {
+  	"$": {
+  		"title": "feature",
+  		"scatter": {
+  			"x": "useful",
+  			"y": "cool",
+  			"quadrants": ["Build now", "Toys", "Drop", "Chores"]
+  		}
+  	}
+  }
+  ```
 
 ## Currency conversion
 
-A money column whose rows use different currencies can't be summed as is. `convert` adds a converted column next to it, e.g. **Amount (EUR)** (key `amount_EUR`), and leaves the original untouched.
+A money column whose rows use different currencies can't be summed as it is. `convert` adds a converted column next to it, such as **Amount (EUR)** (key `amount_EUR`), and leaves the original untouched.
 
 ```json
 {
@@ -199,15 +371,22 @@ A money column whose rows use different currencies can't be summed as is. `conve
 }
 ```
 
-- `rate`: a field on each row. The amount is multiplied by it, or divided with `divide: true` (for "units per target" rates). The data can't tell the two apart, so the hint has to say.
-- `rates`: a fixed table keyed by the row's `currency` field: 1 unit of the key is that many units of `to`.
-- Rows already in `to` need no rate. Rows that can't be converted are left out of totals rather than added in the wrong unit.
-- The converted column is an ordinary column: total, sort, group, chart and export it. An `aggregate` on the source moves to it, since a total of mixed currencies means nothing.
+- **`rate`**: a field on each row. The amount is multiplied by it, or divided with `divide: true`, for "units per target" rates. The data can't tell the two apart, so the hint has to say.
+- **`rates`**: a fixed table keyed by the row's `currency` field. 1 unit of the key is that many units of `to`.
+- Rows already in `to` need no rate.
+- Rows that can't be converted are left out of totals, rather than added in the wrong unit.
+- The converted column is an ordinary column: you can total, sort, group, chart and export it. An `aggregate` on the source moves to it, because a total of mixed currencies means nothing.
 - When rows have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without a hint.
 
 ## Comparison rules
 
-Calling the same API twice gives two responses that differ in their `requestId` and `timestamp` every time. Compared as they are, those two rows hide the delivery date that really moved. `compare` says which differences don't count. It works the same in every comparison: files opened together, a `pivot` view, and a `diff` of two lists.
+Calling the same API twice gives two responses that differ in their `requestId` and `timestamp` every time. Compared as they are, those two rows hide the delivery date that really moved.
+
+`compare` says which differences don't count. It works the same in every comparison:
+
+- files opened together
+- a `pivot` view
+- a `diff` of two lists
 
 ```json
 {
@@ -236,37 +415,85 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 }
 ```
 
-- `false`: not compared. The field still shows, marked **not compared** (a diff's column says so in its heading), and never counts as a difference.
-- `unordered`: a list holds the same items in any order. Lists of objects are matched by their id field where they have one (they already are, side by side), else by their values.
-- `by`: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, the column its rows are matched by. It applies to that list only.
-- `tolerance`: numbers at most this far apart are the same. `relative`: apart by at most this fraction of the larger (`0.01` is 1%). With both, passing either is enough.
-- `ignoreCase`: `Shipped` and `SHIPPED` are the same. `trim`: text that differs only in spaces, tabs or line breaks at its ends is the same.
+- **`false`**: not compared. The field still shows, marked **not compared**, and never counts as a difference. A diff's column says so in its heading.
+- **`unordered`**: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, as they already are side by side. Otherwise they are matched by their values.
+- **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the rows are matched by. It applies to that list only.
+- **`tolerance`**: numbers at most this far apart are the same.
+- **`relative`**: numbers apart by at most this fraction of the larger are the same (`0.01` is 1%). With both `tolerance` and `relative`, passing either is enough.
+- **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
+- **`trim`**: text that differs only in spaces, tabs or line breaks at its ends is the same.
 
-Where they go:
+Where the rules go:
 
-- On the comparison itself (`"$"` for files opened together, the path of a `pivot` or `diff`), a rule applies to every value.
-- On a field name, at any depth, or a path, it applies to that field and to what it holds, its options over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every row: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
-- Files opened together read their rules from a `.hints.json` opened with them, any name (`get-order.hints.json` beside `get-order.first-call.json` and `get-order.second-call.json`). It is the comparison's hints; the view the files ask for is added to it when its `"$"` names none.
+- **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.
+- **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every row: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
+- **Files opened together** read their rules from a `.hints.json` opened with them, by any name. For example, `get-order.hints.json` beside `get-order.first-call.json` and `get-order.second-call.json`. It holds the comparison's hints. When its `"$"` names no view, the view the files ask for is added to it.
 
-The comparison's **Ignore…** button turns on letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save to hints** writes them as the comparison's `compare`. **Copy differences…** beside it copies what differs under the rules, as a Markdown list or a JSON Patch; `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
+The comparison has two buttons:
+
+- **Ignore…** turns on rules for letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save to hints** writes them as the comparison's `compare`.
+- **Copy differences…** copies what differs under the rules, as a Markdown list or a JSON Patch. `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
 
 ## JSON Schema
 
-A JSON Schema for the data is read as hints, under the Hints tab's own (which win where both say something):
+A JSON Schema for the data is read as hints. The Hints tab's own hints win where both say something.
 
-- `title` names a field or column; `description` explains it on hover.
-- `format` (`date-time`, `date`, `duration`, `email`, `uri`) settles how values show; so does `contentMediaType` on a string: `image/…` shows its base64 as the image, `text/markdown` renders it.
-- `type: integer` shows no decimals; `multipleOf` as many as it has (`0.01` → two).
-- `minimum` and `maximum` together (or their `exclusive` forms) set the `range` a colour scale runs over. One alone sets nothing: `minimum: 0` says a value can't be negative, not where a scale ends.
-- A short `enum` of words shows as chips. Named values show their names (`oneOf: [{ "const": "P", "title": "Paid" }]`, or `enum` with `x-enumNames`).
+- `title` names a field or column. `description` explains it on hover.
+- `format` (`date-time`, `date`, `duration`, `email`, `uri`) settles how values show.
+- `contentMediaType` on a string does too: `image/…` shows its base64 as the image, and `text/markdown` renders it.
+- `type: integer` shows no decimals. `multipleOf` shows as many as it has (`0.01` → two).
+- `minimum` and `maximum` together, or their `exclusive` forms, set the `range` a colour scale runs over. One alone sets nothing: `minimum: 0` says a value can't be negative, not where a scale ends.
+- A short `enum` of words shows as chips.
+- Named values show their names: `oneOf: [{ "const": "P", "title": "Paid" }]`, or `enum` with `x-enumNames`.
 - A table's columns follow the order of its `properties`.
-- `$ref`, `allOf`, and nullable `anyOf` are followed, and so is each form a `oneOf` or `anyOf` allows: a field one form describes takes its title and format wherever it appears, and a field several describe takes what they agree on (one form's "Amount" against another's "Refunded" gives neither). A `$ref` can point into another file by its path from the schema's folder (`"defs/money.json#/$defs/amount"`), as generated and OpenAPI schemas split theirs, when the data is in an opened folder; a file outside that folder, or a URL, is left out. The **Invoices with shared schema** and **Credit notes with shared schema** examples share one file of types; **API response with components** points into an OpenAPI-style definitions file.
+- `$ref`, `allOf` and nullable `anyOf` are followed, and so is each form a `oneOf` or `anyOf` allows.
+  - A field one form describes takes its title and format wherever it appears.
+  - A field several forms describe takes what they agree on. One form's "Amount" against another's "Refunded" gives neither.
+- A `$ref` can point into another file, by its path from the schema's folder (`"defs/money.json#/$defs/amount"`). Generated and OpenAPI schemas split theirs this way. This works when the data is in an opened folder. A file outside that folder, or a URL, is left out.
+  - The **Invoices with shared schema** and **Credit notes with shared schema** examples share one file of types.
+  - **API response with components** points into an OpenAPI-style definitions file.
 
-The schema comes from `orders.schema.json` beside `orders.json`, opened or dropped with it, or from the data's own `"$schema"` when that's a path within an opened folder. A `$schema` URL isn't fetched. The **Orders with schema** example shows a terse export made readable this way. Data without one gets one from **Export → JSON Schema of this data** ([schema-inference.md](schema-inference.md)).
+### Where the schema comes from
 
-Where the schema says a value takes exactly one of several forms (`oneOf`), the forms show as tabs above the object's fields, the one it takes open. The others can't be opened: they show what else the value could be, and hovering one gives its `description` and the fields it would have. A tab is named by the form's `title`; else by the value that tells it apart (`"type": { "const": "bank_transfer" }` → Bank Transfer, or the name the hints give that value); else by the definition it refers to (`#/$defs/BankTransfer`); else by a field no other form has. A value that takes none of the forms, or fits several, has no tab open and a line under them says so. In a table, the cell names the form before its summary, and the tabs show when it opens. `anyOf`, where a value may fit several forms at once, shows no tabs. The **Payments by method** and **Webhook deliveries** examples show both.
+- `orders.schema.json` beside `orders.json`, opened or dropped with it
+- the data's own `"$schema"`, when that's a path within an opened folder. A `$schema` URL isn't fetched.
 
-The data is checked against the schema too: a value that breaks it (a wrong type, a value the schema doesn't list, a number past its `minimum` or `maximum`, a required field left out) carries a red flag, and hovering it says what the schema expects there. A required field that has nowhere to show is named where it would be: a column no row holds on the table's header, an object's missing fields on its title (in red), the document's own above its fields. The check runs beside the page, so a large file shows first and its flags follow. Exported pages carry the schema and check it the same way.
+The **Orders with schema** example shows a terse export made readable this way. For data without a schema, **Export → JSON Schema of this data** writes one ([schema-inference.md](schema-inference.md)).
+
+### One of several forms (`oneOf`)
+
+Where the schema says a value takes exactly one of several forms (`oneOf`), the forms show as tabs above the object's fields. The form the value takes is open.
+
+- The other tabs can't be opened. They show what else the value could be. Hovering one gives its `description` and the fields it would have.
+- A value that takes none of the forms, or fits several, has no tab open, and a line under the tabs says so.
+- In a table, the cell names the form before its summary, and the tabs show when it opens.
+- `anyOf`, where a value may fit several forms at once, shows no tabs.
+
+A tab is named by the first of these that exists:
+
+1. the form's `title`
+2. the value that tells the form apart: `"type": { "const": "bank_transfer" }` → Bank Transfer, or the name the hints give that value
+3. the definition it refers to (`#/$defs/BankTransfer`)
+4. a field no other form has
+
+The **Payments by method** and **Webhook deliveries** examples show both `oneOf` and `anyOf`.
+
+### Checking the data
+
+The data is checked against the schema too. A value that breaks it carries a red flag, and hovering it says what the schema expects there. Values that break it include:
+
+- a wrong type
+- a value the schema doesn't list
+- a number past its `minimum` or `maximum`
+- a required field left out
+
+A required field that has nowhere to show is named where it would be:
+
+- a column no row holds, on the table's header
+- an object's missing fields, on its title, in red
+- the document's own missing fields, above its fields
+
+The check runs beside the page, so a large file shows first and its flags follow. Exported pages carry the schema and check it the same way.
 
 ## Comments in YAML
 
@@ -274,12 +501,12 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 
 - A comment above a key, or after its value on the same line, belongs to that key.
 - A comment on a key inside list items explains that field in every item, so it shows on the table's column heading.
-- A comment set apart by a blank line (a file's header) belongs to no key.
-- In a comparison, comments that agree show once; ones that differ each show, named by their file.
+- A comment set apart by a blank line, such as a file's header, belongs to no key.
+- In a comparison, comments that agree show once. Comments that differ each show, named by their file.
 
 ## XML
 
-An XML file is read into the same document JSON is, so hints name its paths the same way. The mapping follows Goessner's convention ("Converting Between XML and JSON", XML.com, 2006), the one most XML-to-JSON libraries use:
+An XML file is read into the same kind of document as JSON, so hints name its paths the same way. The mapping follows Goessner's convention ("Converting Between XML and JSON", XML.com, 2006), which most XML-to-JSON libraries use:
 
 | XML                                    | Document                                           |
 | -------------------------------------- | -------------------------------------------------- |
@@ -291,14 +518,20 @@ An XML file is read into the same document JSON is, so hints name its paths the 
 | `<atom:link href="…"/>`                | `"atom:link": { "@href": "…" }`                    |
 | `<![CDATA[<b>bold</b>]]>`, `&lt;b&gt;` | text: `<b>bold</b>`                                |
 
-- **Lists and objects are decided for the whole file.** An element that repeats among its siblings anywhere is a list at every place with that path, so a test suite with one test case still has a list of them. An element with attributes or child elements anywhere is an object everywhere: its text then goes under `#text`, and an empty one is `{}`. Rows of a table come out with the same columns. A file in which an element never repeats (a feed with one item) still reads it as one object: nothing in the file says it could be more.
-- **Text becomes numbers and yes/no a path at a time**, the way a CSV column does: `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
+- **Lists and objects are decided for the whole file.**
+  - An element that repeats among its siblings anywhere is a list at every place with that path. So a test suite with one test case still has a list of them.
+  - An element with attributes or child elements anywhere is an object everywhere. Its text then goes under `#text`, and an empty one is `{}`.
+  - Rows of a table come out with the same columns.
+  - In a file where an element never repeats, such as a feed with one item, it reads as one object. Nothing in the file says it could be more.
+- **Text becomes numbers and yes/no a path at a time**, the way a CSV column does. `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
 - **Namespace prefixes stay as written** (`atom:link`, `dc:creator`), and so do `xmlns` declarations, as attributes.
-- **Headings read the names as words**: `@time` is headed "Time", `#text` "Text", `dc:creator` "Creator", OData's `d:CustomerID` "Customer ID": a namespace prefix is left out, unless a field beside it has the same name without one (RSS's `link` and `atom:link` read "Link" and "Atom Link"). **Headings: Property names** in the display settings shows them as written.
-- **Mixed content** (`<p>Hello <b>you</b></p>`) keeps the text runs joined under `#text` and the elements beside it; their order between each other is lost.
-- **The root element costs no level** of what starts open: a feed's items open with the page, as a JSON feed's would.
-- **Comments** explain the element right below them, as YAML's explain a key. Inside list items they explain that field in every item.
-- **Entities** other than XML's own five and character references (`&nbsp;` from a DTD) stay as written: no DTD is read, so nothing is expanded and no outside file is fetched.
+- **Headings read the names as words.** `@time` is headed "Time", `#text` "Text", `dc:creator` "Creator", and OData's `d:CustomerID` "Customer ID".
+  - A namespace prefix is left out, unless a field beside it has the same name without one. RSS's `link` and `atom:link` read "Link" and "Atom Link".
+  - **Headings: Property names** in the display settings shows them as written.
+- **Mixed content** (`<p>Hello <b>you</b></p>`) keeps the text runs joined under `#text`, and the elements beside it. Their order between each other is lost.
+- **The root element costs no level** of what starts open. A feed's items open with the page, as a JSON feed's would.
+- **Comments** explain the element right below them, as YAML's explain a key. Inside list items, they explain that field in every item.
+- **Entities** other than XML's own five, and other than character references, stay as written (`&nbsp;` from a DTD). No DTD is read, so nothing is expanded and no outside file is fetched.
 
 Paths in hints, for a JUnit report and an RSS feed:
 
@@ -319,11 +552,11 @@ Paths in hints, for a JUnit report and an RSS feed:
 }
 ```
 
-`#text` is quoted in brackets, as JSONPath needs; `@name` and prefixed names (`atom:link`) go as they are.
+`#text` is quoted in brackets, as JSONPath needs. `@name` and prefixed names (`atom:link`) go as they are.
 
 ## Labels in other languages
 
-A labels file words the data in one language: `orders.cs.labels.json` beside `orders.json` (`pt-BR` and other regional tags work too). It's keyed like hints and holds a field's label, or its label and what its values read as:
+A labels file words the data in one language, such as `orders.cs.labels.json` beside `orders.json`. `pt-BR` and other regional tags work too. It's keyed like hints. Each entry holds a field's label, or its label and what its values read as:
 
 ```json
 {
@@ -335,10 +568,13 @@ A labels file words the data in one language: `orders.cs.labels.json` beside `or
 }
 ```
 
-The same wording can come in every language at once, each entry holding its languages, in two kinds of file:
+The same wording can come in every language at once, with each entry holding its languages. There are two kinds of such file:
 
-- **A data file's own**, `orders.labels.json` beside `orders.json`, keyed like hints (by field name or path).
-- **A folder's**, `labels.json`, keyed by field name only. It words every data file in its folder and in the folders below it, so a folder of many small files in many languages needs one file. Where folders inside each other each have one, the nearest to the data file wins, field by field; the search stops at the opened folder (in VS Code, the file's workspace folder; on the command line, `--root`, see [cli.md](cli.md)) and never reads above it.
+- **A data file's own**, `orders.labels.json` beside `orders.json`. It is keyed like hints, by field name or path.
+- **A folder's**, `labels.json`, keyed by field name only.
+  - It words every data file in its folder and in the folders below it. So a folder of many small files in many languages needs one file.
+  - Where folders inside each other each have one, the nearest to the data file wins, field by field.
+  - The search stops at the opened folder and never reads above it. In VS Code, that is the file's workspace folder. On the command line, it is `--root` (see [cli.md](cli.md)).
 
 ```json
 {
@@ -350,26 +586,34 @@ The same wording can come in every language at once, each entry holding its lang
 }
 ```
 
-Which wording shows:
+### Which wording shows
 
-- The labels apply over the hints in the reader's language: the language picked in the header, else the browser's. The closest language wins, from region to language to English (`cs-CZ`, then `cs`, then `en`), so a field the reader's language leaves out reads in English when a file has it.
-- Within one language, the narrower file wins, field by field: a folder's `labels.json`, then a nearer folder's, then the data file's own `orders.labels.json`, then its file in that one language, `orders.cs.labels.json`.
-- Hints stay the same for every language.
-- Files opened or dropped together are compared as one document: a `labels.json` among them words them all, and each file's own labels word its part. A single file opened or dropped on its own has no folder, so no `labels.json`.
-- The **Labels** tab edits the data file's own `orders.labels.json` when it has one; otherwise the file in the reader's language, and it starts one when there's none. A folder's `labels.json` is edited outside the app; what's wrong in it shows under the preview.
-- A data file named like a language (`report.en.json`) reads `report.en.labels.json` as its own; for `report.json` beside it, that same file is its English one.
+- **The labels apply over the hints in your language.** That is the language picked in the header, else the browser's.
+- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`. So a field your language leaves out reads in English when a file has it.
+- **Within one language, the narrower file wins**, field by field. From widest to narrowest:
+  1. a folder's `labels.json`
+  2. a nearer folder's `labels.json`
+  3. the data file's own `orders.labels.json`
+  4. its file in that one language, `orders.cs.labels.json`
+- **Hints stay the same** for every language.
+- **Files opened or dropped together** are compared as one document. A `labels.json` among them words them all, and each file's own labels word its part. A single file opened or dropped on its own has no folder, so it has no `labels.json`.
+- **The Labels tab** edits the data file's own `orders.labels.json` when it has one. Otherwise it edits the file in your language, and starts one when there's none. A folder's `labels.json` is edited outside the app. What's wrong in it shows under the preview.
+- **A data file named like a language** (`report.en.json`) reads `report.en.labels.json` as its own. For `report.json` beside it, that same file is its English one.
 
 ## The UI's language
 
-- The header's first picker sets the UI's language. The one beside it sets how numbers and dates are written and the order text sorts in, following the language unless picked; its list includes locales the UI has no words for, such as Chinese (Simplified and Traditional), so English words can sit over `1,234.5万`, `2024年3月5日` and pinyin-sorted names.
-- English, Czech, Slovak and Ukrainian are built in.
-- Another language comes from an `xx.ui.yaml` file (`de.ui.yaml`, `pt-BR.ui.yaml`) directly in an opened folder, not in a folder inside it: a copy of [en.yaml](../packages/core/src/i18n/en.yaml), whose comments say where each message appears, with the messages translated. `xx.ui.json` with flat keys works too.
-- A message the file leaves out shows from the nearest language that has it: `de-AT`, then `de`, then English.
+- **The header's first picker** sets the UI's language.
+- **The picker beside it** sets how numbers and dates are written, and the order text sorts in. It follows the language unless you pick one. Its list includes locales the UI has no words for, such as Chinese (Simplified and Traditional). So English words can sit over `1,234.5万`, `2024年3月5日` and pinyin-sorted names.
+- **English, Czech, Slovak and Ukrainian** are built in.
+- **Another language** comes from an `xx.ui.yaml` file (`de.ui.yaml`, `pt-BR.ui.yaml`). Put it directly in an opened folder, not in a folder inside it.
+  - The file is a copy of [en.yaml](../packages/core/src/i18n/en.yaml), with the messages translated. Its comments say where each message appears.
+  - `xx.ui.json` with flat keys works too.
+- **A message the file leaves out** shows from the nearest language that has it: `de-AT`, then `de`, then English.
 - [The translator's guide](../packages/core/src/i18n/README.md) covers plurals, quoting and wording.
 
 ## Custom CSS
 
-The CSS tab applies to the preview only: every rule is nested under `.au-root`. Use `&` for the root itself, e.g. `[data-theme="dark"] & .au-th { … }` for dark mode.
+The CSS tab applies to the preview only: every rule is nested under `.au-root`. Use `&` for the root itself. For example, `[data-theme="dark"] & .au-th { … }` applies in dark mode.
 
 ```css
 .au-th {
@@ -438,9 +682,9 @@ The CSS tab applies to the preview only: every rule is nested under `.au-root`. 
 | `.au-fence`, `.au-fence-caption`                                                                                                         | A fenced block in markdown that other tools draw (`data-lang`: `mermaid`, `geojson`…): its code under a caption saying what it is, or a plugin's drawing of it (`data-drawn`)                                                                                                                                                                                                     |
 | `.au-tooltip`                                                                                                                            | A tooltip, on hover, keyboard focus or a long press                                                                                                                                                                                                                                                                                                                               |
 
-A plugin's own hooks are in its README: [Music](../packages/music/README.md#css-hooks).
+The music player's hooks are in [its README](../packages/music/README.md#css-hooks).
 
-`.au-brand`, the line under the document naming what shows it, sits outside `.au-root`: the data's CSS doesn't reach it, the page hosting the viewer does (around the `<arbitrary-ui>` tag, `arbitrary-ui::part(brand)`). See [embedding.md](embedding.md#the-line-under-the-document).
+`.au-brand` is the line under the document that names what shows it. It sits outside `.au-root`, so the data's CSS doesn't reach it. The page hosting the viewer does reach it. Around the `<arbitrary-ui>` tag, that is `arbitrary-ui::part(brand)`. See [embedding.md](embedding.md#the-line-under-the-document).
 
 ## Colour scales
 
@@ -450,12 +694,15 @@ A number column's right-click menu has **Colour**:
 - **Bar**: a bar behind each value, from zero.
 - **± around 0**, when the column has values on both sides of zero: red below, blue above.
 
-The `scale` hint sets one up front: `"amount": { "scale": "shade" }`. It runs from the column's lowest value to its highest, so ratings that all came in high still span light to dark; `"range": [1, 5]` runs it over the whole scale instead, as does a JSON Schema's `minimum` and `maximum`.
+The `scale` hint sets one up front: `"amount": { "scale": "shade" }`.
+
+- It runs from the column's lowest value to its highest. So ratings that all came in high still span light to dark.
+- `"range": [1, 5]` runs it over the whole scale instead. A JSON Schema's `minimum` and `maximum` do the same.
 
 For anything else, number cells carry two CSS custom properties:
 
 - `--value`: the raw number.
-- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all rows, not just the page shown; with a `range`, where it sits in that range.
+- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all rows, not just the page shown. With a `range`, it is where the number sits in that range.
 
 ```css
 /* stronger green for larger amounts */
@@ -472,14 +719,37 @@ For anything else, number cells carry two CSS custom properties:
 
 ## Themes
 
-A theme restyles the preview, and its colours carry to the page around it: the web app's header and editor, the browser extension panel's list and buttons. It is picked in the display settings. Its variables on `&` (and `:root[data-theme='dark'] &`) apply to the whole page; its other rules reach the preview only. It applies after the default look and before a file's own CSS, so a file still has the last word. Each theme has a light and a dark version.
+A theme restyles the preview. Its colours carry to the page around it too, such as the web app's header and editor, or the browser extension panel's list and buttons. You pick it in the display settings.
 
-- Built-in themes are the `*.theme.css` files in [packages/viewer/src/themes/](../packages/viewer/src/themes/).
-- **Colour-blind safe** is the one to point to for accessibility: all text meets WCAG 2.2 AA contrast (4.5:1, 3:1 for large text), and so do the marks that carry meaning (icons, an invalid value's flag, a differing row's mark, the focus ring, chart colours). Its hues are Okabe and Ito's colour-blind-safe set: good is blue, bad vermillion, so good and bad, added and removed, a warning and a note stay apart for readers with protanopia, deuteranopia or tritanopia. A spec (`themes/accessible.svelte.spec.ts`) holds it there: it renders the examples in light and dark and measures every text against what is behind it, checks each pair of roles, and simulates the three colour-vision deficiencies (Machado et al., 2009) to keep each pair of meanings at least 0.1 apart in OKLab, five times a just-noticeable difference. `VITE_CONTRAST_ALL=1 npx vitest run --project browser packages/viewer/src/themes/accessible` runs the same over every built-in theme and writes what fails in them to `.scratch/frederik/theme-contrast.txt`.
-- Your own: put a `name.theme.css` directly in a folder you opened (not in a folder inside it), and the display settings list it under that folder's name. The page reads it again when you switch back to it.
-- The first comment names the theme in the picker; what follows a colon is its tooltip.
+- Its variables on `&` (and `:root[data-theme='dark'] &`) apply to the whole page. Its other rules reach the preview only.
+- It applies after the default look and before a file's own CSS, so a file still has the last word.
+- Each theme has a light and a dark version.
 
-A theme is the same kind of CSS as the CSS tab. Most of it is a few colours on `&`; every other colour of the preview is mixed from them:
+### Built-in themes and your own
+
+- **Built-in themes** are the `*.theme.css` files in [packages/viewer/src/themes/](../packages/viewer/src/themes/).
+- **Your own:** put a `name.theme.css` directly in a folder you opened, not in a folder inside it. The display settings list it under that folder's name. The page reads it again when you switch back to it.
+- **The first comment** names the theme in the picker. What follows a colon is its tooltip.
+
+### Colour-blind safe
+
+**Colour-blind safe** is the theme to point to for accessibility.
+
+- All text meets WCAG 2.2 AA contrast (4.5:1, 3:1 for large text).
+- So do the marks that carry meaning: icons, an invalid value's flag, a differing row's mark, the focus ring and chart colours.
+- Its hues are Okabe and Ito's colour-blind-safe set. Good is blue, and bad is vermillion. So good and bad, added and removed, and a warning and a note stay apart for readers with protanopia, deuteranopia or tritanopia.
+
+A spec (`themes/accessible.svelte.spec.ts`) holds it there:
+
+- It renders the examples in light and dark, and measures every text against what is behind it.
+- It checks each pair of roles.
+- It simulates the three colour-vision deficiencies (Machado et al., 2009). It keeps each pair of meanings at least 0.1 apart in OKLab, five times a just-noticeable difference.
+
+`VITE_CONTRAST_ALL=1 npx vitest run --project browser packages/viewer/src/themes/accessible` runs the same over every built-in theme. It writes what fails in them to `.scratch/frederik/theme-contrast.txt`.
+
+### Writing a theme
+
+A theme is the same kind of CSS as the CSS tab. Most of it is a few colours on `&`. Every other colour of the preview is mixed from them:
 
 | Variable                                                      | Drives                                                                                                                                                                              |
 | ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -492,9 +762,11 @@ A theme is the same kind of CSS as the CSS tab. Most of it is a few colours on `
 | `--scale-pos`, `--scale-neg`                                  | Colour scales: above and below zero (optional)                                                                                                                                      |
 | `--cell-hover`                                                | The tint on the table cell under the pointer (optional)                                                                                                                             |
 
-The meanings are named for what they mean, not their hue, so a theme for readers who can't tell red from green sets `--color-good` to a blue and leaves the rest. Each colour set in `&` serves dark mode too; give it its dark value in `:root[data-theme='dark'] & { … }`.
+The meanings are named for what they mean, not their hue. So a theme for readers who can't tell red from green sets `--color-good` to a blue and leaves the rest.
 
-Every other colour is a role mixed from these, so a theme gets them for free. Where a mix isn't what a theme wants, it sets the role itself:
+Each colour set in `&` serves dark mode too. Give it its dark value in `:root[data-theme='dark'] & { … }`.
+
+Every other colour is a role mixed from these, so a theme gets them for free. Where a mix isn't what a theme wants, the theme sets the role itself:
 
 | Role                                                                      | Mixed from                                                    | Drives                                              |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------- |
