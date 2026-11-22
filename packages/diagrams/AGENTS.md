@@ -14,5 +14,5 @@ What it does for reader: [README.md](README.md). Plugin layout + what a plugin m
   - frame, arrowheads, look
   - menu's lines for its code + SVG
   - text measured in page's font
-- `src/source-lines.ts`: shared by every reader: diagram's lines after its header, line's statements split at `;`, `<br>` as line break, Mermaid's character codes (`#59;`, `#quot;`).
+- `src/source-lines.ts`: shared by every reader: diagram's lines after its header, line's statements split at `;`, `<br>` as line break, Mermaid's character codes (`#59;`, `#quot;`). `mermaidText` turns a label as written into its text (quotes, markdown strings, `<br>`, codes; options for what differs per diagram type), `titleOf` reads a `title` line: every reader uses them, none unquotes its own.
 - `src/mermaid.ts`, `src/Mermaid.svelte`, `src/viewer.ts`: which ` ```mermaid ` blocks it draws (`ViewerPlugin.fences` with `draws`).

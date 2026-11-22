@@ -24,7 +24,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.
-- strips above preview: `Banner.svelte` (shared strip), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
+- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centred`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
 - editor tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`. read-only shared labels: `SharedLabels.svelte`.
 - export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`. page does the exporting.
 
@@ -32,8 +32,9 @@ running + building: [docs/development.md](../../docs/development.md).
 
 - remembered files/folders (IndexedDB handles): `store.ts`, via `src/web/idb.ts` (`inStore`: one store, opened per use) - freeze recorder's `debug/freeze-store.ts` uses it too.
 - reading a folder (one level, or a walk below it that skips `.git` + what `.gitignore` names, `gitignore.ts`) + text beside a file: `folder.ts`. what is listed so far of a folder, merged a level at a time: `levels.ts`. a folder's files as table rows (details, tree, icons): `listing.ts`.
-- state of what's open, access prompts, saving, sidecars: `workspace.svelte.ts` (`Workspace`).
-- drag + drop: `drop.ts`. following a file something else writes: `follow.ts`.
+- state of what's open, access prompts, saving, sidecars: `workspace.svelte.ts` (`Workspace`). a file the data names, through core's `readInFolder`: `fileBeside` (from the open file), `fileFrom` (from a folder table).
+- drag + drop: `drop.ts` (a dropped folder read as entries skips `.git`, `node_modules` + what its `.gitignore` files name).
+- the file an example's data names, from the files shipped beside it: `src/web/example-files.ts` (`exampleFile`). following a file something else writes: `follow.ts`.
 - files the system opens with the installed app (Open with): `file_handlers` in `static/manifest.webmanifest` (held by `src/manifest.spec.ts` to what the app opens), taken from `window.launchQueue` by the app page's `openLaunched`, then as files picked (`Workspace.addFiles`).
 - `fs-access.d.ts`: File System Access types the DOM lib lacks.
 

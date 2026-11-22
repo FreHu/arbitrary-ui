@@ -12,6 +12,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
 
 - New command, setting, menu item or file pattern
   - `package.json` declares it. Code registering it: `activate` in `src/extension.ts`.
+  - the menus' `resourceFilename` patterns list the data extensions of core's `infer/file-names.ts`: one added there gets added here.
   - its words go in `package.nls.json` + other `package.nls.*.json`, one key per `%key%`.
 - What host does
   - `src/extension.ts`:

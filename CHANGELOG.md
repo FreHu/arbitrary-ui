@@ -4,6 +4,16 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- Counts in the tiles' selection bar, the Chrome side panel, the web app's folder notices, its delete confirmation and its shared labels follow the number format the reader picked.
+- GeoJSON, JSON5, HAR and Jupyter notebook files open from a dropped file, a folder and VS Code's menus like other data files, and the file picker offers them.
+- A schema's `$ref` reads `%2F` as a separator and resolves one with a stray `%` instead of failing, as a `$ref` in data does, and a schema no longer finds a key the data lacks (`constructor`, `__proto__`).
+- A folder dropped on the page leaves out what its `.gitignore` names and `.git`, as an opened folder does: other hidden folders such as `.vscode` are read.
+- A path in a folder's table (a picture for a tile, a video) reads like one in an open file: `..`, a leading `/` and another letter case work.
+- Graphs and treemaps with exactly 8 groups show 8 colours instead of 7 plus "Other", and a bar chart's overlay lines no longer reuse a series' colour or "Other".
+- The structure view's find status says how many matches there are before one is selected, as the other views do, instead of "1 of N".
+- Mermaid diagrams read labels the same way: character codes, line breaks and quotes work in pie, quadrant, XY and state diagrams too.
+- Dismiss on the banner that says a schema was made keeps its size and underlines on hover, like the other banners' buttons.
+
 - A decimal written with more digits than a number holds (an 18-decimal token amount, a `numeric(38,18)` export) keeps them: its tooltip shows them, a `decimals` hint shows them in the cell, the column's total adds them digit for digit, and copies and exports write them as written. In JSON, YAML and CSV alike; the number still sorts, filters and charts as before.
 - A column's total adds its numbers as the decimals they're written as: 100,000 prices of two decimals come to exactly what they add up to, not a few billionths off, and amounts too small for nine decimals are no longer rounded to 0. Amounts written as text ("19.99"), which totals already counted, now count in the range filter, histogram, colour scale, treemap, grouped charts and list sums too; "Only this value" on an integer past 2^53 matches that value alone.
 - An integer past 2^53 (a Snowflake ID, a token amount in its smallest unit) no longer breaks what meets it: a schema still checks the document holding one, Copy differences as JSON Patch and the command line's `report`, `select`, `search` and `diff --format patch` write it as written instead of failing, a column of them is offered to match rows by, and a bare token amount reads at its decimals.

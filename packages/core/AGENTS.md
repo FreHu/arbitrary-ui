@@ -59,10 +59,12 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### Small shared helpers
 
-- `infer/guards.ts` (value predicates, branded types, plain-number + boolean patterns, path segments, URL schemes, `messageOf` for a thrown value), `infer/time-units.ts` (minute, hour, day in ms), `infer/find.ts`, `infer/record.ts` (`recordOf`, `setOwn` safe from `__proto__`), `infer/memo.ts`, `infer/yaml-keys.ts` (property a YAML key names), `infer/children.ts`, `infer/binary.ts` (header reading for plugins).
+- `infer/guards.ts` (value predicates, branded types, plain-number + boolean patterns, path segments, URL schemes, `messageOf` for a thrown value, JSON Pointer decoding + encoding + walking: `pointerSegments`, `pointerOf`, `valueAtPointer`; own-field `valueAt`), `infer/time-units.ts` (minute, hour, day in ms), `infer/find.ts`, `infer/record.ts` (`recordOf`, `setOwn` safe from `__proto__`), `infer/memo.ts`, `infer/yaml-keys.ts` (property a YAML key names), `infer/children.ts`, `infer/binary.ts` (header reading for plugins).
 
 ### Reading files: `input/`
 
+- which names are which data: `infer/file-names.ts`, the one table of data file extensions with their reader + picker type (`readerKindOf`, `isDataName`, `pickerTypes`). the name checks (`isYamlName` …), `isDataFile`, `parseResponse`, `combineData`, the web file picker follow it; VS Code's menu patterns list the same extensions.
+- a name's parts: `input/file-name.ts` (`baseName`, `fileStem`, `extensionOf`, `extensionStart`; imports nothing, plain Node scripts load it).
 - bytes to text: `input/decode.ts` (encoding detection); text to bytes: `input/encode.ts`.
 - files beside the data, by name: `input/sidecar.ts` (naming), `input/read-beside.ts` (which are read, order, per host), `input/sidecar-hints.ts` (what they make of the data, errors by file), `input/folder-path.ts`.
 - set of files as one document: `input/combine.ts`. web app's document + what lies beside it: `input/work-files.ts`. zip writing: `input/zip.ts`.
