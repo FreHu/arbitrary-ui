@@ -299,12 +299,11 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 
 describe('adversarial CSV stays within a time budget', () => {
 	const repeat = (s: string, n: number) => s.repeat(n);
-	const columns = Array.from({ length: 100_000 }, (_, i) => `c${i}`);
-	// A quote never closed on every other row: each one swallows the window after it, which starts
-	// small. The reading starts again after each, at about 8µs a quote on a fast laptop and twice
-	// that on CI's machine, so a fixed budget is either too tight there or too loose to notice the
-	// square. Twice the rows taking at most three times as long holds on any machine: work that
-	// grows with the size takes about twice, with its square four times.
+	// The slow cases are held to how their work grows, not to a time: twice the input may take at
+	// most three times as long. Work that grows with the size takes about twice, with its square
+	// four times, on any machine. A fixed budget can't tell them apart when CI runs several times
+	// slower than a laptop (one run took 2.6 s for what takes 0.36 s here).
+	/** Writes a file of `rows` rows with a quote never closed on every other one. */
 	const strays = (rows: number) =>
 		file(
 			rows,
@@ -312,6 +311,11 @@ describe('adversarial CSV stays within a time budget', () => {
 				Array.from({ length: rows / 2 }, (_, i) => [2 * i, `${2 * i},"x,1`])
 			)
 		);
+	/** Writes a header and a row of `n` columns. */
+	const columns = (n: number) => {
+		const names = Array.from({ length: n }, (_, i) => `c${i}`);
+		return `${names.join(',')}\n${names.map((_, i) => i).join(',')}\n`;
+	};
 	/** Times `run` on `text` at its best of three, so a pause to collect garbage doesn't count. */
 	const best = (run: (text: string) => unknown, text: string) =>
 		Math.min(
@@ -321,36 +325,49 @@ describe('adversarial CSV stays within a time budget', () => {
 				return performance.now() - t0;
 			})
 		);
+	// Each case at half its size and at its size; the smaller still takes tens of milliseconds,
+	// enough for the ratio to mean something.
 	it.each([
-		['where each row sits', rowRanges],
-		['opening it', opened]
-	])(
-		'%s, with a quote never closed every other row, grows with the rows',
-		(_, run) => {
-			const small = strays(25_000);
-			const large = strays(50_000);
-			expect(best(run, large) / best(run, small)).toBeLessThan(3);
+		[
+			'where each row sits, with a quote never closed every other row of 50k',
+			rowRanges,
+			strays
+		],
+		['a quote never closed every other row of 50k', opened, strays],
+		[
+			'4 MB of escaped quotes in one cell',
+			opened,
+			(n: number) => `a,b\n1,"${repeat('""', n * 40)}"\n`
+		],
+		[
+			'a million blank lines',
+			opened,
+			(n: number) => `a,b\n1,2\n${repeat('\n', n * 20)}3,4\n`
+		],
+		['100k columns', opened, (n: number) => columns(n * 2)],
+		[
+			'a 5 MB line of commas',
+			opened,
+			(n: number) => `a,b\n${repeat(',', n * 100)}\n`
+		]
+	] as const)(
+		'%s: twice the input takes at most three times as long',
+		{ timeout: 60_000 },
+		(_, run, make) => {
+			const small = best(run, make(25_000));
+			const large = best(run, make(50_000));
+			expect(large / small).toBeLessThan(3);
 		}
 	);
 	it.each([
 		['one 20 MB cell', `a,b\n1,${repeat('x', 20_000_000)}\n`],
 		['one 20 MB quoted cell', `a,b\n1,"${repeat('x', 20_000_000)}"\n`],
-		[
-			'4 MB of escaped quotes in one cell',
-			`a,b\n1,"${repeat('""', 2_000_000)}"\n`
-		],
-		['a million blank lines', `a,b\n1,2\n${repeat('\n', 1_000_000)}3,4\n`],
-		[
-			'100k columns',
-			`${columns.join(',')}\n${columns.map((_, i) => i).join(',')}\n`
-		],
-		['a 5 MB line of commas', `a,b\n${repeat(',', 5_000_000)}\n`],
 		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`]
 	])('%s', (_, text) => {
 		const t0 = performance.now();
 		opened(text);
-		// Generous, as in hostile.spec.ts: each case takes well under half of it on a fast laptop;
-		// work that grows with the square of the size takes seconds.
+		// These take a few milliseconds on a fast laptop: far under the budget even on a slow
+		// machine, and work that grows with the square of the size takes seconds.
 		expect(performance.now() - t0).toBeLessThan(1500);
 	});
 });
