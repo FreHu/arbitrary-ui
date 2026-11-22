@@ -283,6 +283,24 @@ describe('the workspace', () => {
 		expect(await (await ws.fileBeside('/assets/logo.png'))?.text()).toBe('PNG');
 		expect(await ws.fileBeside('../../assets/logo.png')).toBeUndefined();
 	});
+	it("reads what a folder table's data names as an open file's links read, without opening a file", async () => {
+		const docs = await root.getDirectoryHandle('docs', { create: true });
+		const notes = await docs.getDirectoryHandle('notes', { create: true });
+		await file(notes, 'b.png', 'B');
+		await file(root, 'Logo.PNG', 'PNG');
+		const ws = await folderWorkspace();
+		expect(
+			await (await ws.fileFrom('f', 'docs', './notes/b.png'))?.text()
+		).toBe('B');
+		expect(await (await ws.fileFrom('f', 'docs', '../logo.png'))?.text()).toBe(
+			'PNG'
+		);
+		expect(await (await ws.fileFrom('f', 'docs', '/Logo.PNG'))?.text()).toBe(
+			'PNG'
+		);
+		expect(await ws.fileFrom('f', 'docs', '../../Logo.PNG')).toBeUndefined();
+		expect(await ws.fileFrom('nowhere', 'docs', 'notes/b.png')).toBeUndefined();
+	});
 	it('finds what a link names in any letter case, and every one where several differ only in it', async () => {
 		// The private file system tells case apart, as Linux's disks do.
 		const docs = await root.getDirectoryHandle('Docs', { create: true });

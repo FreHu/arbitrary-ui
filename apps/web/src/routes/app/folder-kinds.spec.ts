@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inFolder } from '@arbitrary-ui/core/input/folder-path';
+import { readInFolder } from '@arbitrary-ui/core/input/folder-path';
 import { openedKind, type KindHost } from './folder-kinds';
 
 /** Stands in for the opened folder `f`: files by path, listed the way a folder lists names. */
@@ -10,12 +10,11 @@ function hostWith(paths: string[]): KindHost {
 			.map((p) => (dir ? p.slice(dir.length + 1) : p).split('/')[0]);
 		return under.length ? [...new Set(under)] : undefined;
 	};
+	const file = async (path: string) =>
+		paths.includes(path) ? new File([path], path) : undefined;
 	const ws = {
-		fileIn: async (_id: string, path: string) =>
-			paths.includes(path)
-				? { getFile: async () => new File([path], path) }
-				: undefined,
-		inFolder: (_id: string, path: string) => inFolder(path, names)
+		fileFrom: (_id: string, dir: string, path: string) =>
+			readInFolder(dir, path, file, names)
 	};
 	return { ws } as unknown as KindHost;
 }

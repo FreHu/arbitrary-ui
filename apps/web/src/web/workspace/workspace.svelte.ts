@@ -647,6 +647,27 @@ export class Workspace {
 		return inFolder(path, namesIn(o.entry.handle as FileSystemDirectoryHandle));
 	}
 
+	/**
+	 * Gets the file that data in `dir` of the folder `id` names, read as {@link fileBeside} reads
+	 * an open file's links (readInFolder): `..`, a leading `/` from the root, another letter case.
+	 */
+	async fileFrom(
+		id: string,
+		dir: string,
+		path: string
+	): Promise<File | undefined> {
+		const o = this.openedOf(id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		const root = o.entry.handle as FileSystemDirectoryHandle;
+		const h = await readInFolder(
+			dir,
+			path,
+			(p) => fileAt(root, p),
+			namesIn(root)
+		);
+		return h?.getFile();
+	}
+
 	/** Finds the file at `path` in the opened folder `id` on disk, with the folder it's in; listed or not. */
 	async #fileOf(id: string, path: string): Promise<FolderFile | undefined> {
 		const o = this.openedOf(id);

@@ -11,7 +11,6 @@ import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
-import { folderPath } from '@arbitrary-ui/core/input/folder-path';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {
 	GroupCommands,
@@ -190,17 +189,7 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 				}
 			);
 		},
-		async localFile(dir, path) {
-			// As an open file's links read (core's readInFolder): `..`, a leading `/` and another letter case.
-			const full = folderPath(dir, path);
-			if (!full) return undefined;
-			let file = await h.ws.fileIn(id, full);
-			if (!file) {
-				const found = await h.ws.inFolder(id, full);
-				if (found && 'path' in found) file = await h.ws.fileIn(id, found.path);
-			}
-			return file?.getFile();
-		},
+		localFile: (dir, path) => h.ws.fileFrom(id, dir, path),
 		place: (dir, mode) => ({
 			folder: kind.name(),
 			dir,
