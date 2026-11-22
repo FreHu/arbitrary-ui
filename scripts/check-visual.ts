@@ -23,9 +23,8 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page, type Request } from 'playwright';
-import { APP_URL, documentsNav, openApp, painted } from './lib/app.ts';
+import { APP_URL, painted } from './lib/app.ts';
 import { messageOf } from '../packages/core/src/infer/guards.ts';
-import { slug } from './lib/text-formats.ts';
 import { screenshotDir } from './lib/screenshot-dir.ts';
 import { fileStem } from '../packages/core/src/input/file-name.ts';
 
@@ -79,35 +78,53 @@ const STILL_CSS = `*, *::before, *::after {
 .monaco-editor .cursors-layer,
 .monaco-scrollable-element > .scrollbar > .slider { visibility: hidden !important; }`;
 
-/** Lists the sidebar's examples, with every category opened: [category, id] in the sidebar's order. */
-async function listExamples(browser: Browser): Promise<[string, string][]> {
-	const { page } = await openApp(browser);
-	const nav = await documentsNav(page);
-	const closed = nav.locator('button[aria-expanded="false"]');
-	while (await closed.count()) await closed.first().click();
-	const list = await nav.evaluate((n) =>
-		[...n.querySelectorAll('li:has(> button[aria-expanded])')].flatMap((g) =>
-			[...g.querySelectorAll<HTMLElement>('ul [data-tooltip]')].map(
-				(b): [string, string] => [
-					g.querySelector('button span')!.textContent.trim(),
-					b.dataset.tooltip!
-				]
+/** Matches a file the examples' lists take as an example; a sidecar beside one is none. */
+const EXAMPLE_FILE = /\.(?:json|yaml|csv|tsv|log|jsonl|ndjson|xml|md)$/;
+const SIDECAR = /(?:\.hints|\.labels|\.schema|^labels)\.json$/;
+
+/**
+ * Lists the examples the app offers, read from their folders as packages/examples' and each
+ * plugin's `examples/index.ts` glob them: [category folder, id], in the order the app lists them.
+ * The app's own also has folder examples, a folder of files opened together.
+ */
+function listExamples(): [string, string][] {
+	const packages = join(import.meta.dirname, '..', 'packages');
+	const roots = [
+		{ dir: join(packages, 'examples', 'src'), folders: true },
+		...readdirSync(packages)
+			.map((p) => join(packages, p, 'src', 'examples'))
+			.filter((dir) => existsSync(dir))
+			.map((dir) => ({ dir, folders: false }))
+	];
+	const list = roots.flatMap(({ dir, folders }) =>
+		readdirSync(dir, { withFileTypes: true })
+			.filter((c) => c.isDirectory() && /^\d+-/.test(c.name))
+			.flatMap((c) =>
+				readdirSync(join(dir, c.name), { withFileTypes: true })
+					.filter((e) =>
+						e.isDirectory()
+							? folders
+							: EXAMPLE_FILE.test(e.name) && !SIDECAR.test(e.name)
+					)
+					.map((e): [string, string] => [
+						c.name,
+						e.isDirectory() ? e.name : fileStem(e.name)
+					])
 			)
-		)
 	);
-	await page.close();
-	if (!list.length) throw new Error('The sidebar listed no examples');
-	return list.map(([group, name]) => [group, fileStem(name)]);
+	if (!list.length) throw new Error('Found no examples in packages/');
+	return list.sort(
+		([a, x], [b, y]) => a.localeCompare(b) || x.localeCompare(y)
+	);
 }
 
 function shotsFor(examples: [string, string][]): Shot[] {
-	const categories = [...new Set(examples.map(([c]) => c))];
 	const pages = [
 		{ name: '00-landing', url: new URL('/', APP_URL).href },
 		...examples
 			.filter(([, id]) => !id.includes('huge-table'))
 			.map(([category, id]) => ({
-				name: `${String(categories.indexOf(category) + 1).padStart(2, '0')}-${slug(category)}.${id}`,
+				name: `${category}.${id}`,
 				url: `${APP_URL}?example=${encodeURIComponent(id)}`,
 				example: id
 			}))
@@ -414,7 +431,7 @@ if (command !== 'baseline' && command !== 'compare') {
 const started = performance.now();
 const browser = await chromium.launch();
 try {
-	const shots = shotsFor(await listExamples(browser)).filter((s) =>
+	const shots = shotsFor(listExamples()).filter((s) =>
 		s.name.toLowerCase().includes(filter.toLowerCase())
 	);
 	const dir = join(OUT, command === 'baseline' ? 'baseline' : 'current');
