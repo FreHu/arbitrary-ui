@@ -209,7 +209,7 @@
 	const selectedText = $derived(
 		t('table.selectedOf', {
 			selected: '\u0001',
-			total: rows.length.toLocaleString()
+			total: count(rows.length)
 		}).split('\u0001')
 	);
 
@@ -240,7 +240,7 @@
 			{#if sel.on}
 				<span class="selected">
 					{selectedText[0]}<strong class="selected-count">
-						{sel.rows.length.toLocaleString()}
+						{count(sel.rows.length)}
 					</strong>{selectedText[1]}
 				</span>
 				<SelectionActions

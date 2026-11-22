@@ -251,4 +251,22 @@ describe('the tiles view', () => {
 			.element(page.getByText('1–10 of 30', { exact: true }).first())
 			.toBeVisible();
 	});
+
+	it('counts the picked tiles in the locale picked, not the browser’s', async () => {
+		await render(Preview, {
+			value: Array.from({ length: 1200 }, (_, i) => ({ path: `f${i}` })),
+			hints,
+			format: { locale: 'de-DE', timeZone: 'UTC' },
+			pickedCommands: () => [{ label: 'Delete…', run: () => {} }]
+		});
+		await page.getByRole('button', { name: 'Select items' }).click();
+		await expect
+			.poll(() =>
+				document
+					.querySelector('.selected')
+					?.textContent?.replace(/\s+/g, ' ')
+					.trim()
+			)
+			.toBe('0 of 1.200 selected');
+	});
 });

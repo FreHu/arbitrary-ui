@@ -6,6 +6,7 @@
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { untrack } from 'svelte';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
@@ -343,7 +344,7 @@
 								? 'extension.notCaptured'
 								: 'extension.missed',
 							{
-								n: missed.length.toLocaleString(),
+								n: formatCount(missed.length, settings.format.locale),
 								count: missed.length
 							}
 						)}
