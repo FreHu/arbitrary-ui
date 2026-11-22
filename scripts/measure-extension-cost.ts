@@ -8,7 +8,7 @@
  * Run `npm run build:extension` first, then `node scripts/measure-extension-cost.ts`.
  */
 import { chromium, type BrowserContext, type Page } from 'playwright';
-import { heapMb } from './lib/app.ts';
+import { heapMb, throttleCpu } from './lib/app.ts';
 import { median } from './lib/stats.ts';
 import {
 	launchOptions,
@@ -45,8 +45,7 @@ async function launch(extension: boolean, granted: boolean) {
 
 /** Measures median ms per fetch-and-parse, and heap MB after GC. */
 async function measure(ctx: BrowserContext, site: Page) {
-	const cdp = await ctx.newCDPSession(site);
-	await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+	const cdp = await throttleCpu(await ctx.newCDPSession(site), 4);
 	const times = await site.evaluate(async (runs) => {
 		const out: number[] = [];
 		for (let i = 0; i < runs; i++) {

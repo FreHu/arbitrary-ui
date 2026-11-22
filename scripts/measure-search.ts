@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { chromium } from 'playwright';
 import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { fold } from '../packages/core/src/infer/fold.ts';
+import { throttleCpu } from './lib/app.ts';
 import { HUGE_TABLE, loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 import { median } from './lib/stats.ts';
 
@@ -210,8 +211,7 @@ try {
 		const title = `Chromium, ${where}, ${slowdown === 1 ? 'CPU at full speed' : `CPU throttled ${slowdown}×`}`;
 		const page = await browser.newPage();
 		await page.goto(origin);
-		const cdp = await page.context().newCDPSession(page);
-		await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
+		await throttleCpu(page, slowdown);
 		try {
 			const report = await page.evaluate(
 				async ({ src, runs, where }) => {

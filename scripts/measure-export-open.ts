@@ -11,6 +11,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
+import { throttleCpu } from './lib/app.ts';
 import { summary } from './lib/stats.ts';
 
 const root = join(import.meta.dirname, '..');
@@ -45,9 +46,7 @@ async function open(file: string, slowdown: number) {
 	const errors: string[] = [];
 	tab.on('pageerror', (e) => errors.push(String(e)));
 	if (slowdown > 1)
-		await (
-			await context.newCDPSession(tab)
-		).send('Emulation.setCPUThrottlingRate', { rate: slowdown });
+		await throttleCpu(await context.newCDPSession(tab), slowdown);
 	const t0 = performance.now();
 	await tab.goto(pathToFileURL(file).href, { waitUntil: 'commit' });
 	await tab.getByText(loaded).first().waitFor({ timeout: 180_000 });

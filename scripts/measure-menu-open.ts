@@ -9,7 +9,7 @@
  *   WAIT=3000 node scripts/measure-menu-open.ts  (a pause after the table shows, as a reader takes)
  */
 import { chromium, type Page } from 'playwright';
-import { APP_URL as URL } from './lib/app.ts';
+import { APP_URL as URL, throttleCpu } from './lib/app.ts';
 import { median } from './lib/stats.ts';
 
 const CLICKS = 8;
@@ -82,8 +82,7 @@ try {
 				.locator('.au-table tbody td[data-key="customer"]')
 				.nth(3)
 				.waitFor({ timeout: 60_000 });
-			const cdp = await page.context().newCDPSession(page);
-			await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
+			await throttleCpu(page, slowdown);
 			// A reader takes a moment to reach for a cell; the table uses it to read ahead.
 			await page.waitForTimeout(Number(process.env.WAIT ?? 0));
 			const times: Timing[] = [];

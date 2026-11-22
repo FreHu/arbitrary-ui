@@ -19,6 +19,20 @@ export async function openApp(
 	return { page, cdp };
 }
 
+/**
+ * Slows the page's main thread by `rate` (4 = a phone's 4× slower CPU), through its DevTools
+ * session, or through one made for the page when given a Page. Returns the session.
+ */
+export async function throttleCpu(
+	target: Page | CDPSession,
+	rate: number
+): Promise<CDPSession> {
+	const cdp =
+		'context' in target ? await target.context().newCDPSession(target) : target;
+	await cdp.send('Emulation.setCPUThrottlingRate', { rate });
+	return cdp;
+}
+
 /** Finds the sidebar's list of documents, once the app is up, opening the sidebar if it is closed. */
 export async function documentsNav(page: Page) {
 	const nav = page.getByRole('navigation', { name: 'Documents' });

@@ -5,7 +5,12 @@
  *   node scripts/measure-wide-sort.ts            (dev server; URL=http://localhost:5320 for a build)
  */
 import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample, painted } from './lib/app.ts';
+import {
+	APP_URL as URL,
+	loadExample,
+	painted,
+	throttleCpu
+} from './lib/app.ts';
 
 const browser = await chromium.launch();
 try {
@@ -17,8 +22,7 @@ try {
 		await loadExample(page, '25-wide-export');
 		const heading = page.locator('th[data-key="metric_002"]').first();
 		await heading.waitFor();
-		const cdp = await page.context().newCDPSession(page);
-		await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowdown });
+		await throttleCpu(page, slowdown);
 		const times: number[] = [];
 		for (let i = 0; i < 3; i++) {
 			const sortButton = heading.getByRole('button').first();
