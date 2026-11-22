@@ -302,6 +302,70 @@
 	/** Says whether the panes are one above the other rather than side by side. */
 	let stackedChoice = $state(initial.stacked);
 	const stacked = $derived(stackedChoice || !wide);
+
+	/** Gives the keyboard to the line between the main area's panes (Alt+R), where there is one. */
+	function focusSplitter(): boolean {
+		const line = splitterEl();
+		line?.focus();
+		return !!line;
+	}
+
+	/** Remembers the pane the reader last clicked or focused in: the one the splitter's keys move. */
+	let workedIn: 0 | 1 = 1;
+
+	/**
+	 * Docks the pane the reader last worked in at a side, from the arrow keys across the splitter: one
+	 * above the other become side by side, and the reverse, that pane `before` (left, or on top) or
+	 * `after`. It stays the one moved, so Right, Down, Left, Up take it round the window. The new
+	 * splitter keeps the keyboard. A narrow window has only one way.
+	 */
+	function dock(side: 'before' | 'after') {
+		if (!wide) return;
+		const moved = panes[workedIn];
+		const other = panes[1 - workedIn];
+		const change = async () => {
+			panes = side === 'before' ? [moved, other] : [other, moved];
+			workedIn = side === 'before' ? 0 : 1;
+			stackedChoice = !stacked;
+			await tick();
+			focusSplitter();
+		};
+		// The panes glide to their new places: each keeps its element, so a name on it carries over.
+		const at = (slot: number) =>
+			mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[slot]}`);
+		// The splitter isn't named: morphing a line across into a line down would stretch it over the
+		// middle of the window. It fades into its new place with the rest of the page.
+		const named = [at(workedIn), at(1 - workedIn)];
+		if (
+			!document.startViewTransition
+			|| matchMedia('(prefers-reduced-motion: reduce)').matches
+		) {
+			inBackground(change());
+			return;
+		}
+		name(named[0], 'au-pane-moved');
+		name(named[1], 'au-pane-other');
+		const transition = document.startViewTransition(change);
+		lastDock = transition;
+		inBackground(
+			transition.finished.finally(() => {
+				// A key pressed while it glided started the next one, which needs the names still.
+				if (lastDock !== transition) return;
+				for (const el of named) name(el, '');
+			})
+		);
+	}
+	/** Holds the latest docking's transition: only it takes the names off when it ends. */
+	let lastDock: ViewTransition | undefined;
+
+	/** Finds the line between the main area's panes, where there is one. */
+	const splitterEl = () =>
+		mainEl?.querySelector<HTMLElement>(':scope > [role=separator]') ?? null;
+
+	/** Names an element for a view transition, or takes the name off (''). */
+	function name(el: HTMLElement | null, value: string) {
+		if (el) el.style.viewTransitionName = value;
+	}
 	/**
 	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only they
 	 * can play it, so it isn't kept for the next visit, when they're gone.
@@ -1224,6 +1288,10 @@
 	/** Notes which pane a click or the keyboard went into, for the status bar's find. */
 	function notePane(e: Event) {
 		findsPeek = !!(e.target as Element).closest('.detail-pane');
+		const slot = (e.target as Element).closest(
+			'.main > .slot-1, .main > .slot-3'
+		);
+		if (slot) workedIn = slot.classList.contains('slot-1') ? 0 : 1;
 	}
 	/** A pane shows the data, not only an editor: the status bar's find has something to find in. */
 	const findable = $derived(
@@ -2284,6 +2352,19 @@
 
 <svelte:window
 	onkeydown={(e) => {
+		// Alt+R: the splitter, whose arrows size the panes or dock one at a side. By the key's place,
+		// so it holds on every keyboard layout.
+		if (
+			e.altKey
+			&& !e.ctrlKey
+			&& !e.metaKey
+			&& !e.shiftKey
+			&& e.code === 'KeyR'
+			&& focusSplitter()
+		) {
+			e.preventDefault();
+			return;
+		}
 		if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
 		const key = e.key.toLowerCase();
 		if (key === 's' && ws.current) {
@@ -2522,7 +2603,8 @@
 					step={2}
 					at={(e) => share(e, false)}
 					label={t('app.resizeSplit')}
-					title={t('app.resizeSplitTitle')}
+					ondock={dock}
+					title={t('app.dockSplitTitle')}
 					class="slot-2"
 				/>
 			{:else if both}
@@ -2537,7 +2619,8 @@
 					step={2}
 					at={(e) => share(e, true)}
 					label={t('app.resizeRows')}
-					title={t('app.resizeSplitTitle')}
+					ondock={dock}
+					title={t('app.dockSplitTitle')}
 				/>
 			{/if}
 
@@ -2742,6 +2825,12 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* A pane docked by the splitter's keys glides to its place (dock), quickly: the reader is
+		   still pressing keys. */
+		:global(::view-transition-group(*)) {
+			animation-duration: 220ms;
+			animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+		}
 		/* The app fills the window and its panes scroll, never the page: a wheel over something with
 		   nothing left to scroll (a short list of matches) would move the whole app up. */
 		@media screen {

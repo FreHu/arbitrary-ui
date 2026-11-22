@@ -156,6 +156,7 @@
 	"app.resizeSplit": "Změnit poměr editoru a náhledu",
 	"app.resizeReference": "Změnit velikost příručky",
 	"app.resizeSplitTitle": "Tažením změníte velikost, dvojklikem obnovíte",
+	"app.dockSplitTitle": "Tažením změníte velikost, dvojklikem obnovíte. Alt+R a pak šipky: změnit velikost nebo přesunout panel na stranu",
 	"app.save": "Uložit",
 	"app.saveBeside": "Uložit vedle souboru…",
 	"app.saveBesideTitle": "Prohlížeč se zeptá, kam {kind, select, hints {pokyny} labels {popisky} css {styly} other {styly}} uložit, a nabídne místo vedle souboru. Potom se ukládají průběžně při psaní.",

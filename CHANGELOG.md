@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-23
+
+- Alt+R puts the keyboard on the line between the panes: the arrows along it resize them, and the arrows across it glide the pane you last clicked in to that side, round the window.
+
 ## 2026-11-22
 
 - The home page shows your folders and files first, and Examples, Open folder and Open files… on a line of their own below them, which Select items leaves out.

@@ -24,6 +24,7 @@ export interface MessageArgs {
 	'app.dismiss': never;
 	'app.displaySettings': never;
 	'app.displaySettingsTitle': never;
+	'app.dockSplitTitle': never;
 	'app.dropFiles': never;
 	'app.droppedFolderOnce': { names: string | number };
 	'app.editors': never;

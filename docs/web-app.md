@@ -18,6 +18,8 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 The app has two panes. Each one shows the editor, the preview, an outline of the data as written, or its structure.
 
+**Alt+R** gives the keyboard to the line between the panes. The arrow keys along it resize them. The arrows across it move the pane you last clicked in to that side, so Right, Down, Left and Up take it round the window.
+
 **Alt+click** jumps between a value in the preview and its place in the text. The address follows what you see, so you can copy it and send it.
 
 ## Folders

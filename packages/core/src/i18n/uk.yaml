@@ -278,6 +278,7 @@ app:
   # Tooltip on the draggable dividers between panes.
   resizeReference: 'Змінити розмір довідника'
   resizeSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути'
+  dockSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути. Alt+R, а потім стрілки: змінити розмір або перемістити панель убік'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Зберегти'
   # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels

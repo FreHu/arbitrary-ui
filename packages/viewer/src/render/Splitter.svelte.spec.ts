@@ -44,4 +44,36 @@ describe('a splitter', () => {
 		await expect.element(sep).toHaveAttribute('aria-valuenow', '60');
 		expect(props.value).toBe(60);
 	});
+
+	it('the arrows across its line dock the second pane at that side, and leave its size', async () => {
+		const docked: string[] = [];
+		for (const across of [true, false]) {
+			const { unmount } = await render(Splitter, {
+				value: 50,
+				min: 15,
+				max: 85,
+				reset: 50,
+				step: 2,
+				across,
+				at: () => 50,
+				label: 'Resize',
+				title: 'Drag',
+				ondock: (side: 'before' | 'after') => docked.push(`${across}:${side}`)
+			});
+			const sep = page.getByRole('separator', { name: 'Resize' });
+			sep.element().focus();
+			// A line across the page docks by Left and Right; one down it, by Up and Down.
+			await userEvent.keyboard(
+				across ? '{ArrowLeft}{ArrowRight}' : '{ArrowUp}{ArrowDown}'
+			);
+			await expect.element(sep).toHaveAttribute('aria-valuenow', '50');
+			await unmount();
+		}
+		expect(docked).toEqual([
+			'true:before',
+			'true:after',
+			'false:before',
+			'false:after'
+		]);
+	});
 });

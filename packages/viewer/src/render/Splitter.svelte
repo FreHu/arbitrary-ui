@@ -16,7 +16,8 @@
 		label,
 		title,
 		dragging = $bindable(false),
-		class: className = ''
+		class: className = '',
+		ondock
 	}: {
 		value: number;
 		min: number;
@@ -32,11 +33,20 @@
 		title: string;
 		dragging?: boolean;
 		class?: string;
+		/**
+		 * Moves the second pane to a side, from the arrow keys across the line (Left and Right on a
+		 * line across the page, Up and Down on one down it): `before` to the left or top, `after` to
+		 * the right or bottom. Unset, those keys do nothing.
+		 */
+		ondock?: (side: 'before' | 'after') => void;
 	} = $props();
 
 	const set = (v: number) => (value = Math.min(max, Math.max(min, v)));
 	const [less, more] = $derived(
 		across ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
+	);
+	const [dockBefore, dockAfter] = $derived(
+		across ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown']
 	);
 </script>
 
@@ -67,6 +77,10 @@
 	onkeydown={(e) => {
 		if (e.key === less) set(value - step);
 		else if (e.key === more) set(value + step);
+		else if (ondock && e.key === dockBefore) ondock('before');
+		else if (ondock && e.key === dockAfter) ondock('after');
+		else return;
+		e.preventDefault();
 	}}
 >
 	<!-- A wider invisible hit area; the line itself stays 1px. -->

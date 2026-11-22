@@ -156,6 +156,7 @@
 	"app.resizeSplit": "Resize editor and preview",
 	"app.resizeReference": "Resize the hints reference",
 	"app.resizeSplitTitle": "Drag to resize, double-click to reset",
+	"app.dockSplitTitle": "Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side",
 	"app.save": "Save",
 	"app.saveBeside": "Save beside the file…",
 	"app.saveBesideTitle": "The browser asks where to save these {kind, select, hints {hints} labels {labels} css {styles} other {styles}}, starting beside the file. After that they save as you type.",

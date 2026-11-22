@@ -357,6 +357,9 @@ app:
   # Tooltip on the draggable dividers between panes.
   resizeReference: 'Resize the hints reference'
   resizeSplitTitle: 'Drag to resize, double-click to reset'
+  # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
+  # a side (left, right, top or bottom), from one above the other to side by side and back.
+  dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Save'
   # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels

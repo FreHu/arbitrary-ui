@@ -125,6 +125,59 @@ const skipped = () => page.getByText(/^Skipped/);
 
 const ORDERS = 'Orders';
 
+describe('the splitter from the keyboard', () => {
+	it('Alt+R, then the arrows across it take the pane last clicked in round the window, gliding', async () => {
+		await openApp({
+			example: 'orders',
+			layout: 'stacked',
+			panes: 'preview,editor'
+		});
+		const layout = () => {
+			const q = new URLSearchParams(location.search);
+			return `${q.get('layout')} ${q.get('panes')}`;
+		};
+		await expect
+			.poll(() => document.querySelector('.main > .slot-3'))
+			.toBeTruthy();
+		// The editor, below the preview, is the pane last worked in.
+		document
+			.querySelector('.main > .slot-3')!
+			.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+		await userEvent.keyboard('{Alt>}r{/Alt}');
+		expect(document.activeElement?.getAttribute('role')).toBe('separator');
+		const seen: string[] = [];
+		for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']) {
+			await userEvent.keyboard(`{${key}}`);
+			// It glides: the moved pane's snapshot animates while the transition runs, which starts a
+			// frame or two after the key; the names come off when it ends.
+			let gliding = false;
+			await expect
+				.poll(() => {
+					gliding ||= document
+						.getAnimations()
+						.some((a) =>
+							(a.effect as KeyframeEffect | null)?.pseudoElement?.includes(
+								'au-pane-moved'
+							)
+						);
+					return (
+						gliding
+						&& !document.querySelector('.main [style*="view-transition-name"]')
+					);
+				})
+				.toBe(true);
+			seen.push(`${layout()}${gliding ? '' : ' (no glide)'}`);
+		}
+		expect(seen).toEqual([
+			'side preview,editor',
+			'stacked preview,editor',
+			'side editor,preview',
+			'stacked editor,preview'
+		]);
+		expect(document.activeElement?.getAttribute('role')).toBe('separator');
+	});
+});
+
 describe('files the system opens with the installed app', () => {
 	it('opens each launch’s file, the first and one sent later, remembered as a file picked is', async () => {
 		const root = await navigator.storage.getDirectory();
