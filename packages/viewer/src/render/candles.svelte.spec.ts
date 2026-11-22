@@ -33,6 +33,11 @@ describe('a candle table', () => {
 		);
 		expect(ticks.length).toBeGreaterThan(2);
 		for (const v of ticks) expect(v % 10).toBe(0);
+		// A gridline across the plot at each price tick, and the line under the volume, drawn in a colour.
+		const lines = [...figure()!.querySelectorAll('line.gridline, line.grid')];
+		expect(lines).toHaveLength(ticks.length + 1);
+		// A colour token that doesn't exist leaves the stroke as none.
+		for (const l of lines) expect(getComputedStyle(l).stroke).not.toBe('none');
 		// The table is still there under the chart.
 		expect(table().querySelectorAll('tbody tr')).toHaveLength(3);
 	});

@@ -1,8 +1,8 @@
 <script lang="ts">
 	/**
 	 * Draws a chart's value axis inside its `<svg>`: for each tick a gridline across the plot and the
-	 * tick's text, right-aligned against `labelX`. `grid` off draws the text alone; `size` sets the
-	 * text's font size where it isn't the charts' usual 10px.
+	 * tick's text, right-aligned against `labelX`. `size` sets the text's font size where it isn't
+	 * the charts' usual 10px.
 	 */
 	let {
 		ticks,
@@ -11,7 +11,6 @@
 		to,
 		labelX,
 		format,
-		grid = true,
 		size
 	}: {
 		ticks: number[];
@@ -23,21 +22,18 @@
 		to: number;
 		labelX: number;
 		format: (value: number) => string;
-		grid?: boolean;
 		size?: string;
 	} = $props();
 </script>
 
 {#each ticks as value (value)}
-	{#if grid}
-		<line
-			x1={from}
-			x2={to}
-			y1={y(value)}
-			y2={y(value)}
-			class="gridline"
-		/>
-	{/if}
+	<line
+		x1={from}
+		x2={to}
+		y1={y(value)}
+		y2={y(value)}
+		class="gridline"
+	/>
 	<text
 		x={labelX}
 		y={y(value)}

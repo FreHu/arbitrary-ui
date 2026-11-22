@@ -172,7 +172,6 @@
 					to={width - RIGHT}
 					labelX={LEFT - 6}
 					format={tickText}
-					grid={false}
 				/>
 				{#each bars as c, i (i)}
 					<g>
@@ -275,7 +274,7 @@
 			margin: 0 0 0.5rem;
 		}
 		.grid {
-			stroke: var(--color-border);
+			stroke: var(--color-line);
 			stroke-width: 1;
 		}
 		.cursor {
