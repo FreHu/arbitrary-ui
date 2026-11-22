@@ -1,7 +1,7 @@
 import { listOf, t } from '../i18n/language.svelte';
 import { bucketKey } from './buckets';
 import { fold } from './fold';
-import { finiteNumber, isEmpty } from './guards';
+import { amountOf, isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
 import {
 	EMPTY_KINDS,
@@ -191,7 +191,7 @@ export function matchesFilter(
 			// see no rows: it filters nothing.
 			return !f.keep.size || f.keep.has(valueKey(v));
 		case 'range': {
-			const n = finiteNumber(v);
+			const n = amountOf(v);
 			// Leaving values out, with no bounds, keeps the cells that hold no number.
 			if (n === undefined) return f.min === undefined && f.max === undefined;
 			return (

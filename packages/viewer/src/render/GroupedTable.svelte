@@ -6,7 +6,8 @@
 		type Stack
 	} from '@arbitrary-ui/core/infer/bars';
 	import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
-	import { finiteNumber, isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
 	import type { ChartKind, Hint, Path } from '@arbitrary-ui/core/infer/hints';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
 	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -187,7 +188,7 @@
 		const common = commonFields(filtered);
 		const groups = grouped.rows.flatMap((r) => {
 			const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
-			const s = spread(members.flatMap((m) => finiteNumber(m[c]) ?? []));
+			const s = spread(members.flatMap((m) => amountOf(m[c]) ?? []));
 			return s ? [{ label: groupLabel(r), spread: s }] : [];
 		});
 		// Periods stay in time order; categories rank by their middle value.
@@ -222,11 +223,9 @@
 	/** Gives a group's count, or its sum of a column: the table's total if it shows one, else added up here. */
 	function measureOf(r: Row, key: ColumnKey): number {
 		if (key === GROUP_COUNT || aggregateOf(key) === 'sum')
-			return finiteNumber(r.cells[key]) ?? NaN;
-		let sum = 0;
-		for (const m of r.cells[GROUP_ROWS] as Record<string, unknown>[])
-			sum += finiteNumber(m[key]) ?? 0;
-		return sum;
+			return amountOf(r.cells[key]) ?? NaN;
+		const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
+		return Number(sumOfAmounts(members.map((m) => m[key])) ?? 0);
 	}
 	/** Writes a chart's measure as text: a count plainly, an amount the way its column shows it. */
 	function measureText(key: string, n: number, cells: unknown): string {

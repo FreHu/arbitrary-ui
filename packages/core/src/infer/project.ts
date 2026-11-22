@@ -1,12 +1,7 @@
 import { t } from '../i18n/language.svelte';
 import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
-import {
-	extent,
-	finiteNumber,
-	isEmpty,
-	isPlainObject,
-	tidySum
-} from './guards';
+import { amountOf, extent, isEmpty, isPlainObject } from './guards';
+import { sumOfAmounts } from './exact-sum';
 import { toDate } from './dates';
 
 /** Reads the value at a path such as `customer.address.city`, or returns undefined: own fields only. */
@@ -216,9 +211,8 @@ function projectList(
 		return { value: max - min, parent: undefined };
 	}
 	if (p.of === 'sum') {
-		const nums = values.map(finiteNumber).filter((n) => n !== undefined);
-		const total = nums.reduce((a, b) => a + b, 0);
-		return { value: nums.length ? tidySum(total) : undefined, parent };
+		// The decimals as written, amounts written as text too, as a column's total (exactSum).
+		return { value: sumOfAmounts(values), parent };
 	}
 	const shown = values.filter((v) => !isEmpty(v));
 	return {
@@ -237,7 +231,7 @@ export function listPaths(
 	column: string,
 	limit = 30
 ): ColumnKey[] {
-	// Per field: whether every value seen is a number, and whether every one is a date string.
+	// Per field: whether every value seen is an amount (a number, or digits in a string), and whether every one is a date string.
 	const fields = new Map<string, { numeric: boolean; date: boolean }>();
 	let lists = 0;
 	for (const r of rows.slice(0, 200)) {
@@ -250,7 +244,7 @@ export function listPaths(
 				if (v !== null && typeof v === 'object') continue;
 				const seen = fields.get(k) ?? { numeric: true, date: true };
 				if (v !== null) {
-					seen.numeric &&= typeof v === 'number';
+					seen.numeric &&= amountOf(v) !== undefined;
 					seen.date &&= typeof v === 'string' && !!toDate(v);
 				}
 				fields.set(k, seen);

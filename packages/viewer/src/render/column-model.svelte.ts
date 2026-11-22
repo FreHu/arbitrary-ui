@@ -8,7 +8,7 @@ import {
 	withConversions,
 	type Conversion
 } from '@arbitrary-ui/core/infer/convert';
-import type { Extent } from '@arbitrary-ui/core/infer/guards';
+import { amountOf, type Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	type ColorScale,
@@ -457,7 +457,8 @@ export class ColumnModel {
 	): string | undefined => {
 		const scale = this.scaleOf(c);
 		if (!scale || at === undefined || !range) return undefined;
-		const n = typeof v === 'bigint' ? Number(v) : (v as number);
+		const n = amountOf(v);
+		if (n === undefined) return undefined;
 		return scaleLayer(scaleFill(scale, n, at, range));
 	};
 

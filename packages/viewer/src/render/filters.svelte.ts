@@ -16,7 +16,7 @@ import {
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
-	finiteNumber,
+	amountOf,
 	isEmpty,
 	type Extent
 } from '@arbitrary-ui/core/infer/guards';
@@ -180,8 +180,9 @@ export class ColumnFilters {
 					without: () => this.set(column, { kind: 'notEmpty' })
 				}
 			};
-		if (kind === 'measure') {
-			const n = finiteNumber(cell);
+		// A bigint is matched as the exact value it is below: a range of doubles would take its neighbours too.
+		if (kind === 'measure' && typeof cell !== 'bigint') {
+			const n = amountOf(cell);
 			if (n === undefined) return line;
 			return {
 				...line,

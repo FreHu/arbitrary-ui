@@ -1,16 +1,15 @@
 import {
 	amountOf,
 	extent,
-	finiteNumber,
 	internalKey,
 	order,
 	isEmpty,
 	isNumeric,
-	tidySum,
 	type Brand,
 	type Extent
 } from './guards';
 import { csvField } from './csv-field';
+import { exactAmountOf, exactSum } from './exact-sum';
 import { isTwoPartClock, parseClock, parseDuration } from './durations';
 import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
@@ -317,9 +316,7 @@ function currencyBlocks(
 /** Finds the min and max of a column's numbers across all rows, or undefined when it has none. */
 export function numericRange(rows: Row[], column: string): Extent | undefined {
 	return extent(
-		rows
-			.map((r) => finiteNumber(r.cells[column]))
-			.filter((n) => n !== undefined)
+		rows.map((r) => amountOf(r.cells[column])).filter((n) => n !== undefined)
 	);
 }
 
@@ -328,7 +325,7 @@ export function rangePosition(
 	v: unknown,
 	range: Extent | undefined
 ): number | undefined {
-	const n = finiteNumber(v);
+	const n = amountOf(v);
 	if (!range || n === undefined) return undefined;
 	if (range.max === range.min) return 0.5;
 	return (n - range.min) / (range.max - range.min);
@@ -374,9 +371,9 @@ export const MEASURE_KINDS = new Set([
 ]);
 
 /**
- * Aggregates one column. Sum/avg use amounts only (amountOf: numbers, and digits in a string);
- * min/max use the table's sort order, so dates and text work too. Returns undefined when there
- * is nothing to aggregate.
+ * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
+ * decimals they're written as (exactSum): a sum past 2^53 is a bigint. Min/max use the table's sort
+ * order, so dates and text work too. Returns undefined when there is nothing to aggregate.
  */
 export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
@@ -387,10 +384,11 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			return new Set(values.map(rawText)).size;
 		case 'sum':
 		case 'avg': {
-			const nums = values.map(amountOf).filter((n) => n !== undefined);
+			const nums = values.map(exactAmountOf).filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
-			const sum = nums.reduce((a, b) => a + b, 0);
-			return fn === 'sum' ? tidySum(sum) : sum / nums.length;
+			// The decimals as written, integers past 2^53 exact (exactSum).
+			const sum = exactSum(nums);
+			return fn === 'sum' ? sum : Number(sum) / nums.length;
 		}
 		case 'min':
 		case 'max': {

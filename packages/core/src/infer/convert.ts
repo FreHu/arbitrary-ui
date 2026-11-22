@@ -1,4 +1,4 @@
-import { finiteNumber, isFiniteNumber } from './guards';
+import { amountOf, isFiniteNumber } from './guards';
 import { keyWords } from './keys';
 import { columnKey, type ColumnKey, type Row } from './shape';
 import { currencyOf, minorDigits } from './money';
@@ -26,14 +26,14 @@ export function convertValue(
 	cells: Record<string, unknown>,
 	c: Conversion
 ): number | undefined {
-	const n = finiteNumber(value);
+	const n = amountOf(value);
 	if (n === undefined) return undefined;
 	const from = currencyOf(cells);
 	const to = c.to?.toUpperCase();
 	if (from && to && from === to) return n;
 	let out: number | undefined;
 	if (c.rate) {
-		const r = finiteNumber(cells[c.rate]);
+		const r = amountOf(cells[c.rate]);
 		if (r === undefined || (c.divide && r === 0)) return undefined;
 		out = c.divide ? n / r : n * r;
 	} else if (c.rates && from) {

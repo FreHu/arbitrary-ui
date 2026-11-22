@@ -56,7 +56,8 @@
 		type Hint,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
-	import { finiteNumber, isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { exactSum } from '@arbitrary-ui/core/infer/exact-sum';
 	import {
 		formatValue,
 		keyTooltip,
@@ -730,7 +731,7 @@
 		};
 		const node = (n: TreeNode): TreemapNode => {
 			if (n.kind === 'leaf') {
-				const v = finiteNumber(n.row.cells[c]) ?? 0;
+				const v = amountOf(n.row.cells[c]) ?? 0;
 				return {
 					label: named(n),
 					value: v,
@@ -738,7 +739,7 @@
 				};
 			}
 			const children = n.children.map(node);
-			const sum = children.reduce((a, k) => a + k.value, 0);
+			const sum = Number(exactSum(children.map((k) => k.value)));
 			return {
 				label: named(n),
 				value: sum,

@@ -6,7 +6,7 @@ import {
 	idsIn,
 	pairedColumns
 } from '@arbitrary-ui/core/infer/graph';
-import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
+import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 import {
@@ -195,9 +195,7 @@ export class TableChartState {
 		const c = this.histColumn;
 		if (!c || !h.columns().includes(c)) return undefined;
 		const filtered = h.filtered();
-		const data = histogram(
-			filtered.flatMap((r) => finiteNumber(r.cells[c]) ?? [])
-		);
+		const data = histogram(filtered.flatMap((r) => amountOf(r.cells[c]) ?? []));
 		if (!data) return undefined;
 		const shared = commonFields(filtered);
 		const hint = h.columnHint(c);

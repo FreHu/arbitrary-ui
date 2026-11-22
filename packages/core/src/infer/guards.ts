@@ -126,10 +126,6 @@ export function extent(nums: Iterable<number>): Extent | undefined {
 	return min <= max ? { min, max } : undefined;
 }
 
-/** Removes float noise from a sum: 0.1 + 0.2 is 0.3, not 0.30000000000000004. Integers stay exact. */
-export const tidySum = (n: number) =>
-	Number.isInteger(n) ? n : Math.round(n * 1e9) / 1e9;
-
 /** Decides whether a value is a number that isn't NaN or an infinity; a bigint isn't one. */
 export const isFiniteNumber = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isFinite(v);

@@ -1,5 +1,6 @@
 import { t } from '../i18n/language.svelte';
 import { amountOf, internalKey } from './guards';
+import { exactSum } from './exact-sum';
 import { rawText } from './table';
 import { isPrimitive } from './shape';
 
@@ -58,7 +59,8 @@ export function stackBars(
 	let clipped = false;
 	let notAmounts = false;
 	const per = groups.map((g) => {
-		const by = new Map<string, number>();
+		// Each segment's amounts, added once at the end as written (exactSum): its length and its CSV.
+		const amounts = new Map<string, number[]>();
 		for (const m of g.members) {
 			const k = rawText(m[split]);
 			let n = amount(m, measure);
@@ -70,12 +72,16 @@ export function stackBars(
 				clipped = true;
 				n = 0;
 			}
-			by.set(k, (by.get(k) ?? 0) + n);
+			const list = amounts.get(k);
+			if (list) list.push(n);
+			else amounts.set(k, [n]);
 			const t = totals.get(k);
 			if (t) t.total += n;
 			else totals.set(k, { raw: m[split], total: n });
 		}
-		return by;
+		return new Map(
+			[...amounts].map(([k, list]) => [k, Number(exactSum(list))])
+		);
 	});
 	const ranked = [...totals].sort(([, a], [, b]) => b.total - a.total);
 	const fold = ranked.length > MAX_SERIES;
@@ -93,14 +99,14 @@ export function stackBars(
 	const bars = groups.map((g, i) => {
 		const values = kept.map(([k]) => per[i].get(k) ?? 0);
 		if (fold) {
-			let rest = 0;
-			for (const [k, n] of per[i]) if (!keptKeys.has(k)) rest += n;
-			values.push(rest);
+			const rest: number[] = [];
+			for (const [k, n] of per[i]) if (!keptKeys.has(k)) rest.push(n);
+			values.push(Number(exactSum(rest)));
 		}
 		return {
 			label: g.label,
 			values,
-			total: values.reduce((a, b) => a + b, 0)
+			total: Number(exactSum(values))
 		};
 	});
 	return {
