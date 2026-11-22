@@ -1,0 +1,85 @@
+<script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { CsvProblems, QuoteLine } from '@arbitrary-ui/core/infer/csv';
+	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+	import PlacesStrip from './PlacesStrip.svelte';
+
+	/**
+	 * Shows strips above a CSV table about what in its text is out of place: rows shown as written past a
+	 * stray quote, the row whose quote is never closed (its last cell holding the rest of the file), rows
+	 * with more fields than the header. Each names the lines.
+	 */
+	let {
+		problems,
+		locale,
+		onreveal
+	}: {
+		problems: CsvProblems;
+		locale?: string;
+		/** Shows the row at `path` in the source, `from` the button clicked; unset where the host has none to show. */
+		onreveal?: (path: Path, from: Element) => void;
+	} = $props();
+
+	/** Counts the lines listed before "…and N more". */
+	const SHOWN = 5;
+	const count = (n: number) => formatCount(n, locale);
+	// A line number as the editor beside it writes it: 1502, not 1,502.
+	const quoteAt = (q: QuoteLine) => ({
+		path: [q.row],
+		text: t('document.quoteLine', { line: String(q.line) })
+	});
+	const strays = $derived(problems.strayQuotes ?? []);
+	const long = $derived(problems.longRows ?? []);
+	const more = (all: unknown[]) =>
+		all.length > SHOWN ? all.length - SHOWN : undefined;
+</script>
+
+{#if strays.length}
+	{@const rest = more(strays)}
+	<PlacesStrip
+		kind="stray-quotes"
+		intro={t('document.strayQuotes', {
+			count: strays.length,
+			n: count(strays.length)
+		})}
+		places={strays.slice(0, SHOWN).map(quoteAt)}
+		more={rest
+			? t('document.strayQuotesMore', { count: rest, n: count(rest) })
+			: undefined}
+		revealTitle={t('document.quoteLineTitle')}
+		{onreveal}
+	/>
+{/if}
+{#if problems.unclosedQuote}
+	<PlacesStrip
+		kind="unclosed-quote"
+		intro={t('document.unclosedQuote')}
+		places={[quoteAt(problems.unclosedQuote)]}
+		revealTitle={t('document.quoteLineTitle')}
+		{onreveal}
+	/>
+{/if}
+{#if long.length}
+	{@const rest = more(long)}
+	<PlacesStrip
+		kind="long-rows"
+		intro={t('document.longRows', {
+			count: long.length,
+			n: count(long.length)
+		})}
+		places={long.slice(0, SHOWN).map((r) => ({
+			path: [r.row],
+			text: t('document.longRow', {
+				line: String(r.line),
+				count: r.fields,
+				n: count(r.fields)
+			})
+		}))}
+		more={rest
+			? t('document.longRowsMore', { count: rest, n: count(rest) })
+			: undefined}
+		revealTitle={t('document.quoteLineTitle')}
+		{onreveal}
+	/>
+{/if}

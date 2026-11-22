@@ -31,10 +31,10 @@ const warningLines = (kind = 'duplicate-keys') =>
 	);
 
 /** Renders `text` for a host that shows places in its source; returns the text of each place it was asked to show. */
-async function renderShowingSource(text: string) {
+async function renderShowingSource(text: string, name?: string) {
 	const ranges: (TextRange | undefined)[] = [];
 	await render(Viewer, {
-		doc: doc(text),
+		doc: doc(text, { name }),
 		host: { showInSource: (r: TextRange | undefined) => ranges.push(r) }
 	});
 	return () => ranges.map((r) => r && text.slice(r.start, r.end));
@@ -376,6 +376,20 @@ describe('a viewer', () => {
 
 		await userEvent.click(page.getByRole('button', { name: 'line 3' }));
 		expect(shown()).toEqual(['2,"oops']);
+	});
+
+	it('opens a CSV file with a row wider than the header and names it', async () => {
+		const text = 'id,name\n1,a\n2,Smith, John\n3,c\n';
+		const shown = await renderShowingSource(text, 'people.csv');
+		await expect.poll(rows).toBe(3);
+		expect(warningLines('long-rows')).toEqual([
+			"A row has more fields than the header; those past the last column aren't shown, and the rest may be in the wrong columns:",
+			'line 3 (3 fields)'
+		]);
+		await userEvent.click(
+			page.getByRole('button', { name: 'line 3 (3 fields)' })
+		);
+		expect(shown()).toEqual(['2,Smith, John']);
 	});
 
 	it('says where a CSV cut off inside its quotes leaves the rest in one cell', async () => {

@@ -19,9 +19,13 @@ function file(n: number, at: Record<number, string> = {}, header = HEADER) {
 	return `${header}\n${lines.join('\n')}\n`;
 }
 
-/** Reads a file as a lone `.csv` opens: turned down unless it looks delimited, else its rows. */
+/** Reads a file as one named `.csv` opens: its rows, or undefined where it is turned down. */
 function opened(text: string) {
-	return looksDelimited(text) ? parseDelimited(text).rows : undefined;
+	try {
+		return parseResponse(text, 'data.csv').value as Record<string, unknown>[];
+	} catch {
+		return undefined;
+	}
 }
 
 describe('commonly hostile CSV shows as written', () => {
@@ -63,8 +67,7 @@ describe('commonly hostile CSV shows as written', () => {
 		expect(rows?.[500]).toEqual({ id: 500, name: 'a' });
 	});
 
-	// Old Mac line endings: looksDelimited splits lines on \n only.
-	it.fails('lines ended by a carriage return alone open', () => {
+	it('lines ended by a carriage return alone open', () => {
 		const rows = opened(file(1000).replace(/\n/g, '\r'));
 		expect(rows).toHaveLength(1000);
 	});
@@ -116,15 +119,15 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		// A blank line and a byte-order mark: the line counts the blank one, the row doesn't.
 		const bom = String.fromCharCode(0xfeff);
 		const text = `${bom}${file(1000, { 10: '10,"a,1', 500: '500,"b,1' }).replace('\n499,', '\n\n499,')}`;
-		expect(parseDelimited(text).strayQuotes).toEqual([
+		expect(parseDelimited(text).problems?.strayQuotes).toEqual([
 			{ row: 10, line: 12 },
 			{ row: 500, line: 503 }
 		]);
-		expect(parseResponse(text).strayQuotes).toEqual([
+		expect(parseResponse(text).csvProblems?.strayQuotes).toEqual([
 			{ row: 10, line: 12 },
 			{ row: 500, line: 503 }
 		]);
-		expect(parseDelimited(file(1000))).not.toHaveProperty('strayQuotes');
+		expect(parseDelimited(file(1000))).not.toHaveProperty('problems');
 	});
 
 	it('a file cut off inside a quoted field over several lines keeps it one cell, and names its line', () => {
@@ -133,8 +136,14 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 			{ id: 1, fact: 'ok' },
 			{ id: 2, fact: '{\n  "a": 1,\n  "b' }
 		]);
-		expect(parseDelimited(text).unclosedQuote).toEqual({ row: 1, line: 3 });
-		expect(parseResponse(text).unclosedQuote).toEqual({ row: 1, line: 3 });
+		expect(parseDelimited(text).problems?.unclosedQuote).toEqual({
+			row: 1,
+			line: 3
+		});
+		expect(parseResponse(text).csvProblems?.unclosedQuote).toEqual({
+			row: 1,
+			line: 3
+		});
 	});
 
 	it('a stray quote before a quoted field: the rows between read, the quoted field whole', () => {
@@ -201,8 +210,7 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 			name: 'row',
 			amount: 1
 		});
-		expect(read).not.toHaveProperty('strayQuotes');
-		expect(read).not.toHaveProperty('unclosedQuote');
+		expect(read).not.toHaveProperty('problems');
 	});
 
 	// The field past the header's last column is dropped.
@@ -241,9 +249,38 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		});
 	});
 
-	// One ragged row among the first 50 turns the whole file down, without naming the row.
-	it.fails('a field more at row 10 opens the file', () => {
-		expect(opened(file(1000, { 10: '10,a,1,EXTRA' }))).toBeDefined();
+	it('a file named as CSV with a field more at row 10 opens, and names the rows wider than the header', () => {
+		const text = file(1000, { 10: '10,a,1,EXTRA', 700: '700,b,2,X,Y' });
+		expect(opened(text)).toHaveLength(1000);
+		expect(parseResponse(text, 'data.csv').csvProblems).toEqual({
+			longRows: [
+				{
+					row: 10,
+					line: 12,
+					fields: 4
+				},
+				{
+					row: 700,
+					line: 702,
+					fields: 5
+				}
+			]
+		});
+		// Rows with fewer fields aren't named: exporters leave off empty fields at a row's end.
+		expect(
+			parseResponse(file(1000, { 10: '10,a' }), 'data.csv')
+		).not.toHaveProperty('csvProblems');
+	});
+
+	it('pasted text with a ragged row among the first rows still isn’t taken for a table', () => {
+		expect(looksDelimited(file(1000, { 10: '10,a,1,EXTRA' }))).toBe(false);
+	});
+
+	it('a file named as CSV whose rows mostly don’t match the header is turned down', () => {
+		const text = `a,b\n${Array.from({ length: 20 }, (_, i) => `${i}`).join('\n')}\n`;
+		expect(() => parseResponse(text, 'data.csv')).toThrow(
+			'too few rows have as many fields as the header'
+		);
 	});
 });
 
@@ -273,11 +310,11 @@ describe('adversarial CSV stays within a time budget', () => {
 		],
 		['a 5 MB line of commas', `a,b\n${repeat(',', 5_000_000)}\n`],
 		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`],
-		// Each stray quote reads the rest of the file again, up to a cap.
+		// Each stray quote swallows the window after it, which starts small.
 		['a quote never closed every other row of 200k', file(200_000, stray)]
 	])('%s', (_, text) => {
 		const t0 = performance.now();
-		if (looksDelimited(text)) parseDelimited(text);
+		opened(text);
 		// Generous, as in hostile.spec.ts: each case takes well under half of it on a fast laptop;
 		// work that grows with the square of the size takes seconds.
 		expect(performance.now() - t0).toBeLessThan(1500);

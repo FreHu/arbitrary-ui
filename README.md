@@ -30,6 +30,8 @@ Repeated keys: JSON or YAML that writes a key twice in one object (`{"price": 10
 
 Stray quotes: a CSV cell that opens a quote the file never closes (`2,"oops`) would take the rows after it into that one cell, up to the end of the file or to the next quoted field. Here its row shows as written and the rows after it as their own, and a warning above the preview names the line each such quote is on; a click on one selects that row in the editor. Where the rows after the quote don't read as rows, or the file is cut off inside a quoted field, the rest of the file stays in that one cell, and a warning says so and names the line.
 
+Uneven rows: a file named as CSV or TSV opens when most of its rows are as wide as its header. A row with more fields than the header (a value with an unquoted comma, `Smith, John`) gets a warning naming its line and how many fields it has: the values past the last column aren't shown, and the ones before may sit in the wrong columns. A row with fewer fields shows them empty, without a warning: exporters leave off empty fields at a row's end. Pasted text, which has no name to go by, is read as a table only when every row is as wide as the header.
+
 Encodings: a file that isn't UTF-8 has its encoding guessed. The guess always shows above the preview, with the line a wrong guess would garble most, so you can pick another. Saving writes the file back in the encoding it was read as; when an edit adds a character that encoding can't hold, it writes UTF-8 and says so.
 
 ## What it shows

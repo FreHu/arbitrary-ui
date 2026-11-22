@@ -17,16 +17,35 @@ import { recordOf } from './record';
  */
 export interface Delimited extends TypedRows {
 	delimiter: string;
-	/** Lists the rows read as written past a stray quote (strayQuote); none, no field. */
+	/** Holds what in the text a reader should be told about; none, no field. */
+	problems?: CsvProblems;
+}
+
+/** Holds what in a CSV's text is out of place, each by the rows it touches; a kind with none, no field. */
+export interface CsvProblems {
+	/** Lists the rows read as written past a stray quote (strayQuote). */
 	strayQuotes?: QuoteLine[];
-	/** Names the row whose quote is never closed, its last cell holding the rest of the text; none, no field. */
+	/** Names the row whose quote is never closed, its last cell holding the rest of the text. */
 	unclosedQuote?: QuoteLine;
+	/**
+	 * Lists the rows with more fields than the header: the values past its last column aren't shown,
+	 * and the ones before may sit in the wrong columns (an unquoted `Smith, John`). Rows with fewer
+	 * fields aren't listed: exporters leave off empty fields at a row's end.
+	 */
+	longRows?: LongRow[];
 }
 
 /** Names a row by a quote in it: the row's index among the rows, and the line the quote is on, from 1. */
 export interface QuoteLine {
 	row: number;
 	line: number;
+}
+
+/** Names a row with more fields than the header: its index among the rows, the line it starts on, from 1, and how many fields it has. */
+export interface LongRow {
+	row: number;
+	line: number;
+	fields: number;
 }
 
 /** Spreadsheet exports start with a byte-order mark, which would end up in the first header. */
@@ -354,12 +373,39 @@ export function parseDelimited(text: string): Delimited {
 		delimitedCells(text);
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
+	const longRows = longRowsOf(text, head, body);
+	const problems: CsvProblems = {
+		...(strayQuotes.length ? { strayQuotes } : {}),
+		...(unclosedQuote ? { unclosedQuote } : {}),
+		...(longRows.length ? { longRows } : {})
+	};
 	return {
 		...typedRows(head, body, delimiter, separators),
 		delimiter,
-		...(strayQuotes.length ? { strayQuotes } : {}),
-		...(unclosedQuote ? { unclosedQuote } : {})
+		...(Object.keys(problems).length ? { problems } : {})
 	};
+}
+
+/**
+ * Finds the rows with more fields than the header, with the lines they start on. Where each row starts
+ * is read only when one is found: most files have none.
+ */
+function longRowsOf(text: string, head: string[], body: string[][]): LongRow[] {
+	const long: number[] = [];
+	body.forEach((cells, row) => {
+		if (cells.length > head.length) long.push(row);
+	});
+	if (!long.length) return [];
+	const ranges = rowRanges(text);
+	const lines = lineCounter(text);
+	return long.map((row) => {
+		lines.count(ranges[row].start);
+		return {
+			row,
+			line: lines.line,
+			fields: body[row].length
+		};
+	});
 }
 
 /** Lists what a column may pack lists with (`gift;priority`, `a | b`). */
@@ -757,6 +803,18 @@ export function looksDelimited(text: string): boolean {
 	const rows = sampleRows(withoutBom(text));
 	const widths = new Set(rows.map((row) => row.length));
 	return widths.size === 1 && rows[0].length >= 2 && rows.length >= 2;
+}
+
+/**
+ * Decides whether a file named as CSV or TSV reads as one: a header of two fields or more, and most of
+ * the first rows as wide as it. Its name already says what it is, so a row or two of another width (a
+ * value with an unquoted comma) doesn't turn the whole file down, as it does pasted text (looksDelimited).
+ */
+export function readsAsDelimitedFile(text: string): boolean {
+	const [head, ...body] = sampleRows(withoutBom(text));
+	if (!head || head.length < 2 || !body.length) return false;
+	const wide = body.filter((row) => row.length === head.length).length;
+	return wide * 2 > body.length;
 }
 
 /**

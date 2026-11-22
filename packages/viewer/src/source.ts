@@ -12,7 +12,7 @@ import {
 import type { DocSource } from './render/doc-source';
 import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import type { QuoteLine } from '@arbitrary-ui/core/infer/csv';
+import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
 
 /** Holds a document's text read as every host reads it, for the viewer. */
 export interface ReadText {
@@ -26,10 +26,8 @@ export interface ReadText {
 	source?: DocSource;
 	/** Lists the keys the text writes more than once in an object: the value holds the last of each. */
 	duplicates?: DuplicateKey[];
-	/** Lists the CSV rows read as written past a stray quote. */
-	strayQuotes?: QuoteLine[];
-	/** Names the CSV row whose quote is never closed: its last cell holds the rest of the text. */
-	unclosedQuote?: QuoteLine;
+	/** Holds what in a CSV's text a reader should be told about (Parsed.csvProblems). */
+	csvProblems?: CsvProblems;
 	/** Holds the text itself and how it was read, for what shows a value as written (Preview's `text`). */
 	text?: DocumentText;
 }
@@ -45,8 +43,7 @@ export function readText(text: string, name?: string): ReadText {
 		textFormat,
 		source: isPlainJson(r) ? { text } : undefined,
 		duplicates: r.duplicates,
-		strayQuotes: r.strayQuotes,
-		unclosedQuote: r.unclosedQuote,
+		csvProblems: r.csvProblems,
 		text: { text, format: textFormat }
 	};
 }

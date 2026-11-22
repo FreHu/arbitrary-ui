@@ -1,7 +1,11 @@
 import { isPlainObject, messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { isYamlName, parseYaml } from '../infer/yaml';
-import { isDelimitedName, looksDelimited, parseDelimited } from '../infer/csv';
+import {
+	isDelimitedName,
+	parseDelimited,
+	readsAsDelimitedFile
+} from '../infer/csv';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
 import { editHints } from '../infer/hints-edit';
@@ -273,7 +277,7 @@ function combineData(
 	// it doubled the wait on a large file. Its shape is check enough.
 	if (files.length === 1 && isDelimitedName(files[0].name)) {
 		const [f] = files;
-		return looksDelimited(f.text)
+		return readsAsDelimitedFile(f.text)
 			? {
 					text: f.text,
 					skipped: [],

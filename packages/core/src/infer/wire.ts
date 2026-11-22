@@ -1,11 +1,13 @@
 import { listOf, t } from '../i18n/language.svelte';
 import { parseJson } from './json';
 import {
+	isDelimitedName,
 	looksDelimited,
 	parseDelimited,
+	readsAsDelimitedFile,
 	readsAsProse,
 	tableHints,
-	type QuoteLine
+	type CsvProblems
 } from './csv';
 import { isPlainObject } from './guards';
 import { parseLog, pinoLevels, type LogFormat } from './logs';
@@ -44,10 +46,8 @@ export interface Parsed {
 	xml?: boolean;
 	/** Lists the keys the JSON or YAML text writes twice or more in one object: `value` holds the last of each. */
 	duplicates?: DuplicateKey[];
-	/** Lists the CSV rows read as written past a stray quote. */
-	strayQuotes?: QuoteLine[];
-	/** Names the CSV row whose quote is never closed: its last cell holds the rest of the text. */
-	unclosedQuote?: QuoteLine;
+	/** Holds what in a CSV's text a reader should be told about: stray quotes, rows wider than the header. */
+	csvProblems?: CsvProblems;
 }
 
 /**
@@ -123,6 +123,11 @@ function readText(text: string): Parsed {
 export function parseResponse(text: string, name?: string): Parsed {
 	if (name && isMarkdownName(name)) return readMarkdown(text);
 	if (name && isXmlName(name)) return readXml(text);
+	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile).
+	if (name && isDelimitedName(name)) {
+		if (readsAsDelimitedFile(text)) return readDelimited(text);
+		throw new Error(t('wire.notDelimited'));
+	}
 	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
 	const type = name ? fileTypeOf(name) : undefined;
 	if (type && !type.document) return { value: text };
@@ -272,15 +277,14 @@ function json(text: string): Parsed {
 	return noting({ value }, jsonDuplicates(text, value));
 }
 
-/** Reads CSV or TSV text: its rows, with the hints its header and decimals state and the quotes out of place. */
+/** Reads CSV or TSV text: its rows, with the hints its header and decimals state and what is out of place. */
 function readDelimited(text: string): Parsed {
 	const read = parseDelimited(text);
 	return withHints(
 		{
 			value: read.rows,
 			csv: read.delimiter,
-			...(read.strayQuotes ? { strayQuotes: read.strayQuotes } : {}),
-			...(read.unclosedQuote ? { unclosedQuote: read.unclosedQuote } : {})
+			...(read.problems ? { csvProblems: read.problems } : {})
 		},
 		tableHints([], read, readsAsProse)
 	);

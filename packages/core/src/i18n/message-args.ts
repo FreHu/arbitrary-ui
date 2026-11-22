@@ -279,6 +279,9 @@ export interface MessageArgs {
 	'document.duplicateKeysMore': { count: number; n: string | number };
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
+	'document.longRow': { count: number; line: string | number; n: string | number };
+	'document.longRows': { count: number; n: string | number };
+	'document.longRowsMore': { count: number; n: string | number };
 	'document.noHeadingMatches': never;
 	'document.noHeadings': never;
 	'document.onThisPage': never;

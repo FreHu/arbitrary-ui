@@ -3,7 +3,7 @@
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
-	import QuoteWarnings from './render/QuoteWarnings.svelte';
+	import CsvWarnings from './render/CsvWarnings.svelte';
 	import { untrack } from 'svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import type { Reveal } from './render/context';
@@ -81,8 +81,7 @@
 	const text = $derived(read.text);
 	const error = $derived(read.error);
 	const duplicates = $derived(read.duplicates);
-	const strayQuotes = $derived(read.strayQuotes);
-	const unclosedQuote = $derived(read.unclosedQuote);
+	const csvProblems = $derived(read.csvProblems);
 	/** Shows the value at `path` in the host's editor; unset where the host has none to show. */
 	const revealPath = $derived(
 		host.showInSource
@@ -151,10 +150,9 @@
 		locale={doc.format.locale}
 		onreveal={revealPath}
 	/>
-{:else if strayQuotes || unclosedQuote}
-	<QuoteWarnings
-		{strayQuotes}
-		{unclosedQuote}
+{:else if csvProblems}
+	<CsvWarnings
+		problems={csvProblems}
 		locale={doc.format.locale}
 		onreveal={revealPath}
 	/>

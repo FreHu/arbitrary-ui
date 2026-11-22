@@ -96,8 +96,8 @@
 	} from '@arbitrary-ui/core/infer/locate';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import DuplicateKeys from '@arbitrary-ui/viewer/render/DuplicateKeys.svelte';
-	import type { QuoteLine } from '@arbitrary-ui/core/infer/csv';
-	import QuoteWarnings from '@arbitrary-ui/viewer/render/QuoteWarnings.svelte';
+	import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
+	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import {
 		altClickedValue,
@@ -969,10 +969,8 @@
 	let error = $state<string>();
 	/** Lists keys the text writes more than once in an object: the document shows the last of each. */
 	let duplicates = $state.raw<DuplicateKey[]>();
-	/** Lists the CSV rows shown as written past a stray quote. */
-	let strayQuotes = $state.raw<QuoteLine[]>();
-	/** Names the CSV row whose quote is never closed: its last cell holds the rest of the text. */
-	let unclosedQuote = $state.raw<QuoteLine>();
+	/** Holds what in a CSV's text the reader is told about: stray quotes, rows wider than the header. */
+	let csvProblems = $state.raw<CsvProblems>();
 	/** Holds what the data was last read as; it stays while half-typed text fails to parse. */
 	let textFormat = $state<TextFormat>('json');
 	/** Marks tab-separated data, for the file name shown. */
@@ -1046,16 +1044,14 @@
 			hasValue = true;
 			error = undefined;
 			duplicates = undefined;
-			strayQuotes = undefined;
-			unclosedQuote = undefined;
+			csvProblems = undefined;
 			return;
 		}
 		if (!src.trim()) {
 			hasValue = false;
 			error = undefined;
 			duplicates = undefined;
-			strayQuotes = undefined;
-			unclosedQuote = undefined;
+			csvProblems = undefined;
 			return;
 		}
 		try {
@@ -1063,8 +1059,7 @@
 			parsed = r.value;
 			comments = r.comments;
 			duplicates = r.duplicates;
-			strayQuotes = r.strayQuotes;
-			unclosedQuote = r.unclosedQuote;
+			csvProblems = r.csvProblems;
 			parsedSource = r.source;
 			parsedText = r.text;
 			const spelledAs = parsedSource ? 'json' : r.parsed.yaml && 'yaml';
@@ -1979,10 +1974,9 @@
 					locale={format.locale}
 					onreveal={selectPathInEditor}
 				/>
-			{:else if strayQuotes || unclosedQuote}
-				<QuoteWarnings
-					{strayQuotes}
-					{unclosedQuote}
+			{:else if csvProblems}
+				<CsvWarnings
+					problems={csvProblems}
 					locale={format.locale}
 					onreveal={selectPathInEditor}
 				/>

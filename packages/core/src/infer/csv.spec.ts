@@ -207,7 +207,9 @@ describe('parseDelimited', () => {
 				skipEmptyLines: 'greedy'
 			});
 			const [head = [], ...body] = r.data;
-			expect(parseDelimited(text), text.slice(0, 40)).toEqual({
+			// What a reader is told about (a row wider than the header) is beside the rows Papa reads.
+			const read = { ...parseDelimited(text), problems: undefined };
+			expect(read, text.slice(0, 40)).toEqual({
 				...typedRows(head, body, r.meta.delimiter),
 				delimiter: r.meta.delimiter
 			});
