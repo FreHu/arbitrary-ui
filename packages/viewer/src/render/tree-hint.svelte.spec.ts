@@ -214,3 +214,61 @@ describe('a tree hint', () => {
 		expect(page.getByRole('link', { name: 'setup.md' }).query()).toBeNull();
 	});
 });
+
+describe('the keyboard in a tree', () => {
+	const focused = () =>
+		document.activeElement
+			?.closest('tr')
+			?.textContent?.replace(/\s+/g, ' ')
+			.trim();
+
+	it('Up and Down move between lines, Right opens a group then steps in, Left steps out then closes', async () => {
+		await show(files, tree);
+		const docs = page.getByRole('button', { name: /docs/ });
+		await expect.element(docs).toBeVisible();
+		(docs.element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(focused()).toMatch(/^README\.md/);
+		await userEvent.keyboard('{ArrowUp}');
+		expect(docs.element().getAttribute('aria-expanded')).toBe('false');
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.poll(groups).toEqual(['docs', 'guide']);
+		await userEvent.keyboard('{ArrowRight}');
+		expect(focused()).toMatch(/^guide/);
+		await userEvent.keyboard('{ArrowLeft}');
+		expect(focused()).toMatch(/^docs/);
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(groups).toEqual(['docs']);
+	});
+
+	it('Left and Right move between the toolbar’s buttons, round its ends', async () => {
+		const many = [
+			...files,
+			...['a', 'b', 'c'].map((n, i) => ({ path: `src/lib/${n}.ts`, size: i }))
+		];
+		await show(many, tree);
+		const buttons = [
+			...document.querySelectorAll<HTMLButtonElement>(
+				'.au-table-toolbar button:not(:disabled)'
+			)
+		].filter((b) => b.getClientRects().length > 0);
+		buttons[0].focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(document.activeElement).toBe(buttons[1]);
+		await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+		expect(document.activeElement).toBe(buttons.at(-1));
+	});
+});
+
+describe('the keyboard in a flat table', () => {
+	it('Up and Down move between the rows’ links', async () => {
+		await show(files, { path: { linkTemplate: '{value}' } });
+		const link = (name: string) => page.getByRole('link', { name });
+		await expect.element(link('docs/guide/setup.md')).toBeVisible();
+		(link('docs/guide/setup.md').element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowDown}');
+		expect(document.activeElement).toBe(link('docs/guide/usage.md').element());
+		await userEvent.keyboard('{End}{ArrowUp}');
+		expect(document.activeElement).toBe(link('docs/notes.md').element());
+	});
+});

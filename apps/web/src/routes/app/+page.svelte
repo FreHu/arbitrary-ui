@@ -3054,6 +3054,11 @@
 					background-color: var(--control-on-background, var(--color-ink));
 					color: var(--control-on-color, var(--color-surface));
 				}
+				/* Over its neighbours, which overlap its edges: the focus ring shows whole. */
+				&:focus-visible {
+					position: relative;
+					z-index: 1;
+				}
 				@media (hover: hover) {
 					&:not([aria-pressed='true']):hover {
 						background-color: var(--color-subtle);

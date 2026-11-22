@@ -39,6 +39,7 @@
 	import SelectionActions from './SelectionActions.svelte';
 	import SelectionCount from './SelectionCount.svelte';
 	import { tooltip } from './tooltip';
+	import { arrowsBetweenButtons, tileKey } from './tab-keys';
 	import { ICON_BUTTON } from './table-view';
 	import IconListChecks from '~icons/lucide/list-checks';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -189,8 +190,12 @@
 	}
 	/** Moves and picks by key while picking, as the table does; arrows step a tile, Up and Down a line. */
 	function onGridKey(e: KeyboardEvent) {
-		if (!sel.on || (e.target as Element).closest('input, select, textarea'))
+		// Not picking: the arrows move between the tiles' links.
+		if (!sel.on) {
+			if (grid) tileKey(e, grid, perLine());
 			return;
+		}
+		if ((e.target as Element).closest('input, select, textarea')) return;
 		const step = {
 			ArrowLeft: -1,
 			ArrowRight: 1,
@@ -229,7 +234,10 @@
 <div class="au-tiles tiles">
 	{#if picking || s.tableTools}
 		<!-- Picking tiles to act on them together, as a table picks its rows; the host's layout buttons beside. -->
-		<div class="au-selection pick-bar">
+		<div
+			class="au-selection pick-bar"
+			use:arrowsBetweenButtons
+		>
 			{#if s.tableTools}{@render s.tableTools()}{/if}
 			<!-- As a table's: the same icon, where it sits there. -->
 			{#if picking}<button

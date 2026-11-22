@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
+	import { arrowsBetweenButtons, treeKey } from './tab-keys';
 	import { below } from './floating';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
@@ -1464,7 +1465,10 @@
 			     CSV export lives in the right-click menu for all tables. -->
 			{#if toolbar}
 				<!-- contain: inline-size keeps the toolbar from widening the block; the table alone sets the width. -->
-				<div class="au-table-toolbar toolbar">
+				<div
+					class="au-table-toolbar toolbar"
+					use:arrowsBetweenButtons
+				>
 					<!-- First, so they stay put whatever else the toolbar holds: the host lays the data out by them. -->
 					{#if hostTools}{@render hostTools()}{/if}
 					{#if searchOpen}
@@ -1639,7 +1643,10 @@
 				</div>
 			{:else if (hasModes || hostTools) && depth === 0 && !nested}
 				<!-- A small table at the top of a document keeps the way to cards and code, and only that. -->
-				<div class="au-table-toolbar toolbar">
+				<div
+					class="au-table-toolbar toolbar"
+					use:arrowsBetweenButtons
+				>
 					{#if hostTools}{@render hostTools()}{:else}{@render modes()}{/if}
 					{@render toolbarNoteText()}
 				</div>
@@ -1919,12 +1926,19 @@
 							{/each}
 						</tr>
 					</thead>
-					<tbody>
+					<!-- The lines move by their toggles and links, whose keys reach it here; picking rows has keys of its own. -->
+					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+					<tbody
+						onkeydown={(e) => {
+							if (!sel.on) treeKey(e, e.currentTarget);
+						}}
+					>
 						{#each rv.visible as line (line.kind === 'group' ? `\u0001${line.id}` : line.row.key)}
 							{#if line.kind === 'group'}
 								{@const subtotals = rv.groupTotals(line)}
 								<tr
 									class="au-group"
+									data-depth={line.depth}
 									class:au-differs={line.flagged > 0}
 									oncontextmenu={(e) => openGroupMenu(e, line)}
 								>
@@ -2159,6 +2173,7 @@
 	{@const detailed = cm.details.filter((c) => !isEmpty(row.cells[c]))}
 	<tr
 		class="au-row"
+		data-depth={line.depth}
 		class:au-has-detail={detailed.length > 0}
 		class:au-differs={rv.diffs && differs(row)}
 		class:au-selected={sel.on && sel.selected.has(row.key)}

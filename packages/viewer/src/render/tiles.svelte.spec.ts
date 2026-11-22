@@ -270,3 +270,18 @@ describe('the tiles view', () => {
 			.toBe('0 of 1.200 selected');
 	});
 });
+
+describe('the keyboard among tiles', () => {
+	it('the arrows move from tile to tile, Home and End to the ends', async () => {
+		await render(Preview, { value: files, hints });
+		const link = (name: string) => page.getByRole('link', { name });
+		await expect.element(link('docs')).toBeVisible();
+		(link('docs').element() as HTMLElement).focus();
+		await userEvent.keyboard('{ArrowRight}');
+		expect(document.activeElement).toBe(link('orders.json').element());
+		await userEvent.keyboard('{End}');
+		expect(document.activeElement).toBe(link('logo.png').element());
+		await userEvent.keyboard('{ArrowLeft}{Home}');
+		expect(document.activeElement).toBe(link('docs').element());
+	});
+});
