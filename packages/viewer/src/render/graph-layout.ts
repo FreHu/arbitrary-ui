@@ -8,10 +8,9 @@ import {
 } from 'd3-force';
 import { stratify, tree } from 'd3-hierarchy';
 import dagre from '@dagrejs/dagre';
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
 import { extent } from '@arbitrary-ui/core/infer/guards';
-import { slotVar } from './palette';
+import { seriesVar, tailStart } from './palette';
 
 /** Past this many nodes without positions, a layout takes longer than the page should freeze for. */
 export const LAYOUT_MAX_NODES = 3000;
@@ -37,9 +36,6 @@ export function layoutsOf(graph: Graph): GraphLayout[] {
 	if (n <= LAYERED_MAX_NODES && graph.edges.length) out.push('layered');
 	return out;
 }
-/** Groups beyond this many share the neutral "Other" colour. */
-const COLOUR_SLOTS = MAX_SERIES - 1;
-
 export interface Placed {
 	x: Float64Array;
 	y: Float64Array;
@@ -48,7 +44,7 @@ export interface Placed {
 	degree: Int32Array;
 	/** Holds the rows through each node, when edges were merged from a table; the degree otherwise. */
 	weight: Float64Array;
-	/** Holds the colour slot per node: 0 … COLOUR_SLOTS-1, COLOUR_SLOTS for "Other", -1 when ungrouped. */
+	/** Holds the colour slot per node: 0 … legend.length-1, legend.length for "Other", -1 when ungrouped. */
 	slot: Int8Array;
 	/** Holds the group in each slot, most frequent first, and how many nodes it has. */
 	legend: { group: string | number; count: number }[];
@@ -120,11 +116,11 @@ export function place(
 		if (node.group !== undefined)
 			counts.set(node.group, (counts.get(node.group) ?? 0) + 1);
 	const ranked = [...counts].sort((a, b) => b[1] - a[1]);
-	const slotOf = new Map(ranked.slice(0, COLOUR_SLOTS).map(([g], i) => [g, i]));
+	const kept = tailStart(ranked.length);
+	const slotOf = new Map(ranked.slice(0, kept).map(([g], i) => [g, i]));
 	const slot = new Int8Array(n);
 	graph.nodes.forEach((node, i) => {
-		slot[i] =
-			node.group === undefined ? -1 : (slotOf.get(node.group) ?? COLOUR_SLOTS);
+		slot[i] = node.group === undefined ? -1 : (slotOf.get(node.group) ?? kept);
 	});
 
 	const xs = extent(x) ?? { min: 0, max: 0 };
@@ -136,10 +132,8 @@ export function place(
 		degree,
 		weight,
 		slot,
-		legend: ranked
-			.slice(0, COLOUR_SLOTS)
-			.map(([group, count]) => ({ group, count })),
-		other: ranked.slice(COLOUR_SLOTS).reduce((sum, [, c]) => sum + c, 0),
+		legend: ranked.slice(0, kept).map(([group, count]) => ({ group, count })),
+		other: ranked.slice(kept).reduce((sum, [, c]) => sum + c, 0),
 		bounds: {
 			x0: xs.min,
 			y0: ys.min,
@@ -214,6 +208,6 @@ function layTree(graph: Graph, x: Float64Array, y: Float64Array): boolean {
 	return true;
 }
 
-export function slotColour(slot: number) {
-	return slotVar(slot >= COLOUR_SLOTS ? 'other' : Math.max(slot, 0));
-}
+/** Returns the colour property of a node in `slot` when `kept` groups have their own; an ungrouped node takes the first. */
+export const slotColour = (slot: number, kept: number) =>
+	seriesVar(Math.max(slot, 0), kept);

@@ -13,14 +13,13 @@
 <script lang="ts">
 	import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 	import { PointerTip, share } from './chart.svelte';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import { textWidth } from './chart-rows.svelte';
 	import ChartMenu from './ChartMenu.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import type { MenuItem } from './menu';
-	import { slotVar } from './palette';
+	import { seriesVar, tailStart } from './palette';
 	import './palette.css';
 
 	/**
@@ -134,7 +133,7 @@
 
 	/** Gives the biggest cells a colour of their own each; the tail shares the neutral one. */
 	const fill = (slot: number) =>
-		`var(${slotVar(slot < MAX_SERIES - 1 ? slot : 'other')})`;
+		`var(${seriesVar(slot, tailStart(shown.length))})`;
 
 	const measure = $derived(textWidth(probe));
 	/** Cuts `text` to fit `room` pixels, ending in `…` where it had to. */

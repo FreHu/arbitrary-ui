@@ -1,4 +1,5 @@
-import { slotVar } from './palette';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { seriesVar, tailStart } from './palette';
 
 /** Turns `v` into a share of `of`: one decimal under 10%, none above; a dash when there is no total. */
 export const share = (v: number, of: number) =>
@@ -22,9 +23,22 @@ export function percentScale(lo: number, hi: number) {
 export const labelStride = (slot: number, gap: number) =>
 	Math.max(1, Math.ceil(gap / Math.max(slot, 0.001)));
 
-/** Picks the palette slot by position; the last one is the neutral "Other" when the series fold into it. */
+/**
+ * Picks the palette colour by position; the last of `count` is the neutral "Other" when the series
+ * were folded into it (`other`). Without a fold, a position past the palette's end goes neutral too.
+ */
 export const seriesFill = (i: number, count: number, other: boolean) =>
-	`var(${slotVar(other && i === count - 1 ? 'other' : i)})`;
+	`var(${seriesVar(i, other ? count - 1 : tailStart(count))})`;
+
+/**
+ * Picks the colour of overlay line `k`: the palette slot after the `count` series' own. When the
+ * series use every slot, the line takes the ink colour, so it never shares a colour with a series
+ * or with "Other".
+ */
+export const overlayFill = (k: number, count: number) =>
+	count + k < MAX_SERIES
+		? `var(${seriesVar(count + k)})`
+		: 'var(--color-ink-soft)';
 
 /**
  * Tracks what the pointer is over and where, relative to `box`, for a chart's tooltip. A mouse shows it

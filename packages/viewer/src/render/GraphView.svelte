@@ -168,7 +168,9 @@
 		g.strokeStyle = css.getPropertyValue('--graph-ring');
 		g.lineWidth = 1;
 		for (let i = 0; i < placed.x.length; i++) {
-			g.fillStyle = css.getPropertyValue(slotColour(slot[i]));
+			g.fillStyle = css.getPropertyValue(
+				slotColour(slot[i], placed.legend.length)
+			);
 			g.beginPath();
 			g.arc(px(i), py(i), radii[i], 0, Math.PI * 2);
 			g.fill();
@@ -352,7 +354,7 @@
 					<li class="legend-item">
 						<span
 							class="swatch dot"
-							style:background="var({slotColour(i)})"
+							style:background="var({slotColour(i, placed.legend.length)})"
 						></span>
 						{l.group}
 						<span class="count">{count(l.count)}</span>
@@ -362,7 +364,10 @@
 					<li class="legend-item">
 						<span
 							class="swatch dot"
-							style:background="var(--cat-other)"
+							style:background="var({slotColour(
+								placed.legend.length,
+								placed.legend.length
+							)})"
 						></span>
 						{t('chart.other')}
 						<span class="count">{count(placed.other)}</span>
