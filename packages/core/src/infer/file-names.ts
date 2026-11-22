@@ -26,6 +26,8 @@ const FILES: readonly (readonly [string, ReaderKind, string])[] = [
 	['log', 'log', 'text/plain'],
 	['jsonl', 'log', 'application/x-ndjson'],
 	['ndjson', 'log', 'application/x-ndjson'],
+	// Serilog's compact JSON logs (CLEF), one event per line.
+	['clef', 'log', 'application/x-ndjson'],
 	['xml', 'xml', 'application/xml'],
 	['rss', 'xml', 'application/xml'],
 	['atom', 'xml', 'application/xml'],

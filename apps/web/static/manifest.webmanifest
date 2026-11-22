@@ -18,7 +18,7 @@
 			"action": "/app",
 			"accept": {
 				"application/json": [".json", ".jsonc"],
-				"application/x-ndjson": [".ndjson", ".jsonl"],
+				"application/x-ndjson": [".ndjson", ".jsonl", ".clef"],
 				"application/yaml": [".yaml", ".yml"],
 				"text/csv": [".csv"],
 				"text/tab-separated-values": [".tsv"],

@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- Serilog's compact JSON logs (`.clef`) read as log rows: each event's time, level, message filled in from its template, exception and trace IDs.
+
 - A bank statement CSV with the account's details before its table reads as those details with the transactions under them. A new example, Bank statement, shows it.
 
 - Two CSV exports joined into one file read as one table: the header written again is no row, and a warning names where the second part starts.

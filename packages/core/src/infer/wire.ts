@@ -10,7 +10,7 @@ import {
 	type CsvProblems
 } from './csv';
 import { isPlainObject } from './guards';
-import { parseLog, pinoLevels, type LogFormat } from './logs';
+import { clefEvents, parseLog, pinoLevels, type LogFormat } from './logs';
 import { readYaml, yamlComments } from './yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import type { Hints } from './hints';
@@ -267,6 +267,7 @@ function parseFramed(text: string): Parsed {
 		// Objects one per line are what loggers write: read as a JSON-lines log, levels named.
 		if (!sized && values.every(isPlainObject)) {
 			pinoLevels(values);
+			clefEvents(values);
 			return noting(
 				{ ...done({ value: values }), log: 'json' as const },
 				duplicates

@@ -62,7 +62,10 @@ export function parseLog(text: string): ParsedLog | undefined {
 		rows.push({ message: l.text });
 		ranges.push({ start: l.start, end: l.end });
 	}
-	if (format === 'json') pinoLevels(rows);
+	if (format === 'json') {
+		pinoLevels(rows);
+		clefEvents(rows);
+	}
 	return {
 		format,
 		rows,
@@ -254,5 +257,68 @@ export function pinoLevels(rows: Record<string, unknown>[]) {
 		if (typeof r.level === 'number') r.level = PINO[r.level];
 }
 
-/** Tells whether a name says a log: `.log`, or JSON lines (`.jsonl`, `.ndjson`). */
+/** Names the columns CLEF's own fields read as; the other `@` fields stay as written. */
+const CLEF_FIELDS: Record<string, string> = {
+	'@i': 'eventId',
+	'@tr': 'traceId',
+	'@sp': 'spanId',
+	'@ps': 'parentSpanId',
+	'@st': 'start'
+};
+
+/** Matches a message template's hole: `{Name}`, `{@Name}`, `{$Name}`, `{Name:x8}`, `{Name,10}`; `{{` and `}}` are braces. */
+const HOLE = /\{\{|\}\}|\{([@$]?)([\w.]+)(,-?\d+)?(:[^}]*)?\}/g;
+
+/**
+ * Fills a message template from an event's fields, as Serilog renders it. A hole with a format
+ * (`{N:x8}`) takes the text Serilog wrote for it in `@r`, in order; text as itself, the rest as JSON.
+ */
+function rendered(template: string, event: Record<string, unknown>): string {
+	const renderings = Array.isArray(event['@r']) ? event['@r'] : [];
+	let formatted = 0;
+	return template.replace(HOLE, (hole, _how, name: string, _width, format) => {
+		if (hole === '{{') return '{';
+		if (hole === '}}') return '}';
+		if (format !== undefined && formatted < renderings.length)
+			return String(renderings[formatted++]);
+		if (!(name in event)) return hole;
+		const v = event[name];
+		return typeof v === 'string' ? v : JSON.stringify(v);
+	});
+}
+
+/**
+ * Reads Serilog's compact JSON events (CLEF) as log rows, in place: every line has `@t`, and some a
+ * template (`@mt`) or a message (`@m`). Each event's time, level (Information when left out, as
+ * CLEF does), message (the template filled in, or `@m`), exception, template, then its trace fields
+ * and its own properties.
+ */
+export function clefEvents(rows: Record<string, unknown>[]) {
+	if (
+		!rows.length
+		|| !rows.every((r) => typeof r['@t'] === 'string')
+		|| !rows.some((r) => '@mt' in r || '@m' in r)
+	)
+		return;
+	rows.forEach((event, i) => {
+		const template =
+			typeof event['@mt'] === 'string' ? event['@mt'] : undefined;
+		const out: Record<string, unknown> = {
+			time: event['@t'],
+			level: event['@l'] ?? 'Information',
+			message:
+				event['@m']
+				?? (template === undefined ? undefined : rendered(template, event))
+		};
+		if (event['@x'] !== undefined) out.exception = event['@x'];
+		if (template !== undefined) out.template = template;
+		for (const [key, value] of Object.entries(event)) {
+			if (['@t', '@l', '@m', '@mt', '@x', '@r'].includes(key)) continue;
+			out[CLEF_FIELDS[key] ?? key] = value;
+		}
+		rows[i] = out;
+	});
+}
+
+/** Tells whether a name says a log: `.log`, or JSON lines (`.jsonl`, `.ndjson`, `.clef`). */
 export const isLogName = (name: string) => readerKindOf(name) === 'log';
