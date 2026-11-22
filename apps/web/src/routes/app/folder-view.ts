@@ -9,7 +9,7 @@ import IconFolderPlus from '~icons/lucide/folder-plus';
 import IconPanelRight from '~icons/lucide/panel-right';
 import IconPencil from '~icons/lucide/pencil';
 import IconTrash from '~icons/lucide/trash-2';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { countOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isInFolder, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
@@ -240,7 +240,7 @@ export function folderPickedCommands(
 					!(await askToDelete(
 						t('folders.deleteConfirmPicked', {
 							count: n,
-							n: n.toLocaleString()
+							n: countOf(n)
 						})
 					))
 				)

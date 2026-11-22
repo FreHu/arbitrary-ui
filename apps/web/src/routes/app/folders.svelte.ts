@@ -6,7 +6,7 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Example, ExampleGroup } from '@arbitrary-ui/examples';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { countOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
@@ -73,7 +73,7 @@ export function unlistedNotice(names: readonly string[]): string {
 	return t('folders.unlisted', {
 		names: names.slice(0, UNLISTED_NAMED).join(', '),
 		count: more,
-		n: more.toLocaleString()
+		n: countOf(more)
 	});
 }
 
@@ -210,7 +210,7 @@ export class Folders implements KindHost {
 			out.push(
 				t('folders.walking', {
 					count: tree.seen,
-					n: tree.seen.toLocaleString()
+					n: countOf(tree.seen)
 				})
 			);
 		return out;

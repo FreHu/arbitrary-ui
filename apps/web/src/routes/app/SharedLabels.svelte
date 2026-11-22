@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { countOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { SharedLabel } from '@arbitrary-ui/core/infer/hints';
 
 	/**
@@ -8,7 +8,7 @@
 	 */
 	let { shared }: { shared: SharedLabel[] } = $props();
 
-	const n = $derived(shared.length.toLocaleString());
+	const n = $derived(countOf(shared.length));
 </script>
 
 <details class="shared">

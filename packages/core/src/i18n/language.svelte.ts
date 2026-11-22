@@ -1,4 +1,4 @@
-import { displayName, formatList, spokenDuration } from './intl';
+import { displayName, formatCount, formatList, spokenDuration } from './intl';
 import {
 	catalogsByLanguage,
 	SOURCE,
@@ -51,6 +51,9 @@ export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
  */
 export const listOf = (items: string[], type: Intl.ListFormatType) =>
 	formatList(locale, type, items);
+
+/** Writes a count with the UI language's grouping, for a text that has no reader settings to hand: 12,000 or 12 000. */
+export const countOf = (n: number) => formatCount(n, locale);
 
 /** Says a length of time as the UI's language says it aloud: "1 minute, 32 seconds", "2.5 seconds". */
 export const spokenLength = (seconds: number, tenths: boolean) =>
