@@ -188,12 +188,7 @@ export function tableViewEdits(
 				...edit(at, 'convert', cm.userConversions.get(c), h?.convert),
 				...edit(at, 'width', cm.userWidths.get(c), h?.width),
 				// Off is no hint at all: unpinned, back in its column.
-				...edit(
-					at,
-					'pinned',
-					pin === false ? null : pin,
-					h?.pinned
-				),
+				...edit(at, 'pinned', pin === false ? null : pin, h?.pinned),
 				...edit(
 					at,
 					'detail',

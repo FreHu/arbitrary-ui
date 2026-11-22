@@ -823,8 +823,7 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'pinned':
-					if (v === 'left' || v === 'right')
-						hint.pinned = v;
+					if (v === 'left' || v === 'right') hint.pinned = v;
 					else bad();
 					break;
 				case 'hidden':
