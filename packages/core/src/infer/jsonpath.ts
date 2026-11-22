@@ -4,6 +4,7 @@
 import { compile, DetailedJSONPathError, type JSONValue } from 'json-p3';
 import { messageOf } from './guards';
 import type { Path } from './hints';
+import { setOwn } from './record';
 
 /** Holds one part of the document a query found, and where it is. */
 export interface Match {
@@ -35,12 +36,56 @@ export function queryError(query: string): QueryError | undefined {
 	}
 }
 
-/** Lists every part of `value` the query finds, in the RFC's order. */
+/**
+ * Returns `value` with each integer past 2^53 as the nearest double, copying only the lists and objects
+ * on the way to one; `value` itself when it holds none. json-p3 compares numbers only.
+ */
+function withDoubles(value: unknown): unknown {
+	if (typeof value === 'bigint') return Number(value);
+	if (typeof value !== 'object' || value === null) return value;
+	if (Array.isArray(value)) {
+		let out: unknown[] | undefined;
+		for (let i = 0; i < value.length; i++) {
+			const v: unknown = value[i];
+			const d = withDoubles(v);
+			if (d !== v) (out ??= [...value])[i] = d;
+		}
+		return out ?? value;
+	}
+	// for…in, not Object.entries: no array per object (a filter over 100k rows: +6 ms against +30).
+	const record = value as Record<string, unknown>;
+	let out: Record<string, unknown> | undefined;
+	for (const k in record) {
+		if (!Object.hasOwn(record, k)) continue;
+		const v = record[k];
+		const d = withDoubles(v);
+		if (d !== v) setOwn((out ??= { ...record }), k, d);
+	}
+	return out ?? value;
+}
+
+/** Finds the value at `path` in `value`. */
+function at(value: unknown, path: Path): unknown {
+	let v = value;
+	for (const step of path) v = Object.getOwnPropertyDescriptor(v, step)?.value;
+	return v;
+}
+
+/**
+ * Lists every part of `value` the query finds, in the RFC's order. A filter compares an integer past
+ * 2^53 as the nearest double (`?@.id == 12345678901234567890` finds it, and any id rounding alike);
+ * what it finds is the document's own value, exact.
+ */
 export function runQuery(value: unknown, query: string): QueryResult {
 	try {
-		const nodes = compile(query).find(value as JSONValue);
+		// Only a filter (`?`) compares values; any other query finds the same either way.
+		const searched = query.includes('?') ? withDoubles(value) : value;
+		const nodes = compile(query).find(searched as JSONValue);
 		return {
-			matches: nodes.map((n) => ({ value: n.value, path: n.location }))
+			matches: nodes.map((n) => ({
+				value: searched === value ? n.value : at(value, n.location),
+				path: n.location
+			}))
 		};
 	} catch (e) {
 		return { error: errorOf(e) };

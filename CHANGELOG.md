@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- An integer past 2^53 reads as what its key names (a `timeUnixNano` as a moment, a `price_usd` as money), and stays exact under a hint's format, value names and multiplier, in a filter hint, in a JSONPath filter's results and in JSON written inside a string.
+
 - Counts in the tiles' selection bar, the Chrome side panel, the web app's folder notices, its delete confirmation and its shared labels follow the number format the reader picked.
 - GeoJSON, JSON5, HAR and Jupyter notebook files open from a dropped file, a folder and VS Code's menus like other data files, and the file picker offers them.
 - A schema's `$ref` reads `%2F` as a separator and resolves one with a stray `%` instead of failing, as a `$ref` in data does, and a schema no longer finds a key the data lacks (`constructor`, `__proto__`).

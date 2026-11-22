@@ -642,13 +642,21 @@ const FILTER_KEYS = [
 ];
 const isFilterValue = (x: unknown): x is FilterValue =>
 	x === null || ['string', 'number', 'boolean'].includes(typeof x);
+/**
+ * Reads a filter's list of values; an integer past 2^53 as its digits, the text a column's checklist
+ * knows it by, so the hints stay JSON. Undefined when one isn't a value.
+ */
+const filterValues = (list: unknown[]): FilterValue[] | undefined => {
+	const values = list.map((x) => (typeof x === 'bigint' ? String(x) : x));
+	return values.every(isFilterValue) ? values : undefined;
+};
 const isTextList = (x: unknown): x is string[] =>
 	Array.isArray(x) && x.length > 0 && x.every((s) => typeof s === 'string');
 
 /** Parses a filter hint as FilterHint describes it; one kind of filter per object, never two mixed. */
 function parseFilter(v: unknown): FilterHint | undefined {
 	if (v === 'duplicates' || v === 'empty' || v === 'notEmpty') return v;
-	if (Array.isArray(v)) return v.every(isFilterValue) ? v : undefined;
+	if (Array.isArray(v)) return filterValues(v);
 	if (!isPlainObject(v)) return undefined;
 	const keys = Object.keys(v);
 	if (!keys.length || !keys.every((k) => FILTER_KEYS.includes(k)))
@@ -676,11 +684,12 @@ function parseFilter(v: unknown): FilterHint | undefined {
 	if (!number(v.min) || !number(v.max) || !day(v.from) || !day(v.to))
 		return undefined;
 	if (v.except !== undefined) {
-		if (!Array.isArray(v.except) || !v.except.every(isFilterValue))
+		const except = Array.isArray(v.except) ? filterValues(v.except) : undefined;
+		if (!except) return undefined;
+		if (numbers && !except.every((x) => typeof x === 'number'))
 			return undefined;
-		if (numbers && !v.except.every((x) => typeof x === 'number'))
-			return undefined;
-		if (days && !v.except.every(day)) return undefined;
+		if (days && !except.every(day)) return undefined;
+		return { ...v, except };
 	}
 	return v;
 }

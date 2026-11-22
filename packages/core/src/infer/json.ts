@@ -269,7 +269,7 @@ export function parseJsonStringFresh(s: string): unknown {
 	if (!((first === '{' && last === '}') || (first === '[' && last === ']')))
 		return undefined;
 	try {
-		const v = JSON.parse(t);
+		const v = plainParse(t);
 		return typeof v === 'object' && v !== null ? v : undefined;
 	} catch {
 		return undefined;

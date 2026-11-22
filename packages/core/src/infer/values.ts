@@ -394,6 +394,19 @@ export const opensBelow = (f: Formatted) =>
 			|| f.text.split('\n', LONG_LINES + 1).length > LONG_LINES));
 
 /**
+ * Multiplies a number by a hint's multiplier; an integer past 2^53 stays exact under a whole one.
+ * Returns anything else as it is.
+ */
+function scaledBy(value: unknown, multiplier: number): unknown {
+	if (typeof value === 'number')
+		return Number.isFinite(value) ? value * multiplier : value;
+	if (typeof value !== 'bigint') return value;
+	return Number.isInteger(multiplier)
+		? value * BigInt(multiplier)
+		: Number(value) * multiplier;
+}
+
+/**
  * Classifies and formats a primitive value. The key name and sibling fields drive the guess;
  * an explicit hint overrides it.
  */
@@ -413,30 +426,21 @@ export function formatValue(
 	// A column written in thousands or 万元: scale it before it is read as a number.
 	const multiplier = shown?.multiplier;
 	const scaled =
-		typeof zeroed === 'number'
-		&& Number.isFinite(zeroed)
-		&& multiplier !== undefined
-		&& Number.isFinite(multiplier)
-		&& multiplier !== 1
-			? zeroed * multiplier
+		multiplier !== undefined && Number.isFinite(multiplier) && multiplier !== 1
+			? scaledBy(zeroed, multiplier)
 			: zeroed;
+	// The digits the file wrote, where a double holds fewer, unless a multiplier changed the value.
+	const written =
+		key !== undefined && scaled === value ? writtenAt(parent, key) : undefined;
 	// Nothing to format: an empty string reads `""` whatever its hint (an OpenAPI description's markdown).
 	const f =
 		(shown?.format && scaled !== null && scaled !== undefined && scaled !== ''
-			? formatAs(shown.format, scaled, words, parent, o, shown)
-			: undefined)
-		?? guess(
-			words,
-			scaled,
-			parent,
-			o,
-			shown,
-			// The digits the file wrote, where a double holds fewer, unless a multiplier changed the value.
-			key !== undefined && scaled === value ? writtenAt(parent, key) : undefined
-		);
+			? formatAs(shown.format, scaled, words, parent, o, shown, written)
+			: undefined) ?? guess(words, scaled, parent, o, shown, written);
 	const raw =
 		typeof zeroed === 'string'
 		|| typeof zeroed === 'number'
+		|| typeof zeroed === 'bigint'
 		|| typeof zeroed === 'boolean'
 			? String(zeroed)
 			: undefined;
@@ -647,10 +651,15 @@ function formatAs(
 	words: string[],
 	parent: unknown,
 	o: FormatOptions,
-	hint: Hint
+	hint: Hint,
+	written?: DecimalText
 ): Formatted | undefined {
-	const raw = String(value);
+	const raw = written ?? String(value);
 	const n = numericOf(value);
+	// Formatted digit for digit: the digits written, or an integer past 2^53's own.
+	const exact =
+		written
+		?? (typeof value === 'bigint' ? (`${value}` as DecimalText) : undefined);
 	const num = (f: () => Formatted) => (n === undefined ? undefined : f());
 	switch (kind) {
 		case 'markdown':
@@ -675,12 +684,14 @@ function formatAs(
 		case 'number':
 			return num(() => ({
 				kind: 'number',
-				text: formatNumber(n!, o, hint),
+				text: formatNumber(exact ?? n!, o, hint),
 				title: raw,
 				align: 'right'
 			}));
 		case 'money':
-			return num(() => formatMoney(n!, words, parent, o, raw, hint, true));
+			return num(() =>
+				formatMoney(n!, words, parent, o, raw, hint, true, exact)
+			);
 		case 'percent':
 			return num(() => percentOf(n!, raw, o, hint, decimalsOf(hint, 2)));
 		case 'bytes':
@@ -785,13 +796,32 @@ function guess(
 				align: 'right',
 				...mapLink(words, n, parent)
 			};
-		if (typeof value === 'bigint')
+		// An integer past 2^53 is read for what its key names, as the same digits in a string are
+		// (`timeUnixNano`, a Go duration in nanoseconds, an amount in wei); else shown digit for digit.
+		if (typeof value === 'bigint') {
+			const reading =
+				numberAsMoment(n, raw, words, o, hint)
+				?? numberAsDuration(n, words, o, hint)
+				?? (namesAmount(words, hint)
+					? formatMoney(
+							n,
+							words,
+							parent,
+							o,
+							raw,
+							hint,
+							false,
+							`${value}` as DecimalText
+						)
+					: undefined);
+			if (reading) return reading;
 			return {
 				kind: 'number',
 				text: numberFormat(o.locale, {}).format(value),
 				title: raw,
 				align: 'right'
 			};
+		}
 		// Counts first: `rowsUpdated: 150000000` is rows, though it falls in the epoch window.
 		if (COUNT_LAST.has(last)) {
 			return {

@@ -4,11 +4,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import { keyCandidates } from './diff';
-import { parseJson, stringify } from './json';
+import { filterFromHint } from './filters';
+import { parseHints } from './hints';
+import { parseJson, parseJsonStringFresh, stringify } from './json';
+import { runQuery } from './jsonpath';
 import { tokenAmount } from './money';
 import { jsonPatch, valueChanges } from './patch';
 import { schemaFromData } from './schema-from-data';
+import { rawText } from './table';
+import { EN_UTC } from './testing';
 import { validate } from './validate';
+import { formatValue } from './values';
 
 const ID = 12345678901234567890n;
 
@@ -67,5 +73,53 @@ describe('integers past 2^53', () => {
 			{}
 		);
 		expect(shown?.text).toContain('0.906569258119962241');
+	});
+
+	it('reads as what its key names, as the same digits in a string do', () => {
+		const moment = formatValue(
+			'timeUnixNano',
+			1732262400123456789n,
+			{},
+			EN_UTC
+		);
+		expect(moment.kind).toBe('date');
+		expect(moment).toEqual(
+			formatValue('timeUnixNano', '1732262400123456789', {}, EN_UTC)
+		);
+		const money = formatValue('price_usd', ID, {}, EN_UTC);
+		expect(money.kind).toBe('money');
+		expect(money.text).toBe('$12,345,678,901,234,567,890.00');
+	});
+
+	it('a hint’s format, names and multiplier apply to one, exactly', () => {
+		expect(formatValue('id', ID, {}, EN_UTC, { format: 'number' }).text).toBe(
+			'12,345,678,901,234,567,890'
+		);
+		expect(
+			formatValue('id', ID, {}, EN_UTC, {
+				values: { [`${ID}`]: 'root' }
+			}).text
+		).toBe('root');
+		expect(
+			formatValue('n', ID, {}, EN_UTC, { format: 'number', multiplier: 10 })
+				.text
+		).toBe('123,456,789,012,345,678,900');
+	});
+
+	it('a filter hint may name one', () => {
+		const { hints, errors } = parseHints(`{"$[].id": {"filter": [${ID}]}}`);
+		expect(errors).toEqual([]);
+		const filter = filterFromHint(hints['$[].id'].filter!, 'other', () => []);
+		expect(filter).toEqual({ kind: 'values', keep: new Set([rawText(ID)]) });
+	});
+
+	it('a JSONPath filter finds one, and returns it exact', () => {
+		const doc = parseJson(`[{"id": ${ID}}, {"id": 1}]`);
+		const found = runQuery(doc, `$[?@.id == ${ID}].id`);
+		expect(found).toEqual({ matches: [{ value: ID, path: [0, 'id'] }] });
+	});
+
+	it('stays exact in JSON written inside a string', () => {
+		expect(parseJsonStringFresh(`{"id": ${ID}}`)).toEqual({ id: ID });
 	});
 });
