@@ -6,18 +6,12 @@
  *
  *   node scripts/measure-million-app.ts [rows]      (dev server; default 1000000; `npm run examples` first)
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
 import { openApp, heapMb, longTasks, painted, tableShown } from './lib/app.ts';
-import { loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
+import { writeOrdersFile } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
-const dir = join(tmpdir(), 'arbitrary-ui-million');
-mkdirSync(dir, { recursive: true });
-const file = join(dir, `orders-${N}.json`);
-writeFileSync(file, JSON.stringify(repeatOrders(loadHugeOrders(), N)));
+const file = writeOrdersFile(N);
 const total = N.toLocaleString('en');
 
 const longest = async (page: Page) =>

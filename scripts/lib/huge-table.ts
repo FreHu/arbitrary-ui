@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { csv } from './text-formats.ts';
 
 /** Names the 100k-row example, written by `npm run examples` and not committed. */
@@ -14,6 +16,17 @@ export const repeatOrders = (base: Record<string, unknown>[], n: number) =>
 		id: 100_000 + i,
 		orderNumber: `ORD-${String(i).padStart(9, '0')}`
 	}));
+
+/** Holds the files the million-row scripts write: big tables, heap snapshots. */
+export const MILLION_DIR = join(tmpdir(), 'arbitrary-ui-million');
+
+/** Writes `n` orders as a JSON file in MILLION_DIR, returning its path. */
+export function writeOrdersFile(n: number): string {
+	mkdirSync(MILLION_DIR, { recursive: true });
+	const file = join(MILLION_DIR, `orders-${n}.json`);
+	writeFileSync(file, JSON.stringify(repeatOrders(loadHugeOrders(), n)));
+	return file;
+}
 
 /** Orders as a CSV file writes them: a header of their keys, nested values as JSON. */
 export function ordersCsv(rows: Record<string, unknown>[]): string {
