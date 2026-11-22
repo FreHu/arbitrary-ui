@@ -392,6 +392,18 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['2,Smith, John']);
 	});
 
+	it('reads two exports joined, the header written again, as one table, and names where the second starts', async () => {
+		const text = 'id,amount\n1,10\n2,20\nid,amount\n3,30\n4,40\n';
+		const shown = await renderShowingSource(text, 'joined.csv');
+		await expect.poll(rows).toBe(4);
+		expect(warningLines('repeated-headers')).toEqual([
+			'The header appears again further down, as when two files are joined. The rows after it are part of this table, from:',
+			'line 5'
+		]);
+		await userEvent.click(page.getByRole('button', { name: 'line 5' }));
+		expect(shown()).toEqual(['3,30']);
+	});
+
 	it('shows a CSV file that doesn’t read as a table as its text, and names the first row that doesn’t fit', async () => {
 		const text = 'id,name,amount\n1,a,1\n2,b,2\n3,c,3\n4;d;4\n5;e;5\n6;f;6\n';
 		const shown = await renderShowingSource(text, 'orders.csv');

@@ -1984,6 +1984,13 @@ document:
   longRow: 'рядок {line} ({count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}})'
   # After the rows listed, when there are more. {count} is how many more, {n} the same number formatted.
   longRowsMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  repeatedHeaders: |-
+    {count, plural,
+      one {Заголовок далі у файлі повторюється, як буває, коли два файли об’єднано. Рядки після нього належать до цієї таблиці, від:}
+      few {Заголовок далі у файлі повторюється ще {n} рази, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
+      many {Заголовок далі у файлі повторюється ще {n} разів, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}
+      other {Заголовок далі у файлі повторюється ще {n} разу, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}}
+  repeatedHeadersMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
   # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
   # how many fields the header has, {n} the same number formatted.

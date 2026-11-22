@@ -293,6 +293,8 @@ export interface MessageArgs {
 	'document.outlineShow': never;
 	'document.quoteLine': { line: string | number };
 	'document.quoteLineTitle': never;
+	'document.repeatedHeaders': { count: number; n: string | number };
+	'document.repeatedHeadersMore': { count: number; n: string | number };
 	'document.showAs': never;
 	'document.strayQuotes': { count: number; n: string | number };
 	'document.strayQuotesMore': { count: number; n: string | number };

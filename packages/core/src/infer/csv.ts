@@ -35,6 +35,11 @@ export interface CsvProblems {
 	 * fields aren't listed: exporters leave off empty fields at a row's end.
 	 */
 	longRows?: LongRow[];
+	/**
+	 * Lists where the header is written again, as two exports joined into one file write it: each by
+	 * the row after it, read into the same table. A header written at the very end names no row.
+	 */
+	repeatedHeaders?: QuoteLine[];
 	/** Says the file is shown as its text, not as a table: it doesn't read as one (readsAsDelimitedFile). */
 	asText?: AsText;
 }
@@ -316,11 +321,16 @@ function lineCounter(text: string) {
 	return counter;
 }
 
-/** Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. */
+/**
+ * Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. The
+ * header written again further down is no row either: `repeatedHeaders` says where each stood.
+ */
 export function delimitedCells(text: string): {
 	head: string[];
 	body: string[][];
 	delimiter: string;
+	/** Lists, for each time the header is written again, the index of the row after it. */
+	repeatedHeaders: number[];
 	strayQuotes: QuoteLine[];
 	unclosedQuote?: QuoteLine;
 } {
@@ -351,11 +361,13 @@ export function delimitedCells(text: string): {
 		? rows.filter((r) => !isBlankRow(r))
 		: rows;
 	const head = body.shift() ?? [];
+	const repeatedHeaders = dropRepeatedHeaders(head, body);
 	const found = marked.size ? markedRows(body, marked) : [];
 	return {
 		head,
 		body,
 		delimiter,
+		repeatedHeaders,
 		strayQuotes: found
 			.filter((f) => f.kind === 'stray')
 			.map(({ row, line }) => ({ row, line })),
@@ -383,15 +395,17 @@ function unclosed(found: (QuoteLine & { kind: QuoteMark['kind'] })[]) {
 }
 
 export function parseDelimited(text: string): Delimited {
-	const { head, body, delimiter, strayQuotes, unclosedQuote } =
+	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
 		delimitedCells(text);
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
 	const longRows = longRowsOf(text, head, body);
+	const repeatedHeaders = linesOfRows(text, cells.repeatedHeaders);
 	const problems: CsvProblems = {
 		...(strayQuotes.length ? { strayQuotes } : {}),
 		...(unclosedQuote ? { unclosedQuote } : {}),
-		...(longRows.length ? { longRows } : {})
+		...(longRows.length ? { longRows } : {}),
+		...(repeatedHeaders.length ? { repeatedHeaders } : {})
 	};
 	return {
 		...typedRows(head, body, delimiter, separators),
@@ -400,26 +414,33 @@ export function parseDelimited(text: string): Delimited {
 	};
 }
 
-/**
- * Finds the rows with more fields than the header, with the lines they start on. Where each row starts
- * is read only when one is found: most files have none.
- */
+/** Finds the rows with more fields than the header, with the lines they start on. */
 function longRowsOf(text: string, head: string[], body: string[][]): LongRow[] {
 	const long: number[] = [];
 	body.forEach((cells, row) => {
 		if (cells.length > head.length) long.push(row);
 	});
-	if (!long.length) return [];
+	return linesOfRows(text, long).map((r) => ({
+		...r,
+		fields: body[r.row].length
+	}));
+}
+
+/**
+ * Names each row of `rows` (indexes, in order) by the line it starts on. A row past the last, as where
+ * a header written at the end stood, has none and is left out. Where each row starts is read only when
+ * there are rows to name: most files have none.
+ */
+function linesOfRows(text: string, rows: number[]): QuoteLine[] {
+	if (!rows.length) return [];
 	const ranges = rowRanges(text);
 	const lines = lineCounter(text);
-	return long.map((row) => {
-		lines.count(ranges[row].start);
-		return {
-			row,
-			line: lines.line,
-			fields: body[row].length
-		};
-	});
+	return rows
+		.filter((row) => row < ranges.length)
+		.map((row) => {
+			lines.count(ranges[row].start);
+			return { row, line: lines.line };
+		});
 }
 
 /** Lists what a column may pack lists with (`gift;priority`, `a | b`). */
@@ -762,24 +783,29 @@ export function delimitedLayout(
 	delimiter: string;
 } {
 	const bom = text.length - withoutBom(text).length;
-	const ends: number[] = [];
-	let head: string[] = [];
+	const ends: { start: number; end: number }[] = [];
+	let head: string[] | undefined;
+	let previous = bom;
 	const input = withoutBom(text);
 	// Past its line break by at most two characters: the row reaches `offset`. A data row
 	// at least, which an offset in the header names.
 	const enough = (end: number) =>
-		ends.length > 1
+		ends.length > 0
 		&& ((until.offset !== undefined && end >= until.offset + 2)
-			|| (until.rows !== undefined && ends.length > until.rows));
-	// Row by row, as delimitedCells reads them: a stray quote's row ends at its own line.
+			|| (until.rows !== undefined && ends.length >= until.rows));
+	// Row by row, as delimitedCells reads them: a stray quote's row ends at its own line, and the
+	// header written again is no row.
 	const delimiter = walkRows(
 		input,
 		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
 		{
 			row: (cells, end) => {
-				if (!ends.length) head = cells;
-				ends.push(end + bom);
-				return enough(end + bom);
+				const at = end + bom;
+				if (!head) head = cells;
+				else if (!repeatsHeader(cells, head))
+					ends.push({ start: previous, end: at });
+				previous = at;
+				return enough(at);
 			}
 		}
 	);
@@ -788,12 +814,37 @@ export function delimitedLayout(
 		end
 		- (/\r?\n$/.exec(text.slice(Math.max(0, end - 2), end))?.[0].length ?? 0);
 	return {
-		rows: ends
-			.slice(1)
-			.map((end, i) => ({ start: ends[i], end: trimmed(end) })),
-		names: headerNames(head),
+		rows: ends.map(({ start, end }) => ({ start, end: trimmed(end) })),
+		names: headerNames(head ?? []),
 		delimiter
 	};
+}
+
+/**
+ * Tells whether a row is the header written again, as two exports joined into one file write it. A
+ * header of one field doesn't count: a value can be its name.
+ */
+function repeatsHeader(cells: string[], head: string[]): boolean {
+	return (
+		head.length >= 2
+		&& cells.length === head.length
+		&& cells.every((c, i) => c === head[i])
+	);
+}
+
+/**
+ * Takes the rows that repeat the header out of `body`, in place; returns where each stood among the
+ * rows left, the index of the row after it.
+ */
+function dropRepeatedHeaders(head: string[], body: string[][]): number[] {
+	const at: number[] = [];
+	let kept = 0;
+	for (const cells of body) {
+		if (repeatsHeader(cells, head)) at.push(kept);
+		else body[kept++] = cells;
+	}
+	body.length = kept;
+	return at;
 }
 
 /** Finds where a row's fields sit, quotes included: a delimiter or line break inside quotes is the field's. */

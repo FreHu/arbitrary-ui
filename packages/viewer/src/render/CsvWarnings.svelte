@@ -8,7 +8,8 @@
 	/**
 	 * Shows strips above a CSV table about what in its text is out of place: rows shown as written past a
 	 * stray quote, the row whose quote is never closed (its last cell holding the rest of the file), rows
-	 * with more fields than the header; or why a file named as CSV is shown as its text. Each names the
+	 * with more fields than the header, rows after the header written again; or why a file named as CSV
+	 * is shown as its text. Each names the
 	 * lines. A line's path is a row of the CSV, whatever the document is shown as: `onreveal` finds it as
 	 * one.
 	 */
@@ -33,6 +34,7 @@
 	});
 	const strays = $derived(problems.strayQuotes ?? []);
 	const long = $derived(problems.longRows ?? []);
+	const repeats = $derived(problems.repeatedHeaders ?? []);
 	const more = (all: unknown[]) =>
 		all.length > SHOWN ? all.length - SHOWN : undefined;
 </script>
@@ -97,6 +99,22 @@
 		}))}
 		more={rest
 			? t('document.longRowsMore', { count: rest, n: count(rest) })
+			: undefined}
+		revealTitle={t('document.quoteLineTitle')}
+		{onreveal}
+	/>
+{/if}
+{#if repeats.length}
+	{@const rest = more(repeats)}
+	<PlacesStrip
+		kind="repeated-headers"
+		intro={t('document.repeatedHeaders', {
+			count: repeats.length,
+			n: count(repeats.length)
+		})}
+		places={repeats.slice(0, SHOWN).map(quoteAt)}
+		more={rest
+			? t('document.repeatedHeadersMore', { count: rest, n: count(rest) })
 			: undefined}
 		revealTitle={t('document.quoteLineTitle')}
 		{onreveal}

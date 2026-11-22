@@ -1974,6 +1974,13 @@ document:
   longRow: 'riadok {line} ({count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}})'
   # After the rows listed, when there are more. {count} is how many more, {n} the same number formatted.
   longRowsMore: '{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
+  repeatedHeaders: |-
+    {count, plural,
+      one {Hlavička sa ďalej v súbore opakuje, ako keď sa spoja dva súbory. Riadky za ňou patria do tejto tabuľky, od:}
+      few {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}
+      many {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}
+      other {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}}
+  repeatedHeadersMore: '{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
   # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
   # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
   # how many fields the header has, {n} the same number formatted.

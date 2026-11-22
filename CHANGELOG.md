@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- Two CSV exports joined into one file read as one table: the header written again is no row, and a warning names where the second part starts.
+
 - Text reads as a number by one rule everywhere: `"0x1F"` or `" 12 "` is no price or coordinate, and a database decimal too large for a number shows as written.
 
 - The `pinned` hint takes `"left"` or `"right"`; `true` and `false` are gone.

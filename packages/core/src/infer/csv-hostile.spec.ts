@@ -238,14 +238,35 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		}
 	);
 
-	// Two exports joined: the second header is read as a row, and every column becomes text.
-	it.fails('the header again at row 500 keeps the columns’ numbers', () => {
+	// Two exports joined: the second header would be read as a row, and every column become text.
+	it('the header again at row 500 keeps the columns’ numbers, and is no row', () => {
 		const rows = opened(file(1000, { 500: HEADER }));
 		expect(rows?.[0]).toEqual({
 			id: 0,
 			name: 'row 0',
 			amount: 0.5
 		});
+		expect(rows).toHaveLength(999);
+		expect(rows?.[500]).toEqual({
+			id: 501,
+			name: 'row 501',
+			amount: 501.5
+		});
+	});
+
+	it('names where the header is written again by the row after it, which a click shows', () => {
+		const text = file(1000, { 500: HEADER });
+		expect(parseResponse(text, 'data.csv').csvProblems).toEqual({
+			repeatedHeaders: [{ row: 500, line: 503 }]
+		});
+		// Where each row sits skips the header too, so the row after it is the next one in the text.
+		const at = rowRanges(text)[500];
+		expect(text.slice(at.start, at.end)).toBe(line(501));
+	});
+
+	it('a header of one field written again is a value, not the header', () => {
+		const { rows } = parseDelimited('code\nA\ncode\nB\n');
+		expect(rows.map((r) => r.code)).toEqual(['A', 'code', 'B']);
 	});
 
 	it('a file named as CSV with a field more at row 10 opens, and names the rows wider than the header', () => {
