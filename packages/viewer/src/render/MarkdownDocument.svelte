@@ -143,6 +143,15 @@
 		.text {
 			max-width: 80ch;
 		}
+		/* Maximized, the document is a column in the middle of the window, as previews set one, and
+		   its tables keep to the column's left edge with the text rather than centring themselves. */
+		:global(.au-maximized) .doc {
+			max-width: 75rem;
+			margin-inline: auto;
+		}
+		:global(.au-maximized) .doc :global(.sized-to-table.centred) {
+			margin-inline: 0;
+		}
 		.wide > :global(.au-contents:has(.au-heading-list)) {
 			width: 16rem;
 		}
