@@ -1067,21 +1067,23 @@
 		downloadCsvFile('table.csv', csvText(of));
 	}
 
-	const pins = new PinOffsets(() => {
-		void cm.columns;
-		void sel.on;
-		return cm.pinnedCount + cm.pinnedRightCount > 0;
-	});
+	const pins = new PinOffsets(
+		() => {
+			void cm.columns;
+			void sel.on;
+			return cm.pinnedCount + cm.pinnedRightCount > 0;
+		},
+		() => ({
+			last: cm.pinnedCount ? cm.columns[cm.pinnedCount - 1] : undefined,
+			firstRight: cm.pinnedRightCount
+				? cm.columns[
+						cm.columns.length - cm.details.length - cm.pinnedRightCount
+					]
+				: undefined
+		})
+	);
 	const pin = (k: ColumnKey) => pins.left(k);
 	const pinRight = (k: ColumnKey) => pins.right(k);
-	const lastPinned = $derived(
-		cm.pinnedCount ? cm.columns[cm.pinnedCount - 1] : undefined
-	);
-	const firstPinnedRight = $derived(
-		cm.pinnedRightCount
-			? cm.columns[cm.columns.length - cm.details.length - cm.pinnedRightCount]
-			: undefined
-	);
 
 	/** Gives a column's width in px: dragged to, else as the hints set it; unset sizes to the content. */
 	const sizedWidth = (c: ColumnKey) =>
@@ -1730,11 +1732,11 @@
 							{#if sel.on}
 								{@const all =
 									navRows.length > 0 && sel.rows.length === navRows.length}
+								{@const pa = pins.attrs(PIN_SELECT)}
 								<th
-									class="au-select select-head"
+									class="au-select select-head {pa.class}"
 									data-pin={cm.pinnedCount ? PIN_SELECT : undefined}
-									class:pinned={!!pin(PIN_SELECT)}
-									style:left={pin(PIN_SELECT)}
+									style={pa.style}
 								>
 									<input
 										type="checkbox"
@@ -1750,30 +1752,27 @@
 								</th>
 							{/if}
 							{#if showIndex}
+								{@const pa = pins.attrs(PIN_INDEX)}
 								<th
-									class="index-head"
+									class="index-head {pa.class}"
 									data-pin={cm.pinnedCount ? PIN_INDEX : undefined}
-									class:pinned={!!pin(PIN_INDEX)}
-									style:left={pin(PIN_INDEX)}
+									style={pa.style}
 								>
 									#
 								</th>
 							{/if}
 							{#snippet headCell(c: ColumnKey, i: number)}
+								{@const pa = pins.attrs(c)}
 								<th
 									data-key={c}
 									data-pin={pinSide(c) === 'left' ? c : undefined}
 									data-pin-right={pinSide(c) === 'right' ? c : undefined}
-									class:pinned={!!(pin(c) || pinRight(c))}
-									class:pin-edge={c === lastPinned}
-									class:pin-edge-right={c === firstPinnedRight}
-									style:left={pin(c)}
-									style:right={pinRight(c)}
+									style={pa.style}
 									style:min-width={minWidth(c)}
 									style:width={widthOf(c)}
 									class:au-sized={!!widthOf(c)}
 									oncontextmenu={(e) => columnMenu(e, c)}
-									class="au-th head-cell"
+									class="au-th head-cell {pa.class}"
 									class:au-th-num={cm.numeric[i]}
 									aria-sort={rv.activeSort?.column === c
 										? ARIA_SORT[rv.activeSort.dir]
@@ -1961,10 +1960,7 @@
 							numeric={cm.numeric}
 							selecting={sel.on}
 							{showIndex}
-							{pin}
-							{pinRight}
-							{lastPinned}
-							{firstPinnedRight}
+							{pins}
 							{aggLabel}
 							oncontextmenu={columnMenu}
 						/>
@@ -2072,14 +2068,12 @@
      subtotal under its column, as the footer lays out the totals. -->
 {#snippet groupCells(line: TreeGroup, subtotals: (Total | undefined)[])}
 	{#if sel.on}<td
-			class="group-cell"
-			class:pinned={!!pin(PIN_SELECT)}
-			style:left={pin(PIN_SELECT)}
+			class="group-cell {pins.attrs(PIN_SELECT).class}"
+			style={pins.attrs(PIN_SELECT).style}
 		></td>{/if}
 	{#if showIndex}<td
-			class="group-cell"
-			class:pinned={!!pin(PIN_INDEX)}
-			style:left={pin(PIN_INDEX)}
+			class="group-cell {pins.attrs(PIN_INDEX).class}"
+			style={pins.attrs(PIN_INDEX).style}
 		></td>{/if}
 	{#snippet cell(c: ColumnKey, i: number, first: boolean)}
 		{#if first}
@@ -2178,18 +2172,16 @@
 	>
 		{#if sel.on}
 			<td
-				class="au-select select-cell"
-				class:pinned={!!pin(PIN_SELECT)}
-				style:left={pin(PIN_SELECT)}
+				class="au-select select-cell {pins.attrs(PIN_SELECT).class}"
+				style={pins.attrs(PIN_SELECT).style}
 			>
 				{@render rowCheckbox(row)}
 			</td>
 		{/if}
 		{#if showIndex}
 			<td
-				class="index-cell readout"
-				class:pinned={!!pin(PIN_INDEX)}
-				style:left={pin(PIN_INDEX)}
+				class="index-cell readout {pins.attrs(PIN_INDEX).class}"
+				style={pins.attrs(PIN_INDEX).style}
 			>
 				{row.key}
 			</td>
@@ -2199,6 +2191,7 @@
 		{#snippet dataCell(c: ColumnKey, i: number)}
 			{@const v = row.cells[c]}
 			{@const pos = colourPosition(v, i)}
+			{@const pa = pins.attrs(c)}
 			{@const invalid = pivot ? undefined : invalidTitle(s, cellPath(row, c))}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS colour-code numbers. -->
 			<td
@@ -2223,12 +2216,8 @@
 					: undefined}
 				class:au-diff={(pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c))
 					|| wasIn(row, c)}
-				class:pinned={!!(pin(c) || pinRight(c))}
-				class:pin-edge={c === lastPinned}
-				class:pin-edge-right={c === firstPinnedRight}
-				style:left={pin(c)}
-				style:right={pinRight(c)}
-				class="au-td {cellLayout(cm.numeric[i], v)}"
+				style={pa.style}
+				class="au-td {cellLayout(cm.numeric[i], v)} {pa.class}"
 				class:au-sized={!!widthOf(c)}
 			>
 				{#if wasIn(row, c)}
@@ -2534,20 +2523,16 @@
 		<tr>
 			{#if sel.on}
 				<td
-					class="opened"
-					class:pinned={!!pin(PIN_SELECT)}
-					style:left={pin(PIN_SELECT)}
+					class="opened {pins.attrs(PIN_SELECT).class}"
+					style={pins.attrs(PIN_SELECT).style}
 				></td>
 			{/if}
 			{#snippet comparedCell(c: ColumnKey)}
 				{@const v = row.cells[c]}
+				{@const pa = pins.attrs(c)}
 				<td
-					class="opened compared-cell"
-					class:pinned={!!(pin(c) || pinRight(c))}
-					class:pin-edge={c === lastPinned}
-					class:pin-edge-right={c === firstPinnedRight}
-					style:left={pin(c)}
-					style:right={pinRight(c)}
+					class="opened compared-cell {pa.class}"
+					style={pa.style}
 				>
 					{#if c !== KEY_COLUMN && unwrap(v) !== v}
 						<!-- JSON in a string: a document of its own. -->

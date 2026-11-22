@@ -4,6 +4,7 @@
 	import { PIN_INDEX, PIN_SELECT, type Strip, type Total } from './table-view';
 	import { t as tr } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter } from './context';
+	import type { PinOffsets } from './pins.svelte';
 
 	/** Shows the footer row: each column's total, labelled, sticking to the bottom while rows scroll. */
 	let {
@@ -12,10 +13,7 @@
 		numeric,
 		selecting,
 		showIndex,
-		pin,
-		pinRight,
-		lastPinned,
-		firstPinnedRight,
+		pins,
 		aggLabel,
 		oncontextmenu
 	}: {
@@ -26,11 +24,8 @@
 		numeric: boolean[];
 		selecting: boolean;
 		showIndex: boolean;
-		/** Gives the sticky `left` and `right` of a pinned cell (see PinOffsets). */
-		pin: (key: ColumnKey) => string | undefined;
-		pinRight: (key: ColumnKey) => string | undefined;
-		lastPinned: ColumnKey | undefined;
-		firstPinnedRight: ColumnKey | undefined;
+		/** Gives each cell the classes and style that make it stick (see PinOffsets). */
+		pins: PinOffsets;
 		aggLabel: (fn: Total['fn'], column: ColumnKey) => string;
 		oncontextmenu: (e: MouseEvent, column: ColumnKey) => void;
 	} = $props();
@@ -54,16 +49,13 @@
 
 {#snippet total(c: ColumnKey, i: number)}
 	{@const t = totals[i]}
+	{@const pa = pins.attrs(c)}
 	<td
 		data-key={c}
-		class:pinned={!!(pin(c) || pinRight(c))}
-		class:pin-edge={c === lastPinned}
-		class:pin-edge-right={c === firstPinnedRight}
-		style:left={pin(c)}
-		style:right={pinRight(c)}
 		data-aggregate={t?.fn}
 		oncontextmenu={(e) => oncontextmenu(e, c)}
-		class="au-tf total"
+		class="au-tf total {pa.class}"
+		style={pa.style}
 		class:right={alignRight(i, t)}
 		use:tooltip={totalTitle(t)}
 	>
@@ -105,12 +97,12 @@
 <tfoot class="au-tfoot foot">
 	<tr>
 		{#if selecting}<td
-				class:pinned={!!pin(PIN_SELECT)}
-				style:left={pin(PIN_SELECT)}
+				class={pins.attrs(PIN_SELECT).class}
+				style={pins.attrs(PIN_SELECT).style}
 			></td>{/if}
 		{#if showIndex}<td
-				class:pinned={!!pin(PIN_INDEX)}
-				style:left={pin(PIN_INDEX)}
+				class={pins.attrs(PIN_INDEX).class}
+				style={pins.attrs(PIN_INDEX).style}
 			></td>{/if}
 		{#each strip.lead as c, i (c)}
 			{@render total(c, i)}
