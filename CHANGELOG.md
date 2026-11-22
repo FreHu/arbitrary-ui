@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A folder's layout buttons (Details, Tree, icon sizes) and New file and New folder sit at the start of its toolbar, in the same place in every layout; Rows, Cards and Code are gone there.
+
 - Shift+F11 maximizes the view you last clicked (the document, a table or a code block) and restores it; maximizing and restoring ease in.
 
 - A maximized markdown file is a column in the middle of the window, its tables lined up with its text.

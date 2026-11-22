@@ -706,8 +706,10 @@
 	const note = untrack(() =>
 		depth === 0 && !nested ? toolbarNote() : undefined
 	);
-	/** Tells whether rows, cards and code are offered: not for a comparison, nor a list of bare values. */
-	const hasModes = $derived(!pivot && cm.available.length > 1);
+	/** Holds the host's layout buttons, for the document's top table alone (RenderSettings.tableTools). */
+	const hostTools = $derived(depth === 0 && !nested ? s.tableTools : undefined);
+	/** Tells whether rows, cards and code are offered: not for a comparison, nor a list of bare values, nor where the host lays it out. */
+	const hasModes = $derived(!pivot && cm.available.length > 1 && !hostTools);
 
 	/**
 	 * Finds the column a tree's treemap sizes its rectangles by: one the table sums, the `measure`
@@ -1463,6 +1465,8 @@
 			{#if toolbar}
 				<!-- contain: inline-size keeps the toolbar from widening the block; the table alone sets the width. -->
 				<div class="au-table-toolbar toolbar">
+					<!-- First, so they stay put whatever else the toolbar holds: the host lays the data out by them. -->
+					{#if hostTools}{@render hostTools()}{/if}
 					{#if searchOpen}
 						<div class="search-field search">
 							<IconSearch aria-hidden="true" />
@@ -1633,10 +1637,10 @@
 					/>
 					{@render toolbarNoteText()}
 				</div>
-			{:else if hasModes && depth === 0 && !nested}
+			{:else if (hasModes || hostTools) && depth === 0 && !nested}
 				<!-- A small table at the top of a document keeps the way to cards and code, and only that. -->
 				<div class="au-table-toolbar toolbar">
-					{@render modes()}
+					{#if hostTools}{@render hostTools()}{:else}{@render modes()}{/if}
 					{@render toolbarNoteText()}
 				</div>
 			{/if}

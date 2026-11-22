@@ -1,4 +1,4 @@
-import { createContext } from 'svelte';
+import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import {
@@ -71,6 +71,11 @@ export interface RenderSettings {
 	readonly webMedia?: WebMedia;
 	/** Holds how the reader wants tables paged (see Paging); unset, each starts with its own default and both controls. */
 	readonly paging?: Paging;
+	/**
+	 * Holds the host's own layout buttons for the document's top table, shown in its toolbar in
+	 * place of Rows, Cards and Code (the web app's folder: details, tree, icon sizes). Unset, those.
+	 */
+	readonly tableTools?: Snippet;
 	/**
 	 * Holds what the reader changed in each table against the hints, as edits to them, by table: for a
 	 * host that can write the hints (Save view). Unset, tables don't work it out.

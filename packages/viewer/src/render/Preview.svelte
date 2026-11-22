@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import {
 		selectQuery,
 		type Hints,
@@ -94,6 +95,7 @@
 		localFile,
 		webMedia,
 		paging,
+		tableTools,
 		onviewedits,
 		openLink,
 		rowCommands,
@@ -146,6 +148,8 @@
 		webMedia?: WebMedia;
 		/** Sets how the reader wants tables paged; unset, each starts with its own default and both controls. */
 		paging?: Paging;
+		/** Puts the host's own layout buttons in the top table's toolbar, in place of Rows, Cards and Code. */
+		tableTools?: Snippet;
 		/**
 		 * Reports what the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
@@ -302,6 +306,9 @@
 		},
 		get paging() {
 			return paging;
+		},
+		get tableTools() {
+			return tableTools;
 		},
 		get localFile() {
 			return localFile;

@@ -164,6 +164,9 @@
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { sayFailure } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table-view';
+	import IconFilePlus from '~icons/lucide/file-plus';
+	import IconFolderPlus from '~icons/lucide/folder-plus';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
@@ -1950,6 +1953,73 @@
 	</section>
 {/snippet}
 
+<!-- How a folder shows (details, tree, icon sizes) and what it makes, in its table's toolbar. -->
+{#snippet folderTools()}
+	{#if folders.modesAt}
+		{@const at = folders.modesAt}
+		<div
+			class="folder-modes"
+			role="group"
+			aria-label={t('app.folderMode')}
+		>
+			{#each FOLDER_MODES as mode (mode)}
+				{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
+				<button
+					id="folder-mode-{mode}"
+					class="segment small-label"
+					aria-pressed={at.mode === mode}
+					aria-label={title}
+					use:tooltip={title}
+					onclick={() => folders.show(at.id, at.dir, mode)}
+				>
+					{label}
+				</button>
+			{/each}
+			<!-- What its files make together: a click shows it here, Shift beside the table. -->
+			{#each folders.togetherTypes as type (type)}
+				{@const together = type.together!}
+				{@const Icon = iconFor(together.icon)}
+				<button
+					class="segment small-label together-mode"
+					aria-pressed={at.type === type}
+					aria-label={together.label(folders.name(at.id))}
+					use:tooltip={together.title()}
+					onclick={(e) =>
+						inBackground(folders.openTogether(at.id, at.dir, type, e.shiftKey))}
+				>
+					{#if Icon}<span
+							class="mode-icon"
+							aria-hidden="true"
+						>
+							<Icon />
+						</span>{/if}
+					{together.name?.() ?? ''}
+				</button>
+			{/each}
+		</div>
+		{#if folders.changeable}
+			<button
+				id="folder-new-file"
+				class="{ICON_BUTTON} tool"
+				aria-label={t('folders.newFile')}
+				use:tooltip={t('folders.newFile')}
+				onclick={() => inBackground(folders.create('file'))}
+			>
+				<IconFilePlus aria-hidden="true" />
+			</button>
+			<button
+				id="folder-new-folder"
+				class="{ICON_BUTTON} tool"
+				aria-label={t('folders.newFolder')}
+				use:tooltip={t('folders.newFolder')}
+				onclick={() => inBackground(folders.create('folder'))}
+			>
+				<IconFolderPlus aria-hidden="true" />
+			</button>
+		{/if}
+	{/if}
+{/snippet}
+
 {#snippet previewPane(first: boolean, cls: string)}
 	<section
 		class="pane {cls}"
@@ -2163,6 +2233,12 @@
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
 						value={parsed}
+						tableTools={first
+						&& shown
+						&& folders.modesAt
+						&& folders.modesAt.id !== HOME_FOLDER
+							? folderTools
+							: undefined}
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={shown
 							? // A row's name opens by its commands (Enter, Shift+Enter); a click they don't take (Ctrl) opens nothing.
@@ -2201,72 +2277,6 @@
 				</p>
 			{/if}
 		</div>
-		<!-- How the folder shows: at the pane's foot, out of the way of what it shows. -->
-		{#if first && folders.modesAt && folders.modesAt.id !== HOME_FOLDER}
-			{@const at = folders.modesAt}
-			<div class="folder-bar modes-only modes-foot">
-				{#if folders.changeable}
-					<div class="folder-make">
-						<button
-							id="folder-new-file"
-							class="segment small-label"
-							onclick={() => inBackground(folders.create('file'))}
-						>
-							{t('folders.newFile')}
-						</button>
-						<button
-							id="folder-new-folder"
-							class="segment small-label"
-							onclick={() => inBackground(folders.create('folder'))}
-						>
-							{t('folders.newFolder')}
-						</button>
-					</div>
-				{/if}
-				<div
-					class="folder-modes"
-					role="group"
-					aria-label={t('app.folderMode')}
-				>
-					{#each FOLDER_MODES as mode (mode)}
-						{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
-						<button
-							id="folder-mode-{mode}"
-							class="segment small-label"
-							aria-pressed={at.mode === mode}
-							aria-label={title}
-							use:tooltip={title}
-							onclick={() => folders.show(at.id, at.dir, mode)}
-						>
-							{label}
-						</button>
-					{/each}
-					<!-- What its files make together: a click shows it here, Shift beside the table. -->
-					{#each folders.togetherTypes as type (type)}
-						{@const together = type.together!}
-						{@const Icon = iconFor(together.icon)}
-						<button
-							class="segment small-label together-mode"
-							aria-pressed={at.type === type}
-							aria-label={together.label(folders.name(at.id))}
-							use:tooltip={together.title()}
-							onclick={(e) =>
-								inBackground(
-									folders.openTogether(at.id, at.dir, type, e.shiftKey)
-								)}
-						>
-							{#if Icon}<span
-									class="mode-icon"
-									aria-hidden="true"
-								>
-									<Icon />
-								</span>{/if}
-							{together.name?.() ?? ''}
-						</button>
-					{/each}
-				</div>
-			</div>
-		{/if}
 	</section>
 {/snippet}
 
@@ -2935,11 +2945,6 @@
 			padding: 0.375rem 0.75rem;
 			border-bottom: 1px solid var(--color-line);
 		}
-		.modes-foot {
-			flex-shrink: 0;
-			border-top: 1px solid var(--color-line);
-			border-bottom: none;
-		}
 		.detail-pane {
 			display: flex;
 			flex-direction: column;
@@ -2957,9 +2962,6 @@
 			flex-shrink: 0;
 			align-items: center;
 			gap: 0.25rem;
-		}
-		.modes-only {
-			justify-content: flex-end;
 		}
 		.together-mode {
 			display: inline-flex;
@@ -3006,12 +3008,6 @@
 		.folder-modes {
 			display: flex;
 			flex-shrink: 0;
-		}
-		/* Making a file or folder: at the start of the bar, the modes keep the end. */
-		.folder-make {
-			display: flex;
-			flex-shrink: 0;
-			margin-right: auto;
 		}
 		/* Buttons in a row drawn as one control: here and in LayoutMenu. */
 		/* What's restoring, and the way on without it at the end of the strip. */

@@ -39,7 +39,8 @@
 	import SelectionActions from './SelectionActions.svelte';
 	import SelectionCount from './SelectionCount.svelte';
 	import { tooltip } from './tooltip';
-	import { BUTTON } from './table-view';
+	import { ICON_BUTTON } from './table-view';
+	import IconListChecks from '~icons/lucide/list-checks';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';
@@ -226,17 +227,22 @@
 </script>
 
 <div class="au-tiles tiles">
-	{#if picking}
-		<!-- Picking tiles to act on them together, as a table picks its rows. -->
+	{#if picking || s.tableTools}
+		<!-- Picking tiles to act on them together, as a table picks its rows; the host's layout buttons beside. -->
 		<div class="au-selection pick-bar">
-			<button
-				class={BUTTON}
-				aria-pressed={sel.on}
-				onclick={() => sel.setOn(!sel.on)}
-			>
-				{t('table.selectItems')}
-			</button>
-			{#if sel.on}
+			{#if s.tableTools}{@render s.tableTools()}{/if}
+			<!-- As a table's: the same icon, where it sits there. -->
+			{#if picking}<button
+					class="{ICON_BUTTON} tool"
+					class:on={sel.on}
+					aria-pressed={sel.on}
+					onclick={() => sel.setOn(!sel.on)}
+					aria-label={t('table.selectItems')}
+					use:tooltip={t('table.selectItemsTitle')}
+				>
+					<IconListChecks aria-hidden="true" />
+				</button>{/if}
+			{#if picking && sel.on}
 				<SelectionCount
 					selected={sel.rows.length}
 					total={rows.length}
@@ -479,11 +485,12 @@
 		.pager-row {
 			margin-block: 0.5rem;
 		}
+		/* Spaced as a table's toolbar, so a host's buttons stay put between the two. */
 		.pick-bar {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.375rem;
+			gap: 0.5rem;
 			margin-bottom: 0.5rem;
 			font-size: var(--text-sm);
 		}
