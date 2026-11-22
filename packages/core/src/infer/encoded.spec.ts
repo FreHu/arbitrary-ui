@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	binaryImageOf,
+	carriedImageOf,
 	decodeBase64,
 	imageOf,
 	parseBase64Json,
@@ -57,7 +57,7 @@ describe('inline images', () => {
 		).toBe('SVG');
 		const bare = imageOf(png)!;
 		expect(bare.src).toBe(`data:image/png;base64,${png}`);
-		expect(bare.bytes).toBe(Math.floor((png.length * 3) / 4));
+		expect(bare.bytes).toBe(Uint8Array.fromBase64(png).length);
 	});
 	it('ordinary text and other base64 are not images', () => {
 		expect(
@@ -82,7 +82,7 @@ describe('inline images', () => {
 		// A database export of a bytea column: every byte ≥ 0x80 not part of valid UTF-8 became U+FFFD.
 		const pngText = new TextDecoder().decode(Uint8Array.fromBase64(png));
 		expect(imageOf(pngText)).toBeUndefined();
-		expect(binaryImageOf(pngText)).toEqual({ damaged: 'PNG' });
+		expect(carriedImageOf(pngText)).toEqual({ damaged: 'PNG' });
 		expect(formatValue('screenshot', pngText)).toMatchObject({
 			text: 'PNG image, damaged in export',
 			tone: 'bad'
@@ -92,17 +92,17 @@ describe('inline images', () => {
 			...utf8('JFIF\0'),
 			...new Uint8Array(80).fill(0xc8)
 		]);
-		expect(binaryImageOf(new TextDecoder().decode(jpeg))).toEqual({
+		expect(carriedImageOf(new TextDecoder().decode(jpeg))).toEqual({
 			damaged: 'JPEG'
 		});
 	});
 	it('text that merely starts like an image file is text', () => {
 		const sentence =
 			' is a format from 1989, still around for animations on the web.';
-		expect(binaryImageOf(`GIF89a${sentence}`)).toBeUndefined();
-		expect(binaryImageOf(`RIFF....WEBP${sentence}`)).toBeUndefined();
+		expect(carriedImageOf(`GIF89a${sentence}`)).toBeUndefined();
+		expect(carriedImageOf(`RIFF....WEBP${sentence}`)).toBeUndefined();
 		// The PNG signature without its header chunk after it.
-		expect(binaryImageOf(`�PNG\r\n\x1a\n${sentence}`)).toBeUndefined();
+		expect(carriedImageOf(`�PNG\r\n\x1a\n${sentence}`)).toBeUndefined();
 	});
 	it('formats as an image with its format and size', () => {
 		const f = formatValue('p', `data:image/png;base64,${png}`);
@@ -110,6 +110,78 @@ describe('inline images', () => {
 			kind: 'image',
 			text: expect.stringMatching(/^PNG · /)
 		});
+	});
+});
+
+describe('bitmaps, and images in an Access OLE Object field', () => {
+	const u16 = (n: number) => [n & 0xff, n >> 8];
+	const u32 = (n: number) => [...u16(n & 0xffff), ...u16(n >>> 16)];
+	const text = (s: string) => [...s].map((c) => c.charCodeAt(0));
+	// A 1×1 24-bit BMP: file header, a 40-byte DIB header, one pixel padded to four bytes.
+	const bmp = Uint8Array.from([
+		...text('BM'),
+		...u32(58),
+		...u32(0),
+		...u32(54),
+		...u32(40),
+		...u32(1),
+		...u32(1),
+		...u16(1),
+		...u16(24),
+		...new Array(24).fill(0),
+		...[0x20, 0x40, 0x80, 0]
+	]);
+	/** Wraps a file as Access stores a picture: its OLE header, OLE 1.0's, the file, then bytes past it. */
+	const inAccessOle = (file: Uint8Array) => {
+		const names = [...text('Bitmap Image\0'), ...text('Paint.Picture\0')];
+		return Uint8Array.from([
+			...[0x15, 0x1c],
+			...u16(20 + names.length),
+			...u32(2),
+			...u16(13),
+			...u16(14),
+			...u16(20),
+			...u16(33),
+			...u32(0xffffffff),
+			...names,
+			...u32(0x0501),
+			...u32(2),
+			...u32(7),
+			...text('PBrush\0'),
+			...u32(0),
+			...u32(0),
+			...u32(file.length),
+			...file,
+			...[1, 2, 3, 4]
+		]);
+	};
+	const shown = {
+		src: `data:image/bmp;base64,${bmp.toBase64()}`,
+		format: 'BMP',
+		bytes: bmp.length
+	};
+
+	it('reads a BMP as base64, by its signature and its DIB header', () => {
+		expect(imageOf(bmp.toBase64())).toEqual(shown);
+		expect(
+			imageOf(
+				utf8(`BM${' is a bitmap, said in a sentence.'.repeat(3)}`).toBase64()
+			)
+		).toBeUndefined();
+	});
+	it('takes the picture out of the wrapper Access puts around it, as base64, PostgreSQL hex or bytes', () => {
+		const ole = inAccessOle(bmp);
+		expect(imageOf(ole.toBase64())).toEqual(shown);
+		expect(imageOf(`\\x${ole.toHex()}`)).toEqual(shown);
+		expect(imageOf(String.fromCharCode(...ole))).toEqual(shown);
+		expect(formatValue('Photo', ole.toBase64())).toMatchObject({
+			kind: 'image',
+			text: expect.stringMatching(/^BMP · /)
+		});
+	});
+	it('a wrapper holding something other than an image stays as it was', () => {
+		const document = utf8(`%PDF-1.7 ${'a page of a document '.repeat(8)}`);
+		expect(imageOf(inAccessOle(document).toBase64())).toBeUndefined();
 	});
 });
 

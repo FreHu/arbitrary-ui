@@ -1,6 +1,6 @@
 // Recognises files and media in values: media types, file names beside a stated type, images by link, by
 // path or carried in the string.
-import { binaryImageOf, imageOf } from './encoded';
+import { carriedImageOf, imageOf } from './encoded';
 import { formatBytes } from './bytes-and-rates';
 import { localPath } from './guards';
 import type { Formatted, FormatOptions } from './values';
@@ -78,7 +78,7 @@ export function imageFormatted(
 ): Formatted | undefined {
 	const img = imageOf(s);
 	if (!img) {
-		const damaged = s.length < 64 ? undefined : binaryImageOf(s);
+		const damaged = s.length < 64 ? undefined : carriedImageOf(s);
 		return damaged && 'damaged' in damaged
 			? {
 					kind: 'plain',

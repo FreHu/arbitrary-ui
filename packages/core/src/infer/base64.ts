@@ -2,8 +2,9 @@
 
 const STANDARD = /^[A-Za-z0-9+/]+={0,2}$/;
 
-/** Returns the decoded size in bytes of this many base64 characters. */
-export const base64Bytes = (chars: number) => Math.floor((chars * 3) / 4);
+/** Returns the decoded size in bytes of base64 text, its `=` padding not counted. */
+export const base64Bytes = (b64: string) =>
+	Math.floor((b64.replace(/=+$/, '').length * 3) / 4);
 
 /** Matches `data:<type>/<subtype>;…;base64,` and captures the subtype. */
 export const base64DataUri = (type: string) =>

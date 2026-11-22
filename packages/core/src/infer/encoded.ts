@@ -99,17 +99,13 @@ export interface InlineImage {
 const DATA_IMAGE = base64DataUri('image');
 /** Maps subtypes whose name isn't the format's: `svg+xml` is SVG, `jpg` is JPEG. */
 const IMAGE_FORMAT: Record<string, string> = { 'svg+xml': 'SVG', jpg: 'JPEG' };
-/** Lists how each format's first bytes read in base64. */
-const MAGIC: [prefix: string, mime: string, format: string][] = [
-	['iVBORw0KGgo', 'image/png', 'PNG'],
-	['/9j/', 'image/jpeg', 'JPEG'],
-	['R0lGOD', 'image/gif', 'GIF'],
-	['UklGR', 'image/webp', 'WEBP']
-];
+/** Holds how many of a value's first bytes are read to tell an image: Access's OLE header and the file's own. */
+const HEAD_BYTES = 384;
 
 /**
- * Finds an image carried in a string: a `data:image/…;base64,` URI, or bare base64 that starts the
- * way PNG, JPEG, GIF or WebP files do. Shown with an <img>, where an SVG's scripts don't run.
+ * Finds an image carried in a string: a `data:image/…;base64,` URI, which says its type itself, or a
+ * PNG, JPEG, GIF, WebP or BMP file carried some other way (carriedImageOf). Shown with an <img>,
+ * where an SVG's scripts don't run.
  */
 export function imageOf(s: string): InlineImage | undefined {
 	const m = DATA_IMAGE.exec(s);
@@ -119,29 +115,16 @@ export function imageOf(s: string): InlineImage | undefined {
 		return {
 			src: s,
 			format,
-			bytes: base64Bytes(s.length - m[0].length)
+			bytes: base64Bytes(s.slice(m[0].length))
 		};
 	}
-	if (s.length < 64) return undefined;
-	const binary = binaryImageOf(s);
-	if (binary && 'image' in binary) return binary.image;
-	for (const [prefix, mime, format] of MAGIC)
-		if (
-			s.startsWith(prefix)
-			&& BASE64.test(s.slice(0, 256))
-			// RIFF holds WAV audio as well as WebP: bytes 8-11 say which.
-			&& (format !== 'WEBP' || base64Head(s, 12)?.slice(8, 12) === 'WEBP')
-		)
-			return {
-				src: `data:${mime};base64,${s}`,
-				format,
-				bytes: base64Bytes(s.length)
-			};
+	const carried = carriedImageOf(s);
+	return carried && 'image' in carried ? carried.image : undefined;
 }
 
 /**
  * Lists image files by their first bytes, and what must follow to be sure: the PNG header chunk, a
- * JPEG's JFIF or Exif marker, WebP's name after the RIFF size.
+ * JPEG's JFIF or Exif marker, WebP's name after the RIFF size, the size of a BMP's DIB header.
  */
 const BINARY_SIGNATURES: {
 	format: string;
@@ -170,12 +153,67 @@ const BINARY_SIGNATURES: {
 		format: 'WEBP',
 		mime: 'image/webp',
 		bytes: [...'RIFF'].map(code),
+		// RIFF holds WAV audio as well as WebP: bytes 8-11 say which.
 		then: [8, /^WEBP/]
+	},
+	{
+		format: 'BMP',
+		mime: 'image/bmp',
+		bytes: [...'BM'].map(code),
+		// The DIB header's size, a little-endian 12, 40, 52, 56, 64, 108 or 124: what tells a bitmap from text.
+		// eslint-disable-next-line no-control-regex
+		then: [14, /^[\x0c\x28\x34\x38\x40\x6c\x7c]\x00\x00\x00/]
 	}
 ];
 
+type Signature = (typeof BINARY_SIGNATURES)[number];
+
 function code(c: string) {
 	return c.charCodeAt(0);
+}
+
+const u16 = (b: string, at: number) =>
+	b.charCodeAt(at) | (b.charCodeAt(at + 1) << 8);
+const u32 = (b: string, at: number) =>
+	(u16(b, at) | (u16(b, at + 2) << 16)) >>> 0;
+
+/**
+ * Returns where the file starts and ends inside the wrapper Microsoft Access puts around an OLE
+ * Object field: a Northwind photo, in its SQL Server and PostgreSQL copies and its OData service.
+ * Access's header (`15 1C`, its own length with the object's name and class, `Bitmap Image` and
+ * `Paint.Picture`) comes first, then OLE 1.0's (version 0x0501, embedded, then the class, topic and
+ * item names, each a length and its bytes, then the file's size), then the file the program saved.
+ * Undefined for bytes that don't start so.
+ */
+function oleFileIn(b: string): { at: number; end: number } | undefined {
+	if (b.charCodeAt(0) !== 0x15 || b.charCodeAt(1) !== 0x1c) return undefined;
+	let at = u16(b, 2);
+	// OLE 1.0, the object embedded (2), not linked to a file elsewhere.
+	if (u32(b, at) !== 0x0501 || u32(b, at + 4) !== 2) return undefined;
+	at += 8;
+	for (let name = 0; name < 3 && at + 4 <= b.length; name++)
+		at += 4 + u32(b, at);
+	if (at + 4 > b.length) return undefined;
+	return { at: at + 4, end: at + 4 + u32(b, at) };
+}
+
+/**
+ * Finds the image file bytes hold, at their start or inside Access's OLE wrapper: its signature, and
+ * where it starts and ends. Undefined unless its first bytes are binary as a file's are.
+ */
+function imageIn(
+	b: string
+): { sig: Signature; at: number; end?: number } | undefined {
+	const ole = oleFileIn(b);
+	const at = ole?.at ?? 0;
+	const file = b.slice(at);
+	const sig = BINARY_SIGNATURES.find((g) => startsWith(file, g));
+	if (!sig || !BINARY_HEAD.test(file.slice(0, 16))) return undefined;
+	return {
+		sig,
+		at,
+		end: ole?.end
+	};
 }
 
 const REPLACEMENT = '�';
@@ -188,33 +226,88 @@ const BINARY_HEAD = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\xff�]/;
 /** Matches PostgreSQL's bytea as text: `\x` and two hex digits a byte. */
 const PG_HEX = /^\\x(?:[0-9a-f]{2})+$/i;
 
+/** Describes how a string carries a file's bytes: its first bytes, and how to read them all. */
+interface Carried {
+	/** Holds the first bytes, a character each (U+FFFD where UTF-8 decoding lost one). */
+	head: string;
+	/** Reads every byte, a character each; undefined when they can't be read back. */
+	all(): string | undefined;
+	/** Marks base64: a file at its start shows from the string as it is, not encoded again. */
+	base64?: true;
+	/** Marks bytes decoded as UTF-8, every one that wasn't valid UTF-8 gone for good. */
+	lost?: true;
+}
+
 /**
- * Finds an image file that reached the string as its bytes rather than as base64: PostgreSQL's hex
- * form (`\x89504e47…`), a character per byte (Latin-1, lossless, so it shows), or decoded as
- * UTF-8, where every byte that isn't valid UTF-8 became U+FFFD. A PNG's first byte never is, so
- * that copy is damaged for good: said, rather than shown as a screen of garbage.
+ * Reads how a string carries bytes, if it does: PostgreSQL's bytea hex (`\x89504e47…`), base64, a
+ * character per byte (Latin-1, lossless), or decoded as UTF-8, where every byte that isn't valid
+ * UTF-8 became U+FFFD.
  */
-export const binaryImageOf = memoLong(
+function carriedBytes(s: string): Carried | undefined {
+	if (s.startsWith('\\x') && PG_HEX.test(s))
+		return {
+			head: hexToBinary(s.slice(2, 2 + HEAD_BYTES * 2)),
+			all: () => hexToBinary(s.slice(2))
+		};
+	// Whole groups of four characters, so the head decodes without the rest.
+	const head = base64Head(
+		s,
+		Math.min(HEAD_BYTES, Math.floor(s.length / 4) * 3)
+	);
+	if (head !== undefined)
+		return {
+			head,
+			all: () => {
+				try {
+					return binaryOf(s);
+				} catch {
+					return undefined;
+				}
+			},
+			base64: true
+		};
+	// eslint-disable-next-line no-control-regex
+	if (/^[\x00-\xff]*$/.test(s))
+		return { head: s.slice(0, HEAD_BYTES), all: () => s };
+	if (s.includes(REPLACEMENT))
+		return {
+			head: s.slice(0, HEAD_BYTES),
+			all: () => undefined,
+			lost: true
+		};
+	return undefined;
+}
+
+/**
+ * Finds the image file a string carries (carriedBytes), at the start of its bytes or inside Access's
+ * OLE wrapper (oleFileIn). A copy decoded as UTF-8 is damaged for good, as a PNG's first byte never
+ * is valid UTF-8: said, rather than shown as a screen of garbage.
+ */
+export const carriedImageOf = memoLong(
 	(s: string): { image: InlineImage } | { damaged: string } | undefined => {
 		if (s.length < 64) return undefined;
-		const hex = s.startsWith('\\x') && PG_HEX.test(s);
-		const bytes = hex ? hexToBinary(s.slice(2, 2 + 64)) : s;
-		const sig = BINARY_SIGNATURES.find((g) => startsWith(bytes, g));
-		if (!sig || !BINARY_HEAD.test(bytes.slice(0, 16))) return undefined;
-		if (hex) return { image: binaryImage(hexToBinary(s.slice(2)), sig) };
-		if (s.includes(REPLACEMENT)) return { damaged: sig.format };
-		// eslint-disable-next-line no-control-regex
-		return /^[\x00-\xff]*$/.test(s)
-			? { image: binaryImage(s, sig) }
-			: undefined;
+		const carried = carriedBytes(s);
+		const found = carried && imageIn(carried.head);
+		if (!found) return undefined;
+		const { sig, at, end } = found;
+		if (carried.lost) return { damaged: sig.format };
+		if (carried.base64 && at === 0)
+			return {
+				image: {
+					src: `data:${sig.mime};base64,${s}`,
+					format: sig.format,
+					bytes: base64Bytes(s)
+				}
+			};
+		const all = carried.all();
+		return all === undefined
+			? undefined
+			: { image: binaryImage(all.slice(at, end), sig) };
 	}
 );
 
 /** Decides whether a string of bytes, or its UTF-8-decoded copy (U+FFFD for bytes ≥ 0x80), starts so. */
-function startsWith(
-	s: string,
-	{ bytes, then }: (typeof BINARY_SIGNATURES)[number]
-): boolean {
+function startsWith(s: string, { bytes, then }: Signature): boolean {
 	const head = bytes.every((b, i) => {
 		const c = s.charCodeAt(i);
 		return c === b || (b >= 0x80 && c === 0xfffd);
@@ -229,10 +322,7 @@ function hexToBinary(hex: string): string {
 	return out;
 }
 
-function binaryImage(
-	binary: string,
-	{ mime, format }: (typeof BINARY_SIGNATURES)[number]
-): InlineImage {
+function binaryImage(binary: string, { mime, format }: Signature): InlineImage {
 	return {
 		src: `data:${mime};base64,${btoa(binary)}`,
 		format,

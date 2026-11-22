@@ -162,7 +162,7 @@ export function audioOf(
 		return {
 			src: s,
 			format: FORMAT[m[1].toLowerCase()] ?? m[1].toUpperCase(),
-			bytes: base64Bytes(s.length - m[0].length),
+			bytes: base64Bytes(s.slice(m[0].length)),
 			inline: true
 		};
 	// A `video` key's link or file is a video's, though a WebM name fits sound too.
@@ -202,7 +202,7 @@ export function audioOf(
 		return {
 			src: `data:${found[0]};base64,${s}`,
 			format: found[1],
-			bytes: base64Bytes(s.length),
+			bytes: base64Bytes(s),
 			inline: true
 		};
 }
