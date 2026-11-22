@@ -38,13 +38,7 @@ const TAGS = [
 ];
 
 /** Lists violations left open on purpose, by rule and page: each needs a design decision first. */
-const KNOWN: { rule: string; pages: RegExp; why: string }[] = [
-	{
-		rule: 'target-size',
-		pages: /^(state-filter-menu|state-document-search)$/,
-		why: 'WCAG 2.5.8: the heading funnel (12px) and a cell’s { … } button (20px high) are smaller than 24px; growing them changes the table’s density'
-	}
-];
+const KNOWN: { rule: string; pages: RegExp; why: string }[] = [];
 
 /** Lists rules reported, not held to (see the file's first comment). */
 const REPORTED = new Set(['color-contrast']);

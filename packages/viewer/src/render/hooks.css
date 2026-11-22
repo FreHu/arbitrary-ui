@@ -231,11 +231,19 @@
 	/* The funnel: faint until its heading is hovered or it has focus, accented while it filters. */
 	/* Moved onto the heading's capitals as a .line-icon is, the button with its funnel (0.875em), so
 	   the funnel stays inside what it's pressed by. */
+	/* The button is 24px square, as WCAG 2.5.8 asks of a target this close to the sort button: the
+	   room beyond the funnel reaches into the heading's own padding (0.75rem across, 0.5rem down),
+	   and margins as large take it back, so the heading lays out as for the funnel alone. */
 	.au-th-filter {
+		--au-th-filter-room: max(0px, 24px - 0.875em);
 		position: relative;
 		top: calc(0.4375em - 0.5cap);
 		display: inline-flex;
 		margin-left: 0.25rem;
+		padding-block: calc(var(--au-th-filter-room) / 2);
+		margin-block: calc(var(--au-th-filter-room) / -2);
+		padding-right: var(--au-th-filter-room);
+		margin-right: calc(-1 * var(--au-th-filter-room));
 		color: var(--color-faint);
 		opacity: 0;
 		@media (hover: hover) {
@@ -251,8 +259,10 @@
 	   the heading ends where they do rather than at a hidden button. */
 	.au-th-num .au-th-filter {
 		order: -9999;
+		padding-right: 0;
 		margin-right: 0.25rem;
-		margin-left: 0;
+		padding-left: var(--au-th-filter-room);
+		margin-left: calc(-1 * var(--au-th-filter-room));
 	}
 	.au-th-filter.au-th-filter-on {
 		color: var(--color-accent);
