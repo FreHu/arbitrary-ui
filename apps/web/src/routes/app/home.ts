@@ -1,5 +1,5 @@
-// Lists the home page as a folder table's rows: the app's own tiles (the examples, Open folder,
-// Open files…), then each folder and file the reader opened. A tile is keyed by what it opens, an
+// Lists the home page as a folder table's rows: each folder and file the reader opened, then the
+// app's own tiles (the examples, Open folder, Open files…). A tile is keyed by what it opens, an
 // opened entry by its id, so two folders of the same name are two tiles; the names it shows come
 // from the path column's `values` hint. Its kind (homeKind) is what its tiles do.
 import IconFolderOpen from '~icons/lucide/folder-open';
@@ -22,33 +22,23 @@ export const HOME_TILES = {
 	openFolder: 'open-folder'
 } as const;
 
-/** Lists the home page's tiles: Open folder only where the browser can keep a folder. */
+/** Tells whether a home page row is one of the app's own tiles, not something the reader opened. */
+export const isHomeTile = (row: { path?: unknown }) =>
+	(Object.values(HOME_TILES) as unknown[]).includes(row.path);
+
+/**
+ * Lists the home page's tiles: what the reader opened, folders first, then the app's own (the
+ * examples, Open folder only where the browser can keep a folder, Open files…), which the viewer
+ * shows on a line of their own (isHomeTile).
+ */
 export function homeRows(
 	opened: readonly Opened[],
 	canOpenFolder: boolean
 ): FileRow[] {
 	const kind = (k: 'file' | 'folder') =>
 		opened.filter((o) => o.entry.kind === k);
+	const tile = (key: string) => ({ key, path: key, type: key });
 	return [
-		{
-			key: HOME_TILES.examples,
-			path: HOME_TILES.examples,
-			type: HOME_TILES.examples
-		},
-		...(canOpenFolder
-			? [
-					{
-						key: HOME_TILES.openFolder,
-						path: HOME_TILES.openFolder,
-						type: HOME_TILES.openFolder
-					}
-				]
-			: []),
-		{
-			key: HOME_TILES.openFiles,
-			path: HOME_TILES.openFiles,
-			type: HOME_TILES.openFiles
-		},
 		...kind('folder').map((o) => ({
 			key: o.entry.id,
 			path: o.entry.id,
@@ -60,7 +50,10 @@ export function homeRows(
 			path: o.entry.id,
 			type: extensionOf(o.entry.name),
 			...stateField(o)
-		}))
+		})),
+		tile(HOME_TILES.examples),
+		...(canOpenFolder ? [tile(HOME_TILES.openFolder)] : []),
+		tile(HOME_TILES.openFiles)
 	];
 }
 

@@ -96,6 +96,7 @@
 		webMedia,
 		paging,
 		tableTools,
+		actionTiles,
 		onviewedits,
 		openLink,
 		rowCommands,
@@ -150,6 +151,8 @@
 		paging?: Paging;
 		/** Puts the host's own layout buttons in the top table's toolbar, in place of Rows, Cards and Code. */
 		tableTools?: Snippet;
+		/** Tells which tiles are the host's actions rather than items: a line of their own, never picked. */
+		actionTiles?: (row: Record<string, unknown>) => boolean;
 		/**
 		 * Reports what the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
 		 * to them, each time it changes: for a host that can write the hints to save the view.
@@ -306,6 +309,9 @@
 		},
 		get paging() {
 			return paging;
+		},
+		get actionTiles() {
+			return actionTiles;
 		},
 		get tableTools() {
 			return tableTools;

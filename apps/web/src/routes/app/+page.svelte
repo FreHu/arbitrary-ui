@@ -9,6 +9,7 @@
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
 	import { exampleFile } from '#web/example-files.ts';
 	import { HOME_FOLDER } from './folder-view';
+	import { isHomeTile } from './home';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconX from '~icons/lucide/x';
@@ -2233,6 +2234,7 @@
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
 						value={parsed}
+						actionTiles={shown?.id === HOME_FOLDER ? isHomeTile : undefined}
 						tableTools={first
 						&& shown
 						&& folders.modesAt

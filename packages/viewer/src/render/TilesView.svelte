@@ -149,6 +149,8 @@
 
 	/** Holds the tiles as rows, keyed by their place, for the selection the table has too. */
 	const rows = $derived(items.map((cells, key): Row => ({ key, cells })));
+	/** Holds the rows that can be picked and stepped through: the items, not the host's actions. */
+	const itemRows = $derived(rows.filter((r) => !isAction(r.cells)));
 	const count = countFormatter();
 	/** Holds the pages: a big list draws one page of tiles, as a table draws one page of rows. */
 	const paged = new Paged({
@@ -157,15 +159,24 @@
 		count: () => items.length,
 		format: count
 	});
+	/** Tells whether a row is one of the host's actions, not an item (RenderSettings.actionTiles). */
+	const isAction = (row: Record<string, unknown>) =>
+		s.actionTiles?.(row) ?? false;
 	/** Holds the tiles of the page shown, each with its place among every tile. */
 	const shown = $derived(
 		paged.slice(items).map((row, j) => ({ row, i: paged.start + j }))
+	);
+	/** Holds the page's items: what the grid shows, and what can be picked. */
+	const itemTiles = $derived(shown.filter((t) => !isAction(t.row)));
+	/** Holds the host's action tiles, on every page: a line of their own after the items. */
+	const actions = $derived(
+		items.map((row, i) => ({ row, i })).filter((t) => isAction(t.row))
 	);
 	/** Holds where the page controls go: where the `pager` hint says, else the reader's setting. */
 	const pagerAt = $derived(hint?.pager ?? s.paging?.controls ?? 'both');
 	let grid = $state<HTMLUListElement>();
 	const sel = new RowSelection({
-		rows: () => rows,
+		rows: () => itemRows,
 		lineOf: (key) => (typeof key === 'number' ? key : undefined),
 		pageSize: () => paged.size,
 		goToPage: (p) => (paged.page = p),
@@ -279,7 +290,7 @@
 			{#if picking && sel.on}
 				<SelectionCount
 					selected={sel.rows.length}
-					total={rows.length}
+					total={itemRows.length}
 				/>
 				<SelectionActions
 					{sel}
@@ -307,96 +318,108 @@
 		onblur={() => (browsing = false)}
 		onkeydown={onGridKey}
 	>
-		{#each shown as { row, i } (i)}
-			{@const picture = pictureOf(row)}
-			{@const iconName = iconOf(row)}
-			{@const badge = badgeOf(row)}
-			<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
-			<li
-				class="au-tile tile"
-				class:au-selected={sel.on && sel.selected.has(i)}
-				class:au-active={cursorOn && sel.active === i}
-				data-row={i}
-				id={cursorOn ? `${tileId}-${i}` : undefined}
-				role={cursorOn ? 'option' : undefined}
-				aria-selected={sel.on ? sel.selected.has(i) : undefined}
-				oncontextmenu={(e) => openMenu(e, i)}
-				onmousedown={(e) => sel.holdText(e)}
-				onclickcapture={(e) => {
-					// The rename field takes its own clicks.
-					if ((e.target as Element).closest('.rename')) return;
-					if (!sel.on) return void runClick(e, commandsOn(i), editOn(i));
-					// While picking, a click picks the tile (Shift: up to it) rather than opening it.
-					e.preventDefault();
-					e.stopPropagation();
-					sel.clickCheckbox(e, rows[i]);
-					sel.focus();
-				}}
-				onkeydown={(e) => runKey(e, commandsOn(i), editOn(i))}
-			>
-				{#if sel.on}
-					<input
-						type="checkbox"
-						class="pick checkbox"
-						tabindex="-1"
-						aria-hidden="true"
-						checked={sel.selected.has(i)}
-					/>
-				{/if}
-				<div class="glyph">
-					{#snippet icon()}
-						<TileGlyph
-							name={iconName}
-							class="icon"
-						/>
-					{/snippet}
-					{#if picture}
-						<TileThumb
-							source={picture}
-							fallback={icon}
-						/>
-					{:else}
-						{@render icon()}
-					{/if}
-				</div>
-				{#if badge}
-					<span
-						class="tile-mark"
-						role="img"
-						aria-label={badge.text}
-						use:tooltip={badge.text}
-					>
-						<badge.Icon
-							class="tile-mark-icon"
-							aria-hidden="true"
-						/>
-					</span>
-				{/if}
-				{#if titleKey}
-					<div class="name">
-						{#if editing?.i === i && editing.edit.column === titleKey}
-							{@const edit = editing.edit}
-							<RenameField
-								{edit}
-								ondone={() => (editing = undefined)}
-							/>
-						{:else}
-							<Primitive
-								key={titleKey}
-								value={row[titleKey]}
-								parent={row}
-								path={[...path, i, titleKey]}
-								hint={columnHints.get(titleKey)}
-								clamp
-							/>
-						{/if}
-					</div>
-				{/if}
-			</li>
+		{#each itemTiles as { row, i } (i)}
+			{@render tile(row, i, false)}
 		{/each}
 	</ul>
+	<!-- What the host offers beside the items (Open folder…): a line of its own, never picked. -->
+	{#if actions.length}
+		<ul class="grid actions {size}">
+			{#each actions as { row, i } (i)}
+				{@render tile(row, i, true)}
+			{/each}
+		</ul>
+	{/if}
 	{#if paged.count > 1 && pagerAt !== 'top'}{@render pager()}{/if}
 </div>
+
+{#snippet tile(row: Record<string, unknown>, i: number, action: boolean)}
+	{@const picture = pictureOf(row)}
+	{@const iconName = iconOf(row)}
+	{@const badge = badgeOf(row)}
+	<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
+	<li
+		class="au-tile tile"
+		class:au-selected={!action && sel.on && sel.selected.has(i)}
+		class:au-active={!action && cursorOn && sel.active === i}
+		data-row={i}
+		id={!action && cursorOn ? `${tileId}-${i}` : undefined}
+		role={!action && cursorOn ? 'option' : undefined}
+		aria-selected={!action && sel.on ? sel.selected.has(i) : undefined}
+		oncontextmenu={(e) => openMenu(e, i)}
+		onmousedown={(e) => sel.holdText(e)}
+		onclickcapture={(e) => {
+			// The rename field takes its own clicks.
+			if ((e.target as Element).closest('.rename')) return;
+			if (!sel.on || action) return void runClick(e, commandsOn(i), editOn(i));
+			// While picking, a click picks the tile (Shift: up to it) rather than opening it.
+			e.preventDefault();
+			e.stopPropagation();
+			sel.clickCheckbox(e, rows[i]);
+			sel.focus();
+		}}
+		onkeydown={(e) => runKey(e, commandsOn(i), editOn(i))}
+	>
+		{#if sel.on && !action}
+			<input
+				type="checkbox"
+				class="pick checkbox"
+				tabindex="-1"
+				aria-hidden="true"
+				checked={sel.selected.has(i)}
+			/>
+		{/if}
+		<div class="glyph">
+			{#snippet icon()}
+				<TileGlyph
+					name={iconName}
+					class="icon"
+				/>
+			{/snippet}
+			{#if picture}
+				<TileThumb
+					source={picture}
+					fallback={icon}
+				/>
+			{:else}
+				{@render icon()}
+			{/if}
+		</div>
+		{#if badge}
+			<span
+				class="tile-mark"
+				role="img"
+				aria-label={badge.text}
+				use:tooltip={badge.text}
+			>
+				<badge.Icon
+					class="tile-mark-icon"
+					aria-hidden="true"
+				/>
+			</span>
+		{/if}
+		{#if titleKey}
+			<div class="name">
+				{#if editing?.i === i && editing.edit.column === titleKey}
+					{@const edit = editing.edit}
+					<RenameField
+						{edit}
+						ondone={() => (editing = undefined)}
+					/>
+				{:else}
+					<Primitive
+						key={titleKey}
+						value={row[titleKey]}
+						parent={row}
+						path={[...path, i, titleKey]}
+						hint={columnHints.get(titleKey)}
+						clamp
+					/>
+				{/if}
+			</div>
+		{/if}
+	</li>
+{/snippet}
 
 {#snippet pager()}
 	<div class="pager-row">
@@ -408,7 +431,7 @@
 			pageSizes={paged.sizes}
 			bind:pageSize={paged.size}
 			selecting={sel.on}
-			canJump={rows.length > 0}
+			canJump={itemRows.length > 0}
 			onpage={toPage}
 			onjump={(key) => {
 				sel.jump(key);

@@ -77,6 +77,11 @@ export interface RenderSettings {
 	 */
 	readonly tableTools?: Snippet;
 	/**
+	 * Tells which tiles are the host's actions rather than items (the web app's home page: Open
+	 * folder, Open files…): shown on a line of their own after the items, never picked.
+	 */
+	readonly actionTiles?: (row: Record<string, unknown>) => boolean;
+	/**
 	 * Holds what the reader changed in each table against the hints, as edits to them, by table: for a
 	 * host that can write the hints (Save view). Unset, tables don't work it out.
 	 */

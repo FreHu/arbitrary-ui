@@ -674,9 +674,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.element(page.getByRole('link', { name: 'two.json' }))
 			.toBeVisible();
 		await page.getByRole('button', { name: 'Home' }).click();
+		// The folder comes first, the app's own tiles on their line after it.
 		await page
 			.getByRole('link', { name: 'Examples', exact: true })
-			.nth(1)
+			.first()
 			.click();
 		await expect
 			.element(page.getByRole('link', { name: 'three.json' }))
