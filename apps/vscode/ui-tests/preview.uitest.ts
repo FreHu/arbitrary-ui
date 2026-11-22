@@ -20,18 +20,10 @@ import {
 	selectsLineWith,
 	session
 } from './harness.ts';
+import { screenshotDir } from '../../../scripts/lib/screenshot-dir.ts';
 
-const scratch = join(
-	import.meta.dirname,
-	'..',
-	'..',
-	'..',
-	'..',
-	'.scratch',
-	'frederik'
-);
-const viewShots = join(scratch, 'vscode-views-settings');
-const topLineShots = join(scratch, 'vscode-top-line');
+const viewShots = screenshotDir('vscode-views-settings');
+const topLineShots = screenshotDir('vscode-top-line');
 mkdirSync(viewShots, { recursive: true });
 mkdirSync(topLineShots, { recursive: true });
 const shoot = (page: Page, name: string) =>

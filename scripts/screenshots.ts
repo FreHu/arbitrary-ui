@@ -3,7 +3,7 @@
  *
  * The annotation library is vendored in ./screenshots/lib (from FreHu/annotated-screenshots,
  * MIT); the VS Code build is the same pinned one the UI tests use
- * (apps/vscode/ui-tests/harness.ts). The PNGs land in .scratch/frederik/vscode-screenshot/.
+ * (apps/vscode/ui-tests/harness.ts). The PNGs land in screenshots/vscode-screenshot/.
  *
  *   npm run screenshots
  */
@@ -18,14 +18,9 @@ import {
 	withVSCode
 } from '../apps/vscode/ui-tests/harness.ts';
 import { annotate } from './screenshots/lib/annotate.mjs';
+import { screenshotDir } from './lib/screenshot-dir.ts';
 
-const outDir = join(
-	import.meta.dirname,
-	'..',
-	'.scratch',
-	'frederik',
-	'vscode-screenshot'
-);
+const outDir = screenshotDir('vscode-screenshot');
 mkdirSync(outDir, { recursive: true });
 
 /** Describes one callout: an element to point at, its text, and where the label sits. */

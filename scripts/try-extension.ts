@@ -6,8 +6,8 @@
  * side panel renders the list, and "Open in app" hands it to the dev server.
  * Not checked here, as Playwright can do neither: the click on the toolbar button that lends a tab,
  * and the browser's question when a site is granted.
- * Screenshots: .scratch/claude/extension-panel.png, and extension-panel-dark.png in dark mode;
- * a theme picked in the display settings and held over a reload in .scratch/frederik/chrome-settings/.
+ * Screenshots: screenshots/chrome-extension/extension-panel.png, and extension-panel-dark.png in dark mode;
+ * a theme picked in the display settings and held over a reload in screenshots/chrome-settings/.
  *
  * Run `npm run build:extension` first, then `node scripts/try-extension.ts`.
  */
@@ -15,8 +15,10 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
 import { launchExtension, openSidePanel } from './lib/extension.ts';
+import { screenshotDir } from './lib/screenshot-dir.ts';
 
-const root = join(import.meta.dirname, '..');
+const panelShots = screenshotDir('chrome-extension');
+mkdirSync(panelShots, { recursive: true });
 /** Is granted, as "Always on" grants a site. */
 const SITE = 'https://shop.test';
 const OTHER = 'https://other.test';
@@ -253,13 +255,13 @@ console.log(
 		.slice(0, 60)
 );
 await panel.screenshot({
-	path: join(root, '.scratch', 'claude', 'extension-panel-outline.png')
+	path: join(panelShots, 'extension-panel-outline.png')
 });
 await showAs.selectOption('structure');
 await panel.locator('.au-structure').waitFor();
 await panel.waitForTimeout(400);
 await panel.screenshot({
-	path: join(root, '.scratch', 'claude', 'extension-panel-structure.png')
+	path: join(panelShots, 'extension-panel-structure.png')
 });
 console.log(
 	'as a structure:',
@@ -282,7 +284,7 @@ console.log(
 await headings.selectOption('labels');
 
 // A theme picked in the panel restyles the preview, and the next panel opens in it.
-const shots = join(root, '.scratch', 'frederik', 'chrome-settings');
+const shots = screenshotDir('chrome-settings');
 mkdirSync(shots, { recursive: true });
 await panel.screenshot({ path: join(shots, '1-menu-default-look.png') });
 await settingsMenu
@@ -350,13 +352,12 @@ console.log(
 	await app.locator('.au-table tbody tr').count(),
 	'rows'
 );
-mkdirSync(join(root, '.scratch', 'claude'), { recursive: true });
 await panel.screenshot({
-	path: join(root, '.scratch', 'claude', 'extension-panel.png')
+	path: join(panelShots, 'extension-panel.png')
 });
 await panel.emulateMedia({ colorScheme: 'dark' });
 await panel.screenshot({
-	path: join(root, '.scratch', 'claude', 'extension-panel-dark.png')
+	path: join(panelShots, 'extension-panel-dark.png')
 });
 
 // A page that was open before the extension could read it (as one is when its tab is lent by a
@@ -388,7 +389,7 @@ console.log(
 	).map((t) => t.replace(/\s+/g, ' '))
 );
 await latePanel.screenshot({
-	path: join(root, '.scratch', 'claude', 'extension-panel-late.png')
+	path: join(panelShots, 'extension-panel-late.png')
 });
 
 // The tab shows a file, not a page: the panel lists the file itself, read from the tab as it is
@@ -419,7 +420,7 @@ const listedFor = async (path: string) => {
 	}[path];
 	if (shot)
 		await filePanel.screenshot({
-			path: join(root, '.scratch', 'claude', `extension-panel-${shot}.png`)
+			path: join(panelShots, `extension-panel-${shot}.png`)
 		});
 	await filePanel.close();
 	await tab.close();

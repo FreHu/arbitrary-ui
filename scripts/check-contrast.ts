@@ -5,7 +5,7 @@
  * Covers the page, open sections, a column's context menu and its filter popup.
  * Background images (row washes, colour scales) are not composited; check those cells by eye.
  * Each place with a failure is screenshotted, the failing text outlined, into
- * .scratch/frederik/contrast/<theme>-<place>.png.
+ * screenshots/contrast/<theme>-<place>.png.
  *
  * Needs the dev server (`npm run dev`), then `node scripts/check-contrast.ts`.
  */
@@ -13,6 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample, openApp } from './lib/app.ts';
+import { screenshotDir } from './lib/screenshot-dir.ts';
 
 const EXAMPLES = [
 	'Orders with hints and CSS',
@@ -129,13 +130,7 @@ await page.waitForTimeout(1500);
 const all: Finding[] = [];
 
 /** Holds where the screenshots of what fails go: one per theme and place, the failing text outlined. */
-const SHOTS = join(
-	import.meta.dirname,
-	'..',
-	'.scratch',
-	'frederik',
-	'contrast'
-);
+const SHOTS = screenshotDir('contrast');
 mkdirSync(SHOTS, { recursive: true });
 const shots = new Set<string>();
 

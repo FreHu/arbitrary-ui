@@ -255,4 +255,4 @@ The layering works the same in every build; `layers.svelte.spec.ts` and the buil
 
 ## Checking a change by eye
 
-`node scripts/check-visual.ts baseline` screenshots every example in light, dark and at phone width; after a styling change, `node scripts/check-visual.ts compare` takes them again and writes the differences to `.scratch/frederik/visual/report.html`. A filter narrows both to the shots whose name contains it (`tables`, `dark-1400`).
+`node scripts/check-visual.ts baseline` screenshots every example in light, dark and at phone width; after a styling change, `node scripts/check-visual.ts compare` takes them again and writes the differences to `screenshots/visual/report.html`. A filter narrows both to the shots whose name contains it (`tables`, `dark-1400`).

@@ -3,7 +3,7 @@
  * baseline, to catch layouts that break while the styling changes. It flags what changed and by
  * how much; a person decides which changes matter.
  *
- *   node scripts/check-visual.ts baseline [filter]   # writes .scratch/frederik/visual/baseline/
+ *   node scripts/check-visual.ts baseline [filter]   # writes screenshots/visual/baseline/
  *   node scripts/check-visual.ts compare [filter]    # writes current/, diff/ and report.html
  *
  * A filter runs only the shots whose name contains it (`tables`, `dark-1400`). Each page is shot
@@ -26,9 +26,10 @@ import { chromium, type Browser, type Page, type Request } from 'playwright';
 import { APP_URL, documentsNav, openApp, painted } from './lib/app.ts';
 import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { slug } from './lib/text-formats.ts';
+import { screenshotDir } from './lib/screenshot-dir.ts';
 import { fileStem } from '../packages/core/src/input/file-name.ts';
 
-const OUT = join(import.meta.dirname, '..', '.scratch', 'frederik', 'visual');
+const OUT = screenshotDir('visual');
 const MAX_HEIGHT = 4000;
 /** Sets the per-channel difference (0–255) under which a pixel counts as the same: rounding, not a change. */
 const TOLERANCE = 8;

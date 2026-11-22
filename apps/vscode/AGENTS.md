@@ -61,7 +61,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
 - No browser specs here - webview's rendering covered by viewer's.
 - `ui-tests/*.uitest.ts` drive real VS Code with Playwright (`node:test`, one file per area: data file's preview, compare, editing, markdown, schema, sound, web media, language).
   - All: `npm run test:vscode` (builds first). one file at a time (`--test-concurrency=1`) - each session is its own VS Code window.
-  - every session recorded to `.scratch/frederik/vscode-ui-tests/<session>.webm` (bar shows test + step); failing test also leaves `<test>.failed.png`.
+  - every session recorded to `screenshots/vscode-ui-tests/<session>.webm` (bar shows test + step); failing test also leaves `<test>.failed.png`.
   - One: after `npm run build:vscode`, from `apps/vscode`, `npm run test:ui:run -- --test-name-pattern="Alt+click" "ui-tests/*.uitest.ts"`. Flags go before files - `node --test` ignores what follows them. its session starts for it alone.
   - every run prints each test's time + total, appends them to `.vscode-test/ui-test-timings.jsonl` (`ui-tests/timings.ts`).
     - run through `test:ui:run`, not bare `node --test`, so times are kept.

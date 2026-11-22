@@ -2,7 +2,7 @@
 // files each test writes. They check what VS Code and the preview render together: menus,
 // editors, the webview. A test has a VS Code of its own (`withVSCode`) or shares one with the
 // tests of its `describe` (`session`). Every session is recorded; the videos land in
-// .scratch/frederik/.
+// screenshots/vscode-ui-tests/.
 import assert from 'node:assert/strict';
 import {
 	copyFileSync,
@@ -20,6 +20,7 @@ import {
 	type FrameLocator,
 	type Page
 } from 'playwright';
+import { screenshotDir } from '../../../scripts/lib/screenshot-dir.ts';
 
 const extensionRoot = join(import.meta.dirname, '..');
 const repoRoot = join(extensionRoot, '..', '..');
@@ -118,7 +119,7 @@ interface Started {
 	close(name: string, failed: boolean): Promise<void>;
 }
 
-const outDir = join(repoRoot, '.scratch', 'frederik', 'vscode-ui-tests');
+const outDir = screenshotDir('vscode-ui-tests');
 
 /**
  * Starts a fresh VS Code on a folder holding copies of `examples` (each by its own name, so a
@@ -282,7 +283,7 @@ async function start(name: string, opts: Options): Promise<Started> {
 
 /**
  * Runs `body` against a VS Code of its own (see `start`). The video goes to
- * .scratch/frederik/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
+ * screenshots/vscode-ui-tests/<name>.webm; on failure a screenshot beside it.
  */
 export async function withVSCode(
 	name: string,

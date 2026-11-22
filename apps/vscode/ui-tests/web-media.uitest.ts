@@ -13,10 +13,10 @@ import {
 	fixture,
 	session
 } from './harness.ts';
+import { screenshotDir } from '../../../scripts/lib/screenshot-dir.ts';
 
-const repoRoot = join(import.meta.dirname, '..', '..', '..');
 const trialFolder = fixture('markdown-folder');
-const shots = join(repoRoot, '..', '.scratch', 'frederik', 'vscode-web-media');
+const shots = screenshotDir('vscode-web-media');
 
 const BADGE = 'https://img.shields.io/badge/Arbitrary_UI-web_media-blue';
 const notes = `# Notes\n\n![Badge](${BADGE})\n`;

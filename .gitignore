@@ -12,6 +12,9 @@ node_modules
 /apps/*/build
 /apps/vscode/vsix
 
+# Screenshots and recordings that scripts and UI tests write for looking at (scripts/lib/screenshot-dir.ts)
+/screenshots
+
 # VS Code builds the UI tests run, downloaded by @vscode/test-electron
 /.vscode-test
 

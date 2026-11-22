@@ -13,6 +13,8 @@ scripts/screenshots/lib/
 LICENSE.md
 # Working files, ignored by the global git ignore rather than this repo's
 .scratch/
+# Screenshots and the visual check's report, written by scripts and UI tests
+/screenshots/
 .claude/settings.local.json
 # Written by npm run i18n; i18n.spec.ts compares it with what the script writes
 packages/*/src/i18n/message-args.ts

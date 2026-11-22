@@ -134,7 +134,7 @@ npm run test:vscode                # builds, then runs apps/vscode/ui-tests/*.ui
 
 They check that the extension works as the web app does, with VS Code in the editor's and the sidebar's place: a file opened from the Explorer or the editor's title shows beside it, the preview follows the active file and its saves, hints and CSS files apply, the cursor and Alt+click point between editor and preview, and files picked or a folder combine into one comparison. The viewer's own behaviour (sorting, filtering, formats) is the component specs' job, not theirs.
 
-The first run downloads a pinned VS Code into `.vscode-test/`. Every session is recorded to `.scratch/frederik/vscode-ui-tests/<session>.webm`, and a failing test also leaves `<test>.failed.png` there. How the harness works, running one test, and the timings each run keeps: [apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md).
+The first run downloads a pinned VS Code into `.vscode-test/`. Every session is recorded to `screenshots/vscode-ui-tests/<session>.webm`, and a failing test also leaves `<test>.failed.png` there. How the harness works, running one test, and the timings each run keeps: [apps/vscode/AGENTS.md](../apps/vscode/AGENTS.md).
 
 ## Plugins
 

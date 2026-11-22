@@ -1,6 +1,6 @@
 // Walks through links to look at, not as a test: every link from the markdown trial folder's
 // docs/links.md to another file, clicked in a real VS Code, one screenshot each, into
-// .scratch/frederik/markdown-links-walkthrough/. After `npm run build:vscode`, from apps/vscode:
+// screenshots/markdown-links-walkthrough/. After `npm run build:vscode`, from apps/vscode:
 //   node ui-tests/markdown-links-walkthrough.ts
 import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -13,17 +13,9 @@ import {
 	previewShows,
 	withVSCode
 } from './harness.ts';
+import { screenshotDir } from '../../../scripts/lib/screenshot-dir.ts';
 
-const shots = join(
-	import.meta.dirname,
-	'..',
-	'..',
-	'..',
-	'..',
-	'.scratch',
-	'frederik',
-	'markdown-links-walkthrough'
-);
+const shots = screenshotDir('markdown-links-walkthrough');
 
 /** Reads every file under `dir`, by its path from it: the folder is the workspace itself. */
 function filesIn(dir: string): Record<string, Uint8Array> {
