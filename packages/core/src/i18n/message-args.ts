@@ -793,6 +793,8 @@ export interface MessageArgs {
 	'value.showPositions': never;
 	'value.showPositionsTitle': never;
 	'value.sparkline': { count: number; first: string | number; last: string | number; max: string | number; min: string | number };
+	'value.versionTag': never;
+	'value.versionTagWeak': never;
 	'value.week': { week: string | number; year: string | number };
 	'value.yes': never;
 	'value.zoneNow': { offset: string | number; time: string | number };

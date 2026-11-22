@@ -753,6 +753,8 @@
 	"value.showPositionsTitle": "Zobrazit pozici každé položky",
 	"value.sparkline": "{count, plural, one {# hodnota} few {# hodnoty} other {# hodnot}} od {first} do {last}, v rozmezí {min} až {max}",
 	"value.yes": "Ano",
+	"value.versionTag": "Značka verze (ETag): mění se při každé změně tohoto záznamu, server podle ní pozná, zda je kopie ještě aktuální",
+	"value.versionTagWeak": "Slabá značka verze (ETag): mění se, když se změní obsah tohoto záznamu, ne při každém bajtu; server podle ní pozná, zda je kopie ještě aktuální",
 	"value.zoneNow": "{offset} · tam je teď {time}",
 	"value.week": "{week}. týden {year}",
 	"variants.label": "Podoby, které tu schéma povoluje",

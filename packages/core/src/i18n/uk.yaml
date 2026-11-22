@@ -1836,6 +1836,8 @@ value:
   'yes': 'Так'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
+  versionTag: 'Мітка версії (ETag): змінюється з кожною зміною цього запису, тож сервер знає, чи копія ще актуальна'
+  versionTagWeak: 'Слабка мітка версії (ETag): змінюється, коли змінюється зміст цього запису, а не кожен байт, тож сервер знає, чи копія ще актуальна'
   zoneNow: '{offset} · там зараз {time}'
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: 'Тиждень {week}, {year}'

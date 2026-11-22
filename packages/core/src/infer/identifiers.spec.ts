@@ -80,3 +80,52 @@ describe('values cut in the middle to fit', () => {
 		expect(middleTail('ORD-2026-0042')).toBe(undefined);
 	});
 });
+
+describe('version tags (ETags)', () => {
+	const weak = 'W/"\'VINET\',5,3"';
+	const strong = '"d41d8cd98f00b204e9800998ecf8427e"';
+
+	it('show as written under every name APIs give them, saying whether weak', () => {
+		for (const key of [
+			'etag',
+			'ETag',
+			'eTag',
+			'Etag',
+			'e_tag',
+			'_etag',
+			'@odata.etag'
+		])
+			expect(formatValue(key, strong)).toEqual({
+				kind: 'plain',
+				text: strong,
+				title: expect.stringMatching(/^Version tag/)
+			});
+		expect(formatValue('etag', weak)).toMatchObject({
+			kind: 'plain',
+			text: weak,
+			title: expect.stringMatching(/^Weak version tag/)
+		});
+	});
+	it('a weak one under any key, as a HAR header holds it', () => {
+		expect(formatValue('value', 'W/"abc123"').title).toMatch(
+			/^Weak version tag/
+		);
+		expect(formatValue('value', strong).kind).not.toBe('plain');
+	});
+	it('a number is a version, not a quantity; unquoted hex is not cut like a hash', () => {
+		expect(formatValue('etag', 17)).toMatchObject({
+			kind: 'plain',
+			text: '17'
+		});
+		const md5 = 'd41d8cd98f00b204e9800998ecf8427e';
+		expect(formatValue('ETag', md5).text).toBe(md5);
+	});
+	it('other tags stay what they were: a git or Docker tag is a chip, a hash still shortens', () => {
+		expect(formatValue('tag', 'v1.2.0').kind).toBe('chip');
+		expect(formatValue('imageTag', 'latest').kind).toBe('chip');
+		expect(formatValue('hashtag', '#data').kind).not.toBe('plain');
+		expect(
+			formatValue('commit', '33a64df551425fcc55e4d42a148795d9f25f89d4').text
+		).toBe('33a64df');
+	});
+});

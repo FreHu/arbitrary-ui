@@ -1955,6 +1955,8 @@ value:
   'yes': 'Yes'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
+  versionTag: 'Version tag (ETag): it changes whenever this record does, so the server can tell whether a copy is still current'
+  versionTagWeak: 'Weak version tag (ETag): it changes when the content of this record does, not on every byte, so the server can tell whether a copy is still current'
   zoneNow: '{offset} · {time} there now'
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: 'Week {week}, {year}'

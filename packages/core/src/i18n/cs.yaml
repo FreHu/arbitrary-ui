@@ -1827,6 +1827,8 @@ value:
   'yes': 'Ano'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
+  versionTag: 'Značka verze (ETag): mění se při každé změně tohoto záznamu, server podle ní pozná, zda je kopie ještě aktuální'
+  versionTagWeak: 'Slabá značka verze (ETag): mění se, když se změní obsah tohoto záznamu, ne při každém bajtu; server podle ní pozná, zda je kopie ještě aktuální'
   zoneNow: '{offset} · tam je teď {time}'
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: '{week}. týden {year}'

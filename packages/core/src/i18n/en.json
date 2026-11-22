@@ -753,6 +753,8 @@
 	"value.showPositionsTitle": "Show each item's position",
 	"value.sparkline": "{count, plural, one {# value} other {# values}} from {first} to {last}, between {min} and {max}",
 	"value.yes": "Yes",
+	"value.versionTag": "Version tag (ETag): it changes whenever this record does, so the server can tell whether a copy is still current",
+	"value.versionTagWeak": "Weak version tag (ETag): it changes when the content of this record does, not on every byte, so the server can tell whether a copy is still current",
 	"value.zoneNow": "{offset} · {time} there now",
 	"value.week": "Week {week}, {year}",
 	"variants.label": "Forms the schema allows here",

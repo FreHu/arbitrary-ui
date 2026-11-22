@@ -752,6 +752,30 @@ function formatAs(
 	}
 }
 
+/**
+ * Tells whether a key names an HTTP entity tag (ETag), a version the server gives a record:
+ * `etag`, `ETag`, `eTag`, `e_tag`, `_etag` (Cosmos DB), `@odata.etag`. A key's words split
+ * `ETag` into `e` and `tag`.
+ */
+function namesEntityTag(words: string[]): boolean {
+	const last = words.at(-1);
+	return last === 'etag' || (last === 'tag' && words.at(-2) === 'e');
+}
+
+/** Matches a weak entity tag, `W/"…"`: a version equal in content, not byte for byte. */
+const WEAK_ENTITY_TAG = /^W\/"[^"]*"$/;
+
+/** Shows an entity tag as written, its tooltip saying it's a version and whether a weak one. */
+function versionTag(s: string): Formatted {
+	return {
+		kind: 'plain',
+		text: s,
+		title: t(
+			WEAK_ENTITY_TAG.test(s) ? 'value.versionTagWeak' : 'value.versionTag'
+		)
+	};
+}
+
 function guess(
 	words: string[],
 	value: unknown,
@@ -769,6 +793,13 @@ function guess(
 	if (value === undefined) return { kind: 'null', text: '—' };
 
 	if (typeof value === 'boolean') return boolText(value);
+
+	// A record's version as HTTP gives it: as written, never summed, charted or read as a chip or a hash.
+	if (
+		namesEntityTag(words)
+		&& (typeof value === 'string' || typeof value === 'number')
+	)
+		return versionTag(String(value));
 
 	if (typeof value === 'number' || typeof value === 'bigint') {
 		const n = Number(value);
@@ -885,6 +916,8 @@ function guess(
 	if (typeof value === 'string') {
 		const s = value;
 		if (s === '') return { kind: 'null', text: '""' };
+		// A weak entity tag says what it is under any key: a HAR header's `value`.
+		if (WEAK_ENTITY_TAG.test(s)) return versionTag(s);
 		// Named so (`markdown_description`, `bodyMarkdown`): the name is the only sign trusted, not the text.
 		if (words.includes('markdown')) return { kind: 'markdown', text: s };
 		const inline = imageFormatted(s, o);

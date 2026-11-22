@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A version tag an API sends (`etag`, `ETag`, `@odata.etag`, a weak `W/"…"` under any key) shows as written with a tooltip saying what it is and whether weak, instead of as a coloured chip, a shortened hash or a number to add up.
+
 - A BMP image carried in the data shows as one, and so does a picture an Access database stored as an OLE object, as Northwind's employee photos come in its OData service and its SQL Server and PostgreSQL copies; an image's size no longer counts base64's padding.
 
 - A date as old ASP.NET and OData v2 (SAP Gateway, SharePoint) write it, `"\/Date(1700000000000)\/"`, reads as a date and sorts by when it is; one at midnight UTC, as OData writes a day, shows that day.

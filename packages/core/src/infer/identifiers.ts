@@ -59,7 +59,6 @@ const HASH_WORDS = new Set([
 	'digest',
 	'checksum',
 	'md5',
-	'etag',
 	'revision',
 	'rev'
 ]);

@@ -43,7 +43,7 @@ Values are recognised and formatted:
 - Numbers, money (amounts whose currency the data names, in whole units or in cents and micros), percentages, sizes and durations (in the unit the key states: `durationMs`, `retentionInDays`, `elapsedMicros`, down to nanoseconds), with IDs left without thousands separators.
 - Prices keep the digits their instrument has (`0.00001234`, `65,414.00`), and a change says its direction (`+2.64`, `-2.73%`) in a colour a level never gets; volumes and market caps read compactly (`41.7K`, `1.31T`).
 - Dates, as dates or as "3 days ago", also as old ASP.NET and OData v2 (SAP Gateway, SharePoint) write them: `"\/Date(1700000000000)\/"`.
-- Statuses and tags as coloured chips.
+- Statuses and tags as coloured chips. A version tag an API sends (`etag`, `ETag`, `@odata.etag`, a weak `W/"…"` anywhere) shows as written, its tooltip saying what it is and whether weak.
 - Links, emails and colours.
 - JSON inside a string, base64, and JSON Web Tokens, decoded (signatures aren't checked); a field holding JSON as text says so by its icon, base64 and tokens by a badge that shows the value as written when clicked.
 - JSON cut short (a query's `left(json, 700)`, a cell a tool clipped with `…`, the last cell of a CSV export that stops inside its quotes), plain or base64, closed where it stops so it shows like any JSON, its field's icon the warning mark `⌇`; the value the cut fell inside gets a warning mark of its own, as it may be incomplete (`12.5` cut to `1`). Too little to close up, base64 shows the start it decodes to, marked.
