@@ -72,6 +72,25 @@
 		font-variant-numeric: tabular-nums;
 	}
 
+	/* The line over a chart's plot: its title, then its legend. */
+	.chart-caption {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 1rem;
+	}
+	/* A chart's <svg>: a block, so nothing sits beside it, its labels free to reach outside. */
+	.chart-svg {
+		display: block;
+		overflow: visible;
+	}
+	/* The text of an axis drawn inside an <svg>. */
+	.axis {
+		fill: var(--color-muted);
+		font-size: 10px;
+		font-variant-numeric: tabular-nums;
+	}
+
 	/* A chart drawn as rows, its name first and its figure last (bars across, box plots). */
 	.chart-row-label {
 		overflow: hidden;

@@ -74,7 +74,7 @@
 		to: points.at(-1)?.label ?? ''
 	})}
 >
-	<figcaption class="caption">
+	<figcaption class="chart-caption">
 		<span class="chart-title">{title}</span>
 		{#if several}
 			<ChartLegend
@@ -187,12 +187,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.caption {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			gap: 0.25rem 1rem;
-		}
 		.body {
 			display: flex;
 			flex-direction: column;

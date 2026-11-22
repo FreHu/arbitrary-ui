@@ -3,6 +3,7 @@
 	import { niceStep, type Histogram } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { labelStride, PointerTip } from './chart.svelte';
+	import ValueAxis from './ValueAxis.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
 	import ChartMenu from './ChartMenu.svelte';
@@ -160,24 +161,15 @@
 					to: format(data.edges.at(-1)!)
 				})}
 			>
-				{#each ticks as t (t)}
-					<line
-						x1={PAD.left}
-						x2={PAD.left + plotW}
-						y1={y(t)}
-						y2={y(t)}
-						class="grid"
-					/>
-					<text
-						x={PAD.left - 6}
-						y={y(t)}
-						dy="0.32em"
-						text-anchor="end"
-						class="tick"
-					>
-						{count(t)}
-					</text>
-				{/each}
+				<ValueAxis
+					{ticks}
+					{y}
+					from={PAD.left}
+					to={PAD.left + plotW}
+					labelX={PAD.left - 6}
+					format={count}
+					size="11px"
+				/>
 				{#each data.counts as c, i (i)}
 					{#if c > 0}
 						<path

@@ -313,7 +313,7 @@
 		|| `${title}: ${bars.map(spoken).join(byGroup ? '; ' : ', ')}`}
 	aria-describedby={described?.description ? descId : undefined}
 >
-	<figcaption class="caption">
+	<figcaption class="chart-caption">
 		<span class="chart-title">{title}</span>
 		{#if several || lines.length}
 			<ChartLegend
@@ -343,6 +343,7 @@
 	>
 		{#if width > 0}
 			<svg
+				class="chart-svg"
 				{width}
 				{height}
 				viewBox="0 0 {width} {height}"
@@ -638,25 +639,10 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.caption {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			gap: 0.25rem 1rem;
-		}
 		.probe {
 			position: absolute;
 			visibility: hidden;
 			pointer-events: none;
-		}
-		svg {
-			display: block;
-			overflow: visible;
-		}
-		.axis {
-			fill: var(--color-muted);
-			font-size: 10px;
-			font-variant-numeric: tabular-nums;
 		}
 		.axis-title {
 			fill: var(--color-ink-soft);

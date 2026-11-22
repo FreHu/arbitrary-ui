@@ -18,6 +18,7 @@
 	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
+	import ValueAxis from './ValueAxis.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
 	import { SELECT } from './table-view';
@@ -352,30 +353,22 @@
 						class="frame"
 					/>
 				{/if}
-				{#each numbered ? yAxis.ticks : [] as v (v)}
-					<line
-						x1={left}
-						x2={left + plotW}
-						y1={py(v)}
-						y2={py(v)}
-						class="gridline"
+				{#if numbered}
+					<ValueAxis
+						ticks={yAxis.ticks}
+						y={py}
+						from={left}
+						to={left + plotW}
+						labelX={left - 6}
+						format={formatY}
 					/>
-					<text
-						x={left - 6}
-						y={py(v)}
-						dy="0.32em"
-						text-anchor="end"
-						class="tick"
-					>
-						{formatY(v)}
-					</text>
-				{/each}
+				{/if}
 				{#each numbered ? xAxis.ticks : [] as v, i (v)}
 					<text
 						x={px(v)}
 						y={PAD.top + plotH + 16}
 						text-anchor={anchor(i, xAxis.ticks.length)}
-						class="tick"
+						class="axis tick"
 					>
 						{formatX(v)}
 					</text>
@@ -523,14 +516,6 @@
 		.plot {
 			position: relative;
 			width: 100%;
-		}
-		.gridline {
-			stroke: var(--color-line);
-		}
-		.tick {
-			fill: var(--color-muted);
-			font-size: 10px;
-			font-variant-numeric: tabular-nums;
 		}
 		.axes {
 			display: flex;

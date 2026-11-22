@@ -10,6 +10,7 @@
 		type FormatOptions
 	} from '@arbitrary-ui/core/infer/values';
 	import { PointerTip } from './chart.svelte';
+	import ValueAxis from './ValueAxis.svelte';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import './charts.css';
 	import ChartMenu from './ChartMenu.svelte';
@@ -149,6 +150,7 @@
 	>
 		{#if width > 0}
 			<svg
+				class="chart-svg"
 				{width}
 				{height}
 				role="img"
@@ -163,23 +165,15 @@
 						y2={volumeTop + (hasVolume ? VOL_H : 0)}
 					/>
 				{/if}
-				{#each prices.ticks as value (value)}
-					<line
-						class="grid"
-						x1={LEFT}
-						x2={width - RIGHT}
-						y1={y(value)}
-						y2={y(value)}
-					/>
-					<text
-						class="axis tick"
-						x={LEFT - 6}
-						y={y(value) + 3.5}
-						text-anchor="end"
-					>
-						{tickText(value)}
-					</text>
-				{/each}
+				<ValueAxis
+					ticks={prices.ticks}
+					{y}
+					from={LEFT}
+					to={width - RIGHT}
+					labelX={LEFT - 6}
+					format={tickText}
+					grid={false}
+				/>
 				{#each bars as c, i (i)}
 					<g>
 						<line
@@ -280,10 +274,6 @@
 		.au-candles {
 			margin: 0 0 0.5rem;
 		}
-		svg {
-			display: block;
-			overflow: visible;
-		}
 		.grid {
 			stroke: var(--color-border);
 			stroke-width: 1;
@@ -309,11 +299,6 @@
 		.down {
 			stroke: var(--color-bad);
 			fill: var(--color-bad);
-		}
-		.axis {
-			fill: var(--color-muted);
-			font-size: 10px;
-			font-variant-numeric: tabular-nums;
 		}
 	}
 </style>

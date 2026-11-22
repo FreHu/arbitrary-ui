@@ -108,6 +108,7 @@
 	>
 		{#if rows.width > 0}
 			<svg
+				class="chart-svg"
 				width={rows.width}
 				{height}
 				viewBox="0 0 {rows.width} {height}"
@@ -257,10 +258,6 @@
 		.key {
 			color: var(--color-muted);
 		}
-		svg {
-			display: block;
-			overflow: visible;
-		}
 		.row {
 			transition: opacity 120ms;
 		}
@@ -294,11 +291,6 @@
 		}
 		.hit {
 			fill: transparent;
-		}
-		.axis {
-			fill: var(--color-muted);
-			font-size: 10px;
-			font-variant-numeric: tabular-nums;
 		}
 		.note {
 			font-size: var(--text-xs);
