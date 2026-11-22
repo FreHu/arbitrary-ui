@@ -140,11 +140,17 @@ export function finiteNumber(v: unknown): number | undefined {
 	return isFiniteNumber(n) ? n : undefined;
 }
 
-/** Matches digits with an optional sign and decimals, as APIs write amounts in strings ("19.99"). */
-export const NUMERIC_STRING = /^-?\d+(?:\.\d+)?$/;
+/**
+ * Matches digits with an optional sign and decimals, as APIs write amounts in strings ("19.99"). At most
+ * 300 digits on either side: more could pass a double's range and read as Infinity or 0.
+ */
+export const NUMERIC_STRING = /^-?\d{1,300}(?:\.\d{1,300})?$/;
 
-/** Matches text that is plainly a number: not `007`, nor an integer part past 15 digits (an ID). */
-export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d+)?$/;
+/**
+ * Matches text that is plainly a number: not `007`, nor an integer part past 15 digits (an ID), nor more
+ * than 300 decimals (as NUMERIC_STRING).
+ */
+export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d{1,300})?$/;
 /** Matches `true` or `false`, in any case. */
 export const BOOLEAN = /^(true|false)$/i;
 

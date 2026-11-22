@@ -613,7 +613,7 @@ function versionsByValue(filled: string[]): boolean {
 	return false;
 }
 
-const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d+$/;
+const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;
 
 /** Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. */
 function convert(

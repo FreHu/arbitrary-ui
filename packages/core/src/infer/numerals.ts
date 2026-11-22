@@ -49,7 +49,8 @@ const CONVENTIONS: Convention[] = DECIMALS.flatMap((decimal) =>
 		return {
 			group,
 			decimal,
-			re: new RegExp(`^-?${whole}(?:${escapeRegExp(decimal)}\\d+)?$`)
+			// At most 300 decimals: more could pass a double's range and read as 0 (as NUMBER).
+			re: new RegExp(`^-?${whole}(?:${escapeRegExp(decimal)}\\d{1,300})?$`)
 		};
 	})
 );

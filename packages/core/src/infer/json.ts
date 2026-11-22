@@ -29,17 +29,29 @@ export function hasLongDigitRun(s: string): boolean {
 	return false;
 }
 
-const keepBigInts: Reviver = (_key, value, context) =>
-	typeof value === 'number'
-	&& !Number.isSafeInteger(value)
-	&& context?.source
-	&& INT_SOURCE.test(context.source)
-		? BigInt(context.source)
-		: value;
+/** Matches an exponent of three digits or more: the only way short of a long digit run to leave a double's range. */
+const BIG_EXPONENT = /\d[eE][+-]?\d{3}/;
 
+/**
+ * Keeps a number as written where a double can't hold it: an integer beyond 2^53 as a BigInt, exact;
+ * one past a double's range (`1e400`, `1e-400`), which parses to Infinity or 0, as its text, so it
+ * shows as written rather than as a number it isn't.
+ */
+const keepAsWritten: Reviver = (_key, value, context) => {
+	const source = context?.source;
+	if (typeof value !== 'number' || !source) return value;
+	if (!Number.isSafeInteger(value) && INT_SOURCE.test(source))
+		return BigInt(source);
+	const lost =
+		!Number.isFinite(value)
+		|| (value === 0 && /[1-9]/.test(source.split(/[eE]/)[0]));
+	return lost ? source : value;
+};
+
+/** Parses JSON, with the reviver only where the text could hold a number a double can't (keepAsWritten). */
 const plainParse = (text: string): unknown =>
-	hasLongDigitRun(text)
-		? JSON.parse(text, keepBigInts as Parameters<typeof JSON.parse>[1])
+	hasLongDigitRun(text) || BIG_EXPONENT.test(text)
+		? JSON.parse(text, keepAsWritten as Parameters<typeof JSON.parse>[1])
 		: JSON.parse(text);
 
 const isSpace = (c: string) =>
@@ -88,8 +100,9 @@ export function stripJsonc(text: string): string {
 }
 
 /**
- * Parses like JSON.parse, but keeps integers beyond 2^53 exact as BigInt, and reads JSONC.
- * The reviver costs ~2-3x, so it only runs when the text could hold such a number.
+ * Parses like JSON.parse, but keeps integers beyond 2^53 exact as BigInt and numbers past a double's range
+ * as written (keepAsWritten), and reads JSONC. The reviver costs ~2-3x, so it only runs when the text
+ * could hold such a number.
  * Plain JSON goes straight through; comments are only looked for once parsing fails.
  */
 export function parseJson(text: string): unknown {

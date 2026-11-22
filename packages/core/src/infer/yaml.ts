@@ -5,12 +5,39 @@ import {
 	isSeq,
 	parseAllDocuments,
 	stringify,
+	visit,
 	type Document,
 	type Node
 } from 'yaml';
 import { EVERY, everyPattern, type EverySegment, type Hints } from './hints';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
 import { yamlKeyName } from './yaml-keys';
+
+/**
+ * Matches what a YAML text could hold that its value can't show as written: a number past a double's
+ * range (an exponent of three digits, or hundreds of digits in a row), or a `!!timestamp`, which reads
+ * as a Date. Looked for first, so a text without any is walked once less.
+ */
+const NOT_AS_WRITTEN = /\d[eE][+-]?\d{3}|\d{300}|!!timestamp/;
+
+/**
+ * Puts back as written what reads as a value the text doesn't hold: a number past a double's range
+ * (`1e400` as Infinity, `1e-400` as 0), or a `!!timestamp` (a Date, which nothing shows), as with JSON.
+ */
+function keepAsWritten(doc: Document) {
+	visit(doc, {
+		Scalar: (_, node) => {
+			const v = node.value;
+			const lost =
+				v instanceof Date
+				|| (typeof v === 'number'
+					&& (!Number.isFinite(v)
+						|| (v === 0
+							&& /[1-9]/.test((node.source ?? '').split(/[eE]/)[0]))));
+			if (lost && node.source !== undefined) node.value = node.source;
+		}
+	});
+}
 
 /** Integers beyond 2^53 stay exact as BigInt, the rest are numbers, as with JSON. */
 const toJs = (doc: Document) =>
@@ -39,6 +66,7 @@ export function readYaml(text: string): {
 	if (!Array.isArray(docs) || !docs.length)
 		return { value: null, duplicates: [] };
 	for (const d of docs) if (d.errors.length) throw d.errors[0];
+	if (NOT_AS_WRITTEN.test(text)) docs.forEach(keepAsWritten);
 	const values = docs.map(toJs);
 	const several = values.length > 1;
 	return {
