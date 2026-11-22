@@ -11,7 +11,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
-import { median } from './lib/stats.ts';
+import { summary } from './lib/stats.ts';
 
 const root = join(import.meta.dirname, '..');
 const data =
@@ -61,7 +61,7 @@ try {
 	const runs = async (file: string, slowdown: number) => {
 		const s: number[] = [];
 		for (let i = 0; i < 5; i++) s.push(await open(file, slowdown));
-		return `${median(s)} s (${Math.min(...s)}–${Math.max(...s)})`;
+		return summary(s, ' s');
 	};
 	for (const [name, file] of Object.entries(pages))
 		console.log(

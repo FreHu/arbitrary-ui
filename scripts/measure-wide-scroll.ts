@@ -20,6 +20,7 @@
  */
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { median, percentile } from './lib/stats.ts';
 
 const example = process.argv[2] ?? '25-wide-export';
 const pageSize = process.argv[3] ?? '100';
@@ -50,7 +51,7 @@ try {
 		if (css) await page.addStyleTag({ content: css });
 		await page.waitForTimeout(500);
 
-		const r = await page.evaluate(async (budget) => {
+		const r = await page.evaluate(async () => {
 			const box = [...document.querySelectorAll('.scroll-box')].sort(
 				(a, b) => b.scrollWidth - a.scrollWidth
 			)[0] as HTMLElement;
@@ -66,19 +67,14 @@ try {
 				frames.push(now - last);
 				last = now;
 			}
-			frames.sort((a, b) => a - b);
 			return {
 				cells,
 				width: box.scrollWidth,
-				median: frames[Math.floor(frames.length / 2)],
-				p95: frames[Math.floor(frames.length * 0.95)],
-				worst: frames.at(-1)!,
-				over: frames.filter((f) => f > budget).length,
-				steps
+				frames
 			};
-		}, BUDGET);
+		});
 		console.log(
-			`${name.padEnd(18)} ${r.cells} cells, ${r.width} px wide: frame median ${r.median.toFixed(1)} ms, p95 ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(0)} ms, ${r.over}/${r.steps} frames over ${BUDGET.toFixed(1)} ms`
+			`${name.padEnd(18)} ${r.cells} cells, ${r.width} px wide: frame median ${median(r.frames).toFixed(1)} ms, p95 ${percentile(r.frames, 0.95).toFixed(1)} ms, worst ${Math.max(...r.frames).toFixed(0)} ms, ${r.frames.filter((f) => f > BUDGET).length}/${r.frames.length} frames over ${BUDGET.toFixed(1)} ms`
 		);
 		await page.close();
 	}
