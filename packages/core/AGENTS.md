@@ -26,7 +26,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - each domain's reading + formatting, beside it:
   - `infer/money.ts`: amount's currency (its key, paired field, row's), stated scales (`price_cents`, Stripe's minor units), money objects (`moneyOf`), token amounts, `formatMoney`.
   - `infer/markets.ts`: price + change keys, row's tick size, digits a price or amount keeps (`digitsFor`), leverages, compact volumes.
-  - `infer/dates.ts`: keys that name a moment, epochs in unit a key states, ISO, digit + Chinese dates, time zones, `relativeTime`, `toDate`.
+  - `infer/dates.ts`: keys that name a moment, epochs in unit a key states, ISO, Microsoft's `/Date(ms)/`, digit + Chinese dates, time zones, `relativeTime`, `toDate`. which text is a date (`ISO_DATE`, `msDateMoment`, `isDateText`): `infer/date-text.ts`, which imports nothing, for `structure.ts` too.
   - `infer/durations.ts`: durations as text (ISO 8601, Go, clocks), keys that name a span or its unit, `durationText`.
   - `infer/bytes-and-rates.ts`: `formatBytes`, bitrates, basis points.
   - `infer/media.ts`: media types, `statedType` + `asFile`, images by link, by path or carried in a string.

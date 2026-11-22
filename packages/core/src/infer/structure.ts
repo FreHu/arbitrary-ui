@@ -6,6 +6,7 @@
  *
  * Works in one pass over the document with a stack, not by recursion: depth costs nothing.
  */
+import { isDateText } from './date-text';
 import { isBranch } from './find';
 
 /** Describes what an object, list or map holds, merged over every place it occurs. */
@@ -73,12 +74,9 @@ export interface ValueStats {
 	top?: Map<string, number>;
 	/** Marks that there are more different values than `top` keeps. */
 	many?: boolean;
-	/** Marks that every text is a date or a date and time, as ISO 8601 writes it. */
+	/** Marks that every text is a date or a date and time, as ISO 8601 or Microsoft's `/Date(ms)/` writes it. */
 	dates?: boolean;
 }
-
-const ISO_DATE =
-	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
 /** Limits the different values counted per field; past it, only that there are more is kept. */
 const TOP_LIMIT = 200;
@@ -100,7 +98,7 @@ function noteValue(s: ValueStats, v: unknown) {
 	let text: string;
 	if (typeof v === 'string' || v instanceof Date) {
 		text = typeof v === 'string' ? v : v.toISOString();
-		s.dates = (s.string === 0 || s.dates === true) && ISO_DATE.test(text);
+		s.dates = (s.string === 0 || s.dates === true) && isDateText(text);
 		s.string++;
 		s.minLength = Math.min(s.minLength ?? Infinity, text.length);
 		s.maxLength = Math.max(s.maxLength ?? 0, text.length);

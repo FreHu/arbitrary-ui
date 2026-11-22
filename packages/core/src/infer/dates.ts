@@ -1,6 +1,7 @@
 // Reads dates and time: which keys name a moment, epochs in the unit a key states, ISO dates and
-// date-times with or without a zone, calendar dates as digits or in Chinese, months and weeks,
-// time zones, and dates as a cell shows them, relative or absolute.
+// date-times with or without a zone, Microsoft's `/Date(ms)/`, calendar dates as digits or in
+// Chinese, months and weeks, time zones, and dates as a cell shows them, relative or absolute.
+import { ISO_DATE, msDateMoment } from './date-text';
 import type { Hint } from './hints';
 import type { DateFormat, Formatted, FormatOptions } from './values';
 import { isDurationUnit, SPAN_ANY, UNIT_MS } from './durations';
@@ -8,6 +9,7 @@ import { MONEY_ANY } from './money';
 import { asWritten } from './number-format';
 import { isoOfParts } from './numeric-dates';
 import { parsePeriod, periodEnd, type Period } from './periods';
+import { DAY_MS } from './time-units';
 import { dateFormat, relativeFormat } from '../i18n/intl';
 import { t } from '../i18n/language.svelte';
 
@@ -90,8 +92,6 @@ const DATE_LAST = new Set([
 	'nbf'
 ]);
 
-const ISO_DATE =
-	/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 /** Matches a date-time without Z or an offset: Python's utcnow().isoformat(), a MySQL DATETIME. */
 const NAIVE_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/;
 /** Matches a calendar date as digits: `20240105`, or `20240105143000` with its time. */
@@ -377,7 +377,30 @@ function validIsoDate(s: string): Date | undefined {
 export function toDate(v: unknown): Date | undefined {
 	if (typeof v === 'number') return epochToDate(v);
 	if (typeof v !== 'string') return undefined;
-	return ISO_DATE.test(v) ? validIsoDate(v) : parsePeriod(v)?.start;
+	if (ISO_DATE.test(v)) return validIsoDate(v);
+	const ms = msDateMoment(v);
+	return ms === undefined ? parsePeriod(v)?.start : new Date(ms);
+}
+
+/**
+ * Shows a `/Date(ms)/` string as a date, the day alone when it falls on midnight UTC: OData v2 has no
+ * type for a day, so SAP and SharePoint send one as that midnight. Undefined for anything else.
+ */
+function msDateText(
+	s: string,
+	o: FormatOptions,
+	style: DateFormat | undefined
+): Formatted | undefined {
+	const ms = msDateMoment(s);
+	if (ms === undefined) return undefined;
+	const onTheDay = ((ms % DAY_MS) + DAY_MS) % DAY_MS === 0;
+	return dateText(
+		new Date(ms),
+		!onTheDay,
+		s,
+		onTheDay ? { ...o, timeZone: 'UTC' } : o,
+		style
+	);
 }
 
 /**
@@ -445,12 +468,17 @@ export function numberAsMoment(
 	return d && dateText(d, true, raw, o, hint?.dateFormat);
 }
 
-/** Reads a string as a date: an ISO month or week, a Chinese date, an ISO date or date-time. */
+/**
+ * Reads a string as a date: an ISO month or week, a Chinese date, an ISO date or date-time,
+ * Microsoft's `/Date(ms)/`.
+ */
 export function stringAsDate(
 	s: string,
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {
+	const ms = msDateText(s, o, hint?.dateFormat);
+	if (ms) return ms;
 	const period = parsePeriod(s);
 	if (period) return periodText(period, s, o);
 	// The date Chinese documents write, with or without its time.
@@ -462,7 +490,10 @@ export function stringAsDate(
 	return undefined;
 }
 
-/** Reads a value under a date hint; returns undefined when it is neither an ISO date nor a number. */
+/**
+ * Reads a value under a date hint; returns undefined when it is neither an ISO date, a `/Date(ms)/`
+ * nor a number.
+ */
 export function hintedDate(
 	value: unknown,
 	n: number | undefined,
@@ -471,6 +502,10 @@ export function hintedDate(
 	o: FormatOptions,
 	hint: Hint
 ): Formatted | undefined {
+	if (typeof value === 'string') {
+		const ms = msDateText(value, o, hint.dateFormat);
+		if (ms) return ms;
+	}
 	if (typeof value === 'string' && ISO_DATE.test(value)) {
 		const iso = isoDateIn(value, hint);
 		return (

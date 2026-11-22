@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseHints } from './hints';
-import { at, EN_UTC } from './testing';
+import { at, EN_UTC, keysOf, rowsOf } from './testing';
 import { formatValue } from './values';
-import { relativeTime } from './dates';
+import { relativeTime, toDate } from './dates';
+import { isDateText } from './date-text';
+import { sortRows } from './table';
 
 const now = Date.parse('2026-10-17T12:00:00Z');
 const o = { ...EN_UTC, now };
@@ -78,6 +80,72 @@ describe('date styles', () => {
 		expect(
 			parseHints('{"createdAt": {"dateFormat": "fuzzy"}}').errors
 		).toHaveLength(1);
+	});
+});
+
+describe("Microsoft's /Date(ms)/", () => {
+	// 2023-11-14T22:13:20Z, as old ASP.NET and OData v2 (SAP Gateway, SharePoint) write it.
+	const ms = '/Date(1700000000000)/';
+
+	it('reads as the moment its milliseconds name, whatever the key', () => {
+		const f = formatValue('CreatedAt', ms, undefined, o);
+		expect(f.kind).toBe('date');
+		expect(f.text).toBe(
+			formatValue('CreatedAt', '2023-11-14T22:13:20Z', undefined, o).text
+		);
+		expect(formatValue('note', ms, undefined, o).kind).toBe('date');
+	});
+	it('the same moment with an offset, in hours and minutes (WCF) or in minutes (OData)', () => {
+		const plain = formatValue('at', ms, undefined, o).text;
+		for (const s of [
+			'/Date(1700000000000+0100)/',
+			'/Date(1700000000000+0060)/',
+			'/Date(1700000000000-0500)/'
+		])
+			expect(formatValue('at', s, undefined, o).text).toBe(plain);
+	});
+	it('with the slashes escaped as the raw JSON text has them, copied into a CSV', () => {
+		expect(
+			formatValue('at', '\\/Date(1700000000000)\\/', undefined, o).text
+		).toBe(formatValue('at', ms, undefined, o).text);
+	});
+	it("midnight UTC is a day, as OData v2 writes one: the day itself in every reader's zone", () => {
+		const day = { ...o, timeZone: 'America/New_York' };
+		expect(
+			formatValue('DeliveryDate', '/Date(1764201600000)/', undefined, day).text
+		).toBe(formatValue('DeliveryDate', '2025-11-27', undefined, day).text);
+	});
+	it("reaches before 1970 and .NET's DateTime.MinValue", () => {
+		expect(formatValue('born', '/Date(-86400000)/', undefined, o).kind).toBe(
+			'date'
+		);
+		expect(
+			formatValue('ValidFrom', '/Date(-62135596800000)/', undefined, o).kind
+		).toBe('date');
+	});
+	it('sorts by its moment, not by its text', () => {
+		const rows = rowsOf([
+			{ at: '/Date(1700000000000)/' },
+			{ at: '/Date(-86400000)/' },
+			{ at: '/Date(999)/' }
+		]);
+		expect(keysOf(sortRows(rows, 'at', 'asc'))).toEqual([1, 2, 0]);
+		expect(toDate('/Date(1700000000000+0100)/')?.getTime()).toBe(
+			1_700_000_000_000
+		);
+	});
+	it('only that form: other text that names a date stays text', () => {
+		for (const s of [
+			'Date(1700000000000)',
+			'/Date(abc)/',
+			'/Date()/',
+			'x /Date(1)/'
+		])
+			expect(isDateText(s)).toBe(false);
+		expect(isDateText(ms)).toBe(true);
+		expect(
+			formatValue('at', '/Date(99999999999999999)/', undefined, o).kind
+		).not.toBe('date');
 	});
 });
 

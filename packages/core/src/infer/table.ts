@@ -26,6 +26,7 @@ import type { Hint } from './hints';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
 import { isoMoment } from './dates';
+import { msDateMoment } from './date-text';
 import { moneyOf } from './money';
 
 export type SortDir = 'asc' | 'desc';
@@ -229,7 +230,8 @@ function moments(
 	const out = new Float64Array(values.length);
 	for (const i of filled) {
 		const v = values[i];
-		const t = typeof v === 'string' ? isoMoment(v) : undefined;
+		const t =
+			typeof v === 'string' ? (isoMoment(v) ?? msDateMoment(v)) : undefined;
 		if (t === undefined) return undefined;
 		out[i] = t;
 	}
