@@ -204,9 +204,31 @@ export const NUMERIC_STRING = /^-?\d{1,300}(?:\.\d{1,300})?$/;
 
 /**
  * Matches text that is plainly a number: not `007`, nor an integer part past 15 digits (an ID), nor more
- * than 300 decimals (as NUMERIC_STRING).
+ * than 300 decimals (as NUMERIC_STRING). For formats that don't say what is a number (CSV, XML,
+ * logfmt), where a long run of digits is an ID. Narrower than NUMBER_TEXT.
  */
 export const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d{1,300})?$/;
+
+/**
+ * Matches a number written as text in a place that holds one (a venue's price, DynamoDB's `"N"`), as
+ * JSON writes numbers: an optional minus, digits, decimals and an exponent, leading zeros allowed.
+ * No spaces, `+`, hex or words, which `Number()` would take (`" 12 "`, `"0x1F"`, `"Infinity"`).
+ */
+export const NUMBER_TEXT = /^-?\d{1,300}(?:\.\d{1,300})?(?:[eE][-+]?\d{1,5})?$/;
+
+const INTEGER_TEXT = /^-?\d+$/;
+
+/**
+ * Reads a number written as text in a place that holds one (see NUMBER_TEXT). An integer reads
+ * exactly, as a bigint past 2^53; anything else as the nearest number. Returns undefined for text
+ * that isn't a number, or one past a double's range (`"1e400"`).
+ */
+export function numberOfText(s: string): number | bigint | undefined {
+	if (!NUMBER_TEXT.test(s)) return undefined;
+	const n = Number(s);
+	if (INTEGER_TEXT.test(s)) return Number.isSafeInteger(n) ? n : BigInt(s);
+	return Number.isFinite(n) ? n : undefined;
+}
 /** Matches `true` or `false`, in any case. */
 export const BOOLEAN = /^(true|false)$/i;
 

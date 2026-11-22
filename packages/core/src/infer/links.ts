@@ -1,7 +1,13 @@
 // Links values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
 // phone numbers to a call, a value to the page a `linkTemplate` hint names; addresses shortened
 // for a cell.
-import { hasScheme, isFiniteNumber, isPlainObject, localPath } from './guards';
+import {
+	finiteNumber,
+	hasScheme,
+	isPlainObject,
+	localPath,
+	numberOfText
+} from './guards';
 import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
 
@@ -38,8 +44,8 @@ export function coordinateDivisor(words: string[]): number {
 }
 
 const coordinate = (v: unknown, limit: number, divide = 1) => {
-	const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v;
-	if (!isFiniteNumber(n) || Math.abs(n) > limit * divide) return undefined;
+	const n = finiteNumber(typeof v === 'string' ? numberOfText(v) : v);
+	if (n === undefined || Math.abs(n) > limit * divide) return undefined;
 	return n / divide;
 };
 

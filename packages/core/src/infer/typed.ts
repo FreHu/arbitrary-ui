@@ -1,7 +1,7 @@
 // Reads values a database export wraps in a one-field object to say their type, as the value:
 // MongoDB Extended JSON (`{ "$date": … }`), DynamoDB (`{ "N": "12" }`), Firestore REST
 // (`{ "timestampValue": … }`), and protobuf's `{ seconds, nanos }`.
-import { isPlainObject } from './guards';
+import { isPlainObject, NUMBER_TEXT, numberOfText } from './guards';
 import { keyWords } from './keys';
 import { namesMoment } from './dates';
 import { namesSpan } from './durations';
@@ -10,24 +10,25 @@ import { namesSpan } from './durations';
 export const NOT_TYPED = Symbol('not typed');
 
 const INTEGER = /^-?\d+$/;
-const DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 
-/** Reads an integer as a number, or as BigInt past 2^53 where a number would round it. */
-function integer(s: string): number | bigint {
-	const n = Number(s);
-	return Number.isSafeInteger(n) ? n : BigInt(s);
-}
-
-/** Reads a number written as text: exact integers stay exact; decimals become numbers. */
-function numeric(s: unknown): number | bigint | typeof NOT_TYPED {
+/**
+ * Reads a number written as text, as every parser does (numberOfText): an integer exactly, the rest
+ * as the nearest number. One past a double's range (a decimal128's `"1E+400"`) stays as written.
+ */
+function numeric(s: unknown): number | bigint | string | typeof NOT_TYPED {
 	if (typeof s === 'number') return s;
 	if (typeof s !== 'string') return NOT_TYPED;
-	if (INTEGER.test(s)) return integer(s);
-	if (DECIMAL.test(s)) return Number(s);
-	// `$numberDouble` writes these as words.
+	const n = numberOfText(s);
+	if (n !== undefined) return n;
+	if (NUMBER_TEXT.test(s)) return s;
+	// MongoDB's `$numberDouble` and Firestore's `doubleValue` write these as words.
 	if (s === 'Infinity' || s === '-Infinity' || s === 'NaN') return Number(s);
 	return NOT_TYPED;
 }
+
+/** Reads an integer written as text, for a wrapper that holds only integers (`$numberLong`). */
+const integer = (v: unknown) =>
+	typeof v === 'string' && INTEGER.test(v) ? numeric(v) : NOT_TYPED;
 
 const text = (v: unknown) => (typeof v === 'string' ? v : NOT_TYPED);
 
@@ -48,8 +49,7 @@ function mongoDate(v: unknown): unknown {
 const MONGO: Record<string, (v: unknown) => unknown> = {
 	$oid: text,
 	$date: mongoDate,
-	$numberLong: (v) =>
-		typeof v === 'string' && INTEGER.test(v) ? integer(v) : NOT_TYPED,
+	$numberLong: integer,
 	$numberInt: numeric,
 	$numberDouble: numeric,
 	$numberDecimal: numeric,
@@ -77,8 +77,7 @@ const DYNAMO: Record<string, (v: unknown) => unknown> = {
 
 const FIRESTORE: Record<string, (v: unknown) => unknown> = {
 	stringValue: text,
-	integerValue: (v) =>
-		typeof v === 'string' && INTEGER.test(v) ? integer(v) : NOT_TYPED,
+	integerValue: integer,
 	doubleValue: numeric,
 	booleanValue: (v) => (typeof v === 'boolean' ? v : NOT_TYPED),
 	nullValue: (v) => (v === null || v === 'NULL_VALUE' ? null : NOT_TYPED),

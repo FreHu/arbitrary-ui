@@ -216,6 +216,10 @@ describe('coordinates', () => {
 		expect(
 			formatValue('lng', 14.4378, { lat: NaN, lng: 14.4378 }).href
 		).toBeUndefined();
+		for (const lat of ['0x1F', ' 50.0755 ', 'Infinity'])
+			expect(
+				formatValue('lng', 14.4378, { lat, lng: 14.4378 }).href
+			).toBeUndefined();
 	});
 	it("a coordinate in Google Takeout's E7 units is read at its scale", () => {
 		const record = { latitudeE7: 501234567, longitudeE7: 144378000 };

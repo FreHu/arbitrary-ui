@@ -12,6 +12,9 @@ describe('MongoDB Extended JSON', () => {
 		[{ $numberLong: '9007199254740993' }, 9007199254740993n],
 		[{ $numberInt: '3' }, 3],
 		[{ $numberDouble: 'Infinity' }, Infinity],
+		// Past a double's range, a decimal128 shows as written rather than as Infinity.
+		[{ $numberDecimal: '1E+400' }, '1E+400'],
+		[{ $numberDecimal: '-1.5E+3' }, -1500],
 		[{ $timestamp: { t: 1709719200, i: 1 } }, '2024-03-06T10:00:00.000Z']
 	])('%j reads as %s', (wrapped, value) => {
 		expect(typedValue(wrapped)).toEqual(value);

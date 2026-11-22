@@ -1,3 +1,4 @@
+import { numberOfText } from './guards';
 import { keyWords } from './keys';
 import type { Row } from './shape';
 
@@ -32,9 +33,9 @@ const TIME_WORDS = new Set(['time', 'timestamp', 'date', 'ts']);
 function numberOf(value: unknown): number | undefined {
 	if (typeof value === 'number')
 		return Number.isFinite(value) ? value : undefined;
-	if (typeof value === 'string' && value.trim() !== '')
-		return Number.isFinite(Number(value)) ? Number(value) : undefined;
-	return undefined;
+	if (typeof value !== 'string') return undefined;
+	const n = numberOfText(value);
+	return n === undefined ? undefined : Number(n);
 }
 
 /** Finds the column whose key names `word`, preferring the plainest: `open` over `openPrice`, not `openTime`. */

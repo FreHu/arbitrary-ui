@@ -110,6 +110,16 @@ describe('candlesOf', () => {
 		expect(
 			candlesOf(rows([base, { ...base }]), ['open', 'high', 'low'])
 		).toBeUndefined();
+		// Text a price is read from is a number as JSON writes one, nothing JavaScript also takes.
+		for (const close of ['0x1F', ' 12 ', 'Infinity', '1e400'])
+			expect(
+				candlesOf(rows([base, { ...base, close }]), [
+					'open',
+					'high',
+					'low',
+					'close'
+				])
+			).toBeUndefined();
 		// One broken row is skipped; the two good ones still make a chart.
 		expect(
 			candlesOf(rows([base, { ...base, close: null }, { ...base }]), [
