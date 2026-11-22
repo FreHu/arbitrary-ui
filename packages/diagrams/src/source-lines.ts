@@ -98,3 +98,51 @@ export const decodeCodes = (s: string) =>
 	s
 		.replace(/#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
 		.replace(/#(\w+);/g, (m, n: string) => NAMED_CODES[n] ?? m);
+
+/** Names what Mermaid reads differently between diagram types in a label. */
+export interface MermaidTextOptions {
+	/** Takes off a label's quotes. Off where the quotes are text, as in a sequence diagram's messages. */
+	quotes?: boolean;
+	/** Leaves out HTML tags (flowchart labels hold `<b>`, `<i>`). */
+	tags?: boolean;
+	/** Leaves out Font Awesome icons (`fa:fa-user`). */
+	icons?: boolean;
+	/** Reads a written `\n` as a line break (state descriptions). */
+	escapedNewlines?: boolean;
+	/** Puts the words of an unquoted label one space apart. */
+	collapseSpaces?: boolean;
+}
+
+/**
+ * Turns a label as Mermaid's source writes it into text to show: quotes off, a markdown string
+ * (a backtick-quoted `**bold**`) shown plain, `<br>` a line break, character codes (`#59;`) resolved.
+ */
+export function mermaidText(
+	raw: string,
+	{
+		quotes = true,
+		tags = false,
+		icons = false,
+		escapedNewlines = false,
+		collapseSpaces = false
+	}: MermaidTextOptions = {}
+): string {
+	let s = raw.trim();
+	let quoted = false;
+	if (quotes && s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+		s = s.slice(1, -1);
+		quoted = true;
+	}
+	if (quotes && s.length >= 2 && s.startsWith('`') && s.endsWith('`'))
+		s = s.slice(1, -1).replace(/\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_/g, '$1$2$3');
+	else if (collapseSpaces && !quoted) s = s.replace(/\s+/g, ' ');
+	if (escapedNewlines) s = s.replace(/\\n/gi, '\n');
+	s = lineBreaks(s);
+	if (tags) s = s.replace(/<[^>]+>/g, '');
+	s = decodeCodes(s);
+	if (icons) s = s.replace(/\bfa[bsr]?:fa-[\w-]+\s*/g, '');
+	return s.trim();
+}
+
+/** Returns what follows `title` on a line, as written, or undefined when the line isn't a title. */
+export const titleOf = (line: string) => /^title\s+(.*)$/.exec(line)?.[1];

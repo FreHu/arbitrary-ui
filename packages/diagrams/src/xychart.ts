@@ -4,7 +4,7 @@
 // unquoted text as its words run together (`title Orders per month` is "Orderspermonth"; here it
 // keeps its spaces) and only in ASCII letters, digits and `&+=*#_.-`. A statement it can't read leaves
 // the block as its code.
-import { sourceLines, statementsOf } from './source-lines';
+import { mermaidText, sourceLines, statementsOf } from './source-lines';
 
 export interface XySeries {
 	kind: 'bar' | 'line';
@@ -48,9 +48,7 @@ const POINT = new RegExp(String.raw`^(${NUMBER})(?:\s*"[^"]*")?$`);
 
 /** Unquotes a text, or puts its words one space apart (Mermaid runs them together). */
 function text(raw: string | undefined): string {
-	if (raw === undefined) return '';
-	const quoted = /^"`([^`]*)`"$/.exec(raw) ?? /^"([^"]*)"$/.exec(raw);
-	return (quoted ? quoted[1] : raw.replace(/\s+/g, ' ')).trim();
+	return raw === undefined ? '' : mermaidText(raw, { collapseSpaces: true });
 }
 
 /** Splits at commas outside quotes; returns undefined when a piece is empty. */

@@ -37,4 +37,12 @@ describe('pie charts', () => {
 		expect(parsePie('pie title Empty')).toBeUndefined();
 		expect(parsePie('pies\n  "Dogs" : 1')).toBeUndefined();
 	});
+
+	it('resolve character codes and markdown marks in a title and a label', () => {
+		const pie = parsePie(
+			'pie title A#59; B\n  "`**Dogs**`" : 3\n  "Cats#quot;" : 2'
+		);
+		expect(pie?.title).toBe('A; B');
+		expect(pie?.slices.map((s) => s.label)).toEqual(['Dogs', 'Cats"']);
+	});
 });

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	decodeCodes,
 	lineBreaks,
+	mermaidText,
 	statementsOf,
-	takeDescribed
+	takeDescribed,
+	titleOf
 } from './source-lines';
 
 describe("Mermaid's text", () => {
@@ -48,5 +50,31 @@ describe('lines for screen readers', () => {
 		).toEqual({
 			description: 'One line'
 		});
+	});
+});
+
+describe('mermaidText', () => {
+	it('takes off quotes, shows a markdown string plain, breaks lines, resolves codes', () => {
+		expect(mermaidText('"a#59;<br>b"')).toBe('a;\nb');
+		expect(mermaidText('"`**bold** and _it_`"')).toBe('bold and it');
+	});
+
+	it('keeps quotes where the options say they are text', () => {
+		expect(mermaidText('"a"', { quotes: false })).toBe('"a"');
+	});
+
+	it('leaves out tags and icons, reads written \\n, and spaces words, only when asked', () => {
+		expect(mermaidText('fa:fa-user <b>x</b>')).toBe('fa:fa-user <b>x</b>');
+		expect(
+			mermaidText('fa:fa-user <b>x</b>', { tags: true, icons: true })
+		).toBe('x');
+		expect(mermaidText('a\\nb', { escapedNewlines: true })).toBe('a\nb');
+		expect(mermaidText('a   b', { collapseSpaces: true })).toBe('a b');
+		expect(mermaidText('"a   b"', { collapseSpaces: true })).toBe('a   b');
+	});
+
+	it('finds a title line', () => {
+		expect(titleOf('title  Pets')).toBe('Pets');
+		expect(titleOf('titled')).toBeUndefined();
 	});
 });

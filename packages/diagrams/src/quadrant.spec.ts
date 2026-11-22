@@ -77,4 +77,14 @@ describe('quadrant charts', () => {
 		expect(parseQuadrant(`${CAMPAIGNS}\n    Campaign D: 0.5`)).toBeUndefined();
 		expect(parseQuadrant('pie title Pets\n  "Dogs" : 386')).toBeUndefined();
 	});
+
+	it('read every text as Mermaid does: codes, line breaks, quotes, markdown marks', () => {
+		const chart = parseQuadrant(
+			'quadrantChart\n  title "A#59; B"\n  x-axis "Low<br>end" --> High\n  quadrant-1 "`**Now**`"\n  "P#amp;Q": [0.5, 0.5]'
+		);
+		expect(chart?.title).toBe('A; B');
+		expect(chart?.x).toEqual(['Low\nend', 'High']);
+		expect(chart?.quadrants[0]).toBe('Now');
+		expect(chart?.points[0].label).toBe('P&Q');
+	});
 });

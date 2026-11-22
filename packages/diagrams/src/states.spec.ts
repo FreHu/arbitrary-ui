@@ -74,4 +74,12 @@ describe('state diagrams', () => {
 		expect(parseStates('stateDiagram-v2\nstate A {\nB')).toBeUndefined();
 		expect(parseStates('flowchart LR\nA-->B')).toBeUndefined();
 	});
+
+	it('resolve character codes in a description and a transition label', () => {
+		const chart = parseStates(
+			'stateDiagram-v2\nA --> B : go#59; now\nA : x#quot;y#quot;'
+		);
+		expect(chart?.edges[0].label).toBe('go; now');
+		expect(chart?.nodes.find((n) => n.id === 'A')?.label).toContain('x"y"');
+	});
 });

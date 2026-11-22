@@ -3,7 +3,7 @@
 // (https://mermaid.js.org/syntax/sequenceDiagram.html). A line it can't read makes the whole
 // diagram unread, and the block shows as its code.
 
-import { decodeCodes, lineBreaks, sourceLines } from './source-lines';
+import { mermaidText, sourceLines } from './source-lines';
 
 export interface Participant {
 	id: string;
@@ -90,7 +90,7 @@ const PARTS: Record<string, BlockKind[]> = {
 };
 
 /** Reads text as Mermaid writes it: `<br>` a line break, `#59;` a code for what its syntax would read. */
-const text = (raw: string) => decodeCodes(lineBreaks(raw.trim()));
+const text = (raw: string) => mermaidText(raw, { quotes: false });
 
 /** Returns the diagram `source` holds, or undefined when it isn't a sequence diagram this reads whole. */
 export function parseSequence(source: string): Sequence | undefined {

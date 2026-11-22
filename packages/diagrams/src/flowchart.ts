@@ -2,7 +2,7 @@
 // subgraphs: the syntax people and LLMs write, by Mermaid's documentation
 // (https://mermaid.js.org/syntax/flowchart.html). A line it can't read makes the whole chart
 // unread: the block then shows as its code, which is better than a drawing that's wrong.
-import { decodeCodes, lineBreaks, statementsOf } from './source-lines';
+import { mermaidText, statementsOf } from './source-lines';
 
 export type Direction = 'TB' | 'BT' | 'LR' | 'RL';
 
@@ -268,17 +268,9 @@ function labelledEdge(s: string): Edge | undefined {
 	};
 }
 
-/** Reads a label as written: quotes off, `<br>` a line break, Mermaid's `#quot;` codes and markdown marks resolved. */
-function labelText(raw: string): string {
-	let s = raw.trim();
-	if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) s = s.slice(1, -1);
-	// A markdown string: "`**bold** text`".
-	if (s.startsWith('`') && s.endsWith('`') && s.length >= 2)
-		s = s.slice(1, -1).replace(/\*\*(.+?)\*\*|\*(.+?)\*|_(.+?)_/g, '$1$2$3');
-	return decodeCodes(lineBreaks(s).replace(/<[^>]+>/g, ''))
-		.replace(/\bfa[bsr]?:fa-[\w-]+\s*/g, '')
-		.trim();
-}
+/** Reads a label as written, HTML tags and icons left out. */
+const labelText = (raw: string) =>
+	mermaidText(raw, { tags: true, icons: true });
 
 class Builder {
 	private nodes = new Map<string, FlowNode>();

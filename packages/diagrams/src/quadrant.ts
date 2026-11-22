@@ -1,7 +1,7 @@
 // Reads Mermaid's quadrant charts (```mermaid with `quadrantChart`) into what the viewer's quadrant
 // chart draws: by Mermaid's documentation (https://mermaid.js.org/syntax/quadrantChart.html). A
 // line it can't read leaves the block as its code.
-import { sourceLines } from './source-lines';
+import { mermaidText, sourceLines, titleOf } from './source-lines';
 
 export interface Quadrant {
 	title: string;
@@ -35,16 +35,17 @@ export function parseQuadrant(source: string): Quadrant | undefined {
 	for (const line of read.lines) {
 		let m: RegExpExecArray | null;
 		if (IGNORED.test(line)) continue;
-		if ((m = /^title\s+(.*)$/.exec(line))) chart.title = m[1].trim();
+		const title = titleOf(line);
+		if (title !== undefined) chart.title = mermaidText(title);
 		else if ((m = AXIS.exec(line)))
 			chart[m[1] as 'x' | 'y'] = [m[2], m[3]]
 				.filter((s): s is string => !!s)
-				.map((s) => s.trim());
+				.map((s) => mermaidText(s));
 		else if ((m = /^quadrant-([1-4])\s+(.*)$/.exec(line)))
-			chart.quadrants[Number(m[1]) - 1] = m[2].trim();
+			chart.quadrants[Number(m[1]) - 1] = mermaidText(m[2]);
 		else if ((m = POINT.exec(line)))
 			chart.points.push({
-				label: m[1].trim().replace(/^"(.*)"$/, '$1'),
+				label: mermaidText(m[1]),
 				x: Number(m[2]),
 				y: Number(m[3])
 			});

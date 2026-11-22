@@ -42,7 +42,7 @@ describe('XY charts', () => {
 		expect(chart?.y).toEqual({ title: 'Orders in total' });
 		expect(
 			parseXyChart('xychart\n  title "`**Bold**`"\n  line [1]')?.title
-		).toBe('**Bold**');
+		).toBe('Bold');
 	});
 
 	it('label the points of a range across it, and from 1 without an x axis', () => {
@@ -93,5 +93,11 @@ describe('XY charts', () => {
 		expect(parseXyChart('xychart\n  bar [one, two]')).toBeUndefined();
 		expect(parseXyChart('xychart\n  scatter [1, 2]')).toBeUndefined();
 		expect(parseXyChart('xychart-gamma\n  bar [1]')).toBeUndefined();
+	});
+
+	it('resolve character codes and line breaks in a text', () => {
+		expect(
+			parseXyChart('xychart\n  title "A#59; B<br>C"\n  line [1]')?.title
+		).toBe('A; B\nC');
 	});
 });
