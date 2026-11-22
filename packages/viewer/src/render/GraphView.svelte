@@ -7,6 +7,7 @@
 	import { fitCanvas, watchSize } from './canvas';
 	import { PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import ChartLegend from './ChartLegend.svelte';
 	import { countFormatter, settings } from './context';
 	import { canvasPng, pngItem } from './chart-image';
 	import {
@@ -349,31 +350,27 @@
 			{/if}
 		</div>
 		{#if placed.legend.length > 1}
-			<ul class="legend">
-				{#each placed.legend as l, i (l.group)}
-					<li class="legend-item">
-						<span
-							class="swatch dot"
-							style:background="var({slotColour(i, placed.legend.length)})"
-						></span>
-						{l.group}
-						<span class="count">{count(l.count)}</span>
-					</li>
-				{/each}
-				{#if placed.other}
-					<li class="legend-item">
-						<span
-							class="swatch dot"
-							style:background="var({slotColour(
-								placed.legend.length,
-								placed.legend.length
-							)})"
-						></span>
-						{t('chart.other')}
-						<span class="count">{count(placed.other)}</span>
-					</li>
-				{/if}
-			</ul>
+			<ChartLegend
+				below
+				items={[
+					...placed.legend.map((l, i) => ({
+						label: String(l.group),
+						colour: `var(${slotColour(i, placed.legend.length)})`,
+						shape: 'dot' as const,
+						count: count(l.count)
+					})),
+					...(placed.other
+						? [
+								{
+									label: t('chart.other'),
+									colour: `var(${slotColour(placed.legend.length, placed.legend.length)})`,
+									shape: 'dot' as const,
+									count: count(placed.other)
+								}
+							]
+						: [])
+				]}
+			/>
 		{/if}
 	{/if}
 </figure>
@@ -404,14 +401,6 @@
 			inset: 0;
 			width: 100%;
 			height: 100%;
-		}
-		.legend {
-			max-width: 48rem;
-			margin-top: 0.5rem;
-			color: var(--color-muted);
-		}
-		.count {
-			font-variant-numeric: tabular-nums;
 		}
 	}
 </style>

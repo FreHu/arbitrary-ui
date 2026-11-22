@@ -23,6 +23,7 @@
 		share
 	} from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import ChartLegend from './ChartLegend.svelte';
 	import './palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
@@ -315,26 +316,16 @@
 	<figcaption class="caption">
 		<span class="chart-title">{title}</span>
 		{#if several || lines.length}
-			<ul class="legend">
-				{#each stack.series as s, j (s.key)}
-					<li class="legend-item">
-						<span
-							class="swatch"
-							style:background={fill(j)}
-						></span>
-						<span class="series">{s.label}</span>
-					</li>
-				{/each}
-				{#each lines as l, k (k)}
-					<li class="legend-item">
-						<span
-							class="swatch line"
-							style:background={lineColour(k)}
-						></span>
-						<span class="series">{l.label}</span>
-					</li>
-				{/each}
-			</ul>
+			<ChartLegend
+				items={[
+					...stack.series.map((s, j) => ({ label: s.label, colour: fill(j) })),
+					...lines.map((l, k) => ({
+						label: l.label,
+						colour: lineColour(k),
+						shape: 'line' as const
+					}))
+				]}
+			/>
 		{/if}
 	</figcaption>
 
@@ -692,9 +683,6 @@
 		.point {
 			stroke: var(--color-surface);
 			stroke-width: 2;
-		}
-		.series {
-			color: var(--color-ink-soft);
 		}
 	}
 </style>

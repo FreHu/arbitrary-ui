@@ -3,6 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import ChartLegend from './ChartLegend.svelte';
 	import { clampIndex } from './clamp';
 	import './palette.css';
 	import { stackRows } from './csv-item';
@@ -76,17 +77,13 @@
 	<figcaption class="caption">
 		<span class="chart-title">{title}</span>
 		{#if several}
-			<ul class="legend">
-				{#each stack.series as s, j (s.key)}
-					<li class="legend-item">
-						<span
-							class="swatch line"
-							style:background={colour(j)}
-						></span>
-						<span class="series">{s.label}</span>
-					</li>
-				{/each}
-			</ul>
+			<ChartLegend
+				items={stack.series.map((s, j) => ({
+					label: s.label,
+					colour: colour(j),
+					shape: 'line'
+				}))}
+			/>
 		{/if}
 	</figcaption>
 
@@ -195,9 +192,6 @@
 			flex-wrap: wrap;
 			align-items: baseline;
 			gap: 0.25rem 1rem;
-		}
-		.series {
-			color: var(--color-ink-soft);
 		}
 		.body {
 			display: flex;

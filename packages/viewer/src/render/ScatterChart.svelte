@@ -19,6 +19,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
+	import ChartLegend from './ChartLegend.svelte';
 	import { SELECT } from './table-view';
 	import { countFormatter } from './context';
 	import './palette.css';
@@ -300,17 +301,13 @@
 		{/if}
 	</div>
 	{#if series.length}
-		<ul class="legend">
-			{#each series as s, i (i)}
-				<li class="legend-item">
-					<span
-						class="swatch dot"
-						style:background={fill(i)}
-					></span>
-					<span class="series">{s}</span>
-				</li>
-			{/each}
-		</ul>
+		<ChartLegend
+			items={series.map((s, i) => ({
+				label: s,
+				colour: fill(i),
+				shape: 'dot'
+			}))}
+		/>
 	{/if}
 	<div
 		bind:this={tip.box}
@@ -522,9 +519,6 @@
 			gap: 0.25rem;
 			font-size: inherit;
 			line-height: inherit;
-		}
-		.series {
-			color: var(--color-ink-soft);
 		}
 		.plot {
 			position: relative;
