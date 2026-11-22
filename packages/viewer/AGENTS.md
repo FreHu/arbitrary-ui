@@ -31,9 +31,9 @@ Tables:
 - table itself: `TableView.svelte` (large; parts below), shared text + class names `table-view.ts`.
 - columns step by step (data, pulled-up fields, converted money, hints, reader's choices, column's kind from its first rows): `table-columns.ts`, `column-model.svelte.ts`.
   - wide tables render a window of columns: `column-window.ts`, `column-window.svelte.ts`.
-  - pinned columns: `pins.svelte.ts`.
-- rows (sort, filter, comparison marks): `row-view.svelte.ts`, `filters.svelte.ts`. selection: `selection.svelte.ts` (the tiles' too), what its bar does with the picked rows `SelectionActions.svelte`. paging: `Pager.svelte`, `context.ts` (paging settings). search: `table-search.svelte.ts`.
-- filter UI: `FilterMenu.svelte` (column's filter), `FilterChips.svelte`. header + cell menu: `table-menu.ts`, `ContextMenu.svelte`. host's commands on a row (its menu, its keys, a click on its link; table + tiles), on rows picked together (selection bar), and on a tree's group line (its menu, beside Expand all and Collapse all): `row-commands.ts`. a row's cell as a field to rename it in place: `RenameField.svelte`. cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (colour scales on number columns).
+  - pinned columns: `pins.svelte.ts` (offsets, and the classes + style a sticky cell carries: `attrs`).
+- rows (sort, filter, comparison marks): `row-view.svelte.ts`, `filters.svelte.ts`. selection: `selection.svelte.ts` (the tiles' too), what its bar says + does with the picked rows: `SelectionCount.svelte` ("N of M selected"), `SelectionActions.svelte`. paging: `Pager.svelte`, `context.ts` (paging settings). search: `table-search.svelte.ts`.
+- filter UI: `FilterMenu.svelte` (column's filter), `FilterChips.svelte`. header + cell menu: `table-menu.ts`, `ContextMenu.svelte`. host's commands on a row (its menu, its keys, a click on its link; table + tiles), on rows picked together (selection bar), and on a tree's group line (its menu, beside Expand all and Collapse all): `row-commands.ts` (`commandsOn`, `pickedOn` for a row keyed by number or key). a row's cell as a field to rename it in place: `RenameField.svelte`. cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (colour scales on number columns).
 - what a table counts (hinted filters, totals, date groups), shared with `report.ts`: `table-figures.ts`. totals: `TotalsRow.svelte`. grouping: `GroupedTable.svelte`, `GroupToolbar.svelte`. charts under a table: `TableCharts.svelte`, `table-charts.svelte.ts`, `scatter-points.ts`.
 - comparisons + diffs: `comparison.ts` (what is marked), `comparison-rules.svelte.ts`, `CompareMenu.svelte`, `CopyDifferences.svelte`, `DiffView.svelte`.
 - save what reader changed to the hints: `view-edits.ts` (the edits), `view-edits-offer.svelte.ts` (a view offers its edits), `SaveViewBar.svelte`.
@@ -43,7 +43,7 @@ Charts:
 
 - bars across or columns, histogram, box plot, line, scatter, candles, pie, heatmap: `BarChart.svelte`, `HistogramChart.svelte`, `BoxPlot.svelte`, `LineChart.svelte`, `ScatterChart.svelte`, `CandleChart.svelte`, `PieChart.svelte`, `Heatmap.svelte`.
 - shared maths + layout: `chart.svelte.ts` (axes, shares), `chart-rows.svelte.ts` (row-style charts), `canvas.ts`, `ChartRowText.svelte`. palette slot's colour + where the neutral "Other" starts: `palette.ts` (`seriesVar`, `tailStart`); an overlay line's colour: `overlayFill` in `chart.svelte.ts`.
-- shared parts: `ChartTip.svelte`, `ChartMenu.svelte`, `PointerMenu.svelte`, `ChartCloseButton.svelte`.
+- shared parts: `ChartTip.svelte`, `ChartMenu.svelte`, `PointerMenu.svelte`, `ChartCloseButton.svelte`, `ChartLegend.svelte` (what each colour stands for: bars, lines, scatter, graphs), `ValueAxis.svelte` (value ticks + gridlines: candles, scatter, histogram).
 - taking a chart along: `chart-image.ts` (SVG/PNG with title + legend), `svg-file.ts` (styles written onto the SVG), `csv-item.ts` (values as CSV).
 
 Markdown:

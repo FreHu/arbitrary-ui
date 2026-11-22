@@ -7,4 +7,5 @@ What it does for reader: [README.md](README.md). Plugin layout + what a plugin m
 - `src/core.ts`: what it recognises (values, structures, files) + its words - all a host without viewer needs.
 - `src/viewer.ts`: whole plugin, with its components, icons, layout of a song's fields, its examples.
 - `src/styles.css`: its global rules (its components' own are in their `<style>`).
+- `src/render/SoundFrame.svelte` + `sound-frame.ts`: what every animated picture shares (Spectrogram, Visualizer, ShaderPicture, QualityPicture): its box, colours, frame loop with one clamp after a pause, canvas sizing.
 - `src/examples/`: its examples, written by `scripts/generate-examples.ts` (run by `npm run examples`). `scripts/speak-lyrics.ts` writes the spoken one (Windows only).

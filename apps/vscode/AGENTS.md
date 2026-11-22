@@ -42,7 +42,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
 
 ## Rules here
 
-- **Host build installs `@arbitrary-ui/shipped/install-core`, webview `install`.** Specs keep the two plugin lists alike. Runes module host reaches needs Svelte plugin in `vite.host.config.ts`; `host-bundle.spec.ts` fails at load otherwise.
+- **Host build installs `@arbitrary-ui/shipped/install-core`, webview `install`.** Specs keep the two plugin lists alike. Runes module host reaches needs Svelte plugin in `vite.host.config.ts` (`appPlugins({ icons: false, server: true })` gives it); `host-bundle.spec.ts` fails at load otherwise.
 - **No `@arbitrary-ui/shipped/examples`** in `src/` - webview is a single-file build ([shipped's rule](../../packages/shipped/AGENTS.md#rules-here)).
 - **Promises must be handled**: `showInformationMessage` + siblings exempt from `no-floating-promises`; anything else gets `await`, `.catch`, or `inBackground(...)` from `extension.ts`.
 - **Webview fetches nothing**: `csp.spec.ts` fails on remote source added to `src/csp.ts`. Images + sounds from HTTPS load only when reader agrees (`arbitraryUi.loadWebMedia`).

@@ -52,7 +52,7 @@ Keep in step with code:
 - **What ships is ours to sell.** Every build runs `scripts/licenses.ts`.
   - fails on shipped package whose licence isn't on its allowlist.
   - writes notices, an SBOM, `LICENSE.md` into output.
-  - new build config gets the plugin too.
+  - a build config takes its plugins from `appPlugins` in `scripts/vite-common.ts`, which puts the licence check first: a new one gets it by using it.
   - widening allowlist = owner's decision, not a fix for a failing build.
 - **Chrome extension asks for no site at install** (no `content_scripts`, no `host_permissions`; `capture.spec.ts` holds manifest to it).
   - hostile update can reach only sites a person granted: don't widen manifest to make something easier.
@@ -126,7 +126,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
   - data from other projects or people isn't checked in, whatever its licence: generate an example of its shape instead.
 - `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
-- `scripts/`: checks against running app + built extension, examples generator, licence check.
+- `scripts/`: checks against running app + built extension, examples generator, licence check, what every build config shares (`vite-common.ts`).
 
 Across packages:
 
