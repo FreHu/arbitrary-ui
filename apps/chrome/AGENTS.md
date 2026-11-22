@@ -30,6 +30,10 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 ## Rules here
 
 - **`hook.js`, `relay.js`, `background.js` can't import** -> each rule shared with `src/capture.ts` is written twice: `KEEP`, `MAX_BYTES`, `MAX_STORED`, `CAPTURED_TYPE`, `TEXT_DOCUMENT`, `SCRIPT_SELECTOR`, `watch:` key, port name, trimming + counting. Change both; `capture.spec.ts` fails when they disagree.
+- **Why they stay plain, not built from TypeScript importing `capture.ts`**: the copy above is the price, kept on purpose.
+  - what goes into someone else's page is the file in the repo, readable as it ships: a store reviewer or a company's security review reads it in minutes. `hook.js` runs in the site's own JavaScript world, beside its code.
+  - a bundle would carry whatever `capture.ts` imports into every granted page; a later import there would grow what runs on every site without anyone seeing it.
+  - Chrome runs a content script as a classic script, by the fixed name `background.js` registers: no imports, no shared chunks, no hashed names. building them = one single-file build per script, generated output in place of the file reviewed.
 - **Plain scripts type-checked by JSDoc** against `src/capture.ts` (`tsconfig.json` includes them, `npm run check`).
   - every field of `CapturedResponse` + `MissedResponse` needs a check in `relay.js` (`CAPTURE_FIELDS`, `MISSED_FIELDS`) - page's own scripts can post to it.
 - **Manifest asks for no site at install** (`capture.spec.ts`, "the manifest"). Sites arrive through `optional_host_permissions`, by person's grant.
