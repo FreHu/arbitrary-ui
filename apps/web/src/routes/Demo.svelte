@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { exampleFile } from '#web/example-files.ts';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { resolve } from '$app/paths';
@@ -55,8 +56,7 @@
 	let shownExample = $state.raw<(typeof ALL)[number]>();
 	/** Reads a file the example names by its path, from the files beside it: the app's example folder, here. */
 	const host = {
-		localFile: async (path: string) =>
-			shownExample?.beside?.[path.replace(/^\.\//, '')]?.()
+		localFile: async (path: string) => exampleFile(shownExample, path)
 	};
 	/** Holds the page's light or dark, read before the viewer sets its own on the html element. */
 	let mode = $state<'light' | 'dark'>();

@@ -7,6 +7,7 @@
 	import { isCodeFile } from '@arbitrary-ui/core/infer/wire';
 	import type { EditorLanguage } from '#web/editor/languages.ts';
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
+	import { exampleFile } from '#web/example-files.ts';
 	import { HOME_FOLDER } from './folder-view';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
@@ -2183,9 +2184,7 @@
 							: async (path) =>
 									opened.find((f) => f.name === path)?.file
 									?? (await ws.fileBeside(path))
-									?? (await besideExample?.beside?.[
-										path.replace(/^\.\//, '')
-									]?.())}
+									?? (await exampleFile(besideExample, path))}
 						class="preview-fill"
 					/>{/key}
 			{:else}
