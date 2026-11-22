@@ -300,15 +300,38 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 describe('adversarial CSV stays within a time budget', () => {
 	const repeat = (s: string, n: number) => s.repeat(n);
 	const columns = Array.from({ length: 100_000 }, (_, i) => `c${i}`);
-	const stray = Object.fromEntries(
-		Array.from({ length: 50_000 }, (_, i) => [2 * i, `${2 * i},"x,1`])
+	// A quote never closed on every other row: each one swallows the window after it, which starts
+	// small. The reading starts again after each, at about 8µs a quote on a fast laptop and twice
+	// that on CI's machine, so a fixed budget is either too tight there or too loose to notice the
+	// square. Twice the rows taking at most three times as long holds on any machine: work that
+	// grows with the size takes about twice, with its square four times.
+	const strays = (rows: number) =>
+		file(
+			rows,
+			Object.fromEntries(
+				Array.from({ length: rows / 2 }, (_, i) => [2 * i, `${2 * i},"x,1`])
+			)
+		);
+	/** Times `run` on `text` at its best of three, so a pause to collect garbage doesn't count. */
+	const best = (run: (text: string) => unknown, text: string) =>
+		Math.min(
+			...[0, 1, 2].map(() => {
+				const t0 = performance.now();
+				run(text);
+				return performance.now() - t0;
+			})
+		);
+	it.each([
+		['where each row sits', rowRanges],
+		['opening it', opened]
+	])(
+		'%s, with a quote never closed every other row, grows with the rows',
+		(_, run) => {
+			const small = strays(25_000);
+			const large = strays(50_000);
+			expect(best(run, large) / best(run, small)).toBeLessThan(3);
+		}
 	);
-	it('where each row sits, with a quote never closed every other row of 100k', () => {
-		const text = file(100_000, stray);
-		const t0 = performance.now();
-		rowRanges(text);
-		expect(performance.now() - t0).toBeLessThan(1500);
-	});
 	it.each([
 		['one 20 MB cell', `a,b\n1,${repeat('x', 20_000_000)}\n`],
 		['one 20 MB quoted cell', `a,b\n1,"${repeat('x', 20_000_000)}"\n`],
@@ -322,9 +345,7 @@ describe('adversarial CSV stays within a time budget', () => {
 			`${columns.join(',')}\n${columns.map((_, i) => i).join(',')}\n`
 		],
 		['a 5 MB line of commas', `a,b\n${repeat(',', 5_000_000)}\n`],
-		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`],
-		// Each stray quote swallows the window after it, which starts small.
-		['a quote never closed every other row of 100k', file(100_000, stray)]
+		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`]
 	])('%s', (_, text) => {
 		const t0 = performance.now();
 		opened(text);
