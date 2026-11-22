@@ -6,17 +6,20 @@ Open data file -> read as page: JSON, JSONC, YAML, CSV, XML, logs, markdown, pic
 
 ## Where things are written down
 
-- [README.md](README.md): what it does for its users.
+- [README.md](README.md): what it is, each part in a line, links to each part's doc. short: no feature lists.
+- what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in customizing.md, cli.md or the specs:
+  - [docs/viewer.md](docs/viewer.md): what every host shows alike (formats, values, tables, search, comparing, charts).
+  - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
 - [docs/customizing.md](docs/customizing.md): hints, schema, labels, CSS hooks, themes.
 - [docs/development.md](docs/development.md): running, building, loading each extension, deploying.
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.
 - [docs/security.md](docs/security.md): what each host asks for, what leaves the machine.
-- [docs/embedding.md](docs/embedding.md), [docs/cli.md](docs/cli.md), [docs/schema-inference.md](docs/schema-inference.md), [docs/styling.md](docs/styling.md): the tag, the command line, `infer-schema`, the styling.
+- [docs/schema-inference.md](docs/schema-inference.md), [docs/styling.md](docs/styling.md): `infer-schema`, the styling.
 
 Keep in step with code:
 
-- new feature -> README bullet.
+- new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
 - hint option / CSS hook -> line in customizing.md.
 - new permission, CSP source, network request -> changes security.md.
 - plugin's features -> its own README (`packages/music/README.md`), which README's **Built-in plugins** links.

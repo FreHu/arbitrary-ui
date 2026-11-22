@@ -1,8 +1,8 @@
 # Arbitrary UI
 
-A readable page beside the text of a data file: tables you can sort, filter and group, formatted values, charts, graphs and comparisons. It reads JSON (comments and trailing commas too), YAML, CSV and TSV, logs (JSON lines, logfmt, access logs, syslog) and markdown.
+A readable page beside the text of a data file: tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, XML, CSV, logs and markdown.
 
-Nothing you open leaves your machine: opening a file fetches nothing from the internet, and images and sounds on the web load only when you agree (or turn on `arbitraryUi.loadWebMedia`).
+Nothing you open leaves your machine: external links in the data load only when you agree (or turn on `arbitraryUi.loadWebMedia`).
 
 ## Use
 
@@ -11,7 +11,9 @@ Nothing you open leaves your machine: opening a file fetches nothing from the in
 - The value under the cursor comes into view in the preview. **Alt+click** a value in the preview to select it in the editor.
 - **The preview's top line** holds the document's search (Ctrl+F too), **Show as** and the display settings. **Show as** shows the document as the preview, as an outline of its keys and values (it follows the cursor and takes Alt+click too), or as its structure. The next preview opens the way you last picked.
 - **Compare in Arbitrary UI** on several files selected in the Explorer, or **Compare Folder in Arbitrary UI** on a folder, combines them into one document. A `.hints.json` among them says how they compare (fields left out, lists in any order, a tolerance for numbers).
-- **Open With… → Arbitrary UI** on a markdown file opens it as its page in a tab of its own, listed beside VS Code's Markdown Preview. VS Code keeps its own editor as the default; the first time, it asks whether to open every markdown file this way.
+- **Save to hints** writes what you set in the preview's tables (sort, filters, totals, hidden columns) into the file's `.hints.json`, made if there is none, as an edit Undo takes back.
+- **Open With… → Arbitrary UI** on a markdown file opens it as its page in a tab of its own, listed beside VS Code's Markdown Preview; on a sound file, as a player with its waveform, spectrogram, tags and the lyrics of the `.lrc` beside it. VS Code keeps its own editor as the default; the first time, it asks whether to open every file of that kind this way.
+- Sounds and images the data names in its workspace folder (`clips/intro.mp3`, `../assets/logo.png`) play and show in the preview.
 
 ## Files beside the data
 
@@ -27,6 +29,8 @@ For `orders.json`, the preview also reads:
 
 - `arbitraryUi.theme`: a built-in look (Plain, Paper, Nord, Outline, Terminal).
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
+- `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its hints at once (the preview's **Always save** turns it on).
+- `arbitraryUi.loadWebMedia`: load images and sounds from the web without asking (**Always load from the web** turns it on).
 
 The **display settings** button on the preview's top line sets the rest, as the web app does: rows per page, where the page buttons go, how numbers and dates are written, the time zone, relative dates, and headings as written in the data. Every preview uses them, they stay after VS Code restarts, and Settings Sync carries them along. The preview reads in VS Code's own font, your editor's font for code, at your editor's font size. Light or dark follows VS Code's colour theme, the fonts its fonts and the language its display language, so the menu doesn't offer them.
 
