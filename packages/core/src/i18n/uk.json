@@ -806,6 +806,7 @@
 	"document.longRowsMore": "{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}",
 	"document.csvAsText": "Показано як текст, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, і замало рядків мають стільки ж. Перший, що ні:",
 	"document.csvAsTextNoRows": "Показано як текст, а не як таблицю: під заголовком із двох і більше полів немає рядків.",
+	"document.markdownAsText": "Показано як текст: верстка цього markdown триває надто довго, і сторінка зависла б.",
 	"document.exportedFrom": "Експортовано з {brand}",
 	"link.missing": "«{file}» немає у відкритій теці",
 	"link.several": "«{file}» немає у відкритій теці; є ці, з іншим регістром літер:",

@@ -1988,6 +1988,9 @@ document:
   csvAsText: 'Показано як текст, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, і замало рядків мають стільки ж. Перший, що ні:'
   # The same, for a file with no rows under a header of two fields or more.
   csvAsTextNoRows: 'Показано як текст, а не як таблицю: під заголовком із двох і більше полів немає рядків.'
+  # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
+  # doing it in the page would have frozen the page.
+  markdownAsText: 'Показано як текст: верстка цього markdown триває надто довго, і сторінка зависла б.'
   exportedFrom: 'Експортовано з {brand}'
 
 link:

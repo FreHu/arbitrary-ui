@@ -30,6 +30,20 @@ export interface ReadText {
 	csvProblems?: CsvProblems;
 	/** Holds the text itself and how it was read, for what shows a value as written (Preview's `text`). */
 	text?: DocumentText;
+	/** Marks a markdown file shown as its text: reading it would take too long (markdownCheck). */
+	markdownAsText?: boolean;
+}
+
+/** Reads a markdown text too slow to read on the page (markdownCheck) as its text alone, saying so. */
+export function readAsText(text: string): ReadText {
+	const comments: Hints = { $: { format: 'text' } };
+	return {
+		parsed: { value: text, comments },
+		value: text,
+		comments,
+		textFormat: 'json',
+		markdownAsText: true
+	};
 }
 
 /** Reads `text` (named `name`, when it has a name); throws where it doesn't parse. */

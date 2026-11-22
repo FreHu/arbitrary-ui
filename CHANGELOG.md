@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A markdown file that would take more than two seconds to lay out shows as its text, with a note saying why, instead of freezing the page.
 - A markdown file opens in about two thirds of the time, and in under half where its text is slow to read: it is read once for its view, its HTML and where its parts sit, not three times.
 - A CSV file that doesn't read as a table opens as its text instead of being skipped, with a warning naming the first row that isn't as wide as the header, a click selecting it in the editor.
 - A CSV file with a row or two wider than its header opens instead of being turned down, with a warning above the preview naming each such row's line and how many fields it has; a file with lines ended by a carriage return alone opens too.

@@ -1,28 +1,12 @@
+import { compile as compileTokens, micromark } from 'micromark';
+import { gfmAutolinkLiteralHtml } from 'micromark-extension-gfm-autolink-literal';
 import {
-	compile as compileTokens,
-	micromark,
-	parse,
-	postprocess,
-	preprocess
-} from 'micromark';
-import {
-	gfmAutolinkLiteral,
-	gfmAutolinkLiteralHtml
-} from 'micromark-extension-gfm-autolink-literal';
-import {
-	gfmFootnote,
 	gfmFootnoteHtml,
 	type HtmlOptions as FootnoteOptions
 } from 'micromark-extension-gfm-footnote';
-import {
-	gfmStrikethrough,
-	gfmStrikethroughHtml
-} from 'micromark-extension-gfm-strikethrough';
-import { gfmTable, gfmTableHtml } from 'micromark-extension-gfm-table';
-import {
-	gfmTaskListItem,
-	gfmTaskListItemHtml
-} from 'micromark-extension-gfm-task-list-item';
+import { gfmStrikethroughHtml } from 'micromark-extension-gfm-strikethrough';
+import { gfmTableHtml } from 'micromark-extension-gfm-table';
+import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
 import {
@@ -37,7 +21,8 @@ import { decodeBase64 } from './encoded';
 import { parseJson } from './json';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
-import { calloutContainers, calloutContainersHtml } from './callout-containers';
+import { calloutContainersHtml } from './callout-containers';
+import { markdownSyntax, markdownTokens } from './markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './callouts';
 import { markdownSyntaxes } from '../plugins';
 import { escapeHtml } from './escape-html';
@@ -232,15 +217,8 @@ const FRONT_MATTER =
  * Lists the syntaxes read: GFM as GitHub reads it (tables, strikethrough, task lists, bare links, footnotes), and the
  * callouts documentation sites write as blocks (`:::`, `!!!`).
  */
-const SYNTAX = () => [
-	gfmTable(),
-	gfmStrikethrough(),
-	gfmTaskListItem(),
-	gfmAutolinkLiteral(),
-	gfmFootnote(),
-	calloutContainers(),
-	...markdownSyntaxes().map((m) => m.syntax())
-];
+/** Lists the plugins' own syntax extensions, read along with markdownSyntax's. */
+const pluginSyntax = () => markdownSyntaxes().map((m) => m.syntax());
 
 /** Matches micromark's image, its attributes already escaped. */
 const IMG = /<img src="([^"]*)" alt="([^"]*)"((?: title="[^"]*")?) \/>/g;
@@ -356,7 +334,7 @@ function compile(
 		// micromark's own check drops an image's `data:` address with a link's `javascript:`;
 		// the sanitizer tells them apart.
 		allowDangerousProtocol: !!sanitize,
-		extensions: SYNTAX(),
+		extensions: markdownSyntax(pluginSyntax()),
 		htmlExtensions: [
 			gfmTableHtml(),
 			gfmStrikethroughHtml(),
@@ -645,13 +623,8 @@ export function markdownGlimpse(
 	return out.replace(/\n{2,}/g, '\n').trim();
 }
 
-/** Splits `text` into micromark's tokens: CommonMark with GFM. */
-const tokenize = (text: string) =>
-	postprocess(
-		parse({ extensions: SYNTAX() })
-			.document()
-			.write(preprocess()(text, undefined, true))
-	);
+/** Splits `text` into micromark's tokens: CommonMark with GFM, callouts and the plugins' syntax. */
+const tokenize = (text: string) => markdownTokens(text, pluginSyntax());
 
 /**
  * Reads inline text, fed every token in order (exits too), and returns the text a token shows, or

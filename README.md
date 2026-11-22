@@ -32,6 +32,8 @@ Stray quotes: a CSV cell that opens a quote the file never closes (`2,"oops`) wo
 
 Uneven rows: a file named as CSV or TSV opens as a table when most of its rows are as wide as its header. One that doesn't (a separator that changes partway, say) opens as its text, with a warning naming the first row that isn't as wide; a click selects it in the editor. A row with more fields than the header (a value with an unquoted comma, `Smith, John`) gets a warning naming its line and how many fields it has: the values past the last column aren't shown, and the ones before may sit in the wrong columns. A row with fewer fields shows them empty, without a warning: exporters leave off empty fields at a row's end. Pasted text, which has no name to go by, is read as a table only when every row is as wide as the header.
 
+Markdown that would freeze the page: some markdown takes far longer to lay out than its length suggests (thousands of unclosed `*`, lists nested hundreds deep), in micromark, the library that reads it. A long markdown file is first read in a background worker; if that takes more than two seconds, the worker is stopped and the file shows as its text, with a note saying why, instead of freezing the page. Where the host allows no workers (the browser extension), it is read as before.
+
 Encodings: a file that isn't UTF-8 has its encoding guessed. The guess always shows above the preview, with the line a wrong guess would garble most, so you can pick another. Saving writes the file back in the encoding it was read as; when an edit adds a character that encoding can't hold, it writes UTF-8 and says so.
 
 ## What it shows

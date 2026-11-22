@@ -806,6 +806,7 @@
 	"document.longRowsMore": "{count, plural, one {…and {n} more} other {…and {n} more}}",
 	"document.csvAsText": "Shown as text, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and too few rows have as many. The first that doesn't:",
 	"document.csvAsTextNoRows": "Shown as text, not as a table: there are no rows under a header of two fields or more.",
+	"document.markdownAsText": "Shown as text: laying out this markdown takes too long, and would freeze the page.",
 	"document.exportedFrom": "Exported from {brand}",
 	"link.missing": "“{file}” isn't in the opened folder",
 	"link.several": "“{file}” isn't in the opened folder; these are, in other letter case:",

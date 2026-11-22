@@ -407,6 +407,32 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['4;d;4']);
 	});
 
+	it('shows markdown that takes too long to lay out as its text, the page answering meanwhile', async () => {
+		// Unclosed emphasis: micromark's time grows with the square of it, well past the check's limit here.
+		const text = '*a'.repeat(40_000);
+		let ticks = 0;
+		const ticking = setInterval(() => ticks++, 100);
+		await render(Viewer, { doc: doc(text, { name: 'slow.md' }) });
+		await expect
+			.poll(() => warningLines('markdown-as-text'), { timeout: 8000 })
+			.toEqual([
+				'Shown as text: laying out this markdown takes too long, and would freeze the page.'
+			]);
+		clearInterval(ticking);
+		// The check ran in a worker: the page's own timer kept firing throughout.
+		expect(ticks).toBeGreaterThan(10);
+		expect(document.querySelector('em')).toBeNull();
+	});
+
+	it('lays out a long markdown file that reads quickly', async () => {
+		const text = `# Notes\n\n${'Some *text* to read.\n\n'.repeat(1_000)}`;
+		await render(Viewer, { doc: doc(text, { name: 'notes.md' }) });
+		await expect
+			.element(page.getByRole('heading', { name: 'Notes' }))
+			.toBeVisible();
+		expect(warningLines('markdown-as-text')).toEqual([]);
+	});
+
 	it('says where a CSV cut off inside its quotes leaves the rest in one cell', async () => {
 		await renderShowingSource('id,fact\n1,ok\n2,"{\n  ""a"": 1,\n  ""b');
 		await expect.poll(rows).toBe(2);

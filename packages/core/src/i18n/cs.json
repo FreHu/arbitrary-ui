@@ -806,6 +806,7 @@
 	"document.longRowsMore": "{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}",
 	"document.csvAsText": "Zobrazeno jako text, ne jako tabulka: záhlaví má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}} a příliš málo řádků jich má stejně. První, který ne:",
 	"document.csvAsTextNoRows": "Zobrazeno jako text, ne jako tabulka: pod záhlavím o dvou a více polích nejsou žádné řádky.",
+	"document.markdownAsText": "Zobrazeno jako text: rozvržení tohoto markdownu trvá příliš dlouho a stránka by zamrzla.",
 	"document.exportedFrom": "Exportováno z {brand}",
 	"link.missing": "„{file}“ v otevřené složce není",
 	"link.several": "„{file}“ v otevřené složce není; jsou tam tyto, s jinou velikostí písmen:",

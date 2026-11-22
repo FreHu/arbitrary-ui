@@ -806,6 +806,7 @@
 	"document.longRowsMore": "{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}",
 	"document.csvAsText": "Zobrazené ako text, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a príliš málo riadkov ich má rovnako. Prvý, ktorý nie:",
 	"document.csvAsTextNoRows": "Zobrazené ako text, nie ako tabuľka: pod hlavičkou s dvoma a viac poliami nie sú žiadne riadky.",
+	"document.markdownAsText": "Zobrazené ako text: rozloženie tohto markdownu trvá príliš dlho a stránka by zamrzla.",
 	"document.exportedFrom": "Exportované z {brand}",
 	"link.missing": "„{file}“ v otvorenom priečinku nie je",
 	"link.several": "„{file}“ v otvorenom priečinku nie je; sú tam tieto, s inou veľkosťou písmen:",

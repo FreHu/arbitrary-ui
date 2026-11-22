@@ -1978,6 +1978,9 @@ document:
   csvAsText: 'Zobrazené ako text, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a príliš málo riadkov ich má rovnako. Prvý, ktorý nie:'
   # The same, for a file with no rows under a header of two fields or more.
   csvAsTextNoRows: 'Zobrazené ako text, nie ako tabuľka: pod hlavičkou s dvoma a viac poliami nie sú žiadne riadky.'
+  # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
+  # doing it in the page would have frozen the page.
+  markdownAsText: 'Zobrazené ako text: rozloženie tohto markdownu trvá príliš dlho a stránka by zamrzla.'
   exportedFrom: 'Exportované z {brand}'
 
 link:

@@ -1978,6 +1978,9 @@ document:
   csvAsText: 'Zobrazeno jako text, ne jako tabulka: záhlaví má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}} a příliš málo řádků jich má stejně. První, který ne:'
   # The same, for a file with no rows under a header of two fields or more.
   csvAsTextNoRows: 'Zobrazeno jako text, ne jako tabulka: pod záhlavím o dvou a více polích nejsou žádné řádky.'
+  # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
+  # doing it in the page would have frozen the page.
+  markdownAsText: 'Zobrazeno jako text: rozvržení tohoto markdownu trvá příliš dlouho a stránka by zamrzla.'
   exportedFrom: 'Exportováno z {brand}'
 
 link:

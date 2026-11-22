@@ -61,6 +61,7 @@ Find + search:
 Workers + background work:
 
 - `worker-channel.ts`: one handler, runs in a worker or on the page when host's policy refuses workers. `doc-source.ts` hands a worker the document. `in-background.ts` for work nobody waits on.
+- a long markdown file is timed in a worker before the page reads it: `markdown-check.svelte.ts` (verdict per text), `markdown-check.worker.ts`, `markdown-check-dom.ts` (the one DOM piece micromark asks for). too slow -> shown as text, `MarkdownAsText.svelte`.
 
 Web media + links:
 

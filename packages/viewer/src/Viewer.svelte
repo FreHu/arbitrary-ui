@@ -5,11 +5,14 @@
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import CsvWarnings from './render/CsvWarnings.svelte';
+	import MarkdownAsText from './render/MarkdownAsText.svelte';
+	import { markdownCheck } from './render/markdown-check.svelte';
 	import { untrack } from 'svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import type { Reveal } from './render/context';
 	import {
 		altClickedValue,
+		readAsText,
 		readText,
 		withComments,
 		type ReadText
@@ -68,6 +71,10 @@
 	const read = $derived.by((): Read & { error?: string } => {
 		if (doc.value !== undefined)
 			return (lastGood = { value: doc.value, textFormat: 'json' });
+		// A long markdown text is first timed in a worker: reading one on the page could freeze it.
+		const verdict = markdownCheck.verdict(doc.text, doc.name);
+		if (verdict === 'checking') return lastGood;
+		if (verdict === 'slow') return (lastGood = readAsText(doc.text));
 		try {
 			return (lastGood = readText(doc.text, doc.name));
 		} catch (e) {
@@ -159,6 +166,8 @@
 		locale={doc.format.locale}
 		onreveal={revealRow}
 	/>
+{:else if read.markdownAsText}
+	<MarkdownAsText />
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}
 	<SaveViewBar

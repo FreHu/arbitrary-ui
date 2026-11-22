@@ -98,9 +98,12 @@
 	import DuplicateKeys from '@arbitrary-ui/viewer/render/DuplicateKeys.svelte';
 	import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
 	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
+	import MarkdownAsText from '@arbitrary-ui/viewer/render/MarkdownAsText.svelte';
+	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown-check.svelte.ts';
 	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 	import {
 		altClickedValue,
+		readAsText,
 		readText,
 		withComments
 	} from '@arbitrary-ui/viewer/source';
@@ -971,6 +974,8 @@
 	let duplicates = $state.raw<DuplicateKey[]>();
 	/** Holds what in a CSV's text the reader is told about: stray quotes, rows wider than the header. */
 	let csvProblems = $state.raw<CsvProblems>();
+	/** Marks a markdown file shown as its text: laying it out would take too long (markdownCheck). */
+	let markdownAsText = $state(false);
 	/** Holds what the data was last read as; it stays while half-typed text fails to parse. */
 	let textFormat = $state<TextFormat>('json');
 	/** Marks tab-separated data, for the file name shown. */
@@ -1045,6 +1050,7 @@
 			error = undefined;
 			duplicates = undefined;
 			csvProblems = undefined;
+			markdownAsText = false;
 			return;
 		}
 		if (!src.trim()) {
@@ -1052,14 +1058,20 @@
 			error = undefined;
 			duplicates = undefined;
 			csvProblems = undefined;
+			markdownAsText = false;
 			return;
 		}
+		// A long markdown text is first timed in a worker: reading one on the page could freeze it. Until
+		// that is done, the last document stays; then this reads the text the editor holds by then.
+		const verdict = markdownCheck.verdict(src, dataName, () => parse(text));
+		if (verdict === 'checking') return;
 		try {
-			const r = readText(src, dataName);
+			const r = verdict === 'slow' ? readAsText(src) : readText(src, dataName);
 			parsed = r.value;
 			comments = r.comments;
 			duplicates = r.duplicates;
 			csvProblems = r.csvProblems;
+			markdownAsText = !!r.markdownAsText;
 			parsedSource = r.source;
 			parsedText = r.text;
 			const spelledAs = parsedSource ? 'json' : r.parsed.yaml && 'yaml';
@@ -1987,6 +1999,8 @@
 					locale={format.locale}
 					onreveal={(path, from) => selectPathInEditor(path, from, 'csv')}
 				/>
+			{:else if markdownAsText}
+				<MarkdownAsText />
 			{/if}
 			{#if linkWaiting}
 				<LinkedFileBar
