@@ -1,14 +1,22 @@
 <script lang="ts">
-	import { countOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { SharedLabel } from '@arbitrary-ui/core/infer/hints';
 
 	/**
 	 * Lists the fields a folder's shared labels.json words, read only, with the file each comes from: the
 	 * Labels tab's editor holds only the data's own file, and these would otherwise show nowhere.
 	 */
-	let { shared }: { shared: SharedLabel[] } = $props();
+	let {
+		shared,
+		locale
+	}: {
+		shared: SharedLabel[];
+		/** Writes the count in this locale: the reader's number format. */
+		locale: string | undefined;
+	} = $props();
 
-	const n = $derived(countOf(shared.length));
+	const n = $derived(formatCount(shared.length, locale));
 </script>
 
 <details class="shared">

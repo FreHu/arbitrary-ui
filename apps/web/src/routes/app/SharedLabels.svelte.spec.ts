@@ -14,7 +14,8 @@ describe('the shared labels list', () => {
 					from: '01-tables/labels.json'
 				},
 				{ field: 'status', from: 'labels.json' }
-			]
+			],
+			locale: 'en'
 		});
 		const summary = page.getByText('2 fields worded by shared labels files');
 		await expect.element(summary).toBeVisible();

@@ -73,7 +73,11 @@
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
-	import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
+	import {
+		baseName,
+		extensionOf,
+		fileStem
+	} from '@arbitrary-ui/core/input/file-name';
 	import {
 		FOLDER_LABELS,
 		isBinaryFile,
@@ -874,6 +878,7 @@
 			},
 			showFiles,
 			pickFiles,
+			numberLocale: () => format.locale,
 			peekDoc: (read) => ({
 				text: read.text,
 				value: read.value,
@@ -1008,7 +1013,7 @@
 	/** Picks what the data editor colours the text as. */
 	const dataLanguage = $derived.by((): EditorLanguage => {
 		if (codeFile) {
-			const ext = dataName?.split('.').pop()?.toLowerCase();
+			const ext = dataName && extensionOf(dataName);
 			return ext === 'css' || ext === 'sql' ? ext : 'plaintext';
 		}
 		return textFormat === 'json'
@@ -1911,7 +1916,10 @@
 					{/if}
 				{:else}
 					<div class="labels">
-						{#if shared.length}<SharedLabels {shared} />{/if}
+						{#if shared.length}<SharedLabels
+								{shared}
+								locale={format.locale}
+							/>{/if}
 						<div class="labels-editor">
 							<MonacoEditor
 								bind:this={pane.of.labels}

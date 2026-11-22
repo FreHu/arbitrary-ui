@@ -11,6 +11,7 @@ import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {
 	GroupCommands,
@@ -68,6 +69,8 @@ export interface FoldersHost {
 	pickFiles(): Promise<void>;
 	/** Builds a document shown beside the table, as the preview would show it, read-only. */
 	peekDoc(read: PeekRead): ViewerDoc;
+	/** Returns the locale counts are written in: the reader's number format. */
+	numberLocale(): string | undefined;
 }
 
 /** Describes what a kind of folder needs from Folders: what shows, and how to show something else. */
@@ -147,6 +150,7 @@ function doesFor(
 			beside ? inBackground(h.peekAt(kind.id, path)) : kind.open(path),
 		enter: (path) => h.show(kind.id, path, at.mode),
 		fileClick: () => h.fileClick,
+		count: (n) => formatCount(n, h.host.numberLocale()),
 		...(changes && {
 			changes: {
 				ws: h.ws,

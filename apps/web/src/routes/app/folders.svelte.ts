@@ -6,7 +6,8 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Example, ExampleGroup } from '@arbitrary-ui/examples';
-import { countOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
@@ -68,12 +69,15 @@ const UNLISTED_NAMED = 3;
  * Says which subfolders couldn't be listed: a few by name and how many more, as a folder deleted
  * while it was being listed can leave hundreds.
  */
-export function unlistedNotice(names: readonly string[]): string {
+export function unlistedNotice(
+	names: readonly string[],
+	locale: string | undefined
+): string {
 	const more = Math.max(0, names.length - UNLISTED_NAMED);
 	return t('folders.unlisted', {
 		names: names.slice(0, UNLISTED_NAMED).join(', '),
 		count: more,
-		n: countOf(more)
+		n: formatCount(more, locale)
 	});
 }
 
@@ -204,13 +208,18 @@ export class Folders implements KindHost {
 		if (!at || !o || !o.files) return [];
 		const out: string[] = [];
 		if (o.unlisted?.length)
-			out.push(unlistedNotice(o.unlisted.map((u) => u.name)));
+			out.push(
+				unlistedNotice(
+					o.unlisted.map((u) => u.name),
+					this.host.numberLocale()
+				)
+			);
 		const tree = at.mode === 'tree' && treeOf(o, at.dir)?.tree;
 		if (tree && !tree.done)
 			out.push(
 				t('folders.walking', {
 					count: tree.seen,
-					n: countOf(tree.seen)
+					n: formatCount(tree.seen, this.host.numberLocale())
 				})
 			);
 		return out;

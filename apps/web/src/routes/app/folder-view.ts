@@ -9,7 +9,7 @@ import IconFolderPlus from '~icons/lucide/folder-plus';
 import IconPanelRight from '~icons/lucide/panel-right';
 import IconPencil from '~icons/lucide/pencil';
 import IconTrash from '~icons/lucide/trash-2';
-import { countOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isInFolder, joinPath } from '@arbitrary-ui/core/input/folder-path';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
@@ -62,6 +62,8 @@ export interface FolderDoes {
 	enter(path: string): void;
 	/** Says what Enter and a click on a file do, the reader's pick; Shift does the other. */
 	fileClick(): 'beside' | 'open';
+	/** Writes a count in the reader's number format. */
+	count(n: number): string;
 	/** Changes files on disk (rename, duplicate, delete), where the folder is the reader's own; not in the examples. */
 	changes?: { ws: Workspace; id: string; failed: (e: unknown) => void };
 }
@@ -240,7 +242,7 @@ export function folderPickedCommands(
 					!(await askToDelete(
 						t('folders.deleteConfirmPicked', {
 							count: n,
-							n: countOf(n)
+							n: does.count(n)
 						})
 					))
 				)
