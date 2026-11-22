@@ -6,7 +6,7 @@
  */
 import { chromium } from 'playwright';
 import { APP_URL as URL, loadExample, painted } from './lib/app.ts';
-import { frameLabel, type ProfileNode } from './lib/cpu-profile.ts';
+import { selfTimes, startProfile, stopProfile } from './lib/cpu-profile.ts';
 
 const browser = await chromium.launch();
 try {
@@ -48,24 +48,10 @@ try {
 		);
 
 	const cdp = await page.context().newCDPSession(page);
-	await cdp.send('Profiler.enable');
-	await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
-	await cdp.send('Profiler.start');
+	await startProfile(cdp, 100);
 	await button.click();
 	await painted(page);
-	const { profile } = (await cdp.send('Profiler.stop')) as {
-		profile: {
-			nodes: ProfileNode[];
-			samples: number[];
-			timeDeltas: number[];
-		};
-	};
-	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-	const self = new Map<string, number>();
-	profile.samples.forEach((id, i) => {
-		const name = frameLabel(byId.get(id)!);
-		self.set(name, (self.get(name) ?? 0) + profile.timeDeltas[i] / 1000);
-	});
+	const self = selfTimes(await stopProfile(cdp));
 	const total = [...self.values()].reduce((a, b) => a + b, 0);
 	console.log(`sampled ${total.toFixed(0)} ms`);
 	for (const [name, ms] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 25))

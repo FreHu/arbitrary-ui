@@ -7,7 +7,12 @@
  */
 import { chromium } from 'playwright';
 import { openApp, tableShown } from './lib/app.ts';
-import { frameLabel, type ProfileNode } from './lib/cpu-profile.ts';
+import {
+	selfTimes,
+	startProfile,
+	stopProfile,
+	totalTimes
+} from './lib/cpu-profile.ts';
 import { writeOrdersFile } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
@@ -16,36 +21,14 @@ const file = writeOrdersFile(N, 'csv');
 const browser = await chromium.launch();
 try {
 	const { page, cdp } = await openApp(browser);
-	await cdp.send('Profiler.enable');
-	await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
-	await cdp.send('Profiler.start');
+	await startProfile(cdp, 200);
 	const t0 = Date.now();
 	await page.locator('input[type=file]').first().setInputFiles(file);
 	await tableShown(page, N);
 	const ms = Date.now() - t0;
-	const { profile } = (await cdp.send('Profiler.stop')) as {
-		profile: { nodes: ProfileNode[]; samples: number[]; timeDeltas: number[] };
-	};
-
-	const byId = new Map(profile.nodes.map((n) => [n.id, n]));
-	const parent = new Map<number, number>();
-	for (const n of profile.nodes)
-		for (const c of n.children ?? []) parent.set(c, n.id);
-	const self = new Map<string, number>();
-	const total = new Map<string, number>();
-	profile.samples.forEach((id, i) => {
-		const dt = profile.timeDeltas[i] / 1000;
-		const leaf = byId.get(id)!;
-		self.set(frameLabel(leaf), (self.get(frameLabel(leaf)) ?? 0) + dt);
-		// Each function once per sample, however deep it recurses.
-		const seen = new Set<string>();
-		for (let n: number | undefined = id; n !== undefined; n = parent.get(n)) {
-			const l = frameLabel(byId.get(n)!);
-			if (seen.has(l)) continue;
-			seen.add(l);
-			total.set(l, (total.get(l) ?? 0) + dt);
-		}
-	});
+	const profile = await stopProfile(cdp);
+	const self = selfTimes(profile);
+	const total = totalTimes(profile);
 	const idle = ['(idle)', '(program)', '(root)'];
 	const busy = [...self]
 		.filter(([l]) => !idle.some((i) => l.startsWith(i)))
