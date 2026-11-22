@@ -1949,6 +1949,55 @@ function shopExportCsv(): string {
 	return `${String.fromCharCode(0xfeff)}${csv([header, ...rows])}`;
 }
 
+/**
+ * Generates a bank statement as banks' CSV exports write one: the account's details as `name;value`
+ * lines, a blank line, then the transactions, with decimal commas and day-first dates.
+ */
+function bankStatementCsv(): string {
+	const r = random(96);
+	const { pick } = r;
+	const day = (d: number) => `${String(d).padStart(2, '0')}.07.2026`;
+	const money = (n: number) => n.toFixed(2).replace('.', ',');
+	const kinds: [string, string, number, number][] = [
+		['Card payment', 'Café Central', -3, -60],
+		['Card payment', 'Grocery Market', -15, -140],
+		['Incoming payment', 'Acme Consulting Ltd.', 900, 2400],
+		['Outgoing payment', 'City Utilities', -40, -120],
+		['Cash withdrawal', 'ATM Main Street', -50, -300]
+	];
+	const opening = 4218.35;
+	let balance = opening;
+	const rows = Array.from({ length: 18 }, (_, i) => {
+		const [type, party, low, high] = pick(kinds);
+		const amount = Math.round(r.between(low, high) * 100) / 100;
+		balance += amount;
+		return [
+			day(1 + Math.floor((i * 30) / 18)),
+			money(amount),
+			party,
+			type === 'Incoming payment' ? `Invoice 2026-${100 + i}` : '',
+			type
+		];
+	});
+	const details = [
+		['account', '2900123456/2010'],
+		['iban', 'CZ0720100000002900123456'],
+		['currency', 'EUR'],
+		['openingBalance', money(opening)],
+		['closingBalance', money(balance)],
+		['periodStart', day(1)],
+		['periodEnd', day(31)]
+	];
+	const line = (cells: string[]) => cells.join(';');
+	return [
+		...details.map(line),
+		'',
+		line(['Date', 'Amount', 'Counterparty', 'Message', 'Type']),
+		...rows.map(line),
+		''
+	].join('\n');
+}
+
 /** Generates a Node service logging with pino: one JSON object per line. */
 function jsonLinesLog(): string {
 	const r = random(43);
@@ -4930,6 +4979,81 @@ const examples: Example[] = [
 				cs: 'Metadata',
 				sk: 'Metadáta',
 				uk: 'Метадані'
+			}
+		}
+	},
+	// A bank's CSV export: the account's details before the transactions read as a record of them,
+	// the transactions a table under it.
+	{
+		file: '01-tables/96-bank-statement',
+		raw: { ext: 'csv', text: bankStatementCsv() },
+		labels: {
+			account: {
+				cs: 'Účet',
+				sk: 'Účet',
+				uk: 'Рахунок'
+			},
+			iban: {
+				en: 'IBAN',
+				cs: 'IBAN',
+				sk: 'IBAN',
+				uk: 'IBAN'
+			},
+			currency: {
+				cs: 'Měna',
+				sk: 'Mena',
+				uk: 'Валюта'
+			},
+			openingBalance: {
+				cs: 'Počáteční zůstatek',
+				sk: 'Počiatočný zostatok',
+				uk: 'Початковий залишок'
+			},
+			closingBalance: {
+				cs: 'Konečný zůstatek',
+				sk: 'Konečný zostatok',
+				uk: 'Кінцевий залишок'
+			},
+			periodStart: {
+				cs: 'Od',
+				sk: 'Od',
+				uk: 'З'
+			},
+			periodEnd: {
+				cs: 'Do',
+				sk: 'Do',
+				uk: 'По'
+			},
+			rows: {
+				en: 'Transactions',
+				cs: 'Pohyby',
+				sk: 'Pohyby',
+				uk: 'Операції'
+			},
+			Date: {
+				cs: 'Datum',
+				sk: 'Dátum',
+				uk: 'Дата'
+			},
+			Amount: {
+				cs: 'Částka',
+				sk: 'Suma',
+				uk: 'Сума'
+			},
+			Counterparty: {
+				cs: 'Protistrana',
+				sk: 'Protistrana',
+				uk: 'Контрагент'
+			},
+			Message: {
+				cs: 'Zpráva',
+				sk: 'Správa',
+				uk: 'Повідомлення'
+			},
+			Type: {
+				cs: 'Typ',
+				sk: 'Typ',
+				uk: 'Тип'
 			}
 		}
 	},

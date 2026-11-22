@@ -7,7 +7,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 - **JSON**, including comments and trailing commas.
 - **YAML**. Its comments show as notes on their keys.
 - **XML**. It is read into the same kind of document as JSON, so everything below works on it ([customizing.md](customizing.md#xml)).
-- **CSV and TSV**. Numbers and dates are recognised, but ZIP codes, IDs and other codes stay exactly as written.
+- **CSV and TSV**. Numbers and dates are recognised, but ZIP codes, IDs and other codes stay exactly as written. Details written before the table, as bank statements write the account and its balances, show as fields above it.
 - **Logs**, one row per entry.
 - **Markdown**. Its tables are real tables and embedded data shows as data. A long file gets an outline of its headings.
 - **Sound files, pictures and video**, with what their files say about them.

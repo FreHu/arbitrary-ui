@@ -27,9 +27,12 @@
 	/** Counts the lines listed before "…and N more". */
 	const SHOWN = 5;
 	const count = (n: number) => formatCount(n, locale);
+	/** Returns the path of a row of the table: under its field when details come before it. */
+	const rowPath = (row: number) =>
+		problems.table === undefined ? [row] : [problems.table, row];
 	// A line number as the editor beside it writes it: 1502, not 1,502.
 	const quoteAt = (q: QuoteLine) => ({
-		path: [q.row],
+		path: rowPath(q.row),
 		text: t('document.quoteLine', { line: String(q.line) })
 	});
 	const strays = $derived(problems.strayQuotes ?? []);
@@ -90,7 +93,7 @@
 			n: count(long.length)
 		})}
 		places={long.slice(0, SHOWN).map((r) => ({
-			path: [r.row],
+			path: rowPath(r.row),
 			text: t('document.longRow', {
 				line: String(r.line),
 				count: r.fields,

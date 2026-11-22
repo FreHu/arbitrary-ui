@@ -143,14 +143,38 @@ function delimitedRows(text: string, rows: number) {
 	return lastCsv!.layout;
 }
 
-/** Finds a CSV's row, or the field of it the path names; a column the header doesn't have (computed), the row. */
+/**
+ * Finds a CSV's row, or the field of it the path names; a column the header doesn't have (computed),
+ * the row. With details before the table, a detail's line, or a row under the table's field.
+ */
 function locateDelimited(text: string, path: Path): TextRange | undefined {
+	const { details, table } = delimitedRows(text, 1);
+	if (table !== undefined) {
+		if (path[0] !== table) {
+			const detail = details?.find((d) => d.name === String(path[0]));
+			return detail && { start: detail.start, end: detail.end };
+		}
+		path = path.slice(1);
+	}
 	const index = Number(path[0]);
 	const { rows, names, delimiter } = delimitedRows(text, index + 1);
 	const row = rows[index];
 	const column = path.length > 1 ? names.indexOf(String(path[1])) : -1;
 	if (!row || column < 0) return row;
 	return fieldRanges(text, row, delimiter)[column] ?? row;
+}
+
+/**
+ * Finds the CSV row at `offset`; with details before the table, the detail whose line it's on, or the
+ * row under the table's field.
+ */
+function delimitedPathAt(text: string, offset: number): Path {
+	const { rows, details, table } = delimitedLayout(text, { offset });
+	const detail = details?.find((d) => offset >= d.start && offset <= d.end);
+	if (detail) return [detail.name];
+	const row = rows.findIndex((r) => offset <= r.end);
+	if (row < 0 || (table !== undefined && offset < rows[0].start)) return [];
+	return table === undefined ? [row] : [table, row];
 }
 
 /** Finds the path of the value at `offset` in the text: the field whose key or value it's on; a CSV's row. */
@@ -161,10 +185,9 @@ export function pathAt(
 ): Path {
 	if (format === 'markdown') return markdownPathAt(text, offset);
 	if (format === 'xml') return xmlPathAt(text, offset);
-	if (format === 'csv' || format === 'log') {
-		const rows =
-			format === 'csv' ? delimitedLayout(text, { offset }).rows : logRows(text);
-		const row = rows.findIndex((r) => offset <= r.end);
+	if (format === 'csv') return delimitedPathAt(text, offset);
+	if (format === 'log') {
+		const row = logRows(text).findIndex((r) => offset <= r.end);
 		return row < 0 ? [] : [row];
 	}
 	return format === 'yaml'

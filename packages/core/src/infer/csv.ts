@@ -21,6 +21,10 @@ export interface Delimited extends TypedRows {
 	delimiter: string;
 	/** Holds what in the text a reader should be told about; none, no field. */
 	problems?: CsvProblems;
+	/** Holds the details written before the table (preambleOf), by name; none, no field. */
+	details?: Record<string, unknown>;
+	/** Names the field the rows go under beside the details (tableKey); no details, no field. */
+	table?: string;
 }
 
 /** Holds what in a CSV's text is out of place, each by the rows it touches; a kind with none, no field. */
@@ -40,6 +44,11 @@ export interface CsvProblems {
 	 * the row after it, read into the same table. A header written at the very end names no row.
 	 */
 	repeatedHeaders?: QuoteLine[];
+	/**
+	 * Names the field the rows are under, when details come before the table (Delimited.table): a
+	 * row named above is that field's row, not the document's.
+	 */
+	table?: string;
 	/** Says the file is shown as its text, not as a table: it doesn't read as one (readsAsDelimitedFile). */
 	asText?: AsText;
 }
@@ -333,11 +342,17 @@ export function delimitedCells(text: string): {
 	repeatedHeaders: number[];
 	strayQuotes: QuoteLine[];
 	unclosedQuote?: QuoteLine;
+	/** Holds the details written before the table, when there are some (preambleOf). */
+	preamble?: Preamble;
 } {
-	const input = withoutBom(text);
+	const preamble = preambleOf(text);
+	const whole = withoutBom(text);
+	// The table alone, past the details; a quote's line still counts from the top of the file.
+	const from = preamble ? preamble.at - (text.length - whole.length) : 0;
+	const input = whole.slice(from);
 	let rows: string[][] = [];
 	const marked = new Map<string[], { kind: QuoteMark['kind']; line: number }>();
-	const lines = lineCounter(input);
+	const lines = lineCounter(whole);
 	const delimiter = walkRows(
 		input,
 		{ delimiter: delimiterOf(input) },
@@ -351,7 +366,7 @@ export function delimitedCells(text: string): {
 				rows.push(cells);
 				if (!mark) return;
 				if (mark.kind === 'open') unquoteCutField([cells]);
-				lines.count(mark.quote);
+				lines.count(from + mark.quote);
 				marked.set(cells, { kind: mark.kind, line: lines.line });
 			}
 		}
@@ -371,8 +386,76 @@ export function delimitedCells(text: string): {
 		strayQuotes: found
 			.filter((f) => f.kind === 'stray')
 			.map(({ row, line }) => ({ row, line })),
-		...unclosed(found)
+		...unclosed(found),
+		...(preamble ? { preamble } : {})
 	};
+}
+
+/**
+ * Holds the details a CSV writes before its table, as a bank statement writes its account and
+ * balances: each line's name and value as written, where the line sits in the text; and where the
+ * table's header starts.
+ */
+export interface Preamble {
+	details: { name: string; value: string; start: number; end: number }[];
+	/** Says where the table's header starts, an offset into the text. */
+	at: number;
+}
+
+/** Sets how many detail lines a CSV may write before its table: more is a table of two columns. */
+const MOST_DETAILS = 100;
+
+/**
+ * Finds the `name;value` lines a CSV writes before its table, as Fio's and DKB's bank statements do:
+ * every line up to the table is two fields with a name, or blank, there are two such lines at
+ * least, a blank line comes before the table's header, and that header has more than two fields.
+ * Returns undefined for anything else, a plain CSV first among them.
+ */
+export function preambleOf(text: string): Preamble | undefined {
+	const input = withoutBom(text);
+	const bom = text.length - input.length;
+	const details: Preamble['details'] = [];
+	let start = 0;
+	let blank = false;
+	let at: number | undefined;
+	walkRows(
+		input,
+		{ delimiter: delimiterOf(input) },
+		{
+			row: (cells, end) => {
+				const filled = withoutTrailingBlanks(cells);
+				if (!filled.length) {
+					blank = true;
+				} else if (
+					filled.length === 2
+					&& filled[0].trim()
+					&& details.length < MOST_DETAILS
+				) {
+					details.push({
+						name: filled[0].trim(),
+						value: filled[1],
+						start: start + bom,
+						end: end + bom
+					});
+					blank = false;
+				} else {
+					if (filled.length > 2 && blank && details.length >= 2) at = start;
+					return true;
+				}
+				start = end;
+			}
+		},
+		64_000
+	);
+	if (at === undefined || !readsAsTable(input.slice(at))) return;
+	return { details, at: at + bom };
+}
+
+/** Returns a row's cells up to its last filled one: `key;value;` is two fields. */
+function withoutTrailingBlanks(cells: string[]): string[] {
+	let n = cells.length;
+	while (n > 0 && !cells[n - 1].trim()) n--;
+	return n === cells.length ? cells : cells.slice(0, n);
 }
 
 /** Finds the rows read past a quote, by the cells walkRows gave them, with their lines. */
@@ -397,6 +480,7 @@ function unclosed(found: (QuoteLine & { kind: QuoteMark['kind'] })[]) {
 export function parseDelimited(text: string): Delimited {
 	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
 		delimitedCells(text);
+	const { preamble } = cells;
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
 	const longRows = longRowsOf(text, head, body);
@@ -407,11 +491,31 @@ export function parseDelimited(text: string): Delimited {
 		...(longRows.length ? { longRows } : {}),
 		...(repeatedHeaders.length ? { repeatedHeaders } : {})
 	};
+	const table = preamble && tableKey(preamble);
+	if (table && Object.keys(problems).length) problems.table = table;
 	return {
 		...typedRows(head, body, delimiter, separators),
 		delimiter,
-		...(Object.keys(problems).length ? { problems } : {})
+		...(Object.keys(problems).length ? { problems } : {}),
+		...(preamble && { details: detailsOf(preamble, delimiter), table })
 	};
+}
+
+/**
+ * Reads the details written before a table as one record, each value read as a column's would be:
+ * `12894,79` a number, `01.07.2024` a date.
+ */
+function detailsOf(
+	preamble: Preamble,
+	delimiter: string
+): Record<string, unknown> {
+	const { details } = preamble;
+	return typedRows(
+		details.map((d) => d.name),
+		[details.map((d) => d.value)],
+		delimiter,
+		[]
+	).rows[0];
 }
 
 /** Finds the rows with more fields than the header, with the lines they start on. */
@@ -781,12 +885,19 @@ export function delimitedLayout(
 	rows: { start: number; end: number }[];
 	names: string[];
 	delimiter: string;
+	/** Holds the details written before the table, each by its name and line (preambleOf). */
+	details?: { name: string; start: number; end: number }[];
+	/** Names the field the rows are under when there are details (tableKey). */
+	table?: string;
 } {
-	const bom = text.length - withoutBom(text).length;
+	const preamble = preambleOf(text);
+	const whole = withoutBom(text);
+	const bom = text.length - whole.length;
+	const from = preamble ? preamble.at - bom : 0;
 	const ends: { start: number; end: number }[] = [];
 	let head: string[] | undefined;
-	let previous = bom;
-	const input = withoutBom(text);
+	let previous = bom + from;
+	const input = whole.slice(from);
 	// Past its line break by at most two characters: the row reaches `offset`. A data row
 	// at least, which an offset in the header names.
 	const enough = (end: number) =>
@@ -800,7 +911,7 @@ export function delimitedLayout(
 		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
 		{
 			row: (cells, end) => {
-				const at = end + bom;
+				const at = end + bom + from;
 				if (!head) head = cells;
 				else if (!repeatsHeader(cells, head))
 					ends.push({ start: previous, end: at });
@@ -816,8 +927,27 @@ export function delimitedLayout(
 	return {
 		rows: ends.map(({ start, end }) => ({ start, end: trimmed(end) })),
 		names: headerNames(head ?? []),
-		delimiter
+		delimiter,
+		...(preamble && {
+			details: preamble.details.map(({ name, start, end }) => ({
+				name,
+				start,
+				end: trimmed(end)
+			})),
+			table: tableKey(preamble)
+		})
 	};
+}
+
+/**
+ * Names the field a CSV's rows go under when details come before them (preambleOf): `rows`, unless
+ * a detail is named that.
+ */
+export function tableKey(preamble: Preamble): string {
+	const taken = new Set(preamble.details.map((d) => d.name));
+	let key = 'rows';
+	for (let n = 2; taken.has(key); n++) key = `rows ${n}`;
+	return key;
 }
 
 /**
@@ -922,9 +1052,15 @@ export function asTextReason(text: string): AsText {
  * Decides whether a file named as CSV or TSV reads as one: a header of two fields or more, and most of
  * the first rows as wide as it. Its name already says what it is, so a row or two of another width (a
  * value with an unquoted comma) doesn't make it text, as it does pasted text (looksDelimited); one that
- * doesn't read as one shows as its text (asTextReason says why).
+ * doesn't read as one shows as its text (asTextReason says why). Details written before the table
+ * (preambleOf) leave it a table too.
  */
 export function readsAsDelimitedFile(text: string): boolean {
+	return readsAsTable(text) || preambleOf(text) !== undefined;
+}
+
+/** Tells whether the text, from its first row, is a header and rows mostly as wide as it. */
+function readsAsTable(text: string): boolean {
 	const [head, ...body] = sampleRows(withoutBom(text));
 	if (!head || head.length < 2 || !body.length) return false;
 	const wide = body.filter((row) => row.length === head.length).length;

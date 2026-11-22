@@ -1,0 +1,27 @@
+account;2900123456/2010
+iban;CZ0720100000002900123456
+currency;EUR
+openingBalance;4218,35
+closingBalance;8676,88
+periodStart;01.07.2026
+periodEnd;31.07.2026
+
+Date;Amount;Counterparty;Message;Type
+01.07.2026;-59,21;Café Central;;Card payment
+02.07.2026;-42,68;Grocery Market;;Card payment
+04.07.2026;-25,92;Café Central;;Card payment
+06.07.2026;1786,08;Acme Consulting Ltd.;Invoice 2026-103;Incoming payment
+07.07.2026;-8,52;Café Central;;Card payment
+09.07.2026;-30,33;Café Central;;Card payment
+11.07.2026;-17,80;Café Central;;Card payment
+12.07.2026;-114,97;ATM Main Street;;Cash withdrawal
+14.07.2026;-46,94;Café Central;;Card payment
+16.07.2026;-47,21;Café Central;;Card payment
+17.07.2026;-85,86;City Utilities;;Outgoing payment
+19.07.2026;1096,91;Acme Consulting Ltd.;Invoice 2026-111;Incoming payment
+21.07.2026;-41,72;Café Central;;Card payment
+22.07.2026;-46,43;Grocery Market;;Card payment
+24.07.2026;-25,55;Café Central;;Card payment
+26.07.2026;2270,84;Acme Consulting Ltd.;Invoice 2026-115;Incoming payment
+27.07.2026;-87,24;City Utilities;;Outgoing payment
+29.07.2026;-14,92;Café Central;;Card payment

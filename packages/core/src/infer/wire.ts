@@ -282,16 +282,21 @@ function json(text: string): Parsed {
 	return noting({ value }, jsonDuplicates(text, value));
 }
 
-/** Reads CSV or TSV text: its rows, with the hints its header and decimals state and what is out of place. */
+/**
+ * Reads CSV or TSV text: its rows, with the hints its header and decimals state and what is out of
+ * place. Details written before the table (a bank statement's account and balances) make it a record
+ * of them, the rows under one field of it.
+ */
 function readDelimited(text: string): Parsed {
 	const read = parseDelimited(text);
+	const { details, table } = read;
 	return withHints(
 		{
-			value: read.rows,
+			value: details && table ? { ...details, [table]: read.rows } : read.rows,
 			csv: read.delimiter,
 			...(read.problems ? { csvProblems: read.problems } : {})
 		},
-		tableHints([], read, readsAsProse)
+		tableHints(table ? [table] : [], read, readsAsProse)
 	);
 }
 
