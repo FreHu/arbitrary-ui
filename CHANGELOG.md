@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- The `pinned` hint takes `"left"` or `"right"`; `true` and `false` are gone.
+
 - A column heading's filter funnel takes a click anywhere in the 24-pixel square around it, as WCAG 2.2 asks of a button beside another, without the heading growing to make room.
 
 - A date column's earliest or latest in the totals row no longer says its dates "aren't numbers and are left out": that note is for a sum or an average, the only totals that leave out what isn't an amount.

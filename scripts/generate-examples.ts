@@ -4953,8 +4953,8 @@ const examples: Example[] = [
 		file: '01-tables/33-pinned-columns',
 		data: monthlyUnits(),
 		hints: {
-			sku: { pinned: true },
-			name: { pinned: true },
+			sku: { pinned: 'left' },
+			name: { pinned: 'left' },
 			total: { pinned: 'right' }
 		},
 		labels: THING_NAME

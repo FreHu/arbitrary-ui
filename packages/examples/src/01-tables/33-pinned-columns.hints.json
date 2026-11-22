@@ -1,9 +1,9 @@
 {
 	"sku": {
-		"pinned": true
+		"pinned": "left"
 	},
 	"name": {
-		"pinned": true
+		"pinned": "left"
 	},
 	"total": {
 		"pinned": "right"

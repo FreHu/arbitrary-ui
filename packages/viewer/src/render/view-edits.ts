@@ -192,7 +192,7 @@ export function tableViewEdits(
 					at,
 					'pinned',
 					pin === false ? null : pin,
-					h?.pinned === true ? 'left' : h?.pinned || undefined
+					h?.pinned
 				),
 				...edit(
 					at,

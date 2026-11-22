@@ -370,8 +370,8 @@ export class ColumnModel {
 		const p =
 			this.userPins.get(c)
 			?? this.columnHints.get(c)?.pinned
-			?? (!!this.#host.pivot() && c === KEY_COLUMN);
-		return p === true ? 'left' : p || undefined;
+			?? (this.#host.pivot() && c === KEY_COLUMN ? 'left' : undefined);
+		return p || undefined;
 	};
 
 	/**

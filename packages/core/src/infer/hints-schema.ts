@@ -111,15 +111,10 @@ const HINT_PROPERTIES = {
 			'true: do not show this field; an exported page still carries it (see "mask"). A table column starts hidden and stays in the column list, so the reader can show it. In a table of 50 rows or more, a column fewer than 1 in 20 rows fill starts hidden; false shows it'
 	},
 	pinned: choices(
-		'On a column: keep it at an edge while the table scrolls sideways. A `"detail"` column is never pinned',
+		'On a column: keep it at an edge while the table scrolls sideways. Without it a column scrolls with the rest, but for a comparison\'s key column, which starts pinned left. A `"detail"` column is never pinned',
 		[
-			[true, 'At the left edge'],
 			['left', 'At the left edge'],
-			['right', 'At the right edge'],
-			[
-				false,
-				"Not pinned, also a column pinned by default (a comparison's key column)"
-			]
+			['right', 'At the right edge']
 		]
 	),
 	detail: {

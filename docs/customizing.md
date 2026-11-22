@@ -218,7 +218,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`order`**: the columns to lead with. The others follow instead of hiding.
-- **`pinned`**: keep a column at an edge while the table scrolls sideways. `true` or `"left"` pins it on the left, and `"right"` on the right, for example a total or a status. You can also set it from the column's menu.
+- **`pinned`**: keep a column at an edge while the table scrolls sideways. `"left"` or `"right"` pins it to that edge, for example a total or a status on the right. Without the hint a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned on the left. You can also set it from the column's menu.
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
 - **`cards`**, on the table: `true` shows every column below its row, so each row reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and Save to hints writes it.

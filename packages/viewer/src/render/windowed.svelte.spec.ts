@@ -31,7 +31,7 @@ describe('a wide table', () => {
 	});
 
 	it('keeps pinned columns rendered wherever it is scrolled', async () => {
-		await show(wide, { orderId: { pinned: true } });
+		await show(wide, { orderId: { pinned: 'left' } });
 		const box = table().closest('.scroll-box')!;
 		box.scrollLeft = box.scrollWidth;
 		await expect.poll(headings).toContain('metric_117');

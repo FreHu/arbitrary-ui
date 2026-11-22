@@ -13,6 +13,7 @@ import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objec
 import addedText from '@arbitrary-ui/examples/01-tables/65-orders-with-added-columns.json?raw';
 import addedHints from '@arbitrary-ui/examples/01-tables/65-orders-with-added-columns.hints.json?raw';
 import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
+import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
 import translations from '@arbitrary-ui/examples/04-comparisons/14-translations.json';
 import environments from '@arbitrary-ui/examples/04-comparisons/15-environment-config.json';
 import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
@@ -549,6 +550,13 @@ describe('comparisons', () => {
 		await expect
 			.poll(() => table().querySelectorAll('.au-diff').length)
 			.toBeGreaterThan(0);
+	});
+	it('the key column starts pinned on the left, with no hint asking for it', async () => {
+		await show(environments);
+		const key = [...table().querySelectorAll('th')].find(
+			(th) => th.getAttribute('data-key') === KEY_COLUMN
+		);
+		expect(key?.matches('.pinned.pin-edge')).toBe(true);
 	});
 });
 
