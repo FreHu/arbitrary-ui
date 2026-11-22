@@ -272,3 +272,26 @@ describe('the keyboard in a flat table', () => {
 		expect(document.activeElement).toBe(link('docs/notes.md').element());
 	});
 });
+
+describe('the keyboard in a table with nothing to focus in its rows', () => {
+	it('the table takes the focus, and the arrows move a cursor row without picking it', async () => {
+		await show(files);
+		const grid = document.querySelector<HTMLElement>('table.au-table')!;
+		grid.focus();
+		const cursor = () =>
+			document
+				.querySelector('tr.au-active')
+				?.textContent?.replace(/\s+/g, ' ')
+				.trim();
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(cursor).toMatch(/setup\.md/);
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(cursor).toMatch(/usage\.md/);
+		await userEvent.keyboard('{End}');
+		await expect.poll(cursor).toMatch(/README\.md/);
+		expect(document.querySelectorAll('tr.au-selected')).toHaveLength(0);
+		expect(grid.getAttribute('aria-activedescendant')).toBeTruthy();
+		grid.blur();
+		await expect.poll(cursor).toBeUndefined();
+	});
+});

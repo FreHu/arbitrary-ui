@@ -188,14 +188,40 @@
 		const n = tiles.findIndex((t) => (t as HTMLElement).offsetTop !== top);
 		return n < 0 ? tiles.length || 1 : n;
 	}
+	/** Marks that the grid itself has focus, not picking: its arrows move a cursor tile. */
+	let browsing = $state(false);
+	/** Tells whether a tile is the cursor's: while picking, or while the grid has focus. */
+	const cursorOn = $derived(sel.on || browsing);
 	/** Moves and picks by key while picking, as the table does; arrows step a tile, Up and Down a line. */
 	function onGridKey(e: KeyboardEvent) {
-		// Not picking: the arrows move between the tiles' links.
+		if ((e.target as Element).closest('input, select, textarea')) return;
+		// Not picking: from a tile's link, the arrows move between the links; on the grid itself, a
+		// cursor tile, picking nothing.
 		if (!sel.on) {
-			if (grid) tileKey(e, grid, perLine());
+			if (e.target !== grid) {
+				if (grid) tileKey(e, grid, perLine());
+				return;
+			}
+			if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+			const move = {
+				ArrowLeft: -1,
+				ArrowRight: 1,
+				ArrowUp: -perLine(),
+				ArrowDown: perLine()
+			}[e.key];
+			if (move !== undefined) sel.step(move);
+			else if (e.key === 'Home' || e.key === 'End') sel.jump(e.key);
+			else {
+				// The host's keys on the cursor's tile (Enter opens it).
+				if (sel.activeRow) {
+					const i = Number(sel.activeRow.key);
+					runKey(e, commandsOn(i), editOn(i));
+				}
+				return;
+			}
+			e.preventDefault();
 			return;
 		}
-		if ((e.target as Element).closest('input, select, textarea')) return;
 		const step = {
 			ArrowLeft: -1,
 			ArrowRight: 1,
@@ -268,13 +294,17 @@
 	<ul
 		class="grid {size}"
 		bind:this={grid}
-		role={sel.on ? 'listbox' : undefined}
+		role={cursorOn ? 'listbox' : undefined}
 		aria-multiselectable={sel.on || undefined}
 		aria-label={sel.on ? t('table.selectItems') : undefined}
-		aria-activedescendant={sel.on && sel.activeRow
+		aria-activedescendant={cursorOn && sel.activeRow
 			? `${tileId}-${sel.activeRow.key}`
 			: undefined}
-		tabindex={sel.on ? 0 : undefined}
+		tabindex={0}
+		onfocus={(e) => {
+			if (e.target === grid) browsing = true;
+		}}
+		onblur={() => (browsing = false)}
 		onkeydown={onGridKey}
 	>
 		{#each shown as { row, i } (i)}
@@ -285,10 +315,10 @@
 			<li
 				class="au-tile tile"
 				class:au-selected={sel.on && sel.selected.has(i)}
-				class:au-active={sel.on && sel.active === i}
+				class:au-active={cursorOn && sel.active === i}
 				data-row={i}
-				id={sel.on ? `${tileId}-${i}` : undefined}
-				role={sel.on ? 'option' : undefined}
+				id={cursorOn ? `${tileId}-${i}` : undefined}
+				role={cursorOn ? 'option' : undefined}
 				aria-selected={sel.on ? sel.selected.has(i) : undefined}
 				oncontextmenu={(e) => openMenu(e, i)}
 				onmousedown={(e) => sel.holdText(e)}

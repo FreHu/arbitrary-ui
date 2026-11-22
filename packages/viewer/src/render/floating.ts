@@ -16,6 +16,16 @@ export function below(anchor: Element): { x: number; y: number } {
 /** Narrower than this, a popup is a sheet along the bottom edge: next to a finger it won't fit. */
 const SHEET_BELOW = 640;
 
+/** Remembers whether the reader last pressed a key or a pointer: what opened a popup. */
+let keyLast = true;
+if (typeof document !== 'undefined') {
+	document.addEventListener('keydown', () => (keyLast = true), true);
+	document.addEventListener('pointerdown', () => (keyLast = false), true);
+}
+
+/** Tells whether the last input was a key, not a pointer; before any, the focus ring decides. */
+const lastInputWasKey = () => keyLast;
+
 /**
  * Places a fixed-position popup at x/y, flipped left or up when it would leave the screen, and
  * closes it on a click outside, the page scrolling (the anchor moves away), resize or blur.
@@ -47,7 +57,9 @@ export function floating(
 	node.showPopover();
 	if (o.focus) {
 		const selector = o.focus;
-		const fromKeyboard = !!opener?.matches(':focus-visible');
+		// The ring alone can mislead: focus a key put on a table stays when a click lands inside it.
+		const fromKeyboard =
+			lastInputWasKey() && !!opener?.matches(':focus-visible');
 		inBackground(
 			tick().then(() =>
 				(o.focusOnlyFromKeyboard && !fromKeyboard

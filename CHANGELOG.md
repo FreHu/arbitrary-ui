@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A table or a gallery takes the keyboard itself: Tab to it and the arrow keys move a cursor row or tile, with no need to turn on Select items.
+
 - Arrow keys move through tables, trees and tiles as a file manager's do, and Left and Right move between a toolbar's buttons; a focused button among the folder's layout buttons shows its whole focus ring.
 
 - A folder's layout buttons (Details, Tree, icon sizes) and New file and New folder sit at the start of its toolbar, in the same place in every layout; Rows, Cards and Code are gone there.

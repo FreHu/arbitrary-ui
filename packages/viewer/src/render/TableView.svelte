@@ -1268,11 +1268,45 @@
 		});
 	});
 
-	/** Reads selection keys first (see RowSelection.handleKey), then the table's own. */
+	/** Marks that the table itself has focus, not picking: its arrows move a cursor row (browseKey). */
+	let browsing = $state(false);
+	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
+	const cursorOn = $derived(sel.on || browsing);
+
+	/** Moves the cursor row without picking: arrows, the page keys, Home and End. */
+	function browseKey(e: KeyboardEvent): boolean {
+		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
+		switch (e.key) {
+			case 'ArrowDown':
+				sel.step(1);
+				return true;
+			case 'ArrowUp':
+				sel.step(-1);
+				return true;
+			case 'PageDown':
+			case 'PageUp':
+			case 'Home':
+			case 'End':
+				sel.jump(e.key);
+				return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Reads selection keys first (see RowSelection.handleKey), or, not picking, the cursor's keys on the
+	 * table itself (browseKey); then the table's own.
+	 */
 	function onBoxKey(e: KeyboardEvent) {
-		if (!sel.on || (e.target as Element).closest('input, select, textarea'))
-			return;
-		if (sel.handleKey(e)) {
+		if ((e.target as Element).closest('input, select, textarea')) return;
+		if (!sel.on) {
+			// A key on a link or button in a row is that line's (treeKey).
+			if (e.target !== grid) return;
+			if (browseKey(e)) {
+				e.preventDefault();
+				return;
+			}
+		} else if (sel.handleKey(e)) {
 			e.preventDefault();
 			return;
 		}
@@ -1699,22 +1733,27 @@
 				bind:clientWidth={boxWidth}
 				onscroll={strip.windowed ? windowing.onscroll : undefined}
 			>
-				<!-- A grid while selecting: focusable, so the arrow keys reach it, its rows its
-				     children as a grid's must be, and the active row named to a screen reader. -->
+				<!-- Focusable, so the arrow keys reach its rows: a grid while it has a cursor row
+				     (selecting, or focused itself), its rows its children as a grid's must be, and
+				     the cursor's row named to a screen reader. -->
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<table
 					bind:this={grid}
+					onfocus={(e) => {
+						if (e.target === grid) browsing = true;
+					}}
+					onblur={() => (browsing = false)}
 					class="au-table rows-table"
 					class:au-fixed={fixedWidths}
 					class:au-cards={cm.cards}
 					class:au-cards-grid={cardsPerRow > 1}
 					style:--cards-per-row={cardsPerRow > 1 ? cardsPerRow : undefined}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
-					tabindex={sel.on ? 0 : undefined}
+					tabindex={0}
 					onkeydown={onBoxKey}
-					role={sel.on ? 'grid' : undefined}
+					role={cursorOn ? 'grid' : undefined}
 					aria-multiselectable={sel.on || undefined}
-					aria-activedescendant={sel.on && sel.activeRow
+					aria-activedescendant={cursorOn && sel.activeRow
 						? rowId(sel.activeRow.key)
 						: undefined}
 				>
@@ -2177,9 +2216,9 @@
 		class:au-has-detail={detailed.length > 0}
 		class:au-differs={rv.diffs && differs(row)}
 		class:au-selected={sel.on && sel.selected.has(row.key)}
-		class:au-active={sel.on && sel.active === row.key}
+		class:au-active={cursorOn && sel.active === row.key}
 		data-row={row.key}
-		id={sel.on ? rowId(row.key) : undefined}
+		id={cursorOn ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
 		onclickcapture={(e) => runClick(e, commandsOn(row.key), editOn(row.key))}
 		onmousedown={(e) => sel.holdText(e)}

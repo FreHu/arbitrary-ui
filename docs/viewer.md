@@ -28,7 +28,7 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 
 Large tables are split into pages.
 
-The arrow keys work as in a file manager. Left and Right move between a toolbar's buttons. In a table, Up and Down move between rows; in a tree, Right opens a folder or steps into it, and Left closes it or steps out. Among tiles, all four arrows move from tile to tile.
+The arrow keys work as in a file manager. Left and Right move between a toolbar's buttons. In a table, Up and Down move between rows, from a row's link or from the table itself, which Tab reaches; in a tree, Right opens a folder or steps into it, and Left closes it or steps out. Among tiles, all four arrows move from tile to tile.
 
 Other shapes get their own layout:
 
