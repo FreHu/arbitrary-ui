@@ -3,6 +3,7 @@
 	import { t } from '../i18n/index';
 	import { heat } from './audio';
 	import { kHz } from './quality-words';
+	import SoundFrame from './SoundFrame.svelte';
 
 	/**
 	 * Draws the whole track as a spectrogram: time across, frequency up from 0 to the file's Nyquist
@@ -45,15 +46,14 @@
 	});
 </script>
 
-<figure
-	class="au-quality-picture picture sound-frame tall"
+<SoundFrame
+	bind:canvas
+	tag="figure"
+	class="au-quality-picture picture"
+	tall
 	role="img"
 	aria-label={t('music.quality.picture', { top: kHz(top, locale) })}
 >
-	<canvas
-		bind:this={canvas}
-		aria-hidden="true"
-	></canvas>
 	{#each ticks as hz (hz)}
 		<span
 			class="tick"
@@ -72,12 +72,12 @@
 			<span class="axis-label">{kHz(analysis.wall.hz, locale)}</span>
 		</span>
 	{/if}
-</figure>
+</SoundFrame>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.picture > canvas {
+		:global(.au-quality-picture > canvas) {
 			width: 100%;
 			height: 100%;
 			image-rendering: pixelated;
@@ -96,16 +96,16 @@
 				bottom: 1px;
 				padding-inline: 0.25rem;
 				border-radius: var(--radius-sm);
-				background-color: rgb(16 15 12 / 0.75);
+				background-color: color-mix(in srgb, var(--sound-bg) 75%, transparent);
 				color: rgb(231 229 228);
 			}
 		}
 		.wall {
-			border-top: 1px dashed rgb(125 211 252 / 0.9);
+			border-top: 1px dashed rgb(var(--sound-accent) / 0.9);
 			& > .axis-label {
 				left: auto;
 				right: 0.375rem;
-				color: rgb(125 211 252);
+				color: rgb(var(--sound-accent));
 			}
 		}
 	}

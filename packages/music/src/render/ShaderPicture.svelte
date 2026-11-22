@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { t } from '../i18n/index';
-	import { ShaderRun, type ShaderProblem } from './shader';
+	import { MAX_PIXELS, ShaderRun, type ShaderProblem } from './shader';
+	import SoundFrame from './SoundFrame.svelte';
+	import { runFrames, sizeCanvas, type SoundFrameProps } from './sound-frame';
 
 	/** Draws a visualizer the reader wrote, as a fragment shader (see shader.ts), while the sound plays. */
 	let {
@@ -10,16 +12,10 @@
 		running = true,
 		tall = false,
 		full = false
-	}: {
-		analyser: AnalyserNode;
+	}: SoundFrameProps & {
 		code: string;
 		/** Holds its file's name, for its messages. */
 		name: string;
-		/** Moves while true; stopped, the last frame stays. */
-		running?: boolean;
-		tall?: boolean;
-		/** Fills the screen. */
-		full?: boolean;
 	} = $props();
 
 	let canvas = $state<HTMLCanvasElement>();
@@ -34,8 +30,9 @@
 	$effect(() => {
 		const c = canvas;
 		if (!c) return;
+		// The screen's density, capped: a shader's cost grows with its pixels.
+		sizeCanvas(c, devicePixelRatio || 1, MAX_PIXELS);
 		const r = new ShaderRun(c, code, analyser);
-		r.fit();
 		run = r;
 		// The browser takes the GPU back from a shader too heavy to finish its frames.
 		const onLost = () => (lost = true);
@@ -49,16 +46,13 @@
 	$effect(() => {
 		const r = run;
 		if (!running || !r || r.problem || lost) return;
-		let frame = 0;
-		let last = 0;
 		// Frames counted over half a second: the rate the browser could keep, which a heavy shader
 		// pulls under the screen's own.
 		let counted = 0;
 		let since = 0;
-		const tick = (now: number) => {
-			// After a pause or a hidden tab, one frame's time rather than a jump.
-			r.draw(last ? Math.min(0.1, (now - last) / 1000) : 1 / 60);
-			last = now;
+		const stop = runFrames((seconds) => {
+			r.draw(seconds);
+			const now = performance.now();
 			if (!since) since = now;
 			else counted++;
 			if (now - since >= 500) {
@@ -66,27 +60,21 @@
 				counted = 0;
 				since = now;
 			}
-			frame = requestAnimationFrame(tick);
-		};
-		frame = requestAnimationFrame(tick);
+		});
 		return () => {
-			cancelAnimationFrame(frame);
+			stop();
 			fps = undefined;
 		};
 	});
 </script>
 
-<div
-	class={[
-		'au-visualizer au-shader sound-frame',
-		full ? 'full' : tall && 'tall'
-	]}
+<SoundFrame
+	bind:canvas
+	class="au-visualizer au-shader"
 	data-visual="shader"
+	{tall}
+	{full}
 >
-	<canvas
-		bind:this={canvas}
-		aria-hidden="true"
-	></canvas>
 	{#if fps !== undefined && canvas}
 		<!-- Shows what it costs this machine, and the size it's drawn at before stretching. -->
 		<p class="au-shader-fps fps readout">
@@ -109,7 +97,7 @@
 			{/if}
 		</div>
 	{/if}
-</div>
+</SoundFrame>
 
 <style>
 	@layer reset, base, components;

@@ -4,6 +4,8 @@
 // a starfield the beat flies through, and a flock of birds the beat startles. Canvas 2D only,
 // nothing to install.
 
+import { LOW_HZ, SOUND_BG } from './sound-frame';
+
 /** Holds what the sound is doing this frame, shared by every picture. */
 export class Listener {
 	/** Holds the waveform, -1…1. */
@@ -23,8 +25,8 @@ export class Listener {
 	step = 1;
 	#hzPerBin: number;
 	#bassAverage = 0;
-	#lastBeat = 0;
-	#last = 0;
+	#lastBeat = -Infinity;
+	#clock = 0;
 	private analyser: AnalyserNode;
 
 	constructor(analyser: AnalyserNode) {
@@ -34,10 +36,10 @@ export class Listener {
 		this.#hzPerBin = analyser.context.sampleRate / analyser.fftSize;
 	}
 
-	read(now: number) {
-		// After a pause or a hidden tab, one frame's worth rather than a jump.
-		this.step = this.#last ? Math.min(4, ((now - this.#last) * 60) / 1000) : 1;
-		this.#last = now;
+	/** Reads the sound for a frame that took `seconds`. */
+	read(seconds: number) {
+		this.step = seconds * 60;
+		this.#clock += seconds * 1000;
 		this.analyser.getFloatTimeDomainData(this.wave);
 		this.analyser.getByteFrequencyData(this.bins);
 		this.bass = this.band(20, 150);
@@ -48,8 +50,8 @@ export class Listener {
 		this.beat =
 			this.bass > 0.3
 			&& this.bass > this.#bassAverage * 1.3
-			&& now - this.#lastBeat > 250;
-		if (this.beat) this.#lastBeat = now;
+			&& this.#clock - this.#lastBeat > 250;
+		if (this.beat) this.#lastBeat = this.#clock;
 	}
 
 	/** Returns the mean loudness from `lo` to `hi` Hz, 0…1. */
@@ -96,11 +98,8 @@ export function createVisual(kind: VisualKind): Visual {
 	}
 }
 
-const BG = '#100f0c';
-
 /** Returns how opaque to paint over the last frame so it fades by `perFrame` each 60th of a second. */
 const fade = (perFrame: number, step: number) => 1 - (1 - perFrame) ** step;
-const LO = 40;
 const HI = 16000;
 
 /**
@@ -110,8 +109,8 @@ const HI = 16000;
 function spectrum(l: Listener, level: Float32Array) {
 	const n = level.length;
 	for (let i = 0; i < n; i++) {
-		const lo = LO * (HI / LO) ** (i / n);
-		const hi = LO * (HI / LO) ** ((i + 1) / n);
+		const lo = LOW_HZ * (HI / LOW_HZ) ** (i / n);
+		const hi = LOW_HZ * (HI / LOW_HZ) ** ((i + 1) / n);
 		// Highs are quieter in music: lifted a little so the right half moves too.
 		const v = Math.min(1, l.peak(lo, hi) ** 1.8 * (1 + i / n / 2));
 		level[i] = Math.max(v, level[i] - 0.03 * l.step);
@@ -127,7 +126,7 @@ function bars(): Visual {
 	return {
 		scale: 1,
 		draw(g, w, h, l) {
-			g.fillStyle = BG;
+			g.fillStyle = SOUND_BG;
 			g.fillRect(0, 0, w, h);
 			const floor = Math.round(h * 0.8);
 			const width = w / N;
@@ -157,7 +156,7 @@ function bars(): Visual {
 				g.fillRect(x, floor - cap[i] * (floor - 4) - 3, width - gap, 2);
 			}
 			// Cut into segments, as the LEDs were.
-			g.fillStyle = BG;
+			g.fillStyle = SOUND_BG;
 			for (let y = floor - 3; y > 0; y -= 4) g.fillRect(0, y, w, 1);
 		}
 	};

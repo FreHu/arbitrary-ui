@@ -9,7 +9,7 @@
 		height: 6rem;
 		overflow: hidden;
 		border-radius: var(--radius-md);
-		background-color: #100f0c;
+		background-color: var(--sound-bg);
 		&.tall {
 			height: 18rem;
 		}

@@ -1,27 +1,26 @@
 <script lang="ts">
 	import { heat } from './audio';
+	import SoundFrame from './SoundFrame.svelte';
+	import {
+		accent,
+		LOW_HZ,
+		prepare2d,
+		runFrames,
+		type SoundFrameProps
+	} from './sound-frame';
+
 	let {
 		analyser,
 		running = true,
 		tall = false,
 		full = false
-	}: {
-		analyser: AnalyserNode;
-		/** Scrolls while true; stopped, the picture stays as it was. */
-		running?: boolean;
-		/** Is the whole document: room to see the notes. */
-		tall?: boolean;
-		/** Fills the screen. */
-		full?: boolean;
-	} = $props();
+	}: SoundFrameProps = $props();
 
 	/** Sets a log frequency axis up to all the playback rate holds, so an encoder's cutoff shows; guides mark where the ear splits lows, mids and highs. */
-	const LO = 40;
 	const HI = $derived(analyser.context.sampleRate / 2);
 	const GUIDES = [200, 2000];
 	/** Sets the scroll speed by the clock, not the frame rate: a 144 Hz screen shows the same picture as a 60 Hz one. */
 	const PX_PER_SECOND = 60;
-	const MAX_GAP_MS = 200;
 
 	let canvas = $state<HTMLCanvasElement>();
 
@@ -33,19 +32,16 @@
 	/** Holds the canvas, bins and the pixel-row → bin map, set up once so stopping keeps the picture. */
 	const surface = $derived.by(() => {
 		const c = canvas;
-		const g = c?.getContext('2d');
+		// One pixel to a CSS pixel: it scrolls a pixel at a time, so a denser canvas would scroll slower.
+		const g = c && prepare2d(c, 1);
 		if (!c || !g) return undefined;
-		c.width = c.clientWidth;
-		c.height = c.clientHeight;
-		g.fillStyle = '#100f0c';
-		g.fillRect(0, 0, c.width, c.height);
 		const bins = new Uint8Array(analyser.frequencyBinCount);
 		const rows = Array.from({ length: c.height }, (_, y) => {
-			const f = LO * Math.pow(HI / LO, 1 - y / c.height);
+			const f = LOW_HZ * Math.pow(HI / LOW_HZ, 1 - y / c.height);
 			return Math.min(bins.length - 1, Math.round((f / HI) * bins.length));
 		});
 		const guides = GUIDES.map((hz) =>
-			Math.round(c.height * (1 - Math.log(hz / LO) / Math.log(HI / LO)))
+			Math.round(c.height * (1 - Math.log(hz / LOW_HZ) / Math.log(HI / LOW_HZ)))
 		);
 		return {
 			c,
@@ -59,43 +55,35 @@
 	$effect(() => {
 		if (!running || !surface) return;
 		const { c, g, bins, rows, guides } = surface;
-		let frame = 0;
-		let last = performance.now();
 		let owed = 0;
-		const tick = (now: number) => {
-			// A long gap (hidden tab, throttled frames) is a pause: catching up would smear one moment wide.
-			const gap = now - last;
-			owed += gap > MAX_GAP_MS ? 1 : (gap / 1000) * PX_PER_SECOND;
-			last = now;
+		return runFrames((seconds) => {
+			owed += seconds * PX_PER_SECOND;
 			const n = Math.floor(owed);
 			owed -= n;
-			if (n > 0) {
-				analyser.getByteFrequencyData(bins);
-				// Scroll left; the newest moment fills the right-hand columns.
-				g.drawImage(c, -n, 0);
-				const x = c.width - n;
-				for (let y = 0; y < c.height; y++) {
-					g.fillStyle = colour(bins[rows[y]] / 255);
-					g.fillRect(x, y, n, 1);
-				}
-				g.fillStyle = 'rgba(125, 211, 252, 0.5)';
-				for (const y of guides) g.fillRect(x, y, n, 1);
+			if (n < 1) return;
+			analyser.getByteFrequencyData(bins);
+			// Scroll left; the newest moment fills the right-hand columns.
+			g.drawImage(c, -n, 0);
+			const x = c.width - n;
+			for (let y = 0; y < c.height; y++) {
+				g.fillStyle = colour(bins[rows[y]] / 255);
+				g.fillRect(x, y, n, 1);
 			}
-			frame = requestAnimationFrame(tick);
-		};
-		frame = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(frame);
+			g.fillStyle = accent(0.5);
+			for (const y of guides) g.fillRect(x, y, n, 1);
+		});
 	});
 </script>
 
-<div class={['au-spectrogram sound-frame', full ? 'full' : tall && 'tall']}>
-	<canvas
-		bind:this={canvas}
-		aria-hidden="true"
-	></canvas>
+<SoundFrame
+	bind:canvas
+	class="au-spectrogram"
+	{tall}
+	{full}
+>
 	<span class="axis-label hz top">{Math.round(HI / 1000)} kHz</span>
-	<span class="axis-label hz bottom">40 Hz</span>
-</div>
+	<span class="axis-label hz bottom">{LOW_HZ} Hz</span>
+</SoundFrame>
 
 <style>
 	@layer reset, base, components;

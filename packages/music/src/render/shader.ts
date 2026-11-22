@@ -33,7 +33,7 @@ void main() {
 `;
 
 /** Past this many pixels a frame is drawn smaller and stretched: full screen costs what 720p does. */
-const MAX_PIXELS = 1280 * 720;
+export const MAX_PIXELS = 1280 * 720;
 
 export type ShaderProblem =
 	{ kind: 'compile'; log: string } | { kind: 'unavailable' } | { kind: 'lost' };
@@ -113,17 +113,6 @@ export class ShaderRun {
 		);
 		gl.uniform4f(this.#u.iMouse, 0, 0, 0, 0);
 		return undefined;
-	}
-
-	/** Sizes the drawing to the canvas's box, no larger than {@link MAX_PIXELS}. */
-	fit() {
-		const c = this.canvas;
-		const dpr = devicePixelRatio || 1;
-		const w = c.clientWidth * dpr;
-		const h = c.clientHeight * dpr;
-		const shrink = Math.min(1, Math.sqrt(MAX_PIXELS / Math.max(1, w * h)));
-		c.width = Math.max(1, Math.round(w * shrink));
-		c.height = Math.max(1, Math.round(h * shrink));
 	}
 
 	/** Draws one frame, `seconds` after the last. */
