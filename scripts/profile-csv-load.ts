@@ -5,19 +5,13 @@
  *
  *   node scripts/profile-csv-load.ts [rows]     (dev server, default 1000000; URL=http://localhost:5320 for a build)
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { openApp, tableShown } from './lib/app.ts';
 import { frameLabel, type ProfileNode } from './lib/cpu-profile.ts';
-import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
+import { writeOrdersFile } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 1_000_000);
-const dir = join(tmpdir(), 'arbitrary-ui-csv-load');
-mkdirSync(dir, { recursive: true });
-const file = join(dir, `orders-${N}.csv`);
-writeFileSync(file, ordersCsv(repeatOrders(loadHugeOrders(), N)));
+const file = writeOrdersFile(N, 'csv');
 
 const browser = await chromium.launch();
 try {

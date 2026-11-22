@@ -6,24 +6,14 @@
  *
  *   node scripts/measure-csv-load.ts [rows]     (dev server, default 100000; URL=http://localhost:5320 for a build)
  */
-import { mkdirSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { statSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { openApp, heapMb, longTasks, tableShown } from './lib/app.ts';
-import { loadHugeOrders, ordersCsv, repeatOrders } from './lib/huge-table.ts';
+import { writeOrdersFile } from './lib/huge-table.ts';
 
 const N = Number(process.argv[2] ?? 100_000);
-const rows = repeatOrders(loadHugeOrders(), N);
-const dir = join(tmpdir(), 'arbitrary-ui-csv-load');
-mkdirSync(dir, { recursive: true });
-const files = {
-	csv: join(dir, `orders-${N}.csv`),
-	json: join(dir, `orders-${N}.json`)
-};
-writeFileSync(files.csv, ordersCsv(rows));
-writeFileSync(files.json, JSON.stringify(rows));
+const files = { csv: writeOrdersFile(N, 'csv'), json: writeOrdersFile(N) };
 const runs = N > 200_000 ? [1] : [1, 2];
 
 const browser = await chromium.launch();

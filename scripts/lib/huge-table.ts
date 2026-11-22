@@ -17,14 +17,18 @@ export const repeatOrders = (base: Record<string, unknown>[], n: number) =>
 		orderNumber: `ORD-${String(i).padStart(9, '0')}`
 	}));
 
-/** Holds the files the million-row scripts write: big tables, heap snapshots. */
+/** Holds the files the large-table scripts write: big tables, heap snapshots. */
 export const MILLION_DIR = join(tmpdir(), 'arbitrary-ui-million');
 
-/** Writes `n` orders as a JSON file in MILLION_DIR, returning its path. */
-export function writeOrdersFile(n: number): string {
+/** Writes `n` orders as a JSON or CSV file in MILLION_DIR, returning its path. */
+export function writeOrdersFile(n: number, format: 'json' | 'csv' = 'json') {
 	mkdirSync(MILLION_DIR, { recursive: true });
-	const file = join(MILLION_DIR, `orders-${n}.json`);
-	writeFileSync(file, JSON.stringify(repeatOrders(loadHugeOrders(), n)));
+	const file = join(MILLION_DIR, `orders-${n}.${format}`);
+	const rows = repeatOrders(loadHugeOrders(), n);
+	writeFileSync(
+		file,
+		format === 'csv' ? ordersCsv(rows) : JSON.stringify(rows)
+	);
 	return file;
 }
 
