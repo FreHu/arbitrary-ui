@@ -1941,6 +1941,26 @@ document:
   duplicateKeyTitle: 'Ukázat poslední z nich v editoru'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
+  # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
+  # the rest of the file would end up in that one cell; instead the row is shown as written and the
+  # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same
+  # number formatted.
+  strayQuotes: |-
+    {count, plural,
+      one {Uvozovky otevřené v buňce se nikde nezavírají; řádek se zobrazuje tak, jak je zapsaný:}
+      few {Uvozovky otevřené ve {n} buňkách se nikde nezavírají; každý řádek se zobrazuje tak, jak je zapsaný:}
+      many {Uvozovky otevřené v {n} buňky se nikde nezavírají; každý řádek se zobrazuje tak, jak je zapsaný:}
+      other {Uvozovky otevřené v {n} buňkách se nikde nezavírají; každý řádek se zobrazuje tak, jak je zapsaný:}}
+  # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
+  quoteLine: 'řádek {line}'
+  # Tooltip on such a line where the editor can show it.
+  quoteLineTitle: 'Ukázat tento řádek v editoru'
+  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
+  strayQuotesMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
+  # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
+  # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
+  # inside a quoted field. The line of the quote follows it.
+  unclosedQuote: 'Uvozovky otevřené v buňce se nikde nezavírají; vše, co v souboru následuje, je v této jediné buňce:'
   exportedFrom: 'Exportováno z {brand}'
 
 link:

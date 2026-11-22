@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-22
+
+- A CSV row with a stray quote shows as written, and the rows after it read as their own rows instead of one cell holding the rest of the file or everything up to the next quoted field; a warning above the preview names the line of each such quote, a click selecting it in the editor. A quote that still leaves the rest of the file in one cell, a file cut off inside a quoted field among them, gets a warning naming its line.
+
 ## 2026-11-21
 
 - A Mermaid diagram's `accTitle` and `accDescr` name and describe it to a screen reader, in every kind of diagram drawn; a quadrant chart's dot names keep clear of the quarters' names, and one with no points yet names each quarter in its middle.

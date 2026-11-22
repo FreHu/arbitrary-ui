@@ -4,7 +4,8 @@ import {
 	looksDelimited,
 	parseDelimited,
 	readsAsProse,
-	tableHints
+	tableHints,
+	type QuoteLine
 } from './csv';
 import { isPlainObject } from './guards';
 import { parseLog, pinoLevels, type LogFormat } from './logs';
@@ -43,6 +44,10 @@ export interface Parsed {
 	xml?: boolean;
 	/** Lists the keys the JSON or YAML text writes twice or more in one object: `value` holds the last of each. */
 	duplicates?: DuplicateKey[];
+	/** Lists the CSV rows read as written past a stray quote. */
+	strayQuotes?: QuoteLine[];
+	/** Names the CSV row whose quote is never closed: its last cell holds the rest of the text. */
+	unclosedQuote?: QuoteLine;
 }
 
 /**
@@ -100,13 +105,7 @@ function readText(text: string): Parsed {
 		} catch {
 			// Not well-formed: text.
 		}
-	if (looksDelimited(text)) {
-		const read = parseDelimited(text);
-		return withHints(
-			{ value: read.rows, csv: read.delimiter },
-			tableHints([], read, readsAsProse)
-		);
-	}
+	if (looksDelimited(text)) return readDelimited(text);
 	return { value: text, comments: { $: { format: 'text' } } };
 }
 
@@ -155,13 +154,7 @@ export function parseResponse(text: string, name?: string): Parsed {
 			} catch (x) {
 				xmlError = x;
 			}
-		if (looksDelimited(text)) {
-			const read = parseDelimited(text);
-			return withHints(
-				{ value: read.rows, csv: read.delimiter },
-				tableHints([], read, readsAsProse)
-			);
-		}
+		if (looksDelimited(text)) return readDelimited(text);
 		const { value, duplicates } = readYaml(text);
 		if (typeof value === 'object' && value !== null) {
 			return noting(
@@ -277,6 +270,20 @@ function parseFramed(text: string): Parsed {
 function json(text: string): Parsed {
 	const value = parseJson(text);
 	return noting({ value }, jsonDuplicates(text, value));
+}
+
+/** Reads CSV or TSV text: its rows, with the hints its header and decimals state and the quotes out of place. */
+function readDelimited(text: string): Parsed {
+	const read = parseDelimited(text);
+	return withHints(
+		{
+			value: read.rows,
+			csv: read.delimiter,
+			...(read.strayQuotes ? { strayQuotes: read.strayQuotes } : {}),
+			...(read.unclosedQuote ? { unclosedQuote: read.unclosedQuote } : {})
+		},
+		tableHints([], read, readsAsProse)
+	);
 }
 
 /** Adds to `r` the keys its text repeats; none adds no field. */

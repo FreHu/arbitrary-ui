@@ -3,12 +3,11 @@
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { tooltip } from './tooltip';
+	import PlacesStrip from './PlacesStrip.svelte';
 
 	/**
 	 * Shows a strip above the document when its text writes a key twice or more in one object: which keys,
-	 * where, and that only the last of each is shown. With `onreveal`, a key is a button that shows
-	 * it in the host's editor. Printed too: it says something about the data.
+	 * where, and that only the last of each is shown.
 	 */
 	let {
 		duplicates,
@@ -24,7 +23,7 @@
 	/** Counts the keys listed before "…and N more". */
 	const SHOWN = 3;
 	const count = (n: number) => formatCount(n, locale);
-	const listed = $derived(
+	const places = $derived(
 		duplicates.slice(0, SHOWN).map((d) => {
 			const path = [...d.path, d.key];
 			return {
@@ -37,55 +36,19 @@
 			};
 		})
 	);
-	const more = $derived(duplicates.length - listed.length);
+	const more = $derived(duplicates.length - places.length);
 </script>
 
-<div
-	class="au-duplicate-keys banner warn strip"
-	role="status"
->
-	<span>
-		{t('document.duplicateKeys', {
-			count: duplicates.length,
-			n: count(duplicates.length)
-		})}
-	</span>
-	{#each listed as d, i (i)}
-		{#if onreveal}
-			<button
-				class="key reveal"
-				use:tooltip={t('document.duplicateKeyTitle')}
-				onclick={(e) => onreveal(d.path, e.currentTarget)}
-			>
-				{d.text}
-			</button>
-		{:else}
-			<span class="key">{d.text}</span>
-		{/if}
-	{/each}
-	{#if more > 0}
-		<span>
-			{t('document.duplicateKeysMore', { count: more, n: count(more) })}
-		</span>
-	{/if}
-</div>
-
-<style>
-	@layer reset, base, components;
-	@layer components {
-		.strip {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: baseline;
-			gap: 0.25rem 0.75rem;
-		}
-		.key {
-			font-family: var(--font-mono);
-		}
-		@media (hover: hover) {
-			.reveal:hover {
-				text-decoration-line: underline;
-			}
-		}
-	}
-</style>
+<PlacesStrip
+	kind="duplicate-keys"
+	intro={t('document.duplicateKeys', {
+		count: duplicates.length,
+		n: count(duplicates.length)
+	})}
+	{places}
+	more={more > 0
+		? t('document.duplicateKeysMore', { count: more, n: count(more) })
+		: undefined}
+	revealTitle={t('document.duplicateKeyTitle')}
+	{onreveal}
+/>

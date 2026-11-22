@@ -285,7 +285,12 @@ export interface MessageArgs {
 	'document.outline': never;
 	'document.outlineHide': never;
 	'document.outlineShow': never;
+	'document.quoteLine': { line: string | number };
+	'document.quoteLineTitle': never;
 	'document.showAs': never;
+	'document.strayQuotes': { count: number; n: string | number };
+	'document.strayQuotesMore': { count: number; n: string | number };
+	'document.unclosedQuote': never;
 	'editor.loadFailed': never;
 	'editor.loading': never;
 	'editor.showInPreview': never;

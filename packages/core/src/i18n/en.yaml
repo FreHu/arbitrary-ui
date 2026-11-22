@@ -2076,6 +2076,24 @@ document:
   duplicateKeyTitle: 'Show the last one in the editor'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
+  # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
+  # the rest of the file would end up in that one cell; instead the row is shown as written and the
+  # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same
+  # number formatted.
+  strayQuotes: |-
+    {count, plural,
+      one {A quote opened in a cell is never closed; its row is shown as written:}
+      other {{n} quotes opened in cells are never closed; each row is shown as written:}}
+  # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
+  quoteLine: 'line {line}'
+  # Tooltip on such a line where the editor can show it.
+  quoteLineTitle: 'Show this line in the editor'
+  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
+  strayQuotesMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
+  # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
+  # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
+  # inside a quoted field. The line of the quote follows it.
+  unclosedQuote: 'A quote opened in a cell is never closed; everything after it in the file is in that one cell:'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exported from {brand}'

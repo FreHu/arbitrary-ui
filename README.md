@@ -28,6 +28,8 @@ To run it yourself, see [docs/development.md](docs/development.md).
 
 Repeated keys: JSON or YAML that writes a key twice in one object (`{"price": 10, "price": 12}`) shows its last value, as JSON parsers do, and a warning above the preview names each such key by its path and how many times it is written. A click on one selects it in the editor. YAML parsers usually refuse such a file; here it opens.
 
+Stray quotes: a CSV cell that opens a quote the file never closes (`2,"oops`) would take the rows after it into that one cell, up to the end of the file or to the next quoted field. Here its row shows as written and the rows after it as their own, and a warning above the preview names the line each such quote is on; a click on one selects that row in the editor. Where the rows after the quote don't read as rows, or the file is cut off inside a quoted field, the rest of the file stays in that one cell, and a warning says so and names the line.
+
 Encodings: a file that isn't UTF-8 has its encoding guessed. The guess always shows above the preview, with the line a wrong guess would garble most, so you can pick another. Saving writes the file back in the encoding it was read as; when an edit adds a character that encoding can't hold, it writes UTF-8 and says so.
 
 ## What it shows

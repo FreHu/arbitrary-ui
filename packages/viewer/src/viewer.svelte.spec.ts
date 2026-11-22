@@ -24,12 +24,21 @@ const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 
-/** Reads the repeated-keys warning: what it says, then each key and the count of the rest. */
-const warningLines = () =>
-	[
-		...(document.querySelector('.au-duplicate-keys[role=status]')?.children
-			?? [])
-	].map((c) => c.textContent.trim());
+/** Reads a warning strip that names places (the repeated keys by default): what it says, then each place and the count of the rest. */
+const warningLines = (kind = 'duplicate-keys') =>
+	[...(document.querySelector(`.au-${kind}[role=status]`)?.children ?? [])].map(
+		(c) => c.textContent.trim()
+	);
+
+/** Renders `text` for a host that shows places in its source; returns the text of each place it was asked to show. */
+async function renderShowingSource(text: string) {
+	const ranges: (TextRange | undefined)[] = [];
+	await render(Viewer, {
+		doc: doc(text),
+		host: { showInSource: (r: TextRange | undefined) => ranges.push(r) }
+	});
+	return () => ranges.map((r) => r && text.slice(r.start, r.end));
+}
 
 /**
  * Mounts the viewer as a host does, in an element of its own, and takes it off the page when
@@ -339,12 +348,9 @@ describe('a viewer', () => {
 	});
 
 	it('shows the last value of a repeated key and warns where the key repeats', async () => {
-		const text = '{"id": 7, "name": "first", "name": "last"}';
-		const ranges: (TextRange | undefined)[] = [];
-		await render(Viewer, {
-			doc: doc(text),
-			host: { showInSource: (r: TextRange | undefined) => ranges.push(r) }
-		});
+		const shown = await renderShowingSource(
+			'{"id": 7, "name": "first", "name": "last"}'
+		);
 		await expect.element(page.getByText('last')).toBeVisible();
 		expect(warningLines()).toEqual([
 			'A key is written more than once in the same object; only its last value is shown:',
@@ -355,8 +361,31 @@ describe('a viewer', () => {
 		await userEvent.click(
 			page.getByRole('button', { name: '$.name (2 times)' })
 		);
-		expect(ranges).toHaveLength(1);
-		expect(text.slice(ranges[0]!.start, ranges[0]!.end)).toBe('"name": "last"');
+		expect(shown()).toEqual(['"name": "last"']);
+	});
+
+	it('reads a CSV past a quote never closed and names its line', async () => {
+		const shown = await renderShowingSource(
+			'id,name\n1,a\n2,"oops\n3,c\n4,d\n'
+		);
+		await expect.poll(rows).toBe(4);
+		expect(warningLines('stray-quotes')).toEqual([
+			'A quote opened in a cell is never closed; its row is shown as written:',
+			'line 3'
+		]);
+
+		await userEvent.click(page.getByRole('button', { name: 'line 3' }));
+		expect(shown()).toEqual(['2,"oops']);
+	});
+
+	it('says where a CSV cut off inside its quotes leaves the rest in one cell', async () => {
+		await renderShowingSource('id,fact\n1,ok\n2,"{\n  ""a"": 1,\n  ""b');
+		await expect.poll(rows).toBe(2);
+		expect(warningLines('unclosed-quote')).toEqual([
+			'A quote opened in a cell is never closed; everything after it in the file is in that one cell:',
+			'line 3'
+		]);
+		expect(warningLines('stray-quotes')).toEqual([]);
 	});
 
 	it('lists a few repeated keys and counts the rest', async () => {
@@ -364,7 +393,7 @@ describe('a viewer', () => {
 			doc: doc('a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\nc: 2\nd: 1\nd: 2\n')
 		});
 		await expect
-			.poll(warningLines)
+			.poll(() => warningLines())
 			.toEqual([
 				'4 keys are written more than once in the same object; only the last value of each is shown:',
 				'$.a (2 times)',

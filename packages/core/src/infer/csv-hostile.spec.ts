@@ -1,0 +1,285 @@
+/**
+ * CSV files that tools upstream got wrong, by how hostile they are. Commonly hostile ones show as
+ * written. In rarely hostile ones every row is still there, or the file is turned down. Adversarial
+ * ones stay within a time budget.
+ *
+ * `it.fails` marks a gap still open: it passes while the product gets the case wrong and fails once
+ * the case is fixed, so the fix turns it into `it`.
+ */
+import { describe, expect, it } from 'vitest';
+import { looksDelimited, parseDelimited, rowRanges } from './csv';
+import { parseResponse } from './wire';
+
+const HEADER = 'id,name,amount';
+const line = (i: number) => `${i},row ${i},${i}.5`;
+
+/** Writes a file of `n` rows under the header, `at` replacing chosen rows' lines. */
+function file(n: number, at: Record<number, string> = {}, header = HEADER) {
+	const lines = Array.from({ length: n }, (_, i) => at[i] ?? line(i));
+	return `${header}\n${lines.join('\n')}\n`;
+}
+
+/** Reads a file as a lone `.csv` opens: turned down unless it looks delimited, else its rows. */
+function opened(text: string) {
+	return looksDelimited(text) ? parseDelimited(text).rows : undefined;
+}
+
+describe('commonly hostile CSV shows as written', () => {
+	it('line endings mixed within a file: every row read', () => {
+		const text = file(1000).replace(/\n(?=5)/g, '\r\n');
+		const rows = opened(text);
+		expect(rows).toHaveLength(1000);
+		expect(rows?.[999]).toEqual({
+			id: 999,
+			name: 'row 999',
+			amount: 999.5
+		});
+	});
+
+	it.each([
+		['a null byte', 'ro\u0000w'],
+		['an emoji cut in half', 'row \uD83D'],
+		['a quote inside an unquoted cell', 'say "hi" there'],
+		['text that a spreadsheet runs as a formula', '=HYPERLINK("http://x")'],
+		['trailing spaces', 'row  ']
+	])('%s stays in its cell as written', (_, cell) => {
+		const rows = opened(file(1000, { 500: `500,${cell},1` }));
+		expect(rows).toHaveLength(1000);
+		expect(rows?.[500]).toEqual({
+			id: 500,
+			name: cell,
+			amount: 1
+		});
+		expect(rows?.[501]).toEqual({
+			id: 501,
+			name: 'row 501',
+			amount: 501.5
+		});
+	});
+
+	it('a row missing its last field: the row read, the field missing', () => {
+		const rows = opened(file(1000, { 500: '500,a' }));
+		expect(rows).toHaveLength(1000);
+		expect(rows?.[500]).toEqual({ id: 500, name: 'a' });
+	});
+
+	// Old Mac line endings: looksDelimited splits lines on \n only.
+	it.fails('lines ended by a carriage return alone open', () => {
+		const rows = opened(file(1000).replace(/\n/g, '\r'));
+		expect(rows).toHaveLength(1000);
+	});
+});
+
+describe('rarely hostile CSV: every row there, or the file turned down', () => {
+	it('a quote never closed at row 500: that row as written, the rows after it read', () => {
+		const text = file(1000, { 500: '500,"oops,1' });
+		const rows = opened(text);
+		expect(rows).toHaveLength(1000);
+		expect(rows?.[500]).toEqual({
+			id: 500,
+			name: '"oops',
+			amount: 1
+		});
+		expect(rows?.[501]).toEqual({
+			id: 501,
+			name: 'row 501',
+			amount: 501.5
+		});
+		// Where each row sits in the text agrees: the row after the quote is its own line.
+		const ranges = rowRanges(text);
+		expect(ranges).toHaveLength(1000);
+		expect(text.slice(ranges[500].start, ranges[500].end)).toBe('500,"oops,1');
+		expect(text.slice(ranges[501].start, ranges[501].end)).toBe(line(501));
+		expect(text.slice(ranges[999].start, ranges[999].end)).toBe(line(999));
+	});
+
+	it('a quote never closed in the first row keeps the rows after it', () => {
+		const rows = opened(file(200_000, { 0: '0,"oops,1' }));
+		expect(rows).toHaveLength(200_000);
+	});
+
+	it('quotes never closed in several rows: each row as written', () => {
+		const rows = opened(
+			file(1000, {
+				10: '10,"a,1',
+				500: '500,"b,1',
+				998: '998,"c,1'
+			})
+		);
+		expect(rows).toHaveLength(1000);
+		expect(rows?.map((r) => r.id)).toEqual(
+			Array.from({ length: 1000 }, (_, i) => i)
+		);
+	});
+
+	it('names each row read past a quote never closed, and its line', () => {
+		// A blank line and a byte-order mark: the line counts the blank one, the row doesn't.
+		const bom = String.fromCharCode(0xfeff);
+		const text = `${bom}${file(1000, { 10: '10,"a,1', 500: '500,"b,1' }).replace('\n499,', '\n\n499,')}`;
+		expect(parseDelimited(text).strayQuotes).toEqual([
+			{ row: 10, line: 12 },
+			{ row: 500, line: 503 }
+		]);
+		expect(parseResponse(text).strayQuotes).toEqual([
+			{ row: 10, line: 12 },
+			{ row: 500, line: 503 }
+		]);
+		expect(parseDelimited(file(1000))).not.toHaveProperty('strayQuotes');
+	});
+
+	it('a file cut off inside a quoted field over several lines keeps it one cell, and names its line', () => {
+		const text = 'id,fact\n1,ok\n2,"{\n  ""a"": 1,\n  ""b';
+		expect(opened(text)).toEqual([
+			{ id: 1, fact: 'ok' },
+			{ id: 2, fact: '{\n  "a": 1,\n  "b' }
+		]);
+		expect(parseDelimited(text).unclosedQuote).toEqual({ row: 1, line: 3 });
+		expect(parseResponse(text).unclosedQuote).toEqual({ row: 1, line: 3 });
+	});
+
+	it('a stray quote before a quoted field: the rows between read, the quoted field whole', () => {
+		const rows = opened(
+			'id,name,amount\n1,"Cara,45\n2,Dan,300\n3,"Bob, Jr.",80\n4,Eve,12\n'
+		);
+		expect(rows).toEqual([
+			{
+				id: 1,
+				name: '"Cara',
+				amount: 45
+			},
+			{
+				id: 2,
+				name: 'Dan',
+				amount: 300
+			},
+			{
+				id: 3,
+				name: 'Bob, Jr.',
+				amount: 80
+			},
+			{
+				id: 4,
+				name: 'Eve',
+				amount: 12
+			}
+		]);
+	});
+
+	// Papa pairs the stray quote with the one that ends `5'3"` and says nothing: no error to go by.
+	it.fails(
+		'a stray quote before a field ending in a quote: the rows between read',
+		() => {
+			const rows = opened(
+				'id,name,amount\n1,"Cara,45\n2,Dan,300\n3,5\'3",80\n4,Eve,12\n'
+			);
+			expect(rows).toHaveLength(4);
+		}
+	);
+
+	it('a quoted field over several lines stays one cell, also across the end of what is read at once', () => {
+		// Rows up to just short of a megabyte, then a quoted field whose first line runs past it: the first
+		// line break past the megabyte, where the first window ends, is inside the quotes.
+		let filler = 0;
+		for (let length = HEADER.length + 1; length < 1024 * 1024 - 100; filler++)
+			length += line(filler).length + 1;
+		const head = file(filler).slice(0, -1);
+		const street = `${'y'.repeat(200)} Main St 1\nSpringfield, 12345`;
+		const text = `${head}\n${filler},"${street}",9\n${filler + 1},row,1\n`;
+		const edge = text.indexOf('\n', 1024 * 1024);
+		expect(text.slice(text.lastIndexOf('\n', edge - 1) + 1, edge)).toMatch(
+			/,"y+ Main St 1$/
+		);
+		const read = parseDelimited(text);
+		expect(read.rows).toHaveLength(filler + 2);
+		expect(read.rows[filler]).toEqual({
+			id: filler,
+			name: street,
+			amount: 9
+		});
+		expect(read.rows[filler + 1]).toEqual({
+			id: filler + 1,
+			name: 'row',
+			amount: 1
+		});
+		expect(read).not.toHaveProperty('strayQuotes');
+		expect(read).not.toHaveProperty('unclosedQuote');
+	});
+
+	// The field past the header's last column is dropped.
+	it.fails('a row with a field more than the header keeps that field', () => {
+		const rows = opened(file(1000, { 500: '500,a,1,EXTRA' }));
+		expect(Object.values(rows?.[500] ?? {})).toContain('EXTRA');
+	});
+
+	// `;` is a list separator, so each row after the switch reads as one cell holding a list.
+	it.fails(
+		'a separator that changes at row 500 doesn’t pack rows into lists',
+		() => {
+			const at = Object.fromEntries(
+				Array.from({ length: 500 }, (_, i) => [
+					500 + i,
+					line(500 + i).replaceAll(',', ';')
+				])
+			);
+			const rows = opened(file(1000, at));
+			expect(rows?.[0]).toEqual({
+				id: 0,
+				name: 'row 0',
+				amount: 0.5
+			});
+			expect(Array.isArray(rows?.[600]?.id)).toBe(false);
+		}
+	);
+
+	// Two exports joined: the second header is read as a row, and every column becomes text.
+	it.fails('the header again at row 500 keeps the columns’ numbers', () => {
+		const rows = opened(file(1000, { 500: HEADER }));
+		expect(rows?.[0]).toEqual({
+			id: 0,
+			name: 'row 0',
+			amount: 0.5
+		});
+	});
+
+	// One ragged row among the first 50 turns the whole file down, without naming the row.
+	it.fails('a field more at row 10 opens the file', () => {
+		expect(opened(file(1000, { 10: '10,a,1,EXTRA' }))).toBeDefined();
+	});
+});
+
+describe('adversarial CSV stays within a time budget', () => {
+	const repeat = (s: string, n: number) => s.repeat(n);
+	const columns = Array.from({ length: 100_000 }, (_, i) => `c${i}`);
+	const stray = Object.fromEntries(
+		Array.from({ length: 100_000 }, (_, i) => [2 * i, `${2 * i},"x,1`])
+	);
+	it('where each row sits, with a quote never closed every other row of 200k', () => {
+		const text = file(200_000, stray);
+		const t0 = performance.now();
+		rowRanges(text);
+		expect(performance.now() - t0).toBeLessThan(1500);
+	});
+	it.each([
+		['one 20 MB cell', `a,b\n1,${repeat('x', 20_000_000)}\n`],
+		['one 20 MB quoted cell', `a,b\n1,"${repeat('x', 20_000_000)}"\n`],
+		[
+			'4 MB of escaped quotes in one cell',
+			`a,b\n1,"${repeat('""', 2_000_000)}"\n`
+		],
+		['a million blank lines', `a,b\n1,2\n${repeat('\n', 1_000_000)}3,4\n`],
+		[
+			'100k columns',
+			`${columns.join(',')}\n${columns.map((_, i) => i).join(',')}\n`
+		],
+		['a 5 MB line of commas', `a,b\n${repeat(',', 5_000_000)}\n`],
+		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`],
+		// Each stray quote reads the rest of the file again, up to a cap.
+		['a quote never closed every other row of 200k', file(200_000, stray)]
+	])('%s', (_, text) => {
+		const t0 = performance.now();
+		if (looksDelimited(text)) parseDelimited(text);
+		// Generous, as in hostile.spec.ts: each case takes well under half of it on a fast laptop;
+		// work that grows with the square of the size takes seconds.
+		expect(performance.now() - t0).toBeLessThan(1500);
+	});
+});

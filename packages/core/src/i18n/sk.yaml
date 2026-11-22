@@ -1941,6 +1941,26 @@ document:
   duplicateKeyTitle: 'Ukázať posledný z nich v editore'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
+  # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
+  # the rest of the file would end up in that one cell; instead the row is shown as written and the
+  # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same
+  # number formatted.
+  strayQuotes: |-
+    {count, plural,
+      one {Úvodzovky otvorené v bunke sa nikde nezatvárajú; riadok sa zobrazuje tak, ako je zapísaný:}
+      few {Úvodzovky otvorené v {n} bunkách sa nikde nezatvárajú; každý riadok sa zobrazuje tak, ako je zapísaný:}
+      many {Úvodzovky otvorené v {n} bunky sa nikde nezatvárajú; každý riadok sa zobrazuje tak, ako je zapísaný:}
+      other {Úvodzovky otvorené v {n} bunkách sa nikde nezatvárajú; každý riadok sa zobrazuje tak, ako je zapísaný:}}
+  # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
+  quoteLine: 'riadok {line}'
+  # Tooltip on such a line where the editor can show it.
+  quoteLineTitle: 'Ukázať tento riadok v editore'
+  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
+  strayQuotesMore: '{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
+  # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
+  # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
+  # inside a quoted field. The line of the quote follows it.
+  unclosedQuote: 'Úvodzovky otvorené v bunke sa nikde nezatvárajú; všetko, čo v súbore nasleduje, je v tejto jedinej bunke:'
   exportedFrom: 'Exportované z {brand}'
 
 link:

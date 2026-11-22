@@ -17,6 +17,16 @@ import { recordOf } from './record';
  */
 export interface Delimited extends TypedRows {
 	delimiter: string;
+	/** Lists the rows read as written past a stray quote (strayQuote); none, no field. */
+	strayQuotes?: QuoteLine[];
+	/** Names the row whose quote is never closed, its last cell holding the rest of the text; none, no field. */
+	unclosedQuote?: QuoteLine;
+}
+
+/** Names a row by a quote in it: the row's index among the rows, and the line the quote is on, from 1. */
+export interface QuoteLine {
+	row: number;
+	line: number;
 }
 
 /** Spreadsheet exports start with a byte-order mark, which would end up in the first header. */
@@ -29,18 +39,17 @@ const GUESS_SPAN = 1024 * 1024;
 /**
  * Returns the delimiter Papa would guess, from the first megabyte. Papa guesses from the first ten rows,
  * but to find them splits the whole text, once per candidate (six), when it holds no quotes: at
- * a million rows, 0.4 s of a 1 s parse. Undefined when the first ten rows run past it: Papa then
- * guesses as it does.
+ * a million rows, 0.4 s of a 1 s parse. When the first ten rows run past it, guessed from the whole
+ * text as Papa guesses: the text is then read a window at a time, too little for Papa's own guess.
  */
-function delimiterOf(text: string): string | undefined {
+function delimiterOf(text: string): string {
+	const guess = (t: string) =>
+		Papa.parse<string[]>(t, { skipEmptyLines: 'greedy', preview: 11 });
 	const head = text.slice(0, GUESS_SPAN);
-	const r = Papa.parse<string[]>(head, {
-		skipEmptyLines: 'greedy',
-		preview: 11
-	});
+	const r = guess(head);
 	return head.length === text.length || r.data.length > 10
 		? r.meta.delimiter
-		: undefined;
+		: guess(text).meta.delimiter;
 }
 
 /** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
@@ -57,35 +66,300 @@ function unquoteCutField(rows: string[][]) {
 		last[last.length - 1] = last[last.length - 1].replaceAll('""', '"');
 }
 
+/**
+ * Sets how much text is read at once. A quote never closed takes the rest of what is read into its field
+ * before Papa says so; read a window at a time, a file of them stays linear.
+ */
+const WINDOW = GUESS_SPAN;
+
+/**
+ * Sets the window read past a stray quote, doubled with each window read without one up to WINDOW: the
+ * next stray quote swallows to its window's end before Papa says so, so a file of them costs what lies
+ * between them, not a window each.
+ */
+const AFTER_STRAY = 256;
+
+/** Returns where a window from `from` ends: past the first line break `size` characters on, else at the text's end. */
+function windowEnd(input: string, from: number, size: number) {
+	if (from + size >= input.length) return input.length;
+	const lineEnd = input.indexOf('\n', from + size);
+	return lineEnd < 0 ? input.length : lineEnd + 1;
+}
+
+/** Tells whether Papa found a quote out of place: a field never closed, or one closed where no field ends. */
+const isQuoteError = (e: { code: string }) =>
+	e.code === 'MissingQuotes' || e.code === 'InvalidQuotes';
+
+/**
+ * Finds the opening quote of the first field of a row that holds a line break, on the row's first line,
+ * where the row starts at `start`: the quote that took the lines after it into its field.
+ */
+function openingQuote(
+	input: string,
+	start: number,
+	cells: string[],
+	delimiter: string
+): number | undefined {
+	const k = cells.findIndex((c) => c.includes('\n'));
+	const lineEnd = input.indexOf('\n', start);
+	if (k < 0 || lineEnd < 0) return undefined;
+	const field = fieldRanges(input, { start, end: lineEnd }, delimiter)[k];
+	return field && input[field.start] === '"' ? field.start : undefined;
+}
+
+/**
+ * Reads a row whose quote took the lines after it into one field as written, when those lines read as
+ * rows of the header's width: a stray quote. Papa then reads to the end of the text (MissingQuotes) or
+ * to the next quote that ends a field (InvalidQuotes). Else undefined, and the field stays as Papa read
+ * it: a file cut off inside its quotes, or a quote out of place on one line.
+ *
+ * `start` is where the row starts in `input`, `cells` the row as Papa read it. Returns the row's cells,
+ * those from the quote on split at the delimiter as written, where the quote is and where the next line
+ * starts.
+ */
+function strayQuote(
+	input: string,
+	start: number,
+	cells: string[],
+	delimiter: string,
+	width: number
+): { cells: string[]; quote: number; end: number } | undefined {
+	const quote = openingQuote(input, start, cells, delimiter);
+	if (quote === undefined) return undefined;
+	const lineEnd = input.indexOf('\n', quote);
+	const written = [
+		...cells.slice(
+			0,
+			cells.findIndex((c) => c.includes('\n'))
+		),
+		...input.slice(quote, lineEnd).replace(/\r$/, '').split(delimiter)
+	];
+	if (written.length !== width) return undefined;
+	// The next 50 lines, 64 KB at most: another stray quote among them swallows only that far.
+	let sampleEnd = lineEnd + 1;
+	for (let n = 0; n < 50 && sampleEnd < input.length; n++) {
+		const next = input.indexOf('\n', sampleEnd);
+		sampleEnd = next < 0 ? input.length : next + 1;
+	}
+	const sample = input.slice(
+		lineEnd + 1,
+		Math.min(sampleEnd, lineEnd + 1 + 64_000)
+	);
+	const r = Papa.parse<string[]>(sample, {
+		delimiter,
+		skipEmptyLines: 'greedy'
+	});
+	// Rows up to one holding a line break: that one, and what it swallowed, may be another stray quote's.
+	const odd = r.data.findIndex((row) => row.some((c) => c.includes('\n')));
+	const cut = sample.length < input.length - lineEnd - 1;
+	const whole = r.data.slice(0, odd >= 0 ? odd : r.data.length - (cut ? 1 : 0));
+	return whole.length && whole.every((row) => row.length === width)
+		? {
+				cells: written,
+				quote,
+				end: lineEnd + 1
+			}
+		: undefined;
+}
+
+/** Marks a row read past a quote: a stray one (its row as written) or one never closed (the rest of the text in its field). */
+interface QuoteMark {
+	kind: 'stray' | 'open';
+	/** Holds where the quote is in the text read. */
+	quote: number;
+}
+
+/**
+ * Reads the rows of `input`, a window at a time. A window Papa reads without a quote out of place goes
+ * to `visit.window` whole when given, the fast way. Otherwise its rows go to `visit.row` one by one,
+ * each with where it ends in `input` (past its line break), and a quote that took lines into its field
+ * is resolved: a stray quote's row as written (strayQuote), the rows after it read again from the next
+ * line; a field never closed before the window's end read again with a window twice as big, as a quoted
+ * line break may cross the window's end; one never closed at the text's end left as Papa read it.
+ * `visit.row` returning true stops the reading; `first` sizes the first window, for a caller that
+ * wants only the first rows. Returns the delimiter.
+ */
+function walkRows(
+	input: string,
+	options: { delimiter?: string; skipEmptyLines?: 'greedy' },
+	visit: {
+		window?: (rows: string[][]) => void;
+		row: (cells: string[], end: number, mark?: QuoteMark) => boolean | void;
+	},
+	first = WINDOW
+): string {
+	let delimiter = options.delimiter;
+	let width: number | undefined;
+	let from = 0;
+	let size = first;
+	while (from < input.length) {
+		const end = windowEnd(input, from, size);
+		const text =
+			from === 0 && end === input.length ? input : input.slice(from, end);
+		if (visit.window) {
+			const r = Papa.parse<string[]>(text, { ...options, delimiter });
+			delimiter = r.meta.delimiter;
+			if (!r.errors.some(isQuoteError)) {
+				width ??= r.data.find((row) => !isBlankRow(row))?.length;
+				visit.window(r.data);
+				from = end;
+				size = Math.min(size * 2, WINDOW);
+				continue;
+			}
+		}
+		let next = end;
+		let further = false;
+		let strayed = false;
+		let stop = false;
+		let rowStart = from;
+		Papa.parse<string[]>(text, {
+			...options,
+			delimiter,
+			step: (r, parser) => {
+				delimiter = r.meta.delimiter;
+				const rowEnd = from + r.meta.cursor;
+				const odd = r.errors.find(isQuoteError);
+				// The header, the first row that isn't blank, sets how many fields a row has.
+				const header = width === undefined && !isBlankRow(r.data);
+				if (header) width = r.data.length;
+				const stray =
+					odd && width !== undefined && !header
+						? strayQuote(input, rowStart, r.data, delimiter, width)
+						: undefined;
+				if (stray) {
+					stop = !!visit.row(stray.cells, stray.end, {
+						kind: 'stray',
+						quote: stray.quote
+					});
+					next = stray.end;
+					strayed = true;
+					parser.abort();
+					return;
+				}
+				if (odd?.code === 'MissingQuotes' && end < input.length) {
+					// Perhaps a quoted line break across the window's end: read on from this row, further.
+					further = true;
+					next = rowStart;
+					parser.abort();
+					return;
+				}
+				const mark: QuoteMark | undefined =
+					odd?.code === 'MissingQuotes'
+						? {
+								kind: 'open',
+								quote:
+									openingQuote(input, rowStart, r.data, delimiter) ?? rowStart
+							}
+						: undefined;
+				stop = !!visit.row(r.data, rowEnd, mark);
+				if (stop) parser.abort();
+				rowStart = rowEnd;
+			}
+		});
+		if (stop) break;
+		from = next;
+		if (further) size *= 2;
+		else if (strayed) size = AFTER_STRAY;
+		else size = Math.min(size * 2, WINDOW);
+	}
+	return delimiter ?? ',';
+}
+
+/** Counts the lines up to a place in `text`, on from where the last count stopped. */
+function lineCounter(text: string) {
+	let at = 0;
+	const counter = {
+		line: 1,
+		count(to: number) {
+			for (
+				let i = text.indexOf('\n', at);
+				i >= 0 && i < to;
+				i = text.indexOf('\n', i + 1)
+			)
+				counter.line++;
+			at = to;
+		}
+	};
+	return counter;
+}
+
 /** Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. */
 export function delimitedCells(text: string): {
 	head: string[];
 	body: string[][];
 	delimiter: string;
+	strayQuotes: QuoteLine[];
+	unclosedQuote?: QuoteLine;
 } {
 	const input = withoutBom(text);
-	const result = Papa.parse<string[]>(input, {
-		delimiter: delimiterOf(input)
-	});
-	if (result.errors.some((e) => e.code === 'MissingQuotes'))
-		unquoteCutField(result.data);
+	let rows: string[][] = [];
+	const marked = new Map<string[], { kind: QuoteMark['kind']; line: number }>();
+	const lines = lineCounter(input);
+	const delimiter = walkRows(
+		input,
+		{ delimiter: delimiterOf(input) },
+		{
+			// A file read in one window, nearly every one, keeps Papa's rows uncopied.
+			window: (data) => {
+				if (!rows.length) rows = data;
+				else for (const row of data) rows.push(row);
+			},
+			row: (cells, _, mark) => {
+				rows.push(cells);
+				if (!mark) return;
+				if (mark.kind === 'open') unquoteCutField([cells]);
+				lines.count(mark.quote);
+				marked.set(cells, { kind: mark.kind, line: lines.line });
+			}
+		}
+	);
 	// Copied only to drop blank rows; most files have none, and the header comes off in place.
-	const body = result.data.some(isBlankRow)
-		? result.data.filter((r) => !isBlankRow(r))
-		: result.data;
+	const body = rows.some(isBlankRow)
+		? rows.filter((r) => !isBlankRow(r))
+		: rows;
 	const head = body.shift() ?? [];
+	const found = marked.size ? markedRows(body, marked) : [];
 	return {
 		head,
 		body,
-		delimiter: result.meta.delimiter
+		delimiter,
+		strayQuotes: found
+			.filter((f) => f.kind === 'stray')
+			.map(({ row, line }) => ({ row, line })),
+		...unclosed(found)
 	};
 }
 
+/** Finds the rows read past a quote, by the cells walkRows gave them, with their lines. */
+function markedRows(
+	body: string[][],
+	marked: Map<string[], { kind: QuoteMark['kind']; line: number }>
+) {
+	const found: (QuoteLine & { kind: QuoteMark['kind'] })[] = [];
+	body.forEach((cells, row) => {
+		const mark = marked.get(cells);
+		if (mark) found.push({ row, ...mark });
+	});
+	return found;
+}
+
+/** Returns the row whose quote is never closed, as a field: none, no field. */
+function unclosed(found: (QuoteLine & { kind: QuoteMark['kind'] })[]) {
+	const open = found.find((f) => f.kind === 'open');
+	return open ? { unclosedQuote: { row: open.row, line: open.line } } : {};
+}
+
 export function parseDelimited(text: string): Delimited {
-	const { head, body, delimiter } = delimitedCells(text);
+	const { head, body, delimiter, strayQuotes, unclosedQuote } =
+		delimitedCells(text);
 	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
 	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
-	return { ...typedRows(head, body, delimiter, separators), delimiter };
+	return {
+		...typedRows(head, body, delimiter, separators),
+		delimiter,
+		...(strayQuotes.length ? { strayQuotes } : {}),
+		...(unclosedQuote ? { unclosedQuote } : {})
+	};
 }
 
 /** Lists what a column may pack lists with (`gift;priority`, `a | b`). */
@@ -417,28 +691,25 @@ export function delimitedLayout(
 	const bom = text.length - withoutBom(text).length;
 	const ends: number[] = [];
 	let head: string[] = [];
-	let delimiter = ',';
 	const input = withoutBom(text);
-	Papa.parse<string[]>(input, {
-		skipEmptyLines: 'greedy',
-		delimiter: delimiterOf(input),
-		step: (r, parser) => {
-			if (!ends.length) {
-				head = r.data;
-				delimiter = r.meta.delimiter;
+	// Past its line break by at most two characters: the row reaches `offset`. A data row
+	// at least, which an offset in the header names.
+	const enough = (end: number) =>
+		ends.length > 1
+		&& ((until.offset !== undefined && end >= until.offset + 2)
+			|| (until.rows !== undefined && ends.length > until.rows));
+	// Row by row, as delimitedCells reads them: a stray quote's row ends at its own line.
+	const delimiter = walkRows(
+		input,
+		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
+		{
+			row: (cells, end) => {
+				if (!ends.length) head = cells;
+				ends.push(end + bom);
+				return enough(end + bom);
 			}
-			const end = r.meta.cursor + bom;
-			ends.push(end);
-			// Past its line break by at most two characters: the row reaches `offset`. A data row
-			// at least, which an offset in the header names.
-			if (
-				ends.length > 1
-				&& ((until.offset !== undefined && end >= until.offset + 2)
-					|| (until.rows !== undefined && ends.length > until.rows))
-			)
-				parser.abort();
 		}
-	});
+	);
 	// The cursor stops past the line break that ends a row: its row goes up to the break.
 	const trimmed = (end: number) =>
 		end
@@ -489,17 +760,24 @@ export function looksDelimited(text: string): boolean {
 }
 
 /**
- * Reads the first rows, whole: a sample can end inside a row (a long quoted JSON column), so that row
- * is dropped, and a sample with fewer than two whole rows grows. Parsing the whole text instead
- * cost ~100x on the 100k-row example, preview or not.
+ * Reads the first 50 rows, whole, as parseDelimited reads them: a stray quote's row as written, a long
+ * quoted JSON column whole however far it runs. Read row by row and stopped there: parsing the whole
+ * text instead cost ~100x on the 100k-row example, preview or not.
  */
-function sampleRows(text: string, size = 64_000): string[][] {
-	const r = Papa.parse<string[]>(text.slice(0, size), {
+function sampleRows(text: string): string[][] {
+	const rows: string[][] = [];
+	// Guessed from the sample, and read from a window its size: Papa guesses line endings from what it
+	// reads, and a megabyte cost 20 times the rest of this check.
+	const sample = 64_000;
+	const delimiter = Papa.parse<string[]>(text.slice(0, sample), {
 		skipEmptyLines: 'greedy',
 		preview: 50
-	});
-	// Stopped by the preview, every row is whole; else the last ran into the sample's end.
-	const cut = size < text.length && !r.meta.truncated;
-	const rows = cut ? r.data.slice(0, -1) : r.data;
-	return rows.length < 2 && cut ? sampleRows(text, size * 8) : rows;
+	}).meta.delimiter;
+	walkRows(
+		text,
+		{ delimiter, skipEmptyLines: 'greedy' },
+		{ row: (cells) => rows.push(cells) >= 50 },
+		sample
+	);
+	return rows;
 }

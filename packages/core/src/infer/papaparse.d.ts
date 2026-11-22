@@ -21,7 +21,10 @@ declare module 'papaparse' {
 		/** Limits the rows to parse. */
 		preview?: number;
 		/** Receives each row in turn; the result then holds no rows. */
-		step?: (row: { data: T; meta: Meta }, parser: Parser) => void;
+		step?: (
+			row: { data: T; errors: ParseError[]; meta: Meta },
+			parser: Parser
+		) => void;
 	}
 
 	/** Describes a problem found while parsing: `MissingQuotes` is a quoted field never closed. */
@@ -30,6 +33,8 @@ declare module 'papaparse' {
 		code: string;
 		/** Holds the row it was found in, counted from 0. */
 		row?: number;
+		/** Holds where in the input it was found, in characters: for `MissingQuotes`, just past the field's opening quote. */
+		index?: number;
 	}
 
 	interface ParseResult<T> {

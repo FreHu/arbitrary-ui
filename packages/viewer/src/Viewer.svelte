@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
+	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
+	import QuoteWarnings from './render/QuoteWarnings.svelte';
 	import { untrack } from 'svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import type { Reveal } from './render/context';
@@ -79,6 +81,15 @@
 	const text = $derived(read.text);
 	const error = $derived(read.error);
 	const duplicates = $derived(read.duplicates);
+	const strayQuotes = $derived(read.strayQuotes);
+	const unclosedQuote = $derived(read.unclosedQuote);
+	/** Shows the value at `path` in the host's editor; unset where the host has none to show. */
+	const revealPath = $derived(
+		host.showInSource
+			? (path: Path) =>
+					host.showInSource?.(locate(doc.text, path, textFormat), path)
+			: undefined
+	);
 	$effect(() => {
 		const [v, src] = [value, source];
 		untrack(() => onread?.(v, src));
@@ -138,9 +149,14 @@
 	<DuplicateKeys
 		{duplicates}
 		locale={doc.format.locale}
-		onreveal={host.showInSource
-			? (path) => host.showInSource?.(locate(doc.text, path, textFormat), path)
-			: undefined}
+		onreveal={revealPath}
+	/>
+{:else if strayQuotes || unclosedQuote}
+	<QuoteWarnings
+		{strayQuotes}
+		{unclosedQuote}
+		locale={doc.format.locale}
+		onreveal={revealPath}
 	/>
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}
@@ -173,10 +189,7 @@
 			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
 			openLink={host.openLink}
 			{atHeading}
-			ongo={host.showInSource
-				? (path) =>
-						host.showInSource?.(locate(doc.text, path, textFormat), path)
-				: undefined}
+			ongo={revealPath}
 			view={doc.view}
 		/>
 	{/key}

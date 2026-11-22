@@ -1951,6 +1951,26 @@ document:
   duplicateKeyTitle: 'Показати останній із них у редакторі'
   # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
   duplicateKeysMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
+  # the rest of the file would end up in that one cell; instead the row is shown as written and the
+  # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same
+  # number formatted.
+  strayQuotes: |-
+    {count, plural,
+      one {Лапки, відкриті в клітинці, ніде не закрито; рядок показано так, як його записано:}
+      few {Лапки, відкриті в {n} клітинках, ніде не закрито; кожен рядок показано так, як його записано:}
+      many {Лапки, відкриті в {n} клітинках, ніде не закрито; кожен рядок показано так, як його записано:}
+      other {Лапки, відкриті в {n} клітинки, ніде не закрито; кожен рядок показано так, як його записано:}}
+  # A row named in a warning about quotes, by the line of the file its quote is on. {line} is the line number, e.g. 502.
+  quoteLine: 'рядок {line}'
+  # Tooltip on such a line where the editor can show it.
+  quoteLineTitle: 'Показати цей рядок у редакторі'
+  # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
+  strayQuotesMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  # Warning above a CSV table: a cell opens a quote (") that the file never closes, and the rows after
+  # it don't read as rows, so everything after the quote is in that one cell. Also a file cut off
+  # inside a quoted field. The line of the quote follows it.
+  unclosedQuote: 'Лапки, відкриті в клітинці, ніде не закрито; усе, що далі є у файлі, потрапило в цю одну клітинку:'
   exportedFrom: 'Експортовано з {brand}'
 
 link:
