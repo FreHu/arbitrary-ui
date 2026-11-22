@@ -21,6 +21,7 @@ import {
 	type Path
 } from './hints';
 import type { TextRange } from './locate';
+import { edmTimeOfDay } from './odata';
 import { setOwn } from './record';
 import { rememberWritten } from './written-digits';
 
@@ -169,8 +170,6 @@ function byName(el: Element): Map<string, Element[]> {
 	return groups;
 }
 
-/** Matches OData's v2/v3 `Edm.Time`, a time of day written as a duration: `PT14H30M00S`. */
-const EDM_TIME = /^PT(?:(\d{1,2})H)?(?:(\d{1,2})M)?(?:(\d{1,2})(?:\.\d+)?S)?$/;
 /** Matches a decimal as OData's Atom writes `Edm.Decimal`, `Double` and `Single`; `INF` and `NaN` aren't. */
 const EDM_DECIMAL = /^-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i;
 
@@ -209,13 +208,8 @@ function edmValue(
 		case 'Single':
 			if (EDM_DECIMAL.test(text)) return { value: Number(text), written: text };
 			break;
-		case 'Time': {
-			const m = EDM_TIME.exec(text);
-			if (m) {
-				const two = (s: string | undefined) => (s ?? '0').padStart(2, '0');
-				return { value: `${two(m[1])}:${two(m[2])}:${two(m[3])}` };
-			}
-		}
+		case 'Time':
+			return { value: edmTimeOfDay(text) ?? text };
 	}
 	return { value: text };
 }

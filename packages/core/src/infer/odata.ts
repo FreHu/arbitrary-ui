@@ -8,6 +8,38 @@ import { isPlainObject } from './guards';
  * hidden, still listed in its column menu.
  */
 
+/**
+ * Tells whether an object is an OData v2 or v3 record as JSON writes it, `__metadata` holding its
+ * address or type: one whose decimals and times come as strings.
+ */
+export function isODataRecord(v: unknown): boolean {
+	if (!isPlainObject(v) || !isPlainObject(v.__metadata)) return false;
+	const m = v.__metadata;
+	return typeof m.uri === 'string' || typeof m.type === 'string';
+}
+
+/**
+ * Matches a decimal as OData v2 and v3 write `Edm.Decimal`, `Double` and `Single` in JSON, as text: a
+ * point or an exponent, no leading zero. An integer in text is left as text: an `Edm.Int64` and a
+ * string of digits (a phone extension) look the same there.
+ */
+export const ODATA_DECIMAL =
+	/^-?(?:0|[1-9]\d*)(?:\.\d+(?:[eE][-+]?\d+)?|[eE][-+]?\d+)$/;
+
+/** Matches OData v2 and v3's `Edm.Time`, a time of day written as a duration: `PT14H30M00S`. */
+const EDM_TIME = /^PT(?:(\d{1,2})H)?(?:(\d{1,2})M)?(?:(\d{1,2})(?:\.\d+)?S)?$/;
+
+/**
+ * Reads OData v2 and v3's `Edm.Time` as the time of day it is: `PT14H30M00S` is `14:30:00`. Those
+ * versions have no duration type, so in their data this form is a time; undefined for anything else.
+ */
+export function edmTimeOfDay(s: string): string | undefined {
+	const m = s.length > 2 ? EDM_TIME.exec(s) : null;
+	if (!m) return undefined;
+	const two = (part: string | undefined) => (part ?? '0').padStart(2, '0');
+	return `${two(m[1])}:${two(m[2])}:${two(m[3])}`;
+}
+
 /** Matches an OData annotation's key: `@odata.etag`, `Orders@odata.navigationLink` (v4), `odata.type` (v3). */
 const ANNOTATION = /^(?:[^@]*@)?odata\./;
 

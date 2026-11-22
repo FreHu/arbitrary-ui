@@ -22,6 +22,7 @@ import {
 } from './durations';
 import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
 import { groupedId, shortHash, shortIntegrity } from './identifiers';
+import { edmTimeOfDay, isODataRecord, ODATA_DECIMAL } from './odata';
 import { globalId } from './graphql';
 import { displayName, formatCount, numberFormat } from '../i18n/intl';
 import {
@@ -60,7 +61,7 @@ import {
 } from './money';
 import { CHANGE_WORDS, digitsFor, marketNumber, PRICE_WORDS } from './markets';
 import { localNumbers } from './numerals';
-import { writtenAt, type DecimalText } from './written-digits';
+import { decimalPlacesIn, writtenAt, type DecimalText } from './written-digits';
 import { unitOf } from './units';
 import { t } from '../i18n/language.svelte';
 
@@ -918,6 +919,14 @@ function guess(
 		if (s === '') return { kind: 'null', text: '""' };
 		// A weak entity tag says what it is under any key: a HAR header's `value`.
 		if (WEAK_ENTITY_TAG.test(s)) return versionTag(s);
+		// In an OData v2 or v3 record, `PT14H30M00S` is Edm.Time, a time of day: they have no duration type.
+		const clock = isODataRecord(parent) ? edmTimeOfDay(s) : undefined;
+		if (clock)
+			return {
+				kind: 'plain',
+				text: clock,
+				title: s
+			};
 		// Named so (`markdown_description`, `bodyMarkdown`): the name is the only sign trusted, not the text.
 		if (words.includes('markdown')) return { kind: 'markdown', text: s };
 		const inline = imageFormatted(s, o);
@@ -940,9 +949,12 @@ function guess(
 			if (COUNT_LAST.has(last))
 				return {
 					kind: 'number',
-					// From its text, digit for digit: an Int64 past 2^53, as OData v2 writes one.
+					// From its text, digit for digit: an Int64 past 2^53, as OData v2 writes one. Its decimals
+					// trimmed (an exchange writes eight on every quantity), but an OData field's scale (`12.000`).
 					text: formatNumber(s as DecimalText, o, {
-						decimals: ownDecimals(n)
+						decimals: isODataRecord(parent)
+							? decimalPlacesIn(s)
+							: ownDecimals(n)
 					}),
 					title: s,
 					align: 'right'
@@ -1018,6 +1030,30 @@ function guess(
 				false,
 				s as DecimalText
 			);
+		// OData v2 and v3 write decimals as text, typed only in a $metadata seldom saved beside them:
+		// read as the number they are, an amount as money, as the same value written as a number is.
+		if (isODataRecord(parent) && !PLAIN_LAST.has(last) && ODATA_DECIMAL.test(s))
+			return namesAmount(words, hint)
+				? formatMoney(
+						Number(s),
+						words,
+						parent,
+						o,
+						s,
+						hint,
+						false,
+						s as DecimalText
+					)
+				: {
+						kind: 'number',
+						// Its decimals as written: SAP writes a field's scale (`12.000`), a hint's own count wins.
+						text: formatNumber(s as DecimalText, o, {
+							...hint,
+							decimals: hint?.decimals ?? decimalPlacesIn(s)
+						}),
+						title: s,
+						align: 'right'
+					};
 		const parsed = nestedJson(s);
 		if (parsed !== undefined)
 			return {

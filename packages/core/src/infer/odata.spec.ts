@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { odataColumns } from './odata';
-import { rowsOf } from './testing';
+import { EN_UTC, rowsOf } from './testing';
+import { formatValue } from './values';
 
 /** Holds an order as OData v2 sends one (SAP Gateway, SharePoint): metadata, data, a deferred relation. */
 const v2 = (id: number, type = 'Shop.Order') => ({
@@ -61,5 +62,52 @@ describe("OData's own fields", () => {
 		});
 		const rows = [row('import', 'a@b.cz'), row('form', 'c@d.cz')];
 		expect(odata(rows)).toEqual([]);
+	});
+});
+
+describe('values an OData v2 record writes as text', () => {
+	// A SAP Gateway sales order: decimals and times as strings, typed only in its $metadata.
+	const order = {
+		__metadata: { uri: "SalesOrderSet('0500000101')", type: 'ZSD.SalesOrder' },
+		SalesOrderID: '0500000101',
+		CurrencyCode: 'EUR',
+		GrossAmount: '25867.03',
+		Freight: '32.3800',
+		Quantity: '12.000',
+		Ratio: '1.5E+10',
+		PostalCode: '44087',
+		Extension: '5467',
+		DeliveryTime: 'PT14H30M00S'
+	};
+	const read = (key: keyof typeof order, parent: unknown = order) =>
+		formatValue(key, order[key], parent, EN_UTC);
+
+	it('a decimal is a number, its digits as written; an amount with its currency', () => {
+		expect(read('Freight')).toMatchObject({ kind: 'number', text: '32.3800' });
+		expect(read('Quantity')).toMatchObject({ kind: 'number', text: '12.000' });
+		expect(read('Ratio').kind).toBe('number');
+		// As the same amount written as a number reads beside its currency.
+		expect(read('GrossAmount')).toEqual(
+			formatValue('GrossAmount', 25867.03, order, EN_UTC)
+		);
+		expect(formatValue('Total', '25867.03', order, EN_UTC)).toEqual(
+			formatValue('Total', 25867.03, order, EN_UTC)
+		);
+	});
+	it('an ID, a code and digits without a point stay as written: Int64 and text look the same', () => {
+		expect(read('SalesOrderID').text).toBe('0500000101');
+		expect(read('PostalCode').kind).not.toBe('number');
+		expect(read('Extension').kind).not.toBe('number');
+	});
+	it('Edm.Time is the time of day it is', () => {
+		expect(read('DeliveryTime')).toMatchObject({
+			kind: 'plain',
+			text: '14:30:00'
+		});
+	});
+	it('outside an OData record the same text reads as before', () => {
+		const plain = { ...order, __metadata: undefined };
+		expect(read('Freight', plain).kind).not.toBe('number');
+		expect(read('DeliveryTime', plain).kind).toBe('duration');
 	});
 });

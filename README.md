@@ -42,7 +42,7 @@ Values are recognised and formatted:
 
 - Numbers, money (amounts whose currency the data names, in whole units or in cents and micros), percentages, sizes and durations (in the unit the key states: `durationMs`, `retentionInDays`, `elapsedMicros`, down to nanoseconds), with IDs left without thousands separators.
 - Prices keep the digits their instrument has (`0.00001234`, `65,414.00`), and a change says its direction (`+2.64`, `-2.73%`) in a colour a level never gets; volumes and market caps read compactly (`41.7K`, `1.31T`).
-- Dates, as dates or as "3 days ago", also as old ASP.NET and OData v2 (SAP Gateway, SharePoint) write them: `"\/Date(1700000000000)\/"`.
+- Dates, as dates or as "3 days ago", also as old ASP.NET and OData v2 (SAP Gateway, SharePoint) write them: `"\/Date(1700000000000)\/"`. In an OData v2 record (one with `__metadata`), a decimal written as text (`"32.3800"`) is a number with its digits as written, and `"PT14H30M00S"`, OData v2's `Edm.Time`, the time of day 14:30:00; IDs, codes and digits with no point stay as written, as an `Int64` and a string of digits look the same there.
 - Statuses and tags as coloured chips. A version tag an API sends (`etag`, `ETag`, `@odata.etag`, a weak `W/"…"` anywhere) shows as written, its tooltip saying what it is and whether weak.
 - Links, emails and colours.
 - JSON inside a string, base64, and JSON Web Tokens, decoded (signatures aren't checked); a field holding JSON as text says so by its icon, base64 and tokens by a badge that shows the value as written when clicked.
