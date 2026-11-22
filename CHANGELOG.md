@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- Cards of a table that sits in a section card keep clear of the card's border, lined up with the table's toolbar.
+
 - A maximized table or code block over a see-through card stays opaque: the app's header no longer shows through it.
 
 - An OData Atom feed reads as a table of its records: each entry's properties are its columns, a relation it expanded holds its records, and the entry's address, type and version tag sit with OData's other fields, hidden to start with.

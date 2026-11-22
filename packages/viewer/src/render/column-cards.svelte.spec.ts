@@ -196,6 +196,20 @@ describe('cards', () => {
 		expect(Math.abs(card.right - box.right)).toBeLessThan(1);
 	});
 
+	it('a table that is all its section holds keeps its cards off the sectionâ€™s border', async () => {
+		await showReporting(
+			{ Orders: orders },
+			'{ "$.Orders": { "cards": true } }'
+		);
+		await expect.poll(() => table().classList.contains('au-cards')).toBe(true);
+		const section = document.querySelector<HTMLElement>('.au-section.card')!;
+		const card = table().querySelector<HTMLElement>('.details')!;
+		const s = section.getBoundingClientRect();
+		const c = card.getBoundingClientRect();
+		expect(c.left - s.left).toBeGreaterThan(8);
+		expect(s.right - c.right).toBeGreaterThan(8);
+	});
+
 	it('a small table at the top keeps Rows, Cards and Code, and only those; one inside a card has none', async () => {
 		await showReporting(nested.slice(0, 3));
 		const toolbar = () =>

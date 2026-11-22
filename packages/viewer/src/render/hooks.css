@@ -1055,6 +1055,15 @@
 		width: calc(100% + 1.5rem);
 		max-width: calc(100% + 1.5rem);
 	}
+	/* Each card has its own frame, so the grid keeps the section's inset instead of reaching
+	   its border. */
+	.au-section-body
+		> .au-table-block:only-child
+		.au-table-box:not(.nested, .maximized):has(> .au-cards) {
+		margin-inline: 0;
+		width: 100%;
+		max-width: 100%;
+	}
 	/* Nothing above it: flush with the section's top. */
 	.au-section-body
 		> .au-table-block:only-child
