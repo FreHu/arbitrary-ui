@@ -17,12 +17,12 @@ It prints the path of the page it wrote. Problems it worked around (a hint it ig
 
 ## Installing
 
-Build the tarball once: `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-cli-<version>.tgz`. It holds one file, `cli.mjs` (Node 20 or later, no dependencies), with its license, notices and SBOM.
+Take the tarball from a release ([development.md](development.md#releasing)), or build it: `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-cli-<version>.tgz`. It holds one file, `cli.mjs` (Node 20 or later, no dependencies), with its license, notices and SBOM.
 
 ```sh
-npm install -g path/or/url/to/arbitrary-ui-cli-0.0.1.tgz   # then: arbitrary-ui export …
-npx --package path/or/url/to/arbitrary-ui-cli-0.0.1.tgz arbitrary-ui export …   # without installing
-node apps/cli/build/cli.mjs export …                        # from this repo, after npm run build:cli
+npm install -g path/or/url/to/arbitrary-ui-cli-<version>.tgz   # then: arbitrary-ui export …
+npx --package path/or/url/to/arbitrary-ui-cli-<version>.tgz arbitrary-ui export …   # without installing
+node apps/cli/build/cli.mjs export …                            # from this repo, after npm run build:cli
 ```
 
 With a local tarball, give npx `--package`: given a bare Windows path in its place, npx runs the path as a command and Windows asks which app opens a `.tgz`.

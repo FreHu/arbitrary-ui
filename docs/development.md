@@ -56,12 +56,42 @@ The examples in the picker live in category folders of `packages/examples/src/`,
 
 A push to `main` that passes CI is a release: Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/: the landing page at `/`, the app at `/app`.
 
-- CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`: `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`. When all pass, its release job moves the `deploy` branch to that commit. A commit that fails never reaches the site; the next one that passes carries it along.
+- CI ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`: `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`. When all pass, its deploy job moves the `deploy` branch to that commit. A commit that fails never reaches the site; the next one that passes carries it along.
 - Pages builds `deploy`, its production branch, never `main`. In the Pages project's settings: production branch `deploy`, and no preview deployments of `main`.
 - Pages runs the build command set in its project settings (`npm run build`) and serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
 - Nothing uploads a build from this machine. A local build would carry whatever sits in the examples folder, gitignored or not.
 - Pages adds Cloudflare's error-reporting headers (`NEL`, `Report-To`) to every response. A Response Header Transform Rule on the `idempotent.space` zone removes them; `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
 - To roll back, promote an earlier deployment in the Pages project's Deployments list, then fix forward on `main`.
+
+## Releasing
+
+The VS Code extension, the browser extension and the command line ship together, all with one version, from a pushed `v*` tag. The release workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds them while CI's checks run, and once both pass it attaches them to a GitHub Release of this repository. Nothing goes to a store.
+
+```sh
+node scripts/release.ts version 0.2.0   # writes 0.2.0 into each artifact's manifest
+git commit -am "Release 0.2.0" && git tag v0.2.0 && git push origin main v0.2.0
+```
+
+- A version is three numbers: the Chrome Web Store takes no suffix and the VS Code Marketplace no pre-release. `version` writes it into the root `package.json`, the three apps' `package.json` and `package-lock.json` (through `npm version`), and `apps/chrome/public/manifest.json`. The workflow stops when the tag and any of them differ (`node scripts/release.ts check v0.2.0`).
+- What the release attaches (`node scripts/release.ts pack` writes the same into `release/`):
+  - `arbitrary-ui-vscode-<version>.vsix`
+  - `arbitrary-ui-chrome-<version>.zip`: the extension's folder, zipped as the Chrome Web Store takes it
+  - `arbitrary-ui-chrome-devtools-<version>.zip`: the DevTools tab alone ([Browser extension](#browser-extension))
+  - `arbitrary-ui-cli-<version>.tgz`
+  - `SHA256SUMS.txt`, read by `sha256sum -c`
+- The notes are the commit subjects since the previous tag (`node scripts/release.ts notes v0.2.0`); the first release says only that it is the first.
+- To release a tag again, or while `main`'s checks fail for reasons that aren't the release's: Actions → Release → Run workflow, the tag as the ref, **skip-checks** ticked if needed. An existing release gets its files replaced.
+- As with the site, a release is built in CI only; a local `pack` is for trying the files.
+
+Installing from a release (the repository is private, so through `gh`, signed in):
+
+```sh
+gh release download -R FreHu/arbitrary-ui -p '*.vsix' -p '*.tgz' -p 'arbitrary-ui-chrome-[0-9]*.zip' -D arbitrary-ui-release
+code --install-extension arbitrary-ui-release/arbitrary-ui-vscode-<version>.vsix
+npm install -g ./arbitrary-ui-release/arbitrary-ui-cli-<version>.tgz
+```
+
+Without a tag, `gh release download` takes the latest release. Chrome installs an extension from outside its store only unpacked: unzip the `.zip` and **Load unpacked** it as in [Browser extension](#browser-extension).
 
 ## Exported pages
 

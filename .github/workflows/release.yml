@@ -1,0 +1,88 @@
+# A pushed v* tag becomes a GitHub Release of this repository with the VS Code extension, the
+# browser extension (whole, and the DevTools tab alone) and the command line attached, once the
+# same checks as every push pass. Nothing goes to a store. See "Releasing" in docs/development.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  # Run from a tag (choose it as the ref): to release again, or with skip-checks while main's
+  # checks fail for reasons that aren't the release's.
+  workflow_dispatch:
+    inputs:
+      skip-checks:
+        description: Release without the checks passing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: ${{ !inputs.skip-checks }}
+    uses: ./.github/workflows/ci.yml
+    # ci.yml's deploy job asks for write, and a called workflow may ask for no more than this
+    # grants, even for a job that skips. Its checks job still gets read, from ci.yml's own default.
+    permissions:
+      contents: write
+
+  # Builds beside the checks, not after them; nothing leaves the run until both pass.
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+      - name: Tag matches every artifact's version
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) ;;
+            *) echo "Run from a v* tag, not $GITHUB_REF"; exit 1 ;;
+          esac
+          node scripts/release.ts check "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: node scripts/release.ts pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: [checks, package]
+    # Runs when checks passed, or were skipped on purpose; `always()` lets a skipped need through.
+    if: >-
+      always() && needs.package.result == 'success' &&
+      (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && inputs.skip-checks))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The notes list the commits since the previous tag.
+          fetch-depth: 0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          node scripts/release.ts notes "$TAG" > notes.md
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" release/* --clobber
+          else
+            gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md --verify-tag
+          fi

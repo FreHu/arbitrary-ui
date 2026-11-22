@@ -43,3 +43,7 @@ packages/examples/src/01-tables/07-huge-table.json
 /scripts/.cache
 
 .dsh
+
+# Written by `node scripts/release.ts pack`: the files a release attaches
+/release
+

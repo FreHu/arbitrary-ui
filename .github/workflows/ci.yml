@@ -1,12 +1,14 @@
 # Every push to main is checked; only a commit that passes reaches the site. Cloudflare Pages
-# deploys the `deploy` branch, which the release job moves to the checked commit (see "Deploying"
-# in docs/development.md).
+# deploys the `deploy` branch, which the deploy job moves to the checked commit (see "Deploying"
+# in docs/development.md). The release workflow calls it as the gate before it publishes
+# (release.yml); there the deploy job skips, since the ref is a tag.
 name: CI
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -31,7 +33,7 @@ jobs:
       # Fails on an advisory audit-reviewed.json doesn't list.
       - run: npm run audit
 
-  release:
+  deploy:
     needs: checks
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -40,7 +42,7 @@ jobs:
     # One at a time: an older run finishing late can't move deploy back (a push that isn't a
     # fast-forward is refused).
     concurrency:
-      group: release
+      group: deploy
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

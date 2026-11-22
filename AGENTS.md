@@ -186,3 +186,5 @@ The changelog:
 - `changelog.spec.ts` holds file to newest first, one heading per date, bullets only.
 
 Push to main releases once CI passes: `.github/workflows/ci.yml` runs check, lint, tests, audit, then moves `deploy` branch, which Cloudflare Pages builds ([docs/development.md](docs/development.md), "Deploying").
+
+Pushed `v*` tag releases the extensions + CLI: `.github/workflows/release.yml` attaches the VSIX, the Chrome zips and the CLI tarball to a GitHub Release once the same checks pass. version set by `node scripts/release.ts version <1.2.3>` ([docs/development.md](docs/development.md), "Releasing").
