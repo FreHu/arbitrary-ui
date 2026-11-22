@@ -139,7 +139,7 @@ Across packages:
   - `scripts/repo/node-types.spec.ts` fails if Node's types come back.
 - **Nothing in a package may assume the page it is in**: every host builds own bundle, viewer may sit in a shadow root. What it adds to page goes through `viewer/src/render/shadow.ts`.
 - **Work nobody waits on starts through a helper, never `void`**: viewer's `render/in-background.ts`, VS Code host's `inBackground` (`extension.ts`). lint's `no-floating-promises` holds it.
-- **Feature a buyer could add or remove goes behind a plugin** (`core/src/plugins.ts`, `viewer/src/plugins.ts`), not into `values.ts`' chain, `Primitive.svelte`'s or `Value.svelte`'s `{#if}`, or a file-name check.
+- **Feature a build could leave out, or someone else could add, goes behind a plugin** (`core/src/plugins.ts`, `viewer/src/plugins.ts`), not into `values.ts`' chain, `Primitive.svelte`'s or `Value.svelte`'s `{#if}`, or a file-name check.
   - `core` + `viewer` name no plugin; lint holds them to it.
 
 ## The UI's words

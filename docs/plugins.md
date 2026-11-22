@@ -2,7 +2,7 @@
 
 ## What they are for
 
-A studio buys a license to Arbitrary UI. The license lets them change the code and publish their own builds. They want something the product doesn't do, say music: a song file that opens as a player, lyrics that scroll in time with it, a folder of songs that plays as a playlist. They add it as a plugin: a package of their own, listed in their build. They edit none of our files, so every update from us applies cleanly.
+A team building on Arbitrary UI wants something it doesn't do, say music: a song file that opens as a player, lyrics that scroll in time with it, a folder of songs that plays as a playlist. They add it as a plugin: a package of their own, listed in their build. They edit none of our files, so every update from us applies cleanly.
 
 Music is built exactly that way. It is a package (`packages/music`) that the app's core and viewer don't mention anywhere: a build without it works, and lint fails if core or the viewer imports a plugin.
 
@@ -10,7 +10,7 @@ Music is built exactly that way. It is a package (`packages/music`) that the app
 
 ### Why not just edit the code
 
-A feature like music touches the function that decides what a value is, the component that shows values, the one that lays out objects, the code that reads files, the web app's file picker and folder listing, the VS Code extension, and the translation files. Written straight into those, a buyer's feature would sit in the same lines as our next release's changes, and every update would conflict there. Two teams changing the same lines, each correctly, is the arrangement that lost the Mars Climate Orbiter: each side's work checked out, and the combination still crashed. Plugins keep a buyer's lines and ours apart.
+A feature like music touches the function that decides what a value is, the component that shows values, the one that lays out objects, the code that reads files, the web app's file picker and folder listing, the VS Code extension, and the translation files. Written straight into those, their feature would sit in the same lines as our next release's changes, and every update would conflict there. Two teams changing the same lines, each correctly, is the arrangement that lost the Mars Climate Orbiter: each side's work checked out, and the combination still crashed. Plugins keep their lines and ours apart.
 
 ## What a plugin can add
 
@@ -60,7 +60,7 @@ A build without a plugin takes it out of the same four places in `packages/shipp
 ## How it fits together
 
 ```
-core  ←  viewer  ←  plugins (music, a buyer's)  ←  shipped  ←  apps (web, Chrome, VS Code)
+core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web, Chrome, VS Code)
 ```
 
 - **core** (`packages/core/src/plugins.ts`): the registry and the hooks that need no components, on `Plugin`. `install()` turns plugins on for the whole page, in order; the first plugin to claim a value has it.
@@ -79,11 +79,11 @@ core  ←  viewer  ←  plugins (music, a buyer's)  ←  shipped  ←  apps (web
 
 ## Backlog
 
-What a buyer would still trip on, most likely first.
+What someone writing a plugin would still trip on, most likely first.
 
 - **Three lists for one plugin.** Adding a plugin means `plugins.ts`, `core.ts` and `layout.css` in `packages/shipped`. A spec catches the first two disagreeing; nothing catches a missing stylesheet, whose only symptom is unstyled components. A plugin package with fixed export names (`core`, `viewer`, `styles.css`) would let one list generate the rest.
-- **No stable contract.** The hooks are our internal interfaces. When we change one, a buyer's plugin stops compiling and nothing warned them. Wanted: a version number for the plugin contract, and a spec plugin that exercises every hook, so a change that breaks plugins fails our build first.
-- **Hooks a buyer will ask for next.** Hint options of their own (not only `format` and `view` names), charts, actions in the web app's folder listing or toolbar, settings, behaviour in the Chrome extension's capture or the VS Code extension's Node side.
+- **No stable contract.** The hooks are our internal interfaces. When we change one, someone else's plugin stops compiling and nothing warned them. Wanted: a version number for the plugin contract, and a spec plugin that exercises every hook, so a change that breaks plugins fails our build first.
+- **Hooks plugin authors will ask for next.** Hint options of their own (not only `format` and `view` names), charts, actions in the web app's folder listing or toolbar, settings, behaviour in the Chrome extension's capture or the VS Code extension's Node side.
 - **Untyped payloads.** A plugin's value carries its data as `unknown` and a view's model as `any`; components cast them back. Typing them by kind would catch a mismatch at compile time.
 - **Order is fixed.** The first installed plugin wins a value, and plugins only ever run at their fixed points. Two plugins wanting the same values, or one wanting to go before a built-in rule, need a priority.
 - **Install first, or words go missing.** A message looked up before its plugin is installed is cached as its key. Every host installs at its entry, before anything shows; a warning when `t` runs before installing would make the mistake visible.

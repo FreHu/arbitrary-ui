@@ -2,7 +2,7 @@
 
 Open a data file and read it as a page: tables you can sort, filter and group, values formatted as what they are, charts, and comparisons between files.
 
-It runs on your machine. Nothing you open is uploaded, and external links in the data load only when you ask. [docs/security.md](docs/security.md) says what each part reads, for a company's security review.
+It runs on your machine. Nothing you open is uploaded, and external links in the data load only when you ask. [docs/security.md](docs/security.md) says what each part reads and what leaves your machine.
 
 ## The parts
 
@@ -40,4 +40,4 @@ Features built as plugins ([what that means](docs/plugins.md)), each with its ow
 
 ## License
 
-Free for personal use, noncommercial organizations, and companies with fewer than 100 people and under $1 million in revenue: the [PolyForm Noncommercial or PolyForm Small Business License 1.0.0](LICENSE.md), whichever fits. Bigger companies buy one license that covers every part: see [LICENSING.md](LICENSING.md).
+Free for personal use, noncommercial organizations, and companies with fewer than 100 people and under $1 million in revenue: the [PolyForm Noncommercial or PolyForm Small Business License 1.0.0](LICENSE.md), whichever fits. Bigger companies need a license, one that covers every part: see [LICENSING.md](LICENSING.md).

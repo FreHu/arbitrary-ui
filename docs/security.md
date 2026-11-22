@@ -1,8 +1,8 @@
 # Security and privacy
 
-For a security reviewer asked to approve Arbitrary UI, and for whoever is buying it. Everything here is what the code does; each claim names the file that does it, and most are held by a test that fails the build if they stop being true.
+For anyone who wants to know what Arbitrary UI can read and what leaves their machine before trusting it with their data. Everything here is what the code does; each claim names the file that does it, and most are held by a test that fails the build if they stop being true.
 
-Arbitrary UI turns data files (JSON, YAML, CSV, logs) into readable pages. It comes as a web app, a VS Code extension and a Chromium browser extension.
+Arbitrary UI turns data files into readable pages. It comes as a web app, a VS Code extension and a Chromium browser extension.
 
 ## In short
 
@@ -144,7 +144,7 @@ Every build (the web app, each extension, the command line) runs [`scripts/licen
 
 The build fails on a shipped package whose licence isn't on the allowlist in that script: permissive licences (MIT, ISC, BSD, Apache 2.0 and the like) that ask at most for their notice to come along. Copyleft and non-commercial licences would bind what's shipped, so they fail the build until the owner decides.
 
-The source is available to read: a reviewer can check every claim on this page against it.
+The source is available to read: every claim on this page can be checked against it.
 
 ## Licence
 
