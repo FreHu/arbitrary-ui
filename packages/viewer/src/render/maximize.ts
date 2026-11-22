@@ -66,8 +66,11 @@ export function maximize(node: HTMLElement, on: boolean) {
 			// are in hooks.css.
 			overlay.className = 'au-root au-maximized';
 			// The colour it sat on, which the body it moves to doesn't have: an embed's box, a host's panel.
+			// Painted over the page colour instead of replacing it: a card's see-through tint would
+			// otherwise leave the overlay see-through too, showing the page's own header through it.
 			const backdrop = backdropOf(node);
-			if (backdrop) overlay.style.backgroundColor = backdrop;
+			if (backdrop)
+				overlay.style.backgroundImage = `linear-gradient(${backdrop}, ${backdrop})`;
 			overlay.append(node);
 			parent.append(overlay);
 			shown.push(node);

@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A maximized table or code block over a see-through card stays opaque: the app's header no longer shows through it.
+
 - An OData Atom feed reads as a table of its records: each entry's properties are its columns, a relation it expanded holds its records, and the entry's address, type and version tag sit with OData's other fields, hidden to start with.
 
 - In an OData v2 record (SAP Gateway, SharePoint), a decimal written as text (`"32.3800"`) is a number with its digits as written, an amount with its currency, and `"PT14H30M00S"` the time of day 14:30:00; an ID, a code or digits with no point stay as written.

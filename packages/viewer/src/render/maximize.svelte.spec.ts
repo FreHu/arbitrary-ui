@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ValueViewer from '../ValueViewer.svelte';
+import { maximize } from './maximize';
 import { renderOnce, show } from './table-testing';
 
 const orders = {
@@ -69,6 +70,34 @@ describe('maximizing', () => {
 		await userEvent.click(documentMaximize());
 		await userEvent.click(page.getByRole('button', { name: 'Restore size' }));
 		expect(shown()).toEqual([]);
+	});
+});
+
+describe('the colour under a maximized part', () => {
+	it('paints the page colour under a see-through tint, so what lies beneath stays hidden', () => {
+		const card = document.createElement('div');
+		card.style.backgroundColor = 'rgba(255, 0, 0, 0.5)';
+		const part = document.createElement('div');
+		card.append(part);
+		document.body.append(card);
+
+		const shownPart = maximize(part, true);
+		try {
+			const overlay = part.parentElement!;
+			const probe = document.createElement('div');
+			probe.className = 'au-root';
+			probe.style.backgroundColor = 'var(--color-canvas)';
+			document.body.append(probe);
+			const pageColour = getComputedStyle(probe).backgroundColor;
+			probe.remove();
+
+			const style = getComputedStyle(overlay);
+			expect(style.backgroundColor).toBe(pageColour);
+			expect(style.backgroundImage).toContain('rgba(255, 0, 0, 0.5)');
+		} finally {
+			shownPart.destroy();
+			card.remove();
+		}
 	});
 });
 
