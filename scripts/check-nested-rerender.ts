@@ -7,7 +7,7 @@
  *   node scripts/check-nested-rerender.ts
  */
 import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { APP_URL as URL, loadExample, openColumnMenu } from './lib/app.ts';
 
 /** It runs in about 0.2 s, against 129 s in the case above; anything near a second is a regression. */
 const LIMIT_MS = 2000;
@@ -21,14 +21,8 @@ try {
 	await page.locator('.au-expand', { hasText: '47 items' }).click();
 	const th = page.locator('th[data-key="midi"]').first();
 	await th.waitFor();
-	// The menu opens where the pointer is, so the event carries the heading's position.
-	const box = (await th.boundingBox())!;
-	await th.dispatchEvent('contextmenu', {
-		bubbles: true,
-		cancelable: true,
-		clientX: box.x + 5,
-		clientY: box.y + 5
-	});
+	if (!(await openColumnMenu(page, 'midi')))
+		throw new Error("the midi column's heading isn't on screen");
 	// Clicked as an event: where the menu lands on screen doesn't matter here.
 	await page
 		.getByRole('menuitemradio', { name: 'Group', exact: true })

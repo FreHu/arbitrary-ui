@@ -33,6 +33,28 @@ export async function throttleCpu(
 	return cdp;
 }
 
+/**
+ * Opens the context menu of the column `key`'s first heading, as a right-click at its top left
+ * corner would, but sent as an event so that where the menu lands on screen doesn't matter.
+ * Returns false when no such heading is on screen within `timeout`.
+ */
+export async function openColumnMenu(
+	page: Page,
+	key: string,
+	timeout = 2000
+): Promise<boolean> {
+	const th = page.locator(`th[data-key="${key}"]`).first();
+	const box = await th.boundingBox({ timeout }).catch(() => null);
+	if (!box) return false;
+	await th.dispatchEvent('contextmenu', {
+		bubbles: true,
+		cancelable: true,
+		clientX: box.x + 5,
+		clientY: box.y + 5
+	});
+	return true;
+}
+
 /** Finds the sidebar's list of documents, once the app is up, opening the sidebar if it is closed. */
 export async function documentsNav(page: Page) {
 	const nav = page.getByRole('navigation', { name: 'Documents' });

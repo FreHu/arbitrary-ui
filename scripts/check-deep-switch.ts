@@ -10,7 +10,7 @@
  *   node scripts/check-deep-switch.ts
  */
 import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { APP_URL as URL, loadExample, openColumnMenu } from './lib/app.ts';
 
 const LIMIT_MS = 3000;
 
@@ -101,15 +101,7 @@ try {
 		const next = [];
 		for (const key of keys) {
 			if (done.has(key)) continue;
-			const th = page.locator(`th[data-key="${key}"]`).first();
-			const box = await th.boundingBox({ timeout: 2000 }).catch(() => null);
-			if (!box) continue;
-			await th.dispatchEvent('contextmenu', {
-				bubbles: true,
-				cancelable: true,
-				clientX: box.x + 5,
-				clientY: box.y + 5
-			});
+			if (!(await openColumnMenu(page, key))) continue;
 			const expand = page
 				.locator('.au-menu')
 				.getByText('Expand', { exact: true });
