@@ -11,6 +11,7 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { isHintsFile } from '@arbitrary-ui/core/input/sidecar';
 import { overFlagHints, readData } from './export-file';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 
 export const DIFF_FORMATS = ['markdown', 'patch'] as const;
 
@@ -51,7 +52,7 @@ export async function diffFiles(
 		);
 	const text =
 		o.format === 'patch'
-			? `${JSON.stringify(jsonPatch(compared.changes), null, 2)}\n`
+			? `${stringify(jsonPatch(compared.changes), 2)}\n`
 			: markdownOf(compared.changes, compared, compared.columns);
 	return { text, warnings };
 }

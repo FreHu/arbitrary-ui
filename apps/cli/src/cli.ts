@@ -17,6 +17,7 @@ import { searchFile, selectFile } from './query-file';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
@@ -303,10 +304,7 @@ async function reportCommand(args: string[]) {
 		doc.schemaHints,
 		doc.path
 	);
-	emit(
-		`${JSON.stringify({ file: basename(path), tables }, null, 2)}\n`,
-		values.out
-	);
+	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
 }
 
 async function inferSchemaCommand(args: string[]) {
@@ -366,8 +364,8 @@ async function diffCommand(args: string[]) {
 /** Prints `items` as one JSON array, or with `lines` as JSON Lines, one item a line. */
 const jsonOut = (items: unknown[], lines: boolean | undefined) =>
 	lines
-		? items.map((i) => `${JSON.stringify(i)}\n`).join('')
-		: `${JSON.stringify(items, null, 2)}\n`;
+		? items.map((i) => `${stringify(i)}\n`).join('')
+		: `${stringify(items, 2)}\n`;
 
 /** Holds the flags of select and search: what they read, and how they print. */
 const QUERY_FLAGS = { ...SOURCE_FLAGS, lines: { type: 'boolean' } } as const;

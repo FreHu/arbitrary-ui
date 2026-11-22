@@ -5,6 +5,7 @@ import { siteOf } from '@arbitrary-ui/core/infer/links';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 
 export interface Capture {
 	id: number;
@@ -269,7 +270,7 @@ export function pageCaptures(p: PageScripts): Capture[] {
 					method: 'Query',
 					url: p.url,
 					status: 200,
-					text: JSON.stringify(q.data),
+					text: stringify(q.data),
 					label: q.key,
 					tooltip: q.full
 				});
@@ -382,7 +383,7 @@ function structuredCapture(
 		text:
 			valid.length === 1
 				? valid[0].text
-				: JSON.stringify(oneGraph(valid.map((b) => b.value)), null, 2),
+				: stringify(oneGraph(valid.map((b) => b.value)), 2),
 		at: p.at,
 		count: 1
 	};

@@ -12,6 +12,7 @@ import {
 	type ParseError
 } from 'jsonc-parser';
 import { isPlainObject } from './guards';
+import { stringify } from './json';
 import type { Hint } from './hints';
 
 /** Sets one option of one hints key to a value, or removes it with `undefined`. */
@@ -103,11 +104,11 @@ function layOut(value: unknown, unit: string, depth: number): string {
 	const close = unit.repeat(depth);
 	if (Array.isArray(value)) {
 		if (!value.some((v) => Array.isArray(v) || isPlainObject(v)))
-			return `[${value.map((v) => JSON.stringify(v)).join(', ')}]`;
+			return `[${value.map((v) => stringify(v)).join(', ')}]`;
 		const items = value.map((v) => inner + layOut(v, unit, depth + 1));
 		return `[\n${items.join(',\n')}\n${close}]`;
 	}
-	if (!isPlainObject(value)) return JSON.stringify(value);
+	if (!isPlainObject(value)) return stringify(value);
 	const entries = Object.entries(value);
 	if (!entries.length) return '{}';
 	const lines = entries.map(

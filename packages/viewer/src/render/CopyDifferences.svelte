@@ -10,6 +10,7 @@
 	import { copyText } from './clipboard';
 	import ContextMenu from './ContextMenu.svelte';
 	import { BUTTON } from './table-view';
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 
 	/**
 	 * Offers a comparison's "Copy differences…" button: what differs under its rules, as a Markdown list
@@ -30,7 +31,7 @@
 		const text =
 			as === 'markdown'
 				? markdownOf(c.changes, c, c.columns)
-				: `${JSON.stringify(jsonPatch(c.changes), null, 2)}\n`;
+				: `${stringify(jsonPatch(c.changes), 2)}\n`;
 		at = undefined;
 		copyText(text, button);
 	}

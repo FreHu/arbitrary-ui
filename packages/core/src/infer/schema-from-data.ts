@@ -6,6 +6,7 @@ import { format as formats } from '@cfworker/json-schema';
 import { isPlainObject } from './guards';
 import { detectShape, holdsPerson, titleRank } from './shape';
 import { formatValue } from './values';
+import { stringify } from './json';
 
 /** Allows an enum at most this many distinct strings… */
 export const ENUM_MAX_VALUES = 12;
@@ -169,7 +170,7 @@ function settled(
 }
 
 const count = (n: number) => n.toLocaleString('en-US');
-const quote = (v: unknown) => JSON.stringify(v);
+const quote = (v: unknown) => stringify(v);
 const plural = (n: number, one: string, many: string) =>
 	`${count(n)} ${n === 1 ? one : many}`;
 const FAMILY_NAMES: Record<Family, [string, string]> = {

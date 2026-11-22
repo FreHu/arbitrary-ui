@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- An integer past 2^53 (a Snowflake ID, a token amount in its smallest unit) no longer breaks what meets it: a schema still checks the document holding one, Copy differences as JSON Patch and the command line's `report`, `select`, `search` and `diff --format patch` write it as written instead of failing, a column of them is offered to match rows by, and a bare token amount reads at its decimals.
 - A field named as something every JavaScript object has (`constructor`, `toString`, `valueOf`) shows its own heading and values: a row without it has an empty cell, not `function Object() { [native code] }`, and a field whose name ends in such a word no longer stops its value from showing. The same goes for a code language, picture type, callout kind or label named that way.
 - A number too large or too small to hold (`1e400`, `1e-400`) shows as written, in JSON, YAML, CSV and text alike, instead of as Infinity or 0; a YAML `!!timestamp` shows as the date it names instead of `{}`.
 - A markdown file that would take more than two seconds to lay out shows as its text, with a note saying why, instead of freezing the page.

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from './tooltip';
 
@@ -11,7 +12,7 @@
 	const raw = $derived.by(() => {
 		let text: string;
 		try {
-			text = typeof value === 'string' ? value : JSON.stringify(value);
+			text = typeof value === 'string' ? value : stringify(value);
 		} catch {
 			text = String(value);
 		}

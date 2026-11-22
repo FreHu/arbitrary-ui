@@ -11,7 +11,7 @@ import {
 } from './guards';
 import { isLinkTemplate } from './links';
 import { MAX_DECIMALS } from './number-format';
-import { parseJson } from './json';
+import { parseJson, stringify } from './json';
 import { queryError } from './jsonpath';
 import { t } from '../i18n/language.svelte';
 import { fallbackChain, type PlainKey } from '../i18n/index';
@@ -697,13 +697,14 @@ export function sameHints(a: string, b: string): boolean {
 	return canonical(x.hints) === canonical(y.hints);
 }
 
-/** Writes JSON with every object's keys sorted. */
+/** Writes JSON with every object's keys sorted; a bigint (hints are read as data is) as its digits. */
 function canonical(value: unknown): string {
-	return JSON.stringify(value, (_, v: unknown) =>
-		isPlainObject(v)
+	return JSON.stringify(value, (_, v: unknown) => {
+		if (typeof v === 'bigint') return String(v);
+		return isPlainObject(v)
 			? Object.fromEntries(Object.entries(v).sort(([p], [q]) => order(p, q)))
-			: v
-	);
+			: v;
+	});
 }
 
 /**
@@ -754,7 +755,7 @@ export function parseHints(text: string): ParsedHints {
 					t('hints.errorUnsupportedValue', {
 						pattern,
 						hint: k,
-						value: JSON.stringify(v)
+						value: stringify(v)
 					})
 				);
 			switch (k) {

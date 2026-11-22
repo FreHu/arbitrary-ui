@@ -10,6 +10,7 @@ import {
 	type ValidationResult
 } from '@cfworker/json-schema';
 import { isPlainObject, messageOf } from './guards';
+import { setOwn } from './record';
 import type { Path } from './hints';
 import { pointerSegment, schemaDocs, withoutDeadRefs } from './schema-refs';
 
@@ -155,8 +156,38 @@ export function validatorFor(
 	}
 }
 
+/**
+ * Copies `v` with each bigint as the nearest number, for the validator, which refuses a bigint outright:
+ * a type, a bound or an enum checks the same either way, and the copy has the document's shape, so an
+ * error's path points into the document. Returns `v` itself where it holds none.
+ */
+function asNumbers(v: unknown): unknown {
+	if (typeof v === 'bigint') return Number(v);
+	if (Array.isArray(v)) {
+		let copy: unknown[] | undefined;
+		for (let i = 0; i < v.length; i++) {
+			const n = asNumbers(v[i]);
+			if (n !== v[i]) (copy ??= [...v])[i] = n;
+		}
+		return copy ?? v;
+	}
+	if (!isPlainObject(v)) return v;
+	let copy: Record<string, unknown> | undefined;
+	for (const [k, x] of Object.entries(v)) {
+		const n = asNumbers(x);
+		if (n !== x) setOwn((copy ??= { ...v }), k, n);
+	}
+	return copy ?? v;
+}
+
+/** Tells whether the validator refused a value for holding a bigint. */
+const refusedBigInt = (e: unknown) =>
+	e instanceof Error && e.message.includes('"bigint"');
+
 /** Runs validatorFor, throwing why there's nothing to check against. */
-function checkerFor(schema: unknown, files: Record<string, unknown>): Checker {
+function checkerFor(given: unknown, files: Record<string, unknown>): Checker {
+	// A schema is read as the data is: an enum or a bound past 2^53 arrives as a bigint.
+	const schema = asNumbers(given);
 	if (!isPlainObject(schema) && typeof schema !== 'boolean')
 		throw new Error('It is not a JSON Schema: an object or true/false.');
 	const { root, target } = schemaDocs(schema, files);
@@ -173,14 +204,21 @@ function checkerFor(schema: unknown, files: Record<string, unknown>): Checker {
 	const lookup = dereference(top);
 	for (const [path, doc] of Object.entries(files))
 		if (isPlainObject(doc))
-			dereference(live(doc, path, new URL(path, BASE).href), lookup);
+			dereference(live(asNumbers(doc), path, new URL(path, BASE).href), lookup);
 	return {
 		schema: top,
 		lookup,
 		root,
 		target,
-		check: (value, under = top, shortCircuit = false) =>
-			check(value, under, draft, lookup, shortCircuit)
+		// A document with no bigint is checked as it is; one with them, as a copy with numbers.
+		check: (value, under = top, shortCircuit = false) => {
+			try {
+				return check(value, under, draft, lookup, shortCircuit);
+			} catch (e) {
+				if (!refusedBigInt(e)) throw e;
+				return check(asNumbers(value), under, draft, lookup, shortCircuit);
+			}
+		}
 	};
 }
 

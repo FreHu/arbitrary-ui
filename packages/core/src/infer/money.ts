@@ -275,7 +275,11 @@ export function tokenAmount(
 	let scaled: string | undefined;
 	if (typeof raw === 'string' && /^-?\d+$/.test(raw.trim()))
 		scaled = tokenAmountText(raw.trim(), decimals, o.locale);
-	else if (typeof raw === 'number' && Number.isInteger(raw))
+	// A bare JSON integer past 2^53 arrives as a bigint: the case this is for (906569258119962241).
+	else if (
+		typeof raw === 'bigint'
+		|| (typeof raw === 'number' && Number.isInteger(raw))
+	)
 		scaled = tokenAmountText(String(raw), decimals, o.locale);
 	const human =
 		typeof value.uiAmountString === 'string'

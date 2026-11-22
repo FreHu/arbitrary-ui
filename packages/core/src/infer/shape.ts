@@ -530,14 +530,24 @@ function walkTogether(
 		);
 }
 
-/** Returns `field` when every item of every list is an object holding it, text or a number, unique. */
+/**
+ * Returns `field` when every item of every list is an object holding it, text or a number, unique. A
+ * number past 2^53 (a bigint, as the IDs of Twitter, Discord and other Snowflake systems are) counts.
+ */
 export function uniqueIn(lists: unknown[][], field: string | undefined) {
 	if (field === undefined) return undefined;
 	return lists.every((l) => {
 		const seen = new Set<unknown>();
 		return l.every((item) => {
-			const v = isPlainObject(item) ? item[field] : undefined;
-			if ((typeof v !== 'string' && typeof v !== 'number') || seen.has(v))
+			const v =
+				isPlainObject(item) && Object.hasOwn(item, field)
+					? item[field]
+					: undefined;
+			const kind = typeof v;
+			if (
+				(kind !== 'string' && kind !== 'number' && kind !== 'bigint')
+				|| seen.has(v)
+			)
 				return false;
 			seen.add(v);
 			return true;

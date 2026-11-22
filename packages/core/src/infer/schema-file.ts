@@ -5,6 +5,7 @@ import { pathPattern, type Path } from './hints';
 import { schemaErrorText } from './schema-errors';
 import { schemaFromData, type JsonSchema } from './schema-from-data';
 import { validate } from './validate';
+import { stringify } from './json';
 
 /** Lists where the `$comment`s saying what each rule rests on go: in the schema, listed apart, or nowhere. */
 export const COMMENT_PLACES = ['schema', 'stdout', 'none'] as const;
@@ -93,7 +94,7 @@ export function schemaFile(
 	const written =
 		comments === 'schema' ? schema : withoutComments(schema, '$', listed);
 	return {
-		text: `${JSON.stringify(written, null, '\t')}\n`,
+		text: `${stringify(written, '\t')}\n`,
 		comments: comments === 'stdout' ? listed : [],
 		...schemaBreaks(value, schema)
 	};

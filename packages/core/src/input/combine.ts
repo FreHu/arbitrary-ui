@@ -235,7 +235,7 @@ export function labelsAmong(
 					(rooted[p] ??= {})[l] = hint;
 	}
 	return {
-		...(Object.keys(rooted).length && { own: JSON.stringify(rooted) }),
+		...(Object.keys(rooted).length && { own: stringify(rooted) }),
 		...(folders.length && { folders })
 	};
 }

@@ -24,6 +24,7 @@ import {
 } from '@arbitrary-ui/core/infer/shape';
 import { GROUP_COUNT, type SortDir } from '@arbitrary-ui/core/infer/table';
 import type { ColumnModel } from './column-model.svelte';
+import { stringify } from '@arbitrary-ui/core/infer/json';
 
 /**
  * Turns a path into a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. A markdown
@@ -56,7 +57,7 @@ export function hintEdit(
 ): HintEdit[] {
 	if (mine === undefined) return [];
 	const value = mine ?? undefined;
-	if (JSON.stringify(value) === JSON.stringify(hinted)) return [];
+	if (stringify(value) === stringify(hinted)) return [];
 	// A row's index as every row's (`[]`): the tables opened in a list's rows share one layout.
 	if (value !== undefined)
 		return [

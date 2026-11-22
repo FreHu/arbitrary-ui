@@ -1,6 +1,7 @@
 // Words a schema error (validate.ts) in the reader's language: what the schema expects at the value.
 import { listOf, t } from '../i18n/language.svelte';
 import type { SchemaError } from './validate';
+import { stringify } from './json';
 
 /** Limits the allowed values named; past it, the list ends in "…". */
 const MAX_NAMED = 8;
@@ -22,9 +23,7 @@ const typeName = (type: unknown) =>
 
 /** Writes an allowed value as the reader reads it: text quoted, anything else as JSON writes it. */
 const allowedValue = (v: unknown) =>
-	typeof v === 'string'
-		? t('schemaError.quoted', { value: v })
-		: JSON.stringify(v);
+	typeof v === 'string' ? t('schemaError.quoted', { value: v }) : stringify(v);
 
 function allowed(values: unknown[]): string {
 	const named = values.slice(0, MAX_NAMED).map(allowedValue);

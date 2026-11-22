@@ -3,6 +3,7 @@ import { fileTypeOfBytes, SNIFF_BYTES } from '../plugins';
 import type { SkippedFile } from './combine';
 import { settleAll } from './settle';
 import { companionName } from './sidecar';
+import { stringify } from '../infer/json';
 
 /** Holds a file's bytes as text, and how its encoding was decided. */
 export interface Decoded {
@@ -204,7 +205,7 @@ export async function readFile(
 			value: doc,
 			...(misnamed && { misnamed }),
 			decoded: {
-				text: `${JSON.stringify(doc, null, '\t')}\n`,
+				text: `${stringify(doc, '\t')}\n`,
 				encoding: 'utf-8',
 				by: 'utf-8'
 			}

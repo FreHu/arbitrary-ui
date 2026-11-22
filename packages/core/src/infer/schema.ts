@@ -1,6 +1,6 @@
 import { isPlainObject } from './guards';
 import type { Hint, Hints } from './hints';
-import { parseJson } from './json';
+import { parseJson, stringify } from './json';
 import { columnKey } from './shape';
 import { parsedFiles, schemaDocs } from './schema-refs';
 
@@ -141,7 +141,7 @@ function agreed(branches: Hints[]): Hints {
 			for (const [key, value] of Object.entries(hint)) {
 				const byKey = said.get(pattern) ?? new Map<string, string>();
 				said.set(pattern, byKey);
-				const json = JSON.stringify(value);
+				const json = stringify(value);
 				const before = byKey.get(key);
 				if (before === undefined) {
 					byKey.set(key, json);

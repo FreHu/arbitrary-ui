@@ -43,6 +43,16 @@ describe('diffFiles', () => {
 		]);
 	});
 
+	it('a patch writes an integer past 2^53 as written', async () => {
+		const paths = write({
+			'a.json': '{"id": 12345678901234567890}',
+			'b.json': '{"id": 12345678901234567891}'
+		});
+		expect((await diffFiles(paths, { format: 'patch' })).text).toBe(
+			'[\n  {\n    "op": "replace",\n    "path": "/id",\n    "value": 12345678901234567891\n  }\n]\n'
+		);
+	});
+
 	it('without the hints file every difference counts; --hints lays rules over', async () => {
 		const paths = calls;
 		const all = JSON.parse(
