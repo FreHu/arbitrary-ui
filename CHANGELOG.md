@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A table of OData records (SAP Gateway, SharePoint, Dynamics) starts with the fields OData adds beside the data hidden, still in the column menu: `__metadata`, links to related records it left out, `@odata.*`; the record's type stays when rows differ in it.
+
 - A version tag an API sends (`etag`, `ETag`, `@odata.etag`, a weak `W/"…"` under any key) shows as written with a tooltip saying what it is and whether weak, instead of as a coloured chip, a shortened hash or a number to add up.
 
 - A BMP image carried in the data shows as one, and so does a picture an Access database stored as an OLE object, as Northwind's employee photos come in its OData service and its SQL Server and PostgreSQL copies; an image's size no longer counts base64's padding.

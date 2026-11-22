@@ -262,6 +262,26 @@ describe('the column menu', () => {
 		expect(document.querySelector('th[data-key="note"]')).not.toBe(null);
 	});
 
+	it("OData's own fields start hidden, the column menu still listing them", async () => {
+		const order = (id: number) => ({
+			__metadata: { uri: `https://shop.example.com/odata/Orders(${id})` },
+			OrderID: id,
+			Customer: 'Contoso Ltd',
+			Items: { __deferred: { uri: `Orders(${id})/Items` } }
+		});
+		await show([order(1), order(2)]);
+		expect(document.querySelector('th[data-key="Customer"]')).not.toBe(null);
+		expect(document.querySelector('th[data-key="__metadata"]')).toBe(null);
+		expect(document.querySelector('th[data-key="Items"]')).toBe(null);
+		await page.getByRole('button', { name: /^Choose columns/ }).click();
+		await page
+			.getByRole('menuitemcheckbox', { name: '__metadata', exact: true })
+			.click();
+		await expect
+			.poll(() => document.querySelector('th[data-key="__metadata"]'))
+			.not.toBe(null);
+	});
+
 	it('the columns button names the hidden columns as their headings read', async () => {
 		await show(contacts);
 		expect(document.querySelector('th[data-key="fax"]')).toBe(null);

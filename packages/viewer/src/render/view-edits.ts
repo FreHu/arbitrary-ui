@@ -201,11 +201,11 @@ export function tableViewEdits(
 					detail === false || (cm.cards && h?.detail === false) ? null : detail,
 					cm.cards ? h?.detail : h?.detail || undefined
 				),
-				// Only what differs from the rare-column rule, which every host applies anyway.
+				// Only what differs from how the column starts (rare, OData's own), which every host applies anyway.
 				...edit(
 					at,
 					'hidden',
-					hidden === cm.isRare(c) ? null : hidden,
+					hidden === cm.startsHidden(c) ? null : hidden,
 					h?.hidden
 				)
 			];

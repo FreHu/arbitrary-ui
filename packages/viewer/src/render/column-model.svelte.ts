@@ -52,6 +52,7 @@ import {
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { moneyOf } from '@arbitrary-ui/core/infer/money';
+import { odataColumns } from '@arbitrary-ui/core/infer/odata';
 import { own } from '@arbitrary-ui/core/infer/record';
 import { hintAt, missingColumnsTitle, type RenderSettings } from './context';
 import { scaleFill, scaleLayer } from './scale';
@@ -129,6 +130,8 @@ export class ColumnModel {
 	 * (conversions, projections) aren't in the rows yet.
 	 */
 	readonly #rare: Set<ColumnKey>;
+	/** Holds the columns of OData's own fields, hidden to start with (odataColumns). */
+	readonly #odata: Set<ColumnKey>;
 
 	constructor(host: ColumnModelHost) {
 		this.#host = host;
@@ -145,6 +148,9 @@ export class ColumnModel {
 				new Set(
 					host.settings.log ? [] : rareColumns(host.rows(), host.columns())
 				)
+		);
+		this.#odata = untrack(
+			() => new Set(odataColumns(host.rows(), host.columns()))
 		);
 		// Kept outside the table, so it survives the table being closed and opened again.
 		$effect(() => {
@@ -333,11 +339,16 @@ export class ColumnModel {
 		);
 	});
 
-	/** Tells whether few rows fill the column, so it starts hidden (see rareColumns). */
-	isRare = (c: ColumnKey) => this.#rare.has(c);
-	/** Tells whether a column is hidden: by the menu, else by the hints, else as a rare column. Listed in the menu either way. */
+	/**
+	 * Tells whether a column starts hidden before anyone picks: few rows fill it (rareColumns), or it
+	 * holds OData's own fields (odataColumns).
+	 */
+	startsHidden = (c: ColumnKey) => this.#rare.has(c) || this.#odata.has(c);
+	/** Tells whether a column is hidden: by the menu, else by the hints, else as it starts. Listed in the menu either way. */
 	isHidden = (c: ColumnKey) =>
-		this.userHidden.get(c) ?? this.columnHints.get(c)?.hidden ?? this.isRare(c);
+		this.userHidden.get(c)
+		?? this.columnHints.get(c)?.hidden
+		?? this.startsHidden(c);
 
 	/** Tells whether a column is shown in full on a line under each row instead of in a column of its own. */
 	isDetail = (c: ColumnKey) =>
