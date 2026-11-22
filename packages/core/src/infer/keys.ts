@@ -42,16 +42,41 @@ const SPELLED: Record<string, string> = {
 };
 
 /**
+ * Matches an XML or JSON-LD namespace prefix before a name: `d:` in OData's `d:CustomerID`, `dc:`
+ * in `dc:creator`, `m:` in the attribute `@m:type`, `schema:` in `schema:name`. Not the `:sum`,
+ * `:count` or `:span` this app writes after a list path, nor `xmlns:` declaring a prefix (`@xmlns:atom`).
+ */
+const NAMESPACE_PREFIX =
+	/^(@?)(?!xmlns:)[A-Za-z][A-Za-z0-9]{0,9}:(?=[A-Za-z_])(?!(?:sum|count|span)$)/;
+
+/** Returns a key without its namespace prefix: `d:CustomerID` → `CustomerID`, `@m:type` → `@type`. */
+export const withoutPrefix = (key: string) =>
+	key.replace(NAMESPACE_PREFIX, '$1');
+
+/**
+ * Lists the keys whose names repeat once their prefixes are left out, as RSS's `link` beside
+ * `atom:link`: their labels keep the prefix, so the two tell apart.
+ */
+export function prefixNeeded(keys: Iterable<string>): Set<string> {
+	const byName = new Map<string, string[]>();
+	for (const k of keys) {
+		const name = withoutPrefix(k);
+		byName.set(name, [...(byName.get(name) ?? []), k]);
+	}
+	return new Set([...byName.values()].filter((ks) => ks.length > 1).flat());
+}
+
+/**
  * Splits camelCase, PascalCase, snake_case, kebab-case and dotted keys into lowercase words; also
- * XML's and JSON-LD's markers (`@name`, `#text`) and namespace prefixes (`dc:creator`).
+ * XML's and JSON-LD's markers (`@name`, `#text`). A namespace prefix (`dc:creator`) isn't a word.
  */
 export function keyWords(key: string): string[] {
 	return writtenWords(key).map((w) => w.toLowerCase());
 }
 
-/** Splits a key like keyWords does, with the key's capitals kept. */
-const writtenWords = (key: string) =>
-	key
+/** Splits a key like keyWords does, with the key's capitals kept; its namespace prefix too with `keepPrefix`. */
+const writtenWords = (key: string, keepPrefix = false) =>
+	(keepPrefix ? key : withoutPrefix(key))
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
 		.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
 		.split(/[\s_\-.:@#]+/)
@@ -81,12 +106,13 @@ const MINOR = new Set([
  * Turns a key into title case, as keys read as names: `createdAt` → "Created At", `pricePerUnit` → "Price per Unit".
  * A word in capitals keeps them where the key has lower case too (`priceCZK` → "Price CZK"); a key
  * all in capitals (`MAX_RETRIES`, a database export's `NAME`) is shouted, not spelled, and reads in
- * title case.
+ * title case. A namespace prefix is left out (`d:CustomerID` → "Customer ID") unless `keepPrefix`
+ * (prefixNeeded).
  */
-export function humanizeKey(key: string): string {
+export function humanizeKey(key: string, keepPrefix = false): string {
 	// `_id`, `__proto__`, `$ref` are technical names; prettifying them hides what they are.
 	if (/^[_$]/.test(key)) return key;
-	const written = writtenWords(key);
+	const written = writtenWords(key, keepPrefix);
 	if (written.length === 0) return key;
 	const shouted = !/[a-z]/.test(key);
 	return written
@@ -106,13 +132,19 @@ export function humanizeKey(key: string): string {
 export type Label = Brand<string, 'Label'>;
 export const asLabel = (text: string) => text as Label;
 
-/** Gives a field's heading: its hint's label or a readable one, or with `names` the property name as is. */
+/**
+ * Gives a field's heading: its hint's label or a readable one, or with `names` the property name as
+ * is. `keepPrefix` keeps a namespace prefix a sibling needs (prefixNeeded).
+ */
 export function keyLabel(
 	key: string,
 	o: Pick<FormatOptions, 'keys'> | undefined,
-	label?: string
+	label?: string,
+	keepPrefix = false
 ): Label {
-	return asLabel(o?.keys === 'names' ? key : (label ?? humanizeKey(key)));
+	return asLabel(
+		o?.keys === 'names' ? key : (label ?? humanizeKey(key, keepPrefix))
+	);
 }
 
 /** Lowers a label for mid-sentence use ("Sum of order total"): title-cased words lowered, acronyms kept. */

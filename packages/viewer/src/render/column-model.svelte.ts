@@ -15,7 +15,12 @@ import {
 	type Hint,
 	type Path
 } from '@arbitrary-ui/core/infer/hints';
-import { asLabel, keyLabel, type Label } from '@arbitrary-ui/core/infer/keys';
+import {
+	asLabel,
+	keyLabel,
+	prefixNeeded,
+	type Label
+} from '@arbitrary-ui/core/infer/keys';
 import {
 	addProjectedColumns,
 	hintedProjections,
@@ -271,6 +276,9 @@ export class ColumnModel {
 		withConversions(this.withProjections, this.converted.columns)
 	);
 
+	/** Holds the columns whose namespace prefix their heading keeps, as another column has the same name without it. */
+	readonly #keepPrefix = $derived(prefixNeeded(this.allColumns));
+
 	readonly mixedChips = $derived.by(() =>
 		mixedChipColumns(
 			this.#host.rows().slice(0, SAMPLE_ROWS),
@@ -502,14 +510,24 @@ export class ColumnModel {
 		const given =
 			this.#givenLabel(c) ?? this.#ownLabel(c) ?? this.#derivedLabel(c);
 		return given === undefined
-			? keyLabel(c, this.#host.settings.format, this.columnHints.get(c)?.label)
+			? keyLabel(
+					c,
+					this.#host.settings.format,
+					this.columnHints.get(c)?.label,
+					this.#keepPrefix.has(c)
+				)
 			: asLabel(given);
 	};
 
 	/** Finds a field's heading as its own column would show it, labels files included. */
 	#fieldLabel = (k: string) =>
 		this.#givenLabel(k)
-		?? keyLabel(k, this.#host.settings.format, this.baseHints.get(k)?.label);
+		?? keyLabel(
+			k,
+			this.#host.settings.format,
+			this.baseHints.get(k)?.label,
+			this.#keepPrefix.has(k)
+		);
 
 	/** Finds a list or time projection's own heading, unless a hint names it or names are shown raw. */
 	#derivedLabel(c: ColumnKey): string | undefined {

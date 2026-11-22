@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { humanizeKey, inSentence, keyLabel, keyWords } from './keys';
+import {
+	humanizeKey,
+	inSentence,
+	keyLabel,
+	keyWords,
+	prefixNeeded
+} from './keys';
 import {
 	formatDerived,
 	formatValue,
@@ -60,10 +66,22 @@ describe('keys', () => {
 		['avatarUrl', 'Avatar URL'],
 		['@name', 'Name'],
 		['#text', 'Text'],
-		['dc:creator', 'Dc Creator'],
-		['@xmlns:atom', 'Xmlns Atom']
+		['dc:creator', 'Creator'],
+		['d:CustomerID', 'Customer ID'],
+		['@m:type', 'Type'],
+		['schema:name', 'Name'],
+		['@xmlns:atom', 'Xmlns Atom'],
+		['lineItems[].total:sum', 'Line Items[] Total Sum'],
+		['total:sum', 'Total Sum']
 	])('humanizes %s as %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
+	});
+	it('keeps a namespace prefix where a sibling has the same name without one', () => {
+		const keys = ['title', 'link', 'atom:link', 'dc:creator'];
+		const keep = prefixNeeded(keys);
+		expect([...keep]).toEqual(['link', 'atom:link']);
+		expect(humanizeKey('atom:link', keep.has('atom:link'))).toBe('Atom Link');
+		expect(humanizeKey('dc:creator', keep.has('dc:creator'))).toBe('Creator');
 	});
 	it.each([
 		['priceCZK', 'Price CZK'],

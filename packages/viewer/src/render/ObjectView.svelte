@@ -8,7 +8,7 @@
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
 	import { detectCode } from '@arbitrary-ui/core/infer/code';
-	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
 	import {
 		fieldsSummary,
 		isPrimitive,
@@ -129,6 +129,8 @@
 
 	const STEP = 200;
 	let limit = $state(STEP);
+	/** Holds the keys whose namespace prefix their label keeps, as a sibling has the same name without it. */
+	const keepPrefix = $derived(prefixNeeded(Object.keys(value)));
 	const fields = $derived.by(() => {
 		const out: Field[] = [];
 		for (const [k, v] of Object.entries(value)) {
@@ -136,7 +138,7 @@
 			if (hint?.hidden) continue;
 			// A .NET `$id` only exists for `$ref`s to find; links name it as `#1`.
 			if (k === '$id' && s.ids.has(String(v))) continue;
-			const label = keyLabel(k, s.format, hint?.label);
+			const label = keyLabel(k, s.format, hint?.label, keepPrefix.has(k));
 			out.push({
 				id: k,
 				key: k,

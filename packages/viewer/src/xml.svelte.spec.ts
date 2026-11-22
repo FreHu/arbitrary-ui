@@ -50,10 +50,14 @@ describe('XML', () => {
 		await expect
 			.poll(
 				() =>
-					tableWith('Title', 'Link', 'Category', 'Pub Date', 'Dc Creator')?.rows
+					tableWith('Title', 'Link', 'Category', 'Pub Date', 'Creator')?.rows
 			)
 			.toBe(12);
 		await expect.element(page.getByText('Example Blog')).toBeVisible();
+		// The channel's `link` beside `atom:link`: the prefix stays where it tells the two apart.
+		await expect
+			.element(page.getByText('Atom Link', { exact: true }))
+			.toBeVisible();
 	});
 
 	it('shows a test report: suites as rows with their counts, their cases inside', async () => {

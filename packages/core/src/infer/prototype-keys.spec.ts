@@ -20,7 +20,7 @@ const INHERITED = ['constructor', 'toString', 'valueOf', 'hasOwnProperty'];
 
 describe('names every object inherits', () => {
 	it('a key named for one reads as its words', () => {
-		expect(INHERITED.map(humanizeKey)).toEqual([
+		expect(INHERITED.map((k) => humanizeKey(k))).toEqual([
 			'Constructor',
 			'To String',
 			'Value of',
