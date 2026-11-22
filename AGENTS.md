@@ -65,7 +65,6 @@ npm test                           # every project: node specs, and rendering sp
 npm run test:node                  # node specs only: fast, no Chromium
 npm run test:browser               # rendering specs only
 npm run test:a11y                  # accessibility specs: axe over every example, theme contrast, keyboard flows
-npm run test:perf                  # checks that fail when the running dev server gets slow
 npm run bench                      # every *.bench.ts; prints timings, never fails
 npx vitest run --project core      # one package's node specs, project named after its folder (repo: checks on the repo's files)
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them

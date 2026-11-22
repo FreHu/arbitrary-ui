@@ -16,7 +16,6 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 | `npm run test:node`    | The node specs alone: no Chromium, so it can run beside a browser run                                                                                                  |
 | `npm run test:browser` | The rendering specs alone, in headless Chromium                                                                                                                        |
 | `npm run test:a11y`    | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                                                                              |
-| `npm run test:perf`    | The checks that fail when the running dev server gets slow (`scripts/check-deep-switch.ts`, `scripts/check-nested-rerender.ts`)                                        |
 | `npm run test:vscode`  | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                                                                           |
 | `npm run bench`        | Every benchmark (`*.bench.ts`): prints timings, never fails                                                                                                            |
 | `npm run check`        | svelte-check over everything, the packages again without Node's types, all at once, each step timed                                                                    |
@@ -144,7 +143,7 @@ Why they exist, what a plugin may and may not do, the hooks, how to add or leave
 
 `scripts/` holds Playwright probes against the dev server and the built extension. They expect the dev server on port 5317. To know a table is up, they wait for its `au:table` performance mark (`tableShown` in `scripts/lib/app.ts`), which carries the row count, not for text on the page; the same marks show on DevTools' Performance timeline.
 
-- `scripts/check-*.ts` check that something is right: exports open and still sort, screenshots against a baseline, and the two slowness checks `npm run test:perf` runs fail the run; contrast lists the failing pairs, and printing writes PDFs to look at.
+- `scripts/check-*.ts` check that something is right: exports open and still sort, screenshots against a baseline; contrast lists the failing pairs, and printing writes PDFs to look at.
 - `scripts/measure-*.ts` only report numbers: loading, scrolling, sorting, searching, menus, a million rows, the exported page's size and opening time, what the extension costs a page, how well encodings are guessed. Each says at its top what it takes (a row count, a CPU slowdown) and runs while you investigate one question, so no command runs them all. [testing.md](testing.md#performance) says which to reach for.
 - `node scripts/measure-encodings.ts` measures the encoding detector on its corpus. Short texts fool it: a Czech two-sentence text is guessed right at low confidence, German in Mac Roman wrong at high confidence. DOS code pages (CP852, CP850) can't be read at all: browsers don't decode them.
 

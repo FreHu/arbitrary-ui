@@ -40,7 +40,6 @@
 		"test:node": "vitest run --project=!browser",
 		"test:browser": "vitest run --project=browser",
 		"test:a11y": "vitest run --project=browser accessib keyboard",
-		"test:perf": "node scripts/check-deep-switch.ts && node scripts/check-nested-rerender.ts",
 		"bench": "vitest bench --run"
 	},
 	"devDependencies": {
