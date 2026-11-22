@@ -2,11 +2,10 @@
 // stores file handles as they are; localStorage holds only text.
 import { inStore } from '#web/idb.ts';
 
-export interface Entry {
-	id: string;
-	kind: 'file' | 'folder';
-	name: string;
-	handle: FileSystemFileHandle | FileSystemDirectoryHandle;
+/** Holds what an entry remembers besides its handle. */
+export interface EntryFields {
+	id?: string;
+	name?: string;
 	/** Holds, for a single file, its hints and CSS, once picked or saved beside it. */
 	hints?: FileSystemFileHandle;
 	css?: FileSystemFileHandle;
@@ -16,8 +15,18 @@ export interface Entry {
 	labels?: Record<string, FileSystemFileHandle>;
 	/** Holds, for a single file, its own labels in every language, picked with it or saved beside it. */
 	ownLabels?: FileSystemFileHandle;
-	openedAt: number;
+	openedAt?: number;
 }
+
+/** Pairs each kind of entry with the kind of handle it holds. */
+export type Handled =
+	| { kind: 'file'; handle: FileSystemFileHandle }
+	| { kind: 'folder'; handle: FileSystemDirectoryHandle };
+
+export type Entry = Required<Pick<EntryFields, 'id' | 'name' | 'openedAt'>>
+	& EntryFields
+	& Handled;
+export type FolderEntry = Entry & { kind: 'folder' };
 
 const DB = 'arbitrary-ui';
 const STORE = 'entries';

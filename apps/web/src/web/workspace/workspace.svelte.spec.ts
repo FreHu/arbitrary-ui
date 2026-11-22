@@ -38,8 +38,11 @@ async function file(
 	return h;
 }
 
+/** Takes an entry as stored, less the time it was opened. */
+type Remembered<E> = E extends Entry ? Omit<E, 'openedAt'> : never;
+
 /** Starts a workspace with `entry` remembered, as if opened before. */
-async function workspaceWith(entry: Omit<Entry, 'openedAt'>) {
+async function workspaceWith(entry: Remembered<Entry>) {
 	await putEntry({ ...entry, openedAt: 1 });
 	const ws = new Workspace();
 	await ws.init();

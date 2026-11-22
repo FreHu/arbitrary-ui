@@ -70,7 +70,10 @@ import {
 	findEntry,
 	listEntries,
 	putEntry,
-	type Entry
+	type Entry,
+	type EntryFields,
+	type FolderEntry,
+	type Handled
 } from './store';
 import {
 	atOrIn,
@@ -263,7 +266,7 @@ export class Workspace {
 		}
 		if (access !== 'granted' || entry.kind !== 'folder')
 			return { entry, access };
-		const dir = entry.handle as FileSystemDirectoryHandle;
+		const dir = entry.handle;
 		if (track) this.listing[entry.id] = { name: entry.name, seen: 0 };
 		try {
 			const level = await listLevel(dir, '');
@@ -291,15 +294,32 @@ export class Workspace {
 	 * refused, none. One gone since it was listed throws, after the folder is listed again.
 	 */
 	async #folder(id: string, dir: string, write = false) {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
-		if (write && !(await writable(o.entry.handle))) return undefined;
+		const g = this.#granted(id);
+		if (!g) return undefined;
+		if (write && !(await writable(g.root))) return undefined;
 		try {
-			return await dirAt(o.entry.handle as FileSystemDirectoryHandle, dir);
+			return await dirAt(g.root, dir);
 		} catch (e) {
 			await this.#relistLevel(id, dir);
 			throw e;
 		}
+	}
+
+	/**
+	 * Finds the opened folder `id` the browser lets the page read, with its handle. `listed`: only
+	 * once its first level is listed; `unfailed`: only while it could be listed at all.
+	 */
+	#granted(
+		id: string,
+		need: { listed?: boolean; unfailed?: boolean } = {}
+	):
+		| { o: Opened & { entry: FolderEntry }; root: FileSystemDirectoryHandle }
+		| undefined {
+		const o = this.openedOf(id);
+		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		if ((need.listed && !o.files) || (need.unfailed && o.failed))
+			return undefined;
+		return { o: o as Opened & { entry: FolderEntry }, root: o.entry.handle };
 	}
 
 	/** Counts each folder's refreshes asked for, by id, so one that ends after a later one is dropped; not state. */
@@ -345,10 +365,9 @@ export class Workspace {
 
 	/** Lists `dir` of the folder `id` again, in place of what was known of it; one gone lists its folder again. */
 	async #relistLevel(id: string, dir: string): Promise<void> {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted' || !o.files)
-			return;
-		const root = o.entry.handle as FileSystemDirectoryHandle;
+		const g = this.#granted(id, { listed: true });
+		if (!g) return;
+		const { o, root } = g;
 		let level: Level;
 		try {
 			level = await listLevel(await dirAt(root, dir), dir);
@@ -385,10 +404,9 @@ export class Workspace {
 	 * wanted: the folder forgotten or listed afresh.
 	 */
 	async #walk(id: string, dir: string, at = dir) {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted' || !o.files)
-			return;
-		const root = o.entry.handle as FileSystemDirectoryHandle;
+		const g = this.#granted(id, { listed: true });
+		if (!g) return;
+		const { root } = g;
 		const asked = this.#relists[id] ?? 0;
 		const own = at === dir;
 		let seen = 0;
@@ -468,9 +486,7 @@ export class Workspace {
 		id: string,
 		shown: { dir: string; tree: boolean } = { dir: '', tree: false }
 	) {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted' || o.failed)
-			return;
+		if (!this.#granted(id, { unfailed: true })) return;
 		const asked = (this.#relists[id] = (this.#relists[id] ?? 0) + 1);
 		const tree = shown.tree ? this.treeOf(id, shown.dir) : undefined;
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
@@ -509,11 +525,7 @@ export class Workspace {
 			dirs: (o.dirs ?? []).filter((d) => folderOf(d) === dir)
 		};
 		try {
-			return await ignoredIn(
-				o.entry.handle as FileSystemDirectoryHandle,
-				dir,
-				level
-			);
+			return await ignoredIn(o.entry.handle, dir, level);
 		} catch {
 			return undefined;
 		}
@@ -521,9 +533,9 @@ export class Workspace {
 
 	/** Gets the file at `path` in the opened folder `id`, from the disk, listed or not. */
 	async fileIn(id: string, path: string) {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
-		return fileAt(o.entry.handle as FileSystemDirectoryHandle, path);
+		const g = this.#granted(id);
+		if (!g) return undefined;
+		return fileAt(g.root, path);
 	}
 
 	/**
@@ -623,10 +635,9 @@ export class Workspace {
 		id: string,
 		path: string
 	): Promise<{ kind?: 'file' | 'folder'; writable: boolean }> {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted')
-			return { writable: false };
-		const root = o.entry.handle as FileSystemDirectoryHandle;
+		const g = this.#granted(id);
+		if (!g) return { writable: false };
+		const { root } = g;
 		if (!path) return { kind: 'folder', writable: true };
 		if (await fileAt(root, path)) return { kind: 'file', writable: true };
 		try {
@@ -642,9 +653,9 @@ export class Workspace {
 	 * from the folder's listings: alike on a disk that tells case apart and one that doesn't.
 	 */
 	async inFolder(id: string, path: string): Promise<FolderMatch | undefined> {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
-		return inFolder(path, namesIn(o.entry.handle as FileSystemDirectoryHandle));
+		const g = this.#granted(id);
+		if (!g) return undefined;
+		return inFolder(path, namesIn(g.root));
 	}
 
 	/**
@@ -656,9 +667,9 @@ export class Workspace {
 		dir: string,
 		path: string
 	): Promise<File | undefined> {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
-		const root = o.entry.handle as FileSystemDirectoryHandle;
+		const g = this.#granted(id);
+		if (!g) return undefined;
+		const { root } = g;
 		const h = await readInFolder(
 			dir,
 			path,
@@ -670,13 +681,10 @@ export class Workspace {
 
 	/** Finds the file at `path` in the opened folder `id` on disk, with the folder it's in; listed or not. */
 	async #fileOf(id: string, path: string): Promise<FolderFile | undefined> {
-		const o = this.openedOf(id);
-		if (o?.entry.kind !== 'folder' || o.access !== 'granted') return undefined;
+		const g = this.#granted(id);
+		if (!g) return undefined;
 		try {
-			const dir = await dirAt(
-				o.entry.handle as FileSystemDirectoryHandle,
-				folderOf(path)
-			);
+			const dir = await dirAt(g.root, folderOf(path));
 			const name = baseName(path);
 			return {
 				path,
@@ -751,18 +759,13 @@ export class Workspace {
 		this.opened = [view, ...rest];
 	}
 
-	async #remember(
-		kind: Entry['kind'],
-		handle: Entry['handle'],
-		extra: Partial<Entry> = {}
-	): Promise<Entry> {
-		const known = await findEntry(handle);
+	async #remember(at: Handled, extra: EntryFields = {}): Promise<Entry> {
+		const known = await findEntry(at.handle);
 		const entry: Entry = {
 			...(known ?? {
 				id: crypto.randomUUID(),
-				kind,
-				name: handle.name,
-				handle
+				name: at.handle.name,
+				...at
 			}),
 			...extra,
 			openedAt: Date.now()
@@ -808,13 +811,16 @@ export class Workspace {
 					return lang ? [[lang, l]] : [];
 				})
 			);
-			const entry = await this.#remember('file', h, {
-				hints: named(names.hints),
-				css: named(names.css),
-				schema: named(names.schema),
-				labels,
-				ownLabels: named(names.ownLabels)
-			});
+			const entry = await this.#remember(
+				{ kind: 'file', handle: h },
+				{
+					hints: named(names.hints),
+					css: named(names.css),
+					schema: named(names.schema),
+					labels,
+					ownLabels: named(names.ownLabels)
+				}
+			);
 			picked.push({ id: entry.id });
 		}
 		return picked;
@@ -824,7 +830,7 @@ export class Workspace {
 	readFiles(at: Current[]) {
 		const handles = at.flatMap((c) => {
 			const e = this.openedOf(c.id)?.entry;
-			return e?.kind === 'file' ? [e.handle as FileSystemFileHandle] : [];
+			return e?.kind === 'file' ? [e.handle] : [];
 		});
 		return settleAll(
 			handles,
@@ -850,7 +856,7 @@ export class Workspace {
 	async addFolder(
 		handle: FileSystemDirectoryHandle
 	): Promise<Opened | undefined> {
-		const entry = await this.#remember('folder', handle);
+		const entry = await this.#remember({ kind: 'folder', handle });
 		await this.refreshThemes();
 		return this.openedOf(entry.id);
 	}
@@ -887,7 +893,7 @@ export class Workspace {
 		const o = this.openedOf(at.id);
 		if (!o || o.access !== 'granted') return undefined;
 		if (o.entry.kind === 'file') {
-			const data = o.entry.handle as FileSystemFileHandle;
+			const data = o.entry.handle;
 			const { hints, css, schema, labels = {}, ownLabels } = o.entry;
 			const unreadable: SkippedFile[] = [];
 			// A file remembered beside it and gone since opens the data without it, said.
@@ -949,7 +955,7 @@ export class Workspace {
 		// eslint-disable-next-line no-restricted-syntax -- an open reads the file and its sidecars as one
 		const [sidecars, folders] = await Promise.all([
 			readSidecars(f.dir, f.name, text),
-			readFolderLabels(o.entry.handle as FileSystemDirectoryHandle, f.path)
+			readFolderLabels(o.entry.handle, f.path)
 		]);
 		const disk = {
 			text,
@@ -1084,7 +1090,7 @@ export class Workspace {
 		const at = this.current?.path;
 		if (!open?.dir || open.entry.kind !== 'folder' || at === undefined)
 			return undefined;
-		const root = open.entry.handle as FileSystemDirectoryHandle;
+		const root = open.entry.handle;
 		const h = await readInFolder(
 			folderOf(at),
 			path,
