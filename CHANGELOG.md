@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A date column's earliest or latest in the totals row no longer says its dates "aren't numbers and are left out": that note is for a sum or an average, the only totals that leave out what isn't an amount.
+
 - Cards of a table that sits in a section card keep clear of the card's border, lined up with the table's toolbar.
 
 - A maximized table or code block over a see-through card stays opaque: the app's header no longer shows through it.

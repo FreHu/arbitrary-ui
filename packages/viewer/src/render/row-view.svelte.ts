@@ -15,7 +15,7 @@ import {
 import {
 	aggregate,
 	compareValues,
-	notAmounts,
+	leftOutOf,
 	commonFields,
 	sortRows,
 	type Aggregate,
@@ -307,7 +307,7 @@ export class RowView {
 				mixed || cm.kindOf(c) === 'date'
 					? undefined
 					: cm.signed(c, old, v, shared);
-			const leftOut = notAmounts(sides?.after ?? filtered, c);
+			const leftOut = leftOutOf(sides?.after ?? filtered, c, fn);
 			return {
 				fn,
 				text,

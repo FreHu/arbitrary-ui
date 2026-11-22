@@ -29,7 +29,7 @@ import {
 } from './shape';
 import {
 	aggregate,
-	notAmounts,
+	leftOutOf,
 	commonFields,
 	differingCells,
 	GROUP_COUNT,
@@ -1207,7 +1207,17 @@ describe('table ops', () => {
 		]);
 		expect(aggregate(prices, 'price', 'sum')).toBe(24.99);
 		expect(aggregate(prices, 'price', 'avg')).toBeCloseTo(12.495, 3);
-		expect(notAmounts(prices, 'price')).toBe(1);
+		expect(leftOutOf(prices, 'price', 'sum')).toBe(1);
+	});
+	it('the earliest, the latest and a count leave nothing out: dates and text are what they compare', () => {
+		const files = rowsOf([
+			{ modified: '2026-11-21T08:00:00Z' },
+			{ modified: '2026-11-22T09:30:00Z' },
+			{ modified: null }
+		]);
+		expect(aggregate(files, 'modified', 'max')).toBe('2026-11-22T09:30:00Z');
+		for (const fn of ['min', 'max', 'count', 'distinct'] as const)
+			expect(leftOutOf(files, 'modified', fn)).toBe(0);
 	});
 	it('sums drop float noise, as a summed list does', () => {
 		const prices = rowsOf([{ p: 0.1 }, { p: 0.2 }]);

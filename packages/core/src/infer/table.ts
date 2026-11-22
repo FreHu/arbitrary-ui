@@ -440,8 +440,12 @@ function writtenTexts(rows: Row[], column: string): string[] | undefined {
 	return any ? texts : undefined;
 }
 
-/** Counts the column's filled cells a sum or average leaves out: they aren't amounts. */
-export function notAmounts(rows: Row[], column: string): number {
+/**
+ * Counts the column's filled cells `fn` leaves out (see aggregate): a sum or average those that
+ * aren't amounts; a count and the earliest or latest none, since they take text and dates too.
+ */
+export function leftOutOf(rows: Row[], column: string, fn: Aggregate): number {
+	if (fn !== 'sum' && fn !== 'avg') return 0;
 	let n = 0;
 	for (const r of rows) {
 		const v = r.cells[column];
