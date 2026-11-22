@@ -2,6 +2,9 @@
 // patterns apply below its own folder, and the nearest file whose patterns name a path decides it.
 import ignore, { type Ignore } from 'ignore';
 
+/** Names git's own store, walked by no tree: no `.gitignore` names it. */
+export const GIT_DIR = '.git';
+
 /** Holds one `.gitignore`: the folder it sits in (its path in the opened folder, '' for that one) and its patterns. */
 export interface IgnoreFile {
 	at: string;

@@ -17,7 +17,7 @@ import {
 	type Beside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
-import { ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
+import { GIT_DIR, ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
 
 export interface FolderFile {
 	/** Holds the path from the folder, segments joined with `/`: `exports/orders.json`. */
@@ -73,9 +73,6 @@ export const themeFilesIn = (level: Level) =>
 export const catalogFilesIn = (level: Level) =>
 	level.files.filter((f) => catalogLanguage(f.name) !== undefined);
 
-/** Names git's own store, walked by no tree: no `.gitignore` names it. */
-const GIT = '.git';
-
 /** Describes a walk below a folder: who hears what it lists, and what it collects. */
 export interface Walk {
 	/** Hears each folder's level as it's listed, everything in it, what `.gitignore` leaves out too. */
@@ -119,7 +116,7 @@ export async function ignoredIn(
 	for (let i = 1; i <= parts.length; i++) {
 		const at = parts.slice(0, i).join('/');
 		const above = await ignoreFilesAbove(root, at);
-		if (parts[i - 1] === GIT || ignored(above, at, true)) {
+		if (parts[i - 1] === GIT_DIR || ignored(above, at, true)) {
 			for (const f of level.files) out.add(f.path);
 			for (const d of level.dirs) out.add(d);
 			return out;
@@ -129,7 +126,7 @@ export async function ignoredIn(
 	for (const f of level.files)
 		if (ignored(rules, f.path, false)) out.add(f.path);
 	for (const d of level.dirs)
-		if (baseName(d) === GIT || ignored(rules, d, true)) out.add(d);
+		if (baseName(d) === GIT_DIR || ignored(rules, d, true)) out.add(d);
 	return out;
 }
 
@@ -164,7 +161,7 @@ async function walkIn(
 	for (const f of files)
 		if (ignored(here, f.path, false)) w.skipped.push(f.path);
 	for (const [p, h] of subfolders) {
-		if (h.name === GIT || ignored(here, p, true)) {
+		if (h.name === GIT_DIR || ignored(here, p, true)) {
 			w.skipped.push(p);
 			continue;
 		}

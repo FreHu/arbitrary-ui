@@ -6,6 +6,7 @@ import {
 	isHintsFile,
 	isLabelsFile
 } from '@arbitrary-ui/core/input/sidecar';
+import { GIT_DIR, ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
 import type { Current, Workspace } from './workspace.svelte';
 
 /** Holds what the drop event carried, copied while the event runs because its items can't be read after that. */
@@ -89,8 +90,12 @@ export async function openDrop(
 	return first && { open: { id: first.entry.id, path: first.files![0].path } };
 }
 
-/** Matches folders never worth walking into, as the folder listing skips them. */
-const SKIP = /^(node_modules|\..*)$/;
+/**
+ * Names a folder skipped without asking its `.gitignore`: a dropped folder is read once, whole and
+ * into memory, so one no `.gitignore` names (a checkout without one) must not fill the file cap.
+ * An opened folder lists it unless its `.gitignore` names it.
+ */
+const SKIP = /^node_modules$/;
 const MAX_FILES = 200;
 const MAX_DEPTH = 4;
 
@@ -108,11 +113,18 @@ export async function readEntries(
 ): Promise<{ once: File[]; folders: string[] }> {
 	const once: File[] = [];
 	const folders: string[] = [];
-	// `depth` 0 is what was dropped, taken whatever it is; inside a folder, what opens.
-	const walk = async (e: FileSystemEntry, prefix: string, depth: number) => {
+	// `depth` 0 is what was dropped, taken whatever it is; inside a folder, what opens. `at` is the
+	// path below the dropped folder ('' for it), which its `.gitignore` files (`rules`) are read against.
+	const walk = async (
+		e: FileSystemEntry,
+		prefix: string,
+		depth: number,
+		at: string,
+		rules: readonly IgnoreFile[]
+	) => {
 		if (once.length >= MAX_FILES) return;
 		if (e.isFile) {
-			if (depth && !opens(e.name)) return;
+			if (depth && (!opens(e.name) || ignored(rules, at, false))) return;
 			const f = await fileOf(e as FileSystemFileEntry);
 			once.push(
 				prefix
@@ -122,13 +134,37 @@ export async function readEntries(
 						})
 					: f
 			);
-		} else if (depth <= MAX_DEPTH && !(depth && SKIP.test(e.name)))
-			for (const c of await childrenOf(e as FileSystemDirectoryEntry))
-				await walk(c, depth ? `${prefix}${e.name}/` : '', depth + 1);
+		} else if (
+			depth <= MAX_DEPTH
+			&& !(
+				depth
+				&& (SKIP.test(e.name) || e.name === GIT_DIR || ignored(rules, at, true))
+			)
+		) {
+			const children = await childrenOf(e as FileSystemDirectoryEntry);
+			const own = children.find((c) => c.isFile && c.name === '.gitignore');
+			const here = own
+				? [
+						...rules,
+						readIgnore(
+							at,
+							await (await fileOf(own as FileSystemFileEntry)).text()
+						)
+					]
+				: rules;
+			for (const c of children)
+				await walk(
+					c,
+					depth ? `${prefix}${e.name}/` : '',
+					depth + 1,
+					depth ? `${at}${at ? '/' : ''}${c.name}` : c.name,
+					here
+				);
+		}
 	};
 	for (const e of entries) {
 		if (e.isDirectory) folders.push(e.name);
-		await walk(e, '', 0);
+		await walk(e, '', 0, '', []);
 	}
 	// A folder's, by name, as a folder table orders them.
 	if (folders.length) once.sort((a, b) => a.name.localeCompare(b.name));

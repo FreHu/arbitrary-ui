@@ -171,6 +171,29 @@ describe('a drop in a browser that only reads what is dropped', () => {
 		expect(await once[0].text()).toBe('a: 1');
 	});
 
+	it('leaves out what its .gitignore names and .git, as an opened folder does, and reads other dot folders', async () => {
+		const src = {
+			'.gitignore': 'local.json',
+			'b.json': '[]',
+			'local.json': '[]'
+		};
+		const repo = entryOf('repo', {
+			'.gitignore': 'build/\n*.log.json\n',
+			'a.json': '[]',
+			'debug.log.json': '[]',
+			build: { 'out.json': '[]' },
+			'.git': { 'config.json': '{}' },
+			'.vscode': { 'settings.json': '{}' },
+			src
+		});
+		const { once } = await readEntries([repo]);
+		expect(once.map((f) => f.name)).toEqual([
+			'.vscode/settings.json',
+			'a.json',
+			'src/b.json'
+		]);
+	});
+
 	it('opens them once, not remembered', async () => {
 		const ws = new Workspace();
 		await ws.init();
