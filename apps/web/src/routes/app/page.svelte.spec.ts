@@ -157,13 +157,17 @@ describe('files the system opens with the installed app', () => {
 			await expect
 				.element(page.getByText('Vienna', { exact: true }))
 				.toBeVisible();
+			// Each wait shorter than the test, so a step that never happens names itself.
 			await expect
-				.poll(async () => (await listEntries()).map((e) => e.name))
+				.poll(async () => (await listEntries()).map((e) => e.name), {
+					timeout: 5000,
+					message: 'the launched file is remembered on the home page'
+				})
 				.toEqual(['orders.json']);
 			// Opened again while the app is open: the same window takes it.
 			consumer!({ files: [people] });
 			await expect
-				.element(page.getByText('Ann', { exact: true }))
+				.element(page.getByText('Ann', { exact: true }), { timeout: 5000 })
 				.toBeVisible();
 			expect(page.getByText('Vienna', { exact: true }).query()).toBeNull();
 		} finally {
