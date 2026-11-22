@@ -1,4 +1,10 @@
-import { micromark, parse, postprocess, preprocess } from 'micromark';
+import {
+	compile as compileTokens,
+	micromark,
+	parse,
+	postprocess,
+	preprocess
+} from 'micromark';
 import {
 	gfmAutolinkLiteral,
 	gfmAutolinkLiteralHtml
@@ -311,7 +317,10 @@ export function markdownDocHtml(
 	const marked = doc.blocks
 		.map((b) => (b.kind === 'text' ? b.text : `\n\n${TABLE_MARK}\n\n`))
 		.join('');
-	const html = compile(marked, options);
+	// Nothing lifted out, the text is the one the document was read from: its tokens compile as they are.
+	const read = TOKENS.get(doc);
+	TOKENS.delete(doc);
+	const html = compile(read?.text === marked ? read.events : marked, options);
 	const notesAt = html.indexOf(FOOTNOTES);
 	const text = notesAt < 0 ? html : html.slice(0, notesAt);
 	const between = text.split(`<p>${TABLE_MARK}</p>`);
@@ -331,8 +340,9 @@ const TASK = /<input type="checkbox" disabled=""( checked="")? \/>/g;
 /** Holds how the footnotes extension opens the list of notes. */
 const FOOTNOTES = '<section data-footnotes';
 
+/** Turns markdown into HTML: its text, or the tokens it was already read into (tokenize). */
 function compile(
-	text: string,
+	source: string | ReturnType<typeof tokenize>,
 	{
 		idPrefix = 'user-content-',
 		footnotes,
@@ -341,7 +351,7 @@ function compile(
 		sanitize
 	}: MarkdownHtmlOptions
 ): string {
-	const html = micromark(text, {
+	const options = {
 		allowDangerousHtml: !!sanitize,
 		// micromark's own check drops an image's `data:` address with a link's `javascript:`;
 		// the sanitizer tells them apart.
@@ -356,7 +366,12 @@ function compile(
 			calloutContainersHtml(calloutTitle),
 			...markdownSyntaxes().map((m) => m.html())
 		]
-	})
+	};
+	const html = (
+		typeof source === 'string'
+			? micromark(source, options)
+			: compileTokens(options)(source)
+	)
 		// The extension gives the footnotes' heading the same id everywhere.
 		.replaceAll('"footnote-label"', `"${idPrefix}footnote-label"`)
 		// A checkbox with nothing saying what it is would be read out as just "checkbox".
@@ -425,7 +440,7 @@ const unescapeHtml = (s: string) =>
 		.replaceAll('&amp;', '&');
 
 export function parseMarkdown(text: string): MarkdownDoc {
-	return read(text).doc;
+	return readOnce(text).doc;
 }
 
 /**
@@ -450,8 +465,24 @@ export interface BlockLayout {
 	columns?: string[];
 }
 
-/** Works out the layout of a long text once per text, as it is asked for at every cursor move. */
-export const markdownLayout = memoLong((text: string) => read(text).layout);
+/** Works out the layout of a text, asked for at every cursor move, from the one reading of it (readOnce). */
+export const markdownLayout = (text: string) => readOnce(text).layout;
+
+/**
+ * Reads a long text once for its document and its layout, as both are asked for when it opens:
+ * tokenizing is the costly part, and some texts make it cost far more than their length.
+ * Holds the last few texts read.
+ */
+const readOnce = memoLong(read, 10_000, 4);
+
+/**
+ * Holds the tokens a document was read from, and the text they cover, while nothing asks for its HTML:
+ * markdownDocHtml compiles them instead of tokenizing again, and lets them go.
+ */
+const TOKENS = new WeakMap<
+	MarkdownDoc,
+	{ text: string; events: ReturnType<typeof tokenize> }
+>();
 
 function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 	let frontMatter: unknown;
@@ -471,6 +502,7 @@ function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 	const parsed = blocks(body, text.length - body.length);
 	const doc = new MarkdownDoc(frontMatter, parsed.blocks);
 	PARTS.set(doc, parsed.parts);
+	TOKENS.set(doc, { text: body, events: parsed.events });
 	return {
 		doc,
 		layout: { frontMatter: frontRange, blocks: parsed.layout }
@@ -713,6 +745,8 @@ function blocks(
 	blocks: MarkdownBlock[];
 	layout: BlockLayout[];
 	parts: (MarkdownPart[] | undefined)[];
+	/** Holds the tokens read, for the HTML to be compiled from (TOKENS). */
+	events: ReturnType<typeof tokenize>;
 } {
 	const shown = shownText(text);
 	const out: MarkdownBlock[] = [];
@@ -762,7 +796,8 @@ function blocks(
 	let htmlOpen = 0;
 	/** Holds where the data block last lifted out ends: the tokens inside it are its own. */
 	let dataEnd: number | undefined;
-	for (const [kind, token] of tokenize(text)) {
+	const events = tokenize(text);
+	for (const [kind, token] of events) {
 		const start = token.start.offset;
 		const end = token.end.offset;
 		// Fed everywhere, in tables or not, so every exit has its enter.
@@ -860,7 +895,8 @@ function blocks(
 	return {
 		blocks: out,
 		layout,
-		parts: outParts
+		parts: outParts,
+		events
 	};
 
 	/** Takes the text from the last table or data block to `end`, if there is any. */
