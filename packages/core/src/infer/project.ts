@@ -1,18 +1,8 @@
 import { t } from '../i18n/language.svelte';
 import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
-import { amountOf, extent, isEmpty, isPlainObject } from './guards';
+import { amountOf, extent, isEmpty, isPlainObject, valueAt } from './guards';
 import { sumOfAmounts } from './exact-sum';
 import { toDate } from './dates';
-
-/** Reads the value at a path such as `customer.address.city`, or returns undefined: own fields only. */
-export function getPath(value: unknown, path: string[]): unknown {
-	let v = value;
-	for (const k of path) {
-		if (!isPlainObject(v) || !Object.hasOwn(v, k)) return undefined;
-		v = v[k];
-	}
-	return v;
-}
 
 /**
  * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
@@ -197,13 +187,13 @@ function projectList(
 	cells: Record<string, unknown>,
 	p: ListProjection
 ): { value: unknown; parent: unknown; items?: unknown[] } {
-	const items = getPath(cells, p.list);
+	const items = valueAt(cells, p.list);
 	if (!Array.isArray(items)) return { value: undefined, parent: undefined };
 	if (p.of === 'count') return { value: items.length, parent: undefined };
-	const values = items.map((it) => getPath(it, p.field));
+	const values = items.map((it) => valueAt(it, p.field));
 	// The first item's object holds the field's siblings, e.g. the currency of a summed price.
 	const first = items.find(isPlainObject);
-	const parent = first ? getPath(first, p.field.slice(0, -1)) : undefined;
+	const parent = first ? valueAt(first, p.field.slice(0, -1)) : undefined;
 	if (p.of === 'span') {
 		const times = values.map(ms).filter((t) => t !== undefined);
 		if (times.length < 2) return { value: undefined, parent: undefined };
@@ -310,7 +300,7 @@ export function addProjectedColumns(
 				if (projectedList.items) lists.set(p, projectedList.items);
 				continue;
 			}
-			const parent = getPath(r.cells, parts.slice(0, -1));
+			const parent = valueAt(r.cells, parts.slice(0, -1));
 			const v = isPlainObject(parent) ? parent[parts.at(-1)!] : undefined;
 			cells[p] = v === undefined ? null : v;
 			if (isPlainObject(parent)) map.set(p, parent);

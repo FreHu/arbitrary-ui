@@ -1,4 +1,4 @@
-import { isPlainObject } from './guards';
+import { isPlainObject, pointerSegments, valueAtPointer } from './guards';
 import { t } from '../i18n/language.svelte';
 
 /**
@@ -41,23 +41,6 @@ export interface Resolved {
 	path?: string[];
 }
 
-/** Splits an RFC 6901 pointer in a URI fragment into its segments: `#/paths/~1orders/get` → ['paths', '/orders', 'get']. */
-export function pointerSegments(ref: string): string[] | undefined {
-	if (!ref.startsWith('#')) return undefined;
-	let p = ref.slice(1);
-	try {
-		p = decodeURIComponent(p);
-	} catch {
-		// A stray % stays as written.
-	}
-	if (p === '') return [];
-	if (!p.startsWith('/')) return undefined;
-	return p
-		.slice(1)
-		.split('/')
-		.map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
-}
-
 /** Names a ref briefly without resolving it: `Order` for a pointer, `#1` for a .NET id. */
 export function refLabel(ref: string): string {
 	const segments = pointerSegments(ref);
@@ -85,15 +68,11 @@ export function resolveRef(
 			external
 		};
 	}
-	let at: unknown = root;
-	for (const s of segments) {
-		if (Array.isArray(at) && /^\d+$/.test(s)) at = at[Number(s)];
-		else if (isPlainObject(at) && Object.hasOwn(at, s)) at = at[s];
-		else return { found: false, label: segments.at(-1) ?? ref };
-	}
+	const hit = valueAtPointer(root, segments);
+	if (!hit) return { found: false, label: segments.at(-1) ?? ref };
 	return {
 		found: true,
-		value: at,
+		value: hit.value,
 		label: segments.at(-1) ?? t('value.refDocument'),
 		path: segments
 	};

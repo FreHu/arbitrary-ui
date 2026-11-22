@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeRefs, pointerSegments, refOf, resolveRef } from './refs';
+import { normalizeRefs, refOf, resolveRef } from './refs';
+import { pointerSegments, valueAtPointer } from './guards';
 
 const openapi = {
 	paths: {
@@ -140,6 +141,30 @@ describe('JSON-LD node references', () => {
 		]);
 		expect(resolveRef('#a', twice.value, twice.ids).value).toMatchObject({
 			name: 'first'
+		});
+	});
+
+	it('reads %2F in a fragment as a separator and a stray % as written, for every caller', () => {
+		expect(pointerSegments('#/a%2Fb')).toEqual(['a', 'b']);
+		expect(pointerSegments('#/a~1b')).toEqual(['a/b']);
+		expect(pointerSegments('#/50%')).toEqual(['50%']);
+		const doc = {
+			a: { b: 1 },
+			'a/b': 2,
+			'50%': 3
+		};
+		expect(resolveRef('#/a%2Fb', doc, new Map())).toMatchObject({ value: 1 });
+		expect(resolveRef('#/a~1b', doc, new Map())).toMatchObject({ value: 2 });
+		expect(resolveRef('#/50%', doc, new Map())).toMatchObject({ value: 3 });
+	});
+
+	it('finds no inherited key', () => {
+		expect(valueAtPointer({}, ['constructor'])).toBeUndefined();
+		expect(valueAtPointer({}, ['__proto__'])).toBeUndefined();
+		expect(valueAtPointer([1], ['length'])).toBeUndefined();
+		expect(valueAtPointer([1, 2], ['1'])).toEqual({ value: 2 });
+		expect(valueAtPointer({ a: undefined }, ['a'])).toEqual({
+			value: undefined
 		});
 	});
 });

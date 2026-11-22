@@ -12,6 +12,66 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
 }
 
 /**
+ * Reads the value at a path of keys and list positions, or undefined: own fields only, so a key the
+ * data lacks (`constructor`, `__proto__`) finds nothing instead of what every object inherits.
+ */
+export function valueAt(
+	value: unknown,
+	path: readonly (string | number)[]
+): unknown {
+	let at = value;
+	for (const k of path) {
+		if (Array.isArray(at)) {
+			if (typeof k !== 'number' || !Number.isInteger(k)) return undefined;
+			at = at[k];
+		} else if (isPlainObject(at) && Object.hasOwn(at, k)) at = at[k];
+		else return undefined;
+	}
+	return at;
+}
+
+/** Splits an RFC 6901 pointer in a URI fragment into its segments: `#/paths/~1orders/get` → ['paths', '/orders', 'get']. */
+export function pointerSegments(ref: string): string[] | undefined {
+	if (!ref.startsWith('#')) return undefined;
+	let p = ref.slice(1);
+	try {
+		p = decodeURIComponent(p);
+	} catch {
+		// A stray % stays as written.
+	}
+	if (p === '') return [];
+	if (!p.startsWith('/')) return undefined;
+	return p
+		.slice(1)
+		.split('/')
+		.map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'));
+}
+
+/** Writes a path as a JSON Pointer (RFC 6901): `~` as `~0`, `/` as `~1`. */
+export const pointerOf = (path: readonly (string | number)[]) =>
+	path
+		.map((p) => `/${String(p).replace(/~/g, '~0').replace(/\//g, '~1')}`)
+		.join('');
+
+/**
+ * Follows decoded pointer segments from `root`: a list position or an own key at each step.
+ * Undefined where a step finds nothing or meets a value that holds none; else `{ value }`, so a
+ * target of undefined stays apart from a miss.
+ */
+export function valueAtPointer(
+	root: unknown,
+	segments: readonly string[]
+): { value: unknown } | undefined {
+	let at = root;
+	for (const s of segments) {
+		if (Array.isArray(at) && /^\d+$/.test(s)) at = at[Number(s)];
+		else if (isPlainObject(at) && Object.hasOwn(at, s)) at = at[s];
+		else return undefined;
+	}
+	return { value: at };
+}
+
+/**
  * Finds the first key of the first row under which every row holds what `holds` accepts: the column a
  * view of rows plays or shows (a playlist's sounds). Undefined unless they're all objects.
  */

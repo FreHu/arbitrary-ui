@@ -9,10 +9,16 @@ import {
 	type SchemaDraft,
 	type ValidationResult
 } from '@cfworker/json-schema';
-import { isPlainObject, messageOf } from './guards';
+import {
+	isPlainObject,
+	messageOf,
+	pointerSegments,
+	valueAt,
+	valueAtPointer
+} from './guards';
 import { setOwn } from './record';
 import type { Path } from './hints';
-import { pointerSegment, schemaDocs, withoutDeadRefs } from './schema-refs';
+import { schemaDocs, withoutDeadRefs } from './schema-refs';
 
 export interface SchemaError {
 	/** Locates the value that fails; for a missing required field, where it would be. */
@@ -79,23 +85,13 @@ function draftOf(schema: unknown): SchemaDraft {
 function pathOf(location: string, value: unknown): Path {
 	const out: (string | number)[] = [];
 	let at = value;
-	for (const raw of location.split('/').slice(1)) {
-		const seg = pointerSegment(raw);
+	for (const seg of pointerSegments(location) ?? []) {
 		const key = Array.isArray(at) && /^\d+$/.test(seg) ? Number(seg) : seg;
 		out.push(key);
-		at =
-			isPlainObject(at) || Array.isArray(at)
-				? (at as Record<string | number, unknown>)[key]
-				: undefined;
+		at = valueAt(at, [key]);
 	}
 	return out;
 }
-
-const valueAt = (value: unknown, path: Path) =>
-	path.reduce<unknown>(
-		(at, k) => (at as Record<string | number, unknown> | undefined)?.[k],
-		value
-	);
 
 /** Gives JSON's name for a value's type, as `type` keywords name them. */
 function typeName(v: unknown): string {
@@ -113,13 +109,14 @@ function nodeAt(
 	target: (ref: string) => unknown
 ): Record<string, unknown> | undefined {
 	let at = root;
-	const segs = location.split('/').slice(1, -1);
-	for (const raw of segs) {
-		if (!isPlainObject(at) && !Array.isArray(at)) return undefined;
-		const seg = pointerSegment(raw);
+	for (const seg of pointerSegments(location)?.slice(0, -1) ?? []) {
 		if (seg === '$ref' && isPlainObject(at) && typeof at.$ref === 'string')
 			at = target(at.$ref);
-		else at = (at as Record<string, unknown>)[seg];
+		else {
+			const hit = valueAtPointer(at, [seg]);
+			if (!hit) return undefined;
+			at = hit.value;
+		}
 	}
 	return isPlainObject(at) ? at : undefined;
 }

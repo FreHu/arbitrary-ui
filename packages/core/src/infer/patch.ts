@@ -5,7 +5,7 @@
 import { t } from '../i18n/language.svelte';
 import { compareRules, sameUnder, type CompareRules } from './compare';
 import { diffRows, rowLists, type TableDiff } from './diff';
-import { isPlainObject } from './guards';
+import { isPlainObject, pointerOf as pointer } from './guards';
 import type { Hints, Path } from './hints';
 import { stringify } from './json';
 import { identityField, uniqueIn } from './shape';
@@ -195,12 +195,6 @@ export function rowChanges(
 		...added
 	];
 }
-
-/** Writes a path as a JSON Pointer (RFC 6901): `~` as `~0`, `/` as `~1`. */
-export const pointer = (path: Path) =>
-	path
-		.map((p) => `/${String(p).replace(/~/g, '~0').replace(/\//g, '~1')}`)
-		.join('');
 
 export function jsonPatch(changes: Change[]): PatchOperation[] {
 	return changes.map((c) =>

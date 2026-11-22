@@ -11,7 +11,7 @@ import { isDurationUnit } from './durations';
 import { imageOf } from './encoded';
 import { syntaxLanguage } from './highlight';
 import { humanizeKey } from './keys';
-import { getPath } from './project';
+import { valueAt } from './guards';
 import { detectShape } from './shape';
 import { unitOf } from './units';
 import { formatValue } from './values';
@@ -52,8 +52,11 @@ describe('names every object inherits', () => {
 	});
 
 	it('a path through such a name finds nothing that isn’t there', () => {
-		expect(getPath({ a: 1 }, ['constructor'])).toBeUndefined();
-		expect(getPath({ a: { b: 1 } }, ['a', 'toString'])).toBeUndefined();
+		expect(valueAt({ a: 1 }, ['constructor'])).toBeUndefined();
+		expect(valueAt({ a: { b: 1 } }, ['a', 'toString'])).toBeUndefined();
+		expect(valueAt({ a: 1 }, ['__proto__'])).toBeUndefined();
+		expect(valueAt([1], ['length'])).toBeUndefined();
+		expect(valueAt([1, 2], [1])).toBe(2);
 	});
 
 	it('a key ending in such a word states no unit or duration', () => {

@@ -4,7 +4,10 @@ import {
 	folderPrefix,
 	hasScheme,
 	isPlainObject,
-	resolvedSegments
+	pointerOf,
+	pointerSegments,
+	resolvedSegments,
+	valueAtPointer
 } from './guards';
 import { parseJson } from './json';
 
@@ -72,13 +75,26 @@ const normalize = (path: string): string =>
 	resolvedSegments(path, true)!.join('/');
 
 /**
+ * Gives a reference's fragment as the resolver registers its targets: a pointer decoded as RFC 6901
+ * says (`%2F` separates keys) and written again with `~1` for a `/` inside a key.
+ */
+function canonicalFragment(ref: string): string {
+	const hash = ref.indexOf('#');
+	if (hash < 0) return '';
+	const segments = pointerSegments(ref.slice(hash));
+	return segments
+		? pointerOf(segments).replace(/%/g, '%25')
+		: ref.slice(hash + 1);
+}
+
+/**
  * Rewrites a reference in the file at `from` ('' the schema itself) as one the resolver reads anywhere:
  * `file#pointer`, the file by path from the schema's folder. Undefined for a URL or an absolute path.
  */
 function canonicalRef(from: string, ref: string): string | undefined {
 	const hash = ref.indexOf('#');
 	const file = hash < 0 ? ref : ref.slice(0, hash);
-	const fragment = hash < 0 ? '' : ref.slice(hash + 1);
+	const fragment = canonicalFragment(ref);
 	if (!file) return `${from}#${fragment}`;
 	if (hasScheme(file) || /^[/\\]|\\/.test(file)) return undefined;
 	try {
@@ -130,7 +146,9 @@ export const withoutDeadRefs = (
 ): unknown =>
 	mapRefs(v, (ref) => {
 		const c = canonicalRef(from, ref);
-		return c !== undefined && target(c) !== undefined ? ref : undefined;
+		if (c === undefined || target(c) === undefined) return undefined;
+		const hash = ref.indexOf('#');
+		return hash < 0 ? ref : `${ref.slice(0, hash)}#${canonicalFragment(ref)}`;
 	});
 
 /** Copies `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
@@ -156,17 +174,7 @@ export function schemaDocs(
 	return { root: docs.get(''), target };
 }
 
-/** Decodes one segment of a JSON pointer in a URI fragment: percent-escapes, then `~1` as `/` and `~0` as `~`. */
-export const pointerSegment = (raw: string) =>
-	decodeURIComponent(raw).replace(/~1/g, '/').replace(/~0/g, '~');
-
 function pointer(root: unknown, ref: string): unknown {
-	if (!ref.startsWith('#')) return undefined;
-	let at = root;
-	for (const raw of ref.slice(1).split('/').slice(1)) {
-		const seg = pointerSegment(raw);
-		if (!isPlainObject(at) && !Array.isArray(at)) return undefined;
-		at = (at as Record<string, unknown>)[seg];
-	}
-	return at;
+	const segments = pointerSegments(ref);
+	return segments && valueAtPointer(root, segments)?.value;
 }

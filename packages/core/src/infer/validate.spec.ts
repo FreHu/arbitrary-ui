@@ -203,4 +203,31 @@ describe('validate', () => {
 			[['a/b'], ['c~d']]
 		);
 	});
+
+	it('reads %2F in a $ref as a separator and a stray % as itself, as RFC 6901 does for a fragment', () => {
+		const schema = {
+			$defs: { a: { $defs: { b: { maximum: 1 } } }, '50%': { maximum: 2 } },
+			properties: {
+				x: { $ref: '#/$defs/a%2F$defs%2Fb' },
+				y: { $ref: '#/$defs/50%' }
+			}
+		};
+		expect(errorsOf({ x: 5, y: 5 }, schema).map((e) => e.path)).toEqual([
+			['x'],
+			['y']
+		]);
+	});
+
+	it('finds nothing at a key the data lacks, even one every object inherits', () => {
+		const schema = { properties: { constructor: { type: 'string' } } };
+		expect(errorsOf({}, schema)).toEqual([]);
+		expect(errorsOf({}, { required: ['__proto__'] })).toHaveLength(1);
+		expect(errorsOf({ constructor: 1 }, schema)[0]).toMatchObject({
+			path: ['constructor'],
+			keyword: 'type',
+			actual: 'integer'
+		});
+		const dead = { properties: { x: { $ref: '#/constructor', minimum: 5 } } };
+		expect(errorsOf({ x: 1 }, dead).map((e) => e.keyword)).toEqual(['minimum']);
+	});
 });

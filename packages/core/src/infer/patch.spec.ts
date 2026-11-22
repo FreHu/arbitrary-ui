@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { compareRules } from './compare';
+import { pointerOf as pointer } from './guards';
 import { parseHints, type Hints } from './hints';
 import {
 	comparisonOf,
 	jsonPatch,
 	markdownOf,
-	pointer,
 	valueChanges,
 	type PatchOperation
 } from './patch';

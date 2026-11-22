@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addProjectedColumns,
-	getPath,
 	isDurationPath,
 	leafPaths,
 	listLabel,
@@ -9,6 +8,7 @@ import {
 	listProjection,
 	projectionRoot
 } from './project';
+import { valueAt } from './guards';
 import { rowsOf } from './testing';
 import { formatValue } from './values';
 
@@ -35,10 +35,10 @@ const rows = [
 
 describe('projection', () => {
 	it('reads paths and lists primitive leaves a few levels down', () => {
-		expect(getPath(rows[0].cells, ['customer', 'address', 'city'])).toBe(
+		expect(valueAt(rows[0].cells, ['customer', 'address', 'city'])).toBe(
 			'Prague'
 		);
-		expect(getPath(rows[1].cells, ['payment', 'amount'])).toBeUndefined();
+		expect(valueAt(rows[1].cells, ['payment', 'amount'])).toBeUndefined();
 		expect(leafPaths(rows, 'customer')).toEqual([
 			'customer.name',
 			'customer.address.city',

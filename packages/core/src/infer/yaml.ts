@@ -20,6 +20,7 @@ import {
 import { readerKindOf } from './file-names';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
 import { yamlKeyName } from './yaml-keys';
+import { valueAt } from './guards';
 import { hasLongNumber } from './json';
 import { losesDigits, rememberWritten } from './written-digits';
 
@@ -71,12 +72,7 @@ function valuePath(chain: readonly unknown[]): Path {
 /** Remembers each decimal's written digits on the object `value` holds it in, by its path (keepAsWritten). */
 function rememberAt(value: unknown, longer: [Path, string][]) {
 	for (const [path, source] of longer) {
-		let holder = value;
-		for (const k of path.slice(0, -1))
-			holder =
-				typeof holder === 'object' && holder !== null
-					? (holder as Record<string | number, unknown>)[k]
-					: undefined;
+		const holder = valueAt(value, path.slice(0, -1));
 		if (typeof holder === 'object' && holder !== null)
 			rememberWritten(holder, path[path.length - 1], source);
 	}
