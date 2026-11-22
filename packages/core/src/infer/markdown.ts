@@ -17,6 +17,7 @@ import {
 	type TypedRows
 } from './csv';
 import { base64ToBytes } from './base64';
+import { readerKindOf } from './file-names';
 import { decodeBase64 } from './encoded';
 import { parseJson } from './json';
 import type { TextRange } from './locate';
@@ -81,7 +82,9 @@ export type MarkdownBlock =
 export const DATA_FENCES = ['json', 'jsonc', 'csv', 'tsv'] as const;
 export type DataFence = (typeof DATA_FENCES)[number];
 
-export const isMarkdownName = (name: string) => /\.(md|markdown)$/i.test(name);
+/** Tells whether a name says markdown: `.md`, `.markdown`. */
+export const isMarkdownName = (name: string) =>
+	readerKindOf(name) === 'markdown';
 
 /** Matches a fence's opening line: its indent, its fence, the language its info string starts with, the rest. */
 const FENCE_OPEN = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`{]*)([^\n]*)(?:\n|$)/;

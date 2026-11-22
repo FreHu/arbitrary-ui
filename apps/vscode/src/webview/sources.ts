@@ -1,21 +1,17 @@
 // Finds where an Alt+clicked value of a comparison sits: in which of the files, and where in its text.
-import { isDelimitedName } from '@arbitrary-ui/core/infer/csv';
+import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import {
 	locate,
 	type TextFormat,
 	type TextRange
 } from '@arbitrary-ui/core/infer/locate';
-import { isLogName } from '@arbitrary-ui/core/infer/logs';
-import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
-import { isXmlName } from '@arbitrary-ui/core/infer/xml';
 import type { Combined, InputFile } from '@arbitrary-ui/core/input/combine';
 
 function formatOfName(name: string): TextFormat {
-	if (isYamlName(name)) return 'yaml';
-	if (isXmlName(name)) return 'xml';
-	if (isDelimitedName(name)) return 'csv';
-	return isLogName(name) ? 'log' : 'json';
+	const kind = readerKindOf(name);
+	if (kind === 'delimited') return 'csv';
+	return kind ?? 'json';
 }
 
 /**

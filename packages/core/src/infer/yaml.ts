@@ -17,6 +17,7 @@ import {
 	type Hints,
 	type Path
 } from './hints';
+import { readerKindOf } from './file-names';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
 import { yamlKeyName } from './yaml-keys';
 import { hasLongNumber } from './json';
@@ -123,7 +124,8 @@ export function readYaml(text: string): {
 
 export const parseYaml = (text: string): unknown => readYaml(text).value;
 
-export const isYamlName = (name: string) => /\.ya?ml$/i.test(name);
+/** Tells whether a name says YAML: `.yaml`, `.yml`. */
+export const isYamlName = (name: string) => readerKindOf(name) === 'yaml';
 
 /** Counts the documents (`---`) the text holds: parseYaml reads more than one as a list. */
 export const yamlDocumentCount = (text: string) =>

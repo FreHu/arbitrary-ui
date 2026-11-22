@@ -2,7 +2,6 @@ import { listOf, t } from '../i18n/language.svelte';
 import { parseJson } from './json';
 import {
 	asTextReason,
-	isDelimitedName,
 	looksDelimited,
 	parseDelimited,
 	readsAsDelimitedFile,
@@ -15,9 +14,11 @@ import { parseLog, pinoLevels, type LogFormat } from './logs';
 import { readYaml, yamlComments } from './yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import type { Hints } from './hints';
-import { isMarkdownName, parseMarkdown } from './markdown';
+import { parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
-import { hasXmlDeclaration, isXmlName, looksXml, parseXml } from './xml';
+import { extensionOf } from '../input/file-name';
+import { isDataName, readerKindOf } from './file-names';
+import { hasXmlDeclaration, looksXml, parseXml } from './xml';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
@@ -74,9 +75,6 @@ const CODE_NAME =
 /** Tells whether a name is source code (`app.js`, `build.sh`): its text shows as code, not read as data. */
 export const isCodeFile = (name: string) => CODE_NAME.test(name);
 
-/** Matches names that say the file holds data, read as such and its mistakes shown. */
-const DATA_NAME =
-	/\.(?:jsonc?|json5|ya?ml|csv|tsv|ndjson|jsonl|geojson|har|ipynb|log)$/i;
 /** Matches a name with an extension: `notes.txt`. A captured response's (`orders`) has none. */
 const EXTENSION = /\.[^./\\]+$/;
 /** Matches text files that go without one. */
@@ -85,7 +83,7 @@ const TEXT_NAME =
 
 /** Tells whether a file is named as text, not data: `notes.txt`, `info.nfo`, `LICENSE`. */
 const isTextName = (name: string) =>
-	!DATA_NAME.test(name) && (EXTENSION.test(name) || TEXT_NAME.test(name));
+	!isDataName(name) && (EXTENSION.test(name) || TEXT_NAME.test(name));
 
 /**
  * Reads a file whose name doesn't say it holds data (`notes.txt`, `info.nfo`, `LICENSE`): data only when
@@ -122,11 +120,12 @@ function readText(text: string): Parsed {
  * (`notes.txt`, `LICENSE`) is its text unless it plainly is data (readText).
  */
 export function parseResponse(text: string, name?: string): Parsed {
-	if (name && isMarkdownName(name)) return readMarkdown(text);
-	if (name && isXmlName(name)) return readXml(text);
+	const kind = name ? readerKindOf(name) : undefined;
+	if (kind === 'markdown') return readMarkdown(text);
+	if (kind === 'xml') return readXml(text);
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile); else its
 	// text as it is, with why it isn't a table.
-	if (name && isDelimitedName(name)) {
+	if (kind === 'delimited') {
 		if (readsAsDelimitedFile(text)) return readDelimited(text);
 		return {
 			value: text,
@@ -144,7 +143,7 @@ export function parseResponse(text: string, name?: string): Parsed {
 			comments: {
 				$: {
 					format: 'code',
-					language: name.slice(name.lastIndexOf('.') + 1)
+					language: extensionOf(name)
 				}
 			}
 		};

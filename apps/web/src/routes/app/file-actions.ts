@@ -1,6 +1,6 @@
 // Asks before a file or folder in an opened folder changes: its new name, a new one, a delete.
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { baseName } from '@arbitrary-ui/core/input/file-name';
+import { baseName, extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { badName } from '#web/workspace/folder.ts';
 import { askToDelete } from './ask-delete.svelte';
@@ -65,12 +65,11 @@ async function askName(
  */
 export function renameEdit(ws: Workspace, id: string, path: string): RowEdit {
 	const was = baseName(path);
-	const dot = was.lastIndexOf('.');
 	return {
 		column: 'path',
 		value: was,
 		label: t('folders.renameTo', { name: was }),
-		select: [0, dot > 0 ? dot : was.length],
+		select: [0, extensionStart(was)],
 		async save(name) {
 			if (badName(name)) return t('folders.nameInvalid');
 			try {

@@ -9,6 +9,7 @@
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
  */
+import { readerKindOf } from './file-names';
 import { isPlainObject, NUMBER, twoDigits } from './guards';
 import { parseJsonStringFresh } from './json';
 
@@ -253,4 +254,5 @@ export function pinoLevels(rows: Record<string, unknown>[]) {
 		if (typeof r.level === 'number') r.level = PINO[r.level];
 }
 
-export const isLogName = (name: string) => /\.(log|jsonl|ndjson)$/i.test(name);
+/** Tells whether a name says a log: `.log`, or JSON lines (`.jsonl`, `.ndjson`). */
+export const isLogName = (name: string) => readerKindOf(name) === 'log';

@@ -3,6 +3,7 @@ import { isPlainObject } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { maskValue } from '../infer/mask';
 import { dataStem, FOLDER_LABELS, sidecarNames } from './sidecar';
+import { extensionStart } from './file-name';
 import type { ZipFile } from './zip';
 
 /** Holds a document as the app holds it: the data's text and what lies beside it. */
@@ -110,8 +111,7 @@ export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
 		const n = (seen.get(f.name) ?? 0) + 1;
 		seen.set(f.name, n);
 		if (n === 1) return f;
-		const dot = f.name.lastIndexOf('.');
-		const at = dot > 0 ? dot : f.name.length;
+		const at = extensionStart(f.name);
 		return { ...f, name: `${f.name.slice(0, at)} (${n})${f.name.slice(at)}` };
 	});
 }

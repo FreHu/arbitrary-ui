@@ -9,6 +9,7 @@
 // The parser (saxes) reads no DTD: an entity the XML spec doesn't predefine stays as written
 // (`&nbsp;`), nothing is expanded and nothing outside the text is ever read.
 import { SaxesParser } from 'saxes';
+import { readerKindOf } from './file-names';
 import { namesWrittenAsIs } from './csv';
 import { BOOLEAN, escapeRegExp, NUMBER } from './guards';
 import {
@@ -23,7 +24,7 @@ import type { TextRange } from './locate';
 import { setOwn } from './record';
 
 /** Tells whether a name is XML data: `.xml`, and feeds (`.rss`, `.atom`). SVG is a drawing, not data. */
-export const isXmlName = (name: string) => /\.(xml|rss|atom)$/i.test(name);
+export const isXmlName = (name: string) => readerKindOf(name) === 'xml';
 
 /** Tells whether text opens with an XML declaration (`<?xml version="1.0"?>`), a byte order mark or blanks before it. */
 export const hasXmlDeclaration = (text: string) => /^\s*<\?xml[\s?]/.test(text);

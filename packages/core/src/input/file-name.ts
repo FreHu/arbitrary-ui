@@ -5,3 +5,17 @@ export const baseName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 /** Returns a file name without its last extension: `orders` for `orders.json`, `a.b` for `a.b.c`. */
 export const fileStem = (name: string) => name.replace(/\.[^.]+$/, '');
+
+/**
+ * Finds where a name's extension starts, at its last dot: `name.length` for a name with none,
+ * for a dotfile (`.gitignore`) and for a dot in a folder's name (`v1.2/README`).
+ */
+export function extensionStart(name: string): number {
+	const dot = name.lastIndexOf('.');
+	const slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+	return dot > slash + 1 ? dot : name.length;
+}
+
+/** Returns a name's extension in lower case, without the dot: `json` for `Orders.JSON`, '' for none or a dotfile. */
+export const extensionOf = (name: string) =>
+	name.slice(extensionStart(name) + 1).toLowerCase();

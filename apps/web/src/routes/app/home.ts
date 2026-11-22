@@ -6,14 +6,11 @@ import IconFolderOpen from '~icons/lucide/folder-open';
 import IconX from '~icons/lucide/x';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import type { RowCommand } from '@arbitrary-ui/viewer/render/row-commands';
-import {
-	fileTableHints,
-	typeOf,
-	type FileRow
-} from '#web/workspace/listing.ts';
+import { fileTableHints, type FileRow } from '#web/workspace/listing.ts';
 import { supported, type Opened } from '#web/workspace/workspace.svelte.ts';
 import { whyClosed, type FolderKind, type KindHost } from './folder-kinds';
 import { EXAMPLES_FOLDER, HOME_FOLDER, rowAt } from './folder-view';
@@ -61,7 +58,7 @@ export function homeRows(
 		...kind('file').map((o) => ({
 			key: o.entry.id,
 			path: o.entry.id,
-			type: typeOf(o.entry.name),
+			type: extensionOf(o.entry.name),
 			...stateField(o)
 		}))
 	];

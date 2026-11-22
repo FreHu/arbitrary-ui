@@ -8,6 +8,7 @@ import {
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileColumns, fileTypeOf } from '@arbitrary-ui/core/plugins';
@@ -77,12 +78,6 @@ function underSkipped(skipped: ReadonlySet<string>, path: string) {
 	return false;
 }
 
-/** Reads a file's type from its name: its extension in lower case, '' for none. */
-export const typeOf = (name: string) => {
-	const dot = name.lastIndexOf('.');
-	return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
-};
-
 /** Marks a file the app can't show, so its row has no link. */
 const unopened = (name: string) =>
 	isBinaryFile(name) ? { binary: true as const } : {};
@@ -129,7 +124,7 @@ export function fileRows(
 				key: f.path,
 				path,
 				...details.get(f.path),
-				type: typeOf(f.name),
+				type: extensionOf(f.name),
 				...unopened(f.name),
 				folder: slash < 0 ? '' : path.slice(0, slash)
 			};
@@ -155,7 +150,7 @@ export function levelRows(
 				key: f.path,
 				path: rest,
 				...details.get(f.path),
-				type: typeOf(f.name),
+				type: extensionOf(f.name),
 				...unopened(f.name)
 			});
 		else folders.add(rest.slice(0, slash));

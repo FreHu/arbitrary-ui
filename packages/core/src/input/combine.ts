@@ -6,7 +6,8 @@ import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
 import { editHints } from '../infer/hints-edit';
 import { parseResponse } from '../infer/wire';
-import { isXmlName, parseXml } from '../infer/xml';
+import { parseXml } from '../infer/xml';
+import { readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
@@ -118,16 +119,21 @@ function isTextType(name: string) {
 
 /** Parses a file into a value; `converted` marks one that isn't JSON, so it is written into a combined document as JSON rather than as is. */
 function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
-	if (isMarkdownName(f.name)) throw new Error(t('wire.markdownAlone'));
+	const kind = readerKindOf(f.name);
+	if (kind === 'markdown') throw new Error(t('wire.markdownAlone'));
 	if (isTextType(f.name)) return { value: f.text, converted: true };
-	if (isYamlName(f.name)) return { value: parseYaml(f.text), converted: true };
-	if (isDelimitedName(f.name))
-		return { value: parseDelimited(f.text).rows, converted: true };
-	if (isXmlName(f.name))
-		return { value: parseXml(f.text).value, converted: true };
-	if (isLogName(f.name))
-		return { value: parseResponse(f.text).value, converted: true };
-	return { value: parseJson(f.text) };
+	switch (kind) {
+		case 'yaml':
+			return { value: parseYaml(f.text), converted: true };
+		case 'delimited':
+			return { value: parseDelimited(f.text).rows, converted: true };
+		case 'xml':
+			return { value: parseXml(f.text).value, converted: true };
+		case 'log':
+			return { value: parseResponse(f.text).value, converted: true };
+		default:
+			return { value: parseJson(f.text) };
+	}
 }
 
 /**

@@ -7,6 +7,7 @@ import {
 	type Catalog
 } from '@arbitrary-ui/core/i18n/index';
 import { catalogFromYaml } from '@arbitrary-ui/core/i18n/source';
+import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
 import {
 	acceptedFiles,
@@ -187,14 +188,7 @@ async function writable(h: FileSystemHandle) {
 /** Lists what the file picker offers: the app's own kinds of data, and what installed plugins open. */
 function pickerAccept(): Record<string, string[]> {
 	const accept: Record<string, string[]> = {
-		'application/json': ['.json', '.jsonc'],
-		'application/yaml': ['.yaml', '.yml'],
-		'application/xml': ['.xml', '.rss', '.atom'],
-		'text/csv': ['.csv'],
-		'text/tab-separated-values': ['.tsv'],
-		'text/plain': ['.log'],
-		'text/markdown': ['.md', '.markdown'],
-		'application/x-ndjson': ['.jsonl', '.ndjson'],
+		...pickerTypes(),
 		'text/css': ['.css']
 	};
 	for (const [mime, extensions] of Object.entries(acceptedFiles()))

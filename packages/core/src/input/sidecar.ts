@@ -2,13 +2,12 @@
 // `orders.css`, `orders.cs.labels.json`. The examples, the web app's folders and the VS Code
 // extension share this.
 import { LANGUAGE_TAG, localPath } from '../infer/guards';
+import { isDataName } from '../infer/file-names';
 import { fileTypeOf } from '../plugins';
+import { fileStem } from './file-name';
 
 const HINTS = /\.hints\.json$/i;
 
-/** Matches the kinds of data the app reads itself; plugins add theirs (fileTypeOf). */
-const DATA =
-	/\.(?:jsonc?|ya?ml|csv|tsv|log|jsonl|ndjson|md|markdown|xml|rss|atom)$/i;
 /** Matches one language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
 const LABELS = new RegExp(String.raw`\.(${LANGUAGE_TAG})\.labels\.json$`, 'i');
 /** Matches any labels file: one language's, a data file's own in every language (`orders.labels.json`), a folder's. */
@@ -27,7 +26,7 @@ export const isBinaryFile = (name: string) =>
 
 /** Tells whether a file is a data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's hints or labels. */
 export const isDataFile = (name: string) =>
-	(DATA.test(name) || !!fileTypeOf(name))
+	(isDataName(name) || !!fileTypeOf(name))
 	&& !HINTS.test(name)
 	&& !ANY_LABELS.test(name)
 	&& !UI_CATALOG.test(name);
@@ -72,7 +71,7 @@ export function companionName(name: string): string | undefined {
 
 /** Turns `orders.json` into `orders`. */
 export function dataStem(name: string): string {
-	if (DATA.test(name)) return name.replace(DATA, '');
+	if (isDataName(name)) return fileStem(name);
 	const ext = fileTypeOf(name)?.extensions.find((e) =>
 		name.toLowerCase().endsWith(e)
 	);

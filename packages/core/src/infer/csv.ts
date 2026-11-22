@@ -1,6 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
 /// <reference path="./papaparse.d.ts" />
 import Papa from 'papaparse';
+import { readerKindOf } from './file-names';
 import { BOOLEAN, NUMBER } from './guards';
 import { EACH, pathPattern, type Hint, type Hints, type Path } from './hints';
 import { humanizeKey, keyWords } from './keys';
@@ -740,7 +741,9 @@ function listSeparator(
 	);
 }
 
-export const isDelimitedName = (name: string) => /\.(csv|tsv)$/i.test(name);
+/** Tells whether a name says CSV or TSV. */
+export const isDelimitedName = (name: string) =>
+	readerKindOf(name) === 'delimited';
 
 /** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
 export const rowRanges = (text: string) => delimitedLayout(text).rows;

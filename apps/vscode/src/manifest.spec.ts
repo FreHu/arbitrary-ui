@@ -238,7 +238,8 @@ describe('Open Preview to the Side', () => {
 	 * beside data that aren't data, and the plugins' file types.
 	 */
 	const names = [
-		...['json', 'jsonc', 'yaml', 'yml', 'csv', 'tsv', 'log', 'jsonl', 'ndjson'],
+		...['json', 'jsonc', 'json5', 'geojson', 'har', 'ipynb', 'yaml', 'yml'],
+		...['csv', 'tsv', 'log', 'jsonl', 'ndjson'],
 		...['md', 'markdown', 'txt', 'css', 'xml', 'rss', 'atom', 'svg', 'ts'],
 		...shippedCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
 	]
