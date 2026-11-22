@@ -174,3 +174,20 @@ export const commandItems = (
 			...(shortcut && { shortcut })
 		};
 	});
+
+/** Lists what a host can do with the row `key` of the table or tiles at `path`; none when it offers no commands. */
+export const commandsOn = (
+	rowCommands: RowCommands | undefined,
+	path: Path,
+	key: Path[number]
+): RowCommand[] => rowCommands?.([...path, key]) ?? [];
+
+/** Lists what a host can do with several rows picked together; none when nothing is picked or it offers none. */
+export const pickedOn = (
+	pickedCommands: PickedCommands | undefined,
+	path: Path,
+	picked: readonly { key: Path[number] }[]
+): RowCommand[] =>
+	picked.length
+		? (pickedCommands?.(picked.map((r) => [...path, r.key])) ?? [])
+		: [];

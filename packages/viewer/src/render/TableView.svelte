@@ -98,6 +98,7 @@
 
 	import { RowSelection } from './selection.svelte';
 	import SelectionActions from './SelectionActions.svelte';
+	import SelectionCount from './SelectionCount.svelte';
 
 	import TotalsRow from './TotalsRow.svelte';
 
@@ -118,7 +119,14 @@
 	} from './table-menu';
 	import ContextMenu from './ContextMenu.svelte';
 	import type { MenuItem } from './menu';
-	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
+	import {
+		commandItems,
+		commandsOn as hostCommandsOn,
+		pickedOn as hostPickedOn,
+		runClick,
+		runKey,
+		type RowEdit
+	} from './row-commands';
 	import RenameField from './RenameField.svelte';
 	import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
 	import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
@@ -484,13 +492,11 @@
 
 	/** Lists the host's commands on a row; none in a pivot, whose rows are no row of the data. */
 	const commandsOn = (row: Row['key']) =>
-		pivot || !s.rowCommands ? [] : s.rowCommands([...path, row]);
+		pivot ? [] : hostCommandsOn(s.rowCommands, path, row);
 
 	/** Lists the host's commands on several picked rows at once. */
 	const pickedOn = (rows: readonly Row[]) =>
-		pivot || !s.pickedCommands || !rows.length
-			? []
-			: s.pickedCommands(rows.map((r) => [...path, r.key]));
+		pivot ? [] : hostPickedOn(s.pickedCommands, path, rows);
 
 	/** Lists the host's commands on the right-clicked row, which then make its whole menu. */
 	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
@@ -1238,13 +1244,6 @@
 	const navRows = $derived(
 		rv.lines.flatMap((l) => (l.kind === 'leaf' ? [l.row] : []))
 	);
-	/** Splits "{selected} of {total} selected" around the bold count: the text before it and after. */
-	const selectedText = $derived(
-		t('table.selectedOf', {
-			selected: '\u0001',
-			total: fmtCount(navRows.length)
-		}).split('\u0001')
-	);
 	const lineIndex = $derived(
 		new Map(
 			rv.lines.flatMap((l, i) => (l.kind === 'leaf' ? [[l.row.key, i]] : []))
@@ -1644,13 +1643,10 @@
 
 			{#if sel.on}
 				<div class="au-selection tool-row">
-					<span class="selected">
-						{selectedText[0]}
-						<strong class="selected-count">
-							{fmtCount(sel.rows.length)}
-						</strong>
-						{selectedText[1]}
-					</span>
+					<SelectionCount
+						selected={sel.rows.length}
+						total={navRows.length}
+					/>
 					<button
 						class={BUTTON}
 						disabled={!sel.rows.length}
@@ -2709,13 +2705,6 @@
 			background-color: var(--color-changed-soft);
 			color: var(--color-changed-ink);
 		}
-		.selected {
-			font-variant-numeric: tabular-nums;
-		}
-		.selected-count {
-			font-weight: 600;
-			color: var(--color-ink-soft);
-		}
 		.keys {
 			@media (width < 40rem) {
 				display: none;
@@ -2861,10 +2850,6 @@
 			@media print {
 				display: block;
 			}
-		}
-		.pager-row {
-			display: flex;
-			contain: inline-size;
 		}
 
 		.select-cell {

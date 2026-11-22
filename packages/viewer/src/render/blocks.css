@@ -299,4 +299,10 @@
 		color: var(--color-muted);
 		font-variant-numeric: tabular-nums;
 	}
+
+	/* Holds a pager over or under a table or tiles, without the pager widening the box it sits in. */
+	.pager-row {
+		display: flex;
+		contain: inline-size;
+	}
 }

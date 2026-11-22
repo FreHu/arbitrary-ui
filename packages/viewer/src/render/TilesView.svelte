@@ -26,10 +26,18 @@
 	import { Paged } from './paged.svelte';
 	import Pager from './Pager.svelte';
 	import type { MenuItem } from './menu';
-	import { commandItems, runClick, runKey, type RowEdit } from './row-commands';
+	import {
+		commandItems,
+		commandsOn as hostCommandsOn,
+		pickedOn as hostPickedOn,
+		runClick,
+		runKey,
+		type RowEdit
+	} from './row-commands';
 	import RenameField from './RenameField.svelte';
 	import { RowSelection } from './selection.svelte';
 	import SelectionActions from './SelectionActions.svelte';
+	import SelectionCount from './SelectionCount.svelte';
 	import { tooltip } from './tooltip';
 	import { BUTTON } from './table-view';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -135,7 +143,7 @@
 	const editOn = (i: number) => (edit: RowEdit) => (editing = { i, edit });
 
 	/** Lists the host's commands on the tile at `i`. */
-	const commandsOn = (i: number) => s.rowCommands?.([...path, i]) ?? [];
+	const commandsOn = (i: number) => hostCommandsOn(s.rowCommands, path, i);
 
 	/** Holds the tiles as rows, keyed by their place, for the selection the table has too. */
 	const rows = $derived(items.map((cells, key): Row => ({ key, cells })));
@@ -170,9 +178,7 @@
 	const picking = $derived(!!s.pickedCommands);
 	/** Lists the host's commands on the picked tiles. */
 	const pickedOn = (picked: readonly Row[]) =>
-		picked.length
-			? (s.pickedCommands?.(picked.map((r) => [...path, r.key])) ?? [])
-			: [];
+		hostPickedOn(s.pickedCommands, path, picked);
 	/** Counts the tiles on a line of the grid, for Up and Down to step a line. */
 	function perLine() {
 		const tiles = grid ? [...grid.children] : [];
@@ -205,13 +211,6 @@
 
 	/** Names the tiles' ids, unique on the page, for the grid to name the active one. */
 	const tileId = $props.id();
-	/** Splits "{selected} of {total} selected" around the bold count, as the table's bar says it. */
-	const selectedText = $derived(
-		t('table.selectedOf', {
-			selected: '\u0001',
-			total: count(rows.length)
-		}).split('\u0001')
-	);
 
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 	function openMenu(e: MouseEvent, i: number) {
@@ -238,11 +237,10 @@
 				{t('table.selectItems')}
 			</button>
 			{#if sel.on}
-				<span class="selected">
-					{selectedText[0]}<strong class="selected-count">
-						{count(sel.rows.length)}
-					</strong>{selectedText[1]}
-				</span>
+				<SelectionCount
+					selected={sel.rows.length}
+					total={rows.length}
+				/>
 				<SelectionActions
 					{sel}
 					commands={pickedOn(sel.rows)}
@@ -479,8 +477,6 @@
 		}
 		/* Picking tiles: the bar over them, a box on each, picked tiles washed, the keyboard's outlined, as a table's rows. */
 		.pager-row {
-			display: flex;
-			contain: inline-size;
 			margin-block: 0.5rem;
 		}
 		.pick-bar {
@@ -490,10 +486,6 @@
 			gap: 0.375rem;
 			margin-bottom: 0.5rem;
 			font-size: var(--text-sm);
-		}
-		.selected-count {
-			font-weight: 600;
-			color: var(--color-ink-soft);
 		}
 		.grid:focus-visible {
 			outline: 2px solid var(--color-accent-solid);
