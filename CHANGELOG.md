@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-22
 
+- A log whose lines start with a clock time, as Vite and Gulp write them (`2:39:25 AM [vite] …`, `[14:02:11] …`), reads as rows of time, source and message.
+
 - Serilog's compact JSON logs (`.clef`) read as log rows: each event's time, level, message filled in from its template, exception and trace IDs.
 
 - A bank statement CSV with the account's details before its table reads as those details with the transactions under them. A new example, Bank statement, shows it.

@@ -8,12 +8,15 @@
  * - Common and Combined Log Format: Apache and Nginx access logs.
  * - syslog: RFC 3164 (`Oct 27 10:00:00 web1 sshd[42]: …`) and RFC 5424 (`<34>1 2026-…`).
  * - Plain lines: `2026-10-27 10:00:00,123 ERROR [main] c.e.App - message`, Java, Python, .NET.
+ * - A clock time, a source in brackets, a message, as dev tools write them: `2:39:25 AM [vite] …`
+ *   (Vite), `[14:02:11] Starting 'build'…` (Gulp).
  */
 import { readerKindOf } from './file-names';
 import { isPlainObject, NUMBER, twoDigits } from './guards';
 import { parseJsonStringFresh } from './json';
 
-export type LogFormat = 'json' | 'logfmt' | 'access' | 'syslog' | 'plain';
+export type LogFormat =
+	'json' | 'logfmt' | 'access' | 'syslog' | 'plain' | 'clock';
 
 export interface ParsedLog {
 	format: LogFormat;
@@ -74,7 +77,7 @@ export function parseLog(text: string): ParsedLog | undefined {
 }
 
 /** Lists the formats whose entries run on over lines that don't start a new one. */
-const RUNS_ON = new Set<LogFormat>(['plain', 'syslog']);
+const RUNS_ON = new Set<LogFormat>(['plain', 'clock', 'syslog']);
 
 function splitLines(text: string) {
 	const out: { text: string; start: number; end: number }[] = [];
@@ -231,12 +234,29 @@ const plain: LineReader = (line) => {
 	return out;
 };
 
+/**
+ * Matches a line that starts with a clock time and no date, 24-hour or with AM/PM, bracketed or not,
+ * then a source in brackets or not, then the message. Seconds are required: `10:00 meeting` is a note.
+ */
+const CLOCK =
+	/^\[?(\d{1,2}:\d{2}:\d{2}(?:[.,]\d{1,9})?(?:\s?[AaPp]\.?[Mm]\.?)?)\]?\s+(?:\[([^\]]+)\]\s+)?(\S.*)$/;
+const clock: LineReader = (line) => {
+	const m = CLOCK.exec(line);
+	if (!m) return undefined;
+	return {
+		time: m[1],
+		...(m[2] !== undefined && { source: m[2] }),
+		message: m[3]
+	};
+};
+
 /** Holds the line readers, tried in this order: the stricter shapes first, so a looser one doesn't claim their lines. */
 const READERS: Record<LogFormat, LineReader> = {
 	json,
 	access,
 	syslog,
 	plain,
+	clock,
 	logfmt
 };
 
