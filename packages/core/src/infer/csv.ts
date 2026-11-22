@@ -7,6 +7,7 @@ import { humanizeKey, keyWords } from './keys';
 import { numericDates } from './numeric-dates';
 import { localNumbers } from './numerals';
 import { recordOf } from './record';
+import { losesDigits, rememberWritten } from './written-digits';
 
 /**
  * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
@@ -462,8 +463,19 @@ export function typedRows(
 		if (d !== undefined) decimals[names[i]] = d;
 		return typed;
 	});
+	const rows = body.map((_, r) => recordOf(names, (c) => columns[c][r]));
+	// A number written with more digits than its double holds keeps them beside it (written-digits.ts).
+	cells.forEach((c, i) => {
+		if (!c.filled.some((t) => t.length > 16)) return;
+		for (let r = 0; r < rows.length; r++) {
+			const v = columns[i][r];
+			const text = body[r][i]?.trim();
+			if (typeof v === 'number' && text && losesDigits(text, v))
+				rememberWritten(rows[r], names[i], text);
+		}
+	});
 	return {
-		rows: body.map((_, r) => recordOf(names, (c) => columns[c][r])),
+		rows,
 		names,
 		decimals
 	};

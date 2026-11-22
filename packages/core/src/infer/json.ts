@@ -1,10 +1,10 @@
 import { memoLong } from './memo';
-
-type Reviver = (
-	key: string,
-	value: unknown,
-	context?: { source?: string }
-) => unknown;
+import {
+	anyWritten,
+	losesDigits,
+	rememberWritten,
+	writtenAt
+} from './written-digits';
 
 const INT_SOURCE = /^-?\d+$/;
 /** Matches how JSONC starts: an object, a list, or a comment before one. */
@@ -12,19 +12,61 @@ const JSONC_START = /^\s*[[{/]/;
 
 const isDigit = (c: number) => c >= 48 && c <= 57;
 
+const DOT = 46;
+
+/** Counts the digits in a row from `at` on, by `step` (1 forward, -1 back). */
+function digitsFrom(s: string, at: number, step: 1 | -1): number {
+	let n = 0;
+	for (
+		let i = at;
+		i >= 0 && i < s.length && isDigit(s.charCodeAt(i));
+		i += step
+	)
+		n++;
+	return n;
+}
+
+/** Counts the digits an integer needs to pass 2^53: 16. */
+const LONG_INTEGER = 16;
 /**
- * Decides whether the text holds 16 digits in a row, so it could hold an integer beyond 2^53. Such a
- * run covers a position that's a multiple of 16: only those are looked at, and the run around
- * a digit there measured. A fifth of the time /\d{16,}/ takes (201 MB: 41 ms against 199).
+ * Counts the digits a decimal needs to hold more than a double: a double prints back in 17 significant
+ * digits at most, `0.` and all 18, so 19. The floats programs write (`48.14816778934571`, what
+ * Math.random() gives) stay under it, and their files are read without the reviver.
  */
-export function hasLongDigitRun(s: string): boolean {
+const LONG_DECIMAL = 19;
+
+/**
+ * Decides whether the text holds an integer of 16 digits or more, or a decimal of 19 digits or more
+ * (LONG_DECIMAL), so it could hold an integer beyond 2^53 or a decimal with more digits than a double.
+ * Such a number covers a position that's a multiple of 16: only those are looked at, and the number
+ * around a digit or point there measured. A fifth of the time a regular expression takes (20 MB: 5 ms
+ * against 25).
+ */
+export function hasLongNumber(s: string): boolean {
 	for (let i = 15; i < s.length; i += 16) {
-		if (!isDigit(s.charCodeAt(i))) continue;
-		let start = i;
-		while (start > 0 && isDigit(s.charCodeAt(start - 1))) start--;
-		let end = i + 1;
-		while (end < s.length && isDigit(s.charCodeAt(end))) end++;
-		if (end - start >= 16) return true;
+		const c = s.charCodeAt(i);
+		if (c === DOT) {
+			if (digitsFrom(s, i - 1, -1) + digitsFrom(s, i + 1, 1) >= LONG_DECIMAL)
+				return true;
+			continue;
+		}
+		if (!isDigit(c)) continue;
+		const back = digitsFrom(s, i, -1);
+		const ahead = digitsFrom(s, i + 1, 1);
+		// The point before or after this run, and the digits past it.
+		const before = i - back;
+		const after = i + 1 + ahead;
+		const left =
+			s.charCodeAt(before) === DOT ? digitsFrom(s, before - 1, -1) : 0;
+		const right = s.charCodeAt(after) === DOT ? digitsFrom(s, after + 1, 1) : 0;
+		const fraction = Math.max(left, right);
+		if (
+			fraction === 0
+			&& s.charCodeAt(before) !== DOT
+			&& s.charCodeAt(after) !== DOT
+		) {
+			if (back + ahead >= LONG_INTEGER) return true;
+		} else if (back + ahead + fraction >= LONG_DECIMAL) return true;
 	}
 	return false;
 }
@@ -35,9 +77,15 @@ const BIG_EXPONENT = /\d[eE][+-]?\d{3}/;
 /**
  * Keeps a number as written where a double can't hold it: an integer beyond 2^53 as a BigInt, exact;
  * one past a double's range (`1e400`, `1e-400`), which parses to Infinity or 0, as its text, so it
- * shows as written rather than as a number it isn't.
+ * shows as written rather than as a number it isn't; a decimal with more digits than a double holds
+ * as the double, its digits remembered beside it (written-digits.ts). `this` is the object holding it.
  */
-const keepAsWritten: Reviver = (_key, value, context) => {
+function keepAsWritten(
+	this: object,
+	key: string,
+	value: unknown,
+	context?: { source?: string }
+): unknown {
 	const source = context?.source;
 	if (typeof value !== 'number' || !source) return value;
 	if (!Number.isSafeInteger(value) && INT_SOURCE.test(source))
@@ -45,12 +93,20 @@ const keepAsWritten: Reviver = (_key, value, context) => {
 	const lost =
 		!Number.isFinite(value)
 		|| (value === 0 && /[1-9]/.test(source.split(/[eE]/)[0]));
-	return lost ? source : value;
-};
+	if (lost) return source;
+	// Cheap tests first: a short number, or one that prints back as written, keeps every digit.
+	if (
+		source.length > 18
+		&& String(value) !== source
+		&& losesDigits(source, value)
+	)
+		rememberWritten(this, key, source);
+	return value;
+}
 
 /** Parses JSON, with the reviver only where the text could hold a number a double can't (keepAsWritten). */
 const plainParse = (text: string): unknown =>
-	hasLongDigitRun(text) || BIG_EXPONENT.test(text)
+	hasLongNumber(text) || BIG_EXPONENT.test(text)
 		? JSON.parse(text, keepAsWritten as Parameters<typeof JSON.parse>[1])
 		: JSON.parse(text);
 
@@ -123,20 +179,44 @@ const rawJSON = (JSON as unknown as { rawJSON?: (s: string) => unknown })
 const bigintJson = (v: bigint) =>
 	rawJSON ? rawJSON(v.toString()) : v.toString();
 
-/** Stringifies like JSON.stringify, but writes BigInt as a bare number instead of throwing. */
+/**
+ * Writes BigInt as a bare number, and a number whose written digits a double lost (written-digits.ts)
+ * as written, where the engine can write raw JSON. `this` is the object holding the value.
+ */
+function asWrittenJson(this: unknown, key: string, v: unknown): unknown {
+	if (typeof v === 'bigint') return bigintJson(v);
+	if (typeof v === 'number' && rawJSON) {
+		const written = writtenAt(this, key);
+		if (written !== undefined) return rawJSON(written);
+	}
+	return v;
+}
+
+/**
+ * Stringifies like JSON.stringify, but writes BigInt as a bare number instead of throwing, and a number
+ * with more digits written than a double holds as written.
+ */
 export function stringify(value: unknown, space?: number | string): string {
 	// Without a replacer first: it's faster, and a replacer overflows the stack on deep nesting.
-	// Plain JSON.stringify throws a TypeError only when it meets a BigInt.
+	// Plain JSON.stringify throws a TypeError only when it meets a BigInt; written digits are looked
+	// for only once a file has had some.
+	if (!anyWritten())
+		try {
+			return JSON.stringify(value, null, space);
+		} catch (e) {
+			if (!(e instanceof TypeError)) throw e;
+		}
 	try {
-		return JSON.stringify(value, null, space);
+		return JSON.stringify(value, asWrittenJson, space);
 	} catch (e) {
-		if (!(e instanceof TypeError)) throw e;
+		// Too deep for the replacer: the digits a double holds, still never a thrown BigInt.
+		if (!(e instanceof RangeError)) throw e;
+		return JSON.stringify(
+			value,
+			(_k, v: unknown) => (typeof v === 'bigint' ? bigintJson(v) : v),
+			space
+		);
 	}
-	return JSON.stringify(
-		value,
-		(_k, v) => (typeof v === 'bigint' ? bigintJson(v) : v),
-		space
-	);
 }
 
 /**

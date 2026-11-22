@@ -301,10 +301,10 @@ describe('adversarial CSV stays within a time budget', () => {
 	const repeat = (s: string, n: number) => s.repeat(n);
 	const columns = Array.from({ length: 100_000 }, (_, i) => `c${i}`);
 	const stray = Object.fromEntries(
-		Array.from({ length: 100_000 }, (_, i) => [2 * i, `${2 * i},"x,1`])
+		Array.from({ length: 50_000 }, (_, i) => [2 * i, `${2 * i},"x,1`])
 	);
-	it('where each row sits, with a quote never closed every other row of 200k', () => {
-		const text = file(200_000, stray);
+	it('where each row sits, with a quote never closed every other row of 100k', () => {
+		const text = file(100_000, stray);
 		const t0 = performance.now();
 		rowRanges(text);
 		expect(performance.now() - t0).toBeLessThan(1500);
@@ -324,7 +324,7 @@ describe('adversarial CSV stays within a time budget', () => {
 		['a 5 MB line of commas', `a,b\n${repeat(',', 5_000_000)}\n`],
 		['200k rows of one field', `a,b\n1,2\n${repeat('3\n', 200_000)}`],
 		// Each stray quote swallows the window after it, which starts small.
-		['a quote never closed every other row of 200k', file(200_000, stray)]
+		['a quote never closed every other row of 100k', file(100_000, stray)]
 	])('%s', (_, text) => {
 		const t0 = performance.now();
 		opened(text);

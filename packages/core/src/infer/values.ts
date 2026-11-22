@@ -60,6 +60,7 @@ import {
 } from './money';
 import { CHANGE_WORDS, digitsFor, marketNumber, PRICE_WORDS } from './markets';
 import { localNumbers } from './numerals';
+import { writtenAt, type DecimalText } from './written-digits';
 import { unitOf } from './units';
 import { t } from '../i18n/language.svelte';
 
@@ -423,7 +424,16 @@ export function formatValue(
 	const f =
 		(shown?.format && scaled !== null && scaled !== undefined && scaled !== ''
 			? formatAs(shown.format, scaled, words, parent, o, shown)
-			: undefined) ?? guess(words, scaled, parent, o, shown);
+			: undefined)
+		?? guess(
+			words,
+			scaled,
+			parent,
+			o,
+			shown,
+			// The digits the file wrote, where a double holds fewer, unless a multiplier changed the value.
+			key !== undefined && scaled === value ? writtenAt(parent, key) : undefined
+		);
 	const raw =
 		typeof zeroed === 'string'
 		|| typeof zeroed === 'number'
@@ -736,7 +746,9 @@ function guess(
 	value: unknown,
 	parent: unknown,
 	o: FormatOptions,
-	hint: Hint | undefined
+	hint: Hint | undefined,
+	/** Holds the digits a number was written with where its double holds fewer (written-digits.ts). */
+	written?: DecimalText
 ): Formatted {
 	const last = words.at(-1) ?? '';
 	const any = (set: Set<string>) => words.some((w) => set.has(w));
@@ -749,7 +761,8 @@ function guess(
 
 	if (typeof value === 'number' || typeof value === 'bigint') {
 		const n = Number(value);
-		const raw = String(value);
+		// The digits the file wrote, where the double holds fewer: shown, and formatted from.
+		const raw = written ?? String(value);
 		if (!Number.isFinite(n))
 			return {
 				kind: 'number',
@@ -815,7 +828,7 @@ function guess(
 		const duration = numberAsDuration(n, words, o, hint);
 		if (duration) return duration;
 		if (namesAmount(words, hint))
-			return formatMoney(n, words, parent, o, raw, hint);
+			return formatMoney(n, words, parent, o, raw, hint, false, written);
 		const unit = any(SPAN_ANY) ? undefined : unitOf(words);
 		if (unit)
 			return {
@@ -827,13 +840,13 @@ function guess(
 								unit: unit.intl,
 								...decimalsOf(hint, 2)
 							}).format(n)
-						: `${formatNumber(n, o, hint)} ${unit.label}`,
+						: `${formatNumber(written ?? n, o, hint)} ${unit.label}`,
 				title: raw,
 				align: 'right'
 			};
 		return {
 			kind: 'number',
-			text: formatNumber(n, o, hint),
+			text: formatNumber(written ?? n, o, hint),
 			title: raw,
 			align: 'right'
 		};
@@ -928,7 +941,17 @@ function guess(
 			&& !PLAIN_LAST.has(last)
 			&& NUMERIC_STRING.test(s)
 		)
-			return formatMoney(Number(s), words, parent, o, s, hint);
+			// Its text is the amount exactly: formatted from it, digit for digit.
+			return formatMoney(
+				Number(s),
+				words,
+				parent,
+				o,
+				s,
+				hint,
+				false,
+				s as DecimalText
+			);
 		const parsed = nestedJson(s);
 		if (parsed !== undefined)
 			return {

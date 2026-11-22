@@ -3,6 +3,7 @@ import type { Hint, PercentScale } from './hints';
 import type { Formatted, FormatOptions } from './values';
 import { amountOf } from './guards';
 import { numberFormat } from '../i18n/intl';
+import type { DecimalText } from './written-digits';
 
 /** Reads a number from a number or a string that is only one; a bigint past a double's range is Infinity. */
 export const numericOf = (value: unknown): number | undefined =>
@@ -18,13 +19,16 @@ export function ownDecimals(n: number): number {
 	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;
 }
 
-/** Formats a number as grouped decimals, or scientific notation where fixed digits would show 0 or hundreds of digits. */
+/**
+ * Formats a number as grouped decimals, or scientific notation where fixed digits would show 0 or hundreds
+ * of digits. Given as text (digits a double doesn't hold all of), Intl formats the text digit for digit.
+ */
 export function formatNumber(
-	n: number,
+	n: number | DecimalText,
 	o: FormatOptions,
 	hint: Hint | undefined
 ): string {
-	const abs = Math.abs(n);
+	const abs = Math.abs(Number(n));
 	if (hint?.decimals === undefined && (abs >= 1e21 || (abs > 0 && abs < 1e-6)))
 		return numberFormat(o.locale, {
 			notation: 'scientific',

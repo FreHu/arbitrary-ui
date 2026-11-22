@@ -1,17 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import { parseHints } from './hints';
-import { hasLongDigitRun, parseJson, stripJsonc } from './json';
+import { hasLongNumber, parseJson, stripJsonc } from './json';
 
-describe('hasLongDigitRun', () => {
-	it('answers as /\\d{16,}/ does: runs of 15, 16 and 17 at every offset, at either end', () => {
-		const cases = ['', '1', '123456789012345', '1234567890123456'];
+/**
+ * Tells, the slow way, whether `s` holds an integer of 16 digits or more, or a decimal of 19 digits or
+ * more around one point.
+ */
+const longNumber = (s: string) =>
+	(s.match(/[\d.]+/g) ?? []).some((run) => {
+		const parts = run.split('.').map((p) => p.length);
+		if (parts.length === 1) return parts[0] >= 16;
+		return parts.some((p, i) => i + 1 < parts.length && p + parts[i + 1] >= 19);
+	});
+
+describe('hasLongNumber', () => {
+	it('answers as reading every number would: runs of 15 to 32 digits, a point anywhere among them, at every offset', () => {
+		const cases = ['', '1', '123456789012345', '1234567890123456', '1.2.3.4.5'];
 		for (let off = 0; off < 40; off++)
-			for (const len of [15, 16, 17, 31, 32])
-				cases.push(
-					`${'x'.repeat(off)}${'1'.repeat(len)}${'y'.repeat(off % 5)}`
-				);
+			for (const len of [15, 16, 17, 18, 19, 20, 31, 32])
+				for (let point = 0; point <= len; point += 3) {
+					const digits = '1'.repeat(len);
+					const number = point
+						? `${digits.slice(0, point)}.${digits.slice(point)}`
+						: digits;
+					cases.push(`${'x'.repeat(off)}${number}${'y'.repeat(off % 5)}`);
+				}
 		for (const s of cases)
-			expect(hasLongDigitRun(s), JSON.stringify(s)).toBe(/\d{16,}/.test(s));
+			expect(hasLongNumber(s), JSON.stringify(s)).toBe(longNumber(s));
 	});
 
 	it('keeps an integer beyond 2^53 exact wherever it sits', () => {

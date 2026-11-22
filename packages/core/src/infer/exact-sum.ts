@@ -2,6 +2,7 @@
 // integers past 2^53 exact. A plain floating-point sum drifts (100k prices of two decimals came to
 // 49999499.99999999, not 49999500), and cutting the drift at a fixed decimal loses small amounts.
 import { amountOf } from './guards';
+import { losesDigits, type DecimalText } from './written-digits';
 
 /** Holds the most decimal places a sum is rounded back to: a double's 17 significant digits. */
 const MAX_PLACES = 17;
@@ -76,6 +77,41 @@ export function exactAmountOf(v: unknown): number | bigint | undefined {
 		return n;
 	const s = v.trim();
 	return /^-?\d+$/.test(s) ? BigInt(s) : n;
+}
+
+/** Reads a decimal's text (`-12.5`, `1e-7`, `3.25E+2`) as its digits and how many of them follow the point. */
+function scaledOf(text: string): [digits: bigint, scale: number] | undefined {
+	const m = /^(-?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text.trim());
+	if (!m || !(m[2] || m[3])) return undefined;
+	const [, sign, whole = '', fraction = '', exp = '0'] = m;
+	let scale = fraction.length - Number(exp);
+	let digits = whole + fraction || '0';
+	if (scale < 0) {
+		digits += '0'.repeat(-scale);
+		scale = 0;
+	}
+	return [BigInt(sign + digits), scale];
+}
+
+/**
+ * Adds decimals given as their text exactly, at the most places any has: for numbers whose written
+ * digits a double doesn't hold all of (written-digits.ts). Returns the total as a number where a double
+ * holds it exactly, else as its text, digit for digit.
+ */
+export function sumOfDecimalTexts(texts: string[]): number | DecimalText {
+	const read = texts.map(scaledOf).filter((r) => r !== undefined);
+	const scale = Math.max(0, ...read.map(([, s]) => s));
+	let total = 0n;
+	for (const [d, s] of read) total += d * 10n ** BigInt(scale - s);
+	const negative = total < 0n;
+	const all = (negative ? -total : total).toString().padStart(scale + 1, '0');
+	const point = all.length - scale;
+	const text =
+		`${negative ? '-' : ''}${all.slice(0, point)}${scale ? `.${all.slice(point)}` : ''}`
+			.replace(/(\.\d*?)0+$/, '$1')
+			.replace(/\.$/, '') as DecimalText;
+	const n = Number(text);
+	return losesDigits(text, n) ? text : n;
 }
 
 /** Sums the amounts among `values` exactly (exactSum); undefined when there are none. */

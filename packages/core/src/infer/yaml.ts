@@ -1,5 +1,6 @@
 import {
 	isMap,
+	isPair,
 	isNode,
 	isScalar,
 	isSeq,
@@ -9,9 +10,17 @@ import {
 	type Document,
 	type Node
 } from 'yaml';
-import { EVERY, everyPattern, type EverySegment, type Hints } from './hints';
+import {
+	EVERY,
+	everyPattern,
+	type EverySegment,
+	type Hints,
+	type Path
+} from './hints';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
 import { yamlKeyName } from './yaml-keys';
+import { hasLongNumber } from './json';
+import { losesDigits, rememberWritten } from './written-digits';
 
 /**
  * Matches what a YAML text could hold that its value can't show as written: a number past a double's
@@ -23,20 +32,53 @@ const NOT_AS_WRITTEN = /\d[eE][+-]?\d{3}|\d{300}|!!timestamp/;
 /**
  * Puts back as written what reads as a value the text doesn't hold: a number past a double's range
  * (`1e400` as Infinity, `1e-400` as 0), or a `!!timestamp` (a Date, which nothing shows), as with JSON.
+ * Returns where a decimal with more digits than a double holds sits, with its digits: the value's
+ * objects are made only after, by toJs, so rememberAt files them there.
  */
-function keepAsWritten(doc: Document) {
+function keepAsWritten(doc: Document): [Path, string][] {
+	const longer: [Path, string][] = [];
 	visit(doc, {
-		Scalar: (_, node) => {
+		Scalar: (_, node, ancestors) => {
 			const v = node.value;
+			const source = node.source;
 			const lost =
 				v instanceof Date
 				|| (typeof v === 'number'
 					&& (!Number.isFinite(v)
-						|| (v === 0
-							&& /[1-9]/.test((node.source ?? '').split(/[eE]/)[0]))));
-			if (lost && node.source !== undefined) node.value = node.source;
+						|| (v === 0 && /[1-9]/.test((source ?? '').split(/[eE]/)[0]))));
+			if (lost && source !== undefined) node.value = source;
+			else if (typeof v === 'number' && source && losesDigits(source, v))
+				longer.push([valuePath([...ancestors, node]), source]);
 		}
 	});
+	return longer;
+}
+
+/** Finds the keys from a document to a node, as its value will have them: a list's index, a mapping's key. */
+function valuePath(chain: readonly unknown[]): Path {
+	const path: (string | number)[] = [];
+	for (let i = 0; i + 1 < chain.length; i++) {
+		const at = chain[i];
+		const next = chain[i + 1];
+		if (isSeq(at)) path.push(at.items.indexOf(next));
+		else if (isPair(at) && at.value === next)
+			path.push(String(isScalar(at.key) ? at.key.value : at.key));
+	}
+	return path;
+}
+
+/** Remembers each decimal's written digits on the object `value` holds it in, by its path (keepAsWritten). */
+function rememberAt(value: unknown, longer: [Path, string][]) {
+	for (const [path, source] of longer) {
+		let holder = value;
+		for (const k of path.slice(0, -1))
+			holder =
+				typeof holder === 'object' && holder !== null
+					? (holder as Record<string | number, unknown>)[k]
+					: undefined;
+		if (typeof holder === 'object' && holder !== null)
+			rememberWritten(holder, path[path.length - 1], source);
+	}
 }
 
 /** Integers beyond 2^53 stay exact as BigInt, the rest are numbers, as with JSON. */
@@ -66,8 +108,12 @@ export function readYaml(text: string): {
 	if (!Array.isArray(docs) || !docs.length)
 		return { value: null, duplicates: [] };
 	for (const d of docs) if (d.errors.length) throw d.errors[0];
-	if (NOT_AS_WRITTEN.test(text)) docs.forEach(keepAsWritten);
+	const longer =
+		NOT_AS_WRITTEN.test(text) || hasLongNumber(text)
+			? docs.map(keepAsWritten)
+			: undefined;
 	const values = docs.map(toJs);
+	if (longer) values.forEach((v, i) => rememberAt(v, longer[i]));
 	const several = values.length > 1;
 	return {
 		value: several ? values : values[0],

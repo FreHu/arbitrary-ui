@@ -5,6 +5,7 @@ import type { Formatted, FormatOptions } from './values';
 import { isFiniteNumber, isPlainObject, NUMERIC_STRING } from './guards';
 import { keyWords } from './keys';
 import { decimalsOf, formatNumber, ownDecimals } from './number-format';
+import { decimalPlacesIn, type DecimalText } from './written-digits';
 import { numberFormat } from '../i18n/intl';
 
 export const MONEY_ANY = new Set([
@@ -313,7 +314,9 @@ export function formatMoney(
 	o: FormatOptions,
 	raw: string,
 	hint?: Hint,
-	stated = false
+	stated = false,
+	/** Holds the digits the amount was written with, where its double holds fewer (written-digits.ts). */
+	written?: DecimalText
 ): Formatted {
 	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
 	const scale = amountScale(words, parent, currency);
@@ -321,10 +324,14 @@ export function formatMoney(
 		n /= scale.by;
 		raw = `${raw} (${scale.as})`;
 	}
+	// Formatted from the digits written, unless a scale divided the amount.
+	const exact = !scale && written !== undefined ? written : n;
+	const own =
+		typeof exact === 'number' ? ownDecimals(exact) : decimalPlacesIn(exact);
 	if (!currency && !stated)
 		return {
 			kind: 'number',
-			text: formatNumber(n, o, hint),
+			text: formatNumber(exact, o, hint),
 			title: raw,
 			align: 'right'
 		};
@@ -333,7 +340,7 @@ export function formatMoney(
 	const usual = currency && isCurrency(currency) ? minorDigits(currency) : 2;
 	let digits: Intl.NumberFormatOptions = {
 		minimumFractionDigits: Math.min(usual, 2),
-		maximumFractionDigits: Math.max(usual, ownDecimals(n))
+		maximumFractionDigits: Math.min(Math.max(usual, own), 100)
 	};
 	if (hint?.decimals !== undefined) digits = decimalsOf(hint, 2);
 	let text: string;
@@ -344,11 +351,11 @@ export function formatMoney(
 				currency,
 				...digits,
 				minimumFractionDigits: hint?.decimals ?? usual
-			}).format(n);
+			}).format(exact);
 		// A code the browser has no currency for (BTC): the amount as precise as it is, the code after it.
 		else if (currency && /^[A-Z]{3,5}$/.test(currency))
-			text = `${numberFormat(o.locale, { maximumFractionDigits: ownDecimals(n) }).format(n)} ${currency}`;
-		else text = numberFormat(o.locale, digits).format(n);
+			text = `${numberFormat(o.locale, { maximumFractionDigits: Math.min(own, 100) }).format(exact)} ${currency}`;
+		else text = numberFormat(o.locale, digits).format(exact);
 	} catch {
 		// An invalid currency code from a hint throws; show the number rather than nothing.
 		text = numberFormat(

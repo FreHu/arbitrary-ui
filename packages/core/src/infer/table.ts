@@ -9,7 +9,8 @@ import {
 	type Extent
 } from './guards';
 import { csvField } from './csv-field';
-import { exactAmountOf, exactSum } from './exact-sum';
+import { exactAmountOf, exactSum, sumOfDecimalTexts } from './exact-sum';
+import { anyWritten, writtenAt } from './written-digits';
 import { isTwoPartClock, parseClock, parseDuration } from './durations';
 import { stringify } from './json';
 import { compareSemver, parseSemver, type Semver } from './semver';
@@ -384,6 +385,11 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			return new Set(values.map(rawText)).size;
 		case 'sum':
 		case 'avg': {
+			const texts = writtenTexts(rows, column);
+			if (texts) {
+				const sum = sumOfDecimalTexts(texts);
+				return fn === 'sum' ? sum : Number(sum) / texts.length;
+			}
 			const nums = values.map(exactAmountOf).filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
 			// The decimals as written, integers past 2^53 exact (exactSum).
@@ -408,6 +414,28 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			return comparable[best];
 		}
 	}
+}
+
+/**
+ * Writes a column's amounts as text, when a cell's number was written with more digits than its double
+ * holds (written-digits.ts): those as written, the rest as their numbers spell them. Undefined, as for
+ * nearly every column, when no cell's were.
+ */
+function writtenTexts(rows: Row[], column: string): string[] | undefined {
+	if (!anyWritten()) return undefined;
+	let any = false;
+	const texts: string[] = [];
+	for (const r of rows) {
+		const written = writtenAt(r.cells, column);
+		if (written !== undefined) {
+			any = true;
+			texts.push(written);
+			continue;
+		}
+		const n = exactAmountOf(r.cells[column]);
+		if (n !== undefined) texts.push(String(n));
+	}
+	return any ? texts : undefined;
 }
 
 /** Counts the column's filled cells a sum or average leaves out: they aren't amounts. */
