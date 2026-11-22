@@ -3,7 +3,7 @@
 	import { wrapIndex } from './clamp';
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
-	import { DocumentFind } from './document-find.svelte';
+	import { DocumentFind, findStatus } from './document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
@@ -297,10 +297,12 @@
 	/** Says its own box's status: as every box says it, of rows. */
 	const status = $derived.by(() => {
 		if (!find.found) return '';
-		const rows = n(tally.rows.length);
-		if (find.searching) return t('find.searching', { n: rows });
-		if (!tally.rows.length) return t('find.noMatches');
-		return t('find.matchAt', { at: n((at ?? 0) + 1), n: rows });
+		return findStatus({
+			searching: find.searching,
+			total: tally.rows.length,
+			at,
+			format: n
+		});
 	});
 
 	// Shows the minimap: every box drawn, small, and the part of the drawing the pane shows.

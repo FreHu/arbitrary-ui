@@ -15,6 +15,28 @@ import { ValueSearch } from './value-search.svelte';
 /** Sets how long typing pauses before the search starts over. */
 const PAUSE_MS = 150;
 
+/**
+ * Words a find's progress as every box says it: "Searching…", "No matches", "12 matches" while none
+ * is selected, "3 of 12" once one is. `at` counts from 0.
+ */
+export function findStatus({
+	searching,
+	total,
+	at,
+	format = String
+}: {
+	searching: boolean;
+	total: number;
+	at: number | undefined;
+	format?: (n: number) => string;
+}): string {
+	const n = format(total);
+	if (searching) return t('find.searching', { n });
+	if (!total) return t('find.noMatches');
+	if (at === undefined) return t('find.count', { count: total, n });
+	return t('find.matchAt', { at: format(at + 1), n });
+}
+
 export interface Found {
 	/** Holds the first matches, in document order (see KEEP); `total` counts them all. */
 	hits: readonly ValueHit[];
@@ -120,11 +142,11 @@ export class DocumentFind {
 	status(format: (n: number) => string = String): string {
 		const found = this.found;
 		if (!found) return '';
-		const n = format(found.total);
-		if (this.searching) return t('find.searching', { n });
-		if (!found.total) return t('find.noMatches');
-		if (this.at === undefined)
-			return t('find.count', { count: found.total, n });
-		return t('find.matchAt', { at: format(this.at + 1), n });
+		return findStatus({
+			searching: this.searching,
+			total: found.total,
+			at: this.at,
+			format
+		});
 	}
 }
