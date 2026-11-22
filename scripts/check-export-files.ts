@@ -17,8 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { chromium } from 'playwright';
-import { APP_URL, loadExample } from './lib/app.ts';
+import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
 
 // Mirrors core's FOLDER_LABELS; sidecar.ts doesn't load in plain node (its imports name no .ts).
 const FOLDER_LABELS = 'labels.json';
@@ -30,10 +29,8 @@ const example = process.argv[2] ?? '04-orders-with-hints-and-css';
 const examples = join(import.meta.dirname, '..', 'packages/examples/src');
 const dir = mkdtempSync(join(tmpdir(), 'au-export-files-'));
 
-const browser = await chromium.launch();
-try {
-	const page = await browser.newPage({ acceptDownloads: true });
-	await page.goto(APP_URL);
+await withBrowser(async (browser) => {
+	const page = await newAppPage(browser, { acceptDownloads: true });
 	await loadExample(page, example);
 	await page.locator('.au-root').first().waitFor();
 	// The example's sidecars arrive after its data.
@@ -93,6 +90,4 @@ try {
 	if (own.join() !== names.join())
 		throw new Error(`the example has ${own.join(', ')}`);
 	console.log("the example's files, each unpacked as the example has it");
-} finally {
-	await browser.close();
-}
+});

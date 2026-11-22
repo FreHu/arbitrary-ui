@@ -8,18 +8,16 @@ import { mkdtempSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { chromium, type Page } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import type { Page } from 'playwright';
+import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
 
 const skus = (page: Page) =>
 	page
 		.locator('.au-diff-view tbody td[data-key="sku"]')
 		.evaluateAll((tds) => tds.map((td) => td.textContent.trim()));
 
-const browser = await chromium.launch();
-try {
-	const app = await browser.newPage({ acceptDownloads: true });
-	await app.goto(URL);
+await withBrowser(async (browser) => {
+	const app = await newAppPage(browser, { acceptDownloads: true });
 	await loadExample(app, '48-price-list-changes');
 	await app.locator('.au-diff-view tbody tr').first().waitFor();
 	const shown = await skus(app);
@@ -73,6 +71,4 @@ try {
 	);
 	for (const f of fail) console.error(f);
 	if (fail.length) process.exitCode = 1;
-} finally {
-	await browser.close();
-}
+});

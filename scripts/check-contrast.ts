@@ -11,8 +11,13 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample, openApp } from './lib/app.ts';
+import type { Page } from 'playwright';
+import {
+	APP_URL as URL,
+	loadExample,
+	newAppPage,
+	withBrowser
+} from './lib/app.ts';
 import { screenshotDir } from './lib/screenshot-dir.ts';
 
 const EXAMPLES = [
@@ -122,20 +127,17 @@ function measure({
 	return out;
 }
 
-const browser = await chromium.launch();
-const { page } = await openApp(browser, {
-	viewport: { width: 1440, height: 1000 }
-});
-await page.waitForTimeout(1500);
-const all: Finding[] = [];
-
 /** Holds where the screenshots of what fails go: one per theme and place, the failing text outlined. */
 const SHOTS = screenshotDir('contrast');
 mkdirSync(SHOTS, { recursive: true });
 const shots = new Set<string>();
 
 /** Measures the page as it is; when anything fails, a screenshot with it outlined. */
-async function check(theme: string, where: string): Promise<Finding[]> {
+async function check(
+	page: Page,
+	theme: string,
+	where: string
+): Promise<Finding[]> {
 	const found = await page.evaluate(measure, { theme, where });
 	if (found.length) {
 		const outline = await page.addStyleTag({
@@ -161,41 +163,48 @@ async function check(theme: string, where: string): Promise<Finding[]> {
 	return found;
 }
 
-for (const theme of ['light', 'dark']) {
-	await page.evaluate(
-		(t) => localStorage.setItem('arbitrary-ui:theme', t),
-		theme
-	);
-	for (const where of EXAMPLES) {
-		console.error(`${theme}: ${where}`);
-		await page.goto(URL);
-		await page.waitForTimeout(1200);
-		await loadExample(page, { label: where });
-		await page.waitForTimeout(1200);
-		for (const d of (
-			await page.locator('details:not([open]) > summary').all()
-		).slice(0, 6))
-			await d.click().catch(() => {});
-		await page.waitForTimeout(300);
-		all.push(...(await check(theme, where)));
-		// Popups exist only while open.
-		const th = page.locator('.au-root thead th[data-key]').first();
-		if (!(await th.count())) continue;
-		await th.click({ button: 'right' });
-		await page.waitForTimeout(200);
-		all.push(...(await check(theme, `${where} (menu)`)));
-		await page.keyboard.press('Escape');
-		await th.hover();
-		const funnel = th.getByRole('button', { name: /^Filter/ });
-		if (await funnel.count()) {
-			await funnel.click();
+const all = await withBrowser(async (browser) => {
+	const page = await newAppPage(browser, {
+		viewport: { width: 1440, height: 1000 }
+	});
+	await page.waitForTimeout(1500);
+	const all: Finding[] = [];
+	for (const theme of ['light', 'dark']) {
+		await page.evaluate(
+			(t) => localStorage.setItem('arbitrary-ui:theme', t),
+			theme
+		);
+		for (const where of EXAMPLES) {
+			console.error(`${theme}: ${where}`);
+			await page.goto(URL);
+			await page.waitForTimeout(1200);
+			await loadExample(page, { label: where });
+			await page.waitForTimeout(1200);
+			for (const d of (
+				await page.locator('details:not([open]) > summary').all()
+			).slice(0, 6))
+				await d.click().catch(() => {});
+			await page.waitForTimeout(300);
+			all.push(...(await check(page, theme, where)));
+			// Popups exist only while open.
+			const th = page.locator('.au-root thead th[data-key]').first();
+			if (!(await th.count())) continue;
+			await th.click({ button: 'right' });
 			await page.waitForTimeout(200);
-			all.push(...(await check(theme, `${where} (filter)`)));
+			all.push(...(await check(page, theme, `${where} (menu)`)));
 			await page.keyboard.press('Escape');
+			await th.hover();
+			const funnel = th.getByRole('button', { name: /^Filter/ });
+			if (await funnel.count()) {
+				await funnel.click();
+				await page.waitForTimeout(200);
+				all.push(...(await check(page, theme, `${where} (filter)`)));
+				await page.keyboard.press('Escape');
+			}
 		}
 	}
-}
-await browser.close();
+	return all;
+});
 
 // Groups the findings into one line per theme, colour pair and class, worst first.
 const groups = new Map<string, Finding & { count: number }>();

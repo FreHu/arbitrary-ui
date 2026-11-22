@@ -18,8 +18,7 @@
  * cost the occasional spike. A headless browser has no GPU and is scrolled by script, so a
  * real report should come with a DevTools Performance recording before virtualizing.
  */
-import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample } from './lib/app.ts';
+import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
 import { median, percentile } from './lib/stats.ts';
 
 const example = process.argv[2] ?? '25-wide-export';
@@ -34,13 +33,9 @@ const variants: Record<string, string> = {
 	'no inset shadows': '.au-table * { box-shadow: none !important; }'
 };
 
-const browser = await chromium.launch();
-try {
+await withBrowser(async (browser) => {
 	for (const [name, css] of Object.entries(variants)) {
-		const page = await browser.newPage({
-			viewport: { width: 1400, height: 900 }
-		});
-		await page.goto(URL);
+		const page = await newAppPage(browser);
 		await loadExample(page, example);
 		await page.locator('.au-table').first().waitFor();
 		await page
@@ -78,6 +73,4 @@ try {
 		);
 		await page.close();
 	}
-} finally {
-	await browser.close();
-}
+});

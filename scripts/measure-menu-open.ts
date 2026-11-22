@@ -8,8 +8,8 @@
  *   SLOWDOWN=4 node scripts/measure-menu-open.ts (one CPU slowdown only; default 1 then 4)
  *   WAIT=3000 node scripts/measure-menu-open.ts  (a pause after the table shows, as a reader takes)
  */
-import { chromium, type Page } from 'playwright';
-import { APP_URL as URL, throttleCpu } from './lib/app.ts';
+import type { Page } from 'playwright';
+import { APP_URL, newAppPage, throttleCpu, withBrowser } from './lib/app.ts';
 import { median } from './lib/stats.ts';
 
 const CLICKS = 8;
@@ -66,18 +66,16 @@ async function openOnce(page: Page): Promise<Timing> {
 	return { shown: Math.round(t.shown), free: Math.round(t.free) };
 }
 
-const browser = await chromium.launch();
-try {
+await withBrowser(async (browser) => {
 	const slowdowns = process.env.SLOWDOWN
 		? [Number(process.env.SLOWDOWN)]
 		: [1, 4];
 	for (const slowdown of slowdowns) {
 		for (const example of ['orders', 'huge-table']) {
 			console.log(`CPU ÷${slowdown} ${example}: loading…`);
-			const page = await browser.newPage({
-				viewport: { width: 1400, height: 900 }
+			const page = await newAppPage(browser, {
+				url: `${APP_URL}?example=${example}`
 			});
-			await page.goto(`${URL}?example=${example}`);
 			await page
 				.locator('.au-table tbody td[data-key="customer"]')
 				.nth(3)
@@ -95,6 +93,4 @@ try {
 			await page.close();
 		}
 	}
-} finally {
-	await browser.close();
-}
+});

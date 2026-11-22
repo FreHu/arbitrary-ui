@@ -6,17 +6,21 @@
  *
  *   node scripts/check-nested-rerender.ts
  */
-import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample, openColumnMenu } from './lib/app.ts';
+import {
+	loadExample,
+	newAppPage,
+	openColumnMenu,
+	withBrowser
+} from './lib/app.ts';
 
 /** It runs in about 0.2 s, against 129 s in the case above; anything near a second is a regression. */
 const LIMIT_MS = 2000;
 
-const browser = await chromium.launch();
-// Tall enough for the column menu to open whole under the heading.
-const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-try {
-	await page.goto(URL);
+await withBrowser(async (browser) => {
+	// Tall enough for the column menu to open whole under the heading.
+	const page = await newAppPage(browser, {
+		viewport: { width: 1600, height: 1000 }
+	});
 	await loadExample(page, '32-midi-song');
 	await page.locator('.au-expand', { hasText: '47 items' }).click();
 	const th = page.locator('th[data-key="midi"]').first();
@@ -44,6 +48,4 @@ try {
 		console.error(`slower than ${LIMIT_MS} ms`);
 		process.exitCode = 1;
 	}
-} finally {
-	await browser.close();
-}
+});

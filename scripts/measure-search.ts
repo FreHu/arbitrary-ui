@@ -9,10 +9,9 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { chromium } from 'playwright';
 import { messageOf } from '../packages/core/src/infer/guards.ts';
 import { fold } from '../packages/core/src/infer/fold.ts';
-import { throttleCpu } from './lib/app.ts';
+import { throttleCpu, withBrowser } from './lib/app.ts';
 import { HUGE_TABLE, loadHugeOrders, repeatOrders } from './lib/huge-table.ts';
 import { median } from './lib/stats.ts';
 
@@ -198,7 +197,6 @@ const server = createServer((req, res) => {
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-const browser = await chromium.launch();
 // CDP's CPU throttling slows the page's main thread and not its workers (a throttled worker
 // measures as fast as an unthrottled one), so the main thread stands in for a slow device's worker.
 const cases = [
@@ -207,50 +205,51 @@ const cases = [
 	[4, 'main thread']
 ] as const;
 try {
-	for (const [slowdown, where] of cases) {
-		const title = `Chromium, ${where}, ${slowdown === 1 ? 'CPU at full speed' : `CPU throttled ${slowdown}×`}`;
-		const page = await browser.newPage();
-		await page.goto(origin);
-		await throttleCpu(page, slowdown);
-		try {
-			const report = await page.evaluate(
-				async ({ src, runs, where }) => {
-					const buffer = await (await fetch('/data.json')).arrayBuffer();
-					if (where === 'main thread') {
-						const run = new Function(`return (${src})`)() as typeof bench;
-						return run(new TextDecoder().decode(buffer), runs);
-					}
-					const worker = new Worker(
-						URL.createObjectURL(
-							new Blob(
-								[
-									`const bench = ${src};\nonmessage = (e) => postMessage(bench(new TextDecoder().decode(e.data), ${runs}));`
-								],
-								{ type: 'text/javascript' }
+	await withBrowser(async (browser) => {
+		for (const [slowdown, where] of cases) {
+			const title = `Chromium, ${where}, ${slowdown === 1 ? 'CPU at full speed' : `CPU throttled ${slowdown}×`}`;
+			const page = await browser.newPage();
+			await page.goto(origin);
+			await throttleCpu(page, slowdown);
+			try {
+				const report = await page.evaluate(
+					async ({ src, runs, where }) => {
+						const buffer = await (await fetch('/data.json')).arrayBuffer();
+						if (where === 'main thread') {
+							const run = new Function(`return (${src})`)() as typeof bench;
+							return run(new TextDecoder().decode(buffer), runs);
+						}
+						const worker = new Worker(
+							URL.createObjectURL(
+								new Blob(
+									[
+										`const bench = ${src};\nonmessage = (e) => postMessage(bench(new TextDecoder().decode(e.data), ${runs}));`
+									],
+									{ type: 'text/javascript' }
+								)
 							)
-						)
-					);
-					return new Promise<Report>((resolve) => {
-						worker.onmessage = (e) => {
-							worker.terminate();
-							resolve(e.data as Report);
-						};
-						worker.postMessage(buffer, [buffer]);
-					});
-				},
-				{
-					src: bench.toString(),
-					runs: RUNS,
-					where
-				}
-			);
-			print(title, report, bytes);
-		} catch (e) {
-			console.log(`\n${title}: failed, ${messageOf(e).split('\n')[0]}`);
+						);
+						return new Promise<Report>((resolve) => {
+							worker.onmessage = (e) => {
+								worker.terminate();
+								resolve(e.data as Report);
+							};
+							worker.postMessage(buffer, [buffer]);
+						});
+					},
+					{
+						src: bench.toString(),
+						runs: RUNS,
+						where
+					}
+				);
+				print(title, report, bytes);
+			} catch (e) {
+				console.log(`\n${title}: failed, ${messageOf(e).split('\n')[0]}`);
+			}
+			await page.close().catch(() => {});
 		}
-		await page.close().catch(() => {});
-	}
+	});
 } finally {
-	await browser.close();
 	server.close();
 }

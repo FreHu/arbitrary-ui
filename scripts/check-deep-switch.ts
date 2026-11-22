@@ -9,8 +9,14 @@
  *
  *   node scripts/check-deep-switch.ts
  */
-import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample, openColumnMenu } from './lib/app.ts';
+import type { Page } from 'playwright';
+import {
+	APP_URL,
+	loadExample,
+	newAppPage,
+	openColumnMenu,
+	withBrowser
+} from './lib/app.ts';
 
 const LIMIT_MS = 3000;
 
@@ -56,37 +62,42 @@ const WALK = `(() => {
 	}, null, 1);
 })()`;
 
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-try {
-	// `--with-fix`: Svelte's walk remembers what it visited, as proposed upstream
-	// (github.com/FreHu/svelte-effect-walk-repro), patched into the served runtime.
-	if (process.argv.includes('--with-fix'))
-		await page.route(/\/runtime-[\w-]+\.js/, async (route) => {
-			const response = await route.fetch();
-			const head =
-				'function schedule_possible_effect_self_invalidation(signal, effect, root = true) {';
-			const call =
-				'schedule_possible_effect_self_invalidation(reaction, effect, false);';
-			const body = await response.text();
-			if (!body.includes(head)) return route.fulfill({ response, body });
-			console.log(
-				`patched ${new globalThis.URL(route.request().url()).pathname}`
-			);
-			await route.fulfill({
-				response,
-				body: body
-					.replace(
-						head,
-						`function schedule_possible_effect_self_invalidation(signal, effect, root = true, visited = new Set()) { if (visited.has(signal)) return; visited.add(signal);`
-					)
-					.replace(
-						call,
-						'schedule_possible_effect_self_invalidation(reaction, effect, false, visited);'
-					)
-			});
+/**
+ * Patches Svelte's walk into the served runtime so that it remembers what it visited, as proposed
+ * upstream (github.com/FreHu/svelte-effect-walk-repro).
+ */
+const patchWalk = (page: Page) =>
+	page.route(/\/runtime-[\w-]+\.js/, async (route) => {
+		const response = await route.fetch();
+		const head =
+			'function schedule_possible_effect_self_invalidation(signal, effect, root = true) {';
+		const call =
+			'schedule_possible_effect_self_invalidation(reaction, effect, false);';
+		const body = await response.text();
+		if (!body.includes(head)) return route.fulfill({ response, body });
+		console.log(
+			`patched ${new globalThis.URL(route.request().url()).pathname}`
+		);
+		await route.fulfill({
+			response,
+			body: body
+				.replace(
+					head,
+					`function schedule_possible_effect_self_invalidation(signal, effect, root = true, visited = new Set()) { if (visited.has(signal)) return; visited.add(signal);`
+				)
+				.replace(
+					call,
+					'schedule_possible_effect_self_invalidation(reaction, effect, false, visited);'
+				)
 		});
-	await page.goto(URL);
+	});
+await withBrowser(async (browser) => {
+	const page = await newAppPage(browser, {
+		viewport: { width: 1600, height: 1000 },
+		beforeLoad: async (page) => {
+			if (process.argv.includes('--with-fix')) await patchWalk(page);
+		}
+	});
 	await loadExample(page, '49-ten-levels-deep');
 	await page.locator('th[data-key="departments"]').first().waitFor();
 
@@ -159,7 +170,7 @@ try {
 			(f, i, a) => f.functionName !== a[i - 1]?.functionName
 		))
 			console.error(
-				`  ${f.functionName || '(anonymous)'}  ${f.url.replace(URL, '')}:${f.location.lineNumber + 1}`
+				`  ${f.functionName || '(anonymous)'}  ${f.url.replace(APP_URL, '')}:${f.location.lineNumber + 1}`
 			);
 		const effect = callFrames.find((f) => f.functionName === 'update_reaction');
 		if (effect) {
@@ -179,6 +190,4 @@ try {
 		console.error(`slower than ${LIMIT_MS} ms`);
 		process.exitCode = 1;
 	}
-} finally {
-	await browser.close();
-}
+});

@@ -1,19 +1,59 @@
-import type { Browser, CDPSession, Page } from 'playwright';
+import { chromium, type Browser, type CDPSession, type Page } from 'playwright';
 
 /** Points to the app on the running dev server. */
 export const APP_URL = process.env.URL ?? 'http://localhost:5317/app';
 
+/** Sizes the window a desktop reader has. */
+const DESKTOP = { width: 1400, height: 900 };
+
+/** Runs `run` with a launched Chromium, and closes it when `run` ends, thrown or not. */
+export async function withBrowser<T>(
+	run: (browser: Browser) => Promise<T>
+): Promise<T> {
+	const browser = await chromium.launch();
+	try {
+		return await run(browser);
+	} finally {
+		await browser.close();
+	}
+}
+
+type PageOptions = NonNullable<Parameters<Browser['newPage']>[0]> & {
+	/** Names what to load instead of the app. */
+	url?: string;
+	/** Runs after the page exists and before it loads: for routes and init scripts. */
+	beforeLoad?: (page: Page) => Promise<unknown>;
+};
+
 /**
- * Opens the app in a new page, desktop-sized unless `viewport` says otherwise, loaded, with a DevTools
- * session for the heap and its long tasks recorded (see longTasks).
+ * Opens a new page, desktop-sized unless `viewport` says otherwise, and loads the app in it.
+ * Other options go to `browser.newPage` (`colorScheme`, `acceptDownloads`…).
+ */
+export async function newAppPage(
+	browser: Browser,
+	{
+		url = APP_URL,
+		beforeLoad,
+		viewport = DESKTOP,
+		...options
+	}: PageOptions = {}
+): Promise<Page> {
+	const page = await browser.newPage({ ...options, viewport });
+	await beforeLoad?.(page);
+	await page.goto(url);
+	return page;
+}
+
+/**
+ * Opens the app in a new page (see newAppPage), with a DevTools session for the heap, and its
+ * long tasks recorded (see longTasks), once its heading shows.
  */
 export async function openApp(
 	browser: Browser,
-	{ viewport = { width: 1400, height: 900 } } = {}
+	options: PageOptions = {}
 ): Promise<{ page: Page; cdp: CDPSession }> {
-	const page = await browser.newPage({ viewport });
+	const page = await newAppPage(browser, options);
 	const cdp = await page.context().newCDPSession(page);
-	await page.goto(APP_URL);
 	await page.getByRole('heading', { name: 'Arbitrary UI' }).waitFor();
 	await trackLongTasks(page);
 	return { page, cdp };

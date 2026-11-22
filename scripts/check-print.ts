@@ -8,8 +8,7 @@
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium } from 'playwright';
-import { APP_URL, loadExample, painted } from './lib/app.ts';
+import { loadExample, newAppPage, painted, withBrowser } from './lib/app.ts';
 
 const examples = process.argv.slice(2).length
 	? process.argv.slice(2)
@@ -22,14 +21,9 @@ const examples = process.argv.slice(2).length
 const out = join(import.meta.dirname, '..', '.scratch/frederik/print');
 mkdirSync(out, { recursive: true });
 
-const browser = await chromium.launch();
-try {
+await withBrowser(async (browser) => {
 	for (const id of examples) {
-		const page = await browser.newPage({
-			viewport: { width: 1400, height: 900 },
-			colorScheme: 'dark'
-		});
-		await page.goto(APP_URL);
+		const page = await newAppPage(browser, { colorScheme: 'dark' });
 		await loadExample(page, id);
 		// The example is current once the browser's title names it; then its rendering settles.
 		await page.waitForLoadState('networkidle');
@@ -47,6 +41,4 @@ try {
 		console.log(`${id}: ${pages} page(s) → ${file}`);
 		await page.close();
 	}
-} finally {
-	await browser.close();
-}
+});

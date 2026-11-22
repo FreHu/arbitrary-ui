@@ -4,16 +4,11 @@
  *
  *   node scripts/profile-wide-sort.ts          (URL=http://localhost:5320 for a build)
  */
-import { chromium } from 'playwright';
-import { APP_URL as URL, loadExample, painted } from './lib/app.ts';
+import { loadExample, newAppPage, painted, withBrowser } from './lib/app.ts';
 import { selfTimes, startProfile, stopProfile } from './lib/cpu-profile.ts';
 
-const browser = await chromium.launch();
-try {
-	const page = await browser.newPage({
-		viewport: { width: 1400, height: 900 }
-	});
-	await page.goto(URL);
+await withBrowser(async (browser) => {
+	const page = await newAppPage(browser);
 	await loadExample(page, '25-wide-export');
 	const button = page
 		.locator('th[data-key="metric_002"]')
@@ -56,6 +51,4 @@ try {
 	console.log(`sampled ${total.toFixed(0)} ms`);
 	for (const [name, ms] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 25))
 		console.log(`${ms.toFixed(1).padStart(7)} ms  ${name}`);
-} finally {
-	await browser.close();
-}
+});

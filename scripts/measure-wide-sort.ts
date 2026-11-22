@@ -4,21 +4,17 @@
  *
  *   node scripts/measure-wide-sort.ts            (dev server; URL=http://localhost:5320 for a build)
  */
-import { chromium } from 'playwright';
 import {
-	APP_URL as URL,
 	loadExample,
+	newAppPage,
 	painted,
-	throttleCpu
+	throttleCpu,
+	withBrowser
 } from './lib/app.ts';
 
-const browser = await chromium.launch();
-try {
+await withBrowser(async (browser) => {
 	for (const slowdown of [1, 4, 6]) {
-		const page = await browser.newPage({
-			viewport: { width: 1400, height: 900 }
-		});
-		await page.goto(URL);
+		const page = await newAppPage(browser);
 		await loadExample(page, '25-wide-export');
 		const heading = page.locator('th[data-key="metric_002"]').first();
 		await heading.waitFor();
@@ -37,6 +33,4 @@ try {
 		);
 		await page.close();
 	}
-} finally {
-	await browser.close();
-}
+});
