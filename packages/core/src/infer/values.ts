@@ -345,12 +345,21 @@ export function toneOf(text: string): Tone {
 	return CATEGORY_HUES[Math.abs(h) % CATEGORY_HUES.length];
 }
 
-/** JSON this short (`[""]`, `{"a":1}`) reads best as written, so it isn't opened up. */
-const SHORT_JSON = 32;
+/**
+ * Tells whether a value opened up would show nothing: empty, or a list of nothing but empty strings,
+ * nulls and empty lists or objects (`[""]`, `[null]`, `{}`). Written out, such JSON at least shows
+ * what is there.
+ */
+function showsNothing(v: unknown): boolean {
+	if (v === null || v === '') return true;
+	if (Array.isArray(v)) return v.every(showsNothing);
+	return isPlainObject(v) && Object.keys(v).length === 0;
+}
 
-/** Returns the JSON a string holds, when it's long enough to be worth showing as structure. */
+/** Returns the JSON a string holds, when opened up it shows something (showsNothing). */
 export function nestedJson(s: string): unknown {
-	return s.length > SHORT_JSON ? parseJsonString(s) : undefined;
+	const parsed = parseJsonString(s);
+	return parsed === undefined || showsNothing(parsed) ? undefined : parsed;
 }
 
 export function isChipListKey(key: string | undefined): boolean {

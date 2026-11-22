@@ -685,10 +685,17 @@ describe('formatValue strings', () => {
 		const f = fmt('payload', '{"customer":{"id":7,"tier":"gold"}}');
 		expect(f.kind).toBe('json');
 		expect(f.parsed).toEqual({ customer: { id: 7, tier: 'gold' } });
-		expect(fmt('defaultValue', '[""]')).toMatchObject({
-			kind: 'plain',
-			text: '[""]'
+		// However short, JSON with something in it opens; written out is for JSON that would show nothing.
+		expect(fmt('note', '{"by":"support"}')).toMatchObject({
+			kind: 'json',
+			parsed: { by: 'support' }
 		});
+		expect(fmt('tags', '["a"]').kind).toBe('json');
+		for (const empty of ['[""]', '[]', '{}', '[null, ""]', '[[], {}]'])
+			expect(fmt('defaultValue', empty), empty).toMatchObject({
+				kind: 'plain',
+				text: empty
+			});
 		expect(parseJsonString('[1, 2')).toBeUndefined();
 		expect(parseJsonString('"x"')).toBeUndefined();
 	});
