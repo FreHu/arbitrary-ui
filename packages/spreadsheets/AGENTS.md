@@ -1,11 +1,14 @@
 # Spreadsheets plugin
 
-Reads Excel workbooks (`.xlsx`). Not yet a plugin: no `core.ts` or `viewer.ts`, not listed in `packages/shipped`, so no host opens a workbook yet. Plugin layout + what a plugin may do: [docs/plugins.md](../../docs/plugins.md). Specs: [docs/testing.md](../../docs/testing.md).
+What it does for reader: [README.md](README.md). Plugin layout + what a plugin may do: [docs/plugins.md](../../docs/plugins.md). Specs: [docs/testing.md](../../docs/testing.md).
 
 ## Where things are
 
+- `src/core.ts`: the `.xlsx` file type (`isWorkbook` sniffs its bytes) - all a host without the viewer needs. `src/viewer.ts`: the same, for the viewer; no components of its own.
 - `src/infer/workbook.ts`: reads a workbook into its sheets' rows, each cell's number format code lined up with them.
-- `src/infer/xlsx-testing.ts`: builds `.xlsx` files in specs from SpreadsheetML rows, so a spec sets the exact stored values and formats.
+- `src/infer/document.ts`: sheets as tables (`sheetTables`: header row, column names, dates as ISO text by their format) + the document they open as (`workbookDocument`).
+- `src/infer/xlsx-build.ts`: builds `.xlsx` files from SpreadsheetML rows (specs set exact stored values) or from tables with a format per column (`tableXlsx`, the example generator). fixed ZIP time -> same input, same bytes.
+- `src/examples/`: the workbook example, read through the file type (`examplesFrom`'s `opened`). written by `scripts/generate-examples.ts`, which `npm run examples` runs.
 
 ## Rules
 
@@ -15,3 +18,4 @@ Reads Excel workbooks (`.xlsx`). Not yet a plugin: no `core.ts` or `viewer.ts`, 
   - only `modules/` (the ESM build) is patched. Import `read-excel-file/universal`, never `/node` or the CommonJS build.
 - **Import `read-excel-file/universal`, not `/browser`.** `/browser` parses in a worker it starts from a `blob:` URL, which hosts' security policies would have to allow. `universal` parses on the page's own thread and takes the bytes a plugin's `document()` gets.
 - **Upgrading `read-excel-file`**: patch-package fails the install when the patch no longer applies. Redo the change on the new version, or drop it once upstream ships it.
+- **The document is plain JSON** (dates as text, no `Date`): the editor shows it as JSON, which parses back to the same document.

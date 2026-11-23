@@ -16,6 +16,7 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
   - `own` list adds examples that aren't files (UI's translations, `package.json`, its lock file, hints schema) under `09-arbitrary-ui-files`.
   - naming convention (`examplesFrom`, `byOrder`, `displayName`): `packages/core/src/examples.ts`.
 - **new example**: file in a category folder, `NN-name.<ext>` (`json`, `yaml`, `csv`, `tsv`, `log`, `jsonl`, `ndjson`, `xml`, `md`). folder of files inside a category = one example, opened as comparison.
+  - plugin's binary file read through its kind of file (`.xlsx`): `examplesFrom`'s `opened` glob. `loadExample` reads it as an opened file + gives its document's JSON.
   - beside it: `name.hints.json`, `name.css`, `name.schema.json`, `name.labels.json` (every language), `name.cs.labels.json` (one language).
   - words for fields: `labels.json` beside `src/index.ts` (every example), in a category folder, or in an example's folder. nearest wins; example's own `name.labels.json` wins over all. plugin's examples folder reads its own the same way.
   - a schema's `$ref` targets (`common.schema.json`, `shipping-api.schema.json`) sit in the category, aren't examples.

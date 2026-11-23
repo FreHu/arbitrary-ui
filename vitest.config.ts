@@ -11,6 +11,8 @@ import { componentPlugins as plugins } from './scripts/vite-common.ts';
 const node = (name: string, root: string, specs = 'src') => ({
 	plugins: plugins(),
 	root,
+	// Binary examples a spec reads whole (`?inline`), which Vite doesn't know as assets.
+	assetsInclude: ['**/*.xlsx'],
 	test: {
 		name,
 		environment: 'node' as const,

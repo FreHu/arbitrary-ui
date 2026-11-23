@@ -68,6 +68,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
    - Export them from their own module, not from the plugin. Otherwise a single-file build, such as the exported page, would carry them all inlined.
    - A generator in `scripts/generate-examples.ts` runs with `npm run examples`.
    - Add the folder to `.vscode/examples.code-workspace`, for the VS Code extension's F5 window.
+   - A binary file that opens through the plugin's own kind of file, such as a workbook, goes to `examplesFrom` as `opened` (`?url`). It is read as an opened file is, and its document shows as JSON.
    - Files an example names by path go in a folder of its category, such as music's `06-audio/claude-md/`. Give that folder to `examplesFrom` as `beside` (`?url`). The web app reads them as an opened folder's files.
 4. **List it in `packages/shipped`:**
    - the whole plugin in `plugins.ts`

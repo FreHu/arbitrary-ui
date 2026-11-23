@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { examplesFrom } from '@arbitrary-ui/core/examples';
+import { install, uninstall } from '@arbitrary-ui/core/plugins';
 import { exampleGroups, examples, loadExample } from './index';
 
 describe("a plugin's examples", () => {
@@ -13,6 +14,33 @@ describe("a plugin's examples", () => {
 		const e = examples(decks).find((x) => x.id === '40-quarterly')!;
 		expect(e.name).toBe('Quarterly');
 		expect((await loadExample(e)).text).toBe('{"deck":"Q3"}');
+	});
+	it("read from their bytes by the plugin's file type, show as its document's JSON", async () => {
+		install({
+			name: 'tallies',
+			files: [
+				{
+					extensions: ['.tally'],
+					mime: 'application/octet-stream',
+					document: (_name, bytes) => ({ marks: bytes.length })
+				}
+			]
+		});
+		const [e] = examplesFrom({
+			data: {},
+			opened: {
+				'./06-tallies/41-three-marks.tally': async () =>
+					'data:application/octet-stream;base64,AQID'
+			}
+		});
+		expect(e).toMatchObject({
+			id: '41-three-marks',
+			name: 'Three marks',
+			category: '06-tallies',
+			file: '41-three-marks.tally'
+		});
+		expect(JSON.parse((await loadExample(e)).text)).toEqual({ marks: 3 });
+		uninstall('tallies');
 	});
 	it('are not listed otherwise', () => {
 		expect(exampleGroups().map((g) => g.name)).not.toContain('Decks');

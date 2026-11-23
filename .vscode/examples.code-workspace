@@ -2,6 +2,10 @@
 	// The window F5 ("VS Code extension") opens: the app's examples and each built-in plugin's.
 	"folders": [
 		{ "name": "Examples", "path": "../packages/examples/src" },
-		{ "name": "Music examples", "path": "../packages/music/src/examples" }
+		{ "name": "Music examples", "path": "../packages/music/src/examples" },
+		{
+			"name": "Spreadsheet examples",
+			"path": "../packages/spreadsheets/src/examples"
+		}
 	]
 }

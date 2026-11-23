@@ -177,6 +177,9 @@
 						"filenamePattern": "*.bmp"
 					},
 					{
+						"filenamePattern": "*.xlsx"
+					},
+					{
 						"filenamePattern": "*.md"
 					},
 					{

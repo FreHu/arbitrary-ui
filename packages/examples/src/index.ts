@@ -1,6 +1,7 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
+import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
 	byOrder,
@@ -186,6 +187,15 @@ export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
 		return groups;
 	}, []);
 
+/**
+ * Reads an example file from its bytes as an opened file is read (a workbook through its plugin), and
+ * gives the document's JSON: the text the editor shows, which parses back to the same document.
+ */
+async function openedText(name: string, bytes: () => Promise<Blob>) {
+	const read = await readFile(new File([await bytes()], name));
+	return read.decoded.text;
+}
+
 export async function loadExample(e: Example): Promise<LoadedExample> {
 	const above = Promise.all((e.folderLabels ?? []).map((load) => load()));
 	if (e.files) {
@@ -215,7 +225,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 	}
 	const [text, hints, css, schema, ownLabels, labels, folderLabels] =
 		await Promise.all([
-			e.load?.() ?? '',
+			e.bytes ? openedText(e.file ?? e.id, e.bytes) : (e.load?.() ?? ''),
 			e.hints?.() ?? '',
 			e.css?.() ?? '',
 			e.schema?.() ?? '',

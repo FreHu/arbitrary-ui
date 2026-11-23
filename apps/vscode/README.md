@@ -1,6 +1,6 @@
 # Arbitrary UI
 
-Arbitrary UI shows a readable page beside the text of a data file. You get tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, XML, CSV, logs and markdown.
+Arbitrary UI shows a readable page beside the text of a data file. You get tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, XML, CSV, Excel workbooks, logs and markdown.
 
 Nothing you open leaves your machine. External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
 

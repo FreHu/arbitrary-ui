@@ -124,8 +124,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 
 - `packages/core/`: reads a document, no components: detection + formatting (`infer/`), opening + combining files (`input/`), UI's words (`i18n/`).
 - `packages/viewer/`: shows a document, for any host. Svelte 5, runes only.
-- `packages/music/`, `packages/pictures/`, `packages/video/`, `packages/math/`, `packages/diagrams/`: the plugins. each README says what it does for reader.
-  - `packages/spreadsheets/`: reads Excel workbooks; not a plugin yet, no host ships it.
+- `packages/music/`, `packages/pictures/`, `packages/video/`, `packages/spreadsheets/`, `packages/math/`, `packages/diagrams/`: the plugins. each README says what it does for reader.
 - `packages/shipped/`: plugins a build ships, every host's stylesheet.
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
   - data from other projects or people isn't checked in, whatever its licence: generate an example of its shape instead.

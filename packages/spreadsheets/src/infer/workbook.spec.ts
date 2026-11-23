@@ -1,7 +1,7 @@
 import readXlsxFile from 'read-excel-file/universal';
 import { describe, expect, it } from 'vitest';
 import { readWorkbook } from './workbook';
-import { buildXlsx, numberCell, textCell } from './xlsx-testing';
+import { buildXlsx, numberCell, textCell } from './xlsx-build';
 
 // Cell styles by index: each is a numFmtId; 164 and 165 are custom, the rest built in.
 const GENERAL = 0;

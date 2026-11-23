@@ -9,6 +9,7 @@
 	},
 	"dependencies": {
 		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*",
 		"read-excel-file": "9.3.20"
 	}
 }

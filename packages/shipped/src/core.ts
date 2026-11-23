@@ -2,6 +2,7 @@ import { musicCore } from '@arbitrary-ui/music/core';
 import { diagramsCore } from '@arbitrary-ui/diagrams/core';
 import { mathCore } from '@arbitrary-ui/math/core';
 import { picturesCore } from '@arbitrary-ui/pictures/core';
+import { spreadsheetsCore } from '@arbitrary-ui/spreadsheets/core';
 import { videoCore } from '@arbitrary-ui/video/core';
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 
@@ -14,5 +15,6 @@ export const shippedCore: Plugin[] = [
 	picturesCore,
 	videoCore,
 	mathCore,
-	diagramsCore
+	diagramsCore,
+	spreadsheetsCore
 ];

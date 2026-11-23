@@ -1,7 +1,7 @@
 // Lists the examples the app shows, from files named by convention: the app's own (packages/examples)
 // and each plugin's, which a plugin builds with examplesFrom over its own folder.
 import { humanizeKey, inSentence } from './infer/keys';
-import { baseName } from './input/file-name';
+import { baseName, fileStem } from './input/file-name';
 import {
 	dataStem,
 	folderLabelsPaths,
@@ -21,6 +21,8 @@ export interface Example {
 	file?: string;
 	/** Loads a single-file example's data. */
 	load?: Loader;
+	/** Loads the file of an example read from its bytes by a plugin's file type (a workbook), in place of `load`. */
+	bytes?: () => Promise<Blob>;
 	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
 	hints?: Loader;
@@ -100,6 +102,8 @@ export function examplesFrom(globs: {
 	folderLabels?: Record<string, Loader>;
 	/** Holds the files at `./NN-category/folder/file` that the category's examples name by path, as URLs (`?url`). */
 	beside?: Record<string, Loader>;
+	/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./01-tables/43-workbook.xlsx`. */
+	opened?: Record<string, Loader>;
 }): Example[] {
 	const {
 		hints = {},
@@ -172,6 +176,18 @@ export function examplesFrom(globs: {
 					...besideIn(category)
 				}
 			];
+		}),
+		...Object.entries(globs.opened ?? {}).map(([path, url]) => {
+			const [, category, file] = path.split('/');
+			const id = fileStem(file);
+			return {
+				id,
+				file,
+				name: displayName(id),
+				category,
+				bytes: async () => (await fetch(await url())).blob(),
+				...foldersAbove(category, id)
+			};
 		}),
 		...[...folders].map(([key, files]) => {
 			const [category, id] = key.split('/');
