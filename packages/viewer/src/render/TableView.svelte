@@ -141,7 +141,7 @@
 	import CutMark from './CutMark.svelte';
 	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconColumns from '~icons/lucide/columns-3';
-	import IconListChecks from '~icons/lucide/list-checks';
+	import SelectItemsButton from './SelectItemsButton.svelte';
 	import IconSearch from '~icons/lucide/search';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
@@ -1567,16 +1567,7 @@
 						>
 							<IconSearch aria-hidden="true" />
 						</button>
-						<button
-							class="{ICON_BUTTON} tool"
-							class:on={sel.on}
-							aria-pressed={sel.on}
-							onclick={() => sel.setOn(!sel.on)}
-							aria-label={t('table.selectItems')}
-							use:tooltip={t('table.selectItemsTitle')}
-						>
-							<IconListChecks aria-hidden="true" />
-						</button>
+						<SelectItemsButton {sel} />
 						<!-- One column (a list of values) has nothing to choose between. -->
 						{#if cm.available.length > 1}
 							<button

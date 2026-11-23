@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 import { markHidden } from '@arbitrary-ui/core/infer/hidden-chars';
+import { medianMs } from '@arbitrary-ui/core/testing';
 import { markHiddenHtml } from './hidden-marks';
 
 // What marking hidden characters adds to a markdown page, against turning its markdown into HTML:
@@ -41,25 +42,14 @@ const DOCS: Record<string, string> = {
 	russian: repeatTo(`${RUSSIAN}\n\n`, SIZE)
 };
 
-function median(run: () => void, rounds = 7): number {
-	const times: number[] = [];
-	for (let r = 0; r < rounds; r++) {
-		const start = performance.now();
-		run();
-		times.push(performance.now() - start);
-	}
-	times.sort((a, b) => a - b);
-	return times[rounds >> 1];
-}
-
 test('markHiddenHtml against markdownHtml, 1 MB of markdown', () => {
 	for (const [name, md] of Object.entries(DOCS)) {
 		let html = '';
-		const compile = median(() => (html = markdownHtml(md)), 3);
+		const compile = medianMs(() => (html = markdownHtml(md)), 3);
 		let marked = '';
-		const mark = median(() => (marked = markHiddenHtml(html)));
+		const mark = medianMs(() => (marked = markHiddenHtml(html)));
 		expect(marked.length).toBeGreaterThanOrEqual(html.length);
-		const detect = median(() => markHidden(html));
+		const detect = medianMs(() => markHidden(html));
 		const found = (markHidden(html) ?? []).filter((r) => typeof r !== 'string');
 		console.log(
 			`${name} detect alone ${detect.toFixed(1)} ms, ${found.length} marks:`,

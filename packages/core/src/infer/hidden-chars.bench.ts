@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { exampleText, hasExample } from '../testing';
+import { exampleText, hasExample, medianMs } from '../testing';
 import { markHidden } from './hidden-chars';
 
 // What looking for hidden characters costs, per string and over every string of the huge example:
@@ -18,22 +18,11 @@ const SAMPLES: Record<string, string> = {
 	'with an RLO, 16 chars': `invoice_${u(0x202e)}fdp.exe`
 };
 
-function median(run: () => void, rounds = 7): number {
-	const times: number[] = [];
-	for (let r = 0; r < rounds; r++) {
-		const start = performance.now();
-		run();
-		times.push(performance.now() - start);
-	}
-	times.sort((a, b) => a - b);
-	return times[rounds >> 1];
-}
-
 test('markHidden per string', () => {
 	const N = 200_000;
 	for (const [name, text] of Object.entries(SAMPLES)) {
 		let found = 0;
-		const ms = median(() => {
+		const ms = medianMs(() => {
 			for (let i = 0; i < N; i++) if (markHidden(text)) found++;
 		});
 		expect(found).toBeGreaterThanOrEqual(0);
@@ -58,7 +47,7 @@ test.skipIf(!hasExample('01-tables/07-huge-table.json'))(
 		};
 		walk(JSON.parse(await exampleText('01-tables/07-huge-table.json')));
 		let found = 0;
-		const ms = median(() => {
+		const ms = medianMs(() => {
 			found = 0;
 			for (const s of strings) if (markHidden(s)) found++;
 		});

@@ -17,3 +17,15 @@ export function exampleText(path: string): Promise<string> {
 	if (!load) throw new Error(`No example ${path}`);
 	return load();
 }
+
+/** Times `run` `rounds` times and returns the median in ms, for benchmarks that print their own table. */
+export function medianMs(run: () => void, rounds = 7): number {
+	const times: number[] = [];
+	for (let r = 0; r < rounds; r++) {
+		const start = performance.now();
+		run();
+		times.push(performance.now() - start);
+	}
+	times.sort((a, b) => a - b);
+	return times[rounds >> 1];
+}

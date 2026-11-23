@@ -9,6 +9,11 @@ const files = [
 	{ path: 'docs/notes.md', size: 30 },
 	{ path: 'README.md', size: 40 }
 ];
+/** Holds enough rows for the table to show its toolbar, which a small table goes without. */
+const many = [
+	...files,
+	...['a', 'b', 'c'].map((n, i) => ({ path: `src/lib/${n}.ts`, size: i }))
+];
 const opened = [] as string[];
 const tree = {
 	$: { tree: columnKey('path') },
@@ -106,12 +111,12 @@ describe('a tree hint', () => {
 
 	it('draws the tree as a treemap of what it sums: a group opens on a click, the path goes back up', async () => {
 		// More than a small table, so the toolbar shows.
-		const many = [
+		const sized = [
 			...files,
 			{ path: 'src/a.ts', size: 50 },
 			{ path: 'src/b.ts', size: 25 }
 		];
-		await show(many, {
+		await show(sized, {
 			...tree,
 			size: { aggregate: 'sum' },
 			$: { ...tree.$, chart: 'treemap' }
@@ -153,11 +158,6 @@ describe('a tree hint', () => {
 	});
 
 	it('the toolbar opens and closes the whole tree, whose top level has no line to right-click', async () => {
-		// More than a small table, which has no toolbar.
-		const many = [
-			...files,
-			...['a', 'b', 'c'].map((n, i) => ({ path: `src/lib/${n}.ts`, size: i }))
-		];
 		await show(many, tree);
 		await expect.poll(groups).toEqual(['docs', 'src › lib']);
 		await page.getByRole('button', { name: 'Expand all', exact: true }).click();
@@ -242,10 +242,6 @@ describe('the keyboard in a tree', () => {
 	});
 
 	it('Left and Right move between the toolbar’s buttons, round its ends', async () => {
-		const many = [
-			...files,
-			...['a', 'b', 'c'].map((n, i) => ({ path: `src/lib/${n}.ts`, size: i }))
-		];
 		await show(many, tree);
 		const buttons = [
 			...document.querySelectorAll<HTMLButtonElement>(

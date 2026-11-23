@@ -40,8 +40,7 @@
 	import SelectionCount from './SelectionCount.svelte';
 	import { tooltip } from './tooltip';
 	import { arrowsBetweenButtons, tileKey } from './tab-keys';
-	import { ICON_BUTTON } from './table-view';
-	import IconListChecks from '~icons/lucide/list-checks';
+	import SelectItemsButton from './SelectItemsButton.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';
@@ -277,16 +276,7 @@
 		>
 			{#if s.tableTools}{@render s.tableTools()}{/if}
 			<!-- As a table's: the same icon, where it sits there. -->
-			{#if picking}<button
-					class="{ICON_BUTTON} tool"
-					class:on={sel.on}
-					aria-pressed={sel.on}
-					onclick={() => sel.setOn(!sel.on)}
-					aria-label={t('table.selectItems')}
-					use:tooltip={t('table.selectItemsTitle')}
-				>
-					<IconListChecks aria-hidden="true" />
-				</button>{/if}
+			{#if picking}<SelectItemsButton {sel} />{/if}
 			{#if picking && sel.on}
 				<SelectionCount
 					selected={sel.rows.length}
