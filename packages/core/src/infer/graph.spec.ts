@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exampleText } from '../testing';
-import { edgeTable, graphOf, pairedColumns } from './graph';
+import { edgeTable, graphOf, idsIn, pairedColumns } from './graph';
 
 const example = async (name: string) =>
 	JSON.parse(await exampleText(`${name}.json`));
@@ -142,6 +142,23 @@ describe('graphs in ordinary tables', () => {
 			tree: false
 		});
 		expect(pairedColumns(rows, 'date', columns)).toBe(undefined);
+	});
+	it('a column read a step at a time, in idle moments, comes to the ids it reads at once', () => {
+		const make = () =>
+			Array.from({ length: 10_000 }, (_, i) => ({
+				cells: { id: `n${i % 7000}` }
+			}));
+		const all = idsIn(make(), 'id');
+		const rows = make();
+		let calls = 0;
+		let read;
+		do {
+			calls++;
+			read = idsIn(rows, 'id', () => true);
+		} while (!read);
+		expect(calls).toBeGreaterThan(1);
+		expect(read.set).toEqual(all.set);
+		expect([read.unique, all.unique]).toEqual([false, false]);
 	});
 	it('rows between the same two airports, either way, merge into one weighted link', () => {
 		const g = edgeTable(rows, 'origin', 'destination')!;

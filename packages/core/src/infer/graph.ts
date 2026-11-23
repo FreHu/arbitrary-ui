@@ -275,32 +275,52 @@ function labelRows(
  * Keeps each column's ids per rows: a column menu asks `pairedColumns` on every open, and on
  * 100k rows reading every column again cost ~50 ms a time.
  */
-const ids = new WeakMap<
-	Rows,
-	Map<string, { set: Set<string>; unique: boolean }>
->();
+const ids = new WeakMap<Rows, Map<string, Reading>>();
+
+/** Holds a column's ids as far as they're read: `next` is the first row not read yet. */
+interface Reading {
+	set: Set<string>;
+	count: number;
+	next: number;
+}
+
+/** Reads this many rows between two asks of `stop`. */
+const IDS_STEP = 4096;
 
 /**
  * Reads a column's ids once per rows and keeps them. A table reads its columns' ahead, when the page is
- * idle, so the menu's `pairedColumns` finds them ready.
+ * idle, so the menu's `pairedColumns` finds them ready. Given `stop`, it reads until `stop()` says so
+ * (asked every few thousand rows), keeps how far it got and returns undefined; the next call goes on
+ * from there. A column of a million rows took ~0.8 s, too long for one idle moment.
  */
-export function idsIn(rows: Rows, column: string) {
+export function idsIn(
+	rows: Rows,
+	column: string
+): { set: Set<string>; unique: boolean };
+export function idsIn(
+	rows: Rows,
+	column: string,
+	stop: () => boolean
+): { set: Set<string>; unique: boolean } | undefined;
+export function idsIn(rows: Rows, column: string, stop?: () => boolean) {
 	let byColumn = ids.get(rows);
 	if (!byColumn) ids.set(rows, (byColumn = new Map()));
-	let found = byColumn.get(column);
-	if (!found) {
-		let count = 0;
-		const set = new Set<string>();
-		for (const r of rows) {
-			const v = idText(r.cells[column]);
+	let reading = byColumn.get(column);
+	if (!reading)
+		byColumn.set(column, (reading = { set: new Set(), count: 0, next: 0 }));
+	const { set } = reading;
+	while (reading.next < rows.length) {
+		const end = Math.min(rows.length, reading.next + IDS_STEP);
+		for (let i = reading.next; i < end; i++) {
+			const v = idText(rows[i].cells[column]);
 			if (v === undefined) continue;
-			count++;
+			reading.count++;
 			set.add(v);
 		}
-		found = { set, unique: set.size === count };
-		byColumn.set(column, found);
+		reading.next = end;
+		if (reading.next < rows.length && stop?.()) return undefined;
 	}
-	return found;
+	return { set, unique: set.size === reading.count };
 }
 
 /** Below this share of shared values, two columns are unrelated. */
