@@ -1,8 +1,9 @@
 /**
  * Measures where the app's memory goes with a table of N rows (the 100k-row example repeated, fresh
  * ids): the tab's heap before opening, once the table counts every row, after grouping by status,
- * and after ungrouping. With `--snapshot` it then writes a heap snapshot and prints what holds the
- * heap, by kind of object, so a cut can be aimed and its effect checked.
+ * after ungrouping, and every 10 s while the page is then left alone. With `--snapshot` it writes a
+ * heap snapshot after grouping and prints what holds the heap, by kind of object, so a cut can be
+ * aimed and its effect checked.
  *
  *   node scripts/measure-memory.ts [rows] [--snapshot]   (dev server; default 1000000; `npm run examples` first)
  *
@@ -18,6 +19,8 @@ import { summarizeSnapshot } from './lib/heap-snapshot.ts';
 const args = process.argv.slice(2);
 const snapshot = args.includes('--snapshot');
 const N = Number(args.find((a) => /^\d+$/.test(a)) ?? 1_000_000);
+/** Holds how long the page is left alone at the end, reported every 10 s. */
+const IDLE_S = 30;
 const file = writeOrdersFile(N);
 
 const browser = await chromium.launch();
@@ -62,6 +65,13 @@ try {
 	await page.getByRole('button', { name: 'Ungroup' }).click();
 	await painted(page);
 	await report('ungrouped');
+
+	// What the page does once left alone (a table reads its columns ahead in idle moments) only shows
+	// after a while: the reader doesn't close the tab when the table appears.
+	for (let s = 10; s <= IDLE_S; s += 10) {
+		await page.waitForTimeout(10_000);
+		await report(`left idle ${s} s`);
+	}
 } finally {
 	await browser.close();
 }

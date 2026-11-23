@@ -63,7 +63,7 @@ Speed is checked in three ways, from cheapest to most realistic.
 
 **Benchmarks** time core's functions on large data. They are the `*.bench.ts` files. Run them all with `npm run bench`, or one file with `npx vitest bench --run <path>`. They never fail: compare their numbers before and after a change.
 
-**Scripts against the running app** live in `scripts/`. They use Playwright and the dev server on :5317. Each `measure-*.ts` script reports numbers for one question. Its arguments, such as a row count or a CPU slowdown, are listed at its top.
+**Scripts against the running app** live in `scripts/`. They use Playwright and the dev server on :5317. Each `measure-*.ts` script reports numbers for one question. Its arguments, such as a row count or a CPU slowdown, are listed at its top. If the page crashes, for example out of memory, the script ends at once and says so, instead of waiting out its timeouts.
 
 | Question                              | Script                                                                    |
 | ------------------------------------- | ------------------------------------------------------------------------- |

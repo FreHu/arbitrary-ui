@@ -39,6 +39,12 @@ export async function newAppPage(
 	}: PageOptions = {}
 ): Promise<Page> {
 	const page = await browser.newPage({ ...options, viewport });
+	// A crashed page (out of memory, say) never shows what a script waits for: its waits would run
+	// out their timeouts, minutes long for a million rows, and look like a hang. Ends the script.
+	page.on('crash', () => {
+		console.error(`The page crashed (${page.url()}): ending the script.`);
+		process.exit(1);
+	});
 	await beforeLoad?.(page);
 	await page.goto(url);
 	return page;
