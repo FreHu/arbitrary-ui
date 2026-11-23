@@ -418,8 +418,11 @@ export function formatValue(
 	o: FormatOptions = {},
 	hint?: Hint
 ): Formatted {
-	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total.
-	const words = key ? keyWords(key.replace(/:(sum|count)$/, '')) : [];
+	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total. Most
+	// keys have no colon: no new string per value for them (a search formats every cell).
+	const words = key
+		? keyWords(key.includes(':') ? key.replace(/:(sum|count)$/, '') : key)
+		: [];
 	// A price or amount keeps the data's digits; a change is signed and coloured; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
 	const digits = digitsFor(hint, words, parent, zeroed);
