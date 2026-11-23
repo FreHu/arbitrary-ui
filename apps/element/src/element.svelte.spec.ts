@@ -171,13 +171,15 @@ describe('<arbitrary-ui>', () => {
 				'.au-doc-tools button[aria-pressed]'
 			)!;
 		button().click();
+		// Polled: the overlay grows in over a short animation before it fills the window.
 		await expect
-			.poll(() => shadow(el).querySelector('.au-maximized'))
-			.toBeTruthy();
-		const r = shadow(el)
-			.querySelector('.au-maximized')!
-			.getBoundingClientRect();
-		expect([r.width, r.height]).toEqual([innerWidth, innerHeight]);
+			.poll(() => {
+				const r = shadow(el)
+					.querySelector('.au-maximized')
+					?.getBoundingClientRect();
+				return r && [r.width, r.height];
+			})
+			.toEqual([innerWidth, innerHeight]);
 		button().click();
 		await expect
 			.poll(() => shadow(el).querySelector('.au-maximized'))
