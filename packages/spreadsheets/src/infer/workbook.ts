@@ -1,7 +1,7 @@
 // Reads an .xlsx workbook into its sheets' rows, with each cell's number format.
 //
 // `read-excel-file` is patched (`patches/read-excel-file+*.patch` at the repo root) to return the
-// formats and to round dates to the millisecond; both are proposed upstream. The `universal` entry
+// formats and to round dates to the millisecond, until upstream ships both. The `universal` entry
 // parses on the page's own thread: the `browser` one starts a worker from a `blob:` URL.
 import readXlsxFile from 'read-excel-file/universal';
 
