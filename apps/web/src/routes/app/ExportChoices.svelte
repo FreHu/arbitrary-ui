@@ -5,7 +5,7 @@
 >
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import { floating } from '@arbitrary-ui/viewer/render/floating';
-	import { menuCursor } from '@arbitrary-ui/viewer/render/menu';
+	import { menuKey } from '@arbitrary-ui/viewer/render/menu';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 
 	let {
@@ -44,16 +44,7 @@
 
 	/** Up and down walk the choices that are on, wrapping; Tab leaves and closes. */
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
-		// The menu from the event: Esc has already closed it and unbound any reference.
-		const { list, index: i } = menuCursor(e, ITEM);
-		if (e.key === 'ArrowDown') list[(i + 1) % list.length]?.focus();
-		else if (e.key === 'ArrowUp')
-			list[(i - 1 + list.length) % list.length]?.focus();
-		else if (e.key === 'Home') list[0]?.focus();
-		else if (e.key === 'End') list.at(-1)?.focus();
-		else if (e.key === 'Tab') at = undefined;
-		else return;
-		if (e.key !== 'Tab') e.preventDefault();
+		if (!menuKey(e, ITEM) && e.key === 'Tab') at = undefined;
 	}
 </script>
 

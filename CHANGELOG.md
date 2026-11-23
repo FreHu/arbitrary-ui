@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-23
 
+- In the menu of ways to export, Up from the menu itself goes to the last choice, as in every other menu.
 - Tables turn pages about three times as fast, and wide tables scroll sideways faster.
 - Searching a large table finds every match in about a third less time.
 - Characters you can't see are marked in values, keys, headings, markdown and code: a zero-width space, a right-to-left override that turns `invoice_fdp.exe` round, a Cyrillic letter in `paypal.com`.

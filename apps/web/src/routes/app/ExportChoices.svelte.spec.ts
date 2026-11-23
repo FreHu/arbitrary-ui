@@ -71,6 +71,15 @@ describe('the ways to export', () => {
 		await expect.element(trigger).toHaveFocus();
 	});
 
+	it('up from the menu itself starts at the last choice that is on', async () => {
+		await userEvent.click(trigger);
+		menu().element().focus();
+		await userEvent.keyboard('{ArrowUp}');
+		await expect.element(item(/^PDF/)).toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(menu()).not.toBeInTheDocument();
+	});
+
 	it('picking the current choice exports again', async () => {
 		const before = chosen.length;
 		await userEvent.click(trigger);

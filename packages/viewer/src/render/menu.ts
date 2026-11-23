@@ -3,6 +3,7 @@ import type { SVGAttributes } from 'svelte/elements';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import IconCopy from '~icons/lucide/copy';
 import IconDownload from '~icons/lucide/download';
+import { wrapIndex } from './clamp';
 import { focusedNear } from './shadow';
 
 /** Finds the menu's enabled items, and where the keyboard is among them; the index is -1 when it is on none. */
@@ -12,6 +13,34 @@ export function menuCursor(
 ): { list: HTMLElement[]; index: number } {
 	const list = [...e.currentTarget.querySelectorAll<HTMLElement>(selector)];
 	return { list, index: list.findIndex((b) => b === focusedNear(b)) };
+}
+
+/**
+ * Moves focus among the menu's enabled items as a menu's keys do: Down and Up to the next or
+ * previous, round the ends; Home and End to the first or last. Up from the menu itself (opened with
+ * the mouse) starts at the end. With `across`, Right and Left move as Down and Up do, for a menu
+ * with rows of choices. Returns whether it took the key.
+ */
+export function menuKey(
+	e: KeyboardEvent & { currentTarget: HTMLElement },
+	selector: string,
+	across = false
+): boolean {
+	const key = across
+		? ({ ArrowRight: 'ArrowDown', ArrowLeft: 'ArrowUp' }[e.key] ?? e.key)
+		: e.key;
+	// The menu comes from the event: Esc may already have closed it and unbound any reference.
+	const { list, index } = menuCursor(e, selector);
+	const to = {
+		ArrowDown: index + 1,
+		ArrowUp: Math.max(index, 0) - 1,
+		Home: 0,
+		End: list.length - 1
+	}[key];
+	if (to === undefined) return false;
+	e.preventDefault();
+	if (list.length) list[wrapIndex(to, list.length)].focus();
+	return true;
 }
 
 /** Describes a line of ContextMenu. */

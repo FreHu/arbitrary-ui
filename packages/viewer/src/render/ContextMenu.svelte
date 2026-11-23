@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import { menuCursor, type MenuItem } from './menu';
+	import { menuKey, type MenuItem } from './menu';
 	import IconCheck from '~icons/lucide/check';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { floating } from './floating';
-	import { wrapIndex } from './clamp';
 
 	let {
 		x,
@@ -49,20 +48,11 @@
 		);
 	}
 
+	/** Arrows walk every item, a row of choices included; Esc and Tab close. */
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
-		// The menu from the event: Esc has already closed it and unbound any reference.
-		const { list, index: i } = menuCursor(e, ITEM);
-		if (e.key === 'Escape') onclose();
-		// Left/right walk a row of choices; up/down walk everything, rows included.
-		else if (e.key === 'ArrowDown' || e.key === 'ArrowRight')
-			list[wrapIndex(i + 1, list.length)]?.focus();
-		// From the menu itself (opened with the mouse), up starts at the end.
-		else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft')
-			list[wrapIndex(Math.max(i, 0) - 1, list.length)]?.focus();
-		else if (e.key === 'Home') list[0]?.focus();
-		else if (e.key === 'End') list.at(-1)?.focus();
-		else if (e.key !== 'Tab') return;
-		if (e.key === 'Tab') onclose();
+		if (menuKey(e, ITEM, true)) return;
+		if (e.key !== 'Escape' && e.key !== 'Tab') return;
+		onclose();
 		e.preventDefault();
 	}
 </script>
