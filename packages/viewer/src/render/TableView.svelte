@@ -2035,7 +2035,11 @@
 							if (!sel.on) treeKey(e, e.currentTarget);
 						}}
 					>
-						{#each rv.visible as line (line.kind === 'group' ? `\u0001${line.id}` : line.row.key)}
+						<!-- Keyed by place on the page, not by row: the next page fills the same rows and cells
+						     with its values, which cut the time a page turn takes by about two fifths (2,300 cells)
+						     against building every cell again. What a row keeps for itself (opened values, a
+						     plugin's view, text shown whole) is made again or reset for each row. -->
+						{#each rv.visible as line, slot (slot)}
 							{#if line.kind === 'group'}
 								{@const subtotals = rv.groupTotals(line)}
 								<tr
@@ -2494,14 +2498,18 @@
 						clamp
 					/>
 				{:else}
-					<Value
-						value={v}
-						key={pivot && isComparedColumn(c) ? String(row.key) : c}
-						parent={row.cells}
-						path={f.path}
-						hint={f.hint}
-						{depth}
-					/>
+					<!-- Made again for each row: rows are reused from page to page, and what a value's
+					     view keeps itself belongs to the row it was made for. -->
+					{#key row.key}
+						<Value
+							value={v}
+							key={pivot && isComparedColumn(c) ? String(row.key) : c}
+							parent={row.cells}
+							path={f.path}
+							hint={f.hint}
+							{depth}
+						/>
+					{/key}
 				{/if}
 				{#if f.delta}
 					{@const d = f.delta}
@@ -2543,193 +2551,198 @@
 		{/each}
 	</tr>
 	{@const openCol = openColumn(row)}
-	{#if detailed.length}
-		<!-- Detail columns in full, across the table; held to the visible width as it scrolls. -->
-		<tr
-			class="au-detail"
-			class:au-selected={cardsPerRow > 1 && sel.on && sel.selected.has(row.key)}
-			class:au-active={cardsPerRow > 1 && sel.on && sel.active === row.key}
-			data-row={row.key}
-		>
-			<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
-			<td
-				colspan={span}
-				style:padding-left={rv.treeOn
-					? `${0.75 + line.depth * 1.25 + 1.125}rem`
-					: undefined}
-				oncontextmenu={(e) => {
-					// A table inside the detail has opened its own menu.
-					if (e.defaultPrevented) return;
-					const c = (e.target as Element)
-						.closest('.details > [data-key]')
-						?.getAttribute('data-key');
-					if (c)
-						columnMenu(
-							e,
-							columnKey(c),
-							row.cells[c] ?? null,
-							row.cells,
-							row.key
-						);
-				}}
+	<!-- Made again for each row, as its cells' views are: what opens below belongs to its row. -->
+	{#key row.key}
+		{#if detailed.length}
+			<!-- Detail columns in full, across the table; held to the visible width as it scrolls. -->
+			<tr
+				class="au-detail"
+				class:au-selected={cardsPerRow > 1
+					&& sel.on
+					&& sel.selected.has(row.key)}
+				class:au-active={cardsPerRow > 1 && sel.on && sel.active === row.key}
+				data-row={row.key}
 			>
-				{#if cardsPerRow > 1 && (sel.on || showIndex)}
-					<!-- Side by side, a card can't have the row above it: its checkbox and index go in its corner. -->
-					<div class="card-corner">
-						{#if sel.on}
-							{@render rowCheckbox(row)}
-						{/if}
-						{#if showIndex}<span class="readout">{row.key}</span>{/if}
-					</div>
-				{/if}
-				<div
-					class="details"
-					style:max-width={boxWidth && !cm.cards
-						? `${boxWidth - 24}px`
+				<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
+				<td
+					colspan={span}
+					style:padding-left={rv.treeOn
+						? `${0.75 + line.depth * 1.25 + 1.125}rem`
 						: undefined}
+					oncontextmenu={(e) => {
+						// A table inside the detail has opened its own menu.
+						if (e.defaultPrevented) return;
+						const c = (e.target as Element)
+							.closest('.details > [data-key]')
+							?.getAttribute('data-key');
+						if (c)
+							columnMenu(
+								e,
+								columnKey(c),
+								row.cells[c] ?? null,
+								row.cells,
+								row.key
+							);
+					}}
 				>
-					{#each detailed as c (c)}
-						<div
-							data-key={c}
-							class:structured={isStructure(row.cells[c], c)}
-						>
-							{#if cm.details.length > 1 || cm.cards}
-								<span class="detail-label">
-									<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
-										cm.columns.indexOf(c)
-									]}
-								</span>
+					{#if cardsPerRow > 1 && (sel.on || showIndex)}
+						<!-- Side by side, a card can't have the row above it: its checkbox and index go in its corner. -->
+						<div class="card-corner">
+							{#if sel.on}
+								{@render rowCheckbox(row)}
 							{/if}
-							<span class="detail-value">
-								{#if isPrimitive(row.cells[c])}
-									<Primitive
-										key={primitiveKey(row, c)}
-										value={row.cells[c]}
-										parent={parentOf(row, c)}
-										path={cellPath(row, c)}
-										hint={cm.columnHints.get(c)}
-										open
-									/>
-								{:else}
-									<Value
-										value={row.cells[c]}
-										key={c}
-										parent={row.cells}
-										path={cellPath(row, c)}
-										hint={cm.columnHints.get(c)}
-										depth={depth + 1}
-									/>
-								{/if}
-							</span>
+							{#if showIndex}<span class="readout">{row.key}</span>{/if}
 						</div>
-					{/each}
-				</div>
-			</td>
-		</tr>
-	{/if}
-	{#if openCol !== undefined && pivot}
-		<!-- A comparison opens the whole row: each column's value under its own header. -->
-		<tr>
-			{#if sel.on}
-				<td
-					class="opened {pins.attrs(PIN_SELECT).class}"
-					style={pins.attrs(PIN_SELECT).style}
-				></td>
-			{/if}
-			{#snippet comparedCell(c: ColumnKey)}
-				{@const v = row.cells[c]}
-				{@const pa = pins.attrs(c)}
-				<td
-					class="opened compared-cell {pa.class}"
-					style={pa.style}
-				>
-					{#if c !== KEY_COLUMN && unwrap(v) !== v}
-						<!-- JSON in a string: a document of its own. -->
-						<JsonDocument
-							value={unwrap(v)}
-							key={String(row.key)}
-							path={[...path, row.key, c]}
-							hint={cm.columnHints.get(c)}
-							depth={depth + 1}
-						/>
-					{:else if c !== KEY_COLUMN && v !== undefined}
-						<Value
-							value={v}
-							key={String(row.key)}
-							parent={row.cells}
-							path={[...path, row.key, c]}
-							hint={cm.columnHints.get(c)}
-							depth={depth + 1}
-						/>
 					{/if}
+					<div
+						class="details"
+						style:max-width={boxWidth && !cm.cards
+							? `${boxWidth - 24}px`
+							: undefined}
+					>
+						{#each detailed as c (c)}
+							<div
+								data-key={c}
+								class:structured={isStructure(row.cells[c], c)}
+							>
+								{#if cm.details.length > 1 || cm.cards}
+									<span class="detail-label">
+										<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
+											cm.columns.indexOf(c)
+										]}
+									</span>
+								{/if}
+								<span class="detail-value">
+									{#if isPrimitive(row.cells[c])}
+										<Primitive
+											key={primitiveKey(row, c)}
+											value={row.cells[c]}
+											parent={parentOf(row, c)}
+											path={cellPath(row, c)}
+											hint={cm.columnHints.get(c)}
+											open
+										/>
+									{:else}
+										<Value
+											value={row.cells[c]}
+											key={c}
+											parent={row.cells}
+											path={cellPath(row, c)}
+											hint={cm.columnHints.get(c)}
+											depth={depth + 1}
+										/>
+									{/if}
+								</span>
+							</div>
+						{/each}
+					</div>
 				</td>
-			{/snippet}
-			{#each strip.lead as c (c)}
-				{@render comparedCell(c)}
-			{/each}
-			{#if strip.before > 0}
+			</tr>
+		{/if}
+		{#if openCol !== undefined && pivot}
+			<!-- A comparison opens the whole row: each column's value under its own header. -->
+			<tr>
+				{#if sel.on}
+					<td
+						class="opened {pins.attrs(PIN_SELECT).class}"
+						style={pins.attrs(PIN_SELECT).style}
+					></td>
+				{/if}
+				{#snippet comparedCell(c: ColumnKey)}
+					{@const v = row.cells[c]}
+					{@const pa = pins.attrs(c)}
+					<td
+						class="opened compared-cell {pa.class}"
+						style={pa.style}
+					>
+						{#if c !== KEY_COLUMN && unwrap(v) !== v}
+							<!-- JSON in a string: a document of its own. -->
+							<JsonDocument
+								value={unwrap(v)}
+								key={String(row.key)}
+								path={[...path, row.key, c]}
+								hint={cm.columnHints.get(c)}
+								depth={depth + 1}
+							/>
+						{:else if c !== KEY_COLUMN && v !== undefined}
+							<Value
+								value={v}
+								key={String(row.key)}
+								parent={row.cells}
+								path={[...path, row.key, c]}
+								hint={cm.columnHints.get(c)}
+								depth={depth + 1}
+							/>
+						{/if}
+					</td>
+				{/snippet}
+				{#each strip.lead as c (c)}
+					{@render comparedCell(c)}
+				{/each}
+				{#if strip.before > 0}
+					<td
+						class="au-gap opened gap"
+						aria-hidden="true"
+					></td>
+				{/if}
+				{#each strip.shown as c (c)}
+					{@render comparedCell(c)}
+				{/each}
+				{#if strip.after > 0}
+					<td
+						class="au-gap opened gap"
+						aria-hidden="true"
+					></td>
+				{/if}
+				{#each strip.trail as c (c)}
+					{@render comparedCell(c)}
+				{/each}
+			</tr>
+		{:else if openCol !== undefined}
+			{@const ref = refTarget(row.cells[openCol], openCol)}
+			{@const openPath = ref?.path ?? cellPath(row, openCol)}
+			<tr>
 				<td
-					class="au-gap opened gap"
-					aria-hidden="true"
-				></td>
-			{/if}
-			{#each strip.shown as c (c)}
-				{@render comparedCell(c)}
-			{/each}
-			{#if strip.after > 0}
-				<td
-					class="au-gap opened gap"
-					aria-hidden="true"
-				></td>
-			{/if}
-			{#each strip.trail as c (c)}
-				{@render comparedCell(c)}
-			{/each}
-		</tr>
-	{:else if openCol !== undefined}
-		{@const ref = refTarget(row.cells[openCol], openCol)}
-		{@const openPath = ref?.path ?? cellPath(row, openCol)}
-		<tr>
-			<td
-				colspan={span}
-				data-path={pathAttr(s, openPath)}
-				class="opened open-cell"
-			>
-				<div
-					class="open-body"
-					style:width="{boxWidth - 24}px"
+					colspan={span}
+					data-path={pathAttr(s, openPath)}
+					class="opened open-cell"
 				>
-					{#if !ref && longText(row.cells[openCol], openCol)}
-						<Primitive
-							key={primitiveKey(row, openCol)}
-							value={row.cells[openCol]}
-							parent={parentOf(row, openCol)}
-							path={openPath}
-							hint={cm.columnHints.get(openCol)}
-							open
-						/>
-					{:else if !ref && unwrap(row.cells[openCol]) !== row.cells[openCol]}
-						<JsonDocument
-							value={unwrap(row.cells[openCol])}
-							key={openCol}
-							path={openPath}
-							hint={cm.columnHints.get(openCol)}
-							depth={depth + 1}
-						/>
-					{:else}
-						<Value
-							value={ref ? ref.value : row.cells[openCol]}
-							key={openCol}
-							parent={row.cells}
-							path={openPath}
-							hint={cm.columnHints.get(openCol)}
-							depth={depth + 1}
-						/>
-					{/if}
-				</div>
-			</td>
-		</tr>
-	{/if}
+					<div
+						class="open-body"
+						style:width="{boxWidth - 24}px"
+					>
+						{#if !ref && longText(row.cells[openCol], openCol)}
+							<Primitive
+								key={primitiveKey(row, openCol)}
+								value={row.cells[openCol]}
+								parent={parentOf(row, openCol)}
+								path={openPath}
+								hint={cm.columnHints.get(openCol)}
+								open
+							/>
+						{:else if !ref && unwrap(row.cells[openCol]) !== row.cells[openCol]}
+							<JsonDocument
+								value={unwrap(row.cells[openCol])}
+								key={openCol}
+								path={openPath}
+								hint={cm.columnHints.get(openCol)}
+								depth={depth + 1}
+							/>
+						{:else}
+							<Value
+								value={ref ? ref.value : row.cells[openCol]}
+								key={openCol}
+								parent={row.cells}
+								path={openPath}
+								hint={cm.columnHints.get(openCol)}
+								depth={depth + 1}
+							/>
+						{/if}
+					</div>
+				</td>
+			</tr>
+		{/if}
+	{/key}
 {/snippet}
 
 <style>

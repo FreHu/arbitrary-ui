@@ -102,7 +102,14 @@
 	});
 	/** Holds the component that shows a plugin's kind. */
 	const Plugged = $derived(componentFor(f.kind));
-	let showFull = $state(false);
+	/**
+	 * Shows all of the value, once the reader asks; another value starts shown as usual. A table
+	 * reuses its cells from page to page, so the next page's value lands in this component.
+	 */
+	let showFull = $derived.by(() => {
+		void value;
+		return false;
+	});
 	/** A table cell's two lines hide some of the text: only then does a click show it all. */
 	let clampHides = $state(false);
 	const isLarge = shownLarge();
@@ -146,8 +153,11 @@
 			? t('value.localMissing', { path: f.local })
 			: undefined;
 	});
-	/** It wouldn't load: shown as the link it is. */
-	let webFailed = $state(false);
+	/** It wouldn't load: shown as the link it is. Another value gets its own try. */
+	let webFailed = $derived.by(() => {
+		void value;
+		return false;
+	});
 	/** Holds an image on the web, shown because the reader turned that on (WebMedia). */
 	const webImage = $derived(
 		f.kind === 'image'
@@ -363,18 +373,22 @@
 			{/if}
 		</a>
 	{:else if Plugged}
-		<Plugged
-			{f}
-			{key}
-			{value}
-			{parent}
-			{path}
-			{hint}
-			{depth}
-			{clamp}
-			{summary}
-			{open}
-		/>
+		<!-- Made again for another value: a table reuses its cells from page to page, and a plugin's
+		     view keeps what it does itself (a sound playing) for the value it was made for. -->
+		{#key value}
+			<Plugged
+				{f}
+				{key}
+				{value}
+				{parent}
+				{path}
+				{hint}
+				{depth}
+				{clamp}
+				{summary}
+				{open}
+			/>
+		{/key}
 	{:else if f.kind === 'image' && (f.inline || beside.url || webImage)}
 		<!-- An image in the data itself, read from beside it, or from the web once the reader
 	     allowed that: it grows in place. -->

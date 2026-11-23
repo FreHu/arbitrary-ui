@@ -4,7 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-23
 
-- Tables turn pages about twice as fast, and wide tables scroll sideways faster.
+- Tables turn pages about three times as fast, and wide tables scroll sideways faster.
 - Characters you can't see are marked in values, keys, headings, markdown and code: a zero-width space, a right-to-left override that turns `invoice_fdp.exe` round, a Cyrillic letter in `paypal.com`.
 - Alt+R puts the keyboard on the line between the panes: the arrows along it resize them, and the arrows across it glide the pane you last clicked in to that side, round the window.
 
