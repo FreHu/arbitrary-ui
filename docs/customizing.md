@@ -777,7 +777,7 @@ Every other colour is a role mixed from these, so a theme gets them for free. Wh
 | `--color-ink-soft`, `--color-muted`, `--color-faint`                      | the ink at 82%, 64% and 42% over the surface                  | Softer text; secondary text; placeholders and icons |
 | `--color-accent-solid`                                                    | the accent                                                    | Filled controls, focus                              |
 | `--color-accent-soft`, `--color-accent-line`                              | the accent at 12% and 40% over the surface                    | Selected items, their border                        |
-| `--color-code-background`, `--color-code`, `--color-key`                  | the tint; the accent deepened toward the ink                  | Code inside a line of markdown text; keys           |
+| `--color-code-background`, `--color-code`, `--color-key`                  | the tint; the ink; the accent deepened toward the ink         | Code inside a line of markdown text; keys           |
 | `--color-good-tint`, `-bad-tint`, `-warn-tint`, `-info-tint`              | the meaning at 15% over the surface                           | Chips and badges                                    |
 | `--color-good-ink`, `-bad-ink`, `-warn-ink`, `-info-ink`                  | the meaning at 65% with the ink                               | Text on a strip, a chip or a badge                  |
 | `--color-bad-soft`, `--color-warn-soft`; `--color-bad-line`, `-warn-line` | the meaning at 7% and 40% over the surface                    | Error and warning strips; their border              |

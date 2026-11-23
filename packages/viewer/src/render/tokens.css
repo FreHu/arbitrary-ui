@@ -174,15 +174,12 @@
 			var(--color-accent) 40%,
 			var(--color-surface)
 		);
-		/* Code inside a line of markdown text: set off by its hue, not shouting. */
+		/* Code inside a line of markdown text: set off by its background and font, in the text's own
+		   colour, so it never reads as a link (the accent). */
 		--color-code-background: var(--color-tint);
-		--color-code: color-mix(
-			in oklab,
-			var(--color-accent) 70%,
-			var(--color-ink)
-		);
+		--color-code: var(--color-ink);
 		/* A key in the outline and the structure, a bracket opened: the accent, deepened toward the text. */
-		--color-key: var(--color-code);
+		--color-key: color-mix(in oklab, var(--color-accent) 70%, var(--color-ink));
 
 		/* Each meaning in the same steps: the bare name for text and icons, -soft for a strip's
 		   background, -tint for a chip's or a badge's, -ink for text on either, -line for a border. */
