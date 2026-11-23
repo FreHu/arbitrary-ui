@@ -1767,6 +1767,23 @@ value:
       one {[Tabuľka · {n} riadok]}
       few {[Tabuľka · {n} riadky]}
       other {[Tabuľka · {n} riadkov]}}
+  # Tooltips on a mark in a value, key or heading where the text holds a character a reader can't see
+  # or tell apart. {name} is the character's Unicode name in English (RIGHT-TO-LEFT OVERRIDE) and stays
+  # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
+  # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
+  # "invoice_fdp.exe".
+  hiddenDirection: '{name} ({code}): neviditeľný znak, ktorý obracia smer textu za sebou, takže sa môže zobraziť inak, než je zapísaný'
+  # A character that takes no space, such as a zero-width space.
+  hiddenInvisible: '{name} ({code}): neviditeľný znak'
+  # A space other than the ordinary one, such as a no-break space.
+  hiddenSpace: '{name} ({code}): iná než obyčajná medzera'
+  # A control character, such as escape or null.
+  hiddenControl: '{name} ({code}): riadiaci znak, ktorý text bežne neobsahuje'
+  # Characters from Unicode's tag block, which spell ASCII text nothing shows. {text} is that text.
+  hiddenTag: 'Text skrytý v neviditeľných znakoch tagov: „{text}“'
+  # A letter from another script inside a word, which looks like one of the word's own letters (a
+  # Cyrillic "а" in "paypal"). {script} is the letter's script, {among} the word's.
+  lookalike: '{script, select, cyrillic {Písmeno cyriliky} greek {Grécke písmeno} latin {Latinské písmeno} other {Latinské písmeno}} {code} medzi {among, select, cyrillic {písmenami cyriliky} greek {gréckymi písmenami} latin {latinskými písmenami} other {latinskými písmenami}}: vyzerá rovnako, ale je to iný znak'
   # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
   # Lowercase on purpose.
   moreChars: |-

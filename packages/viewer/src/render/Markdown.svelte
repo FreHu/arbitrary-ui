@@ -72,6 +72,7 @@
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
 	import { countWebImages, srcsetCandidates } from './safe-html';
+	import { markHiddenHtml, markTips } from './hidden-marks';
 	import { enclosingWebImages, WebImages } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
 
@@ -99,10 +100,13 @@
 	const enclosing = enclosingWebImages();
 	/** Holds its images from the web: the page's when it's part of one (MarkdownDocument), else its own. */
 	const images = enclosing ?? new WebImages();
+	// Marked last: the code blocks are coloured by matching their HTML, which a mark inside would break.
 	const html = $derived(
-		typeof text === 'string'
-			? markdownHtml(text, markdownOptions(s, `${uid}-`, images.shown))
-			: text.html
+		markHiddenHtml(
+			typeof text === 'string'
+				? markdownHtml(text, markdownOptions(s, `${uid}-`, images.shown))
+				: text.html
+		)
 	);
 	images.hold(() => countWebImages(html));
 
@@ -269,6 +273,10 @@
 	{@attach linksAndToggles}
 	{@attach partPaths}
 	{@attach drawnFences}
+	{@attach (node) => {
+		void html;
+		return markTips(node);
+	}}
 	{@attach (node) => {
 		void html;
 		return codeBlockTools(node);

@@ -1895,6 +1895,23 @@ value:
     {count, plural,
       one {[Table · {n} row]}
       other {[Table · {n} rows]}}
+  # Tooltips on a mark in a value, key or heading where the text holds a character a reader can't see
+  # or tell apart. {name} is the character's Unicode name in English (RIGHT-TO-LEFT OVERRIDE) and stays
+  # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
+  # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
+  # "invoice_fdp.exe".
+  hiddenDirection: '{name} ({code}): invisible, it turns the direction of the text after it, so what shows may not be what is written'
+  # A character that takes no space, such as a zero-width space.
+  hiddenInvisible: '{name} ({code}): an invisible character'
+  # A space other than the ordinary one, such as a no-break space.
+  hiddenSpace: "{name} ({code}): a space that isn't the ordinary one"
+  # A control character, such as escape or null.
+  hiddenControl: "{name} ({code}): a control character, which text doesn't normally hold"
+  # Characters from Unicode's tag block, which spell ASCII text nothing shows. {text} is that text.
+  hiddenTag: 'Text hidden in invisible tag characters: “{text}”'
+  # A letter from another script inside a word, which looks like one of the word's own letters (a
+  # Cyrillic "а" in "paypal"). {script} is the letter's script, {among} the word's.
+  lookalike: "{script, select, cyrillic {Cyrillic} greek {Greek} latin {Latin} other {Latin}} letter {code} among {among, select, cyrillic {Cyrillic} greek {Greek} latin {Latin} other {Latin}} letters: it looks the same but isn't"
   # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
   # Lowercase on purpose.
   moreChars: |-

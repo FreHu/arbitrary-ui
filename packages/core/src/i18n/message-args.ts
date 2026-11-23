@@ -752,6 +752,11 @@ export interface MessageArgs {
 	'value.encodedBase64Json': never;
 	'value.encodedJwt': never;
 	'value.fieldKind': { kind: 'bool' | 'chip' | 'code' | 'colour' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'picture' | 'text' };
+	'value.hiddenControl': { code: string | number; name: string | number };
+	'value.hiddenDirection': { code: string | number; name: string | number };
+	'value.hiddenInvisible': { code: string | number; name: string | number };
+	'value.hiddenSpace': { code: string | number; name: string | number };
+	'value.hiddenTag': { text: string | number };
 	'value.hidePositions': never;
 	'value.imageNotLoaded': { url: string | number };
 	'value.imageNotLoadedSetting': { url: string | number };
@@ -761,6 +766,7 @@ export interface MessageArgs {
 	'value.keyColumn': { prefix: string | number };
 	'value.localMissing': { path: string | number };
 	'value.localUnreadable': { path: string | number; reason: string | number };
+	'value.lookalike': { among: 'cyrillic' | 'greek' | 'latin'; code: string | number; script: 'cyrillic' | 'greek' | 'latin' };
 	'value.markdownCallout': { kind: 'abstract' | 'bug' | 'caution' | 'danger' | 'example' | 'failure' | 'important' | 'info' | 'note' | 'question' | 'quote' | 'success' | 'tip' | 'todo' | 'warning' };
 	'value.markdownDataDecoded': { lang: 'csv' | 'json' | 'jsonc' | 'tsv' };
 	'value.markdownFence': { lang: 'abc' | 'chart' | 'd2' | 'dot' | 'flow' | 'geojson' | 'graphviz' | 'markmap' | 'math' | 'mermaid' | 'nomnoml' | 'plantuml' | 'stl' | 'svgbob' | 'topojson' | 'vega' | 'vegalite' | 'wavedrom' };

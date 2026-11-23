@@ -18,6 +18,8 @@ A file that other tools break on still opens, with a warning that names the line
 
 Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. External links stay links, and nothing is fetched.
 
+Characters you can't see or tell apart are marked in values, keys, headings, markdown and code. These include invisible characters, ones that turn the direction of the text, unusual spaces, control characters, and a Cyrillic or Greek letter inside a Latin word. Each mark's tooltip names the character. Copying the text still copies exactly what the data holds.
+
 ## Tables
 
 A list of objects becomes a table you can sort, filter, search, group, total and chart. You can:

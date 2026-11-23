@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { hiddenText } from './HiddenText.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { MarkdownHeading } from '@arbitrary-ui/core/infer/markdown';
 	import { tick } from 'svelte';
@@ -95,7 +96,7 @@
 				title={h.text.length > 60 ? h.text : undefined}
 				onclick={() => onpick(i)}
 			>
-				{h.text}
+				{@render hiddenText(h.text)}
 			</button>
 		</li>
 	{:else}

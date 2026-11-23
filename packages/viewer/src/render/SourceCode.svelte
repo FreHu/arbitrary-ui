@@ -10,6 +10,7 @@
 	import CodeBlockTools from './CodeBlockTools.svelte';
 	import { settings } from './context';
 	import { decodedToggles } from './decoded';
+	import { markHiddenHtml, markTips } from './hidden-marks';
 	import { BUTTON } from './table-view';
 	import TableModes from './TableModes.svelte';
 	import { toolbarNote } from './toolbar-note.svelte';
@@ -42,7 +43,9 @@
 		}
 	);
 	const html = $derived(
-		syntaxHtml(code.text, code.language) ?? escapeHtml(code.text)
+		markHiddenHtml(
+			syntaxHtml(code.text, code.language) ?? escapeHtml(code.text)
+		)
 	);
 	/** Holds what fills the window from the toolbar: the toolbar and the code. */
 	let block = $state<HTMLElement>();
@@ -59,6 +62,10 @@
 		{@attach (node) => {
 			void html;
 			return decodedToggles(node);
+		}}
+		{@attach (node) => {
+			void html;
+			return markTips(node);
 		}}>{@html html}</pre>
 	<!-- eslint-enable svelte/no-at-html-tags -->
 {/snippet}

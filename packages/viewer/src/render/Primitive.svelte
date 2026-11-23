@@ -42,6 +42,9 @@
 	import Markdown from './Markdown.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import RefLink from './RefLink.svelte';
+	import { hiddenText } from './HiddenText.svelte';
+	import { markHiddenHtml, markTips } from './hidden-marks';
+	import { markHidden } from '@arbitrary-ui/core/infer/hidden-chars';
 	import { everyMinute } from './clock.svelte';
 
 	let {
@@ -175,18 +178,27 @@
 		const lang = f.code.lang;
 		// A language it doesn't lay out (a TypeScript file's): as written, coloured by its grammar.
 		if (!lang)
-			return (
+			return markHiddenHtml(
 				(f.code.language && syntaxHtml(f.text, f.code.language))
-				?? escapeHtml(f.text)
+					?? escapeHtml(f.text)
 			);
 		const laidOut = formatCode(f.text, lang);
-		return syntaxHtml(laidOut, lang) ?? escapeHtml(laidOut);
+		return markHiddenHtml(syntaxHtml(laidOut, lang) ?? escapeHtml(laidOut));
 	});
 	/** The code is the whole document (a code file): open, as tall as it is, not a glimpse to open. */
 	const wholeCode = $derived(
 		f.kind === 'code' && !clamp && !summary && path?.length === 0
 	);
 	const codeOpen = $derived(open || wholeCode);
+	/**
+	 * Tells whether the text shown holds a character to mark (see HiddenText.svelte), and is the data's
+	 * own string or a piece of it, not one a format wrote.
+	 */
+	const hasMarks = $derived(
+		typeof value === 'string'
+			&& (f.text === value || value.includes(f.text))
+			&& !!markHidden(f.text)
+	);
 	const level = $derived(headingLevel(hint));
 	const textClass = $derived(hint?.text?.map((s) => `au-${s}`).join(' '));
 	const LONG = 280;
@@ -232,6 +244,12 @@
 	<span class="badge kind">
 		{text}
 	</span>
+{/snippet}
+
+<!-- The data's own text, its hidden characters marked; text a format wrote (a date, a number) is shown
+     as it is, since Intl's own narrow spaces are no news. -->
+{#snippet own(s: string)}
+	{#if hasMarks}{@render hiddenText(s)}{:else}{s}{/if}
 {/snippet}
 
 {#snippet copy()}
@@ -339,9 +357,9 @@
 			rel="noreferrer noopener"
 		>
 			{#if tail === undefined}
-				{f.text}
+				{@render own(f.text)}
 			{:else}
-				<span class="cut-text">{f.text}</span>
+				<span class="cut-text">{@render own(f.text)}</span>
 			{/if}
 		</a>
 	{:else if Plugged}
@@ -423,7 +441,7 @@
 			class="au-email link"
 			href={f.href}
 		>
-			{f.text}
+			{@render own(f.text)}
 		</a>
 	{:else if f.kind === 'color'}
 		<span class="au-color color">
@@ -506,6 +524,10 @@
 							{@attach (node) => {
 								void codeHtml;
 								return decodedToggles(node);
+							}}
+							{@attach (node) => {
+								void codeHtml;
+								return markTips(node);
 							}}>{@html codeHtml}</pre>
 						<!-- eslint-enable svelte/no-at-html-tags -->
 						<div class="code-tools">{@render copy()}</div>
@@ -556,11 +578,11 @@
 		>
 			<!-- Wrapping anywhere lets the column narrow, as a long ID does elsewhere; one line shows. -->
 			<span class="cut-text">
-				{f.text}
+				{@render own(f.text)}
 			</span>
 		</span>
 	{:else if open && (f.kind === 'text' || f.kind === 'multiline')}
-		<span class="au-text pre-wrap">{f.text}</span>
+		<span class="au-text pre-wrap">{@render own(f.text)}</span>
 	{:else if clamp && (f.kind === 'text' || f.kind === 'multiline') && f.text.length > LONG_TEXT}
 		<!-- In a table cell: two lines, so one long column doesn't make every row tall. Click for all
 		     of it, when the two lines don't already show it. -->
@@ -581,14 +603,14 @@
 			}}
 			{@attach clamped((c) => (clampHides = c))}
 		>
-			{showFull ? f.text : f.text.slice(0, LONG * 2)}
+			{@render own(showFull ? f.text : f.text.slice(0, LONG * 2))}
 		</button>
 	{:else if f.kind === 'multiline' || f.text.length > LONG}
 		<span
 			class="au-text pre-wrap"
 			class:mono={f.kind === 'code'}
 		>
-			{showFull ? f.text : f.text.slice(0, LONG)}
+			{@render own(showFull ? f.text : f.text.slice(0, LONG))}
 		</span>
 		{#if f.text.length > LONG}
 			<button
@@ -623,7 +645,7 @@
 			]}
 			use:tooltip={f.title}
 		>
-			{f.text}
+			{@render own(f.text)}
 		</svelte:element>
 	{/if}
 {/snippet}

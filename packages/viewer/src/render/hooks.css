@@ -489,6 +489,48 @@
 		line-height: 1;
 		color: var(--color-muted);
 	}
+	/* A character a reader can't see or tell apart, in a value, key or heading (HiddenText.svelte). */
+	.au-hidden-char,
+	.au-odd-space,
+	.au-lookalike {
+		color: inherit;
+		background: none;
+		/* A direction character inside acts on nothing past its own mark. */
+		unicode-bidi: isolate;
+	}
+	/* One that takes no space or turns the text's direction: a badge with its short name. The character
+	   stays inside, at no size, so copying the text copies what the data holds. */
+	.au-hidden-char {
+		display: inline-block;
+		margin-inline: 0.0625rem;
+		padding-inline: 0.1875rem;
+		border: 1px solid var(--color-warn-line);
+		border-radius: var(--radius-sm);
+		background: var(--color-warn-tint);
+		color: var(--color-warn-ink);
+		font-family: var(--font-mono);
+		font-size: 0.625rem;
+		font-weight: 600;
+		line-height: 1.4;
+		vertical-align: 0.0625rem;
+		white-space: nowrap;
+		&::before {
+			content: attr(data-abbr);
+		}
+		& > span {
+			font-size: 0;
+		}
+	}
+	.au-odd-space {
+		background: var(--color-warn-tint);
+		box-shadow: inset 0 -1px 0 var(--color-warn-line);
+		white-space: pre;
+	}
+	.au-lookalike {
+		text-decoration: underline wavy var(--color-warn);
+		text-decoration-skip-ink: none;
+		text-underline-offset: 0.2em;
+	}
 	.au-bool {
 		position: relative;
 		display: inline-flex;

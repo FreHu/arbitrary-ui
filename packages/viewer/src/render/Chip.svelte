@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import { hiddenText } from './HiddenText.svelte';
 	import type { Tone } from '@arbitrary-ui/core/infer/values';
 
 	let {
@@ -16,6 +17,11 @@
 	} = $props();
 </script>
 
+<!-- A label the hints gave the value is the hint writer's text: only the data's own is marked. -->
+{#snippet shown()}
+	{#if text === value}{@render hiddenText(text)}{:else}{text}{/if}
+{/snippet}
+
 <!-- Looks in hooks.css, on the hook classes: a column of chips repeats no class lists. -->
 {#if text === ''}
 	<!-- An empty pill says nothing; "" says what's there. -->
@@ -27,7 +33,7 @@
 		use:tooltip={title}
 		style:--h={tone}
 	>
-		{text}
+		{@render shown()}
 	</span>
 {:else}
 	<span
@@ -35,6 +41,6 @@
 		data-value={value}
 		use:tooltip={title}
 	>
-		{text}
+		{@render shown()}
 	</span>
 {/if}

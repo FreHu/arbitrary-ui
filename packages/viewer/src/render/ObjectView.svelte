@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
+	import { hiddenText } from './HiddenText.svelte';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconHash from '~icons/lucide/hash';
 	import {
@@ -273,7 +274,7 @@
 					class="au-label"
 					use:tooltip={fieldTip(aside, keyTooltip(aside.key, aside.label))}
 				>
-					{aside.label}
+					{@render hiddenText(aside.label)}
 				</h3>
 				<Value
 					value={aside.value}
@@ -314,7 +315,7 @@
 						>
 							<FieldIcon
 								kind={fieldKind(f.key, f.value, value, s.format, f.hint)}
-							/>{f.label}
+							/>{@render hiddenText(f.label)}
 						</dt>
 						<dd
 							class="au-value"

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
+	import { hiddenText } from './HiddenText.svelte';
 	import { arrowsBetweenButtons, treeKey } from './tab-keys';
 	import { below } from './floating';
 	import { tick, untrack, type Snippet } from 'svelte';
@@ -1864,7 +1865,7 @@
 														: t('table.fromNestedField')}
 												/>
 											{/if}
-											{cm.headers[i]}
+											{@render hiddenText(cm.headers[i])}
 											{#if cm.unclear[i]}
 												<span
 													class="au-unclear-unit"
