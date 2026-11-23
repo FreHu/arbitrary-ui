@@ -13,6 +13,16 @@ describe('a copy made to replace a wrapper', () => {
 		expect(out.count).toBe(5);
 		expect(writtenAt(out, 'price')).toBe('0.123456789012345678901');
 	});
+	it('keeps a __proto__ field as a field, never as what the copy inherits', () => {
+		const doc = parseJson(
+			'{"__proto__": {"admin": true}, "n": 1, "count": {"$numberLong": "5"}}'
+		);
+		const out = normalize(doc) as Record<string, unknown>;
+		expect(out).not.toBe(doc);
+		expect(Object.keys(out)).toEqual(['__proto__', 'n', 'count']);
+		expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+		expect(out.admin).toBeUndefined();
+	});
 });
 
 describe('key/value lists', () => {

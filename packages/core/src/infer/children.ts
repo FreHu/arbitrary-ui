@@ -1,4 +1,5 @@
 import { isPlainObject } from './guards';
+import { setOwn } from './record';
 import { rememberWritten, writtenAt } from './written-digits';
 
 /**
@@ -35,7 +36,7 @@ export function mapChildren(
 	}
 	if (!isPlainObject(v)) return v;
 	const out: Record<string, unknown> = {};
-	for (const [k, x] of Object.entries(v)) out[k] = each(x, k);
+	for (const [k, x] of Object.entries(v)) setOwn(out, k, each(x, k));
 	if (!changed) return v;
 	keepWritten(out);
 	return out;

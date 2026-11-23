@@ -1,4 +1,5 @@
 import { DATE_BUCKETS, type DateBucket } from './buckets';
+import { setOwn } from './record';
 import type { Conversion } from './convert';
 import { CLOCK_READINGS, type ClockReading } from './durations';
 import {
@@ -1020,7 +1021,7 @@ export function parseHints(text: string): ParsedHints {
 					errors.push(t('hints.errorUnknownHint', { pattern, hint: name }));
 			}
 		}
-		hints[pattern] = hint;
+		setOwn(hints, pattern, hint);
 	}
 	return { hints, errors };
 }
@@ -1041,7 +1042,7 @@ export function parseLabels(text: string): ParsedHints {
 	const errors: string[] = [];
 	for (const [pattern, v] of Object.entries(raw)) {
 		const hint = labelHint(v);
-		if (hint) hints[pattern] = hint;
+		if (hint) setOwn(hints, pattern, hint);
 		else errors.push(t('hints.errorBadLabel', { pattern }));
 	}
 	return { hints, errors };
@@ -1218,11 +1219,11 @@ export function withLabels(hints: Hints, labels: Hints): Hints {
 	const out: Hints = { ...hints };
 	for (const [pattern, l] of Object.entries(labels)) {
 		const h = out[pattern];
-		out[pattern] = {
+		setOwn(out, pattern, {
 			...h,
 			...(l.label !== undefined && { label: l.label }),
 			...((h?.values || l.values) && { values: { ...h?.values, ...l.values } })
-		};
+		});
 	}
 	return out;
 }

@@ -4,6 +4,7 @@
 // changes in it is kept per folder in this browser. What each kind of folder does is its kind's
 // (folder-kinds.ts, home.ts); this holds what shows.
 import { untrack } from 'svelte';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { SvelteMap } from 'svelte/reactivity';
 import type { Example, ExampleGroup } from '@arbitrary-ui/examples';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -118,8 +119,8 @@ function layered(base: Hints, own: string | null): string {
 			};
 			for (const [o, v] of Object.entries(options))
 				if (v === null) delete merged[o];
-				else merged[o] = v;
-			out[key] = merged;
+				else setOwn(merged, o, v);
+			setOwn(out, key, merged);
 		}
 	return JSON.stringify(out, null, 2);
 }

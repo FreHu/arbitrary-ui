@@ -3,6 +3,7 @@
 // schema: it is taken for a mistake in the data, left outside the schema and counted in the
 // comment, so validating the data against its own schema flags exactly those values.
 import { format as formats } from '@cfworker/json-schema';
+import { setOwn } from './record';
 import { isPlainObject } from './guards';
 import { detectShape, holdsPerson, titleRank } from './shape';
 import { formatValue } from './values';
@@ -316,7 +317,7 @@ function fieldsOf(n: Node, noun: string) {
 		}
 		if (objects >= 2)
 			e.notes.unshift(presenceNote(child.seen, objects, noun, isRequired));
-		properties[k] = withNotes(e);
+		setOwn(properties, k, withNotes(e));
 	}
 	return {
 		properties,

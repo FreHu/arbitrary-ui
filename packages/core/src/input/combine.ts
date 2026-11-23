@@ -1,4 +1,5 @@
 import { isPlainObject, messageOf } from '../infer/guards';
+import { setOwn } from '../infer/record';
 import { parseJson, stringify } from '../infer/json';
 import { isYamlName, parseYaml } from '../infer/yaml';
 import { isDelimitedName, numberRepeats, parseDelimited } from '../infer/csv';
@@ -215,7 +216,7 @@ export function labelsAmong(
 			? parseAllLanguages(own).byLanguage
 			: {};
 		for (const [l, text] of Object.entries(byLanguage))
-			langs[l] = withLabels(langs[l] ?? {}, parseLabels(text).hints);
+			setOwn(langs, l, withLabels(langs[l] ?? {}, parseLabels(text).hints));
 		if (!Object.keys(langs).length) continue;
 		let value: unknown;
 		const valueOf = () => {

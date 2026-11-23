@@ -1,4 +1,5 @@
 import { untrack } from 'svelte';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 
 /*
  * Pinned columns stick at their edge; the select and index columns stick before those pinned
@@ -85,7 +86,7 @@ function offsets(
 	for (const th of cells) {
 		const k = keyOf(th);
 		if (!k) break;
-		out[k] = x;
+		setOwn(out, k, x);
 		x += th.getBoundingClientRect().width;
 	}
 	return out;

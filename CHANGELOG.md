@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-23
 
+- A field named `__proto__` shows like any other, in data, logs, hints and the schema Export writes.
 - In the menu of ways to export, Up from the menu itself goes to the last choice, as in every other menu.
 - Tables turn pages about three times as fast, and wide tables scroll sideways faster.
 - Searching a large table finds every match in about a third less time.

@@ -51,6 +51,15 @@ describe('parseLog', () => {
 		expect(log.rows[0].dur).toBe('12ms');
 	});
 
+	it('logfmt: a __proto__ key is a field like any other', () => {
+		const log = parseLog(
+			'level=info __proto__=x msg=a\nlevel=warn __proto__=y msg=b\n'
+		)!;
+		expect(log.format).toBe('logfmt');
+		expect(Object.keys(log.rows[0])).toEqual(['level', '__proto__', 'msg']);
+		expect(log.rows[1]['__proto__']).toBe('y');
+	});
+
 	it('Apache and Nginx access logs, common and combined', () => {
 		const log = parseLog(
 			'203.0.113.7 - - [27/Oct/2026:10:00:00 +0000] "GET /index.html HTTP/1.1" 200 5123 "-" "Mozilla/5.0"\n'

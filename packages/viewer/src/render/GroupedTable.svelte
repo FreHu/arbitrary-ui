@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { setOwn } from '@arbitrary-ui/core/infer/record';
 	import {
 		splitCandidates,
 		stackBars,
@@ -115,10 +116,14 @@
 			[GROUP_ROWS]: t('common.items')
 		};
 		if (b)
-			names[group] = t('group.bucketedColumn', {
-				column: labelOf(group),
-				bucket: calendarUnit(b)
-			});
+			setOwn(
+				names,
+				group,
+				t('group.bucketedColumn', {
+					column: labelOf(group),
+					bucket: calendarUnit(b)
+				})
+			);
 		const calculated: ColumnKey[] = [GROUP_COUNT];
 		for (const [c, fn] of aggs) {
 			if (c === group) continue;

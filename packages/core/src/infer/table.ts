@@ -1,3 +1,4 @@
+import { setOwn } from './record';
 import {
 	amountOf,
 	extent,
@@ -687,7 +688,7 @@ export function groupRows(
 			[GROUP_COUNT]: members.length
 		};
 		for (const [c, fn, key] of aggColumns)
-			cells[key] = aggregate(members, c, fn) ?? null;
+			setOwn(cells, key, aggregate(members, c, fn) ?? null);
 		cells[GROUP_ROWS] = members.map((m) => m.cells);
 		// A period's label names it in headings; it's as unique as its key.
 		const name = by ? k && by.label(k) : rawText(members[0].cells[column]);

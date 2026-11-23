@@ -2,6 +2,7 @@
 // the same parsing, the same sidecars, laid together the same way. An agent's own hints and CSS
 // go over the sidecars'.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { setOwn } from '@arbitrary-ui/core/infer/record';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
@@ -94,7 +95,7 @@ const textOf = (path: string) =>
 export function overHints(base: Hints, over: Hints): Hints {
 	const out: Hints = { ...base };
 	for (const [pattern, h] of Object.entries(over))
-		out[pattern] = { ...out[pattern], ...h };
+		setOwn(out, pattern, { ...out[pattern], ...h });
 	return out;
 }
 

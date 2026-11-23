@@ -1,5 +1,6 @@
 // Resolves a schema's `$ref`s: the files they reach, and what each points to. No hints or translations,
 // so a worker that validates can import it without the UI along.
+import { setOwn } from './record';
 import {
 	folderPrefix,
 	hasScheme,
@@ -18,7 +19,7 @@ export function parsedFiles(
 	const out: Record<string, unknown> = {};
 	for (const [path, text] of Object.entries(files))
 		try {
-			out[path] = parseJson(text);
+			setOwn(out, path, parseJson(text));
 		} catch {
 			// Left out: its $refs resolve to nothing, as a missing file's do.
 		}
@@ -53,7 +54,7 @@ export async function schemaFiles(
 		tried.add(path);
 		const t = await read(path);
 		if (t === undefined) continue;
-		out[path] = t;
+		setOwn(out, path, t);
 		try {
 			queue.push(...fileRefs(parseJson(t), path));
 		} catch {

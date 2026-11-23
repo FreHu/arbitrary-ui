@@ -1,4 +1,5 @@
 import { isPlainObject } from './guards';
+import { setOwn } from './record';
 import type { Hint, Hints } from './hints';
 import { parseJson, stringify } from './json';
 import { columnKey } from './shape';
@@ -145,11 +146,11 @@ function agreed(branches: Hints[]): Hints {
 				const before = byKey.get(key);
 				if (before === undefined) {
 					byKey.set(key, json);
-					out[pattern] = { ...out[pattern], [key]: value };
+					setOwn(out, pattern, { ...out[pattern], [key]: value });
 				} else if (before !== json && out[pattern]) {
 					const { [key as keyof Hint]: dropped, ...rest } = out[pattern];
 					void dropped;
-					out[pattern] = rest;
+					setOwn(out, pattern, rest);
 				}
 			}
 	return out;

@@ -12,6 +12,7 @@
  *   (Vite), `[14:02:11] Starting 'build'…` (Gulp).
  */
 import { readerKindOf } from './file-names';
+import { setOwn } from './record';
 import { isPlainObject, NUMBER, twoDigits } from './guards';
 import { parseJsonStringFresh } from './json';
 
@@ -109,11 +110,11 @@ const logfmt: LineReader = (line) => {
 	for (const m of line.matchAll(LOGFMT_PAIR)) {
 		const [, key, raw] = m;
 		if (raw === undefined) {
-			out[key] = true;
+			setOwn(out, key, true);
 			continue;
 		}
 		pairs++;
-		out[key] = raw.startsWith('"') ? JSON.parse(raw) : scalar(raw);
+		setOwn(out, key, raw.startsWith('"') ? JSON.parse(raw) : scalar(raw));
 	}
 	// Two pairs at least: one `a=b` in a sentence isn't a log line.
 	return pairs >= 2 && pairs * 2 >= Object.keys(out).length ? out : undefined;

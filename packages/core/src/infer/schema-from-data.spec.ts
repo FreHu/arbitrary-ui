@@ -39,6 +39,15 @@ function breaks(value: unknown, schema: JsonSchema) {
 }
 
 describe('schemaFromData', () => {
+	it('describes a __proto__ field as a property like any other', () => {
+		const data = JSON.parse(
+			'[{"__proto__": 1, "a": 2}, {"__proto__": 3, "a": 4}]'
+		);
+		const props = fieldsOf(schemaFromData(data).schema);
+		expect(Object.keys(props)).toEqual(['__proto__', 'a']);
+		expect(Object.hasOwn(props, '__proto__')).toBe(true);
+	});
+
 	it('writes types, formats, enums and required fields, each saying what it rests on', () => {
 		const data = orders(1000);
 		const { schema, exceptions } = schemaFromData(data);
