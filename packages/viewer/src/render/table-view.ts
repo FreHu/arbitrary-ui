@@ -10,7 +10,14 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 export const PIN_SELECT = columnKey(internalKey('select'));
 export const PIN_INDEX = columnKey(internalKey('index'));
 
-/** Describes the columns rows render: those pinned left, a wide table's window of the rest, those pinned right. */
+/**
+ * Describes the columns rows render: those pinned left, a wide table's window of the rest, those pinned right.
+ *
+ * Each kind of row (heading, group line, data, opened comparison, totals) writes out its own walk over
+ * the strip. A shared snippet given the cell snippet would render each cell as a dynamic snippet block,
+ * with an effect of its own: measured 7% slower moving the column window and 11% slower turning a page
+ * (60 columns, 100 rows).
+ */
 export interface Strip {
 	windowed: boolean;
 	lead: ColumnKey[];
