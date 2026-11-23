@@ -6,11 +6,16 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). An Excel 
 
 It opens `.xlsx` files. Each sheet becomes a table under the sheet's name, in the workbook's order:
 
-- **The first row with a value names the columns.** A blank heading takes its column's letter (`C`), and a repeated one gets a number (`Amount 2`).
-- **Empty rows are left out**, and so are sheets with nothing in them.
-- **Dates show as dates.** A cell formatted as a date shows only the date, one formatted with a time shows both, and a time alone shows only the time. Excel's dates have no time zone, so they show as written.
-- **Codes stay as written.** Postcodes, customer numbers and other cells stored as text keep their leading zeros.
+- **The first row with a value names the columns**, and the headings show as written. A blank heading takes its column's letter (`C`), and a repeated one gets a number (`Amount 2`).
+- **Empty rows are left out**, and so are sheets with nothing in them. An empty cell stays empty.
+- **Columns keep their number formats.** Each column shows the way most of its cells are formatted:
+  - money in the currency its sign names, such as `€` or `[$€-407]`; a dollar or krone by the locale beside it
+  - percentages, and a number's decimals
+  - dates as dates: only the date, the date and time, or the time alone, as the format shows. Excel's dates have no time zone, so they show as written.
+  - text kept as written, so postcodes and customer numbers keep their leading zeros
 - **A formula shows the result Excel saved** with the file, not the formula.
+
+Your own hints win over the workbook's formats, and so do a schema's and a labels file's ([customizing.md](../../docs/customizing.md#number-formats-in-a-workbook)).
 
 The workbook is read on your machine; nothing is sent anywhere. Older `.xls` files and macro-enabled `.xlsm` files don't open.
 

@@ -116,6 +116,15 @@ describe('a workbook file', () => {
 		expect(isWorkbook(new TextEncoder().encode('{"xl/": 1}'))).toBe(false);
 	});
 
+	it('comes with its number formats as hints', async () => {
+		install(spreadsheetsCore);
+		const read = await readFile(new File([xlsx], 'payments.xlsx'));
+		expect(read.hints).toEqual({
+			'$.Payments[]["Paid on"]': { dateFormat: 'date' },
+			'$.Payments[].Amount': { format: 'number', decimals: 2 }
+		});
+	});
+
 	it('opens as a table per sheet', async () => {
 		install(spreadsheetsCore);
 		const read = await readFile(new File([xlsx], 'payments.xlsx'));

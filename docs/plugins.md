@@ -45,6 +45,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 - A plugin adds extensions that the file picker offers.
 - A text file can open as its own text, such as lyrics.
 - A binary file can open as a short summary read from its bytes, such as a song with its tags. It is never saved back.
+- What it reads can come with hints of its own, such as a workbook's number formats. Your hints, a schema's and a labels file's win over them.
 - A file of the same name can join it, such as `song.lrc` beside `song.mp3`.
 - A folder holding several such files can offer to open them as one, such as playing the folder as a playlist.
 - A kind of file can add columns to a folder's table, such as a picture's dimensions or a song's length. They are hidden until you show one. Only then does the plugin read the files on show, from as few of their bytes as it needs.
@@ -124,6 +125,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 - **`FileType`**: extensions, and the MIME type the open dialog offers them under.
   - A text type opens as its text, for the plugin's value kinds to recognise (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back.
+  - `document` may return `withHints(document, hints)`: hints its file states (a workbook's number formats). They reach `ReadFile.hints`, and every host lays them under the rest (`withComments` in `packages/viewer/src/source.ts`).
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
   - `together` gives the hints for several files opened at once (a playlist).
 - **`messages`**: its words.

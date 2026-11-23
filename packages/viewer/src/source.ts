@@ -62,12 +62,19 @@ export function readText(text: string, name?: string): ReadText {
 	};
 }
 
-/** Layers what the text states itself (Parsed.comments) under the schema's hints (and the reader's above both). */
+/**
+ * Layers what the file states itself under the schema's hints, and the reader's go above them all:
+ * at the bottom, what a file read from its bytes says (ReadFile.hints, a workbook's number formats),
+ * then what the text's comments say (Parsed.comments). Each key's hint replaces the one below.
+ */
 export const withComments = (
 	comments: Hints | undefined,
-	schemaHints: Hints | undefined
+	schemaHints: Hints | undefined,
+	fileHints?: Hints
 ): Hints | undefined =>
-	comments ? { ...comments, ...schemaHints } : schemaHints;
+	comments || fileHints
+		? { ...fileHints, ...comments, ...schemaHints }
+		: schemaHints;
 
 /** Returns what a parse read the text as: the format `locate` and `pathAt` need to map values to text. */
 export function formatOf(r: Parsed): TextFormat {

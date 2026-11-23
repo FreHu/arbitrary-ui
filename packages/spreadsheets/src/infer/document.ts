@@ -10,11 +10,11 @@ export interface SheetTable {
 	formats: Record<string, (string | null)[]>;
 }
 
-export type JsonCell = string | number | boolean | null;
+export type JsonCell = string | number | boolean;
 
 /**
  * Reads each sheet as a table whose first non-empty row names its columns. Rows with no value are
- * left out, and so are sheets with none.
+ * left out, and so are sheets with none. An empty cell is a missing field, as in a CSV: no `null`.
  */
 export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 	return sheets.flatMap((sheet) => {
@@ -31,7 +31,8 @@ export function sheetTables(sheets: readonly Sheet[]): SheetTable[] {
 			const record: Record<string, JsonCell> = {};
 			columns.forEach((c, col) => {
 				const format = sheet.formats[i]?.[col] ?? null;
-				record[c] = jsonCell(sheet.rows[i][col] ?? null, format);
+				const value = sheet.rows[i][col] ?? null;
+				if (value !== null) record[c] = jsonCell(value, format);
 				formats[c].push(format);
 			});
 			return record;
@@ -71,7 +72,10 @@ export function columnLetter(index: number): string {
  * Writes a cell as JSON: a date as ISO text, cut to what its format shows (a date, a time, or both).
  * Excel's dates carry no time zone, so neither does the text.
  */
-export function jsonCell(value: CellValue, format: string | null): JsonCell {
+export function jsonCell(
+	value: Exclude<CellValue, null>,
+	format: string | null
+): JsonCell {
 	if (!(value instanceof Date)) return value;
 	const iso = value.toISOString().slice(0, 19);
 	const shows = dateParts(format);

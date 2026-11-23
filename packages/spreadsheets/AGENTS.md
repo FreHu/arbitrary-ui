@@ -6,7 +6,8 @@ What it does for reader: [README.md](README.md). Plugin layout + what a plugin m
 
 - `src/core.ts`: the `.xlsx` file type (`isWorkbook` sniffs its bytes) - all a host without the viewer needs. `src/viewer.ts`: the same, for the viewer; no components of its own.
 - `src/infer/workbook.ts`: reads a workbook into its sheets' rows, each cell's number format code lined up with them.
-- `src/infer/document.ts`: sheets as tables (`sheetTables`: header row, column names, dates as ISO text by their format) + the document they open as (`workbookDocument`).
+- `src/infer/document.ts`: sheets as tables (`sheetTables`: header row, column names, dates as ISO text by their format, empty cells left out as in a CSV) + the document they open as (`workbookDocument`).
+- `src/infer/format-hints.ts`: each column's most common number format as a hint (money + currency, percent, decimals, date parts, text) + headings as written (`label`). `core.ts` returns them with the document (`withHints`).
 - `src/infer/xlsx-build.ts`: builds `.xlsx` files from SpreadsheetML rows (specs set exact stored values) or from tables with a format per column (`tableXlsx`, the example generator). fixed ZIP time -> same input, same bytes.
 - `src/examples/`: the workbook example, read through the file type (`examplesFrom`'s `opened`). written by `scripts/generate-examples.ts`, which `npm run examples` runs.
 

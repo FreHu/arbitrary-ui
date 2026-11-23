@@ -1,7 +1,7 @@
 import type { Extension, HtmlExtension } from 'micromark-util-types';
 import { addMessages } from './i18n/index';
 import { folderPrefix } from './infer/guards';
-import type { Hint } from './infer/hints';
+import type { Hint, Hints } from './infer/hints';
 import type { Formatted, FormatOptions } from './infer/values';
 
 /** Says where a value sits, for a plugin deciding what it is. */
@@ -77,7 +77,7 @@ export interface FileType {
 		name: string,
 		bytes: Uint8Array,
 		end?: { tail: Uint8Array; size: number }
-	): Record<string, unknown> | Promise<Record<string, unknown>>;
+	): OpenedDocument | Promise<OpenedDocument>;
 	/**
 	 * Reads no more than these bytes from its start and its end: a video's headers sit at either,
 	 * and the gigabytes between are the player's, streamed from the file.
@@ -115,6 +115,33 @@ export interface FileType {
 	 * length), hidden until the reader shows one: only then are the files read, those on show.
 	 */
 	columns?: FileColumns;
+}
+
+const HINTED = Symbol('document with hints');
+
+/** Holds a document read from a file's bytes, with the hints its file states (withHints). */
+export interface HintedDocument {
+	readonly [HINTED]: { document: Record<string, unknown>; hints: Hints };
+}
+
+/** Holds what FileType.document returns: the document, or the document with its file's hints. */
+export type OpenedDocument = Record<string, unknown> | HintedDocument;
+
+/**
+ * Gives a document the hints its file states about it: a workbook's number formats. They sit under
+ * the reader's own hints and the schema's, which win; they're never written to the hints file.
+ */
+export const withHints = (
+	document: Record<string, unknown>,
+	hints: Hints
+): HintedDocument => ({ [HINTED]: { document, hints } });
+
+/** Splits what FileType.document returned into the document and the hints that came with it. */
+export function openedParts(opened: OpenedDocument): {
+	document: Record<string, unknown>;
+	hints?: Hints;
+} {
+	return HINTED in opened ? opened[HINTED] : { document: opened };
 }
 
 /** Describes columns a kind of file adds to a folder's table, and how they're read from the file. */

@@ -1,7 +1,8 @@
 // Runs the preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import { withComments } from '@arbitrary-ui/viewer/source';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
@@ -190,21 +191,22 @@ function localFile(path: string): Promise<Blob | undefined> {
 /**
  * Turns a file's bytes into the text they show as: a document of what they say (a sound file's tags, with the
  * `companion` beside it joined, its lyrics), or their text in the encoding they're in (a BOM,
- * UTF-8, else the likeliest), as every host reads a data file.
+ * UTF-8, else the likeliest), as every host reads a data file. A document comes with what its file
+ * states about how it shows (a workbook's number formats).
  */
 async function textOf(
 	name: string,
 	bytes: Uint8Array<ArrayBuffer>,
 	companion?: string
-): Promise<string> {
+): Promise<{ text: string; hints?: Hints }> {
 	if (!fileTypeOf(name)?.document)
-		return decodeBytes(bytes, navigator.language).text;
+		return { text: decodeBytes(bytes, navigator.language).text };
 	const read = await readFile(
 		new File([bytes], name),
 		companion,
 		navigator.language
 	);
-	return read.decoded.text;
+	return { text: read.decoded.text, hints: read.hints };
 }
 
 let docs = 0;
@@ -249,9 +251,9 @@ async function receive(m: ToWebview) {
 		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const text =
+		const { text, hints: fileHints } =
 			typeof m.text === 'string'
-				? m.text
+				? { text: m.text, hints: undefined }
 				: await textOf(m.name, m.text, m.companion);
 		// A newer one came while this was read.
 		if (doc !== docs) return;
@@ -267,6 +269,11 @@ async function receive(m: ToWebview) {
 			{
 				...settings(m),
 				...fromSidecars,
+				schemaHints: withComments(
+					undefined,
+					fromSidecars.schemaHints,
+					fileHints
+				),
 				schema: m.schema,
 				schemaFiles: m.schemaFiles,
 				text,

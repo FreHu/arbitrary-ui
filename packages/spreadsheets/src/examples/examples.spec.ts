@@ -35,6 +35,7 @@ describe('the workbook example', () => {
 		expect(doc.Customers.some((c) => String(c.Postcode).startsWith('0'))).toBe(
 			true
 		);
-		expect(doc['Monthly totals'][0].Change).toBeNull();
+		// An empty cell is a missing field, as in a CSV.
+		expect(doc['Monthly totals'][0]).not.toHaveProperty('Change');
 	});
 });

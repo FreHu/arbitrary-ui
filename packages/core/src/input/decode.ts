@@ -1,5 +1,6 @@
 import { analyse } from 'chardet';
-import { fileTypeOfBytes, SNIFF_BYTES } from '../plugins';
+import { fileTypeOfBytes, openedParts, SNIFF_BYTES } from '../plugins';
+import type { Hints } from '../infer/hints';
 import type { SkippedFile } from './combine';
 import { settleAll } from './settle';
 import { companionName } from './sidecar';
@@ -166,6 +167,8 @@ export interface ReadFile {
 	file?: File;
 	/** Holds the document of a file read from its bytes, to show as it is. `decoded.text` is that document as JSON, for the editor. */
 	value?: Record<string, unknown>;
+	/** Holds what that file states about how its document shows (a workbook's number formats), under the reader's hints. */
+	hints?: Hints;
 	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
 }
@@ -187,7 +190,7 @@ export async function readFile(
 	if (type?.document) {
 		const reads = type.reads;
 		const partly = reads && file.size > reads.head + reads.tail;
-		let doc = partly
+		const opened = partly
 			? await type.document(
 					file.name,
 					await bytesOf(file.slice(0, reads.head)),
@@ -197,12 +200,17 @@ export async function readFile(
 					}
 				)
 			: await type.document(file.name, await bytesOf(file));
-		if (companion && type.companion) doc = type.companion.join(doc, companion);
+		const { document, hints } = openedParts(opened);
+		const doc =
+			companion && type.companion
+				? type.companion.join(document, companion)
+				: document;
 		return {
 			name: file.name,
 			bytes: new Uint8Array(0),
 			file,
 			value: doc,
+			...(hints && { hints }),
 			...(misnamed && { misnamed }),
 			decoded: {
 				text: `${stringify(doc, '\t')}\n`,

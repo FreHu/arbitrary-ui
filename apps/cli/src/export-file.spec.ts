@@ -1,11 +1,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { exportFile, type ExportOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
+// The command installs the shipped plugins (cli.ts); a workbook needs its file type.
+import '@arbitrary-ui/shipped/install-core';
 
 const folder = new TempFolder();
 const write = (files: Record<string, string>) => folder.write(files);
@@ -18,6 +20,29 @@ describe('exportFile', () => {
 		const brand = { text: 'Acme', link: 'https://acme.example/' };
 		expect((await exportFile(path, o({ brand }))).doc.brand).toEqual(brand);
 		expect((await exportFile(path, o({ brand: false }))).doc.brand).toBe(false);
+	});
+
+	it("lays a workbook's number formats under the hints beside it", async () => {
+		const hintsPath = write({
+			'shop.hints.json': '{ "$.Orders[].Amount": { "label": "Total" } }'
+		});
+		const path = join(dirname(hintsPath), 'shop.xlsx');
+		writeFileSync(
+			path,
+			readFileSync(
+				join(
+					import.meta.dirname,
+					'../../../packages/spreadsheets/src/examples/01-tables/43-excel-workbook.xlsx'
+				)
+			)
+		);
+		const { doc } = await exportFile(path, o());
+		expect(doc.schemaHints?.['$.Orders[].Amount']).toEqual({
+			format: 'money',
+			currency: 'EUR',
+			decimals: 2
+		});
+		expect(doc.hints['$.Orders[].Amount']).toEqual({ label: 'Total' });
 	});
 
 	it('reads the hints, CSS, labels and schema beside the data, as the app does', async () => {

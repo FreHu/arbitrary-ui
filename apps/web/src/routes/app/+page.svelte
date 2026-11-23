@@ -525,6 +525,7 @@
 		comparedProblems = [];
 		onDisk.forget();
 		fromBytes = undefined;
+		documentHints = undefined;
 		folders.leave();
 		folders.failure = undefined;
 	}
@@ -542,6 +543,7 @@
 		exampleHints = l.hints;
 		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
 		arrivedHints = hintsText;
+		documentHints = l.documentHints;
 	}
 
 	/** Marks a visit opened by the browser extension to show a response it captured: that wins over the rest. */
@@ -890,6 +892,8 @@
 		}
 		ws.current = undefined;
 		forgetShown();
+		// One file read from its bytes keeps what it states; files compared together don't.
+		if (read.length === 1) documentHints = read[0].hints;
 		opened = read;
 		openedFolder = folder;
 		guessed = read.filter((f) => uncertain(f.decoded));
@@ -1098,6 +1102,8 @@
 	 * folder's rows, with no text at all.
 	 */
 	let fromBytes: { text: string; value: unknown } | undefined;
+	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other hint. */
+	let documentHints = $state.raw<Hints>();
 	/** Shows `value` with `hints` as the document, the editor's text left empty: a folder's table. */
 	function showValue(value: unknown, hints: string) {
 		fromBytes = { text: '', value };
@@ -1109,6 +1115,7 @@
 		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
 	function readFromBytes(f: ReadFile | undefined) {
 		if (f?.value) fromBytes = { text: f.decoded.text, value: f.value };
+		documentHints = f?.hints;
 	}
 
 	function parse(src: string) {
@@ -1630,7 +1637,9 @@
 	});
 	const shownHints = $derived(fromSidecars.hints);
 	/** Holds what goes under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
-	const underHints = $derived(withComments(comments, fromSidecars.schemaHints));
+	const underHints = $derived(
+		withComments(comments, fromSidecars.schemaHints, documentHints)
+	);
 	/** Holds the names of the files last opened by picking or dropping, for naming an export. */
 	let openedName = $state('');
 	const docName = $derived(

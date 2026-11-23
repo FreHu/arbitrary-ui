@@ -137,13 +137,24 @@ export function breaksText(found: SchemaBreaks): string[] {
 	return lines;
 }
 
-/** Reads the data file's text with readWithCompanion. */
-export async function readData(path: string, locale?: string): Promise<string> {
+/**
+ * Reads the data file with readWithCompanion: its text, and what a file read from its bytes states
+ * about how it shows (a workbook's number formats).
+ */
+export async function readDataFile(
+	path: string,
+	locale?: string
+): Promise<{ text: string; hints?: Hints }> {
 	const file = new File([readFileSync(path)], basename(path));
 	const beside = async (name: string) =>
 		textOf(join(dirname(path), name)) || undefined;
-	return (await readWithCompanion(file, beside, locale)).decoded.text;
+	const read = await readWithCompanion(file, beside, locale);
+	return { text: read.decoded.text, hints: read.hints };
 }
+
+/** Reads the data file's text with readWithCompanion. */
+export const readData = async (path: string, locale?: string) =>
+	(await readDataFile(path, locale)).text;
 
 /**
  * Finds what `query` finds in `value`: one match where it sits, several as a list, each item masked
@@ -269,7 +280,7 @@ export async function readDocument(
 	const name = basename(path);
 	const dir = dirname(path);
 	const warnings: string[] = [];
-	const text = await readData(path, locale);
+	const { text, hints: fileHints } = await readDataFile(path, locale);
 	let parsed: Parsed;
 	try {
 		parsed = parseResponse(text, name);
@@ -326,7 +337,11 @@ export async function readDocument(
 	});
 	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
 	const hints = overFlagHints(fromSidecars.hints, o.hints, warnings);
-	const schemaHints = withComments(parsed.comments, fromSidecars.schemaHints);
+	const schemaHints = withComments(
+		parsed.comments,
+		fromSidecars.schemaHints,
+		fileHints
+	);
 	return {
 		name,
 		dir,

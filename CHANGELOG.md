@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-23
 
+- A workbook's columns show as its author formatted them: money in its currency, percentages, dates, and headings as written.
 - Excel workbooks open, a table per sheet, with an example in the library.
 
 - The mark on a right-to-left override says the text beside it shows as written.

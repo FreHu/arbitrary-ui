@@ -14,6 +14,7 @@ In the web app, each has its own tab beside the Data tab.
 - [Comparison rules](#comparison-rules)
 - [JSON Schema](#json-schema)
 - [Comments in YAML](#comments-in-yaml)
+- [Number formats in a workbook](#number-formats-in-a-workbook)
 - [XML](#xml)
 - [Labels in other languages](#labels-in-other-languages)
 - [The UI's language](#the-uis-language)
@@ -503,6 +504,18 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 - A comment on a key inside list items explains that field in every item, so it shows on the table's column heading.
 - A comment set apart by a blank line, such as a file's header, belongs to no key.
 - In a comparison, comments that agree show once. Comments that differ each show, named by their file.
+
+## Number formats in a workbook
+
+An Excel workbook's number formats are read as hints, so its columns show the way its author set them up. Each column takes the format most of its cells have:
+
+- money in a currency, from the currency sign the format shows
+- percentages
+- a number's decimals
+- dates with or without a time
+- text kept as written, such as codes with leading zeros
+
+The sheet's headings show as written, too. Your hints win over these, and so do the schema's and a labels file's. They're never written into your hints file. Details: [spreadsheets](../packages/spreadsheets/README.md).
 
 ## XML
 

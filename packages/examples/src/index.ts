@@ -1,6 +1,7 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
+import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
@@ -28,6 +29,8 @@ export interface LoadedExample {
 	schemaFiles: Record<string, string>;
 	/** Holds a multi-file example's files, opened together as a comparison. */
 	files?: InputFile[];
+	/** Holds what an example read from its bytes states about how it shows (ReadFile.hints), under its hints. */
+	documentHints?: Hints;
 }
 
 /**
@@ -188,12 +191,13 @@ export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
 	}, []);
 
 /**
- * Reads an example file from its bytes as an opened file is read (a workbook through its plugin), and
- * gives the document's JSON: the text the editor shows, which parses back to the same document.
+ * Reads an example file from its bytes as an opened file is read (a workbook through its plugin): the
+ * document's JSON, the text the editor shows, which parses back to the same document; and what the
+ * file states about how it shows.
  */
-async function openedText(name: string, bytes: () => Promise<Blob>) {
+async function readOpened(name: string, bytes: () => Promise<Blob>) {
 	const read = await readFile(new File([await bytes()], name));
-	return read.decoded.text;
+	return { text: read.decoded.text, hints: read.hints };
 }
 
 export async function loadExample(e: Example): Promise<LoadedExample> {
@@ -223,9 +227,11 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			files
 		};
 	}
-	const [text, hints, css, schema, ownLabels, labels, folderLabels] =
+	const [data, hints, css, schema, ownLabels, labels, folderLabels] =
 		await Promise.all([
-			e.bytes ? openedText(e.file ?? e.id, e.bytes) : (e.load?.() ?? ''),
+			e.bytes
+				? readOpened(e.file ?? e.id, e.bytes)
+				: { text: (await e.load?.()) ?? '', hints: undefined },
 			e.hints?.() ?? '',
 			e.css?.() ?? '',
 			e.schema?.() ?? '',
@@ -242,7 +248,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		e.schemaFiles?.[p]?.()
 	);
 	return {
-		text,
+		text: data.text,
 		hints,
 		css,
 		schema,
@@ -250,6 +256,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		labels: Object.fromEntries(labels),
 		ownLabels,
 		folderLabels,
-		folderLabelNames: e.folderLabelNames ?? []
+		folderLabelNames: e.folderLabelNames ?? [],
+		...(data.hints && { documentHints: data.hints })
 	};
 }

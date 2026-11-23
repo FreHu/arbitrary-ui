@@ -10,7 +10,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 - **CSV and TSV**. Numbers and dates are recognised, but ZIP codes, IDs and other codes stay exactly as written. Details written before the table, as bank statements write the account and its balances, show as fields above it.
 - **Logs**, one row per entry.
 - **Markdown**. Its tables are real tables and embedded data shows as data. A long file gets an outline of its headings.
-- **Excel workbooks** (`.xlsx`), a table per sheet. Dates and codes such as postcodes read as the workbook formats them.
+- **Excel workbooks** (`.xlsx`), a table per sheet. Its columns show as the workbook formats them: money, percentages, dates, and codes that keep their leading zeros.
 - **Sound files, pictures and video**, with what their files say about them.
 
 A file that other tools break on still opens, with a warning that names the line. A broken quote, a repeated key or an unexpected encoding are examples.
