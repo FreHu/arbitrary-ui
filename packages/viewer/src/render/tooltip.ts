@@ -48,13 +48,17 @@ export function tooltip(
 	// Not when it only repeats the name (an icon button's label): a screen reader would say it twice.
 	function describe() {
 		node.removeAttribute('title');
+		// Most cells of a table have no tooltip: nothing to describe, nor a name to read for it.
+		if (!current) {
+			delete node.dataset.tooltip;
+			node.removeAttribute('aria-description');
+			return;
+		}
 		// The text where CSS and specs can find it, also when screen readers aren't given it.
-		if (current) node.dataset.tooltip = current;
-		else delete node.dataset.tooltip;
+		node.dataset.tooltip = current;
 		const name =
 			node.getAttribute('aria-label') ?? node.textContent?.trim() ?? '';
-		if (current && current !== name)
-			node.setAttribute('aria-description', current);
+		if (current !== name) node.setAttribute('aria-description', current);
 		else node.removeAttribute('aria-description');
 	}
 
@@ -168,18 +172,26 @@ export function tooltip(
 		if (!to || !node.contains(to)) hide();
 	}
 
-	node.addEventListener('pointerenter', onpointerenter);
-	node.addEventListener('pointerleave', onpointerleave);
-	node.addEventListener('pointerdown', onpointerdown);
-	node.addEventListener('pointerup', onpointerup);
-	node.addEventListener('pointercancel', hide);
-	node.addEventListener('focusin', onfocusin);
-	node.addEventListener('focusout', onfocusout);
+	/** Listens once there is text to show: a table's cells mostly have none, and a page has thousands. */
+	let listening = false;
+	function listen() {
+		if (listening || !current) return;
+		listening = true;
+		node.addEventListener('pointerenter', onpointerenter);
+		node.addEventListener('pointerleave', onpointerleave);
+		node.addEventListener('pointerdown', onpointerdown);
+		node.addEventListener('pointerup', onpointerup);
+		node.addEventListener('pointercancel', hide);
+		node.addEventListener('focusin', onfocusin);
+		node.addEventListener('focusout', onfocusout);
+	}
+	listen();
 	describe();
 
 	return {
 		update(next: string | undefined) {
 			current = next;
+			listen();
 			describe();
 			if (!current) hide();
 			else if (tip) {
@@ -189,6 +201,7 @@ export function tooltip(
 		},
 		destroy() {
 			hide();
+			if (!listening) return;
 			node.removeEventListener('pointerenter', onpointerenter);
 			node.removeEventListener('pointerleave', onpointerleave);
 			node.removeEventListener('pointerdown', onpointerdown);
