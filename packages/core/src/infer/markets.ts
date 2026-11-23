@@ -46,7 +46,7 @@ export const CHANGE_WORDS = new Set([
 	'profit'
 ]);
 /** Decides whether a key is one whose numbers are scanned compactly: 41.7K, 2.7B, 1.31T. */
-const isCompactKey = (words: string[]): boolean =>
+const isCompactKey = (words: readonly string[]): boolean =>
 	words.includes('volume')
 	|| words.includes('turnover')
 	|| (words.includes('market') && words.includes('cap'))
@@ -75,7 +75,7 @@ function tickDecimals(parent: unknown): number | undefined {
  */
 export function digitsFor(
 	hint: Hint | undefined,
-	words: string[],
+	words: readonly string[],
 	parent: unknown,
 	value: unknown
 ): number | undefined {
@@ -125,7 +125,7 @@ const compactText = (n: number, o: FormatOptions): string =>
 export function marketNumber(
 	n: number,
 	raw: string,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {

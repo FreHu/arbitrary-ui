@@ -501,13 +501,13 @@ export function formatValue(
 const COUNTRY_WORDS = new Set(['country', 'nationality', 'citizenship']);
 const LANGUAGE_WORDS = new Set(['lang', 'language', 'locale']);
 
-const namesCountry = (words: string[]) =>
+const namesCountry = (words: readonly string[]) =>
 	words.some((w) => COUNTRY_WORDS.has(w))
 	|| (words.at(-1) === 'code' && words.at(-2) === 'region');
 
 /** Finds the name behind a code: "Czechia" for `country: "CZ"`, "French" for `lang: "fr"`. */
 function codeName(
-	words: string[],
+	words: readonly string[],
 	s: string,
 	locale: string | undefined
 ): string | undefined {
@@ -649,7 +649,7 @@ function emailText(s: string): Formatted {
 function formatAs(
 	kind: FormatKind,
 	value: unknown,
-	words: string[],
+	words: readonly string[],
 	parent: unknown,
 	o: FormatOptions,
 	hint: Hint,
@@ -758,7 +758,7 @@ function formatAs(
  * `etag`, `ETag`, `eTag`, `e_tag`, `_etag` (Cosmos DB), `@odata.etag`. A key's words split
  * `ETag` into `e` and `tag`.
  */
-function namesEntityTag(words: string[]): boolean {
+function namesEntityTag(words: readonly string[]): boolean {
 	const last = words.at(-1);
 	return last === 'etag' || (last === 'tag' && words.at(-2) === 'e');
 }
@@ -778,7 +778,7 @@ function versionTag(s: string): Formatted {
 }
 
 function guess(
-	words: string[],
+	words: readonly string[],
 	value: unknown,
 	parent: unknown,
 	o: FormatOptions,

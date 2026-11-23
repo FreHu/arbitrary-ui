@@ -309,7 +309,7 @@ const ASCII = /^[\0-\x7f]$/;
  */
 function foldedRanges(
 	text: string,
-	words: string[],
+	words: readonly string[],
 	max: number
 ): [number, number][] {
 	const from: number[] = [];

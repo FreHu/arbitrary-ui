@@ -18,7 +18,7 @@ const LNG = new Set(['lng', 'lon', 'long', 'longitude']);
 const E7 = /^e(\d{1,2})$/;
 
 /** Finds a key's coordinate word and the divisor its key states: `latitudeE7` → latitude, ×10⁷. */
-function coordinateKey(words: string[]): {
+function coordinateKey(words: readonly string[]): {
 	name: string;
 	divide: number;
 	prefix: string[];
@@ -32,13 +32,13 @@ function coordinateKey(words: string[]): {
 	};
 }
 
-const isCoordinateKey = (words: string[]) => {
+const isCoordinateKey = (words: readonly string[]) => {
 	const { name } = coordinateKey(words);
 	return LAT.has(name) || LNG.has(name);
 };
 
 /** Tells what a coordinate's key divides its value by: 10⁷ for `latitudeE7`, 1 when it states none. */
-export function coordinateDivisor(words: string[]): number {
+export function coordinateDivisor(words: readonly string[]): number {
 	const key = isCoordinateKey(words) ? coordinateKey(words) : undefined;
 	return key ? key.divide : 1;
 }
@@ -54,7 +54,7 @@ const coordinate = (v: unknown, limit: number, divide = 1) => {
  * both as an OpenStreetMap link. Google Takeout's E7 fields are read at their stated scale.
  */
 export function mapLink(
-	words: string[],
+	words: readonly string[],
 	v: unknown,
 	parent: unknown
 ): { href: string; title: string } | undefined {
@@ -95,7 +95,10 @@ const DOMAIN =
 	/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?:[/?#]\S*)?$/i;
 
 /** Links `example.com`, `www.example.com/about` under a website key to the site, over https. */
-export function siteLink(words: string[], s: string): string | undefined {
+export function siteLink(
+	words: readonly string[],
+	s: string
+): string | undefined {
 	return words.some((w) => SITE_WORDS.has(w)) && DOMAIN.test(s)
 		? `https://${s}`
 		: undefined;
@@ -106,7 +109,7 @@ const PHONE = /^\+?[\d\s().\-/]+$/;
 
 /** Links `+420 777 123 456`, `(555) 010-9999` under a phone key as a `tel:` link. */
 export function telLink(
-	words: string[],
+	words: readonly string[],
 	s: string
 ): { href: string } | undefined {
 	if (!words.some((w) => PHONE_WORDS.has(w)) || !PHONE.test(s))

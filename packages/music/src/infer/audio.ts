@@ -154,7 +154,7 @@ export function songFile(line: string): Sound | undefined {
 export function audioOf(
 	s: string,
 	/** Holds the key's words (see keyWords). */
-	words: string[] = [],
+	words: readonly string[] = [],
 	parent?: unknown
 ): Sound | undefined {
 	const m = DATA_AUDIO.exec(s);

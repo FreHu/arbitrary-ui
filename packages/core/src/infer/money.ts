@@ -76,7 +76,10 @@ const CURRENCY_FIELD = /(?:^|_)(?:currency|currency_code)$|currency(?:code)?$/i;
  * `priceCurrency` beside its `price` and money-rails a `price_currency` beside `price_cents`.
  * The field's words start the amount key's: the scale word may follow.
  */
-function pairedCurrency(words: string[], parent: unknown): string | undefined {
+function pairedCurrency(
+	words: readonly string[],
+	parent: unknown
+): string | undefined {
 	if (!isPlainObject(parent)) return undefined;
 	for (const key in parent) {
 		if (!CURRENCY_FIELD.test(key)) continue;
@@ -91,7 +94,7 @@ function pairedCurrency(words: string[], parent: unknown): string | undefined {
 
 /** Finds the key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
 export function currencyFor(
-	words: string[],
+	words: readonly string[],
 	parent: unknown
 ): string | undefined {
 	const suffix = words.at(-1)?.toUpperCase();
@@ -111,7 +114,7 @@ export const MICROS_LAST = new Set(['micros']);
 /** Decides whether a key names a rate (VAT, interest): a currency beside it is the row's, not this number's. */
 export const namesRate = (last: string) => last === 'rate';
 /** Decides whether a number is an amount by its key (`total`, not `taxRate`) or a hint's currency. */
-export const namesAmount = (words: string[], hint?: Hint): boolean =>
+export const namesAmount = (words: readonly string[], hint?: Hint): boolean =>
 	(words.some((w) => MONEY_ANY.has(w)) && !namesRate(words.at(-1) ?? ''))
 	|| !!hint?.currency;
 
@@ -166,7 +169,7 @@ export function minorDigits(
  * in whole units, or nothing states otherwise.
  */
 function amountScale(
-	words: string[],
+	words: readonly string[],
 	parent: unknown,
 	currency: string | undefined
 ): { by: number; as: string } | undefined {
@@ -309,7 +312,7 @@ export function tokenAmount(
  */
 export function formatMoney(
 	n: number,
-	words: string[],
+	words: readonly string[],
 	parent: unknown,
 	o: FormatOptions,
 	raw: string,

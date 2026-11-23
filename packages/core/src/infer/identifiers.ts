@@ -39,7 +39,10 @@ const CARD_WORDS = new Set(['card', 'pan', 'cc']);
  * Groups an ID as `CZ65 0800 0000 1920 0014 5399` or `4111 1111 1111 1111`, when the key says so and the
  * checksum holds. American Express (15 digits, 34/37) groups 4-6-5.
  */
-export function groupedId(words: string[], s: string): string | undefined {
+export function groupedId(
+	words: readonly string[],
+	s: string
+): string | undefined {
 	const compact = s.replace(/[\s-]/g, '');
 	if (words.includes('iban'))
 		return validIban(compact.toUpperCase())
@@ -98,7 +101,10 @@ export function middleTail(s: string, always = false): number | undefined {
  * Cuts a digest as tools show it: a 40-digit commit SHA to git's 7, others (`sha256:…`, as
  * Docker writes them) to 12. Under a key that names a hash; the full value goes in the tooltip.
  */
-export function shortHash(words: string[], s: string): string | undefined {
+export function shortHash(
+	words: readonly string[],
+	s: string
+): string | undefined {
 	if (!words.some((w) => HASH_WORDS.has(w))) return undefined;
 	const m = HASH.exec(s);
 	if (!m) return undefined;

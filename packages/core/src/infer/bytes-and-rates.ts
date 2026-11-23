@@ -70,7 +70,7 @@ const STORED_ANY = new Set([
 ]);
 
 /** Decides whether a number's key says it counts bytes: `bytes`, `fileSize`, `contentLength`. */
-export const namesBytes = (words: string[]): boolean => {
+export const namesBytes = (words: readonly string[]): boolean => {
 	const last = words.at(-1) ?? '';
 	return (
 		BYTES_LAST.has(last)
@@ -93,7 +93,7 @@ const isBitrateUnit = (u: SourceUnit | undefined): u is BitrateUnit =>
  * Finds the unit a key states for a bitrate: `bitsPerSecond`, `bitrateKbps`, `downlinkMbps`. A bare
  * `bps` is not one: it is bits per second or basis points, so the value stays as written.
  */
-function statedBitrate(words: string[]): BitrateUnit | undefined {
+function statedBitrate(words: readonly string[]): BitrateUnit | undefined {
 	const last = words.at(-1);
 	if (last === 'kbps') return 'kbps';
 	if (last === 'mbps') return 'Mbps';
@@ -107,11 +107,11 @@ function statedBitrate(words: string[]): BitrateUnit | undefined {
 }
 
 /** Decides whether a key may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
-const isBasisPoint = (words: string[], hint?: Hint): boolean =>
+const isBasisPoint = (words: readonly string[], hint?: Hint): boolean =>
 	convertsBasisPoints(words, hint) || words.at(-1) === 'bp';
 
 /** Decides whether the value is known to be basis points, not just written with the `bp` unit. */
-function convertsBasisPoints(words: string[], hint?: Hint): boolean {
+function convertsBasisPoints(words: readonly string[], hint?: Hint): boolean {
 	return (
 		hint?.sourceUnit === 'bp'
 		|| (words.includes('basis') && words.includes('points'))
@@ -161,7 +161,7 @@ function basisPointText(
 export function bitrateOf(
 	n: number,
 	raw: string,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {
@@ -189,7 +189,7 @@ export function bitrateOf(
 export function basisPointsOf(
 	n: number,
 	raw: string,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {

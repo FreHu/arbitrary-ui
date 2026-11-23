@@ -53,7 +53,7 @@ const IMAGE_KEY = new Set([
 ]);
 
 /** Decides whether a web address is a picture's: by its extension, or a key that names one (`avatar`). */
-export const isImageLink = (s: string, words: string[]): boolean =>
+export const isImageLink = (s: string, words: readonly string[]): boolean =>
 	IMAGE_EXT.test(s) || words.some((w) => IMAGE_KEY.has(w));
 
 /** Formats a picture's path beside the data file, read from its folder when the host can. */

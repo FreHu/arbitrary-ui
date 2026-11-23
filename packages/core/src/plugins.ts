@@ -7,7 +7,7 @@ import type { Formatted, FormatOptions } from './infer/values';
 /** Says where a value sits, for a plugin deciding what it is. */
 export interface ValueContext {
 	/** Holds the key's words, lowercased: `trackAudioUrl` → track, audio, url. */
-	words: string[];
+	words: readonly string[];
 	/** Points to the object holding the value. */
 	parent: unknown;
 	o: FormatOptions;

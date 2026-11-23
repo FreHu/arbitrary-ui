@@ -70,9 +70,23 @@ export function prefixNeeded(keys: Iterable<string>): Set<string> {
  * Splits camelCase, PascalCase, snake_case, kebab-case and dotted keys into lowercase words; also
  * XML's and JSON-LD's markers (`@name`, `#text`). A namespace prefix (`dc:creator`) isn't a word.
  */
-export function keyWords(key: string): string[] {
-	return writtenWords(key).map((w) => w.toLowerCase());
+export function keyWords(key: string): readonly string[] {
+	let words = keyWordsCache.get(key);
+	if (!words) {
+		words = writtenWords(key).map((w) => w.toLowerCase());
+		if (keyWordsCache.size >= KEY_WORDS_KEPT) keyWordsCache.clear();
+		keyWordsCache.set(key, words);
+	}
+	return words;
 }
+
+/**
+ * Remembers keyWords' answers: formatting a value asks for its key's words, so a table asks once per
+ * cell for the same few keys, which took a tenth of searching a million rows. Shared, so read-only.
+ */
+const keyWordsCache = new Map<string, readonly string[]>();
+/** Holds at most this many keys, then starts over: a document can have as many keys as values. */
+const KEY_WORDS_KEPT = 4096;
 
 /** Splits a key like keyWords does, with the key's capitals kept; its namespace prefix too with `keepPrefix`. */
 const writtenWords = (key: string, keepPrefix = false) =>

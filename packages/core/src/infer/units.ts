@@ -101,7 +101,7 @@ export type Unit = { intl: string } | { label: string };
  * needs a word for its dimension before it (ONE_LETTER); a gallon that doesn't say which shows
  * as written.
  */
-export function unitOf(words: string[]): Unit | undefined {
+export function unitOf(words: readonly string[]): Unit | undefined {
 	const last = words.at(-1);
 	if (!last || words.length < 2) return undefined;
 	if (last === 'gal' || last === 'gallons') {

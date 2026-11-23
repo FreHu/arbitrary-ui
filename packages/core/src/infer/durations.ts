@@ -156,7 +156,7 @@ const UNIT_MS_LAST: Record<string, number> = {
  * `micros` also states money's scale (Google Ads' `cost_micros`), so it needs a span word beside
  * it (`elapsedMicros`); a single letter states too little in a key (`h`, `d`, `s`).
  */
-function statedUnitMs(words: string[]): number | undefined {
+function statedUnitMs(words: readonly string[]): number | undefined {
 	const last = words.at(-1) ?? '';
 	const ms = own(UNIT_MS_LAST, last);
 	if (ms === undefined) return undefined;
@@ -190,7 +190,7 @@ const GO_TEXT_ANY = new Set(
 );
 
 /** Decides whether a key says its value is a span of time: `timeout`, `retryDelay`, `uptime`. */
-export const namesSpan = (words: string[]) =>
+export const namesSpan = (words: readonly string[]) =>
 	words.some((w) => GO_TEXT_ANY.has(w));
 
 const DURATION_UNITS: [number, string][] = [
@@ -288,7 +288,7 @@ export const durationText = (
 /** Reads a number as a duration in the unit a hint or its key states; one whose key leaves it unsaid, marked. */
 export function numberAsDuration(
 	n: number,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {
@@ -309,7 +309,7 @@ export function numberAsDuration(
 /** Reads a string as a duration: digits in the unit its key states, or text that says one. */
 export function stringAsDuration(
 	s: string,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {

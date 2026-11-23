@@ -56,7 +56,7 @@ const TIME_WORDS = new Set([
 ]);
 
 /** Decides whether a number's key says it is a moment (an epoch); see WEAK_MOMENT for the weak words. */
-export function namesMoment(words: string[]): boolean {
+export function namesMoment(words: readonly string[]): boolean {
 	const last = words.at(-1) ?? '';
 	if (words.length === 1 && ALONE_MOMENT.has(last)) return true;
 	if (DATE_LAST.has(last) || words.some((w) => MOMENT_ANY.has(w))) return true;
@@ -122,7 +122,7 @@ const EPOCH_UNIT_AFTER = new Set([
 ]);
 
 /** Returns the scale per millisecond: 1000 for a key in microseconds, a million in nanoseconds. */
-function epochScale(words: string[]): number | undefined {
+function epochScale(words: readonly string[]): number | undefined {
 	const last = words.at(-1) ?? '';
 	const unit = EPOCH_UNIT_AFTER.has(words.at(-2) ?? '');
 	if (EPOCH_MICROS_LAST.has(last) || (last === 'us' && unit)) return 1e3;
@@ -135,7 +135,11 @@ function epochScale(words: string[]): number | undefined {
  * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. Undefined
  * otherwise: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
  */
-function hintedEpoch(n: number, words: string[], hint: Hint): Date | undefined {
+function hintedEpoch(
+	n: number,
+	words: readonly string[],
+	hint: Hint
+): Date | undefined {
 	if (isDurationUnit(hint.sourceUnit))
 		return new Date(n * UNIT_MS[hint.sourceUnit]);
 	const scale = epochScale(words);
@@ -408,7 +412,7 @@ function msDateText(
  * local time, which its name doesn't say. Undefined when the browser doesn't know the zone.
  */
 export function zoneNow(
-	words: string[],
+	words: readonly string[],
 	s: string,
 	o: FormatOptions
 ): string | undefined {
@@ -454,7 +458,7 @@ function dateLikeText(
 export function numberAsMoment(
 	n: number,
 	raw: string,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint | undefined
 ): Formatted | undefined {
@@ -498,7 +502,7 @@ export function hintedDate(
 	value: unknown,
 	n: number | undefined,
 	raw: string,
-	words: string[],
+	words: readonly string[],
 	o: FormatOptions,
 	hint: Hint
 ): Formatted | undefined {
