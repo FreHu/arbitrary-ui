@@ -707,13 +707,16 @@ function trimmedColumns(
 const unnamed = (i: number) => `column ${i + 1}`;
 
 /** Turns header cells into keys: blanks named by position, repeats numbered, as spreadsheets do. */
-export function headerNames(head: string[]): string[] {
+export const headerNames = (head: string[]): string[] =>
+	numberRepeats(head.map((h, i) => h.trim() || unnamed(i)));
+
+/** Numbers each repeat of a name, as spreadsheets do: `total`, `total (2)`, `total (3)`. */
+export function numberRepeats(names: string[]): string[] {
 	const seen = new Map<string, number>();
-	return head.map((h, i) => {
-		const base = h.trim() || unnamed(i);
-		const n = (seen.get(base) ?? 0) + 1;
-		seen.set(base, n);
-		return n === 1 ? base : `${base} (${n})`;
+	return names.map((name) => {
+		const n = (seen.get(name) ?? 0) + 1;
+		seen.set(name, n);
+		return n === 1 ? name : `${name} (${n})`;
 	});
 }
 

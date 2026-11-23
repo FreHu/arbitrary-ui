@@ -1,7 +1,7 @@
 import { isPlainObject, messageOf } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { isYamlName, parseYaml } from '../infer/yaml';
-import { isDelimitedName, parseDelimited } from '../infer/csv';
+import { isDelimitedName, numberRepeats, parseDelimited } from '../infer/csv';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
 import { editHints } from '../infer/hints-edit';
@@ -96,16 +96,7 @@ export function fileKeys(names: string[]): string[] {
 		// JavaScript puts integer-like keys first: `10` would come before `09`, swapping two
 		// files compared as before and after.
 		&& !keys.some((k) => INTEGER_KEY.test(k));
-	return usable ? keys : uniqueStems(stems);
-}
-
-function uniqueStems(stems: string[]): string[] {
-	const seen = new Map<string, number>();
-	return stems.map((s) => {
-		const n = (seen.get(s) ?? 0) + 1;
-		seen.set(s, n);
-		return n === 1 ? s : `${s} (${n})`;
-	});
+	return usable ? keys : numberRepeats(stems);
 }
 
 const indent = (text: string, by: string) =>
