@@ -28,7 +28,13 @@
 	import EmptyValue from './EmptyValue.svelte';
 	import RefLink from './RefLink.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { gridNumberFormat, hintAt, rootHintOf, settings } from './context';
+	import {
+		gridNumberFormat,
+		hintAt,
+		keyNoteAt,
+		rootHintOf,
+		settings
+	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
 	import TilesView from './TilesView.svelte';
@@ -82,10 +88,7 @@
 		const found = shapeFor(value, key, hint?.view);
 		// A comparison's keys explained: YAML comments or a schema's descriptions, in any column.
 		return found.kind === 'table' && found.pivot
-			? withNotes(
-					found,
-					(c, segments) => hintAt(s, [...path, c, ...segments])?.description
-				)
+			? withNotes(found, keyNoteAt(s, path))
 			: found;
 	});
 	/** Tells whether it's drawn from the data itself; a view hint asks for something else. */

@@ -367,6 +367,15 @@ export function hintAt(
 	return layered(resolveHint(s.schemaHints, path), resolveHint(s.hints, path));
 }
 
+/**
+ * Makes the lookup for what a pivot at `path` says of a key: the description its hints give in one
+ * column compared, under the key's segments. For core's `withNotes` and a group line's tooltip.
+ */
+export const keyNoteAt =
+	(s: Pick<RenderSettings, 'hints' | 'schemaHints'>, path: Path) =>
+	(column: string, segments: Path) =>
+		hintAt(s, [...path, column, ...segments])?.description;
+
 /** Finds the document root's hint, layered the same way. */
 export const rootHintOf = (s: RenderSettings) =>
 	layered(s.schemaHints?.['$'], s.hints['$']);

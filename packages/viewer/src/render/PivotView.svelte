@@ -10,7 +10,7 @@
 	import CompareMenu from './CompareMenu.svelte';
 	import CopyDifferences from './CopyDifferences.svelte';
 	import { valueChanges, type Compared } from '@arbitrary-ui/core/infer/patch';
-	import { hintAt, settings } from './context';
+	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
 
 	/**
@@ -51,10 +51,7 @@
 		if (!rules.rules || !reordered) return detected;
 		const again = pivotShape(value, detected.pivot || 'differs', rules.rules);
 		return again.kind === 'table'
-			? withNotes(
-					again,
-					(c, segments) => hintAt(s, [...path, c, ...segments])?.description
-				)
+			? withNotes(again, keyNoteAt(s, path))
 			: detected;
 	});
 	/** Two sides have a patch from one to the other; three or more don't. */

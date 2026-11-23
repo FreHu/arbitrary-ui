@@ -161,7 +161,7 @@
 	} from './table-view';
 	import {
 		countFormatter,
-		hintAt,
+		keyNoteAt,
 		inTable,
 		invalidTitle,
 		layoutKey,
@@ -917,7 +917,7 @@
 		return joinNotes(
 			cm.columns
 				.filter(isComparedColumn)
-				.map((c) => [c, hintAt(s, [...path, c, ...at])?.description])
+				.map((c) => [c, keyNoteAt(s, path)(c, at)])
 		);
 	}
 	/** A top-level pivot is the whole document: it takes the pane's full width and height. */
