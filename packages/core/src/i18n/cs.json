@@ -729,7 +729,7 @@
 	"value.markdownTaskDone": "Hotovo",
 	"value.markdownTaskOpen": "Nehotovo",
 	"value.markdownTable": "{count, plural,\n  one {[Tabulka · {n} řádek]}\n  few {[Tabulka · {n} řádky]}\n  other {[Tabulka · {n} řádků]}}",
-	"value.hiddenDirection": "{name} ({code}): neviditelný znak, který obrací směr textu za sebou, takže se může zobrazit jinak, než je zapsaný",
+	"value.hiddenDirection": "{name} ({code}): neviditelný znak, který obrací text za sebou, takže jinde se může zobrazit jinak, než je zapsaný. Tady je text tak, jak je zapsaný.",
 	"value.hiddenInvisible": "{name} ({code}): neviditelný znak",
 	"value.hiddenSpace": "{name} ({code}): jiná než obyčejná mezera",
 	"value.hiddenControl": "{name} ({code}): řídicí znak, který text běžně neobsahuje",

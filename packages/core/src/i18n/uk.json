@@ -729,7 +729,7 @@
 	"value.markdownTaskDone": "Виконано",
 	"value.markdownTaskOpen": "Не виконано",
 	"value.markdownTable": "{count, plural,\n  one {[Таблиця · {n} рядок]}\n  few {[Таблиця · {n} рядки]}\n  many {[Таблиця · {n} рядків]}\n  other {[Таблиця · {n} рядка]}}",
-	"value.hiddenDirection": "{name} ({code}): невидимий символ, що змінює напрямок тексту після нього, тож показане може відрізнятися від записаного",
+	"value.hiddenDirection": "{name} ({code}): невидимий символ, що обертає текст після нього, тож деінде показане може відрізнятися від записаного. Тут текст показано так, як його записано.",
 	"value.hiddenInvisible": "{name} ({code}): невидимий символ",
 	"value.hiddenSpace": "{name} ({code}): незвичайний пробіл",
 	"value.hiddenControl": "{name} ({code}): керівний символ, якого в тексті зазвичай немає",

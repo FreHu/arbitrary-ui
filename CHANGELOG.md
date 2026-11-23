@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-23
 
+- The mark on a right-to-left override says the text beside it shows as written.
 - Code in a line of markdown is in the text's colour, so it no longer looks like a link; top headings get a faint line under them.
 - A field named `__proto__` shows like any other, in data, logs, hints and the schema Export writes.
 - In the menu of ways to export, Up from the menu itself goes to the last choice, as in every other menu.

@@ -1772,7 +1772,7 @@ value:
   # as is; {code} its code point (U+202E). The mark itself shows a short name such as RLO or ZWSP.
   # A character that turns the direction of the text after it, used to make "invoice_exe.pdf" out of
   # "invoice_fdp.exe".
-  hiddenDirection: '{name} ({code}): neviditeľný znak, ktorý obracia smer textu za sebou, takže sa môže zobraziť inak, než je zapísaný'
+  hiddenDirection: '{name} ({code}): neviditeľný znak, ktorý obracia text za sebou, takže inde sa môže zobraziť inak, než je zapísaný. Tu je text tak, ako je zapísaný.'
   # A character that takes no space, such as a zero-width space.
   hiddenInvisible: '{name} ({code}): neviditeľný znak'
   # A space other than the ordinary one, such as a no-break space.

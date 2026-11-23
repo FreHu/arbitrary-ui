@@ -729,7 +729,7 @@
 	"value.markdownTaskDone": "Done",
 	"value.markdownTaskOpen": "Not done",
 	"value.markdownTable": "{count, plural,\n  one {[Table · {n} row]}\n  other {[Table · {n} rows]}}",
-	"value.hiddenDirection": "{name} ({code}): invisible, it turns the direction of the text after it, so what shows may not be what is written",
+	"value.hiddenDirection": "{name} ({code}): invisible, it reverses the text after it, so elsewhere what shows may not be what is written. Here the text shows as written.",
 	"value.hiddenInvisible": "{name} ({code}): an invisible character",
 	"value.hiddenSpace": "{name} ({code}): a space that isn't the ordinary one",
 	"value.hiddenControl": "{name} ({code}): a control character, which text doesn't normally hold",
