@@ -40,7 +40,8 @@
 		"test:node": "vitest run --project=!browser",
 		"test:browser": "vitest run --project=browser",
 		"test:a11y": "vitest run --project=browser accessib keyboard",
-		"bench": "vitest bench --run"
+		"bench": "vitest bench --run",
+		"postinstall": "patch-package --error-on-fail"
 	},
 	"devDependencies": {
 		"@eslint/js": "10.0.1",
@@ -54,6 +55,7 @@
 		"fflate": "0.8.3",
 		"globals": "17.14.0",
 		"jscpd": "5.4.3",
+		"patch-package": "8.0.1",
 		"playwright": "1.65.1",
 		"prettier": "3.10.1",
 		"prettier-plugin-svelte": "4.2.0",

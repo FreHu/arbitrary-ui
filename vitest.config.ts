@@ -68,6 +68,7 @@ export default defineConfig({
 			node('video', 'packages/video'),
 			node('math', 'packages/math'),
 			node('diagrams', 'packages/diagrams'),
+			node('spreadsheets', 'packages/spreadsheets'),
 			node('shipped', 'packages/shipped'),
 			node('examples', 'packages/examples'),
 			node('web', 'apps/web'),

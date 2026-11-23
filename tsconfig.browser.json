@@ -13,6 +13,7 @@
 		"packages/video/src",
 		"packages/math/src",
 		"packages/diagrams/src",
+		"packages/spreadsheets/src",
 		"packages/shipped/src",
 		"apps/element/src"
 	]

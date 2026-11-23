@@ -116,7 +116,7 @@ text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, else YAML; mar
                                a heatmap, else by shape → TableView / ObjectView / ListView / charts
 ```
 
-npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `pictures`, `video`, `math`, `diagrams`) ← `shipped` ← the apps; `examples` beside them.
+npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `pictures`, `video`, `math`, `diagrams`, `spreadsheets`) ← `shipped` ← the apps; `examples` beside them.
 
 Packages imported by name (`@arbitrary-ui/core/infer/wire`), ship as TypeScript source: specifier = path under `src/` without `.ts`. Svelte modules keep whole name (`@arbitrary-ui/viewer/mount.svelte.ts`, `…/render/Preview.svelte`).
 
@@ -125,6 +125,7 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 - `packages/core/`: reads a document, no components: detection + formatting (`infer/`), opening + combining files (`input/`), UI's words (`i18n/`).
 - `packages/viewer/`: shows a document, for any host. Svelte 5, runes only.
 - `packages/music/`, `packages/pictures/`, `packages/video/`, `packages/math/`, `packages/diagrams/`: the plugins. each README says what it does for reader.
+  - `packages/spreadsheets/`: reads Excel workbooks; not a plugin yet, no host ships it.
 - `packages/shipped/`: plugins a build ships, every host's stylesheet.
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
   - data from other projects or people isn't checked in, whatever its licence: generate an example of its shape instead.

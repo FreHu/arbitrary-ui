@@ -1,0 +1,14 @@
+{
+	"name": "@arbitrary-ui/spreadsheets",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: opens Excel workbooks (.xlsx) as their sheets' tables, with each cell's number format.",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"read-excel-file": "9.3.20"
+	}
+}

@@ -1,0 +1,170 @@
+diff --git a/node_modules/read-excel-file/modules/xlsx/builtInNumberFormats.js b/node_modules/read-excel-file/modules/xlsx/builtInNumberFormats.js
+new file mode 100644
+index 0000000..2a39f2d
+--- /dev/null
++++ b/node_modules/read-excel-file/modules/xlsx/builtInNumberFormats.js
+@@ -0,0 +1,48 @@
++// Holds the format codes of the locale-independent built-in number formats, by ID.
++// A file names these by `numFmtId` alone, without writing the code.
++// ECMA-376 Part 1, §18.8.30 (numFmt). ID `0` ("General") is no format, so it's absent.
++var BUILT_IN_NUMBER_FORMATS = {
++  1: '0',
++  2: '0.00',
++  3: '#,##0',
++  4: '#,##0.00',
++  9: '0%',
++  10: '0.00%',
++  11: '0.00E+00',
++  12: '# ?/?',
++  13: '# ??/??',
++  14: 'mm-dd-yy',
++  15: 'd-mmm-yy',
++  16: 'd-mmm',
++  17: 'mmm-yy',
++  18: 'h:mm AM/PM',
++  19: 'h:mm:ss AM/PM',
++  20: 'h:mm',
++  21: 'h:mm:ss',
++  22: 'm/d/yy h:mm',
++  37: '#,##0 ;(#,##0)',
++  38: '#,##0 ;[Red](#,##0)',
++  39: '#,##0.00;(#,##0.00)',
++  40: '#,##0.00;[Red](#,##0.00)',
++  45: 'mm:ss',
++  46: '[h]:mm:ss',
++  47: 'mmss.0',
++  48: '##0.0E+0',
++  49: '@'
++};
++
++/**
++ * Finds the format code of a cell style, or returns `null` when the cell has no format.
++ * @param {object} [style] — A cell style from `parseStyles()`.
++ * @returns {string|null}
++ */
++export default function getNumberFormatCode(style) {
++  var numberFormat = style && style.numberFormat;
++  if (!numberFormat) {
++    return null;
++  }
++  if (numberFormat.template) {
++    return numberFormat.template === 'General' ? null : numberFormat.template;
++  }
++  return BUILT_IN_NUMBER_FORMATS[numberFormat.id] || null;
++}
+diff --git a/node_modules/read-excel-file/modules/xlsx/parseExcelTimestamp.js b/node_modules/read-excel-file/modules/xlsx/parseExcelTimestamp.js
+index c23c1cd..9cd2479 100644
+--- a/node_modules/read-excel-file/modules/xlsx/parseExcelTimestamp.js
++++ b/node_modules/read-excel-file/modules/xlsx/parseExcelTimestamp.js
+@@ -128,6 +128,6 @@ export default function parseExcelTimestamp(excelSerialDate, epoch1904) {
+     excelSerialDate += (1904 - 1900) * DAYS_IN_YEAR + JANUARY_0TH_1900_DAY + ERRONEOUS_FEBRUARY_29_1990_DAY;
+   }
+   var daysBeforeUnixEpoch = JANUARY_0TH_1900_DAY + ERRONEOUS_FEBRUARY_29_1990_DAY + (1970 - 1900) * DAYS_IN_YEAR + NUMBER_OF_LEAP_YEARS_BETWEEN_1900_AND_1970;
+-  return Math.floor((excelSerialDate - daysBeforeUnixEpoch) * DAY);
++  return Math.round((excelSerialDate - daysBeforeUnixEpoch) * DAY);
+ }
+ //# sourceMappingURL=parseExcelTimestamp.js.map
+\ No newline at end of file
+diff --git a/node_modules/read-excel-file/modules/xlsx/parseSheet.js b/node_modules/read-excel-file/modules/xlsx/parseSheet.js
+index 97de4bb..750b82a 100644
+--- a/node_modules/read-excel-file/modules/xlsx/parseSheet.js
++++ b/node_modules/read-excel-file/modules/xlsx/parseSheet.js
+@@ -7,6 +7,7 @@ function _unsupportedIterableToArray(o, minLen) { if (!o) return; if (typeof o =
+ function _arrayLikeToArray(arr, len) { if (len == null || len > arr.length) len = arr.length; for (var i = 0, arr2 = new Array(len); i < len; i++) arr2[i] = arr[i]; return arr2; }
+ import parseCell, { EMPTY_CELL } from './parseCell.js';
+ import parseCellAddress from './parseCellAddress.js';
++import getNumberFormatCode from './builtInNumberFormats.js';
+ import InvalidSpreadsheetError from './InvalidSpreadsheetError.js';
+ import unescapeXlsxString from './unescapeXlsxString.js';
+ 
+@@ -34,6 +35,8 @@ export default function parseSheet(content, parseXml, _ref) {
+   ];
+ 
+   var rows = [];
++  // Records each non-empty cell's format code at `[row - 1][column - 1]`, when `options.formats` asks for it.
++  var formatsByCell = options.formats ? [] : undefined;
+   var errors = [];
+   var state = createInitialState();
+   return parseXml(content, state, onOpenTag, onCloseTag, onText, onProgress).then(function () {
+@@ -64,6 +67,19 @@ export default function parseSheet(content, parseXml, _ref) {
+         row.push(EMPTY_CELL_VALUE);
+       }
+     }
++    if (formatsByCell) {
++      // Lines the formats up with the rows as they were finally trimmed and padded.
++      var formats = rows.map(function (row, rowIndex) {
++        var rowFormats = formatsByCell[rowIndex] || [];
++        return row.map(function (_, columnIndex) {
++          return rowFormats[columnIndex] || null;
++        });
++      });
++      return {
++        rows: rows,
++        formats: formats
++      };
++    }
+     return rows;
+   });
+   function createInitialState() {
+@@ -287,6 +303,13 @@ export default function parseSheet(content, parseXml, _ref) {
+         }
+         // Add the parsed cell value to the list of cell values in the current row.
+         state.row.push(cell.value);
++        if (formatsByCell && state.c.attributes.s) {
++          var formatCode = getNumberFormatCode(styles[Number(state.c.attributes.s)]);
++          if (formatCode) {
++            var rowFormats = formatsByCell[cell.row - 1] || (formatsByCell[cell.row - 1] = []);
++            rowFormats[cell.column - 1] = formatCode;
++          }
++        }
+         // Update the total non-empty column count.
+         if (cell.column > state.dataColumnCount) {
+           state.dataColumnCount = cell.column;
+diff --git a/node_modules/read-excel-file/modules/xlsx/parseSpreadsheetContents.js b/node_modules/read-excel-file/modules/xlsx/parseSpreadsheetContents.js
+index 6be71ad..a297c28 100644
+--- a/node_modules/read-excel-file/modules/xlsx/parseSpreadsheetContents.js
++++ b/node_modules/read-excel-file/modules/xlsx/parseSpreadsheetContents.js
+@@ -81,9 +81,19 @@ function parseSpreadsheetContents(parseXml, contents_) {
+         checkpoint('end');
+         // Return sheets data.
+         return sheetRelationIdsToRead.map(function (sheetRelationId) {
++          var sheetName = getSheetNameByRelationId(sheetRelationId, spreadsheetInfo.sheets);
++          var sheetData = sheetsData[sheetRelationId];
++          // With `options.formats`, `parseSheet()` returns `{ rows, formats }` instead of the rows.
++          if (options.formats) {
++            return {
++              sheet: sheetName,
++              data: sheetData.rows,
++              formats: sheetData.formats
++            };
++          }
+           return {
+-            sheet: getSheetNameByRelationId(sheetRelationId, spreadsheetInfo.sheets),
+-            data: sheetsData[sheetRelationId]
++            sheet: sheetName,
++            data: sheetData
+           };
+         });
+       });
+diff --git a/node_modules/read-excel-file/types/Options.d.ts b/node_modules/read-excel-file/types/Options.d.ts
+index bb479db..fe08a9c 100644
+--- a/node_modules/read-excel-file/types/Options.d.ts
++++ b/node_modules/read-excel-file/types/Options.d.ts
+@@ -2,4 +2,6 @@ export interface Options<ParsedNumber = number> {
+ 	trim?: boolean;
+ 	parseNumber?: (string: string) => ParsedNumber;
+ 	dateFormat?: string;
++	// Returns each sheet's cell number formats as `formats`, lined up with `data`.
++	formats?: boolean;
+ }
+diff --git a/node_modules/read-excel-file/types/Sheet.d.ts b/node_modules/read-excel-file/types/Sheet.d.ts
+index 751be52..8309517 100644
+--- a/node_modules/read-excel-file/types/Sheet.d.ts
++++ b/node_modules/read-excel-file/types/Sheet.d.ts
+@@ -3,4 +3,6 @@ import type { SheetData } from './SheetData.d.js'
+ export type Sheet<ParsedNumber = number> = {
+ 	sheet: string;
+ 	data: SheetData<ParsedNumber>;
++	// Holds each cell's number format code (`#,##0.00`), lined up with `data`; `null` where a cell has none. Only with `formats: true`.
++	formats?: (string | null)[][];
+ }
