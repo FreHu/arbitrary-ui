@@ -4,7 +4,6 @@
 // table-figures.ts), so an agent that quotes these numbers quotes what the page shows.
 // report.svelte.spec.ts holds the two together.
 import { applyFilters } from '@arbitrary-ui/core/infer/filters';
-import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	type Hint,
@@ -15,10 +14,13 @@ import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { isDurationPath } from '@arbitrary-ui/core/infer/project';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
-	MAX_TABLE_DEPTH,
+	innerPlaces,
+	mayHoldTables,
 	readAsShown,
 	shownTable,
-	type HintAt
+	topPlace,
+	type HintAt,
+	type TablePlace
 } from '@arbitrary-ui/core/infer/shown-table';
 import {
 	aggregate,
@@ -105,31 +107,14 @@ export function reportOf(
 ): ReportTable[] {
 	const { doc, hintAt } = readAsShown(value, hints, schemaHints);
 	const out: ReportTable[] = [];
-	const walk = (
-		v: unknown,
-		path: (string | number)[],
-		key: string | undefined,
-		parent: unknown,
-		depth: number
-	) => {
-		if (depth > MAX_TABLE_DEPTH || (!Array.isArray(v) && !isPlainObject(v)))
-			return;
+	const walk = (v: unknown, place: TablePlace) => {
+		if (!mayHoldTables(v, place)) return;
+		const { key, parent, path } = place;
 		const table = tableReport(v, key, parent, path, hintAt, format);
 		if (table) return void out.push(table);
-		const entries: [string | number, unknown][] = Array.isArray(v)
-			? v.map((x, i) => [i, x])
-			: Object.entries(v);
-		for (const [k, x] of entries)
-			walk(
-				x,
-				[...path, k],
-				typeof k === 'string' ? k : undefined,
-				v,
-				depth + 1
-			);
+		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
 	};
-	const last = at.at(-1);
-	walk(doc, [...at], typeof last === 'string' ? last : undefined, undefined, 0);
+	walk(doc, topPlace(at));
 	return out;
 }
 

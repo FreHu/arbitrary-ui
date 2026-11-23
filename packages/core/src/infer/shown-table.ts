@@ -8,6 +8,7 @@ import {
 	type Conversion
 } from './convert';
 import { rowLists } from './diff';
+import { isPlainObject } from './guards';
 import {
 	EACH,
 	layered,
@@ -29,10 +30,60 @@ import { normalizeRefs } from './refs';
 import { shapeFor, type ColumnKey, type Row, type Shape } from './shape';
 
 /** Limits how deep nesting is searched for tables: none sits this deep. */
-export const MAX_TABLE_DEPTH = 500;
+const MAX_TABLE_DEPTH = 500;
 
 /** Gives each place's hint, the page's over `under`'s. */
 export type HintAt = (path: Path) => Hint | undefined;
+
+/** Describes where a value sits, as a walk looking for the page's tables meets it. */
+export interface TablePlace {
+	path: (string | number)[];
+	/** Names the field the value is under; a list's item has none. */
+	key: string | undefined;
+	parent: unknown;
+	depth: number;
+}
+
+/** Returns the place of a document's top value; `at` is where it sits in the document it was selected from. */
+export function topPlace(at: Path = []): TablePlace {
+	const last = at.at(-1);
+	return {
+		path: [...at],
+		key: typeof last === 'string' ? last : undefined,
+		parent: undefined,
+		depth: 0
+	};
+}
+
+/** Tells whether a table may be at `v` or inside it: an object or a list, nested no deeper than any table sits. */
+export function mayHoldTables(
+	v: unknown,
+	place: TablePlace
+): v is unknown[] | Record<string, unknown> {
+	return (
+		place.depth <= MAX_TABLE_DEPTH && (Array.isArray(v) || isPlainObject(v))
+	);
+}
+
+/** Lists the values `v` holds, each with its field or index and its place, for a walk to go on into. */
+export function innerPlaces(
+	v: unknown[] | Record<string, unknown>,
+	place: TablePlace
+): [string | number, unknown, TablePlace][] {
+	const entries: [string | number, unknown][] = Array.isArray(v)
+		? v.map((x, i) => [i, x])
+		: Object.entries(v);
+	return entries.map(([k, x]) => [
+		k,
+		x,
+		{
+			path: [...place.path, k],
+			key: typeof k === 'string' ? k : undefined,
+			parent: v,
+			depth: place.depth + 1
+		}
+	]);
+}
 
 /**
  * Reads `value` as the viewer does (masks applied, wrappers unwrapped), and gives the hint at each

@@ -6,10 +6,13 @@ import type { Hints, Path } from './hints';
 import { setOwn } from './record';
 import type { ColumnKey, RowKey } from './shape';
 import {
-	MAX_TABLE_DEPTH,
+	innerPlaces,
+	mayHoldTables,
 	readAsShown,
 	shownTable,
-	type HintAt
+	topPlace,
+	type HintAt,
+	type TablePlace
 } from './shown-table';
 
 /** Holds the fields one table gained, and where each goes in its rows. */
@@ -43,34 +46,21 @@ export function withAddedFields(
 	const { doc, hintAt } = readAsShown(value, hints, under);
 	const added: AddedFields[] = [];
 
-	const walk = (
-		v: unknown,
-		path: (string | number)[],
-		key: string | undefined,
-		parent: unknown,
-		depth: number
-	): unknown => {
+	const walk = (v: unknown, place: TablePlace): unknown => {
 		// Past this, nesting is copied as it is.
-		if (depth > MAX_TABLE_DEPTH || (!Array.isArray(v) && !isPlainObject(v)))
-			return v;
-		const table = tableFields(v, key, parent, path, hintAt);
+		if (!mayHoldTables(v, place)) return v;
+		const table = tableFields(v, place, hintAt);
 		let changed = false;
-		const child = (x: unknown, k: string | number) => {
-			const y = walk(
-				x,
-				[...path, k],
-				typeof k === 'string' ? k : undefined,
-				v,
-				depth + 1
-			);
+		const inner = innerPlaces(v, place).map(([k, x, at]) => {
+			const y = walk(x, at);
 			if (y !== x) changed = true;
-			return y;
-		};
+			return [k, y] as const;
+		});
 		let out: unknown[] | Record<string, unknown>;
-		if (Array.isArray(v)) out = v.map(child);
+		if (Array.isArray(v)) out = inner.map(([, y]) => y);
 		else {
 			const o: Record<string, unknown> = {};
-			for (const [k, x] of Object.entries(v)) setOwn(o, k, child(x, k));
+			for (const [k, y] of inner) setOwn(o, String(k), y);
 			out = o;
 		}
 		if (table) {
@@ -85,7 +75,7 @@ export function withAddedFields(
 		}
 		return changed ? out : v;
 	};
-	const out = walk(doc, [], undefined, undefined, 0);
+	const out = walk(doc, topPlace());
 	// Outer tables first, as a reader meets them.
 	added.sort((a, b) => a.path.length - b.path.length);
 	return { value: out, added };
@@ -94,9 +84,7 @@ export function withAddedFields(
 /** Returns the values a table adds to each row, when the value at `path` shows as one and gains any. */
 function tableFields(
 	value: unknown,
-	key: string | undefined,
-	parent: unknown,
-	path: Path,
+	{ path, key, parent }: TablePlace,
 	hintAt: HintAt
 ):
 	| { fields: AddedFields; rows: Map<RowKey, Record<string, unknown>> }
