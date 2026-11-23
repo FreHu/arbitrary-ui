@@ -107,7 +107,7 @@ Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styli
   - test order: [docs/testing.md](../../docs/testing.md#tests-that-share-one-setup).
 - `render/keyboard-testing.ts`: `tabTo(target)` tabs until focus reaches it, `focused()`.
 - `render/FenceTesting.svelte`: fence view printing its code, language, whether page's context reached it. `render/ThrowsTesting.svelte`: view that always throws, for render-failed spec.
-- `render/CounterTesting.svelte`: a plugin's value view that counts its own clicks, for `page-turn.svelte.spec.ts`: a reused table cell must not carry it to the next page's row.
+- `render/CounterTesting.svelte`: a plugin's value view that counts its own clicks, for `reused-cells.svelte.spec.ts`: a reused table cell must not carry it to another row or column.
 - `render/schema-check-testing.svelte.ts`: `proxied(value, files)` holds a document in deep `$state`, as a host might.
 - `render/worker-channel.test.worker.ts`: worker behind `worker-channel.svelte.spec.ts`.
 - snapshots in `render/__snapshots__/`.

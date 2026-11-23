@@ -2013,7 +2013,7 @@
 									style:min-width="{strip.before}px"
 								></th>
 							{/if}
-							{#each strip.shown as c, j (c)}
+							{#each strip.shown as c, j (j)}
 								{@render headCell(c, strip.start + j)}
 							{/each}
 							{#if strip.after > 0}
@@ -2231,7 +2231,7 @@
 			class="group-cell"
 			aria-hidden="true"
 		></td>{/if}
-	{#each strip.shown as c, j (c)}
+	{#each strip.shown as c, j (j)}
 		{@render cell(c, strip.start + j, !strip.lead.length && j === 0)}
 	{/each}
 	{#if strip.after > 0}<td
@@ -2498,9 +2498,10 @@
 						clamp
 					/>
 				{:else}
-					<!-- Made again for each row: rows are reused from page to page, and what a value's
-					     view keeps itself belongs to the row it was made for. -->
-					{#key row.key}
+					<!-- Made again for each row and column: rows are reused from page to page and cells as
+					     the table scrolls sideways, and what a value's view keeps itself belongs to the cell it
+					     was made for. -->
+					{#key `${row.key}\u0001${c}`}
 						<Value
 							value={v}
 							key={pivot && isComparedColumn(c) ? String(row.key) : c}
@@ -2537,7 +2538,10 @@
 				aria-hidden="true"
 			></td>
 		{/if}
-		{#each strip.shown as c, j (c)}
+		<!-- Keyed by place in the window, as the rows are by place on the page: a step sideways fills the
+		     same cells with the columns scrolled into view, about a quarter faster than building them.
+		     The heading and group lines' windows are keyed the same way. -->
+		{#each strip.shown as c, j (j)}
 			{@render dataCell(c, strip.start + j)}
 		{/each}
 		{#if strip.after > 0}

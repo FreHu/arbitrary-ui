@@ -4,8 +4,9 @@ import type { Formatted } from '@arbitrary-ui/core/infer/values';
 import CounterTesting from './CounterTesting.svelte';
 import { bodyRows, show, withPlugin } from './table-testing';
 
-// What a reader did to a row stays with that row: the next page's rows, drawn where the last page's
-// were, start as they would on their own.
+// A table reuses its rows from page to page and its cells as it scrolls sideways. What a reader did to
+// a cell stays with that cell's row and column: the next page's rows, and the columns scrolled into
+// view, start as they would on their own.
 
 withPlugin({
 	name: 'counter',
@@ -90,5 +91,65 @@ describe('turning a page', () => {
 		await expect.poll(() => firstRow().textContent).toContain('Short note 3');
 		expect(document.querySelectorAll('tbody td.open-cell')).toHaveLength(0);
 		expect(open().getAttribute('aria-expanded')).toBe('false');
+	});
+});
+
+describe('scrolling sideways', () => {
+	/**
+	 * Shows a table wide enough to draw a window of its columns, every column alike: a cell reused for
+	 * another column then keeps its kind of view, and only its value changes.
+	 */
+	const COLUMNS = 40;
+	function showWide(value: (r: number, c: number) => unknown, hint: object) {
+		const columns = Array.from({ length: COLUMNS }, (_, c) => `c${c}`);
+		return show(
+			Array.from({ length: 3 }, (_, r) =>
+				Object.fromEntries(columns.map((k, c) => [k, value(r, c)]))
+			),
+			Object.fromEntries([
+				...columns.map((k) => [k, hint]),
+				['$', { pageSize: 3 }]
+			])
+		);
+	}
+
+	const box = () => document.querySelector<HTMLElement>('.au-table-box')!;
+	const firstKey = () =>
+		firstRow().querySelector<HTMLElement>('td[data-key]')?.dataset.key;
+	/** Scrolls the table to `left` and waits for its window of columns to move. */
+	async function scrollTo(left: number) {
+		const before = firstKey();
+		box().scrollLeft = left;
+		box().dispatchEvent(new Event('scroll'));
+		await expect.poll(firstKey).not.toBe(before);
+	}
+	const counted = () =>
+		[...firstRow().querySelectorAll('.counter-testing')].filter((b) =>
+			b.textContent?.trim().endsWith(': 1')
+		);
+	const shownWhole = () =>
+		firstRow().querySelectorAll('button.cell-text[aria-expanded="true"]');
+
+	it('a plugin’s view starts afresh for the column scrolled into its place', async () => {
+		await showWide((r, c) => r * 1000 + c, { format: 'counter' });
+		await userEvent.click(
+			firstRow().querySelector<HTMLButtonElement>('.counter-testing')!
+		);
+		expect(counted()).toHaveLength(1);
+		await scrollTo(box().scrollWidth);
+		expect(counted()).toHaveLength(0);
+	});
+
+	it('a note shown whole doesn’t pass to the column scrolled into its place', async () => {
+		await showWide(
+			(r, c) => `Note ${r}.${c}: ${'a word or two more '.repeat(13)}`,
+			{ width: 300 }
+		);
+		await userEvent.click(
+			firstRow().querySelector<HTMLButtonElement>('button.cell-text')!
+		);
+		expect(shownWhole()).toHaveLength(1);
+		await scrollTo(box().scrollWidth);
+		expect(shownWhole()).toHaveLength(0);
 	});
 });
