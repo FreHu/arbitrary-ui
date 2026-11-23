@@ -17,6 +17,7 @@ import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { chartSvg, svgPng } from './chart-image';
 import { reportOf } from '../report';
 import {
+	closeMenu,
 	hintsOf,
 	pointer,
 	renderOnce,
@@ -190,8 +191,7 @@ describe('the pie chart example', () => {
 						.length
 			)
 			.toBe(3);
-		await userEvent.keyboard('{Escape}');
-		await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+		await closeMenu();
 		const svg = chartSvg(pieFigure())!;
 		const words = [...svg.querySelectorAll(':scope > text')].map(
 			(t) => t.textContent

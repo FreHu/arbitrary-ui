@@ -1,8 +1,8 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { diffFiles } from './diff-files';
+import { TempFolder } from './files-testing';
 
 const EXAMPLE = join(
 	import.meta.dirname,
@@ -10,16 +10,8 @@ const EXAMPLE = join(
 );
 const example = (...names: string[]) => names.map((n) => join(EXAMPLE, n));
 
-let dir: string;
-const write = (files: Record<string, string>) =>
-	Object.entries(files).map(([name, text]) => {
-		writeFileSync(join(dir, name), text);
-		return join(dir, name);
-	});
-
-beforeEach(() => {
-	dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-diff-'));
-});
+const folder = new TempFolder();
+const write = (files: Record<string, string>) => folder.writeAll(files);
 
 describe('diffFiles', () => {
 	const calls = example(
@@ -85,7 +77,7 @@ describe('diffFiles', () => {
 		const utf16 = (s: string) =>
 			Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(s, 'utf16le')]);
 		const [a, b] = ['prices.2026-09.csv', 'prices.2026-10.csv'].map((name) =>
-			join(dir, name)
+			join(folder.dir, name)
 		);
 		writeFileSync(a, utf16('sku,city\nA,Žilina\n'));
 		writeFileSync(b, utf16('sku,city\nA,Košice\n'));

@@ -1,7 +1,7 @@
 // Renders a document as the page does, without the editor, for the render specs.
 import { afterAll, expect } from 'vitest';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { uninstall } from '@arbitrary-ui/core/plugins';
@@ -196,6 +196,29 @@ export function menuLines(): string[] {
 		});
 		return [`» ${[textOf(el), ...icons].join(' ')}`];
 	});
+}
+
+/**
+ * Waits for the frame after a menu shows, and the work it leaves for then: whether the column's
+ * values are all unique, counted once the menu is on screen.
+ */
+export const settled = () =>
+	new Promise((r) =>
+		requestAnimationFrame(() => setTimeout(() => setTimeout(r)))
+	);
+
+/** Right-clicks a heading, as a reader opens its menu, and lists the menu's lines once it has settled. */
+export async function openHeadingMenu(text: string): Promise<string[]> {
+	rightClick(heading(text));
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	await settled();
+	return menuLines();
+}
+
+/** Presses Esc and waits for the menu to go. */
+export async function closeMenu() {
+	await userEvent.keyboard('{Escape}');
+	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
 }
 
 /** Fires a pointer event of `pointerType` (`mouse`, `touch`) at the middle of `target`. */

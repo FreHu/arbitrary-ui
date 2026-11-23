@@ -21,6 +21,12 @@ export class TempFolder {
 			writeFileSync(join(this.dir, name), text);
 		return join(this.dir, Object.keys(files)[0]);
 	}
+
+	/** Writes the files into `dir`; the path of each, in order. */
+	writeAll(files: Record<string, string>): string[] {
+		this.write(files);
+		return Object.keys(files).map((name) => join(this.dir, name));
+	}
 }
 
 /** Builds reading options with the sidecars on and the UI in English, and `more` over them. */

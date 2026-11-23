@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bytes, u16le, u32le } from './binary-testing';
 import {
 	carriedImageOf,
 	decodeBase64,
@@ -114,20 +115,18 @@ describe('inline images', () => {
 });
 
 describe('bitmaps, and images in an Access OLE Object field', () => {
-	const u16 = (n: number) => [n & 0xff, n >> 8];
-	const u32 = (n: number) => [...u16(n & 0xffff), ...u16(n >>> 16)];
-	const text = (s: string) => [...s].map((c) => c.charCodeAt(0));
+	const text = (s: string) => [...bytes(s)];
 	// A 1×1 24-bit BMP: file header, a 40-byte DIB header, one pixel padded to four bytes.
 	const bmp = Uint8Array.from([
 		...text('BM'),
-		...u32(58),
-		...u32(0),
-		...u32(54),
-		...u32(40),
-		...u32(1),
-		...u32(1),
-		...u16(1),
-		...u16(24),
+		...u32le(58),
+		...u32le(0),
+		...u32le(54),
+		...u32le(40),
+		...u32le(1),
+		...u32le(1),
+		...u16le(1),
+		...u16le(24),
 		...new Array(24).fill(0),
 		...[0x20, 0x40, 0x80, 0]
 	]);
@@ -136,21 +135,21 @@ describe('bitmaps, and images in an Access OLE Object field', () => {
 		const names = [...text('Bitmap Image\0'), ...text('Paint.Picture\0')];
 		return Uint8Array.from([
 			...[0x15, 0x1c],
-			...u16(20 + names.length),
-			...u32(2),
-			...u16(13),
-			...u16(14),
-			...u16(20),
-			...u16(33),
-			...u32(0xffffffff),
+			...u16le(20 + names.length),
+			...u32le(2),
+			...u16le(13),
+			...u16le(14),
+			...u16le(20),
+			...u16le(33),
+			...u32le(0xffffffff),
 			...names,
-			...u32(0x0501),
-			...u32(2),
-			...u32(7),
+			...u32le(0x0501),
+			...u32le(2),
+			...u32le(7),
 			...text('PBrush\0'),
-			...u32(0),
-			...u32(0),
-			...u32(file.length),
+			...u32le(0),
+			...u32le(0),
+			...u32le(file.length),
 			...file,
 			...[1, 2, 3, 4]
 		]);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import contacts from '@arbitrary-ui/examples/01-tables/62-contacts-with-rare-fax.json';
@@ -10,22 +10,16 @@ import apiV2 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	bodyRows,
+	closeMenu,
 	heading,
 	hintsOf,
 	menuLines,
+	openHeadingMenu as openMenu,
 	renderOnce,
 	rightClick,
+	settled,
 	show
 } from './table-testing';
-
-/**
- * Waits for the frame after the menu shows, and the work it leaves for then: whether the column's values
- * are all unique, counted once the menu is on screen.
- */
-const settled = () =>
-	new Promise((r) =>
-		requestAnimationFrame(() => setTimeout(() => setTimeout(r)))
-	);
 
 /** Right-clicks a body cell of the column keyed `key`, on the given row. */
 async function openCellMenu(key: string, row = 0) {
@@ -45,15 +39,6 @@ const column = (key: string) =>
 		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
 	);
 
-/** Right-clicks a heading, as a reader opens its menu. */
-async function openMenu(text: string) {
-	const th = heading(text);
-	rightClick(th);
-	await expect.element(page.getByRole('menu')).toBeVisible();
-	await settled();
-	return menuLines();
-}
-
 /** Finds where the text in `el` sits: an empty inline-block as its first child rests on its baseline. */
 function baseline(el: Element): number {
 	const mark = document.createElement('span');
@@ -62,12 +47,6 @@ function baseline(el: Element): number {
 	const y = mark.getBoundingClientRect().bottom;
 	mark.remove();
 	return y;
-}
-
-/** Presses Esc and waits for the menu to go. */
-async function closeMenu() {
-	await userEvent.keyboard('{Escape}');
-	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
 }
 
 describe('the orders table', () => {

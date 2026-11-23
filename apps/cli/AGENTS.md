@@ -39,6 +39,6 @@
 
 - Node specs, one per module (`*.spec.ts` beside it). `cli.ts` has none: put new logic in module under `src/` so a spec reaches it, keep `cli.ts` to flags + output.
 - `src/files-testing.ts`:
-  - `TempFolder`: fresh folder per spec. `write({ name: text })` returns first file's path (the data file).
+  - `TempFolder`: fresh folder per spec. `write({ name: text })` returns first file's path (the data file), `writeAll` every path.
   - `options()`: reading options with sidecars on + English.
 - Run: `npx vitest run --project cli`

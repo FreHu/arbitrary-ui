@@ -100,7 +100,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - `infer/csv-hostile.spec.ts`: CSV that tools upstream got wrong, by how hostile it is. `it.fails` marks a gap still open; a fix makes it fail, and becomes `it`.
 - helpers:
   - `infer/testing.ts`: `EN_UTC` (pinned locale + zone), column/row/label builders, `asTable`.
-  - `infer/binary-testing.ts`: `bytes` builds binary files part by part.
+  - `infer/binary-testing.ts`: `bytes` builds binary files part by part, `box` an MP4 box.
   - `i18n/catalog-testing.ts`: `catalogSpecs`, checks every package's catalogs pass.
   - `testing.ts`: `exampleText` reads a file from `packages/examples`. huge example exists only after `npm run examples` -> test with `hasExample`.
 - benchmarks (`*.bench.ts`): `npx vitest bench --run packages/core/src/infer/infer.bench.ts`; see [docs/development.md](../../docs/development.md).

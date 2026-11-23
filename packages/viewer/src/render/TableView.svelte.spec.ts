@@ -24,10 +24,11 @@ import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json
 import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
 import {
 	bodyRows,
+	closeMenu,
 	dragSideways,
 	heading,
 	hintsOf,
-	menuLines,
+	openHeadingMenu as openMenu,
 	renderOnce,
 	rightClick,
 	selectedCount,
@@ -426,22 +427,6 @@ describe('cells', () => {
 		expect(table().querySelectorAll('.au-expand')).toHaveLength(0);
 	});
 });
-
-/** Right-clicks a heading, as a reader opens its menu: the menu a line per entry, once it has settled. */
-async function openMenu(text: string) {
-	rightClick(heading(text));
-	await expect.element(page.getByRole('menu')).toBeVisible();
-	// The frame after it shows, when it counts whether the column's values are all unique.
-	await new Promise((r) =>
-		requestAnimationFrame(() => setTimeout(() => setTimeout(r)))
-	);
-	return menuLines();
-}
-
-const closeMenu = async () => {
-	await userEvent.keyboard('{Escape}');
-	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
-};
 
 describe('pinned columns', () => {
 	renderOnce(() => show(pinnedUnits, hintsOf(pinnedHints)));

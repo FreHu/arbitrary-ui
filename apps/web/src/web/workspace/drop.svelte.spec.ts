@@ -3,23 +3,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDrop, readEntries, takeDrop, type Dropped } from './drop';
 import { readText } from './folder';
+import { freshFolder, writeFile as file } from './opfs-testing';
 import { deleteEntry, listEntries } from './store';
 import { Workspace } from './workspace.svelte';
 
 const DIR = 'drop-spec';
 let root: FileSystemDirectoryHandle;
-
-async function file(
-	dir: FileSystemDirectoryHandle,
-	name: string,
-	text: string
-) {
-	const h = await dir.getFileHandle(name, { create: true });
-	const w = await h.createWritable();
-	await w.write(text);
-	await w.close();
-	return h;
-}
 
 /** Builds a drop of `handles`, as Chromium's items hand them over. */
 const dropOf = (...handles: FileSystemHandle[]): Dropped => ({
@@ -40,9 +29,7 @@ async function forgetOurs() {
 }
 
 beforeEach(async () => {
-	const opfs = await navigator.storage.getDirectory();
-	await opfs.removeEntry(DIR, { recursive: true }).catch(() => {});
-	root = await opfs.getDirectoryHandle(DIR, { create: true });
+	root = await freshFolder(DIR);
 });
 afterEach(forgetOurs);
 

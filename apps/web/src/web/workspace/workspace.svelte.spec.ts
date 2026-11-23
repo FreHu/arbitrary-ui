@@ -10,6 +10,7 @@ import {
 	type Level
 } from './folder';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { freshFolder, writeFile as file } from './opfs-testing';
 import {
 	deleteEntry,
 	findEntry,
@@ -25,18 +26,6 @@ import { decks } from './test-plugin';
 install(decks);
 
 let root: FileSystemDirectoryHandle;
-
-async function file(
-	dir: FileSystemDirectoryHandle,
-	name: string,
-	text: string | Uint8Array<ArrayBuffer>
-) {
-	const h = await dir.getFileHandle(name, { create: true });
-	const w = await h.createWritable();
-	await w.write(text);
-	await w.close();
-	return h;
-}
 
 /** Takes an entry as stored, less the time it was opened. */
 type Remembered<E> = E extends Entry ? Omit<E, 'openedAt'> : never;
@@ -96,9 +85,7 @@ async function openedFile(
 
 /** Makes an empty folder `ws`, with nothing remembered. */
 async function fresh() {
-	const opfs = await navigator.storage.getDirectory();
-	await opfs.removeEntry('ws', { recursive: true }).catch(() => {});
-	root = await opfs.getDirectoryHandle('ws', { create: true });
+	root = await freshFolder('ws');
 	for (const e of await listEntries()) await deleteEntry(e.id);
 }
 

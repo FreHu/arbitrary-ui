@@ -3,6 +3,11 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
+import {
+	freshFolder,
+	writeFile,
+	writeFiles
+} from '#web/workspace/opfs-testing.ts';
 import { decks } from '#web/workspace/test-plugin.ts';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
@@ -75,19 +80,8 @@ async function rememberFolder(
 		name: 'page-spec'
 	}
 ) {
-	const root = await navigator.storage.getDirectory();
-	await root.removeEntry(as.dir, { recursive: true }).catch(() => {});
-	const top = await root.getDirectoryHandle(as.dir, { create: true });
-	for (const [path, text] of Object.entries(files)) {
-		const parts = path.split('/');
-		let dir = top;
-		for (const p of parts.slice(0, -1))
-			dir = await dir.getDirectoryHandle(p, { create: true });
-		const h = await dir.getFileHandle(parts.at(-1)!, { create: true });
-		const w = await h.createWritable();
-		await w.write(text);
-		await w.close();
-	}
+	const top = await freshFolder(as.dir);
+	await writeFiles(top, files);
 	await putEntry({
 		id: as.id,
 		kind: 'folder',
@@ -176,21 +170,17 @@ describe('the splitter from the keyboard', () => {
 
 describe('files the system opens with the installed app', () => {
 	it('opens each launch’s file, the first and one sent later, remembered as a file picked is', async () => {
-		const root = await navigator.storage.getDirectory();
-		await root.removeEntry('launch-spec', { recursive: true }).catch(() => {});
-		const dir = await root.getDirectoryHandle('launch-spec', { create: true });
-		const write = async (name: string, text: string) => {
-			const h = await dir.getFileHandle(name, { create: true });
-			const w = await h.createWritable();
-			await w.write(text);
-			await w.close();
-			return h;
-		};
-		const orders = await write(
+		const dir = await freshFolder('launch-spec');
+		const orders = await writeFile(
+			dir,
 			'orders.json',
 			'[{"id":1,"city":"Brno"},{"id":2,"city":"Vienna"}]'
 		);
-		const people = await write('people.csv', 'name,age\nAnn,41\nBob,37\n');
+		const people = await writeFile(
+			dir,
+			'people.csv',
+			'name,age\nAnn,41\nBob,37\n'
+		);
 		let consumer: ((p: LaunchParams) => void) | undefined;
 		// Chromium's own is a getter on the prototype: this one, on the window, stands over it.
 		const queue: LaunchQueue = { setConsumer: (c) => (consumer = c) };

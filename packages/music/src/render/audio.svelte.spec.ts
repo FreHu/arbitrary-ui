@@ -17,23 +17,13 @@ import { install } from '@arbitrary-ui/viewer/plugins';
 import { music } from '../viewer';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
-import { wavUri } from './wav-for-specs';
+import { toneFile, toneUri } from './wav-for-specs';
 import { player } from './player.svelte';
 
 install(music);
 
 /** Builds a short 8-bit mono WAV of a tone, as a data: URI. */
-function toneWav(): string {
-	const rate = 8000;
-	return wavUri(
-		Array.from(
-			{ length: rate / 4 },
-			(_, i) => (100 / 127) * Math.sin((2 * Math.PI * 440 * i) / rate)
-		),
-		rate,
-		8
-	);
-}
+const toneWav = () => toneUri(0.25, 100 / 127);
 
 describe('a sound in the data', () => {
 	it('that is the whole document, or a top-level field of it, takes the page; one deeper stays compact', async () => {
@@ -172,9 +162,7 @@ describe('paths to files beside the data', () => {
 		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 	const folder: Record<string, Blob> = {
 		'img/dot.png': new Blob([base64ToBytes(DOT)], { type: 'image/png' }),
-		'clips/tone.wav': new Blob([base64ToBytes(toneWav().split(',')[1])], {
-			type: 'audio/wav'
-		})
+		'clips/tone.wav': toneFile(0.25, 100 / 127)
 	};
 	const value = {
 		photo: 'img/dot.png',

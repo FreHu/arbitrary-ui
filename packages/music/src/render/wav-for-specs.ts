@@ -1,4 +1,24 @@
 // Makes sound for the browser specs: PCM WAV made in the page, as a data: URI the player reads.
+import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
+
+/** Makes a 440 Hz tone, 8-bit at 8 kHz, `seconds` long at `volume` (0 to 1), as a data: URI. */
+export function toneUri(seconds: number, volume: number): string {
+	const rate = 8000;
+	return wavUri(
+		Array.from(
+			{ length: rate * seconds },
+			(_, i) => volume * Math.sin((2 * Math.PI * 440 * i) / rate)
+		),
+		rate,
+		8
+	);
+}
+
+/** Makes the same tone as toneUri, as a WAV file in a folder. */
+export const toneFile = (seconds: number, volume: number) =>
+	new Blob([base64ToBytes(toneUri(seconds, volume).split(',')[1])], {
+		type: 'audio/wav'
+	});
 
 /** Encodes `samples` (−1 to 1) as a mono PCM WAV, 8 or 16 bits. */
 export function wavUri(

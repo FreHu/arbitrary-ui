@@ -83,6 +83,7 @@ running + building: [docs/development.md](../../docs/development.md).
 
 - run as [docs/testing.md](../../docs/testing.md) says: `--project web`, `--project browser apps/web`.
 - `web/workspace/workspace.svelte.spec.ts`: folder logic against browser's private file system (OPFS) - same handles as a picked folder, no picker needed.
+  - `web/workspace/opfs-testing.ts`: `freshFolder(name)` empties a folder there, `writeFile` + `writeFiles` (by path) fill it.
 - `routes/app/page.svelte.spec.ts`: renders whole app page - one document replacing another leaves nothing behind.
 - browser specs run without SvelteKit -> `src/kit-testing/` stands in for `$app/navigation`, `$app/paths`, `$app/state` (aliased in `vitest.config.ts`). `goto` writes to the frame's history.
 - `web/workspace/test-plugin.ts`: made-up plugin (`decks`: `.deck` files + `.notes` companion, several opened as one list) for app plumbing specs, independent of shipped plugins.

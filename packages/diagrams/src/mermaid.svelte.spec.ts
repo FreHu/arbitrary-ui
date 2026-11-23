@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import {
+	closeMenu,
 	renderOnce,
 	showMarkdown,
 	withPlugin
@@ -11,12 +12,6 @@ import { diagrams } from './viewer';
 withPlugin(diagrams);
 
 const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
-
-/** Closes the open menu, so the next test's menu is the only one on the page. */
-async function closeMenu() {
-	await userEvent.keyboard('{Escape}');
-	await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
-}
 
 /** Right-click a drawn chart, look at its menu, and show the block's code under it. */
 async function showCodeFrom(

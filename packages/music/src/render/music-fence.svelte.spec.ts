@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { install } from '@arbitrary-ui/viewer/plugins';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -9,23 +8,12 @@ import '@arbitrary-ui/viewer/render/layout.css';
 import { music } from '../viewer';
 import NowPlaying from './NowPlaying.svelte';
 import { player } from './player.svelte';
-import { wavUri } from './wav-for-specs';
+import { toneFile } from './wav-for-specs';
 
 install(music);
 afterEach(() => player.stop());
 
-const tone = (seconds = 0.5) => {
-	const rate = 8000;
-	const uri = wavUri(
-		Array.from(
-			{ length: rate * seconds },
-			(_, i) => 0.1 * Math.sin((2 * Math.PI * 440 * i) / rate)
-		),
-		rate,
-		8
-	);
-	return new Blob([base64ToBytes(uri.split(',')[1])], { type: 'audio/wav' });
-};
+const tone = (seconds = 0.5) => toneFile(seconds, 0.1);
 
 const folder: Record<string, Blob> = {
 	'songs/01 Morning.wav': tone(),

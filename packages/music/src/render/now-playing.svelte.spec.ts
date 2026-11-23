@@ -7,22 +7,12 @@ import '@arbitrary-ui/viewer/render/layout.css';
 import { music } from '../viewer';
 import NowPlaying from './NowPlaying.svelte';
 import { player } from './player.svelte';
-import { wavUri } from './wav-for-specs';
+import { toneUri } from './wav-for-specs';
 
 install(music);
 
 /** Builds two seconds of a quiet tone, long enough to still play when the checks look. */
-const tone = () => {
-	const rate = 8000;
-	return wavUri(
-		Array.from(
-			{ length: rate * 2 },
-			(_, i) => 0.1 * Math.sin((2 * Math.PI * 440 * i) / rate)
-		),
-		rate,
-		8
-	);
-};
+const tone = () => toneUri(2, 0.1);
 
 describe('the status bar player', () => {
 	it('plays on while another document shows, with the line being sung, and stops from there', async () => {

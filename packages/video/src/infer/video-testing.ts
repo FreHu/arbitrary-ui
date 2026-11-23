@@ -1,6 +1,7 @@
 // Builds video files' headers in specs: Matroska elements and MP4 boxes, as their specs lay
 // them out. Only headers: no frame of picture or sound.
 import {
+	box,
 	bytes,
 	u16be,
 	u32be,
@@ -313,12 +314,6 @@ export function counting(file: Uint8Array) {
 	};
 	return { read, counted };
 }
-
-/** Builds an MP4 box. */
-export const box = (type: string, ...content: (Uint8Array | number[])[]) => {
-	const body = bytes(...content);
-	return bytes(u32be(body.length + 8), type, body);
-};
 
 export interface Mp4Track {
 	handler: 'vide' | 'soun' | 'sbtl';

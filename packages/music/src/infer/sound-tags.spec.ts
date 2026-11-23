@@ -1,24 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import {
+	box,
+	bytes,
+	u32be as be32,
+	u32le as le32
+} from '@arbitrary-ui/core/infer/binary-testing';
 import { soundTags } from './sound-tags';
 
-const bytes = (...parts: (number[] | Uint8Array | string)[]) =>
-	Uint8Array.from(
-		parts.flatMap((p) =>
-			typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : [...p]
-		)
-	);
-const be32 = (n: number) => [
-	n >>> 24,
-	(n >> 16) & 255,
-	(n >> 8) & 255,
-	n & 255
-];
-const le32 = (n: number) => [
-	n & 255,
-	(n >> 8) & 255,
-	(n >> 16) & 255,
-	n >>> 24
-];
 const syncsafe = (n: number) => [
 	(n >> 21) & 127,
 	(n >> 14) & 127,
@@ -277,10 +265,6 @@ describe('soundTags', () => {
 	});
 
 	it("reads an M4A's iTunes atoms: texts, the track and its count, the cover, a free-form tag", () => {
-		const box = (type: string, ...body: (number[] | Uint8Array | string)[]) => {
-			const inner = bytes(...body);
-			return bytes(be32(inner.length + 8), type, inner);
-		};
 		const data = (type: number, ...value: (number[] | Uint8Array | string)[]) =>
 			box('data', be32(type), be32(0), ...value);
 		const utf8 = (s: string) => new TextEncoder().encode(s);
