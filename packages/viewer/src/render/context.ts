@@ -256,24 +256,34 @@ export const layoutKey = (path: Path, part = '') =>
 /** Is not reactive on purpose: tables read it once when made and write it when they change. */
 export const newLayouts = () => new Map<string, TableLayout>();
 
-export const [getSettings, setSettings] = createContext<RenderSettings>();
+const [getSettings, setSettings, hasSettings] = createContext<RenderSettings>();
+export { setSettings };
 
-/** Gets a context's value, or `fallback()`'s outside it (where getting it throws) or when it is unset. */
-function contextOr<T>(get: () => T | undefined, fallback: () => T): T {
+/**
+ * Gets a context's value, or `fallback()`'s when no component above set it, when it is unset, or
+ * outside a component (where Svelte throws). Asks `has` first: `get` on a context nobody set throws
+ * too, and the error's stack trace cost about a third of rendering a table's page when every cell did it.
+ */
+function contextOr<T>(
+	get: () => T | undefined,
+	has: () => boolean,
+	fallback: () => T
+): T {
 	try {
-		return get() ?? fallback();
+		return (has() ? get() : undefined) ?? fallback();
 	} catch {
 		return fallback();
 	}
 }
 
-const [getInTable, setInTable] = createContext<true>();
+const [getInTable, setInTable, hasInTable] = createContext<true>();
 /** Marks what renders below as inside a table: an opened cell's nested tables. */
 export const markInTable = () => setInTable(true);
 /** Tells whether this renders inside another table's row, where the outer table does the scrolling. */
-export const inTable = (): boolean => contextOr(getInTable, () => false);
+export const inTable = (): boolean =>
+	contextOr(getInTable, hasInTable, () => false);
 
-const [getOpenApi, setOpenApi] = createContext<() => boolean>();
+const [getOpenApi, setOpenApi, hasOpenApi] = createContext<() => boolean>();
 /**
  * Marks what renders below as one document, OpenAPI or not (see isOpenApi): the page's, and
  * JSON in a string, which is a document of its own.
@@ -281,10 +291,11 @@ const [getOpenApi, setOpenApi] = createContext<() => boolean>();
 export const markOpenApi = (is: () => boolean) => setOpenApi(is);
 /** Tells whether this renders inside an OpenAPI document, whose descriptions are markdown. */
 export const inOpenApi = (): (() => boolean) =>
-	contextOr(getOpenApi, () => () => false);
+	contextOr(getOpenApi, hasOpenApi, () => () => false);
 
 type Markup = Record<string, Record<string, string>>;
-const [getCellMarkup, setCellMarkup] = createContext<() => Markup>();
+const [getCellMarkup, setCellMarkup, hasCellMarkup] =
+	createContext<() => Markup>();
 /** Marks what renders below as a markdown table: its cells written with markup (see MarkdownBlock). */
 export const markCellMarkup = (markup: () => Markup) => setCellMarkup(markup);
 /** Finds the markdown a cell was written as, by its column and the text it shows; outside a markdown table, none. */
@@ -294,6 +305,7 @@ export function cellMarkup(): (
 ) => string | undefined {
 	const markup = contextOr<(() => Markup) | undefined>(
 		getCellMarkup,
+		hasCellMarkup,
 		() => undefined
 	);
 	return markup
@@ -302,12 +314,12 @@ export function cellMarkup(): (
 		: () => undefined;
 }
 
-const [getCutAt, setCutAt] = createContext<() => Path | undefined>();
+const [getCutAt, setCutAt, hasCutAt] = createContext<() => Path | undefined>();
 /** Marks what renders below as JSON cut short: the path of the value the cut fell inside. */
 export const markCutAt = (at: () => Path | undefined) => setCutAt(at);
 /** Finds the path of the value a cut fell inside, in cut-short JSON rendering above; outside one, none. */
 export const cutAt = (): (() => Path | undefined) =>
-	contextOr(getCutAt, () => () => undefined);
+	contextOr(getCutAt, hasCutAt, () => () => undefined);
 
 /** Tells whether an image is what its document is about, by the key, the object holding it and its path. */
 export type ShownLarge = (
@@ -315,7 +327,8 @@ export type ShownLarge = (
 	parent: unknown,
 	path: Path | undefined
 ) => boolean;
-const [getShownLarge, setShownLarge] = createContext<ShownLarge>();
+const [getShownLarge, setShownLarge, hasShownLarge] =
+	createContext<ShownLarge>();
 /**
  * Marks which images below are what the document is about (an opened picture file's picture),
  * for a plugin's object layout: shown fitted to the pane, not as a thumbnail.
@@ -323,11 +336,11 @@ const [getShownLarge, setShownLarge] = createContext<ShownLarge>();
 export const markShownLarge = (is: ShownLarge) => setShownLarge(is);
 /** Tells whether an image is shown large (see markShownLarge); with no plugin marking any, none is. */
 export const shownLarge = (): ShownLarge =>
-	contextOr(getShownLarge, () => () => false);
+	contextOr(getShownLarge, hasShownLarge, () => () => false);
 
 /** Returns the settings, or defaults when a component renders outside the page (e.g. in tests). */
 export const settings = (): RenderSettings =>
-	contextOr(getSettings, () => ({
+	contextOr(getSettings, hasSettings, () => ({
 		hints: {},
 		format: {},
 		root: undefined,
