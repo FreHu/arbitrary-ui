@@ -1048,11 +1048,13 @@
 		};
 	}
 
+	/** Tells whether the cell shows open in the row below; a pivot's row opens whole. */
+	const cellOpen = (row: Row, column: ColumnKey) =>
+		expanded.has(row.key) && (!!pivot || expanded.get(row.key) === column);
+
 	/** Opens the cell, or closes it when open; other rows stay as they are. */
 	function toggle(row: Row, column: ColumnKey) {
-		const open = expanded.get(row.key);
-		if (open !== undefined && (pivot || open === column))
-			expanded.delete(row.key);
+		if (cellOpen(row, column)) expanded.delete(row.key);
 		else expanded.set(row.key, column);
 	}
 
@@ -2318,8 +2320,7 @@
 						format={(n) => cm.formatted(c, n, row.cells).text}
 					/>
 				{:else if refTarget(v, c)}
-					{@const open =
-						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}
+					{@const open = cellOpen(row, c)}
 					<!-- A reference reads as a link to what it names, and opens it in the row below. -->
 					<button
 						class="au-expand au-ref"
@@ -2339,8 +2340,7 @@
 						{refTarget(v, c)!.name}
 					</button>
 				{:else if longText(v, c)}
-					{@const open =
-						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}
+					{@const open = cellOpen(row, c)}
 					<!-- Too much for a column: a glimpse here, all of it in the row below. -->
 					<button
 						class="au-expand au-long"
@@ -2361,8 +2361,7 @@
 						/>
 					</button>
 				{:else if isComplex(v, c) && imageIn(v, row, c)}
-					{@const open =
-						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}
+					{@const open = cellOpen(row, c)}
 					{@const image = imageIn(v, row, c)!}
 					{@const o = v as Record<string, unknown>}
 					<!-- An object that wraps an image ({ url, width, height }) shows as the image; the rest
@@ -2387,8 +2386,7 @@
 						</button>
 					</span>
 				{:else if isComplex(v, c)}
-					{@const open =
-						expanded.has(row.key) && (!!pivot || expanded.get(row.key) === c)}
+					{@const open = cellOpen(row, c)}
 					{@const list = Array.isArray(unwrap(v))}
 					{@const summary =
 						c === GROUP_ROWS && Array.isArray(v)
