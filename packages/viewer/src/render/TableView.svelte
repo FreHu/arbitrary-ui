@@ -1063,6 +1063,75 @@
 	const imageIn = (v: unknown, row: Row, c: ColumnKey) =>
 		imageField(v, primitiveKey(row, c));
 
+	/** Tells what a data cell shows, in the order the cell checks: the first that holds. */
+	function cellShows(line: TreeNode & { kind: 'leaf' }, c: ColumnKey) {
+		const row = line.row;
+		const v = row.cells[c];
+		if (rv.treeOn && c === KEY_COLUMN) return { as: 'treeKey' } as const;
+		if (v === undefined)
+			return pivot && isComparedColumn(c)
+				? ({ as: 'missing' } as const)
+				: ({ as: 'absent' } as const);
+		if (typeof v === 'object' && v !== null && Object.keys(v).length === 0)
+			return { as: 'empty' } as const;
+		if (isSeries(v)) return { as: 'series', values: v } as const;
+		const ref = refTarget(v, c);
+		if (ref) return { as: 'ref', ref } as const;
+		if (longText(v, c)) return { as: 'long', text: v } as const;
+		if (isComplex(v, c)) {
+			const image = imageIn(v, row, c);
+			return image
+				? ({ as: 'image', image } as const)
+				: ({ as: 'complex' } as const);
+		}
+		const list = listShown(row, c);
+		if (list !== undefined) return { as: 'list', list } as const;
+		return isPrimitive(v)
+			? ({ as: 'primitive' } as const)
+			: ({ as: 'value' } as const);
+	}
+
+	/**
+	 * Works out what a data cell shows and how, in one pass. One derived per cell reads each signal the
+	 * table shares (the column hints, the strip, the document, the path) once: a derived per attribute
+	 * subscribed every cell to each several times, and a page turn removed each subscription with a
+	 * scan of every cell's (see `Strip`'s note on measuring).
+	 */
+	function cellFacts(
+		line: TreeNode & { kind: 'leaf' },
+		c: ColumnKey,
+		i: number
+	) {
+		const row = line.row;
+		const v = row.cells[c];
+		const pos = colourPosition(v, i);
+		const at = pivot ? undefined : cellPath(row, c);
+		const was = wasIn(row, c);
+		return {
+			v,
+			pos,
+			pins: pins.attrs(c),
+			invalid: at && invalidTitle(s, at),
+			dataPath: at && pathAttr(s, at),
+			scaleBg: cellScale(c, v, pos, cm.colourRanges[i]),
+			scaled: !!scaleOf(c) && pos !== undefined,
+			layout: cellLayout(cm.numeric[i], v),
+			treeIndent:
+				c === rv.treeColumn
+					? `${0.75 + line.depth * 1.25 + 1.125}rem`
+					: undefined,
+			treeText: c === rv.treeColumn ? line.label.join(' › ') : undefined,
+			diff: (pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was,
+			was,
+			key: primitiveKey(row, c),
+			parent: parentOf(row, c),
+			path: [...path, row.key, c],
+			hint: cm.columnHints.get(c),
+			delta: deltaOf(row, c),
+			shows: cellShows(line, c)
+		};
+	}
+
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
 		// the start, so opening doesn't make it jump.
@@ -2238,38 +2307,34 @@
 		<!-- One cell; the loops below render the pinned columns and the window's, without a block
 		     per cell to tell a column from a spacer (thousands of them, in nested tables). -->
 		{#snippet dataCell(c: ColumnKey, i: number)}
-			{@const v = row.cells[c]}
-			{@const pos = colourPosition(v, i)}
-			{@const pa = pins.attrs(c)}
-			{@const invalid = pivot ? undefined : invalidTitle(s, cellPath(row, c))}
+			{@const f = cellFacts(line, c, i)}
+			{@const v = f.v}
+			{@const shows = f.shows}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS colour-code numbers. -->
 			<td
 				data-key={c}
-				data-path={pivot ? undefined : pathAttr(s, cellPath(row, c))}
+				data-path={f.dataPath}
 				use:tooltip={[
 					c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
 						? String(row.cells[NOTE_COLUMN])
 						: undefined,
-					invalid
+					f.invalid
 				]
 					.filter(Boolean)
 					.join('\n') || undefined}
-				class:au-invalid={!!invalid}
+				class:au-invalid={!!f.invalid}
 				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells, row.key)}
-				style:--value={pos === undefined ? undefined : String(v)}
-				style:--t={pos === undefined ? undefined : pos.toFixed(4)}
-				style:--scale-bg={cellScale(c, v, pos, cm.colourRanges[i])}
-				class:au-scaled={!!scaleOf(c) && pos !== undefined}
-				style:padding-left={c === rv.treeColumn
-					? `${0.75 + line.depth * 1.25 + 1.125}rem`
-					: undefined}
-				class:au-diff={(pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c))
-					|| wasIn(row, c)}
-				style={pa.style}
-				class="au-td {cellLayout(cm.numeric[i], v)} {pa.class}"
+				style:--value={f.pos === undefined ? undefined : String(v)}
+				style:--t={f.pos === undefined ? undefined : f.pos.toFixed(4)}
+				style:--scale-bg={f.scaleBg}
+				class:au-scaled={f.scaled}
+				style:padding-left={f.treeIndent}
+				class:au-diff={f.diff}
+				style={f.pins.style}
+				class="au-td {f.layout} {f.pins.class}"
 				class:au-sized={!!widthOf(c)}
 			>
-				{#if wasIn(row, c)}
+				{#if f.was}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
 					<span
 						class="au-was was"
@@ -2287,7 +2352,7 @@
 							refocus();
 						}}
 					/>
-				{:else if rv.treeOn && c === KEY_COLUMN}
+				{:else if shows.as === 'treeKey'}
 					<!-- The group lines above carry the rest of the path. -->
 					<span
 						class="key-path"
@@ -2295,7 +2360,7 @@
 					>
 						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
 					</span>
-				{:else if v === undefined && pivot && isComparedColumn(c)}
+				{:else if shows.as === 'missing'}
 					<!-- The cell is tinted (td:has(.missing)); the icon says what the tint means. -->
 					<span
 						class="au-missing missing"
@@ -2308,18 +2373,18 @@
 							aria-hidden="true"
 						/>
 					</span>
-				{:else if v === undefined}
+				{:else if shows.as === 'absent'}
 					<!-- The row has no such field: a faint dot, unlike null, [] and {} which it does have. -->
 					<span class="absent">·</span>
-				{:else if typeof v === 'object' && v !== null && Object.keys(v).length === 0}
+				{:else if shows.as === 'empty'}
 					<EmptyValue list={Array.isArray(v)} />
-				{:else if isSeries(v)}
+				{:else if shows.as === 'series'}
 					<!-- A series reads as its shape and where it ended; every value on hover. -->
 					<Sparkline
-						values={v}
+						values={shows.values}
 						format={(n) => cm.formatted(c, n, row.cells).text}
 					/>
-				{:else if refTarget(v, c)}
+				{:else if shows.as === 'ref'}
 					{@const open = cellOpen(row, c)}
 					<!-- A reference reads as a link to what it names, and opens it in the row below. -->
 					<button
@@ -2337,9 +2402,9 @@
 							name="chevron-right"
 							class="au-expand-chevron line-icon"
 						/>
-						{refTarget(v, c)!.name}
+						{shows.ref.name}
 					</button>
-				{:else if longText(v, c)}
+				{:else if shows.as === 'long'}
 					{@const open = cellOpen(row, c)}
 					<!-- Too much for a column: a glimpse here, all of it in the row below. -->
 					<button
@@ -2353,23 +2418,22 @@
 							class="au-expand-chevron line-icon"
 						/>
 						<Primitive
-							key={primitiveKey(row, c)}
+							key={f.key}
 							value={v}
-							parent={parentOf(row, c)}
-							hint={cm.columnHints.get(c)}
+							parent={f.parent}
+							hint={f.hint}
 							summary
 						/>
 					</button>
-				{:else if isComplex(v, c) && imageIn(v, row, c)}
+				{:else if shows.as === 'image'}
 					{@const open = cellOpen(row, c)}
-					{@const image = imageIn(v, row, c)!}
 					{@const o = v as Record<string, unknown>}
 					<!-- An object that wraps an image ({ url, width, height }) shows as the image; the rest
 					     opens below. -->
 					<span class="au-image-object">
 						<Primitive
-							key={`${primitiveKey(row, c)}.${image}`}
-							value={o[image]}
+							key={`${f.key}.${shows.image}`}
+							value={o[shows.image]}
 							parent={o}
 							clamp
 						/>
@@ -2385,7 +2449,7 @@
 							/>
 						</button>
 					</span>
-				{:else if isComplex(v, c)}
+				{:else if shows.as === 'complex'}
 					{@const open = cellOpen(row, c)}
 					{@const list = Array.isArray(unwrap(v))}
 					{@const summary =
@@ -2410,22 +2474,22 @@
 						</span>
 						<span class="au-bracket">{list ? ']' : '}'}</span>
 					</button>
-				{:else if listShown(row, c) !== undefined}
+				{:else if shows.as === 'list'}
 					<!-- A joined list: each item as its field shows it (a date in the reader's format). -->
 					<Primitive
-						value={listShown(row, c)}
-						hint={{ ...cm.columnHints.get(c), format: 'text' }}
+						value={shows.list}
+						hint={{ ...f.hint, format: 'text' }}
 						{depth}
 						clamp
 					/>
-				{:else if isPrimitive(v)}
+				{:else if shows.as === 'primitive'}
 					<Primitive
-						key={primitiveKey(row, c)}
+						key={f.key}
 						value={v}
-						text={c === rv.treeColumn ? line.label.join(' › ') : undefined}
-						parent={parentOf(row, c)}
-						path={[...path, row.key, c]}
-						hint={cm.columnHints.get(c)}
+						text={f.treeText}
+						parent={f.parent}
+						path={f.path}
+						hint={f.hint}
 						{depth}
 						clamp
 					/>
@@ -2434,13 +2498,13 @@
 						value={v}
 						key={pivot && isComparedColumn(c) ? String(row.key) : c}
 						parent={row.cells}
-						path={[...path, row.key, c]}
-						hint={cm.columnHints.get(c)}
+						path={f.path}
+						hint={f.hint}
 						{depth}
 					/>
 				{/if}
-				{#if deltaOf(row, c)}
-					{@const d = deltaOf(row, c)!}
+				{#if f.delta}
+					{@const d = f.delta}
 					<!-- How far a changed number moved: up green, down red. -->
 					<span
 						class="au-delta delta"
