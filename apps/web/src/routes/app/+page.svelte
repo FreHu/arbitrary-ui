@@ -17,14 +17,9 @@
 	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
 	import { statusBarItems } from '@arbitrary-ui/viewer/plugins';
 	import { parseChangelog } from '#web/changelog/changelog.ts';
-	import { startFreezeRecorder } from '#web/debug/freeze.ts';
-	import {
-		reportText,
-		takeReport,
-		type Report
-	} from '#web/debug/freeze-store.ts';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
+	import FreezeReport from './FreezeReport.svelte';
 	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -163,7 +158,7 @@
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
-	import { sayFailure } from '@arbitrary-ui/viewer/render/in-background';
+	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table-view';
 	import IconFilePlus from '~icons/lucide/file-plus';
@@ -223,36 +218,7 @@
 			this.tab = tab;
 		}
 	}
-	/** Holds a freeze the recorder caught on an earlier visit, shown once. */
-	let frozeLast = $state<Report>();
-	onMount(() => {
-		takeReport()
-			.then((r) => {
-				if (!r) return;
-				frozeLast = r;
-				// In dev the server already has it: the recorder posted it to /__freeze when it saved it.
-				console.warn(`[freeze recorder]\n${reportText(r)}`);
-			})
-			.catch(() => {})
-			.finally(startFreezeRecorder);
-	});
-
-	// A failure nothing handled (a save, an export, a folder that won't list) says so instead of
-	// a click doing nothing. A net under the specific messages, not a replacement for them.
-	onMount(() => {
-		const said = (e: PromiseRejectionEvent) => {
-			const r: unknown = e.reason;
-			// Monaco's cancelled work and aborted fetches aren't failures.
-			if (
-				r instanceof Error
-				&& (r.name === 'Canceled' || r.name === 'AbortError')
-			)
-				return;
-			sayFailure(r);
-		};
-		window.addEventListener('unhandledrejection', said);
-		return () => window.removeEventListener('unhandledrejection', said);
-	});
+	onMount(sayUnhandledFailures);
 
 	const STORE = {
 		text: 'arbitrary-ui:text',
@@ -2423,38 +2389,7 @@
 			{t('app.dropFiles')}
 		</div>
 	{/if}
-	{#if frozeLast}
-		{@const time = frozeLast.at.slice(11, 19)}
-		{@const action = frozeLast.crumbs.at(-1)?.what ?? t('app.frozeNoAction')}
-		<div
-			class="au-freeze-report banner warn screen-only freeze"
-			role="alert"
-		>
-			<span class="freeze-text">
-				{frozeLast.recoveredAfterMs === undefined
-					? t('app.frozeNever', { time, action })
-					: t('app.frozeRecovered', {
-							time,
-							seconds: Math.round(frozeLast.recoveredAfterMs / 1000),
-							action
-						})}
-			</span>
-			<button
-				class="freeze-action framed"
-				onclick={(e) => {
-					copyText(reportText(frozeLast!), e.currentTarget);
-				}}
-			>
-				{t('app.copyReport')}
-			</button>
-			<button
-				class="freeze-action"
-				onclick={() => (frozeLast = undefined)}
-			>
-				{t('app.dismiss')}
-			</button>
-		</div>
-	{/if}
+	<FreezeReport />
 	<header class="header screen-only">
 		<h1 class="title">
 			<!-- The app's home page: the examples and everything opened, as big icons. -->
@@ -2885,31 +2820,6 @@
 			line-height: var(--text-sm--line-height);
 			font-weight: 500;
 			color: var(--color-accent);
-		}
-
-		.freeze {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem;
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		.freeze-text {
-			min-width: 0;
-			flex: 1;
-		}
-		.freeze-action {
-			padding: 0.125rem 0.5rem;
-			border-radius: var(--radius-sm);
-			&.framed {
-				border: 1px solid var(--color-warn-line);
-			}
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-warn-tint);
-				}
-			}
 		}
 
 		.header {
