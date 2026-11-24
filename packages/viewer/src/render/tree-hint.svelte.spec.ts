@@ -177,6 +177,23 @@ describe('a tree hint', () => {
 		).toBeNull();
 	});
 
+	it('Expand all opens 32 levels, no deeper: nobody reads further, and opening it all could freeze the page', async () => {
+		// A file at every level, so no folder is merged with the one inside it.
+		const deep = Array.from({ length: 40 }, (_, level) => ({
+			path: `${Array.from({ length: level + 1 }, (_, i) => `d${i}`).join('/')}/f.md`,
+			size: level
+		}));
+		await show(deep, tree);
+		await expect.poll(() => groups().length).toBe(1);
+		await page.getByRole('button', { name: 'Expand all', exact: true }).click();
+		// The 32 groups opened, and the closed one inside the deepest of them.
+		await expect.poll(() => groups().length).toBe(33);
+		await page
+			.getByRole('button', { name: 'Collapse all', exact: true })
+			.click();
+		await expect.poll(() => groups().length).toBe(1);
+	});
+
 	it('a group line’s right-click menu: the host’s commands on it, then opening or closing all below', async () => {
 		const asked: string[][] = [];
 		const ran: string[] = [];

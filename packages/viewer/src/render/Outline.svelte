@@ -8,6 +8,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from './in-background';
 	import { clampIndex } from './clamp';
+	import { EXPAND_LEVELS } from './expand-levels';
 	import { copyText } from './clipboard';
 	import { DocumentFind } from './document-find.svelte';
 	import FindBox from './FindBox.svelte';
@@ -227,22 +228,25 @@
 		return out;
 	});
 
-	/** Yields the objects and lists below `v`, as far as each one's shown entries reach, `v` included. */
-	function* below(v: unknown) {
-		const todo: unknown[] = [v];
+	/**
+	 * Yields the objects and lists below `v`, as far as each one's shown entries reach, `v` included;
+	 * given `levels`, only that many levels down from `v`.
+	 */
+	function* below(v: unknown, levels = Infinity) {
+		const todo: [unknown, number][] = [[v, 0]];
 		while (todo.length) {
-			const o = todo.pop();
-			if (!sizeOf(o)) continue;
+			const [o, level] = todo.pop()!;
+			if (!sizeOf(o) || level >= levels) continue;
 			yield o as object;
 			for (const [, child] of firstEntries(
 				o as object,
 				shown.get(o as object) ?? STEP
 			))
-				todo.push(child);
+				todo.push([child, level + 1]);
 		}
 	}
 	const expandAll = (v: unknown) => {
-		for (const o of below(v)) open.add(o);
+		for (const o of below(v, EXPAND_LEVELS)) open.add(o);
 	};
 	const collapseAll = (v: unknown) => {
 		for (const o of below(v)) open.delete(o);

@@ -157,7 +157,7 @@ describe('Outline', () => {
 			})
 		);
 
-	it('expands a document nested thousands of levels deep without overflowing', async () => {
+	it('expands a document nested thousands of levels deep 32 levels down, no further', async () => {
 		const DEPTH = 5000;
 		let deep: unknown = 'bottom';
 		for (let i = 0; i < DEPTH; i++) deep = { next: deep };
@@ -173,7 +173,15 @@ describe('Outline', () => {
 			.element(page.getByRole('menuitem', { name: 'Expand all' }))
 			.toHaveFocus();
 		await userEvent.keyboard('{Enter}');
-		await expect.element(page.getByText('"bottom"')).toBeInTheDocument();
+		const deepest = () =>
+			Math.max(
+				...[...document.querySelectorAll<HTMLElement>('[data-outline]')].map(
+					(l) => Number(l.dataset.depth)
+				)
+			);
+		// `deep` is at depth 1; it and the 31 levels under it open, so lines reach depth 33.
+		await expect.poll(deepest).toBe(33);
+		expect(page.getByText('"bottom"').query()).toBeNull();
 	});
 
 	it('searches keys and values, opening the way to each match in turn', async () => {

@@ -36,6 +36,7 @@ import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
 import { hintedFilters, totalText } from './table-figures';
 import { Paged } from './paged.svelte';
+import { EXPAND_LEVELS } from './expand-levels';
 import { toggleIn, type Total } from './table-view';
 
 export interface TreeSource {
@@ -446,18 +447,18 @@ export class RowView {
 
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);
 	toggleGroup = (g: TreeGroup) => toggleIn(this.toggled, g.id);
-	/** Opens or closes `g` and every group below it. */
+	/** Opens or closes `g` and the groups below it, opening at most EXPAND_LEVELS levels. */
 	setOpenBelow = (g: TreeGroup, open: boolean) => this.#setOpen([g], open);
-	/** Opens or closes every group of the tree: what the toolbar's Expand all and Collapse all do. */
+	/** Opens or closes the tree's groups: what the toolbar's Expand all and Collapse all do. Opens at most EXPAND_LEVELS levels. */
 	setOpenAll = (open: boolean) => this.#setOpen(this.tree ?? [], open);
 	#setOpen(nodes: readonly TreeNode[], open: boolean) {
-		const visit = (n: TreeNode) => {
-			if (n.kind !== 'group') return;
+		const visit = (n: TreeNode, level: number) => {
+			if (n.kind !== 'group' || (open && level >= EXPAND_LEVELS)) return;
 			if (this.#openByDefault(n) === open) this.toggled.delete(n.id);
 			else this.toggled.add(n.id);
-			n.children.forEach(visit);
+			for (const c of n.children) visit(c, level + 1);
 		};
-		nodes.forEach(visit);
+		for (const n of nodes) visit(n, 0);
 	}
 
 	/** Holds what gets paged: tree lines, or plain rows. */
