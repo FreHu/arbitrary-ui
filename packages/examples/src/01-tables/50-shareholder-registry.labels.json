@@ -1,7 +1,0 @@
-{
-	"Holder": { "cs": "Akcionář", "sk": "Akcionár", "uk": "Акціонер" },
-	"Notes": { "cs": "Poznámky", "sk": "Poznámky", "uk": "Примітки" },
-	"Amount": { "cs": "Částka", "sk": "Suma", "uk": "Сума" },
-	"Currency": { "cs": "Měna", "sk": "Mena", "uk": "Валюта" },
-	"Metadata": { "cs": "Metadata", "sk": "Metadáta", "uk": "Метадані" }
-}

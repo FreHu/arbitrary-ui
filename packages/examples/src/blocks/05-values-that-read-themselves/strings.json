@@ -16,6 +16,9 @@
 	},
 	"product": {
 		"id": "gid://shopify/Product/7421006350130",
-		"price": { "amount": "24.90", "currencyCode": "EUR" }
+		"price": {
+			"amount": "24.90",
+			"currencyCode": "EUR"
+		}
 	}
 }

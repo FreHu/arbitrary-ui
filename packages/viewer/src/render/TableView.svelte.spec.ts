@@ -19,7 +19,7 @@ import environments from '@arbitrary-ui/examples/04-comparisons/15-environment-c
 import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
 import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
-import customers from '@arbitrary-ui/examples/01-tables/63-customers-with-empty-phones.json';
+import customers from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/empty.json';
 import pinnedUnits from '@arbitrary-ui/examples/01-tables/33-pinned-columns.json';
 import pinnedHints from '@arbitrary-ui/examples/01-tables/33-pinned-columns.hints.json?raw';
 import {

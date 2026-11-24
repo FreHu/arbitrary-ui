@@ -23,8 +23,15 @@
 	"settings": {
 		"theme": "dark",
 		"language": "cs",
-		"notifications": { "email": true, "sms": false, "push": true },
-		"quietHours": { "from": "22:00", "to": "07:00" }
+		"notifications": {
+			"email": true,
+			"sms": false,
+			"push": true
+		},
+		"quietHours": {
+			"from": "22:00",
+			"to": "07:00"
+		}
 	},
 	"bio": "Runs the support desk.\nLikes long hikes and short meetings.",
 	"subscription": {

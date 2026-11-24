@@ -263,6 +263,8 @@ interface MarkdownBlock {
 	hints?: unknown;
 	/** Holds hints for a column of the block's table, by its key: `$.blocks.jobs[].duration`. */
 	columns?: Record<string, unknown>;
+	/** Holds hints by a path inside the block: `$.cities[].profit` is `$.blocks.numbers.cities[].profit`. */
+	paths?: Record<string, unknown>;
 }
 
 /** Holds a block of a markdown page as a file of its own (`blocks/<page>/<name>.<fence>`), with its hints rooted at it. */
@@ -299,6 +301,12 @@ function markdownPage(parts: (string | MarkdownBlock)[]) {
 		for (const [key, hint] of Object.entries(part.columns ?? {})) {
 			hints[`$.blocks.${part.name}[].${key}`] = hint;
 			own[`$[].${key}`] = hint;
+		}
+		for (const [path, hint] of Object.entries(part.paths ?? {})) {
+			if (!path.startsWith('$.'))
+				throw new Error(`${path}: a path starts at $.`);
+			hints[`$.blocks.${part.name}${path.slice(1)}`] = hint;
+			own[path] = hint;
 		}
 		blocks[file] = {
 			text: `${part.text.trim()}\n`,
@@ -2902,7 +2910,7 @@ function deepNesting() {
  * notes in Markdown (tables and lists, over several lines), an amount whose currency changes row
  * by row (yen without decimals), and a JSON dump of past transfers.
  */
-function shareholderRegistryCsv(): string {
+function shareholderRegistryCsv(count: number): string {
 	const r = random(50);
 	const { pick } = r;
 	const start = Date.UTC(2019, 0, 1);
@@ -2910,7 +2918,7 @@ function shareholderRegistryCsv(): string {
 	const CLASSES = ['A', 'B', 'Preferred'];
 	const day = () =>
 		new Date(r.time(start, 7 * 365 * DAY, DAY)).toISOString().slice(0, 10);
-	const rows = Array.from({ length: 1200 }, () => {
+	const rows = Array.from({ length: count }, () => {
 		const id = Array.from({ length: 7 }, () => r.int(0, 15).toString(16)).join(
 			''
 		);
@@ -4072,6 +4080,159 @@ A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and
 	};
 }
 
+const USER_PROFILE = {
+	id: 4821,
+	username: 'cleo.berg',
+	displayName: 'Cleo Berg',
+	email: 'cleo@example.com',
+	avatar: 'https://i.pravatar.cc/120?img=47',
+	homepage: 'https://cleo.example.com',
+	role: 'admin',
+	status: 'active',
+	verified: true,
+	createdAt: '2023-04-12T09:15:00Z',
+	lastLoginAt: 1760340000,
+	favoriteColor: '#7c3aed',
+	roles: ['admin', 'billing', 'support'],
+	address: {
+		street: 'Vinohradská 12',
+		city: 'Prague',
+		zip: '12000',
+		country: 'CZ',
+		lat: 50.0755381,
+		lng: 14.4378005
+	},
+	settings: {
+		theme: 'dark',
+		language: 'cs',
+		notifications: {
+			email: true,
+			sms: false,
+			push: true
+		},
+		quietHours: { from: '22:00', to: '07:00' }
+	},
+	bio: 'Runs the support desk.\nLikes long hikes and short meetings.',
+	subscription: {
+		plan: 'pro',
+		priceMonthly: 19,
+		currency: 'EUR',
+		renewsOn: '2026-11-01'
+	}
+};
+
+const JSON_IN_A_STRING = {
+	webhook: 'order.updated',
+	deliveries: [
+		{
+			id: 'evt_01',
+			status: 'success',
+			responseCode: 200,
+			durationMs: 184,
+			payload:
+				'{"orderId":100231,"status":"shipped","amount":129.9,"currency":"EUR"}'
+		},
+		{
+			id: 'evt_02',
+			status: 'failed',
+			responseCode: 503,
+			durationMs: 30012,
+			payload:
+				'{"orderId":100232,"status":"cancelled","amount":0,"currency":"EUR"}',
+			error: 'Upstream timed out'
+		}
+	],
+	config:
+		'{"retries":3,"backoff":"exponential","endpoints":["https://hooks.example.com/a"]}'
+};
+
+/** Holds look-alike values: the second row's login, site and attachment each hide something. */
+const LOOK_ALIKES = [
+	{ login: 'admin', site: 'paypal.com', attachment: 'invoice.pdf' },
+	// A zero-width space, a Cyrillic a, a character that turns the text's direction.
+	{
+		login: 'admin\u200b',
+		site: 'p\u0430ypal.com',
+		attachment: 'invoice\u202efdp.exe'
+	}
+];
+
+/**
+ * Generates the page on values: what the page reads out of plain strings and numbers (dates,
+ * sizes, links, tokens, embedded JSON, series), and what it marks (empty values, hidden characters).
+ */
+function valuesTutorial(): Example {
+	const page = markdownPage([
+		`# Values that read themselves
+
+Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or a picture. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
+
+## A record
+
+One user's profile. The avatar shows, the home page and e-mail are links, the address opens on a map, \`lastLoginAt\` is a moment though it is a plain number, and the colour is a swatch.`,
+		json(USER_PROFILE, 'profile'),
+		`## Numbers in disguise
+
+Milliseconds since 1970 under a key that says so, durations, sizes, IDs, a pair of coordinates. A gain and a loss in one column shade either side of zero.`,
+		{
+			...json(numbersInDisguise(), 'numbers'),
+			paths: {
+				'$.cities[].profit': { scale: 'diverge' },
+				'$.cities[].visits': { scale: 'bar' }
+			}
+		},
+		`## Strings that hold something else
+
+A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, a picture in base64 or a data address shows, and CSS, SQL and HTML are coloured as code.`,
+		json(stringsWithContent(), 'strings'),
+		`A webhook log stores each payload as a string of JSON. It opens in place, as the object it is.`,
+		json(JSON_IN_A_STRING, 'json-in-strings'),
+		`## A list of numbers is a series
+
+Each stock's last thirty closing prices, as a list in one field. A list of numbers in a cell draws as a sparkline, where it ended beside it; hover it for every value.`,
+		{
+			...json(watchlist(), 'series'),
+			columns: {
+				price: { format: 'money', currency: 'EUR' },
+				last30Days: { format: 'money', currency: 'EUR', label: 'Last 30 days' },
+				change: { format: 'percent', scale: 'diverge' }
+			}
+		},
+		`## Every column a different reading
+
+A shareholder register as a spreadsheet exports it: short hashes, notes written in Markdown over several lines, an amount whose currency changes from row to row, yen without decimals, and a column of JSON.`,
+		{ fence: 'csv', text: shareholderRegistryCsv(12), name: 'register' },
+		`## Empty is three things
+
+A CRM's customers, whose phone is empty in three ways: never asked (no field), cleared by support (\`null\`), left blank on a form (\`""\`). Each shows differently, and the Phone column's filter offers **Empty only** for each kind.`,
+		json(customersWithPhones(), 'empty'),
+		`## What you can't see
+
+Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in \`.pdf\` on screen and in \`.exe\` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies what the data holds.`,
+		json(LOOK_ALIKES, 'look-alikes')
+	]);
+	return {
+		file: '00-getting-started/05-values-that-read-themselves',
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
+		hints: page.hints,
+		labels: {
+			Holder: { cs: 'Akcionář', sk: 'Akcionár', uk: 'Акціонер' },
+			Notes: { cs: 'Poznámky', sk: 'Poznámky', uk: 'Примітки' },
+			Amount: { cs: 'Částka', sk: 'Suma', uk: 'Сума' },
+			Currency: { cs: 'Měna', sk: 'Mena', uk: 'Валюта' },
+			Metadata: { cs: 'Metadata', sk: 'Metadáta', uk: 'Метадані' },
+			login: {
+				cs: 'Přihlašovací jméno',
+				sk: 'Prihlasovacie meno',
+				uk: 'Логін'
+			},
+			site: { cs: 'Web', sk: 'Web', uk: 'Сайт' },
+			attachment: { cs: 'Příloha', sk: 'Príloha', uk: 'Вкладення' }
+		}
+	};
+}
+
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
@@ -4079,6 +4240,7 @@ const examples: Example[] = [
 	chartsTutorial(),
 	whatToolsGetWrong(),
 	apiResponseTutorial(),
+	valuesTutorial(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({
@@ -4177,79 +4339,9 @@ const examples: Example[] = [
 }
 `
 	},
-	{
-		file: '02-objects/05-user-profile',
-		data: {
-			id: 4821,
-			username: 'cleo.berg',
-			displayName: 'Cleo Berg',
-			email: 'cleo@example.com',
-			avatar: 'https://i.pravatar.cc/120?img=47',
-			homepage: 'https://cleo.example.com',
-			role: 'admin',
-			status: 'active',
-			verified: true,
-			createdAt: '2023-04-12T09:15:00Z',
-			lastLoginAt: 1760340000,
-			favoriteColor: '#7c3aed',
-			roles: ['admin', 'billing', 'support'],
-			address: {
-				street: 'Vinohradská 12',
-				city: 'Prague',
-				zip: '12000',
-				country: 'CZ',
-				lat: 50.0755381,
-				lng: 14.4378005
-			},
-			settings: {
-				theme: 'dark',
-				language: 'cs',
-				notifications: {
-					email: true,
-					sms: false,
-					push: true
-				},
-				quietHours: { from: '22:00', to: '07:00' }
-			},
-			bio: 'Runs the support desk.\nLikes long hikes and short meetings.',
-			subscription: {
-				plan: 'pro',
-				priceMonthly: 19,
-				currency: 'EUR',
-				renewsOn: '2026-11-01'
-			}
-		}
-	},
 	{ file: '01-tables/06-large-table', data: orders(2000) },
 	{ file: '01-tables/07-huge-table', data: orders(100_000) },
 	{ file: '12-messy-data/08-problem-child', text: problemText },
-	{
-		file: '03-text-and-encodings/09-json-in-a-string',
-		data: {
-			webhook: 'order.updated',
-			deliveries: [
-				{
-					id: 'evt_01',
-					status: 'success',
-					responseCode: 200,
-					durationMs: 184,
-					payload:
-						'{"orderId":100231,"status":"shipped","amount":129.9,"currency":"EUR"}'
-				},
-				{
-					id: 'evt_02',
-					status: 'failed',
-					responseCode: 503,
-					durationMs: 30012,
-					payload:
-						'{"orderId":100232,"status":"cancelled","amount":0,"currency":"EUR"}',
-					error: 'Upstream timed out'
-				}
-			],
-			config:
-				'{"retries":3,"backoff":"exponential","endpoints":["https://hooks.example.com/a"]}'
-		}
-	},
 	{
 		// i18n bundle: en is complete, fr misses a few keys, de misses more and has one en lacks.
 		file: '04-comparisons/14-translations',
@@ -4638,17 +4730,6 @@ const examples: Example[] = [
 			})
 		)
 	},
-	// A token, base64 JSON, an SVG data URI, bare PNG base64, minified CSS, SQL and HTML.
-	{
-		file: '03-text-and-encodings/22-strings-with-content',
-		data: stringsWithContent()
-	},
-	// Epoch millis under start/end/UTC keys, durations, tuples, a one-number list, ± profit.
-	{
-		file: '03-text-and-encodings/24-numbers-in-disguise',
-		data: numbersInDisguise(),
-		hints: { profit: { scale: 'diverge' }, visits: { scale: 'bar' } }
-	},
 	// 120 columns, wider than any screen; two order IDs repeat.
 	{ file: '01-tables/25-wide-export', data: wideExport() },
 	// Charts open grouped (`groupBy`), drawn (`chart`), measured (`measure`) and stacked (`split`).
@@ -4783,21 +4864,6 @@ const examples: Example[] = [
 			}
 		}
 	},
-	// A list of numbers in a cell is a series: a sparkline and where it ended, every value on hover.
-	{
-		file: '05-charts/39-sparklines',
-		data: watchlist(),
-		hints: {
-			price: { format: 'money', currency: 'EUR' },
-			last30Days: {
-				format: 'money',
-				currency: 'EUR',
-				label: 'Last 30 days'
-			},
-			change: { format: 'percent', scale: 'diverge' }
-		},
-		labels: THING_NAME
-	},
 	// How each group's values spread (`chart: spread`): typical time, how much it varies, the outliers.
 	{
 		file: '05-charts/40-spread-by-group',
@@ -4912,11 +4978,6 @@ const examples: Example[] = [
 	},
 	// A field few rows have starts hidden; the columns button's tooltip names it.
 	{ file: '01-tables/62-contacts-with-rare-fax', data: contacts() },
-	// Empty three ways: the phone filter's "Empty only" tells no field, null and "" apart.
-	{
-		file: '01-tables/63-customers-with-empty-phones',
-		data: customersWithPhones()
-	},
 	// Three rows: every one is in sight, so the toolbar holds only the switch to cards or code.
 	{
 		file: '01-tables/97-on-call-rota',
@@ -5272,38 +5333,6 @@ const examples: Example[] = [
 				cs: 'Text',
 				sk: 'Text',
 				uk: 'Текст'
-			}
-		}
-	},
-	// Every column a different reading: hashes, Markdown notes, amounts in USD, EUR and yen, JSON.
-	{
-		file: '01-tables/50-shareholder-registry',
-		raw: { ext: 'csv', text: shareholderRegistryCsv() },
-		labels: {
-			Holder: {
-				cs: 'Akcionář',
-				sk: 'Akcionár',
-				uk: 'Акціонер'
-			},
-			Notes: {
-				cs: 'Poznámky',
-				sk: 'Poznámky',
-				uk: 'Примітки'
-			},
-			Amount: {
-				cs: 'Částka',
-				sk: 'Suma',
-				uk: 'Сума'
-			},
-			Currency: {
-				cs: 'Měna',
-				sk: 'Mena',
-				uk: 'Валюта'
-			},
-			Metadata: {
-				cs: 'Metadata',
-				sk: 'Metadáta',
-				uk: 'Метадані'
 			}
 		}
 	},

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A new example, Values that read themselves: a profile, numbers in disguise, strings that hold JSON or a token, sparklines, a register of mixed columns, empty values and characters you can't see. It replaces the examples that showed one each, and the Text and encodings category.
 - A new example, Reading an API response: rows inside an envelope, records keyed by ID, rows as arrays, GraphQL, .NET references, OpenAPI pointers and JSON-LD, each a block as the API returns it. It replaces the seven examples that showed one shape each.
 - A code block of data in a markdown page resolves its own `$ref`s and unwraps GraphQL connections and .NET `$values`, as its file would.
 - The Damaged data examples are now Messy data, with the problem child among them; the mixed bag and comment thread examples are gone.

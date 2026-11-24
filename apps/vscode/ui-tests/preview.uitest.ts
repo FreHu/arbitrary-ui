@@ -261,9 +261,11 @@ describe('the preview of a data file', () => {
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 
-			await step('open 05-user-profile.json: the preview switches to it');
+			await step(
+				'open 68-one-part-of-a-response.json: the preview switches to it'
+			);
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, '05-user-profile.json');
+			await openFile(page, '68-one-part-of-a-response.json');
 			await page.waitForTimeout(1000);
 			const text = await previewText(view);
 			assert.ok(!text.includes('ORD-202600001'), 'still shows the orders');

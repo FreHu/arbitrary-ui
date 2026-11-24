@@ -1,8 +1,8 @@
 {
-	"profit": {
+	"$.cities[].profit": {
 		"scale": "diverge"
 	},
-	"visits": {
+	"$.cities[].visits": {
 		"scale": "bar"
 	}
 }
