@@ -10,12 +10,12 @@
 	import { HOME_FOLDER } from './folder-view';
 	import { isHomeTile } from './home';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
-	import IconX from '~icons/lucide/x';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
 	import StatusBar from './StatusBar.svelte';
 	import FolderTools from './FolderTools.svelte';
+	import ClickedFileBar from './ClickedFileBar.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -2095,32 +2095,16 @@
 						aria-label={peeking.doc.name}
 						data-slot={i}
 					>
-						<div class="folder-bar">
-							<span class="detail-name">{peeking.doc.name}</span>
-							<span class="detail-tools">
-								<button
-									id="detail-open"
-									class="segment small-label"
-									onclick={() => {
-										// Taken before the pane goes: `peeking` goes with it.
-										const { open } = peeking;
-										folders.closePeek();
-										open();
-									}}
-								>
-									{t('app.detailOpen')}
-								</button>
-								<button
-									id="detail-close"
-									class="icon-button"
-									use:tooltip={t('app.detailClose')}
-									onclick={() => folders.closePeek()}
-								>
-									<IconX aria-hidden="true" />
-									<span class="sr-only">{t('app.detailClose')}</span>
-								</button>
-							</span>
-						</div>
+						<ClickedFileBar
+							name={peeking.doc.name}
+							onopen={() => {
+								// Taken before the pane goes: `peeking` goes with it.
+								const { open } = peeking;
+								folders.closePeek();
+								open();
+							}}
+							onclose={() => folders.closePeek()}
+						/>
 						<div class="preview-scroll">
 							{#key peeking.doc}
 								<Viewer
@@ -2341,31 +2325,10 @@
 				}
 			}
 		}
-		.folder-bar {
-			display: flex;
-			align-items: center;
-			justify-content: space-between;
-			gap: 0.5rem;
-			padding: 0.375rem 0.75rem;
-			border-bottom: 1px solid var(--color-line);
-		}
 		.detail-pane {
 			display: flex;
 			flex-direction: column;
 			min-height: 0;
-		}
-		.detail-name {
-			min-width: 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			font-size: var(--text-sm);
-		}
-		.detail-tools {
-			display: flex;
-			flex-shrink: 0;
-			align-items: center;
-			gap: 0.25rem;
 		}
 		/* Where what shows sits, in the top bar: the folders first, each a click from showing. */
 		.trail {
