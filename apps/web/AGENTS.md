@@ -27,7 +27,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - what each kind of folder is + does (name, rows, hints, commands, opening a file, address): `folder-kinds.ts` (`FolderKind`; opened folder, examples), home page's in `home.ts`.
   - `folder-view.ts`: what a folder's rows do (commands on a row, on rows picked together).
   - the table's toolbar (how it shows, what its files make together, New file, New folder): `FolderTools.svelte`. the bar over a file clicked beside it: `ClickedFileBar.svelte`.
-  - the path in the top bar (folders above what shows, else its name): `HeaderName.svelte`. the editor cursor's place beside it: `CursorPlace.svelte`.
+  - the path in the top bar (folders above what shows, else its name): `HeaderName.svelte`. the editor cursor's place beside it: `CursorPlace.svelte`. their small text, shown where the bar has room: `top-bar.css`.
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.

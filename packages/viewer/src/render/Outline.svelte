@@ -11,7 +11,7 @@
 	import { EXPAND_LEVELS } from './expand-levels';
 	import { copyText } from './clipboard';
 	import { DocumentFind } from './document-find.svelte';
-	import FindBox from './FindBox.svelte';
+	import DocumentFindBox from './DocumentFindBox.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import { settings, type Reveal } from './context';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -557,15 +557,10 @@
 				class="au-outline-search search"
 				role="search"
 			>
-				<FindBox
-					bind:query={find.query}
-					bind:regex={find.regex}
+				<DocumentFindBox
+					{find}
 					label={t('outline.search')}
-					status={find.status(fmt)}
-					busy={find.searching}
-					problem={find.problem}
-					canStep={!!found?.paths.length}
-					onstep={(by) => find.step(by)}
+					count={fmt}
 					ondown={() => focusLine(current ?? tabStop)}
 				/>
 			</div>{/if}

@@ -2,7 +2,7 @@
 	import { inBackground } from './in-background';
 	import { wrapIndex } from './clamp';
 	import { tooltip } from './tooltip';
-	import FindBox from './FindBox.svelte';
+	import DocumentFindBox from './DocumentFindBox.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import IconSprite from './IconSprite.svelte';
 	import { mergedFieldKind } from './field-kinds';
@@ -639,13 +639,10 @@
 			class="au-structure-search search"
 			role="search"
 		>
-			<FindBox
-				bind:query={find.query}
-				bind:regex={find.regex}
+			<DocumentFindBox
+				{find}
 				label={t('structure.search')}
 				{status}
-				busy={find.searching}
-				problem={find.problem}
 				canStep={tally.rows.length > 0}
 				onstep={(by) => inBackground(go((at ?? (by > 0 ? -1 : 0)) + by))}
 			/>

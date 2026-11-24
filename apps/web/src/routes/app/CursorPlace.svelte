@@ -10,6 +10,7 @@
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import './top-bar.css';
 
 	let {
 		path,
@@ -35,7 +36,7 @@
 </script>
 
 <button
-	class="icon-button cursor-path"
+	class="icon-button top-bar-text cursor-path"
 	class:named
 	use:tooltip={named
 		? t('app.cursorSectionTitle', { path: at })
@@ -51,18 +52,8 @@
 	@layer reset, base, components;
 	@layer components {
 		.cursor-path {
-			display: none;
 			min-width: 0;
-			overflow: hidden;
 			padding: 0 0.25rem;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			@media (width >= 80rem) {
-				display: inline;
-			}
 			/* A markdown document's place, by its headings. */
 			&.named {
 				font-family: var(--font-sans);

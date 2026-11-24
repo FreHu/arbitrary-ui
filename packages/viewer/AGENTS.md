@@ -55,7 +55,7 @@ Markdown:
 
 Find + search:
 
-- one find shared by views: `document-find.svelte.ts` (with `findStatus`, the status line every find shows), `FindBox.svelte`, `FindResults.svelte`. search over every value: `DocumentSearch.svelte`, `value-search.svelte.ts`, `search-runner.ts`, `search.worker.ts`.
+- one find shared by views: `document-find.svelte.ts` (with `findStatus`, the status line every find shows), `FindBox.svelte` (the box), `DocumentFindBox.svelte` (the box wired to a `DocumentFind`: what every view uses), `FindResults.svelte`. search over every value: `DocumentSearch.svelte`, `value-search.svelte.ts`, `search-runner.ts`, `search.worker.ts`.
 - `select` hint's query: `query-select.svelte.ts`, `select-work.ts`, `select.worker.ts`.
 - schema errors on values: `schema-check.svelte.ts`, `validate.worker.ts`, `schema-index.ts`.
 - warnings above the document that name places in its text, each a button to show it in the editor: `PlacesStrip.svelte`, used by `DuplicateKeys.svelte` (keys written twice) and `CsvWarnings.svelte` (what in a CSV's text is out of place: stray quotes read past, one never closed, rows wider than the header, the header written again).

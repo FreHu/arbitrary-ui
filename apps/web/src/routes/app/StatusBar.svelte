@@ -10,7 +10,7 @@
 	import { statusBarItems } from '@arbitrary-ui/viewer/plugins';
 	import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
 	import type { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
-	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
+	import DocumentFindBox from '@arbitrary-ui/viewer/render/DocumentFindBox.svelte';
 	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
@@ -102,16 +102,12 @@
 		class="au-status-bar status-bar"
 	>
 		<div class="au-status-find find">
-			<FindBox
-				bind:query={find.query}
-				bind:regex={find.regex}
+			<DocumentFindBox
+				{find}
 				bind:input
 				label={name ? t('find.placeholderIn', { name }) : t('find.placeholder')}
-				status={find.status((n) => formatCount(n, locale))}
-				busy={find.searching}
-				onstop={() => find.stopSearch()}
-				problem={find.problem}
-				canStep={!!find.found?.paths.length}
+				count={(n) => formatCount(n, locale)}
+				stoppable
 				onstep={(by) => {
 					listOpen = true;
 					find.step(by);

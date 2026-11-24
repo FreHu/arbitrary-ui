@@ -6,6 +6,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { Folders } from './folders.svelte.ts';
+	import './top-bar.css';
 
 	let {
 		folders,
@@ -51,7 +52,7 @@
 	</nav>
 {:else if name}
 	<span
-		class="file-name"
+		class="top-bar-text file-name"
 		use:tooltip={path}
 	>
 		{name}
@@ -62,17 +63,7 @@
 	@layer reset, base, components;
 	@layer components {
 		.file-name {
-			display: none;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
 			color: var(--color-muted);
-			@media (width >= 80rem) {
-				display: inline;
-			}
 		}
 		.trail {
 			min-width: 0;

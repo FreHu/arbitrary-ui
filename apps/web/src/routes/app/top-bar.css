@@ -1,0 +1,18 @@
+/*
+ * Draws the small mono text in the top bar (the file's name, the cursor's place): on one line, cut
+ * short where it runs out of room, and shown only where the bar is wide enough for it.
+ */
+@layer components {
+	.top-bar-text {
+		display: none;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-family: var(--font-mono);
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		@media (width >= 80rem) {
+			display: inline;
+		}
+	}
+}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
-	import FindBox from './FindBox.svelte';
+	import DocumentFindBox from './DocumentFindBox.svelte';
 	import FindResults from './FindResults.svelte';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -147,17 +147,12 @@
 			role="search"
 		>
 			<div class="inner">
-				<FindBox
-					bind:query={find.query}
-					bind:regex={find.regex}
+				<DocumentFindBox
+					{find}
 					bind:input
 					label={t('find.placeholder')}
-					status={find.status(fmt)}
-					busy={find.searching}
-					onstop={() => find.stopSearch()}
-					problem={find.problem}
-					canStep={!!find.found?.paths.length}
-					onstep={(by) => find.step(by)}
+					count={fmt}
+					stoppable
 					onescape={() => inBackground(close())}
 					onclose={() => inBackground(close())}
 					ondown={() =>
@@ -174,7 +169,7 @@
 							id={results}
 						/>
 					{/snippet}
-				</FindBox>
+				</DocumentFindBox>
 			</div>
 		</div>
 	</div>
