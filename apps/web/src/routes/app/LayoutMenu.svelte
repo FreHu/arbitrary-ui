@@ -6,6 +6,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { PANES, type Pane } from './pane-layout.ts';
+	import './segments.css';
 
 	let {
 		panes = $bindable(),

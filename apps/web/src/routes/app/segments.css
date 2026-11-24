@@ -1,0 +1,47 @@
+/*
+ * Draws buttons in a row as one control (`.segment`): a folder's modes, the layout menu's choices, the
+ * clicked file's Open. Framed as the viewer's controls are (controls.css), so a theme's frame and
+ * shadow reach it: the frame on each button, overlapping its neighbour's, the shadow under the row.
+ */
+@layer components {
+	.app {
+		:has(> .segment):not(:has(> :not(.segment))) {
+			box-shadow: var(--control-shadow, none);
+		}
+		/* A segment alone among other things (the clicked file's Open, beside its close): its own. */
+		:has(> :not(.segment)) > .segment:only-of-type {
+			box-shadow: var(--control-shadow, none);
+		}
+		.segment {
+			margin-left: calc(-1 * var(--control-border-width, 1px));
+			padding: 0.25rem 0.625rem;
+			border: var(--control-border-width, 1px) solid
+				var(--control-border-color, var(--color-line));
+			background-color: var(--color-surface);
+			color: var(--color-ink-soft);
+			&:first-child {
+				margin-left: 0;
+				border-top-left-radius: var(--radius-md);
+				border-bottom-left-radius: var(--radius-md);
+			}
+			&:last-child {
+				border-top-right-radius: var(--radius-md);
+				border-bottom-right-radius: var(--radius-md);
+			}
+			&[aria-pressed='true'] {
+				background-color: var(--control-on-background, var(--color-ink));
+				color: var(--control-on-color, var(--color-surface));
+			}
+			/* Over its neighbours, which overlap its edges: the focus ring shows whole. */
+			&:focus-visible {
+				position: relative;
+				z-index: 1;
+			}
+			@media (hover: hover) {
+				&:not([aria-pressed='true']):hover {
+					background-color: var(--color-subtle);
+				}
+			}
+		}
+	}
+}

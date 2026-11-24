@@ -12,6 +12,7 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
 	import type { Folders } from './folders.svelte.ts';
+	import './segments.css';
 
 	let { folders }: { folders: Folders } = $props();
 

@@ -3,6 +3,7 @@
 	import IconX from '~icons/lucide/x';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import './segments.css';
 
 	let {
 		name,
