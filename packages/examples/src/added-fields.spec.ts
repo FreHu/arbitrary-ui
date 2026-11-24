@@ -6,6 +6,8 @@ import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { cols } from '@arbitrary-ui/core/infer/testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
+import arranged from './blocks/01-shaping-a-table/arranged.json?raw';
+import arrangedHints from './blocks/01-shaping-a-table/arranged.hints.json?raw';
 import { examples, loadExample } from './index';
 
 type Rec = Record<string, unknown>;
@@ -35,12 +37,15 @@ function expectOriginalKept(before: Rec[], after: Rec[], fields: string[]) {
 
 describe('a copy with the added fields, of the examples', () => {
 	it("nested orders: the customer's name and the order's line total", async () => {
-		const { name, text, hints } = await example('65-orders-with-added-columns');
-		const copy = copyWithAddedFields(text, name, hints)!;
-		expect(copy.name).toBe('65-orders-with-added-columns.with-fields.json');
+		// Shaping a table's arranged orders, without its mask: a masked field is written masked.
+		const { $ } = JSON.parse(arrangedHints) as Hints;
+		const hints: Hints = { $ };
+		const copy = copyWithAddedFields(arranged, 'arranged.json', hints)!;
+		expect(copy.name).toBe('arranged.with-fields.json');
+		const text = arranged;
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(copy.text) as Rec[];
-		const fields = ['customer.name', 'lineItems[].total:sum'];
+		const fields = ['customer.name', 'customer.email', 'lineItems[].total:sum'];
 		expectOriginalKept(before, after, fields);
 		after.forEach((row, i) => {
 			const o = before[i] as {

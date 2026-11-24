@@ -38,10 +38,7 @@ describe('examples', () => {
 
 	it('load the schema files their schema refers to, and only those', async () => {
 		const byId = (id: string) => examples().find((e) => e.id === id)!;
-		for (const id of [
-			'58-invoices-with-shared-schema',
-			'59-credit-notes-with-shared-schema'
-		]) {
+		for (const id of ['58-invoices-with-shared-schema']) {
 			const loaded = await loadExample(byId(id));
 			expect(Object.keys(loaded.schemaFiles)).toEqual(['common.schema.json']);
 			const hints = schemaHintsOf(loaded.schema, loaded.schemaFiles)!;

@@ -21,13 +21,11 @@ import { format, resolveConfig } from 'prettier';
 import { formatHints, schemaFromData } from './examples/core.ts';
 import {
 	accessLog,
+	LOG_LEVEL,
 	ACCOUNTING_COMMON_SCHEMA,
 	apiResponsesCompared,
 	bankStatementCsv,
 	characterNetwork,
-	contacts,
-	CREDIT_NOTES_SCHEMA,
-	creditNotes,
 	deepNesting,
 	EXPORTED_ORDERS,
 	flights,
@@ -40,7 +38,6 @@ import {
 	KUBERNETES_MANIFESTS,
 	LEGACY_ORDERS_SCHEMA,
 	legacyOrders,
-	LOG_LEVEL,
 	metroMap,
 	mongoOrders,
 	monthlyUnits,
@@ -53,8 +50,6 @@ import {
 	problemText,
 	researchNetwork,
 	rssFeed,
-	SELLER_RATINGS_SCHEMA,
-	sellerRatings,
 	shipmentPage,
 	SHIPPING_API_SCHEMA,
 	shopExportCsv,
@@ -112,12 +107,6 @@ const examples: Example[] = [
 			delete shown.notes;
 			return shown;
 		})
-	},
-	// Columns that aren't in the file: `arbitrary-ui add-fields` writes them into a copy.
-	{
-		file: '01-tables/65-orders-with-added-columns',
-		data: nestedOrders(30),
-		hints: { $: { add: ['customer.name', 'lineItems[].total:sum'] } }
 	},
 	{
 		file: '01-tables/03-orders-with-exchange-rates',
@@ -525,63 +514,6 @@ const examples: Example[] = [
 			}
 		}
 	},
-	{
-		// Identity-provider exports: the same clients and roles, listed in a different order.
-		file: '04-comparisons/18-keycloak-realms',
-		files: Object.fromEntries(
-			(['dev', 'prod'] as const).map((env) => {
-				const prod = env === 'prod';
-				const host = prod ? 'shop.example.com' : 'dev.shop.example.com';
-				const clients = [
-					{
-						clientId: 'shop-web',
-						publicClient: true,
-						redirectUris: [
-							`https://${host}/*`,
-							...(prod ? [] : ['http://localhost:5173/*'])
-						],
-						webOrigins: [`https://${host}`]
-					},
-					{
-						clientId: 'shop-api',
-						publicClient: false,
-						serviceAccountsEnabled: true,
-						attributes: { 'access.token.lifespan': prod ? '300' : '3600' }
-					},
-					{ clientId: 'admin-cli', publicClient: true }
-				];
-				const roles = [
-					'admin',
-					'support',
-					'customer',
-					...(prod ? [] : ['tester'])
-				].map((name) => ({
-					name,
-					composite: name === 'admin'
-				}));
-				return [
-					`realm-export.${env}.json`,
-					{
-						realm: 'shop',
-						enabled: true,
-						sslRequired: prod ? 'all' : 'external',
-						registrationAllowed: !prod,
-						accessTokenLifespan: prod ? 300 : 3600,
-						// Exports don't keep a stable order, which is what makes them hard to compare.
-						clients: prod ? [clients[2], clients[0], clients[1]] : clients,
-						roles: { realm: prod ? roles.reverse() : roles },
-						smtpServer: prod
-							? {
-									host: 'smtp.example.com',
-									port: '587',
-									starttls: 'true'
-								}
-							: {}
-					}
-				];
-			})
-		)
-	},
 	// 120 columns, wider than any screen; two order IDs repeat.
 	{ file: '01-tables/25-wide-export', data: wideExport() },
 	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
@@ -604,12 +536,6 @@ const examples: Example[] = [
 		schema: INVOICES_SCHEMA,
 		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
 	},
-	{
-		file: '01-tables/59-credit-notes-with-shared-schema',
-		data: creditNotes(),
-		schema: CREDIT_NOTES_SCHEMA,
-		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
-	},
 	// An API response whose schema is one $ref into the API's definitions, kept OpenAPI's way.
 	{
 		file: '02-objects/60-api-response-with-components',
@@ -618,13 +544,6 @@ const examples: Example[] = [
 			$ref: 'shipping-api.schema.json#/components/schemas/ShipmentPage'
 		},
 		schemaFiles: { 'shipping-api.schema.json': SHIPPING_API_SCHEMA }
-	},
-	// Ratings out of 5 that all run high: the schema's minimum and maximum set where the shading runs.
-	{
-		file: '01-tables/61-seller-ratings-with-schema',
-		data: sellerRatings(),
-		schema: SELLER_RATINGS_SCHEMA,
-		hints: { rating: { scale: 'shade' }, onTime: { scale: 'bar' } }
 	},
 	// A payment's method is a card, a bank transfer or PayPal, each with its own fields: tabs show which.
 	{
@@ -637,35 +556,6 @@ const examples: Example[] = [
 		file: '02-objects/70-webhook-deliveries',
 		data: webhookDeliveries(),
 		schema: WEBHOOK_SCHEMA
-	},
-	// A field few rows have starts hidden; the columns button's tooltip names it.
-	{ file: '01-tables/62-contacts-with-rare-fax', data: contacts() },
-	// Three rows: every one is in sight, so the toolbar holds only the switch to cards or code.
-	{
-		file: '01-tables/97-on-call-rota',
-		data: [
-			{
-				from: '2026-12-07',
-				to: '2026-12-14',
-				primary: 'Mira Novak',
-				backup: 'Tom Reyes',
-				phone: '+1 202 555 0101'
-			},
-			{
-				from: '2026-12-14',
-				to: '2026-12-21',
-				primary: 'Tom Reyes',
-				backup: 'Priya Shah',
-				phone: '+1 202 555 0102'
-			},
-			{
-				from: '2026-12-21',
-				to: '2026-12-28',
-				primary: 'Priya Shah',
-				backup: 'Mira Novak',
-				phone: '+1 202 555 0103'
-			}
-		]
 	},
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{

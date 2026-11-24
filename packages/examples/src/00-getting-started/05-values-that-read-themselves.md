@@ -989,6 +989,1619 @@ A CRM's customers, whose phone is empty in three ways: never asked (no field), c
 ]
 ```
 
+A field only a few rows have, here a fax number, starts hidden, so it doesn't widen the table for a handful of cells. The columns button above the table says which, and shows it again.
+
+```json #rare
+[
+	{
+		"id": 1,
+		"name": "Ann Berg",
+		"email": "ann.berg@example.com",
+		"phone": "+420 654 966 734",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 2,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 785 276 261",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 3,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 779 662 435",
+		"company": "Berg & Silva",
+		"city": "Oslo"
+	},
+	{
+		"id": 4,
+		"name": "Ann Kowalski",
+		"email": "ann.kowalski@example.com",
+		"phone": "+420 628 253 697",
+		"company": "Novak Logistics",
+		"city": "Warsaw"
+	},
+	{
+		"id": 5,
+		"name": "Ann Horvat",
+		"email": "ann.horvat@example.com",
+		"phone": "+420 725 852 745",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 6,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 657 390 573",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 7,
+		"name": "Filip Smith",
+		"email": "filip.smith@example.com",
+		"phone": "+420 612 521 125",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 8,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 796 536 349",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 9,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 667 117 261",
+		"company": "Horvat Print",
+		"city": "Vienna"
+	},
+	{
+		"id": 10,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 781 117 816",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 11,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 642 476 277",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 12,
+		"name": "Filip Smith",
+		"email": "filip.smith@example.com",
+		"phone": "+420 779 665 903",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 13,
+		"name": "Cleo Müller",
+		"email": "cleo.muller@example.com",
+		"phone": "+420 621 859 834",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 14,
+		"name": "Cleo Müller",
+		"email": "cleo.muller@example.com",
+		"phone": "+420 797 249 884",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 15,
+		"name": "Bob Smith",
+		"email": "bob.smith@example.com",
+		"phone": "+420 637 578 143",
+		"company": "Berg & Silva",
+		"city": "Bratislava"
+	},
+	{
+		"id": 16,
+		"name": "Bob Kowalski",
+		"email": "bob.kowalski@example.com",
+		"phone": "+420 695 510 182",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 17,
+		"name": "Jan Smith",
+		"email": "jan.smith@example.com",
+		"phone": "+420 680 632 766",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 18,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 600 186 576",
+		"company": "Svoboda Legal",
+		"city": "Berlin"
+	},
+	{
+		"id": 19,
+		"name": "Iris Novak",
+		"email": "iris.novak@example.com",
+		"phone": "+420 716 834 227",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 20,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 715 350 408",
+		"company": "Berg & Silva",
+		"city": "Lisbon"
+	},
+	{
+		"id": 21,
+		"name": "Iris Kowalski",
+		"email": "iris.kowalski@example.com",
+		"phone": "+420 692 548 513",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 22,
+		"name": "Dan Horvat",
+		"email": "dan.horvat@example.com",
+		"phone": "+420 737 637 489",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 23,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 753 312 485",
+		"company": "Svoboda Legal",
+		"city": "Warsaw"
+	},
+	{
+		"id": 24,
+		"name": "Eva Novak",
+		"email": "eva.novak@example.com",
+		"phone": "+420 664 874 106",
+		"company": "Horvat Print",
+		"city": "Berlin"
+	},
+	{
+		"id": 25,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 655 778 880",
+		"company": "Berg & Silva",
+		"city": "Vienna"
+	},
+	{
+		"id": 26,
+		"name": "Bob Horvat",
+		"email": "bob.horvat@example.com",
+		"phone": "+420 611 916 224",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 27,
+		"name": "Bob Kowalski",
+		"email": "bob.kowalski@example.com",
+		"phone": "+420 775 735 322",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 28,
+		"name": "Eva Horvat",
+		"email": "eva.horvat@example.com",
+		"phone": "+420 619 475 401",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 29,
+		"name": "Cleo Smith",
+		"email": "cleo.smith@example.com",
+		"phone": "+420 724 549 324",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 30,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 673 749 184",
+		"company": "Horvat Print",
+		"city": "Warsaw",
+		"fax": "+420 460 568 826"
+	},
+	{
+		"id": 31,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 786 976 699",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 32,
+		"name": "Dan Smith",
+		"email": "dan.smith@example.com",
+		"phone": "+420 781 621 197",
+		"company": "Novak Logistics",
+		"city": "Bratislava",
+		"fax": "+420 532 356 214"
+	},
+	{
+		"id": 33,
+		"name": "Dan Müller",
+		"email": "dan.muller@example.com",
+		"phone": "+420 770 161 247",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 34,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 721 289 301",
+		"company": "Novak Logistics",
+		"city": "Warsaw"
+	},
+	{
+		"id": 35,
+		"name": "Cleo Müller",
+		"email": "cleo.muller@example.com",
+		"phone": "+420 716 339 646",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 36,
+		"name": "Hugo Novak",
+		"email": "hugo.novak@example.com",
+		"phone": "+420 773 766 803",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 37,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 668 884 318",
+		"company": "Kowalski Tools",
+		"city": "Oslo"
+	},
+	{
+		"id": 38,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 653 258 600",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 39,
+		"name": "Cleo Smith",
+		"email": "cleo.smith@example.com",
+		"phone": "+420 685 369 501",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 40,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 768 264 960",
+		"company": "Novak Logistics",
+		"city": "Oslo"
+	},
+	{
+		"id": 41,
+		"name": "Dan Smith",
+		"email": "dan.smith@example.com",
+		"phone": "+420 601 590 704",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 42,
+		"name": "Cleo Novak",
+		"email": "cleo.novak@example.com",
+		"phone": "+420 751 701 100",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 43,
+		"name": "Bob Silva",
+		"email": "bob.silva@example.com",
+		"phone": "+420 727 552 565",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 44,
+		"name": "Bob Kowalski",
+		"email": "bob.kowalski@example.com",
+		"phone": "+420 775 178 440",
+		"company": "Berg & Silva",
+		"city": "Lisbon",
+		"fax": "+420 541 831 893"
+	},
+	{
+		"id": 45,
+		"name": "Ann Svoboda",
+		"email": "ann.svoboda@example.com",
+		"phone": "+420 745 547 158",
+		"company": "Kowalski Tools",
+		"city": "Warsaw"
+	},
+	{
+		"id": 46,
+		"name": "Filip Smith",
+		"email": "filip.smith@example.com",
+		"phone": "+420 715 659 222",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 47,
+		"name": "Bob Müller",
+		"email": "bob.muller@example.com",
+		"phone": "+420 624 161 229",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 48,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 656 241 172",
+		"company": "Svoboda Legal",
+		"city": "Lisbon"
+	},
+	{
+		"id": 49,
+		"name": "Cleo Novak",
+		"email": "cleo.novak@example.com",
+		"phone": "+420 662 606 462",
+		"company": "Svoboda Legal",
+		"city": "Lisbon"
+	},
+	{
+		"id": 50,
+		"name": "Bob Silva",
+		"email": "bob.silva@example.com",
+		"phone": "+420 791 708 748",
+		"company": "Novak Logistics",
+		"city": "Warsaw"
+	},
+	{
+		"id": 51,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 689 575 829",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 52,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 667 350 944",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 53,
+		"name": "Ann Kowalski",
+		"email": "ann.kowalski@example.com",
+		"phone": "+420 615 331 543",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 54,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 695 628 940",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 55,
+		"name": "Filip Müller",
+		"email": "filip.muller@example.com",
+		"phone": "+420 790 413 146",
+		"company": "Berg & Silva",
+		"city": "Bratislava"
+	},
+	{
+		"id": 56,
+		"name": "Ann Silva",
+		"email": "ann.silva@example.com",
+		"phone": "+420 712 384 583",
+		"company": "Berg & Silva",
+		"city": "Bratislava"
+	},
+	{
+		"id": 57,
+		"name": "Cleo Smith",
+		"email": "cleo.smith@example.com",
+		"phone": "+420 775 337 885",
+		"company": "Novak Logistics",
+		"city": "Oslo"
+	},
+	{
+		"id": 58,
+		"name": "Hugo Müller",
+		"email": "hugo.muller@example.com",
+		"phone": "+420 738 840 569",
+		"company": "Kowalski Tools",
+		"city": "Warsaw"
+	},
+	{
+		"id": 59,
+		"name": "Hugo Smith",
+		"email": "hugo.smith@example.com",
+		"phone": "+420 695 912 498",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 60,
+		"name": "Dan Silva",
+		"email": "dan.silva@example.com",
+		"phone": "+420 745 713 920",
+		"company": "Berg & Silva",
+		"city": "Berlin"
+	},
+	{
+		"id": 61,
+		"name": "Hugo Horvat",
+		"email": "hugo.horvat@example.com",
+		"phone": "+420 608 237 691",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 62,
+		"name": "Filip Novak",
+		"email": "filip.novak@example.com",
+		"phone": "+420 616 314 374",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 63,
+		"name": "Cleo Kowalski",
+		"email": "cleo.kowalski@example.com",
+		"phone": "+420 663 513 224",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 64,
+		"name": "Cleo Svoboda",
+		"email": "cleo.svoboda@example.com",
+		"phone": "+420 710 259 256",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 65,
+		"name": "Ann Svoboda",
+		"email": "ann.svoboda@example.com",
+		"phone": "+420 666 447 588",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 66,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 621 172 268",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 67,
+		"name": "Filip Smith",
+		"email": "filip.smith@example.com",
+		"phone": "+420 643 258 886",
+		"company": "Svoboda Legal",
+		"city": "Brno"
+	},
+	{
+		"id": 68,
+		"name": "Filip Berg",
+		"email": "filip.berg@example.com",
+		"phone": "+420 742 995 562",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 69,
+		"name": "Bob Silva",
+		"email": "bob.silva@example.com",
+		"phone": "+420 796 384 818",
+		"company": "Berg & Silva",
+		"city": "Vienna"
+	},
+	{
+		"id": 70,
+		"name": "Filip Smith",
+		"email": "filip.smith@example.com",
+		"phone": "+420 631 989 230",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 71,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 675 189 962",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 72,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 767 745 279",
+		"company": "Berg & Silva",
+		"city": "Warsaw"
+	},
+	{
+		"id": 73,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 732 268 349",
+		"company": "Kowalski Tools",
+		"city": "Brno"
+	},
+	{
+		"id": 74,
+		"name": "Hugo Kowalski",
+		"email": "hugo.kowalski@example.com",
+		"phone": "+420 718 990 314",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 75,
+		"name": "Jan Novak",
+		"email": "jan.novak@example.com",
+		"phone": "+420 690 252 352",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 76,
+		"name": "Jan Kowalski",
+		"email": "jan.kowalski@example.com",
+		"phone": "+420 700 387 619",
+		"company": "Horvat Print",
+		"city": "Vienna"
+	},
+	{
+		"id": 77,
+		"name": "Bob Svoboda",
+		"email": "bob.svoboda@example.com",
+		"phone": "+420 701 218 464",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 78,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 742 552 640",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 79,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 710 292 379",
+		"company": "Svoboda Legal",
+		"city": "Brno"
+	},
+	{
+		"id": 80,
+		"name": "Greta Silva",
+		"email": "greta.silva@example.com",
+		"phone": "+420 647 249 163",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 81,
+		"name": "Ann Svoboda",
+		"email": "ann.svoboda@example.com",
+		"phone": "+420 619 257 271",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 82,
+		"name": "Filip Horvat",
+		"email": "filip.horvat@example.com",
+		"phone": "+420 755 404 500",
+		"company": "Kowalski Tools",
+		"city": "Vienna"
+	},
+	{
+		"id": 83,
+		"name": "Jan Svoboda",
+		"email": "jan.svoboda@example.com",
+		"phone": "+420 647 958 181",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 84,
+		"name": "Hugo Svoboda",
+		"email": "hugo.svoboda@example.com",
+		"phone": "+420 706 109 265",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 85,
+		"name": "Dan Smith",
+		"email": "dan.smith@example.com",
+		"phone": "+420 694 309 295",
+		"company": "Horvat Print",
+		"city": "Vienna"
+	},
+	{
+		"id": 86,
+		"name": "Bob Smith",
+		"email": "bob.smith@example.com",
+		"phone": "+420 601 726 158",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 87,
+		"name": "Filip Novak",
+		"email": "filip.novak@example.com",
+		"phone": "+420 703 999 322",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 88,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 766 998 547",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 89,
+		"name": "Jan Berg",
+		"email": "jan.berg@example.com",
+		"phone": "+420 623 198 682",
+		"company": "Berg & Silva",
+		"city": "Warsaw"
+	},
+	{
+		"id": 90,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 712 251 846",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 91,
+		"name": "Cleo Kowalski",
+		"email": "cleo.kowalski@example.com",
+		"phone": "+420 771 865 982",
+		"company": "Novak Logistics",
+		"city": "Warsaw"
+	},
+	{
+		"id": 92,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 703 700 701",
+		"company": "Novak Logistics",
+		"city": "Oslo"
+	},
+	{
+		"id": 93,
+		"name": "Ann Svoboda",
+		"email": "ann.svoboda@example.com",
+		"phone": "+420 796 552 300",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 94,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 712 761 267",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 95,
+		"name": "Greta Müller",
+		"email": "greta.muller@example.com",
+		"phone": "+420 637 911 164",
+		"company": "Novak Logistics",
+		"city": "Lisbon"
+	},
+	{
+		"id": 96,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 788 949 491",
+		"company": "Kowalski Tools",
+		"city": "Warsaw"
+	},
+	{
+		"id": 97,
+		"name": "Dan Silva",
+		"email": "dan.silva@example.com",
+		"phone": "+420 691 999 335",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 98,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 615 791 694",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 99,
+		"name": "Cleo Svoboda",
+		"email": "cleo.svoboda@example.com",
+		"phone": "+420 773 489 889",
+		"company": "Svoboda Legal",
+		"city": "Prague"
+	},
+	{
+		"id": 100,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 679 230 651",
+		"company": "Novak Logistics",
+		"city": "Oslo"
+	},
+	{
+		"id": 101,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 678 169 695",
+		"company": "Horvat Print",
+		"city": "Lisbon"
+	},
+	{
+		"id": 102,
+		"name": "Dan Kowalski",
+		"email": "dan.kowalski@example.com",
+		"phone": "+420 627 128 872",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 103,
+		"name": "Greta Berg",
+		"email": "greta.berg@example.com",
+		"phone": "+420 745 655 400",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 104,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 628 980 184",
+		"company": "Berg & Silva",
+		"city": "Warsaw"
+	},
+	{
+		"id": 105,
+		"name": "Ann Horvat",
+		"email": "ann.horvat@example.com",
+		"phone": "+420 618 193 907",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 106,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 742 711 513",
+		"company": "Berg & Silva",
+		"city": "Berlin"
+	},
+	{
+		"id": 107,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 609 566 960",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 108,
+		"name": "Cleo Horvat",
+		"email": "cleo.horvat@example.com",
+		"phone": "+420 675 589 864",
+		"company": "Horvat Print",
+		"city": "Bratislava"
+	},
+	{
+		"id": 109,
+		"name": "Bob Berg",
+		"email": "bob.berg@example.com",
+		"phone": "+420 662 404 120",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 110,
+		"name": "Dan Smith",
+		"email": "dan.smith@example.com",
+		"phone": "+420 747 328 303",
+		"company": "Berg & Silva",
+		"city": "Oslo"
+	},
+	{
+		"id": 111,
+		"name": "Eva Kowalski",
+		"email": "eva.kowalski@example.com",
+		"phone": "+420 712 182 852",
+		"company": "Berg & Silva",
+		"city": "Bratislava"
+	},
+	{
+		"id": 112,
+		"name": "Eva Novak",
+		"email": "eva.novak@example.com",
+		"phone": "+420 652 397 937",
+		"company": "Novak Logistics",
+		"city": "Warsaw"
+	},
+	{
+		"id": 113,
+		"name": "Ann Silva",
+		"email": "ann.silva@example.com",
+		"phone": "+420 652 936 702",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 114,
+		"name": "Cleo Novak",
+		"email": "cleo.novak@example.com",
+		"phone": "+420 620 722 997",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 115,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 690 263 680",
+		"company": "Svoboda Legal",
+		"city": "Lisbon"
+	},
+	{
+		"id": 116,
+		"name": "Bob Smith",
+		"email": "bob.smith@example.com",
+		"phone": "+420 781 296 517",
+		"company": "Horvat Print",
+		"city": "Vienna"
+	},
+	{
+		"id": 117,
+		"name": "Cleo Silva",
+		"email": "cleo.silva@example.com",
+		"phone": "+420 719 927 142",
+		"company": "Berg & Silva",
+		"city": "Oslo"
+	},
+	{
+		"id": 118,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 727 384 718",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 119,
+		"name": "Bob Svoboda",
+		"email": "bob.svoboda@example.com",
+		"phone": "+420 672 570 668",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 120,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 675 529 688",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 121,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 687 314 947",
+		"company": "Kowalski Tools",
+		"city": "Berlin"
+	},
+	{
+		"id": 122,
+		"name": "Iris Svoboda",
+		"email": "iris.svoboda@example.com",
+		"phone": "+420 627 859 363",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 123,
+		"name": "Ann Berg",
+		"email": "ann.berg@example.com",
+		"phone": "+420 674 768 659",
+		"company": "Novak Logistics",
+		"city": "Vienna",
+		"fax": "+420 525 625 716"
+	},
+	{
+		"id": 124,
+		"name": "Filip Svoboda",
+		"email": "filip.svoboda@example.com",
+		"phone": "+420 752 590 731",
+		"company": "Berg & Silva",
+		"city": "Bratislava"
+	},
+	{
+		"id": 125,
+		"name": "Eva Kowalski",
+		"email": "eva.kowalski@example.com",
+		"phone": "+420 631 590 409",
+		"company": "Svoboda Legal",
+		"city": "Berlin"
+	},
+	{
+		"id": 126,
+		"name": "Bob Silva",
+		"email": "bob.silva@example.com",
+		"phone": "+420 691 737 541",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 127,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 649 291 752",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 128,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 737 594 480",
+		"company": "Svoboda Legal",
+		"city": "Brno"
+	},
+	{
+		"id": 129,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 710 592 171",
+		"company": "Berg & Silva",
+		"city": "Vienna"
+	},
+	{
+		"id": 130,
+		"name": "Bob Müller",
+		"email": "bob.muller@example.com",
+		"phone": "+420 653 291 284",
+		"company": "Kowalski Tools",
+		"city": "Vienna"
+	},
+	{
+		"id": 131,
+		"name": "Filip Svoboda",
+		"email": "filip.svoboda@example.com",
+		"phone": "+420 609 442 803",
+		"company": "Svoboda Legal",
+		"city": "Brno"
+	},
+	{
+		"id": 132,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 615 254 347",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 133,
+		"name": "Greta Novak",
+		"email": "greta.novak@example.com",
+		"phone": "+420 757 348 297",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 134,
+		"name": "Greta Kowalski",
+		"email": "greta.kowalski@example.com",
+		"phone": "+420 625 131 421",
+		"company": "Novak Logistics",
+		"city": "Oslo"
+	},
+	{
+		"id": 135,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 797 409 413",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 136,
+		"name": "Bob Silva",
+		"email": "bob.silva@example.com",
+		"phone": "+420 721 426 128",
+		"company": "Novak Logistics",
+		"city": "Berlin",
+		"fax": "+420 433 725 181"
+	},
+	{
+		"id": 137,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 691 879 946",
+		"company": "Svoboda Legal",
+		"city": "Brno"
+	},
+	{
+		"id": 138,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 742 176 266",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 139,
+		"name": "Ann Kowalski",
+		"email": "ann.kowalski@example.com",
+		"phone": "+420 619 518 135",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 140,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 710 462 961",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 141,
+		"name": "Greta Silva",
+		"email": "greta.silva@example.com",
+		"phone": "+420 762 154 528",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 142,
+		"name": "Ann Horvat",
+		"email": "ann.horvat@example.com",
+		"phone": "+420 751 969 966",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 143,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 616 704 255",
+		"company": "Novak Logistics",
+		"city": "Oslo"
+	},
+	{
+		"id": 144,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 654 522 652",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 145,
+		"name": "Bob Kowalski",
+		"email": "bob.kowalski@example.com",
+		"phone": "+420 776 262 761",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 146,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 634 997 921",
+		"company": "Horvat Print",
+		"city": "Warsaw"
+	},
+	{
+		"id": 147,
+		"name": "Dan Horvat",
+		"email": "dan.horvat@example.com",
+		"phone": "+420 797 452 339",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 148,
+		"name": "Hugo Novak",
+		"email": "hugo.novak@example.com",
+		"phone": "+420 600 179 340",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 149,
+		"name": "Ann Silva",
+		"email": "ann.silva@example.com",
+		"phone": "+420 655 185 261",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 150,
+		"name": "Cleo Svoboda",
+		"email": "cleo.svoboda@example.com",
+		"phone": "+420 616 819 367",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 151,
+		"name": "Jan Novak",
+		"email": "jan.novak@example.com",
+		"phone": "+420 615 215 107",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 152,
+		"name": "Hugo Horvat",
+		"email": "hugo.horvat@example.com",
+		"phone": "+420 759 788 690",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 153,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 686 493 301",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 154,
+		"name": "Cleo Novak",
+		"email": "cleo.novak@example.com",
+		"phone": "+420 788 334 849",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 155,
+		"name": "Eva Svoboda",
+		"email": "eva.svoboda@example.com",
+		"phone": "+420 691 229 138",
+		"company": "Berg & Silva",
+		"city": "Vienna"
+	},
+	{
+		"id": 156,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 603 340 976",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 157,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 723 644 315",
+		"company": "Horvat Print",
+		"city": "Berlin"
+	},
+	{
+		"id": 158,
+		"name": "Eva Smith",
+		"email": "eva.smith@example.com",
+		"phone": "+420 708 578 719",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 159,
+		"name": "Ann Horvat",
+		"email": "ann.horvat@example.com",
+		"phone": "+420 612 525 966",
+		"company": "Novak Logistics",
+		"city": "Bratislava"
+	},
+	{
+		"id": 160,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 674 667 880",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 161,
+		"name": "Cleo Silva",
+		"email": "cleo.silva@example.com",
+		"phone": "+420 784 786 591",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 162,
+		"name": "Cleo Novak",
+		"email": "cleo.novak@example.com",
+		"phone": "+420 799 128 538",
+		"company": "Horvat Print",
+		"city": "Oslo"
+	},
+	{
+		"id": 163,
+		"name": "Eva Silva",
+		"email": "eva.silva@example.com",
+		"phone": "+420 728 919 387",
+		"company": "Novak Logistics",
+		"city": "Prague",
+		"fax": "+420 577 164 895"
+	},
+	{
+		"id": 164,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 628 987 768",
+		"company": "Novak Logistics",
+		"city": "Lisbon"
+	},
+	{
+		"id": 165,
+		"name": "Greta Smith",
+		"email": "greta.smith@example.com",
+		"phone": "+420 612 132 824",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 166,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 735 937 601",
+		"company": "Svoboda Legal",
+		"city": "Berlin"
+	},
+	{
+		"id": 167,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 659 780 799",
+		"company": "Novak Logistics",
+		"city": "Warsaw"
+	},
+	{
+		"id": 168,
+		"name": "Bob Novak",
+		"email": "bob.novak@example.com",
+		"phone": "+420 638 981 244",
+		"company": "Novak Logistics",
+		"city": "Bratislava"
+	},
+	{
+		"id": 169,
+		"name": "Cleo Novak",
+		"email": "cleo.novak@example.com",
+		"phone": "+420 692 683 907",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 170,
+		"name": "Eva Kowalski",
+		"email": "eva.kowalski@example.com",
+		"phone": "+420 690 904 358",
+		"company": "Berg & Silva",
+		"city": "Bratislava"
+	},
+	{
+		"id": 171,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 749 785 496",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 172,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 743 407 116",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 173,
+		"name": "Ann Kowalski",
+		"email": "ann.kowalski@example.com",
+		"phone": "+420 724 294 152",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 174,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 658 296 856",
+		"company": "Kowalski Tools",
+		"city": "Prague"
+	},
+	{
+		"id": 175,
+		"name": "Bob Svoboda",
+		"email": "bob.svoboda@example.com",
+		"phone": "+420 675 557 855",
+		"company": "Berg & Silva",
+		"city": "Brno"
+	},
+	{
+		"id": 176,
+		"name": "Eva Horvat",
+		"email": "eva.horvat@example.com",
+		"phone": "+420 623 957 741",
+		"company": "Novak Logistics",
+		"city": "Berlin"
+	},
+	{
+		"id": 177,
+		"name": "Bob Smith",
+		"email": "bob.smith@example.com",
+		"phone": "+420 744 845 437",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 178,
+		"name": "Jan Smith",
+		"email": "jan.smith@example.com",
+		"phone": "+420 658 842 210",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 179,
+		"name": "Cleo Smith",
+		"email": "cleo.smith@example.com",
+		"phone": "+420 662 435 837",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 180,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 736 346 239",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 181,
+		"name": "Eva Smith",
+		"email": "eva.smith@example.com",
+		"phone": "+420 667 687 957",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 182,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 687 291 596",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 183,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 615 829 318",
+		"company": "Berg & Silva",
+		"city": "Prague"
+	},
+	{
+		"id": 184,
+		"name": "Bob Müller",
+		"email": "bob.muller@example.com",
+		"phone": "+420 718 406 796",
+		"company": "Horvat Print",
+		"city": "Prague"
+	},
+	{
+		"id": 185,
+		"name": "Ann Müller",
+		"email": "ann.muller@example.com",
+		"phone": "+420 688 938 918",
+		"company": "Berg & Silva",
+		"city": "Berlin"
+	},
+	{
+		"id": 186,
+		"name": "Eva Novak",
+		"email": "eva.novak@example.com",
+		"phone": "+420 720 511 157",
+		"company": "Horvat Print",
+		"city": "Berlin"
+	},
+	{
+		"id": 187,
+		"name": "Iris Smith",
+		"email": "iris.smith@example.com",
+		"phone": "+420 715 420 987",
+		"company": "Kowalski Tools",
+		"city": "Vienna"
+	},
+	{
+		"id": 188,
+		"name": "Ann Kowalski",
+		"email": "ann.kowalski@example.com",
+		"phone": "+420 784 793 560",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 189,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 676 991 442",
+		"company": "Kowalski Tools",
+		"city": "Brno"
+	},
+	{
+		"id": 190,
+		"name": "Greta Berg",
+		"email": "greta.berg@example.com",
+		"phone": "+420 711 293 200",
+		"company": "Horvat Print",
+		"city": "Brno"
+	},
+	{
+		"id": 191,
+		"name": "Filip Novak",
+		"email": "filip.novak@example.com",
+		"phone": "+420 623 659 947",
+		"company": "Novak Logistics",
+		"city": "Lisbon"
+	},
+	{
+		"id": 192,
+		"name": "Bob Svoboda",
+		"email": "bob.svoboda@example.com",
+		"phone": "+420 726 781 846",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 193,
+		"name": "Ann Kowalski",
+		"email": "ann.kowalski@example.com",
+		"phone": "+420 782 306 565",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 194,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 790 745 694",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 195,
+		"name": "Dan Novak",
+		"email": "dan.novak@example.com",
+		"phone": "+420 677 366 116",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 196,
+		"name": "Jan Kowalski",
+		"email": "jan.kowalski@example.com",
+		"phone": "+420 714 165 729",
+		"company": "Novak Logistics",
+		"city": "Prague"
+	},
+	{
+		"id": 197,
+		"name": "Filip Smith",
+		"email": "filip.smith@example.com",
+		"phone": "+420 633 213 535",
+		"company": "Novak Logistics",
+		"city": "Brno"
+	},
+	{
+		"id": 198,
+		"name": "Ann Novak",
+		"email": "ann.novak@example.com",
+		"phone": "+420 668 798 275",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 199,
+		"name": "Ann Smith",
+		"email": "ann.smith@example.com",
+		"phone": "+420 695 234 225",
+		"company": "Novak Logistics",
+		"city": "Vienna"
+	},
+	{
+		"id": 200,
+		"name": "Bob Müller",
+		"email": "bob.muller@example.com",
+		"phone": "+420 697 159 653",
+		"company": "Horvat Print",
+		"city": "Vienna"
+	}
+]
+```
+
 ## What you can't see
 
 Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in `.pdf` on screen and in `.exe` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies what the data holds.

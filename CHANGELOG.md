@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- Examples that showed one behaviour each are gone: the credit notes, seller ratings, contacts with a rare fax, orders with added columns, the on-call rota and the Keycloak realms. Values that read themselves shows the rare column.
 - A new example, More formats: syslog, a Java app's log, logfmt, a sitemap, a Maven POM and DynamoDB and Firestore exports, each a block as its tool writes it. It replaces the seven examples that showed one each.
 - A new example, More charts: stacked bars, a pie, a treemap, lines over time, spreads, quadrants, a heatmap and candlesticks, each a block with the hints that draw it. It replaces the Charts category.
 - A new example, Values that read themselves: a profile, numbers in disguise, strings that hold JSON or a token, sparklines, a register of mixed columns, empty values and characters you can't see. It replaces the examples that showed one each, and the Text and encodings category.

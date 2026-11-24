@@ -10,8 +10,8 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import shopCsv from '@arbitrary-ui/examples/01-tables/42-csv-export.csv?raw';
 import Preview from './Preview.svelte';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import addedText from '@arbitrary-ui/examples/01-tables/65-orders-with-added-columns.json?raw';
-import addedHints from '@arbitrary-ui/examples/01-tables/65-orders-with-added-columns.hints.json?raw';
+import addedText from '@arbitrary-ui/examples/blocks/01-shaping-a-table/arranged.json?raw';
+import addedHints from '@arbitrary-ui/examples/blocks/01-shaping-a-table/arranged.hints.json?raw';
 import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
 import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
 import translations from '@arbitrary-ui/examples/04-comparisons/14-translations.json';
@@ -630,7 +630,7 @@ describe('computed columns', () => {
 			);
 		};
 		const names = column('Customer Name');
-		expect(names.length).toBeGreaterThan(10);
+		expect(names.length).toBe(8);
 		expect(names).toEqual(
 			copy.slice(0, names.length).map((r) => r['customer.name'])
 		);

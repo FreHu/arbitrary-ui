@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import contacts from '@arbitrary-ui/examples/01-tables/62-contacts-with-rare-fax.json';
+import contacts from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/rare.json';
 import jsonLines from '@arbitrary-ui/examples/10-logs/43-json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import apiV1 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v1.json';

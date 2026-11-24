@@ -3,6 +3,7 @@ import { csv } from '../lib/text-formats.ts';
 import { type Example } from './example.ts';
 import {
 	cloudBill,
+	contacts,
 	customersWithPhones,
 	dynamoScan,
 	firestoreDocuments,
@@ -589,6 +590,8 @@ A shareholder register as a spreadsheet exports it: short hashes, notes written 
 
 A CRM's customers, whose phone is empty in three ways: never asked (no field), cleared by support (\`null\`), left blank on a form (\`""\`). Each shows differently, and the Phone column's filter offers **Empty only** for each kind.`,
 		json(customersWithPhones(), 'empty'),
+		`A field only a few rows have, here a fax number, starts hidden, so it doesn't widen the table for a handful of cells. The columns button above the table says which, and shows it again.`,
+		json(contacts(), 'rare'),
 		`## What you can't see
 
 Two rows that look the same. In the second, the login ends in a character of no width, the site's second letter is a Cyrillic letter that looks like a Latin a, and the attachment's name turns its own direction, so it ends in \`.pdf\` on screen and in \`.exe\` in the data. Each is marked where it sits; hover the mark for the character. Copying the value copies what the data holds.`,

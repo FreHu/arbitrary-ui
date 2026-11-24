@@ -68,9 +68,9 @@ describe("the examples' shared labels", () => {
 			'Клієнт'
 		);
 		// The tables' own, nearer.
-		expect((await wording('62-contacts-with-rare-fax', 'sk')).name?.label).toBe(
-			'Meno'
-		);
+		expect(
+			(await wording('02-orders-with-nested-objects', 'sk')).name?.label
+		).toBe('Meno');
 		// An example's own, over both.
 		expect((await wording('33-pinned-columns', 'sk')).name?.label).toBe(
 			'Názov'

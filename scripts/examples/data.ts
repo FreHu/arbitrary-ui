@@ -796,54 +796,6 @@ export const INVOICES_SCHEMA = {
 	}
 };
 
-/** Generates credit notes from the same system: other fields, the same shared types. */
-export function creditNotes() {
-	const r = random(59);
-	const start = Date.UTC(2026, 2, 1);
-	return Array.from({ length: 18 }, (_, i) => ({
-		cn_no: `DN-2026-${String(31 + i).padStart(4, '0')}`,
-		inv_no: `FV-2026-${String(r.int(412, 471)).padStart(4, '0')}`,
-		iss: new Date(r.time(start, 60 * DAY, DAY)).toISOString().slice(0, 10),
-		st: r.pick(['P', 'S', 'D']),
-		buy: accountingParty(r),
-		refund: -cents(10 + r.small() * 900),
-		ccy: r.pick(['EUR', 'CZK']),
-		rsn: r.pick([
-			'Returned goods',
-			'Price corrected',
-			'Damaged in transit',
-			'Duplicate invoice'
-		])
-	}));
-}
-
-export const CREDIT_NOTES_SCHEMA = {
-	$schema: 'https://json-schema.org/draft/2020-12/schema',
-	title: 'Credit note export',
-	type: 'array',
-	items: {
-		type: 'object',
-		properties: {
-			cn_no: { type: 'string', title: 'Credit note' },
-			inv_no: {
-				type: 'string',
-				title: 'Invoice',
-				description: 'The invoice it corrects'
-			},
-			iss: { $ref: `${COMMON}/date`, title: 'Issued' },
-			st: { $ref: `${COMMON}/documentStatus` },
-			buy: { $ref: `${COMMON}/party`, title: 'Customer' },
-			refund: {
-				$ref: `${COMMON}/amount`,
-				title: 'Refund',
-				description: 'Negative: what goes back to the customer'
-			},
-			ccy: { $ref: `${COMMON}/currency` },
-			rsn: { type: 'string', title: 'Reason' }
-		}
-	}
-};
-
 /**
  * Generates a page of a shipping API's response. Its schema is one line pointing into the API's own
  * definitions, kept as an OpenAPI document keeps them, under `components/schemas`.
@@ -872,73 +824,6 @@ export function shipmentPage() {
 		}
 	};
 }
-
-/**
- * Generates a marketplace's sellers, rated out of 5. Ratings run high, as they do on every marketplace,
- * so by their own spread the worst-rated shop would look terrible; the schema's 1 to 5 says otherwise.
- */
-export function sellerRatings() {
-	const r = random(61);
-	const shops = [
-		'Kávovar.cz',
-		'Bike Point Brno',
-		'Zahrada Online',
-		'Hračky Ostrava',
-		'Pet Shop Praha',
-		'Outdoor Sever',
-		'Knihy Dobrovský',
-		'Elektro Plus',
-		'Bylinky a čaje',
-		'Fotolab',
-		'Sport Kutná Hora',
-		'Domácí potřeby'
-	];
-	return shops.map((shop) => ({
-		shop,
-		rating: round(r.between(3.6, 4.95), 1),
-		reviews: Math.round(20 + r.small() * 4000),
-		onTime: round(r.between(78, 99.5), 1),
-		dispatch: `PT${r.pick([4, 12, 18, 24, 24, 48, 72])}H`
-	}));
-}
-
-export const SELLER_RATINGS_SCHEMA = {
-	$schema: 'https://json-schema.org/draft/2020-12/schema',
-	title: 'Seller ratings',
-	type: 'array',
-	items: {
-		type: 'object',
-		properties: {
-			shop: { type: 'string', title: 'Shop' },
-			rating: {
-				type: 'number',
-				title: 'Rating',
-				description: 'Average of the customers’ stars, 1 to 5',
-				minimum: 1,
-				maximum: 5,
-				multipleOf: 0.1
-			},
-			reviews: {
-				type: 'integer',
-				title: 'Reviews',
-				minimum: 0
-			},
-			onTime: {
-				type: 'number',
-				title: 'Shipped on time (%)',
-				minimum: 0,
-				maximum: 100,
-				multipleOf: 0.1
-			},
-			dispatch: {
-				type: 'string',
-				format: 'duration',
-				title: 'Usual dispatch',
-				description: 'From the order to the parcel leaving the shop'
-			}
-		}
-	}
-};
 
 /**
  * Generates a shop's payments, each paid by card, bank transfer or PayPal: one `method` field whose fields
@@ -2180,12 +2065,6 @@ export function customersWithPhones() {
 		};
 	});
 }
-
-export const LOG_LEVEL = {
-	dev: 'debug',
-	staging: 'info',
-	prod: 'warn'
-};
 
 /**
  * Generates ten levels of tables inside tables: company → departments → projects → epics → sprints →
@@ -3543,3 +3422,10 @@ export function loadTest() {
 		)
 	};
 }
+
+/** Holds each environment's log level, for the environment config example. */
+export const LOG_LEVEL = {
+	dev: 'debug',
+	staging: 'info',
+	prod: 'warn'
+};
