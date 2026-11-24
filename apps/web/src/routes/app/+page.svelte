@@ -18,6 +18,8 @@
 	import ClickedFileBar from './ClickedFileBar.svelte';
 	import HeaderName from './HeaderName.svelte';
 	import CursorPlace from './CursorPlace.svelte';
+	import HintsPane from './HintsPane.svelte';
+	import EditorPlaceholder from './EditorPlaceholder.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -30,7 +32,6 @@
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
-	import { HINTS_URI } from '#web/editor/uris.ts';
 	import {
 		examples,
 		exampleGroups,
@@ -124,7 +125,6 @@
 	import EncodingNotice from './EncodingNotice.svelte';
 	import SharedLabels from './SharedLabels.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
-	import HintReference from './HintReference.svelte';
 	import {
 		Workspace,
 		isCurrent,
@@ -173,8 +173,7 @@
 		split: 'arbitrary-ui:split',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
-		hintReference: 'arbitrary-ui:hint-reference',
-		referenceShare: 'arbitrary-ui:reference-share'
+		hintReference: 'arbitrary-ui:hint-reference'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -1024,30 +1023,12 @@
 	let findInput = $state<HTMLInputElement>();
 	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
-	/** Holds where the hints editor's cursor rests, for the reference beside it. */
-	let hintsCursor = $state<number>();
 	/** Holds whether the hints reference beside the Hints tab is shown, as the reader last left it. */
 	let hintReference = $state(load(STORE.hintReference) === 'on');
 	$effect(() => {
 		if (hintReference) save(STORE.hintReference, 'on');
 		else remove(STORE.hintReference);
 	});
-	/** Holds the reference's share of the hints tab, in percent; under the hints where the tab is narrow. */
-	let referenceShare = $state(
-		Math.min(85, Math.max(15, Number(load(STORE.referenceShare)) || 40))
-	);
-	$effect(() => save(STORE.referenceShare, String(Math.round(referenceShare))));
-	let hintsSplitEl = $state<HTMLElement>();
-	let hintsSplitWidth = $state(0);
-	const referenceStacked = $derived(
-		hintsSplitWidth > 0 && hintsSplitWidth < 640
-	);
-	function referenceAt(e: PointerEvent) {
-		const r = hintsSplitEl!.getBoundingClientRect();
-		return referenceStacked
-			? ((r.bottom - e.clientY) / r.height) * 100
-			: ((r.right - e.clientX) / r.width) * 100;
-	}
 	$effect(() => {
 		void shownName;
 		cursorPath = undefined;
@@ -1474,55 +1455,16 @@
 							(cursorPath = pathAt(text, offset, parsed.format))}
 					/>
 				{:else if id === 'hints'}
-					<div
-						bind:this={hintsSplitEl}
-						bind:clientWidth={hintsSplitWidth}
-						class="hints-split"
-						class:referenced={hintReference}
-						class:stacked={referenceStacked}
-						style:--reference="{referenceShare}%"
-					>
-						<div class="hints-editor">
-							<MonacoEditor
-								bind:this={pane.of.hints}
-								share="hints"
-								bind:value={hintsText}
-								{dark}
-								look="{display.look} {fonts}"
-								uri={HINTS_URI}
-								oncursor={(offset) => (hintsCursor = offset)}
-							/>
-							{#if !hintsText.trim()}
-								<div class="placeholder">
-									{`{
-  "amount": { "format": "money", "currency": "EUR" },
-  "$.orders[].internalId": { "hidden": true },
-  "orders": { "columns": ["id", "customer", "amount"] }
-}`}
-								</div>
-							{/if}
-						</div>
-						{#if hintReference}
-							<Splitter
-								bind:value={referenceShare}
-								bind:dragging
-								across={referenceStacked}
-								min={MIN_SPLIT}
-								max={100 - MIN_SPLIT}
-								reset={40}
-								step={2}
-								at={referenceAt}
-								label={t('app.resizeReference')}
-								title={t('app.resizeSplitTitle')}
-							/>
-							<HintReference
-								text={hintsText}
-								offset={hintsCursor}
-								format={settings.format}
-								theme={settings.theme}
-							/>
-						{/if}
-					</div>
+					<HintsPane
+						bind:text={hintsText}
+						bind:editor={pane.of.hints}
+						bind:dragging
+						{dark}
+						look="{display.look} {fonts}"
+						reference={hintReference}
+						format={settings.format}
+						theme={settings.theme}
+					/>
 				{:else if id === 'css'}
 					<MonacoEditor
 						bind:this={pane.of.css}
@@ -1533,11 +1475,11 @@
 						language="css"
 					/>
 					{#if !css.trim()}
-						<div class="placeholder">
+						<EditorPlaceholder>
 							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
    .au-chip .au-label .au-value .au-section, [data-key="…"] */
 .au-td[data-key="amount"] { font-weight: 600; }`}
-						</div>
+						</EditorPlaceholder>
 					{/if}
 				{:else}
 					<div class="labels">
@@ -1554,12 +1496,12 @@
 								look="{display.look} {fonts}"
 							/>
 							{#if !labels.text.trim()}
-								<div class="placeholder">
+								<EditorPlaceholder>
 									{`{
   "amount": "${t('app.labelsSampleLabel')}",
   "status": { "label": "…", "values": { "paid": "…" } }
 }`}
-								</div>
+								</EditorPlaceholder>
 							{/if}
 						</div>
 					</div>
@@ -2402,37 +2344,6 @@
 			padding: 0.25rem 0.5rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
-		}
-		/* The reference beside the hints where the pane is wide, under them where it isn't. */
-		.hints-split {
-			display: grid;
-			grid-template-rows: 100%;
-			height: 100%;
-			&.referenced {
-				grid-template-columns: minmax(0, 1fr) auto minmax(0, var(--reference));
-			}
-			&.referenced.stacked {
-				grid-template-rows: minmax(0, 1fr) auto minmax(0, var(--reference));
-				grid-template-columns: minmax(0, 1fr);
-			}
-		}
-		.hints-editor {
-			position: relative;
-			min-width: 0;
-			min-height: 0;
-		}
-		.placeholder {
-			pointer-events: none;
-			position: absolute;
-			top: 0;
-			right: 0;
-			left: 3.5rem;
-			padding: 0.25rem;
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			line-height: 1.25rem;
-			white-space: pre;
-			color: var(--color-muted);
 		}
 		.labels {
 			display: flex;

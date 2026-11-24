@@ -1,0 +1,132 @@
+<script lang="ts">
+	/**
+	 * Shows the Hints tab: the hints editor and, when asked for, the reference for the hint under the
+	 * cursor, beside the hints where the pane is wide and under them where it isn't.
+	 */
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+	import { load, save } from '@arbitrary-ui/core/input/storage';
+	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
+	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
+	import { HINTS_URI } from '#web/editor/uris.ts';
+	import EditorPlaceholder from './EditorPlaceholder.svelte';
+	import HintReference from './HintReference.svelte';
+
+	let {
+		text = $bindable(),
+		editor = $bindable(),
+		dark,
+		look,
+		reference,
+		format,
+		theme,
+		dragging = $bindable(false)
+	}: {
+		/** Holds the hints file's text. */
+		text: string;
+		/** Holds the editor, for the tab's Format button. */
+		editor?: MonacoEditor;
+		dark: boolean;
+		look: string;
+		/** Shows the reference beside the hints. */
+		reference: boolean;
+		format: FormatOptions;
+		theme: string;
+		dragging?: boolean;
+	} = $props();
+
+	const KEY = 'arbitrary-ui:reference-share';
+	/** Sets the share below which neither the hints nor the reference gets smaller, in %. */
+	const MIN = 15;
+	/** Holds where the cursor rests in the hints, for the reference. */
+	let cursor = $state<number>();
+	/** Holds the reference's share of the tab, in percent. */
+	let share = $state(
+		Math.min(100 - MIN, Math.max(MIN, Number(load(KEY)) || 40))
+	);
+	$effect(() => save(KEY, String(Math.round(share))));
+	let split = $state<HTMLElement>();
+	let width = $state(0);
+	const stacked = $derived(width > 0 && width < 640);
+
+	/** Gives where the pointer is, as the reference's share of the tab. */
+	function shareAt(e: PointerEvent) {
+		const r = split!.getBoundingClientRect();
+		return stacked
+			? ((r.bottom - e.clientY) / r.height) * 100
+			: ((r.right - e.clientX) / r.width) * 100;
+	}
+</script>
+
+<div
+	bind:this={split}
+	bind:clientWidth={width}
+	class="hints-split"
+	class:referenced={reference}
+	class:stacked
+	style:--reference="{share}%"
+>
+	<div class="hints-editor">
+		<MonacoEditor
+			bind:this={editor}
+			share="hints"
+			bind:value={text}
+			{dark}
+			{look}
+			uri={HINTS_URI}
+			oncursor={(offset) => (cursor = offset)}
+		/>
+		{#if !text.trim()}
+			<EditorPlaceholder>
+				{`{
+  "amount": { "format": "money", "currency": "EUR" },
+  "$.orders[].internalId": { "hidden": true },
+  "orders": { "columns": ["id", "customer", "amount"] }
+}`}
+			</EditorPlaceholder>
+		{/if}
+	</div>
+	{#if reference}
+		<Splitter
+			bind:value={share}
+			bind:dragging
+			across={stacked}
+			min={MIN}
+			max={100 - MIN}
+			reset={40}
+			step={2}
+			at={shareAt}
+			label={t('app.resizeReference')}
+			title={t('app.resizeSplitTitle')}
+		/>
+		<HintReference
+			{text}
+			offset={cursor}
+			{format}
+			{theme}
+		/>
+	{/if}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.hints-split {
+			display: grid;
+			grid-template-rows: 100%;
+			height: 100%;
+			&.referenced {
+				grid-template-columns: minmax(0, 1fr) auto minmax(0, var(--reference));
+			}
+			&.referenced.stacked {
+				grid-template-rows: minmax(0, 1fr) auto minmax(0, var(--reference));
+				grid-template-columns: minmax(0, 1fr);
+			}
+		}
+		.hints-editor {
+			position: relative;
+			min-width: 0;
+			min-height: 0;
+		}
+	}
+</style>
