@@ -85,7 +85,7 @@ export class ShownDoc {
 		if (at.path !== undefined) return baseName(at.path);
 		return this.#ws.openedOf(at.id)?.entry.name;
 	});
-	/** Holds a single-file example's own file name (`33-claude-md-with-a-soundtrack.md`); a folder example has none. */
+	/** Holds a single-file example's own file name (`claude-md-with-a-soundtrack.md`); a folder example has none. */
 	exampleFileName = $derived.by(
 		() => this.#examples.find((e) => e.id === this.exampleId)?.file
 	);

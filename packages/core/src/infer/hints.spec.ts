@@ -584,7 +584,7 @@ describe('sharedLabels', () => {
 	});
 	const tables = JSON.stringify({ amount: { cs: 'Celkem' } });
 	const folders = [
-		{ name: '01-tables/labels.json', text: tables },
+		{ name: 'tables/labels.json', text: tables },
 		{ name: 'labels.json', text: every }
 	];
 
@@ -595,7 +595,7 @@ describe('sharedLabels', () => {
 			{
 				field: 'amount',
 				label: 'Celkem',
-				from: '01-tables/labels.json'
+				from: 'tables/labels.json'
 			},
 			{
 				field: 'status',

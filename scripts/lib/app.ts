@@ -81,7 +81,7 @@ export async function throttleCpu(
 
 /**
  * Turns an example's shown name into the link the app finds it by: "Orders with hints and CSS" →
- * `orders-with-hints-and-css`, its id less the number that orders it (core's exampleLink).
+ * `orders-with-hints-and-css`, its id (core's exampleLink).
  */
 const linkOfLabel = (label: string) =>
 	label
@@ -90,7 +90,7 @@ const linkOfLabel = (label: string) =>
 		.replace(/^-|-$/g, '');
 
 /**
- * Shows an example in the open app, by id (`25-wide-export`), link (`wide-export`) or `{ label }`,
+ * Shows an example in the open app, by id (`wide-export`), link (`wide-export`) or `{ label }`,
  * as Back and Forward do: the address names it and the app follows, with no reload, so what the
  * page held before is replaced as a reader's switch replaces it. The caller waits for what it needs.
  */

@@ -1181,7 +1181,7 @@ export interface SharedLabel {
 	field: string;
 	/** Holds its name in the reader's language; undefined when the file words only its values. */
 	label?: string;
-	/** Holds the file's path, e.g. `01-tables/labels.json`. */
+	/** Holds the file's path, e.g. `tables/labels.json`. */
 	from: string;
 }
 

@@ -11,7 +11,7 @@ describe('the shared labels list', () => {
 				{
 					field: 'amount',
 					label: 'Amount',
-					from: '01-tables/labels.json'
+					from: 'tables/labels.json'
 				},
 				{ field: 'status', from: 'labels.json' }
 			],
@@ -20,12 +20,12 @@ describe('the shared labels list', () => {
 		const summary = page.getByText('2 fields worded by shared labels files');
 		await expect.element(summary).toBeVisible();
 		await expect
-			.element(page.getByText('01-tables/labels.json'))
+			.element(page.getByText('tables/labels.json'))
 			.not.toBeVisible();
 		await summary.click();
 		await expect
 			.element(
-				page.getByRole('row', { name: /amount Amount 01-tables\/labels\.json/ })
+				page.getByRole('row', { name: /amount Amount tables\/labels\.json/ })
 			)
 			.toBeVisible();
 		await expect

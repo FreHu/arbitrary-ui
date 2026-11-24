@@ -8,9 +8,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
-import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
-import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import problemChild from '@arbitrary-ui/examples/12-messy-data/08-problem-child.json';
+import orders from '@arbitrary-ui/examples/tables/orders.json';
+import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
+import problemChild from '@arbitrary-ui/examples/messy-data/problem-child.json';
 import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -130,7 +130,7 @@ beforeAll(() => {
 
 /** Lists every example but the 20 MB one, which tests how large data behaves, not how it reads. */
 const all = examples(Object.values(shippedExamples).flat()).filter(
-	(e) => e.id !== '07-huge-table'
+	(e) => e.id !== 'huge-table'
 );
 
 /** Shows an example as a host shows it: its hints, labels, schema and CSS. */
@@ -376,7 +376,7 @@ describe('what a reader opens', () => {
 
 	describe('in a comparison', () => {
 		renderOnce(() =>
-			showExample(example('71-api-responses-with-comparison-rules'), 'light')
+			showExample(example('api-responses-with-comparison-rules'), 'light')
 		);
 
 		inLightAndDark(

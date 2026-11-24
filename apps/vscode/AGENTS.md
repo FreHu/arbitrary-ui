@@ -69,7 +69,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
     - say before + after when a change is meant to make them faster.
   - `web-media.uitest.ts` needs network.
 - `ui-tests/harness.ts` starts pinned VS Code (downloaded into `.vscode-test/` on first run; `UI_VSCODE_VERSION` tries another) with fresh profile + extension from `build/`, on a folder of copies of:
-  - examples (`example('01-tables')`, `musicExample`)
+  - examples (`example('tables')`, `musicExample`)
   - `ui-tests/fixtures/` (`fixture('markdown-folder')`, a made-up markdown project with its own licence)
   - files a test writes
   - VS Code takes ~5 s to start -> most tests share one per file: `session(name, opts)` called in a `describe` starts it before first test, closes it after last. Each test runs its body through `session.run(testName, body)`.

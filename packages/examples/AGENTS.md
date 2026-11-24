@@ -13,17 +13,19 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
 
 - **picker's list + how a file becomes an example**: `src/index.ts`.
   - its `import.meta.glob` calls pick files by extension + name.
-  - `own` list adds examples that aren't files (UI's translations, `package.json`, its lock file, hints schema) under `09-arbitrary-ui-files`.
-  - naming convention (`examplesFrom`, `byOrder`, `displayName`): `packages/core/src/examples.ts`.
-- **new example**: file in a category folder, `NN-name.<ext>` (`json`, `yaml`, `csv`, `tsv`, `log`, `jsonl`, `ndjson`, `xml`, `md`). folder of files inside a category = one example, opened as comparison.
+  - `own` list adds examples that aren't files (UI's translations, `package.json`, its lock file, hints schema) under `arbitrary-ui-files`.
+  - naming + ordering (`examplesFrom`, `sortExamples`, `displayName`): `packages/core/src/examples.ts`.
+- **picker's order**: `src/order.ts` lists the categories, then each category's examples, by id. one it leaves out shows after them, alphabetically.
+- **new example**: file in a category folder, `name.<ext>` (`json`, `yaml`, `csv`, `tsv`, `log`, `jsonl`, `ndjson`, `xml`, `md`). folder of files inside a category = one example, opened as comparison.
   - plugin's binary file read through its kind of file (`.xlsx`): `examplesFrom`'s `opened` glob. `loadExample` reads it as an opened file + gives its document's JSON.
   - beside it: `name.hints.json`, `name.css`, `name.schema.json`, `name.labels.json` (every language), `name.cs.labels.json` (one language).
   - words for fields: `labels.json` beside `src/index.ts` (every example), in a category folder, or in an example's folder. nearest wins; example's own `name.labels.json` wins over all. plugin's examples folder reads its own the same way.
   - a schema's `$ref` targets (`common.schema.json`, `shipping-api.schema.json`) sit in the category, aren't examples.
 - **a markdown page's blocks as files**: `blocks/<page>/<name>.<ext>`, with `<name>.hints.json` beside it rooted at the block. the generator writes every named block of a page it builds (`markdownPage`) there, and clears the folder each run. never listed as examples.
   - a spec that needs a tutorial's data reads its block file by itself, or the page with it inside. `blocks.spec.ts` holds each file to read as its block on the page does.
-- **new category**: folder `NN-name/`. number orders it, dropped from displayed name (examples too; unnumbered ones follow alphabetically). plugin's category slots in by number when a host passes the plugin's examples (`plugin-examples.spec.ts`).
-- **written by hand**: `13-markdown/`, `04-comparisons/19-dependency-upgrade/`, every `labels.json`. everything else generated.
+- **new category**: folder `name/`, listed in `src/order.ts` where it should show. a plugin's category says which category it follows (`examplesFrom`'s `after`), when a host passes the plugin's examples (`plugin-examples.spec.ts`).
+- **an example's id is its name**, also its link (`?example=orders`): unique among the app's and every shipped plugin's examples (`packages/shipped/src/plugins.spec.ts`).
+- **written by hand**: `markdown/`, `comparisons/dependency-upgrade/`, every `labels.json`. everything else generated.
 
 ## How the examples are generated
 
@@ -32,14 +34,14 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
 - script's `examples` array lists each as `{ file, data | text | raw | files, hints, css, labels, schema, schemaFiles, blocks }` (`Example`, `scripts/examples/example.ts`). loop after it writes them through repo's Prettier config. what it lists comes from `scripts/examples/`:
   - `data.ts`: the made-up data, generators + fixed objects.
   - `pages.ts`: the Getting started pages, built with `markdown-page.ts`.
-  - `messy-data.ts`: `messyData()` supplies `12-messy-data/`.
+  - `messy-data.ts`: `messyData()` supplies `messy-data/`.
   - `core.ts`: core's functions loaded through Vite.
-- `HUGE` names 100k-row `01-tables/07-huge-table.json`: written unformatted + gitignored -> fresh clone runs `npm run examples` once.
+- `HUGE` names 100k-row `tables/huge-table.json`: written unformatted + gitignored -> fresh clone runs `npm run examples` once.
   - `scripts/repo/huge-example.spec.ts` holds it ignored + uncommitted.
   - `scripts/lib/huge-table.ts` reads it for checks + benchmarks.
 - after its own examples, script runs each package's `scripts/generate-examples.ts` (`packages/music/scripts/`) - plugin's examples live in its package.
 - core's schema inference + hint formatting load through Vite's `runnerImport` (`scripts/examples/core.ts`) - they use Svelte runes.
-- `.prettierignore` skips `12-messy-data/` + `13-markdown/` -> messy data stays messy, each markdown syntax stays as its tools write it.
+- `.prettierignore` skips `messy-data/` + `markdown/` -> messy data stays messy, each markdown syntax stays as its tools write it.
 
 ## Rules here
 
@@ -56,7 +58,7 @@ All specs here run in node: `npx vitest run --project examples`.
 - `labels.spec.ts`: shared labels files.
 - `schema-from-data.spec.ts`: schema inferred from each example validates it, except the exceptions it counts.
 - `added-fields.spec.ts`: copy with added fields over `65-orders-with-added-columns` + exchange-rates example.
-- `messy-data.spec.ts`: `12-messy-data` examples read as they claim.
+- `messy-data.spec.ts`: `messy-data` examples read as they claim.
 - `plugin-examples.spec.ts`: plugin's examples listed in their category's place.
 
 Specs elsewhere that read examples (find: `grep -rl "examples/src/index\|@arbitrary-ui/examples" packages apps scripts`):

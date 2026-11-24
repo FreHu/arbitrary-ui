@@ -1,5 +1,5 @@
 // Makes up lines for the landing page's live log: what a Node service logs with pino, one JSON
-// object per line, as packages/examples/src/10-logs/45-json-lines.log has them.
+// object per line, as packages/examples/src/logs/json-lines.log has them.
 
 /** Holds the demo tab's id: not an example's. */
 export const LIVE = 'live-log';

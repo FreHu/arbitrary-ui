@@ -5,7 +5,7 @@ import { pathAt } from './locate';
 
 // What one cursor move costs where the editor shows the path under the cursor: pathAt near the
 // start, middle and end of the 100k-row example (`npm run examples` writes it), and of YAML.
-const HUGE = '01-tables/07-huge-table.json';
+const HUGE = 'tables/huge-table.json';
 
 test.skipIf(!hasExample(HUGE))(
 	'pathAt across a large document',

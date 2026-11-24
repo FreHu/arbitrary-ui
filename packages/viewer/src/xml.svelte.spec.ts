@@ -4,10 +4,10 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
-import rss from '@arbitrary-ui/examples/11-xml/73-rss-feed.xml?raw';
-import junit from '@arbitrary-ui/examples/11-xml/74-junit-report.xml?raw';
-import sitemap from '@arbitrary-ui/examples/blocks/28-more-formats/sitemap.xml?raw';
-import pom from '@arbitrary-ui/examples/blocks/28-more-formats/maven-pom.xml?raw';
+import rss from '@arbitrary-ui/examples/xml/rss-feed.xml?raw';
+import junit from '@arbitrary-ui/examples/xml/junit-report.xml?raw';
+import sitemap from '@arbitrary-ui/examples/blocks/more-formats/sitemap.xml?raw';
+import pom from '@arbitrary-ui/examples/blocks/more-formats/maven-pom.xml?raw';
 import './render/layout.css';
 import { renderOnce, renderView, tooltipOf } from './render/table-testing';
 import type { ViewerDoc } from './types';
@@ -46,7 +46,7 @@ async function show(text: string, name: string) {
 
 describe('XML', () => {
 	it("shows a feed's items as a table, its channel's fields above it", async () => {
-		await show(rss, '73-rss-feed.xml');
+		await show(rss, 'rss-feed.xml');
 		await expect
 			.poll(
 				() =>
@@ -61,7 +61,7 @@ describe('XML', () => {
 	});
 
 	it('shows a test report: suites as rows with their counts, their cases inside', async () => {
-		await show(junit, '74-junit-report.xml');
+		await show(junit, 'junit-report.xml');
 		await expect
 			.poll(() => tableWith('Name', 'Tests', 'Failures', 'Time')?.rows)
 			.toBe(5);

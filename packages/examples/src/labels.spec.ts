@@ -61,26 +61,26 @@ describe("the examples' shared labels", () => {
 			);
 		};
 		// Every example's file.
-		expect((await wording('27-more-charts', 'cs')).revenue?.label).toBe(
+		expect((await wording('more-charts', 'cs')).revenue?.label).toBe(
 			'Tržby'
 		);
-		expect((await wording('06-large-table', 'uk')).customer?.label).toBe(
+		expect((await wording('large-table', 'uk')).customer?.label).toBe(
 			'Клієнт'
 		);
 		// The tables' own, nearer.
 		expect(
-			(await wording('02-orders-with-nested-objects', 'sk')).name?.label
+			(await wording('orders-with-nested-objects', 'sk')).name?.label
 		).toBe('Meno');
 		// An example's own, over both.
-		expect((await wording('36-pinned-columns', 'sk')).name?.label).toBe(
+		expect((await wording('pinned-columns', 'sk')).name?.label).toBe(
 			'Názov'
 		);
-		const orders = await wording('01-orders', 'cs');
+		const orders = await wording('orders', 'cs');
 		expect(orders.items?.label).toBe('Počet položek');
 		expect(orders.status?.values?.paid).toBe('zaplaceno');
 		// A folder example's own labels.json, over the shared one.
 		expect(
-			(await wording('66-orders-and-invoices-in-three-languages', 'cs'))
+			(await wording('orders-and-invoices-in-three-languages', 'cs'))
 				.orderNumber?.label
 		).toBe('Objednávka');
 	});

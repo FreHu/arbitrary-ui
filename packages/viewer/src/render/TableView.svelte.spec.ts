@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
+import orders from '@arbitrary-ui/examples/tables/orders.json';
 import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
 import { render } from 'vitest-browser-svelte';
-import legacy from '@arbitrary-ui/examples/01-tables/41-orders-with-schema.json';
-import legacySchema from '@arbitrary-ui/examples/01-tables/41-orders-with-schema.schema.json?raw';
+import legacy from '@arbitrary-ui/examples/tables/orders-with-schema.json';
+import legacySchema from '@arbitrary-ui/examples/tables/orders-with-schema.schema.json?raw';
 import { schemaHints } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import shopCsv from '@arbitrary-ui/examples/01-tables/42-csv-export.csv?raw';
+import shopCsv from '@arbitrary-ui/examples/tables/csv-export.csv?raw';
 import Preview from './Preview.svelte';
-import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import addedText from '@arbitrary-ui/examples/blocks/21-shaping-a-table/arranged.json?raw';
-import addedHints from '@arbitrary-ui/examples/blocks/21-shaping-a-table/arranged.hints.json?raw';
+import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
+import addedText from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.json?raw';
+import addedHints from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.hints.json?raw';
 import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
 import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
-import translations from '@arbitrary-ui/examples/04-comparisons/14-translations.json';
-import environments from '@arbitrary-ui/examples/04-comparisons/15-environment-config.json';
-import rated from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
-import ratedHints from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.hints.json?raw';
-import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
-import customers from '@arbitrary-ui/examples/blocks/26-values-that-read-themselves/empty.json';
-import pinnedUnits from '@arbitrary-ui/examples/01-tables/36-pinned-columns.json';
-import pinnedHints from '@arbitrary-ui/examples/01-tables/36-pinned-columns.hints.json?raw';
+import translations from '@arbitrary-ui/examples/comparisons/translations.json';
+import environments from '@arbitrary-ui/examples/comparisons/environment-config.json';
+import rated from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.json';
+import ratedHints from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.hints.json?raw';
+import large from '@arbitrary-ui/examples/tables/large-table.json';
+import customers from '@arbitrary-ui/examples/blocks/values-that-read-themselves/empty.json';
+import pinnedUnits from '@arbitrary-ui/examples/tables/pinned-columns.json';
+import pinnedHints from '@arbitrary-ui/examples/tables/pinned-columns.hints.json?raw';
 import {
 	bodyRows,
 	closeMenu,

@@ -9,10 +9,10 @@
  * scrolling was reported once but couldn't be reproduced, here or by the reporter:
  *
  *   example, rows/page        cells   width      median   p95      worst   frames > 18.7 ms
- *   25-wide-export, 100       12120   15179 px   16.7 ms  21.5 ms  87 ms   7/120
+ *   wide-export, 100       12120   15179 px   16.7 ms  21.5 ms  87 ms   7/120
  *     no sticky cells                            16.6     18.4     36      3/120
  *     no inset shadows                           16.6     17.9     55      2/120
- *   25-wide-export, 25         3120   15173 px   16.6     18.2     40      5/120
+ *   wide-export, 25         3120   15173 px   16.6     18.2     40      5/120
  *
  * So the cell count wasn't the bottleneck at 12k cells; sticky cells and inset shadows only
  * cost the occasional spike. A headless browser has no GPU and is scrolled by script, so a
@@ -21,7 +21,7 @@
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
 import { median, percentile } from './lib/stats.ts';
 
-const example = process.argv[2] ?? '25-wide-export';
+const example = process.argv[2] ?? 'wide-export';
 const pageSize = process.argv[3] ?? '100';
 /** Sets the budget to a 60 Hz frame, plus 2 ms for timer jitter: slower frames count as missed. */
 const BUDGET = 1000 / 60 + 2;

@@ -70,16 +70,16 @@ const openWithPreview = async (page: Page, name: string) => {
 describe('the preview of a data file', () => {
 	const vs = session('preview', {
 		examples: [
-			example('01-tables'),
-			example('02-objects'),
-			example('13-markdown')
+			example('tables'),
+			example('objects'),
+			example('markdown')
 		]
 	});
 
 	test('the editor title button opens a preview beside the file', () =>
 		vs.run('open-from-editor-title', async ({ page, step }) => {
-			await step('open 01-orders.json');
-			await openFile(page, '01-orders.json');
+			await step('open orders.json');
+			await openFile(page, 'orders.json');
 
 			await step(
 				'click Open Arbitrary UI Preview to the Side in the editor title'
@@ -97,13 +97,13 @@ describe('the preview of a data file', () => {
 
 			await step('beside the editor, which keeps its file');
 			assert.equal(await page.locator('.editor-group-container').count(), 2);
-			await page.locator('.tab', { hasText: '01-orders.json' }).waitFor();
+			await page.locator('.tab', { hasText: 'orders.json' }).waitFor();
 		}));
 
 	test('Alt+click in the preview selects the value in the editor', () =>
 		vs.run('alt-click', async ({ page, step, folder }) => {
-			await step('open 01-orders.json and its preview');
-			await openWithPreview(page, '01-orders.json');
+			await step('open orders.json and its preview');
+			await openWithPreview(page, 'orders.json');
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600003');
 
@@ -116,15 +116,15 @@ describe('the preview of a data file', () => {
 			await step('the editor selects it, on its line');
 			await selectsLineWith(
 				page,
-				join(folder, '01-tables', '01-orders.json'),
+				join(folder, 'tables', 'orders.json'),
 				'ORD-202600003'
 			);
 		}));
 
 	test('Show as switches the preview to the outline and the structure, and back', () =>
 		vs.run('views', async ({ page, step, folder }) => {
-			await step('open 01-orders.json and its preview');
-			await openWithPreview(page, '01-orders.json');
+			await step('open orders.json and its preview');
+			await openWithPreview(page, 'orders.json');
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 			const showAs = view.getByRole('combobox', { name: 'Show as' });
@@ -139,7 +139,7 @@ describe('the preview of a data file', () => {
 			await step(
 				'click Jan Horvat in the editor: the outline flashes its line'
 			);
-			await page.locator('.tab', { hasText: '01-orders.json' }).click();
+			await page.locator('.tab', { hasText: 'orders.json' }).click();
 			await page
 				.locator('.editor-group-container.active .view-line', {
 					hasText: '"Jan Horvat"'
@@ -158,7 +158,7 @@ describe('the preview of a data file', () => {
 				.click({ modifiers: ['Alt'] });
 			await selectsLineWith(
 				page,
-				join(folder, '01-tables', '01-orders.json'),
+				join(folder, 'tables', 'orders.json'),
 				'ORD-202600003'
 			);
 
@@ -178,7 +178,7 @@ describe('the preview of a data file', () => {
 	test("the top line holds the document's search, level with Show as and the display settings", () =>
 		vs.run('top-line', async ({ page, step }) => {
 			await step('a markdown file and its preview');
-			await openFile(page, '88-commonmark-and-tables.md');
+			await openFile(page, 'commonmark-and-tables.md');
 			// Markdown's editor title has VS Code's own preview button, not this one.
 			await runCommand(page, 'Open Arbitrary UI Preview to the Side');
 			let view = preview(page);
@@ -187,9 +187,9 @@ describe('the preview of a data file', () => {
 
 			await step('a JSON file and its preview');
 			await page
-				.locator('.tab[data-resource-name="88-commonmark-and-tables.md"]')
+				.locator('.tab[data-resource-name="commonmark-and-tables.md"]')
 				.click();
-			await openFile(page, '01-orders.json');
+			await openFile(page, 'orders.json');
 			view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 			await shootTop(page, 'json');
@@ -256,22 +256,22 @@ describe('the preview of a data file', () => {
 
 	test('the preview follows the active file, as picking one in the sidebar does', () =>
 		vs.run('follows-active-file', async ({ page, step }) => {
-			await step('open 01-orders.json and its preview');
-			await openWithPreview(page, '01-orders.json');
+			await step('open orders.json and its preview');
+			await openWithPreview(page, 'orders.json');
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 
 			await step(
-				'open 68-one-part-of-a-response.json: the preview switches to it'
+				'open one-part-of-a-response.json: the preview switches to it'
 			);
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, '68-one-part-of-a-response.json');
+			await openFile(page, 'one-part-of-a-response.json');
 			await page.waitForTimeout(1000);
 			const text = await previewText(view);
 			assert.ok(!text.includes('ORD-202600001'), 'still shows the orders');
 
-			await step('back to 01-orders.json: the orders again');
-			await openFile(page, '01-orders.json');
+			await step('back to orders.json: the orders again');
+			await openFile(page, 'orders.json');
 			await previewShows(view, 'ORD-202600001');
 
 			await step('only one preview, however many files were shown');
@@ -285,19 +285,19 @@ describe('the preview of a data file', () => {
 
 	test('the Explorer opens a preview of a YAML file', () =>
 		vs.run('open-from-explorer', async ({ page, step }) => {
-			await step('expand 02-objects in the Explorer');
+			await step('expand objects in the Explorer');
 			await page
 				.locator('.explorer-folders-view .monaco-list-row', {
-					hasText: '02-objects'
+					hasText: 'objects'
 				})
 				.click();
 
 			await step(
-				'right-click 57-kubernetes-manifests.yaml → Open Arbitrary UI Preview to the Side'
+				'right-click kubernetes-manifests.yaml → Open Arbitrary UI Preview to the Side'
 			);
 			await explorerMenu(
 				page,
-				'57-kubernetes-manifests.yaml',
+				'kubernetes-manifests.yaml',
 				'Open Arbitrary UI Preview to the Side'
 			);
 
@@ -307,8 +307,8 @@ describe('the preview of a data file', () => {
 
 	test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
 		vs.run('schema-beside', async ({ page, step }) => {
-			await step('open 41-orders-with-schema.json and its preview');
-			await openWithPreview(page, '41-orders-with-schema.json');
+			await step('open orders-with-schema.json and its preview');
+			await openWithPreview(page, 'orders-with-schema.json');
 
 			await step('terse keys (ord_no, ts) read as the schema titles them');
 			const columns = await headings(preview(page));
@@ -319,14 +319,14 @@ describe('the preview of a data file', () => {
 	// Before display-settings: page 7 of the table is page 7 at the rows per page it starts with.
 	test('the value under the cursor comes into view in the preview', () =>
 		vs.run('cursor-follow', async ({ page, step }) => {
-			await step('open 06-large-table.json and its preview');
-			await openWithPreview(page, '06-large-table.json');
+			await step('open large-table.json and its preview');
+			await openWithPreview(page, 'large-table.json');
 			const view = preview(page);
 			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
 
 			// Go to Line only scrolls there: a cursor a command moved doesn't move the preview.
 			await step('scroll the editor to order 167, on page 7 of the table');
-			await page.locator('.tab', { hasText: '06-large-table.json' }).click();
+			await page.locator('.tab', { hasText: 'large-table.json' }).click();
 			await page.keyboard.press('Control+G');
 			await page.keyboard.type('1996');
 			await page.keyboard.press('Enter');
@@ -348,8 +348,8 @@ describe('the preview of a data file', () => {
 
 	test('the display settings: rows per page holds when the preview closes and opens again', () =>
 		vs.run('display-settings', async ({ page, step }) => {
-			await step('open 06-large-table.json and its preview');
-			await openWithPreview(page, '06-large-table.json');
+			await step('open large-table.json and its preview');
+			await openWithPreview(page, 'large-table.json');
 			let view = preview(page);
 			const rows = () =>
 				view
@@ -389,7 +389,7 @@ describe('the preview of a data file', () => {
 			await previewTab.waitFor({ state: 'detached' });
 
 			await step('open it again: 10 rows a page, and 10 in the menu');
-			await page.locator('.tab', { hasText: '06-large-table.json' }).click();
+			await page.locator('.tab', { hasText: 'large-table.json' }).click();
 			await clickOpenPreview(page);
 			view = preview(page);
 			await view.locator('.au-table').first().waitFor({ timeout: 20_000 });
@@ -407,8 +407,8 @@ describe('the preview of a data file', () => {
 
 	test("a file's hints and CSS apply to its preview, and an edit to them shows on save", () =>
 		vs.run('hints-and-css', async ({ page, step, replaceText }) => {
-			await step('open 04-orders-with-hints-and-css.json and its preview');
-			await openWithPreview(page, '04-orders-with-hints-and-css.json');
+			await step('open orders-with-hints-and-css.json and its preview');
+			await openWithPreview(page, 'orders-with-hints-and-css.json');
 			const view = preview(page);
 
 			await step("the hints' columns and labels, upper-cased by the CSS");
@@ -423,7 +423,7 @@ describe('the preview of a data file', () => {
 
 			await step('edit the hints: rename Qty to Pieces, save');
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, '04-orders-with-hints-and-css.hints.json');
+			await openFile(page, 'orders-with-hints-and-css.hints.json');
 			await replaceText(
 				JSON.stringify({
 					$: { columns: ['orderNumber', 'customer', 'items'] },
@@ -444,8 +444,8 @@ describe('the preview of a data file', () => {
 	// Last: the setting restyles every preview after it.
 	test('arbitraryUi.theme restyles an open preview', () =>
 		vs.run('theme', async ({ page, step, userDataDir }) => {
-			await step('open 01-orders.json and its preview, plain');
-			await openWithPreview(page, '01-orders.json');
+			await step('open orders.json and its preview, plain');
+			await openWithPreview(page, 'orders.json');
 			const view = preview(page);
 			await previewShows(view, 'ORD-202600001');
 			const root = view.locator('.au-root').first();

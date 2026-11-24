@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import september from '@arbitrary-ui/examples/04-comparisons/48-price-list-changes/price-list.2026-09.csv?raw';
-import october from '@arbitrary-ui/examples/04-comparisons/48-price-list-changes/price-list.2026-10.csv?raw';
+import september from '@arbitrary-ui/examples/comparisons/price-list-changes/price-list.2026-09.csv?raw';
+import october from '@arbitrary-ui/examples/comparisons/price-list-changes/price-list.2026-10.csv?raw';
 import { parseHints } from '@arbitrary-ui/core/infer/hints';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';

@@ -5,7 +5,7 @@ export interface Crumb {
 	t: number;
 	/** Names the kind: click, contextmenu, key, change */
 	kind: string;
-	/** Describes what was acted on: "button "Bar" in .au-grouped", "select = 32-midi-song". */
+	/** Describes what was acted on: "button "Bar" in .au-grouped", "select = midi-song". */
 	what: string;
 }
 

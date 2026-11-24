@@ -32,7 +32,7 @@ describe('exportFile', () => {
 			readFileSync(
 				join(
 					import.meta.dirname,
-					'../../../packages/spreadsheets/src/examples/01-tables/43-excel-workbook.xlsx'
+					'../../../packages/spreadsheets/src/examples/tables/excel-workbook.xlsx'
 				)
 			)
 		);

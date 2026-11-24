@@ -64,13 +64,14 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 2. **Export the plugin twice.** Music's are `packages/music/src/core.ts` and `viewer.ts`.
    - its core half (`Plugin`): kinds of value, views, file types, messages
    - the whole of it (`ViewerPlugin`): the same, plus components, icons and object layout
-3. **Give it a README** for readers, and its examples in `src/examples/NN-category/`. For the examples:
-   - Core's `examplesFrom` lists them.
+3. **Give it a README** for readers, and its examples in `src/examples/category/`. For the examples:
+   - Core's `examplesFrom` lists them, in the order its `order` gives: each category's examples, and the app's category a new one of its own follows (`after`).
+   - An example's name is its id and its link, so it can't be one the app or another plugin uses.
    - Export them from their own module, not from the plugin. Otherwise a single-file build, such as the exported page, would carry them all inlined.
    - A generator in `scripts/generate-examples.ts` runs with `npm run examples`.
    - Add the folder to `.vscode/examples.code-workspace`, for the VS Code extension's F5 window.
    - A binary file that opens through the plugin's own kind of file, such as a workbook, goes to `examplesFrom` as `opened` (`?url`). It is read as an opened file is, and its document shows as JSON.
-   - Files an example names by path go in a folder of its category, such as music's `06-audio/claude-md/`. Give that folder to `examplesFrom` as `beside` (`?url`). The web app reads them as an opened folder's files.
+   - Files an example names by path go in a folder of its category, such as music's `audio/claude-md/`. Give that folder to `examplesFrom` as `beside` (`?url`). The web app reads them as an opened folder's files.
 4. **List it in `packages/shipped`:**
    - the whole plugin in `plugins.ts`
    - its core half in `core.ts`

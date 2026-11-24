@@ -8,14 +8,14 @@ import { exampleGroups, examples, loadExample } from './index';
 
 describe('examples', () => {
 	it('load their labels files by language', async () => {
-		const orders = examples().find((e) => e.id === '01-orders')!;
+		const orders = examples().find((e) => e.id === 'orders')!;
 		expect(Object.keys(orders.labels ?? {})).toEqual(['cs']);
 		expect((await loadExample(orders)).labels.cs).toContain('"Počet položek"');
 	});
 
 	it('a folder of files is worded by its labels.json, and a file’s own labels word its part', async () => {
 		const e = examples().find(
-			(x) => x.id === '66-orders-and-invoices-in-three-languages'
+			(x) => x.id === 'orders-and-invoices-in-three-languages'
 		)!;
 		const loaded = await loadExample(e);
 		expect(parseResponse(loaded.text).value).toMatchObject({
@@ -38,14 +38,14 @@ describe('examples', () => {
 
 	it('load the schema files their schema refers to, and only those', async () => {
 		const byId = (id: string) => examples().find((e) => e.id === id)!;
-		for (const id of ['58-invoices-with-shared-schema']) {
+		for (const id of ['invoices-with-shared-schema']) {
 			const loaded = await loadExample(byId(id));
 			expect(Object.keys(loaded.schemaFiles)).toEqual(['common.schema.json']);
 			const hints = schemaHintsOf(loaded.schema, loaded.schemaFiles)!;
 			expect(hints['$[].st']?.values).toMatchObject({ P: 'Paid' });
 			expect(hints['$[].buy.addr.ctry']?.label).toBe('Country');
 		}
-		const api = await loadExample(byId('60-api-response-with-components'));
+		const api = await loadExample(byId('api-response-with-components'));
 		expect(Object.keys(api.schemaFiles)).toEqual(['shipping-api.schema.json']);
 		const hints = schemaHintsOf(api.schema, api.schemaFiles)!;
 		expect(hints['$.data[].trk']?.label).toBe('Tracking number');
@@ -54,7 +54,7 @@ describe('examples', () => {
 	});
 
 	it('list the XML ones under "XML", each read as XML by its name', async () => {
-		const group = exampleGroups().find((g) => g.category === '11-xml')!;
+		const group = exampleGroups().find((g) => g.category === 'xml')!;
 		expect(group.name).toBe('XML');
 		expect(group.examples.map((e) => e.name)).toEqual([
 			'RSS feed',
@@ -67,7 +67,7 @@ describe('examples', () => {
 	});
 
 	it('list the markdown ones under "Markdown", each read as markdown by its name', async () => {
-		const group = exampleGroups().find((g) => g.category === '13-markdown')!;
+		const group = exampleGroups().find((g) => g.category === 'markdown')!;
 		expect(group.name).toBe('Markdown');
 		expect(group.examples.length).toBeGreaterThan(0);
 		for (const e of group.examples) {
@@ -77,7 +77,7 @@ describe('examples', () => {
 	});
 
 	it('hand over a comparison as the files compared', async () => {
-		const api = examples().find((e) => e.id === '16-api-versions')!;
+		const api = examples().find((e) => e.id === 'api-versions')!;
 		const loaded = await loadExample(api);
 		const files = comparisonFiles(
 			{
@@ -112,7 +112,7 @@ describe('examples', () => {
 
 	it("gather the app's own files in one category", () => {
 		const own = exampleGroups().find(
-			(g) => g.category === '09-arbitrary-ui-files'
+			(g) => g.category === 'arbitrary-ui-files'
 		)!;
 		expect(own.name).toBe('Arbitrary UI files');
 		expect(own.examples.map((e) => e.id).sort()).toEqual([

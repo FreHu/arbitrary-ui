@@ -66,7 +66,7 @@ export class LabelsFiles {
 	folderTexts = $state.raw<string[]>(
 		loadJson(STORE.folderLabels, arrayOf(isString), [])
 	);
-	/** Says where each of those sits (`01-tables/labels.json`), in the same order. */
+	/** Says where each of those sits (`tables/labels.json`), in the same order. */
 	folderNames = $state.raw<string[]>(
 		loadJson(STORE.folderLabelNames, arrayOf(isString), [])
 	);

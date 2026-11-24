@@ -12,7 +12,7 @@ import { parseDelimited, typedRows } from './csv';
 import { rawText } from './table';
 
 const base = JSON.parse(
-	await exampleText('01-tables/07-huge-table.json')
+	await exampleText('tables/huge-table.json')
 ) as Record<string, unknown>[];
 const N = Number(import.meta.env.ROWS ?? 100_000);
 const orders = Array.from({ length: N }, (_, i) => base[i % base.length]);

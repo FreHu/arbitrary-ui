@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
-import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
-import overTimeCsv from '@arbitrary-ui/examples/blocks/22-charts/by-quarter.csv?raw';
+import orders from '@arbitrary-ui/examples/tables/orders.json';
+import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
+import large from '@arbitrary-ui/examples/tables/large-table.json';
+import overTimeCsv from '@arbitrary-ui/examples/blocks/charts/by-quarter.csv?raw';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import {

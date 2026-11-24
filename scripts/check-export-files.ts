@@ -25,7 +25,7 @@ const FOLDER_LABELS = 'labels.json';
 /** Describes a folder's labels.json: each field's wording by language. */
 type Labels = Record<string, Record<string, unknown>>;
 
-const example = process.argv[2] ?? '04-orders-with-hints-and-css';
+const example = process.argv[2] ?? 'orders-with-hints-and-css';
 const examples = join(import.meta.dirname, '..', 'packages/examples/src');
 const dir = mkdtempSync(join(tmpdir(), 'au-export-files-'));
 

@@ -126,7 +126,7 @@ function shopWorkbook() {
 	]);
 }
 
-const path = join(OUT, '01-tables', '43-excel-workbook.xlsx');
+const path = join(OUT, 'tables', 'excel-workbook.xlsx');
 mkdirSync(dirname(path), { recursive: true });
 writeFileSync(path, shopWorkbook());
-console.log('wrote spreadsheets: 01-tables/43-excel-workbook');
+console.log('wrote spreadsheets: tables/excel-workbook');

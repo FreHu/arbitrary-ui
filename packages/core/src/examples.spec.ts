@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { exampleFromLink, exampleLink, examplesFrom } from './examples';
+import {
+	exampleFromLink,
+	examplesFrom,
+	sortExamples,
+	type Example
+} from './examples';
 
 const text = (s: string) => async () => s;
 
 describe('examplesFrom', () => {
 	const list = examplesFrom({
 		data: {
-			'./01-tables/01-orders.json': text('[]'),
-			'./01-tables/labels.json': text('{}'),
-			'./02-charts/05-bars.json': text('[]')
+			'./tables/orders.json': text('[]'),
+			'./tables/labels.json': text('{}'),
+			'./charts/bars.json': text('[]')
 		},
 		folders: {
-			'./01-tables/09-pair/a.json': text('[]'),
-			'./01-tables/09-pair/labels.json': text('{}')
+			'./tables/pair/a.json': text('[]'),
+			'./tables/pair/labels.json': text('{}')
 		},
 		folderLabels: {
 			'./labels.json': text('every'),
-			'./01-tables/labels.json': text('tables')
+			'./tables/labels.json': text('tables')
 		}
 	});
 	const byId = (id: string) => list.find((e) => e.id === id)!;
@@ -24,42 +29,61 @@ describe('examplesFrom', () => {
 		Promise.all((byId(id).folderLabels ?? []).map((l) => l()));
 
 	it('never lists a labels.json as an example', () => {
-		expect(list.map((e) => e.id).sort()).toEqual([
-			'01-orders',
-			'05-bars',
-			'09-pair'
-		]);
+		expect(list.map((e) => e.id).sort()).toEqual(['bars', 'orders', 'pair']);
 	});
 
 	it("words an example by its category's labels.json, then the one beside the categories", async () => {
-		expect(await loaded('01-orders')).toEqual(['tables', 'every']);
-		expect(await loaded('05-bars')).toEqual(['every']);
+		expect(await loaded('orders')).toEqual(['tables', 'every']);
+		expect(await loaded('bars')).toEqual(['every']);
 	});
 
 	it('gives a folder example the labels above its own, which stay among its files', async () => {
-		expect(await loaded('09-pair')).toEqual(['tables', 'every']);
-		expect(Object.keys(byId('09-pair').files!)).toContain('labels.json');
+		expect(await loaded('pair')).toEqual(['tables', 'every']);
+		expect(Object.keys(byId('pair').files!)).toContain('labels.json');
 	});
 });
 
-describe('example links', () => {
-	const list = [
-		{ id: '07-huge-table' },
-		{ id: '12-orders' },
-		{ id: '30-orders' },
-		{ id: 'unnumbered' }
-	];
+describe('the order examples show in', () => {
+	const ids = (list: Example[]) => list.map((e) => `${e.category}/${e.id}`);
+	const app = examplesFrom(
+		{
+			data: {
+				'./tables/wide.json': text('[]'),
+				'./tables/orders.json': text('[]'),
+				'./tables/zebra.json': text('[]'),
+				'./tables/apples.json': text('[]'),
+				'./graphs/flights.json': text('[]'),
+				'./misc/notes.json': text('[]')
+			}
+		},
+		{ examples: { tables: ['orders', 'wide'] } }
+	);
+	const plugin = examplesFrom(
+		{ data: { './audio/song.json': text('[]') } },
+		{ after: { audio: 'tables' } }
+	);
 
-	it('name an example without the number that orders it', () => {
-		expect(exampleLink({ id: '07-huge-table' })).toBe('huge-table');
-		expect(exampleLink({ id: 'unnumbered' })).toBe('unnumbered');
+	it('is the categories as listed, then the examples each category lists, the rest alphabetically', () => {
+		expect(ids(sortExamples(app, ['tables', 'graphs']))).toEqual([
+			'tables/orders',
+			'tables/wide',
+			'tables/apples',
+			'tables/zebra',
+			'graphs/flights',
+			'misc/notes'
+		]);
 	});
 
-	it('find it by that name, or by its id as written; a name two share finds neither', () => {
-		expect(exampleFromLink(list, 'huge-table')?.id).toBe('07-huge-table');
-		expect(exampleFromLink(list, '07-huge-table')?.id).toBe('07-huge-table');
-		expect(exampleFromLink(list, '30-orders')?.id).toBe('30-orders');
-		expect(exampleFromLink(list, 'orders')).toBeUndefined();
-		expect(exampleFromLink(list, 'nothing')).toBeUndefined();
+	it("puts a plugin's category right after the one it names", () => {
+		expect(
+			ids(sortExamples([...app, ...plugin], ['tables', 'graphs'])).filter(
+				(id) => !id.startsWith('tables/')
+			)
+		).toEqual(['audio/song', 'graphs/flights', 'misc/notes']);
+	});
+
+	it('finds an example a link names by its id', () => {
+		expect(exampleFromLink(app, 'wide')?.category).toBe('tables');
+		expect(exampleFromLink(app, 'nothing')).toBeUndefined();
 	});
 });

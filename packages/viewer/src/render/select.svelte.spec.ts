@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import responseJson from '@arbitrary-ui/examples/02-objects/68-one-part-of-a-response.json?raw';
-import responseHints from '@arbitrary-ui/examples/02-objects/68-one-part-of-a-response.hints.json?raw';
+import responseJson from '@arbitrary-ui/examples/objects/one-part-of-a-response.json?raw';
+import responseHints from '@arbitrary-ui/examples/objects/one-part-of-a-response.hints.json?raw';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import Preview from './Preview.svelte';
 import { hintsOf, text } from './table-testing';

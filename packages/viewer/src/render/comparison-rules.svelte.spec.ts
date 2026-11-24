@@ -2,9 +2,9 @@
 // differences that matter.
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import first from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.first-call.json?raw';
-import second from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.second-call.json?raw';
-import rules from '@arbitrary-ui/examples/04-comparisons/71-api-responses-with-comparison-rules/get-order.hints.json?raw';
+import first from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.first-call.json?raw';
+import second from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.second-call.json?raw';
+import rules from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.hints.json?raw';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';

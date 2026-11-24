@@ -5,11 +5,13 @@ import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
-	byOrder,
 	displayName,
 	examplesFrom,
+	placeExample,
+	sortExamples,
 	type Example
 } from '@arbitrary-ui/core/examples';
+import { CATEGORIES, EXAMPLES } from './order';
 
 export type { Example };
 
@@ -22,7 +24,7 @@ export interface LoadedExample {
 	ownLabels?: string;
 	/** Lists the `labels.json` files that word it, nearest first: a folder example's own, its category's, every example's. */
 	folderLabels: string[];
-	/** Holds where each of `folderLabels` sits, in the same order: `labels.json`, `01-tables/labels.json`. */
+	/** Holds where each of `folderLabels` sits, in the same order: `labels.json`, `tables/labels.json`. */
 	folderLabelNames: string[];
 	schema: string;
 	/** Holds the files its schema's `$ref`s reach, by name (schemaFiles). */
@@ -43,8 +45,8 @@ export interface LoadedExample {
  * opened together, e.g. side by side, worded by the labels files among them (`labels.json`).
  * A category's `labels.json` words every example in it, the one beside this file every example,
  * as a folder's words the files below it: the nearest wins, an example's own labels over both.
- * A leading `NN-` orders categories and examples, and is left out of the displayed names.
- * `scripts/generate-examples.ts` writes the numbered ones but `13-markdown`'s; the rest are checked in as they are.
+ * `order.ts` says in what order categories and examples show. `scripts/generate-examples.ts` writes
+ * most of them; `markdown/` and `comparisons/dependency-upgrade/` are checked in as they are.
  */
 // Vite requires the glob options as literals.
 const files = import.meta.glob<string>(
@@ -116,21 +118,24 @@ const catalogFiles = Object.fromEntries(
 
 /** Holds the app's own examples: the folders beside this file, and the app's own files. */
 const own: Example[] = [
-	...examplesFrom({
-		data: files,
-		hints: hintFiles,
-		css: cssFiles,
-		labels: labelFiles,
-		schemas: schemaGlob,
-		folders: folderFiles,
-		folderLabels: folderLabelFiles
-	}),
+	...examplesFrom(
+		{
+			data: files,
+			hints: hintFiles,
+			css: cssFiles,
+			labels: labelFiles,
+			schemas: schemaGlob,
+			folders: folderFiles,
+			folderLabels: folderLabelFiles
+		},
+		{ examples: EXAMPLES }
+	),
 	// Builds this app's UI in the languages it ships, from its catalogs so it can't go stale: a
 	// translation table, each message's comment as its note.
 	{
 		id: 'arbitrary-ui-translations',
 		name: 'Arbitrary UI translations',
-		category: '09-arbitrary-ui-files',
+		category: 'arbitrary-ui-files',
 		files: catalogFiles
 	},
 	// Reads this repo's package.json and its lock file where they live so they can't go stale.
@@ -138,14 +143,14 @@ const own: Example[] = [
 		id: 'npm-package',
 		file: 'package.json',
 		name: 'Npm package',
-		category: '09-arbitrary-ui-files',
+		category: 'arbitrary-ui-files',
 		load: async () => (await import('../../../package.json?raw')).default
 	},
 	{
 		id: 'npm-package-lock',
 		file: 'package-lock.json',
 		name: 'Npm package lock',
-		category: '09-arbitrary-ui-files',
+		category: 'arbitrary-ui-files',
 		load: async () => (await import('../../../package-lock.json?raw')).default
 	},
 	// Reads the JSON Schema the Hints tab validates against from the code so it can't go stale,
@@ -154,7 +159,7 @@ const own: Example[] = [
 		id: 'hints-schema',
 		file: 'hints.schema.json',
 		name: 'Hints schema',
-		category: '09-arbitrary-ui-files',
+		category: 'arbitrary-ui-files',
 		load: async () =>
 			JSON.stringify(
 				(await import('@arbitrary-ui/core/infer/hints-schema')).hintsSchema(),
@@ -163,13 +168,11 @@ const own: Example[] = [
 			),
 		hints: async () => (await import('./hints-schema.hints.json?raw')).default
 	}
-];
+].map((e) => placeExample(e, { examples: EXAMPLES }));
 
 /** Lists every example: the app's own and `extra` (the shipped plugins'), in category and example order. */
 export const examples = (extra: Example[] = []): Example[] =>
-	[...own, ...extra].sort(
-		(a, b) => byOrder(a.category, b.category) || byOrder(a.id, b.id)
-	);
+	sortExamples([...own, ...extra], CATEGORIES);
 
 export type ExampleGroup = {
 	category: string;
@@ -177,7 +180,7 @@ export type ExampleGroup = {
 	examples: Example[];
 };
 
-/** Groups the examples by category, in order, each named for display: "05-charts" → "Charts". */
+/** Groups the examples by category, in order, each named for display: "database-exports" → "Database exports". */
 export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
 	examples(extra).reduce<ExampleGroup[]>((groups, e) => {
 		const last = groups.at(-1);

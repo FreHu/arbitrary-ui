@@ -17,7 +17,7 @@ import { summary } from './lib/stats.ts';
 const root = join(import.meta.dirname, '..');
 const data =
 	process.argv[2]
-	?? join(root, 'packages/examples/src/01-tables/07-huge-table.json');
+	?? join(root, 'packages/examples/src/tables/huge-table.json');
 const loaded = process.argv[3] ?? 'of 100,000';
 const out = join(root, '.scratch/claude/export-open');
 mkdirSync(out, { recursive: true });

@@ -10,7 +10,7 @@ import { heading, show, text } from './table-testing';
 
 describe('an example opened in Czech', () => {
 	it("shows the examples' shared labels as its headings and values", async () => {
-		const e = examples().find((x) => x.id === '01-orders')!;
+		const e = examples().find((x) => x.id === 'orders')!;
 		const l = await loadExample(e);
 		const labels = labelsFor(
 			{

@@ -76,7 +76,7 @@ import { messyData } from './examples/messy-data.ts';
 const OUT = join(import.meta.dirname, '..', 'packages', 'examples', 'src');
 
 /** Lists examples too big for the repository; written locally and gitignored. */
-const HUGE = ['01-tables/07-huge-table.json'];
+const HUGE = ['tables/huge-table.json'];
 
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
@@ -89,7 +89,7 @@ const examples: Example[] = [
 	moreChartsTutorial(),
 	formatsPage(),
 	{
-		file: '01-tables/01-orders',
+		file: 'tables/orders',
 		data: orders(8).map((o, i) => ({
 			...o,
 			tags: [['gift', 'priority'], ['wholesale'], []][i % 3],
@@ -101,7 +101,7 @@ const examples: Example[] = [
 	},
 	// Without the notes: a column of mostly empty lists, which only widened the table.
 	{
-		file: '01-tables/02-orders-with-nested-objects',
+		file: 'tables/orders-with-nested-objects',
 		data: nestedOrders(30).map((order) => {
 			const shown: Partial<typeof order> = { ...order };
 			delete shown.notes;
@@ -109,7 +109,7 @@ const examples: Example[] = [
 		})
 	},
 	{
-		file: '01-tables/03-orders-with-exchange-rates',
+		file: 'tables/orders-with-exchange-rates',
 		data: orders(60).map((o) => ({
 			...o,
 			exchangeRate: (
@@ -126,7 +126,7 @@ const examples: Example[] = [
 		}
 	},
 	{
-		file: '01-tables/04-orders-with-hints-and-css',
+		file: 'tables/orders-with-hints-and-css',
 		data: orders(40),
 		hints: {
 			$: {
@@ -180,12 +180,12 @@ const examples: Example[] = [
 }
 `
 	},
-	{ file: '01-tables/06-large-table', data: orders(2000) },
-	{ file: '01-tables/07-huge-table', data: orders(100_000) },
-	{ file: '12-messy-data/08-problem-child', text: problemText },
+	{ file: 'tables/large-table', data: orders(2000) },
+	{ file: 'tables/huge-table', data: orders(100_000) },
+	{ file: 'messy-data/problem-child', text: problemText },
 	{
 		// i18n bundle: en is complete, fr misses a few keys, de misses more and has one en lacks.
-		file: '04-comparisons/14-translations',
+		file: 'comparisons/translations',
 		data: {
 			en: {
 				common: {
@@ -266,7 +266,7 @@ const examples: Example[] = [
 	},
 	{
 		// Per-environment config: mostly shared, a few settings drift, one exists only in prod.
-		file: '04-comparisons/15-environment-config',
+		file: 'comparisons/environment-config',
 		data: Object.fromEntries(
 			(['dev', 'staging', 'prod'] as const).map((env) => {
 				const prod = env === 'prod';
@@ -308,7 +308,7 @@ const examples: Example[] = [
 	},
 	{
 		// Two exports of a table: rows matched by SKU, not position; changed cells, added and removed rows.
-		file: '04-comparisons/48-price-list-changes',
+		file: 'comparisons/price-list-changes',
 		files: (() => {
 			const { september, october } = priceLists();
 			return {
@@ -320,7 +320,7 @@ const examples: Example[] = [
 	},
 	{
 		// Two versions of one API: v2 adds an endpoint, a parameter in front, and changes a response.
-		file: '04-comparisons/16-api-versions',
+		file: 'comparisons/api-versions',
 		files: Object.fromEntries(
 			([1, 2] as const).map((v) => {
 				const v2 = v === 2;
@@ -469,18 +469,18 @@ const examples: Example[] = [
 	},
 	{
 		// Two files sharing field names, worded in three languages by their folder's labels.json.
-		file: '04-comparisons/66-orders-and-invoices-in-three-languages',
+		file: 'comparisons/orders-and-invoices-in-three-languages',
 		files: ordersAndInvoices()
 	},
 	{
 		// One request made twice: the hints beside the responses leave out what always differs,
 		// so only the changed delivery date counts.
-		file: '04-comparisons/71-api-responses-with-comparison-rules',
+		file: 'comparisons/api-responses-with-comparison-rules',
 		files: apiResponsesCompared()
 	},
 	{
 		// .NET layering: the base file holds defaults, each environment overrides a few keys.
-		file: '04-comparisons/17-appsettings',
+		file: 'comparisons/appsettings',
 		files: {
 			'appsettings.json': {
 				Logging: {
@@ -515,30 +515,30 @@ const examples: Example[] = [
 		}
 	},
 	// 120 columns, wider than any screen; two order IDs repeat.
-	{ file: '01-tables/25-wide-export', data: wideExport() },
+	{ file: 'tables/wide-export', data: wideExport() },
 	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
 	{
-		file: '01-tables/41-orders-with-schema',
+		file: 'tables/orders-with-schema',
 		data: legacyOrders(),
 		schema: LEGACY_ORDERS_SCHEMA
 	},
 	// The schema beside it written from the data (`arbitrary-ui infer-schema`): enums, formats and
 	// required fields with what each rests on; its three mistakes stay outside it, flagged.
 	{
-		file: '01-tables/64-orders-with-inferred-schema',
+		file: 'tables/orders-with-inferred-schema',
 		data: EXPORTED_ORDERS,
 		schema: schemaFromData(EXPORTED_ORDERS).schema
 	},
 	// Schemas split as generated ones are: two exports' schemas refer to one shared file of types.
 	{
-		file: '01-tables/58-invoices-with-shared-schema',
+		file: 'tables/invoices-with-shared-schema',
 		data: invoices(),
 		schema: INVOICES_SCHEMA,
 		schemaFiles: { 'common.schema.json': ACCOUNTING_COMMON_SCHEMA }
 	},
 	// An API response whose schema is one $ref into the API's definitions, kept OpenAPI's way.
 	{
-		file: '02-objects/60-api-response-with-components',
+		file: 'objects/api-response-with-components',
 		data: shipmentPage(),
 		schema: {
 			$ref: 'shipping-api.schema.json#/components/schemas/ShipmentPage'
@@ -547,19 +547,19 @@ const examples: Example[] = [
 	},
 	// A payment's method is a card, a bank transfer or PayPal, each with its own fields: tabs show which.
 	{
-		file: '01-tables/69-payments-by-method',
+		file: 'tables/payments-by-method',
 		data: paymentsByMethod(),
 		schema: PAYMENTS_SCHEMA
 	},
 	// Each event type has its own fields; the sample event's tabs show without opening anything.
 	{
-		file: '02-objects/70-webhook-deliveries',
+		file: 'objects/webhook-deliveries',
 		data: webhookDeliveries(),
 		schema: WEBHOOK_SCHEMA
 	},
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{
-		file: '01-tables/42-csv-export',
+		file: 'tables/csv-export',
 		raw: { ext: 'csv', text: shopExportCsv() },
 		// A spreadsheet's headings, capitalized, aren't the shared labels' field names.
 		labels: {
@@ -618,7 +618,7 @@ const examples: Example[] = [
 	// A bank's CSV export: the account's details before the transactions read as a record of them,
 	// the transactions a table under it.
 	{
-		file: '01-tables/96-bank-statement',
+		file: 'tables/bank-statement',
 		raw: { ext: 'csv', text: bankStatementCsv() },
 		labels: {
 			account: {
@@ -692,16 +692,16 @@ const examples: Example[] = [
 	},
 	// Logs as they're written: a structured log and a web server's, rows with levels, times and messages.
 	{
-		file: '10-logs/45-json-lines',
+		file: 'logs/json-lines',
 		raw: { ext: 'log', text: jsonLinesLog() }
 	},
-	{ file: '10-logs/44-access-log', raw: { ext: 'log', text: accessLog() } },
+	{ file: 'logs/access-log', raw: { ext: 'log', text: accessLog() } },
 	// XML in the shapes it most often holds data: a feed, and a report with attributes and nesting.
-	{ file: '11-xml/73-rss-feed', raw: { ext: 'xml', text: rssFeed() } },
-	{ file: '11-xml/74-junit-report', raw: { ext: 'xml', text: junitReport() } },
+	{ file: 'xml/rss-feed', raw: { ext: 'xml', text: rssFeed() } },
+	{ file: 'xml/junit-report', raw: { ext: 'xml', text: junitReport() } },
 	// Wider than the screen: the product columns and the total stay put while the months scroll past.
 	{
-		file: '01-tables/36-pinned-columns',
+		file: 'tables/pinned-columns',
 		data: monthlyUnits(),
 		hints: {
 			sku: { pinned: 'left' },
@@ -712,10 +712,10 @@ const examples: Example[] = [
 	},
 	// Database exports that tag each value with its type: read as the values, so dates format,
 	// totals sort as numbers and big integers stay exact.
-	{ file: '07-database-exports/34-mongodb-export', data: mongoOrders() },
+	{ file: 'database-exports/mongodb-export', data: mongoOrders() },
 	// Tables in tables ten levels deep: a company down to the lines a commit changed.
 	{
-		file: '02-objects/49-ten-levels-deep',
+		file: 'objects/ten-levels-deep',
 		data: deepNesting(),
 		labels: {
 			...THING_NAME,
@@ -878,20 +878,20 @@ const examples: Example[] = [
 		}
 	},
 	// Networks in the JSON shapes graph tools write: drawn, coloured by group, placed where they say.
-	{ file: '08-graphs/51-character-network', data: characterNetwork() },
-	{ file: '08-graphs/52-volunteer-network', data: volunteerNetwork() },
-	{ file: '08-graphs/53-metro-map', data: metroMap() },
-	{ file: '08-graphs/54-research-network', data: researchNetwork() },
+	{ file: 'graphs/character-network', data: characterNetwork() },
+	{ file: 'graphs/volunteer-network', data: volunteerNetwork() },
+	{ file: 'graphs/metro-map', data: metroMap() },
+	{ file: 'graphs/research-network', data: researchNetwork() },
 	// A table that is a network: flights between airports.
-	{ file: '08-graphs/55-flights', data: flights() },
+	{ file: 'graphs/flights', data: flights() },
 	{
-		file: '02-objects/57-kubernetes-manifests',
+		file: 'objects/kubernetes-manifests',
 		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
 	},
 	// The GraphQL response with only its products shown (`select`); other hints keep the
 	// response's own paths.
 	{
-		file: '02-objects/68-one-part-of-a-response',
+		file: 'objects/one-part-of-a-response',
 		data: graphqlShop(),
 		hints: {
 			$: { select: '$.data.search.nodes', heading: 'Products' },

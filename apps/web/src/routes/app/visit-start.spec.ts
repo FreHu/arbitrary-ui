@@ -4,8 +4,8 @@ import type { Example } from '@arbitrary-ui/examples';
 import { readAddress } from './address';
 import { visitStart, type Kept } from './visit-start';
 
-const welcome = { id: '00-welcome', name: 'Welcome' } as Example;
-const orders = { id: '01-orders', name: 'Orders' } as Example;
+const welcome = { id: 'welcome', name: 'Welcome' } as Example;
+const orders = { id: 'orders', name: 'Orders' } as Example;
 const EXAMPLES = [welcome, orders];
 const NOTHING: Kept = { text: null, exampleId: null };
 

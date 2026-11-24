@@ -6,8 +6,8 @@ import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { cols } from '@arbitrary-ui/core/infer/testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
-import arranged from './blocks/21-shaping-a-table/arranged.json?raw';
-import arrangedHints from './blocks/21-shaping-a-table/arranged.hints.json?raw';
+import arranged from './blocks/shaping-a-table/arranged.json?raw';
+import arrangedHints from './blocks/shaping-a-table/arranged.hints.json?raw';
 import { examples, loadExample } from './index';
 
 type Rec = Record<string, unknown>;
@@ -66,7 +66,7 @@ describe('a copy with the added fields, of the examples', () => {
 
 	it('orders in several currencies: the amount converted to euros', async () => {
 		const { name, text, hints } = await example(
-			'03-orders-with-exchange-rates'
+			'orders-with-exchange-rates'
 		);
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(
@@ -80,7 +80,7 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('a CSV export: its lines as written, a column of days between dates', async () => {
-		const { name, text } = await example('42-csv-export');
+		const { name, text } = await example('csv-export');
 		const copy = copyWithAddedFields(text, name, {
 			$: { add: cols('Placed:since') }
 		})!;
@@ -100,7 +100,7 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('a JSON-lines log: each line as written, the time since the one before', async () => {
-		const { name, text } = await example('45-json-lines');
+		const { name, text } = await example('json-lines');
 		const copy = copyWithAddedFields(text, name, {
 			$: { add: cols('time:since') }
 		})!;
@@ -115,7 +115,7 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('Kubernetes manifests without hints: the same documents, comments lost', async () => {
-		const { name, text } = await example('57-kubernetes-manifests');
+		const { name, text } = await example('kubernetes-manifests');
 		const copy = copyWithAddedFields(text, name, {})!;
 		expect(parseYaml(copy.text)).toEqual(parseYaml(text));
 		expect(copy).toMatchObject({ added: [], lost: ['comments'] });

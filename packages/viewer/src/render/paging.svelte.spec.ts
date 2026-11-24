@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import orders from '@arbitrary-ui/examples/01-tables/03-orders-with-exchange-rates.json';
+import orders from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.json';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Paging } from './context';

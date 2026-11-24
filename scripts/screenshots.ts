@@ -37,7 +37,7 @@ async function capture(
 ) {
 	await withVSCode(
 		`screenshots-${name}`,
-		{ examples: [example('01-tables')] },
+		{ examples: [example('tables')] },
 		async ({ page, step }) => {
 			await step(`open ${file}`);
 			await openFile(page, file);
@@ -62,10 +62,10 @@ async function capture(
 	);
 }
 
-await capture('preview-annotated', '01-orders.json', (page, view) => [
+await capture('preview-annotated', 'orders.json', (page, view) => [
 	{
 		target: {
-			locator: page.locator('.tab', { hasText: '01-orders.json' }).first()
+			locator: page.locator('.tab', { hasText: 'orders.json' }).first()
 		},
 		text: 'the source file',
 		labelX: 300
@@ -79,7 +79,7 @@ await capture('preview-annotated', '01-orders.json', (page, view) => [
 
 await capture(
 	'hints-css-annotated',
-	'04-orders-with-hints-and-css.json',
+	'orders-with-hints-and-css.json',
 	(_page, view) => [
 		{
 			target: { locator: view.locator('.au-table thead th').first() },

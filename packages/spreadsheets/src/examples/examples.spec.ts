@@ -3,20 +3,20 @@ import { install } from '@arbitrary-ui/core/plugins';
 import { describe, expect, it } from 'vitest';
 import { spreadsheetsCore } from '../core';
 import { spreadsheetsExamples } from './index';
-import workbook from './01-tables/43-excel-workbook.xlsx?inline';
+import workbook from './tables/excel-workbook.xlsx?inline';
 
 describe('the workbook example', () => {
 	install(spreadsheetsCore);
 
 	it('is listed among the tables', () => {
 		expect(
-			spreadsheetsExamples.find((x) => x.id === '43-excel-workbook')
-		).toMatchObject({ name: 'Excel workbook', category: '01-tables' });
+			spreadsheetsExamples.find((x) => x.id === 'excel-workbook')
+		).toMatchObject({ name: 'Excel workbook', category: 'tables' });
 	});
 
 	it('opens as a table per sheet, dates as text and codes with their leading zeros', async () => {
 		const bytes = await (await fetch(workbook)).blob();
-		const doc = (await readFile(new File([bytes], '43-excel-workbook.xlsx')))
+		const doc = (await readFile(new File([bytes], 'excel-workbook.xlsx')))
 			.value as Record<string, Record<string, unknown>[]>;
 		expect(Object.keys(doc)).toEqual(['Orders', 'Customers', 'Monthly totals']);
 		const [order] = doc.Orders;

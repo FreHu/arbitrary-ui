@@ -18,7 +18,7 @@ const skus = (page: Page) =>
 
 await withBrowser(async (browser) => {
 	const app = await newAppPage(browser, { acceptDownloads: true });
-	await loadExample(app, '48-price-list-changes');
+	await loadExample(app, 'price-list-changes');
 	await app.locator('.au-diff-view tbody tr').first().waitFor();
 	const shown = await skus(app);
 

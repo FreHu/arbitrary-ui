@@ -20,8 +20,8 @@ import {
 describe('comparing files, and files saved as UTF-16', () => {
 	const vs = session('compare', {
 		examples: [
-			example('04-comparisons/19-dependency-upgrade'),
-			example('04-comparisons/17-appsettings')
+			example('comparisons/dependency-upgrade'),
+			example('comparisons/appsettings')
 		],
 		files: {
 			'cities/before.json': '{ "city": "Brno" }',
@@ -38,7 +38,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 	test('Compare in Arbitrary UI combines the files picked in the Explorer', () =>
 		vs.run('compare-files', async ({ page, step }) => {
 			await step('expand the folder, pick both package files');
-			await explorerRow(page, '19-dependency-upgrade').click();
+			await explorerRow(page, 'dependency-upgrade').click();
 			await explorerRow(page, 'package.before.json').click();
 			await explorerRow(page, 'package.after.json').click({
 				modifiers: ['Control']
@@ -60,10 +60,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 
 	test('Compare Folder in Arbitrary UI combines the files of a folder', () =>
 		vs.run('compare-folder', async ({ page, step }) => {
-			await step('right-click 17-appsettings → Compare Folder in Arbitrary UI');
+			await step('right-click appsettings → Compare Folder in Arbitrary UI');
 			await explorerMenu(
 				page,
-				'17-appsettings',
+				'appsettings',
 				'Compare Folder in Arbitrary UI'
 			);
 

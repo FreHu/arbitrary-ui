@@ -32,7 +32,7 @@ test('markHidden per string', () => {
 	}
 });
 
-test.skipIf(!hasExample('01-tables/07-huge-table.json'))(
+test.skipIf(!hasExample('tables/huge-table.json'))(
 	'markHidden over every string of the huge example',
 	async () => {
 		const strings: string[] = [];
@@ -45,7 +45,7 @@ test.skipIf(!hasExample('01-tables/07-huge-table.json'))(
 					walk(x);
 				}
 		};
-		walk(JSON.parse(await exampleText('01-tables/07-huge-table.json')));
+		walk(JSON.parse(await exampleText('tables/huge-table.json')));
 		let found = 0;
 		const ms = medianMs(() => {
 			found = 0;

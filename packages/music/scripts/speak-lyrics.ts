@@ -1,5 +1,5 @@
 /**
- * Writes packages/music/src/examples/06-audio/spoken-lyrics.json: lyrics read aloud by Windows' own
+ * Writes packages/music/src/examples/audio/spoken-lyrics.json: lyrics read aloud by Windows' own
  * speech engine (SAPI, offline), with enhanced LRC (a time per word) taken from where the engine
  * says each word starts, so the lyrics on screen match what plays. Windows only; run it again
  * only to change the words: `node packages/music/scripts/speak-lyrics.ts`.
@@ -86,7 +86,7 @@ $words | ConvertTo-Json -Compress
 		'..',
 		'src',
 		'examples',
-		'06-audio',
+		'audio',
 		'spoken-lyrics.json'
 	);
 	writeFileSync(

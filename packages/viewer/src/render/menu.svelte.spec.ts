@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
-import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import contacts from '@arbitrary-ui/examples/blocks/26-values-that-read-themselves/rare.json';
-import jsonLines from '@arbitrary-ui/examples/10-logs/45-json-lines.log?raw';
+import orders from '@arbitrary-ui/examples/tables/orders.json';
+import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
+import contacts from '@arbitrary-ui/examples/blocks/values-that-read-themselves/rare.json';
+import jsonLines from '@arbitrary-ui/examples/logs/json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import apiV1 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v1.json';
-import apiV2 from '@arbitrary-ui/examples/04-comparisons/16-api-versions/orders-api.v2.json';
+import apiV1 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v1.json';
+import apiV2 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v2.json';
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	bodyRows,
@@ -302,7 +302,7 @@ describe('the column menu', () => {
 	});
 
 	it('in a log, a field few lines have shows from the start', async () => {
-		const parsed = parseResponse(jsonLines, '45-json-lines.log');
+		const parsed = parseResponse(jsonLines, 'json-lines.log');
 		await show(parsed.value, {}, undefined, { log: !!parsed.log });
 		expect(document.querySelector('th[data-key="err"]')).not.toBe(null);
 		document.body.replaceChildren();

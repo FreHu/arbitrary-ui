@@ -8,40 +8,40 @@ import { type Example } from './example.ts';
  * leaves it, on made-up data.
  */
 export function messyData(): Example[] {
-	const dir = '12-messy-data';
+	const dir = 'messy-data';
 	return [
 		{
-			file: `${dir}/78-aliases-that-expand-to-billions`,
+			file: `${dir}/aliases-that-expand-to-billions`,
 			raw: { ext: 'yaml', text: aliasBombYaml() }
 		},
-		{ file: `${dir}/79-cut-short-query-results`, data: cutShortQueryResults() },
-		{ file: `${dir}/80-base64-from-a-database`, data: base64FromADatabase() },
+		{ file: `${dir}/cut-short-query-results`, data: cutShortQueryResults() },
+		{ file: `${dir}/base64-from-a-database`, data: base64FromADatabase() },
 		{
-			file: `${dir}/81-images-damaged-in-export`,
+			file: `${dir}/images-damaged-in-export`,
 			data: imagesDamagedInExport()
 		},
 		{
-			file: `${dir}/82-guarded-api-response`,
+			file: `${dir}/guarded-api-response`,
 			raw: { ext: 'json', text: guardedApiResponse() }
 		},
 		{
-			file: `${dir}/83-chunked-response-body`,
+			file: `${dir}/chunked-response-body`,
 			raw: { ext: 'json', text: chunkedResponseBody() }
 		},
 		{
-			file: `${dir}/84-config-with-comments`,
+			file: `${dir}/config-with-comments`,
 			raw: { ext: 'json', text: configWithComments() }
 		},
 		{
-			file: `${dir}/85-repeated-keys`,
+			file: `${dir}/repeated-keys`,
 			raw: { ext: 'yaml', text: repeatedKeysYaml() }
 		},
 		{
-			file: `${dir}/86-csv-with-gaps`,
+			file: `${dir}/csv-with-gaps`,
 			raw: { ext: 'csv', text: csvWithGaps() }
 		},
 		{
-			file: `${dir}/87-log-with-stray-lines`,
+			file: `${dir}/log-with-stray-lines`,
 			raw: { ext: 'log', text: logWithStrayLines() }
 		}
 	];

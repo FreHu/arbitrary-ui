@@ -14,7 +14,7 @@ const rows = (value: unknown) => value as Record<string, unknown>[];
 
 describe('the Messy data examples show what they are about', () => {
 	it('cut-short query results: JSON closed up, the cut value named; base64 too', async () => {
-		const results = rows((await open('79-cut-short-query-results')).value);
+		const results = rows((await open('cut-short-query-results')).value);
 		const encoded = results.map((r) => formatValue('sample', r.sample).encoded);
 		expect(encoded).toEqual([
 			{ as: 'cut', at: [0, 'quote'] },
@@ -31,7 +31,7 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('base64 from a database: wrapped lines decode, a clipped stub is marked', async () => {
-		const users = rows((await open('80-base64-from-a-database')).value);
+		const users = rows((await open('base64-from-a-database')).value);
 		const shown = users.map((u) => formatValue('settings', u.settings));
 		expect(shown[0]).toMatchObject({ kind: 'json', parsed: { theme: 'dark' } });
 		expect(shown[1]).toMatchObject({
@@ -45,7 +45,7 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('images damaged in export: two still show, the lost one says so', async () => {
-		const images = rows((await open('81-images-damaged-in-export')).value);
+		const images = rows((await open('images-damaged-in-export')).value);
 		const kinds = images.map((i) => formatValue('thumbnail', i.thumbnail));
 		expect(kinds[0]).toMatchObject({ kind: 'image' });
 		expect(kinds[1]).toMatchObject({ kind: 'image' });
@@ -53,12 +53,12 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('a guarded response and a chunked body read as the JSON inside them', async () => {
-		const guarded = await open('82-guarded-api-response');
+		const guarded = await open('guarded-api-response');
 		expect(guarded.framing).toBeDefined();
 		expect(guarded.value).toMatchObject({
 			orders: [{ id: 40213 }, { id: 40214 }]
 		});
-		const chunked = await open('83-chunked-response-body');
+		const chunked = await open('chunked-response-body');
 		expect(chunked.framing).toBeDefined();
 		expect(chunked.value).toMatchObject({
 			shipments: [{ id: 'SHP-7781' }, { id: 'SHP-7782' }]
@@ -66,11 +66,11 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('comments and trailing commas read; repeated keys show their last value, named', async () => {
-		expect((await open('84-config-with-comments')).value).toMatchObject({
+		expect((await open('config-with-comments')).value).toMatchObject({
 			retry: { attempts: 3 },
 			features: { giftCards: false }
 		});
-		const repeated = await open('85-repeated-keys');
+		const repeated = await open('repeated-keys');
 		expect(repeated.value).toMatchObject({
 			timeoutSeconds: 120,
 			database: { port: 6432 }
@@ -79,7 +79,7 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('a CSV with gaps: headers named and numbered, the blank line dropped', async () => {
-		const csv = rows((await open('86-csv-with-gaps')).value);
+		const csv = rows((await open('csv-with-gaps')).value);
 		expect(Object.keys(csv[0])).toEqual([
 			'Order',
 			'Customer',
@@ -93,7 +93,7 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('ten lines of YAML aliases that expand to billions: too complex to read, said as such', async () => {
-		const bomb = await open('78-aliases-that-expand-to-billions').then(
+		const bomb = await open('aliases-that-expand-to-billions').then(
 			() => undefined,
 			(e: unknown) => e
 		);
@@ -102,7 +102,7 @@ describe('the Messy data examples show what they are about', () => {
 	});
 
 	it('a log with stray lines keeps every line', async () => {
-		const log = await open('87-log-with-stray-lines');
+		const log = await open('log-with-stray-lines');
 		expect(log.log).toBeDefined();
 		expect(JSON.stringify(log.value)).toContain('ETIMEDOUT');
 		expect(JSON.stringify(log.value)).toContain('order-sync 4.2.1 starting');

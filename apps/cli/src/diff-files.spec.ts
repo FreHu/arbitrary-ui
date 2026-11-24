@@ -6,7 +6,7 @@ import { TempFolder } from './files-testing';
 
 const EXAMPLE = join(
 	import.meta.dirname,
-	'../../../packages/examples/src/04-comparisons/71-api-responses-with-comparison-rules'
+	'../../../packages/examples/src/comparisons/api-responses-with-comparison-rules'
 );
 const example = (...names: string[]) => names.map((n) => join(EXAMPLE, n));
 

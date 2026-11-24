@@ -15,7 +15,7 @@ import {
 await withBrowser(async (browser) => {
 	for (const slowdown of [1, 4, 6]) {
 		const page = await newAppPage(browser);
-		await loadExample(page, '25-wide-export');
+		await loadExample(page, 'wide-export');
 		const heading = page.locator('th[data-key="metric_002"]').first();
 		await heading.waitFor();
 		await throttleCpu(page, slowdown);

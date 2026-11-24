@@ -9,7 +9,7 @@ import { selfTimes, startProfile, stopProfile } from './lib/cpu-profile.ts';
 
 await withBrowser(async (browser) => {
 	const page = await newAppPage(browser);
-	await loadExample(page, '25-wide-export');
+	await loadExample(page, 'wide-export');
 	const button = page
 		.locator('th[data-key="metric_002"]')
 		.first()

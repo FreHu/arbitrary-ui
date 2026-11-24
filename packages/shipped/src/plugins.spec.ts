@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { shippedCore } from './core';
 import { shippedExamples } from './examples';
+import { examples } from '@arbitrary-ui/examples';
 import { shipped } from './plugins';
 
 describe('the shipped plugins', () => {
@@ -31,6 +32,17 @@ describe('the shipped plugins', () => {
 		const names = shipped.map((p) => p.name);
 		for (const name of Object.keys(shippedExamples))
 			expect(names, name).toContain(name);
+	});
+
+	it('give each example an id of its own among the app’s and every plugin’s, since a link names it by that', () => {
+		const all = examples(Object.values(shippedExamples).flat());
+		const seen = new Map<string, string>();
+		const twice = all.flatMap((e) => {
+			const other = seen.get(e.id);
+			seen.set(e.id, e.category);
+			return other ? [`${e.id}: ${other} and ${e.category}`] : [];
+		});
+		expect(twice).toEqual([]);
 	});
 });
 

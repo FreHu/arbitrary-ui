@@ -80,7 +80,7 @@ export interface VSCode {
 	replaceText(text: string): Promise<void>;
 }
 
-/** Resolves the app's examples, by their path under packages/examples/src: `01-tables`, `04-comparisons/17-appsettings`. */
+/** Resolves the app's examples, by their path under packages/examples/src: `tables`, `comparisons/appsettings`. */
 export const example = (path: string) =>
 	join(repoRoot, 'packages', 'examples', 'src', path);
 /** Resolves Music's examples, by their path under packages/music/src/examples. */
@@ -395,7 +395,7 @@ export async function openFile(page: Page, fileName: string) {
 	const input = page.locator('.quick-input-widget input');
 	await input.waitFor();
 	await input.fill(fileName);
-	// By its exact name: `01-orders.json` also finds `01-orders.cs.labels.json`, sometimes first.
+	// By its exact name: `orders.json` also finds `orders.cs.labels.json`, sometimes first.
 	// Arrow keys, not a click: the list re-sorts as results come in, under the pointer.
 	const exact = page.locator('.label-name', {
 		hasText: new RegExp(`^${escape(fileName)}$`)

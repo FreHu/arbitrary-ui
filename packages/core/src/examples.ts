@@ -12,12 +12,16 @@ import {
 type Loader = () => Promise<string>;
 
 export interface Example {
-	/** Holds the file or folder name without its extension. */
+	/** Holds the file or folder name without its extension: unique among the examples, and its link. */
 	id: string;
 	name: string;
-	/** Names the category folder it sits in, e.g. "05-charts". */
+	/** Names the category folder it sits in, e.g. "tables". */
 	category: string;
-	/** Holds a single-file example's file name, e.g. `55-flights.json`. */
+	/** Holds its place in its category, lower first (ExampleOrder); unset, it comes after those that have one. */
+	rank?: number;
+	/** Names the category its own comes after, for a category the app's order doesn't list (a plugin's). */
+	categoryAfter?: string;
+	/** Holds a single-file example's file name, e.g. `flights.json`. */
 	file?: string;
 	/** Loads a single-file example's data. */
 	load?: Loader;
@@ -33,7 +37,7 @@ export interface Example {
 	ownLabels?: Loader;
 	/** Loads the `labels.json` of its category and of the folder of categories, nearest first. */
 	folderLabels?: Loader[];
-	/** Names where each of `folderLabels` sits, in the same order: `01-tables/labels.json`. */
+	/** Names where each of `folderLabels` sits, in the same order: `tables/labels.json`. */
 	folderLabelNames?: string[];
 	/** Loads its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
@@ -46,65 +50,102 @@ export interface Example {
 	beside?: Record<string, () => Promise<Blob>>;
 }
 
-const ORDER_PREFIX = /^(\d+)[-_ ]/;
+/** Builds an example's name for a link (`?example=huge-table`): its id, which is unique among the examples. */
+export const exampleLink = (e: Pick<Example, 'id'>) => e.id;
 
-/** Builds an example's name for a link (`?example=huge-table`): its id without the number that orders it, so renumbering keeps links. */
-export const exampleLink = (e: Pick<Example, 'id'>) =>
-	e.id.replace(ORDER_PREFIX, '');
-
-/** Finds the example a link names: its id as written, else the one example whose link it is. */
-export function exampleFromLink<E extends Pick<Example, 'id'>>(
+/** Finds the example a link names. */
+export const exampleFromLink = <E extends Pick<Example, 'id'>>(
 	list: readonly E[],
 	link: string
-): E | undefined {
-	const exact = list.find((e) => e.id === link);
-	if (exact) return exact;
-	const named = list.filter((e) => exampleLink(e) === link);
-	return named.length === 1 ? named[0] : undefined;
-}
+): E | undefined => list.find((e) => e.id === link);
 
-/** Turns `03-orders-with-hints` into "Orders with hints"; a name without separators (`1MB`) stays as written. */
+/** Turns `orders-with-hints` into "Orders with hints"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
-	const bare = id.replace(ORDER_PREFIX, '');
 	// One word: as a heading spells it (`xml` → "XML").
-	if (/^[a-z]+$/.test(bare)) return humanizeKey(bare);
-	if (!/[-_\s]/.test(bare)) return bare.charAt(0).toUpperCase() + bare.slice(1);
+	if (/^[a-z]+$/.test(id)) return humanizeKey(id);
+	if (!/[-_\s]/.test(id)) return id.charAt(0).toUpperCase() + id.slice(1);
 	// A title written as prose, so sentence case: "Orders with nested objects".
 	// The first word as humanizeKey spells it ("JUnit report").
-	const [first, ...rest] = humanizeKey(bare).split(' ');
+	const [first, ...rest] = humanizeKey(id).split(' ');
 	return [first, ...rest.map(inSentence)].join(' ');
 }
 
-/** Sorts numbered names first, in number order, and the rest alphabetically after them. */
-export function byOrder(a: string, b: string): number {
-	const na = ORDER_PREFIX.exec(a)?.[1];
-	const nb = ORDER_PREFIX.exec(b)?.[1];
-	if (na && nb) return Number(na) - Number(nb);
-	if (na || nb) return na ? -1 : 1;
-	return displayName(a).localeCompare(displayName(b));
+/** Says in what order examples show: their categories', and each category's examples'. */
+export interface ExampleOrder {
+	/** Lists each category's examples by id, in the order they show; one left out comes after them, alphabetically. */
+	examples?: Readonly<Record<string, readonly string[]>>;
+	/** Names, for a category of its own, the category it comes after: a plugin's (`{ audio: 'comparisons' }`). */
+	after?: Readonly<Record<string, string>>;
+}
+
+/** Gives an example its place by `order`: its rank in its category, and where its category goes. */
+export function placeExample(e: Example, order: ExampleOrder): Example {
+	const at = order.examples?.[e.category]?.indexOf(e.id) ?? -1;
+	const after = order.after?.[e.category];
+	return {
+		...e,
+		...(at >= 0 && { rank: at }),
+		...(after && { categoryAfter: after })
+	};
 }
 
 /**
- * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./NN-category/…`:
+ * Sorts examples: categories as `categories` lists them, a category placed `after` another right
+ * behind it, the rest alphabetically at the end; in a category, ranked examples first, by rank, the
+ * rest alphabetically.
+ */
+export function sortExamples<E extends Example>(
+	list: readonly E[],
+	categories: readonly string[]
+): E[] {
+	const order = [...categories];
+	const placed = new Map<string, string>();
+	for (const e of list)
+		if (e.categoryAfter && !order.includes(e.category))
+			placed.set(e.category, e.categoryAfter);
+	for (const [category, after] of placed) {
+		const at = order.indexOf(after);
+		order.splice(at < 0 ? order.length : at + 1, 0, category);
+	}
+	const categoryRank = (c: string) => {
+		const i = order.indexOf(c);
+		return i < 0 ? order.length : i;
+	};
+	// Unranked examples after the ranked: a rank no list reaches.
+	const rank = (e: Example) => e.rank ?? Number.MAX_SAFE_INTEGER;
+	return [...list].sort(
+		(a, b) =>
+			categoryRank(a.category) - categoryRank(b.category)
+			|| displayName(a.category).localeCompare(displayName(b.category))
+			|| rank(a) - rank(b)
+			|| a.name.localeCompare(b.name)
+	);
+}
+
+/**
+ * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./category/…`:
  * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json`, `name.labels.json` and
  * `name.schema.json` beside it its sidecars; a folder of data files inside a category is one
  * example, its files opened together. A `labels.json` in a category words its examples, one beside
  * the categories (`./labels.json`) every example, as a folder's does the files below it.
  */
-export function examplesFrom(globs: {
-	data: Record<string, Loader>;
-	hints?: Record<string, Loader>;
-	css?: Record<string, Loader>;
-	labels?: Record<string, Loader>;
-	schemas?: Record<string, Loader>;
-	folders?: Record<string, Loader>;
-	/** Holds `./labels.json` and `./NN-category/labels.json`. */
-	folderLabels?: Record<string, Loader>;
-	/** Holds the files at `./NN-category/folder/file` that the category's examples name by path, as URLs (`?url`). */
-	beside?: Record<string, Loader>;
-	/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./01-tables/43-workbook.xlsx`. */
-	opened?: Record<string, Loader>;
-}): Example[] {
+export function examplesFrom(
+	globs: {
+		data: Record<string, Loader>;
+		hints?: Record<string, Loader>;
+		css?: Record<string, Loader>;
+		labels?: Record<string, Loader>;
+		schemas?: Record<string, Loader>;
+		folders?: Record<string, Loader>;
+		/** Holds `./labels.json` and `./category/labels.json`. */
+		folderLabels?: Record<string, Loader>;
+		/** Holds the files at `./category/folder/file` that the category's examples name by path, as URLs (`?url`). */
+		beside?: Record<string, Loader>;
+		/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./tables/workbook.xlsx`. */
+		opened?: Record<string, Loader>;
+	},
+	order: ExampleOrder = {}
+): Example[] {
 	const {
 		hints = {},
 		css = {},
@@ -199,5 +240,5 @@ export function examplesFrom(globs: {
 				...foldersAbove(category, id)
 			};
 		})
-	];
+	].map((e) => placeExample(e, order));
 }

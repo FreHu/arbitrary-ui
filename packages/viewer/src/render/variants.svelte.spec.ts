@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
-import webhooks from '@arbitrary-ui/examples/02-objects/70-webhook-deliveries.json';
-import webhooksSchema from '@arbitrary-ui/examples/02-objects/70-webhook-deliveries.schema.json?raw';
+import webhooks from '@arbitrary-ui/examples/objects/webhook-deliveries.json';
+import webhooksSchema from '@arbitrary-ui/examples/objects/webhook-deliveries.schema.json?raw';
 import Preview from './Preview.svelte';
 import './layout.css';
 
