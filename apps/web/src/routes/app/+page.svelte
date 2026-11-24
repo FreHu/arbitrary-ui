@@ -42,11 +42,6 @@
 		type LoadedExample
 	} from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
-	// Loads the app's examples and the shipped plugins'.
-	const changelog = parseChangelog(changelogText);
-	const pluginExamples = Object.values(shippedExamples).flat();
-	const allExamples = examples(pluginExamples);
-	const groups = exampleGroups(pluginExamples);
 	import {
 		fieldNamesOf,
 		parseHints,
@@ -179,8 +174,6 @@
 		storedLayout,
 		type Pane
 	} from './pane-layout.ts';
-	/** Names a pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
-	type ShownPane = Pane | 'detail';
 	import { keepLayout } from './keep-layout.svelte.ts';
 	import {
 		addressQuery,
@@ -192,6 +185,14 @@
 	} from './address.ts';
 	import LinkedFileBar from './LinkedFileBar.svelte';
 
+	// Loads the app's examples and the shipped plugins'.
+	const changelog = parseChangelog(changelogText);
+	const pluginExamples = Object.values(shippedExamples).flat();
+	const allExamples = examples(pluginExamples);
+	const groups = exampleGroups(pluginExamples);
+
+	/** Names a pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
+	type ShownPane = Pane | 'detail';
 	type Tab = 'data' | 'hints' | 'css' | 'labels';
 	/** Holds an editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
@@ -1020,7 +1021,6 @@
 		parsed.read(src, dataName, fromBytes, () => parse(text));
 	}
 
-	/** Alt+click on a value selects it in the data editor, opening the editor if it's hidden. */
 	/**
 	 * Goes up a folder on Backspace while a folder's table shows, as a file manager does; not while
 	 * typing (the table's search, a filter).
@@ -1046,6 +1046,7 @@
 		folders.up();
 	}
 
+	/** Selects a value Alt+clicked in the data editor, opening the editor if it's hidden. */
 	async function showInEditor(e: MouseEvent) {
 		const hit = altClickedValue(e, text, parsed.format);
 		if (!hit) return;
@@ -2852,7 +2853,6 @@
 			display: flex;
 			flex-shrink: 0;
 		}
-		/* Buttons in a row drawn as one control: here and in LayoutMenu. */
 		/* What's restoring, and the way on without it at the end of the strip. */
 		.app :global(.restoring) {
 			display: flex;
@@ -2868,8 +2868,9 @@
 			}
 		}
 		.app :global {
-			/* Framed as the viewer's controls are (controls.css), so a theme's frame and shadow reach
-			   it: the frame on each button, overlapping its neighbour's, the shadow under the row. */
+			/* Buttons in a row drawn as one control, here and in LayoutMenu. Framed as the viewer's
+			   controls are (controls.css), so a theme's frame and shadow reach it: the frame on each
+			   button, overlapping its neighbour's, the shadow under the row. */
 			:has(> .segment):not(:has(> :not(.segment))) {
 				box-shadow: var(--control-shadow, none);
 			}
