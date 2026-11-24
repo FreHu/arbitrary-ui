@@ -34,8 +34,7 @@ Prices aren't listed yet. Until they are, each commercial license is priced case
 
 The price depends on company size. Count the people in the whole group on the day you buy or renew.
 
-- **Yearly:** use every version, including new ones, for as long as the license is renewed.
-- **Perpetual:** use every version released up to 12 months after the purchase, forever. After that, a renewal at the price agreed when buying adds another 12 months of new versions.
+- **Yearly:** use every version, including new ones, for as long as the license is renewed. There is no lifetime license.
 
 Once prices are listed here, everyone pays the listed prices.
 

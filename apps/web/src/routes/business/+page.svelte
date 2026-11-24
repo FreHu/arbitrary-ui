@@ -305,14 +305,12 @@
 							<tr>
 								<th>People in the company</th>
 								<th>Yearly</th>
-								<th>Perpetual</th>
 							</tr>
 						</thead>
 						<tbody>
 							{#each SIZES as size (size)}
 								<tr>
 									<td>{size}</td>
-									<td class="ask">Ask</td>
 									<td class="ask">Ask</td>
 								</tr>
 							{/each}
@@ -323,11 +321,6 @@
 					<li>
 						<strong>Yearly:</strong>
 						every version, new ones included, for as long as you renew.
-					</li>
-					<li>
-						<strong>Perpetual:</strong>
-						every version released in the 12 months after you buy, yours to keep for
-						good.
 					</li>
 					<li>
 						<strong>Try it first:</strong>
