@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { exampleLink } from '@arbitrary-ui/core/examples';
+import type { Example } from '@arbitrary-ui/examples';
+import { readAddress } from './address';
+import { visitStart, type Kept } from './visit-start';
+
+const welcome = { id: '00-welcome', name: 'Welcome' } as Example;
+const orders = { id: '01-orders', name: 'Orders' } as Example;
+const EXAMPLES = [welcome, orders];
+const NOTHING: Kept = { text: null, exampleId: null };
+
+/** Starts a visit at `query`, the browser having kept `kept`. */
+const at = (query: string, kept: Kept = NOTHING) =>
+	visitStart(readAddress(query), query, kept, EXAMPLES);
+
+describe('visitStart', () => {
+	it('opens a bare visit on the home page, keeping what showed last for later', () => {
+		const v = at('', { text: '{"a":1}', exampleId: orders.id });
+		expect(v).toMatchObject({
+			home: true,
+			loadsExample: false,
+			text: '{"a":1}',
+			example: orders,
+			reopensLast: false
+		});
+	});
+
+	it('starts on the first example when nothing was kept', () => {
+		expect(at('').example).toBe(welcome);
+	});
+
+	it('opens a linked example as if nothing were kept', () => {
+		const v = at(`?example=${exampleLink(orders)}`, {
+			text: 'mine',
+			exampleId: welcome.id
+		});
+		expect(v).toMatchObject({
+			home: false,
+			loadsExample: true,
+			text: null,
+			example: orders,
+			showsPlace: false,
+			reopensLast: false
+		});
+	});
+
+	it('waits for the folders before opening a linked file, and reopens the last file meanwhile', () => {
+		const v = at('?folder=handbook&file=docs/setup.md');
+		expect(v.linkedFile).toEqual({ folder: 'handbook', file: 'docs/setup.md' });
+		expect(v).toMatchObject({ home: false, reopensLast: true });
+	});
+
+	it('shows a linked folder, without reopening the last file over it', () => {
+		const v = at('?folder=handbook');
+		expect(v).toMatchObject({
+			home: false,
+			showsPlace: true,
+			reopensLast: false
+		});
+	});
+
+	it('lets what the browser extension hands over win over the rest', () => {
+		const v = at('?from=extension&folder=handbook');
+		expect(v).toMatchObject({
+			handedOff: true,
+			home: false,
+			showsPlace: false,
+			reopensLast: false
+		});
+	});
+});

@@ -29,6 +29,7 @@
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
 	import { ParsedText } from './parsed-text.svelte.ts';
 	import { ShownDoc } from './shown-doc.svelte.ts';
+	import { visitStart } from './visit-start.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
 	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
@@ -186,18 +187,14 @@
 
 	/** Holds what the address names: the file to open and the layout to show it in (see address.ts). */
 	const address = readAddress(location.search);
-	/** `?example=huge-table`: a link to one example opens it, as if this browser had nothing open. */
-	const linkedExample = address.example
-		? exampleFromLink(allExamples, address.example)
-		: undefined;
-	/** `?folder=handbook&file=docs/setup.md`: a file in a folder this browser remembers, opened once listed. */
-	const linkedFile = linkedExample ? undefined : address.inFolder;
-	const savedText = linkedExample ? null : load(STORE.text);
-	const savedExample = allExamples.find((e) => e.id === load(STORE.example));
-	const initialExample =
-		linkedExample
-		?? (savedText === null ? (savedExample ?? allExamples[0]) : savedExample);
-	let text = $state(savedText ?? '');
+	/** Says what the visit opens first: what the address links to, else what showed last. */
+	const start = visitStart(
+		address,
+		location.search,
+		{ text: load(STORE.text), exampleId: load(STORE.example) },
+		allExamples
+	);
+	let text = $state(start.text ?? '');
 	let hintsText = $state(load(STORE.hints) ?? '');
 	let css = $state(load(STORE.css) ?? '');
 	/** The screen is wide enough for panes side by side. */
@@ -261,7 +258,7 @@
 	/** Holds what the editor's text reads as. */
 	const parsed = new ParsedText();
 	/** Holds what belongs to the document shown: the files it came from, its example, its names. */
-	const shown = new ShownDoc(ws, allExamples, parsed, initialExample);
+	const shown = new ShownDoc(ws, allExamples, parsed, start.example);
 	/**
 	 * The document is that text, made from the files' tags: it exists only as a preview. Editing
 	 * the text changes nothing in the files, so no Data tab; the main area shows the preview alone,
@@ -372,20 +369,12 @@
 		shown.documentHints = l.documentHints;
 	}
 
-	/** Marks a visit opened by the browser extension to show a response it captured: that wins over the rest. */
-	const handedOff =
-		new URLSearchParams(location.search).get('from') === 'extension';
-
-	/** A visit the address names nothing for opens on the home page, not on what showed last. */
-	const startsHome =
-		!linkedExample && !linkedFile && !address.place && !handedOff;
-
-	if (initialExample && !startsHome) {
-		loadExample(initialExample).then(
+	if (start.example && start.loadsExample) {
+		loadExample(start.example).then(
 			(l) => {
 				// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
-				if (ws.current || handedOff) return;
-				if (savedText === null) apply(l);
+				if (ws.current || start.handedOff) return;
+				if (start.text === null) apply(l);
 				else {
 					shown.loadedText = editorText(l.text);
 					exampleHints = l.hints;
@@ -489,7 +478,7 @@
 			() => toast(t('app.handoffUnreadable'), undefined, { tone: 'error' })
 		);
 		// The home page shows at once; the opened folders join it as they list.
-		if (startsHome) folders.showHome();
+		if (start.home) folders.showHome();
 		// The launch that opened the page waits in the queue until this takes it; later ones come here too.
 		window.launchQueue?.setConsumer(({ files }) =>
 			inBackground(openLaunched(files))
@@ -498,23 +487,15 @@
 			(async () => {
 				await ws.init();
 				// The reader may have opened something while the folders were listing: keep it.
+				const { linkedFile } = start;
 				const waiting =
-					linkedFile && !handedOff && !ws.current && !shown.opened.length
+					linkedFile && !start.handedOff && !ws.current && !shown.opened.length
 						? await linkWait.tryOpen(linkedFile)
 						: undefined;
 				// A link to a folder shows it once the folders are listed.
-				if (address.place && !handedOff && !linkedExample)
-					await showAddress(address);
+				if (start.showsPlace) await showAddress(address);
 				// A link's file that can't open yet leaves the page as a visit without it opens.
-				if (
-					lastFile
-					&& !startsHome
-					&& !address.place
-					&& !handedOff
-					&& !linkedExample
-					&& !ws.current
-					&& !shown.exampleId
-				)
+				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId)
 					await openDoc(lastFile);
 				linkWait.wait(waiting);
 			})().finally(() => (restoring = false))

@@ -17,6 +17,7 @@ running + building: [docs/development.md](../../docs/development.md).
 - what belongs to the document shown (files it came from, its example, what to say about it, its names): `shown-doc.svelte.ts` (`ShownDoc`). `forget()` puts back every field when something else opens: a new field goes into its `BLANK`.
 - open file + its copy on disk (save, re-read on change, conflict with unsaved edits, file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
+- what a visit opens first (a linked example, file or folder, the home page, the last file again): `visitStart` in `visit-start.ts`; the page runs it.
 - what the address names (example, folder file, layout) + reading/writing it: `address.ts`. keeping it in step with what shows, and Back + Forward: `syncAddress` in `address-sync.svelte.ts`. a link's file whose folder can't be read yet, until it opens or something else shows: `WaitingLink` in `waiting-link.svelte.ts`, its banner `LinkedFileBar.svelte`.
 - home page (where app opens): every opened folder/file as big icons, folders first; then the app's own tiles (examples, Open folder, Open files…) on a line of their own, never picked (`isHomeTile`, the viewer's `actionTiles`).
   - folders as tables: `Folders` in `folders.svelte.ts` holds what shows: folder on show, file clicked beside table, files opened together, path above.
