@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { exampleText } from '../testing';
-import { edgeTable, graphOf, idsIn, pairedColumns } from './graph';
+import { edgeTable, graphOf, idsIn, PAIR_ROWS, pairedColumns } from './graph';
 
 const example = async (name: string) =>
 	JSON.parse(await exampleText(`${name}.json`));
@@ -143,22 +143,30 @@ describe('graphs in ordinary tables', () => {
 		});
 		expect(pairedColumns(rows, 'date', columns)).toBe(undefined);
 	});
-	it('a column read a step at a time, in idle moments, comes to the ids it reads at once', () => {
-		const make = () =>
-			Array.from({ length: 10_000 }, (_, i) => ({
-				cells: { id: `n${i % 7000}` }
-			}));
-		const all = idsIn(make(), 'id');
-		const rows = make();
-		let calls = 0;
-		let read;
-		do {
-			calls++;
-			read = idsIn(rows, 'id', () => true);
-		} while (!read);
-		expect(calls).toBeGreaterThan(1);
-		expect(read.set).toEqual(all.set);
-		expect([read.unique, all.unique]).toEqual([false, false]);
+	it('a big table is paired from its first rows alone: what they show is offered, the rest never read', () => {
+		const airports = ['PRG', 'VIE', 'BTS', 'BUD', 'WAW'];
+		const read = Array.from({ length: PAIR_ROWS }, (_, i) => ({
+			cells: {
+				origin: airports[i % 5],
+				destination: airports[(i + 1) % 5]
+			}
+		}));
+		const unread = Array.from({ length: 100_000 }, () => ({
+			get cells(): Record<string, unknown> {
+				throw new Error('read past the first rows');
+			}
+		}));
+		expect(
+			pairedColumns([...read, ...unread], 'origin', ['origin', 'destination'])
+		).toEqual({ ends: ['origin', 'destination'], tree: false });
+	});
+	it('a column’s ids say whether any repeats', () => {
+		const ids = idsIn(
+			[{ cells: { id: 'a' } }, { cells: { id: 'b' } }, { cells: { id: 'a' } }],
+			'id'
+		);
+		expect([...ids.set]).toEqual(['a', 'b']);
+		expect(ids.unique).toBe(false);
 	});
 	it('rows between the same two airports, either way, merge into one weighted link', () => {
 		const g = edgeTable(rows, 'origin', 'destination')!;

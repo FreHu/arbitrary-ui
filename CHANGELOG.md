@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A big table's column menu opens at once instead of freezing the page for seconds.
 - A search through a big file can be stopped, keeping the matches found so far.
 - "not compared" in a comparison is readable in every theme.
 - A workbook column formatted as a month and year shows as "Jan 2026", and a date column's menu offers the same.

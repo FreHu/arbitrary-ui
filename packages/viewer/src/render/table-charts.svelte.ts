@@ -1,11 +1,7 @@
 import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { SPLIT_SAMPLE, splitCandidates } from '@arbitrary-ui/core/infer/bars';
-import {
-	edgeTable,
-	idsIn,
-	pairedColumns
-} from '@arbitrary-ui/core/infer/graph';
+import { edgeTable, pairedColumns } from '@arbitrary-ui/core/infer/graph';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { Hint } from '@arbitrary-ui/core/infer/hints';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
@@ -45,32 +41,6 @@ export interface ChartsHost {
 	mixedMoney: (c: ColumnKey) => boolean;
 }
 
-/**
- * Runs the jobs in order, in idle moments; the returned function stops the rest. A job is given
- * `stop`, which says when the idle moment is used up, and returns whether it finished: one that
- * didn't goes on in the next. Safari has no requestIdleCallback: a timer and 8 ms stand in.
- */
-function whenIdle(jobs: ((stop: () => boolean) => boolean)[]): () => void {
-	let stopped = false;
-	let i = 0;
-	const later = (f: (stop: () => boolean) => void) => {
-		if (typeof requestIdleCallback === 'function')
-			requestIdleCallback((d) => f(() => d.timeRemaining() < 1));
-		else
-			setTimeout(() => {
-				const end = performance.now() + 8;
-				f(() => performance.now() >= end);
-			}, 50);
-	};
-	const next = (stop: () => boolean) => {
-		if (stopped || i >= jobs.length) return;
-		if (jobs[i](stop)) i++;
-		later(next);
-	};
-	later(next);
-	return () => (stopped = true);
-}
-
 type Ends = [ColumnKey, ColumnKey];
 type Scatter = NonNullable<Hint['scatter']>;
 
@@ -98,17 +68,6 @@ export class TableChartState {
 		$effect(() => {
 			const sc = JSON.parse(scatterHint) as Scatter | null;
 			untrack(() => (this.scatterOf = sc ?? undefined));
-		});
-		// The menu asks graphPair on every open; its first ask reads every column (~1 s on 100k rows
-		// with the CPU at a phone's speed). Read here instead, as much as each idle moment has room for.
-		$effect(() => {
-			const rows = host.input();
-			const columns = host
-				.columns()
-				.filter((c) => host.kindOf(c) !== 'measure');
-			return whenIdle(
-				columns.map((c) => (stop) => idsIn(rows, c, stop) !== undefined)
-			);
 		});
 	}
 

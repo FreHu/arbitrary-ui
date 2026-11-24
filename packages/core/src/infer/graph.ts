@@ -272,55 +272,26 @@ function labelRows(
 }
 
 /**
- * Keeps each column's ids per rows: a column menu asks `pairedColumns` on every open, and on
- * 100k rows reading every column again cost ~50 ms a time.
+ * Limits how many rows `pairedColumns` reads. A column menu asks it on every open, and reading
+ * every value of every column of a million rows froze the page for ~9 s. Two columns that share
+ * their values show it in the first rows already.
  */
-const ids = new WeakMap<Rows, Map<string, Reading>>();
+export const PAIR_ROWS = 1000;
 
-/** Holds a column's ids as far as they're read: `next` is the first row not read yet. */
-interface Reading {
-	set: Set<string>;
-	count: number;
-	next: number;
-}
-
-/** Reads this many rows between two asks of `stop`. */
-const IDS_STEP = 4096;
-
-/**
- * Reads a column's ids once per rows and keeps them. A table reads its columns' ahead, when the page is
- * idle, so the menu's `pairedColumns` finds them ready. Given `stop`, it reads until `stop()` says so
- * (asked every few thousand rows), keeps how far it got and returns undefined; the next call goes on
- * from there. A column of a million rows took ~0.8 s, too long for one idle moment.
- */
+/** Reads a column's ids: the set of them, and whether no two rows share one. */
 export function idsIn(
 	rows: Rows,
 	column: string
-): { set: Set<string>; unique: boolean };
-export function idsIn(
-	rows: Rows,
-	column: string,
-	stop: () => boolean
-): { set: Set<string>; unique: boolean } | undefined;
-export function idsIn(rows: Rows, column: string, stop?: () => boolean) {
-	let byColumn = ids.get(rows);
-	if (!byColumn) ids.set(rows, (byColumn = new Map()));
-	let reading = byColumn.get(column);
-	if (!reading)
-		byColumn.set(column, (reading = { set: new Set(), count: 0, next: 0 }));
-	const { set } = reading;
-	while (reading.next < rows.length) {
-		const end = Math.min(rows.length, reading.next + IDS_STEP);
-		for (let i = reading.next; i < end; i++) {
-			const v = idText(rows[i].cells[column]);
-			if (v === undefined) continue;
-			reading.count++;
-			set.add(v);
-		}
-		reading.next = end;
-		if (reading.next < rows.length && stop?.()) return undefined;
+): { set: Set<string>; unique: boolean } {
+	const set = new Set<string>();
+	let count = 0;
+	for (const r of rows) {
+		const v = idText(r.cells[column]);
+		if (v === undefined) continue;
+		count++;
+		set.add(v);
 	}
-	return { set, unique: set.size === reading.count };
+	return { set, unique: set.size === count };
 }
 
 /** Below this share of shared values, two columns are unrelated. */
@@ -332,13 +303,17 @@ const MIN_OVERLAP = 0.5;
  * does `destination`. A column of unique ids and one whose values are mostly among them make a
  * tree, as `id` and `parentId` do, `from` being the ids. Anything else is unrelated: a column
  * of unique values beside another would make each row its own island.
+ *
+ * It reads the first PAIR_ROWS rows only. On a table that small the answer is exact; on a bigger
+ * one a pair those rows show is offered, though the rest wasn't read.
  */
 export function pairedColumns(
 	rows: Rows,
 	column: string,
 	columns: readonly string[]
 ): { ends: [from: string, to: string]; tree: boolean } | undefined {
-	const valuesOf = (c: string) => idsIn(rows, c);
+	const read = rows.length > PAIR_ROWS ? rows.slice(0, PAIR_ROWS) : rows;
+	const valuesOf = (c: string) => idsIn(read, c);
 	const mine = valuesOf(column);
 	if (mine.set.size < MIN_NODES) return undefined;
 	let best: { ends: [string, string]; tree: boolean } | undefined;
