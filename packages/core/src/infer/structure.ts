@@ -76,6 +76,11 @@ export interface ValueStats {
 	many?: boolean;
 	/** Marks that every text is a date or a date and time, as ISO 8601 or Microsoft's `/Date(ms)/` writes it. */
 	dates?: boolean;
+	/**
+	 * Holds the first value that isn't null, with the object or list it sits in: what the viewer reads its
+	 * kind from, as it reads a field's (a currency beside an amount makes it money). Not a copy.
+	 */
+	sample?: { value: unknown; parent: unknown };
 }
 
 /** Limits the different values counted per field; past it, only that there are more is kept. */
@@ -94,7 +99,8 @@ const newStats = (): ValueStats => ({
 });
 const newField = (): Field => ({ count: 0, values: newStats() });
 
-function noteValue(s: ValueStats, v: unknown) {
+function noteValue(s: ValueStats, v: unknown, parent: unknown) {
+	if (v !== null && v !== undefined) s.sample ??= { value: v, parent };
 	let text: string;
 	if (typeof v === 'string' || v instanceof Date) {
 		text = typeof v === 'string' ? v : v.toISOString();
@@ -134,10 +140,14 @@ function isMap(o: object): boolean {
 }
 
 /** Puts `v` into `field`, and returns the shape its insides go into, if it has any. */
-function place(field: Field, v: unknown): [MergedShape, object] | undefined {
+function place(
+	field: Field,
+	v: unknown,
+	parent?: unknown
+): [MergedShape, object] | undefined {
 	field.count++;
 	if (!isBranch(v)) {
-		noteValue(field.values, v);
+		noteValue(field.values, v, parent);
 		return undefined;
 	}
 	if (Array.isArray(v)) {
@@ -180,7 +190,7 @@ export function structureOf(value: unknown): Field {
 		const [shape, v] = todo.pop()!;
 		shape.count++;
 		const into = (field: Field, child: unknown) => {
-			const next = place(field, child);
+			const next = place(field, child, v);
 			if (next) children.push(next);
 		};
 		if (shape.kind === 'list') {
@@ -310,6 +320,7 @@ function isSparse(o: ObjectShape): boolean {
 }
 
 function mergeStats(a: ValueStats, b: ValueStats) {
+	a.sample ??= b.sample;
 	a.string += b.string;
 	a.number += b.number;
 	a.boolean += b.boolean;

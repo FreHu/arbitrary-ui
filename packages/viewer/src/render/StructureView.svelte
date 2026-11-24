@@ -3,6 +3,9 @@
 	import { wrapIndex } from './clamp';
 	import { tooltip } from './tooltip';
 	import FindBox from './FindBox.svelte';
+	import FieldIcon from './FieldIcon.svelte';
+	import IconSprite from './IconSprite.svelte';
+	import { mergedFieldKind } from './field-kinds';
 	import { DocumentFind, findStatus } from './document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -354,6 +357,8 @@
 {/snippet}
 
 <div class="au-structure structure">
+	<!-- Its own icons: it can show without the preview, which brings them. -->
+	<IconSprite />
 	<div
 		bind:this={pane}
 		bind:clientWidth={paneWidth}
@@ -424,7 +429,11 @@
 							style:line-height="{ROW_HEIGHT}px"
 						>
 							{#if row.key}
-								<span class="name">{row.key}</span>
+								<span class="name">
+									<FieldIcon
+										kind={mergedFieldKind(row.key, row.field, s.format)}
+									/>{row.key}
+								</span>
 							{/if}
 							{#if row.back !== undefined}
 								{@const target = boxes[row.back]}

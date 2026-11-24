@@ -8,6 +8,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
+import type { Field } from '@arbitrary-ui/core/infer/structure';
 import type { SpriteName } from './sprite';
 
 export const FIELD_KINDS = [
@@ -124,6 +125,28 @@ function primitiveKind(
 			// A plugin's kind: a sound, lyrics, a note.
 			return 'other';
 	}
+}
+
+/**
+ * Finds the kind of a field merged over every place it occurs (core's structure): by its first value, read
+ * in the object it sat in, as fieldKind reads one. A list of plain values reads as that list
+ * (chips, most often), a list of objects as a list. Undefined where every value is empty.
+ */
+export function mergedFieldKind(
+	key: string | undefined,
+	f: Field,
+	format: Omit<FormatOptions, 'now'>
+): FieldKind | undefined {
+	if (f.list) {
+		const item = f.list.item;
+		const list = item.values.sample?.parent;
+		if (item.object || item.list || item.map || !Array.isArray(list))
+			return 'list';
+		return fieldKind(key, list, undefined, format, undefined);
+	}
+	if (f.object || f.map) return 'object';
+	const s = f.values.sample;
+	return s && fieldKind(key, s.value, s.parent, format, undefined);
 }
 
 /** Finds the kind of a field's value; returns undefined for an empty one, which has none to show. */

@@ -28,6 +28,49 @@ describe('StructureView', () => {
 		// 5 of 1,000 orders have a coupon.
 		await expect.element(page.getByText('<1%')).toBeInTheDocument();
 	});
+	it('marks each field with the kind of value it holds, as the preview does', async () => {
+		await page.viewport(1400, 900);
+		const user = {
+			id: 4821,
+			email: 'cleo@example.com',
+			avatar: 'https://i.pravatar.cc/120?img=5',
+			homepage: 'https://cleo.example.com',
+			verified: true,
+			createdAt: '2023-04-12T09:15:00Z',
+			lastLoginAt: 1_760_340_000,
+			favoriteColor: '#7c3aed',
+			roles: ['admin', 'billing', 'support'],
+			address: { city: 'Prague' },
+			orders: [{ amount: 12.5, currency: 'EUR' }],
+			bio: null
+		};
+		await render(StructureView, { value: user });
+		const kinds = () =>
+			Object.fromEntries(
+				[...document.querySelectorAll('.au-structure-box .name')].map((n) => [
+					n.textContent,
+					n.querySelector('.au-kind')?.getAttribute('data-kind') ?? null
+				])
+			);
+		await expect.poll(kinds).toMatchObject({
+			id: 'id',
+			email: 'email',
+			avatar: 'picture',
+			homepage: 'link',
+			verified: 'bool',
+			createdAt: 'date',
+			lastLoginAt: 'date',
+			favoriteColor: 'colour',
+			roles: 'chip',
+			address: 'object',
+			orders: 'list',
+			// The amount read beside its currency.
+			amount: 'money',
+			// Never a value to read a kind from: no icon, its space kept.
+			bio: null
+		});
+	});
+
 	describe('past the first levels drawn', () => {
 		// 30 boxes at the top, each with a nested object; kind17's holds the field sought, two
 		// levels below what is drawn at first. The pane is small enough for the minimap.

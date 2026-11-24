@@ -45,6 +45,28 @@ describe('structureOf', () => {
 		});
 	});
 
+	it('keeps the first value that is not null, with the object it sits in, through a merge too', () => {
+		const first = { amount: null, currency: 'EUR' };
+		const second = { amount: 12.5, currency: 'EUR' };
+		const root = structureOf({ lines: [first, second] });
+		const item = root.object!.fields.get('lines')!.list!.item.object!;
+		expect(item.fields.get('amount')!.values.sample).toEqual({
+			value: 12.5,
+			parent: second
+		});
+		expect(item.fields.get('amount')!.values.sample!.parent).toBe(second);
+		expect(item.fields.get('currency')!.values.sample!.parent).toBe(first);
+		// Many keys of the same kind fold into one map: its values keep a sample.
+		const many = Object.fromEntries(
+			Array.from({ length: 40 }, (_, i) => [`user-${i}`, { age: 20 + i }])
+		);
+		const map = structureOf(many).map!;
+		expect(map.value.object!.fields.get('age')!.values.sample).toEqual({
+			value: 20,
+			parent: many['user-0']
+		});
+	});
+
 	it('merges nested lists across every item, and keeps a field that is sometimes a list', () => {
 		const root = structureOf([
 			{ lines: [{ sku: 'a' }, { sku: 'b' }], tags: 'x' },

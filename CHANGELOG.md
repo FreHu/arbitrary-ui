@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- The structure view marks each field with the kind of value it holds, with the icons the preview shows.
 - Text picked on a page that isn't data shows as the text it is, and a code block's as code, instead of "not JSON".
 - The browser extension shows a part of the page you pick: right-click, **Show in Arbitrary UI…**, then click a table or code block, or have text selected.
 - A new Messy data example: ten lines of YAML whose aliases expand to ten billion entries, shown as its text with why.
