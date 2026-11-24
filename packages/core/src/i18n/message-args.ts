@@ -640,6 +640,8 @@ export interface MessageArgs {
 	'structure.allowedUsed': { count: number; n: string | number; used: string | number };
 	'structure.booleans': never;
 	'structure.breaks': { count: number; n: string | number };
+	'structure.chipStray': never;
+	'structure.chipUnused': never;
 	'structure.collapseAll': never;
 	'structure.copyPath': never;
 	'structure.dates': never;

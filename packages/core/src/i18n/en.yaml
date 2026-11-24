@@ -1382,7 +1382,7 @@ structure:
   # The field holds true or false.
   booleans: 'true/false'
   # How many different values the field holds.
-  distinct: '{count, plural, one {{n} different} other {{n} different}}'
+  distinct: '{count, plural, one {{n} unique} other {{n} unique}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
   moreFields: '{count, plural, one {Show {n} more field} other {Show {n} more fields}}'
   # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
@@ -1429,6 +1429,10 @@ structure:
   formNotInData: '{name} · not in the data'
   # Tooltip on it.
   formNotInDataTitle: 'The schema offers this form here; no value takes it'
+  # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
+  chipUnused: 'The schema allows this value; the data doesn’t hold it'
+  # Tooltip on a chip ringed in warning colour: a value the data holds that the schema doesn't allow.
+  chipStray: 'The data holds this value; the schema doesn’t allow it'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
   # Screen-reader name of an icon button: makes the drawing smaller.

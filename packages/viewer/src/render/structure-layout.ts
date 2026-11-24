@@ -1,5 +1,6 @@
 import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
+import type { Tone } from '@arbitrary-ui/core/infer/values';
 import {
 	fitsIn,
 	sameKind,
@@ -30,6 +31,8 @@ export interface Box {
 	height: number;
 	/** Points to the row of the parent box it hangs from. */
 	from?: { box: number; row: number };
+	/** Marks a box placed below its parent, its only child, rather than in the column to its right. */
+	below?: boolean;
 	/** Names the form of a `oneOf` this box stands for, drawn because no value takes it: its rows are the form's fields. */
 	form?: string;
 }
@@ -45,6 +48,12 @@ export interface Row {
 	back?: number;
 	/** Marks a field the box's place should hold (its schema names it) that no object there has. */
 	absent?: boolean;
+	/** Places it in its box: its top, from the box's, and its height, more where chips wrap below it. */
+	top: number;
+	height: number;
+	/** Lists the values it shows as chips, and whether they take lines of their own below its name. */
+	chips?: readonly ChipSpec[];
+	chipsBelow?: boolean;
 }
 
 /** Stands for the values of a field no object has: none. */
@@ -65,11 +74,95 @@ export type MergedShape = ObjectShape | ListShape | MapShape;
 /** Limits the boxes drawn at first: whole levels from the top while they come to no more than this. */
 const FIRST_BOXES = 30;
 
-export const BOX_WIDTH = 280;
-export const ROW_HEIGHT = 20;
-export const HEADER_HEIGHT = 26;
-const GAP_X = 72;
-const GAP_Y = 16;
+export const BOX_WIDTH = 340;
+/** Sets a row's height, of one line: a row of chips that wrap adds CHIP_LINE for each line below. */
+export const ROW_HEIGHT = 28;
+export const HEADER_HEIGHT = 34;
+/** Leaves room between columns for a line to turn its corners. */
+const GAP_X = 96;
+const GAP_Y = 24;
+/** Sets how far right of its parent a box placed below it starts: past half of it, so the line drops into it. */
+const STEP = 200;
+export const CHIP_LINE = 24;
+
+/** Describes a value a row shows as a chip: the field's own few values, or those its schema allows. */
+export interface ChipSpec {
+	text: string;
+	/** Holds its colour as the preview gives it (a tone, or a hue by number), when it has one. */
+	tone?: Tone;
+	/** Marks a value the schema allows that the data doesn't hold. */
+	unused?: boolean;
+	/** Marks a value the data holds that the schema doesn't allow. */
+	stray?: boolean;
+}
+
+/** Holds what layOut draws besides the data's own: a schema's, and chips that size their rows. */
+export interface LayoutExtras {
+	/**
+	 * Names the fields a box's place should hold that no object there has, by the box's pattern (a
+	 * schema's, laid over the data): each gets a row of its own after the data's.
+	 */
+	absent?: (pattern: Path) => readonly string[];
+	/**
+	 * Lists the forms of a shape's `oneOf` (a schema's) that no value takes: each is drawn beside the
+	 * shape's box, from the same row, its fields as rows none has.
+	 */
+	forms?: (
+		shape: MergedShape
+	) => readonly { name: string; fields: readonly string[] }[];
+	/** Lists the values a row shows as chips, by the row and its pattern (`$.orders[].status`); the row grows to fit them. */
+	chips?: (
+		box: Box,
+		row: Row,
+		pattern: Path
+	) => { list: readonly ChipSpec[]; below?: boolean } | undefined;
+}
+
+// Widths a chip and a field's name are estimated at, generous so a row is never cut short: chips
+// are 12px sans, medium (blocks.css), names 14px mono.
+const CHIP_CHAR = 7.2;
+const CHIP_PAD = 20;
+const CHIP_GAP = 4;
+const NAME_CHAR = 8.6;
+const ROW_PAD = 12;
+/** Sets where chips that wrap start: past the field's icon. */
+const CHIP_INDENT = 28;
+/** Leaves room on a row's first line for what follows its value: a share, a count. */
+const ASIDE_ROOM = 64;
+
+const chipWidth = (c: ChipSpec) => c.text.length * CHIP_CHAR + CHIP_PAD;
+
+/**
+ * Lays a row's chips out as the page will: after its name when they fit there, else on lines of
+ * their own below it. Returns how many lines below it they take.
+ */
+export function chipLines(
+	name: string,
+	list: readonly ChipSpec[],
+	/** Puts them below the name whatever they'd fit: the first line is taken by notes. */
+	below = false
+): number {
+	const inner = BOX_WIDTH - 2 * ROW_PAD;
+	const after = CHIP_INDENT + name.length * NAME_CHAR + 8;
+	const all = list.reduce((w, c) => w + chipWidth(c) + CHIP_GAP, 0);
+	if (name && !below && after + all <= inner - ASIDE_ROOM) return 0;
+	return wrapped(list, name ? CHIP_INDENT : 0, inner - (name ? 0 : ASIDE_ROOM));
+}
+
+/** Counts the lines chips take, wrapped within `width` from `start`. */
+function wrapped(list: readonly ChipSpec[], start: number, width: number) {
+	let lines = 1;
+	let x = start;
+	for (const c of list) {
+		const w = chipWidth(c);
+		if (x > start && x + w > width) {
+			lines++;
+			x = start;
+		}
+		x += w + CHIP_GAP;
+	}
+	return lines;
+}
 /** Sets how many rows a box shows until opened for more. */
 export const ROWS_SHOWN = 24;
 
@@ -156,18 +249,7 @@ export function layOut(
 	allRows: Pick<ReadonlySet<MergedShape>, 'has'> = new Set(),
 	/** Lists rows shown past a box's first ones, by key: a search's match far down a long box. */
 	alsoRows: ReadonlyMap<MergedShape, ReadonlySet<string>> = new Map(),
-	/**
-	 * Names the fields a box's place should hold that no object there has, by the box's pattern (a
-	 * schema's, laid over the data): each gets a row of its own after the data's.
-	 */
-	absent?: (pattern: Path) => readonly string[],
-	/**
-	 * Lists the forms of a shape's `oneOf` (a schema's) that no value takes: each is drawn beside the
-	 * shape's box, from the same row, its fields as rows none has.
-	 */
-	forms?: (
-		shape: MergedShape
-	) => readonly { name: string; fields: readonly string[] }[]
+	{ absent, forms, chips }: LayoutExtras = {}
 ): Box[] {
 	const boxes: Box[] = [];
 	const top = boxedShape(root);
@@ -191,9 +273,13 @@ export function layOut(
 		const shown = allRows.has(shape)
 			? fields
 			: fields.filter(([k], i) => i < ROWS_SHOWN || also?.has(k));
-		const rows: Row[] = shown.map(([k, field]) =>
-			form ? { key: k, field, absent: true } : { key: k, field }
-		);
+		const rows: Row[] = shown.map(([k, field]) => ({
+			key: k,
+			field,
+			top: 0,
+			height: ROW_HEIGHT,
+			...(form !== undefined && { absent: true })
+		}));
 		const box: Box = {
 			id,
 			key,
@@ -211,11 +297,37 @@ export function layOut(
 		if (absent && form === undefined) {
 			const has = new Set(fields.map(([k]) => k));
 			for (const k of absent(rowPattern(boxes, box)))
-				if (!has.has(k)) rows.push({ key: k, field: NO_FIELD, absent: true });
+				if (!has.has(k))
+					rows.push({
+						key: k,
+						field: NO_FIELD,
+						absent: true,
+						top: 0,
+						height: ROW_HEIGHT
+					});
 		}
-		box.height =
-			HEADER_HEIGHT
-			+ (rows.length + (fields.length > shown.length ? 1 : 0)) * ROW_HEIGHT;
+		// Each row below the last; one with chips that wrap grows by their lines.
+		let y = HEADER_HEIGHT;
+		for (const row of rows) {
+			const made = chips?.(box, row, rowPattern(boxes, box, row.key));
+			const list = made?.list;
+			if (list?.length) {
+				// Below the name where asked (beside notes that take the line), else where they fit.
+				const lines =
+					made?.below && row.key
+						? chipLines(row.key, list, true)
+						: chipLines(row.key, list);
+				row.chips = list;
+				// A row with no name (a list's own values) wraps its chips from its first line on.
+				row.chipsBelow = lines > 0 && row.key !== '';
+				row.height = row.key
+					? ROW_HEIGHT + lines * CHIP_LINE
+					: ROW_HEIGHT + (lines - 1) * CHIP_LINE;
+			}
+			row.top = y;
+			y += row.height;
+		}
+		box.height = y + (fields.length > shown.length ? ROW_HEIGHT : 0);
 		depthOf.push(depth);
 		children.push([]);
 		if (from) children[from.box].push(id);
@@ -269,28 +381,54 @@ export function layOut(
 				]);
 		});
 	}
-	// Heights of each subtree, deepest boxes first (ids grow with depth).
-	const span = new Float64Array(boxes.length);
-	for (let id = boxes.length - 1; id >= 0; id--) {
+	// Each subtree's size, deepest boxes first (ids grow with depth), and where its parts sit in it:
+	// - one child below its box, stepped right, so a chain of nested objects runs down a
+	//   staircase rather than along one line ten boxes wide;
+	// - several in a column to the right, the box centred on them.
+	const n = boxes.length;
+	const w = new Float64Array(n);
+	const h = new Float64Array(n);
+	/** Holds where a box sits in its own subtree, from the subtree's top. */
+	const ownY = new Float64Array(n);
+	/** Holds where a child's subtree sits in its parent's. */
+	const atX = new Float64Array(n);
+	const atY = new Float64Array(n);
+	for (let id = n - 1; id >= 0; id--) {
 		const kids = children[id];
-		const below =
-			kids.reduce((s, k) => s + span[k], 0)
-			+ GAP_Y * Math.max(0, kids.length - 1);
-		span[id] = Math.max(boxes[id].height, below);
-	}
-	// Top down: each box's children stacked in its span, the box centred on them.
-	const spanTop = new Float64Array(boxes.length);
-	for (let id = 0; id < boxes.length; id++) {
-		const kids = children[id];
-		const below =
-			kids.reduce((s, k) => s + span[k], 0)
-			+ GAP_Y * Math.max(0, kids.length - 1);
-		let y = spanTop[id] + (span[id] - below) / 2;
-		for (const k of kids) {
-			spanTop[k] = y;
-			y += span[k] + GAP_Y;
+		const height = boxes[id].height;
+		if (kids.length === 1) {
+			const k = kids[0];
+			boxes[k].below = true;
+			atX[k] = STEP;
+			atY[k] = height + GAP_Y;
+			w[id] = Math.max(BOX_WIDTH, STEP + w[k]);
+			h[id] = height + GAP_Y + h[k];
+			continue;
 		}
-		boxes[id].y = spanTop[id] + (span[id] - boxes[id].height) / 2;
+		const stack =
+			kids.reduce((s, k) => s + h[k], 0) + GAP_Y * Math.max(0, kids.length - 1);
+		h[id] = Math.max(height, stack);
+		ownY[id] = (h[id] - height) / 2;
+		let y = (h[id] - stack) / 2;
+		for (const k of kids) {
+			atX[k] = BOX_WIDTH + GAP_X;
+			atY[k] = y;
+			y += h[k] + GAP_Y;
+		}
+		w[id] =
+			BOX_WIDTH
+			+ (kids.length ? GAP_X + Math.max(...kids.map((k) => w[k])) : 0);
+	}
+	// Top down: each subtree where its parent put it.
+	const subLeft = new Float64Array(n);
+	const subTop = new Float64Array(n);
+	for (let id = 0; id < n; id++) {
+		boxes[id].x = subLeft[id];
+		boxes[id].y = subTop[id] + ownY[id];
+		for (const k of children[id]) {
+			subLeft[k] = subLeft[id] + atX[k];
+			subTop[k] = subTop[id] + atY[k];
+		}
 	}
 	return boxes;
 }

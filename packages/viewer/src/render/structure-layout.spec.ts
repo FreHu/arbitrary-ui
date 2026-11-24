@@ -10,7 +10,8 @@ import {
 	layOut,
 	ROW_HEIGHT,
 	ROWS_SHOWN,
-	type Box
+	type Box,
+	type MergedShape
 } from './structure-layout';
 
 const overlaps = (a: Box, b: Box) =>
@@ -43,8 +44,43 @@ describe('structure layout', () => {
 		expect(orders.over).toBe(50);
 		expect(orders.from).toEqual({ box: 0, row: 1 });
 		expect(boxes[4].from).toEqual({ box: 2, row: 1 });
-		// Each level a column, no two boxes on top of each other.
-		expect(boxes.map((b) => b.x)).toEqual([0, 352, 352, 704, 704]);
+		// Several children a column to the right; an only child below its parent, stepped right. No
+		// two boxes on top of each other.
+		expect(boxes.map((b) => b.x)).toEqual([0, 436, 436, 636, 636]);
+		expect(boxes.map((b) => !!b.below)).toEqual([
+			false,
+			false,
+			false,
+			true,
+			true
+		]);
+		for (const a of boxes)
+			for (const b of boxes) if (a !== b) expect(overlaps(a, b)).toBe(false);
+	});
+
+	it('runs a chain of nested objects down a staircase, not along one line', () => {
+		let deep: Record<string, unknown> = { leaf: 1 };
+		for (let i = 9; i >= 1; i--) deep = { [`level${i}`]: deep, n: i };
+		const root = structureOf(deep);
+		const all = new Set<MergedShape>();
+		for (const b of layOut(root, firstShapes(root))) all.add(b.shape);
+		// Open every level, as Expand all does.
+		let boxes = layOut(root, all);
+		for (let more = true; more;) {
+			more = false;
+			for (const b of boxes)
+				for (const r of b.rows)
+					if (r.closed && !all.has(r.closed)) {
+						all.add(r.closed);
+						more = true;
+					}
+			boxes = layOut(root, all);
+		}
+		expect(boxes).toHaveLength(10);
+		const width = Math.max(...boxes.map((b) => b.x + BOX_WIDTH));
+		const height = Math.max(...boxes.map((b) => b.y + b.height));
+		// Ten levels along one line would be ten boxes wide and one high.
+		expect(width / height).toBeLessThan(2);
 		for (const a of boxes)
 			for (const b of boxes) if (a !== b) expect(overlaps(a, b)).toBe(false);
 	});
@@ -186,9 +222,10 @@ describe('with fields the data lacks, named by a schema laid over it', () => {
 	it('adds a row for each, after the data’s own, and grows the box by them', () => {
 		const root = structureOf({ orders: [{ id: 1 }, { id: 2 }] });
 		const plain = layOut(root, firstShapes(root));
-		const named = layOut(root, firstShapes(root), new Set(), new Map(), (p) =>
-			pathPattern(p) === '$.orders[]' ? ['id', 'coupon', 'note'] : []
-		);
+		const named = layOut(root, firstShapes(root), new Set(), new Map(), {
+			absent: (p) =>
+				pathPattern(p) === '$.orders[]' ? ['id', 'coupon', 'note'] : []
+		});
 		const orders = named.find((b) => b.key === 'orders')!;
 		expect(orders.rows.map((r) => [r.key, !!r.absent])).toEqual([
 			['id', false],
@@ -216,11 +253,12 @@ describe("with forms of a schema's oneOf no value takes", () => {
 		new Set([root.object!, payment, later, refund]),
 		new Set(),
 		new Map(),
-		undefined,
-		(shape) =>
-			shape === payment
-				? [{ name: 'PayPal', fields: ['method', 'email', 'holder'] }]
-				: []
+		{
+			forms: (shape) =>
+				shape === payment
+					? [{ name: 'PayPal', fields: ['method', 'email', 'holder'] }]
+					: []
+		}
 	);
 
 	it('draws each beside the box of those taken, from the same row, its fields as rows none has', () => {

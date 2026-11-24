@@ -1282,7 +1282,7 @@ structure:
   # The field holds true or false.
   booleans: 'ano/ne'
   # How many different values the field holds.
-  distinct: '{count, plural, one {{n} různá} few {{n} různé} other {{n} různých}}'
+  distinct: '{count, plural, one {{n} unikátní} few {{n} unikátní} other {{n} unikátních}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
   moreFields: '{count, plural, one {Ukázat další {n} pole} few {Ukázat další {n} pole} other {Ukázat dalších {n} polí}}'
   # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
@@ -1329,6 +1329,10 @@ structure:
   formNotInData: '{name} · v datech není'
   # Tooltip on it.
   formNotInDataTitle: 'Schéma tady tuto podobu nabízí, žádná hodnota ji nemá'
+  # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
+  chipUnused: 'Schéma tuto hodnotu povoluje, data ji neobsahují'
+  # Tooltip on a chip ringed in warning colour: a value the data holds that the schema doesn't allow.
+  chipStray: 'Data tuto hodnotu obsahují, schéma ji nepovoluje'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Přiblížit'
   # Screen-reader name of an icon button: makes the drawing smaller.

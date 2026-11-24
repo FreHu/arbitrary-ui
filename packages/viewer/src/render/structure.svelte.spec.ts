@@ -31,7 +31,12 @@ describe('StructureView', () => {
 			.poll(heads)
 			.toEqual(['$ object', 'orders 1,000 items', 'lines 1,000 items']);
 		await expect.element(page.getByText('0 to 999')).toBeInTheDocument();
-		await expect.element(page.getByText('paid · shipped')).toBeInTheDocument();
+		// A short list of words, as chips: listed, never joined into text.
+		expect(
+			[...document.querySelectorAll('.au-structure-box .chip')].map((c) =>
+				c.textContent?.trim()
+			)
+		).toEqual(['paid', 'shipped']);
 		// 5 of 1,000 orders have a coupon.
 		await expect.element(page.getByText('<1%')).toBeInTheDocument();
 	});
@@ -259,6 +264,18 @@ describe('StructureView', () => {
 				?.querySelector<HTMLElement>(`[data-row="${row}"]`)
 				?.textContent?.replace(/\s+/g, ' ')
 				.trim();
+		/** Lists a row's chips, each marked where the schema set it apart. */
+		const chipsAt = (box: string, row: string) =>
+			[
+				...([...document.querySelectorAll<HTMLElement>('.au-structure-box')]
+					.find((b) => b.querySelector('.key')?.textContent?.trim() === box)
+					?.querySelectorAll<HTMLElement>(`[data-row="${row}"] .chip`) ?? [])
+			].map((c) => {
+				const text = c.textContent?.trim();
+				if (c.classList.contains('unused')) return `${text} (unused)`;
+				if (c.classList.contains('stray')) return `${text} (stray)`;
+				return text;
+			});
 		const headText = (box: string) =>
 			[...document.querySelectorAll<HTMLElement>('.au-structure-box .head')]
 				.find((h) => h.querySelector('.key')?.textContent?.trim() === box)
@@ -270,8 +287,8 @@ describe('StructureView', () => {
 			await page.viewport(1400, 900);
 			await render(StructureView, { value: orders, schema });
 			await expect
-				.poll(() => rowText('$', 'status'))
-				.toBe('status paid · shipped');
+				.poll(() => chipsAt('$', 'status'))
+				.toEqual(['paid', 'shipped']);
 			expect(rowText('$', 'coupon')).toBeUndefined();
 
 			// The view fills its parent's height, which this page doesn't give it: clicked as an element.
@@ -279,9 +296,15 @@ describe('StructureView', () => {
 			await expect
 				.poll(() => rowText('$', 'coupon'))
 				.toBe('coupon not in the data');
-			expect(rowText('$', 'status')).toBe(
-				'status paid · shipped 2 of 5 allowed'
-			);
+			// Every value the schema allows, those the data doesn't hold faded.
+			expect(rowText('$', 'status')).toContain('2 of 5 allowed');
+			expect(chipsAt('$', 'status')).toEqual([
+				'pending (unused)',
+				'paid',
+				'shipped',
+				'delivered (unused)',
+				'refunded (unused)'
+			]);
 			expect(rowText('$', 'giftNote')).toContain('not in the schema');
 			expect(rowText('$', 'payment')).toBeDefined();
 			expect(rowText('payment', 'email')).toBe('email not in the data');

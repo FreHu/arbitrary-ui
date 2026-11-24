@@ -1287,7 +1287,7 @@ structure:
   # The field holds true or false.
   booleans: 'так/ні'
   # How many different values the field holds.
-  distinct: '{count, plural, one {{n} різне} few {{n} різні} many {{n} різних} other {{n} різного}}'
+  distinct: '{count, plural, one {{n} унікальне} few {{n} унікальні} many {{n} унікальних} other {{n} унікального}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
   moreFields: '{count, plural, one {Показати ще {n} поле} few {Показати ще {n} поля} many {Показати ще {n} полів} other {Показати ще {n} поля}}'
   # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
@@ -1334,6 +1334,10 @@ structure:
   formNotInData: '{name} · немає в даних'
   # Tooltip on it.
   formNotInDataTitle: 'Схема пропонує тут цю форму, але жодне значення її не має'
+  # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
+  chipUnused: 'Схема дозволяє це значення, але в даних його немає'
+  # Tooltip on a chip ringed in warning colour: a value the data holds that the schema doesn't allow.
+  chipStray: 'Дані містять це значення, але схема його не дозволяє'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Збільшити'
   # Screen-reader name of an icon button: makes the drawing smaller.

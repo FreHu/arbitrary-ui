@@ -4,6 +4,9 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- The structure has larger boxes, each coloured by its name, values coloured by type, and lines that leave each row from a handle you click to open or close what it holds.
+- A field's short list of values shows as chips in the structure, the schema's allowed ones faded where the data lacks them; other values are described ("text, 9–13 chars · 5 unique"), not listed.
+- A chain of nested objects runs down the structure like stairs instead of along one long line.
 - With the schema over the structure, each form of a `oneOf` the data doesn't take shows as a faded box of its fields.
 - The structure lays the schema over the data: fields either lacks, the allowed values and ranges the data uses, the kinds of a `oneOf` it takes, and what breaks it.
 - The structure fits its pane again when the pane changes size, until you move the drawing yourself.

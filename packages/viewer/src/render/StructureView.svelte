@@ -5,7 +5,12 @@
 	import DocumentFindBox from './DocumentFindBox.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import IconSprite from './IconSprite.svelte';
-	import { mergedFieldKind } from './field-kinds';
+	import { fieldKind, mergedFieldKind } from './field-kinds';
+	import Chip from './Chip.svelte';
+	import { slotVar } from './palette';
+	import './palette.css';
+	import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import { DocumentFind, findStatus } from './document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -47,6 +52,7 @@
 		shapesUnder,
 		shapeOfMatch,
 		type Row,
+		type ChipSpec,
 		firstShapes,
 		layOut,
 		type Box,
@@ -163,19 +169,64 @@
 	};
 
 	const boxes = $derived(
-		layOut(
-			structure,
-			drawn,
-			allRows,
-			alsoRows,
-			schemaPlace
+		layOut(structure, drawn, allRows, alsoRows, {
+			absent:
+				schemaPlace
 				&& ((p) => {
 					const at = schemaPlace(p);
 					return at ? declaredFields(at) : [];
 				}),
-			schemaPlace && unusedForms
-		)
+			forms: schemaPlace && unusedForms,
+			chips: chipsOf
+		})
 	);
+
+	/** Limits the values a row shows as chips: past it, a field holds names, not a short list. */
+	const MAX_CHIPS = 12;
+	/**
+	 * Lists the values a row shows as chips, coloured as the preview colours them: with the schema over
+	 * the structure, every value it allows (those the data doesn't hold faded) and any the data holds
+	 * that it doesn't; else the field's own few values, where the preview shows them as chips.
+	 */
+	function chipsOf(
+		box: Box,
+		row: Row,
+		pattern: Path
+	): { list: ChipSpec[]; below?: boolean } | undefined {
+		const v = row.field.values;
+		if (row.absent || !v.top || v.number || v.boolean || v.dates)
+			return undefined;
+		const key = row.key || box.key;
+		const parent = v.sample?.parent;
+		const tone = (text: string) => {
+			const f = formatValue(key, text, parent, s.format);
+			return f.kind === 'chip' ? f.tone : undefined;
+		};
+		const held = [...v.top.keys()];
+		const at = schemaPlace?.(pattern);
+		const allowed = at && allowedValues(at)?.map(String);
+		// The schema's values sit beside its notes on the row's line: below it, on lines of their own.
+		if (allowed && allowed.length <= MAX_CHIPS)
+			return {
+				below: true,
+				list: [
+					...allowed.map((text) => ({
+						text,
+						tone: tone(text),
+						...(!v.top!.has(text) && { unused: true })
+					})),
+					...held
+						.filter((h) => !allowed.includes(h))
+						.map((text) => ({ text, tone: tone(text), stray: true }))
+				]
+			};
+		// A list's own row reads as the list it is (chips, where the preview shows them so).
+		const kind = row.key
+			? mergedFieldKind(key, row.field, s.format)
+			: fieldKind(key, parent, undefined, s.format, undefined);
+		if (held.length > MAX_CHIPS || kind !== 'chip') return undefined;
+		return { list: held.map((text) => ({ text, tone: tone(text) })) };
+	}
 
 	/** Writes what a box is, after its key: `object`, `100,000 items`, `map · 1,042 keys`. */
 	function headline(box: Box): string {
@@ -187,6 +238,23 @@
 		return s.count > 1
 			? t('structure.objects', { count: s.count, n: n(s.count) })
 			: t('structure.object');
+	}
+
+	/** Says what a chip the schema set apart means; nothing for one of the data's own. */
+	function chipTip(c: ChipSpec) {
+		if (c.unused) return t('structure.chipUnused');
+		if (c.stray) return t('structure.chipStray');
+		return undefined;
+	}
+
+	/** Colours a row's values by what they are, as code is coloured: numbers, true or false, dates, a few words. */
+	function valueClass(f: Field) {
+		const v = f.values;
+		if (v.number && !v.string && !v.boolean) return 'number';
+		if (v.boolean && !v.string && !v.number) return 'boolean';
+		if (v.dates) return 'date';
+		if (v.string && v.top && v.top.size <= 5) return 'string';
+		return '';
 	}
 
 	/** Describes what a field's values look like: its types, and a range or a few values. */
@@ -208,11 +276,13 @@
 			parts.push(
 				t('structure.mapKeys', { count: f.map.keys, n: n(f.map.keys) })
 			);
-		const few = v.top && v.top.size <= 5 ? [...v.top.keys()] : undefined;
+		// One value says itself; several are described, not listed: a list of names or titles doesn't
+		// fit a box's row. A short list of categories shows as chips instead (chipsOf).
+		const one = v.top?.size === 1 ? [...v.top.keys()][0] : undefined;
 		if (v.string) {
 			if (v.dates) parts.push(t('structure.dates'));
-			else if (few && v.number === 0 && v.boolean === 0)
-				parts.push(few.join(' · '));
+			else if (one !== undefined && v.number === 0 && v.boolean === 0)
+				parts.push(one);
 			else
 				parts.push(
 					v.minLength === v.maxLength
@@ -234,8 +304,8 @@
 			);
 		if (v.boolean) parts.push(t('structure.booleans'));
 		if (v.null) parts.push('null');
-		// Only where some values repeat: "6 different" of 6 says nothing.
-		if (v.top && !few && v.top.size < v.string + v.number)
+		// Only where some values repeat: "6 unique" of 6 says nothing.
+		if (v.top && v.top.size > 1 && v.top.size < v.string + v.number)
 			parts.push(
 				t('structure.distinct', { count: v.top.size, n: n(v.top.size) })
 			);
@@ -263,7 +333,7 @@
 	const MIN_FIT = 0.6;
 	/**
 	 * Fits the whole drawing in the pane, where it fits at a size that can be read; else at the
-	 * smallest such size, the top box at the left, in the middle.
+	 * smallest such size, the top box at the top left.
 	 */
 	function fit() {
 		if (!pane || !width) return;
@@ -277,7 +347,8 @@
 		}
 		const top = boxes[0];
 		dx = 16;
-		dy = r.height / 2 - (top.y + top.height / 2) * scale;
+		// The top box near the top, its children below and to the right of it, as the reader reads on.
+		dy = 16 - top.y * scale;
 	}
 	/** Marks that the reader moved the drawing (panned, zoomed, or brought a box into view): it stays put then. */
 	let moved = false;
@@ -680,14 +751,44 @@
 	/** Draws a line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
 		const parent = boxes[child.from!.box];
+		const row = parent.rows[child.from!.row];
 		const x1 = parent.x + BOX_WIDTH;
-		const y1 =
-			parent.y + HEADER_HEIGHT + child.from!.row * ROW_HEIGHT + ROW_HEIGHT / 2;
+		const y1 = parent.y + row.top + ROW_HEIGHT / 2;
+		// Placed below its parent: out of the handle, then down into the child's top.
+		if (child.below) {
+			const xa = x1 + EDGE_RADIUS * 2;
+			return (
+				`M${x1},${y1} H${xa - EDGE_RADIUS} Q${xa},${y1} ${xa},${y1 + EDGE_RADIUS}`
+				+ ` V${child.y}`
+			);
+		}
 		const x2 = child.x;
 		const y2 = child.y + HEADER_HEIGHT / 2;
+		const dy = y2 - y1;
+		if (Math.abs(dy) < 1) return `M${x1},${y1} H${x2}`;
+		// Across, down or up halfway, across again: right angles, their corners rounded.
 		const mid = (x1 + x2) / 2;
-		return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
+		const r = Math.min(EDGE_RADIUS, Math.abs(dy) / 2);
+		const s = Math.sign(dy);
+		return (
+			`M${x1},${y1} H${mid - r} Q${mid},${y1} ${mid},${y1 + s * r}`
+			+ ` V${y2 - s * r} Q${mid},${y2} ${mid + r},${y2} H${x2}`
+		);
 	}
+	/**
+	 * Picks a box's colour from the chart palette by its key, so boxes of one name share one (every
+	 * `details` alike) in any theme, the colour-blind safe one too. The top box has none.
+	 */
+	function boxTint(box: Box): string | undefined {
+		if (box.key === undefined) return undefined;
+		let h = 0;
+		for (const ch of box.key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+		return `var(${slotVar(h % MAX_SERIES)})`;
+	}
+	/** Sets how round a line's corners are. */
+	const EDGE_RADIUS = 10;
+	/** Sets the size of the handle a line leaves a row from. */
+	const HANDLE = 16;
 </script>
 
 <!-- How many matches the row or header stands for: a field's name, and its values in every row. -->
@@ -698,6 +799,24 @@
 	>
 		{n(hits)}
 	</span>
+{/snippet}
+
+<!-- A field's few values as chips, coloured as the preview colours them; with the schema over the
+     structure, the values it allows that the data doesn't hold faded, any it doesn't allow marked. -->
+{#snippet chipList(list: readonly ChipSpec[])}
+	{#each list as c (c.text)}
+		<span
+			class="chip"
+			class:unused={c.unused}
+			class:stray={c.stray}
+			use:tooltip={chipTip(c)}
+		>
+			<Chip
+				text={c.text}
+				tone={c.tone}
+			/>
+		</span>
+	{/each}
 {/snippet}
 
 <!-- How many values the row or header stands for break the schema: its check's errors there. -->
@@ -773,6 +892,7 @@
 					<div
 						class="head {tint(box, '', 'subtle')}"
 						data-box={box.id}
+						style:--box-tint={boxTint(box)}
 						style:height="{HEADER_HEIGHT}px"
 						style:line-height="{HEADER_HEIGHT}px"
 					>
@@ -816,79 +936,89 @@
 							class:absent={row.absent}
 							data-box={box.id}
 							data-row={row.key}
-							style:height="{ROW_HEIGHT}px"
-							style:line-height="{ROW_HEIGHT}px"
+							style:height="{row.height}px"
 						>
-							{#if row.key}
-								<span class="name">
-									<FieldIcon
-										kind={mergedFieldKind(row.key, row.field, s.format)}
-									/>{row.key}
-								</span>
-							{/if}
-							{#if row.back !== undefined}
-								{@const target = boxes[row.back]}
-								<!-- Recursion: points to the box it repeats, and brings it into view. -->
-								<button
-									class="link jump"
-									use:tooltip={summary(row.field)}
-									onclick={() => show(target)}
-								>
-									{t('structure.sameAs', { name: target.key ?? '$' })}
-								</button>
-							{:else if row.closed || row.child !== undefined}
-								{@const shape = row.closed ?? boxes[row.child!].shape}
-								<!-- Draws the box it leads to, or puts it and what hangs from it away. -->
-								<button
-									class="link jump"
-									aria-expanded={!row.closed}
-									use:tooltip={summary(row.field)}
-									onclick={() =>
-										row.closed ? drawn.add(shape) : drawn.delete(shape)}
-								>
-									{row.closed ? '▸' : '▾'}
-									{summary(row.field)}
-								</button>
-							{:else if row.absent && box.form === undefined}
-								<span
-									class="values"
-									use:tooltip={t('structure.notInDataTitle')}
-								>
-									{t('structure.notInData')}
-								</span>
-							{:else}
-								<span
-									class="values"
-									use:tooltip={summary(row.field)}
-								>
-									{summary(row.field)}
-								</span>
-							{/if}
-							{#if hits}
-								{@render hitCount(hits)}
-							{/if}
-							{#if note}
-								<span
-									class="aside schema-note"
-									class:warn={note.warn}
-									class:end={!hits}
-									use:tooltip={note.tip}
-								>
-									{note.text}
-								</span>
-							{/if}
-							{#if rowBreaks}
-								{@render breakCount(rowBreaks)}
-							{/if}
-							{#if share}
-								<span
-									class="aside share"
-									class:end={!hits && !note && !rowBreaks}
-									class:warn={!!gap}
-									use:tooltip={gap}
-								>
-									{share}
-								</span>
+							<div
+								class="line"
+								class:wraps={!!row.chips && !row.chipsBelow && !row.key}
+								style:height="{row.chipsBelow ? ROW_HEIGHT : row.height}px"
+								style:line-height="{ROW_HEIGHT}px"
+							>
+								{#if row.key}
+									<span class="name">
+										<FieldIcon
+											kind={mergedFieldKind(row.key, row.field, s.format)}
+										/>{row.key}
+									</span>
+								{/if}
+								{#if row.back !== undefined}
+									{@const target = boxes[row.back]}
+									<!-- Recursion: points to the box it repeats, and brings it into view. -->
+									<button
+										class="link jump"
+										use:tooltip={summary(row.field)}
+										onclick={() => show(target)}
+									>
+										{t('structure.sameAs', { name: target.key ?? '$' })}
+									</button>
+								{:else if row.closed || row.child !== undefined}
+									{@const shape = row.closed ?? boxes[row.child!].shape}
+									<!-- Draws the box it leads to, or puts it and what hangs from it away; the handle on the box's edge does the same. -->
+									<button
+										class="link jump"
+										aria-expanded={!row.closed}
+										use:tooltip={summary(row.field)}
+										onclick={() =>
+											row.closed ? drawn.add(shape) : drawn.delete(shape)}
+									>
+										{summary(row.field)}
+									</button>
+								{:else if row.absent && box.form === undefined}
+									<span
+										class="values"
+										use:tooltip={t('structure.notInDataTitle')}
+									>
+										{t('structure.notInData')}
+									</span>
+								{:else if row.chips && !row.chipsBelow}
+									<span class="chips">{@render chipList(row.chips)}</span>
+								{:else if !row.chips}
+									<span
+										class="values {valueClass(row.field)}"
+										use:tooltip={summary(row.field)}
+									>
+										{summary(row.field)}
+									</span>
+								{/if}
+								{#if hits}
+									{@render hitCount(hits)}
+								{/if}
+								{#if note}
+									<span
+										class="aside schema-note"
+										class:warn={note.warn}
+										class:end={!hits}
+										use:tooltip={note.tip}
+									>
+										{note.text}
+									</span>
+								{/if}
+								{#if rowBreaks}
+									{@render breakCount(rowBreaks)}
+								{/if}
+								{#if share}
+									<span
+										class="aside share"
+										class:end={!hits && !note && !rowBreaks}
+										class:warn={!!gap}
+										use:tooltip={gap}
+									>
+										{share}
+									</span>
+								{/if}
+							</div>
+							{#if row.chips && row.chipsBelow}
+								<div class="chips below">{@render chipList(row.chips)}</div>
 							{/if}
 						</div>
 					{/each}
@@ -905,6 +1035,27 @@
 						</button>
 					{/if}
 				</div>
+			{/each}
+			<!-- The handle a row's line leaves from, on its box's edge: opens or puts away what it holds, as
+			     the row's own button does (which the keyboard reaches). -->
+			{#each boxes as box (box.id)}
+				{#each box.rows as row, r (r)}
+					{#if row.back === undefined && (row.closed || row.child !== undefined)}
+						{@const shape = row.closed ?? boxes[row.child!].shape}
+						<button
+							class="handle"
+							class:closed={!!row.closed}
+							tabindex="-1"
+							aria-hidden="true"
+							style:left="{box.x + BOX_WIDTH - HANDLE / 2}px"
+							style:top="{box.y + row.top + ROW_HEIGHT / 2 - HANDLE / 2}px"
+							onclick={() =>
+								row.closed ? drawn.add(shape) : drawn.delete(shape)}
+						>
+							{row.closed ? '+' : '−'}
+						</button>
+					{/if}
+				{/each}
 			{/each}
 		</div>
 	</div>
@@ -1054,22 +1205,42 @@
 			position: absolute;
 			overflow: hidden;
 			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
 		}
 		.head,
-		.row {
+		.line {
 			display: flex;
 			align-items: baseline;
 			gap: 0.5rem;
-			padding-inline: 0.5rem;
+			padding-inline: 0.75rem;
 		}
 		.head {
 			border-bottom: 1px solid var(--color-line);
 		}
-		/* A row's or header's background: its own, another match, the match in view. */
+		.row + .row {
+			border-top: 1px solid var(--color-line-faint);
+		}
+		/* A list's own values as chips, wrapping from the row's top. */
+		.line.wraps {
+			align-items: flex-start;
+			padding-top: 0.125rem;
+		}
+		/* A row's or header's background: its own, another match, the match in view. A header's own
+		   is its box's colour (boxTint), mixed into the surface so it sits in any theme. */
 		.subtle {
-			background-color: var(--color-subtle);
+			background-color: color-mix(
+				in oklab,
+				var(--box-tint, var(--color-subtle)) 16%,
+				var(--color-surface)
+			);
+			& .key {
+				color: color-mix(
+					in oklab,
+					var(--box-tint, var(--color-key)) 70%,
+					var(--color-ink)
+				);
+			}
 		}
 		.match {
 			box-shadow: inset 3px 0 0 var(--color-accent-solid);
@@ -1145,7 +1316,77 @@
 		}
 		.name {
 			flex-shrink: 0;
-			color: var(--color-ink);
+			color: var(--color-key);
+		}
+		/* A row's values coloured as code colours them. */
+		.values.number {
+			color: var(--color-syntax-number);
+		}
+		.values.boolean {
+			color: var(--color-syntax-boolean);
+		}
+		.values.date {
+			color: var(--color-syntax-type);
+		}
+		.values.string {
+			color: var(--color-syntax-string);
+		}
+		/* A field's few values as chips: after its name, or on lines of their own below it. */
+		.chips {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.25rem;
+			min-width: 0;
+			font-family: var(--font-sans);
+			line-height: 1.25rem;
+			--inline-height: 1.25rem;
+			--line-cap: 1cap;
+			&.below {
+				row-gap: 0.25rem;
+				padding: 0 0.75rem 0.25rem calc(0.75rem + 16px);
+			}
+		}
+		/* After a name, on the row's one line: what doesn't fit is cut, never spilled onto the next row. */
+		.line:not(.wraps) .chips {
+			flex-wrap: nowrap;
+			overflow: hidden;
+		}
+		.chip {
+			display: inline-flex;
+			&.unused {
+				opacity: 0.4;
+			}
+			&.stray {
+				border-radius: 9999px;
+				box-shadow: 0 0 0 1.5px var(--color-warn);
+			}
+		}
+		/* Where a row's line leaves its box: open (−) or put away (+). */
+		.handle {
+			position: absolute;
+			display: grid;
+			place-items: center;
+			width: 16px;
+			height: 16px;
+			padding: 0;
+			border: 1px solid var(--color-line-strong);
+			border-radius: 9999px;
+			background-color: var(--color-surface);
+			font-family: var(--font-sans);
+			font-size: 0.75rem;
+			line-height: 1;
+			color: var(--color-ink-soft);
+			cursor: pointer;
+			&.closed {
+				border-color: var(--color-accent-solid);
+				color: var(--color-key);
+			}
+			@media (hover: hover) {
+				&:hover {
+					background-color: var(--color-subtle);
+				}
+			}
 		}
 		.jump,
 		.values {
