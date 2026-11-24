@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- The welcome page says where its text is in any layout.
 - A table exported or copied as CSV or TSV keeps `-0` as the data has it.
 - A screen reader names a table's search box and a column filter's search box.
 - TRX and JTL test results, .resx resources and XLIFF translations open as XML by their name.
