@@ -3,7 +3,8 @@ import { setOwn } from './record';
 import type { Hint, Hints } from './hints';
 import { parseJson, stringify } from './json';
 import { columnKey } from './shape';
-import { parsedFiles, schemaDocs } from './schema-refs';
+import { parsedFiles } from './schema-refs';
+import { isEnumLike, schemaResolver } from './schema-walk';
 
 /**
  * Reads a schema file's text with `schemaHints`; gives nothing from blank text or a schema that doesn't parse.
@@ -34,51 +35,7 @@ export function schemaHints(
 ): Hints {
 	const out: Hints = {};
 	if (!isPlainObject(schema)) return out;
-	const { root, target } = schemaDocs(schema, files);
-
-	const resolve = (
-		s: unknown,
-		seen: Set<string>
-	): Record<string, unknown> | undefined => {
-		for (let i = 0; i < 32 && isPlainObject(s); i++) {
-			if (typeof s.$ref === 'string') {
-				// A recursive schema (a tree's children are trees) stops where it repeats.
-				if (seen.has(s.$ref)) return undefined;
-				seen.add(s.$ref);
-				const { $ref, ...rest } = s;
-				const to = target($ref);
-				if (!isPlainObject(to))
-					return Object.keys(rest).length ? rest : undefined;
-				s = { ...to, ...rest };
-				continue;
-			}
-			// `anyOf: [X, { type: "null" }]` is X that may be missing.
-			const alt = s.anyOf ?? s.oneOf;
-			if (Array.isArray(alt) && !isEnumLike(alt)) {
-				const real = alt.filter(
-					(a) => !(isPlainObject(a) && a.type === 'null')
-				);
-				if (real.length === 1) {
-					const { anyOf, oneOf, ...rest } = s;
-					void anyOf;
-					void oneOf;
-					s = { ...(real[0] as object), ...rest };
-					continue;
-				}
-			}
-			if (Array.isArray(s.allOf)) {
-				const { allOf, ...rest } = s;
-				s = Object.assign(
-					{},
-					...(allOf as unknown[]).map((a) => resolve(a, new Set(seen)) ?? {}),
-					rest
-				);
-				continue;
-			}
-			return s;
-		}
-		return undefined;
-	};
+	const { root, resolve } = schemaResolver(schema, files);
 
 	/** Holds where `add` writes: the result, or one branch's own while it's read. */
 	let sink = out;
@@ -242,13 +199,6 @@ function enumNames(
 		? Object.fromEntries(s.enum.map((v, i) => [v, String(names[i])]))
 		: {};
 }
-
-const isEnumLike = (alt: unknown[]) =>
-	alt.length > 0
-	&& alt.length <= 20
-	&& alt.every(
-		(a) => isPlainObject(a) && 'const' in a && typeof a.const === 'string'
-	);
 
 /** Tells whether a key can be named by a hint pattern, which splits on dots and brackets. */
 const plainKey = (k: string) => !/[.[\]*$]/.test(k) && k !== '';
