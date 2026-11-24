@@ -3,6 +3,7 @@ import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { siteOf } from '@arbitrary-ui/core/infer/links';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { stringify } from '@arbitrary-ui/core/infer/json';
@@ -24,6 +25,8 @@ export interface Capture {
 	tooltip?: string;
 	/** Marks text the person picked on the page from the right-click menu (pick.js), not a response. */
 	picked?: boolean;
+	/** Marks a pick from a code block or text box (PickedBlock's `code`). */
+	code?: boolean;
 }
 
 /**
@@ -35,6 +38,8 @@ export interface PickedBlock {
 	label: string;
 	/** Holds a file name where only a name tells how to read it: a table's cells, `table.tsv`. */
 	name?: string;
+	/** Marks text from a code block or text box: shown as code, spacing kept, when it isn't data. */
+	code?: boolean;
 }
 
 /**
@@ -530,12 +535,16 @@ export interface Summary {
 	framing?: string;
 	/** Marks it as read as a log (NDJSON lines). */
 	log?: boolean;
+	/** Marks a picked block that isn't data, shown as the text it is. */
+	text?: boolean;
+	/** Holds the hints the text states itself (parseResponse's `comments`): a CSV's headings as written, text shown as text. */
+	hints?: Hints;
 	error?: string;
 }
 
 export function summarize(c: Capture): Summary {
 	try {
-		const { value, framing, log } = parseResponse(c.text, c.name);
+		const { value, framing, log, comments } = parseResponse(c.text, c.name);
 		if (Array.isArray(value) && isPositional(value))
 			return {
 				value,
@@ -547,9 +556,19 @@ export function summarize(c: Capture): Summary {
 			value,
 			rows: rowCount(value),
 			framing,
-			log: !!log
+			log: !!log,
+			hints: comments
 		};
 	} catch (e) {
+		// The person picked it, so it was text on the page: shown as that, not as a failed reading.
+		// From a code block or text box as code, its spacing kept; else with its lines as written.
+		if (c.picked)
+			return {
+				value: c.text,
+				rows: 0,
+				text: true,
+				...(c.code && { hints: { $: { format: 'code' } } })
+			};
 		return {
 			value: undefined,
 			rows: 0,

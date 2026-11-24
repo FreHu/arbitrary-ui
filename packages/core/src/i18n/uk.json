@@ -294,6 +294,7 @@
 	"extension.picking": "Клацніть на блок на сторінці, і він з’явиться тут. Esc скасовує вибір.",
 	"extension.noMatch": "Жодна URL-адреса відповіді не збігається.",
 	"extension.notJson": "не JSON",
+	"extension.text": "текст",
 	"extension.object": "об'єкт",
 	"extension.openInApp": "Відкрити в застосунку",
 	"extension.openInAppTitle": "Відкрити цю відповідь у застосунку Arbitrary UI ({url}), щоб редагувати її та змінити її вигляд. Вона передається просто з вкладки у вкладку, без жодного сервера.",

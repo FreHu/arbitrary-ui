@@ -294,6 +294,7 @@
 	"extension.picking": "Click a block on the page to show it here. Esc stops.",
 	"extension.noMatch": "No response's URL matches.",
 	"extension.notJson": "not JSON",
+	"extension.text": "text",
 	"extension.object": "object",
 	"extension.openInApp": "Open in app",
 	"extension.openInAppTitle": "Open this response in the Arbitrary UI app ({url}), to edit it and change how it looks. It passes straight from tab to tab, through no server.",

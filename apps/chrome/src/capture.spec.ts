@@ -1049,6 +1049,16 @@ describe('relay.js, with blocks picked on the page', () => {
 		]);
 	});
 
+	it("keeps whether a block came from a code block, and adds nothing when it didn't", () => {
+		const { handle, connect } = relayPicks();
+		handle.pick({ text: 'run()', label: 'pre', code: true });
+		handle.pick({ text: 'hello', label: 'p', code: false });
+		const got = connect().flatMap((m) =>
+			m.type === 'capture' ? [m.capture] : []
+		);
+		expect(got.map((c) => c.code)).toEqual([true, undefined]);
+	});
+
 	it('tells a panel opening mid-pick that the page waits for a click', () => {
 		const { handle, connect } = relayPicks();
 		handle.picking(true);
@@ -1097,6 +1107,39 @@ describe('relay.js, with blocks picked on the page', () => {
 			}))
 		].reduce<Capture[]>(withRelayed, []);
 		expect(panel.filter((c) => c.picked)).toHaveLength(1);
+	});
+
+	it('shows a picked block that is no data as its text; a response that is none stays an error', () => {
+		const prose =
+			'Our current prices, updated weekly.\nAsk us about bulk orders.';
+		const base = {
+			id: PICKED_IDS,
+			method: 'Picked',
+			url: 'https://shop.test/',
+			status: 200,
+			text: prose,
+			at: 1,
+			count: 1
+		};
+		// Its lines as written: no format hint, which would join them into one.
+		expect(summarize({ ...base, picked: true })).toEqual({
+			value: prose,
+			rows: 0,
+			text: true
+		});
+		// From a code block or text box: as code, its spacing kept.
+		expect(summarize({ ...base, picked: true, code: true }).hints).toEqual({
+			$: { format: 'code' }
+		});
+		expect(summarize({ ...base, id: 0, method: 'GET' }).error).toBeTruthy();
+		// Text that is data stays data, picked or not.
+		expect(
+			summarize({
+				...base,
+				picked: true,
+				text: 'status: shipped\namount: 12.5'
+			})
+		).toMatchObject({ value: { status: 'shipped', amount: 12.5 } });
 	});
 
 	it('has the panel open the block picked last, over any list the page loaded', () => {

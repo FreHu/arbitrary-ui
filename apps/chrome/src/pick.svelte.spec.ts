@@ -75,7 +75,7 @@ describe('pick.js', () => {
 		);
 		point(code);
 		expect(picked).toEqual([
-			{ text: 'id,amount\n1,20\n2,35', label: 'pre#orders' }
+			{ text: 'id,amount\n1,20\n2,35', label: 'pre#orders', code: true }
 		]);
 		expect(picking).toEqual([true, false]);
 		expect(outline()).toBeUndefined();
@@ -102,7 +102,9 @@ describe('pick.js', () => {
 		document.body.innerHTML = '<textarea>{"a": 1}</textarea>';
 		const { picked } = start();
 		point(document.querySelector('textarea')!);
-		expect(picked).toEqual([{ text: '{"a": 1}', label: 'textarea' }]);
+		expect(picked).toEqual([
+			{ text: '{"a": 1}', label: 'textarea', code: true }
+		]);
 	});
 
 	it("keeps the click from the page: a link isn't followed, the page's own handler doesn't run", () => {
@@ -142,6 +144,18 @@ describe('pick.js', () => {
 		expect(picked).toHaveLength(1);
 		expect(picked[0].text).toContain('status: shipped');
 		expect(picked[0].label).toBe('status: shipped amount: 12.50 and a good…');
+		expect(picked[0].code).toBe(false);
+	});
+
+	it('marks text selected inside a code block as code', () => {
+		document.body.innerHTML = '<pre><code>if x:\n    run()</code></pre>';
+		const range = document.createRange();
+		range.selectNodeContents(document.querySelector('code')!);
+		window.getSelection()!.addRange(range);
+		const { picked } = start();
+		expect(picked).toEqual([
+			{ text: 'if x:\n    run()', label: 'if x: run()', code: true }
+		]);
 	});
 
 	it('does nothing without relay.js to hand to', () => {

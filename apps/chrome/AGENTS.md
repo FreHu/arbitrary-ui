@@ -13,7 +13,7 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 - **Runs in page + worker** (plain JavaScript in `public/`, copied as written, never bundled):
   - `public/hook.js`: wraps `fetch` + XHR in page's own world, posts what loads.
   - `public/relay.js`: content script. Keeps tab's captures, reads data file shown as text + page's JSON `<script>` blocks, answers panels over port. bodies read only while a panel watches; before that, what loaded is listed as missed.
-  - `public/pick.js`: right-click picker. put in only when person chooses **Show in Arbitrary UI…**, never registered. takes selection, else outlines block under pointer (code block, text box, table, else element), click hands it to `relay.js` (`RelayHandle`, on relay's isolated-world window), Esc stops.
+  - `public/pick.js`: right-click picker. put in only when person chooses **Show in Arbitrary UI…**, never registered. takes selection, else outlines block under pointer (code block, text box, table, else element), click hands it to `relay.js` (`RelayHandle`, on relay's isolated-world window), Esc stops. marks text from code block or text box (`code`): `summarize` shows a pick that isn't data as code then, else as plain text, never as an error.
   - `public/background.js`: opens panel on toolbar click + on the right-click menu item (then puts in `relay.js`, `hook.js`, `pick.js`), registers `hook.js` + `relay.js` for granted sites, tracks which tabs a panel watches, answers whether a reload was asked for (`chrome.storage.session`).
   - `public/manifest.json`: permissions + pages.
   - `public/dev-reload.js`: reloads loaded extension after watch rebuild.

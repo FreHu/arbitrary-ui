@@ -664,6 +664,8 @@ extension:
   noMatch: 'Жодна URL-адреса відповіді не збігається.'
   # Short label on a captured response whose body could not be read as JSON.
   notJson: 'не JSON'
+  # Short label on a block picked on the page that isn't data: shown as the text it is.
+  text: 'текст'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.
   object: "об'єкт"
   # Button opening the response in the full Arbitrary UI app. The app name stays as is.

@@ -20,24 +20,37 @@
 	/** Sets the length of a selection's start that names it in the list. */
 	const LABEL_CHARS = 40;
 
-	/** Gives the selected text: in a text box, or on the page. */
+	/**
+	 * Gives the selected text, in a text box or on the page, and whether it came from a text box or
+	 * a code block: such text keeps its spacing if it turns out not to be data.
+	 */
 	function selected() {
 		const box = document.activeElement;
 		if (
 			box instanceof HTMLTextAreaElement
 			|| (box instanceof HTMLInputElement && box.type === 'text')
 		)
-			return box.value.slice(box.selectionStart ?? 0, box.selectionEnd ?? 0);
-		return window.getSelection()?.toString() ?? '';
+			return {
+				text: box.value.slice(box.selectionStart ?? 0, box.selectionEnd ?? 0),
+				code: true
+			};
+		const selection = window.getSelection();
+		const start = selection?.anchorNode;
+		const at = start instanceof Element ? start : start?.parentElement;
+		return {
+			text: selection?.toString() ?? '',
+			code: !!at?.closest('pre, code')
+		};
 	}
 
 	const chosen = selected();
-	if (chosen.trim()) {
-		const words = chosen.trim().replace(/\s+/g, ' ');
+	if (chosen.text.trim()) {
+		const words = chosen.text.trim().replace(/\s+/g, ' ');
 		relay.pick({
-			text: chosen,
+			text: chosen.text,
 			label:
-				words.length > LABEL_CHARS ? `${words.slice(0, LABEL_CHARS)}…` : words
+				words.length > LABEL_CHARS ? `${words.slice(0, LABEL_CHARS)}…` : words,
+			code: chosen.code
 		});
 		return;
 	}
@@ -82,9 +95,11 @@
 			);
 			return { text: rows.join('\n'), label, name: 'table.tsv' };
 		}
-		if (el instanceof HTMLTextAreaElement) return { text: el.value, label };
+		if (el instanceof HTMLTextAreaElement)
+			return { text: el.value, label, code: true };
 		const text = el instanceof HTMLElement ? el.innerText : el.textContent;
-		return { text: text ?? '', label };
+		// A code block's text keeps its spacing if it turns out not to be data: shown as code.
+		return { text: text ?? '', label, code: el.matches('pre, code') };
 	}
 
 	// The outline: fixed over the block, letting the pointer through to what is under it.

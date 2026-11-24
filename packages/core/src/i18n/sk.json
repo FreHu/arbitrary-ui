@@ -294,6 +294,7 @@
 	"extension.picking": "Kliknite na stránke na blok a zobrazí sa tu. Esc výber ukončí.",
 	"extension.noMatch": "Žiadna odpoveď so zodpovedajúcou URL.",
 	"extension.notJson": "nie je JSON",
+	"extension.text": "text",
 	"extension.object": "objekt",
 	"extension.openInApp": "Otvoriť v aplikácii",
 	"extension.openInAppTitle": "Otvoriť túto odpoveď v aplikácii Arbitrary UI ({url}), kde ju môžete upraviť a zmeniť, ako vyzerá. Odovzdá sa priamo z karty do karty, bez servera.",

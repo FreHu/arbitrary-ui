@@ -34,7 +34,7 @@ Some data is only on the page, not in anything it loaded: a table, a code block 
 - If you had text selected, the panel shows that text.
 - Otherwise, move the pointer over the page. The block under it gets an outline: the code block, text box or table it is in. Click to show it in the panel. Esc stops without picking anything.
 
-A table comes over as its rows and cells. The block you picked last is the one the panel opens. It stays in the list until the page changes.
+A table comes over as its rows and cells. Text that isn't data shows as the text it is: from a code block or text box as code, with its spacing; otherwise with its lines as written. The block you picked last is the one the panel opens. It stays in the list until the page changes.
 
 ## The DevTools tab
 

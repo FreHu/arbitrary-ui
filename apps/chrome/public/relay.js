@@ -190,7 +190,7 @@
 
 	marks.arbitraryUiRelay = {
 		/** @param {PickedBlock} block */
-		pick({ text, label, name }) {
+		pick({ text, label, name, code }) {
 			if (text.length > MAX_BYTES) {
 				addMissed({
 					method: 'Picked',
@@ -218,7 +218,8 @@
 				label,
 				tooltip: location.href,
 				picked: true,
-				...(name && { name })
+				...(name && { name }),
+				...(code && { code })
 			};
 			picks.push(capture);
 			send({ type: 'capture', capture });

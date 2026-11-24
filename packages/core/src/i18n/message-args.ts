@@ -344,6 +344,7 @@ export interface MessageArgs {
 	'extension.positional': never;
 	'extension.reloadToCapture': never;
 	'extension.reloadToCaptureTitle': never;
+	'extension.text': never;
 	'extension.thisTab': never;
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };

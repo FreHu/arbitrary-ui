@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- Text picked on a page that isn't data shows as the text it is, and a code block's as code, instead of "not JSON".
 - The browser extension shows a part of the page you pick: right-click, **Show in Arbitrary UI…**, then click a table or code block, or have text selected.
 - A new Messy data example: ten lines of YAML whose aliases expand to ten billion entries, shown as its text with why.
 - Examples that showed one behaviour each are gone: the credit notes, seller ratings, contacts with a rare fax, orders with added columns, the on-call rota and the Keycloak realms. Values that read themselves shows the rare column.

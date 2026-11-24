@@ -130,6 +130,7 @@
 		const s = summaries.get(c.id);
 		if (s?.error) return t('extension.notJson');
 		if (s?.positional) return t('extension.positional');
+		if (s?.text) return t('extension.text');
 		return s?.rows
 			? t('extension.items', { count: s.rows })
 			: t('extension.object');
@@ -279,6 +280,7 @@
 				<Preview
 					value={summary.value}
 					log={summary.log}
+					hints={summary.hints}
 					{format}
 					webMedia={settings.webMedia}
 					paging={settings.paging}
