@@ -16,7 +16,7 @@ running + building: [docs/development.md](../../docs/development.md).
 - what the editor's text reads as (value, format, error, duplicate keys, CSV problems): `parsed-text.svelte.ts` (`ParsedText`).
 - open file + its copy on disk (save, re-read on change, conflict with unsaved edits, file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
-- what the address names (example, folder file, layout) + reading/writing it: `address.ts`.
+- what the address names (example, folder file, layout) + reading/writing it: `address.ts`. keeping it in step with what shows, and Back + Forward: `syncAddress` in `address-sync.svelte.ts`.
 - home page (where app opens): every opened folder/file as big icons, folders first; then the app's own tiles (examples, Open folder, Open files…) on a line of their own, never picked (`isHomeTile`, the viewer's `actionTiles`).
   - folders as tables: `Folders` in `folders.svelte.ts` holds what shows: folder on show, file clicked beside table, files opened together, path above.
     - table = folder's rows shown as a value, never editor text (page's `showValue`). reader's sorts, groups, columns kept per folder in localStorage, never written into the folder.

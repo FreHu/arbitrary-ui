@@ -22,6 +22,7 @@
 	import { ParsedText } from './parsed-text.svelte.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
 	import { Exporting, type Compared } from './exporting.svelte.ts';
+	import { syncAddress } from './address-sync.svelte.ts';
 	import { whyClosed } from './folder-kinds';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
@@ -68,9 +69,7 @@
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { page } from '$app/state';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
 	import {
 		locate,
@@ -149,8 +148,6 @@
 	} from './pane-layout.ts';
 	import { keepLayout } from './keep-layout.svelte.ts';
 	import {
-		addressQuery,
-		placeOf,
 		type Address,
 		findLinked,
 		readAddress,
@@ -1298,55 +1295,21 @@
 			}))
 			.filter((g) => g.themes.length);
 	});
-	/** Holds where the current history entry is: going somewhere else is a step Back undoes. */
-	let placeNow = placeOf(location.search);
-	/** The address was written once since the visit began. */
-	let addressWritten = false;
-	/** Holds where Back or Forward went, while it opens: the address already names it, so it isn't written. */
-	let goingTo = $state<string>();
-	// Back and Forward show what the address they land on names.
-	onMount(() => {
-		const went = () => {
-			const to = placeOf(location.search);
-			goingTo = to;
-			placeNow = to;
-			inBackground(
-				showAddress(readAddress(location.search)).finally(() => {
-					goingTo = undefined;
-				})
-			);
-		};
-		addEventListener('popstate', went);
-		return () => removeEventListener('popstate', went);
-	});
-	// The address names what shows, so copying it gives a link that shows the same: the example,
-	// the file in a remembered folder or the folder shown (text pasted or files opened once have no
-	// address), and the layout. Somewhere else is a new history entry, for Back; the layout changes
-	// in place.
-	$effect(() => {
-		// Until the remembered folders are listed, a folder on show has no name to write yet.
-		if (restoring) return;
-		const e = allExamples.find((x) => x.id === exampleId);
-		const search = addressQuery(location.search, {
-			example: linkWaiting || !e ? undefined : exampleLink(e),
-			inFolder: linkWaiting?.link ?? shownInFolder,
-			place: folders.place,
-			panes,
-			stacked
-		});
-		if (goingTo !== undefined || search === location.search) return;
-		const place = placeOf(search);
-		// What the visit opened on corrects the address it came with; only moving on is a step.
-		const step = place !== placeNow && addressWritten;
-		addressWritten = true;
-		placeNow = place;
-		// The page's own address with only its query changed: already resolved, and resolve() takes no query.
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(`${location.pathname}${search}${location.hash}`, {
-			state: page.state,
-			shallow: true,
-			replace: !step
-		});
+	// The address names the example, the file in a remembered folder or the folder shown (text
+	// pasted or files opened once have none), and the layout.
+	syncAddress({
+		ready: () => !restoring,
+		shown: () => {
+			const e = allExamples.find((x) => x.id === exampleId);
+			return {
+				example: linkWaiting || !e ? undefined : exampleLink(e),
+				inFolder: linkWaiting?.link ?? shownInFolder,
+				place: folders.place,
+				panes,
+				stacked
+			};
+		},
+		show: showAddress
 	});
 	$effect(() => save(STORE.example, exampleId));
 	$effect(() => save(STORE.tab, editors.tab));
