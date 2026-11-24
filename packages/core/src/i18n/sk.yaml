@@ -2014,6 +2014,9 @@ document:
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Zobrazené ako text: rozloženie tohto markdownu trvá príliš dlho a stránka by zamrzla.'
+  tooComplex: 'Zobrazené ako text: tento súbor je príliš zložitý na zobrazenie ako dáta.'
+  tooComplexRepeats: 'Časti súboru opakujú iné časti, až je toho oveľa viac, než pojme akýkoľvek počítač. Nič z neho sa tu nespúšťa. Jediné, čo robí, je, že vyčerpá pamäť programu, ktorý sa ho pokúsi rozvinúť, takže iné programy na ňom môžu zamrznúť. Ak ste čakali bežný súbor, opýtajte sa odosielateľa, ako vznikol.'
+  tooComplexNests: 'Má viac úrovní vnorených do seba alebo sa viackrát odkazuje sám na seba, než stránka dokáže sledovať. Nič z neho sa tu nespúšťa. Jediné, čo robí, je, že vyčerpá pamäť programu, ktorý sa ho pokúsi rozvinúť, takže iné programy na ňom môžu zamrznúť. Ak ste čakali bežný súbor, opýtajte sa odosielateľa, ako vznikol.'
   exportedFrom: 'Exportované z {brand}'
 
 link:

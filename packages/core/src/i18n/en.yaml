@@ -2155,6 +2155,13 @@ document:
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Shown as text: laying out this markdown takes too long, and would freeze the page.'
+  # Warning above a file shown as its plain text: the parser gave up on it, as an alias bomb or
+  # nesting thousands of levels deep makes it do.
+  tooComplex: 'Shown as text: this file is too complex to show as data.'
+  # Tooltip of tooComplex, for a file whose parts repeat other parts into billions of entries.
+  tooComplexRepeats: 'Parts of it repeat other parts until there is far more than any computer can hold. Nothing in it runs here. Its only effect is to use up the memory of a program that tries to unfold it, so other programs may freeze on it. If you expected an ordinary file, ask whoever sent it how it was made.'
+  # Tooltip of tooComplex, for a file nested deeper, or looping back into itself more often, than the parser follows.
+  tooComplexNests: 'It has more levels inside one another, or refers back to itself more often, than the page can follow. Nothing in it runs here. Its only effect is to use up the memory of a program that tries to unfold it, so other programs may freeze on it. If you expected an ordinary file, ask whoever sent it how it was made.'
   # On paper, at the top right of a printed or exported PDF, beside the file's name; a link to the
   # site when there is one. {brand} is the product's name, "Arbitrary UI", or the host's own.
   exportedFrom: 'Exported from {brand}'

@@ -13,7 +13,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 - **Excel workbooks** (`.xlsx`), a table per sheet. Its columns show as the workbook formats them: money, percentages, dates, and codes that keep their leading zeros.
 - **Sound files, pictures and video**, with what their files say about them.
 
-A file that other tools break on still opens, with a warning that names the line. A broken quote, a repeated key or an unexpected encoding are examples.
+A file that other tools break on still opens, with a warning that names the line. A broken quote, a repeated key or an unexpected encoding are examples. A file too complex to read, such as one whose parts repeat each other into billions of entries or that nests thousands of levels deep, shows as its text and says why. Nothing in it runs.
 
 ## How values read
 

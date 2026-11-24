@@ -13,6 +13,7 @@ import type { DocSource } from './render/doc-source';
 import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
+import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
 
 /** Holds a document's text read as every host reads it, for the viewer. */
 export interface ReadText {
@@ -32,17 +33,22 @@ export interface ReadText {
 	text?: DocumentText;
 	/** Marks a markdown file shown as its text: reading it would take too long (markdownCheck). */
 	markdownAsText?: boolean;
+	/** Marks a file shown as its text because the parser gave up on it, and says how it is too complex. */
+	tooComplex?: Complexity;
 }
 
-/** Reads a markdown text too slow to read on the page (markdownCheck) as its text alone, saying so. */
-export function readAsText(text: string): ReadText {
+/**
+ * Reads a text as its text alone, saying why: a markdown text too slow to read on the page
+ * (markdownCheck), or, given `complexity`, a file too complex for its parser.
+ */
+export function readAsText(text: string, complexity?: Complexity): ReadText {
 	const comments: Hints = { $: { format: 'text' } };
 	return {
 		parsed: { value: text, comments },
 		value: text,
 		comments,
 		textFormat: 'json',
-		markdownAsText: true
+		...(complexity ? { tooComplex: complexity } : { markdownAsText: true })
 	};
 }
 

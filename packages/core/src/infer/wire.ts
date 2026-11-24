@@ -18,6 +18,7 @@ import { parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
 import { isDataName, readerKindOf } from './file-names';
+import { complexityOf, TooComplexError } from './too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './xml';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
@@ -118,8 +119,21 @@ function readText(text: string): Parsed {
  * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
  * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't. A file named as text
  * (`notes.txt`, `LICENSE`) is its text unless it plainly is data (readText).
+ *
+ * A file too complex to read (an alias bomb, nesting deeper than the parser follows) throws a
+ * TooComplexError, whatever the parser's own error was.
  */
 export function parseResponse(text: string, name?: string): Parsed {
+	try {
+		return parseAny(text, name);
+	} catch (e) {
+		const complexity = complexityOf(e);
+		throw complexity ? new TooComplexError(complexity, e) : e;
+	}
+}
+
+/** Reads `text` as parseResponse says, with each parser's own errors. */
+function parseAny(text: string, name?: string): Parsed {
 	const kind = name ? readerKindOf(name) : undefined;
 	if (kind === 'markdown') return readMarkdown(text);
 	if (kind === 'xml') return readXml(text);

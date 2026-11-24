@@ -6,6 +6,8 @@
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import CsvWarnings from './render/CsvWarnings.svelte';
 	import MarkdownAsText from './render/MarkdownAsText.svelte';
+	import TooComplex from './render/TooComplex.svelte';
+	import { complexityOf } from '@arbitrary-ui/core/infer/too-complex';
 	import { markdownCheck } from './render/markdown-check.svelte';
 	import { untrack } from 'svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
@@ -78,6 +80,9 @@
 		try {
 			return (lastGood = readText(doc.text, doc.name));
 		} catch (e) {
+			// A file too complex for its parser shows as its text, saying why in the reader's words.
+			const complexity = complexityOf(e);
+			if (complexity) return (lastGood = readAsText(doc.text, complexity));
 			return { ...lastGood, error: messageOf(e) };
 		}
 	});
@@ -168,6 +173,8 @@
 	/>
 {:else if read.markdownAsText}
 	<MarkdownAsText />
+{:else if read.tooComplex}
+	<TooComplex complexity={read.tooComplex} />
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}
 	<SaveViewBar

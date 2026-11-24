@@ -299,6 +299,9 @@ export interface MessageArgs {
 	'document.showAs': never;
 	'document.strayQuotes': { count: number; n: string | number };
 	'document.strayQuotesMore': { count: number; n: string | number };
+	'document.tooComplex': never;
+	'document.tooComplexNests': never;
+	'document.tooComplexRepeats': never;
 	'document.unclosedQuote': never;
 	'editor.loadFailed': never;
 	'editor.loading': never;

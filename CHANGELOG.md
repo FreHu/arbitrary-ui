@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A file too complex to read shows as its text, saying in plain words why, instead of the parser's error.
 - A big table's column menu opens at once instead of freezing the page for seconds.
 - A search through a big file can be stopped, keeping the matches found so far.
 - "not compared" in a comparison is readable in every theme.
