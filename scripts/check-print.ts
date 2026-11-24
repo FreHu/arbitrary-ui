@@ -15,7 +15,7 @@ const examples = process.argv.slice(2).length
 	: [
 			'06-large-table',
 			'25-wide-export',
-			'06-more-charts',
+			'27-more-charts',
 			'02-orders-with-nested-objects'
 		];
 const out = join(import.meta.dirname, '..', '.scratch/frederik/print');

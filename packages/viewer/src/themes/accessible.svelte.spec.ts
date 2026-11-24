@@ -159,17 +159,13 @@ describe('the colour-blind-safe theme', () => {
 	const SHOWN = [
 		'Orders with hints and CSS',
 		'Orders with schema',
-		'Seller ratings with schema',
 		'Price list changes',
 		'Translations',
 		'API versions',
 		'API responses with comparison rules',
-		'User profile',
 		'Problem child',
-		'Strings with content',
-		'Numbers in disguise',
-		'JSON in a string',
-		'Bar chart'
+		'Values that read themselves',
+		'More charts'
 	];
 
 	it('meets WCAG AA in every text the examples show, light and dark', async () => {

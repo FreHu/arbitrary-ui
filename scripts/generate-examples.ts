@@ -692,7 +692,7 @@ const examples: Example[] = [
 	},
 	// Logs as they're written: a structured log and a web server's, rows with levels, times and messages.
 	{
-		file: '10-logs/43-json-lines',
+		file: '10-logs/45-json-lines',
 		raw: { ext: 'log', text: jsonLinesLog() }
 	},
 	{ file: '10-logs/44-access-log', raw: { ext: 'log', text: accessLog() } },
@@ -701,7 +701,7 @@ const examples: Example[] = [
 	{ file: '11-xml/74-junit-report', raw: { ext: 'xml', text: junitReport() } },
 	// Wider than the screen: the product columns and the total stay put while the months scroll past.
 	{
-		file: '01-tables/33-pinned-columns',
+		file: '01-tables/36-pinned-columns',
 		data: monthlyUnits(),
 		hints: {
 			sku: { pinned: 'left' },

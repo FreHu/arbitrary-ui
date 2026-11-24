@@ -61,7 +61,7 @@ describe("the examples' shared labels", () => {
 			);
 		};
 		// Every example's file.
-		expect((await wording('06-more-charts', 'cs')).revenue?.label).toBe(
+		expect((await wording('27-more-charts', 'cs')).revenue?.label).toBe(
 			'Tržby'
 		);
 		expect((await wording('06-large-table', 'uk')).customer?.label).toBe(
@@ -72,7 +72,7 @@ describe("the examples' shared labels", () => {
 			(await wording('02-orders-with-nested-objects', 'sk')).name?.label
 		).toBe('Meno');
 		// An example's own, over both.
-		expect((await wording('33-pinned-columns', 'sk')).name?.label).toBe(
+		expect((await wording('36-pinned-columns', 'sk')).name?.label).toBe(
 			'Názov'
 		);
 		const orders = await wording('01-orders', 'cs');

@@ -146,11 +146,11 @@ describe('parseLog', () => {
 	});
 
 	it.each([
-		['10-logs/43-json-lines.log', 'json', 160],
+		['10-logs/45-json-lines.log', 'json', 160],
 		['10-logs/44-access-log.log', 'access', 220],
-		['blocks/07-more-formats/syslog.log', 'syslog', 90],
-		['blocks/07-more-formats/java-app.log', 'plain', 70],
-		['blocks/07-more-formats/logfmt.log', 'logfmt', 120]
+		['blocks/28-more-formats/syslog.log', 'syslog', 90],
+		['blocks/28-more-formats/java-app.log', 'plain', 70],
+		['blocks/28-more-formats/logfmt.log', 'logfmt', 120]
 	])(
 		'the %s example reads as %s, %i entries, each with a level, status or app',
 		async (file, format, n) => {

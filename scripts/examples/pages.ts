@@ -166,7 +166,7 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 - Show the text beside this page and edit it: the page follows.`
 	]);
 	return {
-		file: '00-getting-started/00-welcome',
+		file: '00-getting-started/20-welcome',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		hints: page.hints
@@ -270,7 +270,7 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 \`arbitrary-ui report sales.csv\` prints, as JSON, the numbers the page counts: each group's total, each bar's parts, every row counted by the page's own code. An agent asked "what did the Nordics sell online?" quotes them instead of adding up what it read of the file.`
 	]);
 	return {
-		file: '00-getting-started/02-charts',
+		file: '00-getting-started/22-charts',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		hints: page.hints,
@@ -353,7 +353,7 @@ The tables below are those values, a kind of damage each, as CSV blocks in this 
 		)
 	]);
 	return {
-		file: '00-getting-started/03-what-tools-get-wrong',
+		file: '00-getting-started/23-what-tools-get-wrong',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		labels: {
@@ -482,7 +482,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 - **The files, to keep working on**: the data with its hints, zipped, for someone who will open it here and keep arranging.`
 	]);
 	return {
-		file: '00-getting-started/01-shaping-a-table',
+		file: '00-getting-started/21-shaping-a-table',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		hints: page.hints
@@ -525,7 +525,7 @@ A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and
 		json(pageStructuredData(), 'json-ld')
 	]);
 	return {
-		file: '00-getting-started/04-reading-an-api-response',
+		file: '00-getting-started/24-reading-an-api-response',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		labels: {
@@ -598,7 +598,7 @@ Two rows that look the same. In the second, the login ends in a character of no 
 		json(LOOK_ALIKES, 'look-alikes')
 	]);
 	return {
-		file: '00-getting-started/05-values-that-read-themselves',
+		file: '00-getting-started/26-values-that-read-themselves',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		hints: page.hints,
@@ -723,7 +723,7 @@ A stock's trading days: each day's first, highest, lowest and last price as one 
 		}
 	]);
 	return {
-		file: '00-getting-started/06-more-charts',
+		file: '00-getting-started/27-more-charts',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
 		hints: page.hints,
@@ -773,7 +773,7 @@ DynamoDB and Firestore tag each value with its type. The page reads the values, 
 		json(firestoreDocuments(), 'firestore')
 	]);
 	return {
-		file: '00-getting-started/07-more-formats',
+		file: '00-getting-started/28-more-formats',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks
 	};

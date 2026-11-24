@@ -6,8 +6,8 @@ import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { cols } from '@arbitrary-ui/core/infer/testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
-import arranged from './blocks/01-shaping-a-table/arranged.json?raw';
-import arrangedHints from './blocks/01-shaping-a-table/arranged.hints.json?raw';
+import arranged from './blocks/21-shaping-a-table/arranged.json?raw';
+import arrangedHints from './blocks/21-shaping-a-table/arranged.hints.json?raw';
 import { examples, loadExample } from './index';
 
 type Rec = Record<string, unknown>;
@@ -100,7 +100,7 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('a JSON-lines log: each line as written, the time since the one before', async () => {
-		const { name, text } = await example('43-json-lines');
+		const { name, text } = await example('45-json-lines');
 		const copy = copyWithAddedFields(text, name, {
 			$: { add: cols('time:since') }
 		})!;

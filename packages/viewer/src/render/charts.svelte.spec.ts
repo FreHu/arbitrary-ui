@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import flatsCsv from '@arbitrary-ui/examples/blocks/02-charts/flats.csv?raw';
-import watch from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/series.json';
-import watchHints from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/series.hints.json?raw';
-import flatsHints from '@arbitrary-ui/examples/blocks/02-charts/flats.hints.json?raw';
-import ideas from '@arbitrary-ui/examples/blocks/06-more-charts/quadrants.json';
-import ideasHints from '@arbitrary-ui/examples/blocks/06-more-charts/quadrants.hints.json?raw';
+import flatsCsv from '@arbitrary-ui/examples/blocks/22-charts/flats.csv?raw';
+import watch from '@arbitrary-ui/examples/blocks/26-values-that-read-themselves/series.json';
+import watchHints from '@arbitrary-ui/examples/blocks/26-values-that-read-themselves/series.hints.json?raw';
+import flatsHints from '@arbitrary-ui/examples/blocks/22-charts/flats.hints.json?raw';
+import ideas from '@arbitrary-ui/examples/blocks/27-more-charts/quadrants.json';
+import ideasHints from '@arbitrary-ui/examples/blocks/27-more-charts/quadrants.hints.json?raw';
 import {
 	heading,
 	hintsOf,

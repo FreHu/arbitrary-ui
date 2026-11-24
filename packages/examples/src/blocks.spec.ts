@@ -15,7 +15,7 @@ const pages = import.meta.glob<string>('./*/*.md', {
 	eager: true
 });
 
-/** Finds the page a block's folder is named after: `blocks/02-charts/` → `00-getting-started/02-charts.md`. */
+/** Finds the page a block's folder is named after: `blocks/22-charts/` → `00-getting-started/22-charts.md`. */
 const pageOf = (folder: string) =>
 	Object.entries(pages).find(([path]) => baseName(path) === `${folder}.md`);
 

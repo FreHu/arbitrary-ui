@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import schema from '@arbitrary-ui/examples/blocks/04-reading-an-api-response/openapi.json';
+import schema from '@arbitrary-ui/examples/blocks/24-reading-an-api-response/openapi.json';
 import Preview from './Preview.svelte';
 import { hintsOf } from './table-testing';
 import './layout.css';

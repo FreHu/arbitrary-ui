@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import numbers from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/numbers.json';
-import numbersHints from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/numbers.hints.json?raw';
+import numbers from '@arbitrary-ui/examples/blocks/26-values-that-read-themselves/numbers.json';
+import numbersHints from '@arbitrary-ui/examples/blocks/26-values-that-read-themselves/numbers.hints.json?raw';
 import { hintsOf, show } from './table-testing';
 
 /** Lists each cell's colour layer in a column, by row, in whichever table has that heading. */
