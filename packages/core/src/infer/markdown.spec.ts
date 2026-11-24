@@ -178,7 +178,10 @@ describe('parseMarkdown', () => {
 			kind: 'data',
 			lang: 'csv',
 			value: [{ id: 946, 'Unit price': 1274.5 }],
-			table: { names: ['id', 'Unit price'], decimals: { 'Unit price': 2 } }
+			table: true,
+			comments: {
+				'$[]["Unit price"]': { label: 'Unit price', sourceDecimals: 2 }
+			}
 		});
 		const html = markdownDocHtml(doc);
 		expect(html.blocks[1]).toBeUndefined();
@@ -192,6 +195,46 @@ describe('parseMarkdown', () => {
 				label: 'Unit price',
 				sourceDecimals: 2
 			}
+		});
+	});
+
+	it('reads a block of any language the viewer reads a file of as that file would read', () => {
+		const block = (lang: string, text: string) =>
+			parseMarkdown(`\`\`\`${lang}\n${text}\n\`\`\`\n`).blocks[0];
+		expect(block('yaml', 'name: web\nreplicas: 3')).toMatchObject({
+			kind: 'data',
+			lang: 'yaml',
+			value: { name: 'web', replicas: 3 }
+		});
+		expect(
+			block('xml', '<feed><entry><id>1</id></entry></feed>')
+		).toMatchObject({
+			kind: 'data',
+			value: { feed: { entry: { id: 1 } } }
+		});
+		expect(
+			block(
+				'jsonl',
+				'{"level":"info","msg":"up"}\n{"level":"warn","msg":"slow"}'
+			)
+		).toMatchObject({ kind: 'data', value: [{ msg: 'up' }, { msg: 'slow' }] });
+		expect(block('tsv', 'a\tb\n1\t2')).toMatchObject({
+			kind: 'data',
+			table: true,
+			value: [{ a: 1, b: 2 }]
+		});
+		// Markdown inside markdown, a YAML scalar and XML that doesn't parse stay code.
+		expect(block('md', '# Title\n\nText')?.kind).toBe('text');
+		expect(block('yaml', 'just a sentence')?.kind).toBe('text');
+		expect(block('xml', '<open>')?.kind).toBe('text');
+		// A YAML comment notes its key, as in a YAML file, under the block.
+		expect(
+			parseResponse(
+				'```yaml\n# How many copies run\nreplicas: 3\n```\n',
+				'a.md'
+			).comments
+		).toMatchObject({
+			'$.blocks[0].value.replicas': { description: 'How many copies run' }
 		});
 	});
 

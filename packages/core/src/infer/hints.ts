@@ -455,6 +455,36 @@ export function pathPattern(path: Path): string {
 	return `$${path.map(segment).join('')}`;
 }
 
+/**
+ * Moves a pattern written for a document to where that document sits inside another, under `under`:
+ * `$.status` → `$.orders.status`. A bare field name (`status`) matches at any depth, so it becomes
+ * the path of each field of that name in `value()`, to stay inside its part.
+ */
+export function rootPattern(
+	pattern: string,
+	under: Path,
+	value: () => unknown
+): string[] {
+	const prefix = pathPattern(under);
+	const s = pattern.trim();
+	if (parsePattern(s) !== undefined) {
+		// `$.status` and `$[0]` follow the prefix as they are; `orders[0]` is `$.orders[0]`.
+		const rooted = s.startsWith('$') || s.startsWith('[');
+		return [prefix + (rooted ? s.replace(/^\$/, '') : `.${s}`)];
+	}
+	const found = new Set<string>();
+	const walk = (v: unknown, path: (string | number)[]) => {
+		if (Array.isArray(v)) for (const item of v) walk(item, [...path, EACH]);
+		else if (isPlainObject(v))
+			for (const [k, child] of Object.entries(v)) {
+				if (k === s) found.add(pathPattern([...under, ...path, k]));
+				walk(child, [...path, k]);
+			}
+	};
+	walk(value(), []);
+	return [...found];
+}
+
 /** Stands for every item of a list as a path segment, `[*]` in a hint key. */
 export const EVERY = Symbol('every item');
 export type EverySegment = string | number | typeof EVERY;

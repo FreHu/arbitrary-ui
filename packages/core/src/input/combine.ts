@@ -21,12 +21,10 @@ import {
 	dataStem as stem
 } from './sidecar';
 import {
-	EACH,
 	parseAllLanguages,
 	parseHints,
 	parseLabels,
-	parsePattern,
-	pathPattern,
+	rootPattern,
 	withLabels,
 	type Hints,
 	type LabelTexts
@@ -229,39 +227,13 @@ export function labelsAmong(
 		};
 		for (const [l, hints] of Object.entries(langs))
 			for (const [pattern, hint] of Object.entries(hints))
-				for (const p of rootPattern(pattern, key, valueOf))
+				for (const p of rootPattern(pattern, [key], valueOf))
 					(rooted[p] ??= {})[l] = hint;
 	}
 	return {
 		...(Object.keys(rooted).length && { own: stringify(rooted) }),
 		...(folders.length && { folders })
 	};
-}
-
-/** Moves a file's pattern to its part of a comparison, under `key`: `$.status` → `$.orders.status`. */
-function rootPattern(
-	pattern: string,
-	key: string,
-	value: () => unknown
-): string[] {
-	const under = pathPattern([key]);
-	const s = pattern.trim();
-	if (parsePattern(s) !== undefined) {
-		// `$.status` and `$[0]` follow the key as they are; `orders[0]` is `$.orders[0]`.
-		const rooted = s.startsWith('$') || s.startsWith('[');
-		return [under + (rooted ? s.replace(/^\$/, '') : `.${s}`)];
-	}
-	const found = new Set<string>();
-	const walk = (v: unknown, path: (string | number)[]) => {
-		if (Array.isArray(v)) for (const item of v) walk(item, [...path, EACH]);
-		else if (isPlainObject(v))
-			for (const [k, child] of Object.entries(v)) {
-				if (k === s) found.add(pathPattern([key, ...path, k]));
-				walk(child, [...path, k]);
-			}
-	};
-	walk(value(), []);
-	return [...found];
 }
 
 function combineData(

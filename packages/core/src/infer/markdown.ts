@@ -9,17 +9,10 @@ import { gfmTableHtml } from 'micromark-extension-gfm-table';
 import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
-import {
-	headerNames,
-	looksDelimited,
-	parseDelimited,
-	typedRows,
-	type TypedRows
-} from './csv';
+import { headerNames, looksDelimited, typedRows } from './csv';
 import { base64ToBytes } from './base64';
 import { readerKindOf } from './file-names';
 import { decodeBase64 } from './encoded';
-import { parseJson } from './json';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
 import { calloutContainersHtml } from './callout-containers';
@@ -29,6 +22,9 @@ import { markdownSyntaxes } from '../plugins';
 import { escapeHtml } from './escape-html';
 import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
+// A cycle: wire reads a markdown file through this module. Each only calls the other, never at load.
+import { parseResponse } from './wire';
+import type { Hints } from './hints';
 
 /**
  * Reads a markdown file for its data: the front matter's fields, and its text in order, with
@@ -63,24 +59,35 @@ export type MarkdownBlock =
 	  }
 	| {
 			/**
-			 * A fenced block of data (```json, ```csv) that reads as its language says, or one of base64
-			 * alone that decodes to such data: shown as the data.
+			 * A fenced block of data (```json, ```yaml, ```csv, ```xml, ```log) that reads as a file of
+			 * its language would, or one of base64 alone that decodes to such data: shown as the data.
 			 */
 			kind: 'data';
-			/** Holds what the data was read as: `json`, `csv`. */
-			lang: DataFence;
+			/** Holds the fence's language the data was read as: `json`, `yaml`, `csv`. */
+			lang: string;
 			/** Tells that the block's text is base64, decoded to the data. */
 			decoded?: 'base64';
 			/** Holds the name its fence gives it (` ```csv #sales `), which hints reach it by: `$.blocks.sales`. */
 			name?: string;
 			value: unknown;
-			/** Holds a CSV's or TSV's columns as its header writes them, and their written decimals. */
-			table?: Pick<TypedRows, 'names' | 'decimals'>;
+			/** Marks rows read from a CSV or TSV, which stay a table at any size, as a markdown table does. */
+			table?: true;
+			/**
+			 * Holds the hints the block's text states, as its file's would (a YAML comment, a CSV
+			 * heading as written), rooted at the block itself: `$[].Price`.
+			 */
+			comments?: Hints;
 	  };
 
-/** Lists the fence languages whose blocks are read as data, not shown as code. */
-export const DATA_FENCES = ['json', 'jsonc', 'csv', 'tsv'] as const;
-export type DataFence = (typeof DATA_FENCES)[number];
+/**
+ * Names the file a fence's language stands for (`yaml` → `block.yaml`), when the viewer reads such
+ * a file by itself as data; markdown inside markdown stays code.
+ */
+function fenceFile(lang: string): string | undefined {
+	const name = `block.${lang}`;
+	const kind = readerKindOf(name);
+	return kind && kind !== 'markdown' ? name : undefined;
+}
 
 /** Tells whether a name says markdown: `.md`, `.markdown`. */
 export const isMarkdownName = (name: string) =>
@@ -99,28 +106,33 @@ const PLAIN_FENCES = new Set(['', 'text', 'txt', 'plaintext', 'base64', 'b64']);
 /** Matches base64, standard or URL-safe, its line breaks taken out. */
 const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
 
-/** Reads `text` as `lang` says: a JSON object or array, or a CSV's rows; undefined if it doesn't read so. */
+/**
+ * Reads `text` as the viewer reads a file named `file` by itself (parseResponse); undefined when
+ * that isn't data: it doesn't parse, or reads as text, a lone number or a string, which say
+ * nothing a code block doesn't.
+ */
 function readData(
-	lang: DataFence,
+	file: string,
 	text: string
 ):
-	| Pick<Extract<MarkdownBlock, { kind: 'data' }>, 'value' | 'table'>
+	| Pick<
+			Extract<MarkdownBlock, { kind: 'data' }>,
+			'value' | 'table' | 'comments'
+	  >
 	| undefined {
+	let read;
 	try {
-		if (lang === 'json' || lang === 'jsonc') {
-			const value = parseJson(text);
-			// A lone number or string says nothing a code block doesn't.
-			return value !== null && typeof value === 'object'
-				? { value }
-				: undefined;
-		}
-		const { rows, names, decimals } = parseDelimited(text);
-		return rows.length && names.length
-			? { value: rows, table: { names, decimals } }
-			: undefined;
+		read = parseResponse(text, file);
 	} catch {
 		return undefined;
 	}
+	const { value, csv, comments } = read;
+	if (value === null || typeof value !== 'object') return undefined;
+	return {
+		value,
+		...(csv !== undefined && Array.isArray(value) && { table: true as const }),
+		...(comments && { comments })
+	};
 }
 
 /** Matches a control character plain text doesn't hold: binary decoded as if it were text. */
@@ -151,25 +163,24 @@ function cutBase64Text(b64: string): string | undefined {
 function base64Data(
 	code: string
 ):
-	| { lang: DataFence; read: NonNullable<ReturnType<typeof readData>> }
-	| undefined {
+	{ lang: string; read: NonNullable<ReturnType<typeof readData>> } | undefined {
 	const b64 = code.replace(/\s+/g, '');
 	if (b64.length < 16 || !BASE64.test(b64)) return undefined;
 	const text = decodeBase64(b64) ?? cutBase64Text(b64);
 	if (text === undefined) return undefined;
 	const start = text.trimStart()[0];
-	let lang: DataFence | undefined;
+	let lang: string | undefined;
 	if (start === '{' || start === '[') lang = 'json';
 	else if (looksDelimited(text)) lang = 'csv';
-	const read = lang && readData(lang, text);
+	const read = lang && readData(`block.${lang}`, text);
 	return lang && read ? { lang, read } : undefined;
 }
 
 /**
- * Reads a fenced block of data (```json, ```csv), or of base64 alone in a fence that names no
- * language of its own, as the data it holds; undefined when it doesn't read as such: then it stays
- * code. `written` is the block as written, fences included; the closing fence may be missing, as
- * at a file's end.
+ * Reads a fenced block of data (```json, ```yaml, ```csv: any language the viewer reads a file of by
+ * itself, see fenceFile), or of base64 alone in a fence that names no language of its own, as the
+ * data it holds; undefined when it doesn't read as such: then it stays code. `written` is the block
+ * as written, fences included; the closing fence may be missing, as at a file's end.
  */
 function dataFence(
 	written: string
@@ -177,8 +188,8 @@ function dataFence(
 	const open = FENCE_OPEN.exec(written);
 	if (!open) return undefined;
 	const named = open[3].toLowerCase();
-	const isData = (DATA_FENCES as readonly string[]).includes(named);
-	if (!isData && !PLAIN_FENCES.has(named)) return undefined;
+	const file = fenceFile(named);
+	if (!file && !PLAIN_FENCES.has(named)) return undefined;
 	const [, indent, fence] = open;
 	let lines = written.slice(open[0].length).replaceAll('\r', '').split('\n');
 	const close = new RegExp(`^ {0,3}${fence[0]}{${fence.length},}[ \\t]*$`);
@@ -188,13 +199,12 @@ function dataFence(
 	const code = lines.map((l) => l.replace(unindent, '')).join('\n');
 	if (!code.trim()) return undefined;
 	const name = FENCE_NAME.exec(open[4])?.[1];
-	if (isData) {
-		const lang = named as DataFence;
-		const read = readData(lang, code);
+	if (file) {
+		const read = readData(file, code);
 		if (!read) return undefined;
 		const block: Extract<MarkdownBlock, { kind: 'data' }> = {
 			kind: 'data',
-			lang,
+			lang: named,
 			...read
 		};
 		if (name) block.name = name;
@@ -711,7 +721,7 @@ const SHOWN = new Set([
  * Reads the text in order: what lies between tables as markdown, each table as rows of the text its
  * cells show, so sorting and filtering read `GitLens`, not `**GitLens**`. Only a table at the
  * start of its line is lifted out; one inside a list or a quote stays where it is. A fenced block
- * of data at the top (DATA_FENCES) that reads as its language is lifted out as that data.
+ * of data at the top (dataFence) that reads as its language is lifted out as that data.
  */
 function blocks(
 	text: string,

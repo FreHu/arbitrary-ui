@@ -13,7 +13,7 @@ import { isPlainObject } from './guards';
 import { clefEvents, parseLog, pinoLevels, type LogFormat } from './logs';
 import { readYaml, yamlComments } from './yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
-import type { Hints } from './hints';
+import { rootPattern, type Hints } from './hints';
 import { parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
@@ -202,8 +202,15 @@ function readMarkdown(text: string): Parsed {
 	const hints = doc.blocks.map((b, i) => {
 		if (b.kind === 'table')
 			return tableHints(['blocks', i, 'rows'], b, () => true);
-		if (b.kind === 'data' && b.table)
-			return tableHints(['blocks', i, 'value'], b.table, readsAsProse);
+		// A block of data states its hints as its file would; they move under the block.
+		if (b.kind === 'data' && b.comments) {
+			const under = ['blocks', i, 'value'];
+			const out: Hints = {};
+			for (const [pattern, hint] of Object.entries(b.comments))
+				for (const p of rootPattern(pattern, under, () => b.value))
+					out[p] = hint;
+			return out;
+		}
 		return {};
 	});
 	return withHints({ value: doc, markdown: true }, Object.assign({}, ...hints));

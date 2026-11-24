@@ -15,7 +15,7 @@
 
 	/**
 	 * Renders a markdown file: its front matter as fields, then its text in order, each GFM table a table
-	 * like any rows (sorting, filters, charts), each fenced block of JSON or CSV as its data
+	 * like any rows (sorting, filters, charts), each fenced block of data (JSON, YAML, CSV, XML, logs) as its data
 	 * (MarkdownData), the rest rendered, in one pass: references reach
 	 * definitions across tables, and footnotes number through the file and list at its end. Text
 	 * keeps a reading width. A document with a few headings has an outline of them, beside the
