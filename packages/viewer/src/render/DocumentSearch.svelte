@@ -154,6 +154,7 @@
 					label={t('find.placeholder')}
 					status={find.status(fmt)}
 					busy={find.searching}
+					onstop={() => find.stopSearch()}
 					problem={find.problem}
 					canStep={!!find.found?.paths.length}
 					onstep={(by) => find.step(by)}

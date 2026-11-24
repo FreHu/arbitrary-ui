@@ -2798,6 +2798,7 @@
 						: t('find.placeholder')}
 					status={finding.status((n) => formatCount(n, format.locale))}
 					busy={finding.searching}
+					onstop={() => finding.stopSearch()}
 					problem={finding.problem}
 					canStep={!!finding.found?.paths.length}
 					onstep={(by) => {

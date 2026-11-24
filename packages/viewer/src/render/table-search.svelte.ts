@@ -40,6 +40,8 @@ export interface Searched {
 	rows: Row[];
 	/** Holds 0..1 while the search is still going through the rows; undefined once it has them all. */
 	progress?: number;
+	/** Holds how far the search had got, 0..1, when the reader stopped it; `rows` are what it found until then. */
+	stopped?: number;
 }
 
 interface Run extends Searched {
@@ -57,6 +59,8 @@ export class TableSearch {
 	/** Holds the search under way; plain, not state: `results` sets it while a $derived reads it. */
 	#run?: Run;
 	#id = 0;
+	/** Ends the search under way, keeping what it found; unset once it has finished. */
+	#halt?: () => void;
 
 	/**
 	 * Returns the rows matching `query`, for a $derived: the first slice now, so the table never
@@ -70,6 +74,7 @@ export class TableSearch {
 	): Searched {
 		if (!fold(query).trim()) {
 			this.#run = undefined;
+			this.#halt = undefined;
 			return { rows };
 		}
 		const r = this.#run;
@@ -112,7 +117,17 @@ export class TableSearch {
 			rows: first,
 			progress: finished ? undefined : matcher.progress
 		};
+		this.#halt = undefined;
 		if (finished) return;
+		this.#halt = () => {
+			this.#id++;
+			this.#halt = undefined;
+			this.#published = {
+				id,
+				rows: matcher.rows(),
+				stopped: matcher.progress
+			};
+		};
 		inBackground(
 			(async () => {
 				let published = performance.now();
@@ -135,13 +150,23 @@ export class TableSearch {
 						published = performance.now();
 					}
 				}
+				this.#halt = undefined;
 				this.#published = { id, rows: matcher.rows() };
 			})()
 		);
 	}
 
+	/**
+	 * Stops the search under way at the reader's word: the rows it found so far stay, marked as
+	 * stopped. The same query stays stopped; another one starts over.
+	 */
+	halt() {
+		this.#halt?.();
+	}
+
 	/** Stops a search still running: the table is gone. */
 	stop() {
 		this.#id++;
+		this.#halt = undefined;
 	}
 }

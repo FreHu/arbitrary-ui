@@ -324,6 +324,26 @@
 		count: fmtCount
 	});
 	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
+	/** Words the search's count beside its box: found so far and how far it got, stopped, or done. */
+	const searchReadout = $derived.by(() => {
+		const counts = {
+			matched: fmtCount(rv.sorted.length),
+			total: fmtCount(cm.rows.length)
+		};
+		const { progress, stopped } = rv.searched;
+		const percent = (p: number) => Math.floor(p * 100) / 100;
+		if (progress !== undefined)
+			return t('table.searchingMatches', {
+				...counts,
+				percent: percent(progress)
+			});
+		if (stopped !== undefined)
+			return t('table.searchStopped', {
+				...counts,
+				percent: percent(stopped)
+			});
+		return t('table.searchMatches', counts);
+	});
 	$effect(() => {
 		const matched = rv.filtered;
 		if (onmatched) untrack(() => onmatched(matched));
@@ -1618,17 +1638,17 @@
 							aria-live="polite"
 							aria-busy={rv.searched.progress !== undefined}
 						>
-							{rv.searched.progress === undefined
-								? t('table.searchMatches', {
-										matched: fmtCount(rv.sorted.length),
-										total: fmtCount(cm.rows.length)
-									})
-								: t('table.searchingMatches', {
-										matched: fmtCount(rv.sorted.length),
-										total: fmtCount(cm.rows.length),
-										percent: Math.floor(rv.searched.progress * 100) / 100
-									})}
+							{searchReadout}
 						</span>
+						{#if rv.searched.progress !== undefined}
+							<button
+								class="{BUTTON} stop-search"
+								onclick={() => rv.stopSearch()}
+								use:tooltip={t('find.stopTitle')}
+							>
+								{t('find.stop')}
+							</button>
+						{/if}
 					{:else}
 						<button
 							class="{ICON_BUTTON} tool search-rows"

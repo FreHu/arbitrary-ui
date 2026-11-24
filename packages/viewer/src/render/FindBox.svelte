@@ -25,6 +25,7 @@
 		onescape,
 		ondown,
 		onclose,
+		onstop,
 		controls,
 		input = $bindable(),
 		below
@@ -50,6 +51,8 @@
 		ondown?: () => void;
 		/** Shows a close button, for a box the reader opened. */
 		onclose?: () => void;
+		/** Shows a Stop button while `busy`, for a search that can stop and keep what it found. */
+		onstop?: () => void;
 		/** Holds the id of a list of results the box drives. */
 		controls?: string;
 		input?: HTMLInputElement;
@@ -112,6 +115,15 @@
 			>
 				{status}
 			</span>
+			{#if busy && onstop}
+				<button
+					class="au-find-stop secondary-button stop"
+					onclick={onstop}
+					use:tooltip={t('find.stopTitle')}
+				>
+					{t('find.stop')}
+				</button>
+			{/if}
 			<button
 				class="au-find-step icon-button"
 				disabled={!canStep}
@@ -201,6 +213,13 @@
 		}
 		.status {
 			flex-shrink: 0;
+		}
+		/* Sits in the box's line beside the count, so smaller than a dialog's button. */
+		.stop {
+			flex-shrink: 0;
+			padding: 0.125rem 0.5rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
 		}
 		.row :global(.icon) {
 			width: 0.875rem;

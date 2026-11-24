@@ -42,7 +42,7 @@ Other shapes get their own layout:
 
 ## Search
 
-One search covers every value and field name in the document. It lists where each match is and steps through them.
+One search covers every value and field name in the document. It lists where each match is and steps through them. On a big file the matches come in as they are found, and **Stop** ends the search, keeping what it found. A table's own search box does the same.
 
 ## Maximizing
 

@@ -1281,6 +1281,12 @@ find:
   results: 'Matches found'
   # Beside the search box while it is still searching: {n} matches found so far.
   searching: '{n} so far…'
+  # Button beside the search box while it is still searching.
+  stop: 'Stop'
+  # Tooltip of stop.
+  stopTitle: 'Stops the search; the matches found so far stay'
+  # Beside the search box once the reader stopped it: the matches found until then.
+  stopped: '{count, plural, one {{n} match} other {{n} matches}} · stopped'
   # Beside the search box when nothing matches.
   noMatches: 'No matches'
   # Beside the search box: how many values and field names match, e.g. 120 matches.
@@ -1671,6 +1677,9 @@ table:
   # Search result count while a big table is still being searched: {matched} rows found so far
   # out of {total}, and how much of the search is done, e.g. 12 of 1,200 · searching 40%.
   searchingMatches: '{matched} of {total} · searching {percent, number, percent}'
+  # Search result count once the reader stopped a big table's search: rows found until then, out of
+  # {total}, and how much of the search was done, e.g. 12 of 1,200 · stopped at 40%.
+  searchStopped: '{matched} of {total} · stopped at {percent, number, percent}'
   # Placeholder of the table's search box. {n} is the number of items searched, e.g. Search 1,200
   # items…
   searchPlaceholder: |-

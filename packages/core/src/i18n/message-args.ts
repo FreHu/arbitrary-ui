@@ -405,6 +405,9 @@ export interface MessageArgs {
 	'find.results': never;
 	'find.searching': { n: string | number };
 	'find.slow': never;
+	'find.stop': never;
+	'find.stopTitle': never;
+	'find.stopped': { count: number; n: string | number };
 	'find.wholeDocument': never;
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
@@ -708,6 +711,7 @@ export interface MessageArgs {
 	'table.searchItems': never;
 	'table.searchMatches': { matched: string | number; total: string | number };
 	'table.searchPlaceholder': { count: number; n: string | number };
+	'table.searchStopped': { matched: string | number; percent: number; total: string | number };
 	'table.searchingMatches': { matched: string | number; percent: number; total: string | number };
 	'table.selectAllItems': never;
 	'table.selectItem': never;

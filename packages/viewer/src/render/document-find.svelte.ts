@@ -21,17 +21,22 @@ const PAUSE_MS = 150;
  */
 export function findStatus({
 	searching,
+	stopped = false,
 	total,
 	at,
 	format = String
 }: {
 	searching: boolean;
+	/** Says the reader stopped the search: `total` counts what it found until then. */
+	stopped?: boolean;
 	total: number;
 	at: number | undefined;
 	format?: (n: number) => string;
 }): string {
 	const n = format(total);
 	if (searching) return t('find.searching', { n });
+	if (stopped && at === undefined)
+		return t('find.stopped', { count: total, n });
 	if (!total) return t('find.noMatches');
 	if (at === undefined) return t('find.count', { count: total, n });
 	return t('find.matchAt', { at: format(at + 1), n });
@@ -57,6 +62,8 @@ export class DocumentFind {
 	readonly #search: ValueSearch;
 	/** Holds the query the search was last given: its hits are the last query's until typing pauses. */
 	#searched = $state('');
+	/** Says the reader stopped the search for the query typed; a new query clears it. */
+	stopped = $state(false);
 
 	/** Holds what the search has found so far, for the query typed; undefined with nothing typed. */
 	readonly found: Found | undefined = $derived.by(() => {
@@ -90,6 +97,7 @@ export class DocumentFind {
 			const q = this.query.trim();
 			const re = this.regex;
 			this.at = undefined;
+			this.stopped = false;
 			const timer = setTimeout(
 				() =>
 					untrack(() => {
@@ -133,6 +141,13 @@ export class DocumentFind {
 		};
 	}
 
+	/** Stops the search at the reader's word: what it found so far stays, and the status says it stopped. */
+	stopSearch() {
+		if (!this.searching) return;
+		this.#search.stop();
+		this.stopped = true;
+	}
+
 	/** Steps on Enter or Shift+Enter: from no match yet, Enter goes to the first, Shift+Enter the last. */
 	step(by: 1 | -1) {
 		this.go((this.at ?? (by > 0 ? -1 : 0)) + by);
@@ -144,6 +159,7 @@ export class DocumentFind {
 		if (!found) return '';
 		return findStatus({
 			searching: this.searching,
+			stopped: this.stopped,
 			total: found.total,
 			at: this.at,
 			format

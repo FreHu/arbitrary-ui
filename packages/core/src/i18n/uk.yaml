@@ -1189,6 +1189,9 @@ find:
   results: 'Знайдені збіги'
   # Beside the search box while it is still searching: {n} values found so far.
   searching: 'поки що {n}…'
+  stop: 'Зупинити'
+  stopTitle: 'Зупиняє пошук; знайдені досі збіги залишаються'
+  stopped: '{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}} · зупинено'
   # Beside the search box when no value matches.
   noMatches: 'Нічого не знайдено'
   # Beside the search box: how many values match, e.g. 120 values.
@@ -1563,6 +1566,7 @@ table:
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} з {total}'
   searchingMatches: '{matched} з {total} · шукаю {percent, number, percent}'
+  searchStopped: '{matched} з {total} · зупинено на {percent, number, percent}'
   # Placeholder of the table's search box. {n} is the number of items searched, e.g. Search 1,200
   # items…
   searchPlaceholder: |-

@@ -15,6 +15,18 @@ describe('the find status line', () => {
 		expect(status(0, undefined, true)).not.toMatch(/no match/i);
 	});
 
+	it('says the search was stopped, with what it found until then', () => {
+		const stopped = findStatus({
+			searching: false,
+			stopped: true,
+			total: 7,
+			at: undefined
+		});
+		expect(stopped).toMatch(/stopped/);
+		expect(stopped).toContain('7');
+		expect(stopped).not.toBe(status(7));
+	});
+
 	it('says there are no matches when none were found', () => {
 		expect(status(0)).toMatch(/no match/i);
 	});

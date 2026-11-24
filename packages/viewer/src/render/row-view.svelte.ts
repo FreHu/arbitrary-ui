@@ -240,6 +240,11 @@ export class RowView {
 		)
 	);
 
+	/** Stops the search still going through the rows; what it found so far stays. */
+	stopSearch() {
+		this.#search.halt();
+	}
+
 	/** Holds the rows matching the search, the filters and the differences toggle. */
 	readonly filtered = $derived.by(() =>
 		applyFilters(

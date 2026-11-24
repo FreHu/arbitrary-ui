@@ -1184,6 +1184,9 @@ find:
   results: 'Nájdené zhody'
   # Beside the search box while it is still searching: {n} values found so far.
   searching: 'zatiaľ {n}…'
+  stop: 'Zastaviť'
+  stopTitle: 'Zastaví hľadanie; doteraz nájdené zhody zostanú'
+  stopped: '{count, plural, one {{n} zhoda} few {{n} zhody} other {{n} zhôd}} · zastavené'
   # Beside the search box when no value matches.
   noMatches: 'Nič sa nenašlo'
   # Beside the search box: how many values match, e.g. 120 values.
@@ -1558,6 +1561,7 @@ table:
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} z {total}'
   searchingMatches: '{matched} z {total} · hľadám {percent, number, percent}'
+  searchStopped: '{matched} z {total} · zastavené na {percent, number, percent}'
   # Placeholder of the table's search box. {n} is the number of items searched, e.g. Search 1,200
   # items…
   searchPlaceholder: |-
