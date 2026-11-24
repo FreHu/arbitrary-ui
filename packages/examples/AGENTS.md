@@ -29,12 +29,16 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
 
 - `npm run examples` runs `scripts/generate-examples.ts` (repo root's `scripts/`). edit the script, not the files it writes.
   - rerun writes identical files: made-up data from `scripts/lib/random-data.ts`, text formats from `scripts/lib/text-formats.ts`.
-- script's `examples` array lists each as `{ file, data | text | raw | files, hints, css, labels, schema, schemaFiles }`. loop after it writes them through repo's Prettier config. `messyData()` supplies `12-messy-data/`.
+- script's `examples` array lists each as `{ file, data | text | raw | files, hints, css, labels, schema, schemaFiles, blocks }` (`Example`, `scripts/examples/example.ts`). loop after it writes them through repo's Prettier config. what it lists comes from `scripts/examples/`:
+  - `data.ts`: the made-up data, generators + fixed objects.
+  - `pages.ts`: the Getting started pages, built with `markdown-page.ts`.
+  - `messy-data.ts`: `messyData()` supplies `12-messy-data/`.
+  - `core.ts`: core's functions loaded through Vite.
 - `HUGE` names 100k-row `01-tables/07-huge-table.json`: written unformatted + gitignored -> fresh clone runs `npm run examples` once.
   - `scripts/repo/huge-example.spec.ts` holds it ignored + uncommitted.
   - `scripts/lib/huge-table.ts` reads it for checks + benchmarks.
 - after its own examples, script runs each package's `scripts/generate-examples.ts` (`packages/music/scripts/`) - plugin's examples live in its package.
-- core's schema inference + hint formatting load through Vite's `runnerImport` - they use Svelte runes.
+- core's schema inference + hint formatting load through Vite's `runnerImport` (`scripts/examples/core.ts`) - they use Svelte runes.
 - `.prettierignore` skips `12-messy-data/` + `13-markdown/` -> messy data stays messy, each markdown syntax stays as its tools write it.
 
 ## Rules here
