@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- The structure can draw the data itself, one box per object opened as you go, references leading to what they point to and each box listing what refers to it.
+- A field with one true or false value says which, in the structure and the data.
 - A `$ref` field in the structure says which box its references point to, and goes there on a click or Right; objects that are only a reference draw no box of their own.
 - The structure calls a field "same as" a box above only where the same key leads to the same kind again, as `children` in `children`; other fields get boxes of their own.
 - Click a field in the structure to select it; the arrow keys then move through its box and follow its lines to other boxes and back.

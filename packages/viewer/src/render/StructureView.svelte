@@ -24,6 +24,7 @@
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
+	import { refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
 		allowedRange,
 		allowedValues,
@@ -61,6 +62,14 @@
 		type RefTargets,
 		type StructureMatch
 	} from './structure-layout';
+	import {
+		DataModel,
+		dataMatchAt,
+		firstDataShapes,
+		layOutData,
+		valueAtPlace,
+		type Place
+	} from './data-layout';
 
 	/**
 	 * Shows the document's structure as boxes: one per kind of object, a list's items merged into one,
@@ -110,6 +119,34 @@
 			for (const shape of firstShapes(s)) drawn.add(shape);
 		});
 	});
+
+	// The data drawn, not its structure: a box per object, opened one at a time, a reference leading
+	// to what it points to. The reader picks which; the choice is kept.
+	const MODE_KEY = 'arbitrary-ui:structure-mode';
+	let mode = $state<'structure' | 'data'>(
+		loadSetting(MODE_KEY) === 'data' ? 'data' : 'structure'
+	);
+	$effect(() => saveSetting(MODE_KEY, mode));
+	const model = $derived(new DataModel(value));
+	/** Holds the data's boxes drawn, what its "used by"s opened beside each, and those showing every row. */
+	const dataDrawn = new SvelteSet<MergedShape>();
+	const usedByOpen = new SvelteMap<MergedShape, Place[]>();
+	const dataAllRows = new SvelteSet<MergedShape>();
+	$effect.pre(() => {
+		const m = model;
+		untrack(() => {
+			dataDrawn.clear();
+			usedByOpen.clear();
+			dataAllRows.clear();
+			for (const shape of firstDataShapes(m)) dataDrawn.add(shape);
+		});
+	});
+	/** Picks the boxes drawn, and those showing every row, of the drawing shown. */
+	const open = $derived(mode === 'data' ? dataDrawn : drawn);
+	const openAllRows = $derived(mode === 'data' ? dataAllRows : allRows);
+	/** Finds where the drawing shown draws a place in the document. */
+	const matchFor = (path: Path) =>
+		mode === 'data' ? dataMatchAt(model, path) : matchAt(structure, path);
 	// The schema laid over the structure, while the reader has it on: what it names, requires and
 	// allows at each box and row, and what its check finds in the data. Off, nothing of it runs.
 	const OVERLAY_KEY = 'arbitrary-ui:structure-schema';
@@ -118,7 +155,7 @@
 	const hasSchema = $derived(!!schema?.trim());
 	/** Finds what the schema says at a pattern; unset while the overlay is off, or the schema doesn't parse. */
 	const schemaPlace = $derived.by(() => {
-		if (!overlay || !schema?.trim()) return undefined;
+		if (!overlay || mode === 'data' || !schema?.trim()) return undefined;
 		try {
 			return schemaAt(parseJson(schema), parsedFiles(schemaFiles));
 		} catch {
@@ -171,16 +208,18 @@
 	};
 
 	const boxes = $derived(
-		layOut(structure, drawn, allRows, alsoRows, {
-			absent:
-				schemaPlace
-				&& ((p) => {
-					const at = schemaPlace(p);
-					return at ? declaredFields(at) : [];
-				}),
-			forms: schemaPlace && unusedForms,
-			chips: chipsOf
-		})
+		mode === 'data'
+			? layOutData(model, dataDrawn, dataAllRows, usedByOpen, chipsOf)
+			: layOut(structure, drawn, allRows, alsoRows, {
+					absent:
+						schemaPlace
+						&& ((p) => {
+							const at = schemaPlace(p);
+							return at ? declaredFields(at) : [];
+						}),
+					forms: schemaPlace && unusedForms,
+					chips: chipsOf
+				})
 	);
 
 	/** Limits the values a row shows as chips: past it, a field holds names, not a short list. */
@@ -312,7 +351,11 @@
 					? num(v.min!)
 					: t('structure.range', { min: num(v.min!), max: num(v.max!) })
 			);
-		if (v.boolean) parts.push(t('structure.booleans'));
+		// One boolean says itself, as one text or number does.
+		const sampled = v.sample?.value;
+		if (v.boolean === 1 && typeof sampled === 'boolean')
+			parts.push(String(sampled));
+		else if (v.boolean) parts.push(t('structure.booleans'));
 		if (v.null) parts.push('null');
 		// Only where some values repeat: "6 unique" of 6 says nothing.
 		if (!few && v.top && v.top.size > 1 && v.top.size < v.string + v.number)
@@ -379,7 +422,7 @@
 	let moved = false;
 	// Fits the drawing to the pane when a document is shown.
 	$effect(() => {
-		void structure;
+		void [structure, mode];
 		moved = false;
 		requestAnimationFrame(fit);
 	});
@@ -456,7 +499,7 @@
 		const byBox = new Map<MergedShape, Map<string, number>>();
 		const rows: StructureMatch[] = [];
 		for (const p of find.found?.places.values() ?? []) {
-			const m = matchAt(structure, p.path);
+			const m = matchFor(p.path);
 			if (!m) continue;
 			const box = m.path.at(-1)!;
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -487,7 +530,7 @@
 		const c = shared?.current;
 		if (!c) return;
 		untrack(() => {
-			followed = matchAt(structure, c.path);
+			followed = matchFor(c.path);
 			if (followed) inBackground(goTo(followed));
 		});
 	});
@@ -515,7 +558,7 @@
 	}
 	/** Opens the boxes that lead to `m`, every row of its own, and brings it into view. */
 	async function goTo(m: StructureMatch) {
-		for (const shape of m.path) drawn.add(shape);
+		for (const shape of m.path) open.add(shape);
 		const shape = m.path.at(-1)!;
 		// A row far down a long box joins its first ones, rather than opening all of them.
 		if (m.row !== undefined)
@@ -677,7 +720,7 @@
 		if (!reveal) return;
 		const { path } = reveal;
 		untrack(() => {
-			const m = matchAt(structure, path);
+			const m = matchFor(path);
 			if (!m) return;
 			pointed = m;
 			inBackground(goTo(m));
@@ -744,20 +787,28 @@
 						}
 					]
 				: []),
-			...(shape
+			// The data has no end below a box to expand to: it collapses what is drawn.
+			...(shape && mode === 'structure'
 				? [
 						{
 							label: t('structure.expandAll'),
 							onclick: () => {
 								for (const s of shapesUnder(shape)) drawn.add(s);
 							}
-						},
+						}
+					]
+				: []),
+			...(shape
+				? [
 						{
 							label: t('structure.collapseAll'),
 							onclick: () => {
 								// A header keeps its own box: what hangs from it goes.
-								for (const s of shapesUnder(shape))
-									if (s !== box.shape) drawn.delete(s);
+								const under =
+									mode === 'data' ? drawnUnder(box, row) : shapesUnder(shape);
+								for (const s of under) if (s !== box.shape) open.delete(s);
+								if (mode === 'data')
+									for (const s of [box.shape, ...under]) usedByOpen.delete(s);
 							}
 						}
 					]
@@ -771,6 +822,89 @@
 			}
 		];
 	});
+
+	/** Says where one reference of the data points: the box it leads to, by name. */
+	const refersTo = (name: string) =>
+		t('structure.refersTo', { name, count: 0, n: n(0) });
+	/** Says where a reference of the data leads, as a hint writes the place, or that it leads outside the file. */
+	function targetTip(target: NonNullable<Row['target']>): string {
+		return target.place
+			? pathPattern(target.place)
+			: t('structure.refersOutsideTitle', { count: 1, n: n(1) });
+	}
+
+	/** Lists the places that refer to the object a box of the data draws: what its "used by" offers. */
+	function referrersOf(box: Box): Place[] {
+		if (mode !== 'data' || !box.place) return [];
+		return model.referrers(valueAtPlace(value, box.place));
+	}
+	/** Limits the places a "used by" menu lists. */
+	const MAX_USED_BY = 50;
+	/** Holds the open "used by" menu: where, and its lines. */
+	let usedByMenu = $state.raw<{ x: number; y: number; items: MenuItem[] }>();
+	/** Opens the menu of the places that refer to a box's object, each drawn beside it when picked. */
+	function openUsedBy(e: MouseEvent, box: Box, referrers: Place[]) {
+		const r = (e.currentTarget as Element).getBoundingClientRect();
+		const shown = referrers.slice(0, MAX_USED_BY);
+		usedByMenu = {
+			x: r.left,
+			y: r.bottom,
+			items: [
+				{
+					title: t('structure.usedByHeading', {
+						count: referrers.length,
+						n: n(referrers.length)
+					})
+				},
+				...shown.map((p) => ({
+					label: pathPattern(p),
+					onclick: () => inBackground(showReferrer(box, p))
+				}))
+			]
+		};
+	}
+	/**
+	 * Draws a place that refers to a box's object beside it, from its header, and selects the row
+	 * that refers; Left comes back. The box drawn is the object holding the reference: the response
+	 * whose `schema` is `{ "$ref": … }`, not the reference itself.
+	 */
+	async function showReferrer(box: Box, p: Place) {
+		const own = refOf(valueAtPlace(value, p)) !== undefined;
+		const holder = own ? p.slice(0, -1) : p;
+		const rowKey = own ? String(p.at(-1)) : '$ref';
+		const from = selected;
+		if (holder.length)
+			usedByOpen.set(box.shape, [...(usedByOpen.get(box.shape) ?? []), holder]);
+		await tick();
+		const key = JSON.stringify(holder);
+		const at = boxes.find((b) => JSON.stringify(b.place) === key);
+		if (!at) return;
+		if (from) trail.push(from);
+		show(at);
+		selectAt(
+			at,
+			at.rows.findIndex((r) => r.key === rowKey)
+		);
+	}
+
+	/** Lists the shapes of the boxes drawn below a box (or below one of its rows), as they hang now. */
+	function drawnUnder(box: Box, row: string | undefined): MergedShape[] {
+		const r =
+			row === undefined ? undefined : box.rows.findIndex((x) => x.key === row);
+		// Made and read in one call: not state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const under = new Set<number>();
+		for (const b of boxes) {
+			const f = b.from;
+			if (!f) continue;
+			if (
+				under.has(f.box)
+				|| (f.box === box.id && (r === undefined || f.row === r))
+			)
+				under.add(b.id);
+		}
+		return [...under].map((id) => boxes[id].shape);
+	}
 
 	// Selects a row or a box's header by click, then moves by keyboard: up and down through a box,
 	// right along a row's line to the box it leads to, left back.
@@ -826,7 +960,7 @@
 		let to = row.back ?? row.child;
 		if (row.closed) {
 			const shape = row.closed;
-			drawn.add(shape);
+			open.add(shape);
 			await tick();
 			to = boxes.find((b) => b.shape === shape && b.form === undefined)?.id;
 		}
@@ -913,8 +1047,8 @@
 			row.closed
 			?? (row.child === undefined ? undefined : boxes[row.child].shape);
 		if (!shape) return;
-		if (row.closed) drawn.add(shape);
-		else drawn.delete(shape);
+		if (row.closed) open.add(shape);
+		else open.delete(shape);
 	}
 	function onkeydown(e: KeyboardEvent) {
 		const box = selectedBox;
@@ -968,9 +1102,10 @@
 	/** Draws a line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
 		const parent = boxes[child.from!.box];
-		const row = parent.rows[child.from!.row];
+		// What refers to a box hangs from its header ("used by"); anything else from its row.
+		const row = parent.rows[child.from!.row] as Row | undefined;
 		const x1 = parent.x + BOX_WIDTH;
-		const y1 = parent.y + row.top + ROW_HEIGHT / 2;
+		const y1 = parent.y + (row ? row.top + ROW_HEIGHT / 2 : HEADER_HEIGHT / 2);
 		// Placed below its parent: out of the handle, then down into the child's top.
 		if (child.below) {
 			const xa = x1 + EDGE_RADIUS * 2;
@@ -1058,6 +1193,14 @@
 			onclose={() => (menu = undefined)}
 		/>
 	{/if}
+	{#if usedByMenu}
+		<ContextMenu
+			x={usedByMenu.x}
+			y={usedByMenu.y}
+			items={usedByMenu.items}
+			onclose={() => (usedByMenu = undefined)}
+		/>
+	{/if}
 	<!-- The drawing takes the keyboard as a whole, its selected row its active descendant: an
 	     application, which Svelte doesn't count as interactive. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -1096,6 +1239,7 @@
 							d={edge(box)}
 							class="edge"
 							class:form={box.form !== undefined}
+							class:used-by={box.usedBy}
 							stroke-width="1.5"
 						/>
 					{/if}
@@ -1105,6 +1249,7 @@
 				{@const headHits = hitsAt(box, '')}
 				{@const forms = kindsOf(box)}
 				{@const headBreaks = breaksAt(box, '')}
+				{@const referrers = referrersOf(box)}
 				<div
 					class:form={box.form !== undefined}
 					class="au-structure-box box"
@@ -1141,6 +1286,19 @@
 								? headline(box)
 								: t('structure.formNotInData', { name: box.form })}
 						</span>
+						{#if referrers.length}
+							<!-- What refers to this object: a menu of those places, each drawn beside it when picked. -->
+							<button
+								class="link aside used-by"
+								use:tooltip={t('structure.usedByTitle')}
+								onclick={(e) => openUsedBy(e, box, referrers)}
+							>
+								{t('structure.usedBy', {
+									count: referrers.length,
+									n: n(referrers.length)
+								})}
+							</button>
+						{/if}
 						{#if forms}
 							<span
 								class="aside schema-note"
@@ -1179,7 +1337,7 @@
 								{#if row.key}
 									<span class="name">
 										<FieldIcon
-											kind={refs
+											kind={refs || row.target
 												? 'link'
 												: mergedFieldKind(row.key, row.field, s.format)}
 										/>{row.key}
@@ -1206,10 +1364,14 @@
 									<!-- Recursion: points to the box it repeats, and brings it into view. -->
 									<button
 										class="link jump"
-										use:tooltip={summary(row.field, row.key || box.key)}
+										use:tooltip={row.target
+											? targetTip(row.target)
+											: summary(row.field, row.key || box.key)}
 										onclick={() => show(target)}
 									>
-										{t('structure.sameAs', { name: target.key ?? '$' })}
+										{row.target
+											? refersTo(row.target.name)
+											: t('structure.sameAs', { name: target.key ?? '$' })}
 									</button>
 								{:else if row.closed || row.child !== undefined}
 									{@const shape = row.closed ?? boxes[row.child!].shape}
@@ -1217,12 +1379,24 @@
 									<button
 										class="link jump"
 										aria-expanded={!row.closed}
-										use:tooltip={summary(row.field, row.key || box.key)}
+										use:tooltip={row.target
+											? targetTip(row.target)
+											: summary(row.field, row.key || box.key)}
 										onclick={() =>
-											row.closed ? drawn.add(shape) : drawn.delete(shape)}
+											row.closed ? open.add(shape) : open.delete(shape)}
 									>
-										{summary(row.field, row.key || box.key)}
+										{row.target
+											? refersTo(row.target.name)
+											: summary(row.field, row.key || box.key)}
 									</button>
+								{:else if row.target}
+									<!-- A reference to another file, or to a place this one doesn't have: named, leading nowhere. -->
+									<span
+										class="values"
+										use:tooltip={targetTip(row.target)}
+									>
+										{row.target.name}
+									</span>
 								{:else if row.absent && box.form === undefined}
 									<span
 										class="values"
@@ -1276,7 +1450,7 @@
 						<button
 							class="link more"
 							style:height="{ROW_HEIGHT}px"
-							onclick={() => allRows.add(box.shape)}
+							onclick={() => openAllRows.add(box.shape)}
 						>
 							{t('structure.moreFields', {
 								count: box.hidden,
@@ -1300,7 +1474,7 @@
 							style:left="{box.x + BOX_WIDTH - HANDLE / 2}px"
 							style:top="{box.y + row.top + ROW_HEIGHT / 2 - HANDLE / 2}px"
 							onclick={() =>
-								row.closed ? drawn.add(shape) : drawn.delete(shape)}
+								row.closed ? open.add(shape) : open.delete(shape)}
 						>
 							{row.closed ? '+' : '−'}
 						</button>
@@ -1355,7 +1529,34 @@
 		</svg>
 	{/if}
 	<div class="zoom">
-		{#if hasSchema}
+		<!-- Which diagram: one box per kind of object, or the objects themselves. -->
+		<div
+			class="modes"
+			role="group"
+			aria-label={t('structure.modes')}
+		>
+			{#each ['structure', 'data'] as const as m (m)}
+				<button
+					class="zoom-button mode"
+					aria-pressed={mode === m}
+					use:tooltip={t(
+						m === 'structure'
+							? 'structure.modeStructureTitle'
+							: 'structure.modeDataTitle'
+					)}
+					onclick={() => {
+						mode = m;
+						selected = undefined;
+						trail = [];
+					}}
+				>
+					{t(
+						m === 'structure' ? 'structure.modeStructure' : 'structure.modeData'
+					)}
+				</button>
+			{/each}
+		</div>
+		{#if hasSchema && mode === 'structure'}
 			<button
 				class="zoom-button schema-toggle"
 				aria-pressed={overlay}
@@ -1436,6 +1637,10 @@
 			/* To a form of a `oneOf` no value takes: drawn, but not there. */
 			&.form {
 				stroke-dasharray: 4 4;
+			}
+			/* From an object to a place that refers to it: the reference runs the other way. */
+			&.used-by {
+				stroke-dasharray: 2 3;
 			}
 		}
 		.box.form {
@@ -1562,7 +1767,15 @@
 			opacity: 0.55;
 			font-style: italic;
 		}
-		.schema-toggle {
+		/* The two diagrams, side by side as one control. */
+		.modes {
+			display: flex;
+			& .mode + .mode {
+				margin-left: -1px;
+			}
+		}
+		.schema-toggle,
+		.mode {
 			padding-inline: 0.625rem;
 			font-size: var(--text-xs);
 			/* Pressed stays pressed under the pointer: over the zoom buttons' hover. */

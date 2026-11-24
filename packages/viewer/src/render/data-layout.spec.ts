@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import {
+	DataModel,
+	dataMatchAt,
+	firstDataShapes,
+	layOutData,
+	placeName,
+	valueAtPlace
+} from './data-layout';
+import type { Box, MergedShape } from './structure-layout';
+
+// An API description: schemas named once, operations that refer to them.
+const api = {
+	info: { title: 'Shop', version: '1' },
+	paths: {
+		'/orders': {
+			get: {
+				responses: {
+					200: { schema: { $ref: '#/components/schemas/Order' } }
+				}
+			}
+		},
+		'/orders/{id}': {
+			get: {
+				responses: {
+					200: { schema: { $ref: '#/components/schemas/Order' } },
+					404: { schema: { $ref: 'errors.yaml#/NotFound' } }
+				}
+			}
+		}
+	},
+	components: {
+		schemas: {
+			Order: {
+				type: 'object',
+				properties: {
+					customer: { $ref: '#/components/schemas/Customer' },
+					lines: { type: 'array' }
+				}
+			},
+			Customer: { type: 'object', properties: { name: { type: 'string' } } }
+		}
+	}
+};
+
+/** Lays the data out with every box opened that `open` names by its place. */
+function drawn(model: DataModel, ...open: (string | number)[][]) {
+	const shapes = new Set<MergedShape>(firstDataShapes(model));
+	for (const place of open) {
+		let at: (string | number)[] = [];
+		for (const s of place) {
+			at = [...at, s];
+			const shape = model.shapeOf(valueAtPlace(model.value, at));
+			if (shape) shapes.add(shape);
+		}
+	}
+	return { shapes, boxes: layOutData(model, shapes) };
+}
+const rowOf = (boxes: Box[], box: string | undefined, key: string) =>
+	boxes.find((b) => b.key === box)!.rows.find((r) => r.key === key)!;
+
+describe('the data drawn as boxes', () => {
+	it("draws a box of an object's own keys, each value said by itself, opening its first few", () => {
+		const model = new DataModel(api);
+		const { boxes } = drawn(model);
+		expect(boxes.map((b) => b.key)).toEqual([
+			undefined,
+			'info',
+			'paths',
+			'components'
+		]);
+		// A single value, not a range or a count of kinds.
+		const title = rowOf(boxes, 'info', 'title').field.values;
+		expect(title.top).toEqual(new Map([['Shop', 1]]));
+		// An object's row counts its own keys and opens its box on demand.
+		const paths = rowOf(boxes, 'paths', '/orders');
+		expect(paths.field.object?.fields.size).toBe(1);
+		expect(paths.closed).toBeDefined();
+		expect(boxes[1].place).toEqual(['info']);
+	});
+
+	it("leads a reference's row to the object it points to, drawn once, and says where references outside go", () => {
+		const model = new DataModel(api);
+		const { boxes } = drawn(
+			model,
+			['paths', '/orders', 'get', 'responses', 200],
+			['paths', '/orders/{id}', 'get', 'responses', 200],
+			['paths', '/orders/{id}', 'get', 'responses', 404],
+			['components', 'schemas', 'Order']
+		);
+		const first = rowOf(boxes, '200', 'schema');
+		expect(first.target).toEqual({
+			name: 'Order',
+			place: ['components', 'schemas', 'Order']
+		});
+		// Order is open where it lives, reached first: both references point back there.
+		const order = boxes.findIndex((b) => b.key === 'Order');
+		expect(boxes[order].place).toEqual(['components', 'schemas', 'Order']);
+		const schemaRows = (bs: Box[]) =>
+			bs
+				.filter((b) => b.key === '200')
+				.map((b) => b.rows.find((r) => r.key === 'schema')!);
+		expect(schemaRows(boxes).map((r) => r.back)).toEqual([order, order]);
+		// Opened from a reference alone, it is drawn beside the first row; the second points there.
+		const fromRefs = drawn(
+			model,
+			['paths', '/orders', 'get', 'responses', 200],
+			['paths', '/orders/{id}', 'get', 'responses', 200]
+		);
+		fromRefs.shapes.add(model.shapeOf(api.components.schemas.Order)!);
+		const again = layOutData(model, fromRefs.shapes);
+		const beside = again.findIndex((b) => b.key === 'Order');
+		expect(schemaRows(again).map((r) => [r.child, r.back])).toEqual([
+			[beside, undefined],
+			[undefined, beside]
+		]);
+		// Another file's reference names it, and leads nowhere.
+		const notFound = rowOf(boxes, '404', 'schema');
+		expect(notFound.target).toEqual({ name: 'errors.yaml#/NotFound' });
+		expect(notFound.closed ?? notFound.child ?? notFound.back).toBeUndefined();
+	});
+
+	it('lists what refers to an object, and draws those places beside it from its header', () => {
+		const model = new DataModel(api);
+		const order = api.components.schemas.Order;
+		expect(model.referrers(order)).toEqual([
+			['paths', '/orders', 'get', 'responses', '200', 'schema'],
+			['paths', '/orders/{id}', 'get', 'responses', '200', 'schema']
+		]);
+		expect(model.referrers(api.components.schemas.Customer)).toEqual([
+			['components', 'schemas', 'Order', 'properties', 'customer']
+		]);
+		const shapes = new Set(firstDataShapes(model));
+		for (const p of [['components'], ['components', 'schemas']])
+			shapes.add(model.shapeOf(valueAtPlace(api, p))!);
+		const orderShape = model.shapeOf(order)!;
+		shapes.add(orderShape);
+		const parent = ['paths', '/orders', 'get', 'responses', '200'];
+		const boxes = layOutData(
+			model,
+			shapes,
+			new Set(),
+			new Map([[orderShape, [parent]]])
+		);
+		const beside = boxes.find((b) => b.usedBy)!;
+		expect(beside.place).toEqual(parent);
+		expect(boxes[beside.from!.box].key).toBe('Order');
+		expect(beside.from!.row).toBe(-1);
+	});
+
+	it('finds the boxes down to a place and its row, as the structure does', () => {
+		const model = new DataModel(api);
+		const m = dataMatchAt(model, ['components', 'schemas', 'Order', 'type'])!;
+		expect(m.row).toBe('type');
+		expect(m.path.at(-1)).toBe(model.shapeOf(api.components.schemas.Order));
+		expect(m.path).toHaveLength(4);
+		// A place that isn't there: as far as it goes.
+		const partway = dataMatchAt(model, ['components', 'nothing'])!;
+		expect(partway.row).toBeUndefined();
+		expect(partway.path.at(-1)).toBe(model.shapeOf(api.components));
+	});
+
+	it("names a list's item by its list and index", () => {
+		expect(placeName(['orders', 3])).toBe('orders[3]');
+		expect(placeName([3])).toBe('[3]');
+		expect(placeName(['info'])).toBe('info');
+	});
+});

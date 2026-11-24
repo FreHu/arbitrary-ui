@@ -299,6 +299,83 @@ describe('StructureView', () => {
 			await press('{ArrowRight}');
 			await expect.poll(selection).toBe('schemas head');
 		});
+
+		it('draws the data itself when asked: a reference opens the object it points to, which lists what refers to it', async () => {
+			await page.viewport(1200, 800);
+			const api = {
+				paths: {
+					'/orders': {
+						get: { schema: { $ref: '#/components/schemas/Order' } }
+					},
+					'/order': {
+						get: { schema: { $ref: '#/components/schemas/Order' } }
+					}
+				},
+				components: {
+					schemas: {
+						Order: { type: 'object', paid: true },
+						Customer: { type: 'object' }
+					}
+				}
+			};
+			await showInPane({ value: api });
+			/** Picks a diagram by its button, through the DOM: the buttons sit at the pane's foot, under boxes panned there. */
+			const pickDiagram = (name: string) =>
+				[...document.querySelectorAll<HTMLButtonElement>('.au-structure .mode')]
+					.find((b) => b.textContent?.trim() === name)!
+					.click();
+			pickDiagram('Data');
+			// The top object and its few children, each its own keys.
+			await expect.poll(boxKeys).toEqual(['$', 'paths', 'components']);
+			expect(rowEl('paths', '/orders')!.textContent).toContain('1 field');
+
+			// Down to the first reference, by keyboard.
+			await page
+				.elementLocator(rowEl('paths', '/orders')!.querySelector('.name')!)
+				.click();
+			await press('{ArrowRight}');
+			await press('{ArrowDown}');
+			await press('{ArrowRight}');
+			await expect.poll(selection).toBe('get head');
+			await press('{ArrowDown}');
+			expect(rowEl('get', 'schema')!.textContent).toContain(
+				'refers to “Order”'
+			);
+			// Right opens the object it points to beside it; one value says itself.
+			await press('{ArrowRight}');
+			await expect.poll(selection).toBe('Order head');
+			expect(rowEl('Order', 'paid')!.textContent).toContain('true');
+
+			// Two places refer to Order: its header lists them, and a pick draws one beside it.
+			const usedBy = headEl('Order')!.querySelector<HTMLElement>('.used-by')!;
+			expect(usedBy.textContent?.trim()).toBe('used by 2');
+			usedBy.click();
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			await settled();
+			expect(menuLines()).toEqual([
+				'» 2 places refer to this',
+				'$.paths./orders.get.schema',
+				'$.paths./order.get.schema'
+			]);
+			await page
+				.getByRole('menuitem', { name: '$.paths./order.get.schema' })
+				.click();
+			await expect.poll(selection).toBe('get schema');
+			expect(
+				[...document.querySelectorAll('.au-structure-box .key')].filter(
+					(k) => k.textContent?.trim() === 'get'
+				)
+			).toHaveLength(2);
+			// Left comes back to Order.
+			await press('{ArrowLeft}');
+			await expect.poll(selection).toBe('Order head');
+
+			// Back to the structure, its own boxes; the choice is kept, so the next spec starts there too.
+			pickDiagram('Structure');
+			await expect
+				.poll(() => document.querySelector('.au-structure .used-by'))
+				.toBeNull();
+		});
 	});
 
 	describe('with the schema laid over it', () => {

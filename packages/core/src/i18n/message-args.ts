@@ -657,6 +657,11 @@ export interface MessageArgs {
 	'structure.kindsAllTitle': { used: string | number };
 	'structure.kindsTitle': { unused: string | number; used: string | number };
 	'structure.mapKeys': { count: number; n: string | number };
+	'structure.modeData': never;
+	'structure.modeDataTitle': never;
+	'structure.modeStructure': never;
+	'structure.modeStructureTitle': never;
+	'structure.modes': never;
 	'structure.moreFields': { count: number; n: string | number };
 	'structure.notInData': never;
 	'structure.notInDataTitle': never;
@@ -678,6 +683,9 @@ export interface MessageArgs {
 	'structure.textOf': { count: number; n: string | number };
 	'structure.unnamed': never;
 	'structure.unnamedTitle': never;
+	'structure.usedBy': { count: number; n: string | number };
+	'structure.usedByHeading': { count: number; n: string | number };
+	'structure.usedByTitle': never;
 	'structure.zoomIn': never;
 	'structure.zoomOut': never;
 	'table.before': never;

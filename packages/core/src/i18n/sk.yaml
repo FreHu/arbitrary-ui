@@ -1276,6 +1276,22 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ rovnaké ako „{name}“'
+  # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
+  modes: 'Diagram'
+  # Button: draws the structure, one box per kind of object.
+  modeStructure: 'Štruktúra'
+  # Tooltip on it.
+  modeStructureTitle: 'Jeden rámček pre každý druh objektu, položky každého zoznamu zlúčené doň'
+  # Button: draws the data itself, one box per object; references lead where they point.
+  modeData: 'Dáta'
+  # Tooltip on it.
+  modeDataTitle: 'Jeden rámček pre každý objekt, otváraný postupne; odkaz vedie tam, kam ukazuje'
+  # On a box of the data, a link: how many places ({n}) refer to the object the box draws.
+  usedBy: '{count, plural, one {odkazuje sem {n}} few {odkazujú sem {n}} other {odkazuje sem {n}}}'
+  # Tooltip on it.
+  usedByTitle: 'Miesta, ktoré sem odkazujú; vybrané sa vykreslí vedľa'
+  # Heading of the menu it opens, listing those places.
+  usedByHeading: '{count, plural, one {Sem odkazuje {n} miesto} few {Sem odkazujú {n} miesta} other {Sem odkazuje {n} miest}}'
   # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
   # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.
   refersTo: '{count, plural, =0 {odkazuje na „{name}“} other {odkazuje na „{name}“ a {n} ďalšie}}'

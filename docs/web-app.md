@@ -33,6 +33,11 @@ Click a field in the structure to select it, then move with the keyboard:
 
 With a schema, the structure's **Schema** button lays the schema over it ([customizing.md](customizing.md#the-schema-over-the-structure)).
 
+The diagram draws either the structure or the data, by its **Structure** and **Data** buttons:
+
+- **Structure** draws one box for each kind of object, with every list's items merged into it.
+- **Data** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to says how many places do; pick one to draw it beside the box.
+
 ## Folders
 
 An opened folder stays on the home page and lists as a table or a tree. It works as a file manager: you can open, create, rename, duplicate and delete files. A file's hints and other settings move with it.

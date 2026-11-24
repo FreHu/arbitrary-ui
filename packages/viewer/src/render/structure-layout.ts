@@ -38,6 +38,10 @@ export interface Box {
 	below?: boolean;
 	/** Names the form of a `oneOf` this box stands for, drawn because no value takes it: its rows are the form's fields. */
 	form?: string;
+	/** Holds the one place in the document a box of the data draws; unset in the structure, whose boxes stand for many. */
+	place?: (string | number)[];
+	/** Marks a box of the data drawn because it refers to its parent: opened from the parent's "used by", its line from the parent's header. */
+	usedBy?: boolean;
 }
 
 export interface Row {
@@ -54,6 +58,11 @@ export interface Row {
 	 * objects that hold nothing else): it points where they do, its objects drawn as no box.
 	 */
 	refs?: Path;
+	/**
+	 * Names, in the data, what the row's one reference points to, and where: unset `place` for a
+	 * reference to another file or to a place the document doesn't have.
+	 */
+	target?: { name: string; place?: (string | number)[] };
 	/** Marks a field the box's place should hold (its schema names it) that no object there has. */
 	absent?: boolean;
 	/** Places it in its box: its top, from the box's, and its height, more where chips wrap below it. */
@@ -175,7 +184,7 @@ function wrapped(list: readonly ChipSpec[], start: number, width: number) {
 export const ROWS_SHOWN = 24;
 
 /** Finds what a field holds that gets a box: its object, else its list's or map's insides. */
-function boxedShape(f: Field) {
+export function boxedShape(f: Field) {
 	return f.object ?? f.list ?? f.map;
 }
 
@@ -293,7 +302,6 @@ export function layOut(
 		/** Names the `oneOf` form the box stands for, drawn because no value takes it. */
 		string?
 	][] = [[top, undefined, undefined, 0]];
-	const depthOf: number[] = [];
 	for (let q = 0; q < queue.length; q++) {
 		const [shape, key, from, depth, form] = queue[q];
 		const id = boxes.length;
@@ -316,7 +324,7 @@ export function layOut(
 			over,
 			rows,
 			hidden: fields.length - shown.length,
-			x: depth * (BOX_WIDTH + GAP_X),
+			x: 0,
 			y: 0,
 			height: 0,
 			from,
@@ -335,29 +343,7 @@ export function layOut(
 						height: ROW_HEIGHT
 					});
 		}
-		// Each row below the last; one with chips that wrap grows by their lines.
-		let y = HEADER_HEIGHT;
-		for (const row of rows) {
-			const made = chips?.(box, row, rowPattern(boxes, box, row.key));
-			const list = made?.list;
-			if (list?.length) {
-				// Below the name where asked (beside notes that take the line), else where they fit.
-				const lines =
-					made?.below && row.key
-						? chipLines(row.key, list, true)
-						: chipLines(row.key, list);
-				row.chips = list;
-				// A row with no name (a list's own values) wraps its chips from its first line on.
-				row.chipsBelow = lines > 0 && row.key !== '';
-				row.height = row.key
-					? ROW_HEIGHT + lines * CHIP_LINE
-					: ROW_HEIGHT + (lines - 1) * CHIP_LINE;
-			}
-			row.top = y;
-			y += row.height;
-		}
-		box.height = y + (fields.length > shown.length ? ROW_HEIGHT : 0);
-		depthOf.push(depth);
+		stackRows(boxes, box, chips);
 		children.push([]);
 		if (from) children[from.box].push(id);
 		// This box and those it hangs from, nearest first: what a row's shape may repeat.
@@ -412,10 +398,49 @@ export function layOut(
 				]);
 		});
 	}
-	// Each subtree's size, deepest boxes first (ids grow with depth), and where its parts sit in it:
-	// - one child below its box, stepped right, so a chain of nested objects runs down a
-	//   staircase rather than along one line ten boxes wide;
-	// - several in a column to the right, the box centred on them.
+	return arrange(boxes, children);
+}
+
+/**
+ * Places a box's rows one below the other, from below its header, and sets its height; a row with
+ * chips that wrap grows by their lines, and a box with rows not shown keeps a line for its button.
+ */
+export function stackRows(
+	boxes: Box[],
+	box: Box,
+	chips: LayoutExtras['chips']
+): void {
+	let y = HEADER_HEIGHT;
+	for (const row of box.rows) {
+		const made = chips?.(box, row, rowPattern(boxes, box, row.key));
+		const list = made?.list;
+		if (list?.length) {
+			// Below the name where asked (beside notes that take the line), else where they fit.
+			const lines =
+				made?.below && row.key
+					? chipLines(row.key, list, true)
+					: chipLines(row.key, list);
+			row.chips = list;
+			// A row with no name (a list's own values) wraps its chips from its first line on.
+			row.chipsBelow = lines > 0 && row.key !== '';
+			row.height = row.key
+				? ROW_HEIGHT + lines * CHIP_LINE
+				: ROW_HEIGHT + (lines - 1) * CHIP_LINE;
+		}
+		row.top = y;
+		y += row.height;
+	}
+	box.height = y + (box.hidden ? ROW_HEIGHT : 0);
+}
+
+/**
+ * Places boxes laid out as a tree (`children` by box id, ids growing with depth): each subtree's size,
+ * deepest boxes first, and where its parts sit in it:
+ * - one child below its box, stepped right, so a chain of nested objects runs down a
+ *   staircase rather than along one line ten boxes wide;
+ * - several in a column to the right, the box centred on them.
+ */
+export function arrange(boxes: Box[], children: number[][]): Box[] {
 	const n = boxes.length;
 	const w = new Float64Array(n);
 	const h = new Float64Array(n);
@@ -545,6 +570,8 @@ export function shapesUnder(shape: MergedShape): MergedShape[] {
  * stands for its box's items; undefined `row` for the box's own place.
  */
 export function rowPattern(boxes: Box[], box: Box, row?: string): Path {
+	// A box of the data draws one place: its rows are that place's own keys.
+	if (box.place) return row ? [...box.place, row] : box.place;
 	const path: (string | number)[] = [];
 	for (let b: Box | undefined = box; b;) {
 		if (b.shape.kind !== 'object') path.unshift(EACH);
