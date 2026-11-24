@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
-import { show } from './table-testing';
+import { show, showMarkdown } from './table-testing';
 import './layout.css';
 
 const description =
@@ -362,5 +362,36 @@ describe('markdown', () => {
 		expect(
 			document.querySelector('.au-markdown img, .au-markdown source')
 		).toBeNull();
+	});
+});
+
+describe('a block of data in a markdown page reads as its file would on its own', () => {
+	it('its $refs resolve within it, and .NET $values unwrap into a list', async () => {
+		const block = (value: unknown) =>
+			`\`\`\`json\n${JSON.stringify(value)}\n\`\`\`\n`;
+		await showMarkdown(
+			`${block({
+				defs: { money: { type: 'number', minimum: 0 } },
+				fields: [
+					{ name: 'total', schema: { $ref: '#/defs/money' } },
+					{ name: 'note', schema: { $ref: '#/defs/missing' } }
+				]
+			})}\nThen a .NET export:\n\n${block({
+				$id: '1',
+				$values: [
+					{ $id: '2', name: 'Ann' },
+					{ $id: '3', name: 'Bo' }
+				]
+			})}`
+		);
+		const ref = document.querySelector<HTMLButtonElement>('button.au-ref')!;
+		expect(ref.textContent?.trim()).toBe('money');
+		ref.click();
+		await expect
+			.poll(() => document.querySelector('td[colspan]')?.textContent)
+			.toMatch(/Minimum\s*0/);
+		const tables = document.querySelectorAll('.au-markdown-data table');
+		expect(tables[1]?.textContent).toMatch(/Ann[\s\S]*Bo/);
+		expect(document.body.textContent).not.toContain('$values');
 	});
 });

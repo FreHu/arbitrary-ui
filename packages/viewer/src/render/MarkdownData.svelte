@@ -2,15 +2,18 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
-	import { hintAt, settings } from './context';
+	import { normalize } from '@arbitrary-ui/core/infer/normalize';
+	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
+	import { hintAt, setSettings, settings, withOwnDocument } from './context';
 	import { markToolbarNote, ToolbarNote } from './toolbar-note.svelte';
 	import Value from './Value.svelte';
 
 	/**
 	 * Renders a markdown file's fenced block of data (```json, ```yaml, ```csv…) as the data it
-	 * holds, the way its tables render: an object as fields, a CSV as rows to sort and filter, with
-	 * the table's Rows, Cards and Code above it. A block of base64 says what it was decoded to, at
-	 * the end of that toolbar where there is one.
+	 * holds, as the file would show on its own: wrappers unwrapped (GraphQL connections, .NET
+	 * `$values`), its `$ref`s resolved within it. Laid out the way its tables render: an object as
+	 * fields, a CSV as rows to sort and filter, with the table's Rows, Cards and Code above it. A
+	 * block of base64 says what it was decoded to, at the end of that toolbar where there is one.
 	 */
 	let {
 		block,
@@ -18,6 +21,9 @@
 	}: { block: Extract<MarkdownBlock, { kind: 'data' }>; path: Path } = $props();
 
 	const s = settings();
+	/** Holds the block read as a document of its own, as Preview reads a file. */
+	const doc = $derived(normalizeRefs(normalize(block.value)));
+	setSettings(withOwnDocument(s, () => doc));
 	/** Names what base64 was decoded to: it is read only as JSON or CSV. */
 	const decodedAs = $derived(block.lang === 'csv' ? 'csv' : 'json');
 	/** Says what was decoded in the toolbar of the table or code shown for it; on a line of its own while there's none. */
@@ -40,7 +46,7 @@
 		</span>
 	{/if}
 	<Value
-		value={block.value}
+		value={doc.value}
 		{path}
 		{hint}
 	/>

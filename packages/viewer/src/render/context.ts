@@ -260,6 +260,20 @@ const [getSettings, setSettings, hasSettings] = createContext<RenderSettings>();
 export { setSettings };
 
 /**
+ * Gives `parent`'s settings with a document of its own for `$ref`s to resolve in (`root`, `ids`):
+ * a markdown page's block of data, read as its file would be. The rest stays `parent`'s, read through.
+ */
+export function withOwnDocument(
+	parent: RenderSettings,
+	doc: () => { value: unknown; ids: Map<string, unknown> }
+): RenderSettings {
+	return Object.create(parent, {
+		root: { get: () => doc().value },
+		ids: { get: () => doc().ids }
+	}) as RenderSettings;
+}
+
+/**
  * Gets a context's value, or `fallback()`'s when no component above set it, when it is unset, or
  * outside a component (where Svelte throws). Asks `has` first: `get` on a context nobody set throws
  * too, and the error's stack trace cost about a third of rendering a table's page when every cell did it.

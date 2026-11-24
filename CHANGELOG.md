@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A code block of data in a markdown page resolves its own `$ref`s and unwraps GraphQL connections and .NET `$values`, as its file would.
 - The Damaged data examples are now Messy data, with the problem child among them; the mixed bag and comment thread examples are gone.
 - A CSV file of one column, such as a list of e-mails under its heading, shows as a table instead of as its text.
 - A YAML, XML, log or TSV code block in a markdown file shows as its data, as the file would on its own.
