@@ -9,6 +9,18 @@ export const EN_UTC: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 
 export const at = (iso: string) => new Date(iso);
 
+/** Writes YAML whose aliases expand to 9^9 entries, as the "billion laughs" attack does. */
+export const aliasBomb = [
+	'a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]',
+	...Array.from({ length: 8 }, (_, i) => {
+		const [name, prev] = [
+			String.fromCharCode(98 + i),
+			String.fromCharCode(97 + i)
+		];
+		return `${name}: &${name} [${Array(9).fill(`*${prev}`).join(',')}]`;
+	})
+].join('\n');
+
 export const cols = (...keys: string[]) => keys.map(columnKey);
 export const labels = (...texts: string[]) => texts.map(asLabel);
 export const raws = (...values: unknown[]) => values.map(rawText);

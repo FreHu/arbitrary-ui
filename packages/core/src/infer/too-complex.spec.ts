@@ -1,18 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { complexityOf, TooComplexError } from './too-complex';
+import { aliasBomb } from './testing';
 import { parseResponse } from './wire';
-
-/** Writes YAML whose aliases expand to 9^9 entries, as the "billion laughs" attack does. */
-const aliasBomb = [
-	'a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]',
-	...Array.from({ length: 8 }, (_, i) => {
-		const [name, prev] = [
-			String.fromCharCode(98 + i),
-			String.fromCharCode(97 + i)
-		];
-		return `${name}: &${name} [${Array(9).fill(`*${prev}`).join(',')}]`;
-	})
-].join('\n');
 
 const deepXml = (levels: number) =>
 	`${'<a>'.repeat(levels)}x${'</a>'.repeat(levels)}`;

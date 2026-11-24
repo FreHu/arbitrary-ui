@@ -3,19 +3,8 @@ import { expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import './render/layout.css';
 import { tooltipOf } from './render/table-testing';
+import { aliasBomb } from '@arbitrary-ui/core/infer/testing';
 import Viewer from './Viewer.svelte';
-
-/** Writes YAML whose aliases expand to 9^9 entries, as the "billion laughs" attack does. */
-const aliasBomb = [
-	'a: &a ["lol","lol","lol","lol","lol","lol","lol","lol","lol"]',
-	...Array.from({ length: 8 }, (_, i) => {
-		const [name, prev] = [
-			String.fromCharCode(98 + i),
-			String.fromCharCode(97 + i)
-		];
-		return `${name}: &${name} [${Array(9).fill(`*${prev}`).join(',')}]`;
-	})
-].join('\n');
 
 const show = (text: string, name: string) =>
 	render(Viewer, {
