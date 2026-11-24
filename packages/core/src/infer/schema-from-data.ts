@@ -8,6 +8,7 @@ import { isPlainObject } from './guards';
 import { detectShape, holdsPerson, titleRank } from './shape';
 import { formatValue } from './values';
 import { stringify } from './json';
+import { keyWords } from './keys';
 
 /** Allows an enum at most this many distinct strings… */
 export const ENUM_MAX_VALUES = 12;
@@ -25,6 +26,41 @@ const FORMAT_OF_KIND: Record<string, (s: string) => string | undefined> = {
 };
 /** Lists the kinds whose values can be an enum's: words, not identifiers, numbers or dates. */
 const ENUM_KINDS = new Set(['chip', 'text', 'bool']);
+/**
+ * Lists the last words of keys whose values are never an enum, however few a sample holds:
+ * - prose: a log's message (ECS `message`, pino, bunyan and logfmt `msg`), a description, a note;
+ * - names of running things, which grow with the system: threads, hosts, pods, loggers (ECS's
+ *   `process.thread.name`, `host.name`, `log.logger`).
+ */
+const NOT_ENUM_WORDS = new Set([
+	'message',
+	'msg',
+	'description',
+	'desc',
+	'comment',
+	'comments',
+	'note',
+	'notes',
+	'summary',
+	'reason',
+	'text',
+	'body',
+	'detail',
+	'details',
+	'thread',
+	'host',
+	'hostname',
+	'instance',
+	'pod',
+	'container',
+	'worker',
+	'logger'
+]);
+/**
+ * Matches values that are addresses or code, never categories: an absolute path (`/api/orders`), a URL,
+ * a qualified name of three parts or more (`com.shop.OrderController`, `api.example.com`).
+ */
+const ADDRESS_OR_CODE = /^\/|:\/\/|^[\w$-]+(\.[\w$-]+){2,}$/;
 /** Holds the titleRank of a key that names its object (`name`, `title`) or a person (`username`, `email`). */
 const NAME_RANK = 4;
 /** Sets the length past which a value is text, not a category: as long as a chip may be. */
@@ -231,10 +267,15 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 
 	if (types.includes('string')) {
 		const format = settled(n.formats, f.string);
-		const word = (s: string) => ENUM_KINDS.has(formatValue(key, s).kind);
-		// Names, handles and people grow with the data, however few the sample has.
+		const word = (s: string) =>
+			!ADDRESS_OR_CODE.test(s) && ENUM_KINDS.has(formatValue(key, s).kind);
+		// Names, handles, people, prose and running things grow with the data, however few the
+		// sample has.
 		const named =
-			key !== undefined && (titleRank(key) >= NAME_RANK || holdsPerson(key));
+			key !== undefined
+			&& (titleRank(key) >= NAME_RANK
+				|| holdsPerson(key)
+				|| NOT_ENUM_WORDS.has(keyWords(key).at(-1) ?? ''));
 		const values = !format && !named && types.length === 1 && enumOf(n, word);
 		if (format) {
 			const [name, misses] = format;

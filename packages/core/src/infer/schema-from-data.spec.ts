@@ -169,6 +169,36 @@ describe('schemaFromData', () => {
 		expect(f.city.enum).toEqual(['New York', 'Prague', 'Vienna']);
 	});
 
+	it("makes no enum of a log's messages, paths, URLs, threads or loggers, however few a sample holds", () => {
+		const rows = Array.from({ length: 120 }, (_, i) => ({
+			level: ['info', 'warn', 'error'][i % 3],
+			msg: ['request completed', 'slow request', 'payment provider timed out'][
+				i % 3
+			],
+			errorMessage: ['timed out', 'refused'][i % 2],
+			path: ['/api/orders', '/api/cart', '/health'][i % 3],
+			callback: ['https://shop.test/a', 'https://shop.test/b'][i % 2],
+			thread: `http-nio-8080-exec-${i % 4}`,
+			logger: ['c.e.shop.OrderController', 'c.e.shop.CartService'][i % 2],
+			server: ['api.example.com', 'web.example.com'][i % 2],
+			region: ['eu-central', 'us-east'][i % 2]
+		}));
+		const f = fieldsOf(schemaFromData(rows).schema);
+		for (const k of [
+			'msg',
+			'errorMessage',
+			'path',
+			'callback',
+			'thread',
+			'logger',
+			'server'
+		])
+			expect(f[k].enum, k).toBeUndefined();
+		// Categories still are: a level, a region.
+		expect(f.level.enum).toEqual(['info', 'warn', 'error']);
+		expect(f.region.enum).toEqual(['eu-central', 'us-east']);
+	});
+
 	it('makes no enum past twelve values, nor of identifiers or dates', () => {
 		const rows = Array.from({ length: 500 }, (_, i) => ({
 			category: `c${i % 13}`,

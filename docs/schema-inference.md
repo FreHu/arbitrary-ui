@@ -205,6 +205,9 @@ These get no `enum`:
 - a field with a format (dates, emails, links)
 - identifiers, numbers and anything longer than a short label
 - a field named like a name or a person, such as `name`, `title`, `username`, `email`, `customer`, `assignee` or `author`. Names grow with the data, however few a file holds.
+- a field named for free text, such as a log's `message` or `msg`, a `description`, `comment`, `note` or `reason`
+- a field named for something running, such as a `thread`, `host`, `pod`, `container` or `logger`. These grow with the system.
+- paths, URLs and dotted names such as `/api/orders`, `https://…` or `com.shop.OrderController`
 
 60 orders:
 
