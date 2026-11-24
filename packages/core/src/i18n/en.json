@@ -576,6 +576,8 @@
 	"structure.kinds": "{count, plural, one {{used} of {n} kind} other {{used} of {n} kinds}}",
 	"structure.kindsTitle": "In the data: {used}. Not in the data: {unused}",
 	"structure.kindsAllTitle": "In the data: {used}",
+	"structure.formNotInData": "{name} · not in the data",
+	"structure.formNotInDataTitle": "The schema offers this form here; no value takes it",
 	"structure.zoomIn": "Zoom in",
 	"structure.zoomOut": "Zoom out",
 	"structure.fit": "Fit to the pane",

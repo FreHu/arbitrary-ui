@@ -647,6 +647,8 @@ export interface MessageArgs {
 	'structure.expandAll': never;
 	'structure.fields': { count: number; n: string | number };
 	'structure.fit': never;
+	'structure.formNotInData': { name: string | number };
+	'structure.formNotInDataTitle': never;
 	'structure.items': { count: number; n: string | number };
 	'structure.kinds': { count: number; n: string | number; used: string | number };
 	'structure.kindsAllTitle': { used: string | number };

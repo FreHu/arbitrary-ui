@@ -1325,6 +1325,10 @@ structure:
   kindsTitle: 'V dátach: {used}. V dátach nie sú: {unused}'
   # The same, where the data takes every form.
   kindsAllTitle: 'V dátach: {used}'
+  # Heading of a faded box beside a box of one form of a oneOf: another form the schema offers there, which no value takes. {name} names it.
+  formNotInData: '{name} · v dátach nie je'
+  # Tooltip on it.
+  formNotInDataTitle: 'Schéma tu túto podobu ponúka, žiadna hodnota ju nemá'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Priblížiť'
   # Screen-reader name of an icon button: makes the drawing smaller.

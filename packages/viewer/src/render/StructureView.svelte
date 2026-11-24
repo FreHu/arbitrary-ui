@@ -124,6 +124,44 @@
 		else check.run(value, undefined);
 	});
 	$effect(() => () => check.stop());
+
+	const s = settings();
+	const numbersIn = $derived(locale ?? s.format.locale);
+	const n = (x: number) => formatCount(x, numbersIn);
+	const percent = $derived(numberFormat(numbersIn, { style: 'percent' }));
+
+	/** Lists, for each shape drawn under a `oneOf`, the forms the schema offers there (named, with their fields) and those the data takes. */
+	const kinds = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const byShape = new Map<
+			MergedShape,
+			{ names: string[]; fields: string[][]; used: Set<number> }
+		>();
+		const variants = schemaPlace ? check.variants : undefined;
+		for (const [key, v] of variants ?? []) {
+			const path = JSON.parse(key) as Path;
+			const m = matchAt(structure, path);
+			const shape = m && shapeOfMatch(m);
+			if (!shape) continue;
+			const k = byShape.get(shape) ?? {
+				names: branchNames(s, path, v.branches),
+				fields: v.branches.map((b) => b.fields),
+				used: new Set<number>()
+			};
+			for (const i of v.matched) k.used.add(i);
+			byShape.set(shape, k);
+		}
+		return byShape;
+	});
+	/** Lists the forms of a shape's `oneOf` no value takes, each drawn beside it, faded. */
+	const unusedForms = (shape: MergedShape) => {
+		const k = kinds.get(shape);
+		if (!k) return [];
+		return k.names.flatMap((name, i) =>
+			k.used.has(i) ? [] : [{ name, fields: k.fields[i] }]
+		);
+	};
+
 	const boxes = $derived(
 		layOut(
 			structure,
@@ -134,14 +172,10 @@
 				&& ((p) => {
 					const at = schemaPlace(p);
 					return at ? declaredFields(at) : [];
-				})
+				}),
+			schemaPlace && unusedForms
 		)
 	);
-
-	const s = settings();
-	const numbersIn = $derived(locale ?? s.format.locale);
-	const n = (x: number) => formatCount(x, numbersIn);
-	const percent = $derived(numberFormat(numbersIn, { style: 'percent' }));
 
 	/** Writes what a box is, after its key: `object`, `100,000 items`, `map · 1,042 keys`. */
 	function headline(box: Box): string {
@@ -450,28 +484,6 @@
 	const breaksAt = (box: Box, row: string) =>
 		breaks.get(box.shape)?.get(row) ?? 0;
 
-	/** Lists, for each shape drawn under a `oneOf`, the forms the schema offers there and those the data takes. */
-	const kinds = $derived.by(() => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byShape = new Map<
-			MergedShape,
-			{ names: string[]; used: Set<number> }
-		>();
-		const variants = schemaPlace ? check.variants : undefined;
-		for (const [key, v] of variants ?? []) {
-			const path = JSON.parse(key) as Path;
-			const m = matchAt(structure, path);
-			const shape = m && shapeOfMatch(m);
-			if (!shape) continue;
-			const k = byShape.get(shape) ?? {
-				names: branchNames(s, path, v.branches),
-				used: new Set<number>()
-			};
-			for (const i of v.matched) k.used.add(i);
-			byShape.set(shape, k);
-		}
-		return byShape;
-	});
 	/** Says how many of its forms a box's values take, and names the rest. */
 	function kindsOf(box: Box) {
 		const k = kinds.get(box.shape);
@@ -581,7 +593,8 @@
 	function placeOf(el: Element) {
 		const at = el.closest<HTMLElement>('[data-box]');
 		const box = at && boxes[Number(at.dataset.box)];
-		if (!at || !box) return undefined;
+		// A form no value takes has no place in the document to show or copy.
+		if (!at || !box || box.form !== undefined) return undefined;
 		return { el: at, box, row: at.dataset.row };
 	}
 	/** Puts on a row (or header) the path of the first place in the document it stands for, for Alt+click. */
@@ -738,6 +751,7 @@
 						<path
 							d={edge(box)}
 							class="edge"
+							class:form={box.form !== undefined}
 							stroke-width="1.5"
 						/>
 					{/if}
@@ -748,6 +762,7 @@
 				{@const forms = kindsOf(box)}
 				{@const headBreaks = breaksAt(box, '')}
 				<div
+					class:form={box.form !== undefined}
 					class="au-structure-box box"
 					class:au-structure-flash={flashed === box.id}
 					style:left="{box.x}px"
@@ -770,8 +785,13 @@
 						<span
 							class="aside"
 							class:end={!headHits}
+							use:tooltip={box.form === undefined
+								? undefined
+								: t('structure.formNotInDataTitle')}
 						>
-							{headline(box)}
+							{box.form === undefined
+								? headline(box)
+								: t('structure.formNotInData', { name: box.form })}
 						</span>
 						{#if forms}
 							<span
@@ -829,7 +849,7 @@
 									{row.closed ? '▸' : '▾'}
 									{summary(row.field)}
 								</button>
-							{:else if row.absent}
+							{:else if row.absent && box.form === undefined}
 								<span
 									class="values"
 									use:tooltip={t('structure.notInDataTitle')}
@@ -1012,6 +1032,14 @@
 		.edge {
 			fill: none;
 			stroke: var(--color-line-strong);
+			/* To a form of a `oneOf` no value takes: drawn, but not there. */
+			&.form {
+				stroke-dasharray: 4 4;
+			}
+		}
+		.box.form {
+			border-style: dashed;
+			opacity: 0.6;
 		}
 		/* What floats over the drawing: the boxes, the search, the overview map. */
 		.box,

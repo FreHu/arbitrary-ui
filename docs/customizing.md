@@ -504,7 +504,7 @@ The structure view's **Schema** button lays the schema over the structure. It sh
 - fields the data has that the schema doesn't name
 - how many of the values a field may hold the data uses ("3 of 5 allowed"), and the range a number may take
 - a required field some objects lack
-- how many of the forms a `oneOf` offers the data takes ("2 of 3 kinds")
+- how many of the forms a `oneOf` offers the data takes ("2 of 3 kinds"), and each form it doesn't take as a faded box of its fields
 - how many values at each field break the schema
 
 ## Comments in YAML

@@ -1425,6 +1425,10 @@ structure:
   kindsTitle: 'In the data: {used}. Not in the data: {unused}'
   # The same, where the data takes every form.
   kindsAllTitle: 'In the data: {used}'
+  # Heading of a faded box beside a box of one form of a oneOf: another form the schema offers there, which no value takes. {name} names it.
+  formNotInData: '{name} · not in the data'
+  # Tooltip on it.
+  formNotInDataTitle: 'The schema offers this form here; no value takes it'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
   # Screen-reader name of an icon button: makes the drawing smaller.

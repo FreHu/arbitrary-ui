@@ -30,6 +30,8 @@ export interface Box {
 	height: number;
 	/** Points to the row of the parent box it hangs from. */
 	from?: { box: number; row: number };
+	/** Names the form of a `oneOf` this box stands for, drawn because no value takes it: its rows are the form's fields. */
+	form?: string;
 }
 
 export interface Row {
@@ -50,6 +52,13 @@ const NO_FIELD: Field = {
 	count: 0,
 	values: { string: 0, number: 0, boolean: 0, null: 0 }
 };
+
+/** Makes the shape a `oneOf` form no value takes is drawn as: an object of its fields, none of them held. */
+const formShape = (fields: readonly string[]): ObjectShape => ({
+	kind: 'object',
+	count: 0,
+	fields: new Map(fields.map((k) => [k, NO_FIELD]))
+});
 
 export type MergedShape = ObjectShape | ListShape | MapShape;
 
@@ -151,7 +160,14 @@ export function layOut(
 	 * Names the fields a box's place should hold that no object there has, by the box's pattern (a
 	 * schema's, laid over the data): each gets a row of its own after the data's.
 	 */
-	absent?: (pattern: Path) => readonly string[]
+	absent?: (pattern: Path) => readonly string[],
+	/**
+	 * Lists the forms of a shape's `oneOf` (a schema's) that no value takes: each is drawn beside the
+	 * shape's box, from the same row, its fields as rows none has.
+	 */
+	forms?: (
+		shape: MergedShape
+	) => readonly { name: string; fields: readonly string[] }[]
 ): Box[] {
 	const boxes: Box[] = [];
 	const top = boxedShape(root);
@@ -162,18 +178,22 @@ export function layOut(
 		ObjectShape | ListShape | MapShape,
 		string | undefined,
 		Box['from'],
-		number
+		number,
+		/** Names the `oneOf` form the box stands for, drawn because no value takes it. */
+		string?
 	][] = [[top, undefined, undefined, 0]];
 	const depthOf: number[] = [];
 	for (let q = 0; q < queue.length; q++) {
-		const [shape, key, from, depth] = queue[q];
+		const [shape, key, from, depth, form] = queue[q];
 		const id = boxes.length;
 		const { fields, over } = rowsOf(shape);
 		const also = alsoRows.get(shape);
 		const shown = allRows.has(shape)
 			? fields
 			: fields.filter(([k], i) => i < ROWS_SHOWN || also?.has(k));
-		const rows: Row[] = shown.map(([k, field]) => ({ key: k, field }));
+		const rows: Row[] = shown.map(([k, field]) =>
+			form ? { key: k, field, absent: true } : { key: k, field }
+		);
 		const box: Box = {
 			id,
 			key,
@@ -184,10 +204,11 @@ export function layOut(
 			x: depth * (BOX_WIDTH + GAP_X),
 			y: 0,
 			height: 0,
-			from
+			from,
+			...(form !== undefined && { form })
 		};
 		boxes.push(box);
-		if (absent) {
+		if (absent && form === undefined) {
 			const has = new Set(fields.map(([k]) => k));
 			for (const k of absent(rowPattern(boxes, box)))
 				if (!has.has(k)) rows.push({ key: k, field: NO_FIELD, absent: true });
@@ -220,9 +241,10 @@ export function layOut(
 			// One of a kind drawn elsewhere (an API's inline schema, one of its schemas): points
 			// there too, by the stricter test.
 			const o = objectIn(inner);
+			// Never a form no value takes: nothing is drawn there to point to.
 			const elsewhere = o
 				? boxes.findIndex((b) => {
-						const k = objectIn(b.shape);
+						const k = b.form === undefined ? objectIn(b.shape) : undefined;
 						return k !== undefined && (k === o || fitsIn(o, k));
 					})
 				: -1;
@@ -236,6 +258,15 @@ export function layOut(
 			}
 			row.child = queue.length;
 			queue.push([inner, row.key, { box: id, row: r }, depth + 1]);
+			// The forms the schema offers here that no value takes, below it, from the same row.
+			for (const f of forms?.(inner) ?? [])
+				queue.push([
+					formShape(f.fields),
+					row.key,
+					{ box: id, row: r },
+					depth + 1,
+					f.name
+				]);
 		});
 	}
 	// Heights of each subtree, deepest boxes first (ids grow with depth).

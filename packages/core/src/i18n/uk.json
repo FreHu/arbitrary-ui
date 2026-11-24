@@ -576,6 +576,8 @@
 	"structure.kinds": "{count, plural, one {{used} з {n} виду} few {{used} з {n} видів} many {{used} з {n} видів} other {{used} з {n} видів}}",
 	"structure.kindsTitle": "У даних: {used}. Немає в даних: {unused}",
 	"structure.kindsAllTitle": "У даних: {used}",
+	"structure.formNotInData": "{name} · немає в даних",
+	"structure.formNotInDataTitle": "Схема пропонує тут цю форму, але жодне значення її не має",
 	"structure.zoomIn": "Збільшити",
 	"structure.zoomOut": "Зменшити",
 	"structure.fit": "Вмістити в панель",

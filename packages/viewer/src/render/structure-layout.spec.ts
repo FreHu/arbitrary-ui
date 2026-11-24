@@ -201,6 +201,49 @@ describe('with fields the data lacks, named by a schema laid over it', () => {
 	});
 });
 
+describe("with forms of a schema's oneOf no value takes", () => {
+	// Payments are cards; the schema offers PayPal too. Deeper down, a refund went by PayPal: its
+	// fields are PayPal's.
+	const root = structureOf({
+		payment: { method: 'card', last4: '4242', holder: 'Ann' },
+		later: { refund: { method: 'paypal', email: 'a@b.test', holder: 'Ann' } }
+	});
+	const payment = root.object!.fields.get('payment')!.object!;
+	const later = root.object!.fields.get('later')!.object!;
+	const refund = later.fields.get('refund')!.object!;
+	const boxes = layOut(
+		root,
+		new Set([root.object!, payment, later, refund]),
+		new Set(),
+		new Map(),
+		undefined,
+		(shape) =>
+			shape === payment
+				? [{ name: 'PayPal', fields: ['method', 'email', 'holder'] }]
+				: []
+	);
+
+	it('draws each beside the box of those taken, from the same row, its fields as rows none has', () => {
+		const paypal = boxes.find((b) => b.form === 'PayPal')!;
+		const card = boxes.find((b) => b.key === 'payment' && !b.form)!;
+		expect(paypal.key).toBe('payment');
+		expect(paypal.from).toEqual(card.from);
+		expect(paypal.y).toBeGreaterThan(card.y);
+		expect(paypal.rows.map((r) => [r.key, r.absent])).toEqual([
+			['method', true],
+			['email', true],
+			['holder', true]
+		]);
+	});
+
+	it('never has a row point to it: nothing of the data is drawn there', () => {
+		const laterBox = boxes.find((b) => b.key === 'later')!;
+		const row = laterBox.rows.find((r) => r.key === 'refund')!;
+		expect(row.back).toBeUndefined();
+		expect(boxes[row.child!].key).toBe('refund');
+	});
+});
+
 describe('where a row stands in the document', () => {
 	const doc = {
 		customer: { name: 'Ana' },

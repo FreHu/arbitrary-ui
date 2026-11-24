@@ -292,6 +292,14 @@ describe('StructureView', () => {
 				.toContain('of 0 to 10,000 ✕ 1');
 			await expect.poll(() => rowText('$', 'currency')).toContain('✕ 1');
 			await expect.poll(() => headText('payment')).toContain('2 of 3 kinds');
+			// The form no value takes, drawn beside it, faded: its fields named, nothing of the data.
+			await expect
+				.poll(() =>
+					[...document.querySelectorAll('.au-structure-box.form .head')].map(
+						(h) => h.textContent?.replace(/\s+/g, ' ').trim()
+					)
+				)
+				.toEqual(['payment PayPal · not in the data']);
 			expect(localStorage.getItem('arbitrary-ui:structure-schema')).toBe('on');
 		});
 

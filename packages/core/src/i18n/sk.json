@@ -576,6 +576,8 @@
 	"structure.kinds": "{count, plural, one {{used} z {n} druhu} few {{used} z {n} druhov} other {{used} z {n} druhov}}",
 	"structure.kindsTitle": "V dátach: {used}. V dátach nie sú: {unused}",
 	"structure.kindsAllTitle": "V dátach: {used}",
+	"structure.formNotInData": "{name} · v dátach nie je",
+	"structure.formNotInDataTitle": "Schéma tu túto podobu ponúka, žiadna hodnota ju nemá",
 	"structure.zoomIn": "Priblížiť",
 	"structure.zoomOut": "Oddialiť",
 	"structure.fit": "Prispôsobiť panelu",

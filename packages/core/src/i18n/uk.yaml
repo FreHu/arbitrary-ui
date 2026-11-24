@@ -1330,6 +1330,10 @@ structure:
   kindsTitle: 'У даних: {used}. Немає в даних: {unused}'
   # The same, where the data takes every form.
   kindsAllTitle: 'У даних: {used}'
+  # Heading of a faded box beside a box of one form of a oneOf: another form the schema offers there, which no value takes. {name} names it.
+  formNotInData: '{name} · немає в даних'
+  # Tooltip on it.
+  formNotInDataTitle: 'Схема пропонує тут цю форму, але жодне значення її не має'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Збільшити'
   # Screen-reader name of an icon button: makes the drawing smaller.
