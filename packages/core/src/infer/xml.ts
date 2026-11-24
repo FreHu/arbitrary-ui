@@ -22,6 +22,7 @@ import {
 } from './hints';
 import type { TextRange } from './locate';
 import { edmTimeOfDay } from './odata';
+import { knownLists } from './xml-formats';
 import { setOwn } from './record';
 import { rememberWritten } from './written-digits';
 
@@ -128,8 +129,12 @@ interface Shape {
 	reads: Map<string, { number: boolean; boolean: boolean }>;
 }
 
-/** Finds what the document's elements share, path by path (see the file's head). */
+/**
+ * Finds what the document's elements share, path by path (see the file's head). In a known format
+ * (xml-formats.ts) the elements it always holds as lists are lists, written once or not.
+ */
 function shapeOf(root: Element): Shape {
+	const known = knownLists(root);
 	const shape: Shape = {
 		lists: new Set(),
 		objects: new Set(),
@@ -150,7 +155,8 @@ function shapeOf(root: Element): Shape {
 		const seen = new Set<string>();
 		for (const child of el.children) {
 			const k = childKey(key, child.name);
-			if (seen.has(child.name)) shape.lists.add(k);
+			if (seen.has(child.name) || known?.(el.name, child.name))
+				shape.lists.add(k);
 			seen.add(child.name);
 			walk(child, k);
 		}

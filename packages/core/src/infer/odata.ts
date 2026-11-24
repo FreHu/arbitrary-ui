@@ -84,7 +84,17 @@ export function atomEntryRecord(
 	const content = isPlainObject(v.content) ? v.content : {};
 	const props = ownNamed(content, PROPERTIES) ?? ownNamed(v, PROPERTIES);
 	if (!isPlainObject(props)) return undefined;
-	const type = isPlainObject(v.category) ? v.category['@term'] : undefined;
+	// Atom's categories are a list; OData's is the one with its scheme, written once.
+	const categories = (
+		Array.isArray(v.category) ? v.category : [v.category]
+	).filter(isPlainObject);
+	const category =
+		categories.find(
+			(c) =>
+				typeof c['@scheme'] === 'string'
+				&& c['@scheme'].includes('dataservices/scheme')
+		) ?? categories[0];
+	const type = category?.['@term'];
 	const etag = ownNamed(v, ETAG);
 	const record: Record<string, unknown> = {
 		__metadata: {

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A feed with one item, a test report with one test and other common XML files with one of something still show it as a table.
 - Expand all opens 32 levels at most, so a deeply nested file no longer freezes the page.
 - A file too complex to read shows as its text, saying in plain words why, instead of the parser's error.
 - A big table's column menu opens at once instead of freezing the page for seconds.

@@ -535,7 +535,8 @@ An XML file is read into the same kind of document as JSON, so hints name its pa
   - An element that repeats among its siblings anywhere is a list at every place with that path. So a test suite with one test case still has a list of them.
   - An element with attributes or child elements anywhere is an object everywhere. Its text then goes under `#text`, and an empty one is `{}`.
   - Rows of a table come out with the same columns.
-  - In a file where an element never repeats, such as a feed with one item, it reads as one object. Nothing in the file says it could be more.
+  - In common formats, the elements the format always holds as lists are lists even when the file has one: a feed's items, a sitemap's addresses, a test report's tests, a POM's dependencies, a translation file's strings. The formats are RSS, Atom, sitemaps, JUnit, TRX, NUnit 3, JMeter results, DMARC reports, Maven POMs, XLIFF, Android resources and .NET `.resx`, each known by its root element and namespace.
+  - Elsewhere, an element that never repeats in the file reads as one object. Nothing in the file says it could be more.
 - **Text becomes numbers and yes/no a path at a time**, the way a CSV column does. `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
 - **Namespace prefixes stay as written** (`atom:link`, `dc:creator`), and so do `xmlns` declarations, as attributes.
 - **Headings read the names as words.** `@time` is headed "Time", `#text` "Text", `dc:creator` "Creator", and OData's `d:CustomerID` "Customer ID".

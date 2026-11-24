@@ -140,8 +140,8 @@ describe('parseXml', () => {
 				'@time': 0.322
 			}
 		]);
-		// The one property isn't repeated anywhere: an object.
-		expect(at(suites[0], 'properties', 'property', '@name')).toBe(
+		// The one property isn't repeated anywhere, but a JUnit report's properties are always a list.
+		expect(at(suites[0], 'properties', 'property', 0, '@name')).toBe(
 			'java.version'
 		);
 	});
@@ -396,6 +396,7 @@ describe('locate and pathAt in XML', () => {
 			0,
 			'properties',
 			'property',
+			0,
 			'@value'
 		];
 		const range = locate(text, path, 'xml')!;
