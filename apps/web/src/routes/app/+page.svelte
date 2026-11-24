@@ -23,7 +23,7 @@
 	import { LabelsFiles } from './labels-files.svelte.ts';
 	import { Exporting, type Compared } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
-	import { whyClosed } from './folder-kinds';
+	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
@@ -147,12 +147,7 @@
 		type Pane
 	} from './pane-layout.ts';
 	import { keepLayout } from './keep-layout.svelte.ts';
-	import {
-		type Address,
-		findLinked,
-		readAddress,
-		type FolderFile
-	} from './address.ts';
+	import { type Address, readAddress, type FolderFile } from './address.ts';
 	import LinkedFileBar from './LinkedFileBar.svelte';
 
 	// Loads the app's examples and the shipped plugins'.
@@ -552,7 +547,7 @@
 				// The reader may have opened something while the folders were listing: keep it.
 				const waiting =
 					linkedFile && !handedOff && !ws.current && !opened.length
-						? await openFolderFile(linkedFile)
+						? await linkWait.tryOpen(linkedFile)
 						: undefined;
 				// A link to a folder shows it once the folders are listed.
 				if (address.place && !handedOff && !linkedExample)
@@ -568,7 +563,7 @@
 					&& !exampleId
 				)
 					await openDoc(lastFile);
-				waitFor(waiting);
+				linkWait.wait(waiting);
 			})().finally(() => (restoring = false))
 		);
 		return () => {
@@ -589,61 +584,10 @@
 			? { folder: o.entry.name, file: at.path }
 			: undefined;
 	});
-	/** Describes why a link's file in a folder couldn't open yet. */
-	interface Waiting {
-		link: FolderFile;
-		problem: 'reconnect' | 'unknown' | 'missing' | 'unsupported';
-		/** Names the remembered folder to read again. */
-		id?: string;
-	}
-	/** Builds a key for what shows, to tell when the reader opens something else. */
-	const shownKey = () =>
-		JSON.stringify([ws.current ?? null, exampleId, opened.length]);
-	/**
-	 * Holds a link's file that couldn't open yet: the banner says why, and the address keeps naming it
-	 * until the reader opens something else.
-	 */
-	let linkWaiting = $state<Waiting & { over: string }>();
-	const waitFor = (w: Waiting | undefined) =>
-		(linkWaiting = w && { ...w, over: shownKey() });
-	$effect(() => {
-		if (linkWaiting && shownKey() !== linkWaiting.over) linkWaiting = undefined;
-	});
-	/** Opens a link's file in a folder where the folder is remembered and may be read; else says why not. */
-	async function openFolderFile(
-		link: FolderFile
-	): Promise<Waiting | undefined> {
-		if (!supported()) return { link, problem: 'unsupported' };
-		const found = await findLinked(ws.opened, link, (id, p) =>
-			ws.inFolder(id, p)
-		);
-		if ('open' in found) {
-			await openDoc(found.open);
-			return undefined;
-		}
-		if ('reconnect' in found)
-			return {
-				link,
-				problem: 'reconnect',
-				id: found.reconnect
-			};
-		return { link, problem: 'missing' in found ? 'missing' : 'unknown' };
-	}
-	/** Reads the folder again, or picks it, then opens the file of the waiting link: the button's action. */
-	async function letLinkOpen() {
-		const w = linkWaiting;
-		if (!w) return;
-		if (w.id) {
-			const view = await ws.reconnect(w.id);
-			const why = view && whyClosed(view);
-			if (why) toast(why, undefined, { tone: 'warn' });
-			else waitFor(await openFolderFile(w.link));
-			return;
-		}
-		const o = await ws.pickFolder();
-		// Whatever the folder picked is called, the link's path is looked for in it.
-		if (o) waitFor(await openFolderFile({ ...w.link, folder: o.entry.name }));
-	}
+	/** Holds a link's file in a folder that couldn't open yet, until the reader opens something else. */
+	const linkWait = new WaitingLink(ws, openDoc, () =>
+		JSON.stringify([ws.current ?? null, exampleId, opened.length])
+	);
 
 	async function pickExample(id: string) {
 		const e = allExamples.find((x) => x.id === id);
@@ -874,7 +818,7 @@
 			return;
 		}
 		if (a.inFolder) {
-			waitFor(await openFolderFile(a.inFolder));
+			await linkWait.open(a.inFolder);
 			return;
 		}
 		if (a.place && (await folders.showPlace(a.place))) return;
@@ -1302,8 +1246,8 @@
 		shown: () => {
 			const e = allExamples.find((x) => x.id === exampleId);
 			return {
-				example: linkWaiting || !e ? undefined : exampleLink(e),
-				inFolder: linkWaiting?.link ?? shownInFolder,
+				example: linkWait.waiting || !e ? undefined : exampleLink(e),
+				inFolder: linkWait.waiting?.link ?? shownInFolder,
 				place: folders.place,
 				panes,
 				stacked
@@ -1798,12 +1742,12 @@
 			{:else if parsed.markdownAsText}
 				<MarkdownAsText />
 			{/if}
-			{#if linkWaiting}
+			{#if linkWait.waiting}
 				<LinkedFileBar
-					link={linkWaiting.link}
-					problem={linkWaiting.problem}
-					onaction={startInBackground(letLinkOpen)}
-					ondismiss={() => (linkWaiting = undefined)}
+					link={linkWait.waiting.link}
+					problem={linkWait.waiting.problem}
+					onaction={startInBackground(() => linkWait.retry())}
+					ondismiss={() => (linkWait.waiting = undefined)}
 				/>
 			{/if}
 			{#if onDisk.conflict}
