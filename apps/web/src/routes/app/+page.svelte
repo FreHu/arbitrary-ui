@@ -31,6 +31,7 @@
 	import { ShownDoc } from './shown-doc.svelte.ts';
 	import { visitStart } from './visit-start.ts';
 	import { filesToShow, type Content } from './files-to-show.ts';
+	import { followLink } from './follow-link.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
 	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
@@ -62,13 +63,8 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
-	import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
-	import {
-		isBinaryFile,
-		isDataFile,
-		sidecarNames
-	} from '@arbitrary-ui/core/input/sidecar';
+	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
@@ -84,8 +80,7 @@
 	import MarkdownAsText from '@arbitrary-ui/viewer/render/MarkdownAsText.svelte';
 	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
-	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
-	import { type SkippedFile } from '@arbitrary-ui/core/input/combine';
+	import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import {
 		readAs,
@@ -386,48 +381,6 @@
 	async function openLinked(id: string, path: string, fragment?: string) {
 		await openDoc({ id, path });
 		shown.linkedHeading = fragment ? { fragment } : undefined;
-	}
-
-	/**
-	 * Follows a relative link in the open document: a file in its opened folder opens here; else the
-	 * preview says why not, offering to create a missing one.
-	 */
-	async function openLinkedFile(href: string): Promise<LinkOpened> {
-		const at = ws.current;
-		const o = ws.openedOf(at?.id);
-		if (!at?.path || !o?.files) return { noFolder: true };
-		const target = await linkInFolder(folderOf(at.path), href, (p) =>
-			ws.inFolder(at.id, p)
-		);
-		if (!target) return { missing: true };
-		if ('outside' in target) return { outside: true };
-		if ('several' in target) return target;
-		const { path, fragment } = target;
-		if (!path) return { folder: true };
-		const { kind, writable } = await ws.kindAt(at.id, path);
-		if (kind === 'folder') return { folder: true };
-		if (kind === 'file') {
-			// On disk, but nothing the app can show (a PDF, an archive).
-			if (isBinaryFile(baseName(path))) return { notShown: true };
-			await openLinked(at.id, path, fragment);
-			return { opened: true };
-		}
-		const [dir, name] = [folderOf(path), baseName(path)];
-		return {
-			missing: true,
-			// Only what opens here: a new `notes.txt` would be made and then not shown.
-			create:
-				writable && isDataFile(name)
-					? async () => {
-							if (
-								typeof (await ws.create(at.id, dir, name, 'file')) !== 'string'
-							)
-								return false;
-							await openLinked(at.id, path);
-							return true;
-						}
-					: undefined
-		};
 	}
 
 	/** Shows the open file as read from disk: on opening it, and again when it changed there. */
@@ -1494,7 +1447,7 @@
 						openLink={onShow
 							? // A row's name opens by its commands (Enter, Shift+Enter); a click they don't take (Ctrl) opens nothing.
 								() => ({ failed: true })
-							: openLinkedFile}
+							: (href) => followLink(ws, href, openLinked)}
 						rowCommands={folders.rowCommands}
 						pickedCommands={folders.pickedCommands}
 						groupCommands={folders.groupCommands}
