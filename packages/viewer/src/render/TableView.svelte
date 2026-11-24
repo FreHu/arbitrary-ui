@@ -3132,9 +3132,15 @@
 				margin-right: 0;
 				padding-top: 0.125rem;
 			}
+			/* A card is as narrow as the line of cards makes it: a date, an ID or a number kept
+			   on one line in a table's column wraps here rather than running out of the card. */
 			& .detail-value {
 				display: block;
 				min-width: 0;
+				overflow-wrap: anywhere;
+				& :global(:is(.au-date, .au-plain, .au-aligned)) {
+					white-space: normal;
+				}
 			}
 		}
 		/* Cards side by side: at most --cards-per-row on a line, fewer where each would be

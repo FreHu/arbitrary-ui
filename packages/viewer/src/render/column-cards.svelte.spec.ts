@@ -258,6 +258,32 @@ describe('cards', () => {
 			expect(new Set(fieldGaps).size).toBe(1);
 		});
 
+		it('each value stays inside its card, however narrow the card', async () => {
+			const rows = [1, 2, 3, 4].map((i) => ({
+				orderId: 10000 + i,
+				createdAt: `2026-01-0${i}T01:00:00Z`,
+				note: `Left at the back door${'-'.repeat(40)}`
+			}));
+			await showReporting(rows, perRow(3));
+			await expect.poll(() => cards().length, { timeout: 5000 }).toBe(4);
+			await page.viewport(900, 900);
+			const spill = () =>
+				cards().flatMap((c) => {
+					const edge = c
+						.querySelector('.details')!
+						.getBoundingClientRect().right;
+					return [...c.querySelectorAll('.detail-value')]
+						.filter(
+							(v) =>
+								v.scrollWidth > v.clientWidth + 1
+								|| v.getBoundingClientRect().right > edge + 1
+						)
+						.map((v) => v.textContent);
+				});
+			await expect.poll(spill, { timeout: 5000 }).toEqual([]);
+			await page.viewport(1400, 1000);
+		});
+
 		it('fewer where the pane is too narrow for them', async () => {
 			await showReporting(nested, perRow(6));
 			await expect.poll(() => cards().length).toBeGreaterThan(3);

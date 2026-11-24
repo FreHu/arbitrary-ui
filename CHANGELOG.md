@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A date, ID or number in a narrow card wraps inside it instead of running out of the card.
 - New example: an on-call rota, a three-row table to switch between rows and cards.
 - The welcome page says where its text is in any layout.
 - A table exported or copied as CSV or TSV keeps `-0` as the data has it.
