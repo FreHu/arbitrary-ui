@@ -12,13 +12,10 @@
 	import { isHomeTile } from './home';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import IconX from '~icons/lucide/x';
-	import changelogText from '../../../../../CHANGELOG.md?raw';
-	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
-	import { statusBarItems } from '@arbitrary-ui/viewer/plugins';
-	import { parseChangelog } from '#web/changelog/changelog.ts';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
+	import StatusBar from './StatusBar.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -122,8 +119,6 @@
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
-	import FindBox from '@arbitrary-ui/viewer/render/FindBox.svelte';
-	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';
@@ -164,7 +159,6 @@
 	import LinkedFileBar from './LinkedFileBar.svelte';
 
 	// Loads the app's examples and the shipped plugins'.
-	const changelog = parseChangelog(changelogText);
 	const pluginExamples = Object.values(shippedExamples).flat();
 	const allExamples = examples(pluginExamples);
 	const groups = exampleGroups(pluginExamples);
@@ -189,7 +183,6 @@
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
-		resultsHeight: 'arbitrary-ui:results-height',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
 		hintReference: 'arbitrary-ui:hint-reference',
@@ -1131,13 +1124,8 @@
 				(p) => p === 'preview' || p === 'outline' || p === 'structure'
 			)
 	);
+	/** Holds the status bar's find box, for Ctrl+F to go to. */
 	let findInput = $state<HTMLInputElement>();
-	/**
-	 * Holds the list of matches above the status bar's box: opened by typing or going into the box, it
-	 * covers nothing, so it stays while the reader looks at the data; Esc or its button puts it away.
-	 */
-	let findListOpen = $state(false);
-	const findResults = $props.id();
 	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
 	/** Holds where the hints editor's cursor rests, for the reference beside it. */
@@ -1483,9 +1471,6 @@
 	let split = $state(Number(load(STORE.split)) || 50);
 	/** Holds the first pane's share of the height, in %, when one is above the other. */
 	let rows = $state(initial.rows);
-	/** Holds the list of matches' height above the status bar, in px. */
-	let resultsHeight = $state(Number(load(STORE.resultsHeight)) || 224);
-	let statusBar = $state<HTMLElement>();
 	/** A splitter is being dragged: no text gets selected meanwhile. */
 	let dragging = $state(false);
 	let mainEl: HTMLElement;
@@ -1499,7 +1484,6 @@
 		}),
 		initial.fromLink
 	);
-	$effect(() => save(STORE.resultsHeight, round(resultsHeight)));
 	/** Gives where the pointer is in the main area, in % of its width or height. */
 	const share = (e: PointerEvent, across: boolean) => {
 		const r = mainEl.getBoundingClientRect();
@@ -2401,94 +2385,17 @@
 			{/each}
 		</main>
 	</div>
-	<!-- The search sits in the status bar under the panes it searches, its matches in a panel just
-	     above: nothing over the data, and the list as wide as the window. -->
-	<div
-		class="bottom screen-only"
-		role="search"
-		onfocusin={() => (findListOpen = true)}
-		oninput={() => (findListOpen = true)}
-	>
-		{#if findListOpen && finding.found?.hits.length}
-			<Splitter
-				bind:value={resultsHeight}
-				bind:dragging
-				across
-				min={96}
-				max={640}
-				reset={224}
-				step={16}
-				at={(e) =>
-					(statusBar?.getBoundingClientRect().top ?? innerHeight) - e.clientY}
-				label={t('app.resizeResults')}
-				title={t('app.resizeSplitTitle')}
-			/>
-			<div
-				class="au-find-panel results"
-				style:max-height="min({resultsHeight}px, 50dvh)"
-			>
-				<FindResults
-					find={finding}
-					id={findResults}
-					words={finding === peekFind && folders.peeking
-						? folders.peeking.doc
-						: settings}
-					rows
-				/>
-				<button
-					class="icon-button hide-results"
-					onclick={() => (findListOpen = false)}
-					aria-label={t('find.hideResults')}
-					use:tooltip={t('find.hideResultsTitle')}
-				>
-					<IconX aria-hidden="true" />
-				</button>
-			</div>
-		{/if}
-		<footer
-			bind:this={statusBar}
-			class="au-status-bar status-bar"
-		>
-			<div class="au-status-find find">
-				<FindBox
-					bind:query={finding.query}
-					bind:regex={finding.regex}
-					bind:input={findInput}
-					label={findingName
-						? t('find.placeholderIn', { name: findingName })
-						: t('find.placeholder')}
-					status={finding.status((n) => formatCount(n, format.locale))}
-					busy={finding.searching}
-					onstop={() => finding.stopSearch()}
-					problem={finding.problem}
-					canStep={!!finding.found?.paths.length}
-					onstep={(by) => {
-						findListOpen = true;
-						finding.step(by);
-					}}
-					onescape={() => {
-						if (findListOpen && finding.found?.hits.length)
-							findListOpen = false;
-						else finding.query = '';
-					}}
-					ondown={() => {
-						findListOpen = true;
-						// Into the list, as a menu's arrow does.
-						document
-							.getElementById(findResults)
-							?.querySelector<HTMLElement>('.au-find-current, .au-find-hit')
-							?.focus();
-					}}
-					controls={findListOpen && finding.found?.hits.length
-						? findResults
-						: undefined}
-					disabled={!findable}
-				/>
-			</div>
-			{#each statusBarItems() as Item, i (i)}<Item />{/each}
-			<ChangelogButton entries={changelog} />
-		</footer>
-	</div>
+	<StatusBar
+		find={finding}
+		name={findingName}
+		words={finding === peekFind && folders.peeking
+			? folders.peeking.doc
+			: settings}
+		locale={format.locale}
+		disabled={!findable}
+		bind:input={findInput}
+		bind:dragging
+	/>
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
 	<DeleteDialog />
 </div>
@@ -2610,48 +2517,6 @@
 			}
 		}
 
-		/* The status bar and the list of matches above it, across the window under the panes. */
-		.bottom {
-			display: flex;
-			flex-direction: column;
-			flex-shrink: 0;
-		}
-		.status-bar {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
-			padding: 0.25rem 0.625rem;
-			border-top: 1px solid var(--color-line);
-			background-color: var(--color-surface);
-			@media (width >= 40rem) {
-				padding-inline: 1rem;
-			}
-		}
-		.find {
-			width: 100%;
-			@media (width >= 40rem) {
-				width: 24rem;
-			}
-		}
-		.results {
-			position: relative;
-			display: flex;
-			min-height: 0;
-			flex-direction: column;
-			border-top: 1px solid var(--color-line);
-			background-color: var(--color-surface);
-		}
-		.results > :global(ul) {
-			flex: 1;
-			padding-right: 2.5rem;
-			/* At its end, the wheel stops here rather than scrolling what's around. */
-			overscroll-behavior: contain;
-		}
-		.hide-results {
-			position: absolute;
-			top: 0.25rem;
-			right: 0.5rem;
-		}
 		.file-input {
 			display: none;
 		}
