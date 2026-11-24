@@ -1,0 +1,16 @@
+{
+	"$": {
+		"groupBy": "product",
+		"chart": "bars",
+		"measure": "revenue",
+		"split": "channel"
+	},
+	"$[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	},
+	"$[].units": {
+		"aggregate": "sum"
+	}
+}

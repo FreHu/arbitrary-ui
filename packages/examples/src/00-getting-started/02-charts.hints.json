@@ -5,12 +5,22 @@
 		"measure": "revenue",
 		"split": "channel"
 	},
+	"$.blocks.by-region[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	},
 	"$.blocks.by-quarter": {
 		"groupBy": "date",
 		"period": "quarter",
 		"chart": "bars",
 		"measure": "units",
 		"split": "channel"
+	},
+	"$.blocks.by-quarter[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
 	},
 	"$.blocks.flats": {
 		"scatter": {
@@ -19,17 +29,12 @@
 			"color": "city"
 		}
 	},
-	"revenue": {
-		"format": "money",
-		"currency": "EUR",
-		"aggregate": "sum"
-	},
-	"price": {
+	"$.blocks.flats[].price": {
 		"format": "money",
 		"currency": "EUR",
 		"decimals": 0
 	},
-	"area": {
+	"$.blocks.flats[].area": {
 		"label": "Area (m²)"
 	}
 }

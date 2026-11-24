@@ -1,12 +1,13 @@
 // The report is what the page counts: each case renders the page and holds the report's numbers
 // to the ones on screen, so the command line can't drift from what a reader sees.
 import { describe, expect, it } from 'vitest';
-import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
-import overTimeHints from '@arbitrary-ui/examples/05-charts/28-columns-over-time.hints.json?raw';
+import overTimeCsv from '@arbitrary-ui/examples/blocks/02-charts/by-quarter.csv?raw';
+import overTimeHints from '@arbitrary-ui/examples/blocks/02-charts/by-quarter.hints.json?raw';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { hintsOf, show } from './render/table-testing';
+import { csvRows, hintsOf, show } from './render/table-testing';
 import { reportOf } from './report';
+const overTime = csvRows(overTimeCsv);
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const squash = (s: string | null | undefined) =>

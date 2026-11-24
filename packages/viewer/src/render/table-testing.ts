@@ -4,6 +4,7 @@ import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { page, userEvent } from 'vitest/browser';
 import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { uninstall } from '@arbitrary-ui/core/plugins';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { install, type ViewerPlugin } from '../plugins';
@@ -67,6 +68,10 @@ export async function showWithFiles(
 /** Shows a markdown file as the page does. */
 export const showMarkdown = (text: string) =>
 	renderView(Preview, { value: parseMarkdown(text) });
+
+/** Reads a CSV file's rows as the viewer does: a markdown page's CSV block (`blocks/<page>/<name>.csv`). */
+export const csvRows = (text: string) =>
+	parseResponse(text, 'block.csv').value as Record<string, unknown>[];
 
 export { renderOnce, renderView } from './render-once.svelte';
 

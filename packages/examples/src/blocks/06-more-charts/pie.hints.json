@@ -1,0 +1,15 @@
+{
+	"$": {
+		"groupBy": "channel",
+		"chart": "pie",
+		"measure": "revenue"
+	},
+	"$[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	},
+	"$[].units": {
+		"aggregate": "sum"
+	}
+}

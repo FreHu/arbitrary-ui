@@ -1,12 +1,4 @@
 {
-	"useful": {
-		"label": "Useful",
-		"decimals": 1
-	},
-	"cool": {
-		"label": "Cool",
-		"decimals": 1
-	},
 	"$": {
 		"title": "feature",
 		"scatter": {
@@ -15,5 +7,13 @@
 			"color": "area",
 			"quadrants": ["Build now", "Toys", "Drop", "Chores"]
 		}
+	},
+	"$[].useful": {
+		"label": "Useful",
+		"decimals": 1
+	},
+	"$[].cool": {
+		"label": "Cool",
+		"decimals": 1
 	}
 }

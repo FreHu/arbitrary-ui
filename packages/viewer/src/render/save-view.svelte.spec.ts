@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import large from '@arbitrary-ui/examples/01-tables/06-large-table.json';
-import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
+import overTimeCsv from '@arbitrary-ui/examples/blocks/02-charts/by-quarter.csv?raw';
 import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -12,8 +12,10 @@ import {
 	hintsOf,
 	rightClick,
 	show,
-	showReporting
+	showReporting,
+	csvRows
 } from './table-testing';
+const overTime = csvRows(overTimeCsv);
 
 /** Right-clicks a body cell of the column keyed `key` and clicks the menu choice `label`. */
 async function fromCell(key: string, label: string) {

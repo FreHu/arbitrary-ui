@@ -473,7 +473,8 @@ function chartsTutorial(): Example {
 				s.units,
 				s.revenue.toFixed(2)
 			])
-		])
+		]),
+		columns: { revenue: { format: 'money', currency: 'EUR', aggregate: 'sum' } }
 	};
 	const flatsCsv: MarkdownBlock = {
 		fence: 'csv',
@@ -482,7 +483,11 @@ function chartsTutorial(): Example {
 			...flats()
 				.slice(0, 80)
 				.map((f) => [f.city, f.rooms, f.area, f.price])
-		])
+		]),
+		columns: {
+			price: { format: 'money', currency: 'EUR', decimals: 0 },
+			area: { label: 'Area (m²)' }
+		}
 	};
 	const page = markdownPage([
 		`# Charts
@@ -550,19 +555,9 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 		file: '00-getting-started/02-charts',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
-		hints: {
-			...page.hints,
-			revenue: {
-				format: 'money',
-				currency: 'EUR',
-				aggregate: 'sum'
-			},
-			price: {
-				format: 'money',
-				currency: 'EUR',
-				decimals: 0
-			},
-			area: { label: 'Area (m²)' }
+		hints: page.hints,
+		labels: {
+			area: { cs: 'Plocha (m²)', sk: 'Plocha (m²)', uk: 'Площа (м²)' }
 		}
 	};
 }
@@ -1114,7 +1109,7 @@ function cloudBill() {
 	return rows;
 }
 
-function deliveries() {
+function deliveries(count: number) {
 	const r = random(40);
 	const carriers: [string, number, number, number][] = [
 		// Carrier, typical hours, spread (log scale), weight.
@@ -1126,7 +1121,7 @@ function deliveries() {
 	];
 	const byWeight = carriers.map((c): [typeof c, number] => [c, c[3]]);
 	const start = Date.UTC(2026, 4, 4);
-	return Array.from({ length: 600 }, (_, i) => {
+	return Array.from({ length: count }, (_, i) => {
 		const [carrier, typical, sd] = r.weighted(byWeight);
 		const stuck = r.chance(0.02) ? r.between(4, 8) : 1;
 		return {
@@ -4233,6 +4228,149 @@ Two rows that look the same. In the second, the login ends in a character of no 
 	};
 }
 
+/**
+ * Generates a load test's results: the slowest 5% of response times, in milliseconds, for each
+ * number of users at once and each size of request, with both scales beside the grid.
+ */
+function loadTest() {
+	const r = random(97);
+	const users = [10, 25, 50, 100, 200, 400];
+	const payloadKb = [1, 10, 100, 1000];
+	return {
+		endpoint: 'POST /api/orders',
+		users,
+		payloadKb,
+		p95Ms: users.map((u) =>
+			payloadKb.map((kb) =>
+				Math.round(40 + u * 0.6 + kb * 0.35 + (u * kb) / 900 + r.int(0, 15))
+			)
+		)
+	};
+}
+
+/**
+ * Generates the page of charts the Charts page leaves out: stacked bars, a pie, a treemap, lines over
+ * time, spreads, quadrants, candlesticks and a heatmap, each a block with the hints that draw it.
+ */
+function moreChartsTutorial(): Example {
+	const sold = sales(120);
+	const money = (currency: string) => ({ format: 'money', currency });
+	const page = markdownPage([
+		`# More charts
+
+The **Charts** page shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the other drawings, each a block with the hints that draw it. Every one of them is also a click away in the toolbar over a grouped table.
+
+## Stacked bars
+
+Sales by product, each bar split by the channel that sold it.`,
+		{
+			...json(sold, 'stacked'),
+			hints: {
+				groupBy: 'product',
+				chart: 'bars',
+				measure: 'revenue',
+				split: 'channel'
+			},
+			columns: SALES_HINTS
+		},
+		`## A pie
+
+Each channel's share of the revenue. Past a handful of slices the smallest join one slice, Other; a treemap shows every one.`,
+		{
+			...json(sold, 'pie'),
+			hints: { groupBy: 'channel', chart: 'pie', measure: 'revenue' },
+			columns: SALES_HINTS
+		},
+		`## A treemap
+
+A month's cloud bill by service. Two dozen services, a few costing most of it, every one shown as a rectangle as large as its cost.`,
+		{
+			...json(cloudBill(), 'treemap'),
+			hints: { groupBy: 'service', chart: 'treemap', measure: 'cost' },
+			columns: {
+				cost: { ...money('USD'), aggregate: 'sum' },
+				sku: { label: 'SKU' }
+			}
+		},
+		`## Lines over time
+
+Daily visitors over months, a line per channel, where columns would be too thin to read.`,
+		{
+			...json(dailyTraffic(), 'lines'),
+			hints: {
+				groupBy: 'date',
+				chart: 'line',
+				measure: 'visitors',
+				split: 'channel'
+			},
+			columns: {
+				visitors: { aggregate: 'sum' },
+				signups: { aggregate: 'sum' }
+			}
+		},
+		`## How values spread
+
+Delivery times per carrier: a box for the middle half, a line at the median, whiskers to the rest, the outliers as dots. Ranked by median, the fastest first.`,
+		{
+			...json(deliveries(200), 'spread'),
+			hints: { groupBy: 'carrier', chart: 'spread', measure: 'hours' },
+			columns: {
+				hours: { label: 'Delivery time (h)', aggregate: 'avg' }
+			}
+		},
+		`## Quadrants
+
+Feature ideas scored on how useful and how cool each is: which to build now, which are chores, which are toys, which to drop.`,
+		{
+			...json(featureIdeas(), 'quadrants'),
+			hints: {
+				title: 'feature',
+				scatter: {
+					x: 'useful',
+					y: 'cool',
+					color: 'area',
+					quadrants: ['Build now', 'Toys', 'Drop', 'Chores']
+				}
+			},
+			columns: {
+				useful: { label: 'Useful', decimals: 1 },
+				cool: { label: 'Cool', decimals: 1 }
+			}
+		},
+		`## A grid of numbers
+
+A load test of one endpoint: the slowest 5% of response times, for each number of users at once and each size of request. A grid of numbers with a rising list beside it for its rows and another for its columns draws as a heatmap, the slowest darkest.`,
+		json(loadTest(), 'heatmap'),
+		`## Candlesticks
+
+A stock's trading days: each day's first, highest, lowest and last price as one candle, the shares traded under them. Prices that open, peak, dip and close draw as candles by themselves.`,
+		{
+			...json(dailyCandles(), 'candles'),
+			columns: Object.fromEntries(
+				['open', 'high', 'low', 'close'].map((k) => [k, money('EUR')])
+			)
+		}
+	]);
+	return {
+		file: '00-getting-started/06-more-charts',
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
+		hints: page.hints,
+		labels: {
+			hours: {
+				cs: 'Doba doručení (h)',
+				sk: 'Doba doručenia (h)',
+				uk: 'Час доставки (год)'
+			},
+			open: { cs: 'Otevírací', sk: 'Otváracia', uk: 'Відкриття' },
+			high: { cs: 'Nejvyšší', sk: 'Najvyššia', uk: 'Максимум' },
+			low: { cs: 'Nejnižší', sk: 'Najnižšia', uk: 'Мінімум' },
+			close: { cs: 'Závěrečná', sk: 'Záverečná', uk: 'Закриття' },
+			volume: { cs: 'Objem', sk: 'Objem', uk: 'Обсяг' }
+		}
+	};
+}
+
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
@@ -4241,6 +4379,7 @@ const examples: Example[] = [
 	whatToolsGetWrong(),
 	apiResponseTutorial(),
 	valuesTutorial(),
+	moreChartsTutorial(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({
@@ -4732,196 +4871,6 @@ const examples: Example[] = [
 	},
 	// 120 columns, wider than any screen; two order IDs repeat.
 	{ file: '01-tables/25-wide-export', data: wideExport() },
-	// Charts open grouped (`groupBy`), drawn (`chart`), measured (`measure`) and stacked (`split`).
-	{
-		file: '05-charts/26-bar-chart',
-		data: sales(400),
-		hints: {
-			...SALES_HINTS,
-			$: {
-				groupBy: 'region',
-				chart: 'bars',
-				measure: 'revenue'
-			}
-		}
-	},
-	{
-		file: '05-charts/27-stacked-bar-chart',
-		data: sales(400),
-		hints: {
-			...SALES_HINTS,
-			$: {
-				groupBy: 'product',
-				chart: 'bars',
-				measure: 'revenue',
-				split: 'channel'
-			}
-		}
-	},
-	{
-		file: '05-charts/28-columns-over-time',
-		data: sales(400),
-		hints: {
-			...SALES_HINTS,
-			$: {
-				groupBy: 'date',
-				period: 'quarter',
-				chart: 'bars',
-				measure: 'units',
-				split: 'region'
-			}
-		}
-	},
-	{
-		file: '05-charts/29-pie-chart',
-		data: sales(400),
-		hints: {
-			...SALES_HINTS,
-			$: {
-				groupBy: 'channel',
-				chart: 'pie',
-				measure: 'revenue'
-			}
-		}
-	},
-	// A month's cloud bill by service (`chart: treemap`): two dozen services, a few costing most of it,
-	// every one shown, where a pie would lump the tail into "Other".
-	{
-		file: '05-charts/30-treemap',
-		data: cloudBill(),
-		hints: {
-			cost: {
-				format: 'money',
-				currency: 'USD',
-				aggregate: 'sum'
-			},
-			sku: { label: 'SKU' },
-			$: {
-				groupBy: 'service',
-				chart: 'treemap',
-				measure: 'cost'
-			}
-		}
-	},
-	// Feature ideas scored by votes on how useful and how cool each is (`scatter` with `quadrants`):
-	// which to build now, which are chores, toys, or to drop.
-	{
-		file: '05-charts/41-quadrant-chart',
-		data: featureIdeas(),
-		hints: {
-			useful: { label: 'Useful', decimals: 1 },
-			cool: { label: 'Cool', decimals: 1 },
-			$: {
-				title: 'feature',
-				scatter: {
-					x: 'useful',
-					y: 'cool',
-					color: 'area',
-					quadrants: ['Build now', 'Toys', 'Drop', 'Chores']
-				}
-			}
-		}
-	},
-	// Daily figures over months: a line per channel, where columns would be too thin to read.
-	{
-		file: '05-charts/37-line-chart',
-		data: dailyTraffic(),
-		hints: {
-			visitors: { aggregate: 'sum' },
-			signups: { aggregate: 'sum' },
-			$: {
-				groupBy: 'date',
-				chart: 'line',
-				measure: 'visitors',
-				split: 'channel'
-			}
-		}
-	},
-	// One number against another (`scatter`): does price follow area, and differently per city?
-	{
-		file: '05-charts/38-scatter-plot',
-		data: flats(),
-		hints: {
-			price: {
-				format: 'money',
-				currency: 'EUR',
-				decimals: 0
-			},
-			area: { label: 'Area (m²)' },
-			$: {
-				scatter: {
-					x: 'area',
-					y: 'price',
-					color: 'city'
-				}
-			}
-		},
-		labels: {
-			area: {
-				cs: 'Plocha (m²)',
-				sk: 'Plocha (m²)',
-				uk: 'Площа (м²)'
-			}
-		}
-	},
-	// How each group's values spread (`chart: spread`): typical time, how much it varies, the outliers.
-	{
-		file: '05-charts/40-spread-by-group',
-		data: deliveries(),
-		hints: {
-			hours: { label: 'Delivery time (h)', aggregate: 'avg' },
-			$: {
-				groupBy: 'carrier',
-				chart: 'spread',
-				measure: 'hours'
-			}
-		},
-		labels: {
-			hours: {
-				cs: 'Doba doručení (h)',
-				sk: 'Doba doručenia (h)',
-				uk: 'Час доставки (год)'
-			}
-		}
-	},
-	// Prices that open, peak, dip and close each day: drawn as candlesticks above the table.
-	{
-		file: '05-charts/79-candlesticks',
-		data: dailyCandles(),
-		hints: Object.fromEntries(
-			['open', 'high', 'low', 'close'].map((k) => [
-				k,
-				{ format: 'money', currency: 'EUR' }
-			])
-		),
-		labels: {
-			open: {
-				cs: 'Otevírací',
-				sk: 'Otváracia',
-				uk: 'Відкриття'
-			},
-			high: {
-				cs: 'Nejvyšší',
-				sk: 'Najvyššia',
-				uk: 'Максимум'
-			},
-			low: {
-				cs: 'Nejnižší',
-				sk: 'Najnižšia',
-				uk: 'Мінімум'
-			},
-			close: {
-				cs: 'Závěrečná',
-				sk: 'Záverečná',
-				uk: 'Закриття'
-			},
-			volume: {
-				cs: 'Objem',
-				sk: 'Objem',
-				uk: 'Обсяг'
-			}
-		}
-	},
 	// Terse keys and one-letter codes, named by the JSON Schema beside them (`name.schema.json`).
 	{
 		file: '01-tables/41-orders-with-schema',

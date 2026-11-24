@@ -1,4 +1,9 @@
 {
+	"hours": {
+		"cs": "Doba doručení (h)",
+		"sk": "Doba doručenia (h)",
+		"uk": "Час доставки (год)"
+	},
 	"open": { "cs": "Otevírací", "sk": "Otváracia", "uk": "Відкриття" },
 	"high": { "cs": "Nejvyšší", "sk": "Najvyššia", "uk": "Максимум" },
 	"low": { "cs": "Nejnižší", "sk": "Najnižšia", "uk": "Мінімум" },

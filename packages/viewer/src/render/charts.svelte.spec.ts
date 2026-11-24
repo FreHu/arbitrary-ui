@@ -2,20 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import flats from '@arbitrary-ui/examples/05-charts/38-scatter-plot.json';
+import flatsCsv from '@arbitrary-ui/examples/blocks/02-charts/flats.csv?raw';
 import watch from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/series.json';
 import watchHints from '@arbitrary-ui/examples/blocks/05-values-that-read-themselves/series.hints.json?raw';
-import flatsHints from '@arbitrary-ui/examples/05-charts/38-scatter-plot.hints.json?raw';
-import ideas from '@arbitrary-ui/examples/05-charts/41-quadrant-chart.json';
-import ideasHints from '@arbitrary-ui/examples/05-charts/41-quadrant-chart.hints.json?raw';
+import flatsHints from '@arbitrary-ui/examples/blocks/02-charts/flats.hints.json?raw';
+import ideas from '@arbitrary-ui/examples/blocks/06-more-charts/quadrants.json';
+import ideasHints from '@arbitrary-ui/examples/blocks/06-more-charts/quadrants.hints.json?raw';
 import {
 	heading,
 	hintsOf,
 	pointer,
 	renderOnce,
 	rightClick,
-	show
+	show,
+	csvRows
 } from './table-testing';
+const flats = csvRows(flatsCsv);
 
 const tooltip = () =>
 	document.querySelector('figure.au-pie .au-chart-tip')?.textContent?.trim();
@@ -183,9 +185,9 @@ describe('scatter plot', () => {
 		await show(flats, hintsOf(flatsHints));
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)
-			.toBe(300);
+			.toBe(80);
 		expect(caption()).toMatch(
-			/^Area \(m²\) against price · 300 items · correlation 0\.\d\d/
+			/^Area \(m²\) against price · 80 items · correlation 0\.\d\d/
 		);
 		expect(
 			[...document.querySelectorAll('figure.au-scatter li')].map((li) =>
@@ -201,7 +203,7 @@ describe('scatter plot', () => {
 					?.textContent?.replace(/\s+/g, ' ')
 					.trim()
 			)
-			.toMatch(/^FL-1000 .*Area \(m²\): \d+ Price: €[\d,]+ \w+/);
+			.toMatch(/^\w+ .*Area \(m²\): \d+ Price: €[\d,]+/);
 	});
 
 	it('draws the dots of a table of very many rows', async () => {

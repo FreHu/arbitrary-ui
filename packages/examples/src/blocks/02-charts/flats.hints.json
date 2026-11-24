@@ -5,5 +5,13 @@
 			"y": "price",
 			"color": "city"
 		}
+	},
+	"$[].price": {
+		"format": "money",
+		"currency": "EUR",
+		"decimals": 0
+	},
+	"$[].area": {
+		"label": "Area (m²)"
 	}
 }

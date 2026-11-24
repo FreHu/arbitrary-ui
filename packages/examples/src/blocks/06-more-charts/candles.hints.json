@@ -1,17 +1,17 @@
 {
-	"open": {
+	"$[].open": {
 		"format": "money",
 		"currency": "EUR"
 	},
-	"high": {
+	"$[].high": {
 		"format": "money",
 		"currency": "EUR"
 	},
-	"low": {
+	"$[].low": {
 		"format": "money",
 		"currency": "EUR"
 	},
-	"close": {
+	"$[].close": {
 		"format": "money",
 		"currency": "EUR"
 	}

@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import stacked from '@arbitrary-ui/examples/05-charts/27-stacked-bar-chart.json';
-import stackedHints from '@arbitrary-ui/examples/05-charts/27-stacked-bar-chart.hints.json?raw';
-import overTime from '@arbitrary-ui/examples/05-charts/28-columns-over-time.json';
-import overTimeHints from '@arbitrary-ui/examples/05-charts/28-columns-over-time.hints.json?raw';
-import pie from '@arbitrary-ui/examples/05-charts/29-pie-chart.json';
-import pieHints from '@arbitrary-ui/examples/05-charts/29-pie-chart.hints.json?raw';
-import treemap from '@arbitrary-ui/examples/05-charts/30-treemap.json';
-import treemapHints from '@arbitrary-ui/examples/05-charts/30-treemap.hints.json?raw';
-import line from '@arbitrary-ui/examples/05-charts/37-line-chart.json';
-import deliveries from '@arbitrary-ui/examples/05-charts/40-spread-by-group.json';
-import deliveryHints from '@arbitrary-ui/examples/05-charts/40-spread-by-group.hints.json?raw';
-import lineHints from '@arbitrary-ui/examples/05-charts/37-line-chart.hints.json?raw';
+import stacked from '@arbitrary-ui/examples/blocks/06-more-charts/stacked.json';
+import stackedHints from '@arbitrary-ui/examples/blocks/06-more-charts/stacked.hints.json?raw';
+import overTimeCsv from '@arbitrary-ui/examples/blocks/02-charts/by-quarter.csv?raw';
+import overTimeHints from '@arbitrary-ui/examples/blocks/02-charts/by-quarter.hints.json?raw';
+import pie from '@arbitrary-ui/examples/blocks/06-more-charts/pie.json';
+import pieHints from '@arbitrary-ui/examples/blocks/06-more-charts/pie.hints.json?raw';
+import treemap from '@arbitrary-ui/examples/blocks/06-more-charts/treemap.json';
+import treemapHints from '@arbitrary-ui/examples/blocks/06-more-charts/treemap.hints.json?raw';
+import line from '@arbitrary-ui/examples/blocks/06-more-charts/lines.json';
+import deliveries from '@arbitrary-ui/examples/blocks/06-more-charts/spread.json';
+import deliveryHints from '@arbitrary-ui/examples/blocks/06-more-charts/spread.hints.json?raw';
+import lineHints from '@arbitrary-ui/examples/blocks/06-more-charts/lines.hints.json?raw';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { chartSvg, svgPng } from './chart-image';
@@ -22,8 +22,10 @@ import {
 	pointer,
 	renderOnce,
 	rightClick,
-	show
+	show,
+	csvRows
 } from './table-testing';
+const overTime = csvRows(overTimeCsv);
 
 const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
 const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
@@ -60,7 +62,7 @@ describe('grouped tables', () => {
 		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(3);
 		await userEvent.hover(document.querySelector('figure.au-bars .seg')!);
 		expect(tooltip('.au-bars')).toBe(
-			'Wireless Headphones Online · €28,424.85 · 40% Total €70,397.30'
+			'Wireless Headphones Online · €10,497.12 · 52% Total €20,024.07'
 		);
 		await page
 			.getByRole('combobox', { name: 'Stack by' })
@@ -243,12 +245,12 @@ describe('the pie chart example', () => {
 				li.textContent?.replace(/\s+/g, ' ').trim()
 			)
 		).toEqual([
-			'Online €64,631.63 47%',
-			'Store €51,660.73 38%',
-			'Partner €19,813.76 15%'
+			'Online €22,266.93 52%',
+			'Store €13,345.21 31%',
+			'Partner €7,368.90 17%'
 		]);
 		await userEvent.hover(slices[0]);
-		expect(pieTip()).toBe('Online €64,631.63 · 47%');
+		expect(pieTip()).toBe('Online €22,266.93 · 52%');
 		expect(
 			document.querySelectorAll('figure.au-pie svg .slice.dim')
 		).toHaveLength(2);

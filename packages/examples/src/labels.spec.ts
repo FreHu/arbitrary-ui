@@ -61,7 +61,9 @@ describe("the examples' shared labels", () => {
 			);
 		};
 		// Every example's file.
-		expect((await wording('26-bar-chart', 'cs')).revenue?.label).toBe('Tržby');
+		expect((await wording('06-more-charts', 'cs')).revenue?.label).toBe(
+			'Tržby'
+		);
 		expect((await wording('06-large-table', 'uk')).customer?.label).toBe(
 			'Клієнт'
 		);

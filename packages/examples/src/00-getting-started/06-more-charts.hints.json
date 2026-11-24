@@ -1,0 +1,96 @@
+{
+	"$.blocks.stacked": {
+		"groupBy": "product",
+		"chart": "bars",
+		"measure": "revenue",
+		"split": "channel"
+	},
+	"$.blocks.stacked[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	},
+	"$.blocks.stacked[].units": {
+		"aggregate": "sum"
+	},
+	"$.blocks.pie": {
+		"groupBy": "channel",
+		"chart": "pie",
+		"measure": "revenue"
+	},
+	"$.blocks.pie[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	},
+	"$.blocks.pie[].units": {
+		"aggregate": "sum"
+	},
+	"$.blocks.treemap": {
+		"groupBy": "service",
+		"chart": "treemap",
+		"measure": "cost"
+	},
+	"$.blocks.treemap[].cost": {
+		"format": "money",
+		"currency": "USD",
+		"aggregate": "sum"
+	},
+	"$.blocks.treemap[].sku": {
+		"label": "SKU"
+	},
+	"$.blocks.lines": {
+		"groupBy": "date",
+		"chart": "line",
+		"measure": "visitors",
+		"split": "channel"
+	},
+	"$.blocks.lines[].visitors": {
+		"aggregate": "sum"
+	},
+	"$.blocks.lines[].signups": {
+		"aggregate": "sum"
+	},
+	"$.blocks.spread": {
+		"groupBy": "carrier",
+		"chart": "spread",
+		"measure": "hours"
+	},
+	"$.blocks.spread[].hours": {
+		"label": "Delivery time (h)",
+		"aggregate": "avg"
+	},
+	"$.blocks.quadrants": {
+		"title": "feature",
+		"scatter": {
+			"x": "useful",
+			"y": "cool",
+			"color": "area",
+			"quadrants": ["Build now", "Toys", "Drop", "Chores"]
+		}
+	},
+	"$.blocks.quadrants[].useful": {
+		"label": "Useful",
+		"decimals": 1
+	},
+	"$.blocks.quadrants[].cool": {
+		"label": "Cool",
+		"decimals": 1
+	},
+	"$.blocks.candles[].open": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"$.blocks.candles[].high": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"$.blocks.candles[].low": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"$.blocks.candles[].close": {
+		"format": "money",
+		"currency": "EUR"
+	}
+}

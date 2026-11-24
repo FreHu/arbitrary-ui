@@ -5,5 +5,10 @@
 		"chart": "bars",
 		"measure": "units",
 		"split": "channel"
+	},
+	"$[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
 	}
 }

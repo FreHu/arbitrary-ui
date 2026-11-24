@@ -11,7 +11,12 @@
 		"visitors": 372,
 		"signups": 7
 	},
-	{ "date": "2026-02-02", "channel": "Social", "visitors": 227, "signups": 5 },
+	{
+		"date": "2026-02-02",
+		"channel": "Social",
+		"visitors": 227,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-03",
 		"channel": "Organic search",
@@ -24,7 +29,12 @@
 		"visitors": 386,
 		"signups": 10
 	},
-	{ "date": "2026-02-03", "channel": "Social", "visitors": 256, "signups": 5 },
+	{
+		"date": "2026-02-03",
+		"channel": "Social",
+		"visitors": 256,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-04",
 		"channel": "Organic search",
@@ -37,7 +47,12 @@
 		"visitors": 396,
 		"signups": 11
 	},
-	{ "date": "2026-02-04", "channel": "Social", "visitors": 247, "signups": 7 },
+	{
+		"date": "2026-02-04",
+		"channel": "Social",
+		"visitors": 247,
+		"signups": 7
+	},
 	{
 		"date": "2026-02-05",
 		"channel": "Organic search",
@@ -50,7 +65,12 @@
 		"visitors": 368,
 		"signups": 8
 	},
-	{ "date": "2026-02-05", "channel": "Social", "visitors": 239, "signups": 7 },
+	{
+		"date": "2026-02-05",
+		"channel": "Social",
+		"visitors": 239,
+		"signups": 7
+	},
 	{
 		"date": "2026-02-06",
 		"channel": "Organic search",
@@ -63,7 +83,12 @@
 		"visitors": 373,
 		"signups": 11
 	},
-	{ "date": "2026-02-06", "channel": "Social", "visitors": 252, "signups": 7 },
+	{
+		"date": "2026-02-06",
+		"channel": "Social",
+		"visitors": 252,
+		"signups": 7
+	},
 	{
 		"date": "2026-02-07",
 		"channel": "Organic search",
@@ -76,7 +101,12 @@
 		"visitors": 224,
 		"signups": 6
 	},
-	{ "date": "2026-02-07", "channel": "Social", "visitors": 166, "signups": 5 },
+	{
+		"date": "2026-02-07",
+		"channel": "Social",
+		"visitors": 166,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-08",
 		"channel": "Organic search",
@@ -89,7 +119,12 @@
 		"visitors": 234,
 		"signups": 7
 	},
-	{ "date": "2026-02-08", "channel": "Social", "visitors": 155, "signups": 3 },
+	{
+		"date": "2026-02-08",
+		"channel": "Social",
+		"visitors": 155,
+		"signups": 3
+	},
 	{
 		"date": "2026-02-09",
 		"channel": "Organic search",
@@ -102,7 +137,12 @@
 		"visitors": 394,
 		"signups": 8
 	},
-	{ "date": "2026-02-09", "channel": "Social", "visitors": 275, "signups": 8 },
+	{
+		"date": "2026-02-09",
+		"channel": "Social",
+		"visitors": 275,
+		"signups": 8
+	},
 	{
 		"date": "2026-02-10",
 		"channel": "Organic search",
@@ -115,7 +155,12 @@
 		"visitors": 380,
 		"signups": 11
 	},
-	{ "date": "2026-02-10", "channel": "Social", "visitors": 276, "signups": 6 },
+	{
+		"date": "2026-02-10",
+		"channel": "Social",
+		"visitors": 276,
+		"signups": 6
+	},
 	{
 		"date": "2026-02-11",
 		"channel": "Organic search",
@@ -128,7 +173,12 @@
 		"visitors": 370,
 		"signups": 8
 	},
-	{ "date": "2026-02-11", "channel": "Social", "visitors": 255, "signups": 6 },
+	{
+		"date": "2026-02-11",
+		"channel": "Social",
+		"visitors": 255,
+		"signups": 6
+	},
 	{
 		"date": "2026-02-12",
 		"channel": "Organic search",
@@ -141,7 +191,12 @@
 		"visitors": 371,
 		"signups": 8
 	},
-	{ "date": "2026-02-12", "channel": "Social", "visitors": 264, "signups": 7 },
+	{
+		"date": "2026-02-12",
+		"channel": "Social",
+		"visitors": 264,
+		"signups": 7
+	},
 	{
 		"date": "2026-02-13",
 		"channel": "Organic search",
@@ -154,7 +209,12 @@
 		"visitors": 427,
 		"signups": 13
 	},
-	{ "date": "2026-02-13", "channel": "Social", "visitors": 280, "signups": 8 },
+	{
+		"date": "2026-02-13",
+		"channel": "Social",
+		"visitors": 280,
+		"signups": 8
+	},
 	{
 		"date": "2026-02-14",
 		"channel": "Organic search",
@@ -167,7 +227,12 @@
 		"visitors": 237,
 		"signups": 7
 	},
-	{ "date": "2026-02-14", "channel": "Social", "visitors": 155, "signups": 5 },
+	{
+		"date": "2026-02-14",
+		"channel": "Social",
+		"visitors": 155,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-15",
 		"channel": "Organic search",
@@ -180,7 +245,12 @@
 		"visitors": 227,
 		"signups": 5
 	},
-	{ "date": "2026-02-15", "channel": "Social", "visitors": 153, "signups": 4 },
+	{
+		"date": "2026-02-15",
+		"channel": "Social",
+		"visitors": 153,
+		"signups": 4
+	},
 	{
 		"date": "2026-02-16",
 		"channel": "Organic search",
@@ -193,7 +263,12 @@
 		"visitors": 386,
 		"signups": 11
 	},
-	{ "date": "2026-02-16", "channel": "Social", "visitors": 277, "signups": 7 },
+	{
+		"date": "2026-02-16",
+		"channel": "Social",
+		"visitors": 277,
+		"signups": 7
+	},
 	{
 		"date": "2026-02-17",
 		"channel": "Organic search",
@@ -206,7 +281,12 @@
 		"visitors": 365,
 		"signups": 7
 	},
-	{ "date": "2026-02-17", "channel": "Social", "visitors": 262, "signups": 5 },
+	{
+		"date": "2026-02-17",
+		"channel": "Social",
+		"visitors": 262,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-18",
 		"channel": "Organic search",
@@ -219,7 +299,12 @@
 		"visitors": 435,
 		"signups": 11
 	},
-	{ "date": "2026-02-18", "channel": "Social", "visitors": 269, "signups": 8 },
+	{
+		"date": "2026-02-18",
+		"channel": "Social",
+		"visitors": 269,
+		"signups": 8
+	},
 	{
 		"date": "2026-02-19",
 		"channel": "Organic search",
@@ -232,7 +317,12 @@
 		"visitors": 429,
 		"signups": 9
 	},
-	{ "date": "2026-02-19", "channel": "Social", "visitors": 298, "signups": 6 },
+	{
+		"date": "2026-02-19",
+		"channel": "Social",
+		"visitors": 298,
+		"signups": 6
+	},
 	{
 		"date": "2026-02-20",
 		"channel": "Organic search",
@@ -245,7 +335,12 @@
 		"visitors": 436,
 		"signups": 12
 	},
-	{ "date": "2026-02-20", "channel": "Social", "visitors": 276, "signups": 6 },
+	{
+		"date": "2026-02-20",
+		"channel": "Social",
+		"visitors": 276,
+		"signups": 6
+	},
 	{
 		"date": "2026-02-21",
 		"channel": "Organic search",
@@ -258,7 +353,12 @@
 		"visitors": 257,
 		"signups": 6
 	},
-	{ "date": "2026-02-21", "channel": "Social", "visitors": 167, "signups": 5 },
+	{
+		"date": "2026-02-21",
+		"channel": "Social",
+		"visitors": 167,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-22",
 		"channel": "Organic search",
@@ -271,7 +371,12 @@
 		"visitors": 232,
 		"signups": 6
 	},
-	{ "date": "2026-02-22", "channel": "Social", "visitors": 179, "signups": 4 },
+	{
+		"date": "2026-02-22",
+		"channel": "Social",
+		"visitors": 179,
+		"signups": 4
+	},
 	{
 		"date": "2026-02-23",
 		"channel": "Organic search",
@@ -284,7 +389,12 @@
 		"visitors": 366,
 		"signups": 7
 	},
-	{ "date": "2026-02-23", "channel": "Social", "visitors": 269, "signups": 7 },
+	{
+		"date": "2026-02-23",
+		"channel": "Social",
+		"visitors": 269,
+		"signups": 7
+	},
 	{
 		"date": "2026-02-24",
 		"channel": "Organic search",
@@ -297,7 +407,12 @@
 		"visitors": 397,
 		"signups": 9
 	},
-	{ "date": "2026-02-24", "channel": "Social", "visitors": 290, "signups": 5 },
+	{
+		"date": "2026-02-24",
+		"channel": "Social",
+		"visitors": 290,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-25",
 		"channel": "Organic search",
@@ -310,7 +425,12 @@
 		"visitors": 415,
 		"signups": 11
 	},
-	{ "date": "2026-02-25", "channel": "Social", "visitors": 259, "signups": 5 },
+	{
+		"date": "2026-02-25",
+		"channel": "Social",
+		"visitors": 259,
+		"signups": 5
+	},
 	{
 		"date": "2026-02-26",
 		"channel": "Organic search",
@@ -323,7 +443,12 @@
 		"visitors": 433,
 		"signups": 11
 	},
-	{ "date": "2026-02-26", "channel": "Social", "visitors": 260, "signups": 8 },
+	{
+		"date": "2026-02-26",
+		"channel": "Social",
+		"visitors": 260,
+		"signups": 8
+	},
 	{
 		"date": "2026-02-27",
 		"channel": "Organic search",
@@ -336,7 +461,12 @@
 		"visitors": 402,
 		"signups": 9
 	},
-	{ "date": "2026-02-27", "channel": "Social", "visitors": 260, "signups": 6 },
+	{
+		"date": "2026-02-27",
+		"channel": "Social",
+		"visitors": 260,
+		"signups": 6
+	},
 	{
 		"date": "2026-02-28",
 		"channel": "Organic search",
@@ -349,7 +479,12 @@
 		"visitors": 237,
 		"signups": 7
 	},
-	{ "date": "2026-02-28", "channel": "Social", "visitors": 163, "signups": 4 },
+	{
+		"date": "2026-02-28",
+		"channel": "Social",
+		"visitors": 163,
+		"signups": 4
+	},
 	{
 		"date": "2026-03-01",
 		"channel": "Organic search",
@@ -362,7 +497,12 @@
 		"visitors": 268,
 		"signups": 7
 	},
-	{ "date": "2026-03-01", "channel": "Social", "visitors": 166, "signups": 4 },
+	{
+		"date": "2026-03-01",
+		"channel": "Social",
+		"visitors": 166,
+		"signups": 4
+	},
 	{
 		"date": "2026-03-02",
 		"channel": "Organic search",
@@ -375,7 +515,12 @@
 		"visitors": 361,
 		"signups": 8
 	},
-	{ "date": "2026-03-02", "channel": "Social", "visitors": 313, "signups": 7 },
+	{
+		"date": "2026-03-02",
+		"channel": "Social",
+		"visitors": 313,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-03",
 		"channel": "Organic search",
@@ -388,7 +533,12 @@
 		"visitors": 425,
 		"signups": 8
 	},
-	{ "date": "2026-03-03", "channel": "Social", "visitors": 320, "signups": 9 },
+	{
+		"date": "2026-03-03",
+		"channel": "Social",
+		"visitors": 320,
+		"signups": 9
+	},
 	{
 		"date": "2026-03-04",
 		"channel": "Organic search",
@@ -401,7 +551,12 @@
 		"visitors": 407,
 		"signups": 8
 	},
-	{ "date": "2026-03-04", "channel": "Social", "visitors": 304, "signups": 6 },
+	{
+		"date": "2026-03-04",
+		"channel": "Social",
+		"visitors": 304,
+		"signups": 6
+	},
 	{
 		"date": "2026-03-05",
 		"channel": "Organic search",
@@ -414,7 +569,12 @@
 		"visitors": 368,
 		"signups": 8
 	},
-	{ "date": "2026-03-05", "channel": "Social", "visitors": 322, "signups": 7 },
+	{
+		"date": "2026-03-05",
+		"channel": "Social",
+		"visitors": 322,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-06",
 		"channel": "Organic search",
@@ -427,7 +587,12 @@
 		"visitors": 413,
 		"signups": 11
 	},
-	{ "date": "2026-03-06", "channel": "Social", "visitors": 311, "signups": 8 },
+	{
+		"date": "2026-03-06",
+		"channel": "Social",
+		"visitors": 311,
+		"signups": 8
+	},
 	{
 		"date": "2026-03-07",
 		"channel": "Organic search",
@@ -440,7 +605,12 @@
 		"visitors": 257,
 		"signups": 6
 	},
-	{ "date": "2026-03-07", "channel": "Social", "visitors": 187, "signups": 3 },
+	{
+		"date": "2026-03-07",
+		"channel": "Social",
+		"visitors": 187,
+		"signups": 3
+	},
 	{
 		"date": "2026-03-08",
 		"channel": "Organic search",
@@ -453,7 +623,12 @@
 		"visitors": 259,
 		"signups": 7
 	},
-	{ "date": "2026-03-08", "channel": "Social", "visitors": 189, "signups": 6 },
+	{
+		"date": "2026-03-08",
+		"channel": "Social",
+		"visitors": 189,
+		"signups": 6
+	},
 	{
 		"date": "2026-03-09",
 		"channel": "Organic search",
@@ -466,7 +641,12 @@
 		"visitors": 362,
 		"signups": 8
 	},
-	{ "date": "2026-03-09", "channel": "Social", "visitors": 296, "signups": 7 },
+	{
+		"date": "2026-03-09",
+		"channel": "Social",
+		"visitors": 296,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-10",
 		"channel": "Organic search",
@@ -479,7 +659,12 @@
 		"visitors": 437,
 		"signups": 9
 	},
-	{ "date": "2026-03-10", "channel": "Social", "visitors": 306, "signups": 9 },
+	{
+		"date": "2026-03-10",
+		"channel": "Social",
+		"visitors": 306,
+		"signups": 9
+	},
 	{
 		"date": "2026-03-11",
 		"channel": "Organic search",
@@ -492,7 +677,12 @@
 		"visitors": 373,
 		"signups": 9
 	},
-	{ "date": "2026-03-11", "channel": "Social", "visitors": 280, "signups": 8 },
+	{
+		"date": "2026-03-11",
+		"channel": "Social",
+		"visitors": 280,
+		"signups": 8
+	},
 	{
 		"date": "2026-03-12",
 		"channel": "Organic search",
@@ -505,7 +695,12 @@
 		"visitors": 407,
 		"signups": 9
 	},
-	{ "date": "2026-03-12", "channel": "Social", "visitors": 287, "signups": 7 },
+	{
+		"date": "2026-03-12",
+		"channel": "Social",
+		"visitors": 287,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-13",
 		"channel": "Organic search",
@@ -518,7 +713,12 @@
 		"visitors": 380,
 		"signups": 9
 	},
-	{ "date": "2026-03-13", "channel": "Social", "visitors": 325, "signups": 6 },
+	{
+		"date": "2026-03-13",
+		"channel": "Social",
+		"visitors": 325,
+		"signups": 6
+	},
 	{
 		"date": "2026-03-14",
 		"channel": "Organic search",
@@ -531,7 +731,12 @@
 		"visitors": 267,
 		"signups": 5
 	},
-	{ "date": "2026-03-14", "channel": "Social", "visitors": 182, "signups": 5 },
+	{
+		"date": "2026-03-14",
+		"channel": "Social",
+		"visitors": 182,
+		"signups": 5
+	},
 	{
 		"date": "2026-03-15",
 		"channel": "Organic search",
@@ -544,7 +749,12 @@
 		"visitors": 248,
 		"signups": 5
 	},
-	{ "date": "2026-03-15", "channel": "Social", "visitors": 211, "signups": 5 },
+	{
+		"date": "2026-03-15",
+		"channel": "Social",
+		"visitors": 211,
+		"signups": 5
+	},
 	{
 		"date": "2026-03-16",
 		"channel": "Organic search",
@@ -557,7 +767,12 @@
 		"visitors": 407,
 		"signups": 7
 	},
-	{ "date": "2026-03-16", "channel": "Social", "visitors": 289, "signups": 6 },
+	{
+		"date": "2026-03-16",
+		"channel": "Social",
+		"visitors": 289,
+		"signups": 6
+	},
 	{
 		"date": "2026-03-17",
 		"channel": "Organic search",
@@ -570,7 +785,12 @@
 		"visitors": 417,
 		"signups": 11
 	},
-	{ "date": "2026-03-17", "channel": "Social", "visitors": 288, "signups": 7 },
+	{
+		"date": "2026-03-17",
+		"channel": "Social",
+		"visitors": 288,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-18",
 		"channel": "Organic search",
@@ -583,7 +803,12 @@
 		"visitors": 406,
 		"signups": 10
 	},
-	{ "date": "2026-03-18", "channel": "Social", "visitors": 304, "signups": 8 },
+	{
+		"date": "2026-03-18",
+		"channel": "Social",
+		"visitors": 304,
+		"signups": 8
+	},
 	{
 		"date": "2026-03-19",
 		"channel": "Organic search",
@@ -596,7 +821,12 @@
 		"visitors": 438,
 		"signups": 9
 	},
-	{ "date": "2026-03-19", "channel": "Social", "visitors": 319, "signups": 8 },
+	{
+		"date": "2026-03-19",
+		"channel": "Social",
+		"visitors": 319,
+		"signups": 8
+	},
 	{
 		"date": "2026-03-20",
 		"channel": "Organic search",
@@ -609,7 +839,12 @@
 		"visitors": 421,
 		"signups": 10
 	},
-	{ "date": "2026-03-20", "channel": "Social", "visitors": 344, "signups": 7 },
+	{
+		"date": "2026-03-20",
+		"channel": "Social",
+		"visitors": 344,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-21",
 		"channel": "Organic search",
@@ -622,7 +857,12 @@
 		"visitors": 234,
 		"signups": 6
 	},
-	{ "date": "2026-03-21", "channel": "Social", "visitors": 205, "signups": 5 },
+	{
+		"date": "2026-03-21",
+		"channel": "Social",
+		"visitors": 205,
+		"signups": 5
+	},
 	{
 		"date": "2026-03-22",
 		"channel": "Organic search",
@@ -635,7 +875,12 @@
 		"visitors": 267,
 		"signups": 5
 	},
-	{ "date": "2026-03-22", "channel": "Social", "visitors": 188, "signups": 5 },
+	{
+		"date": "2026-03-22",
+		"channel": "Social",
+		"visitors": 188,
+		"signups": 5
+	},
 	{
 		"date": "2026-03-23",
 		"channel": "Organic search",
@@ -648,7 +893,12 @@
 		"visitors": 403,
 		"signups": 8
 	},
-	{ "date": "2026-03-23", "channel": "Social", "visitors": 347, "signups": 7 },
+	{
+		"date": "2026-03-23",
+		"channel": "Social",
+		"visitors": 347,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-24",
 		"channel": "Organic search",
@@ -661,7 +911,12 @@
 		"visitors": 384,
 		"signups": 10
 	},
-	{ "date": "2026-03-24", "channel": "Social", "visitors": 322, "signups": 9 },
+	{
+		"date": "2026-03-24",
+		"channel": "Social",
+		"visitors": 322,
+		"signups": 9
+	},
 	{
 		"date": "2026-03-25",
 		"channel": "Organic search",
@@ -674,7 +929,12 @@
 		"visitors": 414,
 		"signups": 8
 	},
-	{ "date": "2026-03-25", "channel": "Social", "visitors": 301, "signups": 7 },
+	{
+		"date": "2026-03-25",
+		"channel": "Social",
+		"visitors": 301,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-26",
 		"channel": "Organic search",
@@ -687,7 +947,12 @@
 		"visitors": 383,
 		"signups": 8
 	},
-	{ "date": "2026-03-26", "channel": "Social", "visitors": 330, "signups": 8 },
+	{
+		"date": "2026-03-26",
+		"channel": "Social",
+		"visitors": 330,
+		"signups": 8
+	},
 	{
 		"date": "2026-03-27",
 		"channel": "Organic search",
@@ -700,7 +965,12 @@
 		"visitors": 367,
 		"signups": 10
 	},
-	{ "date": "2026-03-27", "channel": "Social", "visitors": 320, "signups": 6 },
+	{
+		"date": "2026-03-27",
+		"channel": "Social",
+		"visitors": 320,
+		"signups": 6
+	},
 	{
 		"date": "2026-03-28",
 		"channel": "Organic search",
@@ -713,7 +983,12 @@
 		"visitors": 237,
 		"signups": 7
 	},
-	{ "date": "2026-03-28", "channel": "Social", "visitors": 208, "signups": 5 },
+	{
+		"date": "2026-03-28",
+		"channel": "Social",
+		"visitors": 208,
+		"signups": 5
+	},
 	{
 		"date": "2026-03-29",
 		"channel": "Organic search",
@@ -726,7 +1001,12 @@
 		"visitors": 230,
 		"signups": 6
 	},
-	{ "date": "2026-03-29", "channel": "Social", "visitors": 205, "signups": 6 },
+	{
+		"date": "2026-03-29",
+		"channel": "Social",
+		"visitors": 205,
+		"signups": 6
+	},
 	{
 		"date": "2026-03-30",
 		"channel": "Organic search",
@@ -739,7 +1019,12 @@
 		"visitors": 364,
 		"signups": 9
 	},
-	{ "date": "2026-03-30", "channel": "Social", "visitors": 366, "signups": 7 },
+	{
+		"date": "2026-03-30",
+		"channel": "Social",
+		"visitors": 366,
+		"signups": 7
+	},
 	{
 		"date": "2026-03-31",
 		"channel": "Organic search",
@@ -752,7 +1037,12 @@
 		"visitors": 425,
 		"signups": 12
 	},
-	{ "date": "2026-03-31", "channel": "Social", "visitors": 316, "signups": 9 },
+	{
+		"date": "2026-03-31",
+		"channel": "Social",
+		"visitors": 316,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-01",
 		"channel": "Organic search",
@@ -765,7 +1055,12 @@
 		"visitors": 427,
 		"signups": 8
 	},
-	{ "date": "2026-04-01", "channel": "Social", "visitors": 362, "signups": 8 },
+	{
+		"date": "2026-04-01",
+		"channel": "Social",
+		"visitors": 362,
+		"signups": 8
+	},
 	{
 		"date": "2026-04-02",
 		"channel": "Organic search",
@@ -778,7 +1073,12 @@
 		"visitors": 416,
 		"signups": 12
 	},
-	{ "date": "2026-04-02", "channel": "Social", "visitors": 363, "signups": 10 },
+	{
+		"date": "2026-04-02",
+		"channel": "Social",
+		"visitors": 363,
+		"signups": 10
+	},
 	{
 		"date": "2026-04-03",
 		"channel": "Organic search",
@@ -791,7 +1091,12 @@
 		"visitors": 1104,
 		"signups": 25
 	},
-	{ "date": "2026-04-03", "channel": "Social", "visitors": 320, "signups": 10 },
+	{
+		"date": "2026-04-03",
+		"channel": "Social",
+		"visitors": 320,
+		"signups": 10
+	},
 	{
 		"date": "2026-04-04",
 		"channel": "Organic search",
@@ -804,7 +1109,12 @@
 		"visitors": 601,
 		"signups": 16
 	},
-	{ "date": "2026-04-04", "channel": "Social", "visitors": 208, "signups": 6 },
+	{
+		"date": "2026-04-04",
+		"channel": "Social",
+		"visitors": 208,
+		"signups": 6
+	},
 	{
 		"date": "2026-04-05",
 		"channel": "Organic search",
@@ -817,7 +1127,12 @@
 		"visitors": 651,
 		"signups": 17
 	},
-	{ "date": "2026-04-05", "channel": "Social", "visitors": 233, "signups": 6 },
+	{
+		"date": "2026-04-05",
+		"channel": "Social",
+		"visitors": 233,
+		"signups": 6
+	},
 	{
 		"date": "2026-04-06",
 		"channel": "Organic search",
@@ -830,7 +1145,12 @@
 		"visitors": 965,
 		"signups": 27
 	},
-	{ "date": "2026-04-06", "channel": "Social", "visitors": 327, "signups": 9 },
+	{
+		"date": "2026-04-06",
+		"channel": "Social",
+		"visitors": 327,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-07",
 		"channel": "Organic search",
@@ -843,7 +1163,12 @@
 		"visitors": 1000,
 		"signups": 20
 	},
-	{ "date": "2026-04-07", "channel": "Social", "visitors": 343, "signups": 10 },
+	{
+		"date": "2026-04-07",
+		"channel": "Social",
+		"visitors": 343,
+		"signups": 10
+	},
 	{
 		"date": "2026-04-08",
 		"channel": "Organic search",
@@ -856,7 +1181,12 @@
 		"visitors": 1080,
 		"signups": 26
 	},
-	{ "date": "2026-04-08", "channel": "Social", "visitors": 380, "signups": 9 },
+	{
+		"date": "2026-04-08",
+		"channel": "Social",
+		"visitors": 380,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-09",
 		"channel": "Organic search",
@@ -869,7 +1199,12 @@
 		"visitors": 974,
 		"signups": 24
 	},
-	{ "date": "2026-04-09", "channel": "Social", "visitors": 325, "signups": 9 },
+	{
+		"date": "2026-04-09",
+		"channel": "Social",
+		"visitors": 325,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-10",
 		"channel": "Organic search",
@@ -882,7 +1217,12 @@
 		"visitors": 1036,
 		"signups": 26
 	},
-	{ "date": "2026-04-10", "channel": "Social", "visitors": 361, "signups": 11 },
+	{
+		"date": "2026-04-10",
+		"channel": "Social",
+		"visitors": 361,
+		"signups": 11
+	},
 	{
 		"date": "2026-04-11",
 		"channel": "Organic search",
@@ -895,7 +1235,12 @@
 		"visitors": 659,
 		"signups": 17
 	},
-	{ "date": "2026-04-11", "channel": "Social", "visitors": 239, "signups": 4 },
+	{
+		"date": "2026-04-11",
+		"channel": "Social",
+		"visitors": 239,
+		"signups": 4
+	},
 	{
 		"date": "2026-04-12",
 		"channel": "Organic search",
@@ -908,7 +1253,12 @@
 		"visitors": 673,
 		"signups": 17
 	},
-	{ "date": "2026-04-12", "channel": "Social", "visitors": 223, "signups": 5 },
+	{
+		"date": "2026-04-12",
+		"channel": "Social",
+		"visitors": 223,
+		"signups": 5
+	},
 	{
 		"date": "2026-04-13",
 		"channel": "Organic search",
@@ -921,7 +1271,12 @@
 		"visitors": 1086,
 		"signups": 21
 	},
-	{ "date": "2026-04-13", "channel": "Social", "visitors": 385, "signups": 9 },
+	{
+		"date": "2026-04-13",
+		"channel": "Social",
+		"visitors": 385,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-14",
 		"channel": "Organic search",
@@ -934,7 +1289,12 @@
 		"visitors": 989,
 		"signups": 24
 	},
-	{ "date": "2026-04-14", "channel": "Social", "visitors": 366, "signups": 7 },
+	{
+		"date": "2026-04-14",
+		"channel": "Social",
+		"visitors": 366,
+		"signups": 7
+	},
 	{
 		"date": "2026-04-15",
 		"channel": "Organic search",
@@ -947,7 +1307,12 @@
 		"visitors": 1041,
 		"signups": 30
 	},
-	{ "date": "2026-04-15", "channel": "Social", "visitors": 338, "signups": 7 },
+	{
+		"date": "2026-04-15",
+		"channel": "Social",
+		"visitors": 338,
+		"signups": 7
+	},
 	{
 		"date": "2026-04-16",
 		"channel": "Organic search",
@@ -960,7 +1325,12 @@
 		"visitors": 1105,
 		"signups": 32
 	},
-	{ "date": "2026-04-16", "channel": "Social", "visitors": 355, "signups": 7 },
+	{
+		"date": "2026-04-16",
+		"channel": "Social",
+		"visitors": 355,
+		"signups": 7
+	},
 	{
 		"date": "2026-04-17",
 		"channel": "Organic search",
@@ -973,7 +1343,12 @@
 		"visitors": 420,
 		"signups": 8
 	},
-	{ "date": "2026-04-17", "channel": "Social", "visitors": 364, "signups": 7 },
+	{
+		"date": "2026-04-17",
+		"channel": "Social",
+		"visitors": 364,
+		"signups": 7
+	},
 	{
 		"date": "2026-04-18",
 		"channel": "Organic search",
@@ -986,7 +1361,12 @@
 		"visitors": 255,
 		"signups": 7
 	},
-	{ "date": "2026-04-18", "channel": "Social", "visitors": 207, "signups": 6 },
+	{
+		"date": "2026-04-18",
+		"channel": "Social",
+		"visitors": 207,
+		"signups": 6
+	},
 	{
 		"date": "2026-04-19",
 		"channel": "Organic search",
@@ -999,7 +1379,12 @@
 		"visitors": 238,
 		"signups": 5
 	},
-	{ "date": "2026-04-19", "channel": "Social", "visitors": 204, "signups": 5 },
+	{
+		"date": "2026-04-19",
+		"channel": "Social",
+		"visitors": 204,
+		"signups": 5
+	},
 	{
 		"date": "2026-04-20",
 		"channel": "Organic search",
@@ -1012,7 +1397,12 @@
 		"visitors": 362,
 		"signups": 10
 	},
-	{ "date": "2026-04-20", "channel": "Social", "visitors": 359, "signups": 10 },
+	{
+		"date": "2026-04-20",
+		"channel": "Social",
+		"visitors": 359,
+		"signups": 10
+	},
 	{
 		"date": "2026-04-21",
 		"channel": "Organic search",
@@ -1025,7 +1415,12 @@
 		"visitors": 367,
 		"signups": 8
 	},
-	{ "date": "2026-04-21", "channel": "Social", "visitors": 338, "signups": 6 },
+	{
+		"date": "2026-04-21",
+		"channel": "Social",
+		"visitors": 338,
+		"signups": 6
+	},
 	{
 		"date": "2026-04-22",
 		"channel": "Organic search",
@@ -1038,7 +1433,12 @@
 		"visitors": 392,
 		"signups": 8
 	},
-	{ "date": "2026-04-22", "channel": "Social", "visitors": 359, "signups": 9 },
+	{
+		"date": "2026-04-22",
+		"channel": "Social",
+		"visitors": 359,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-23",
 		"channel": "Organic search",
@@ -1051,7 +1451,12 @@
 		"visitors": 430,
 		"signups": 12
 	},
-	{ "date": "2026-04-23", "channel": "Social", "visitors": 357, "signups": 9 },
+	{
+		"date": "2026-04-23",
+		"channel": "Social",
+		"visitors": 357,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-24",
 		"channel": "Organic search",
@@ -1064,7 +1469,12 @@
 		"visitors": 364,
 		"signups": 7
 	},
-	{ "date": "2026-04-24", "channel": "Social", "visitors": 385, "signups": 7 },
+	{
+		"date": "2026-04-24",
+		"channel": "Social",
+		"visitors": 385,
+		"signups": 7
+	},
 	{
 		"date": "2026-04-25",
 		"channel": "Organic search",
@@ -1077,7 +1487,12 @@
 		"visitors": 264,
 		"signups": 6
 	},
-	{ "date": "2026-04-25", "channel": "Social", "visitors": 239, "signups": 5 },
+	{
+		"date": "2026-04-25",
+		"channel": "Social",
+		"visitors": 239,
+		"signups": 5
+	},
 	{
 		"date": "2026-04-26",
 		"channel": "Organic search",
@@ -1090,7 +1505,12 @@
 		"visitors": 254,
 		"signups": 6
 	},
-	{ "date": "2026-04-26", "channel": "Social", "visitors": 239, "signups": 5 },
+	{
+		"date": "2026-04-26",
+		"channel": "Social",
+		"visitors": 239,
+		"signups": 5
+	},
 	{
 		"date": "2026-04-27",
 		"channel": "Organic search",
@@ -1103,7 +1523,12 @@
 		"visitors": 369,
 		"signups": 8
 	},
-	{ "date": "2026-04-27", "channel": "Social", "visitors": 339, "signups": 8 },
+	{
+		"date": "2026-04-27",
+		"channel": "Social",
+		"visitors": 339,
+		"signups": 8
+	},
 	{
 		"date": "2026-04-28",
 		"channel": "Organic search",
@@ -1116,7 +1541,12 @@
 		"visitors": 363,
 		"signups": 7
 	},
-	{ "date": "2026-04-28", "channel": "Social", "visitors": 372, "signups": 9 },
+	{
+		"date": "2026-04-28",
+		"channel": "Social",
+		"visitors": 372,
+		"signups": 9
+	},
 	{
 		"date": "2026-04-29",
 		"channel": "Organic search",
@@ -1129,7 +1559,12 @@
 		"visitors": 403,
 		"signups": 11
 	},
-	{ "date": "2026-04-29", "channel": "Social", "visitors": 343, "signups": 7 },
+	{
+		"date": "2026-04-29",
+		"channel": "Social",
+		"visitors": 343,
+		"signups": 7
+	},
 	{
 		"date": "2026-04-30",
 		"channel": "Organic search",
@@ -1142,7 +1577,12 @@
 		"visitors": 384,
 		"signups": 11
 	},
-	{ "date": "2026-04-30", "channel": "Social", "visitors": 394, "signups": 8 },
+	{
+		"date": "2026-04-30",
+		"channel": "Social",
+		"visitors": 394,
+		"signups": 8
+	},
 	{
 		"date": "2026-05-01",
 		"channel": "Organic search",
@@ -1155,7 +1595,12 @@
 		"visitors": 401,
 		"signups": 10
 	},
-	{ "date": "2026-05-01", "channel": "Social", "visitors": 366, "signups": 7 },
+	{
+		"date": "2026-05-01",
+		"channel": "Social",
+		"visitors": 366,
+		"signups": 7
+	},
 	{
 		"date": "2026-05-02",
 		"channel": "Organic search",
@@ -1168,7 +1613,12 @@
 		"visitors": 244,
 		"signups": 7
 	},
-	{ "date": "2026-05-02", "channel": "Social", "visitors": 216, "signups": 6 },
+	{
+		"date": "2026-05-02",
+		"channel": "Social",
+		"visitors": 216,
+		"signups": 6
+	},
 	{
 		"date": "2026-05-03",
 		"channel": "Organic search",
@@ -1181,7 +1631,12 @@
 		"visitors": 272,
 		"signups": 8
 	},
-	{ "date": "2026-05-03", "channel": "Social", "visitors": 236, "signups": 7 },
+	{
+		"date": "2026-05-03",
+		"channel": "Social",
+		"visitors": 236,
+		"signups": 7
+	},
 	{
 		"date": "2026-05-04",
 		"channel": "Organic search",
@@ -1194,7 +1649,12 @@
 		"visitors": 412,
 		"signups": 11
 	},
-	{ "date": "2026-05-04", "channel": "Social", "visitors": 418, "signups": 12 },
+	{
+		"date": "2026-05-04",
+		"channel": "Social",
+		"visitors": 418,
+		"signups": 12
+	},
 	{
 		"date": "2026-05-05",
 		"channel": "Organic search",
@@ -1207,7 +1667,12 @@
 		"visitors": 385,
 		"signups": 10
 	},
-	{ "date": "2026-05-05", "channel": "Social", "visitors": 354, "signups": 7 },
+	{
+		"date": "2026-05-05",
+		"channel": "Social",
+		"visitors": 354,
+		"signups": 7
+	},
 	{
 		"date": "2026-05-06",
 		"channel": "Organic search",
@@ -1220,7 +1685,12 @@
 		"visitors": 387,
 		"signups": 8
 	},
-	{ "date": "2026-05-06", "channel": "Social", "visitors": 396, "signups": 11 },
+	{
+		"date": "2026-05-06",
+		"channel": "Social",
+		"visitors": 396,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-07",
 		"channel": "Organic search",
@@ -1233,7 +1703,12 @@
 		"visitors": 438,
 		"signups": 9
 	},
-	{ "date": "2026-05-07", "channel": "Social", "visitors": 355, "signups": 8 },
+	{
+		"date": "2026-05-07",
+		"channel": "Social",
+		"visitors": 355,
+		"signups": 8
+	},
 	{
 		"date": "2026-05-08",
 		"channel": "Organic search",
@@ -1246,7 +1721,12 @@
 		"visitors": 390,
 		"signups": 7
 	},
-	{ "date": "2026-05-08", "channel": "Social", "visitors": 409, "signups": 9 },
+	{
+		"date": "2026-05-08",
+		"channel": "Social",
+		"visitors": 409,
+		"signups": 9
+	},
 	{
 		"date": "2026-05-09",
 		"channel": "Organic search",
@@ -1259,7 +1739,12 @@
 		"visitors": 260,
 		"signups": 7
 	},
-	{ "date": "2026-05-09", "channel": "Social", "visitors": 221, "signups": 4 },
+	{
+		"date": "2026-05-09",
+		"channel": "Social",
+		"visitors": 221,
+		"signups": 4
+	},
 	{
 		"date": "2026-05-10",
 		"channel": "Organic search",
@@ -1272,7 +1757,12 @@
 		"visitors": 226,
 		"signups": 6
 	},
-	{ "date": "2026-05-10", "channel": "Social", "visitors": 245, "signups": 6 },
+	{
+		"date": "2026-05-10",
+		"channel": "Social",
+		"visitors": 245,
+		"signups": 6
+	},
 	{
 		"date": "2026-05-11",
 		"channel": "Organic search",
@@ -1285,7 +1775,12 @@
 		"visitors": 407,
 		"signups": 10
 	},
-	{ "date": "2026-05-11", "channel": "Social", "visitors": 365, "signups": 11 },
+	{
+		"date": "2026-05-11",
+		"channel": "Social",
+		"visitors": 365,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-12",
 		"channel": "Organic search",
@@ -1298,7 +1793,12 @@
 		"visitors": 410,
 		"signups": 9
 	},
-	{ "date": "2026-05-12", "channel": "Social", "visitors": 372, "signups": 11 },
+	{
+		"date": "2026-05-12",
+		"channel": "Social",
+		"visitors": 372,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-13",
 		"channel": "Organic search",
@@ -1311,7 +1811,12 @@
 		"visitors": 413,
 		"signups": 11
 	},
-	{ "date": "2026-05-13", "channel": "Social", "visitors": 410, "signups": 11 },
+	{
+		"date": "2026-05-13",
+		"channel": "Social",
+		"visitors": 410,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-14",
 		"channel": "Organic search",
@@ -1324,7 +1829,12 @@
 		"visitors": 366,
 		"signups": 10
 	},
-	{ "date": "2026-05-14", "channel": "Social", "visitors": 421, "signups": 8 },
+	{
+		"date": "2026-05-14",
+		"channel": "Social",
+		"visitors": 421,
+		"signups": 8
+	},
 	{
 		"date": "2026-05-15",
 		"channel": "Organic search",
@@ -1337,7 +1847,12 @@
 		"visitors": 422,
 		"signups": 10
 	},
-	{ "date": "2026-05-15", "channel": "Social", "visitors": 377, "signups": 11 },
+	{
+		"date": "2026-05-15",
+		"channel": "Social",
+		"visitors": 377,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-16",
 		"channel": "Organic search",
@@ -1350,7 +1865,12 @@
 		"visitors": 262,
 		"signups": 8
 	},
-	{ "date": "2026-05-16", "channel": "Social", "visitors": 275, "signups": 8 },
+	{
+		"date": "2026-05-16",
+		"channel": "Social",
+		"visitors": 275,
+		"signups": 8
+	},
 	{
 		"date": "2026-05-17",
 		"channel": "Organic search",
@@ -1363,7 +1883,12 @@
 		"visitors": 252,
 		"signups": 7
 	},
-	{ "date": "2026-05-17", "channel": "Social", "visitors": 266, "signups": 5 },
+	{
+		"date": "2026-05-17",
+		"channel": "Social",
+		"visitors": 266,
+		"signups": 5
+	},
 	{
 		"date": "2026-05-18",
 		"channel": "Organic search",
@@ -1376,7 +1901,12 @@
 		"visitors": 370,
 		"signups": 9
 	},
-	{ "date": "2026-05-18", "channel": "Social", "visitors": 379, "signups": 10 },
+	{
+		"date": "2026-05-18",
+		"channel": "Social",
+		"visitors": 379,
+		"signups": 10
+	},
 	{
 		"date": "2026-05-19",
 		"channel": "Organic search",
@@ -1389,7 +1919,12 @@
 		"visitors": 373,
 		"signups": 7
 	},
-	{ "date": "2026-05-19", "channel": "Social", "visitors": 449, "signups": 12 },
+	{
+		"date": "2026-05-19",
+		"channel": "Social",
+		"visitors": 449,
+		"signups": 12
+	},
 	{
 		"date": "2026-05-20",
 		"channel": "Organic search",
@@ -1402,7 +1937,12 @@
 		"visitors": 371,
 		"signups": 11
 	},
-	{ "date": "2026-05-20", "channel": "Social", "visitors": 437, "signups": 12 },
+	{
+		"date": "2026-05-20",
+		"channel": "Social",
+		"visitors": 437,
+		"signups": 12
+	},
 	{
 		"date": "2026-05-21",
 		"channel": "Organic search",
@@ -1415,7 +1955,12 @@
 		"visitors": 426,
 		"signups": 12
 	},
-	{ "date": "2026-05-21", "channel": "Social", "visitors": 410, "signups": 11 },
+	{
+		"date": "2026-05-21",
+		"channel": "Social",
+		"visitors": 410,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-22",
 		"channel": "Organic search",
@@ -1428,7 +1973,12 @@
 		"visitors": 433,
 		"signups": 10
 	},
-	{ "date": "2026-05-22", "channel": "Social", "visitors": 381, "signups": 9 },
+	{
+		"date": "2026-05-22",
+		"channel": "Social",
+		"visitors": 381,
+		"signups": 9
+	},
 	{
 		"date": "2026-05-23",
 		"channel": "Organic search",
@@ -1441,7 +1991,12 @@
 		"visitors": 235,
 		"signups": 6
 	},
-	{ "date": "2026-05-23", "channel": "Social", "visitors": 239, "signups": 6 },
+	{
+		"date": "2026-05-23",
+		"channel": "Social",
+		"visitors": 239,
+		"signups": 6
+	},
 	{
 		"date": "2026-05-24",
 		"channel": "Organic search",
@@ -1454,7 +2009,12 @@
 		"visitors": 236,
 		"signups": 4
 	},
-	{ "date": "2026-05-24", "channel": "Social", "visitors": 277, "signups": 8 },
+	{
+		"date": "2026-05-24",
+		"channel": "Social",
+		"visitors": 277,
+		"signups": 8
+	},
 	{
 		"date": "2026-05-25",
 		"channel": "Organic search",
@@ -1467,7 +2027,12 @@
 		"visitors": 377,
 		"signups": 11
 	},
-	{ "date": "2026-05-25", "channel": "Social", "visitors": 384, "signups": 10 },
+	{
+		"date": "2026-05-25",
+		"channel": "Social",
+		"visitors": 384,
+		"signups": 10
+	},
 	{
 		"date": "2026-05-26",
 		"channel": "Organic search",
@@ -1480,7 +2045,12 @@
 		"visitors": 421,
 		"signups": 10
 	},
-	{ "date": "2026-05-26", "channel": "Social", "visitors": 430, "signups": 11 },
+	{
+		"date": "2026-05-26",
+		"channel": "Social",
+		"visitors": 430,
+		"signups": 11
+	},
 	{
 		"date": "2026-05-27",
 		"channel": "Organic search",
@@ -1493,7 +2063,12 @@
 		"visitors": 429,
 		"signups": 9
 	},
-	{ "date": "2026-05-27", "channel": "Social", "visitors": 434, "signups": 12 },
+	{
+		"date": "2026-05-27",
+		"channel": "Social",
+		"visitors": 434,
+		"signups": 12
+	},
 	{
 		"date": "2026-05-28",
 		"channel": "Organic search",
@@ -1506,7 +2081,12 @@
 		"visitors": 386,
 		"signups": 11
 	},
-	{ "date": "2026-05-28", "channel": "Social", "visitors": 445, "signups": 12 },
+	{
+		"date": "2026-05-28",
+		"channel": "Social",
+		"visitors": 445,
+		"signups": 12
+	},
 	{
 		"date": "2026-05-29",
 		"channel": "Organic search",
@@ -1519,7 +2099,12 @@
 		"visitors": 427,
 		"signups": 8
 	},
-	{ "date": "2026-05-29", "channel": "Social", "visitors": 434, "signups": 12 },
+	{
+		"date": "2026-05-29",
+		"channel": "Social",
+		"visitors": 434,
+		"signups": 12
+	},
 	{
 		"date": "2026-05-30",
 		"channel": "Organic search",
@@ -1532,7 +2117,12 @@
 		"visitors": 271,
 		"signups": 8
 	},
-	{ "date": "2026-05-30", "channel": "Social", "visitors": 270, "signups": 6 },
+	{
+		"date": "2026-05-30",
+		"channel": "Social",
+		"visitors": 270,
+		"signups": 6
+	},
 	{
 		"date": "2026-05-31",
 		"channel": "Organic search",
@@ -1545,5 +2135,10 @@
 		"visitors": 272,
 		"signups": 5
 	},
-	{ "date": "2026-05-31", "channel": "Social", "visitors": 252, "signups": 5 }
+	{
+		"date": "2026-05-31",
+		"channel": "Social",
+		"visitors": 252,
+		"signups": 5
+	}
 ]
