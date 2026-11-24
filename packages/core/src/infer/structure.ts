@@ -236,21 +236,6 @@ function* fieldsOf(root: Field): Generator<Field> {
 /** Sets what share of the smaller shape's fields the larger must have, and at least how many. */
 const SAME_KIND_OVERLAP = 0.8;
 const SAME_KIND_SHARED = 2;
-/** Limits `fitsIn`: a shape this small fits into too many others to say it is one of them. */
-const FITS_SHARED = 3;
-
-/**
- * Decides whether `shape` is one of `kind`, as a stricter `sameKind` for shapes in different places: most
- * of `shape`'s own fields, at least three, are `kind`'s. An inline schema fits the schemas it is
- * like; a parameter (`name`, `description`, `in`, …) doesn't fit a tag (`name`, `description`).
- */
-export function fitsIn(shape: ObjectShape, kind: ObjectShape): boolean {
-	let shared = 0;
-	for (const k of shape.fields.keys()) if (kind.fields.has(k)) shared++;
-	return (
-		shared >= FITS_SHARED && shared >= shape.fields.size * SAME_KIND_OVERLAP
-	);
-}
 
 /**
  * Decides whether two object shapes are the same kind of object: most of the smaller one's fields are in

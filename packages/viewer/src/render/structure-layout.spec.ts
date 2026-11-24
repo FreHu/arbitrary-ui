@@ -95,8 +95,9 @@ describe('structure layout', () => {
 		expect(boxes[0].rows[1].closed).toBe(orders);
 	});
 
-	it('points a repeating shape back to the box it repeats, drawing nothing below it', () => {
-		// A tree four levels deep: each level would be a box of its own.
+	it('points a key that leads to its own kind again back to the box it repeats, drawing nothing below it', () => {
+		// A tree four levels deep: each level would be a box of its own. The top node isn't reached
+		// by `children`: its children's box is drawn once, and theirs point back to it.
 		const node = (depth: number): object => ({
 			id: depth,
 			name: `n${depth}`,
@@ -104,10 +105,32 @@ describe('structure layout', () => {
 		});
 		const root = structureOf({ tree: node(4) });
 		const boxes = layOut(root, firstShapes(root));
-		expect(boxes.map((b) => b.key)).toEqual([undefined, 'tree']);
-		const children = boxes[1].rows.find((r) => r.key === 'children')!;
-		expect(children.back).toBe(1);
+		expect(boxes.map((b) => b.key)).toEqual([undefined, 'tree', 'children']);
+		const children = boxes[2].rows.find((r) => r.key === 'children')!;
+		expect(children.back).toBe(2);
 		expect(children.child).toBeUndefined();
+	});
+
+	it('draws a kubernetes spec in a spec as its own box: the same key for another kind', () => {
+		const root = structureOf({
+			kind: 'Deployment',
+			spec: {
+				replicas: 2,
+				template: { spec: { containers: [{ name: 'web', image: 'shop' }] } }
+			}
+		});
+		const all = new Set(layOut(root, firstShapes(root)).map((b) => b.shape));
+		const boxes = layOut(root, all);
+		expect(boxes.map((b) => b.key)).toEqual([
+			undefined,
+			'spec',
+			'template',
+			'spec',
+			'containers'
+		]);
+		expect(boxes.flatMap((b) => b.rows).some((r) => r.back !== undefined)).toBe(
+			false
+		);
 	});
 
 	it('draws a small object whose few fields a bigger one above it has, rather than calling it that one', () => {
@@ -148,8 +171,9 @@ describe('structure layout', () => {
 		expect(row('spec', 'template').back).toBeUndefined();
 	});
 
-	it('points an inline schema to the schemas it is one of, but not a parameter to a tag', () => {
-		// Enough schemas to read as a map of them, as an API's are.
+	it('draws an API response schema as its own box: fields alike to the named schemas are no reference', () => {
+		// Enough schemas to read as a map of them, as an API's are. A response schema shares their
+		// fields; the structure draws what it holds rather than guessing it is one of them.
 		const schemas = Object.fromEntries(
 			Array.from({ length: 40 }, (_, i) => [
 				`Schema${i}`,
@@ -175,9 +199,11 @@ describe('structure layout', () => {
 						}
 					],
 					response: {
-						type: 'object',
-						description: 'Found',
-						properties: {}
+						schema: {
+							type: 'object',
+							description: 'Found',
+							properties: {}
+						}
 					}
 				}
 			}
@@ -192,9 +218,8 @@ describe('structure layout', () => {
 		}
 		const row = (box: string, key: string) =>
 			boxes.find((b) => b.key === box)!.rows.find((r) => r.key === key)!;
-		const target = (box: string, key: string) =>
-			boxes[row(box, key).back!]?.key;
-		expect(target('get', 'response')).toBe('schemas');
+		expect(row('response', 'schema').back).toBeUndefined();
+		expect(row('response', 'schema').child).toBeDefined();
 		expect(row('get', 'parameters').back).toBeUndefined();
 	});
 

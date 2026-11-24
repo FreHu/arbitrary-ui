@@ -2,7 +2,6 @@ import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
 import type { Tone } from '@arbitrary-ui/core/infer/values';
 import {
-	fitsIn,
 	sameKind,
 	type Field,
 	type ListShape,
@@ -191,47 +190,35 @@ function objectIn(shape: MergedShape): ObjectShape | undefined {
 	return (shape.kind === 'list' ? shape.item : shape.value).object;
 }
 
+/** Names a box a row may repeat: its object and the key that leads to it. */
+interface Above {
+	object: ObjectShape | undefined;
+	key: string | undefined;
+}
+
 /**
- * Finds the recursion: the nearest of `above` (a box and those it hangs from, nearest first) that `shape`
- * repeats, as a schema inside a schema or a tree node's `children` do. Returns its index in `above`.
- * Of the same kind isn't enough: a small object's few fields are in many a bigger one (Kubernetes'
- * `matchLabels` {app, tier} in its `selector`, a `template` {metadata, spec} in the manifest). It
- * repeats where the two are alike both ways, or where it is reached by a key that leads to one of
- * those above again (`children` in `children`, `properties` in `properties`).
+ * Finds the recursion: the nearest of `above` (a box and those it hangs from, nearest first) that a
+ * row repeats, reached by the same key and holding the same kind of object, as `children` in
+ * `children` or `properties` in `properties` do. Returns its index in `above`.
+ * The key is what says so: fields alike alone make guesses (Kubernetes' `matchLabels` {app, tier}
+ * in its `selector`, an API's response schemas that are `$ref`s in its named schemas), and the kind
+ * keeps apart a key used twice for two things (a Deployment's `spec` holding a pod's `spec`).
  */
-function repeated(
-	shape: MergedShape,
-	above: (ObjectShape | undefined)[],
-	key?: string,
-	keysAbove: readonly (string | undefined)[] = []
-): number {
+function repeated(shape: MergedShape, key: string, above: Above[]): number {
 	const o = objectIn(shape);
 	if (!o) return -1;
-	const byKey = key !== undefined && keysAbove.includes(key);
 	return above.findIndex(
-		(a) => a && (a === o || (sameKind(a, o) && (byKey || alike(a, o))))
+		(a) => a.key === key && a.object !== undefined && sameKind(a.object, o)
 	);
 }
 
-/** Tells whether two objects each hold most of the other's fields. */
-function alike(a: ObjectShape, b: ObjectShape): boolean {
-	const held = (x: ObjectShape, y: ObjectShape) => {
-		let n = 0;
-		for (const k of x.fields.keys()) if (y.fields.has(k)) n++;
-		return n / Math.max(1, x.fields.size);
-	};
-	return held(a, b) >= ALIKE && held(b, a) >= ALIKE;
-}
-/** Sets the share of each other's fields two objects must hold to be one kind repeating. */
-const ALIKE = 0.8;
-
-/** Lists the shapes a box's rows lead to, in order. */
-function childShapes(shape: MergedShape): MergedShape[] {
+/** Lists the shapes a box's rows lead to, in order, with their keys. */
+function childShapes(shape: MergedShape): [string, MergedShape][] {
 	return rowsOf(shape)
 		.fields.slice(0, ROWS_SHOWN)
-		.flatMap(([k, f]) => {
+		.flatMap(([k, f]): [string, MergedShape][] => {
 			const inner = k === '' ? undefined : boxedShape(f);
-			return inner ? [inner] : [];
+			return inner ? [[k, inner]] : [];
 		});
 }
 
@@ -244,16 +231,16 @@ export function firstShapes(root: Field): Set<MergedShape> {
 	const drawn = new Set<MergedShape>();
 	const top = boxedShape(root);
 	if (!top) return drawn;
-	type Entry = { shape: MergedShape; above: (ObjectShape | undefined)[] };
+	type Entry = { shape: MergedShape; key?: string; above: Above[] };
 	let level: Entry[] = [{ shape: top, above: [] }];
 	for (let depth = 0; level.length; depth++) {
 		if (depth > 1 && drawn.size + level.length > FIRST_BOXES) break;
 		for (const e of level) drawn.add(e.shape);
 		level = level.flatMap((e) => {
-			const above = [objectIn(e.shape), ...e.above];
+			const above = [{ object: objectIn(e.shape), key: e.key }, ...e.above];
 			return childShapes(e.shape)
-				.filter((s) => repeated(s, above) < 0)
-				.map((shape) => ({ shape, above }));
+				.filter(([key, s]) => repeated(s, key, above) < 0)
+				.map(([key, shape]) => ({ shape, key, above }));
 		});
 	}
 	return drawn;
@@ -360,34 +347,18 @@ export function layOut(
 			b = boxes[b].from?.box
 		)
 			line.push(b);
-		const above = line.map((b) => objectIn(boxes[b].shape));
+		const above = line.map((b) => ({
+			object: objectIn(boxes[b].shape),
+			key: boxes[b].key
+		}));
 		rows.forEach((row, r) => {
 			// A row of a list's or map's own values (key '') is the box itself, not a child.
 			const inner = row.key === '' ? undefined : boxedShape(row.field);
 			if (!inner) return;
-			// Recursion: the same kind as a box above points back to it rather than drawing it.
-			const back = repeated(
-				inner,
-				above,
-				row.key,
-				line.map((b) => boxes[b].key)
-			);
+			// Recursion: points back to the box it repeats rather than drawing it again.
+			const back = repeated(inner, row.key, above);
 			if (back >= 0) {
 				row.back = line[back];
-				return;
-			}
-			// One of a kind drawn elsewhere (an API's inline schema, one of its schemas): points
-			// there too, by the stricter test.
-			const o = objectIn(inner);
-			// Never a form no value takes: nothing is drawn there to point to.
-			const elsewhere = o
-				? boxes.findIndex((b) => {
-						const k = b.form === undefined ? objectIn(b.shape) : undefined;
-						return k !== undefined && (k === o || fitsIn(o, k));
-					})
-				: -1;
-			if (elsewhere >= 0) {
-				row.back = elsewhere;
 				return;
 			}
 			if (!drawn.has(inner)) {
