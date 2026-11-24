@@ -28,8 +28,9 @@
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
 	import { ParsedText } from './parsed-text.svelte.ts';
+	import { ShownDoc } from './shown-doc.svelte.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
-	import { Exporting, type Compared } from './exporting.svelte.ts';
+	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
@@ -48,7 +49,6 @@
 		fieldNamesOf,
 		parseHints,
 		sameHints,
-		type Hints,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
 	import {
@@ -255,18 +255,20 @@
 	/** Finds the line between the main area's panes, where there is one. */
 	const splitterEl = () =>
 		mainEl?.querySelector<HTMLElement>(':scope > [role=separator]') ?? null;
-	/**
-	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only they
-	 * can play it, so it isn't kept for the next visit, when they're gone.
-	 */
-	let aboutOpened = $state<string>();
+
+	/** Holds the reader's files and folders on disk. */
+	const ws = new Workspace();
+	/** Holds what the editor's text reads as. */
+	const parsed = new ParsedText();
+	/** Holds what belongs to the document shown: the files it came from, its example, its names. */
+	const shown = new ShownDoc(ws, allExamples, parsed, initialExample);
 	/**
 	 * The document is that text, made from the files' tags: it exists only as a preview. Editing
 	 * the text changes nothing in the files, so no Data tab; the main area shows the preview alone,
 	 * and the reader's panes come back with the next document.
 	 */
 	const madeFromFiles = $derived(
-		aboutOpened !== undefined && text === aboutOpened
+		shown.aboutOpened !== undefined && text === shown.aboutOpened
 	);
 	/**
 	 * Picks the panes as shown: the reader's, or the preview alone for a document made from files. A
@@ -301,22 +303,10 @@
 			editors.tab === 'data' ? 'hints' : 'data'
 		)
 	);
-	/** Holds the example the editor still matches; '' once the text is edited away from it. */
-	let exampleId = $state(initialExample?.id ?? '');
-	/**
-	 * Holds the example last picked, edited or not, until something else opens: the files beside it are
-	 * what its data names by path (a music block's songs).
-	 */
-	let besideExample = $state.raw(initialExample);
-	/** Holds the text of the picked example; undefined while it is still loading. */
-	let loadedText: string | undefined;
 	/** Holds the picked example's own hints, to tell the reader's changes from them and to reset to. */
 	let exampleHints = $state<string>();
 	/** Names where an example's hints, as this browser changed them, are kept: they come back with it. */
 	const exampleHintsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
-
-	/** Holds the reader's files and folders on disk. */
-	const ws = new Workspace();
 
 	/** Remembers the last text put in the editor whole, by opening an example or a file rather than typing. */
 	let arrived: string | undefined;
@@ -333,8 +323,6 @@
 		(sidecar, src) => inBackground(onDisk.saveBeside(sidecar, src))
 	);
 
-	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
-	let comparison = $state.raw<Compared>();
 	/**
 	 * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
 	 * starts with one), which the editor drops, so the example would read as edited away.
@@ -361,39 +349,27 @@
 	 * name, and the banners about them. Leaves `ws.current` to the caller, as `ws.load` sets it.
 	 */
 	function forgetShown() {
-		opened = [];
-		openedFolder = undefined;
-		openedName = '';
-		aboutOpened = undefined;
-		comparison = undefined;
-		guessed = [];
-		exampleId = '';
-		besideExample = undefined;
-		loadedText = undefined;
-		linkedHeading = undefined;
-		skippedFiles = [];
-		comparedProblems = [];
+		shown.forget();
 		onDisk.forget();
-		fromBytes = undefined;
-		documentHints = undefined;
 		folders.leave();
 		folders.failure = undefined;
 	}
 
 	function apply(l: LoadedExample) {
-		comparison = l.files && {
+		shown.comparison = l.files && {
 			files: l.files,
 			text: l.text,
 			hints: l.hints
 		};
-		guessed = [];
+		shown.guessed = [];
 		const body = editorText(l.text);
-		loadedText = body;
+		shown.loadedText = body;
 		showContent({ ...l, text: body });
 		exampleHints = l.hints;
-		hintsText = (exampleId && load(exampleHintsKey(exampleId))) || l.hints;
+		hintsText =
+			(shown.exampleId && load(exampleHintsKey(shown.exampleId))) || l.hints;
 		arrivedHints = hintsText;
-		documentHints = l.documentHints;
+		shown.documentHints = l.documentHints;
 	}
 
 	/** Marks a visit opened by the browser extension to show a response it captured: that wins over the rest. */
@@ -411,7 +387,7 @@
 				if (ws.current || handedOff) return;
 				if (savedText === null) apply(l);
 				else {
-					loadedText = editorText(l.text);
+					shown.loadedText = editorText(l.text);
 					exampleHints = l.hints;
 				}
 			},
@@ -424,18 +400,15 @@
 		const d = await ws.load(at);
 		if (!d) return;
 		forgetShown();
-		skippedFiles = d.unreadable ?? [];
+		shown.skippedFiles = d.unreadable ?? [];
 		showLoaded(d);
 		editors.tab = 'data';
 	}
 
-	/** Holds the heading a link named in the file it opened, for the preview to scroll to. */
-	let linkedHeading = $state<{ fragment: string }>();
-
 	/** Opens a file in the open document's folder from a link, at the heading it names. */
 	async function openLinked(id: string, path: string, fragment?: string) {
 		await openDoc({ id, path });
-		linkedHeading = fragment ? { fragment } : undefined;
+		shown.linkedHeading = fragment ? { fragment } : undefined;
 	}
 
 	/**
@@ -482,8 +455,8 @@
 
 	/** Shows the open file as read from disk: on opening it, and again when it changed there. */
 	function showLoaded(d: Loaded) {
-		readFromBytes(d.file);
-		guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
+		shown.readFromBytes(d.file);
+		shown.guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
 		onDisk.read(d);
 		showContent(d);
 	}
@@ -492,7 +465,7 @@
 	const onDisk = new FileOnDisk(ws, {
 		text: () => text,
 		show: showLoaded,
-		guessed: (files) => (guessed = files)
+		guessed: (files) => (shown.guessed = files)
 	});
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
@@ -526,7 +499,7 @@
 				await ws.init();
 				// The reader may have opened something while the folders were listing: keep it.
 				const waiting =
-					linkedFile && !handedOff && !ws.current && !opened.length
+					linkedFile && !handedOff && !ws.current && !shown.opened.length
 						? await linkWait.tryOpen(linkedFile)
 						: undefined;
 				// A link to a folder shows it once the folders are listed.
@@ -540,7 +513,7 @@
 					&& !handedOff
 					&& !linkedExample
 					&& !ws.current
-					&& !exampleId
+					&& !shown.exampleId
 				)
 					await openDoc(lastFile);
 				linkWait.wait(waiting);
@@ -566,7 +539,7 @@
 	});
 	/** Holds a link's file in a folder that couldn't open yet, until the reader opens something else. */
 	const linkWait = new WaitingLink(ws, openDoc, () =>
-		JSON.stringify([ws.current ?? null, exampleId, opened.length])
+		JSON.stringify([ws.current ?? null, shown.exampleId, shown.opened.length])
 	);
 
 	async function pickExample(id: string) {
@@ -574,29 +547,18 @@
 		if (!e) return;
 		ws.current = undefined;
 		forgetShown();
-		exampleId = id;
-		besideExample = e;
+		shown.exampleId = id;
+		shown.besideExample = e;
 		try {
 			const l = await loadExample(e);
-			if (exampleId === id) apply(l);
+			if (shown.exampleId === id) apply(l);
 		} catch {
 			toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' });
 		}
 	}
 
-	/** Lists the files that couldn't be read as JSON on the last open or drop. */
-	let skippedFiles = $state<SkippedFile[]>([]);
-	/** Lists what the labels files compared along with the data say wrong: their wording in the comparison is gone. */
-	let comparedProblems = $state<SkippedFile[]>([]);
 	let dropping = $state(false);
 	let fileInput: HTMLInputElement;
-
-	/** Holds the files last opened or dropped, kept to read one again in another encoding. */
-	let opened = $state.raw<ReadFile[]>([]);
-	/** Names the folder they are, when they were played together from one (see showFiles). */
-	let openedFolder = $state<string>();
-	/** Lists shown files whose encoding was guessed or picked rather than known. */
-	let guessed = $state.raw<ReadFile[]>([]);
 
 	async function openFiles(list: FileList | File[], folder?: string) {
 		const { read, unreadable } = await readFiles(list, ws.textLocale);
@@ -633,13 +595,15 @@
 		if (ws.current) {
 			const f = ws.readAs(encoding);
 			if (!f) return;
-			guessed = [f];
+			shown.guessed = [f];
 			onDisk.text = f.decoded.text;
 			arrived = f.decoded.text;
 			text = f.decoded.text;
 			return;
 		}
-		showFiles(opened.map((f) => (f.name === name ? readAs(f, encoding) : f)));
+		showFiles(
+			shown.opened.map((f) => (f.name === name ? readAs(f, encoding) : f))
+		);
 	}
 
 	/**
@@ -653,10 +617,10 @@
 	) {
 		// None could be read: what is shown stays, and the reader learns why.
 		if (read.length === 0) {
-			skippedFiles = unreadable;
+			shown.skippedFiles = unreadable;
 			return;
 		}
-		if (read.length === 1) readFromBytes(read[0]);
+		if (read.length === 1) shown.readFromBytes(read[0]);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
 		const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
 		if (misnamed.length)
@@ -677,7 +641,7 @@
 			(f) => !isLabelsFile(f.name) && !isSchemaOfAnother(f.name, names)
 		);
 		if (files.length === 0) {
-			if (unreadable.length) skippedFiles = unreadable;
+			if (unreadable.length) shown.skippedFiles = unreadable;
 			return;
 		}
 		const c = combineFiles([
@@ -686,20 +650,20 @@
 		]);
 		const skipped = [...unreadable, ...c.skipped];
 		if (!c.text) {
-			skippedFiles = skipped;
+			shown.skippedFiles = skipped;
 			return;
 		}
 		ws.current = undefined;
 		forgetShown();
 		// One file read from its bytes keeps what it states; files compared together don't.
-		if (read.length === 1) documentHints = read[0].hints;
-		opened = read;
-		openedFolder = folder;
-		guessed = read.filter((f) => uncertain(f.decoded));
-		skippedFiles = skipped;
+		if (read.length === 1) shown.documentHints = read[0].hints;
+		shown.opened = read;
+		shown.openedFolder = folder;
+		shown.guessed = read.filter((f) => uncertain(f.decoded));
+		shown.skippedFiles = skipped;
 		// One data file keeps its labels files as they are: their problems come with the rest beside it.
-		comparedProblems = c.sources.length > 1 ? c.problems : [];
-		comparison =
+		shown.comparedProblems = c.sources.length > 1 ? c.problems : [];
+		shown.comparison =
 			c.sources.length > 1
 				? {
 						files: read,
@@ -707,8 +671,8 @@
 						hints: c.hints ?? ''
 					}
 				: undefined;
-		openedName = folder ?? files.map((f) => fileStem(f.name)).join(' + ');
-		aboutOpened = read.some((f) => f.value) ? c.text : undefined;
+		shown.openedName = folder ?? files.map((f) => fileStem(f.name)).join(' + ');
+		shown.aboutOpened = read.some((f) => f.value) ? c.text : undefined;
 		const folderLabels = c.labels.folders ?? [];
 		showContent({
 			text: c.text,
@@ -727,11 +691,11 @@
 		ws,
 		{
 			text: () => text,
-			exampleId: () => exampleId,
+			exampleId: () => shown.exampleId,
 			showListing: (rows, hints, name) => {
 				ws.current = undefined;
 				forgetShown();
-				openedName = name;
+				shown.openedName = name;
 				showContent({ text: '', hints });
 				showValue(rows, hints);
 			},
@@ -744,7 +708,7 @@
 			},
 			openDoc,
 			openExample: (id) => {
-				exampleId = id;
+				shown.exampleId = id;
 				return pickExample(id);
 			},
 			showFiles,
@@ -793,7 +757,7 @@
 	async function showAddress(a: Address) {
 		const e = a.example && exampleFromLink(allExamples, a.example);
 		if (e) {
-			exampleId = e.id;
+			shown.exampleId = e.id;
 			await pickExample(e.id);
 			return;
 		}
@@ -807,41 +771,12 @@
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
-	/** Holds what the editor's text reads as. */
-	const parsed = new ParsedText();
-
-	/** Names the open file: in a folder by its path, a single file by its own. */
-	const currentName = $derived.by(() => {
-		const at = ws.current;
-		if (!at) return undefined;
-		if (at.path !== undefined) return baseName(at.path);
-		return ws.openedOf(at.id)?.entry.name;
-	});
-	/** Holds a single-file example's own file name (`33-claude-md-with-a-soundtrack.md`); a folder example has none. */
-	const exampleFileName = $derived(
-		allExamples.find((e) => e.id === exampleId)?.file
-	);
-	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
-	const shownName = $derived(
-		currentName
-			?? exampleFileName
-			?? (exampleId
-				? `${exampleId}.${parsed.format === 'csv' && parsed.tabs ? 'tsv' : parsed.format}`
-				: (openedFolder
-					?? (opened.map((f) => f.name).join(' + ') || undefined)))
-	);
-	/** Holds the shown file's name, for what only a name says: a `.md` file is markdown. */
-	const dataName = $derived(
-		currentName
-			?? exampleFileName
-			?? (opened.length === 1 ? opened[0].name : undefined)
-	);
 	/** Source code shows as its text: the editor neither colours it as data nor formats it as JSON. */
-	const codeFile = $derived(!!dataName && isCodeFile(dataName));
+	const codeFile = $derived(!!shown.dataName && isCodeFile(shown.dataName));
 	/** Picks what the data editor colours the text as. */
 	const dataLanguage = $derived.by((): EditorLanguage => {
 		if (codeFile) {
-			const ext = dataName && extensionOf(dataName);
+			const ext = shown.dataName && extensionOf(shown.dataName);
 			return ext === 'css' || ext === 'sql' ? ext : 'plaintext';
 		}
 		return parsed.format === 'json'
@@ -852,31 +787,19 @@
 			: 'plaintext';
 	});
 
-	/**
-	 * Holds a document that shows as a value rather than as the editor's text: a file read from its
-	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a
-	 * folder's rows, with no text at all.
-	 */
-	let fromBytes: { text: string; value: unknown } | undefined;
-	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other hint. */
-	let documentHints = $state.raw<Hints>();
 	/** Shows `value` with `hints` as the document, the editor's text left empty: a folder's table. */
 	function showValue(value: unknown, hints: string) {
-		fromBytes = { text: '', value };
+		shown.fromBytes = { text: '', value };
 		applyHints(hints);
 		parse(text);
 	}
 	/** A pane on a document made from files shows Hints for Data; its choice comes back after. */
 	const tabOf = (pane: Editors): Tab =>
 		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
-	function readFromBytes(f: ReadFile | undefined) {
-		if (f?.value) fromBytes = { text: f.decoded.text, value: f.value };
-		documentHints = f?.hints;
-	}
 
 	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
-		parsed.read(src, dataName, fromBytes, () => parse(text));
+		parsed.read(src, shown.dataName, shown.fromBytes, () => parse(text));
 	}
 
 	/**
@@ -999,7 +922,7 @@
 	const findingName = $derived(
 		finding === peekFind
 			? folders.peeking?.doc.name
-			: (folders.trail.at(-1)?.name ?? shownName)
+			: (folders.trail.at(-1)?.name ?? shown.shownName)
 	);
 	/** Notes which pane a click or the keyboard went into, for the status bar's find. */
 	function notePane(e: Event) {
@@ -1027,7 +950,7 @@
 		else remove(STORE.hintReference);
 	});
 	$effect(() => {
-		void shownName;
+		void shown.shownName;
 		cursorPath = undefined;
 	});
 	function showInPreview(offset: number) {
@@ -1057,11 +980,12 @@
 		(src) => (src === arrived ? 0 : 150 + Math.min(1000, src.length / 20_000)),
 		(src) => {
 			parseWithOwnHints(src);
-			if (loadedText !== undefined && src !== loadedText) exampleId = '';
+			if (shown.loadedText !== undefined && src !== shown.loadedText)
+				shown.exampleId = '';
 			// Not kept (too big, storage full, or about files the next visit won't have): the older
 			// text mustn't come back on the next visit.
 			if (
-				src === aboutOpened
+				src === shown.aboutOpened
 				|| src.length > MAX_SAVED_CHARS
 				|| !trySave(STORE.text, src)
 			)
@@ -1072,9 +996,9 @@
 	// What the text reads as depends on its file's name too (`.md` is markdown). The last visit's
 	// file comes back after its saved text was read, under no name, and with the same text, which
 	// the parse above never reads again: a new name reads it again.
-	let parsedName = untrack(() => dataName);
+	let parsedName = untrack(() => shown.dataName);
 	$effect(() => {
-		const name = dataName;
+		const name = shown.dataName;
 		if (name === parsedName) return;
 		parsedName = name;
 		untrack(() => parseWithOwnHints(text));
@@ -1107,7 +1031,7 @@
 			save(STORE.hints, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
 			if (!hints.invalid) inBackground(onDisk.saveBeside('hints', src));
-			const id = untrack(() => exampleId);
+			const id = untrack(() => shown.exampleId);
 			const own = untrack(() => exampleHints);
 			if (id && own !== undefined) {
 				if (sameHints(src, own)) remove(exampleHintsKey(id));
@@ -1134,7 +1058,8 @@
 	// this browser: a file written into the folder for a column sorted would litter it. A file
 	// waits for Save to hints, unless the reader chose to save at once.
 	const keepsView = $derived(
-		(!!exampleId || !!folders.onShow || display.savesView) && !hints.invalid
+		(!!shown.exampleId || !!folders.onShow || display.savesView)
+			&& !hints.invalid
 	);
 	$effect(() => {
 		const edits = viewEdits;
@@ -1150,14 +1075,14 @@
 		return () => clearTimeout(id);
 	});
 	const exampleChanged = $derived(
-		!!exampleId
+		!!shown.exampleId
 			&& exampleHints !== undefined
 			&& !sameHints(hintsText, exampleHints)
 	);
 	function resetExample() {
 		if (exampleHints === undefined) return;
 		hintsText = exampleHints;
-		remove(exampleHintsKey(exampleId));
+		remove(exampleHintsKey(shown.exampleId));
 		previewRun++;
 	}
 
@@ -1177,7 +1102,7 @@
 	syncAddress({
 		ready: () => !restoring,
 		shown: () => {
-			const e = allExamples.find((x) => x.id === exampleId);
+			const e = allExamples.find((x) => x.id === shown.exampleId);
 			return {
 				example: linkWait.waiting || !e ? undefined : exampleLink(e),
 				inFolder: linkWait.waiting?.link ?? shownInFolder,
@@ -1188,7 +1113,7 @@
 		},
 		show: showAddress
 	});
-	$effect(() => save(STORE.example, exampleId));
+	$effect(() => save(STORE.example, shown.exampleId));
 	$effect(() => save(STORE.tab, editors.tab));
 	$effect(() => save(STORE.tab2, editors2.tab));
 	/** A shown editor pane has the data open. */
@@ -1217,37 +1142,27 @@
 			schemaFiles: schemaRefFiles,
 			language,
 			names: {
-				data: currentName ?? 'data.json',
+				data: shown.currentName ?? 'data.json',
 				folderLabels: labels.folderNames
 			}
 		})
 	);
 	/** Lists what the files beside the data say wrong, but the labels file being edited: its errors show apart. */
 	const sidecarProblems = $derived.by(() => {
-		const names = sidecarNames(currentName ?? 'data.json');
+		const names = sidecarNames(shown.currentName ?? 'data.json');
 		const edited = labels.editsOwn
 			? names.ownLabels
 			: names.labels(labels.lang);
 		return [
-			...comparedProblems,
+			...shown.comparedProblems,
 			...fromSidecars.problems.filter((p) => p.name !== edited)
 		];
 	});
 	const shownHints = $derived(fromSidecars.hints);
 	/** Holds what goes under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(
-		withComments(parsed.comments, fromSidecars.schemaHints, documentHints)
+		withComments(parsed.comments, fromSidecars.schemaHints, shown.documentHints)
 	);
-	/** Holds the names of the files last opened by picking or dropping, for naming an export. */
-	let openedName = $state('');
-	const docName = $derived(
-		(currentName && fileStem(currentName))
-			|| allExamples.find((e) => e.id === exampleId)?.name
-			|| openedName
-			|| 'Arbitrary UI'
-	);
-	/** Holds the name printed under the document, and carried in an export for its print. */
-	const printedName = $derived(currentName || docName);
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
 		hints: shownHints,
@@ -1263,7 +1178,9 @@
 		fonts
 	});
 	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
-	const exportName = $derived(dataName ?? `${docName}.${parsed.format}`);
+	const exportName = $derived(
+		shown.dataName ?? `${shown.docName}.${parsed.format}`
+	);
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
 		ws,
@@ -1281,13 +1198,13 @@
 				ownLabels: labels.ownText,
 				folderLabels: labels.folderTexts
 			},
-			title: pageTitle(shownHints, docName),
-			printedName,
+			title: pageTitle(shownHints, shown.docName),
+			printedName: shown.printedName,
 			settings,
 			format: parsed.format,
 			error: parsed.error,
 			underHints,
-			comparison
+			comparison: shown.comparison
 		}),
 		(schema) => {
 			schemaText = schema;
@@ -1561,7 +1478,7 @@
 			{#if ws.current}
 				<DiskNotices
 					{onDisk}
-					name={printedName}
+					name={shown.printedName}
 				/>
 			{/if}
 			<!-- A folder on show has no open file: these never show with the ones above. -->
@@ -1571,9 +1488,9 @@
 			{#each folders.notices as notice (notice)}
 				<Banner tone="note">{notice}</Banner>
 			{/each}
-			{#if guessed.length}
+			{#if shown.guessed.length}
 				<EncodingNotice
-					files={guessed}
+					files={shown.guessed}
 					saving={!!ws.current}
 					onpick={pickEncoding}
 				/>
@@ -1591,10 +1508,10 @@
 					{/snippet}
 				</Banner>
 			{/if}
-			{#if skippedFiles.length}
+			{#if shown.skippedFiles.length}
 				<SkippedFiles
-					files={skippedFiles}
-					ondismiss={() => (skippedFiles = [])}
+					files={shown.skippedFiles}
+					ondismiss={() => (shown.skippedFiles = [])}
 				/>
 			{/if}
 			{#if exporting.schemaMade && exporting.schemaMade.of === exportName}
@@ -1632,30 +1549,30 @@
 			onkeydown={upAFolder}
 		>
 			{#if first}
-				<PrintedName name={printedName} />
+				<PrintedName name={shown.printedName} />
 			{/if}
 			{#if parsed.hasValue}
-				{@const shown = folders.onShow}
+				{@const onShow = folders.onShow}
 				<!-- Out into the pane's padding, so a theme's background fills the pane;
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
 						value={parsed.value}
-						actionTiles={shown?.id === HOME_FOLDER ? isHomeTile : undefined}
+						actionTiles={onShow?.id === HOME_FOLDER ? isHomeTile : undefined}
 						tableTools={first
-						&& shown
+						&& onShow
 						&& folders.modesAt
 						&& folders.modesAt.id !== HOME_FOLDER
 							? folderTools
 							: undefined}
 						onviewedits={(e) => (viewEdits = e)}
-						openLink={shown
+						openLink={onShow
 							? // A row's name opens by its commands (Enter, Shift+Enter); a click they don't take (Ctrl) opens nothing.
 								() => ({ failed: true })
 							: openLinkedFile}
 						rowCommands={folders.rowCommands}
 						pickedCommands={folders.pickedCommands}
 						groupCommands={folders.groupCommands}
-						atHeading={linkedHeading}
+						atHeading={shown.linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
 						paging={settings.paging}
@@ -1671,12 +1588,12 @@
 						log={parsed.format === 'log'}
 						ownSearch={false}
 						{webMedia}
-						localFile={shown
-							? (path) => folders.inShownFolder(shown, path)
+						localFile={onShow
+							? (path) => folders.inShownFolder(onShow, path)
 							: async (path) =>
-									opened.find((f) => f.name === path)?.file
+									shown.opened.find((f) => f.name === path)?.file
 									?? (await ws.fileBeside(path))
-									?? (await exampleFile(besideExample, path))}
+									?? (await exampleFile(shown.besideExample, path))}
 						class="preview-fill"
 					/>{/key}
 			{:else}
@@ -1760,7 +1677,7 @@
 		</h1>
 		<HeaderName
 			{folders}
-			name={shownName}
+			name={shown.shownName}
 			path={ws.current?.path}
 		/>
 		{#if dataShown && cursorPath?.length}

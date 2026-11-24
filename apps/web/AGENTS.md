@@ -14,6 +14,7 @@ running + building: [docs/development.md](../../docs/development.md).
 **App page (`src/routes/app/`)**
 
 - what the editor's text reads as (value, format, error, duplicate keys, CSV problems): `parsed-text.svelte.ts` (`ParsedText`).
+- what belongs to the document shown (files it came from, its example, what to say about it, its names): `shown-doc.svelte.ts` (`ShownDoc`). `forget()` puts back every field when something else opens: a new field goes into its `BLANK`.
 - open file + its copy on disk (save, re-read on change, conflict with unsaved edits, file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
 - what the address names (example, folder file, layout) + reading/writing it: `address.ts`. keeping it in step with what shows, and Back + Forward: `syncAddress` in `address-sync.svelte.ts`. a link's file whose folder can't be read yet, until it opens or something else shows: `WaitingLink` in `waiting-link.svelte.ts`, its banner `LinkedFileBar.svelte`.
