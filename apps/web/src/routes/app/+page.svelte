@@ -16,6 +16,8 @@
 	import StatusBar from './StatusBar.svelte';
 	import FolderTools from './FolderTools.svelte';
 	import ClickedFileBar from './ClickedFileBar.svelte';
+	import HeaderName from './HeaderName.svelte';
+	import CursorPlace from './CursorPlace.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -39,7 +41,6 @@
 	import {
 		fieldNamesOf,
 		parseHints,
-		pathPattern,
 		sameHints,
 		type Hints,
 		type Path
@@ -107,7 +108,6 @@
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
-	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
@@ -116,8 +116,6 @@
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -1913,65 +1911,17 @@
 				<Logo class="logo" />Arbitrary UI
 			</a>
 		</h1>
-		{#if folders.trail.length}
-			<nav
-				id="trail"
-				class="trail"
-				aria-label={t('app.folderPath')}
-			>
-				<ol>
-					{#each folders.trail as step, i (i)}
-						<li>
-							{#if step.folder}
-								{@const to = step.folder}
-								<button
-									class="link"
-									onclick={() => folders.show(to.id, to.dir)}
-								>
-									{step.name}
-								</button>
-							{:else}
-								<span
-									aria-current="page"
-									use:tooltip={ws.current?.path}
-								>
-									{step.name}
-								</span>
-							{/if}
-						</li>
-					{/each}
-				</ol>
-			</nav>
-		{:else if shownName}
-			<span
-				class="file-name"
-				use:tooltip={ws.current?.path}
-			>
-				{shownName}
-			</span>
-		{/if}
+		<HeaderName
+			{folders}
+			name={shownName}
+			path={ws.current?.path}
+		/>
 		{#if dataShown && cursorPath?.length}
-			{@const at = pathPattern(cursorPath)}
-			{@const named =
-				parsed.value instanceof MarkdownDoc
-					? markdownPlaceName(parsed.value, cursorPath, (p) =>
-							typeof p === 'number'
-								? t('find.item', { n: formatCount(p + 1, format.locale) })
-								: p
-						)
-					: undefined}
-			<button
-				class="icon-button cursor-path"
-				class:named
-				use:tooltip={named
-					? t('app.cursorSectionTitle', { path: at })
-					: t('app.cursorPathTitle')}
-				onclick={(e) => {
-					copyText(at, e.currentTarget);
-				}}
-			>
-				{named ?? at}
-			</button>
+			<CursorPlace
+				path={cursorPath}
+				value={parsed.value}
+				locale={format.locale}
+			/>
 		{/if}
 
 		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,
@@ -2278,30 +2228,6 @@
 			height: 1.25rem;
 			border-radius: var(--radius-sm);
 		}
-		.file-name,
-		.cursor-path {
-			display: none;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
-			font-family: var(--font-mono);
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			@media (width >= 80rem) {
-				display: inline;
-			}
-		}
-		.file-name {
-			color: var(--color-muted);
-		}
-		.cursor-path {
-			min-width: 0;
-			padding: 0 0.25rem;
-			/* A markdown document's place, by its headings. */
-			&.named {
-				font-family: var(--font-sans);
-			}
-		}
 
 		.file-input {
 			display: none;
@@ -2329,39 +2255,6 @@
 			display: flex;
 			flex-direction: column;
 			min-height: 0;
-		}
-		/* Where what shows sits, in the top bar: the folders first, each a click from showing. */
-		.trail {
-			min-width: 0;
-			overflow: hidden;
-			& ol {
-				display: flex;
-				align-items: center;
-				min-width: 0;
-			}
-			/* The folders give way first, so what shows keeps its name longest. */
-			& li {
-				display: flex;
-				flex-shrink: 4;
-				min-width: 0;
-				white-space: nowrap;
-				&:last-child {
-					flex-shrink: 1;
-				}
-			}
-			& li + li::before {
-				content: '›';
-				padding-inline: 0.375rem;
-				color: var(--color-muted);
-			}
-			& .link,
-			& [aria-current] {
-				overflow: hidden;
-				text-overflow: ellipsis;
-			}
-			& .link {
-				color: var(--color-muted);
-			}
 		}
 		/* What's restoring, and the way on without it at the end of the strip. */
 		.app :global(.restoring) {
