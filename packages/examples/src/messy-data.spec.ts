@@ -3,7 +3,7 @@ import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from './index';
 
-/** Parses an example of the Damaged data category as the app opens it. */
+/** Parses an example of the Messy data category as the app opens it. */
 async function open(id: string) {
 	const e = examples().find((x) => x.id === id)!;
 	const text = (await loadExample(e)).text;
@@ -11,7 +11,7 @@ async function open(id: string) {
 }
 const rows = (value: unknown) => value as Record<string, unknown>[];
 
-describe('the Damaged data examples show what they are about', () => {
+describe('the Messy data examples show what they are about', () => {
 	it('cut-short query results: JSON closed up, the cut value named; base64 too', async () => {
 		const results = rows((await open('79-cut-short-query-results')).value);
 		const encoded = results.map((r) => formatValue('sample', r.sample).encoded);

@@ -29,13 +29,13 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
 
 - `npm run examples` runs `scripts/generate-examples.ts` (repo root's `scripts/`). edit the script, not the files it writes.
   - rerun writes identical files: made-up data from `scripts/lib/random-data.ts`, text formats from `scripts/lib/text-formats.ts`.
-- script's `examples` array lists each as `{ file, data | text | raw | files, hints, css, labels, schema, schemaFiles }`. loop after it writes them through repo's Prettier config. `damagedData()` supplies `12-damaged-data/`.
+- script's `examples` array lists each as `{ file, data | text | raw | files, hints, css, labels, schema, schemaFiles }`. loop after it writes them through repo's Prettier config. `messyData()` supplies `12-messy-data/`.
 - `HUGE` names 100k-row `01-tables/07-huge-table.json`: written unformatted + gitignored -> fresh clone runs `npm run examples` once.
   - `scripts/repo/huge-example.spec.ts` holds it ignored + uncommitted.
   - `scripts/lib/huge-table.ts` reads it for checks + benchmarks.
 - after its own examples, script runs each package's `scripts/generate-examples.ts` (`packages/music/scripts/`) - plugin's examples live in its package.
 - core's schema inference + hint formatting load through Vite's `runnerImport` - they use Svelte runes.
-- `.prettierignore` skips `12-damaged-data/` + `13-markdown/` -> damaged data stays damaged, each markdown syntax stays as its tools write it.
+- `.prettierignore` skips `12-messy-data/` + `13-markdown/` -> messy data stays messy, each markdown syntax stays as its tools write it.
 
 ## Rules here
 
@@ -52,7 +52,7 @@ All specs here run in node: `npx vitest run --project examples`.
 - `labels.spec.ts`: shared labels files.
 - `schema-from-data.spec.ts`: schema inferred from each example validates it, except the exceptions it counts.
 - `added-fields.spec.ts`: copy with added fields over `65-orders-with-added-columns` + exchange-rates example.
-- `damaged-data.spec.ts`: `12-damaged-data` examples read as they claim.
+- `messy-data.spec.ts`: `12-messy-data` examples read as they claim.
 - `plugin-examples.spec.ts`: plugin's examples listed in their category's place.
 
 Specs elsewhere that read examples (find: `grep -rl "examples/src/index\|@arbitrary-ui/examples" packages apps scripts`):

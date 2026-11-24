@@ -10,7 +10,7 @@ import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
 import orders from '@arbitrary-ui/examples/01-tables/01-orders.json';
 import nested from '@arbitrary-ui/examples/01-tables/02-orders-with-nested-objects.json';
-import mixed from '@arbitrary-ui/examples/02-objects/13-mixed-bag.json';
+import problemChild from '@arbitrary-ui/examples/12-messy-data/08-problem-child.json';
 import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -350,7 +350,7 @@ describe('what a reader opens', () => {
 
 	describe('in the outline', () => {
 		renderOnce(async () => {
-			await renderView(Outline, { value: mixed });
+			await renderView(Outline, { value: problemChild });
 			await expect
 				.poll(() => document.querySelectorAll('[data-outline]').length)
 				.toBeGreaterThan(3);

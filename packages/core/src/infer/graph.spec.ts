@@ -5,7 +5,15 @@ import { edgeTable, graphOf, idsIn, PAIR_ROWS, pairedColumns } from './graph';
 const example = async (name: string) =>
 	JSON.parse(await exampleText(`${name}.json`));
 const flights = await example('08-graphs/55-flights');
-const thread = await example('08-graphs/56-comment-thread');
+/** Holds comments as a search API returns them: `objectID` as text, `parent_id` a number, the first ones answering the story. */
+const thread = {
+	hits: [4107, 4110, 4113, 4116, 4119].map((id, i) => ({
+		author: ['ann', 'bo', 'cy', 'di', 'ed'][i],
+		objectID: String(id),
+		parent_id: i < 2 ? 4100 : [4107, 4110, 4113][i - 2],
+		story_id: 4100
+	}))
+};
 
 describe('graphs as graph tools write them', () => {
 	it.each([
@@ -200,7 +208,7 @@ describe('graphs in ordinary tables', () => {
 		it('make a tree whose top is the story they reply to', () => {
 			const g = edgeTable(comments, 'objectID', 'parent_id', 'author')!;
 			expect(g.tree).toBe(true);
-			expect([g.nodes.length, g.edges.length]).toEqual([65, 64]);
+			expect([g.nodes.length, g.edges.length]).toEqual([6, 5]);
 			const top = g.nodes.find((n) => n.id === '4100');
 			expect(top?.fields).toEqual({});
 			expect(g.nodes[0].label).toBe(comments[0].cells.author);

@@ -3305,56 +3305,6 @@ function flights() {
 	});
 }
 
-/** Generates a discussion thread from a search API: each comment names its parent, the first ones the story. */
-function commentThread() {
-	const r = random(56);
-	const story = 4100;
-	const start = Date.UTC(2026, 2, 9, 14);
-	const SAYINGS = [
-		'Local-first is the right default for anything holding customer data.',
-		'How does it handle a 200 MB export? That is where most viewers give up.',
-		'We paste API responses into a spreadsheet today. This would save an hour a week.',
-		'Does it read YAML comments? Our configs explain themselves in them.',
-		'The comparison view is the part I would pay for.',
-		'Chromium only is a dealbreaker for half my team.',
-		'Tried it on our logs: the stack traces stay with their lines, nice.',
-		'Why not just use jq?',
-		'Because jq does not draw a chart.'
-	];
-	const people = names(r, 24);
-	const hits: Record<string, unknown>[] = [];
-	for (let i = 0; i < 64; i++) {
-		const id = story + 7 + i * 3;
-		// Early comments answer the story; later ones mostly answer a recent comment.
-		const parent =
-			i < 4 || r.chance(0.2)
-				? story
-				: Number(hits[Math.max(0, i - 1 - Math.floor(r.small() * i))].objectID);
-		const at = start + i * 11 * MINUTE + r.int(0, 600) * 1000;
-		hits.push({
-			author: r.pick(people).replace(' ', '_').toLowerCase(),
-			comment_text: r.pick(SAYINGS),
-			created_at: `${new Date(at).toISOString().slice(0, 19)}Z`,
-			created_at_i: at / 1000,
-			objectID: String(id),
-			parent_id: parent,
-			story_id: story,
-			story_title: 'Show: a viewer for any JSON, YAML or CSV',
-			_tags: ['comment', `story_${story}`]
-		});
-	}
-	return {
-		hits,
-		hitsPerPage: 1000,
-		nbHits: hits.length,
-		nbPages: 1,
-		page: 0,
-		params: `tags=comment%2Cstory_${story}&hitsPerPage=1000`,
-		processingTimeMS: 4,
-		query: ''
-	};
-}
-
 const XML_DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>';
 
 /**
@@ -4018,7 +3968,7 @@ const examples: Example[] = [
 	},
 	{ file: '01-tables/06-large-table', data: orders(2000) },
 	{ file: '01-tables/07-huge-table', data: orders(100_000) },
-	{ file: '02-objects/08-problem-child', text: problemText },
+	{ file: '12-messy-data/08-problem-child', text: problemText },
 	{
 		file: '03-text-and-encodings/09-json-in-a-string',
 		data: {
@@ -4145,21 +4095,6 @@ const examples: Example[] = [
 			]
 		},
 		labels: THING_NAME
-	},
-	{
-		file: '02-objects/13-mixed-bag',
-		data: {
-			nothing: null,
-			emptyList: [],
-			emptyObject: {},
-			numbers: Array.from({ length: 30 }, (_, i) => i * i),
-			mixed: [1, 'two', { three: 3 }, [4, 4], null, true],
-			events: [
-				{ type: 'login', at: '2026-10-15T08:00:00Z' },
-				{ kind: 'purchase', total: 49.5 },
-				{ message: 'Unknown event shape', level: 'warning' }
-			]
-		}
 	},
 	{
 		// i18n bundle: en is complete, fr misses a few keys, de misses more and has one en lacks.
@@ -5360,9 +5295,8 @@ const examples: Example[] = [
 	{ file: '08-graphs/52-volunteer-network', data: volunteerNetwork() },
 	{ file: '08-graphs/53-metro-map', data: metroMap() },
 	{ file: '08-graphs/54-research-network', data: researchNetwork() },
-	// Tables that are networks: shared airports, comments pointing at their parent.
+	// A table that is a network: flights between airports.
 	{ file: '08-graphs/55-flights', data: flights() },
-	{ file: '08-graphs/56-comment-thread', data: commentThread() },
 	{
 		file: '02-objects/57-kubernetes-manifests',
 		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
@@ -5378,7 +5312,7 @@ const examples: Example[] = [
 			'$.data.search.nodes[].__typename': { hidden: true }
 		}
 	},
-	...damagedData()
+	...messyData()
 ];
 
 /** Writes a file formatted by the repo's Prettier config, so regenerating doesn't fight `npm run format`. */
@@ -5457,8 +5391,8 @@ for (const pkg of readdirSync(join(import.meta.dirname, '..', 'packages'))) {
  * framed, commented, repeated, garbled) and still read. Each is the defect as a real tool
  * leaves it, on made-up data.
  */
-function damagedData(): Example[] {
-	const dir = '12-damaged-data';
+function messyData(): Example[] {
+	const dir = '12-messy-data';
 	return [
 		{ file: `${dir}/79-cut-short-query-results`, data: cutShortQueryResults() },
 		{ file: `${dir}/80-base64-from-a-database`, data: base64FromADatabase() },
