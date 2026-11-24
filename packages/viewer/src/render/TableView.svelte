@@ -3033,7 +3033,7 @@
 		}
 		.not-compared {
 			white-space: nowrap;
-			color: var(--color-faint);
+			color: var(--color-muted);
 		}
 
 		.details {

@@ -163,6 +163,7 @@ describe('the colour-blind-safe theme', () => {
 		'Price list changes',
 		'Translations',
 		'API versions',
+		'API responses with comparison rules',
 		'User profile',
 		'Problem child',
 		'Strings with content',

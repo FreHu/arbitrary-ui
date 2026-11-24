@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- "not compared" in a comparison is readable in every theme.
 - A workbook column formatted as a month and year shows as "Jan 2026", and a date column's menu offers the same.
 
 ## 2026-11-23
