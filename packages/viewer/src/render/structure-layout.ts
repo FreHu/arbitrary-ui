@@ -194,15 +194,36 @@ function objectIn(shape: MergedShape): ObjectShape | undefined {
 /**
  * Finds the recursion: the nearest of `above` (a box and those it hangs from, nearest first) that `shape`
  * repeats, as a schema inside a schema or a tree node's `children` do. Returns its index in `above`.
+ * Of the same kind isn't enough: a small object's few fields are in many a bigger one (Kubernetes'
+ * `matchLabels` {app, tier} in its `selector`, a `template` {metadata, spec} in the manifest). It
+ * repeats where the two are alike both ways, or where it is reached by a key that leads to one of
+ * those above again (`children` in `children`, `properties` in `properties`).
  */
 function repeated(
 	shape: MergedShape,
-	above: (ObjectShape | undefined)[]
+	above: (ObjectShape | undefined)[],
+	key?: string,
+	keysAbove: readonly (string | undefined)[] = []
 ): number {
 	const o = objectIn(shape);
 	if (!o) return -1;
-	return above.findIndex((a) => a && (a === o || sameKind(a, o)));
+	const byKey = key !== undefined && keysAbove.includes(key);
+	return above.findIndex(
+		(a) => a && (a === o || (sameKind(a, o) && (byKey || alike(a, o))))
+	);
 }
+
+/** Tells whether two objects each hold most of the other's fields. */
+function alike(a: ObjectShape, b: ObjectShape): boolean {
+	const held = (x: ObjectShape, y: ObjectShape) => {
+		let n = 0;
+		for (const k of x.fields.keys()) if (y.fields.has(k)) n++;
+		return n / Math.max(1, x.fields.size);
+	};
+	return held(a, b) >= ALIKE && held(b, a) >= ALIKE;
+}
+/** Sets the share of each other's fields two objects must hold to be one kind repeating. */
+const ALIKE = 0.8;
 
 /** Lists the shapes a box's rows lead to, in order. */
 function childShapes(shape: MergedShape): MergedShape[] {
@@ -345,7 +366,12 @@ export function layOut(
 			const inner = row.key === '' ? undefined : boxedShape(row.field);
 			if (!inner) return;
 			// Recursion: the same kind as a box above points back to it rather than drawing it.
-			const back = repeated(inner, above);
+			const back = repeated(
+				inner,
+				above,
+				row.key,
+				line.map((b) => boxes[b].key)
+			);
 			if (back >= 0) {
 				row.back = line[back];
 				return;

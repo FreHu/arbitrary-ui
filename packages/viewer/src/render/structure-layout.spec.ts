@@ -110,6 +110,44 @@ describe('structure layout', () => {
 		expect(children.child).toBeUndefined();
 	});
 
+	it('draws a small object whose few fields a bigger one above it has, rather than calling it that one', () => {
+		// Kubernetes manifests: a Service's selector names app and tier, a Deployment's selector
+		// holds matchLabels with the same two; a Deployment's template holds metadata and spec, as
+		// the manifest itself does. Neither repeats what it sits in.
+		const root = structureOf([
+			{
+				kind: 'Service',
+				metadata: { name: 'shop' },
+				spec: { selector: { app: 'shop', tier: 'web' } }
+			},
+			{
+				kind: 'Deployment',
+				metadata: { name: 'cache' },
+				spec: {
+					selector: { matchLabels: { app: 'shop', tier: 'backend' } },
+					template: {
+						metadata: { labels: { app: 'shop' } },
+						spec: { containers: [] }
+					}
+				}
+			}
+		]);
+		const all = new Set<MergedShape>();
+		let boxes = layOut(root, firstShapes(root));
+		for (let round = 0; round < 6; round++) {
+			for (const b of boxes) {
+				all.add(b.shape);
+				for (const r of b.rows) if (r.closed) all.add(r.closed);
+			}
+			boxes = layOut(root, all);
+		}
+		const row = (box: string, key: string) =>
+			boxes.find((b) => b.key === box)!.rows.find((r) => r.key === key)!;
+		expect(row('selector', 'matchLabels').back).toBeUndefined();
+		expect(row('selector', 'matchLabels').child).toBeDefined();
+		expect(row('spec', 'template').back).toBeUndefined();
+	});
+
 	it('points an inline schema to the schemas it is one of, but not a parameter to a tag', () => {
 		// Enough schemas to read as a map of them, as an API's are.
 		const schemas = Object.fromEntries(

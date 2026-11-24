@@ -258,7 +258,7 @@
 	}
 
 	/** Describes what a field's values look like: its types, and a range or a few values. */
-	function summary(f: Field): string {
+	function summary(f: Field, key: string | undefined): string {
 		const v = f.values;
 		const parts: string[] = [];
 		if (f.object)
@@ -296,20 +296,41 @@
 							})
 				);
 		}
-		if (v.number)
+		// Numbers read as the preview reads them: a port, year or id unseparated.
+		const plain =
+			v.number > 0
+			&& key !== undefined
+			&& formatValue(key, v.min, v.sample?.parent, s.format).kind === 'plain';
+		const num = (x: number) => (plain ? String(x) : n(x));
+		const few = fewNumbers(v);
+		if (few) parts.push(few.map(num).join(' · '));
+		else if (v.number)
 			parts.push(
 				v.min === v.max
-					? n(v.min!)
-					: t('structure.range', { min: n(v.min!), max: n(v.max!) })
+					? num(v.min!)
+					: t('structure.range', { min: num(v.min!), max: num(v.max!) })
 			);
 		if (v.boolean) parts.push(t('structure.booleans'));
 		if (v.null) parts.push('null');
 		// Only where some values repeat: "6 unique" of 6 says nothing.
-		if (v.top && v.top.size > 1 && v.top.size < v.string + v.number)
+		if (!few && v.top && v.top.size > 1 && v.top.size < v.string + v.number)
 			parts.push(
 				t('structure.distinct', { count: v.top.size, n: n(v.top.size) })
 			);
 		return parts.join(' · ');
+	}
+
+	/** Most numbers a field may hold to be listed rather than given as a range. */
+	const FEW_NUMBERS = 3;
+
+	/**
+	 * Lists a numbers-only field's values in order where there are two or three: two ports are two
+	 * ports, not every number between them.
+	 */
+	function fewNumbers(v: Field['values']): number[] | undefined {
+		if (!v.number || v.string || !v.top) return undefined;
+		if (v.top.size < 2 || v.top.size > FEW_NUMBERS) return undefined;
+		return [...v.top.keys()].map(Number).sort((a, b) => a - b);
 	}
 
 	/** Gives the share of the box's objects holding a field, where not all do. */
@@ -333,7 +354,7 @@
 	const MIN_FIT = 0.6;
 	/**
 	 * Fits the whole drawing in the pane, where it fits at a size that can be read; else at the
-	 * smallest such size, the top box at the top left.
+	 * smallest such size, from its top left where the top box is in view so, else with the top box in the middle.
 	 */
 	function fit() {
 		if (!pane || !width) return;
@@ -347,8 +368,10 @@
 		}
 		const top = boxes[0];
 		dx = 16;
-		// The top box near the top, its children below and to the right of it, as the reader reads on.
-		dy = 16 - top.y * scale;
+		// The drawing's top at the pane's, where the top box is in view so (stairs run down from it);
+		// else the top box in the middle, its children above and below it.
+		const below = 16 + (top.y + top.height) * scale <= r.height - 16;
+		dy = below ? 16 : r.height / 2 - (top.y + top.height / 2) * scale;
 	}
 	/** Marks that the reader moved the drawing (panned, zoomed, or brought a box into view): it stays put then. */
 	let moved = false;
@@ -956,7 +979,7 @@
 									<!-- Recursion: points to the box it repeats, and brings it into view. -->
 									<button
 										class="link jump"
-										use:tooltip={summary(row.field)}
+										use:tooltip={summary(row.field, row.key || box.key)}
 										onclick={() => show(target)}
 									>
 										{t('structure.sameAs', { name: target.key ?? '$' })}
@@ -967,11 +990,11 @@
 									<button
 										class="link jump"
 										aria-expanded={!row.closed}
-										use:tooltip={summary(row.field)}
+										use:tooltip={summary(row.field, row.key || box.key)}
 										onclick={() =>
 											row.closed ? drawn.add(shape) : drawn.delete(shape)}
 									>
-										{summary(row.field)}
+										{summary(row.field, row.key || box.key)}
 									</button>
 								{:else if row.absent && box.form === undefined}
 									<span
@@ -985,9 +1008,9 @@
 								{:else if !row.chips}
 									<span
 										class="values {valueClass(row.field)}"
-										use:tooltip={summary(row.field)}
+										use:tooltip={summary(row.field, row.key || box.key)}
 									>
-										{summary(row.field)}
+										{summary(row.field, row.key || box.key)}
 									</span>
 								{/if}
 								{#if hits}

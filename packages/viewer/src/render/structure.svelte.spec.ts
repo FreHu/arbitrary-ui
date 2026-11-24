@@ -23,6 +23,7 @@ describe('StructureView', () => {
 		const rows = Array.from({ length: 1000 }, (_, i) => ({
 			id: i,
 			status: ['paid', 'shipped'][i % 2],
+			port: [8080, 6379][i % 2],
 			...(i % 200 ? {} : { coupon: `C${i}` }),
 			lines: [{ sku: 'a' }]
 		}));
@@ -31,6 +32,8 @@ describe('StructureView', () => {
 			.poll(heads)
 			.toEqual(['$ object', 'orders 1,000 items', 'lines 1,000 items']);
 		await expect.element(page.getByText('0 to 999')).toBeInTheDocument();
+		// Two numbers are listed, not given as everything between them; ports as the preview writes them.
+		await expect.element(page.getByText('6379 · 8080')).toBeInTheDocument();
 		// A short list of words, as chips: listed, never joined into text.
 		expect(
 			[...document.querySelectorAll('.au-structure-box .chip')].map((c) =>
@@ -104,6 +107,13 @@ describe('StructureView', () => {
 				k.textContent?.trim()
 			);
 
+		/** Renders the view in a pane of a height, as a host gives it: it fits its drawing to that. */
+		const showInPane = async (props: Record<string, unknown>) => {
+			const shown = await render(StructureView, props);
+			shown.container.style.height = '800px';
+			return shown;
+		};
+
 		it('marks the row a place in the document stands in, pointed at from elsewhere', async () => {
 			await page.viewport(1200, 800);
 			await render(StructureView, {
@@ -152,7 +162,7 @@ describe('StructureView', () => {
 
 		it("offers a row's path as a hint writes it, and opens or puts away what hangs below", async () => {
 			await page.viewport(1200, 800);
-			await render(StructureView, { value: doc, markPaths: true });
+			await showInPane({ value: doc, markPaths: true });
 			await expect
 				.poll(boxKeys)
 				.toEqual(['$', 'customer', 'orders', 'address', 'lines']);
@@ -181,7 +191,7 @@ describe('StructureView', () => {
 
 		it('makes the same Alt+click from its menu, for the host to show in the text', async () => {
 			await page.viewport(1200, 800);
-			await render(StructureView, { value: doc, markPaths: true });
+			await showInPane({ value: doc, markPaths: true });
 			const clicked: unknown[] = [];
 			const listen = (e: MouseEvent) => {
 				const at = (e.target as HTMLElement).closest<HTMLElement>(
