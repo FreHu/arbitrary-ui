@@ -6,7 +6,6 @@
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { isCodeFile } from '@arbitrary-ui/core/infer/wire';
 	import type { EditorLanguage } from '#web/editor/languages.ts';
-	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
 	import { exampleFile } from '#web/example-files.ts';
 	import { HOME_FOLDER } from './folder-view';
 	import { isHomeTile } from './home';
@@ -16,6 +15,7 @@
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
 	import StatusBar from './StatusBar.svelte';
+	import FolderTools from './FolderTools.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -68,7 +68,6 @@
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
-	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -112,9 +111,6 @@
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table-view';
-	import IconFilePlus from '~icons/lucide/file-plus';
-	import IconFolderPlus from '~icons/lucide/folder-plus';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
@@ -806,27 +802,6 @@
 		if (a.place && (await folders.showPlace(a.place))) return;
 		folders.showHome();
 	}
-
-	/** Gives each mode's button its label, and a tooltip where the label is a letter. */
-	const FOLDER_MODE_LABELS: Record<
-		FolderMode,
-		() => { label: string; title?: string }
-	> = {
-		details: () => ({ label: t('app.folderDetails') }),
-		tree: () => ({ label: t('table.tree') }),
-		small: () => ({
-			label: t('app.iconsSmall'),
-			title: t('app.iconsSmallTitle')
-		}),
-		medium: () => ({
-			label: t('app.iconsMedium'),
-			title: t('app.iconsMediumTitle')
-		}),
-		large: () => ({
-			label: t('app.iconsLarge'),
-			title: t('app.iconsLargeTitle')
-		})
-	};
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
@@ -1596,71 +1571,9 @@
 	</section>
 {/snippet}
 
-<!-- How a folder shows (details, tree, icon sizes) and what it makes, in its table's toolbar. -->
+<!-- How a folder shows and what it makes, in its table's toolbar: a snippet, as Preview takes one. -->
 {#snippet folderTools()}
-	{#if folders.modesAt}
-		{@const at = folders.modesAt}
-		<div
-			class="folder-modes"
-			role="group"
-			aria-label={t('app.folderMode')}
-		>
-			{#each FOLDER_MODES as mode (mode)}
-				{@const { label, title } = FOLDER_MODE_LABELS[mode]()}
-				<button
-					id="folder-mode-{mode}"
-					class="segment small-label"
-					aria-pressed={at.mode === mode}
-					aria-label={title}
-					use:tooltip={title}
-					onclick={() => folders.show(at.id, at.dir, mode)}
-				>
-					{label}
-				</button>
-			{/each}
-			<!-- What its files make together: a click shows it here, Shift beside the table. -->
-			{#each folders.togetherTypes as type (type)}
-				{@const together = type.together!}
-				{@const Icon = iconFor(together.icon)}
-				<button
-					class="segment small-label together-mode"
-					aria-pressed={at.type === type}
-					aria-label={together.label(folders.name(at.id))}
-					use:tooltip={together.title()}
-					onclick={(e) =>
-						inBackground(folders.openTogether(at.id, at.dir, type, e.shiftKey))}
-				>
-					{#if Icon}<span
-							class="mode-icon"
-							aria-hidden="true"
-						>
-							<Icon />
-						</span>{/if}
-					{together.name?.() ?? ''}
-				</button>
-			{/each}
-		</div>
-		{#if folders.changeable}
-			<button
-				id="folder-new-file"
-				class="{ICON_BUTTON} tool"
-				aria-label={t('folders.newFile')}
-				use:tooltip={t('folders.newFile')}
-				onclick={() => inBackground(folders.create('file'))}
-			>
-				<IconFilePlus aria-hidden="true" />
-			</button>
-			<button
-				id="folder-new-folder"
-				class="{ICON_BUTTON} tool"
-				aria-label={t('folders.newFolder')}
-				use:tooltip={t('folders.newFolder')}
-				onclick={() => inBackground(folders.create('folder'))}
-			>
-				<IconFolderPlus aria-hidden="true" />
-			</button>
-		{/if}
-	{/if}
+	<FolderTools {folders} />
 {/snippet}
 
 {#snippet previewPane(first: boolean, cls: string)}
@@ -2454,15 +2367,6 @@
 			align-items: center;
 			gap: 0.25rem;
 		}
-		.together-mode {
-			display: inline-flex;
-			align-items: center;
-			gap: 0.25rem;
-			& :global(svg) {
-				width: 0.875rem;
-				height: 0.875rem;
-			}
-		}
 		/* Where what shows sits, in the top bar: the folders first, each a click from showing. */
 		.trail {
 			min-width: 0;
@@ -2495,10 +2399,6 @@
 			& .link {
 				color: var(--color-muted);
 			}
-		}
-		.folder-modes {
-			display: flex;
-			flex-shrink: 0;
 		}
 		/* What's restoring, and the way on without it at the end of the strip. */
 		.app :global(.restoring) {

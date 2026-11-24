@@ -1,0 +1,118 @@
+<script lang="ts">
+	/**
+	 * Shows, in a folder table's toolbar, how the folder shows (details, tree, icon sizes), what its
+	 * files make together, and New file and New folder where it can be changed.
+	 */
+	import IconFilePlus from '~icons/lucide/file-plus';
+	import IconFolderPlus from '~icons/lucide/folder-plus';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { iconFor } from '@arbitrary-ui/viewer/plugins';
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table-view';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
+	import type { Folders } from './folders.svelte.ts';
+
+	let { folders }: { folders: Folders } = $props();
+
+	/** Gives each mode's button its label, and a tooltip where the label is a letter. */
+	const LABELS: Record<FolderMode, () => { label: string; title?: string }> = {
+		details: () => ({ label: t('app.folderDetails') }),
+		tree: () => ({ label: t('table.tree') }),
+		small: () => ({
+			label: t('app.iconsSmall'),
+			title: t('app.iconsSmallTitle')
+		}),
+		medium: () => ({
+			label: t('app.iconsMedium'),
+			title: t('app.iconsMediumTitle')
+		}),
+		large: () => ({
+			label: t('app.iconsLarge'),
+			title: t('app.iconsLargeTitle')
+		})
+	};
+</script>
+
+{#if folders.modesAt}
+	{@const at = folders.modesAt}
+	<div
+		class="folder-modes"
+		role="group"
+		aria-label={t('app.folderMode')}
+	>
+		{#each FOLDER_MODES as mode (mode)}
+			{@const { label, title } = LABELS[mode]()}
+			<button
+				id="folder-mode-{mode}"
+				class="segment small-label"
+				aria-pressed={at.mode === mode}
+				aria-label={title}
+				use:tooltip={title}
+				onclick={() => folders.show(at.id, at.dir, mode)}
+			>
+				{label}
+			</button>
+		{/each}
+		<!-- What its files make together: a click shows it here, Shift beside the table. -->
+		{#each folders.togetherTypes as type (type)}
+			{@const together = type.together!}
+			{@const Icon = iconFor(together.icon)}
+			<button
+				class="segment small-label together-mode"
+				aria-pressed={at.type === type}
+				aria-label={together.label(folders.name(at.id))}
+				use:tooltip={together.title()}
+				onclick={(e) =>
+					inBackground(folders.openTogether(at.id, at.dir, type, e.shiftKey))}
+			>
+				{#if Icon}<span
+						class="mode-icon"
+						aria-hidden="true"
+					>
+						<Icon />
+					</span>{/if}
+				{together.name?.() ?? ''}
+			</button>
+		{/each}
+	</div>
+	{#if folders.changeable}
+		<button
+			id="folder-new-file"
+			class="{ICON_BUTTON} tool"
+			aria-label={t('folders.newFile')}
+			use:tooltip={t('folders.newFile')}
+			onclick={() => inBackground(folders.create('file'))}
+		>
+			<IconFilePlus aria-hidden="true" />
+		</button>
+		<button
+			id="folder-new-folder"
+			class="{ICON_BUTTON} tool"
+			aria-label={t('folders.newFolder')}
+			use:tooltip={t('folders.newFolder')}
+			onclick={() => inBackground(folders.create('folder'))}
+		>
+			<IconFolderPlus aria-hidden="true" />
+		</button>
+	{/if}
+{/if}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.folder-modes {
+			display: flex;
+			flex-shrink: 0;
+		}
+		.together-mode {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			& :global(svg) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+		}
+	}
+</style>
