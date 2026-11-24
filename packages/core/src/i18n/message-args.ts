@@ -507,6 +507,7 @@ export interface MessageArgs {
 	'menu.dateDate': never;
 	'menu.dateDateTime': never;
 	'menu.dateIso': never;
+	'menu.dateMonth': never;
 	'menu.dateRelative': never;
 	'menu.dateTime': never;
 	'menu.dates': never;

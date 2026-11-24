@@ -148,6 +148,7 @@ export const DATE_FORMATS = [
 	'date',
 	'datetime',
 	'time',
+	'month',
 	'relative',
 	'iso'
 ] as const;

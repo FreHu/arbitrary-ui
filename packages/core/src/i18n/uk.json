@@ -407,6 +407,7 @@
 	"menu.dateDate": "Дата",
 	"menu.dateDateTime": "Дата й час",
 	"menu.dateIso": "ISO 8601",
+	"menu.dateMonth": "Місяць і рік",
 	"menu.dateRelative": "Відносно (3 дні тому)",
 	"menu.dates": "Дати",
 	"menu.dateTime": "Час",

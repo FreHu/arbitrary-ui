@@ -61,7 +61,10 @@ export function hintOf(code: string): Hint | undefined {
 		const { date, time } = dateParts(code);
 		// A time of day alone shows as written: it's text with no date for a date hint to read.
 		if (!date) return undefined;
-		return { dateFormat: time ? 'datetime' : 'date' };
+		if (time) return { dateFormat: 'datetime' };
+		// A month and year with no day (`mmm yyyy`, `mmmm yy`): a month's figure, as a report heads it.
+		if (!/d/i.test(bare) && /y/i.test(bare)) return { dateFormat: 'month' };
+		return { dateFormat: 'date' };
 	}
 	if (/[?/]|E[+-]/i.test(bare)) return undefined;
 	if (!/[0#]/.test(bare)) return undefined;

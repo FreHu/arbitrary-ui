@@ -407,6 +407,7 @@
 	"menu.dateDate": "Date",
 	"menu.dateDateTime": "Date and time",
 	"menu.dateIso": "ISO 8601",
+	"menu.dateMonth": "Month and year",
 	"menu.dateRelative": "Relative (3 days ago)",
 	"menu.dates": "Dates",
 	"menu.dateTime": "Time",

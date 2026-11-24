@@ -242,6 +242,18 @@ function dateText(
 				text: formatDate(d, true, o),
 				title: raw
 			};
+		case 'month':
+			return {
+				kind: 'date',
+				// "Jan 2026", as a month's group is named. As with `date`, a timestamp's month depends on the
+				// zone; a bare date string has none.
+				text: dateFormat(o.locale, {
+					month: 'short',
+					year: 'numeric',
+					timeZone: hasTime ? o.timeZone : 'UTC'
+				}).format(d),
+				title: raw
+			};
 		case 'time':
 			return {
 				kind: 'date',

@@ -357,6 +357,7 @@ const HINT_PROPERTIES = {
 		['date', 'The date only'],
 		['datetime', 'The date and the time'],
 		['time', 'The time only'],
+		['month', 'The month and year only: `Jan 2026`'],
 		['relative', '"3 days ago", the exact date on hover'],
 		['iso', 'As ISO 8601: `2024-03-05T14:30:00Z`']
 	] satisfies [DateFormat, string][]),

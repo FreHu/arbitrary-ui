@@ -79,6 +79,7 @@ export const DATE_STYLES: [DateFormat, PlainKey][] = [
 	['date', 'menu.dateDate'],
 	['datetime', 'menu.dateDateTime'],
 	['time', 'menu.dateTime'],
+	['month', 'menu.dateMonth'],
 	['iso', 'menu.dateIso']
 ];
 

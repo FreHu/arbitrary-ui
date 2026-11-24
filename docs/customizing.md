@@ -176,7 +176,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - `decimals` wins over it.
   - JSON and YAML numbers don't set it. Once read, they are values, and most writers drop a trailing zero anyway.
 - **`multiplier`**: multiply a number before showing it, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover keeps the value as the data has it, as `1234 × 10000`.
-- **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column from its right-click menu.
+- **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column from its right-click menu.
 - **`sourceClock`**: what a two-part clock under a duration counts.
   - `h:mm`, such as a flight's `2:15` or a timesheet's `7:30`.
   - `m:ss`, such as a track's `3:45`.

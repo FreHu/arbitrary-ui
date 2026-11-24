@@ -35,7 +35,9 @@ describe('hintOf', () => {
 
 	it('reads which parts of a date show', () => {
 		expect(hintOf('dd.mm.yyyy')).toEqual({ dateFormat: 'date' });
-		expect(hintOf('mmmm yyyy')).toEqual({ dateFormat: 'date' });
+		expect(hintOf('mmmm yyyy')).toEqual({ dateFormat: 'month' });
+		expect(hintOf('mmm-yy')).toEqual({ dateFormat: 'month' });
+		expect(hintOf('d-mmm')).toEqual({ dateFormat: 'date' });
 		expect(hintOf('yyyy-mm-dd hh:mm')).toEqual({ dateFormat: 'datetime' });
 		expect(hintOf('[$-409]m/d/yy h:mm AM/PM')).toEqual({
 			dateFormat: 'datetime'
@@ -87,7 +89,7 @@ describe('formatHints', () => {
 		]);
 		expect(hints).toEqual({
 			'$["Monthly totals"]': { label: 'Monthly totals' },
-			'$["Monthly totals"][].Month': { dateFormat: 'date' },
+			'$["Monthly totals"][].Month': { dateFormat: 'month' },
 			'$["Monthly totals"][].Revenue': { format: 'number', decimals: 2 },
 			'$["Monthly totals"][]["Customer no."]': {
 				format: 'text',

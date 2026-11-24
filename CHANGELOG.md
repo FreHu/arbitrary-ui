@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-24
+
+- A workbook column formatted as a month and year shows as "Jan 2026", and a date column's menu offers the same.
+
 ## 2026-11-23
 
 - A workbook's columns show as its author formatted them: money in its currency, percentages, dates, and headings as written.

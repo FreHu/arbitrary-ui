@@ -960,6 +960,8 @@ menu:
   dateDateTime: 'Dátum a čas'
   # Option in the Dates submenu: the international ISO 8601 format, e.g. 2026-03-03T14:05:00Z.
   dateIso: 'ISO 8601'
+  # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
+  dateMonth: 'Mesiac a rok'
   # Option in the Dates submenu: how long ago or from now, e.g. 3 days ago. Translate the example
   # too.
   dateRelative: 'Relatívne (pred 3 dňami)'

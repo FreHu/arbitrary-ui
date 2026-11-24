@@ -54,6 +54,15 @@ describe('date styles', () => {
 		expect(f('iso').text).toBe('2026-10-14T09:30:00.000Z');
 		expect(f('iso', '2026-10-14').text).toBe('2026-10-14');
 	});
+	it("month shows a month's name and its year, the date in the tooltip", () => {
+		expect(f('month').text).toBe('Oct 2026');
+		expect(f('month', '2026-10-01').text).toBe('Oct 2026');
+		expect(f('month').title).toBe(ts);
+		// A timestamp's month is the one in the chosen zone.
+		expect(
+			f('month', '2026-10-31T23:30:00Z', { timeZone: 'Asia/Tokyo' }).text
+		).toBe('Nov 2026');
+	});
 	it('a date-only view of a timestamp uses the chosen time zone', () => {
 		expect(
 			f('date', '2026-10-14T23:30:00Z', { timeZone: 'Asia/Tokyo' }).text

@@ -1040,6 +1040,8 @@ menu:
   dateDateTime: 'Date and time'
   # Option in the Dates submenu: the international ISO 8601 format, e.g. 2026-03-03T14:05:00Z.
   dateIso: 'ISO 8601'
+  # Option in the Dates submenu: show only the month and year, e.g. Jan 2026.
+  dateMonth: 'Month and year'
   # Option in the Dates submenu: how long ago or from now, e.g. 3 days ago. Translate the example
   # too.
   dateRelative: 'Relative (3 days ago)'

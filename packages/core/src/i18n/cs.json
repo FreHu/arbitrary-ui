@@ -407,6 +407,7 @@
 	"menu.dateDate": "Datum",
 	"menu.dateDateTime": "Datum a čas",
 	"menu.dateIso": "ISO 8601",
+	"menu.dateMonth": "Měsíc a rok",
 	"menu.dateRelative": "Relativně (před 3 dny)",
 	"menu.dates": "Datum",
 	"menu.dateTime": "Čas",
