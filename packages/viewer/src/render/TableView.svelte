@@ -286,6 +286,13 @@
 		)
 	});
 	const fmtCount = countFormatter();
+	/** Names the search box, for a screen reader too: a placeholder alone goes once typed in. */
+	const searchLabel = $derived(
+		t('table.searchPlaceholder', {
+			count: cm.rows.length,
+			n: fmtCount(cm.rows.length)
+		})
+	);
 	const hiddenTitle = $derived(hiddenColumnsTitle(cm.hiddenLabels, fmtCount));
 	/** Builds a pivot's keys as a tree, else the column a `tree` hint names, split at its slashes. */
 	const treeSource = $derived.by((): TreeSource | undefined => {
@@ -1604,10 +1611,8 @@
 							<input
 								type="search"
 								bind:this={searchInput}
-								placeholder={t('table.searchPlaceholder', {
-									count: cm.rows.length,
-									n: fmtCount(cm.rows.length)
-								})}
+								placeholder={searchLabel}
+								aria-label={searchLabel}
 								bind:value={rv.query}
 								oninput={() => (rv.page = 0)}
 								onkeydown={(e) => {

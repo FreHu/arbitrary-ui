@@ -66,6 +66,10 @@
 	/** A long checklist shows its most common values; the search finds the rest. */
 	const SHOWN = 300;
 	let search = $state('');
+	/** Names the checklist's search box, for a screen reader too: a placeholder alone goes once typed in. */
+	const searchLabel = $derived(
+		t('filter.searchValues', { count: values.length, n: count(values.length) })
+	);
 	const matching = $derived(
 		search
 			? values.filter((v) => fold(format(v)).includes(fold(search)))
@@ -293,10 +297,8 @@
 		<input
 			class="form-control field"
 			type="search"
-			placeholder={t('filter.searchValues', {
-				count: values.length,
-				n: count(values.length)
-			})}
+			placeholder={searchLabel}
+			aria-label={searchLabel}
 			bind:value={search}
 		/>
 		<div class="links">
