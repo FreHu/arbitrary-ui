@@ -30,6 +30,7 @@
 	import { ParsedText } from './parsed-text.svelte.ts';
 	import { ShownDoc } from './shown-doc.svelte.ts';
 	import { visitStart } from './visit-start.ts';
+	import { filesToShow, type Content } from './files-to-show.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
 	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
@@ -62,17 +63,10 @@
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
+	import { baseName, extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import {
-		baseName,
-		extensionOf,
-		fileStem
-	} from '@arbitrary-ui/core/input/file-name';
-	import {
-		FOLDER_LABELS,
 		isBinaryFile,
 		isDataFile,
-		isLabelsFile,
-		isSchemaOfAnother,
 		sidecarNames
 	} from '@arbitrary-ui/core/input/sidecar';
 	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
@@ -91,10 +85,7 @@
 	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
-	import {
-		combineFiles,
-		type SkippedFile
-	} from '@arbitrary-ui/core/input/combine';
+	import { type SkippedFile } from '@arbitrary-ui/core/input/combine';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import {
 		readAs,
@@ -325,9 +316,6 @@
 	 * starts with one), which the editor drops, so the example would read as edited away.
 	 */
 	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
-
-	/** Holds a document's text and what came beside it: an example's, a file's, files opened together. */
-	type Content = Omit<Loaded, 'file' | 'unreadable'>;
 
 	/** Puts `c` in the editors whole: what isn't in it is empty, not left from before. */
 	function showContent(c: Content) {
@@ -587,83 +575,40 @@
 		);
 	}
 
-	/**
-	 * One file loads as is; several become one document to compare (see combineFiles). `folder`
-	 * names them when they are a folder's (its songs, played together).
-	 */
+	/** Shows files opened or dropped together, as filesToShow decides; where none reads, says why. */
 	function showFiles(
 		read: ReadFile[],
 		unreadable: SkippedFile[] = [],
 		folder?: string
 	) {
-		// None could be read: what is shown stays, and the reader learns why.
-		if (read.length === 0) {
-			shown.skippedFiles = unreadable;
-			return;
-		}
 		if (read.length === 1) shown.readFromBytes(read[0]);
+		const s = filesToShow(read, unreadable, folder);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
-		const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
-		if (misnamed.length)
+		if (s.misnamed.length)
 			toast(
 				t('app.misnamed', {
-					names: formatList(format.locale, 'conjunction', misnamed)
+					names: formatList(format.locale, 'conjunction', s.misnamed)
 				}),
 				undefined,
 				{ tone: 'warn' }
 			);
-		const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
-		// Labels files dropped with their data apply to it rather than being data themselves.
-		// A schema dropped with its data describes it; dropped alone, it's data to look at.
-		const names = all.map((f) => f.name);
-		const schemaOf = (data: string) =>
-			all.find((f) => f.name === sidecarNames(data).schema);
-		const files = all.filter(
-			(f) => !isLabelsFile(f.name) && !isSchemaOfAnother(f.name, names)
-		);
-		if (files.length === 0) {
-			if (unreadable.length) shown.skippedFiles = unreadable;
-			return;
-		}
-		const c = combineFiles([
-			...files,
-			...all.filter((f) => isLabelsFile(f.name))
-		]);
-		const skipped = [...unreadable, ...c.skipped];
-		if (!c.text) {
-			shown.skippedFiles = skipped;
+		if (!('content' in s)) {
+			if (s.skipped) shown.skippedFiles = s.skipped;
 			return;
 		}
 		ws.current = undefined;
 		forgetShown();
 		// One file read from its bytes keeps what it states; files compared together don't.
 		if (read.length === 1) shown.documentHints = read[0].hints;
-		shown.opened = read;
-		shown.openedFolder = folder;
-		shown.guessed = read.filter((f) => uncertain(f.decoded));
-		shown.skippedFiles = skipped;
-		// One data file keeps its labels files as they are: their problems come with the rest beside it.
-		shown.comparedProblems = c.sources.length > 1 ? c.problems : [];
-		shown.comparison =
-			c.sources.length > 1
-				? {
-						files: read,
-						text: c.text,
-						hints: c.hints ?? ''
-					}
-				: undefined;
-		shown.openedName = folder ?? files.map((f) => fileStem(f.name)).join(' + ');
-		shown.aboutOpened = read.some((f) => f.value) ? c.text : undefined;
-		const folderLabels = c.labels.folders ?? [];
-		showContent({
-			text: c.text,
-			hints: c.hints,
-			labels: c.labels.byLanguage,
-			ownLabels: c.labels.own,
-			folderLabels,
-			folderLabelNames: folderLabels.map(() => FOLDER_LABELS),
-			schema: files.length === 1 ? schemaOf(files[0].name)?.text : undefined
-		});
+		shown.opened = s.opened;
+		shown.openedFolder = s.openedFolder;
+		shown.openedName = s.openedName;
+		shown.guessed = s.guessed;
+		shown.skippedFiles = s.skipped;
+		shown.comparedProblems = s.comparedProblems;
+		shown.comparison = s.comparison;
+		shown.aboutOpened = s.aboutOpened;
+		showContent(s.content);
 		editors.tab = 'data';
 	}
 
