@@ -65,9 +65,7 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('orders in several currencies: the amount converted to euros', async () => {
-		const { name, text, hints } = await example(
-			'orders-with-exchange-rates'
-		);
+		const { name, text, hints } = await example('orders-with-exchange-rates');
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(
 			copyWithAddedFields(text, name, hints)!.text

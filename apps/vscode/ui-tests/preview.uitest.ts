@@ -69,11 +69,7 @@ const openWithPreview = async (page: Page, name: string) => {
 
 describe('the preview of a data file', () => {
 	const vs = session('preview', {
-		examples: [
-			example('tables'),
-			example('objects'),
-			example('markdown')
-		]
+		examples: [example('tables'), example('objects'), example('markdown')]
 	});
 
 	test('the editor title button opens a preview beside the file', () =>

@@ -61,11 +61,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 	test('Compare Folder in Arbitrary UI combines the files of a folder', () =>
 		vs.run('compare-folder', async ({ page, step }) => {
 			await step('right-click appsettings → Compare Folder in Arbitrary UI');
-			await explorerMenu(
-				page,
-				'appsettings',
-				'Compare Folder in Arbitrary UI'
-			);
+			await explorerMenu(page, 'appsettings', 'Compare Folder in Arbitrary UI');
 
 			await step('one preview, a column per file');
 			const view = preview(page);
