@@ -9,8 +9,14 @@
  * Then runs each package's own `scripts/generate-examples.ts`: a plugin's examples live in its package.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { runnerImport } from 'vite';
@@ -77,6 +83,8 @@ interface Example {
 	labels?: unknown;
 	/** Holds a folder of files by name, loaded together as one comparison. */
 	files?: Record<string, unknown>;
+	/** Holds a markdown page's blocks as files of their own, written to `blocks/<page>/` (markdownPage). */
+	blocks?: Record<string, BlockFile>;
 }
 
 /**
@@ -257,32 +265,53 @@ interface MarkdownBlock {
 	columns?: Record<string, unknown>;
 }
 
+/** Holds a block of a markdown page as a file of its own (`blocks/<page>/<name>.<fence>`), with its hints rooted at it. */
+interface BlockFile {
+	text: string;
+	hints?: Record<string, unknown>;
+}
+
 /**
  * Writes a markdown page from its text and its blocks, and the hints that reach each block by the
- * name on its fence: `$.blocks.sales`, which editing the text around it can't move.
+ * name on its fence: `$.blocks.sales`, which editing the text around it can't move. Each block is
+ * also a file of its own, `sales.csv` with `sales.hints.json` beside it, so a spec reads the data
+ * by itself and the page with it inside.
  */
 function markdownPage(parts: (string | MarkdownBlock)[]) {
 	let text = '';
 	const hints: Record<string, unknown> = {};
+	const blocks: Record<string, BlockFile> = {};
 	for (const part of parts) {
 		if (typeof part === 'string') {
 			text += `${part.trim()}\n\n`;
 			continue;
 		}
-		const fence = part.name ? `${part.fence} #${part.name}` : part.fence;
-		text += `\`\`\`${fence}\n${part.text.trim()}\n\`\`\`\n\n`;
-		if (!part.hints && !part.columns) continue;
-		if (!part.name) throw new Error('A block with hints needs a name');
-		if (part.hints) hints[`$.blocks.${part.name}`] = part.hints;
-		for (const [key, hint] of Object.entries(part.columns ?? {}))
+		if (!part.name)
+			throw new Error('A block needs a name: its file is named by it');
+		const file = `${part.name}.${part.fence}`;
+		if (blocks[file]) throw new Error(`Two blocks named ${part.name}`);
+		text += `\`\`\`${part.fence} #${part.name}\n${part.text.trim()}\n\`\`\`\n\n`;
+		const own: Record<string, unknown> = {};
+		if (part.hints) {
+			hints[`$.blocks.${part.name}`] = part.hints;
+			own.$ = part.hints;
+		}
+		for (const [key, hint] of Object.entries(part.columns ?? {})) {
 			hints[`$.blocks.${part.name}[].${key}`] = hint;
+			own[`$[].${key}`] = hint;
+		}
+		blocks[file] = {
+			text: `${part.text.trim()}\n`,
+			...(Object.keys(own).length && { hints: own })
+		};
 	}
-	return { text: `${text.trimEnd()}\n`, hints };
+	return { text: `${text.trimEnd()}\n`, hints, blocks };
 }
 
-const json = (value: unknown): MarkdownBlock => ({
+const json = (value: unknown, name?: string): MarkdownBlock => ({
 	fence: 'json',
-	text: JSON.stringify(value, null, 2)
+	text: JSON.stringify(value, null, 2),
+	...(name && { name })
 });
 
 /**
@@ -314,7 +343,7 @@ This page is a file too: a markdown file, its text written as text and its data 
 
 - **JSON** and JSONC, **YAML**, **CSV** and TSV, XML.
 - **Logs**: JSON lines, logfmt, web server access logs, syslog.
-- **Markdown**: its tables become tables, and JSON, CSV or YAML in a code block shows as its data, as on this page.
+- **Markdown**: its tables become tables, and a code block in any of these formats shows as its data, as on this page.
 
 ## Your data stays with you
 
@@ -331,26 +360,29 @@ There is no server. Files you open are read and saved by your browser, on your o
 ## Values read by their names
 
 The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: \`placedAt\` is a date, \`total\` an amount in the \`currency\` beside it, \`deliveryTime\` a duration, \`brandColor\` a colour, \`tags\` a few labels.`,
-		json({
-			orderNumber: 'ORD-202600042',
-			status: 'shipped',
-			placedAt: '2026-03-05T14:30:00Z',
-			total: 1249.9,
-			currency: 'CZK',
-			weightKg: 2.4,
-			deliveryTime: 'P2DT4H',
-			country: 'CZ',
-			website: 'example.com',
-			phone: '+420 777 123 456',
-			tags: ['gift', 'express'],
-			brandColor: '#0ea5e9'
-		}),
+		json(
+			{
+				orderNumber: 'ORD-202600042',
+				status: 'shipped',
+				placedAt: '2026-03-05T14:30:00Z',
+				total: 1249.9,
+				currency: 'CZK',
+				weightKg: 2.4,
+				deliveryTime: 'P2DT4H',
+				country: 'CZ',
+				website: 'example.com',
+				phone: '+420 777 123 456',
+				tags: ['gift', 'express'],
+				brandColor: '#0ea5e9'
+			},
+			'order'
+		),
 		`Hover a name for the field as the data writes it; the icon before it says what kind of value it holds.
 
 ## When the names don't say
 
 Names only go so far. These are a night's jobs as a scheduler logs them. \`duration\` is 5400, but 5400 what: seconds, milliseconds? \`startedAt\` names no time zone. \`cpuPercent\` at 0.42 could be 42% or under half a percent. The page doesn't guess: it shows each as written and puts a question mark beside its column's name. Hover it for what is missing.`,
-		json(jobs),
+		json(jobs, 'jobs'),
 		`Say it once and it stays said. The same jobs again, with three hints for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.`,
 		{
 			...json(jobs),
@@ -375,7 +407,8 @@ A list of objects that share their fields is a table. Click a heading to sort, c
 				amount: o.amount,
 				currency: o.currency,
 				createdAt: o.createdAt
-			}))
+			})),
+			'orders'
 		),
 		`In the data, \`amount\` is only a number: 1830.91, nothing more. The page looked around it, found a field named \`currency\` in the same order, and wrote each amount in that currency: €1,830.91 beside CZK 915.17. Most software stops at the number. Sorting by amount groups the orders by currency first, as euros and crowns don't compare.
 
@@ -394,7 +427,11 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 				'Notebook,310,1550.00',
 				'Headphones,18,1440.00',
 				'Water bottle,96,1152.00'
-			].join('\n')
+			].join('\n'),
+			name: 'products',
+			columns: {
+				revenue: { format: 'money', currency: 'EUR', aggregate: 'sum' }
+			}
 		},
 		`## Try this next
 
@@ -405,14 +442,8 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 	return {
 		file: '00-getting-started/00-welcome',
 		raw: { ext: 'md', text: page.text },
-		hints: {
-			...page.hints,
-			revenue: {
-				format: 'money',
-				currency: 'EUR',
-				aggregate: 'sum'
-			}
-		}
+		blocks: page.blocks,
+		hints: page.hints
 	};
 }
 
@@ -510,6 +541,7 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 	return {
 		file: '00-getting-started/02-charts',
 		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
 		hints: {
 			...page.hints,
 			revenue: {
@@ -533,12 +565,13 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
  */
 function whatToolsGetWrong(): Example {
 	const byName = new Map(SPREADSHEET_TRAPS.map((c) => [c.name, c]));
-	/** Writes the named columns as a CSV block, as many rows as the longest has values. */
-	const table = (names: string[]): MarkdownBlock => {
+	/** Writes the named columns as a CSV block called `name`, as many rows as the longest has values. */
+	const table = (name: string, names: string[]): MarkdownBlock => {
 		const columns = names.map((n) => byName.get(n)!);
 		const rows = Math.max(...columns.map((c) => c.values.length));
 		return {
 			fence: 'csv',
+			name,
 			text: csv([
 				names,
 				...Array.from({ length: rows }, (_, r) =>
@@ -552,7 +585,13 @@ function whatToolsGetWrong(): Example {
 		names.map((n) => `- ${byName.get(n)!.note}`).join('\n');
 	const section = (heading: string, text: string, names: string[]) => [
 		`## ${heading}\n\n${text}`,
-		table(names),
+		table(
+			heading
+				.toLowerCase()
+				.replace(/[^a-z0-9]+/g, '-')
+				.replace(/^-|-$/g, ''),
+			names
+		),
 		`What Excel does to them, opened and saved back:\n\n${notes(names)}`
 	];
 	const page = markdownPage([
@@ -595,6 +634,7 @@ The tables below are those values, a kind of damage each, as CSV blocks in this 
 	return {
 		file: '00-getting-started/03-what-tools-get-wrong',
 		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
 		labels: {
 			ZIP: {
 				en: 'ZIP',
@@ -691,7 +731,7 @@ An online shop's export, eight orders. Each carries its customer, its lines and 
 ## As it comes
 
 Click a customer or a list of lines to open it in place. What you'd look for first, who ordered and how much, is one click deep in every row.`,
-		json(nested),
+		json(nested, 'as-it-comes'),
 		`## Arranged
 
 The same orders, arranged with a few clicks, each saved to the hints beside this file:
@@ -723,6 +763,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 	return {
 		file: '00-getting-started/01-shaping-a-table',
 		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
 		hints: page.hints
 	};
 }
@@ -5346,8 +5387,29 @@ async function write(path: string, text: string) {
 	writeFileSync(path, await format(text, { ...options, filepath: path }));
 }
 
+/** Holds the files markdown pages' blocks are made from; written whole each run, so a removed block leaves none behind. */
+const BLOCKS = join(OUT, 'blocks');
+rmSync(BLOCKS, { recursive: true, force: true });
+
+/** Writes a page's blocks to `blocks/<page>/`: JSON and YAML formatted, other formats as built. */
+async function writeBlocks(page: string, blocks: Record<string, BlockFile>) {
+	const dir = join(BLOCKS, page);
+	mkdirSync(dir, { recursive: true });
+	for (const [name, block] of Object.entries(blocks)) {
+		const path = join(dir, name);
+		if (/\.(json|ya?ml)$/.test(name)) await write(path, block.text);
+		else writeFileSync(path, block.text);
+		if (block.hints)
+			await write(
+				join(dir, name.replace(/\.[^.]+$/, '.hints.json')),
+				formatHints(block.hints)
+			);
+	}
+}
+
 for (const e of examples) {
 	const base = join(OUT, e.file);
+	if (e.blocks) await writeBlocks(basename(e.file), e.blocks);
 	if (e.files) {
 		mkdirSync(base, { recursive: true });
 		for (const [name, data] of Object.entries(e.files))

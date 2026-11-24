@@ -1,0 +1,61 @@
+date,region,channel,product,units,revenue
+2025-11-03,Nordics,Store,Wireless Headphones,3,493.05
+2025-04-23,Balkans,Online,Wireless Headphones,5,747.31
+2025-05-20,Central Europe,Online,Wireless Headphones,5,786.24
+2025-08-15,Nordics,Store,Wireless Headphones,1,167.83
+2026-02-19,Central Europe,Online,Running Shoes,3,367.47
+2025-10-12,Central Europe,Online,Mechanical Keyboard,4,706.87
+2025-12-13,Baltics,Online,Wireless Headphones,1,152.10
+2026-06-10,Central Europe,Online,Organic Coffee Beans,4,99.86
+2025-10-31,Baltics,Online,Wireless Headphones,4,586.80
+2025-11-30,Nordics,Online,Wireless Headphones,1,142.09
+2025-03-16,Central Europe,Partner,Wireless Headphones,5,730.78
+2025-01-08,Nordics,Online,Desk Lamp,1,53.33
+2025-11-02,Baltics,Store,Organic Coffee Beans,4,113.77
+2025-08-06,Central Europe,Online,Wireless Headphones,6,1005.04
+2026-01-01,Nordics,Online,Desk Lamp,2,89.33
+2025-01-23,Baltics,Store,Organic Coffee Beans,6,165.37
+2025-02-10,Balkans,Online,Organic Coffee Beans,4,104.82
+2026-01-29,Nordics,Online,Wireless Headphones,3,464.44
+2025-07-27,Central Europe,Online,Wireless Headphones,2,330.24
+2025-12-08,Iberia,Online,Desk Lamp,4,221.05
+2026-03-11,Nordics,Online,Organic Coffee Beans,3,77.03
+2026-02-17,Baltics,Partner,Wireless Headphones,5,760.13
+2025-09-22,Central Europe,Online,Running Shoes,6,784.96
+2026-02-06,Nordics,Online,Mechanical Keyboard,5,779.16
+2025-09-04,Central Europe,Online,Organic Coffee Beans,2,52.42
+2026-01-05,Iberia,Store,Wireless Headphones,2,277.32
+2025-01-20,Central Europe,Store,Mechanical Keyboard,6,844.38
+2025-06-19,Baltics,Online,Wireless Headphones,5,720.37
+2025-02-14,Nordics,Partner,Mechanical Keyboard,5,734.10
+2026-01-15,Iberia,Online,Wireless Headphones,1,162.39
+2025-08-16,Baltics,Partner,Wireless Headphones,1,169.74
+2025-04-13,Iberia,Online,Water Bottle,6,228.95
+2025-06-04,Iberia,Online,Organic Coffee Beans,5,133.02
+2025-07-28,Balkans,Online,Wireless Headphones,1,141.03
+2026-01-28,Central Europe,Online,Wireless Headphones,1,130.72
+2025-07-08,Central Europe,Store,Wireless Headphones,2,315.54
+2025-04-21,Iberia,Online,Organic Coffee Beans,1,23.92
+2025-06-08,Nordics,Store,Wireless Headphones,5,699.24
+2026-04-22,Central Europe,Online,Wireless Headphones,1,129.55
+2025-09-02,Balkans,Online,Desk Lamp,1,42.64
+2025-06-27,Nordics,Partner,Mechanical Keyboard,6,1087.91
+2026-05-21,Iberia,Store,Mechanical Keyboard,1,143.09
+2025-12-05,Nordics,Online,Organic Coffee Beans,1,21.30
+2026-01-16,Central Europe,Online,Water Bottle,4,146.89
+2025-03-08,Central Europe,Partner,Water Bottle,6,220.24
+2025-01-16,Central Europe,Online,Mechanical Keyboard,4,670.66
+2025-06-06,Nordics,Store,Water Bottle,1,38.35
+2025-01-08,Iberia,Online,Running Shoes,5,670.86
+2025-09-06,Iberia,Online,Wireless Headphones,3,517.26
+2025-02-12,Central Europe,Store,Running Shoes,4,545.10
+2025-07-26,Balkans,Store,Running Shoes,2,237.35
+2025-09-17,Central Europe,Partner,Mechanical Keyboard,5,904.09
+2026-04-16,Central Europe,Store,Wireless Headphones,5,791.80
+2025-05-20,Baltics,Partner,Organic Coffee Beans,1,26.18
+2025-01-01,Balkans,Online,Running Shoes,2,229.41
+2025-04-13,Central Europe,Store,Organic Coffee Beans,1,21.63
+2025-11-24,Central Europe,Online,Organic Coffee Beans,4,107.09
+2025-12-05,Central Europe,Store,Wireless Headphones,4,604.40
+2025-01-26,Balkans,Online,Wireless Headphones,6,988.95
+2025-06-25,Central Europe,Store,Running Shoes,3,438.56

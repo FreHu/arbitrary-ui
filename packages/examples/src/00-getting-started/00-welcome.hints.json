@@ -8,7 +8,7 @@
 	"$.blocks.jobs-hinted[].cpuPercent": {
 		"sourceUnit": "fraction"
 	},
-	"revenue": {
+	"$.blocks.products[].revenue": {
 		"format": "money",
 		"currency": "EUR",
 		"aggregate": "sum"

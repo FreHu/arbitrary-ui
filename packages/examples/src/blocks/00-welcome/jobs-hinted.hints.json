@@ -1,0 +1,11 @@
+{
+	"$[].duration": {
+		"sourceUnit": "s"
+	},
+	"$[].startedAt": {
+		"sourceZone": "Europe/Prague"
+	},
+	"$[].cpuPercent": {
+		"sourceUnit": "fraction"
+	}
+}

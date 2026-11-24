@@ -20,6 +20,8 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
   - beside it: `name.hints.json`, `name.css`, `name.schema.json`, `name.labels.json` (every language), `name.cs.labels.json` (one language).
   - words for fields: `labels.json` beside `src/index.ts` (every example), in a category folder, or in an example's folder. nearest wins; example's own `name.labels.json` wins over all. plugin's examples folder reads its own the same way.
   - a schema's `$ref` targets (`common.schema.json`, `shipping-api.schema.json`) sit in the category, aren't examples.
+- **a markdown page's blocks as files**: `blocks/<page>/<name>.<ext>`, with `<name>.hints.json` beside it rooted at the block. the generator writes every named block of a page it builds (`markdownPage`) there, and clears the folder each run. never listed as examples.
+  - a spec that needs a tutorial's data reads its block file by itself, or the page with it inside. `blocks.spec.ts` holds each file to read as its block on the page does.
 - **new category**: folder `NN-name/`. number orders it, dropped from displayed name (examples too; unnumbered ones follow alphabetically). plugin's category slots in by number when a host passes the plugin's examples (`plugin-examples.spec.ts`).
 - **written by hand**: `13-markdown/`, `04-comparisons/19-dependency-upgrade/`, every `labels.json`. everything else generated.
 

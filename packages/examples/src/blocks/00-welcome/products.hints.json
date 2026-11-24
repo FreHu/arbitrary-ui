@@ -1,0 +1,7 @@
+{
+	"$[].revenue": {
+		"format": "money",
+		"currency": "EUR",
+		"aggregate": "sum"
+	}
+}

@@ -1,0 +1,9 @@
+{
+	"$": {
+		"groupBy": "date",
+		"period": "quarter",
+		"chart": "bars",
+		"measure": "units",
+		"split": "channel"
+	}
+}

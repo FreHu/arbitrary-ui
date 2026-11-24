@@ -8,7 +8,7 @@ This page is a file too: a markdown file, its text written as text and its data 
 
 - **JSON** and JSONC, **YAML**, **CSV** and TSV, XML.
 - **Logs**: JSON lines, logfmt, web server access logs, syslog.
-- **Markdown**: its tables become tables, and JSON, CSV or YAML in a code block shows as its data, as on this page.
+- **Markdown**: its tables become tables, and a code block in any of these formats shows as its data, as on this page.
 
 ## Your data stays with you
 
@@ -26,7 +26,7 @@ There is no server. Files you open are read and saved by your browser, on your o
 
 The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: `placedAt` is a date, `total` an amount in the `currency` beside it, `deliveryTime` a duration, `brandColor` a colour, `tags` a few labels.
 
-```json
+```json #order
 {
 	"orderNumber": "ORD-202600042",
 	"status": "shipped",
@@ -49,7 +49,7 @@ Hover a name for the field as the data writes it; the icon before it says what k
 
 Names only go so far. These are a night's jobs as a scheduler logs them. `duration` is 5400, but 5400 what: seconds, milliseconds? `startedAt` names no time zone. `cpuPercent` at 0.42 could be 42% or under half a percent. The page doesn't guess: it shows each as written and puts a question mark beside its column's name. Hover it for what is missing.
 
-```json
+```json #jobs
 [
 	{
 		"job": "backup",
@@ -115,7 +115,7 @@ Hints like these, for what the data can't say, are the ones written by hand; the
 
 A list of objects that share their fields is a table. Click a heading to sort, click it again to reverse. Right-click one for its menu: filter, group, totals, colour scales, pinning. The magnifier above the table searches every column.
 
-```json
+```json #orders
 [
 	{
 		"orderNumber": "ORD-202600001",
@@ -184,7 +184,7 @@ A table grouped by one of its columns draws a chart of its groups: bars, lines o
 
 What a spreadsheet copies is CSV, and it reads the same. A few products, as one would copy them:
 
-```csv
+```csv #products
 product,units,revenue
 Desk lamp,42,1260.00
 Notebook,310,1550.00

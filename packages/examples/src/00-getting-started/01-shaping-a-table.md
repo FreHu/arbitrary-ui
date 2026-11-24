@@ -6,7 +6,7 @@ An online shop's export, eight orders. Each carries its customer, its lines and 
 
 Click a customer or a list of lines to open it in place. What you'd look for first, who ordered and how much, is one click deep in every row.
 
-```json
+```json #as-it-comes
 [
 	{
 		"orderNumber": "ORD-5000",

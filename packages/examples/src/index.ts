@@ -91,8 +91,9 @@ const folderLabelFiles = import.meta.glob<string>(
 		import: 'default'
 	}
 );
+// `blocks/` holds the files markdown pages' blocks are made from, for specs: not examples.
 const folderFiles = import.meta.glob<string>(
-	['./*/*/*.json', './*/*/*.yaml', './*/*/*.csv'],
+	['./*/*/*.json', './*/*/*.yaml', './*/*/*.csv', '!./blocks/**'],
 	{
 		query: '?raw',
 		import: 'default'

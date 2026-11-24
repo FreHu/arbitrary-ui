@@ -4,7 +4,7 @@
  * the huge example is ~20 MB.
  */
 const EXAMPLES = import.meta.glob<string>(
-	'../../examples/src/**/*.{json,log,csv}',
+	'../../examples/src/**/*.{json,log,csv,tsv,yaml,xml}',
 	{ query: '?raw', import: 'default' }
 );
 const at = (path: string) => `../../examples/src/${path}`;

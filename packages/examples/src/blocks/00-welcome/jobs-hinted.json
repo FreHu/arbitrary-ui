@@ -1,0 +1,26 @@
+[
+	{
+		"job": "backup",
+		"startedAt": "2026-03-05 02:00:00",
+		"duration": 5400,
+		"cpuPercent": 0.42
+	},
+	{
+		"job": "reindex",
+		"startedAt": "2026-03-05 02:30:00",
+		"duration": 1260,
+		"cpuPercent": 0.87
+	},
+	{
+		"job": "report",
+		"startedAt": "2026-03-05 03:15:00",
+		"duration": 95,
+		"cpuPercent": 0.08
+	},
+	{
+		"job": "cleanup",
+		"startedAt": "2026-03-05 04:00:00",
+		"duration": 30,
+		"cpuPercent": 0.03
+	}
+]

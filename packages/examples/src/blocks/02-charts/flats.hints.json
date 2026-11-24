@@ -1,0 +1,9 @@
+{
+	"$": {
+		"scatter": {
+			"x": "area",
+			"y": "price",
+			"color": "city"
+		}
+	}
+}

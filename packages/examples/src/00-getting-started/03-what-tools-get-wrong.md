@@ -8,7 +8,7 @@ The tables below are those values, a kind of damage each, as CSV blocks in this 
 
 A ZIP code, an order number, a card, a phone number: digits, but not numbers to be summed. Leading zeroes, every digit past the fifteenth and the + of a phone number are part of them.
 
-```csv
+```csv #identifiers-that-look-like-numbers
 ZIP,Order ID,Card,Phone
 00100,1234567890123456789,4111111111111111,+421900123456
 01067,9876543210987654321,5500005555555559,+420777123456
@@ -27,7 +27,7 @@ What Excel does to them, opened and saved back:
 
 A product code with an E in it and a version with a trailing zero are names, not quantities.
 
-```csv
+```csv #codes-that-look-like-numbers
 Product code,Version
 1E5,1.10
 2E3,2.0
@@ -44,7 +44,7 @@ What Excel does to them, opened and saved back:
 
 A part number with a dash, a gene name, a size in inches: each reads as a day of the year to a spreadsheet.
 
-```csv
+```csv #codes-that-look-like-dates
 Part no.,Gene,Size
 03-04,MARCH1,1/2
 11-12,SEPT2,3/4
@@ -62,7 +62,7 @@ What Excel does to them, opened and saved back:
 
 A date written the way the world agrees on stays as it is here, shown in your own format. One written month first is read month first only where the computer is set that way.
 
-```csv
+```csv #dates-and-times
 Date,US date,Time
 2026-07-01,3/4/2026,08:05
 2026-12-24,1/2/2026,12:30
@@ -80,7 +80,7 @@ What Excel does to them, opened and saved back:
 
 Nothing is lost here, but the file no longer says what it said.
 
-```csv
+```csv #values-rewritten-in-another-style
 Discount,Active
 12.5%,true
 5%,false
@@ -97,7 +97,7 @@ What Excel does to them, opened and saved back:
 
 A note that starts with = or - is a formula to a spreadsheet. Here it is the text it is, and nothing in a file ever runs.
 
-```csv
+```csv #text-that-becomes-code
 Comment
 =1+1
 -foo

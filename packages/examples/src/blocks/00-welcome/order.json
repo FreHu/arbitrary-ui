@@ -1,0 +1,14 @@
+{
+	"orderNumber": "ORD-202600042",
+	"status": "shipped",
+	"placedAt": "2026-03-05T14:30:00Z",
+	"total": 1249.9,
+	"currency": "CZK",
+	"weightKg": 2.4,
+	"deliveryTime": "P2DT4H",
+	"country": "CZ",
+	"website": "example.com",
+	"phone": "+420 777 123 456",
+	"tags": ["gift", "express"],
+	"brandColor": "#0ea5e9"
+}
