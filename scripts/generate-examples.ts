@@ -3819,12 +3819,266 @@ spec:
 /** Lists examples too big for the repository; written locally and gitignored. */
 const HUGE = ['01-tables/07-huge-table.json'];
 
+const KEYED_RECORDS = {
+	'cs-CZ': {
+		language: 'Czech',
+		speakers: 10700000,
+		rtl: false,
+		coverage: 0.98
+	},
+	'de-DE': {
+		language: 'German',
+		speakers: 95000000,
+		rtl: false,
+		coverage: 1
+	},
+	'ar-SA': {
+		language: 'Arabic',
+		speakers: 274000000,
+		rtl: true,
+		coverage: 0.61
+	},
+	'pl-PL': {
+		language: 'Polish',
+		speakers: 40000000,
+		rtl: false,
+		coverage: 0.87
+	}
+};
+
+const ROWS_WITH_HEADER = [
+	['region', 'quarter', 'revenue', 'growthRate'],
+	['EU', 'Q1', 1250000, 0.042],
+	['EU', 'Q2', 1310000, 0.048],
+	['US', 'Q1', 2100000, -0.012],
+	['US', 'Q2', 2240000, 0.067]
+];
+
+const PAGINATED_RESPONSE = {
+	meta: {
+		page: 1,
+		perPage: 3,
+		totalCount: 1287,
+		requestId: 'req_8f2a91',
+		elapsedMs: 42
+	},
+	links: {
+		self: 'https://api.example.com/v1/files?page=1',
+		next: 'https://api.example.com/v1/files?page=2'
+	},
+	items: [
+		{
+			id: 'f_1',
+			name: 'invoice-2026-09.pdf',
+			sizeBytes: 482113,
+			mimeType: 'application/pdf',
+			updatedAt: '2026-09-30T16:02:11Z',
+			shared: true
+		},
+		{
+			id: 'f_2',
+			name: 'logo.svg',
+			sizeBytes: 5320,
+			mimeType: 'image/svg+xml',
+			updatedAt: '2026-08-14T08:40:00Z',
+			shared: false
+		},
+		{
+			id: 'f_3',
+			name: 'backup.tar.gz',
+			sizeBytes: 7340032000,
+			mimeType: 'application/gzip',
+			updatedAt: '2026-10-01T02:00:00Z',
+			shared: false
+		}
+	]
+};
+
+const SCHEMA_REFS = {
+	openapi: '3.1.0',
+	info: { title: 'Pet shop', version: '1.0.0' },
+	paths: {
+		'/pets': {
+			get: {
+				summary: 'List pets',
+				parameters: [{ $ref: '#/components/parameters/Limit' }],
+				responses: {
+					200: {
+						description: 'OK',
+						content: {
+							'application/json': {
+								schema: {
+									type: 'array',
+									items: { $ref: '#/components/schemas/Pet' }
+								}
+							}
+						}
+					},
+					default: { $ref: '#/components/responses/Problem' }
+				}
+			}
+		},
+		'/pets/{id}': {
+			get: {
+				summary: 'Get a pet',
+				responses: {
+					200: {
+						description: 'OK',
+						content: {
+							'application/json': {
+								schema: {
+									$ref: '#/components/schemas/Pet',
+									description: 'The pet, with its owner'
+								}
+							}
+						}
+					},
+					404: { $ref: '#/components/responses/NotFound' }
+				}
+			}
+		}
+	},
+	components: {
+		schemas: {
+			Pet: {
+				type: 'object',
+				required: ['id', 'name'],
+				properties: {
+					id: { type: 'integer' },
+					name: { type: 'string' },
+					owner: { $ref: '#/components/schemas/Owner' }
+				}
+			},
+			Owner: {
+				type: 'object',
+				properties: {
+					name: { type: 'string' },
+					pets: {
+						type: 'array',
+						items: { $ref: '#/components/schemas/Pet' }
+					}
+				}
+			}
+		},
+		parameters: {
+			Limit: {
+				name: 'limit',
+				in: 'query',
+				schema: { type: 'integer', maximum: 100 }
+			}
+		},
+		responses: {
+			Problem: { description: 'Something went wrong' }
+		}
+	}
+};
+
+const DOTNET_REFERENCES = {
+	$id: '1',
+	customers: {
+		$id: '2',
+		$values: [
+			{
+				$id: '3',
+				id: 7,
+				name: 'Ann Novak',
+				city: 'Prague'
+			},
+			{
+				$id: '4',
+				id: 8,
+				name: 'Bob Smith',
+				city: 'Vienna'
+			}
+		]
+	},
+	orders: {
+		$id: '5',
+		$values: [
+			{
+				$id: '6',
+				id: 1001,
+				total: 120.5,
+				currency: 'EUR',
+				customer: { $ref: '3' }
+			},
+			{
+				$id: '7',
+				id: 1002,
+				total: 89,
+				currency: 'EUR',
+				customer: { $ref: '4' }
+			},
+			{
+				$id: '8',
+				id: 1003,
+				total: 15.99,
+				currency: 'EUR',
+				customer: { $ref: '3' }
+			}
+		]
+	}
+};
+
+/**
+ * Generates the page on API responses: the shapes APIs send data in, each a block as the API
+ * returns it, and what the page makes of it.
+ */
+function apiResponseTutorial(): Example {
+	const page = markdownPage([
+		`# Reading an API response
+
+What an API sends back is rarely the table you want. The rows sit inside an envelope, objects refer to each other, and each tool writes its own wrappers. Each block below is a response as an API returns it, shown the way the page reads it: paste one of your own and it reads the same.
+
+## Rows inside an envelope
+
+A list endpoint that pages its results: the paging details first, the files under \`items\`. The envelope's fields show above the rows, the rows as a table. Sizes read as sizes and times as times, from the field names.`,
+		json(PAGINATED_RESPONSE, 'envelope'),
+		`## Records keyed by their ID
+
+Some APIs send an object instead of a list, each record under its own key: here a locale code. Records that share their fields are a table all the same, the key its first column.`,
+		json(KEYED_RECORDS, 'keyed'),
+		`## Rows as arrays
+
+A report API may send each row as an array, the first one naming the columns. The first row becomes the headings.`,
+		json(ROWS_WITH_HEADER, 'arrays'),
+		`## GraphQL
+
+A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **One part of a response** example shows only the products, picked out with a \`select\` hint.`,
+		json(graphqlShop(), 'graphql'),
+		`## Objects that refer to each other
+
+.NET's \`ReferenceHandler.Preserve\` writes each object once with an \`$id\`, and every repeat of it as \`{"$ref": "3"}\`. The \`$values\` wrappers become plain lists, and each reference opens the customer it names.`,
+		json(DOTNET_REFERENCES, 'dotnet'),
+		`An OpenAPI description refers to its parts with JSON Pointers, such as \`#/components/schemas/Pet\`. Each opens what it points at, within the block. A pointer to a part that isn't there says so.`,
+		json(SCHEMA_REFS, 'openapi'),
+		`A web page's structured data, JSON-LD as SEO plugins write it, names its nodes by \`@id\` and links them the same way. Each link opens the node it names; an address outside the page stays a link.`,
+		json(pageStructuredData(), 'json-ld')
+	]);
+	return {
+		file: '00-getting-started/04-reading-an-api-response',
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks,
+		labels: {
+			speakers: { cs: 'Mluvčí', sk: 'Hovoriaci', uk: 'Носії' },
+			rtl: {
+				en: 'Right to left',
+				cs: 'Zprava doleva',
+				sk: 'Sprava doľava',
+				uk: 'Справа наліво'
+			},
+			coverage: { cs: 'Pokrytí', sk: 'Pokrytie', uk: 'Покриття' }
+		}
+	};
+}
+
 const examples: Example[] = [
 	// The first thing a visitor sees: the app explained by a document it lays out.
 	welcome(),
 	shapingATable(),
 	chartsTutorial(),
 	whatToolsGetWrong(),
+	apiResponseTutorial(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({
@@ -3995,106 +4249,6 @@ const examples: Example[] = [
 			config:
 				'{"retries":3,"backoff":"exponential","endpoints":["https://hooks.example.com/a"]}'
 		}
-	},
-	{
-		file: '01-tables/10-keyed-records',
-		data: {
-			'cs-CZ': {
-				language: 'Czech',
-				speakers: 10700000,
-				rtl: false,
-				coverage: 0.98
-			},
-			'de-DE': {
-				language: 'German',
-				speakers: 95000000,
-				rtl: false,
-				coverage: 1
-			},
-			'ar-SA': {
-				language: 'Arabic',
-				speakers: 274000000,
-				rtl: true,
-				coverage: 0.61
-			},
-			'pl-PL': {
-				language: 'Polish',
-				speakers: 40000000,
-				rtl: false,
-				coverage: 0.87
-			}
-		},
-		labels: {
-			speakers: {
-				cs: 'Mluvčí',
-				sk: 'Hovoriaci',
-				uk: 'Носії'
-			},
-			rtl: {
-				en: 'Right to left',
-				cs: 'Zprava doleva',
-				sk: 'Sprava doľava',
-				uk: 'Справа наліво'
-			},
-			coverage: {
-				cs: 'Pokrytí',
-				sk: 'Pokrytie',
-				uk: 'Покриття'
-			}
-		}
-	},
-	{
-		file: '01-tables/11-rows-with-header',
-		data: [
-			['region', 'quarter', 'revenue', 'growthRate'],
-			['EU', 'Q1', 1250000, 0.042],
-			['EU', 'Q2', 1310000, 0.048],
-			['US', 'Q1', 2100000, -0.012],
-			['US', 'Q2', 2240000, 0.067]
-		]
-	},
-	{
-		file: '01-tables/12-paginated-api-response',
-		data: {
-			meta: {
-				page: 1,
-				perPage: 3,
-				totalCount: 1287,
-				requestId: 'req_8f2a91',
-				elapsedMs: 42
-			},
-			links: {
-				self: 'https://api.example.com/v1/files?page=1',
-				next: 'https://api.example.com/v1/files?page=2'
-			},
-			items: [
-				{
-					id: 'f_1',
-					name: 'invoice-2026-09.pdf',
-					sizeBytes: 482113,
-					mimeType: 'application/pdf',
-					updatedAt: '2026-09-30T16:02:11Z',
-					shared: true
-				},
-				{
-					id: 'f_2',
-					name: 'logo.svg',
-					sizeBytes: 5320,
-					mimeType: 'image/svg+xml',
-					updatedAt: '2026-08-14T08:40:00Z',
-					shared: false
-				},
-				{
-					id: 'f_3',
-					name: 'backup.tar.gz',
-					sizeBytes: 7340032000,
-					mimeType: 'application/gzip',
-					updatedAt: '2026-10-01T02:00:00Z',
-					shared: false
-				}
-			]
-		},
-		labels: THING_NAME
 	},
 	{
 		// i18n bundle: en is complete, fr misses a few keys, de misses more and has one en lacks.
@@ -4484,143 +4638,6 @@ const examples: Example[] = [
 			})
 		)
 	},
-	{
-		// JSON Pointer refs into components, one with a sibling description, one broken.
-		file: '02-objects/19-schema-refs',
-		data: {
-			openapi: '3.1.0',
-			info: { title: 'Pet shop', version: '1.0.0' },
-			paths: {
-				'/pets': {
-					get: {
-						summary: 'List pets',
-						parameters: [{ $ref: '#/components/parameters/Limit' }],
-						responses: {
-							200: {
-								description: 'OK',
-								content: {
-									'application/json': {
-										schema: {
-											type: 'array',
-											items: { $ref: '#/components/schemas/Pet' }
-										}
-									}
-								}
-							},
-							default: { $ref: '#/components/responses/Problem' }
-						}
-					}
-				},
-				'/pets/{id}': {
-					get: {
-						summary: 'Get a pet',
-						responses: {
-							200: {
-								description: 'OK',
-								content: {
-									'application/json': {
-										schema: {
-											$ref: '#/components/schemas/Pet',
-											description: 'The pet, with its owner'
-										}
-									}
-								}
-							},
-							404: { $ref: '#/components/responses/NotFound' }
-						}
-					}
-				}
-			},
-			components: {
-				schemas: {
-					Pet: {
-						type: 'object',
-						required: ['id', 'name'],
-						properties: {
-							id: { type: 'integer' },
-							name: { type: 'string' },
-							owner: { $ref: '#/components/schemas/Owner' }
-						}
-					},
-					Owner: {
-						type: 'object',
-						properties: {
-							name: { type: 'string' },
-							pets: {
-								type: 'array',
-								items: { $ref: '#/components/schemas/Pet' }
-							}
-						}
-					}
-				},
-				parameters: {
-					Limit: {
-						name: 'limit',
-						in: 'query',
-						schema: { type: 'integer', maximum: 100 }
-					}
-				},
-				responses: {
-					Problem: { description: 'Something went wrong' }
-				}
-			}
-		}
-	},
-	{
-		// .NET ReferenceHandler.Preserve: each object once with an $id, repeats as {"$ref"}.
-		file: '02-objects/20-dotnet-references',
-		data: {
-			$id: '1',
-			customers: {
-				$id: '2',
-				$values: [
-					{
-						$id: '3',
-						id: 7,
-						name: 'Ann Novak',
-						city: 'Prague'
-					},
-					{
-						$id: '4',
-						id: 8,
-						name: 'Bob Smith',
-						city: 'Vienna'
-					}
-				]
-			},
-			orders: {
-				$id: '5',
-				$values: [
-					{
-						$id: '6',
-						id: 1001,
-						total: 120.5,
-						currency: 'EUR',
-						customer: { $ref: '3' }
-					},
-					{
-						$id: '7',
-						id: 1002,
-						total: 89,
-						currency: 'EUR',
-						customer: { $ref: '4' }
-					},
-					{
-						$id: '8',
-						id: 1003,
-						total: 15.99,
-						currency: 'EUR',
-						customer: { $ref: '3' }
-					}
-				]
-			}
-		}
-	},
-	// A product page's schema.org JSON-LD as SEO plugins write it: one @graph, nodes naming
-	// each other by @id, and IRIs outside the page.
-	{ file: '02-objects/78-page-structured-data', data: pageStructuredData() },
-	// Connections (nodes and edges), global IDs, MoneyV2 prices, __typename everywhere.
-	{ file: '02-objects/21-graphql-shop', data: graphqlShop() },
 	// A token, base64 JSON, an SVG data URI, bare PNG base64, minified CSS, SQL and HTML.
 	{
 		file: '03-text-and-encodings/22-strings-with-content',

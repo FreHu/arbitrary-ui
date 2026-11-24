@@ -2,7 +2,10 @@
 	"data": {
 		"search": {
 			"totalCount": 42,
-			"pageInfo": { "hasNextPage": true, "endCursor": "eyJsYXN0IjoxMH0=" },
+			"pageInfo": {
+				"hasNextPage": true,
+				"endCursor": "eyJsYXN0IjoxMH0="
+			},
 			"nodes": [
 				{
 					"__typename": "Product",
@@ -31,7 +34,9 @@
 						]
 					},
 					"variants": {
-						"pageInfo": { "hasNextPage": false },
+						"pageInfo": {
+							"hasNextPage": false
+						},
 						"edges": [
 							{
 								"cursor": "eyJpIjowLCJqIjowfQ",
@@ -91,7 +96,9 @@
 						]
 					},
 					"variants": {
-						"pageInfo": { "hasNextPage": false },
+						"pageInfo": {
+							"hasNextPage": false
+						},
 						"edges": [
 							{
 								"cursor": "eyJpIjoxLCJqIjowfQ",
@@ -151,7 +158,9 @@
 						]
 					},
 					"variants": {
-						"pageInfo": { "hasNextPage": false },
+						"pageInfo": {
+							"hasNextPage": false
+						},
 						"edges": [
 							{
 								"cursor": "eyJpIjoyLCJqIjowfQ",
@@ -211,7 +220,9 @@
 						]
 					},
 					"variants": {
-						"pageInfo": { "hasNextPage": false },
+						"pageInfo": {
+							"hasNextPage": false
+						},
 						"edges": [
 							{
 								"cursor": "eyJpIjozLCJqIjowfQ",
@@ -271,7 +282,9 @@
 						]
 					},
 					"variants": {
-						"pageInfo": { "hasNextPage": false },
+						"pageInfo": {
+							"hasNextPage": false
+						},
 						"edges": [
 							{
 								"cursor": "eyJpIjo0LCJqIjowfQ",
@@ -331,7 +344,9 @@
 						]
 					},
 					"variants": {
-						"pageInfo": { "hasNextPage": false },
+						"pageInfo": {
+							"hasNextPage": false
+						},
 						"edges": [
 							{
 								"cursor": "eyJpIjo1LCJqIjowfQ",
@@ -368,7 +383,12 @@
 		}
 	},
 	"extensions": {
-		"context": { "country": "SK", "language": "EN" },
-		"cost": { "requestedQueryCost": 26 }
+		"context": {
+			"country": "SK",
+			"language": "EN"
+		},
+		"cost": {
+			"requestedQueryCost": 26
+		}
 	}
 }

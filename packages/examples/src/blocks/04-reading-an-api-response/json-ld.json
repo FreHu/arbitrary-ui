@@ -23,7 +23,9 @@
 			"@id": "https://shop.example.com/#website",
 			"url": "https://shop.example.com/",
 			"name": "Stillwater Home",
-			"publisher": { "@id": "https://shop.example.com/#organization" },
+			"publisher": {
+				"@id": "https://shop.example.com/#organization"
+			},
 			"inLanguage": "en-US"
 		},
 		{
@@ -31,7 +33,9 @@
 			"@id": "https://shop.example.com/kettles/stillwater-1-7l/",
 			"url": "https://shop.example.com/kettles/stillwater-1-7l/",
 			"name": "Stillwater electric kettle 1.7 l",
-			"isPartOf": { "@id": "https://shop.example.com/#website" },
+			"isPartOf": {
+				"@id": "https://shop.example.com/#website"
+			},
 			"breadcrumb": {
 				"@id": "https://shop.example.com/kettles/stillwater-1-7l/#breadcrumb"
 			},
@@ -71,7 +75,9 @@
 			"name": "Stillwater electric kettle 1.7 l",
 			"sku": "SW-KT-170",
 			"gtin13": "8590000123457",
-			"brand": { "@id": "https://shop.example.com/#organization" },
+			"brand": {
+				"@id": "https://shop.example.com/#organization"
+			},
 			"image": ["https://shop.example.com/static/kettles/sw-170-front.jpg"],
 			"offers": {
 				"@type": "Offer",
@@ -79,7 +85,9 @@
 				"priceCurrency": "USD",
 				"availability": "https://schema.org/InStock",
 				"itemCondition": "https://schema.org/NewCondition",
-				"seller": { "@id": "https://shop.example.com/#organization" },
+				"seller": {
+					"@id": "https://shop.example.com/#organization"
+				},
 				"shippingDetails": {
 					"@type": "OfferShippingDetails",
 					"deliveryTime": {
@@ -101,20 +109,38 @@
 			"review": [
 				{
 					"@type": "Review",
-					"author": { "@type": "Person", "name": "Ann Novak" },
-					"reviewRating": { "@type": "Rating", "ratingValue": 5 },
+					"author": {
+						"@type": "Person",
+						"name": "Ann Novak"
+					},
+					"reviewRating": {
+						"@type": "Rating",
+						"ratingValue": 5
+					},
 					"reviewBody": "Boils fast and stays quiet."
 				},
 				{
 					"@type": "Review",
-					"author": { "@type": "Person", "name": "Bob Smith" },
-					"reviewRating": { "@type": "Rating", "ratingValue": 4 },
+					"author": {
+						"@type": "Person",
+						"name": "Bob Smith"
+					},
+					"reviewRating": {
+						"@type": "Rating",
+						"ratingValue": 4
+					},
 					"reviewBody": "Good kettle, the lid is a bit stiff."
 				},
 				{
 					"@type": "Review",
-					"author": { "@type": "Person", "name": "Eva Horvat" },
-					"reviewRating": { "@type": "Rating", "ratingValue": 5 },
+					"author": {
+						"@type": "Person",
+						"name": "Eva Horvat"
+					},
+					"reviewRating": {
+						"@type": "Rating",
+						"ratingValue": 5
+					},
 					"reviewBody": "Third one we bought, for the office."
 				}
 			]

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A new example, Reading an API response: rows inside an envelope, records keyed by ID, rows as arrays, GraphQL, .NET references, OpenAPI pointers and JSON-LD, each a block as the API returns it. It replaces the seven examples that showed one shape each.
 - A code block of data in a markdown page resolves its own `$ref`s and unwraps GraphQL connections and .NET `$values`, as its file would.
 - The Damaged data examples are now Messy data, with the problem child among them; the mixed bag and comment thread examples are gone.
 - A CSV file of one column, such as a list of e-mails under its heading, shows as a table instead of as its text.
