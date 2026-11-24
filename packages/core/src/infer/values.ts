@@ -485,11 +485,14 @@ export function formatValue(
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
+	// A masked value (`mask` hint, bulleted in mask.ts) links nowhere: `mailto:j•••@example.com` or
+	// a link template filled with bullets would only lead to a wrong address.
+	const masked = raw?.includes('•') && f.kind !== 'image';
 	return {
 		...f,
 		text,
-		title: tooltip,
-		href: link?.href ?? f.href,
+		title: masked ? undefined : tooltip,
+		href: masked ? undefined : (link?.href ?? f.href),
 		tone:
 			tone && (f.kind === 'chip' || f.kind === 'bool')
 				? tone
