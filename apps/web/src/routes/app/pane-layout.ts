@@ -93,3 +93,20 @@ function initialPanes(stored: StoredLayout, wide: boolean): [Pane, Pane] {
 	if (old) return old;
 	return wide ? ['preview', 'editor'] : ['none', 'preview'];
 }
+
+/**
+ * Returns `panes` with `kind` shown in one of them: in the empty one, else in place of the pane other
+ * than `keep` (the one clicked in), else the editor in the first and anything else in the second.
+ */
+export function withPane(
+	panes: [Pane, Pane],
+	kind: Pane,
+	keep?: number
+): [Pane, Pane] {
+	if (panes.includes(kind)) return panes;
+	const empty = panes.indexOf('none');
+	if (empty >= 0) return panes.with(empty, kind) as [Pane, Pane];
+	if (keep === 0 || keep === 1)
+		return panes.with(1 - keep, kind) as [Pane, Pane];
+	return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
+}

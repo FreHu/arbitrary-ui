@@ -1,5 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROWS, initialLayout, type StoredLayout } from './pane-layout';
+import {
+	DEFAULT_ROWS,
+	initialLayout,
+	withPane,
+	type StoredLayout
+} from './pane-layout';
+
+describe('withPane', () => {
+	it('leaves the panes as they are when one shows it already', () => {
+		expect(withPane(['preview', 'editor'], 'editor', 0)).toEqual([
+			'preview',
+			'editor'
+		]);
+	});
+	it('fills the empty pane first', () => {
+		expect(withPane(['none', 'preview'], 'editor', 1)).toEqual([
+			'editor',
+			'preview'
+		]);
+	});
+	it('replaces the pane other than the one clicked in', () => {
+		expect(withPane(['outline', 'preview'], 'editor', 1)).toEqual([
+			'editor',
+			'preview'
+		]);
+		expect(withPane(['outline', 'preview'], 'editor', 0)).toEqual([
+			'outline',
+			'editor'
+		]);
+	});
+	it('else puts the editor first and anything else second', () => {
+		expect(withPane(['outline', 'structure'], 'editor')).toEqual([
+			'editor',
+			'structure'
+		]);
+		expect(withPane(['outline', 'structure'], 'preview')).toEqual([
+			'outline',
+			'preview'
+		]);
+	});
+});
 
 const NOTHING: StoredLayout = {
 	panes: null,

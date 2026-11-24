@@ -174,6 +174,7 @@
 	import { openDrop, takeDrop, type Drop } from '#web/workspace/drop.ts';
 	import {
 		DEFAULT_ROWS,
+		withPane,
 		initialLayout,
 		storedLayout,
 		type Pane
@@ -356,19 +357,6 @@
 			editors.tab === 'data' ? 'hints' : 'data'
 		)
 	);
-	/**
-	 * Returns the panes with `kind` shown in one of them: in the empty one, else in place of the pane
-	 * other than `keep` (the one clicked in), else the editor in the first and anything else in
-	 * the second.
-	 */
-	function withPane(kind: Pane, keep?: number): [Pane, Pane] {
-		if (panes.includes(kind)) return panes;
-		const empty = panes.indexOf('none');
-		if (empty >= 0) return panes.with(empty, kind) as [Pane, Pane];
-		if (keep === 0 || keep === 1)
-			return panes.with(1 - keep, kind) as [Pane, Pane];
-		return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
-	}
 	/** Holds the example the editor still matches; '' once the text is edited away from it. */
 	let exampleId = $state(initialExample?.id ?? '');
 	/**
@@ -1070,7 +1058,11 @@
 	async function selectInEditor(range: TextRange, from: Element) {
 		if (madeFromFiles) return;
 		const slot = from.closest<HTMLElement>('[data-slot]')?.dataset.slot;
-		panes = withPane('editor', slot === undefined ? undefined : Number(slot));
+		panes = withPane(
+			panes,
+			'editor',
+			slot === undefined ? undefined : Number(slot)
+		);
 		// The second editor pane when it already shows the data, else the first.
 		const pane =
 			both
@@ -1212,7 +1204,7 @@
 	});
 	function showInPreview(offset: number) {
 		// The outline follows the cursor as well as the preview does.
-		if (!panes.includes('outline')) panes = withPane('preview');
+		if (!panes.includes('outline')) panes = withPane(panes, 'preview');
 		revealPath(pathAt(text, offset, parsed.format));
 	}
 
