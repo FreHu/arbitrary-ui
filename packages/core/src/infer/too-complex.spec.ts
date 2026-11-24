@@ -39,6 +39,13 @@ describe('a file too complex to show', () => {
 		expect(complexityOf(e)).toBe('nests');
 	});
 
+	it('says a YAML alias that refers to itself nests', () => {
+		const e = thrown(() =>
+			parseResponse('a: &a\n  name: loop\n  self: *a\n', 'loop.yaml')
+		);
+		expect(complexityOf(e)).toBe('nests');
+	});
+
 	it('leaves an ordinary broken file its own error', () => {
 		const e = thrown(() => parseResponse('{"a": ', 'broken.json'));
 		expect(e).not.toBeInstanceOf(TooComplexError);
