@@ -1,5 +1,9 @@
 import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
+import {
+	pointerSegments,
+	valueAtPointer
+} from '@arbitrary-ui/core/infer/guards';
 import type { Tone } from '@arbitrary-ui/core/infer/values';
 import {
 	sameKind,
@@ -45,6 +49,11 @@ export interface Row {
 	closed?: MergedShape;
 	/** Points to the box it repeats, drawn already: recursion, folded into one box. */
 	back?: number;
+	/**
+	 * Holds the pattern of the references its values are (`$ref`'s own, or an object, list or map of
+	 * objects that hold nothing else): it points where they do, its objects drawn as no box.
+	 */
+	refs?: Path;
 	/** Marks a field the box's place should hold (its schema names it) that no object there has. */
 	absent?: boolean;
 	/** Places it in its box: its top, from the box's, and its height, more where chips wrap below it. */
@@ -190,6 +199,18 @@ function objectIn(shape: MergedShape): ObjectShape | undefined {
 	return (shape.kind === 'list' ? shape.item : shape.value).object;
 }
 
+/** Names the field a JSON Pointer reference is written in (OpenAPI, JSON Schema). */
+const REF = '$ref';
+
+/** Tells whether a shape's objects are each a reference alone, `{ "$ref": "#/…" }`, as every one of them. */
+function refsOnly(shape: MergedShape): boolean {
+	const o = objectIn(shape);
+	const ref = o?.fields.get(REF);
+	if (!o || !ref || o.fields.size !== 1 || ref.count !== o.count) return false;
+	const v = ref.values;
+	return v.string === ref.count && !ref.object && !ref.list && !ref.map;
+}
+
 /** Names a box a row may repeat: its object and the key that leads to it. */
 interface Above {
 	object: ObjectShape | undefined;
@@ -239,7 +260,7 @@ export function firstShapes(root: Field): Set<MergedShape> {
 		level = level.flatMap((e) => {
 			const above = [{ object: objectIn(e.shape), key: e.key }, ...e.above];
 			return childShapes(e.shape)
-				.filter(([key, s]) => repeated(s, key, above) < 0)
+				.filter(([key, s]) => !refsOnly(s) && repeated(s, key, above) < 0)
 				.map(([key, shape]) => ({ shape, key, above }));
 		});
 	}
@@ -353,8 +374,21 @@ export function layOut(
 		}));
 		rows.forEach((row, r) => {
 			// A row of a list's or map's own values (key '') is the box itself, not a child.
+			if (row.key === REF && row.field.values.string) {
+				row.refs = rowPattern(boxes, box, row.key);
+				return;
+			}
 			const inner = row.key === '' ? undefined : boxedShape(row.field);
 			if (!inner) return;
+			// Objects that are only a reference: the row points where they do.
+			if (refsOnly(inner)) {
+				row.refs = [
+					...rowPattern(boxes, box, row.key),
+					...(inner.kind === 'object' ? [] : [EACH]),
+					REF
+				];
+				return;
+			}
 			// Recursion: points back to the box it repeats rather than drawing it again.
 			const back = repeated(inner, row.key, above);
 			if (back >= 0) {
@@ -521,10 +555,6 @@ export function rowPattern(boxes: Box[], box: Box, row?: string): Path {
 	return path;
 }
 
-/**
- * Finds the first place in `value`, in the document's order, that `pattern` matches (EACH taking any
- * item or key): where a row's values start. Undefined where none does.
- */
 /** Lists the keys of `v` a pattern's segment takes, in order: every one for EACH, else that one if it is there. */
 function keysAt(v: object, segment: Path[number]): (string | number)[] {
 	if (segment === EACH)
@@ -533,17 +563,98 @@ function keysAt(v: object, segment: Path[number]): (string | number)[] {
 	return [Array.isArray(v) ? Number(segment) : segment];
 }
 
-export function firstPlace(value: unknown, pattern: Path): Path | undefined {
-	const found: (string | number)[] = [];
-	const walk = (v: unknown, i: number): boolean => {
-		if (i === pattern.length) return true;
-		if (!isBranch(v)) return false;
-		for (const k of keysAt(v, pattern[i])) {
-			found.push(k);
-			if (walk((v as Record<string | number, unknown>)[k], i + 1)) return true;
-			found.pop();
+/**
+ * Walks the places in `value`, in the document's order, that `pattern` matches (EACH taking any
+ * item or key), each with its value: the values a row stands for.
+ */
+export function* placesOf(
+	value: unknown,
+	pattern: Path
+): Generator<{ path: (string | number)[]; value: unknown }> {
+	const path: (string | number)[] = [];
+	function* walk(
+		v: unknown,
+		i: number
+	): Generator<{ path: (string | number)[]; value: unknown }> {
+		if (i === pattern.length) {
+			yield { path: [...path], value: v };
+			return;
 		}
-		return false;
-	};
-	return walk(value, 0) ? found : undefined;
+		if (!isBranch(v)) return;
+		for (const k of keysAt(v, pattern[i])) {
+			path.push(k);
+			yield* walk((v as Record<string | number, unknown>)[k], i + 1);
+			path.pop();
+		}
+	}
+	yield* walk(value, 0);
+}
+
+/** Finds the first place in `value` that `pattern` matches: where a row's values start. Undefined where none does. */
+export function firstPlace(value: unknown, pattern: Path): Path | undefined {
+	for (const p of placesOf(value, pattern)) return p.path;
+	return undefined;
+}
+
+/** Describes a box (or a row of one) that references point to. */
+export interface RefTarget {
+	/** Runs the way to it from the top; `row` set where it is a plain field's row. */
+	match: StructureMatch;
+	/** Names it by the key that leads there: `schemas` for "#/components/schemas/Order". */
+	name: string;
+	/** Counts the references that point there. */
+	count: number;
+}
+/** Describes where a row's references point: the boxes that draw their targets, most pointed at first. */
+export interface RefTargets {
+	to: RefTarget[];
+	/** Counts the references to other files, or to places the document doesn't have. */
+	outside: number;
+}
+/** Limits how many of a row's references are resolved: enough to name where they go. */
+const MAX_REFS = 5000;
+
+/**
+ * Resolves a `$ref` row's references (JSON Pointers, "#/components/schemas/Order") to the boxes
+ * that draw their targets. Undefined where the row holds no reference.
+ */
+export function refTargets(
+	value: unknown,
+	root: Field,
+	pattern: Path
+): RefTargets | undefined {
+	const to = new Map<MergedShape, Map<string, RefTarget>>();
+	let outside = 0;
+	let seen = 0;
+	for (const p of placesOf(value, pattern)) {
+		if (typeof p.value !== 'string') continue;
+		if (++seen > MAX_REFS) break;
+		const segments = pointerSegments(p.value);
+		const hit = segments && valueAtPointer(value, segments);
+		const found = hit && segments && matchAt(root, segments);
+		if (!found || !segments) {
+			outside++;
+			continue;
+		}
+		// A field that holds a box points to that box; a map's value or list's item to the box that
+		// stands for them all; a plain field to its row.
+		const inner = shapeOfMatch(found);
+		const match =
+			found.row !== undefined && inner && inner !== found.path.at(-1)
+				? { path: [...found.path, inner] }
+				: found;
+		const name = found.row ?? String(segments.at(-2) ?? '$');
+		const box = match.path.at(-1)!;
+		const key = `${match.row ?? ''}`;
+		const at = to.get(box)?.get(key);
+		if (at) at.count++;
+		else
+			to.set(
+				box,
+				(to.get(box) ?? new Map()).set(key, { match, name, count: 1 })
+			);
+	}
+	if (!seen) return undefined;
+	const all = [...to.values()].flatMap((m) => [...m.values()]);
+	return { to: all.sort((a, b) => b.count - a.count), outside };
 }

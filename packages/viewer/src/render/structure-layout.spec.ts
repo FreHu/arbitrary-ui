@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
-import { pathPattern } from '@arbitrary-ui/core/infer/hints';
+import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 import {
 	BOX_WIDTH,
 	firstPlace,
@@ -8,6 +8,7 @@ import {
 	rowPattern,
 	firstShapes,
 	layOut,
+	refTargets,
 	ROW_HEIGHT,
 	ROWS_SHOWN,
 	type Box,
@@ -394,5 +395,124 @@ describe('where a row stands in the document', () => {
 			['orders', 1, 'lines', 0, 'sku']
 		]);
 		expect(firstPlace(doc, ['orders', 0, 'nowhere'])).toBeUndefined();
+	});
+
+	describe('references in the data', () => {
+		// An API description: schemas named once, responses that refer to them.
+		const api = {
+			components: {
+				schemas: {
+					Order: { type: 'object', properties: {} },
+					Customer: { type: 'object', properties: {} }
+				},
+				parameters: { Page: { name: 'page', in: 'query' } }
+			},
+			// A list of operations, so their fields merge as an API's many do.
+			paths: [
+				{
+					path: '/orders',
+					parameters: [{ $ref: '#/components/parameters/Page' }],
+					schema: {
+						type: 'array',
+						items: { $ref: '#/components/schemas/Order' }
+					}
+				},
+				{
+					path: '/customer',
+					schema: { $ref: '#/components/schemas/Customer' },
+					more: { $ref: 'shared.yaml#/Customer' }
+				}
+			]
+		};
+		const root = structureOf(api);
+		const all = () => {
+			const drawn = new Set(
+				layOut(root, firstShapes(root)).map((b) => b.shape)
+			);
+			for (let round = 0; round < 5; round++)
+				for (const b of layOut(root, drawn))
+					for (const r of b.rows) if (r.closed) drawn.add(r.closed);
+			return layOut(root, drawn);
+		};
+
+		it('points a row of objects that are only references where they point, drawing no box for them', () => {
+			const boxes = all();
+			const row = (box: string, key: string) =>
+				boxes.find((b) => b.key === box)!.rows.find((r) => r.key === key)!;
+			// `items` holds nothing but a reference: no box of one `$ref` row.
+			expect(row('schema', 'items').refs).toEqual([
+				'paths',
+				EACH,
+				'schema',
+				'items',
+				'$ref'
+			]);
+			expect(row('schema', 'items').child).toBeUndefined();
+			// A schema that is sometimes a reference keeps its box, its `$ref` row pointing.
+			expect(row('schema', '$ref').refs).toEqual([
+				'paths',
+				EACH,
+				'schema',
+				'$ref'
+			]);
+			expect(boxes.some((b) => b.key === 'items')).toBe(false);
+		});
+
+		it('names the boxes the references point to, most pointed at first, and counts those that go elsewhere', () => {
+			const at = (pattern: Path) => {
+				const r = refTargets(api, root, pattern)!;
+				return {
+					to: r.to.map((t) => [t.name, t.count, t.match.row]),
+					outside: r.outside
+				};
+			};
+			// Two schemas are fields of an object, each a box of its own.
+			expect(at(['paths', EACH, 'schema', 'items', '$ref'])).toEqual({
+				to: [['Order', 1, undefined]],
+				outside: 0
+			});
+			expect(at(['paths', EACH, 'parameters', EACH, '$ref'])).toEqual({
+				to: [['Page', 1, undefined]],
+				outside: 0
+			});
+			// Another file's, and one this file doesn't have.
+			expect(at(['paths', EACH, 'more', '$ref'])).toEqual({
+				to: [],
+				outside: 1
+			});
+			const missing = { a: { $ref: '#/nowhere' } };
+			expect(refTargets(missing, structureOf(missing), ['a', '$ref'])).toEqual({
+				to: [],
+				outside: 1
+			});
+		});
+
+		it('points into the box that stands for every schema, where they are many', () => {
+			const schemas = Object.fromEntries(
+				Array.from({ length: 40 }, (_, i) => [
+					`Schema${i}`,
+					{ type: 'object', properties: {} }
+				])
+			);
+			const big = {
+				components: { schemas },
+				responses: Array.from({ length: 10 }, (_, i) => ({
+					schema: { $ref: `#/components/schemas/Schema${i % 3}` }
+				}))
+			};
+			const bigRoot = structureOf(big);
+			const r = refTargets(big, bigRoot, [
+				'responses',
+				EACH,
+				'schema',
+				'$ref'
+			])!;
+			expect(r.to.map((t) => [t.name, t.count, t.match.row])).toEqual([
+				['schemas', 10, undefined]
+			]);
+			expect(r.to[0].match.path.at(-1)).toBe(
+				matchAt(bigRoot, ['components', 'schemas', 'Schema0'])!.path.at(-1)
+			);
+		});
 	});
 });

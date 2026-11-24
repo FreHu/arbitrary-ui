@@ -1276,6 +1276,15 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ rovnaké ako „{name}“'
+  # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
+  # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.
+  refersTo: '{count, plural, =0 {odkazuje na „{name}“} other {odkazuje na „{name}“ a {n} ďalšie}}'
+  # Tooltip on it: {names} lists every box they point to, comma-separated.
+  refersToTitle: 'Odkazuje na {names}; šípka doprava ta prejde, doľava späť'
+  # The same row where none of its references points into this file.
+  refersOutside: 'odkazuje do iných súborov'
+  # Tooltip addition: how many of its references point to another file or to a place that is missing.
+  refersOutsideTitle: '{count, plural, one {{n} odkaz vedie do iného súboru alebo na miesto, ktoré tento súbor nemá} few {{n} odkazy vedú do iných súborov alebo na miesta, ktoré tento súbor nemá} other {{n} odkazov vedie do iných súborov alebo na miesta, ktoré tento súbor nemá}}'
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Hľadať polia a hodnoty…'

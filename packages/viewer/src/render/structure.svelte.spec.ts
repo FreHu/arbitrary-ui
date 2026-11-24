@@ -107,6 +107,17 @@ describe('StructureView', () => {
 				k.textContent?.trim()
 			);
 
+		/** Names what is selected: the box's key, and the row's (or "head"); else how many are. */
+		const selection = () => {
+			const s = document.querySelectorAll<HTMLElement>(
+				'.au-structure .selected'
+			);
+			if (s.length !== 1) return s.length;
+			const box = s[0].closest('.au-structure-box')?.querySelector('.key');
+			return `${box?.textContent?.trim()} ${s[0].dataset.row ?? 'head'}`;
+		};
+		const press = (key: string) => userEvent.keyboard(key);
+
 		/** Renders the view in a pane of a height, as a host gives it: it fits its drawing to that. */
 		const showInPane = async (props: Record<string, unknown>) => {
 			const shown = await render(StructureView, props);
@@ -217,16 +228,6 @@ describe('StructureView', () => {
 			await page.viewport(1200, 800);
 			await showInPane({ value: doc });
 			await expect.poll(() => rowEl('$', 'customer')).toBeTruthy();
-			/** Names what is selected: the box's key, and the row's (or "head"). */
-			const selection = () => {
-				const s = document.querySelectorAll<HTMLElement>(
-					'.au-structure .selected'
-				);
-				if (s.length !== 1) return s.length;
-				const box = s[0].closest('.au-structure-box')?.querySelector('.key');
-				return `${box?.textContent?.trim()} ${s[0].dataset.row ?? 'head'}`;
-			};
-			const press = (key: string) => userEvent.keyboard(key);
 
 			await page
 				.elementLocator(rowEl('$', 'customer')!.querySelector('.name')!)
@@ -262,6 +263,41 @@ describe('StructureView', () => {
 			expect(selection()).toBe('$ head');
 			await page.elementLocator(pane).click({ position: { x: 4, y: 4 } });
 			await expect.poll(selection).toBe(0);
+		});
+
+		it('says where references point, and goes there by click or Right and back by Left', async () => {
+			await page.viewport(1200, 800);
+			// Enough schemas to read as a map, as an API's are; responses that refer to them.
+			const schemas = Object.fromEntries(
+				Array.from({ length: 40 }, (_, i) => [
+					`Schema${i}`,
+					{ type: 'object', properties: {} }
+				])
+			);
+			const api = {
+				components: { schemas },
+				responses: Array.from({ length: 6 }, (_, i) => ({
+					code: 200 + i,
+					schema: { $ref: `#/components/schemas/Schema${i}` },
+					other: { $ref: 'shared.yaml#/Error' }
+				}))
+			};
+			await showInPane({ value: api });
+			await expect.poll(() => rowEl('responses', 'schema')).toBeTruthy();
+			// Objects that are only a reference draw no box: their row says where they point.
+			const schemaRow = rowEl('responses', 'schema')!;
+			expect(schemaRow.textContent).toContain('refers to “schemas”');
+			expect(boxKeys()).not.toContain('schema');
+			expect(rowEl('responses', 'other')!.textContent).toContain(
+				'refers to other files'
+			);
+
+			await page.elementLocator(schemaRow.querySelector('button')!).click();
+			await expect.poll(selection).toBe('schemas head');
+			await press('{ArrowLeft}');
+			expect(selection()).toBe('responses schema');
+			await press('{ArrowRight}');
+			await expect.poll(selection).toBe('schemas head');
 		});
 	});
 

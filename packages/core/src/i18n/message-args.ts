@@ -664,6 +664,10 @@ export interface MessageArgs {
 	'structure.objects': { count: number; n: string | number };
 	'structure.range': { max: string | number; min: string | number };
 	'structure.rangeTitle': { from: string | number; max: string | number; min: string | number; to: string | number };
+	'structure.refersOutside': never;
+	'structure.refersOutsideTitle': { count: number; n: string | number };
+	'structure.refersTo': { count: number; n: string | number; name: string | number };
+	'structure.refersToTitle': { names: string | number };
 	'structure.requiredMissing': { count: number; n: string | number };
 	'structure.sameAs': { name: string | number };
 	'structure.schemaToggle': never;

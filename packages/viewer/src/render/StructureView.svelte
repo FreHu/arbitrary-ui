@@ -55,8 +55,10 @@
 		type ChipSpec,
 		firstShapes,
 		layOut,
+		refTargets,
 		type Box,
 		type MergedShape,
+		type RefTargets,
 		type StructureMatch
 	} from './structure-layout';
 
@@ -819,6 +821,8 @@
 	/** Selects the header of the box a row leads to, opening it first where it is put away; Left comes back. */
 	async function follow(row: Row) {
 		const from = selected!;
+		const refs = refsOf(row);
+		if (refs) return followRef(refs, from);
 		let to = row.back ?? row.child;
 		if (row.closed) {
 			const shape = row.closed;
@@ -837,8 +841,74 @@
 		if (last && was) selectAt(last, was.row);
 		else if (box.from) selectAt(boxes[box.from.box], box.from.row);
 	}
-	/** Opens or puts away what a row holds, as its button does. */
+	/**
+	 * Opens the way to the box most of a row's references point to, selects it (or its row, for a
+	 * plain field) and brings it into view; Left comes back to `from`.
+	 */
+	async function followRef(refs: RefTargets, from: Selected | undefined) {
+		const to = refs.to[0];
+		if (!to) return;
+		await goTo(to.match);
+		const shape = to.match.path.at(-1);
+		const box = boxes.find((b) => b.shape === shape && b.form === undefined);
+		if (!box) return;
+		if (from) trail.push(from);
+		const row = to.match.row;
+		selectAt(
+			box,
+			row === undefined ? -1 : box.rows.findIndex((r) => r.key === row)
+		);
+	}
+
+	/** Holds each reference row's targets by its pattern, worked out once per document. */
+	const refCache = $derived.by(() => {
+		void [value, structure];
+		// Filled as rows ask, read in the same pass: not state.
+		return new Map<string, RefTargets | undefined>();
+	});
+	/** Finds where a row's references point, for a row whose values are references. */
+	function refsOf(row: Row): RefTargets | undefined {
+		if (!row.refs) return undefined;
+		const key = pathPattern(row.refs);
+		if (!refCache.has(key))
+			refCache.set(key, refTargets(value, structure, row.refs));
+		return refCache.get(key);
+	}
+	/** Says where a row's references point: the box most do, and how many others. */
+	function refText(refs: RefTargets): string {
+		const [first, ...rest] = refs.to;
+		if (!first) return t('structure.refersOutside');
+		return t('structure.refersTo', {
+			name: first.name,
+			count: rest.length,
+			n: n(rest.length)
+		});
+	}
+	/** Tells where else they point, and how many go outside the file, for the row's tooltip. */
+	function refTip(refs: RefTargets): string {
+		const parts = [
+			refs.to.length
+				? t('structure.refersToTitle', {
+						names: refs.to.map((x) => x.name).join(', ')
+					})
+				: undefined,
+			refs.outside
+				? t('structure.refersOutsideTitle', {
+						count: refs.outside,
+						n: n(refs.outside)
+					})
+				: undefined
+		];
+		return parts.filter(Boolean).join(' ');
+	}
+
+	/** Opens or puts away what a row holds, as its button does; a reference row goes where it points. */
 	function toggle(row: Row) {
+		const refs = refsOf(row);
+		if (refs) {
+			inBackground(followRef(refs, selected));
+			return;
+		}
 		const shape =
 			row.closed
 			?? (row.child === undefined ? undefined : boxes[row.child].shape);
@@ -1089,6 +1159,7 @@
 						{@const rowBreaks = breaksAt(box, row.key)}
 						{@const note = schemaNote(box, row)}
 						{@const gap = requiredGap(box, row)}
+						{@const refs = refsOf(row)}
 						<div
 							class="row {tint(box, row.key, '')}"
 							class:absent={row.absent}
@@ -1108,11 +1179,29 @@
 								{#if row.key}
 									<span class="name">
 										<FieldIcon
-											kind={mergedFieldKind(row.key, row.field, s.format)}
+											kind={refs
+												? 'link'
+												: mergedFieldKind(row.key, row.field, s.format)}
 										/>{row.key}
 									</span>
 								{/if}
-								{#if row.back !== undefined}
+								{#if refs?.to.length}
+									<!-- References: goes to the box they point to, as Right does. -->
+									<button
+										class="link jump"
+										use:tooltip={refTip(refs)}
+										onclick={() => inBackground(followRef(refs, selected))}
+									>
+										{refText(refs)}
+									</button>
+								{:else if refs}
+									<span
+										class="values"
+										use:tooltip={refTip(refs)}
+									>
+										{refText(refs)}
+									</span>
+								{:else if row.back !== undefined}
 									{@const target = boxes[row.back]}
 									<!-- Recursion: points to the box it repeats, and brings it into view. -->
 									<button
