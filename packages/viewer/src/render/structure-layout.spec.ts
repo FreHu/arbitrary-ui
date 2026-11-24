@@ -8,6 +8,7 @@ import {
 	rowPattern,
 	firstShapes,
 	layOut,
+	ROW_HEIGHT,
 	ROWS_SHOWN,
 	type Box
 } from './structure-layout';
@@ -178,6 +179,25 @@ describe('matchAt', () => {
 			row: 'decimal'
 		});
 		expect(at(['orders', 0, 'nowhere'])).toEqual({ boxes: 2, row: undefined });
+	});
+});
+
+describe('with fields the data lacks, named by a schema laid over it', () => {
+	it('adds a row for each, after the data’s own, and grows the box by them', () => {
+		const root = structureOf({ orders: [{ id: 1 }, { id: 2 }] });
+		const plain = layOut(root, firstShapes(root));
+		const named = layOut(root, firstShapes(root), new Set(), new Map(), (p) =>
+			pathPattern(p) === '$.orders[]' ? ['id', 'coupon', 'note'] : []
+		);
+		const orders = named.find((b) => b.key === 'orders')!;
+		expect(orders.rows.map((r) => [r.key, !!r.absent])).toEqual([
+			['id', false],
+			['coupon', true],
+			['note', true]
+		]);
+		expect(orders.height).toBe(
+			plain.find((b) => b.key === 'orders')!.height + 2 * ROW_HEIGHT
+		);
 	});
 });
 

@@ -16,7 +16,24 @@
 	import ContextMenu from './ContextMenu.svelte';
 	import type { MenuItem } from './menu';
 	import { copyText } from './clipboard';
-	import { pathPattern } from '@arbitrary-ui/core/infer/hints';
+	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+	import { parseJson } from '@arbitrary-ui/core/infer/json';
+	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
+	import {
+		allowedRange,
+		allowedValues,
+		declaredFields,
+		namesFields,
+		requiredFields,
+		schemaAt,
+		takesOthers
+	} from '@arbitrary-ui/core/infer/schema-walk';
+	import {
+		load as loadSetting,
+		save as saveSetting
+	} from '@arbitrary-ui/core/input/storage';
+	import { SchemaCheck } from './schema-check.svelte';
+	import { branchNames } from './variants';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
@@ -28,6 +45,8 @@
 		firstPlace,
 		rowPattern,
 		shapesUnder,
+		shapeOfMatch,
+		type Row,
 		firstShapes,
 		layOut,
 		type Box,
@@ -45,8 +64,14 @@
 		find: shared,
 		locale,
 		reveal,
-		markPaths = false
+		markPaths = false,
+		schema,
+		schemaFiles = {}
 	}: {
+		/** Holds the data's JSON Schema as text: given, the reader may lay it over the structure. */
+		schema?: string;
+		/** Holds the files its `$ref`s reach, by path from its folder (schemaFiles in core reads them). */
+		schemaFiles?: Record<string, string>;
 		value: unknown;
 		/** Sets how numbers are written; unset, as the page's settings say (see RenderSettings). */
 		locale?: string;
@@ -77,7 +102,41 @@
 			for (const shape of firstShapes(s)) drawn.add(shape);
 		});
 	});
-	const boxes = $derived(layOut(structure, drawn, allRows, alsoRows));
+	// The schema laid over the structure, while the reader has it on: what it names, requires and
+	// allows at each box and row, and what its check finds in the data. Off, nothing of it runs.
+	const OVERLAY_KEY = 'arbitrary-ui:structure-schema';
+	let overlay = $state(loadSetting(OVERLAY_KEY) === 'on');
+	$effect(() => saveSetting(OVERLAY_KEY, overlay ? 'on' : 'off'));
+	const hasSchema = $derived(!!schema?.trim());
+	/** Finds what the schema says at a pattern; unset while the overlay is off, or the schema doesn't parse. */
+	const schemaPlace = $derived.by(() => {
+		if (!overlay || !schema?.trim()) return undefined;
+		try {
+			return schemaAt(parseJson(schema), parsedFiles(schemaFiles));
+		} catch {
+			return undefined;
+		}
+	});
+	/** Checks the data against the schema, as the preview does: only while the overlay shows. */
+	const check = new SchemaCheck();
+	$effect(() => {
+		if (schemaPlace) check.run(value, schema, schemaFiles);
+		else check.run(value, undefined);
+	});
+	$effect(() => () => check.stop());
+	const boxes = $derived(
+		layOut(
+			structure,
+			drawn,
+			allRows,
+			alsoRows,
+			schemaPlace
+				&& ((p) => {
+					const at = schemaPlace(p);
+					return at ? declaredFields(at) : [];
+				})
+		)
+	);
 
 	const s = settings();
 	const numbersIn = $derived(locale ?? s.format.locale);
@@ -186,13 +245,23 @@
 		dx = 16;
 		dy = r.height / 2 - (top.y + top.height / 2) * scale;
 	}
+	/** Marks that the reader moved the drawing (panned, zoomed, or brought a box into view): it stays put then. */
+	let moved = false;
 	// Fits the drawing to the pane when a document is shown.
 	$effect(() => {
 		void structure;
+		moved = false;
 		requestAnimationFrame(fit);
+	});
+	// Fits it again while the reader hasn't moved it: the pane resized (a pane opened beside it),
+	// or the schema laid over it changed its boxes' heights.
+	$effect(() => {
+		void [paneWidth, paneHeight, overlay];
+		if (!moved) requestAnimationFrame(fit);
 	});
 
 	function zoomAt(factor: number, x: number, y: number) {
+		moved = true;
 		const next = Math.min(3, Math.max(0.1, scale * factor));
 		dx = x - ((x - dx) * next) / scale;
 		dy = y - ((y - dy) * next) / scale;
@@ -219,6 +288,7 @@
 	}
 	function onpointermove(e: PointerEvent) {
 		if (!drag) return;
+		moved = true;
 		dx = e.clientX - drag.x;
 		dy = e.clientY - drag.y;
 	}
@@ -231,6 +301,7 @@
 	let flashed = $state<number>();
 	/** Moves the drawing so `box` is in the middle of the pane, and flashes it. */
 	function show(box: Box) {
+		moved = true;
 		const r = pane!.getBoundingClientRect();
 		dx = r.width / 2 - (box.x + BOX_WIDTH / 2) * scale;
 		dy = r.height / 2 - (box.y + box.height / 2) * scale;
@@ -354,8 +425,141 @@
 		const r = (e.currentTarget as Element).getBoundingClientRect();
 		const x = (e.clientX - r.left) / mapScale;
 		const y = (e.clientY - r.top) / mapScale;
+		moved = true;
 		dx = paneWidth / 2 - x * scale;
 		dy = paneHeight / 2 - y * scale;
+	}
+
+	/** Counts the values that break the schema, by the shape of the box that lists them and its row ('' for the box's own). */
+	const breaks = $derived.by(() => {
+		// Made anew with each check and not changed after: not state.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const byBox = new Map<MergedShape, Map<string, number>>();
+		const found = schemaPlace ? check.result : undefined;
+		for (const [key, errors] of found?.at ?? []) {
+			const m = matchAt(structure, JSON.parse(key) as Path);
+			const box = m?.path.at(-1);
+			if (!m || !box) continue;
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			const counts = byBox.get(box) ?? new Map<string, number>();
+			byBox.set(box, counts);
+			counts.set(m.row ?? '', (counts.get(m.row ?? '') ?? 0) + errors.length);
+		}
+		return byBox;
+	});
+	const breaksAt = (box: Box, row: string) =>
+		breaks.get(box.shape)?.get(row) ?? 0;
+
+	/** Lists, for each shape drawn under a `oneOf`, the forms the schema offers there and those the data takes. */
+	const kinds = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const byShape = new Map<
+			MergedShape,
+			{ names: string[]; used: Set<number> }
+		>();
+		const variants = schemaPlace ? check.variants : undefined;
+		for (const [key, v] of variants ?? []) {
+			const path = JSON.parse(key) as Path;
+			const m = matchAt(structure, path);
+			const shape = m && shapeOfMatch(m);
+			if (!shape) continue;
+			const k = byShape.get(shape) ?? {
+				names: branchNames(s, path, v.branches),
+				used: new Set<number>()
+			};
+			for (const i of v.matched) k.used.add(i);
+			byShape.set(shape, k);
+		}
+		return byShape;
+	});
+	/** Says how many of its forms a box's values take, and names the rest. */
+	function kindsOf(box: Box) {
+		const k = kinds.get(box.shape);
+		if (!k) return undefined;
+		const used = k.names.filter((_, i) => k.used.has(i));
+		const rest = k.names.filter((_, i) => !k.used.has(i));
+		return {
+			text: t('structure.kinds', {
+				count: k.names.length,
+				n: n(k.names.length),
+				used: n(used.length)
+			}),
+			tip: rest.length
+				? t('structure.kindsTitle', {
+						used: used.join(', '),
+						unused: rest.join(', ')
+					})
+				: t('structure.kindsAllTitle', { used: used.join(', ') })
+		};
+	}
+
+	/** Says what the schema says of a row that the data alone doesn't: not named by it, or how much of what it allows the data uses. */
+	function schemaNote(
+		box: Box,
+		row: Row
+	): { text: string; tip: string; warn?: boolean } | undefined {
+		if (!schemaPlace || row.absent || !row.key) return undefined;
+		const own = schemaPlace(rowPattern(boxes, box));
+		if (
+			own
+			&& namesFields(own)
+			&& !takesOthers(own)
+			&& !declaredFields(own).includes(row.key)
+		)
+			return {
+				text: t('structure.unnamed'),
+				tip: t('structure.unnamedTitle'),
+				warn: true
+			};
+		const at = schemaPlace(rowPattern(boxes, box, row.key));
+		if (!at) return undefined;
+		const v = row.field.values;
+		const allowed = allowedValues(at);
+		if (allowed && v.top) {
+			const names = allowed.map(String);
+			const unused = names.filter((a) => !v.top!.has(a));
+			return {
+				text: t('structure.allowedUsed', {
+					count: names.length,
+					n: n(names.length),
+					used: n(names.length - unused.length)
+				}),
+				tip: unused.length
+					? t('structure.allowedTitle', {
+							allowed: names.join(', '),
+							unused: unused.join(', ')
+						})
+					: t('structure.allowedAllTitle', { allowed: names.join(', ') })
+			};
+		}
+		const range = allowedRange(at);
+		if (range && v.number) {
+			const end = (x: number | undefined) => (x === undefined ? '…' : n(x));
+			return {
+				text: t('structure.allowedRange', {
+					min: end(range.min),
+					max: end(range.max)
+				}),
+				tip: t('structure.rangeTitle', {
+					min: end(range.min),
+					max: end(range.max),
+					from: n(v.min!),
+					to: n(v.max!)
+				})
+			};
+		}
+		return undefined;
+	}
+
+	/** Says that the schema requires a row's field, and how many objects lack it; undefined where none do. */
+	function requiredGap(box: Box, row: Row): string | undefined {
+		if (!schemaPlace || !row.key) return undefined;
+		const own = schemaPlace(rowPattern(boxes, box));
+		if (!own || !requiredFields(own).includes(row.key)) return undefined;
+		const lack = box.over - row.field.count;
+		return lack > 0
+			? t('structure.requiredMissing', { count: lack, n: n(lack) })
+			: undefined;
 	}
 
 	/** Holds the row pointed at from elsewhere (reveal), marked until the next click on the drawing. */
@@ -483,6 +687,16 @@
 	</span>
 {/snippet}
 
+<!-- How many values the row or header stands for break the schema: its check's errors there. -->
+{#snippet breakCount(count: number)}
+	<span
+		class="au-structure-breaks breaks"
+		use:tooltip={t('structure.breaks', { count, n: n(count) })}
+	>
+		✕ {n(count)}
+	</span>
+{/snippet}
+
 <div class="au-structure structure">
 	<!-- Its own icons: it can show without the preview, which brings them. -->
 	<IconSprite />
@@ -531,6 +745,8 @@
 			</svg>
 			{#each boxes as box (box.id)}
 				{@const headHits = hitsAt(box, '')}
+				{@const forms = kindsOf(box)}
+				{@const headBreaks = breaksAt(box, '')}
 				<div
 					class="au-structure-box box"
 					class:au-structure-flash={flashed === box.id}
@@ -557,12 +773,27 @@
 						>
 							{headline(box)}
 						</span>
+						{#if forms}
+							<span
+								class="aside schema-note"
+								use:tooltip={forms.tip}
+							>
+								{forms.text}
+							</span>
+						{/if}
+						{#if headBreaks}
+							{@render breakCount(headBreaks)}
+						{/if}
 					</div>
 					{#each box.rows as row, r (r)}
-						{@const share = fill(row.field, box.over)}
+						{@const share = row.absent ? undefined : fill(row.field, box.over)}
 						{@const hits = hitsAt(box, row.key)}
+						{@const rowBreaks = breaksAt(box, row.key)}
+						{@const note = schemaNote(box, row)}
+						{@const gap = requiredGap(box, row)}
 						<div
 							class="row {tint(box, row.key, '')}"
+							class:absent={row.absent}
 							data-box={box.id}
 							data-row={row.key}
 							style:height="{ROW_HEIGHT}px"
@@ -598,6 +829,13 @@
 									{row.closed ? '▸' : '▾'}
 									{summary(row.field)}
 								</button>
+							{:else if row.absent}
+								<span
+									class="values"
+									use:tooltip={t('structure.notInDataTitle')}
+								>
+									{t('structure.notInData')}
+								</span>
 							{:else}
 								<span
 									class="values"
@@ -609,10 +847,25 @@
 							{#if hits}
 								{@render hitCount(hits)}
 							{/if}
+							{#if note}
+								<span
+									class="aside schema-note"
+									class:warn={note.warn}
+									class:end={!hits}
+									use:tooltip={note.tip}
+								>
+									{note.text}
+								</span>
+							{/if}
+							{#if rowBreaks}
+								{@render breakCount(rowBreaks)}
+							{/if}
 							{#if share}
 								<span
 									class="aside share"
-									class:end={!hits}
+									class:end={!hits && !note && !rowBreaks}
+									class:warn={!!gap}
+									use:tooltip={gap}
 								>
 									{share}
 								</span>
@@ -681,6 +934,16 @@
 		</svg>
 	{/if}
 	<div class="zoom">
+		{#if hasSchema}
+			<button
+				class="zoom-button schema-toggle"
+				aria-pressed={overlay}
+				use:tooltip={t('structure.schemaToggleTitle')}
+				onclick={() => (overlay = !overlay)}
+			>
+				{t('structure.schemaToggle')}
+			</button>
+		{/if}
 		<button
 			class="zoom-button"
 			aria-label={t('structure.zoomOut')}
@@ -816,6 +1079,38 @@
 		}
 		.share {
 			font-variant-numeric: tabular-nums;
+		}
+		/* What the schema says beside what the data holds: quiet, but warns where the two part. */
+		.schema-note {
+			font-variant-numeric: tabular-nums;
+			color: var(--color-muted);
+		}
+		.warn {
+			color: var(--color-warn);
+		}
+		.breaks {
+			flex-shrink: 0;
+			padding-inline: 0.375rem;
+			border-radius: calc(infinity * 1px);
+			font-family: var(--font-sans);
+			line-height: 1rem;
+			font-variant-numeric: tabular-nums;
+			color: var(--color-warn);
+			box-shadow: inset 0 0 0 1px var(--color-warn);
+		}
+		/* A field the schema names that no object here has. */
+		.absent {
+			opacity: 0.55;
+			font-style: italic;
+		}
+		.schema-toggle {
+			padding-inline: 0.625rem;
+			font-size: var(--text-xs);
+			/* Pressed stays pressed under the pointer: over the zoom buttons' hover. */
+			&.zoom-button[aria-pressed='true'] {
+				background-color: var(--color-accent-soft);
+				color: var(--color-key);
+			}
 		}
 		.end {
 			margin-left: auto;

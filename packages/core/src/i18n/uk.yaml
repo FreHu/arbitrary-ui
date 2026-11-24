@@ -1298,6 +1298,38 @@ structure:
   collapseAll: 'Згорнути все'
   # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Копіювати шлях'
+  # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
+  schemaToggle: 'Схема'
+  # Tooltip on that button.
+  schemaToggleTitle: 'Накласти схему на структуру: що вона називає, дозволяє й вимагає і що її порушує'
+  # A row the overlay adds: a field the schema names that no object here has.
+  notInData: 'немає в даних'
+  # Tooltip on that row.
+  notInDataTitle: 'Схема називає це поле, але жоден об’єкт тут його не має'
+  # Beside a field the data has that the schema doesn't name, where the schema names the others.
+  unnamed: 'немає в схемі'
+  # Tooltip on it.
+  unnamedTitle: 'Схема не називає цього поля'
+  # Beside a field whose schema lists the values it may hold: {used} of the {n} allowed appear in the data.
+  allowedUsed: '{count, plural, one {{used} з {n} дозволеного} few {{used} з {n} дозволених} many {{used} з {n} дозволених} other {{used} з {n} дозволених}}'
+  # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
+  allowedTitle: 'Дозволено: {allowed}. Немає в даних: {unused}'
+  # The same, where the data holds every allowed value.
+  allowedAllTitle: 'Дозволено: {allowed}. Дані містять усі'
+  # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
+  allowedRange: 'з {min} до {max}'
+  # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
+  rangeTitle: 'Схема дозволяє від {min} до {max}; дані містять від {from} до {to}'
+  # Tooltip on a required field's share of objects, where some lack it.
+  requiredMissing: '{count, plural, one {Обов’язкове, але {n} об’єкт його не має} few {Обов’язкове, але {n} об’єкти його не мають} many {Обов’язкове, але {n} об’єктів його не мають} other {Обов’язкове, але {n} об’єкта його не мають}}'
+  # Tooltip on the count of values at a row or box that break the schema.
+  breaks: '{count, plural, one {{n} значення тут порушує схему} few {{n} значення тут порушують схему} many {{n} значень тут порушують схему} other {{n} значення тут порушують схему}}'
+  # In a box heading, where the schema offers several forms (oneOf): how many of the {n} the data takes.
+  kinds: '{count, plural, one {{used} з {n} виду} few {{used} з {n} видів} many {{used} з {n} видів} other {{used} з {n} видів}}'
+  # Tooltip on it: {used} names the forms the data takes, {unused} the others.
+  kindsTitle: 'У даних: {used}. Немає в даних: {unused}'
+  # The same, where the data takes every form.
+  kindsAllTitle: 'У даних: {used}'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Збільшити'
   # Screen-reader name of an icon button: makes the drawing smaller.

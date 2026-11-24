@@ -1293,6 +1293,38 @@ structure:
   collapseAll: 'Sbalit vše'
   # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Kopírovat cestu'
+  # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
+  schemaToggle: 'Schéma'
+  # Tooltip on that button.
+  schemaToggleTitle: 'Položit schéma přes strukturu: co jmenuje, povoluje a vyžaduje a co ho porušuje'
+  # A row the overlay adds: a field the schema names that no object here has.
+  notInData: 'v datech není'
+  # Tooltip on that row.
+  notInDataTitle: 'Schéma toto pole jmenuje, žádný objekt tady ho nemá'
+  # Beside a field the data has that the schema doesn't name, where the schema names the others.
+  unnamed: 've schématu není'
+  # Tooltip on it.
+  unnamedTitle: 'Schéma toto pole nejmenuje'
+  # Beside a field whose schema lists the values it may hold: {used} of the {n} allowed appear in the data.
+  allowedUsed: '{count, plural, one {{used} z {n} povolené} few {{used} z {n} povolených} other {{used} z {n} povolených}}'
+  # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
+  allowedTitle: 'Povolené: {allowed}. V datech nejsou: {unused}'
+  # The same, where the data holds every allowed value.
+  allowedAllTitle: 'Povolené: {allowed}. Data obsahují všechny'
+  # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
+  allowedRange: 'z {min} až {max}'
+  # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
+  rangeTitle: 'Schéma povoluje {min} až {max}, data obsahují {from} až {to}'
+  # Tooltip on a required field's share of objects, where some lack it.
+  requiredMissing: '{count, plural, one {Povinné, ale {n} objekt ho nemá} few {Povinné, ale {n} objekty ho nemají} other {Povinné, ale {n} objektů ho nemá}}'
+  # Tooltip on the count of values at a row or box that break the schema.
+  breaks: '{count, plural, one {{n} hodnota tady porušuje schéma} few {{n} hodnoty tady porušují schéma} other {{n} hodnot tady porušuje schéma}}'
+  # In a box heading, where the schema offers several forms (oneOf): how many of the {n} the data takes.
+  kinds: '{count, plural, one {{used} z {n} druhu} few {{used} ze {n} druhů} other {{used} z {n} druhů}}'
+  # Tooltip on it: {used} names the forms the data takes, {unused} the others.
+  kindsTitle: 'V datech: {used}. V datech nejsou: {unused}'
+  # The same, where the data takes every form.
+  kindsAllTitle: 'V datech: {used}'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Přiblížit'
   # Screen-reader name of an icon button: makes the drawing smaller.

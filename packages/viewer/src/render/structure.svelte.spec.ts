@@ -199,6 +199,110 @@ describe('StructureView', () => {
 		});
 	});
 
+	describe('with the schema laid over it', () => {
+		const orders = [
+			{
+				id: 1,
+				status: 'paid',
+				amount: 49.9,
+				currency: 'EUR',
+				payment: { method: 'card', last4: '4242' },
+				giftNote: 'Hi'
+			},
+			{
+				id: 2,
+				status: 'shipped',
+				amount: 12.5,
+				currency: 'EUR',
+				payment: { method: 'transfer', iban: 'CZ65' }
+			},
+			{
+				id: 3,
+				status: 'paid',
+				amount: -5,
+				payment: { method: 'card', last4: '1881' }
+			}
+		];
+		const form = (title: string, method: string, field: string) => ({
+			title,
+			type: 'object',
+			required: ['method', field],
+			properties: { method: { const: method }, [field]: { type: 'string' } }
+		});
+		const schema = JSON.stringify({
+			type: 'array',
+			items: {
+				type: 'object',
+				required: ['id', 'status', 'amount', 'currency'],
+				properties: {
+					id: { type: 'integer' },
+					status: {
+						enum: ['pending', 'paid', 'shipped', 'delivered', 'refunded']
+					},
+					amount: { type: 'number', minimum: 0, maximum: 10000 },
+					currency: { enum: ['EUR', 'CZK', 'USD'] },
+					coupon: { type: 'string' },
+					payment: {
+						oneOf: [
+							form('Card', 'card', 'last4'),
+							form('Bank transfer', 'transfer', 'iban'),
+							form('PayPal', 'paypal', 'email')
+						]
+					}
+				},
+				additionalProperties: false
+			}
+		});
+		const rowText = (box: string, row: string) =>
+			[...document.querySelectorAll<HTMLElement>('.au-structure-box')]
+				.find((b) => b.querySelector('.key')?.textContent?.trim() === box)
+				?.querySelector<HTMLElement>(`[data-row="${row}"]`)
+				?.textContent?.replace(/\s+/g, ' ')
+				.trim();
+		const headText = (box: string) =>
+			[...document.querySelectorAll<HTMLElement>('.au-structure-box .head')]
+				.find((h) => h.querySelector('.key')?.textContent?.trim() === box)
+				?.textContent?.replace(/\s+/g, ' ')
+				.trim();
+
+		it('starts off, and lays the schema over the structure when its button is pressed', async () => {
+			localStorage.removeItem('arbitrary-ui:structure-schema');
+			await page.viewport(1400, 900);
+			await render(StructureView, { value: orders, schema });
+			await expect
+				.poll(() => rowText('$', 'status'))
+				.toBe('status paid · shipped');
+			expect(rowText('$', 'coupon')).toBeUndefined();
+
+			// The view fills its parent's height, which this page doesn't give it: clicked as an element.
+			document.querySelector<HTMLButtonElement>('.schema-toggle')!.click();
+			await expect
+				.poll(() => rowText('$', 'coupon'))
+				.toBe('coupon not in the data');
+			expect(rowText('$', 'status')).toBe(
+				'status paid · shipped 2 of 5 allowed'
+			);
+			expect(rowText('$', 'giftNote')).toContain('not in the schema');
+			expect(rowText('$', 'payment')).toBeDefined();
+			expect(rowText('payment', 'email')).toBe('email not in the data');
+			expect(rowText('payment', 'method')).toContain('2 of 3 allowed');
+			// From the check, in its worker: what breaks the schema, and the forms the data takes.
+			await expect
+				.poll(() => rowText('$', 'amount'))
+				.toContain('of 0 to 10,000 ✕ 1');
+			await expect.poll(() => rowText('$', 'currency')).toContain('✕ 1');
+			await expect.poll(() => headText('payment')).toContain('2 of 3 kinds');
+			expect(localStorage.getItem('arbitrary-ui:structure-schema')).toBe('on');
+		});
+
+		it('offers no button without a schema', async () => {
+			await page.viewport(1400, 900);
+			await render(StructureView, { value: orders });
+			await expect.poll(() => rowText('$', 'id')).toBeDefined();
+			expect(document.querySelector('.schema-toggle')).toBeNull();
+		});
+	});
+
 	describe('past the first levels drawn', () => {
 		// 30 boxes at the top, each with a nested object; kind17's holds the field sought, two
 		// levels below what is drawn at first. The pane is small enough for the minimap.

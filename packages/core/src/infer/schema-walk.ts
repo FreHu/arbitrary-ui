@@ -123,10 +123,14 @@ export function schemaAt(
 		let place = placeOf(root);
 		for (const segment of pattern) {
 			if (!place) return undefined;
-			let next: unknown;
-			for (const n of [place.node, ...place.forms])
-				if ((next = inside(n, segment)) !== undefined) break;
-			place = next === undefined ? undefined : placeOf(next);
+			// A field several forms name is any one of what they say: `method` is "card" in one
+			// form, "transfer" in another.
+			const found = [place.node, ...place.forms].flatMap((n) => {
+				const next = inside(n, segment);
+				return next === undefined ? [] : [next];
+			});
+			if (found.length === 0) place = undefined;
+			else place = placeOf(found.length === 1 ? found[0] : { anyOf: found });
 		}
 		return place;
 	};
@@ -169,9 +173,19 @@ export const requiredFields = (p: SchemaPlace): string[] =>
 		? p.node.required.filter((k): k is string => typeof k === 'string')
 		: [];
 
-/** Lists the values a place allows, where it lists them: an `enum`, a `const`, or a `oneOf` of named `const`s. */
+/**
+ * Lists the values a place allows, where it lists them: an `enum`, a `const`, a `oneOf` of named
+ * `const`s, or forms that each list theirs. Undefined where any form leaves its values open.
+ */
 export function allowedValues(p: SchemaPlace): unknown[] | undefined {
-	const n = p.node;
+	const own = listedValues(p.node);
+	if (own || !p.forms.length) return own;
+	const each = p.forms.map(listedValues);
+	if (each.some((v) => v === undefined)) return undefined;
+	return [...new Set(each.flat())];
+}
+
+function listedValues(n: Node): unknown[] | undefined {
 	if (Array.isArray(n.enum)) return n.enum.filter((v) => v !== null);
 	if ('const' in n) return [n.const];
 	const alt = n.oneOf ?? n.anyOf;

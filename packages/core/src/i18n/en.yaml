@@ -1393,6 +1393,38 @@ structure:
   collapseAll: 'Collapse all'
   # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Copy path'
+  # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
+  schemaToggle: 'Schema'
+  # Tooltip on that button.
+  schemaToggleTitle: 'Lay the schema over the structure: what it names, allows and requires, and what breaks it'
+  # A row the overlay adds: a field the schema names that no object here has.
+  notInData: 'not in the data'
+  # Tooltip on that row.
+  notInDataTitle: 'The schema names this field; no object here has it'
+  # Beside a field the data has that the schema doesn't name, where the schema names the others.
+  unnamed: 'not in the schema'
+  # Tooltip on it.
+  unnamedTitle: 'The schema doesn''t name this field'
+  # Beside a field whose schema lists the values it may hold: {used} of the {n} allowed appear in the data.
+  allowedUsed: '{count, plural, one {{used} of {n} allowed} other {{used} of {n} allowed}}'
+  # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
+  allowedTitle: 'Allowed: {allowed}. Not in the data: {unused}'
+  # The same, where the data holds every allowed value.
+  allowedAllTitle: 'Allowed: {allowed}. The data holds every one'
+  # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
+  allowedRange: 'of {min} to {max}'
+  # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
+  rangeTitle: 'The schema allows {min} to {max}; the data holds {from} to {to}'
+  # Tooltip on a required field's share of objects, where some lack it.
+  requiredMissing: '{count, plural, one {Required, but {n} object lacks it} other {Required, but {n} objects lack it}}'
+  # Tooltip on the count of values at a row or box that break the schema.
+  breaks: '{count, plural, one {{n} value here breaks the schema} other {{n} values here break the schema}}'
+  # In a box heading, where the schema offers several forms (oneOf): how many of the {n} the data takes.
+  kinds: '{count, plural, one {{used} of {n} kind} other {{used} of {n} kinds}}'
+  # Tooltip on it: {used} names the forms the data takes, {unused} the others.
+  kindsTitle: 'In the data: {used}. Not in the data: {unused}'
+  # The same, where the data takes every form.
+  kindsAllTitle: 'In the data: {used}'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
   # Screen-reader name of an icon button: makes the drawing smaller.

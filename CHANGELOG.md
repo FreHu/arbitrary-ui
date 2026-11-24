@@ -4,6 +4,8 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- The structure lays the schema over the data: fields either lacks, the allowed values and ranges the data uses, the kinds of a `oneOf` it takes, and what breaks it.
+- The structure fits its pane again when the pane changes size, until you move the drawing yourself.
 - The editor has a Schema tab: it shows the data's JSON Schema to read and change, and makes one from the data.
 - A schema made from the data no longer lists a log's messages, paths, URLs, threads or loggers as the only values allowed.
 - Alt+click links the structure with the preview both ways, and a field in the structure has a right-click menu that copies its path.

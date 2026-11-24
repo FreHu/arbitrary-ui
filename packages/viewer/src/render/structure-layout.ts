@@ -41,7 +41,15 @@ export interface Row {
 	closed?: MergedShape;
 	/** Points to the box it repeats, drawn already: recursion, folded into one box. */
 	back?: number;
+	/** Marks a field the box's place should hold (its schema names it) that no object there has. */
+	absent?: boolean;
 }
+
+/** Stands for the values of a field no object has: none. */
+const NO_FIELD: Field = {
+	count: 0,
+	values: { string: 0, number: 0, boolean: 0, null: 0 }
+};
 
 export type MergedShape = ObjectShape | ListShape | MapShape;
 
@@ -138,7 +146,12 @@ export function layOut(
 	drawn: Pick<ReadonlySet<MergedShape>, 'has'>,
 	allRows: Pick<ReadonlySet<MergedShape>, 'has'> = new Set(),
 	/** Lists rows shown past a box's first ones, by key: a search's match far down a long box. */
-	alsoRows: ReadonlyMap<MergedShape, ReadonlySet<string>> = new Map()
+	alsoRows: ReadonlyMap<MergedShape, ReadonlySet<string>> = new Map(),
+	/**
+	 * Names the fields a box's place should hold that no object there has, by the box's pattern (a
+	 * schema's, laid over the data): each gets a row of its own after the data's.
+	 */
+	absent?: (pattern: Path) => readonly string[]
 ): Box[] {
 	const boxes: Box[] = [];
 	const top = boxedShape(root);
@@ -161,7 +174,7 @@ export function layOut(
 			? fields
 			: fields.filter(([k], i) => i < ROWS_SHOWN || also?.has(k));
 		const rows: Row[] = shown.map(([k, field]) => ({ key: k, field }));
-		boxes.push({
+		const box: Box = {
 			id,
 			key,
 			shape,
@@ -170,11 +183,18 @@ export function layOut(
 			hidden: fields.length - shown.length,
 			x: depth * (BOX_WIDTH + GAP_X),
 			y: 0,
-			height:
-				HEADER_HEIGHT
-				+ (rows.length + (fields.length > shown.length ? 1 : 0)) * ROW_HEIGHT,
+			height: 0,
 			from
-		});
+		};
+		boxes.push(box);
+		if (absent) {
+			const has = new Set(fields.map(([k]) => k));
+			for (const k of absent(rowPattern(boxes, box)))
+				if (!has.has(k)) rows.push({ key: k, field: NO_FIELD, absent: true });
+		}
+		box.height =
+			HEADER_HEIGHT
+			+ (rows.length + (fields.length > shown.length ? 1 : 0)) * ROW_HEIGHT;
 		depthOf.push(depth);
 		children.push([]);
 		if (from) children[from.box].push(id);
@@ -266,9 +286,10 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 			row = undefined;
 			item = false;
 		}
+		// An index as a number, or as the text of one (a schema check's paths are text).
 		const ofItems =
 			!item
-			&& ((shape.kind === 'list' && typeof segment === 'number')
+			&& ((shape.kind === 'list' && /^\d+$/.test(String(segment)))
 				|| (shape.kind === 'map' && typeof segment === 'string'));
 		if (ofItems) {
 			item = true;
@@ -282,6 +303,17 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 		field = next;
 	}
 	return { path: shapes, row };
+}
+
+/**
+ * Finds the shape that draws a matched value as a box: the one its row leads to, or, matched at a box
+ * itself (a list's item), that box's. Undefined for a value no box draws (text, a number).
+ */
+export function shapeOfMatch(m: StructureMatch): MergedShape | undefined {
+	const last = m.path.at(-1);
+	if (!last || m.row === undefined) return last;
+	const field = objectIn(last)?.fields.get(m.row);
+	return field && boxedShape(field);
 }
 
 /** Describes a box or row that matches a search, and the boxes that lead to it, from the top. */

@@ -105,6 +105,11 @@ describe('schemaAt', () => {
 		expect(at(['orders', EACH, 'payment', 'iban'])?.node).toEqual({
 			type: 'string'
 		});
+		// Each form fixes `method` to one value: the place allows either.
+		expect(allowedValues(at(['orders', EACH, 'payment', 'method'])!)).toEqual([
+			'card',
+			'transfer'
+		]);
 	});
 
 	it("takes a map's values from additionalProperties, through a $ref into a file beside it", () => {

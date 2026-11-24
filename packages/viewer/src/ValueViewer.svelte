@@ -122,6 +122,8 @@
 		<StructureView
 			{value}
 			locale={settings.format.locale}
+			schema={settings.schema}
+			schemaFiles={settings.schemaFiles}
 		/>
 	</div>
 {:else}<Preview

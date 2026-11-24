@@ -1844,6 +1844,8 @@
 								locale={format.locale}
 								reveal={structureReveal}
 								markPaths
+								schema={schemaText || undefined}
+								schemaFiles={schemaRefFiles}
 							/>
 						{:else}
 							<p class="empty padded">{t('app.empty')}</p>

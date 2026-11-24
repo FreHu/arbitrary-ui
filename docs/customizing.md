@@ -496,6 +496,17 @@ A required field that has nowhere to show is named where it would be:
 
 The check runs beside the page, so a large file shows first and its flags follow. Exported pages carry the schema and check it the same way.
 
+### The schema over the structure
+
+The structure view's **Schema** button lays the schema over the structure. It shows how well the data covers what the schema allows, which flags on single values can't:
+
+- fields the schema names that no object has, as rows of their own
+- fields the data has that the schema doesn't name
+- how many of the values a field may hold the data uses ("3 of 5 allowed"), and the range a number may take
+- a required field some objects lack
+- how many of the forms a `oneOf` offers the data takes ("2 of 3 kinds")
+- how many values at each field break the schema
+
 ## Comments in YAML
 
 A YAML file's comments explain its keys the way a schema's `description` does, on hover over the name.
