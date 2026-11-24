@@ -8,7 +8,7 @@ What it does for reader: [README.md](README.md). Plugin layout + what a plugin m
 - `src/infer/workbook.ts`: reads a workbook into its sheets' rows, each cell's number format code lined up with them.
 - `src/infer/document.ts`: sheets as tables (`sheetTables`: header row, column names, dates as ISO text by their format, empty cells left out as in a CSV) + the document they open as (`workbookDocument`).
 - `src/infer/format-hints.ts`: each column's most common number format as a hint (money + currency, percent, decimals, date parts, text) + headings as written (`label`). `core.ts` returns them with the document (`withHints`).
-- `src/infer/xlsx-build.ts`: builds `.xlsx` files from SpreadsheetML rows (specs set exact stored values) or from tables with a format per column (`tableXlsx`, the example generator). fixed ZIP time -> same input, same bytes.
+- `src/infer/xlsx-build.ts`: builds `.xlsx` files Excel opens, from SpreadsheetML rows (specs set exact stored values; merged ranges, hidden sheets, column widths) or from tables with a format per column (`tableXlsx`, the example generator). fixed ZIP time -> same input, same bytes. `xlsx-build.spec.ts` holds it to what Excel 16 was seen to need: every part's content type, a stylesheet with font, fills, border.
 - `src/examples/`: the workbook example, read through the file type (`examplesFrom`'s `opened`). written by `scripts/generate-examples.ts`, which `npm run examples` runs.
 
 ## Rules

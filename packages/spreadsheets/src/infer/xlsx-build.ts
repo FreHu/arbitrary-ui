@@ -3,15 +3,30 @@
 import { strToU8, zipSync } from 'fflate';
 import { columnLetter } from './document';
 
-/** Describes one sheet: its name and the `<row>` elements inside its `<sheetData>`. */
+/** Describes one sheet: its name, the `<row>` elements inside its `<sheetData>`, its merged ranges. */
 export interface SheetXml {
 	name: string;
 	rows: string;
+	/** Lists the ranges merged into one cell: `A1:E1`. */
+	merged?: string[];
+	/** Hides the sheet's tab, as Excel's Hide does. */
+	hidden?: boolean;
+	/** Gives each column's width in characters, from the first; Excel's default fits no date. */
+	widths?: number[];
 }
 
+const NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+const REL =
+	'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const PACKAGE_REL =
+	'http://schemas.openxmlformats.org/package/2006/relationships';
+const OFFICE = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
+
 /**
- * Builds an .xlsx file whose cell styles are `styles`, in order: each is a `numFmtId`, and a custom
- * format (ID 164 and up) takes its code from `formats`.
+ * Builds an .xlsx file Excel opens, whose cell styles are `styles`, in order: each is a `numFmtId`,
+ * and a custom format (ID 164 and up) takes its code from `formats`. Excel refuses a package that
+ * doesn't declare each part's content type, or a stylesheet without a font, the two fills it
+ * reserves and a border, so both are written as Excel writes them.
  */
 export function buildXlsx(
 	sheets: SheetXml[],
@@ -20,40 +35,58 @@ export function buildXlsx(
 		styles = [0]
 	}: { formats?: Record<number, string>; styles?: number[] } = {}
 ): Uint8Array<ArrayBuffer> {
-	const numFmts = Object.entries(formats)
-		.map(
-			([id, code]) =>
-				`<numFmt numFmtId="${id}" formatCode="${escapeXml(code)}"/>`
-		)
-		.join('');
-	const xfs = styles
-		.map((id) => `<xf numFmtId="${id}" applyNumberFormat="1"/>`)
-		.join('');
-	const ns = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-	const rel =
-		'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+	const numFmts = Object.entries(formats).map(
+		([id, code]) => `<numFmt numFmtId="${id}" formatCode="${escapeXml(code)}"/>`
+	);
+	const xfs = styles.map(
+		(id) =>
+			`<xf numFmtId="${id}" fontId="0" fillId="0" borderId="0" xfId="0"${id ? ' applyNumberFormat="1"' : ''}/>`
+	);
+	const sheetPart = (i: number) => `worksheets/sheet${i + 1}.xml`;
 	const files: Record<string, string> = {
-		'[Content_Types].xml': `<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>`,
-		'_rels/.rels': `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-		'xl/workbook.xml': `<?xml version="1.0"?><workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${sheets
-			.map(
-				(s, i) =>
-					`<sheet name="${escapeXml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`
-			)
-			.join('')}</sheets></workbook>`,
-		'xl/_rels/workbook.xml.rels': `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets
-			.map(
-				(_, i) =>
-					`<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`
-			)
-			.join(
-				''
-			)}<Relationship Id="rIdStyles" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
-		'xl/styles.xml': `<?xml version="1.0"?><styleSheet xmlns="${ns}"><numFmts>${numFmts}</numFmts><cellStyleXfs><xf numFmtId="0"/></cellStyleXfs><cellXfs>${xfs}</cellXfs></styleSheet>`
+		'[Content_Types].xml': xml(
+			`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${OFFICE}.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${OFFICE}.styles+xml"/>${sheets
+				.map(
+					(_, i) =>
+						`<Override PartName="/xl/${sheetPart(i)}" ContentType="${OFFICE}.worksheet+xml"/>`
+				)
+				.join('')}</Types>`
+		),
+		'_rels/.rels': xml(
+			`<Relationships xmlns="${PACKAGE_REL}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`
+		),
+		'xl/workbook.xml': xml(
+			`<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${sheets
+				.map(
+					(s, i) =>
+						`<sheet name="${escapeXml(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`
+				)
+				.join('')}</sheets></workbook>`
+		),
+		'xl/_rels/workbook.xml.rels': xml(
+			`<Relationships xmlns="${PACKAGE_REL}">${sheets
+				.map(
+					(_, i) =>
+						`<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="${sheetPart(i)}"/>`
+				)
+				.join(
+					''
+				)}<Relationship Id="rIdStyles" Type="${REL}/styles" Target="styles.xml"/></Relationships>`
+		),
+		'xl/styles.xml': xml(
+			`<styleSheet xmlns="${NS}">${numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.join('')}</numFmts>` : ''}<fonts count="1"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`
+		)
 	};
 	sheets.forEach((s, i) => {
-		files[`xl/worksheets/sheet${i + 1}.xml`] =
-			`<?xml version="1.0"?><worksheet xmlns="${ns}"><sheetData>${s.rows}</sheetData></worksheet>`;
+		const merged = s.merged?.length
+			? `<mergeCells count="${s.merged.length}">${s.merged.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`
+			: '';
+		const cols = s.widths?.length
+			? `<cols>${s.widths.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+			: '';
+		files[`xl/${sheetPart(i)}`] = xml(
+			`<worksheet xmlns="${NS}">${cols}<sheetData>${s.rows}</sheetData>${merged}</worksheet>`
+		);
 	});
 	// A fixed time on every entry makes the same sheets the same bytes, so a generated example
 	// doesn't change on each run.
@@ -124,6 +157,7 @@ export function tableXlsx(sheets: TableSheet[]): Uint8Array<ArrayBuffer> {
 	return buildXlsx(
 		sheets.map((sheet) => ({
 			name: sheet.name,
+			widths: sheet.columns.map((column, c) => widthOf(column, sheet.rows, c)),
 			rows: [sheet.columns.map((c) => c.heading), ...sheet.rows]
 				.map((row, r) => {
 					const cells = row.map((value, c) => {
@@ -150,6 +184,27 @@ export function tableXlsx(sheets: TableSheet[]): Uint8Array<ArrayBuffer> {
 function styleAttribute(style: number | undefined): string {
 	return style === undefined ? '' : ` s="${style}"`;
 }
+
+/**
+ * Sizes a column to its widest cell, in characters, as a person widens one to fit: a date as its
+ * format writes it, a formatted number with room for its grouping and currency sign.
+ */
+function widthOf(
+	column: TableSheet['columns'][number],
+	rows: TableSheet['rows'],
+	c: number
+): number {
+	const shown = (v: TableSheet['rows'][number][number]) => {
+		if (v instanceof Date)
+			return (column.format ?? 'yyyy-mm-dd hh:mm').length + 2;
+		return String(v ?? '').length + (column.format ? 4 : 0);
+	};
+	return Math.max(column.heading.length, ...rows.map((r) => shown(r[c]))) + 2;
+}
+
+/** Writes an XML part with the declaration Excel writes. */
+const xml = (body: string) =>
+	`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n${body}`;
 
 function escapeXml(text: string): string {
 	return text
