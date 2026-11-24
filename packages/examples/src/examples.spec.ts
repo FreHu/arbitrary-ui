@@ -61,9 +61,7 @@ describe('examples', () => {
 		expect(group.name).toBe('XML');
 		expect(group.examples.map((e) => e.name)).toEqual([
 			'RSS feed',
-			'JUnit report',
-			'Sitemap',
-			'Maven POM'
+			'JUnit report'
 		]);
 		for (const e of group.examples) {
 			const loaded = await loadExample(e);

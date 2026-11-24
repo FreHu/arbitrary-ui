@@ -1,0 +1,244 @@
+{
+	"documents": [
+		{
+			"name": "projects/shop/databases/(default)/documents/orders/ORD-202600001",
+			"fields": {
+				"customer": {
+					"stringValue": "Ann Berg"
+				},
+				"status": {
+					"stringValue": "cancelled"
+				},
+				"items": {
+					"integerValue": "1"
+				},
+				"total": {
+					"doubleValue": 1830.91
+				},
+				"currency": {
+					"stringValue": "EUR"
+				},
+				"placedAt": {
+					"timestampValue": "2026-01-15T20:52:28.608Z"
+				},
+				"express": {
+					"booleanValue": true
+				},
+				"shipTo": {
+					"geoPointValue": {
+						"latitude": 50.0755,
+						"longitude": 14.4378
+					}
+				},
+				"tags": {
+					"arrayValue": {
+						"values": [
+							{
+								"stringValue": "express"
+							}
+						]
+					}
+				}
+			},
+			"createTime": "2026-01-15T20:52:28.608Z",
+			"updateTime": "2026-01-15T20:52:28.608Z"
+		},
+		{
+			"name": "projects/shop/databases/(default)/documents/orders/ORD-202600002",
+			"fields": {
+				"customer": {
+					"stringValue": "Jan Horvat"
+				},
+				"status": {
+					"stringValue": "shipped"
+				},
+				"items": {
+					"integerValue": "3"
+				},
+				"total": {
+					"doubleValue": 915.17
+				},
+				"currency": {
+					"stringValue": "CZK"
+				},
+				"placedAt": {
+					"timestampValue": "2026-08-07T08:20:20.809Z"
+				},
+				"express": {
+					"booleanValue": false
+				},
+				"shipTo": {
+					"geoPointValue": {
+						"latitude": 49.1951,
+						"longitude": 16.6068
+					}
+				},
+				"tags": {
+					"arrayValue": {}
+				}
+			},
+			"createTime": "2026-08-07T08:20:20.809Z",
+			"updateTime": "2026-08-07T08:20:20.809Z"
+		},
+		{
+			"name": "projects/shop/databases/(default)/documents/orders/ORD-202600003",
+			"fields": {
+				"customer": {
+					"stringValue": "Bob Silva"
+				},
+				"status": {
+					"stringValue": "shipped"
+				},
+				"items": {
+					"integerValue": "1"
+				},
+				"total": {
+					"doubleValue": 1403.02
+				},
+				"currency": {
+					"stringValue": "USD"
+				},
+				"placedAt": {
+					"timestampValue": "2026-04-11T06:31:08.263Z"
+				},
+				"express": {
+					"booleanValue": true
+				},
+				"shipTo": {
+					"geoPointValue": {
+						"latitude": 49.7384,
+						"longitude": 13.3736
+					}
+				},
+				"tags": {
+					"arrayValue": {
+						"values": [
+							{
+								"stringValue": "express"
+							}
+						]
+					}
+				}
+			},
+			"createTime": "2026-04-11T06:31:08.263Z",
+			"updateTime": "2026-04-11T06:31:08.263Z"
+		},
+		{
+			"name": "projects/shop/databases/(default)/documents/orders/ORD-202600004",
+			"fields": {
+				"customer": {
+					"stringValue": "Jan Novak"
+				},
+				"status": {
+					"stringValue": "shipped"
+				},
+				"items": {
+					"integerValue": "1"
+				},
+				"total": {
+					"doubleValue": 32.5
+				},
+				"currency": {
+					"stringValue": "CZK"
+				},
+				"placedAt": {
+					"timestampValue": "2026-08-05T09:24:34.186Z"
+				},
+				"express": {
+					"booleanValue": true
+				},
+				"shipTo": {
+					"geoPointValue": {
+						"latitude": 50.0755,
+						"longitude": 14.4378
+					}
+				},
+				"tags": {
+					"arrayValue": {
+						"values": [
+							{
+								"stringValue": "express"
+							}
+						]
+					}
+				}
+			},
+			"createTime": "2026-08-05T09:24:34.186Z",
+			"updateTime": "2026-08-05T09:24:34.186Z"
+		},
+		{
+			"name": "projects/shop/databases/(default)/documents/orders/ORD-202600005",
+			"fields": {
+				"customer": {
+					"stringValue": "Dan Berg"
+				},
+				"status": {
+					"stringValue": "paid"
+				},
+				"items": {
+					"integerValue": "2"
+				},
+				"total": {
+					"doubleValue": 244.55
+				},
+				"currency": {
+					"stringValue": "EUR"
+				},
+				"placedAt": {
+					"timestampValue": "2026-07-19T06:32:30.362Z"
+				},
+				"express": {
+					"booleanValue": false
+				},
+				"shipTo": {
+					"geoPointValue": {
+						"latitude": 49.1951,
+						"longitude": 16.6068
+					}
+				},
+				"tags": {
+					"arrayValue": {}
+				}
+			},
+			"createTime": "2026-07-19T06:32:30.362Z",
+			"updateTime": "2026-07-19T06:32:30.362Z"
+		},
+		{
+			"name": "projects/shop/databases/(default)/documents/orders/ORD-202600006",
+			"fields": {
+				"customer": {
+					"stringValue": "Ann Silva"
+				},
+				"status": {
+					"stringValue": "delivered"
+				},
+				"items": {
+					"integerValue": "9"
+				},
+				"total": {
+					"doubleValue": 587
+				},
+				"currency": {
+					"stringValue": "EUR"
+				},
+				"placedAt": {
+					"timestampValue": "2026-03-13T00:52:58.594Z"
+				},
+				"express": {
+					"booleanValue": false
+				},
+				"shipTo": {
+					"geoPointValue": {
+						"latitude": 49.7384,
+						"longitude": 13.3736
+					}
+				},
+				"tags": {
+					"arrayValue": {}
+				}
+			},
+			"createTime": "2026-03-13T00:52:58.594Z",
+			"updateTime": "2026-03-13T00:52:58.594Z"
+		}
+	]
+}

@@ -29,23 +29,18 @@ import {
 	CREDIT_NOTES_SCHEMA,
 	creditNotes,
 	deepNesting,
-	dynamoScan,
 	EXPORTED_ORDERS,
-	firestoreDocuments,
 	flights,
 	graphqlShop,
 	type Hints,
 	invoices,
 	INVOICES_SCHEMA,
-	javaLog,
 	jsonLinesLog,
 	junitReport,
 	KUBERNETES_MANIFESTS,
 	LEGACY_ORDERS_SCHEMA,
 	legacyOrders,
 	LOG_LEVEL,
-	logfmtLog,
-	mavenPom,
 	metroMap,
 	mongoOrders,
 	monthlyUnits,
@@ -63,8 +58,6 @@ import {
 	shipmentPage,
 	SHIPPING_API_SCHEMA,
 	shopExportCsv,
-	sitemap,
-	syslogLog,
 	THING_NAME,
 	volunteerNetwork,
 	WEBHOOK_SCHEMA,
@@ -76,6 +69,7 @@ import { type BlockFile } from './examples/markdown-page.ts';
 import {
 	apiResponseTutorial,
 	chartsTutorial,
+	formatsPage,
 	moreChartsTutorial,
 	shapingATable,
 	valuesTutorial,
@@ -98,6 +92,7 @@ const examples: Example[] = [
 	apiResponseTutorial(),
 	valuesTutorial(),
 	moreChartsTutorial(),
+	formatsPage(),
 	{
 		file: '01-tables/01-orders',
 		data: orders(8).map((o, i) => ({
@@ -805,21 +800,15 @@ const examples: Example[] = [
 			}
 		}
 	},
-	// Logs as they're written, one example per format: rows with levels, times and messages.
+	// Logs as they're written: a structured log and a web server's, rows with levels, times and messages.
 	{
 		file: '10-logs/43-json-lines',
 		raw: { ext: 'log', text: jsonLinesLog() }
 	},
 	{ file: '10-logs/44-access-log', raw: { ext: 'log', text: accessLog() } },
-	{ file: '10-logs/45-syslog', raw: { ext: 'log', text: syslogLog() } },
-	{ file: '10-logs/46-java-app', raw: { ext: 'log', text: javaLog() } },
-	{ file: '10-logs/47-logfmt', raw: { ext: 'log', text: logfmtLog() } },
-	// XML in the shapes it most often holds data: a feed, a report with attributes and nesting, a
-	// flat list, a nested build file with comments.
+	// XML in the shapes it most often holds data: a feed, and a report with attributes and nesting.
 	{ file: '11-xml/73-rss-feed', raw: { ext: 'xml', text: rssFeed() } },
 	{ file: '11-xml/74-junit-report', raw: { ext: 'xml', text: junitReport() } },
-	{ file: '11-xml/75-sitemap', raw: { ext: 'xml', text: sitemap() } },
-	{ file: '11-xml/76-maven-pom', raw: { ext: 'xml', text: mavenPom() } },
 	// Wider than the screen: the product columns and the total stay put while the months scroll past.
 	{
 		file: '01-tables/33-pinned-columns',
@@ -834,11 +823,6 @@ const examples: Example[] = [
 	// Database exports that tag each value with its type: read as the values, so dates format,
 	// totals sort as numbers and big integers stay exact.
 	{ file: '07-database-exports/34-mongodb-export', data: mongoOrders() },
-	{ file: '07-database-exports/35-dynamodb-scan', data: dynamoScan() },
-	{
-		file: '07-database-exports/36-firestore-documents',
-		data: firestoreDocuments()
-	},
 	// Tables in tables ten levels deep: a company down to the lines a commit changed.
 	{
 		file: '02-objects/49-ten-levels-deep',

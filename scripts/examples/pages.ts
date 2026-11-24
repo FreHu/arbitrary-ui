@@ -4,6 +4,13 @@ import { type Example } from './example.ts';
 import {
 	cloudBill,
 	customersWithPhones,
+	dynamoScan,
+	firestoreDocuments,
+	javaLog,
+	logfmtLog,
+	mavenPom,
+	sitemap,
+	syslogLog,
 	dailyCandles,
 	dailyTraffic,
 	deliveries,
@@ -729,5 +736,42 @@ A stock's trading days: each day's first, highest, lowest and last price as one 
 			close: { cs: 'Závěrečná', sk: 'Záverečná', uk: 'Закриття' },
 			volume: { cs: 'Objem', sk: 'Objem', uk: 'Обсяг' }
 		}
+	};
+}
+
+/**
+ * Generates the page of formats beside the common ones: logs as syslog, a Java app and logfmt write
+ * them, a sitemap and a Maven build file, and the typed exports of DynamoDB and Firestore.
+ */
+export function formatsPage(): Example {
+	const page = markdownPage([
+		`# More formats
+
+The other examples each open one file in a common format. These are the formats beside them, each a block as the tool writes it. A block in a markdown page reads as the file would on its own, so each shows what opening such a file shows.
+
+## Logs
+
+Syslog, as a server's system log writes it: a priority, a time, the machine and the program. Lines without a level take their kind from the program.`,
+		{ fence: 'log', text: syslogLog(), name: 'syslog' },
+		`A Java application's log: a time, a level, the thread and the class, and a stack trace kept with the line that threw it.`,
+		{ fence: 'log', text: javaLog(), name: 'java-app' },
+		`logfmt, as Go and Heroku services write it: \`key=value\` pairs, each key a column.`,
+		{ fence: 'log', text: logfmtLog(), name: 'logfmt' },
+		`## XML
+
+A sitemap, a flat list of a site's pages with when each changed.`,
+		{ fence: 'xml', text: sitemap(), name: 'sitemap' },
+		`A Maven build file: nested, with comments, which show as notes on the elements they sit above.`,
+		{ fence: 'xml', text: mavenPom(), name: 'maven-pom' },
+		`## Database exports
+
+DynamoDB and Firestore tag each value with its type. The page reads the values, so numbers sort as numbers and times format as times, as the **MongoDB export** example does with MongoDB's tags.`,
+		json(dynamoScan(), 'dynamodb'),
+		json(firestoreDocuments(), 'firestore')
+	]);
+	return {
+		file: '00-getting-started/07-more-formats',
+		raw: { ext: 'md', text: page.text },
+		blocks: page.blocks
 	};
 }

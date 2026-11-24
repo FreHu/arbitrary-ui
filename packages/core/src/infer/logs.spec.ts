@@ -146,15 +146,15 @@ describe('parseLog', () => {
 	});
 
 	it.each([
-		['43-json-lines', 'json', 160],
-		['44-access-log', 'access', 220],
-		['45-syslog', 'syslog', 90],
-		['46-java-app', 'plain', 70],
-		['47-logfmt', 'logfmt', 120]
+		['10-logs/43-json-lines.log', 'json', 160],
+		['10-logs/44-access-log.log', 'access', 220],
+		['blocks/07-more-formats/syslog.log', 'syslog', 90],
+		['blocks/07-more-formats/java-app.log', 'plain', 70],
+		['blocks/07-more-formats/logfmt.log', 'logfmt', 120]
 	])(
 		'the %s example reads as %s, %i entries, each with a level, status or app',
 		async (file, format, n) => {
-			const text = await exampleText(`10-logs/${file}.log`);
+			const text = await exampleText(file);
 			const log = parseLog(text)!;
 			expect([log.format, log.rows.length]).toEqual([format, n]);
 			// Classic syslog lines have a severity only under a priority: their app says what they are.

@@ -1,0 +1,240 @@
+{
+	"Items": [
+		{
+			"pk": {
+				"S": "ORDER#ORD-202600001"
+			},
+			"customer": {
+				"S": "Ann Berg"
+			},
+			"status": {
+				"S": "cancelled"
+			},
+			"items": {
+				"N": "1"
+			},
+			"total": {
+				"N": "1830.91"
+			},
+			"currency": {
+				"S": "EUR"
+			},
+			"createdAt": {
+				"S": "2026-01-15T20:52:28.608Z"
+			},
+			"express": {
+				"BOOL": true
+			},
+			"note": {
+				"S": "Leave at the door"
+			},
+			"address": {
+				"M": {
+					"city": {
+						"S": "Vienna"
+					},
+					"country": {
+						"S": "CZ"
+					}
+				}
+			}
+		},
+		{
+			"pk": {
+				"S": "ORDER#ORD-202600002"
+			},
+			"customer": {
+				"S": "Jan Horvat"
+			},
+			"status": {
+				"S": "shipped"
+			},
+			"items": {
+				"N": "3"
+			},
+			"total": {
+				"N": "915.17"
+			},
+			"currency": {
+				"S": "CZK"
+			},
+			"createdAt": {
+				"S": "2026-08-07T08:20:20.809Z"
+			},
+			"express": {
+				"BOOL": false
+			},
+			"note": {
+				"NULL": true
+			},
+			"address": {
+				"M": {
+					"city": {
+						"S": "Vienna"
+					},
+					"country": {
+						"S": "CZ"
+					}
+				}
+			}
+		},
+		{
+			"pk": {
+				"S": "ORDER#ORD-202600003"
+			},
+			"customer": {
+				"S": "Bob Silva"
+			},
+			"status": {
+				"S": "shipped"
+			},
+			"items": {
+				"N": "1"
+			},
+			"total": {
+				"N": "1403.02"
+			},
+			"currency": {
+				"S": "USD"
+			},
+			"createdAt": {
+				"S": "2026-04-11T06:31:08.263Z"
+			},
+			"express": {
+				"BOOL": true
+			},
+			"note": {
+				"S": "Leave at the door"
+			},
+			"address": {
+				"M": {
+					"city": {
+						"S": "Brno"
+					},
+					"country": {
+						"S": "CZ"
+					}
+				}
+			}
+		},
+		{
+			"pk": {
+				"S": "ORDER#ORD-202600004"
+			},
+			"customer": {
+				"S": "Jan Novak"
+			},
+			"status": {
+				"S": "shipped"
+			},
+			"items": {
+				"N": "1"
+			},
+			"total": {
+				"N": "32.50"
+			},
+			"currency": {
+				"S": "CZK"
+			},
+			"createdAt": {
+				"S": "2026-08-05T09:24:34.186Z"
+			},
+			"express": {
+				"BOOL": true
+			},
+			"note": {
+				"S": "Leave at the door"
+			},
+			"address": {
+				"M": {
+					"city": {
+						"S": "Brno"
+					},
+					"country": {
+						"S": "CZ"
+					}
+				}
+			}
+		},
+		{
+			"pk": {
+				"S": "ORDER#ORD-202600005"
+			},
+			"customer": {
+				"S": "Dan Berg"
+			},
+			"status": {
+				"S": "paid"
+			},
+			"items": {
+				"N": "2"
+			},
+			"total": {
+				"N": "244.55"
+			},
+			"currency": {
+				"S": "EUR"
+			},
+			"createdAt": {
+				"S": "2026-07-19T06:32:30.362Z"
+			},
+			"express": {
+				"BOOL": false
+			},
+			"note": {
+				"NULL": true
+			},
+			"address": {
+				"M": {
+					"city": {
+						"S": "Prague"
+					},
+					"country": {
+						"S": "CZ"
+					}
+				}
+			}
+		},
+		{
+			"pk": {
+				"S": "ORDER#ORD-202600006"
+			},
+			"customer": {
+				"S": "Ann Silva"
+			},
+			"status": {
+				"S": "delivered"
+			},
+			"items": {
+				"N": "9"
+			},
+			"total": {
+				"N": "587.00"
+			},
+			"currency": {
+				"S": "EUR"
+			},
+			"createdAt": {
+				"S": "2026-03-13T00:52:58.594Z"
+			},
+			"express": {
+				"BOOL": false
+			},
+			"note": {
+				"NULL": true
+			},
+			"address": {
+				"M": {
+					"city": {
+						"S": "Vienna"
+					},
+					"country": {
+						"S": "CZ"
+					}
+				}
+			}
+		}
+	],
+	"Count": 6,
+	"ScannedCount": 6
+}

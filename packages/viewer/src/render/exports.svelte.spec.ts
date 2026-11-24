@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import mongo from '@arbitrary-ui/examples/07-database-exports/34-mongodb-export.json';
-import dynamo from '@arbitrary-ui/examples/07-database-exports/35-dynamodb-scan.json';
-import firestore from '@arbitrary-ui/examples/07-database-exports/36-firestore-documents.json';
+import dynamo from '@arbitrary-ui/examples/blocks/07-more-formats/dynamodb.json';
+import firestore from '@arbitrary-ui/examples/blocks/07-more-formats/firestore.json';
 import { show, table } from './table-testing';
 
 /** Reads a column's cell texts, by heading, in the first table under `root`. */
