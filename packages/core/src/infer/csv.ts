@@ -1059,7 +1059,25 @@ export function asTextReason(text: string): AsText {
  * (preambleOf) leave it a table too.
  */
 export function readsAsDelimitedFile(text: string): boolean {
-	return readsAsTable(text) || preambleOf(text) !== undefined;
+	return (
+		readsAsTable(text)
+		|| preambleOf(text) !== undefined
+		|| readsAsOneColumn(text)
+	);
+}
+
+/**
+ * Tells whether the text is one column: a header and rows of one field each, as RFC 4180 allows (a
+ * list of e-mails exported with its heading). Only for a file named as CSV: in text nobody named,
+ * a column of lines is no evidence of a table.
+ */
+function readsAsOneColumn(text: string): boolean {
+	const [head, ...body] = sampleRows(withoutBom(text));
+	return (
+		head?.length === 1
+		&& body.length > 0
+		&& body.every((row) => row.length === 1)
+	);
 }
 
 /** Tells whether the text, from its first row, is a header and rows mostly as wide as it. */

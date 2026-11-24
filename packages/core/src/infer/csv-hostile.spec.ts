@@ -316,6 +316,15 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 			csvProblems: { asText: { header: 1 } }
 		});
 	});
+
+	it('a file named as CSV of one column is a table, as RFC 4180 allows; unnamed text of one is not', () => {
+		const text = 'email\nann@example.com\nbo@example.com\n';
+		expect(parseResponse(text, 'subscribers.csv')).toMatchObject({
+			value: [{ email: 'ann@example.com' }, { email: 'bo@example.com' }],
+			csv: expect.any(String)
+		});
+		expect(looksDelimited(text)).toBe(false);
+	});
 });
 
 describe('adversarial CSV stays within a time budget', () => {

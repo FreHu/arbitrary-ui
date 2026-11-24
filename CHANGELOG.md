@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- A CSV file of one column, such as a list of e-mails under its heading, shows as a table instead of as its text.
 - A YAML, XML, log or TSV code block in a markdown file shows as its data, as the file would on its own.
 - A date, ID or number in a narrow card wraps inside it instead of running out of the card.
 - New example: an on-call rota, a three-row table to switch between rows and cards.
