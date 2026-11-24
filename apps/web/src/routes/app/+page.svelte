@@ -581,7 +581,6 @@
 		unreadable: SkippedFile[] = [],
 		folder?: string
 	) {
-		if (read.length === 1) shown.readFromBytes(read[0]);
 		const s = filesToShow(read, unreadable, folder);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
 		if (s.misnamed.length)
@@ -598,8 +597,9 @@
 		}
 		ws.current = undefined;
 		forgetShown();
-		// One file read from its bytes keeps what it states; files compared together don't.
-		if (read.length === 1) shown.documentHints = read[0].hints;
+		// One file read from its bytes shows as its value and keeps what it states; files compared
+		// together don't.
+		if (read.length === 1) shown.readFromBytes(read[0]);
 		shown.opened = s.opened;
 		shown.openedFolder = s.openedFolder;
 		shown.openedName = s.openedName;
