@@ -1,5 +1,7 @@
 {
 	"name": { "cs": "Jméno", "sk": "Meno", "uk": "Ім'я" },
+	"primary": { "cs": "Ve službě", "sk": "V službe", "uk": "Черговий" },
+	"backup": { "cs": "Záloha", "sk": "Záloha", "uk": "Резервний" },
 	"method": {
 		"cs": {
 			"label": "Způsob platby",

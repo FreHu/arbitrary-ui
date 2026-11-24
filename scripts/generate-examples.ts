@@ -4924,6 +4924,33 @@ const examples: Example[] = [
 		file: '01-tables/63-customers-with-empty-phones',
 		data: customersWithPhones()
 	},
+	// Three rows: every one is in sight, so the toolbar holds only the switch to cards or code.
+	{
+		file: '01-tables/97-on-call-rota',
+		data: [
+			{
+				from: '2026-12-07',
+				to: '2026-12-14',
+				primary: 'Mira Novak',
+				backup: 'Tom Reyes',
+				phone: '+1 202 555 0101'
+			},
+			{
+				from: '2026-12-14',
+				to: '2026-12-21',
+				primary: 'Tom Reyes',
+				backup: 'Priya Shah',
+				phone: '+1 202 555 0102'
+			},
+			{
+				from: '2026-12-21',
+				to: '2026-12-28',
+				primary: 'Priya Shah',
+				backup: 'Mira Novak',
+				phone: '+1 202 555 0103'
+			}
+		]
+	},
 	// A spreadsheet export read natively: types per column, packed tags as chips, JSON cells opened.
 	{
 		file: '01-tables/42-csv-export',
