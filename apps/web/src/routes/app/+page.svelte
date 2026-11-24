@@ -24,6 +24,7 @@
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
 	import { ParsedText } from './parsed-text.svelte.ts';
+	import { LabelsFiles } from './labels-files.svelte.ts';
 	import { whyClosed } from './folder-kinds';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
@@ -48,13 +49,9 @@
 	const groups = exampleGroups(pluginExamples);
 	import {
 		fieldNamesOf,
-		labelsFor,
-		parseAllLanguages,
 		parseHints,
-		parseLabels,
 		pathPattern,
 		sameHints,
-		sharedLabels,
 		type Hints,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
@@ -121,12 +118,9 @@
 	} from '@arbitrary-ui/core/input/decode';
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
 	import {
-		arrayOf,
-		isString,
 		load,
 		loadJson,
 		oneOf,
-		recordOf,
 		remove,
 		save,
 		trySave
@@ -212,10 +206,6 @@
 		text: 'arbitrary-ui:text',
 		hints: 'arbitrary-ui:hints',
 		css: 'arbitrary-ui:css',
-		labels: 'arbitrary-ui:labels',
-		ownLabels: 'arbitrary-ui:own-labels',
-		folderLabels: 'arbitrary-ui:folder-labels',
-		folderLabelNames: 'arbitrary-ui:folder-label-names',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
@@ -404,21 +394,11 @@
 	let schemaText = $state('');
 	/** Holds the files its `$ref`s reach, by path from its folder. */
 	let schemaRefFiles = $state.raw<Record<string, string>>({});
-	/** Holds the labels files beside what's open, by language (see labelsFor). */
-	let labelsTexts = $state<Record<string, string>>(
-		loadJson(STORE.labels, recordOf(isString), {})
-	);
-	/** Holds its own labels file in every language, when it has one. */
-	let ownLabelsText = $state<string | undefined>(
-		loadJson<string | undefined>(STORE.ownLabels, isString, undefined)
-	);
-	/** Holds the `labels.json` of its folder and those above it, nearest first. */
-	let folderLabelsTexts = $state.raw<string[]>(
-		loadJson(STORE.folderLabels, arrayOf(isString), [])
-	);
-	/** Says where each of those sits (`01-tables/labels.json`), in the same order. */
-	let folderLabelNames = $state.raw<string[]>(
-		loadJson(STORE.folderLabelNames, arrayOf(isString), [])
+	/** Holds the labels files beside what's open, and which one the Labels tab edits. */
+	const labels = new LabelsFiles(
+		() => language,
+		() => fieldNamesOf(parsed.value),
+		(sidecar, src) => inBackground(onDisk.saveBeside(sidecar, src))
 	);
 
 	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
@@ -452,10 +432,7 @@
 		hintsText = c.hints ?? '';
 		arrivedHints = hintsText;
 		css = c.css ?? '';
-		labelsTexts = c.labels ?? {};
-		ownLabelsText = c.ownLabels;
-		folderLabelsTexts = c.folderLabels ?? [];
-		folderLabelNames = c.folderLabelNames ?? [];
+		labels.show(c);
 		schemaText = c.schema ?? '';
 		schemaRefFiles = c.schemaFiles ?? {};
 	}
@@ -1443,82 +1420,28 @@
 	const format = $derived(display.format);
 	/** Holds the reader's language: the picked locale, else the browser's. */
 	const language = $derived(display.language);
-	/** The Labels tab edits the data's own file in every language, when it has one. */
-	const editsOwnLabels = $derived(ownLabelsText !== undefined);
-	/**
-	 * Otherwise picks the labels file to edit: the one in the reader's language, regional or not, else
-	 * a new one for the language without its region. Another language's file only fills in for display.
-	 */
-	const labelsLang = $derived.by(() => {
-		const base = language.split('-')[0];
-		return (
-			Object.keys(labelsTexts).find((k) =>
-				[language, base].some((l) => l.toLowerCase() === k.toLowerCase())
-			) ?? base.toLowerCase()
-		);
-	});
-	const labelsText = $derived(
-		editsOwnLabels ? (ownLabelsText ?? '') : (labelsTexts[labelsLang] ?? '')
-	);
-	/** Names the file the Labels tab edits. */
-	const labelsSidecar = $derived<Sidecar>(
-		editsOwnLabels ? 'ownLabels' : `labels:${labelsLang}`
-	);
-	/** Parses that file: its errors show under the preview. */
-	const editedLabels = $derived(
-		editsOwnLabels
-			? parseAllLanguages(labelsText)
-			: { ...parseLabels(labelsText), lang: labelsLang }
-	);
-	debounced(
-		() => labelsText,
-		200,
-		(src) => {
-			save(STORE.labels, JSON.stringify(labelsTexts));
-			save(STORE.ownLabels, JSON.stringify(ownLabelsText ?? null));
-			// Beside an open file only once they parse, as hints.
-			if (!editedLabels.invalid)
-				inBackground(onDisk.saveBeside(labelsSidecar, src));
-		}
-	);
-	$effect(() => save(STORE.folderLabels, JSON.stringify(folderLabelsTexts)));
-	$effect(() => save(STORE.folderLabelNames, JSON.stringify(folderLabelNames)));
-	/** Holds what the data's own labels files word, in the reader's language: the Labels tab edits these. */
-	const ownLabels = $derived(
-		labelsFor({ byLanguage: labelsTexts, own: ownLabelsText }, language)
-	);
-	/** Lists the fields the folders' shared labels.json word, and which file: shown read only beside them. */
-	const shared = $derived(
-		sharedLabels(
-			folderLabelsTexts.map((text, i) => ({
-				name: folderLabelNames[i] ?? FOLDER_LABELS,
-				text
-			})),
-			language,
-			fieldNamesOf(parsed.value),
-			ownLabels
-		)
-	);
 	/** Combines the hints with every labels file's wording in the reader's language, and the schema's beneath. */
 	const fromSidecars = $derived(
 		sidecarHints({
 			hints: hints.hints,
-			labels: labelsTexts,
-			ownLabels: ownLabelsText,
-			folderLabels: folderLabelsTexts,
+			labels: labels.byLanguage,
+			ownLabels: labels.ownText,
+			folderLabels: labels.folderTexts,
 			schema: schemaText,
 			schemaFiles: schemaRefFiles,
 			language,
 			names: {
 				data: currentName ?? 'data.json',
-				folderLabels: folderLabelNames
+				folderLabels: labels.folderNames
 			}
 		})
 	);
 	/** Lists what the files beside the data say wrong, but the labels file being edited: its errors show apart. */
 	const sidecarProblems = $derived.by(() => {
 		const names = sidecarNames(currentName ?? 'data.json');
-		const edited = editsOwnLabels ? names.ownLabels : names.labels(labelsLang);
+		const edited = labels.editsOwn
+			? names.ownLabels
+			: names.labels(labels.lang);
 		return [
 			...comparedProblems,
 			...fromSidecars.problems.filter((p) => p.name !== edited)
@@ -1582,9 +1505,9 @@
 				css,
 				schema: schemaText,
 				schemaFiles: schemaRefFiles,
-				labels: labelsTexts,
-				ownLabels: ownLabelsText,
-				folderLabels: folderLabelsTexts
+				labels: labels.byLanguage,
+				ownLabels: labels.ownText,
+				folderLabels: labels.folderTexts
 			};
 			const c = comparison;
 			await downloadWorkFiles(
@@ -1707,12 +1630,12 @@
 	];
 	/** Names the tab's file beside the data. */
 	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar =>
-		tab === 'labels' ? labelsSidecar : tab;
+		tab === 'labels' ? labels.sidecar : tab;
 	/** Names the Labels tab: which file it edits. */
 	const labelsTabName = $derived(
-		editsOwnLabels
+		labels.editsOwn
 			? t('app.tabLabelsAll')
-			: t('app.tabLabels', { lang: labelsLang })
+			: t('app.tabLabels', { lang: labels.lang })
 	);
 	/** Counts how many hints apply; nothing when there are none. */
 	function hintCount(of: object | undefined) {
@@ -1724,11 +1647,11 @@
 		hints: hints.errors.length ? '!' : hintCount(hints.hints),
 		css: appliedCss.trim() ? '•' : undefined,
 		labels:
-			editedLabels.errors.length || editedLabels.invalid
+			labels.edited.errors.length || labels.edited.invalid
 				? '!'
 				: hintCount({
-						...ownLabels,
-						...Object.fromEntries(shared.map((s) => [s.field, s]))
+						...labels.own,
+						...Object.fromEntries(labels.shared.map((s) => [s.field, s]))
 					})
 	});
 </script>
@@ -1764,7 +1687,7 @@
 							const src = {
 								hints: hintsText,
 								css,
-								labels: labelsText
+								labels: labels.text
 							}[side];
 							await onDisk.pickBeside(kind, src);
 						})}
@@ -1886,25 +1809,19 @@
 					{/if}
 				{:else}
 					<div class="labels">
-						{#if shared.length}<SharedLabels
-								{shared}
+						{#if labels.shared.length}<SharedLabels
+								shared={labels.shared}
 								locale={format.locale}
 							/>{/if}
 						<div class="labels-editor">
 							<MonacoEditor
 								bind:this={pane.of.labels}
 								share="labels"
-								bind:value={
-									() => labelsText,
-									(v) => {
-										if (editsOwnLabels) ownLabelsText = v;
-										else labelsTexts = { ...labelsTexts, [labelsLang]: v };
-									}
-								}
+								bind:value={() => labels.text, (v) => labels.edit(v)}
 								{dark}
 								look="{display.look} {fonts}"
 							/>
-							{#if !labelsText.trim()}
+							{#if !labels.text.trim()}
 								<div class="placeholder">
 									{`{
   "amount": "${t('app.labelsSampleLabel')}",
@@ -2166,14 +2083,14 @@
 						</div>{/if}
 				</Banner>
 			{/if}
-			{#if editedLabels.errors.length || sidecarProblems.length}
+			{#if labels.edited.errors.length || sidecarProblems.length}
 				<Banner
 					tone="warn"
 					mono
 				>
-					{#each editedLabels.errors.slice(0, 5) as e, i (i)}<div>
-							{'lang' in editedLabels
-								? t('app.labelsError', { lang: editedLabels.lang, error: e })
+					{#each labels.edited.errors.slice(0, 5) as e, i (i)}<div>
+							{'lang' in labels.edited
+								? t('app.labelsError', { lang: labels.edited.lang, error: e })
 								: t('app.labelsAllError', { error: e })}
 						</div>{/each}
 					{#each sidecarProblems.slice(0, 5) as p, i (i)}<div>
