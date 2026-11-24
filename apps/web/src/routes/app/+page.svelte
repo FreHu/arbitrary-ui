@@ -1066,9 +1066,14 @@
 		if (at.path !== undefined) return baseName(at.path);
 		return ws.openedOf(at.id)?.entry.name;
 	});
+	/** Holds a single-file example's own file name (`33-claude-md-with-a-soundtrack.md`); a folder example has none. */
+	const exampleFileName = $derived(
+		allExamples.find((e) => e.id === exampleId)?.file
+	);
 	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
 	const shownName = $derived(
 		currentName
+			?? exampleFileName
 			?? (exampleId
 				? `${exampleId}.${textFormat === 'csv' && tabs ? 'tsv' : textFormat}`
 				: (openedFolder
@@ -1077,7 +1082,7 @@
 	/** Holds the shown file's name, for what only a name says: a `.md` file is markdown. */
 	const dataName = $derived(
 		currentName
-			?? allExamples.find((e) => e.id === exampleId)?.file
+			?? exampleFileName
 			?? (opened.length === 1 ? opened[0].name : undefined)
 	);
 	/** Source code shows as its text: the editor neither colours it as data nor formats it as JSON. */
