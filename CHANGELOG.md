@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- The editor has a Schema tab: it shows the data's JSON Schema to read and change, and makes one from the data.
 - A schema made from the data no longer lists a log's messages, paths, URLs, threads or loggers as the only values allowed.
 - Alt+click links the structure with the preview both ways, and a field in the structure has a right-click menu that copies its path.
 - The structure view marks each field with the kind of value it holds, with the icons the preview shows.

@@ -99,6 +99,8 @@ export interface MessageArgs {
 	'app.loadFromDisk': never;
 	'app.localTime': never;
 	'app.look': never;
+	'app.makeSchema': never;
+	'app.makeSchemaTitle': never;
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
 	'app.openFiles': never;
@@ -131,8 +133,8 @@ export interface MessageArgs {
 	'app.restoringSkipTitle': never;
 	'app.save': never;
 	'app.saveBeside': never;
-	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' };
-	'app.saveInFolderTitle': { kind: 'css' | 'hints' | 'labels' };
+	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' | 'schema' };
+	'app.saveInFolderTitle': { kind: 'css' | 'hints' | 'labels' | 'schema' };
 	'app.saveTitle': never;
 	'app.saveView': never;
 	'app.saveViewAlways': never;
@@ -147,7 +149,10 @@ export interface MessageArgs {
 	'app.schemaBreaks': { count: number; n: string | number };
 	'app.schemaBreaksMore': { count: number; n: string | number };
 	'app.schemaDownloaded': { name: string | number };
+	'app.schemaEmpty': never;
+	'app.schemaInTab': never;
 	'app.schemaReplace': { name: string | number };
+	'app.schemaReplaceTab': never;
 	'app.schemaUnchecked': { reason: string | number };
 	'app.schemaWritten': { name: string | number };
 	'app.sharedLabels': { count: number; n: string | number };
@@ -158,6 +163,7 @@ export interface MessageArgs {
 	'app.tabData': never;
 	'app.tabLabels': { lang: string | number };
 	'app.tabLabelsAll': never;
+	'app.tabSchema': never;
 	'app.textSize': never;
 	'app.textSizeDefault': never;
 	'app.textSizeLarge': never;

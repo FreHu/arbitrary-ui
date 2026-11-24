@@ -145,7 +145,9 @@
 
 	/** Names a pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
 	type ShownPane = Pane | 'detail';
-	type Tab = 'data' | 'hints' | 'css' | 'labels';
+	/** Lists the editor's tabs: the data, and the files beside it. */
+	const TAB_IDS = ['data', 'hints', 'css', 'labels', 'schema'] as const;
+	type Tab = (typeof TAB_IDS)[number];
 	/** Holds an editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
 		tab = $state<Tab>('data');
@@ -275,14 +277,12 @@
 	});
 	/** Places a pane: the first before the splitter, the second after it. */
 	const SLOT = ['slot-1', 'slot-3'];
-	const editors = new Editors(
-		oneOf<Tab>(load(STORE.tab), ['data', 'hints', 'css', 'labels'], 'data')
-	);
+	const editors = new Editors(oneOf<Tab>(load(STORE.tab), TAB_IDS, 'data'));
 	/** Holds the second editor pane, when both panes are editors. */
 	const editors2 = new Editors(
 		oneOf<Tab>(
 			load(STORE.tab2),
-			['data', 'hints', 'css', 'labels'],
+			TAB_IDS,
 			editors.tab === 'data' ? 'hints' : 'data'
 		)
 	);
@@ -952,6 +952,15 @@
 			inBackground(onDisk.saveBeside('css', src));
 		}
 	);
+	// Beside an open file only once it parses, as the hints: half-typed JSON there would break its reader.
+	debounced(
+		() => schemaText,
+		200,
+		(src) => {
+			if (untrack(() => schemaParses))
+				inBackground(onDisk.saveBeside('schema', src));
+		}
+	);
 
 	/** Holds the reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
 	const display = new DisplaySettings();
@@ -1157,8 +1166,19 @@
 		{ id: 'data', label: 'app.tabData' },
 		{ id: 'hints', label: 'common.hints' },
 		{ id: 'css', label: 'app.tabCss' },
-		{ id: 'labels', label: 'app.tabLabels' }
+		{ id: 'labels', label: 'app.tabLabels' },
+		{ id: 'schema', label: 'app.tabSchema' }
 	];
+	/** Tells whether the Schema tab's text reads as JSON: only then is it written beside the data. */
+	const schemaParses = $derived.by(() => {
+		if (!schemaText.trim()) return true;
+		try {
+			JSON.parse(schemaText);
+			return true;
+		} catch {
+			return false;
+		}
+	});
 	/** Names the tab's file beside the data. */
 	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar =>
 		tab === 'labels' ? labels.sidecar : tab;
@@ -1183,8 +1203,14 @@
 				: hintCount({
 						...labels.own,
 						...Object.fromEntries(labels.shared.map((s) => [s.field, s]))
-					})
+					}),
+		schema: schemaBadge()
 	});
+	/** Marks the Schema tab: `!` where its text isn't JSON, `•` where it holds a schema. */
+	function schemaBadge() {
+		if (!schemaParses) return '!';
+		return schemaText.trim() ? '•' : undefined;
+	}
 </script>
 
 <svelte:head><title>{onDisk.dirty ? '• ' : ''}Arbitrary UI</title></svelte:head>
@@ -1218,7 +1244,8 @@
 							const src = {
 								hints: hintsText,
 								css,
-								labels: labels.text
+								labels: labels.text,
+								schema: schemaText
 							}[side];
 							await onDisk.pickBeside(kind, src);
 						})}
@@ -1246,6 +1273,17 @@
 						onclick={() => (hintReference = !hintReference)}
 					>
 						{t('app.hintReference')}
+					</button>
+				{/if}
+				<!-- Empty, the tab offers the same in its own middle. -->
+				{#if tab === 'schema' && schemaText.trim()}
+					<button
+						class="file-action small-label"
+						disabled={!exporting.canSchema}
+						use:tooltip={t('app.makeSchemaTitle')}
+						onclick={() => exporting.makeSchemaInTab()}
+					>
+						{t('app.makeSchema')}
 					</button>
 				{/if}
 				<!-- Monaco formats JSON only. -->
@@ -1299,6 +1337,29 @@
 .au-td[data-key="amount"] { font-weight: 600; }`}
 						</EditorPlaceholder>
 					{/if}
+				{:else if id === 'schema'}
+					<div class="schema">
+						<MonacoEditor
+							bind:this={pane.of.schema}
+							share="schema"
+							bind:value={schemaText}
+							{dark}
+							look="{display.look} {fonts}"
+							language="json"
+						/>
+						{#if !schemaText.trim()}
+							<div class="schema-empty">
+								<p>{t('app.schemaEmpty')}</p>
+								<button
+									class="tool-button"
+									disabled={!exporting.canSchema}
+									onclick={() => exporting.makeSchemaInTab()}
+								>
+									{t('app.makeSchema')}
+								</button>
+							</div>
+						{/if}
+					</div>
 				{:else}
 					<div class="labels">
 						{#if labels.shared.length}<SharedLabels
@@ -2026,6 +2087,27 @@
 			position: relative;
 			min-height: 0;
 			flex: 1;
+		}
+		.schema {
+			position: relative;
+			height: 100%;
+		}
+		/* Over the empty editor: says what the tab holds, and makes it. */
+		.schema-empty {
+			position: absolute;
+			inset: 0;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 0.75rem;
+			padding: 1rem;
+			text-align: center;
+			color: var(--color-muted);
+			pointer-events: none;
+			& button {
+				pointer-events: auto;
+			}
 		}
 
 		.preview-scroll {

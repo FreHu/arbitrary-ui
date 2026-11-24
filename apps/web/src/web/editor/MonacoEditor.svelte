@@ -119,7 +119,7 @@
 		if (!api) return name;
 		const page = getComputedStyle(document.documentElement);
 		const css = ROLES.map((r) => page.getPropertyValue(`--color-${r}`).trim());
-		// The four editors share one theme: defined again only when the page's colours change.
+		// The editors share one theme: defined again only when the page's colours change.
 		const key = `${name}|${css.join('|')}`;
 		if (defined[name] === key) return name;
 		defined[name] = key;

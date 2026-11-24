@@ -38,7 +38,7 @@ describe('the banner row', () => {
 				more: 0,
 				unchecked: undefined,
 				name: 'a.schema.json',
-				beside: true
+				went: 'beside'
 			},
 			onreveal: () => {},
 			ondismiss: () => {}

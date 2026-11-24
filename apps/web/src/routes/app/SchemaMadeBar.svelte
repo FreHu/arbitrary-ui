@@ -7,7 +7,7 @@
 	import Banner from './Banner.svelte';
 
 	/**
-	 * Reports, after Export made a schema from the data, where it went, and the values it leaves outside as
+	 * Reports, after Export or the Schema tab made a schema from the data, where it went, and the values it leaves outside as
 	 * likely mistakes, each a button that shows it in the editor. Its `$comment`s say the same in
 	 * the file; this says it to the reader.
 	 */
@@ -20,8 +20,8 @@
 		made: SchemaBreaks & {
 			/** Holds the schema file's name. */
 			name: string;
-			/** Says whether it was written beside the data, where the page reads it, or downloaded. */
-			beside: boolean;
+			/** Says where it went: beside the data, where the page reads it; the downloads; the Schema tab alone. */
+			went: 'beside' | 'downloads' | 'tab';
 		};
 		locale?: string;
 		onreveal: (path: Path, from: Element) => void;
@@ -29,6 +29,14 @@
 	} = $props();
 
 	const total = $derived(made.breaks.length + made.more);
+	/** Says where the schema went. */
+	function wentTo() {
+		if (made.went === 'beside')
+			return t('app.schemaWritten', { name: made.name });
+		if (made.went === 'downloads')
+			return t('app.schemaDownloaded', { name: made.name });
+		return t('app.schemaInTab');
+	}
 </script>
 
 <Banner
@@ -36,9 +44,7 @@
 	class="schema-made"
 >
 	<div>
-		{made.beside
-			? t('app.schemaWritten', { name: made.name })
-			: t('app.schemaDownloaded', { name: made.name })}
+		{wentTo()}
 	</div>
 	{#if made.unchecked !== undefined}
 		<div>{t('app.schemaUnchecked', { reason: made.unchecked })}</div>

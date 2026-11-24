@@ -37,11 +37,13 @@ arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and p
 - **Values that break the schema it just wrote** go to stderr as `warning:` lines, by path. It lists the first 20 and a count of the rest. They are the [values that look like mistakes](#values-that-look-like-mistakes).
 - **A file it can't read** stops it with exit code 1.
 
-The web app writes the same schema from **Export → JSON Schema of this data**.
+The web app writes the same schema in two places:
 
-- When the data file was opened from disk, the schema goes beside it, and the data is checked against it at once. A folder's file gets its schema right away. For a single file, you choose where to save it.
-- Otherwise the schema is downloaded.
-- The values that break it show in a bar over the preview. Each one links to its place in the editor.
+- **Make from the data** in the editor's **Schema** tab puts it in the tab, where you can read and change it, and the data is checked against it at once. When the data file was opened from disk, the tab saves it beside the file as you type, as the Hints tab does.
+- **Export → JSON Schema of this data** writes it beside a file opened from disk, or downloads it otherwise. A folder's file gets its schema right away. For a single file, you choose where to save it.
+
+Either way, the values that break it show in a bar over the preview. Each one links to its place in the editor.
+
 - Its comments stay in the schema, as `--comments schema` writes them.
 
 ### Where the comments go

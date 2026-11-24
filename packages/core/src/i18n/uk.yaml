@@ -160,6 +160,16 @@ app:
   schemaReplace: 'Дані вже мають схему. Записати схему, створену з даних, замість «{name}»?'
   schemaWritten: '«{name}» збережено поруч із даними. Сторінка тепер перевіряє дані за нею.'
   schemaDownloaded: '«{name}» збережено в завантаження. Покладіть її поруч із файлом даних, і дані перевірятимуться за нею.'
+  # After a schema was made from the data into the Schema tab, where the data has no file to write it beside.
+  schemaInTab: 'Схему, створену з даних, додано у вкладку «Схема». Тепер сторінка перевіряє дані за нею.'
+  # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
+  schemaReplaceTab: 'Замінити схему в цій вкладці схемою, створеною з даних?'
+  # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
+  makeSchema: 'Створити з даних'
+  # Tooltip on that button, when the tab already holds a schema.
+  makeSchemaTitle: 'Написати схему з того, що містять дані, замість цієї'
+  # Shown in the empty Schema tab, above the Make from the data button.
+  schemaEmpty: 'Схеми ще немає. Схема каже, що можуть містити дані, і сторінка перевіряє за нею кожне значення.'
   schemaBreaks: '{count, plural, one {{n} значення схоже на помилку й лишилося поза схемою:} few {{n} значення схожі на помилки й лишилися поза схемою:} many {{n} значень схожі на помилки й лишилися поза схемою:} other {{n} значення схожі на помилки й лишилися поза схемою:}}'
   schemaBreaksMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   schemaBreakTitle: 'Показати в редакторі'
@@ -286,8 +296,8 @@ app:
   saveBeside: 'Зберегти поруч із файлом…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
-  saveBesideTitle: 'Браузер запитає, де зберегти ці {kind, select, hints {підказки} labels {підписи} css {стилі} other {стилі}}, і запропонує місце поруч із файлом. Далі вони зберігатимуться під час введення.'
-  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.'
+  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, hints {ці підказки} labels {ці підписи} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує місце поруч із файлом. Далі {kind, select, schema {вона зберігатиметься} other {вони зберігатимуться}} під час введення.'
+  saveInFolderTitle: 'Браузер попросить дозволу змінювати файли в цій теці, а тоді {kind, select, hints {ці підказки зберігатимуться} labels {ці підписи зберігатимуться} css {ці стилі зберігатимуться} schema {ця схема зберігатиметься} other {ці стилі зберігатимуться}} поруч із файлом під час введення.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Збережено'
   # Tooltip on the disabled Saved button.
@@ -313,6 +323,8 @@ app:
   tabLabels: 'Підписи ({lang})'
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Підписи (усі мови)'
+  # Editor tab label. The tab holds the JSON Schema the data is checked against.
+  tabSchema: 'Схема'
   # Label above the dropdown in the display settings that chooses light or dark colours (not the
   # named theme, which the Themes dropdown below it picks).
   theme: 'Режим'

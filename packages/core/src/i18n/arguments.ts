@@ -36,8 +36,16 @@ export function argumentKinds(message: string): Record<string, ArgumentKind> {
 			// Literal (0) and pound (7) carry no name.
 			if (n.type !== 0 && n.type !== 7 && typeof n.value === 'string') {
 				const k = kindOf(n);
+				const before = kinds[n.value];
+				// Chosen by twice (`{kind, select, …}` again later): any option either names. One
+				// branch may set apart a single value its other text doesn't (`schema {saves}`).
+				if (before?.kind === 'select' && k.kind === 'select')
+					kinds[n.value] = {
+						kind: 'select',
+						options: [...new Set([...before.options, ...k.options])].sort()
+					};
 				// A name used both as given and counted or chosen by: the stricter use.
-				if (!kinds[n.value] || k.kind !== 'text') kinds[n.value] = k;
+				else if (!before || k.kind !== 'text') kinds[n.value] = k;
 			}
 			for (const o of Object.values(n.options ?? {})) walk(o.value);
 			if (n.children) walk(n.children);

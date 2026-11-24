@@ -39,6 +39,35 @@ describe('Exporting', () => {
 		expect(over(compared).canSchema).toBe(false);
 	});
 
+	it('makes the schema in the Schema tab, with no file to write, asking before it replaces one there', () => {
+		const saved = vi.fn<(text: string) => void>();
+		const ex = new Exporting({} as Workspace, () => doc(), saved);
+		ex.makeSchemaInTab();
+		expect(JSON.parse(saved.mock.calls[0][0])).toMatchObject({ type: 'array' });
+		expect(ex.schemaMade).toMatchObject({
+			name: 'orders.schema.json',
+			went: 'tab',
+			of: 'orders.json'
+		});
+
+		const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+		try {
+			const had = new Exporting(
+				{} as Workspace,
+				() => doc({ work: { ...doc().work, schema: '{"type":"array"}' } }),
+				saved
+			);
+			had.makeSchemaInTab();
+			expect(ask).toHaveBeenCalledWith(
+				'Replace the schema in this tab with one made from the data?'
+			);
+			expect(saved).toHaveBeenCalledTimes(1);
+			expect(had.schemaMade).toBeUndefined();
+		} finally {
+			ask.mockRestore();
+		}
+	});
+
 	it('writes the schema beside the open file and hands it to the page', async () => {
 		const saveSidecar = vi.fn(() => Promise.resolve('saved' as const));
 		const ws = {
@@ -55,7 +84,7 @@ describe('Exporting', () => {
 		});
 		expect(ex.schemaMade).toMatchObject({
 			name: 'orders.schema.json',
-			beside: true,
+			went: 'beside',
 			of: 'orders.json'
 		});
 	});

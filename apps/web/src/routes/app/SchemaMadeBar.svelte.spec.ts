@@ -18,7 +18,7 @@ describe('the bar after Export made a schema', () => {
 			made: {
 				...schemaFile(rows),
 				name: 'orders.schema.json',
-				beside: true
+				went: 'beside'
 			},
 			onreveal: (path: Path) => revealed.push(path),
 			ondismiss: () => {}
@@ -33,12 +33,27 @@ describe('the bar after Export made a schema', () => {
 		expect(revealed).toEqual([[7, 'status']]);
 	});
 
+	it('says one made in the Schema tab is checked against there, with no file named', async () => {
+		await render(SchemaMadeBar, {
+			made: {
+				...schemaFile([{ id: 1 }, { id: 2 }]),
+				name: 'data.schema.json',
+				went: 'tab'
+			},
+			onreveal: () => {},
+			ondismiss: () => {}
+		});
+		await expect
+			.element(page.getByText(/Made a schema from the data in the Schema tab/))
+			.toBeVisible();
+	});
+
 	it('says a downloaded one goes beside the data, and lists nothing when nothing breaks it', async () => {
 		await render(SchemaMadeBar, {
 			made: {
 				...schemaFile([{ id: 1 }, { id: 2 }]),
 				name: 'data.schema.json',
-				beside: false
+				went: 'downloads'
 			},
 			onreveal: () => {},
 			ondismiss: () => {}

@@ -32,7 +32,7 @@ When another program is writing to a file, the view follows along.
 
 ## Making it yours
 
-Tabs beside the data's editor hold its hints, CSS, labels and schema ([customizing.md](customizing.md)). **Save to hints** keeps what you set by clicking, such as sort and filters. The display settings choose the theme, fonts, language and number formats.
+Tabs beside the data's editor hold its hints, CSS, labels and schema ([customizing.md](customizing.md)). An empty **Schema** tab makes one from the data. **Save to hints** keeps what you set by clicking, such as sort and filters. The display settings choose the theme, fonts, language and number formats.
 
 ## Export
 

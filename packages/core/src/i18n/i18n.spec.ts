@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { catalogSpecs } from './catalog-testing';
 import { catalogFromYaml } from './source';
+import { argumentKinds } from './arguments';
 import {
 	BUNDLED,
 	fallbackChain,
@@ -151,5 +152,15 @@ describe('the language the words are actually in', () => {
 		expect(resolvedLanguage('zh-CN', extra)).toBe('zh-CN');
 		// A more specific tag without a catalog falls to the one that has it.
 		expect(resolvedLanguage('zh-TW', extra)).toBe('en');
+	});
+});
+
+describe('argumentKinds', () => {
+	it('takes every option a name is chosen by, where a message chooses by it twice', () => {
+		const message =
+			'Save {kind, select, hints {these hints} css {these styles} other {these}}: {kind, select, schema {it saves} other {they save}}.';
+		expect(argumentKinds(message)).toEqual({
+			kind: { kind: 'select', options: ['css', 'hints', 'schema'] }
+		});
 	});
 });

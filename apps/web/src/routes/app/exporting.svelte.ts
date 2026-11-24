@@ -60,7 +60,8 @@ export interface ExportedDoc {
 /** Holds the made schema, where it went, and which data file it describes. */
 export type SchemaMade = SchemaBreaks & {
 	name: string;
-	beside: boolean;
+	/** Says where it went: written beside the data, saved to the downloads, or only into the Schema tab. */
+	went: 'beside' | 'downloads' | 'tab';
 	of: string;
 };
 
@@ -192,6 +193,36 @@ export class Exporting {
 			this.#schemaSaved(made.text);
 		} else
 			downloadFile(name, made.text, 'application/schema+json;charset=utf-8');
-		this.schemaMade = { ...made, name, beside, of: work.name };
+		this.schemaMade = {
+			...made,
+			name,
+			went: beside ? 'beside' : 'downloads',
+			of: work.name
+		};
+	}
+
+	/**
+	 * Makes the data's JSON Schema in the Schema tab, asking before it replaces the one there. The tab
+	 * writes it beside an open file, as it writes what is typed into it.
+	 */
+	makeSchemaInTab() {
+		const { work } = this.#doc();
+		const name = sidecarNames(work.name).schema;
+		const onDisk = !!this.#ws.current;
+		if (
+			work.schema.trim()
+			&& !confirm(
+				onDisk ? t('app.schemaReplace', { name }) : t('app.schemaReplaceTab')
+			)
+		)
+			return;
+		const made = schemaFile(work.value);
+		this.#schemaSaved(made.text);
+		this.schemaMade = {
+			...made,
+			name,
+			went: onDisk ? 'beside' : 'tab',
+			of: work.name
+		};
 	}
 }

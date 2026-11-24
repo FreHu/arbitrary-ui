@@ -160,6 +160,16 @@ app:
   schemaReplace: 'Dáta už schému majú. Prepísať „{name}“ schémou vytvorenou z dát?'
   schemaWritten: '„{name}“ je uložená vedľa dát. Stránka podľa nej teraz dáta kontroluje.'
   schemaDownloaded: '„{name}“ je v stiahnutých súboroch. Dajte ju vedľa dátového súboru a dáta sa podľa nej budú kontrolovať.'
+  # After a schema was made from the data into the Schema tab, where the data has no file to write it beside.
+  schemaInTab: 'Schéma vytvorená z dát je na karte Schéma. Stránka podľa nej teraz kontroluje dáta.'
+  # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
+  schemaReplaceTab: 'Nahradiť schému na tejto karte schémou vytvorenou z dát?'
+  # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
+  makeSchema: 'Vytvoriť z dát'
+  # Tooltip on that button, when the tab already holds a schema.
+  makeSchemaTitle: 'Napísať schému z toho, čo dáta obsahujú, namiesto tejto'
+  # Shown in the empty Schema tab, above the Make from the data button.
+  schemaEmpty: 'Zatiaľ žiadna schéma. Schéma hovorí, čo smú dáta obsahovať, a stránka podľa nej kontroluje každú hodnotu.'
   schemaBreaks: '{count, plural, one {{n} hodnota vyzerá ako chyba a zostala mimo schémy:} few {{n} hodnoty vyzerajú ako chyby a zostali mimo schémy:} many {{n} hodnoty vyzerá ako chyby a zostalo mimo schémy:} other {{n} hodnôt vyzerá ako chyby a zostalo mimo schémy:}}'
   schemaBreaksMore: '{count, plural, one {…a {n} ďalšia} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
   schemaBreakTitle: 'Ukázať v editore'
@@ -290,8 +300,8 @@ app:
   saveBeside: 'Uložiť vedľa súboru…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
-  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, hints {pokyny} labels {popisky} css {štýly} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa ukladajú priebežne pri písaní.'
-  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.'
+  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, hints {pokyny} labels {popisky} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa {kind, select, schema {ukladá} other {ukladajú}} priebežne pri písaní.'
+  saveInFolderTitle: 'Prehliadač požiada o povolenie meniť súbory v tomto priečinku. Potom sa {kind, select, hints {pokyny ukladajú} labels {popisky ukladajú} css {štýly ukladajú} schema {schéma ukladá} other {štýly ukladajú}} vedľa súboru priebežne pri písaní.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Uložené'
   # Tooltip on the disabled Saved button.
@@ -317,6 +327,8 @@ app:
   tabLabels: 'Popisky ({lang})'
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Popisky (všetky jazyky)'
+  # Editor tab label. The tab holds the JSON Schema the data is checked against.
+  tabSchema: 'Schéma'
   # Label above the dropdown in the display settings that chooses light or dark colours (not the
   # named theme, which the Themes dropdown below it picks).
   theme: 'Režim'

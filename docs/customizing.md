@@ -459,7 +459,7 @@ A JSON Schema for the data is read as hints. The Hints tab's own hints win where
 - `orders.schema.json` beside `orders.json`, opened or dropped with it
 - the data's own `"$schema"`, when that's a path within an opened folder. A `$schema` URL isn't fetched.
 
-The **Orders with schema** example shows a terse export made readable this way. For data without a schema, **Export → JSON Schema of this data** writes one ([schema-inference.md](schema-inference.md)).
+The **Orders with schema** example shows a terse export made readable this way. For data without a schema, **Make from the data** in the web app's **Schema** tab writes one ([schema-inference.md](schema-inference.md)).
 
 ### One of several forms (`oneOf`)
 

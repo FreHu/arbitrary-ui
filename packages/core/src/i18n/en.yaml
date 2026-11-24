@@ -228,6 +228,16 @@ app:
   schemaWritten: 'Wrote “{name}” beside the data. The page now checks the data against it.'
   # After the schema was downloaded, where there's no folder to write it into.
   schemaDownloaded: 'Saved “{name}” to your downloads. Put it beside the data file to have the data checked against it.'
+  # After a schema was made from the data into the Schema tab, where the data has no file to write it beside.
+  schemaInTab: 'Made a schema from the data in the Schema tab. The page now checks the data against it.'
+  # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
+  schemaReplaceTab: 'Replace the schema in this tab with one made from the data?'
+  # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
+  makeSchema: 'Make from the data'
+  # Tooltip on that button, when the tab already holds a schema.
+  makeSchemaTitle: 'Write a schema from what the data holds, in place of this one'
+  # Shown in the empty Schema tab, above the Make from the data button.
+  schemaEmpty: 'No schema yet. A schema says what the data may hold, and the page checks each value against it.'
   # Above the list of values the new schema refuses, each by its path in the data.
   schemaBreaks: '{count, plural, one {{n} value looks like a mistake and is left outside it:} other {{n} values look like mistakes and are left outside it:}}'
   # Ends that list when more values break the schema than it shows.
@@ -367,10 +377,10 @@ app:
   saveBeside: 'Save beside the file…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
   # labels, or styles (CSS).
-  saveBesideTitle: 'The browser asks where to save these {kind, select, hints {hints} labels {labels} css {styles} other {styles}}, starting beside the file. After that they save as you type.'
+  saveBesideTitle: 'The browser asks where to save {kind, select, hints {these hints} labels {these labels} css {these styles} schema {this schema} other {these styles}}, starting beside the file. After that {kind, select, schema {it saves} other {they save}} as you type.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
-  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then these {kind, select, hints {hints} labels {labels} css {styles} other {styles}} save beside the file as you type.'
+  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then {kind, select, hints {these hints save} labels {these labels save} css {these styles save} schema {this schema saves} other {these styles save}} beside the file as you type.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Saved'
   # Tooltip on the disabled Saved button.
@@ -396,6 +406,8 @@ app:
   tabLabels: 'Labels ({lang})'
   # Editor tab label, when the data file has its own labels file holding every language at once.
   tabLabelsAll: 'Labels (all languages)'
+  # Editor tab label. The tab holds the JSON Schema the data is checked against.
+  tabSchema: 'Schema'
   # Label above the dropdown in the display settings that chooses light or dark colours (not the
   # named theme, which the Theme dropdown below it picks).
   theme: 'Light or dark'
