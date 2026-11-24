@@ -36,13 +36,13 @@ describe('fenced blocks in markdown', () => {
 	it('shows a drawing other tools make as its code, under what it is', async () => {
 		await render(Preview, {
 			value: parseMarkdown(
-				'```geojson\n{"type": "Point"}\n```\n\n```sql\nselect 1\n```\n'
+				'```stl\nsolid cube\nendsolid cube\n```\n\n```sql\nselect 1\n```\n'
 			)
 		});
-		await expect.element(page.getByText('Map (GeoJSON)')).toBeVisible();
+		await expect.element(page.getByText('3D model (STL)')).toBeVisible();
 		expect(
 			document.querySelector('figure.au-fence pre')?.textContent
-		).toContain('"Point"');
+		).toContain('solid cube');
 		// Code that's only code gets no caption.
 		expect(document.querySelectorAll('figure.au-fence')).toHaveLength(1);
 	});
