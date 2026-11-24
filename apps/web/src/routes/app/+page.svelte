@@ -23,6 +23,7 @@
 	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
+	import { ParsedText } from './parsed-text.svelte.ts';
 	import { whyClosed } from './folder-kinds';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
@@ -67,7 +68,6 @@
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 	import {
 		baseName,
@@ -95,23 +95,11 @@
 		type TextFormat,
 		type TextRange
 	} from '@arbitrary-ui/core/infer/locate';
-	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import DuplicateKeys from '@arbitrary-ui/viewer/render/DuplicateKeys.svelte';
-	import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
 	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
 	import MarkdownAsText from '@arbitrary-ui/viewer/render/MarkdownAsText.svelte';
-	import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown-check.svelte.ts';
-	import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
-	import {
-		altClickedValue,
-		readAsText,
-		readText,
-		withComments
-	} from '@arbitrary-ui/viewer/source';
-	import type {
-		DocumentText,
-		Reveal
-	} from '@arbitrary-ui/viewer/render/context';
+	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
+	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 	import {
 		combineFiles,
@@ -995,35 +983,8 @@
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
-	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
-	let parsed = $state.raw<unknown>(undefined);
-	let comments = $state.raw<Hints>();
-	/** Holds the text itself, when `parsed` is just that text read as JSON: the schema check copies it instead. */
-	let parsedSource = $state.raw<{ text: string }>();
-	/** Holds the text `parsed` was read from and how: a value shown as code shows it as written. */
-	let parsedText = $state.raw<DocumentText>();
-	/** Holds the text the data was parsed from, where the outline can read its numbers as written. */
-	let spelledFrom = $state.raw<{ text: string; format: 'json' | 'yaml' }>();
-	const spellings = $derived.by(() => {
-		const from = spelledFrom;
-		return (
-			from
-			&& ((path: Path, limit: number) =>
-				numberSpellings(from.text, from.format, path, limit))
-		);
-	});
-	let hasValue = $state(false);
-	let error = $state<string>();
-	/** Lists keys the text writes more than once in an object: the document shows the last of each. */
-	let duplicates = $state.raw<DuplicateKey[]>();
-	/** Holds what in a CSV's text the reader is told about: stray quotes, rows wider than the header. */
-	let csvProblems = $state.raw<CsvProblems>();
-	/** Marks a markdown file shown as its text: laying it out would take too long (markdownCheck). */
-	let markdownAsText = $state(false);
-	/** Holds what the data was last read as; it stays while half-typed text fails to parse. */
-	let textFormat = $state<TextFormat>('json');
-	/** Marks tab-separated data, for the file name shown. */
-	let tabs = $state(false);
+	/** Holds what the editor's text reads as. */
+	const parsed = new ParsedText();
 
 	/** Names the open file: in a folder by its path, a single file by its own. */
 	const currentName = $derived.by(() => {
@@ -1041,7 +1002,7 @@
 		currentName
 			?? exampleFileName
 			?? (exampleId
-				? `${exampleId}.${textFormat === 'csv' && tabs ? 'tsv' : textFormat}`
+				? `${exampleId}.${parsed.format === 'csv' && parsed.tabs ? 'tsv' : parsed.format}`
 				: (openedFolder
 					?? (opened.map((f) => f.name).join(' + ') || undefined)))
 	);
@@ -1059,11 +1020,11 @@
 			const ext = dataName && extensionOf(dataName);
 			return ext === 'css' || ext === 'sql' ? ext : 'plaintext';
 		}
-		return textFormat === 'json'
-			|| textFormat === 'yaml'
-			|| textFormat === 'xml'
-			|| textFormat === 'markdown'
-			? textFormat
+		return parsed.format === 'json'
+			|| parsed.format === 'yaml'
+			|| parsed.format === 'xml'
+			|| parsed.format === 'markdown'
+			? parsed.format
 			: 'plaintext';
 	});
 
@@ -1089,52 +1050,9 @@
 		documentHints = f?.hints;
 	}
 
+	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
-		if (src === fromBytes?.text) {
-			parsed = fromBytes.value;
-			comments = undefined;
-			parsedSource = undefined;
-			parsedText = undefined;
-			spelledFrom = undefined;
-			textFormat = 'json';
-			tabs = false;
-			hasValue = true;
-			error = undefined;
-			duplicates = undefined;
-			csvProblems = undefined;
-			markdownAsText = false;
-			return;
-		}
-		if (!src.trim()) {
-			hasValue = false;
-			error = undefined;
-			duplicates = undefined;
-			csvProblems = undefined;
-			markdownAsText = false;
-			return;
-		}
-		// A long markdown text is first timed in a worker: reading one on the page could freeze it. Until
-		// that is done, the last document stays; then this reads the text the editor holds by then.
-		const verdict = markdownCheck.verdict(src, dataName, () => parse(text));
-		if (verdict === 'checking') return;
-		try {
-			const r = verdict === 'slow' ? readAsText(src) : readText(src, dataName);
-			parsed = r.value;
-			comments = r.comments;
-			duplicates = r.duplicates;
-			csvProblems = r.csvProblems;
-			markdownAsText = !!r.markdownAsText;
-			parsedSource = r.source;
-			parsedText = r.text;
-			const spelledAs = parsedSource ? 'json' : r.parsed.yaml && 'yaml';
-			spelledFrom = spelledAs ? { text: src, format: spelledAs } : undefined;
-			textFormat = r.textFormat;
-			tabs = r.parsed.csv === '\t';
-			hasValue = true;
-			error = undefined;
-		} catch (e) {
-			error = messageOf(e);
-		}
+		parsed.read(src, dataName, fromBytes, () => parse(text));
 	}
 
 	/** Alt+click on a value selects it in the data editor, opening the editor if it's hidden. */
@@ -1164,7 +1082,7 @@
 	}
 
 	async function showInEditor(e: MouseEvent) {
-		const hit = altClickedValue(e, text, textFormat);
+		const hit = altClickedValue(e, text, parsed.format);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
@@ -1196,7 +1114,7 @@
 	function selectPathInEditor(
 		path: Path,
 		from: Element,
-		format: TextFormat = textFormat
+		format: TextFormat = parsed.format
 	) {
 		const range = locate(text, path, format);
 		if (range) inBackground(selectInEditor(range, from));
@@ -1223,7 +1141,7 @@
 	 */
 	const find = new DocumentFind();
 	$effect(() => {
-		const v = parsed;
+		const v = parsed.value;
 		untrack(() => find.setDocument(v));
 	});
 	$effect(() => {
@@ -1318,7 +1236,7 @@
 	function showInPreview(offset: number) {
 		// The outline follows the cursor as well as the preview does.
 		if (!panes.includes('outline')) panes = withPane('preview');
-		revealPath(pathAt(text, offset, textFormat));
+		revealPath(pathAt(text, offset, parsed.format));
 	}
 
 	/**
@@ -1577,7 +1495,7 @@
 				text
 			})),
 			language,
-			fieldNamesOf(parsed),
+			fieldNamesOf(parsed.value),
 			ownLabels
 		)
 	);
@@ -1609,7 +1527,7 @@
 	const shownHints = $derived(fromSidecars.hints);
 	/** Holds what goes under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
 	const underHints = $derived(
-		withComments(comments, fromSidecars.schemaHints, documentHints)
+		withComments(parsed.comments, fromSidecars.schemaHints, documentHints)
 	);
 	/** Holds the names of the files last opened by picking or dropping, for naming an export. */
 	let openedName = $state('');
@@ -1643,8 +1561,8 @@
 				...settings,
 				title: pageTitle(shownHints, docName),
 				fileName: printedName,
-				value: parsed,
-				log: textFormat === 'log',
+				value: parsed.value,
+				log: parsed.format === 'log',
 				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) }
 			});
 		} finally {
@@ -1656,9 +1574,9 @@
 		exporting = true;
 		try {
 			const doc: WorkDoc = {
-				name: dataName ?? `${docName}.${textFormat}`,
+				name: dataName ?? `${docName}.${parsed.format}`,
 				text,
-				value: parsed,
+				value: parsed.value,
 				hints: settings.hints,
 				hintsText,
 				css,
@@ -1683,10 +1601,10 @@
 		}
 	}
 	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
-	const exportName = $derived(dataName ?? `${docName}.${textFormat}`);
+	const exportName = $derived(dataName ?? `${docName}.${parsed.format}`);
 	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
 	const canExportFields = $derived(
-		!error && canCopyWithAddedFields(exportName)
+		!parsed.error && canCopyWithAddedFields(exportName)
 	);
 	/** Exports the data again, in its format, with the columns its hints add as real fields. */
 	function exportAddedFields() {
@@ -1695,7 +1613,7 @@
 	}
 	/** A schema describes one document's data: not a comparison's, a markdown text's or half-typed text's. */
 	const canExportSchema = $derived(
-		!error && !comparison && textFormat !== 'markdown'
+		!parsed.error && !comparison && parsed.format !== 'markdown'
 	);
 	/** Holds the schema Export made last, for the bar that says where it went and what it leaves out. */
 	let schemaMade = $state.raw<
@@ -1713,7 +1631,7 @@
 			&& !confirm(t('app.schemaReplace', { name }))
 		)
 			return;
-		const made = schemaFile(parsed);
+		const made = schemaFile(parsed.value);
 		let beside = false;
 		if (ws.current) {
 			const saved = await ws.saveSidecar('schema', made.text);
@@ -1802,7 +1720,7 @@
 		return n ? String(n) : undefined;
 	}
 	const tabBadge = $derived<Record<Tab, string | undefined>>({
-		data: error ? '!' : undefined,
+		data: parsed.error ? '!' : undefined,
 		hints: hints.errors.length ? '!' : hintCount(hints.hints),
 		css: appliedCss.trim() ? '•' : undefined,
 		labels:
@@ -1877,7 +1795,7 @@
 					</button>
 				{/if}
 				<!-- Monaco formats JSON only. -->
-				{#if !(tab === 'data' && (textFormat !== 'json' || codeFile))}
+				{#if !(tab === 'data' && (parsed.format !== 'json' || codeFile))}
 					<button
 						onclick={() => pane.of[tab]?.format()}
 						class="icon-button format"
@@ -1898,7 +1816,7 @@
 						language={dataLanguage}
 						onreveal={showInPreview}
 						oncursor={(offset) =>
-							(cursorPath = pathAt(text, offset, textFormat))}
+							(cursorPath = pathAt(text, offset, parsed.format))}
 					/>
 				{:else if id === 'hints'}
 					<div
@@ -2108,26 +2026,26 @@
 				</Banner>
 			{/if}
 			<!-- While the last visit's file comes back, the text may be read before its name is known. -->
-			{#if error && !restoring}
+			{#if parsed.error && !restoring}
 				<Banner
 					tone="error"
 					mono
 				>
-					{error}
+					{parsed.error}
 				</Banner>
-			{:else if duplicates}
+			{:else if parsed.duplicates}
 				<DuplicateKeys
-					{duplicates}
+					duplicates={parsed.duplicates}
 					locale={format.locale}
 					onreveal={selectPathInEditor}
 				/>
-			{:else if csvProblems}
+			{:else if parsed.csvProblems}
 				<CsvWarnings
-					problems={csvProblems}
+					problems={parsed.csvProblems}
 					locale={format.locale}
 					onreveal={(path, from) => selectPathInEditor(path, from, 'csv')}
 				/>
-			{:else if markdownAsText}
+			{:else if parsed.markdownAsText}
 				<MarkdownAsText />
 			{/if}
 			{#if linkWaiting}
@@ -2269,19 +2187,19 @@
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="preview-scroll"
-			class:faded={error}
+			class:faded={parsed.error}
 			onclickcapture={startInBackground(showInEditor)}
 			onkeydown={upAFolder}
 		>
 			{#if first}
 				<PrintedName name={printedName} />
 			{/if}
-			{#if hasValue}
+			{#if parsed.hasValue}
 				{@const shown = folders.onShow}
 				<!-- Out into the pane's padding, so a theme's background fills the pane;
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
-						value={parsed}
+						value={parsed.value}
 						actionTiles={shown?.id === HOME_FOLDER ? isHomeTile : undefined}
 						tableTools={first
 						&& shown
@@ -2307,10 +2225,10 @@
 						schemaHints={settings.schemaHints}
 						schema={settings.schema}
 						schemaFiles={settings.schemaFiles}
-						source={parsedSource}
-						text={parsedText}
+						source={parsed.source}
+						text={parsed.text}
 						markPaths
-						log={textFormat === 'log'}
+						log={parsed.format === 'log'}
 						ownSearch={false}
 						{webMedia}
 						localFile={shown
@@ -2446,8 +2364,8 @@
 		{#if dataShown && cursorPath?.length}
 			{@const at = pathPattern(cursorPath)}
 			{@const named =
-				parsed instanceof MarkdownDoc
-					? markdownPlaceName(parsed, cursorPath, (p) =>
+				parsed.value instanceof MarkdownDoc
+					? markdownPlaceName(parsed.value, cursorPath, (p) =>
 							typeof p === 'number'
 								? t('find.item', { n: formatCount(p + 1, format.locale) })
 								: p
@@ -2507,7 +2425,7 @@
 			</DisplaySettingsMenu>
 			<ExportMenu
 				can={{ fields: canExportFields, schema: canExportSchema }}
-				disabled={!hasValue || exporting || !!folders.onShow}
+				disabled={!parsed.hasValue || exporting || !!folders.onShow}
 				onexport={exportNow}
 			/>
 			<!-- A document made from files shows only as a preview: no panes to arrange. -->
@@ -2639,17 +2557,17 @@
 				{:else if pane === 'outline'}
 					<section
 						class="pane screen-only {SLOT[i]}"
-						class:faded={error}
+						class:faded={parsed.error}
 						aria-label={t('app.paneOutline')}
 						bind:this={outlinePane}
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>
-						{#if hasValue}
+						{#if parsed.hasValue}
 							<Outline
-								value={parsed}
+								value={parsed.value}
 								{reveal}
-								{spellings}
+								spellings={parsed.spellings}
 								markPaths
 								{find}
 								locale={format.locale}
@@ -2662,13 +2580,13 @@
 				{:else if pane === 'structure'}
 					<section
 						class="pane screen-only {SLOT[i]}"
-						class:faded={error}
+						class:faded={parsed.error}
 						aria-label={t('app.paneStructure')}
 						data-slot={i}
 					>
-						{#if hasValue}
+						{#if parsed.hasValue}
 							<StructureView
-								value={parsed}
+								value={parsed.value}
 								{find}
 								locale={format.locale}
 							/>

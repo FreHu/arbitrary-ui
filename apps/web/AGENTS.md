@@ -13,6 +13,7 @@ running + building: [docs/development.md](../../docs/development.md).
 
 **App page (`src/routes/app/`)**
 
+- what the editor's text reads as (value, format, error, duplicate keys, CSV problems): `parsed-text.svelte.ts` (`ParsedText`).
 - open file + its copy on disk (save, re-read on change, conflict with unsaved edits, file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
 - what the address names (example, folder file, layout) + reading/writing it: `address.ts`.
@@ -47,7 +48,8 @@ running + building: [docs/development.md](../../docs/development.md).
 **Other app parts**
 
 - status bar version + **What's new**: `src/web/changelog/` (reads `CHANGELOG.md`). what a browser has shown kept in `localStorage`; first visit marks nothing new.
-- freeze recorder (breadcrumbs + heartbeat in page, record kept by worker, reported next load): `src/web/debug/`. dev server's sink for the report: `scripts/freeze-sink.ts` (repo root).
+- freeze recorder (breadcrumbs + heartbeat in page, record kept by worker, reported next load): `src/web/debug/`. the banner reporting it + the recorder's start: `routes/app/FreezeReport.svelte`. dev server's sink for the report: `scripts/freeze-sink.ts` (repo root).
+- a rejected promise nothing handled -> a toast: `src/web/say-unhandled.ts`.
 - offline copy: `src/service-worker/index.ts` caches app (`/app`, bundled code, static files) per build.
 
 **Site pages (`src/routes/`)**
