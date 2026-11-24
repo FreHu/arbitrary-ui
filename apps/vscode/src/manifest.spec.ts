@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED, SOURCE } from '@arbitrary-ui/core/i18n/index';
+import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
@@ -238,9 +239,8 @@ describe('Open Preview to the Side', () => {
 	 * beside data that aren't data, and the plugins' file types.
 	 */
 	const names = [
-		...['json', 'jsonc', 'json5', 'geojson', 'har', 'ipynb', 'yaml', 'yml'],
-		...['csv', 'tsv', 'log', 'jsonl', 'ndjson'],
-		...['md', 'markdown', 'txt', 'css', 'xml', 'rss', 'atom', 'svg', 'ts'],
+		...Object.values(pickerTypes()).flat(),
+		...['txt', 'css', 'svg', 'ts'],
 		...shippedCore.flatMap((p) => p.files ?? []).flatMap((f) => f.extensions)
 	]
 		.flatMap((ext) => {

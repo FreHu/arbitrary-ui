@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import '@arbitrary-ui/shipped/install';
+import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import manifestText from '../static/manifest.webmanifest?raw';
 
@@ -18,6 +19,11 @@ describe('the kinds of file the installed app offers to open from the system', (
 		expect(new Set(manifest.file_handlers.map((h) => h.action))).toEqual(
 			new Set(['/app'])
 		);
+	});
+
+	it('include every kind of data the app reads by itself', () => {
+		const read = Object.values(pickerTypes()).flat();
+		expect(read.filter((ext) => !claimed.includes(ext))).toEqual([]);
 	});
 
 	it('leave pictures and video to the system’s own viewers and players', () => {

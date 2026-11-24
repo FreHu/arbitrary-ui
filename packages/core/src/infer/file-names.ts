@@ -31,6 +31,12 @@ const FILES: readonly (readonly [string, ReaderKind, string])[] = [
 	['xml', 'xml', 'application/xml'],
 	['rss', 'xml', 'application/xml'],
 	['atom', 'xml', 'application/xml'],
+	// Test results (Visual Studio's TRX, JMeter's JTL), .NET resources, translations (XLIFF).
+	['trx', 'xml', 'application/xml'],
+	['jtl', 'xml', 'application/xml'],
+	['resx', 'xml', 'application/xml'],
+	['xlf', 'xml', 'application/xml'],
+	['xliff', 'xml', 'application/xml'],
 	['md', 'markdown', 'text/markdown'],
 	['markdown', 'markdown', 'text/markdown']
 ];

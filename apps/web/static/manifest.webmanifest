@@ -17,12 +17,23 @@
 		{
 			"action": "/app",
 			"accept": {
-				"application/json": [".json", ".jsonc"],
+				"application/json": [".json", ".jsonc", ".json5", ".har"],
+				"application/geo+json": [".geojson"],
+				"application/x-ipynb+json": [".ipynb"],
 				"application/x-ndjson": [".ndjson", ".jsonl", ".clef"],
 				"application/yaml": [".yaml", ".yml"],
 				"text/csv": [".csv"],
 				"text/tab-separated-values": [".tsv"],
-				"application/xml": [".xml"],
+				"application/xml": [
+					".xml",
+					".rss",
+					".atom",
+					".trx",
+					".jtl",
+					".resx",
+					".xlf",
+					".xliff"
+				],
 				"text/plain": [".log"],
 				"text/markdown": [".md", ".markdown"]
 			}
