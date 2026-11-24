@@ -52,6 +52,8 @@
 	let noAccess = $state(false);
 	/** The page was under way when its scripts started: what it loaded before isn't listed. */
 	let late = $state(false);
+	/** The page waits for a click on a block, after "Show in Arbitrary UI…" in its right-click menu. */
+	let picking = $state(false);
 	/** This page's site is granted for good, by itself or with every site. */
 	let siteOn = $state(false);
 	let everyOn = $state(false);
@@ -155,6 +157,7 @@
 		loads++;
 		captures = [];
 		missed = [];
+		picking = false;
 		if (tabId === undefined) return;
 		const tab = tabId;
 		inBackground(chrome.storage.session.set({ [watchKey(tab)]: true }));
@@ -169,8 +172,10 @@
 				page = m.page;
 				missed = m.missed;
 				late = m.late;
+				picking = m.picking;
 				inBackground(readGrants());
-			} else if (m.type === 'capture')
+			} else if (m.type === 'picking') picking = m.on;
+			else if (m.type === 'capture')
 				// A repeat comes back with the same id and a higher count, as the newest entry.
 				captures = withRelayed(captures, m.capture);
 			else if (m.type === 'document') {
@@ -325,6 +330,14 @@
 			{t('extension.everySite')}
 		</label>
 	</div>
+	{#if picking}
+		<p
+			class="box picking"
+			role="status"
+		>
+			{t('extension.picking')}
+		</p>
+	{/if}
 	<!-- Not on a tab that shows a file: the file is all it loaded, and it is listed. -->
 	{#if !noAccess && siteOn && late && !missed.length && !captures.some((c) => c.id === DOCUMENT_ID)}
 		<div class="box row">
@@ -384,7 +397,7 @@
 			{settings}
 		>
 			{#snippet empty()}
-				{#if !missed.length && !noAccess}
+				{#if !missed.length && !noAccess && !picking}
 					<p class="empty">{t('extension.noCaptures')}</p>
 				{/if}
 			{/snippet}
@@ -424,6 +437,11 @@
 		}
 		.note {
 			color: var(--color-ink-soft);
+		}
+		/* Asks for the person's next click, on the page: it stands out from the notes. */
+		.picking {
+			margin: 0;
+			border-color: var(--color-accent);
 		}
 		.grows {
 			min-width: 0;

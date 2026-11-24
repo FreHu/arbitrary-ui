@@ -340,6 +340,7 @@ export interface MessageArgs {
 	'extension.openInAppTitle': { url: string | number };
 	'extension.openRaw': never;
 	'extension.openRawTitle': never;
+	'extension.picking': never;
 	'extension.positional': never;
 	'extension.reloadToCapture': never;
 	'extension.reloadToCaptureTitle': never;

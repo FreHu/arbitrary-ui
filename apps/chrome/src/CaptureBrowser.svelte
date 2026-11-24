@@ -24,6 +24,7 @@
 	import { everyWordIn } from '@arbitrary-ui/core/infer/fold';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
+		lastPick,
 		pick,
 		size,
 		summarize,
@@ -61,8 +62,16 @@
 			if (!parsed.has(c.id)) parsed.set(c.id, summarize(c));
 		return new Map(parsed);
 	});
-	/** Set once the user picks; until then the newest list is shown as responses arrive. */
-	let picked = $state<number>();
+	/** Holds the block picked on the page last: one picked after the user chose in the list opens. */
+	const lastPicked = $derived(lastPick(captures));
+	/**
+	 * Set once the user picks in the list; until then the newest list is shown as responses arrive.
+	 * A block picked on the page afterwards clears it.
+	 */
+	let picked = $derived.by((): number | undefined => {
+		void lastPicked;
+		return undefined;
+	});
 	const chosen = $derived(picked ?? pick(captures, summaries)?.id);
 
 	/** Holds the words the URL (or method) must all contain, any case or accent: `orders get` finds GET …/orders. */

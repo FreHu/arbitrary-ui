@@ -742,6 +742,8 @@ extension:
   reloadToCaptureTitle: 'Reload the page: the panel reads what it loads from the start'
   # Empty state of the side panel: the current page has loaded no JSON yet.
   noCaptures: 'No JSON responses on this page yet.'
+  # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
+  picking: 'Click a block on the page to show it here. Esc stops.'
   # Shown in the captured list when the URL filter matches nothing.
   noMatch: "No response's URL matches."
   # Short label on a captured response whose body could not be read as JSON.

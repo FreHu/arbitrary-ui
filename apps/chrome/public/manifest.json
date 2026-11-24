@@ -7,6 +7,12 @@
 	"side_panel": { "default_path": "sidepanel.html" },
 	"devtools_page": "devtools.html",
 	"background": { "service_worker": "background.js" },
-	"permissions": ["sidePanel", "storage", "scripting", "activeTab"],
+	"permissions": [
+		"sidePanel",
+		"storage",
+		"scripting",
+		"activeTab",
+		"contextMenus"
+	],
 	"optional_host_permissions": ["https://*/*", "http://*/*"]
 }

@@ -4,14 +4,14 @@
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
 // capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
 // capture.spec.ts runs both, and `npm run check` holds this file to the types.
-/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageScript, PageScripts, RelayMessage } from '../src/capture' */
+/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageScript, PageScripts, PickedBlock, RelayHandle, RelayMessage } from '../src/capture' */
 (() => {
-	// Put in a second time, it would answer every panel twice.
-	const marks = /** @type {{ arbitraryUiRelay?: boolean }} */ (
+	// Put in a second time, it would answer every panel twice. The handle is how pick.js reaches it:
+	// this window is the extension's isolated world, which the page's scripts can't see.
+	const marks = /** @type {{ arbitraryUiRelay?: RelayHandle }} */ (
 		/** @type {unknown} */ (window)
 	);
 	if (marks.arbitraryUiRelay) return;
-	marks.arbitraryUiRelay = true;
 	/** The page was under way when this started: what it loaded before isn't known, even as missed. */
 	const late = (window.document?.readyState ?? 'loading') !== 'loading';
 
@@ -178,6 +178,58 @@
 		send({ type: 'missed', missed: m });
 	}
 
+	/** Mirrors capture.ts's PICKED_IDS. */
+	const PICKED_IDS = -1_000_000;
+	/**
+	 * Holds the blocks the person picked on this page, kept apart from the responses: KEEP and
+	 * MAX_STORED trim those, and a page polling an API mustn't push out what the person chose.
+	 * @type {Capture[]}
+	 */
+	const picks = [];
+	let picking = false;
+
+	marks.arbitraryUiRelay = {
+		/** @param {PickedBlock} block */
+		pick({ text, label, name }) {
+			if (text.length > MAX_BYTES) {
+				addMissed({
+					method: 'Picked',
+					url: location.href,
+					status: 200,
+					size: text.length,
+					at: Date.now(),
+					why: 'tooLarge'
+				});
+				return;
+			}
+			// The same block picked again moves up as the newest, under its first id.
+			const same = picks.findIndex((c) => c.text === text);
+			const id = same < 0 ? PICKED_IDS - picks.length : picks[same].id;
+			if (same >= 0) picks.splice(same, 1);
+			/** @type {Capture} */
+			const capture = {
+				id,
+				method: 'Picked',
+				url: location.href,
+				status: 200,
+				text,
+				at: Date.now(),
+				count: 1,
+				label,
+				tooltip: location.href,
+				picked: true,
+				...(name && { name })
+			};
+			picks.push(capture);
+			send({ type: 'capture', capture });
+		},
+		/** @param {boolean} on */
+		picking(on) {
+			picking = on;
+			send({ type: 'picking', on });
+		}
+	};
+
 	/** @param {unknown} v */
 	const isText = (v) => typeof v === 'string';
 	/** @param {unknown} v */
@@ -232,9 +284,10 @@
 				type: 'hello',
 				page: location.href,
 				missed,
-				late
+				late,
+				picking
 			},
-			...captures.map(
+			...[...captures, ...picks].map(
 				(capture) => /** @type {const} */ ({ type: 'capture', capture })
 			)
 		];

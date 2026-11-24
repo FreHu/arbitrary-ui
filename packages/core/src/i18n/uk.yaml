@@ -658,6 +658,8 @@ extension:
   reloadToCaptureTitle: 'Перезавантажує сторінку: панель захопить усе, що вона завантажить, від початку'
   # Empty state of the side panel: the current page has loaded no JSON yet.
   noCaptures: 'На цій сторінці ще немає відповідей JSON.'
+  # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
+  picking: 'Клацніть на блок на сторінці, і він з’явиться тут. Esc скасовує вибір.'
   # Shown in the captured list when the URL filter matches nothing.
   noMatch: 'Жодна URL-адреса відповіді не збігається.'
   # Short label on a captured response whose body could not be read as JSON.

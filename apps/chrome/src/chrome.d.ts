@@ -67,6 +67,21 @@ declare namespace chrome {
 		/** Works only within the person's gesture, such as the click on the toolbar button. */
 		open(o: { windowId: number }): Promise<void>;
 	};
+	/** The extension's items in a page's right-click menu. Choosing one lends it the tab, as the toolbar button does. */
+	const contextMenus: {
+		create(
+			item: {
+				id: string;
+				title: string;
+				contexts: ('page' | 'selection' | 'editable' | 'link')[];
+				documentUrlPatterns?: string[];
+			},
+			done?: () => void
+		): void;
+		onClicked: Event<
+			(info: { menuItemId: string | number }, tab?: Tab) => void
+		>;
+	};
 	/** Stands for the toolbar button. A click on it lends the extension the tab (`activeTab`). */
 	const action: {
 		onClicked: Event<(tab: Tab) => void>;

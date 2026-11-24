@@ -189,6 +189,7 @@ npm run build:extension
 `apps/chrome/public/manifest.json` gives it no site at install. There are three ways in, and each is your own doing:
 
 - **The toolbar button.** A click lends the extension the tab (`activeTab`) until the tab leaves the site. The panel puts the page scripts in then (`putIn` in `SidePanel.svelte`).
+- **Show in Arbitrary UI… in the page's right-click menu.** The click lends the tab the same way. `background.js` opens the panel, puts in the page scripts and then the picker (`pick.js`), which hands the selection or a clicked block to `relay.js`.
 - **Reload to capture.** A lent tab's scripts go in after its page has started, so a reload can't be read from its first response. **Reload to capture** on such a tab grants its site first (`captureFromStart`).
 - **On for every site.** This grants all sites (`optional_host_permissions`, asked with `chrome.permissions.request`).
 
@@ -211,7 +212,7 @@ Load the folder once and run `npm run dev:extension`. It rebuilds on every chang
 
 ### Checking it
 
-`npm run try:extension` builds it and checks it end to end in Chromium against fake sites, one granted and one not. Playwright can't click the toolbar button or answer the browser's question. So the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those two steps are checked by hand.
+`npm run try:extension` builds it and checks it end to end in Chromium against fake sites, one granted and one not. Playwright can't click the toolbar button, open the page's right-click menu or answer the browser's question. So the granted site is written into a copy of the build's manifest (`scripts/lib/extension.ts`), and those three steps are checked by hand. `apps/chrome/src/pick.svelte.spec.ts` runs the picker in a real page.
 
 `node scripts/measure-extension-cost.ts` measures what the extension adds to a page that fetches large JSON. It measures three cases:
 

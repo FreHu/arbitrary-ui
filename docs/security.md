@@ -11,16 +11,16 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 - **Each part asks for as little access as it can, and only when you do something:**
   - **Web app:** the files and folders you pick.
   - **VS Code:** the file open in the editor, and the files beside it that describe it.
-  - **Browser extension:** nothing at install. A tab when you click its button; a whole site only if you allow it.
+  - **Browser extension:** nothing at install. A tab when you click its button or its item in the page's right-click menu; a whole site only if you allow it.
 - **The hosting provider sees what any website's host sees:** requests for the app's files, with your IP address and browser. It never sees the data. A company that minds can host the static files itself.
 - **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the licence. A dependency under a licence that isn't on the allowlist fails the build.
 
-| Host                | What it can read                                         | What it asks the browser or editor for                                  | Network                                                            |
-| ------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Web app             | Files and folders you pick                               | File System Access, per file or folder; optionally install              | Its own files from its host; web images and sounds only when asked |
-| VS Code extension   | The data shown, and the files beside it that describe it | Nothing: VS Code has no extension permissions                           | Web images and sounds only when asked                              |
-| Browser extension   | Responses a page loads, on a tab or site you allowed     | Side panel, session storage, scripting, the clicked tab; sites optional | None of its own                                                    |
-| DevTools-only build | DevTools' network log, while DevTools is open            | Nothing                                                                 | None of its own                                                    |
+| Host                | What it can read                                                               | What it asks the browser or editor for                                                           | Network                                                            |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                       | Its own files from its host; web images and sounds only when asked |
+| VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                                    | Web images and sounds only when asked                              |
+| Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, session storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                                    |
+| DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                          | None of its own                                                    |
 
 ## No data leaves the machine
 
@@ -229,17 +229,20 @@ A Chromium extension (Manifest V3) that shows the JSON a website loads, in the s
 
 **Installing it grants no site.** The manifest has no `host_permissions` and no `content_scripts`, and doesn't ask for `tabs`. [`capture.spec.ts`](../apps/chrome/src/capture.spec.ts) fails the build if that changes.
 
-| Permission                                      | What for                                                                                 |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `activeTab`                                     | A click on the toolbar button lends the extension that one tab, until it leaves the site |
-| `scripting`                                     | Putting its two page scripts into a lent tab, and registering them for sites you granted |
-| `sidePanel`                                     | Its view                                                                                 |
-| `storage`                                       | Session storage: which tabs have a panel watching them. No captured data                 |
-| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                         |
+| Permission                                      | What for                                                                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `activeTab`                                     | A click on the toolbar button or the menu item lends the extension that one tab, until it leaves the site |
+| `contextMenus`                                  | **Show in Arbitrary UI…** in a web page's right-click menu                                                |
+| `scripting`                                     | Putting its page scripts into a lent tab, and registering two of them for sites you granted               |
+| `sidePanel`                                     | Its view                                                                                                  |
+| `storage`                                       | Session storage: which tabs have a panel watching them. No captured data                                  |
+| `optional_host_permissions`: every http(s) site | Asked for only when you pick it, one site or all                                                          |
+
+The browser shows no warning for `contextMenus` at install. The menu item is listed on every web page, but nothing of the extension's goes into a page until you choose it.
 
 A page is read in only one of three ways, and each is your own doing:
 
-1. **A click on the toolbar button** lends the extension that tab. Its scripts go in. The responses the page loads from then on are captured while the panel is open. The browser asks nothing, and nothing carries over once the tab leaves the site.
+1. **A click on the toolbar button, or on Show in Arbitrary UI… in the page's right-click menu,** lends the extension that tab. Its scripts go in. The responses the page loads from then on are captured while the panel is open. The browser asks nothing, and nothing carries over once the tab leaves the site.
 2. **Reload to capture**, in the panel, asks the browser for that one site, with the browser's own prompt. From then on the scripts run from the start of each of that site's pages. **Turn off** takes the grant back.
 3. **On for every site** asks the browser for every site, with the same effect everywhere.
 
@@ -262,6 +265,13 @@ Besides responses, the extension's own script reads two things from the page its
 - an HTML page's JSON blocks (`<script type="application/json">` and `application/ld+json`). These hold the state and data a server-rendered page wrote into itself.
 
 Neither is kept. Each is read again for the next panel.
+
+**Show in Arbitrary UI…** also puts in a third script, the picker, on that one tab and only then. It never runs by itself, not even on sites you granted.
+
+- With text selected, it takes that text and is done.
+- Otherwise it outlines the block under the pointer until you click one or press Esc. The click goes to the picker, not to the page, so a link under it isn't followed. Then it takes its outline away.
+- What you picked stays in that tab's memory and the panel, beside the captured responses, up to 20 MB. It is never written to disk or sent anywhere.
+- The picker runs in the extension's own context, which the page's scripts can't see or post to.
 
 ### DevTools-only build
 

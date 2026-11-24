@@ -22,7 +22,33 @@ export interface Capture {
 	label?: string;
 	/** Holds the list's tooltip in place of the URL: a query's whole key. */
 	tooltip?: string;
+	/** Marks text the person picked on the page from the right-click menu (pick.js), not a response. */
+	picked?: boolean;
 }
+
+/**
+ * Describes what pick.js hands relay.js: the text of the selection or of the block clicked, and what the
+ * list calls it (`pre`, `table#prices`, the selection's first words).
+ */
+export interface PickedBlock {
+	text: string;
+	label: string;
+	/** Holds a file name where only a name tells how to read it: a table's cells, `table.tsv`. */
+	name?: string;
+}
+
+/**
+ * Describes what relay.js puts on its own window, in the extension's isolated world where the page's
+ * scripts can't see it: how pick.js, put in by the same extension, reaches it.
+ */
+export interface RelayHandle {
+	pick(block: PickedBlock): void;
+	/** Tells watching panels that the page waits for a click on a block, or no longer does. */
+	picking(on: boolean): void;
+}
+
+/** Starts the ids of picked blocks, counting down, far below the page's own entries. relay.js has the same. */
+export const PICKED_IDS = -1_000_000;
 
 /** Sets how many captures a panel keeps. relay.js keeps as many; capture.spec.ts checks it. */
 export const KEEP = 40;
@@ -451,8 +477,12 @@ export type RelayMessage =
 			missed: Missed[];
 			/** Tells whether the page scripts started after the page did: what it loaded before isn't listed. */
 			late: boolean;
+			/** Tells whether the page waits for a click on a block (pick.js). */
+			picking: boolean;
 	  }
 	| { type: 'capture'; capture: Capture }
+	/** The page started or stopped waiting for a click on a block. */
+	| { type: 'picking'; on: boolean }
 	| { type: 'missed'; missed: Missed }
 	/** Once the page has loaded, to each panel: the page's own text, when it isn't an HTML page. */
 	| { type: 'document'; document: PageDocument }
@@ -539,14 +569,17 @@ export function rowCount(value: unknown): number {
 }
 
 /**
- * Chooses what the picker should open: the newest list, else the newest response with field names. The
- * page's whole state (`__NEXT_DATA__`) only when no response or query is worth it, its JSON-LD
- * only when nothing else is there: they describe the page, the responses fill it.
+ * Chooses what the picker should open: the block the person picked last on the page, else the newest
+ * list, else the newest response with field names. The page's whole state (`__NEXT_DATA__`) only when
+ * no response or query is worth it, its JSON-LD only when nothing else is there: they describe the
+ * page, the responses fill it.
  */
 export function pick(
 	captures: Capture[],
 	summaries: Map<number, Summary>
 ): Capture | undefined {
+	const lastPicked = lastPick(captures);
+	if (lastPicked) return lastPicked;
 	const newest = [...captures].reverse();
 	const best = (list: Capture[]) =>
 		list.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
@@ -557,6 +590,14 @@ export function pick(
 		?? captures.find((c) => c.id === NEXT_DATA_ID)
 		?? captures.find((c) => c.id === STRUCTURED_ID)
 	);
+}
+
+/** Finds the block picked on the page most recently: a block picked again counts from its new time. */
+export function lastPick(captures: Capture[]): Capture | undefined {
+	let last: Capture | undefined;
+	for (const c of captures)
+		if (c.picked && (!last || c.at >= last.at)) last = c;
+	return last;
 }
 
 /**

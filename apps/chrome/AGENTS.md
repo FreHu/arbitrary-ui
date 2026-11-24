@@ -13,7 +13,8 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 - **Runs in page + worker** (plain JavaScript in `public/`, copied as written, never bundled):
   - `public/hook.js`: wraps `fetch` + XHR in page's own world, posts what loads.
   - `public/relay.js`: content script. Keeps tab's captures, reads data file shown as text + page's JSON `<script>` blocks, answers panels over port. bodies read only while a panel watches; before that, what loaded is listed as missed.
-  - `public/background.js`: opens panel on toolbar click, registers `hook.js` + `relay.js` for granted sites, tracks which tabs a panel watches, answers whether a reload was asked for (`chrome.storage.session`).
+  - `public/pick.js`: right-click picker. put in only when person chooses **Show in Arbitrary UI…**, never registered. takes selection, else outlines block under pointer (code block, text box, table, else element), click hands it to `relay.js` (`RelayHandle`, on relay's isolated-world window), Esc stops.
+  - `public/background.js`: opens panel on toolbar click + on the right-click menu item (then puts in `relay.js`, `hook.js`, `pick.js`), registers `hook.js` + `relay.js` for granted sites, tracks which tabs a panel watches, answers whether a reload was asked for (`chrome.storage.session`).
   - `public/manifest.json`: permissions + pages.
   - `public/dev-reload.js`: reloads loaded extension after watch rebuild.
 - **What a capture is + how it is listed** (`src/capture.ts`): `Capture`, `Missed`, `withCapture`, `withMissed`, `withRelayed`; `summarize` + `pick` (what picker lists + opens first); `sitePattern`, `siteName`, `EVERY_SITE` (grants).
@@ -29,7 +30,10 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 
 ## Rules here
 
-- **`hook.js`, `relay.js`, `background.js` can't import** -> each rule shared with `src/capture.ts` is written twice: `KEEP`, `MAX_BYTES`, `MAX_STORED`, `CAPTURED_TYPE`, `TEXT_DOCUMENT`, `SCRIPT_SELECTOR`, `watch:` key, port name, trimming + counting. Change both; `capture.spec.ts` fails when they disagree.
+- **`hook.js`, `relay.js`, `pick.js`, `background.js` can't import** -> each rule shared with `src/capture.ts` is written twice: `KEEP`, `MAX_BYTES`, `MAX_STORED`, `CAPTURED_TYPE`, `TEXT_DOCUMENT`, `SCRIPT_SELECTOR`, `PICKED_IDS`, `watch:` key, port name, trimming + counting. Change both; `capture.spec.ts` fails when they disagree.
+  - plain scripts share one scope for JSDoc types: a type two of them use is named once by `@import`, inline (`import('../src/capture').X`) in the other.
+- **Picked blocks stay out of the responses' trimming** (ids from `PICKED_IDS` down, `fromPage`): a page polling an API mustn't push out what the person chose.
+- **Right-click menu stays one item that runs nothing until chosen.** No script that watches pages for blocks to offer: that needs every site at install.
 - **Why they stay plain, not built from TypeScript importing `capture.ts`**: the copy above is the price, kept on purpose.
   - what goes into someone else's page is the file in the repo, readable as it ships: a store reviewer or a company's security review reads it in minutes. `hook.js` runs in the site's own JavaScript world, beside its code.
   - a bundle would carry whatever `capture.ts` imports into every granted page; a later import there would grow what runs on every site without anyone seeing it.
@@ -45,6 +49,6 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 - `npx vitest run --project chrome`: `src/capture.spec.ts`, in Node.
   - loads `hook.js`, `relay.js`, `background.js` as text, runs them on stand-in `window`, `chrome`, `document` objects.
   - checks `manifest.json`.
-- `npx vitest run --project browser apps/chrome`: `src/DevtoolsPanel.svelte.spec.ts`, DevTools tab in Chromium with fake `chrome.devtools` (`devtools(log)`) that fires network events from the spec.
+- `npx vitest run --project browser apps/chrome`: `src/DevtoolsPanel.svelte.spec.ts`, DevTools tab in Chromium with fake `chrome.devtools` (`devtools(log)`) that fires network events from the spec; `src/pick.svelte.spec.ts`, `pick.js` in a real page with a stand-in `RelayHandle`, driven by mouse + key events.
 - Types: `npx tsc --noEmit -p apps/chrome/tsconfig.json` (from repo root); covers plain scripts too.
 - Whole extension in Chromium against fake sites: `npm run try:extension` (`scripts/try-extension.ts`, `scripts/lib/extension.ts`). Toolbar click + browser's permission prompt checked by hand.

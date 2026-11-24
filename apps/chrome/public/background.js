@@ -5,14 +5,54 @@
 chrome.sidePanel
 	.setPanelBehavior({ openPanelOnActionClick: false })
 	.catch(console.error);
-chrome.action.onClicked.addListener((tab) => {
-	// First, while the click still counts as the user's gesture.
+/**
+ * Opens the side panel for the tab a click lent the extension, and tells a panel already open
+ * that it may read the tab now; none open, nobody listens.
+ * @param {chrome.Tab} tab
+ */
+function openPanelOn(tab) {
+	// First, while the click still counts as the person's gesture.
 	if (tab.windowId !== undefined)
 		chrome.sidePanel.open({ windowId: tab.windowId }).catch(console.error);
-	// A panel already open learns that it may read this tab now; none open, nobody listens.
 	/** @type {PanelMessage} */
 	const lent = { type: 'lent', tab: tab.id };
 	chrome.runtime.sendMessage(lent).catch(() => {});
+}
+chrome.action.onClicked.addListener(openPanelOn);
+
+// "Show in Arbitrary UI…" in a page's right-click menu: the selection, or a block the person then
+// clicks (pick.js). Like the toolbar button, the click lends the extension the tab and opens the
+// panel; pick.js goes in only then, on that tab. The menu lists the item on every web page, but
+// nothing runs in a page until it is chosen.
+const MENU_ITEM = 'arbitrary-ui-pick';
+chrome.runtime.onInstalled.addListener(() => {
+	chrome.contextMenus.create(
+		{
+			id: MENU_ITEM,
+			title: 'Show in Arbitrary UI…',
+			contexts: ['page', 'selection', 'editable', 'link'],
+			documentUrlPatterns: ['https://*/*', 'http://*/*']
+		},
+		() => void chrome.runtime.lastError
+	);
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+	if (info.menuItemId !== MENU_ITEM || tab?.id === undefined) return;
+	openPanelOn(tab);
+	const target = { tabId: tab.id };
+	// relay.js first, for pick.js to hand its block to; hook.js as the toolbar button's panel puts
+	// it in, so the panel lists the page's responses too.
+	chrome.scripting
+		.executeScript({ target, files: ['relay.js'] })
+		.then(() =>
+			chrome.scripting.executeScript({
+				target,
+				files: ['hook.js'],
+				world: 'MAIN'
+			})
+		)
+		.then(() => chrome.scripting.executeScript({ target, files: ['pick.js'] }))
+		.catch(console.error);
 });
 
 // The page scripts run by themselves, from a page's first response, only on the sites the person

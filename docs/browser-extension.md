@@ -12,6 +12,7 @@ It isn't in the Chrome Web Store yet. To get it, do one of these:
 When you install it, it gets access to no site. It reads a tab only after you do one of these:
 
 - click its toolbar button on that tab
+- choose **Show in Arbitrary UI…** from the page's right-click menu
 - turn it on for a site
 - turn it on for every site
 
@@ -22,8 +23,18 @@ When you install it, it gets access to no site. It reads a tab only after you do
 - the data responses the page loads
 - a data file the tab shows by itself
 - the data a server-rendered page writes into its HTML
+- a part of the page you pick yourself
 
 The panel opens the newest item in the list. It follows new ones until you pick one.
+
+## Showing a part of the page
+
+Some data is only on the page, not in anything it loaded: a table, a code block with JSON or CSV in it, a text box. To see it in the panel, right-click the page and choose **Show in Arbitrary UI…**. The panel opens.
+
+- If you had text selected, the panel shows that text.
+- Otherwise, move the pointer over the page. The block under it gets an outline: the code block, text box or table it is in. Click to show it in the panel. Esc stops without picking anything.
+
+A table comes over as its rows and cells. The block you picked last is the one the panel opens. It stays in the list until the page changes.
 
 ## The DevTools tab
 

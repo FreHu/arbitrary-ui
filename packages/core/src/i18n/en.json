@@ -291,6 +291,7 @@
 	"extension.reloadToCapture": "Reload to capture",
 	"extension.reloadToCaptureTitle": "Reload the page: the panel reads what it loads from the start",
 	"extension.noCaptures": "No JSON responses on this page yet.",
+	"extension.picking": "Click a block on the page to show it here. Esc stops.",
 	"extension.noMatch": "No response's URL matches.",
 	"extension.notJson": "not JSON",
 	"extension.object": "object",

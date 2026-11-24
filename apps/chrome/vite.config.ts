@@ -37,7 +37,7 @@ function devReload(): Plugin {
 }
 
 /** Lists what only the side panel needs: its page, and the scripts that read a page for it. */
-const SIDE_PANEL_ONLY = ['hook.js', 'relay.js', 'background.js'];
+const SIDE_PANEL_ONLY = ['hook.js', 'relay.js', 'pick.js', 'background.js'];
 
 /**
  * Builds the DevTools tab alone (`vite build --mode devtools`), for a company whose review allows no

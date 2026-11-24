@@ -656,6 +656,8 @@ extension:
   reloadToCaptureTitle: 'Načíta stránku znova: panel zachytí všetko, čo načíta, od začiatku'
   # Empty state of the side panel: the current page has loaded no JSON yet.
   noCaptures: 'Na tejto stránke zatiaľ nie sú žiadne odpovede JSON.'
+  # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
+  picking: 'Kliknite na stránke na blok a zobrazí sa tu. Esc výber ukončí.'
   # Shown in the captured list when the URL filter matches nothing.
   noMatch: 'Žiadna odpoveď so zodpovedajúcou URL.'
   # Short label on a captured response whose body could not be read as JSON.

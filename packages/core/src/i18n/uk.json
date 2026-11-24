@@ -291,6 +291,7 @@
 	"extension.reloadToCapture": "Перезавантажити й захопити",
 	"extension.reloadToCaptureTitle": "Перезавантажує сторінку: панель захопить усе, що вона завантажить, від початку",
 	"extension.noCaptures": "На цій сторінці ще немає відповідей JSON.",
+	"extension.picking": "Клацніть на блок на сторінці, і він з’явиться тут. Esc скасовує вибір.",
 	"extension.noMatch": "Жодна URL-адреса відповіді не збігається.",
 	"extension.notJson": "не JSON",
 	"extension.object": "об'єкт",

@@ -12,6 +12,7 @@ import {
 	MAX_BYTES,
 	MAX_STORED,
 	pick,
+	PICKED_IDS,
 	sitePattern,
 	NEXT_DATA_ID,
 	pageCaptures,
@@ -29,6 +30,7 @@ import {
 	type BackgroundMessage,
 	type Capture,
 	type Missed,
+	type RelayHandle,
 	type RelayMessage
 } from './capture';
 
@@ -84,13 +86,39 @@ interface Shown {
 }
 
 /**
+ * Runs relay.js on a stand-in window, in a page at `href`, and gives a way to connect a panel to it: each
+ * connection returns the list its messages arrive in.
+ */
+function runRelay(win: object, href: string) {
+	let onConnect: (port: unknown) => void = () => {};
+	new Function('window', 'chrome', 'location', script('relay.js'))(
+		win,
+		{
+			runtime: {
+				sendMessage: () => Promise.resolve(false),
+				onConnect: { addListener: (f: typeof onConnect) => (onConnect = f) }
+			}
+		},
+		{ href, origin: new URL(href).origin }
+	);
+	return () => {
+		const got: RelayMessage[] = [];
+		onConnect({
+			name: WATCH_PORT,
+			postMessage: (m: RelayMessage) => got.push(m),
+			onDisconnect: { addListener: () => {} }
+		});
+		return got;
+	};
+}
+
+/**
  * Runs relay.js on these messages from hook.js and returns what a panel connecting then sees. `shown`: the
  * tab's own document, loaded (if it was loading) before the second panel connects.
  */
 function relayed(messages: unknown[], shown?: Shown) {
 	let onMessage: Listener = () => {};
 	let onLoad: () => void = () => {};
-	let onConnect: (port: unknown) => void = () => {};
 	const doc = shown && {
 		readyState: shown.loading ? 'loading' : 'complete',
 		contentType: shown.contentType,
@@ -115,29 +143,7 @@ function relayed(messages: unknown[], shown?: Shown) {
 		postMessage: () => {},
 		document: doc
 	};
-	const chrome = {
-		runtime: {
-			sendMessage: () => Promise.resolve(false),
-			onConnect: { addListener: (f: typeof onConnect) => (onConnect = f) }
-		}
-	};
-	new Function('window', 'chrome', 'location', script('relay.js'))(
-		win,
-		chrome,
-		{
-			href: shown?.href ?? 'https://example.com/',
-			origin: 'https://example.com'
-		}
-	);
-	const connect = () => {
-		const got: RelayMessage[] = [];
-		onConnect({
-			name: WATCH_PORT,
-			postMessage: (m: RelayMessage) => got.push(m),
-			onDisconnect: { addListener: () => {} }
-		});
-		return got;
-	};
+	const connect = runRelay(win, shown?.href ?? 'https://example.com/');
 	// A panel watching all along: what it holds from the stream.
 	const live = connect();
 	for (const data of messages) onMessage({ source: win, data });
@@ -189,13 +195,25 @@ function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
 	) => unknown = () => {};
 	let onClicked: (tab: { id?: number; windowId?: number }) => void = () => {};
 	let onGrants: () => void = () => {};
+	let onInstalled: () => void = () => {};
+	let onMenu: (
+		info: { menuItemId: string },
+		tab?: { id?: number; windowId?: number }
+	) => void = () => {};
 	const state = {
 		granted,
 		registered: [] as PageScript[],
 		opened: [] as number[],
-		sent: [] as unknown[]
+		sent: [] as unknown[],
+		menu: [] as Record<string, unknown>[],
+		/** Lists the scripts put into a tab, as `tab file world`, in order. */
+		putIn: [] as string[]
 	};
 	const chrome = {
+		contextMenus: {
+			create: (item: Record<string, unknown>) => void state.menu.push(item),
+			onClicked: { addListener: (f: typeof onMenu) => (onMenu = f) }
+		},
 		sidePanel: {
 			setPanelBehavior: () => Promise.resolve(),
 			open: async (o: { windowId: number }) =>
@@ -215,11 +233,27 @@ function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
 				void (state.registered = s),
 			updateContentScripts: async (s: PageScript[]) =>
 				void (state.registered = s),
-			unregisterContentScripts: async () => void (state.registered = [])
+			unregisterContentScripts: async () => void (state.registered = []),
+			executeScript: async (o: {
+				target: { tabId: number };
+				files: string[];
+				world?: string;
+			}) =>
+				void state.putIn.push(
+					`${o.target.tabId} ${o.files.join()} ${o.world ?? 'ISOLATED'}`
+				)
 		},
 		runtime: {
 			onMessage: { addListener: (f: typeof onMessage) => (onMessage = f) },
-			onInstalled: { addListener: () => {} },
+			onInstalled: {
+				addListener: (f: () => void) => {
+					const before = onInstalled;
+					onInstalled = () => {
+						before();
+						f();
+					};
+				}
+			},
 			onStartup: { addListener: () => {} },
 			sendMessage: async (m: unknown) => void state.sent.push(m)
 		},
@@ -238,6 +272,12 @@ function worker(stored: Record<string, unknown> = {}, granted: string[] = []) {
 	return {
 		state,
 		click: (tab: { id?: number; windowId?: number }) => onClicked(tab),
+		install: () => onInstalled(),
+		/** Chooses menu item `id` on a page in `tab`, and returns once the scripts it puts in are in. */
+		async choose(id: string, tab: { id?: number; windowId?: number }) {
+			onMenu({ menuItemId: id }, tab);
+			await new Promise((r) => setTimeout(r));
+		},
 		/** Fires the grants-changed event and returns what it has registered once it has caught up. */
 		async grantsChanged() {
 			onGrants();
@@ -924,6 +964,167 @@ describe('background.js', () => {
 		expect(w.state.opened).toEqual([2]);
 		expect(w.state.sent).toEqual([{ type: 'lent', tab: 7 }]);
 	});
+
+	it("adds one item to web pages' right-click menu, and puts nothing in a page for it", () => {
+		const w = worker();
+		w.install();
+		expect(w.state.menu).toEqual([
+			{
+				id: 'arbitrary-ui-pick',
+				title: 'Show in Arbitrary UI…',
+				contexts: ['page', 'selection', 'editable', 'link'],
+				documentUrlPatterns: ['https://*/*', 'http://*/*']
+			}
+		]);
+		expect(w.state.putIn).toEqual([]);
+	});
+
+	it('on that item, opens the panel, tells an open one, and puts in the picker after relay.js and hook.js', async () => {
+		const w = worker();
+		await w.choose('arbitrary-ui-pick', { id: 7, windowId: 2 });
+		expect(w.state.opened).toEqual([2]);
+		expect(w.state.sent).toEqual([{ type: 'lent', tab: 7 }]);
+		expect(w.state.putIn).toEqual([
+			'7 relay.js ISOLATED',
+			'7 hook.js MAIN',
+			'7 pick.js ISOLATED'
+		]);
+	});
+
+	it('does nothing for another item, or a menu off any tab', async () => {
+		const w = worker();
+		await w.choose('something-else', { id: 7, windowId: 2 });
+		await w.choose('arbitrary-ui-pick', {});
+		expect(w.state.opened).toEqual([]);
+		expect(w.state.putIn).toEqual([]);
+	});
+});
+
+describe('relay.js, with blocks picked on the page', () => {
+	/** Runs relay.js on a stand-in page and gives its handle for pick.js and what a panel connecting gets. */
+	function relayPicks() {
+		const win: { arbitraryUiRelay?: RelayHandle } & Record<string, unknown> = {
+			addEventListener: () => {},
+			postMessage: () => {},
+			document: { readyState: 'loading' }
+		};
+		const connect = runRelay(win, 'https://shop.test/admin');
+		return { handle: win.arbitraryUiRelay!, connect };
+	}
+
+	it('streams a picked block to a watching panel as a capture it opens, and keeps it for the next panel', () => {
+		const { handle, connect } = relayPicks();
+		const live = connect();
+		handle.picking(true);
+		handle.pick({
+			text: 'a\tb\n1\t2',
+			label: 'table#prices',
+			name: 'table.tsv'
+		});
+		handle.picking(false);
+		const picked = live.flatMap((m) =>
+			m.type === 'capture' ? [m.capture] : []
+		);
+		expect(picked).toEqual([
+			expect.objectContaining({
+				id: PICKED_IDS,
+				method: 'Picked',
+				url: 'https://shop.test/admin',
+				text: 'a\tb\n1\t2',
+				label: 'table#prices',
+				name: 'table.tsv',
+				picked: true
+			})
+		]);
+		expect(live.filter((m) => m.type === 'picking')).toEqual([
+			{ type: 'picking', on: true },
+			{ type: 'picking', on: false }
+		]);
+		expect(summarize(picked[0]).value).toEqual([{ a: 1, b: 2 }]);
+
+		const later = connect();
+		expect(later[0]).toMatchObject({ type: 'hello', picking: false });
+		expect(later.filter((m) => m.type === 'capture')).toEqual([
+			{ type: 'capture', capture: picked[0] }
+		]);
+	});
+
+	it('tells a panel opening mid-pick that the page waits for a click', () => {
+		const { handle, connect } = relayPicks();
+		handle.picking(true);
+		expect(connect()[0]).toMatchObject({ type: 'hello', picking: true });
+	});
+
+	it('moves a block picked again up as the newest, under its first id', () => {
+		const { handle, connect } = relayPicks();
+		handle.pick({ text: 'one', label: 'pre' });
+		handle.pick({ text: 'two', label: 'pre' });
+		handle.pick({ text: 'one', label: 'pre' });
+		const ids = connect().flatMap((m) =>
+			m.type === 'capture' ? [[m.capture.id, m.capture.text]] : []
+		);
+		expect(ids).toEqual([
+			[PICKED_IDS - 1, 'two'],
+			[PICKED_IDS, 'one']
+		]);
+	});
+
+	it('lists a block over MAX_BYTES as missed, too large, rather than sending it', () => {
+		const { handle, connect } = relayPicks();
+		handle.pick({ text: 'x'.repeat(MAX_BYTES + 1), label: 'pre' });
+		const got = connect();
+		expect(got.filter((m) => m.type === 'capture')).toEqual([]);
+		expect((got[0] as Extract<RelayMessage, { type: 'hello' }>).missed).toEqual(
+			[expect.objectContaining({ method: 'Picked', why: 'tooLarge' })]
+		);
+	});
+
+	it('keeps picked blocks however many responses the page loads after them', () => {
+		const response = (n: number): Capture => ({
+			id: n,
+			method: 'GET',
+			url: `https://shop.test/api/${n}`,
+			status: 200,
+			text: `{"n":${n}}`,
+			at: n,
+			count: 1
+		});
+		const panel = [
+			{ ...response(1), id: PICKED_IDS, picked: true },
+			...Array.from({ length: KEEP + 5 }, (_, i) => ({
+				...response(i + 2),
+				id: i
+			}))
+		].reduce<Capture[]>(withRelayed, []);
+		expect(panel.filter((c) => c.picked)).toHaveLength(1);
+	});
+
+	it('has the panel open the block picked last, over any list the page loaded', () => {
+		const at = (
+			id: number,
+			t: number,
+			extra: Partial<Capture> = {}
+		): Capture => ({
+			id,
+			method: 'GET',
+			url: `https://shop.test/api/${id}`,
+			status: 200,
+			text: '[{"a":1},{"a":2}]',
+			at: t,
+			count: 1,
+			...extra
+		});
+		const first = at(PICKED_IDS, 1, { picked: true, text: 'a: 1' });
+		const second = at(PICKED_IDS - 1, 2, { picked: true, text: 'b: 2' });
+		const list = at(0, 3);
+		const all = [first, second, list];
+		const summaries = new Map(all.map((c) => [c.id, summarize(c)]));
+		expect(pick(all, summaries)).toBe(second);
+		// Picked again: newer than the other, though listed before it.
+		const again = { ...first, at: 4 };
+		expect(pick([second, again, list], summaries)).toBe(again);
+		expect(pick([list], summaries)).toBe(list);
+	});
 });
 
 describe('the manifest', () => {
@@ -939,6 +1140,16 @@ describe('the manifest', () => {
 		expect(manifest.content_scripts).toBeUndefined();
 		expect(manifest.optional_host_permissions).toEqual(EVERY_SITE);
 		expect(manifest.permissions).not.toContain('tabs');
+	});
+
+	it('asks for exactly the permissions security.md lists', () => {
+		expect([...manifest.permissions].sort()).toEqual([
+			'activeTab',
+			'contextMenus',
+			'scripting',
+			'sidePanel',
+			'storage'
+		]);
 	});
 });
 

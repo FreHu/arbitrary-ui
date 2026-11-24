@@ -291,6 +291,7 @@
 	"extension.reloadToCapture": "Načíst znovu a zachytit",
 	"extension.reloadToCaptureTitle": "Načte stránku znovu: panel zachytí vše, co načte, od začátku",
 	"extension.noCaptures": "Na této stránce zatím nejsou žádné odpovědi JSON.",
+	"extension.picking": "Klikněte na stránce na blok a zobrazí se tady. Esc výběr ukončí.",
 	"extension.noMatch": "Žádná odpověď s odpovídající URL.",
 	"extension.notJson": "není JSON",
 	"extension.object": "objekt",
