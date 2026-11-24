@@ -24,6 +24,7 @@
 	import { Exporting, type Compared } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
+	import { glider } from './glide.ts';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
@@ -142,6 +143,7 @@
 	import {
 		DEFAULT_ROWS,
 		withPane,
+		docked,
 		initialLayout,
 		storedLayout,
 		type Pane
@@ -230,51 +232,31 @@
 	 */
 	function dock(side: 'before' | 'after') {
 		if (!wide) return;
-		const moved = panes[workedIn];
-		const other = panes[1 - workedIn];
-		const change = async () => {
-			panes = side === 'before' ? [moved, other] : [other, moved];
-			workedIn = side === 'before' ? 0 : 1;
-			stackedChoice = !stacked;
-			await tick();
-			focusSplitter();
-		};
+		const to = docked(panes, workedIn, side);
 		// The panes glide to their new places: each keeps its element, so a name on it carries over.
 		const at = (slot: number) =>
 			mainEl.querySelector<HTMLElement>(`:scope > .${SLOT[slot]}`);
 		// The splitter isn't named: morphing a line across into a line down would stretch it over the
 		// middle of the window. It fades into its new place with the rest of the page.
-		const named = [at(workedIn), at(1 - workedIn)];
-		if (
-			!document.startViewTransition
-			|| matchMedia('(prefers-reduced-motion: reduce)').matches
-		) {
-			inBackground(change());
-			return;
-		}
-		name(named[0], 'au-pane-moved');
-		name(named[1], 'au-pane-other');
-		const transition = document.startViewTransition(change);
-		lastDock = transition;
-		inBackground(
-			transition.finished.finally(() => {
-				// A key pressed while it glided started the next one, which needs the names still.
-				if (lastDock !== transition) return;
-				for (const el of named) name(el, '');
-			})
+		glide(
+			[
+				[at(workedIn), 'au-pane-moved'],
+				[at(1 - workedIn), 'au-pane-other']
+			],
+			async () => {
+				panes = to.panes;
+				workedIn = to.workedIn;
+				stackedChoice = !stacked;
+				await tick();
+				focusSplitter();
+			}
 		);
 	}
-	/** Holds the latest docking's transition: only it takes the names off when it ends. */
-	let lastDock: ViewTransition | undefined;
+	const glide = glider();
 
 	/** Finds the line between the main area's panes, where there is one. */
 	const splitterEl = () =>
 		mainEl?.querySelector<HTMLElement>(':scope > [role=separator]') ?? null;
-
-	/** Names an element for a view transition, or takes the name off (''). */
-	function name(el: HTMLElement | null, value: string) {
-		if (el) el.style.viewTransitionName = value;
-	}
 	/**
 	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only they
 	 * can play it, so it isn't kept for the next visit, when they're gone.

@@ -1,10 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_ROWS,
+	docked,
 	initialLayout,
 	withPane,
 	type StoredLayout
 } from './pane-layout';
+
+describe('docked', () => {
+	it('puts the moved pane at the side asked, and follows it there', () => {
+		expect(docked(['preview', 'editor'], 1, 'before')).toEqual({
+			panes: ['editor', 'preview'],
+			workedIn: 0
+		});
+		expect(docked(['preview', 'editor'], 1, 'after')).toEqual({
+			panes: ['preview', 'editor'],
+			workedIn: 1
+		});
+		expect(docked(['preview', 'editor'], 0, 'after')).toEqual({
+			panes: ['editor', 'preview'],
+			workedIn: 1
+		});
+	});
+});
 
 describe('withPane', () => {
 	it('leaves the panes as they are when one shows it already', () => {

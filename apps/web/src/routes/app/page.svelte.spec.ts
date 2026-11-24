@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
@@ -769,5 +769,40 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await openApp();
 		await page.getByRole('link', { name: 'Examples' }).click();
 		await expect.poll(trailNames).toEqual(['Home', 'Examples']);
+	});
+});
+
+describe('docking a pane from the keyboard', () => {
+	const param = (p: string) => new URLSearchParams(location.search).get(p);
+	const onSplitter = () => document.activeElement?.getAttribute('role');
+
+	it('moves the pane last worked in to the side its arrow points, the splitter keeping the keys', async () => {
+		// A view transition in the test's frame closes vitest's connection to the browser; the app
+		// itself glides fine. Asking for less motion docks without one.
+		const media = window.matchMedia.bind(window);
+		const spy = vi
+			.spyOn(window, 'matchMedia')
+			.mockImplementation((q) =>
+				q.includes('prefers-reduced-motion')
+					? ({ matches: true } as MediaQueryList)
+					: media(q)
+			);
+		onTestFinished(() => spy.mockRestore());
+		await openApp({
+			example: 'orders',
+			layout: 'stacked',
+			panes: 'preview,editor'
+		});
+		await userEvent.keyboard('{Alt>}r{/Alt}');
+		await expect.poll(onSplitter).toBe('separator');
+		// The editor, under the preview, goes to the left of it.
+		await userEvent.keyboard('{ArrowLeft}');
+		await expect.poll(() => param('panes')).toBe('editor,preview');
+		expect(param('layout')).toBe('side');
+		await expect.poll(onSplitter).toBe('separator');
+		// Still the one moved: Down takes it under the preview again.
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => param('layout')).toBe('stacked');
+		expect(param('panes')).toBe('preview,editor');
 	});
 });

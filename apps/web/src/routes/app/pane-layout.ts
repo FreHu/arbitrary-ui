@@ -110,3 +110,20 @@ export function withPane(
 		return panes.with(1 - keep, kind) as [Pane, Pane];
 	return kind === 'editor' ? [kind, panes[1]] : [panes[0], kind];
 }
+
+/**
+ * Returns the panes with the one at `moved` docked at a side: `before` (left, or on top) or `after`,
+ * and where it is now, so the next arrow moves it again. The caller turns side by side into one above
+ * the other, and the reverse.
+ */
+export function docked(
+	panes: [Pane, Pane],
+	moved: 0 | 1,
+	side: 'before' | 'after'
+): { panes: [Pane, Pane]; workedIn: 0 | 1 } {
+	const it = panes[moved];
+	const other = panes[1 - moved];
+	return side === 'before'
+		? { panes: [it, other], workedIn: 0 }
+		: { panes: [other, it], workedIn: 1 };
+}
