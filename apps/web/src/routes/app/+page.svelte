@@ -33,6 +33,7 @@
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
+	import { heldModifier, typingIn } from './shortcuts.ts';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
@@ -885,18 +886,10 @@
 	function upAFolder(e: KeyboardEvent) {
 		if (
 			e.key !== 'Backspace'
-			|| e.ctrlKey
-			|| e.metaKey
-			|| e.altKey
-			|| e.shiftKey
+			|| heldModifier(e) !== 'none'
 			|| e.defaultPrevented
 			|| !folders.onShow
-		)
-			return;
-		const at = e.target;
-		if (
-			at instanceof HTMLElement
-			&& (at.isContentEditable || at.matches('input, textarea, select'))
+			|| typingIn(e.target)
 		)
 			return;
 		e.preventDefault();
@@ -1699,18 +1692,12 @@
 	onkeydown={(e) => {
 		// Alt+R: the splitter, whose arrows size the panes or dock one at a side. By the key's place,
 		// so it holds on every keyboard layout.
-		if (
-			e.altKey
-			&& !e.ctrlKey
-			&& !e.metaKey
-			&& !e.shiftKey
-			&& e.code === 'KeyR'
-			&& focusSplitter()
-		) {
+		const held = heldModifier(e);
+		if (held === 'alt' && e.code === 'KeyR' && focusSplitter()) {
 			e.preventDefault();
 			return;
 		}
-		if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+		if (held !== 'mod') return;
 		const key = e.key.toLowerCase();
 		if (key === 's' && ws.current) {
 			e.preventDefault();
