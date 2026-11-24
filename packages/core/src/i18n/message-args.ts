@@ -646,6 +646,7 @@ export interface MessageArgs {
 	'structure.copyPath': never;
 	'structure.dates': never;
 	'structure.distinct': { count: number; n: string | number };
+	'structure.drawing': never;
 	'structure.expandAll': never;
 	'structure.fields': { count: number; n: string | number };
 	'structure.fit': never;

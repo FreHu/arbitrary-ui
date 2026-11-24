@@ -553,6 +553,7 @@
 	"structure.range": "{min} až {max}",
 	"structure.sameAs": "↺ rovnaké ako „{name}“",
 	"structure.search": "Hľadať polia a hodnoty…",
+	"structure.drawing": "Štruktúra: šípkami sa pohybujete medzi poľami a po spojniciach",
 	"structure.booleans": "áno/nie",
 	"structure.distinct": "{count, plural, one {{n} unikátna} few {{n} unikátne} other {{n} unikátnych}}",
 	"structure.moreFields": "{count, plural, one {Ukázať ďalšie {n} pole} few {Ukázať ďalšie {n} polia} other {Ukázať ďalších {n} polí}}",

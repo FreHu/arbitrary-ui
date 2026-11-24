@@ -8,7 +8,7 @@ import {
 	rightClick,
 	settled
 } from './table-testing';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import StructureView from './StructureView.svelte';
 import './layout.css';
 
@@ -211,6 +211,57 @@ describe('StructureView', () => {
 			} finally {
 				document.removeEventListener('click', listen);
 			}
+		});
+
+		it('selects a row by click, then moves through a box and along its lines by keyboard', async () => {
+			await page.viewport(1200, 800);
+			await showInPane({ value: doc });
+			await expect.poll(() => rowEl('$', 'customer')).toBeTruthy();
+			/** Names what is selected: the box's key, and the row's (or "head"). */
+			const selection = () => {
+				const s = document.querySelectorAll<HTMLElement>(
+					'.au-structure .selected'
+				);
+				if (s.length !== 1) return s.length;
+				const box = s[0].closest('.au-structure-box')?.querySelector('.key');
+				return `${box?.textContent?.trim()} ${s[0].dataset.row ?? 'head'}`;
+			};
+			const press = (key: string) => userEvent.keyboard(key);
+
+			await page
+				.elementLocator(rowEl('$', 'customer')!.querySelector('.name')!)
+				.click();
+			expect(selection()).toBe('$ customer');
+			const pane = document.querySelector<HTMLElement>('[role="application"]')!;
+			expect(document.activeElement).toBe(pane);
+			expect(pane.getAttribute('aria-activedescendant')).toBe(
+				rowEl('$', 'customer')!.id
+			);
+
+			await press('{ArrowDown}');
+			expect(selection()).toBe('$ orders');
+			// Right follows the row's line to its box, Left comes back.
+			await press('{ArrowRight}');
+			expect(selection()).toBe('orders head');
+			await press('{ArrowDown}');
+			expect(selection()).toBe('orders id');
+			await press('{ArrowLeft}');
+			expect(selection()).toBe('$ orders');
+			// Enter puts away what a row holds; Right opens it again and goes in.
+			await press('{ArrowUp}');
+			await press('{Enter}');
+			await expect.poll(boxKeys).toEqual(['$', 'orders', 'lines']);
+			await press('{ArrowRight}');
+			await expect.poll(selection).toBe('customer head');
+			expect(boxKeys()).toContain('customer');
+
+			await press('{Escape}');
+			expect(selection()).toBe(0);
+			// With nothing selected an arrow starts at the top box; a click between boxes selects nothing.
+			await press('{ArrowDown}');
+			expect(selection()).toBe('$ head');
+			await page.elementLocator(pane).click({ position: { x: 4, y: 4 } });
+			await expect.poll(selection).toBe(0);
 		});
 	});
 

@@ -553,6 +553,7 @@
 	"structure.range": "від {min} до {max}",
 	"structure.sameAs": "↺ те саме, що «{name}»",
 	"structure.search": "Шукати поля й значення…",
+	"structure.drawing": "Структура: стрілками переходьте між полями й уздовж ліній",
 	"structure.booleans": "так/ні",
 	"structure.distinct": "{count, plural, one {{n} унікальне} few {{n} унікальні} many {{n} унікальних} other {{n} унікального}}",
 	"structure.moreFields": "{count, plural, one {Показати ще {n} поле} few {Показати ще {n} поля} many {Показати ще {n} полів} other {Показати ще {n} поля}}",

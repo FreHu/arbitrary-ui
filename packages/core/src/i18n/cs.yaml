@@ -1279,6 +1279,9 @@ structure:
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Hledat pole a hodnoty…'
+  # Screen-reader name of the structure drawing, which a click on a field gives the keyboard:
+  # up and down move through a box, right follows a line to the box it leads to, left comes back.
+  drawing: 'Struktura: šipkami se pohybujete mezi poli a po spojnicích'
   # The field holds true or false.
   booleans: 'ano/ne'
   # How many different values the field holds.

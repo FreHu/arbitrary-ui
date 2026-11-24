@@ -553,6 +553,7 @@
 	"structure.range": "{min} to {max}",
 	"structure.sameAs": "↺ same as “{name}”",
 	"structure.search": "Search fields and values…",
+	"structure.drawing": "Structure: the arrow keys move between fields and along the lines",
 	"structure.booleans": "true/false",
 	"structure.distinct": "{count, plural, one {{n} unique} other {{n} unique}}",
 	"structure.moreFields": "{count, plural, one {Show {n} more field} other {Show {n} more fields}}",

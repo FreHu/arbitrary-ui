@@ -2,6 +2,10 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-25
+
+- Click a field in the structure to select it; the arrow keys then move through its box and follow its lines to other boxes and back.
+
 ## 2026-11-24
 
 - The structure draws a small object as its own box instead of calling it the same as a bigger one above it that shares its fields.

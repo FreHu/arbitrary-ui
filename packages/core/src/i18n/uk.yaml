@@ -1284,6 +1284,9 @@ structure:
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Шукати поля й значення…'
+  # Screen-reader name of the structure drawing, which a click on a field gives the keyboard:
+  # up and down move through a box, right follows a line to the box it leads to, left comes back.
+  drawing: 'Структура: стрілками переходьте між полями й уздовж ліній'
   # The field holds true or false.
   booleans: 'так/ні'
   # How many different values the field holds.

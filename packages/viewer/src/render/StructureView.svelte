@@ -402,6 +402,7 @@
 	}
 	let drag: { x: number; y: number } | undefined;
 	function onpointerdown(e: PointerEvent) {
+		if (e.button === 0) selectUnder(e.target as Element);
 		if ((e.target as Element).closest('button')) return;
 		if (e.button !== 0) return;
 		pointed = undefined;
@@ -712,6 +713,7 @@
 		const p = placeOf(e.target as Element);
 		if (!p) return;
 		e.preventDefault();
+		selectUnder(e.target as Element);
 		menu = { x: e.clientX, y: e.clientY, ...p };
 	}
 	/** Finds the shape a row's or header's Expand all and Collapse all act on: what it holds, drawn or not. */
@@ -736,10 +738,7 @@
 							label: t('structure.showInText'),
 							shortcut: 'Alt+click',
 							// The host shows an Alt+click's place in its text: the same click, made here.
-							onclick: () =>
-								markPlace(el)?.dispatchEvent(
-									new MouseEvent('click', { bubbles: true, altKey: true })
-								)
+							onclick: () => altClick(el)
 						}
 					]
 				: []),
@@ -770,6 +769,131 @@
 			}
 		];
 	});
+
+	// Selects a row or a box's header by click, then moves by keyboard: up and down through a box,
+	// right along a row's line to the box it leads to, left back.
+	const uid = $props.id();
+	/** Names a box's header (row -1) or row for the pane's active descendant. */
+	const placeId = (box: Box, row: number) => `${uid}-${box.id}-${row}`;
+	/** Holds what is selected, by the box's shape and form (a box's place moves as boxes open) and the row's place in it, -1 its header. */
+	interface Selected {
+		shape: MergedShape;
+		form?: string;
+		row: number;
+	}
+	let selected = $state.raw<Selected>();
+	/** Holds where Right came from, for Left to go back to. */
+	let trail: Selected[] = [];
+	const boxOf = (s: Selected | undefined) =>
+		s && boxes.find((b) => b.shape === s.shape && b.form === s.form);
+	const selectedBox = $derived(boxOf(selected));
+	const isSelected = (box: Box, row: number) =>
+		selectedBox === box && selected!.row === row;
+
+	/** Selects a box's header or row, and pans the drawing just enough to show it. */
+	function selectAt(box: Box, row: number) {
+		selected = { shape: box.shape, form: box.form, row };
+		const top = row < 0 ? 0 : box.rows[row].top;
+		const tall = row < 0 ? HEADER_HEIGHT : box.rows[row].height;
+		const margin = 24;
+		const nudge = (at: number, size: number, room: number) =>
+			at < margin
+				? margin - at
+				: Math.min(0, Math.max(room - margin - (at + size), margin - at));
+		const x = nudge(dx + box.x * scale, BOX_WIDTH * scale, paneWidth);
+		const y = nudge(dy + (box.y + top) * scale, tall * scale, paneHeight);
+		if (!x && !y) return;
+		moved = true;
+		dx += x;
+		dy += y;
+	}
+	/** Selects what a click lands on: a row or header, else nothing. */
+	function selectUnder(target: Element) {
+		trail = [];
+		const at = target.closest<HTMLElement>('[data-index]');
+		const box = at && boxes[Number(at.dataset.box)];
+		selected = box
+			? { shape: box.shape, form: box.form, row: Number(at.dataset.index) }
+			: undefined;
+	}
+	/** Selects the header of the box a row leads to, opening it first where it is put away; Left comes back. */
+	async function follow(row: Row) {
+		const from = selected!;
+		let to = row.back ?? row.child;
+		if (row.closed) {
+			const shape = row.closed;
+			drawn.add(shape);
+			await tick();
+			to = boxes.find((b) => b.shape === shape && b.form === undefined)?.id;
+		}
+		if (to === undefined) return;
+		trail.push(from);
+		selectAt(boxes[to], -1);
+	}
+	/** Goes back where Right came from, else to the row that leads into the box. */
+	function back(box: Box) {
+		const last = boxOf(trail.at(-1));
+		const was = trail.pop();
+		if (last && was) selectAt(last, was.row);
+		else if (box.from) selectAt(boxes[box.from.box], box.from.row);
+	}
+	/** Opens or puts away what a row holds, as its button does. */
+	function toggle(row: Row) {
+		const shape =
+			row.closed
+			?? (row.child === undefined ? undefined : boxes[row.child].shape);
+		if (!shape) return;
+		if (row.closed) drawn.add(shape);
+		else drawn.delete(shape);
+	}
+	function onkeydown(e: KeyboardEvent) {
+		const box = selectedBox;
+		if (!box) {
+			if (!e.key.startsWith('Arrow') || !boxes.length) return;
+			e.preventDefault();
+			selectAt(boxes[0], -1);
+			return;
+		}
+		const r = selected!.row;
+		const row = r < 0 ? undefined : box.rows[r];
+		const el = pane?.querySelector<HTMLElement>(
+			`#${CSS.escape(placeId(box, r))}`
+		);
+		const keys: Record<string, (() => unknown) | undefined> = {
+			ArrowUp: () => selectAt(box, Math.max(-1, r - 1)),
+			ArrowDown: () => selectAt(box, Math.min(box.rows.length - 1, r + 1)),
+			Home: () => selectAt(box, -1),
+			End: () => selectAt(box, box.rows.length - 1),
+			ArrowRight: row && (() => inBackground(follow(row))),
+			ArrowLeft: () => back(box),
+			Enter: row && (() => (e.altKey ? altClick(el) : toggle(row))),
+			' ': row && (() => toggle(row)),
+			Escape: () => (selected = undefined),
+			ContextMenu: () => openMenuOn(el),
+			F10: e.shiftKey ? () => openMenuOn(el) : undefined
+		};
+		const act = keys[e.key];
+		if (!act) return;
+		e.preventDefault();
+		e.stopPropagation();
+		// A row's button had the keyboard: the drawing takes it, the selection showing where it is.
+		if (document.activeElement !== pane) pane?.focus({ preventScroll: true });
+		act();
+	}
+	/** Makes the Alt+click the host shows in its text, on a row or header. */
+	function altClick(el: HTMLElement | null | undefined) {
+		if (!markPaths || !el) return;
+		markPlace(el)?.dispatchEvent(
+			new MouseEvent('click', { bubbles: true, altKey: true })
+		);
+	}
+	/** Opens a row's or header's menu under it, as a right-click there would. */
+	function openMenuOn(el: HTMLElement | null | undefined) {
+		const p = el && placeOf(el);
+		if (!p) return;
+		const r = el.getBoundingClientRect();
+		menu = { x: r.left, y: r.bottom, ...p };
+	}
 
 	/** Draws a line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
@@ -864,12 +988,20 @@
 			onclose={() => (menu = undefined)}
 		/>
 	{/if}
+	<!-- The drawing takes the keyboard as a whole, its selected row its active descendant: an
+	     application, which Svelte doesn't count as interactive. -->
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 	<div
 		bind:this={pane}
 		bind:clientWidth={paneWidth}
 		bind:clientHeight={paneHeight}
 		class="pane"
-		role="presentation"
+		role="application"
+		tabindex="0"
+		aria-label={t('structure.drawing')}
+		aria-activedescendant={selectedBox && placeId(selectedBox, selected!.row)}
+		{onkeydown}
 		{onwheel}
 		{onpointerdown}
 		{onpointermove}
@@ -914,7 +1046,10 @@
 				>
 					<div
 						class="head {tint(box, '', 'subtle')}"
+						class:selected={isSelected(box, -1)}
+						id={placeId(box, -1)}
 						data-box={box.id}
+						data-index="-1"
 						style:--box-tint={boxTint(box)}
 						style:height="{HEADER_HEIGHT}px"
 						style:line-height="{HEADER_HEIGHT}px"
@@ -957,7 +1092,10 @@
 						<div
 							class="row {tint(box, row.key, '')}"
 							class:absent={row.absent}
+							class:selected={isSelected(box, r)}
+							id={placeId(box, r)}
 							data-box={box.id}
+							data-index={r}
 							data-row={row.key}
 							style:height="{row.height}px"
 						>
@@ -1271,6 +1409,16 @@
 		.current {
 			background-color: var(--color-accent-soft);
 			box-shadow: inset 0 0 0 2px var(--color-accent-solid);
+		}
+		/* Selected by click or keyboard: outlined, its background left to what it marks. */
+		.selected {
+			outline: 2px solid var(--color-accent);
+			outline-offset: -2px;
+		}
+		/* The drawing's own ring only while nothing in it shows where the keyboard is. */
+		.pane:focus-visible:not(:has(.selected)) {
+			outline: 2px solid var(--color-accent);
+			outline-offset: -2px;
 		}
 		/* Pointed at from another pane: marked, without the outline a find's match in view has. */
 		.pointed {
