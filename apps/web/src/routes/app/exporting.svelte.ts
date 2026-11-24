@@ -1,0 +1,197 @@
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
+import {
+	canCopyWithAddedFields,
+	copyWithAddedFields
+} from '@arbitrary-ui/core/infer/data-copy';
+import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
+import {
+	schemaFile,
+	type SchemaBreaks
+} from '@arbitrary-ui/core/infer/schema-file';
+import type { InputFile } from '@arbitrary-ui/core/input/combine';
+import type { ReadFile } from '@arbitrary-ui/core/input/decode';
+import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import {
+	comparisonFiles,
+	workFiles,
+	type WorkDoc
+} from '@arbitrary-ui/core/input/work-files';
+import type { ZipFile } from '@arbitrary-ui/core/input/zip';
+import { downloadFile } from '@arbitrary-ui/viewer/render/download';
+import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
+import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
+import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import {
+	downloadDataCopy,
+	downloadPage,
+	downloadWorkFiles
+} from '../../export/download.ts';
+import type { ExportAs } from './export-as.ts';
+
+/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
+export interface Compared {
+	/** Lists every file opened together, sidecars and those left out included. */
+	files: (ReadFile | InputFile)[];
+	text: string;
+	hints: string;
+}
+
+/** Holds what an export takes from the page, as it is when the export starts. */
+export interface ExportedDoc {
+	/** Holds the data and what lies beside it; `name` is the data's file name, `hints` those shown. */
+	work: WorkDoc;
+	/** Holds the page's title, for an exported page and a zip's name. */
+	title: string;
+	/** Holds the name printed under the document. */
+	printedName: string;
+	/** Holds how the preview shows the document, and so how an exported page shows it. */
+	settings: ViewerSettings;
+	format: TextFormat;
+	/** Holds why the text doesn't read, while it is half typed. */
+	error?: string;
+	/** Holds what goes under the reader's hints: the schema's, a YAML file's comments. */
+	underHints?: Hints;
+	comparison?: Compared;
+}
+
+/** Holds the made schema, where it went, and which data file it describes. */
+export type SchemaMade = SchemaBreaks & {
+	name: string;
+	beside: boolean;
+	of: string;
+};
+
+/** Returns a file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
+async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
+	if ('text' in f) return { name: f.name, data: f.text };
+	if (f.file && !f.bytes.length)
+		return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
+	return { name: f.name, data: f.bytes };
+}
+
+/** Exports what the page shows: as a page, a PDF, the files zipped, a copy with added fields, a schema. */
+export class Exporting {
+	#ws: Workspace;
+	#doc: () => ExportedDoc;
+	#schemaSaved: (text: string) => void;
+
+	/** An export is running: the menu waits for it. */
+	busy = $state(false);
+	/** Holds the schema made last, for the bar that says where it went and what it leaves out. */
+	schemaMade = $state.raw<SchemaMade>();
+
+	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
+	canFields = $derived.by(() => {
+		const d = this.#doc();
+		return !d.error && canCopyWithAddedFields(d.work.name);
+	});
+	/** A schema describes one document's data: not a comparison's, a markdown text's or half-typed text's. */
+	canSchema = $derived.by(() => {
+		const d = this.#doc();
+		return !d.error && !d.comparison && d.format !== 'markdown';
+	});
+
+	/**
+	 * Exports `doc()` as it is at each export. A schema saved beside the open file goes to
+	 * `schemaSaved`, for the page to read it at once.
+	 */
+	constructor(
+		ws: Workspace,
+		doc: () => ExportedDoc,
+		schemaSaved: (text: string) => void
+	) {
+		this.#ws = ws;
+		this.#doc = doc;
+		this.#schemaSaved = schemaSaved;
+	}
+
+	/** Exports the document as `as` says. */
+	run(as: ExportAs) {
+		// The browser's print dialog saves the PDF.
+		if (as === 'pdf') printPage();
+		else if (as === 'files') inBackground(this.#busyWhile(this.#files()));
+		else if (as === 'fields') this.#addedFields();
+		else if (as === 'schema') inBackground(this.#schema());
+		else inBackground(this.#busyWhile(this.#page()));
+	}
+
+	/** Marks an export running until `work` ends. */
+	async #busyWhile(work: Promise<void>) {
+		this.busy = true;
+		try {
+			await work;
+		} finally {
+			this.busy = false;
+		}
+	}
+
+	/** Downloads the page as one HTML file that shows the document as the preview does. */
+	async #page() {
+		const d = this.#doc();
+		const language = d.settings.language;
+		await downloadPage({
+			...d.settings,
+			title: d.title,
+			fileName: d.printedName,
+			value: d.work.value,
+			log: d.format === 'log',
+			catalogs: { [language]: resolvedCatalog(language, this.#ws.catalogs) }
+		});
+	}
+
+	/** Zips the data and what lies beside it, as the app holds them now. */
+	async #files() {
+		const { work, title, comparison: c } = this.#doc();
+		await downloadWorkFiles(
+			title,
+			c
+				? comparisonFiles(
+						{ ...c, files: await Promise.all(c.files.map(zipped)) },
+						work
+					)
+				: workFiles(work)
+		);
+	}
+
+	/** Exports the data again, in its format, with the columns its hints add as real fields. */
+	#addedFields() {
+		const { work, underHints } = this.#doc();
+		const copy = copyWithAddedFields(
+			work.text,
+			work.name,
+			work.hints,
+			underHints
+		);
+		if (copy) downloadDataCopy(copy);
+	}
+
+	/**
+	 * Exports the data's JSON Schema, as `infer-schema` writes it: beside the open file, where the page
+	 * reads it at once, else downloaded.
+	 */
+	async #schema() {
+		const { work } = this.#doc();
+		const ws = this.#ws;
+		const name = sidecarNames(work.name).schema;
+		if (
+			ws.current
+			&& work.schema.trim()
+			&& !confirm(t('app.schemaReplace', { name }))
+		)
+			return;
+		const made = schemaFile(work.value);
+		let beside = false;
+		if (ws.current) {
+			const saved = await ws.saveSidecar('schema', made.text);
+			beside =
+				saved !== 'needs-pick' || (await ws.pickSidecar('schema', made.text));
+			if (!beside) return;
+			this.#schemaSaved(made.text);
+		} else
+			downloadFile(name, made.text, 'application/schema+json;charset=utf-8');
+		this.schemaMade = { ...made, name, beside, of: work.name };
+	}
+}

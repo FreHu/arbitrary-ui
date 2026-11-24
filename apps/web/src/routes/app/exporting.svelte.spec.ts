@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
+
+/** Builds what the page hands an export: `orders.json` holding two orders. */
+function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
+	const value = [{ id: 1 }, { id: 2 }];
+	return {
+		work: {
+			name: 'orders.json',
+			text: JSON.stringify(value),
+			value,
+			hints: {},
+			hintsText: '',
+			css: '',
+			schema: '',
+			schemaFiles: {},
+			labels: {}
+		},
+		title: 'orders',
+		printedName: 'orders.json',
+		settings: { hints: {}, language: 'en' } as ViewerSettings,
+		format: 'json',
+		...change
+	};
+}
+
+describe('Exporting', () => {
+	it('offers a copy and a schema only for one document that reads', () => {
+		const over = (d: ExportedDoc) =>
+			new Exporting({} as Workspace, () => d, vi.fn());
+		expect(over(doc())).toMatchObject({ canFields: true, canSchema: true });
+		expect(over(doc({ error: 'Unexpected end' }))).toMatchObject({
+			canFields: false,
+			canSchema: false
+		});
+		const compared = doc({ comparison: { files: [], text: '', hints: '' } });
+		expect(over(compared).canSchema).toBe(false);
+	});
+
+	it('writes the schema beside the open file and hands it to the page', async () => {
+		const saveSidecar = vi.fn(() => Promise.resolve('saved' as const));
+		const ws = {
+			current: { id: 'a', path: 'orders.json' },
+			saveSidecar
+		} as unknown as Workspace;
+		const saved = vi.fn<(text: string) => void>();
+		const ex = new Exporting(ws, () => doc(), saved);
+		ex.run('schema');
+		await vi.waitFor(() => expect(ex.schemaMade).toBeDefined());
+		expect(saveSidecar).toHaveBeenCalledWith('schema', expect.any(String));
+		expect(JSON.parse(saved.mock.calls[0][0])).toMatchObject({
+			type: 'array'
+		});
+		expect(ex.schemaMade).toMatchObject({
+			name: 'orders.schema.json',
+			beside: true,
+			of: 'orders.json'
+		});
+	});
+});

@@ -1,20 +1,7 @@
 <!-- Shows Export and the ways to export beside it: the button does the way picked last, where this document allows it, else exports the page. -->
-<script
-	lang="ts"
-	module
->
-	export const EXPORT_AS = [
-		'page',
-		'pdf',
-		'files',
-		'fields',
-		'schema'
-	] as const;
-	export type ExportAs = (typeof EXPORT_AS)[number];
-</script>
-
 <script lang="ts">
 	import IconDownload from '~icons/lucide/download';
+	import { EXPORT_AS, type ExportAs } from './export-as.ts';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';

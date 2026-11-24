@@ -11,7 +11,6 @@
 	import { HOME_FOLDER } from './folder-view';
 	import { isHomeTile } from './home';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
-	import { printPage } from '@arbitrary-ui/viewer/render/printing.svelte.ts';
 	import IconX from '~icons/lucide/x';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
 	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
@@ -20,20 +19,16 @@
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
-	import ExportMenu, { type ExportAs } from './ExportMenu.svelte';
+	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
 	import { ParsedText } from './parsed-text.svelte.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
+	import { Exporting, type Compared } from './exporting.svelte.ts';
 	import { whyClosed } from './folder-kinds';
 	import { Folders } from './folders.svelte.ts';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
-	import {
-		schemaFile,
-		type SchemaBreaks
-	} from '@arbitrary-ui/core/infer/schema-file';
-	import { downloadFile } from '@arbitrary-ui/viewer/render/download';
 	import { HINTS_URI } from '#web/editor/uris.ts';
 	import {
 		examples,
@@ -55,7 +50,6 @@
 		type HintEdit
 	} from '@arbitrary-ui/core/infer/hints-edit';
 	import {
-		resolvedCatalog,
 		resolvedLanguage,
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
@@ -95,15 +89,8 @@
 	import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 	import {
 		combineFiles,
-		type InputFile,
 		type SkippedFile
 	} from '@arbitrary-ui/core/input/combine';
-	import {
-		comparisonFiles,
-		workFiles,
-		type WorkDoc
-	} from '@arbitrary-ui/core/input/work-files';
-	import type { ZipFile } from '@arbitrary-ui/core/input/zip';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import {
 		readAs,
@@ -120,15 +107,6 @@
 		save,
 		trySave
 	} from '@arbitrary-ui/core/input/storage';
-	import {
-		downloadDataCopy,
-		downloadPage,
-		downloadWorkFiles
-	} from '../../export/download.ts';
-	import {
-		canCopyWithAddedFields,
-		copyWithAddedFields
-	} from '@arbitrary-ui/core/infer/data-copy';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
@@ -392,19 +370,6 @@
 
 	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
 	let comparison = $state.raw<Compared>();
-	interface Compared {
-		/** Lists every file opened together, sidecars and those left out included. */
-		files: (ReadFile | InputFile)[];
-		text: string;
-		hints: string;
-	}
-	/** Returns a file's bytes as read; a file read from its bytes (a sound) keeps them in `file`. */
-	async function zipped(f: ReadFile | InputFile): Promise<ZipFile> {
-		if ('text' in f) return { name: f.name, data: f.text };
-		if (f.file && !f.bytes.length)
-			return { name: f.name, data: new Uint8Array(await f.file.arrayBuffer()) };
-		return { name: f.name, data: f.bytes };
-	}
 	/**
 	 * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
 	 * starts with one), which the editor drops, so the example would read as edited away.
@@ -1469,31 +1434,17 @@
 		mode: theme === 'system' ? undefined : theme,
 		fonts
 	});
-	let exporting = $state(false);
-	async function exportPage() {
-		exporting = true;
-		try {
-			await downloadPage({
-				...settings,
-				title: pageTitle(shownHints, docName),
-				fileName: printedName,
-				value: parsed.value,
-				log: parsed.format === 'log',
-				catalogs: { [language]: resolvedCatalog(language, ws.catalogs) }
-			});
-		} finally {
-			exporting = false;
-		}
-	}
-	/** Zips the data and what lies beside it, as the app holds them now. */
-	async function exportFiles() {
-		exporting = true;
-		try {
-			const doc: WorkDoc = {
-				name: dataName ?? `${docName}.${parsed.format}`,
+	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
+	const exportName = $derived(dataName ?? `${docName}.${parsed.format}`);
+	/** Exports what shows, as it is when an export starts. */
+	const exporting = new Exporting(
+		ws,
+		() => ({
+			work: {
+				name: exportName,
 				text,
 				value: parsed.value,
-				hints: settings.hints,
+				hints: shownHints,
 				hintsText,
 				css,
 				schema: schemaText,
@@ -1501,78 +1452,20 @@
 				labels: labels.byLanguage,
 				ownLabels: labels.ownText,
 				folderLabels: labels.folderTexts
-			};
-			const c = comparison;
-			await downloadWorkFiles(
-				pageTitle(shownHints, docName),
-				c
-					? comparisonFiles(
-							{ ...c, files: await Promise.all(c.files.map(zipped)) },
-							doc
-						)
-					: workFiles(doc)
-			);
-		} finally {
-			exporting = false;
-		}
-	}
-	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
-	const exportName = $derived(dataName ?? `${docName}.${parsed.format}`);
-	/** A copy needs text that reads: half-typed, there's only the last good rendering. */
-	const canExportFields = $derived(
-		!parsed.error && canCopyWithAddedFields(exportName)
-	);
-	/** Exports the data again, in its format, with the columns its hints add as real fields. */
-	function exportAddedFields() {
-		const copy = copyWithAddedFields(text, exportName, shownHints, underHints);
-		if (copy) downloadDataCopy(copy);
-	}
-	/** A schema describes one document's data: not a comparison's, a markdown text's or half-typed text's. */
-	const canExportSchema = $derived(
-		!parsed.error && !comparison && parsed.format !== 'markdown'
-	);
-	/** Holds the schema Export made last, for the bar that says where it went and what it leaves out. */
-	let schemaMade = $state.raw<
-		SchemaBreaks & { name: string; beside: boolean; of: string }
-	>();
-	/**
-	 * Exports the data's JSON Schema, as `infer-schema` writes it: beside the open file, where the page reads
-	 * it at once, else downloaded.
-	 */
-	async function exportSchema() {
-		const name = sidecarNames(exportName).schema;
-		if (
-			ws.current
-			&& schemaText.trim()
-			&& !confirm(t('app.schemaReplace', { name }))
-		)
-			return;
-		const made = schemaFile(parsed.value);
-		let beside = false;
-		if (ws.current) {
-			const saved = await ws.saveSidecar('schema', made.text);
-			beside =
-				saved !== 'needs-pick' || (await ws.pickSidecar('schema', made.text));
-			if (!beside) return;
-			schemaText = made.text;
+			},
+			title: pageTitle(shownHints, docName),
+			printedName,
+			settings,
+			format: parsed.format,
+			error: parsed.error,
+			underHints,
+			comparison
+		}),
+		(schema) => {
+			schemaText = schema;
 			schemaRefFiles = {};
-		} else
-			downloadFile(name, made.text, 'application/schema+json;charset=utf-8');
-		schemaMade = {
-			...made,
-			name,
-			beside,
-			of: exportName
-		};
-	}
-	function exportNow(as: ExportAs) {
-		// The browser's print dialog saves the PDF.
-		if (as === 'pdf') printPage();
-		else if (as === 'files') inBackground(exportFiles());
-		else if (as === 'fields') exportAddedFields();
-		else if (as === 'schema') inBackground(exportSchema());
-		else inBackground(exportPage());
-	}
+		}
+	);
 	// Before rendering, so the page doesn't draw once in the old language.
 	$effect.pre(() => useLanguage(language, ws.catalogs));
 	// What the page says it is in: the catalog actually read, not a tag that fell back to English.
@@ -2044,12 +1937,12 @@
 					{/snippet}
 				</Banner>
 			{/if}
-			{#if schemaMade && schemaMade.of === exportName}
+			{#if exporting.schemaMade && exporting.schemaMade.of === exportName}
 				<SchemaMadeBar
-					made={schemaMade}
+					made={exporting.schemaMade}
 					locale={format.locale}
 					onreveal={selectPathInEditor}
-					ondismiss={() => (schemaMade = undefined)}
+					ondismiss={() => (exporting.schemaMade = undefined)}
 				/>
 			{/if}
 			{#if exampleChanged}
@@ -2334,9 +2227,9 @@
 				{/snippet}
 			</DisplaySettingsMenu>
 			<ExportMenu
-				can={{ fields: canExportFields, schema: canExportSchema }}
-				disabled={!parsed.hasValue || exporting || !!folders.onShow}
-				onexport={exportNow}
+				can={{ fields: exporting.canFields, schema: exporting.canSchema }}
+				disabled={!parsed.hasValue || exporting.busy || !!folders.onShow}
+				onexport={(as) => exporting.run(as)}
 			/>
 			<!-- A document made from files shows only as a preview: no panes to arrange. -->
 			<LayoutMenu

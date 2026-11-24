@@ -28,7 +28,7 @@ running + building: [docs/development.md](../../docs/development.md).
 - strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centred`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
 - editor tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`. read-only shared labels: `SharedLabels.svelte`.
 - labels files beside what's open, which one the Labels tab edits, what they word: `labels-files.svelte.ts` (`LabelsFiles`).
-- export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`. page does the exporting.
+- export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`, the ways in `export-as.ts`. the exporting itself: `Exporting` in `exporting.svelte.ts`, handed what shows by the page.
 
 **Opened files + folders (`src/web/workspace/`)**
 
