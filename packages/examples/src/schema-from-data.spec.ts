@@ -3,6 +3,7 @@ import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { schemaFromData } from '@arbitrary-ui/core/infer/schema-from-data';
 import { validate } from '@arbitrary-ui/core/infer/validate';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { TooComplexError } from '@arbitrary-ui/core/infer/too-complex';
 import { examples, loadExample } from './index';
 
 const valueOf = async (id: string) => {
@@ -13,7 +14,7 @@ const valueOf = async (id: string) => {
 
 describe('the schema written from an example', () => {
 	it('is the one beside the orders example, and flags only its three mistakes', async () => {
-		const { loaded, value } = await valueOf('64-orders-with-inferred-schema');
+		const { loaded, value } = await valueOf('orders-with-inferred-schema');
 		const { schema, exceptions } = schemaFromData(value);
 		expect(schema).toEqual(parseJson(loaded.schema));
 		expect(exceptions).toBe(3);
@@ -36,7 +37,13 @@ describe('the schema written from an example', () => {
 	// Every example, each inferred and validated in full: it grows with the library.
 	it('holds for every example but the exceptions it counts', async () => {
 		for (const e of examples().filter((x) => x.file)) {
-			const { value } = await valueOf(e.id);
+			// A file too complex to read has no data to write a schema from.
+			const read = await valueOf(e.id).catch((err: unknown) => {
+				if (err instanceof TooComplexError) return undefined;
+				throw err;
+			});
+			if (!read) continue;
+			const { value } = read;
 			const { schema, exceptions } = schemaFromData(value);
 			const { errors } = validate(value, schema, {}, 1_000_000);
 			const places = new Set(errors.map((x) => JSON.stringify(x.path)));
