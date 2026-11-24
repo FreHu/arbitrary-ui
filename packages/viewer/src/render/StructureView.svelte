@@ -12,7 +12,11 @@
 	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
-	import { settings } from './context';
+	import { settings, type Reveal } from './context';
+	import ContextMenu from './ContextMenu.svelte';
+	import type { MenuItem } from './menu';
+	import { copyText } from './clipboard';
+	import { pathPattern } from '@arbitrary-ui/core/infer/hints';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
@@ -21,6 +25,9 @@
 		HEADER_HEIGHT,
 		ROW_HEIGHT,
 		matchAt,
+		firstPlace,
+		rowPattern,
+		shapesUnder,
 		firstShapes,
 		layOut,
 		type Box,
@@ -36,13 +43,22 @@
 	let {
 		value,
 		find: shared,
-		locale
+		locale,
+		reveal,
+		markPaths = false
 	}: {
 		value: unknown;
 		/** Sets how numbers are written; unset, as the page's settings say (see RenderSettings). */
 		locale?: string;
 		/** Takes a find shared with other views of the document, which its host gives the document to: this view marks its matches and follows it. */
 		find?: DocumentFind;
+		/** Holds a place in the document to point at: the box that draws it opens, comes into view and marks the row. */
+		reveal?: Reveal;
+		/**
+		 * Gives an Alt+clicked row the path (`data-path`) of the first place it stands for, for a host
+		 * with the document's text to show it there; its menu offers the same.
+		 */
+		markPaths?: boolean;
 	} = $props();
 
 	const structure = $derived(structureOf(value));
@@ -190,6 +206,14 @@
 	let drag: { x: number; y: number } | undefined;
 	function onpointerdown(e: PointerEvent) {
 		if ((e.target as Element).closest('button')) return;
+		if (e.button !== 0) return;
+		pointed = undefined;
+		// Alt+click goes to the host, by the row's data-path: no pan, whose pointer capture would
+		// take the click from the row.
+		if (e.altKey) {
+			if (markPaths) markPlace(e.target as Element);
+			return;
+		}
 		drag = { x: e.clientX - dx, y: e.clientY - dy };
 		(e.currentTarget as Element).setPointerCapture(e.pointerId);
 	}
@@ -275,6 +299,7 @@
 	/** Picks a row's or header's background: the match in view, another match, or its own. */
 	function tint(box: Box, row: string, own: string) {
 		if (isCurrent(box, row)) return 'au-structure-current current';
+		if (isPointed(box, row)) return 'au-structure-pointed pointed';
 		if (hitsAt(box, row)) return 'au-structure-match match';
 		return own;
 	}
@@ -333,6 +358,108 @@
 		dy = paneHeight / 2 - y * scale;
 	}
 
+	/** Holds the row pointed at from elsewhere (reveal), marked until the next click on the drawing. */
+	let pointed = $state.raw<StructureMatch>();
+	$effect(() => {
+		if (!reveal) return;
+		const { path } = reveal;
+		untrack(() => {
+			const m = matchAt(structure, path);
+			if (!m) return;
+			pointed = m;
+			inBackground(goTo(m));
+		});
+	});
+	const isPointed = (box: Box, row: string) =>
+		pointed?.path.at(-1) === box.shape && (pointed.row ?? '') === row;
+
+	/** Finds the box and row under an element of the drawing: a row, or a box's header (no row). */
+	function placeOf(el: Element) {
+		const at = el.closest<HTMLElement>('[data-box]');
+		const box = at && boxes[Number(at.dataset.box)];
+		if (!at || !box) return undefined;
+		return { el: at, box, row: at.dataset.row };
+	}
+	/** Puts on a row (or header) the path of the first place in the document it stands for, for Alt+click. */
+	function markPlace(target: Element) {
+		const p = placeOf(target);
+		if (!p) return undefined;
+		const place = firstPlace(value, rowPattern(boxes, p.box, p.row));
+		if (place) p.el.dataset.path = JSON.stringify(place);
+		else delete p.el.dataset.path;
+		return place && p.el;
+	}
+
+	let menu = $state.raw<{
+		x: number;
+		y: number;
+		box: Box;
+		row?: string;
+		el: HTMLElement;
+	}>();
+	function oncontextmenu(e: MouseEvent) {
+		const p = placeOf(e.target as Element);
+		if (!p) return;
+		e.preventDefault();
+		menu = { x: e.clientX, y: e.clientY, ...p };
+	}
+	/** Finds the shape a row's or header's Expand all and Collapse all act on: what it holds, drawn or not. */
+	function shapeAt(box: Box, row: string | undefined) {
+		if (row === undefined) return box.shape;
+		const r = box.rows.find((x) => x.key === row);
+		if (!r || r.back !== undefined) return undefined;
+		return (
+			r.closed ?? (r.child === undefined ? undefined : boxes[r.child].shape)
+		);
+	}
+	const menuItems = $derived.by((): MenuItem[] => {
+		if (!menu) return [];
+		const { box, row, el } = menu;
+		const pattern = pathPattern(rowPattern(boxes, box, row));
+		const shape = shapeAt(box, row);
+		return [
+			{ title: pattern },
+			...(markPaths
+				? [
+						{
+							label: t('structure.showInText'),
+							shortcut: 'Alt+click',
+							// The host shows an Alt+click's place in its text: the same click, made here.
+							onclick: () =>
+								markPlace(el)?.dispatchEvent(
+									new MouseEvent('click', { bubbles: true, altKey: true })
+								)
+						}
+					]
+				: []),
+			...(shape
+				? [
+						{
+							label: t('structure.expandAll'),
+							onclick: () => {
+								for (const s of shapesUnder(shape)) drawn.add(s);
+							}
+						},
+						{
+							label: t('structure.collapseAll'),
+							onclick: () => {
+								// A header keeps its own box: what hangs from it goes.
+								for (const s of shapesUnder(shape))
+									if (s !== box.shape) drawn.delete(s);
+							}
+						}
+					]
+				: []),
+			{ separator: true },
+			{
+				label: t('structure.copyPath'),
+				onclick: () => {
+					copyText(pattern, el);
+				}
+			}
+		];
+	});
+
 	/** Draws a line from a row's right edge to the child box's header, curved. */
 	function edge(child: Box): string {
 		const parent = boxes[child.from!.box];
@@ -359,6 +486,15 @@
 <div class="au-structure structure">
 	<!-- Its own icons: it can show without the preview, which brings them. -->
 	<IconSprite />
+	{#if menu}
+		<!-- In the top layer: where it sits in the view doesn't matter. -->
+		<ContextMenu
+			x={menu.x}
+			y={menu.y}
+			items={menuItems}
+			onclose={() => (menu = undefined)}
+		/>
+	{/if}
 	<div
 		bind:this={pane}
 		bind:clientWidth={paneWidth}
@@ -368,6 +504,7 @@
 		{onwheel}
 		{onpointerdown}
 		{onpointermove}
+		{oncontextmenu}
 		onpointerup={() => (drag = undefined)}
 	>
 		<div
@@ -404,6 +541,7 @@
 				>
 					<div
 						class="head {tint(box, '', 'subtle')}"
+						data-box={box.id}
 						style:height="{HEADER_HEIGHT}px"
 						style:line-height="{HEADER_HEIGHT}px"
 					>
@@ -425,6 +563,8 @@
 						{@const hits = hitsAt(box, row.key)}
 						<div
 							class="row {tint(box, row.key, '')}"
+							data-box={box.id}
+							data-row={row.key}
 							style:height="{ROW_HEIGHT}px"
 							style:line-height="{ROW_HEIGHT}px"
 						>
@@ -649,6 +789,10 @@
 		.current {
 			background-color: var(--color-accent-soft);
 			box-shadow: inset 0 0 0 2px var(--color-accent-solid);
+		}
+		/* Pointed at from another pane: marked, without the outline a find's match in view has. */
+		.pointed {
+			background-color: var(--color-accent-soft);
 		}
 		.key {
 			overflow: hidden;

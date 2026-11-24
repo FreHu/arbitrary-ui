@@ -698,13 +698,26 @@
 		folders.up();
 	}
 
-	/** Selects a value Alt+clicked in the data editor, opening the editor if it's hidden. */
+	/**
+	 * Selects a value Alt+clicked in the data editor, opening the editor if it's hidden. The other panes
+	 * follow: a row Alt+clicked in the structure brings its first value into view in the preview,
+	 * and a value Alt+clicked anywhere else marks its row in the structure.
+	 */
 	async function showInEditor(e: MouseEvent) {
 		const hit = altClickedValue(e, text, parsed.format);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
-		if (hit.range) await selectInEditor(hit.range, e.currentTarget as Element);
+		const fromStructure = !!(e.target as Element).closest('.au-structure');
+		if (fromStructure) revealPath(hit.path);
+		else pointStructureAt(hit.path);
+		// The structure beside the preview or outline: the two answer each other, and the editor
+		// opens only where it shows already, not over the pane that just followed.
+		const followed = fromStructure
+			? shownPanes.includes('preview') || shownPanes.includes('outline')
+			: shownPanes.includes('structure');
+		if (hit.range && (shownPanes.includes('editor') || !followed))
+			await selectInEditor(hit.range, e.currentTarget as Element);
 	}
 
 	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
@@ -755,8 +768,20 @@
 	/** Holds what the preview should bring into view: the value at the editor's cursor, or the match found. */
 	let reveal = $state<Reveal>();
 	/** Brings `path` into view in the preview, again if it is already the one shown. */
-	const revealPath = (path: Path) =>
-		(reveal = { path, seq: untrack(() => reveal?.seq ?? 0) + 1 });
+	const revealPath = (path: Path) => {
+		reveal = { path, seq: untrack(() => reveal?.seq ?? 0) + 1 };
+		pointStructureAt(path);
+	};
+	/**
+	 * Holds what the structure pane should point at: what the preview is told to bring into view, and a
+	 * value Alt+clicked in the preview or outline, which the preview itself leaves where it is.
+	 */
+	let structureReveal = $state<Reveal>();
+	const pointStructureAt = (path: Path) =>
+		(structureReveal = {
+			path,
+			seq: untrack(() => structureReveal?.seq ?? 0) + 1
+		});
 	/**
 	 * Runs one find over the document for every pane that shows it: the preview, the outline and the
 	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
@@ -1749,12 +1774,15 @@
 						class:faded={parsed.error}
 						aria-label={t('app.paneStructure')}
 						data-slot={i}
+						onclickcapture={startInBackground(showInEditor)}
 					>
 						{#if parsed.hasValue}
 							<StructureView
 								value={parsed.value}
 								{find}
 								locale={format.locale}
+								reveal={structureReveal}
+								markPaths
 							/>
 						{:else}
 							<p class="empty padded">{t('app.empty')}</p>

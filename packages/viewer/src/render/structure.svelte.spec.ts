@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { renderOnce, renderView } from './table-testing';
+import {
+	closeMenu,
+	menuLines,
+	renderOnce,
+	renderView,
+	rightClick,
+	settled
+} from './table-testing';
 import { page } from 'vitest/browser';
 import StructureView from './StructureView.svelte';
 import './layout.css';
@@ -68,6 +75,127 @@ describe('StructureView', () => {
 			amount: 'money',
 			// Never a value to read a kind from: no icon, its space kept.
 			bio: null
+		});
+	});
+
+	describe('pointed at, Alt+clicked and right-clicked', () => {
+		const doc = {
+			customer: { name: 'Ana', address: { city: 'Brno' } },
+			orders: [
+				{ id: 1, lines: [] },
+				{ id: 2, coupon: 'C2', lines: [{ sku: 'a' }] }
+			]
+		};
+		const rowEl = (box: string, row: string) =>
+			[...document.querySelectorAll<HTMLElement>('.au-structure-box')]
+				.find((b) => b.querySelector('.key')?.textContent?.trim() === box)
+				?.querySelector<HTMLElement>(`[data-row="${row}"]`);
+		const headEl = (box: string) =>
+			[
+				...document.querySelectorAll<HTMLElement>('.au-structure-box .head')
+			].find((h) => h.querySelector('.key')?.textContent?.trim() === box);
+		const boxKeys = () =>
+			[...document.querySelectorAll('.au-structure-box .key')].map((k) =>
+				k.textContent?.trim()
+			);
+
+		it('marks the row a place in the document stands in, pointed at from elsewhere', async () => {
+			await page.viewport(1200, 800);
+			await render(StructureView, {
+				value: doc,
+				reveal: { path: ['orders', 1, 'coupon'], seq: 1 }
+			});
+			await expect
+				.poll(() => rowEl('orders', 'coupon')?.className)
+				.toContain('pointed');
+			expect(rowEl('orders', 'id')?.className).not.toContain('pointed');
+		});
+
+		it('gives an Alt+clicked row the path of the first place it stands for, where the host maps paths', async () => {
+			await page.viewport(1200, 800);
+			const shown = await render(StructureView, {
+				value: doc,
+				markPaths: true
+			});
+			await expect.poll(() => rowEl('orders', 'coupon')).toBeTruthy();
+			const press = (el: HTMLElement) =>
+				el.dispatchEvent(
+					new PointerEvent('pointerdown', {
+						bubbles: true,
+						altKey: true,
+						button: 0
+					})
+				);
+			press(rowEl('orders', 'coupon')!);
+			expect(JSON.parse(rowEl('orders', 'coupon')!.dataset.path!)).toEqual([
+				'orders',
+				1,
+				'coupon'
+			]);
+			// The header stands for the box's own first place.
+			press(headEl('orders')!);
+			expect(JSON.parse(headEl('orders')!.dataset.path!)).toEqual([
+				'orders',
+				0
+			]);
+			// Without a host that maps paths, nothing is marked.
+			await shown.rerender({ value: { ...doc }, markPaths: false });
+			const plain = rowEl('customer', 'name')!;
+			press(plain);
+			expect(plain.dataset.path).toBeUndefined();
+		});
+
+		it("offers a row's path as a hint writes it, and opens or puts away what hangs below", async () => {
+			await page.viewport(1200, 800);
+			await render(StructureView, { value: doc, markPaths: true });
+			await expect
+				.poll(boxKeys)
+				.toEqual(['$', 'customer', 'orders', 'address', 'lines']);
+
+			rightClick(rowEl('orders', 'coupon')!);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			await settled();
+			expect(menuLines()).toEqual([
+				'» $.orders[].coupon',
+				'Show the first one in the text Alt+click',
+				'—',
+				'Copy path'
+			]);
+			await closeMenu();
+
+			rightClick(headEl('$')!);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			await page.getByRole('menuitem', { name: 'Collapse all' }).click();
+			await expect.poll(boxKeys).toEqual(['$']);
+
+			rightClick(rowEl('$', 'customer')!);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			await page.getByRole('menuitem', { name: 'Expand all' }).click();
+			await expect.poll(boxKeys).toEqual(['$', 'customer', 'address']);
+		});
+
+		it('makes the same Alt+click from its menu, for the host to show in the text', async () => {
+			await page.viewport(1200, 800);
+			await render(StructureView, { value: doc, markPaths: true });
+			const clicked: unknown[] = [];
+			const listen = (e: MouseEvent) => {
+				const at = (e.target as HTMLElement).closest<HTMLElement>(
+					'[data-path]'
+				);
+				if (e.altKey && at) clicked.push(JSON.parse(at.dataset.path!));
+			};
+			document.addEventListener('click', listen);
+			try {
+				await expect.poll(() => rowEl('lines', 'sku')).toBeTruthy();
+				rightClick(rowEl('lines', 'sku')!);
+				await expect.element(page.getByRole('menu')).toBeVisible();
+				await page
+					.getByRole('menuitem', { name: 'Show the first one in the text' })
+					.click();
+				expect(clicked).toEqual([['orders', 1, 'lines', 0, 'sku']]);
+			} finally {
+				document.removeEventListener('click', listen);
+			}
 		});
 	});
 

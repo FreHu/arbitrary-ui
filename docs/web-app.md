@@ -22,6 +22,8 @@ The app has two panes. Each one shows the editor, the preview, an outline of the
 
 **Alt+click** jumps between a value in the preview and its place in the text. The address follows what you see, so you can copy it and send it.
 
+The structure answers the preview and the outline the same way. Alt+click a value, and the structure marks the field it belongs to. Alt+click a field in the structure, and the preview shows its first value. A field's right-click menu copies its path as hints write it, such as `$.orders[].status`, and opens or closes everything below it.
+
 ## Folders
 
 An opened folder stays on the home page and lists as a table or a tree. It works as a file manager: you can open, create, rename, duplicate and delete files. A file's hints and other settings move with it.

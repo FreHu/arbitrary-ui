@@ -1,4 +1,5 @@
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
+import { isBranch } from '@arbitrary-ui/core/infer/find';
 import {
 	fitsIn,
 	sameKind,
@@ -289,4 +290,62 @@ export interface StructureMatch {
 	path: MergedShape[];
 	/** Holds the matching row's key; undefined where the box's own key matches. */
 	row?: string;
+}
+
+/** Lists `shape` and every shape below it, each once: what Expand all draws and Collapse all puts away. */
+export function shapesUnder(shape: MergedShape): MergedShape[] {
+	const seen = new Set<MergedShape>([shape]);
+	const todo = [shape];
+	while (todo.length)
+		for (const [k, f] of rowsOf(todo.pop()!).fields) {
+			const inner = k === '' ? undefined : boxedShape(f);
+			if (inner && !seen.has(inner)) {
+				seen.add(inner);
+				todo.push(inner);
+			}
+		}
+	return [...seen];
+}
+
+/**
+ * Builds the pattern a box's row stands for, as a hint writes it (`$.orders[].status`): the keys from the
+ * top, with EACH for a list's items or a map's values. A row with no key (a list of plain values)
+ * stands for its box's items; undefined `row` for the box's own place.
+ */
+export function rowPattern(boxes: Box[], box: Box, row?: string): Path {
+	const path: (string | number)[] = [];
+	for (let b: Box | undefined = box; b;) {
+		if (b.shape.kind !== 'object') path.unshift(EACH);
+		if (b.key !== undefined) path.unshift(b.key);
+		b = b.from && boxes[b.from.box];
+	}
+	if (row) path.push(row);
+	return path;
+}
+
+/**
+ * Finds the first place in `value`, in the document's order, that `pattern` matches (EACH taking any
+ * item or key): where a row's values start. Undefined where none does.
+ */
+/** Lists the keys of `v` a pattern's segment takes, in order: every one for EACH, else that one if it is there. */
+function keysAt(v: object, segment: Path[number]): (string | number)[] {
+	if (segment === EACH)
+		return Array.isArray(v) ? Array.from(v.keys()) : Object.keys(v);
+	if (!Object.hasOwn(v, segment)) return [];
+	return [Array.isArray(v) ? Number(segment) : segment];
+}
+
+export function firstPlace(value: unknown, pattern: Path): Path | undefined {
+	const found: (string | number)[] = [];
+	const walk = (v: unknown, i: number): boolean => {
+		if (i === pattern.length) return true;
+		if (!isBranch(v)) return false;
+		for (const k of keysAt(v, pattern[i])) {
+			found.push(k);
+			if (walk((v as Record<string | number, unknown>)[k], i + 1)) return true;
+			found.pop();
+		}
+		return false;
+	};
+	return walk(value, 0) ? found : undefined;
 }

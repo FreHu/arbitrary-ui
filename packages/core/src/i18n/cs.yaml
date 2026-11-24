@@ -1273,6 +1273,14 @@ structure:
   distinct: '{count, plural, one {{n} různá} few {{n} různé} other {{n} různých}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
   moreFields: '{count, plural, one {Ukázat další {n} pole} few {Ukázat další {n} pole} other {Ukázat dalších {n} polí}}'
+  # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
+  showInText: 'Ukázat první výskyt v textu'
+  # A row's or box's right-click menu: draws every box below it.
+  expandAll: 'Rozbalit vše'
+  # The same menu: puts every box below it away.
+  collapseAll: 'Sbalit vše'
+  # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
+  copyPath: 'Kopírovat cestu'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Přiblížit'
   # Screen-reader name of an icon button: makes the drawing smaller.

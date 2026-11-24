@@ -629,8 +629,11 @@ export interface MessageArgs {
 	'settings.pagerTitle': never;
 	'settings.pagerTop': never;
 	'structure.booleans': never;
+	'structure.collapseAll': never;
+	'structure.copyPath': never;
 	'structure.dates': never;
 	'structure.distinct': { count: number; n: string | number };
+	'structure.expandAll': never;
 	'structure.fields': { count: number; n: string | number };
 	'structure.fit': never;
 	'structure.items': { count: number; n: string | number };
@@ -641,6 +644,7 @@ export interface MessageArgs {
 	'structure.range': { max: string | number; min: string | number };
 	'structure.sameAs': { name: string | number };
 	'structure.search': never;
+	'structure.showInText': never;
 	'structure.text': { max: string | number; min: string | number };
 	'structure.textOf': { count: number; n: string | number };
 	'structure.zoomIn': never;

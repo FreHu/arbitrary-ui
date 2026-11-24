@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
+import { pathPattern } from '@arbitrary-ui/core/infer/hints';
 import {
 	BOX_WIDTH,
+	firstPlace,
 	matchAt,
+	rowPattern,
 	firstShapes,
 	layOut,
 	ROWS_SHOWN,
@@ -175,5 +178,57 @@ describe('matchAt', () => {
 			row: 'decimal'
 		});
 		expect(at(['orders', 0, 'nowhere'])).toEqual({ boxes: 2, row: undefined });
+	});
+});
+
+describe('where a row stands in the document', () => {
+	const doc = {
+		customer: { name: 'Ana' },
+		orders: [
+			{ id: 1, lines: [] },
+			{ id: 2, coupon: 'C2', lines: [{ sku: 'a' }] }
+		],
+		tags: ['x', 'y'],
+		users: Object.fromEntries(
+			Array.from({ length: 40 }, (_, i) => [`u${i}`, { age: i }])
+		)
+	};
+	const root = structureOf(doc);
+	const boxes = layOut(root, firstShapes(root));
+	const box = (key: string | undefined) => boxes.find((b) => b.key === key)!;
+	/** Gives a row's pattern as a hint writes it, and the first place it matches. */
+	const row = (key: string | undefined, field?: string) => {
+		const pattern = rowPattern(boxes, box(key), field);
+		return [pathPattern(pattern), firstPlace(doc, pattern)];
+	};
+
+	it('writes the pattern a hint would, a list or map stepping through every item', () => {
+		expect(row(undefined, 'customer')).toEqual(['$.customer', ['customer']]);
+		expect(row('customer', 'name')).toEqual([
+			'$.customer.name',
+			['customer', 'name']
+		]);
+		expect(row('orders', 'id')).toEqual(['$.orders[].id', ['orders', 0, 'id']]);
+		expect(row('users', 'age')).toEqual([
+			'$.users[].age',
+			['users', 'u0', 'age']
+		]);
+		// A list of plain values: its one row stands for the items.
+		expect(row('tags', '')).toEqual(['$.tags[]', ['tags', 0]]);
+		// The box's own place.
+		expect(row('orders')).toEqual(['$.orders[]', ['orders', 0]]);
+	});
+
+	it('finds the first place that holds the field, past items that lack it', () => {
+		expect(row('orders', 'coupon')).toEqual([
+			'$.orders[].coupon',
+			['orders', 1, 'coupon']
+		]);
+		// The first order's lines are empty: the first line is in the second.
+		expect(row('lines', 'sku')).toEqual([
+			'$.orders[].lines[].sku',
+			['orders', 1, 'lines', 0, 'sku']
+		]);
+		expect(firstPlace(doc, ['orders', 0, 'nowhere'])).toBeUndefined();
 	});
 });

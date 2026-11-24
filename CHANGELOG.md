@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-24
 
+- Alt+click links the structure with the preview both ways, and a field in the structure has a right-click menu that copies its path.
 - The structure view marks each field with the kind of value it holds, with the icons the preview shows.
 - Text picked on a page that isn't data shows as the text it is, and a code block's as code, instead of "not JSON".
 - The browser extension shows a part of the page you pick: right-click, **Show in Arbitrary UI…**, then click a table or code block, or have text selected.

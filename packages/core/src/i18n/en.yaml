@@ -1373,6 +1373,14 @@ structure:
   distinct: '{count, plural, one {{n} different} other {{n} different}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
   moreFields: '{count, plural, one {Show {n} more field} other {Show {n} more fields}}'
+  # A row's right-click menu: selects in the data's text the first place the row stands for (Alt+click does the same).
+  showInText: 'Show the first one in the text'
+  # A row's or box's right-click menu: draws every box below it.
+  expandAll: 'Expand all'
+  # The same menu: puts every box below it away.
+  collapseAll: 'Collapse all'
+  # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
+  copyPath: 'Copy path'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
   # Screen-reader name of an icon button: makes the drawing smaller.
