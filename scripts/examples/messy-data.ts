@@ -10,6 +10,10 @@ import { type Example } from './example.ts';
 export function messyData(): Example[] {
 	const dir = '12-messy-data';
 	return [
+		{
+			file: `${dir}/78-aliases-that-expand-to-billions`,
+			raw: { ext: 'yaml', text: aliasBombYaml() }
+		},
 		{ file: `${dir}/79-cut-short-query-results`, data: cutShortQueryResults() },
 		{ file: `${dir}/80-base64-from-a-database`, data: base64FromADatabase() },
 		{
@@ -239,6 +243,22 @@ export function configWithComments() {
 	},
 }
 `;
+}
+
+/**
+ * Generates a YAML file of ten short lines whose anchors each repeat the one before ten times: read
+ * out, ten billion entries. A YAML alias bomb, as a templated pipeline config can turn into one.
+ */
+export function aliasBombYaml() {
+	const lines = ['# Each list repeats the one before it ten times.'];
+	lines.push(`step0: &step0 [${Array(10).fill('build').join(', ')}]`);
+	for (let i = 1; i < 10; i++)
+		lines.push(
+			`step${i}: &step${i} [${Array(10)
+				.fill(`*step${i - 1}`)
+				.join(', ')}]`
+		);
+	return `${lines.join('\n')}\n`;
 }
 
 /** Generates a YAML config where a key is written twice, which most YAML parsers refuse. */

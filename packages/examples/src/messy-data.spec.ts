@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { TooComplexError } from '@arbitrary-ui/core/infer/too-complex';
 import { examples, loadExample } from './index';
 
 /** Parses an example of the Messy data category as the app opens it. */
@@ -89,6 +90,15 @@ describe('the Messy data examples show what they are about', () => {
 		]);
 		expect(csv).toHaveLength(4);
 		expect(csv[2].Status).toBe('refunded');
+	});
+
+	it('ten lines of YAML aliases that expand to billions: too complex to read, said as such', async () => {
+		const bomb = await open('78-aliases-that-expand-to-billions').then(
+			() => undefined,
+			(e: unknown) => e
+		);
+		expect(bomb).toBeInstanceOf(TooComplexError);
+		expect((bomb as TooComplexError).complexity).toBe('repeats');
 	});
 
 	it('a log with stray lines keeps every line', async () => {
