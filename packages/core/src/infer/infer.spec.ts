@@ -40,6 +40,7 @@ import {
 	numericRange,
 	percentScaleOf,
 	rangePosition,
+	rawText,
 	sortRows,
 	toCsv
 } from './table';
@@ -1324,6 +1325,14 @@ describe('table ops', () => {
 			{ key: 0, cells: { a: 'x,"y"', b: { c: 1 } } }
 		]);
 		expect(csv).toBe('A,B\r\n"x,""y""","{""c"":1}"\r\n');
+	});
+	it('exports -0 as the data has it, while grouping takes it as 0', () => {
+		const rows = [
+			{ key: 0, cells: { a: -0 } },
+			{ key: 1, cells: { a: 0 } }
+		];
+		expect(toCsv(cols('a'), labels('A'), rows)).toBe('A\r\n-0\r\n0\r\n');
+		expect(rawText(-0)).toBe(rawText(0));
 	});
 });
 

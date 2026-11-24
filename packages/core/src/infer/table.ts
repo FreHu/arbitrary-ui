@@ -740,7 +740,13 @@ const line = (
 	values: readonly unknown[],
 	field: (s: string) => string,
 	separator: string
-) => values.map((v) => field(rawText(v))).join(separator);
+) => values.map((v) => field(exportText(v))).join(separator);
+
+/**
+ * Writes a cell for an exported file: its raw text, and `-0` as the data has it (`String(-0)` is
+ * `"0"`; rawText keeps that, so filters and groups take `-0` and `0` as one value).
+ */
+const exportText = (v: unknown) => (Object.is(v, -0) ? '-0' : rawText(v));
 
 /**
  * Writes one column's values for pasting elsewhere (a list of order IDs into a query or a ticket):
