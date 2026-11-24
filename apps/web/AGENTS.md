@@ -27,7 +27,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.
-- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centred`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`.
+- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centred`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in hints, labels, files beside the data).
 - editor tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`. read-only shared labels: `SharedLabels.svelte`. the Hints tab with its reference: `HintsPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
 - labels files beside what's open, which one the Labels tab edits, what they word: `labels-files.svelte.ts` (`LabelsFiles`).
 - export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`, the ways in `export-as.ts`. the exporting itself: `Exporting` in `exporting.svelte.ts`, handed what shows by the page.

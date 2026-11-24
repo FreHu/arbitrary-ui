@@ -20,6 +20,10 @@
 	import CursorPlace from './CursorPlace.svelte';
 	import HintsPane from './HintsPane.svelte';
 	import EditorPlaceholder from './EditorPlaceholder.svelte';
+	import RestoringBanner from './RestoringBanner.svelte';
+	import DiskNotices from './DiskNotices.svelte';
+	import SkippedFiles from './SkippedFiles.svelte';
+	import SidecarProblems from './SidecarProblems.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
@@ -116,7 +120,7 @@
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
-	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
+	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -1524,35 +1528,11 @@
 	>
 		{#if first}
 			{#if restoring}
-				<!-- Says which folder it waits on; a few seconds in, the reader may go on without it. -->
-				{@const folder = Object.values(ws.listing)[0]}
-				<Banner
-					tone="note"
-					class="restoring"
-				>
-					<span class="au-loading">
-						<span
-							class="au-spinner"
-							aria-hidden="true"
-						></span>
-						{folder
-							? t('app.restoringFolder', {
-									name: folder.name,
-									count: folder.seen,
-									n: formatCount(folder.seen, format.locale)
-								})
-							: t('app.restoring')}
-					</span>
-					{#if restoreSkippable}
-						<button
-							class="link skip-restore"
-							use:tooltip={t('app.restoringSkipTitle')}
-							onclick={() => (restoring = false)}
-						>
-							{t('app.restoringSkip')}
-						</button>
-					{/if}
-				</Banner>
+				<RestoringBanner
+					folder={Object.values(ws.listing)[0]}
+					locale={format.locale}
+					onskip={restoreSkippable ? () => (restoring = false) : undefined}
+				/>
 			{/if}
 			<!-- While the last visit's file comes back, the text may be read before its name is known. -->
 			{#if parsed.error && !restoring}
@@ -1585,43 +1565,19 @@
 					ondismiss={() => (linkWait.waiting = undefined)}
 				/>
 			{/if}
-			{#if onDisk.conflict}
-				<Banner
-					tone="warn"
-					centred
-				>
-					{t('app.conflict')}
-					{#snippet actions()}
-						<button onclick={() => onDisk.takeConflict()}>
-							{t('app.loadFromDisk')}
-						</button>
-						<button
-							use:tooltip={t('app.keepMineTitle')}
-							onclick={() => (onDisk.conflict = undefined)}
-						>
-							{t('app.keepMine')}
-						</button>
-					{/snippet}
-				</Banner>
+			{#if ws.current}
+				<DiskNotices
+					{onDisk}
+					name={printedName}
+				/>
 			{/if}
+			<!-- A folder on show has no open file: these never show with the ones above. -->
 			{#if folders.modesAt && folders.failure}
 				<Banner tone="warn">{folders.failure}</Banner>
 			{/if}
 			{#each folders.notices as notice (notice)}
 				<Banner tone="note">{notice}</Banner>
 			{/each}
-			{#if ws.current && onDisk.gone}
-				<Banner tone="warn">
-					{t('app.goneFromDisk', { name: printedName })}
-				</Banner>
-			{:else if ws.current && onDisk.rereadFailed}
-				<Banner tone="warn">
-					{t('app.rereadFailed', {
-						name: printedName,
-						reason: onDisk.rereadFailed
-					})}
-				</Banner>
-			{/if}
 			{#if guessed.length}
 				<EncodingNotice
 					files={guessed}
@@ -1643,25 +1599,10 @@
 				</Banner>
 			{/if}
 			{#if skippedFiles.length}
-				<Banner tone="warn">
-					{#each skippedFiles as f (f.name)}
-						{@const [before, after] = t('app.skippedFile', {
-							name: '\u0000',
-							error: f.error
-						}).split('\u0000')}
-						<!-- The name goes in as a marker, so it is bold wherever the language puts it. -->
-						<div class="skipped">
-							{before}
-							<strong>{f.name}</strong>
-							{after}
-						</div>
-					{/each}
-					{#snippet actions()}
-						<button onclick={() => (skippedFiles = [])}>
-							{t('app.dismiss')}
-						</button>
-					{/snippet}
-				</Banner>
+				<SkippedFiles
+					files={skippedFiles}
+					ondismiss={() => (skippedFiles = [])}
+				/>
 			{/if}
 			{#if exporting.schemaMade && exporting.schemaMade.of === exportName}
 				<SchemaMadeBar
@@ -1682,34 +1623,11 @@
 					ondiscard={() => previewRun++}
 				/>
 			{/if}
-			{#if hints.errors.length}
-				<Banner
-					tone="warn"
-					mono
-				>
-					{#each hints.errors.slice(0, 5) as e, i (i)}<div>
-							{t('app.hintsError', { error: e })}
-						</div>{/each}
-					{#if hints.errors.length > 5}<div>
-							{t('app.moreErrors', { count: hints.errors.length - 5 })}
-						</div>{/if}
-				</Banner>
-			{/if}
-			{#if labels.edited.errors.length || sidecarProblems.length}
-				<Banner
-					tone="warn"
-					mono
-				>
-					{#each labels.edited.errors.slice(0, 5) as e, i (i)}<div>
-							{'lang' in labels.edited
-								? t('app.labelsError', { lang: labels.edited.lang, error: e })
-								: t('app.labelsAllError', { error: e })}
-						</div>{/each}
-					{#each sidecarProblems.slice(0, 5) as p, i (i)}<div>
-							{t('app.fileProblem', { file: p.name, error: p.error })}
-						</div>{/each}
-				</Banner>
-			{/if}
+			<SidecarProblems
+				hintErrors={hints.errors}
+				labels={labels.edited}
+				problems={sidecarProblems}
+			/>
 		{/if}
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
 		<!-- Backspace comes from what has focus inside: a folder table's row. -->
@@ -2198,20 +2116,6 @@
 			flex-direction: column;
 			min-height: 0;
 		}
-		/* What's restoring, and the way on without it at the end of the strip. */
-		.app :global(.restoring) {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
-			& > .au-loading {
-				flex: 1;
-				min-width: 0;
-			}
-			& > .skip-restore {
-				flex-shrink: 0;
-				font-weight: 500;
-			}
-		}
 		.app :global {
 			/* Buttons in a row drawn as one control, here and in LayoutMenu. Framed as the viewer's
 			   controls are (controls.css), so a theme's frame and shadow reach it: the frame on each
@@ -2379,11 +2283,6 @@
 				margin-inline: -1rem;
 				padding-inline: 1rem;
 			}
-		}
-		.skipped {
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
 		}
 	}
 </style>
