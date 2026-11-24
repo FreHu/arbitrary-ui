@@ -53,7 +53,8 @@ const browser = {
 			instances: [{ browser: 'chromium' as const, headless: true }]
 		},
 		// Above the dev server's 5317. Vitest's default, 63315, falls in ranges Windows reserves
-		// for Hyper-V, which move at boot.
+		// for Hyper-V, which move at boot. Where it is taken (another worktree's run), Vite moves to
+		// the next free port: strictPort stays off.
 		api: { port: 5320 },
 		include: ['{packages,apps}/*/src/**/*.svelte.{test,spec}.{js,ts}']
 	}
