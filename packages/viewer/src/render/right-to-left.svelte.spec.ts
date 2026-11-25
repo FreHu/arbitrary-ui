@@ -88,6 +88,33 @@ describe('text written right to left', () => {
 		expect(getComputedStyle(heading).direction).toBe('rtl');
 	});
 
+	it('puts a heading’s funnel after its sort arrows, as its text runs: in an Arabic one on their left, as far from them as in a Latin one, its button clear of them', async () => {
+		await show([
+			{ الحالة: 'مدفوع', status: 'paid', id: 1 },
+			{ الحالة: 'معلق', status: 'pending', id: 2 }
+		]);
+		const parts = (name: string) => {
+			const th = [...document.querySelectorAll('.au-th')].find((h) =>
+				h.textContent.includes(name)
+			)!;
+			const box = (selector: string) =>
+				th.querySelector(selector)!.getBoundingClientRect();
+			return {
+				arrows: box('.au-th-sort-icon'),
+				funnel: box('.au-th-filter svg'),
+				button: box('.au-th-filter')
+			};
+		};
+		const latin = parts('Status');
+		const latinGap = latin.funnel.left - latin.arrows.right;
+		expect(latinGap).toBeGreaterThan(0);
+		expect(latin.button.left).toBeGreaterThanOrEqual(latin.arrows.right);
+		const arabic = parts('الحالة');
+		expect(arabic.arrows.left - arabic.funnel.right).toBeCloseTo(latinGap, 0);
+		// The button's room reaches into the heading's padding, not over the arrows a click sorts by.
+		expect(arabic.button.right).toBeLessThanOrEqual(arabic.arrows.left);
+	});
+
 	it('reads in markdown, a paragraph and a table cell each by its own first letter', async () => {
 		await showMarkdown(
 			'السعر 45.50 (USD) للقطعة\n\nPrice 45.50 (USD) a piece\n\n| a |\n| - |\n| 3 غرف |\n'

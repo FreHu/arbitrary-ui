@@ -3201,7 +3201,7 @@
 			font-family: var(--font-mono);
 		}
 		.was {
-			margin-right: 0.375rem;
+			margin-inline-end: 0.375rem;
 			color: var(--color-muted);
 			text-decoration-line: line-through;
 			text-decoration-color: color-mix(
@@ -3221,12 +3221,12 @@
 			color: var(--color-faint);
 		}
 		.variant-name {
-			margin-right: 0.25rem;
+			margin-inline-end: 0.25rem;
 			color: var(--color-muted);
 		}
 		.delta,
 		.not-compared {
-			margin-left: 0.375rem;
+			margin-inline-start: 0.375rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
 		}

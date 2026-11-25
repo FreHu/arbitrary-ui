@@ -100,8 +100,8 @@
 		}
 		.target {
 			margin-top: 0.25rem;
-			padding-left: 0.75rem;
-			border-left: 2px solid var(--color-accent-line);
+			padding-inline-start: 0.75rem;
+			border-inline-start: 2px solid var(--color-accent-line);
 		}
 	}
 </style>

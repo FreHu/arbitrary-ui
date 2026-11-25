@@ -70,9 +70,9 @@
 			line-height: var(--text-xs--line-height);
 		}
 		.nested {
-			margin-left: 0.375rem;
-			padding-left: 0.75rem;
-			border-left: 1px solid var(--color-line);
+			margin-inline-start: 0.375rem;
+			padding-inline-start: 0.75rem;
+			border-inline-start: 1px solid var(--color-line);
 		}
 		.node {
 			padding-block: 1px;

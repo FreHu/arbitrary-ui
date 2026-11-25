@@ -734,7 +734,7 @@
 			gap: 0.5rem;
 		}
 		.opener {
-			text-align: left;
+			text-align: start;
 		}
 		.glimpse {
 			max-width: 40ch;
@@ -774,7 +774,7 @@
 			flex-direction: column;
 			align-items: flex-start;
 			gap: 0.25rem;
-			text-align: left;
+			text-align: start;
 		}
 		/* A checkerboard behind it, so a transparent image's edges show. */
 		.image {
@@ -856,7 +856,7 @@
 			margin-top: 0.5rem;
 		}
 		.more {
-			margin-left: 0.25rem;
+			margin-inline-start: 0.25rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
 		}
