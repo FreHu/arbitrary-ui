@@ -332,10 +332,10 @@ app:
   # Label above the dropdown in the display settings that chooses light or dark colours (not the
   # named theme, which the Themes dropdown below it picks).
   theme: 'Režim'
-  # Entry in the theme list: the preview with no theme applied.
-  defaultLook: 'Predvolený vzhľad'
+  # Name of the default theme in the theme list: the preview with no theme applied. A name, like the other themes' (Paper, Nord, Terminal), which stay in English: keep it as it is.
+  defaultLook: 'Slate'
   # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
-  themeSystem: 'Podľa systému'
+  themeSystem: 'Systémový'
   # Option in the light-or-dark dropdown.
   themeLight: 'Svetlý'
   # Option in the light-or-dark dropdown.

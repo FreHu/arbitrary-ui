@@ -78,42 +78,45 @@
 <div class="settings-fields">
 	<fieldset class="section">
 		<legend class="section-title">{t('settings.sectionAppearance')}</legend>
-		{#if offered('theme')}
-			<label class="field small-label">
-				{t('app.theme')}
-				<select
-					bind:value={settings.theme}
-					class="form-control"
-				>
-					<option value="system">{t('app.themeSystem')}</option>
-					<option value="light">{t('app.themeLight')}</option>
-					<option value="dark">{t('app.themeDark')}</option>
-				</select>
-			</label>
-		{/if}
-		{#if offered('look')}
-			<label class="field small-label">
-				{t('app.look')}
-				<select
-					bind:value={settings.look}
-					class="form-control"
-				>
-					<option value="">{t('app.defaultLook')}</option>
-					<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->
-					{#if settings.ownThemes.length}
-						{#each lookGroups as g (g.label)}<optgroup label={g.label}>
-								{#each g.themes as th (th.id)}<option value={th.id}>
-										{th.name}
-									</option>{/each}
-							</optgroup>{/each}
-					{:else}
-						{#each builtInThemes as th (th.id)}<option value={th.id}>
-								{th.name}
-							</option>{/each}
-					{/if}
-				</select>
-			</label>
-		{/if}
+		<!-- The theme, then light or dark, on one line: two short picks of how it looks. -->
+		<div class="pair">
+			{#if offered('look')}
+				<label class="field small-label">
+					{t('app.look')}
+					<select
+						bind:value={settings.look}
+						class="form-control"
+					>
+						<option value="">{t('app.defaultLook')}</option>
+						<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->
+						{#if settings.ownThemes.length}
+							{#each lookGroups as g (g.label)}<optgroup label={g.label}>
+									{#each g.themes as th (th.id)}<option value={th.id}>
+											{th.name}
+										</option>{/each}
+								</optgroup>{/each}
+						{:else}
+							{#each builtInThemes as th (th.id)}<option value={th.id}>
+									{th.name}
+								</option>{/each}
+						{/if}
+					</select>
+				</label>
+			{/if}
+			{#if offered('theme')}
+				<label class="field small-label">
+					{t('app.theme')}
+					<select
+						bind:value={settings.theme}
+						class="form-control"
+					>
+						<option value="system">{t('app.themeSystem')}</option>
+						<option value="light">{t('app.themeLight')}</option>
+						<option value="dark">{t('app.themeDark')}</option>
+					</select>
+				</label>
+			{/if}
+		</div>
 		{#if offered('fonts')}
 			<label
 				class="field small-label"
@@ -312,6 +315,16 @@
 			& :global(select) {
 				font-weight: 400;
 				color: var(--color-ink);
+			}
+		}
+		/* Two fields side by side, each half; one alone takes the line. */
+		.pair {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(0, 1fr);
+			gap: 0.75rem;
+			&:empty {
+				display: none;
 			}
 		}
 		.check {

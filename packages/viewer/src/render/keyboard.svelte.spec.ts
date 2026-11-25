@@ -149,7 +149,7 @@ describe('the display settings from the keyboard', () => {
 		const dialog = page.getByRole('dialog', { name: 'Display settings' });
 		await expect.element(dialog).toBeVisible();
 		await expect
-			.element(page.getByRole('combobox', { name: 'Light or dark' }))
+			.element(page.getByRole('combobox', { name: 'Theme' }))
 			.toHaveFocus();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => dialog.query()).toBeNull();

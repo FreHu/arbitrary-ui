@@ -748,7 +748,7 @@ For anything else, number cells carry two CSS custom properties:
 A theme restyles the preview. Its colours carry to the page around it too, such as the web app's header and editor, or the browser extension panel's list and buttons. You pick it in the display settings.
 
 - Its variables on `&` (and `:root[data-theme='dark'] &`) apply to the whole page. Its other rules reach the preview only.
-- It applies after the default look and before a file's own CSS, so a file still has the last word.
+- It applies after the default look (**Slate**) and before a file's own CSS, so a file still has the last word.
 - Each theme has a light and a dark version.
 
 ### Built-in themes and your own

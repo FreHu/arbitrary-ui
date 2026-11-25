@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- The default theme has a name, Slate; it and light or dark share a line, which offers System, Light and Dark.
 - Settings are a page of their own, opened from the home page or the sliders button: it fits a phone at any text size, and Back leaves it.
 - On a touch screen a tap shows a tooltip where the tap does nothing else, and the next touch hides it; in the structure view one no longer stays stuck.
 - The pager keeps only Previous and Next: no first and last page buttons.
