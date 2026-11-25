@@ -19,6 +19,7 @@
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { settings, type Reveal } from './context';
 	import ContextMenu from './ContextMenu.svelte';
+	import GoToMenu from './GoToMenu.svelte';
 	import type { MenuItem } from './menu';
 	import { copyText } from './clipboard';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
@@ -132,21 +133,43 @@
 	const dataDrawn = new SvelteSet<MergedShape>();
 	const usedByOpen = new SvelteMap<MergedShape, Place[]>();
 	const dataAllRows = new SvelteSet<MergedShape>();
+	/** Holds where the data's boxes start: the top, or an object the reader picked by name. */
+	let start = $state.raw<Place>([]);
+	/** Starts the data's boxes at `from`, with its first few opened, nothing else drawn. */
+	function startAt(m: DataModel, from: Place) {
+		start = from;
+		dataDrawn.clear();
+		usedByOpen.clear();
+		dataAllRows.clear();
+		for (const shape of firstDataShapes(m, from)) dataDrawn.add(shape);
+	}
 	$effect.pre(() => {
 		const m = model;
-		untrack(() => {
-			dataDrawn.clear();
-			usedByOpen.clear();
-			dataAllRows.clear();
-			for (const shape of firstDataShapes(m)) dataDrawn.add(shape);
-		});
+		untrack(() => startAt(m, []));
 	});
 	/** Picks the boxes drawn, and those showing every row, of the drawing shown. */
 	const open = $derived(mode === 'data' ? dataDrawn : drawn);
 	const openAllRows = $derived(mode === 'data' ? dataAllRows : allRows);
 	/** Finds where the drawing shown draws a place in the document. */
 	const matchFor = (path: Path) =>
-		mode === 'data' ? dataMatchAt(model, path) : matchAt(structure, path);
+		mode === 'data'
+			? dataMatchAt(model, path, start)
+			: matchAt(structure, path);
+	/** Lists what the data's references point to, where the diagram may start; read only in the data. */
+	const targets = $derived(mode === 'data' ? model.targets() : []);
+	/** Holds where the "Go to…" picker is open. */
+	let goToAt = $state.raw<{ x: number; y: number }>();
+	/** Starts the diagram at a picked object, fits it, and selects its box for the keyboard. */
+	async function goToPlace(place: Place) {
+		startAt(model, place);
+		selected = undefined;
+		trail = [];
+		moved = false;
+		await tick();
+		fit();
+		if (boxes[0]) selectAt(boxes[0], -1);
+		pane?.focus({ preventScroll: true });
+	}
 	// The schema laid over the structure, while the reader has it on: what it names, requires and
 	// allows at each box and row, and what its check finds in the data. Off, nothing of it runs.
 	const OVERLAY_KEY = 'arbitrary-ui:structure-schema';
@@ -209,7 +232,13 @@
 
 	const boxes = $derived(
 		mode === 'data'
-			? layOutData(model, dataDrawn, dataAllRows, usedByOpen, chipsOf)
+			? layOutData(model, {
+					drawn: dataDrawn,
+					allRows: dataAllRows,
+					usedBy: usedByOpen,
+					start,
+					chips: chipsOf
+				})
 			: layOut(structure, drawn, allRows, alsoRows, {
 					absent:
 						schemaPlace
@@ -1193,6 +1222,17 @@
 			onclose={() => (menu = undefined)}
 		/>
 	{/if}
+	{#if goToAt}
+		<GoToMenu
+			x={goToAt.x}
+			y={goToAt.y}
+			{targets}
+			atTop={start.length === 0}
+			format={n}
+			onpick={(place) => inBackground(goToPlace(place))}
+			onclose={() => (goToAt = undefined)}
+		/>
+	{/if}
 	{#if usedByMenu}
 		<ContextMenu
 			x={usedByMenu.x}
@@ -1556,6 +1596,21 @@
 				</button>
 			{/each}
 		</div>
+		{#if targets.length}
+			<!-- Starts the data diagram at an object something refers to, picked by name. -->
+			<button
+				class="zoom-button go-to"
+				aria-haspopup="dialog"
+				aria-expanded={!!goToAt}
+				use:tooltip={t('structure.goToTitle')}
+				onclick={(e) => {
+					const r = e.currentTarget.getBoundingClientRect();
+					goToAt = goToAt ? undefined : { x: r.left, y: r.top };
+				}}
+			>
+				{t('structure.goTo')}
+			</button>
+		{/if}
 		{#if hasSchema && mode === 'structure'}
 			<button
 				class="zoom-button schema-toggle"
@@ -1775,6 +1830,7 @@
 			}
 		}
 		.schema-toggle,
+		.go-to,
 		.mode {
 			padding-inline: 0.625rem;
 			font-size: var(--text-xs);

@@ -54,7 +54,7 @@ function drawn(model: DataModel, ...open: (string | number)[][]) {
 			if (shape) shapes.add(shape);
 		}
 	}
-	return { shapes, boxes: layOutData(model, shapes) };
+	return { shapes, boxes: layOutData(model, { drawn: shapes }) };
 }
 const rowOf = (boxes: Box[], box: string | undefined, key: string) =>
 	boxes.find((b) => b.key === box)!.rows.find((r) => r.key === key)!;
@@ -108,7 +108,7 @@ describe('the data drawn as boxes', () => {
 			['paths', '/orders/{id}', 'get', 'responses', 200]
 		);
 		fromRefs.shapes.add(model.shapeOf(api.components.schemas.Order)!);
-		const again = layOutData(model, fromRefs.shapes);
+		const again = layOutData(model, { drawn: fromRefs.shapes });
 		const beside = again.findIndex((b) => b.key === 'Order');
 		expect(schemaRows(again).map((r) => [r.child, r.back])).toEqual([
 			[beside, undefined],
@@ -136,12 +136,10 @@ describe('the data drawn as boxes', () => {
 		const orderShape = model.shapeOf(order)!;
 		shapes.add(orderShape);
 		const parent = ['paths', '/orders', 'get', 'responses', '200'];
-		const boxes = layOutData(
-			model,
-			shapes,
-			new Set(),
-			new Map([[orderShape, [parent]]])
-		);
+		const boxes = layOutData(model, {
+			drawn: shapes,
+			usedBy: new Map([[orderShape, [parent]]])
+		});
 		const beside = boxes.find((b) => b.usedBy)!;
 		expect(beside.place).toEqual(parent);
 		expect(boxes[beside.from!.box].key).toBe('Order');
@@ -158,6 +156,32 @@ describe('the data drawn as boxes', () => {
 		const partway = dataMatchAt(model, ['components', 'nothing'])!;
 		expect(partway.row).toBeUndefined();
 		expect(partway.path.at(-1)).toBe(model.shapeOf(api.components));
+	});
+
+	it('lists what references point to, the most referred to first, and starts the boxes from one of them', () => {
+		const model = new DataModel(api);
+		expect(model.targets()).toEqual([
+			{ place: ['components', 'schemas', 'Order'], name: 'Order', count: 2 },
+			{
+				place: ['components', 'schemas', 'Customer'],
+				name: 'Customer',
+				count: 1
+			}
+		]);
+		const start = ['components', 'schemas', 'Order'];
+		const boxes = layOutData(model, {
+			drawn: firstDataShapes(model, start),
+			start
+		});
+		// Order first, its properties opened with it: few enough.
+		expect(boxes.map((b) => b.key)).toEqual(['Order', 'properties']);
+		expect(boxes[0].place).toEqual(start);
+		// A place inside it is found from there; one outside isn't drawn.
+		expect(dataMatchAt(model, [...start, 'type'], start)).toEqual({
+			path: [model.shapeOf(api.components.schemas.Order)],
+			row: 'type'
+		});
+		expect(dataMatchAt(model, ['info', 'title'], start)).toBeUndefined();
 	});
 
 	it("names a list's item by its list and index", () => {

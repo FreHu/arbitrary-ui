@@ -38,6 +38,8 @@ The diagram draws either the structure or the data, by its **Structure** and **D
 - **Structure** draws one box for each kind of object, with every list's items merged into it.
 - **Data** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to says how many places do; pick one to draw it beside the box.
 
+In the data, **Go to…** lists every object something refers to, the most referred to first. Type to narrow the list by name, and pick one to start the diagram there instead of at the top of the file. Search then looks inside that object only. The list's first line takes you back to the top.
+
 ## Folders
 
 An opened folder stays on the home page and lists as a table or a tree. It works as a file manager: you can open, create, rename, duplicate and delete files. A file's hints and other settings move with it.

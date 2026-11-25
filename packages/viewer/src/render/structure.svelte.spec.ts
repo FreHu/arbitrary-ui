@@ -117,6 +117,11 @@ describe('StructureView', () => {
 			return `${box?.textContent?.trim()} ${s[0].dataset.row ?? 'head'}`;
 		};
 		const press = (key: string) => userEvent.keyboard(key);
+		/** Picks a diagram by its button, through the DOM: the buttons sit at the pane's foot, under boxes panned there. */
+		const pickDiagram = (name: string) =>
+			[...document.querySelectorAll<HTMLButtonElement>('.au-structure .mode')]
+				.find((b) => b.textContent?.trim() === name)!
+				.click();
 
 		/** Renders the view in a pane of a height, as a host gives it: it fits its drawing to that. */
 		const showInPane = async (props: Record<string, unknown>) => {
@@ -319,11 +324,6 @@ describe('StructureView', () => {
 				}
 			};
 			await showInPane({ value: api });
-			/** Picks a diagram by its button, through the DOM: the buttons sit at the pane's foot, under boxes panned there. */
-			const pickDiagram = (name: string) =>
-				[...document.querySelectorAll<HTMLButtonElement>('.au-structure .mode')]
-					.find((b) => b.textContent?.trim() === name)!
-					.click();
 			pickDiagram('Data');
 			// The top object and its few children, each its own keys.
 			await expect.poll(boxKeys).toEqual(['$', 'paths', 'components']);
@@ -375,6 +375,56 @@ describe('StructureView', () => {
 			await expect
 				.poll(() => document.querySelector('.au-structure .used-by'))
 				.toBeNull();
+		});
+
+		it('starts the data diagram at an object picked by name, and at the top again', async () => {
+			await page.viewport(1200, 800);
+			const schemas = Object.fromEntries(
+				['Order', 'Customer', 'Address'].map((name) => [
+					name,
+					{ type: 'object', title: name }
+				])
+			);
+			const api = {
+				info: { title: 'Shop' },
+				paths: {
+					'/orders': { schema: { $ref: '#/components/schemas/Order' } },
+					'/order': { schema: { $ref: '#/components/schemas/Order' } },
+					'/customer': { schema: { $ref: '#/components/schemas/Customer' } }
+				},
+				components: { schemas }
+			};
+			await showInPane({ value: api });
+			// The structure has no references to start from: no picker.
+			expect(document.querySelector('.au-structure .go-to')).toBeNull();
+			pickDiagram('Data');
+			const goTo = () =>
+				document.querySelector<HTMLButtonElement>('.au-structure .go-to')!;
+			await expect.poll(goTo).not.toBeNull();
+
+			goTo().click();
+			await expect.element(page.getByRole('dialog')).toBeVisible();
+			// The most referred to first; Address, referred to by nothing, isn't listed.
+			const names = () =>
+				[...document.querySelectorAll('.au-structure-go-to .target .name')].map(
+					(x) => x.textContent?.trim()
+				);
+			expect(names()).toEqual(['Order', 'Customer']);
+			await userEvent.keyboard('cust');
+			await expect.poll(names).toEqual(['Customer']);
+			await userEvent.keyboard('{Enter}');
+			// The diagram starts at Customer, selected, and its references lead out from there.
+			await expect.poll(boxKeys).toEqual(['Customer']);
+			await expect.poll(selection).toBe('Customer head');
+			expect(headEl('Customer')!.textContent).toContain('used by 1');
+
+			goTo().click();
+			await expect.element(page.getByRole('dialog')).toBeVisible();
+			await page
+				.getByRole('button', { name: 'From the top of the file' })
+				.click();
+			await expect.poll(boxKeys).toEqual(['$', 'info', 'paths', 'components']);
+			pickDiagram('Structure');
 		});
 	});
 

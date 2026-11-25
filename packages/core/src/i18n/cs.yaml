@@ -1276,6 +1276,18 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ stejné jako „{name}“'
+  # Button over the data diagram: opens a list of the objects references point to, to start the diagram at one.
+  goTo: 'Přejít na…'
+  # Tooltip on it.
+  goToTitle: 'Začít diagram u objektu, na který něco odkazuje, nalezeného podle jména'
+  # Placeholder and screen-reader name of the field that narrows that list by name.
+  goToSearch: 'Najít jméno…'
+  # First line of the list once the diagram starts elsewhere: starts it at the top of the file again.
+  goToTop: 'Od začátku souboru'
+  # The list when no name matches what was typed.
+  goToNone: 'Žádné jméno neodpovídá'
+  # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
+  goToMore: '{count, plural, one {Ještě {n}; psaním seznam zúžíte} few {Ještě {n}; psaním seznam zúžíte} other {Ještě {n}; psaním seznam zúžíte}}'
   # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
   modes: 'Diagram'
   # Button: draws the structure, one box per kind of object.

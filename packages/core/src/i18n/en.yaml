@@ -1376,6 +1376,18 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ same as “{name}”'
+  # Button over the data diagram: opens a list of the objects references point to, to start the diagram at one.
+  goTo: 'Go to…'
+  # Tooltip on it.
+  goToTitle: 'Start the diagram at an object something refers to, found by its name'
+  # Placeholder and screen-reader name of the field that narrows that list by name.
+  goToSearch: 'Find a name…'
+  # First line of the list once the diagram starts elsewhere: starts it at the top of the file again.
+  goToTop: 'From the top of the file'
+  # The list when no name matches what was typed.
+  goToNone: 'No name matches'
+  # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
+  goToMore: '{count, plural, one {{n} more; type to narrow the list} other {{n} more; type to narrow the list}}'
   # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
   modes: 'Diagram'
   # Button: draws the structure, one box per kind of object.

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- Go to… starts the data diagram at any object something refers to, found by its name.
 - The structure can draw the data itself, one box per object opened as you go, references leading to what they point to and each box listing what refers to it.
 - A field with one true or false value says which, in the structure and the data.
 - A `$ref` field in the structure says which box its references point to, and goes there on a click or Right; objects that are only a reference draw no box of their own.

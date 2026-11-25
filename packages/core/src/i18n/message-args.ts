@@ -652,6 +652,12 @@ export interface MessageArgs {
 	'structure.fit': never;
 	'structure.formNotInData': { name: string | number };
 	'structure.formNotInDataTitle': never;
+	'structure.goTo': never;
+	'structure.goToMore': { count: number; n: string | number };
+	'structure.goToNone': never;
+	'structure.goToSearch': never;
+	'structure.goToTitle': never;
+	'structure.goToTop': never;
 	'structure.items': { count: number; n: string | number };
 	'structure.kinds': { count: number; n: string | number; used: string | number };
 	'structure.kindsAllTitle': { used: string | number };

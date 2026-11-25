@@ -34,7 +34,7 @@ const MAX_INDEXED = 500_000;
  */
 export class DataModel {
 	private readonly fields = new WeakMap<object, Field>();
-	private index: Map<object, Place[]> | undefined;
+	private index: Map<object, { place: Place; referrers: Place[] }> | undefined;
 	readonly value: unknown;
 	constructor(value: unknown) {
 		this.value = value;
@@ -62,8 +62,30 @@ export class DataModel {
 	 */
 	referrers(target: unknown): Place[] {
 		this.index ??= referenceIndex(this.value);
-		return (isBranch(target) && this.index.get(target)) || [];
+		return (isBranch(target) && this.index.get(target)?.referrers) || [];
 	}
+
+	/**
+	 * Lists every object something refers to, where it is and how many places do, the most
+	 * referred to first, then by name: where a reader may start the diagram.
+	 */
+	targets(): RefTargetPlace[] {
+		this.index ??= referenceIndex(this.value);
+		return [...this.index.values()]
+			.map((t) => ({
+				place: t.place,
+				name: placeName(t.place) ?? '$',
+				count: t.referrers.length
+			}))
+			.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+	}
+}
+
+/** Names an object something refers to, where it is, and how many places refer to it. */
+export interface RefTargetPlace {
+	place: Place;
+	name: string;
+	count: number;
 }
 
 /** Copies an object or list with what it holds emptied: its keys and items counted, nothing below them walked. */
@@ -93,9 +115,11 @@ function resolve(
 	return hit && segments ? { place: segments, value: hit.value } : undefined;
 }
 
-/** Maps each object a JSON Pointer reference points to, to the places that refer to it. */
-function referenceIndex(root: unknown): Map<object, Place[]> {
-	const index = new Map<object, Place[]>();
+/** Maps each object a JSON Pointer reference points to, to where it is and the places that refer to it. */
+function referenceIndex(
+	root: unknown
+): Map<object, { place: Place; referrers: Place[] }> {
+	const index = new Map<object, { place: Place; referrers: Place[] }>();
 	const stack: [unknown, Place][] = [[root, []]];
 	let budget = MAX_INDEXED;
 	while (stack.length && budget-- > 0) {
@@ -104,9 +128,9 @@ function referenceIndex(root: unknown): Map<object, Place[]> {
 		const ref = refOf(v);
 		const to = ref === undefined ? undefined : resolve(root, ref);
 		if (to && isBranch(to.value)) {
-			const list = index.get(to.value) ?? [];
-			list.push(place);
-			index.set(to.value, list);
+			const entry = index.get(to.value) ?? { place: to.place, referrers: [] };
+			entry.referrers.push(place);
+			index.set(to.value, entry);
 			continue;
 		}
 		const entries = Array.isArray(v)
@@ -138,14 +162,18 @@ export function placeName(place: Place): string | undefined {
 }
 
 /**
- * Picks the boxes to draw at first: the top one, and what its rows hold where they are few, so a
- * small document opens on more than one box and a large one on its top alone.
+ * Picks the boxes to draw at first: the one at `start` (the top unless the reader picked another),
+ * and what its rows hold where they are few, so a small object opens on more than one box and a
+ * large one alone.
  */
-export function firstDataShapes(model: DataModel): Set<MergedShape> {
-	const top = model.shapeOf(model.value);
+export function firstDataShapes(
+	model: DataModel,
+	start: Place = []
+): Set<MergedShape> {
+	const v = valueAtPlace(model.value, start);
+	const top = model.shapeOf(v);
 	if (!top) return new Set();
-	const v = model.value as Record<string, unknown>;
-	const inner = Object.values(v)
+	const inner = Object.values(v as Record<string, unknown>)
 		.map((c) => model.shapeOf(c))
 		.filter((s) => s !== undefined);
 	return new Set(inner.length <= FIRST_CHILDREN ? [top, ...inner] : [top]);
@@ -153,23 +181,38 @@ export function firstDataShapes(model: DataModel): Set<MergedShape> {
 /** Limits how many boxes the top one opens with: more, and it starts alone. */
 const FIRST_CHILDREN = 6;
 
+/** Says what the data's boxes are drawn from: the boxes rows open, those "used by" opened, and where it starts. */
+export interface DataDrawing {
+	drawn: Pick<ReadonlySet<MergedShape>, 'has'>;
+	allRows?: Pick<ReadonlySet<MergedShape>, 'has'>;
+	usedBy?: ReadonlyMap<MergedShape, readonly Place[]>;
+	/** Names the object the first box draws: the top unless the reader picked another. */
+	start?: Place;
+	chips?: LayoutExtras['chips'];
+}
+
 /**
- * Lays out the data's boxes: the top one, each box a row opens (`drawn`), each place a box's
+ * Lays out the data's boxes: the one at `start`, each box a row opens (`drawn`), each place a box's
  * "used by" opened (`usedBy`, by the box's shape). An object reached twice (two references to it)
  * is drawn once: the later row points back to it.
  */
 export function layOutData(
 	model: DataModel,
-	drawn: Pick<ReadonlySet<MergedShape>, 'has'>,
-	allRows: Pick<ReadonlySet<MergedShape>, 'has'> = new Set(),
-	usedBy: ReadonlyMap<MergedShape, readonly Place[]> = new Map(),
-	chips?: LayoutExtras['chips']
+	{
+		drawn,
+		allRows = new Set(),
+		usedBy = new Map(),
+		start = [],
+		chips
+	}: DataDrawing
 ): Box[] {
 	const boxes: Box[] = [];
 	const children: number[][] = [];
-	if (!model.shapeOf(model.value)) return boxes;
+	const first = valueAtPlace(model.value, start);
+	const top = model.shapeOf(first);
+	if (!top) return boxes;
 	/** Holds the box each shape is drawn as, from when it is queued. */
-	const placed = new Map<MergedShape, number>();
+	const placed = new Map<MergedShape, number>([[top, 0]]);
 	type Queued = {
 		value: unknown;
 		place: Place;
@@ -177,8 +220,9 @@ export function layOutData(
 		from?: Box['from'];
 		usedBy?: boolean;
 	};
-	const queue: Queued[] = [{ value: model.value, place: [] }];
-	placed.set(model.shapeOf(model.value)!, 0);
+	const queue: Queued[] = [
+		{ value: first, place: start, key: placeName(start) }
+	];
 	const enqueue = (q: Queued) => {
 		placed.set(model.shapeOf(q.value)!, queue.length);
 		queue.push(q);
@@ -259,19 +303,22 @@ export function layOutData(
 }
 
 /**
- * Finds where the data's boxes draw a place: the boxes from the top down to the one that lists it
- * (the shapes of the objects on the way), and its row. As `matchAt` does for the structure.
+ * Finds where the data's boxes draw a place: the boxes from the first (at `start`) down to the one
+ * that lists it (the shapes of the objects on the way), and its row. As `matchAt` does for the
+ * structure. Undefined for a place outside what the boxes start from.
  */
 export function dataMatchAt(
 	model: DataModel,
-	path: readonly (string | number)[]
+	path: readonly (string | number)[],
+	start: Place = []
 ): StructureMatch | undefined {
-	let v = model.value;
+	if (start.some((s, i) => String(path[i]) !== String(s))) return undefined;
+	let v = valueAtPlace(model.value, start);
 	const top = model.shapeOf(v);
 	if (!top) return undefined;
 	const shapes: MergedShape[] = [top];
 	let row: string | undefined;
-	for (const segment of path) {
+	for (const segment of path.slice(start.length)) {
 		if (row !== undefined) {
 			v = (v as Record<string, unknown>)[row];
 			const s = model.shapeOf(v);
