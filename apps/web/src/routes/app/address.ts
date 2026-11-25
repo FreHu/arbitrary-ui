@@ -1,6 +1,7 @@
-// The app's address names what shows, so it can be copied and sent: the file (an example, or a
-// file in a folder the app remembers) and the layout. `?example=orders&layout=stacked&panes=preview,editor`,
-// `?folder=handbook&file=docs/setup.md&layout=one&panes=preview`.
+// The app's address names what shows, so it can be copied and sent: the folder in Files, the file
+// open (an example, or a file in a folder the app remembers), and the layout.
+// `?example=orders&layout=stacked&panes=preview,editor`, `?folder=handbook&dir=docs&layout=one&panes=files`,
+// `?folder=handbook&dir=docs&file=docs/setup.md&layout=side&panes=files,preview`.
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import type { FolderMatch } from '@arbitrary-ui/core/input/folder-path';
 import { FOLDER_MODES } from '#web/workspace/listing.ts';
@@ -67,21 +68,20 @@ export function readAddress(search: string): Address {
 	const layout = q.get('layout');
 	const dir = q.get('dir')?.replace(/^\/+|\/+$/g, '') ?? '';
 	const mode = q.get('mode') || undefined;
+	// Files' place beside the open file: the same folder, `dir` written to say so (`&dir` at its top).
 	let place: FolderPlace | undefined;
-	if (!example && !file) {
-		if (q.has('examples'))
-			place = {
-				examples: true,
-				dir,
-				mode
-			};
-		else if (folder)
-			place = {
-				folder,
-				dir,
-				mode
-			};
-	}
+	if (q.has('examples') && !file)
+		place = {
+			examples: true,
+			dir,
+			mode
+		};
+	else if (folder && (!file || q.has('dir')))
+		place = {
+			folder,
+			dir,
+			mode
+		};
 	return {
 		...(q.has('settings') ? { settings: true as const } : {}),
 		example,
@@ -144,13 +144,17 @@ export function addressQuery(search: string, shown: Shown): string {
 	for (const p of PARAMS) rest.delete(p);
 	const one = shown.panes.includes('none');
 	const file = shown.example ? undefined : shown.inFolder;
-	const place = shown.example || file ? undefined : shown.place;
+	// Files' place goes with the open document where one address can name both: any beside an
+	// example; beside a file, its own folder (the two would share `folder` and `dir`).
+	const p = shown.place;
+	const place =
+		p && (!file || (!p.examples && p.folder === file.folder)) ? p : undefined;
 	const ours: Record<(typeof PARAMS)[number], string | undefined> = {
 		settings: shown.settings ? '' : undefined,
 		example: shown.example,
 		examples: place?.examples ? '' : undefined,
 		folder: file?.folder ?? place?.folder,
-		dir: place?.dir || undefined,
+		dir: file && place ? place.dir : place?.dir || undefined,
 		file: file?.file,
 		mode: place?.mode,
 		layout: one ? 'one' : layoutName(shown.stacked),

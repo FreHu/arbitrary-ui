@@ -111,7 +111,7 @@ async function deleteDialog() {
 
 /** Returns the names in the path above a folder's table, the last the one on show. */
 const trailNames = () =>
-	[...document.querySelectorAll('nav.trail li')].map((li) =>
+	[...document.querySelectorAll('#trail li')].map((li) =>
 		li.textContent.trim()
 	);
 
@@ -271,9 +271,18 @@ describe('a folder', { timeout: 60_000 }, () => {
 		'notes/plan.json': '{"step":"pack"}'
 	};
 
+	/**
+	 * Opens the app at `query` with no document beside Files (an empty editor, not the first visit's
+	 * example), the browser keeping `kept` too.
+	 */
+	const openFolderApp = (
+		query: Record<string, string> = {},
+		kept: Record<string, string> = {}
+	) => openApp(query, { 'arbitrary-ui:text': '', ...kept });
+
 	it('opens from the home page as a table of its files, the path above it, its name in the address', async () => {
 		await rememberFolder(FILES);
-		await openApp();
+		await openFolderApp();
 		await page.getByRole('link', { name: 'page-spec' }).click();
 		await expect
 			.element(page.getByRole('link', { name: 'cities.json' }))
@@ -282,30 +291,36 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.poll(() => location.search).toContain('folder=page-spec');
 	});
 
-	it('shows a file clicked beside the table; Shift-click opens it', async () => {
+	it('opens a file clicked as the document beside it, the folder staying; Shift-click opens it in the folder’s place', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		const city = page.getByRole('link', { name: 'cities.json' });
 		await city.click();
 		await expect.element(page.getByText('Brno')).toBeVisible();
-		expect(printedName()).toBe('page-spec');
-		await city.click({ modifiers: ['Shift'] });
 		await expect.poll(printedName).toBe('cities.json');
 		await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'cities.json']);
+		// Both named by the address: the folder in Files, and its file open.
+		await expect
+			.poll(() => location.search)
+			.toMatch(/folder=page-spec&dir&file=cities.json/);
+		expect(document.querySelector('.files-pane')).not.toBeNull();
+		await city.click({ modifiers: ['Shift'] });
+		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();
+		await expect.element(page.getByText('Brno')).toBeVisible();
 	});
 
-	it('searches, from the status bar, the pane last clicked: the folder, or the file clicked beside it, named in the box', async () => {
+	it('searches, from the status bar, the pane last clicked: the folder in Files, or the file open beside it, named in the box', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
-		await page.getByRole('link', { name: 'cities.json' }).click();
-		const brno = page.getByText('Brno');
-		await expect.element(brno).toBeVisible();
-		// The file's pane has no search of its own: the status bar's is the one.
-		const pane = document.querySelector('.detail-pane')!;
-		expect(pane.querySelector('[aria-label="Search the document"]')).toBeNull();
+		await openFolderApp({ folder: 'page-spec' });
 		await expect
 			.element(page.getByPlaceholder('Search page-spec…'))
 			.toBeVisible();
+		await page.getByRole('link', { name: 'cities.json' }).click();
+		const brno = page.getByText('Brno');
+		await expect.element(brno).toBeVisible();
+		// Files has no search of its own: the status bar's is the one.
+		const pane = document.querySelector('.files-pane')!;
+		expect(pane.querySelector('[aria-label="Search the document"]')).toBeNull();
 		await brno.click();
 		const box = page.getByPlaceholder('Search cities.json…');
 		await expect.element(box).toBeVisible();
@@ -327,7 +342,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('opens a subfolder in place, and the path above goes back up', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		await page.getByRole('link', { name: 'notes' }).click();
 		await expect
 			.element(page.getByRole('link', { name: 'plan.json' }))
@@ -341,7 +356,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('makes a file and a folder in the folder on show, asking their names', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		const answers = ['made.json', 'drafts'];
 		const asked = vi
 			.spyOn(window, 'prompt')
@@ -367,7 +382,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('renames a file in a subfolder in place, its name a field, where the file is', async () => {
 		// notes holds one file: still a table, its row a menu.
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec', dir: 'notes' });
+		await openFolderApp({ folder: 'page-spec', dir: 'notes' });
 		const plan = page.getByRole('link', { name: 'plan.json' });
 		await expect.element(plan).toBeVisible();
 		plan
@@ -395,7 +410,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('says under the field a name that is taken, and keeps it open; Escape leaves the name', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
-		await openApp({ folder: 'page-spec', dir: 'notes' });
+		await openFolderApp({ folder: 'page-spec', dir: 'notes' });
 		const link = page.getByRole('link', { name: 'plan.json' });
 		await expect.element(link).toBeVisible();
 		link.element().focus();
@@ -411,7 +426,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('takes a file manager’s keys: F2 renames, Delete deletes after asking, Backspace goes up', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
-		await openApp({ folder: 'page-spec', dir: 'notes' });
+		await openFolderApp({ folder: 'page-spec', dir: 'notes' });
 		const focusOn = async (name: string) => {
 			const link = page.getByRole('link', { name });
 			await expect.element(link).toBeVisible();
@@ -439,7 +454,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('deletes the files picked together, asking once', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
-		await openApp({ folder: 'page-spec', dir: 'notes' });
+		await openFolderApp({ folder: 'page-spec', dir: 'notes' });
 		await page.getByRole('button', { name: 'Select items' }).click();
 		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
 		await page.getByRole('button', { name: 'Delete…' }).click();
@@ -456,7 +471,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('is no text in the editor, and keeps a column sorted for the next time it shows', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		// The File heading's sort button; "Files" is the subfolders' count.
 		const sortByFile = page.getByRole('button', { name: 'File', exact: true });
 		const sorted = () =>
@@ -477,29 +492,32 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeDisabled();
 	});
 
-	it('offers beside it only what can show there: the file clicked, or nothing', async () => {
+	it('is a pane like any other: Files first, picked in either picker, moved or put away', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		const select = (id: string) =>
 			page.elementLocator(document.getElementById(id)!);
 		const options = (id: string) =>
 			[...(document.getElementById(id) as HTMLSelectElement).options].map((o) =>
 				o.textContent.trim()
 			);
-		await expect.element(select('pane-1')).toBeDisabled();
-		expect(options('pane-1')).toEqual(['Preview']);
-		expect(options('pane-2')).toEqual(['Clicked file', 'Nothing']);
-		await select('pane-2').selectOptions('none');
-		await expect.poll(() => document.querySelector('.detail-pane')).toBeNull();
-		await select('pane-2').selectOptions('detail');
+		await expect.element(select('pane-1')).toHaveValue('files');
+		expect(options('pane-1')).toEqual(options('pane-2'));
+		expect(options('pane-2')).toContain('Files');
+		await select('pane-1').selectOptions('outline');
+		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();
+		await select('pane-2').selectOptions('files');
 		await expect
-			.poll(() => document.querySelector('.detail-pane'))
+			.poll(() => document.querySelector('.files-pane'))
 			.not.toBeNull();
+		await expect
+			.element(page.getByRole('link', { name: 'cities.json' }))
+			.toBeVisible();
 	});
 
 	it('shows the way picked under it, kept in the address', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		const tree = page.getByRole('button', { name: 'Tree', exact: true });
 		await tree.click();
 		await expect.poll(() => location.search).toContain('mode=tree');
@@ -513,7 +531,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			'node_modules/lib/index.json': '{}',
 			'notes/deep/later.json': '[]'
 		});
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		await expect
 			.element(page.getByRole('link', { name: 'node_modules' }))
 			.toBeVisible();
@@ -530,7 +548,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	 */
 	async function openTree() {
 		await rememberFolder({ ...FILES, 'notes/later.json': '[]' });
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		await page.getByRole('button', { name: 'Tree', exact: true }).click();
 		return (name: string) =>
 			[...document.querySelectorAll('tr.au-group')].find(
@@ -609,7 +627,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('a folder’s row makes a file or folder in it and copies its path; a file’s copies its own', async () => {
 		await rememberFolder(FILES);
-		await openApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec' });
 		const row = (name: string) =>
 			page.getByRole('link', { name, exact: true }).element().closest('td')!;
 		await expect
@@ -626,9 +644,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		// The file's own commands, each with its icon, and nothing of the column's menu.
 		expect(menuLines()).toEqual([
-			// A click shows a file beside the table here: Enter does that, Shift+Enter opens it.
-			'Show beside Enter',
-			'Open Shift+Enter',
+			// A click opens it beside Files, as Enter does; a Shift-click in Files' place.
+			'Open Enter',
+			'Open here Shift+Enter',
 			'Rename… F2',
 			'Duplicate',
 			'Delete… Delete',
@@ -648,7 +666,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 				'debug.log': '',
 				'build/out.json': '{}'
 			});
-			await openApp(
+			await openFolderApp(
 				{ folder: 'page-spec' },
 				{
 					'arbitrary-ui:folder-hints:f:': JSON.stringify({
@@ -674,7 +692,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		const read = vi.spyOn(decks.files![0].columns!, 'read');
 		try {
 			await rememberFolder({ 'talk.deck': 'abcde' });
-			await openApp({ folder: 'page-spec' });
+			await openFolderApp({ folder: 'page-spec' });
 			// Its size shows: what the table reads of the files is read.
 			await expect
 				.poll(() => document.querySelector('.au-table tbody')?.textContent)
@@ -705,7 +723,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 				name: 'Examples'
 			}
 		);
-		await openApp();
+		await openFolderApp();
 		const tiles = page.getByRole('link', { name: 'page-spec', exact: true });
 		await expect.poll(() => tiles.elements().length).toBe(2);
 		await tiles.nth(1).click();
@@ -727,7 +745,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await rememberFolder(FILES);
 		const root = await navigator.storage.getDirectory();
 		await root.removeEntry('page-spec', { recursive: true });
-		await openApp();
+		await openFolderApp();
 		await page.getByRole('link', { name: 'page-spec' }).click();
 		await expect
 			.poll(() => document.querySelector('.au-toast')?.textContent ?? '')
@@ -741,7 +759,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('offers no picking on the home page; a tile is forgotten from its menu and stays on disk', async () => {
 		await rememberFolder({ 'one.json': '[1]' });
-		await openApp();
+		await openFolderApp();
 		await expect
 			.element(page.getByRole('link', { name: 'page-spec' }))
 			.toBeInTheDocument();
@@ -759,7 +777,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	});
 
 	it('the examples open from the home page as a folder too', async () => {
-		await openApp();
+		await openFolderApp();
 		await page.getByRole('link', { name: 'Examples' }).click();
 		await expect.poll(trailNames).toEqual(['Home', 'Examples']);
 	});

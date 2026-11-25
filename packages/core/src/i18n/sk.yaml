@@ -46,10 +46,6 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
-  fileClick: 'Kliknutie na súbor v priečinku'
-  fileClickTitle: 'Shift+kliknutie urobí to druhé'
-  fileClickBeside: 'Ukáže ho vedľa priečinka'
-  fileClickOpen: 'Otvorí ho'
   home: 'Home'
   iconsSmall: 'S'
   iconsSmallTitle: 'Small icons'
@@ -57,11 +53,6 @@ app:
   iconsMediumTitle: 'Medium icons'
   iconsLarge: 'L'
   iconsLargeTitle: 'Large icons'
-  detailOpen: 'Open'
-  detailClose: 'Close'
-  paneClickedFile: 'Kliknutý súbor'
-  paneClickedFileTitle: 'Vedľa priečinka tento panel ukazuje súbor, na ktorý kliknete: nie je tu text na úpravy ani osnova'
-  detailEmpty: '{click, select, beside {Kliknite na súbor a uvidíte ho tu; Shift a kliknutie ho otvorí.} open {Shift a kliknutie na súbor ho ukáže tu; kliknutie ho otvorí.} other {Shift a kliknutie na súbor ho ukáže tu; kliknutie ho otvorí.}}'
   folderPath: 'Folder path'
   folderMode: 'Show the folder as'
   folderDetails: 'Details'
@@ -264,6 +255,8 @@ app:
   paneBottom: 'Dolný panel'
   # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
   paneEditor: 'Editor'
+  # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
+  paneFiles: 'Súbory'
   # Screen-reader name of the dropdown that picks what the left pane shows.
   paneLeft: 'Ľavý panel'
   # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
@@ -1397,8 +1390,6 @@ settings:
   sectionTables: 'Tabuľky'
   # Section of the settings: whether images and sounds load from the web.
   sectionPrivacy: 'Súkromie'
-  # Section of the settings in the web app: what a click on a file in a folder does.
-  sectionFolders: 'Priečinky'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
   dataFormat: 'Formát čísel a dátumov'
@@ -1486,8 +1477,8 @@ folders:
   newFolderName: 'Názov nového priečinka'
   # Menu item on a file or folder in a folder's table, and on a home page tile: opens it (a folder shows in place). A verb.
   open: 'Otvoriť'
-  # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
-  showBeside: 'Zobraziť vedľa'
+  # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
+  openHere: 'Otvoriť tu'
   copyPath: 'Kopírovať cestu'
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.

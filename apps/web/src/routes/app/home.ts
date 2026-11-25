@@ -131,7 +131,6 @@ export function homeKind(h: KindHost): FolderKind {
 			];
 		},
 		open: (key) => inBackground(open(key)),
-		read: () => Promise.resolve(undefined),
 		place: () => undefined
 	};
 }

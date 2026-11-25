@@ -1,19 +1,25 @@
 <script lang="ts">
 	/**
-	 * Shows, in the top bar, where what shows sits: the folders above it, each a click from showing,
-	 * or else the open document's name.
+	 * Shows, in the top bar, where what shows sits: the folders above it, each a click from showing in
+	 * Files, or else the open document's name.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import type { Folders } from './folders.svelte.ts';
+	import type { Folders, TrailStep } from './folders.svelte.ts';
 	import './top-bar.css';
 
 	let {
 		folders,
+		trail,
 		name,
-		path
+		path,
+		id
 	}: {
 		folders: Folders;
+		/** Sets the path's id: the top bar's is `trail`; the Files pane's own has none. */
+		id?: string;
+		/** Lists the steps of the path: where Files is, or where the open document sits. */
+		trail: readonly TrailStep[];
 		/** Names what shows, when no folder does. */
 		name?: string;
 		/** Holds the open file's path in its folder, for the tooltip. */
@@ -21,14 +27,14 @@
 	} = $props();
 </script>
 
-{#if folders.trail.length}
+{#if trail.length}
 	<nav
-		id="trail"
+		{id}
 		class="trail"
 		aria-label={t('app.folderPath')}
 	>
 		<ol>
-			{#each folders.trail as step, i (i)}
+			{#each trail as step, i (i)}
 				<li>
 					{#if step.folder}
 						{@const to = step.folder}

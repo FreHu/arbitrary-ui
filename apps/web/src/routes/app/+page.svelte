@@ -7,15 +7,12 @@
 	import { isCodeFile } from '@arbitrary-ui/core/infer/wire';
 	import type { EditorLanguage } from '#web/editor/languages.ts';
 	import { exampleFile } from '#web/example-files.ts';
-	import { HOME_FOLDER } from './folder-view';
-	import { isHomeTile } from './home';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
 	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
 	import StatusBar from './StatusBar.svelte';
-	import FolderTools from './FolderTools.svelte';
-	import ClickedFileBar from './ClickedFileBar.svelte';
+	import FilesPane from './FilesPane.svelte';
 	import HeaderName from './HeaderName.svelte';
 	import CursorPlace from './CursorPlace.svelte';
 	import HintsPane from './HintsPane.svelte';
@@ -99,7 +96,6 @@
 	} from '@arbitrary-ui/core/input/storage';
 	import { pageTitle } from '@arbitrary-ui/viewer/export/page';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
-	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
@@ -114,7 +110,6 @@
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
-	import EmptyPane from './EmptyPane.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
 	import SharedLabels from './SharedLabels.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
@@ -130,6 +125,9 @@
 	import {
 		DEFAULT_ROWS,
 		withPane,
+		withDocument,
+		withFiles,
+		documentInFilesPlace,
 		docked,
 		initialLayout,
 		storedLayout,
@@ -144,8 +142,6 @@
 	const allExamples = examples(pluginExamples);
 	const groups = exampleGroups(pluginExamples);
 
-	/** Names a pane as shown: the reader's kinds, or a file looked at beside a folder's table. */
-	type ShownPane = Pane | 'detail';
 	/** Lists the editor's tabs: the data, and the files beside it. */
 	const TAB_IDS = ['data', 'hints', 'css', 'labels', 'schema'] as const;
 	type Tab = (typeof TAB_IDS)[number];
@@ -257,19 +253,26 @@
 		shown.aboutOpened !== undefined && text === shown.aboutOpened
 	);
 	/**
-	 * Picks the panes as shown: the reader's, or the preview alone for a document made from files. A
-	 * file looked at beside a folder's table takes the pane beside the preview.
+	 * Picks the panes as shown: the reader's; for a document made from files, whose text means
+	 * nothing to edit, the preview in place of the document's other panes, Files kept.
 	 */
-	const shownPanes = $derived.by((): [ShownPane, ShownPane] => {
-		if (madeFromFiles) return ['none', 'preview'];
-		if (!folders.onShow) return panes;
-		// A folder's listing has no text worth editing: the other pane is the clicked file's,
-		// waiting for a click when the layout has two panes, there once a file is clicked.
-		const previewAt = panes[1] === 'preview' ? 1 : 0;
-		const other: ShownPane =
-			folders.peeking || panes[1 - previewAt] !== 'none' ? 'detail' : 'none';
-		return previewAt ? [other, 'preview'] : ['preview', other];
+	const shownPanes = $derived.by((): [Pane, Pane] => {
+		if (!madeFromFiles) return panes;
+		if (!panes.includes('files')) return ['none', 'preview'];
+		return panes.map((p) => (p === 'files' ? p : 'preview')) as [Pane, Pane];
 	});
+	/** Brings Files into view, where a folder opens: beside the document, or in its place on a phone. */
+	function showFilesPane() {
+		panes = withFiles(panes, !wide, workedIn);
+		inFiles = true;
+	}
+	/** Brings the document into view, where one opens: beside Files, or in its place on a phone. */
+	const showDocumentPane = () => (panes = withDocument(panes, !wide, workedIn));
+	/** Brings the open document into view and makes it what the reader is at, as opening it would. */
+	function showOpenDocument() {
+		showDocumentPane();
+		inFiles = false;
+	}
 	const both = $derived(!shownPanes.includes('none'));
 	/** Lays out the main area's rows or columns: two panes with the splitter between, or one. */
 	const grid = $derived.by(() => {
@@ -332,8 +335,8 @@
 	function forgetShown() {
 		shown.forget();
 		onDisk.forget();
-		folders.leave();
-		folders.failure = undefined;
+		showDocumentPane();
+		inFiles = false;
 	}
 
 	function apply(l: LoadedExample) {
@@ -574,45 +577,25 @@
 		{
 			text: () => text,
 			exampleId: () => shown.exampleId,
-			showListing: (rows, hints, name) => {
-				ws.current = undefined;
-				forgetShown();
-				shown.openedName = name;
-				showContent({ text: '', hints });
-				showValue(rows, hints);
-			},
-			updateListing: (rows, hints) => {
-				if (hints !== hintsText) {
-					hintsText = hints;
-					arrivedHints = hints;
-				}
-				showValue(rows, hints);
-			},
-			openDoc,
+			showFilesPane,
+			showDocumentHere: () => (panes = documentInFilesPlace(panes)),
+			// A file or example clicked again while it is the document shows it as it is: not read anew,
+			// its edits kept, nothing in the top bar going away and coming back.
+			openDoc: (at) =>
+				ws.current?.id === at.id && ws.current.path === at.path
+					? Promise.resolve(showOpenDocument())
+					: openDoc(at),
 			openExample: (id) => {
+				if (id === shown.exampleId && parsed.hasValue)
+					return Promise.resolve(showOpenDocument());
 				shown.exampleId = id;
 				return pickExample(id);
 			},
 			showFiles,
 			pickFiles,
-			numberLocale: () => format.locale,
-			peekDoc: (read) => ({
-				text: read.text,
-				value: read.value,
-				name: read.name,
-				hints: parseHints(read.hints || '{}').hints,
-				css: read.css ?? '',
-				format,
-				paging: display.paging,
-				theme: display.themeCss,
-				language,
-				mode: theme === 'system' ? undefined : theme,
-				fonts,
-				brand: false
-			})
+			numberLocale: () => format.locale
 		},
-		groups,
-		allExamples
+		groups
 	);
 
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
@@ -635,21 +618,32 @@
 		if (files.length) await openPicked(await ws.addFiles(files));
 	}
 
-	/** Shows what an address names: an example, a file in a folder, a folder; else the home page. */
+	/**
+	 * Shows what an address names: the folder in Files, then the document (an example, a file in a
+	 * folder), which a phone shows in Files' place; the home page where it names neither.
+	 */
 	async function showAddress(a: Address) {
 		if (a.settings) return folders.showSettings();
+		const inFiles = !!a.place && (await folders.showPlace(a.place));
+		// The document named open already (Back to it beside Files, Forward to it on a phone) shows again
+		// as it is, not read anew.
 		const e = a.example && exampleFromLink(allExamples, a.example);
 		if (e) {
-			shown.exampleId = e.id;
-			await pickExample(e.id);
+			if (e.id === shown.exampleId) showDocumentPane();
+			else {
+				shown.exampleId = e.id;
+				await pickExample(e.id);
+			}
 			return;
 		}
 		if (a.inFolder) {
-			await linkWait.open(a.inFolder);
+			const open = shownInFolder;
+			if (open?.folder === a.inFolder.folder && open.file === a.inFolder.file)
+				showDocumentPane();
+			else await linkWait.open(a.inFolder);
 			return;
 		}
-		if (a.place && (await folders.showPlace(a.place))) return;
-		folders.showHome();
+		if (!inFiles) folders.showHome();
 	}
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
@@ -670,12 +664,6 @@
 			: 'plaintext';
 	});
 
-	/** Shows `value` with `hints` as the document, the editor's text left empty: a folder's table. */
-	function showValue(value: unknown, hints: string) {
-		shown.fromBytes = { text: '', value };
-		applyHints(hints);
-		parse(text);
-	}
 	/** A pane on a document made from files shows Hints for Data; its choice comes back after. */
 	const tabOf = (pane: Editors): Tab =>
 		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
@@ -686,8 +674,8 @@
 	}
 
 	/**
-	 * Goes up a folder on Backspace while a folder's table shows, as a file manager does; not while
-	 * typing (the table's search, a filter).
+	 * Goes up a folder on Backspace in the Files pane, as a file manager does; not while typing (the
+	 * table's search, a filter).
 	 */
 	function upAFolder(e: KeyboardEvent) {
 		if (
@@ -799,21 +787,49 @@
 		const c = find.current;
 		if (c) untrack(() => revealPath(c.path));
 	});
-	/** Runs the find over the file clicked beside a folder's table, as its pane read it. */
-	const peekFind = new DocumentFind();
-	/** Holds what the clicked file's pane should bring into view: the match found. */
-	let peekReveal = $state<Reveal>();
+	/** Says the Files pane shows: the folder being browsed. */
+	const filesShown = $derived(shownPanes.includes('files'));
+	/** Says a pane shows the document: the editor, the preview, the outline or the structure. */
+	const documentShown = $derived(
+		shownPanes.some((p) => p !== 'none' && p !== 'files')
+	);
+	/**
+	 * Remembers whether the reader is at Files rather than the document: the pane last clicked or gone
+	 * into, else what opened last there (a folder, or a document). The status bar's find and the top
+	 * bar's path follow it.
+	 */
+	let inFiles = $state(true);
+	/** Says the reader is at Files: in use last, or the only pane showing something. */
+	const atFiles = $derived(
+		filesShown && (inFiles || !documentShown || !parsed.hasValue)
+	);
+	/** Says a pane shows an open document: the top bar names it, and Files carries its own path. */
+	const documentOpen = $derived(documentShown && parsed.hasValue);
+	/**
+	 * Picks the path in the top bar: the settings page's while it shows; the open document's while a
+	 * pane shows one (empty for one from no folder: its name then); else where Files is. A click in
+	 * Files leaves it as it is: Files has its own path while the document shows.
+	 */
+	const headerTrail = $derived(
+		folders.settingsOpen || !documentOpen ? folders.trail : folders.docTrail
+	);
+	/** Runs the find over the folder in the Files pane: its rows. */
+	const filesFind = new DocumentFind();
 	$effect(() => {
-		const c = peekFind.current;
+		const rows = folders.listing?.rows;
+		untrack(() => filesFind.setDocument(rows));
+	});
+	/** Holds what the Files pane should bring into view: the match found. */
+	let filesReveal = $state<Reveal>();
+	$effect(() => {
+		const c = filesFind.current;
 		if (c)
 			untrack(
-				() => (peekReveal = { path: c.path, seq: (peekReveal?.seq ?? 0) + 1 })
+				() => (filesReveal = { path: c.path, seq: (filesReveal?.seq ?? 0) + 1 })
 			);
 	});
-	/** Remembers whether the pane last clicked or gone into is the clicked file's: the status bar's find searches that. */
-	let findsPeek = $state(false);
-	/** Holds the find the status bar's box drives: the clicked file's while it was last in use, else the document's. */
-	const finding = $derived(findsPeek && folders.peeking ? peekFind : find);
+	/** Holds the find the status bar's box drives: the folder's while the reader is at Files, else the document's. */
+	const finding = $derived(atFiles ? filesFind : find);
 	// What was typed goes along to the other document; the one left stops searching and marking.
 	let lastFinding = untrack(() => finding);
 	$effect(() => {
@@ -826,26 +842,26 @@
 			lastFinding = now;
 		});
 	});
-	/** Names what the status bar's find searches, for its box: the folder or file on show, or the file clicked beside it. */
+	/** Names what the status bar's find searches, for its box: the folder in Files, or the document. */
 	const findingName = $derived(
-		finding === peekFind
-			? folders.peeking?.doc.name
-			: (folders.trail.at(-1)?.name ?? shown.shownName)
+		finding === filesFind
+			? folders.trail.at(-1)?.name
+			: (folders.docTrail.at(-1)?.name ?? shown.shownName)
 	);
 	/** Notes which pane a click or the keyboard went into, for the status bar's find. */
 	function notePane(e: Event) {
-		findsPeek = !!(e.target as Element).closest('.detail-pane');
+		inFiles = !!(e.target as Element).closest('.files-pane');
 		const slot = (e.target as Element).closest(
 			'.main > .slot-1, .main > .slot-3'
 		);
 		if (slot) workedIn = slot.classList.contains('slot-1') ? 0 : 1;
 	}
-	/** A pane shows the data, not only an editor: the status bar's find has something to find in. */
+	/** A pane shows the data or a folder, not only an editor: the status bar's find has something to find in. */
 	const findable = $derived(
-		!!folders.peeking
-			|| shownPanes.some(
-				(p) => p === 'preview' || p === 'outline' || p === 'structure'
-			)
+		shownPanes.some(
+			(p) =>
+				p === 'files' || p === 'preview' || p === 'outline' || p === 'structure'
+		)
 	);
 	/** Holds the status bar's find box, for Ctrl+F to go to. */
 	let findInput = $state<HTMLInputElement>();
@@ -971,23 +987,19 @@
 	display.apply();
 
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
-	// its own hints are a click away (ExampleChangedBar). So does a folder's table, per folder in
-	// this browser: a file written into the folder for a column sorted would litter it. A file
-	// waits for Save to hints, unless the reader chose to save at once.
+	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints, unless the
+	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
 	const keepsView = $derived(
-		(!!shown.exampleId || !!folders.onShow || display.savesView)
-			&& !hints.invalid
+		(!!shown.exampleId || display.savesView) && !hints.invalid
 	);
 	$effect(() => {
 		const edits = viewEdits;
 		if (!keepsView || !edits.length) return;
 		const id = setTimeout(() => {
-			hintsText = folders.onShow
-				? folders.keepEdits(edits)
-				: editHints(
-						untrack(() => hintsText),
-						edits
-					);
+			hintsText = editHints(
+				untrack(() => hintsText),
+				edits
+			);
 		}, 300);
 		return () => clearTimeout(id);
 	});
@@ -1020,11 +1032,16 @@
 		ready: () => !restoring,
 		shown: () => {
 			const e = allExamples.find((x) => x.id === shown.exampleId);
+			// What shows: the document while a pane shows it, Files' folder while Files shows (or what
+			// its files make together is the document).
 			return {
 				settings: folders.settingsOpen,
-				example: linkWait.waiting || !e ? undefined : exampleLink(e),
-				inFolder: linkWait.waiting?.link ?? shownInFolder,
-				place: folders.place,
+				example:
+					!documentShown || linkWait.waiting || !e ? undefined : exampleLink(e),
+				inFolder: documentShown
+					? (linkWait.waiting?.link ?? shownInFolder)
+					: undefined,
+				place: filesShown || folders.togetherOn ? folders.place : undefined,
 				panes,
 				stacked
 			};
@@ -1395,11 +1412,6 @@
 	</section>
 {/snippet}
 
-<!-- How a folder shows and what it makes, in its table's toolbar: a snippet, as Preview takes one. -->
-{#snippet folderTools()}
-	<FolderTools {folders} />
-{/snippet}
-
 {#snippet previewPane(first: boolean, cls: string)}
 	<section
 		class="pane {cls}"
@@ -1451,13 +1463,6 @@
 					name={shown.printedName}
 				/>
 			{/if}
-			<!-- A folder on show has no open file: these never show with the ones above. -->
-			{#if folders.modesAt && folders.failure}
-				<Banner tone="warn">{folders.failure}</Banner>
-			{/if}
-			{#each folders.notices as notice (notice)}
-				<Banner tone="note">{notice}</Banner>
-			{/each}
 			{#if shown.guessed.length}
 				<EncodingNotice
 					files={shown.guessed}
@@ -1510,38 +1515,21 @@
 			/>
 		{/if}
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
-		<!-- Backspace comes from what has focus inside: a folder table's row. -->
-		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
 			class="preview-scroll"
 			class:faded={parsed.error}
 			onclickcapture={startInBackground(showInEditor)}
-			onkeydown={upAFolder}
 		>
 			{#if first}
 				<PrintedName name={shown.printedName} />
 			{/if}
 			{#if parsed.hasValue}
-				{@const onShow = folders.onShow}
 				<!-- Out into the pane's padding, so a theme's background fills the pane;
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
 						value={parsed.value}
-						actionTiles={onShow?.id === HOME_FOLDER ? isHomeTile : undefined}
-						tableTools={first
-						&& onShow
-						&& folders.modesAt
-						&& folders.modesAt.id !== HOME_FOLDER
-							? folderTools
-							: undefined}
 						onviewedits={(e) => (viewEdits = e)}
-						openLink={onShow
-							? // A row's name opens by its commands (Enter, Shift+Enter); a click they don't take (Ctrl) opens nothing.
-								() => ({ failed: true })
-							: (href) => followLink(ws, href, openLinked)}
-						rowCommands={folders.rowCommands}
-						pickedCommands={folders.pickedCommands}
-						groupCommands={folders.groupCommands}
+						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}
 						hints={settings.hints}
 						format={settings.format}
@@ -1558,12 +1546,10 @@
 						log={parsed.format === 'log'}
 						ownSearch={false}
 						{webMedia}
-						localFile={onShow
-							? (path) => folders.inShownFolder(onShow, path)
-							: async (path) =>
-									shown.opened.find((f) => f.name === path)?.file
-									?? (await ws.fileBeside(path))
-									?? (await exampleFile(shown.besideExample, path))}
+						localFile={async (path) =>
+							shown.opened.find((f) => f.name === path)?.file
+							?? (await ws.fileBeside(path))
+							?? (await exampleFile(shown.besideExample, path))}
 						class="preview-fill"
 					/>{/key}
 			{:else}
@@ -1646,7 +1632,9 @@
 			</a>
 		</h1>
 		<HeaderName
+			id="trail"
 			{folders}
+			trail={headerTrail}
 			name={shown.shownName}
 			path={ws.current?.path}
 		/>
@@ -1689,7 +1677,7 @@
 			</button>
 			<ExportMenu
 				can={{ fields: exporting.canFields, schema: exporting.canSchema }}
-				disabled={!parsed.hasValue || exporting.busy || !!folders.onShow}
+				disabled={!parsed.hasValue || exporting.busy}
 				onexport={(as) => exporting.run(as)}
 			/>
 			<!-- A document made from files shows only as a preview: no panes to arrange. -->
@@ -1697,8 +1685,6 @@
 				bind:panes
 				bind:stackedChoice
 				{stacked}
-				folder={!!folders.onShow}
-				shown={shownPanes}
 				hidden={madeFromFiles}
 			/>
 		</div>
@@ -1712,7 +1698,6 @@
 			<SettingsPage
 				{display}
 				addedLanguages={Object.keys(ws.catalogs)}
-				bind:fileClick={folders.fileClick}
 			/>
 		{/if}
 		<main
@@ -1771,44 +1756,19 @@
 				{@render previewPane(false, `${SLOT[1]} screen-only`)}
 			{/if}
 			{#each shownPanes as pane, i (i)}
-				{#if pane === 'detail' && folders.peeking}
-					{@const peeking = folders.peeking}
+				{#if pane === 'files'}
 					<section
-						class="pane screen-only detail-pane {SLOT[i]}"
-						aria-label={peeking.doc.name}
+						class="pane screen-only files-pane {SLOT[i]}"
+						aria-label={t('app.paneFiles')}
 						data-slot={i}
 					>
-						<ClickedFileBar
-							name={peeking.doc.name}
-							onopen={() => {
-								// Taken before the pane goes: `peeking` goes with it.
-								const { open } = peeking;
-								folders.closePeek();
-								open();
-							}}
-							onclose={() => folders.closePeek()}
+						<FilesPane
+							{folders}
+							{settings}
+							reveal={filesReveal}
+							ownPath={documentOpen && !folders.settingsOpen}
+							onkeydown={upAFolder}
 						/>
-						<div class="preview-scroll">
-							{#key peeking.doc}
-								<Viewer
-									doc={peeking.doc}
-									host={peeking.host}
-									reveal={peekReveal}
-									ownSearch={false}
-									onread={(v, src) => peekFind.setDocument(v, src)}
-								/>
-							{/key}
-						</div>
-					</section>
-				{:else if pane === 'detail'}
-					<section
-						class="pane screen-only detail-pane detail-empty {SLOT[i]}"
-						aria-label={t('app.paneClickedFile')}
-						data-slot={i}
-					>
-						<EmptyPane>
-							{t('app.detailEmpty', { click: folders.fileClick })}
-						</EmptyPane>
 					</section>
 				{:else if pane === 'outline'}
 					<section
@@ -1862,8 +1822,11 @@
 	<StatusBar
 		find={finding}
 		name={findingName}
-		words={finding === peekFind && folders.peeking
-			? folders.peeking.doc
+		words={finding === filesFind
+			? {
+					hints: parseHints(folders.listing?.hints ?? '{}').hints,
+					format: settings.format
+				}
 			: settings}
 		locale={format.locale}
 		disabled={!findable}
@@ -2011,7 +1974,7 @@
 				}
 			}
 		}
-		.detail-pane {
+		.files-pane {
 			display: flex;
 			flex-direction: column;
 			min-height: 0;
@@ -2142,7 +2105,8 @@
 			}
 		}
 
-		.preview-scroll {
+		/* Also the Files pane's (FilesPane), inside a pane of this page. */
+		.pane :global(.preview-scroll) {
 			container-type: size;
 			min-height: 0;
 			flex: 1;
@@ -2157,7 +2121,7 @@
 				padding: 0;
 			}
 		}
-		.preview-scroll :global(.preview-fill) {
+		.pane :global(.preview-scroll .preview-fill) {
 			min-height: calc(100% + 1rem);
 			margin: -0.5rem -0.625rem;
 			padding: 0.5rem 0.625rem;

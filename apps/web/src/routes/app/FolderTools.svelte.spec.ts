@@ -8,7 +8,8 @@ import '@arbitrary-ui/viewer/render/layout.css';
 /** Builds a folder `docs` shown as details, changeable or not: as much of Folders as the tools use. */
 function folder(changeable: boolean) {
 	const used = {
-		modesAt: { id: 'f', dir: 'docs', mode: 'details' },
+		onShow: { id: 'f', dir: 'docs', mode: 'details' },
+		togetherOn: undefined,
 		togetherTypes: [],
 		changeable,
 		show: vi.fn(),

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	DEFAULT_ROWS,
 	docked,
+	documentInFilesPlace,
 	initialLayout,
+	withDocument,
+	withFiles,
 	withPane,
 	type StoredLayout
 } from './pane-layout';
@@ -54,6 +57,50 @@ describe('withPane', () => {
 		]);
 		expect(withPane(['outline', 'structure'], 'preview')).toEqual([
 			'outline',
+			'preview'
+		]);
+	});
+});
+
+describe('Files and the document', () => {
+	it('on a phone take turns in its one pane', () => {
+		expect(withFiles(['none', 'preview'], true, 1)).toEqual(['none', 'files']);
+		expect(withDocument(['none', 'files'], true, 1)).toEqual([
+			'none',
+			'preview'
+		]);
+	});
+	it('beside each other on a wide screen, Files first, as a file manager has it', () => {
+		expect(withFiles(['preview', 'editor'], false, 0)).toEqual([
+			'files',
+			'preview'
+		]);
+		expect(withFiles(['preview', 'none'], false, 0)).toEqual([
+			'files',
+			'preview'
+		]);
+		expect(withDocument(['none', 'files'], false, 1)).toEqual([
+			'files',
+			'preview'
+		]);
+	});
+	it('leave the panes where one shows them, Files beside the editor or the outline included', () => {
+		expect(withFiles(['files', 'editor'], false, 1)).toEqual([
+			'files',
+			'editor'
+		]);
+		expect(withDocument(['outline', 'files'], false, 1)).toEqual([
+			'outline',
+			'files'
+		]);
+	});
+	it('a file opened in Files’ place takes it, the other pane staying unless it was the preview', () => {
+		expect(documentInFilesPlace(['files', 'preview'])).toEqual([
+			'preview',
+			'none'
+		]);
+		expect(documentInFilesPlace(['editor', 'files'])).toEqual([
+			'editor',
 			'preview'
 		]);
 	});

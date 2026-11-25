@@ -81,6 +81,33 @@ describe('addressQuery', () => {
 		);
 	});
 
+	it('names Files’ folder beside the open file where they share it, and beside an example', () => {
+		const place = { folder: 'notes', dir: '', mode: 'details' };
+		const q = addressQuery('', {
+			...layout,
+			place,
+			inFolder: { folder: 'notes', file: 'a/b.json' }
+		});
+		expect(q).toBe(
+			'?folder=notes&dir&file=a/b.json&mode=details&layout=stacked&panes=preview,editor'
+		);
+		expect(readAddress(q)).toMatchObject({
+			inFolder: { folder: 'notes', file: 'a/b.json' },
+			place: { folder: 'notes', dir: '' }
+		});
+		// Another folder's file: the file alone, as a link to it always read.
+		const other = addressQuery('', {
+			...layout,
+			place,
+			inFolder: { folder: 'work', file: 'c.json' }
+		});
+		expect(other).not.toContain('dir');
+		expect(readAddress(other).place).toBeUndefined();
+		expect(
+			readAddress(addressQuery('', { ...layout, place, example: 'orders' }))
+		).toMatchObject({ example: 'orders', place: { folder: 'notes' } });
+	});
+
 	it('names the settings page as a place of its own, read back as one', () => {
 		const q = addressQuery('', { ...layout, settings: true });
 		expect(q).toBe('?settings&layout=stacked&panes=preview,editor');

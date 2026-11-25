@@ -31,12 +31,18 @@ export function syncAddress(host: AddressHost) {
 	let written = false;
 	/** Holds where Back or Forward went, while it opens: the address already names it, so it isn't written. */
 	let goingTo = $state<string>();
+	/**
+	 * Marks that Back or Forward just landed: what shows then (the entry's folder, and the file still
+	 * open beside it) corrects that entry, never a step of its own. A step would cut off Forward.
+	 */
+	let landed = false;
 
 	$effect(() => {
 		const went = () => {
 			const to = placeOf(location.search);
 			goingTo = to;
 			placeNow = to;
+			landed = true;
 			inBackground(
 				host.show(readAddress(location.search)).finally(() => {
 					goingTo = undefined;
@@ -50,10 +56,14 @@ export function syncAddress(host: AddressHost) {
 	$effect(() => {
 		if (!host.ready()) return;
 		const search = addressQuery(location.search, host.shown());
-		if (goingTo !== undefined || search === location.search) return;
+		if (goingTo !== undefined) return;
+		const settling = landed;
+		landed = false;
+		if (search === location.search) return;
 		const place = placeOf(search);
-		// What the visit opened on corrects the address it came with; only moving on is a step.
-		const step = place !== placeNow && written;
+		// What the visit opened on corrects the address it came with, as does what Back or Forward
+		// landed on; only moving on is a step.
+		const step = place !== placeNow && written && !settling;
 		written = true;
 		placeNow = place;
 		inBackground(

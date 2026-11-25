@@ -6,7 +6,6 @@ import IconFilePlus from '~icons/lucide/file-plus';
 import IconFileText from '~icons/lucide/file-text';
 import IconFolderOpen from '~icons/lucide/folder-open';
 import IconFolderPlus from '~icons/lucide/folder-plus';
-import IconPanelRight from '~icons/lucide/panel-right';
 import IconPencil from '~icons/lucide/pencil';
 import IconTrash from '~icons/lucide/trash-2';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -56,12 +55,13 @@ export const rowAt = (
 
 /** Describes what a folder's rows do, which Folders lends: open a file, go into a subfolder. */
 export interface FolderDoes {
-	/** Opens the file at `path` from the opened folder's root, in place of the table or beside it. */
-	open(path: string, beside: boolean): void;
+	/**
+	 * Opens the file at `path` from the opened folder's root as the document, in the preview: beside
+	 * Files, or `here`, in Files' own place.
+	 */
+	open(path: string, here?: boolean): void;
 	/** Shows the subfolder at `path` in place of this one. */
 	enter(path: string): void;
-	/** Says what Enter and a click on a file do, the reader's pick; Shift does the other. */
-	fileClick(): 'beside' | 'open';
 	/** Writes a count in the reader's number format. */
 	count(n: number): string;
 	/** Changes files on disk (rename, duplicate, delete), where the folder is the reader's own; not in the examples. */
@@ -69,8 +69,9 @@ export interface FolderDoes {
 }
 
 /**
- * Lists a row's commands: open it (Enter, a click), the other way for a file (Shift+Enter, a
- * Shift-click), then, where the folder may be changed, what it can do on disk (onDiskCommands).
+ * Lists a row's commands: open it (Enter, a click), a folder in Files, a file in the preview beside
+ * it or in its place (Shift+Enter, a Shift-click); then, where the folder may be changed, what it
+ * can do on disk (onDiskCommands).
  */
 export function folderRowCommands(
 	rows: () => readonly FileRow[],
@@ -89,25 +90,22 @@ export function folderRowCommands(
 				key: 'Enter',
 				run: () => does.enter(path)
 			});
-		else if (!row.binary) {
-			const beside = does.fileClick() === 'beside';
-			const way = (b: boolean) =>
-				b
-					? { label: t('folders.showBeside'), icon: IconPanelRight }
-					: { label: t('folders.open'), icon: IconFileText };
+		else if (!row.binary)
 			out.push(
 				{
-					...way(beside),
+					label: t('folders.open'),
+					icon: IconFileText,
 					key: 'Enter',
-					run: () => does.open(path, beside)
+					run: () => does.open(path)
 				},
+				// Shift-click too: in the folder's own pane, as a file manager opens a file over its window.
 				{
-					...way(!beside),
+					label: t('folders.openHere'),
+					icon: IconFileText,
 					key: 'Shift+Enter',
-					run: () => does.open(path, !beside)
+					run: () => does.open(path, true)
 				}
 			);
-		}
 		return does.changes
 			? [...out, ...onDiskCommands(does.changes, path, folder, true)]
 			: out;

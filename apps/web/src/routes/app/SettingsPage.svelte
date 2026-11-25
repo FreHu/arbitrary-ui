@@ -2,23 +2,19 @@
 	/**
 	 * Shows the reader's settings as a page of their own, opened from the home page or the top bar:
 	 * the viewer's display settings (DisplaySettingsFields, which the extension's panels show in a
-	 * popup), then what only the web app does.
+	 * popup).
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsFields from '@arbitrary-ui/viewer/render/DisplaySettingsFields.svelte';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 
 	let {
 		display,
-		addedLanguages,
-		fileClick = $bindable()
+		addedLanguages
 	}: {
 		display: DisplaySettings;
 		/** Lists languages the reader's own catalogs add. */
 		addedLanguages: string[];
-		/** Holds what a click on a file in a folder does. */
-		fileClick: 'beside' | 'open';
 	} = $props();
 </script>
 
@@ -37,27 +33,7 @@
 			settings={display}
 			{addedLanguages}
 			savesView
-		>
-			{#snippet hostSettings()}
-				<fieldset class="section">
-					<legend class="section-title">{t('settings.sectionFolders')}</legend>
-					<label
-						class="field small-label"
-						use:tooltip={t('app.fileClickTitle')}
-					>
-						{t('app.fileClick')}
-						<select
-							id="file-click"
-							bind:value={fileClick}
-							class="form-control"
-						>
-							<option value="beside">{t('app.fileClickBeside')}</option>
-							<option value="open">{t('app.fileClickOpen')}</option>
-						</select>
-					</label>
-				</fieldset>
-			{/snippet}
-		</DisplaySettingsFields>
+		/>
 	</div>
 </section>
 

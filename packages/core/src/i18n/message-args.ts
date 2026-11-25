@@ -16,9 +16,6 @@ export interface MessageArgs {
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
 	'app.defaultLook': never;
-	'app.detailClose': never;
-	'app.detailEmpty': { click: 'beside' | 'open' };
-	'app.detailOpen': never;
 	'app.discardView': never;
 	'app.discardViewTitle': never;
 	'app.dismiss': never;
@@ -49,10 +46,6 @@ export interface MessageArgs {
 	'app.exportPageTitle': never;
 	'app.exportPdf': never;
 	'app.exportSchema': never;
-	'app.fileClick': never;
-	'app.fileClickBeside': never;
-	'app.fileClickOpen': never;
-	'app.fileClickTitle': never;
 	'app.fileProblem': { error: string | number; file: string | number };
 	'app.folderDetails': never;
 	'app.folderMode': never;
@@ -108,9 +101,8 @@ export interface MessageArgs {
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedUnreadable': { kind: 'file' | 'folder'; name: string | number; reason: string | number };
 	'app.paneBottom': never;
-	'app.paneClickedFile': never;
-	'app.paneClickedFileTitle': never;
 	'app.paneEditor': never;
+	'app.paneFiles': never;
 	'app.paneLeft': never;
 	'app.paneNothing': never;
 	'app.paneOutline': never;
@@ -444,9 +436,9 @@ export interface MessageArgs {
 	'folders.newFolderName': never;
 	'folders.open': never;
 	'folders.openFolder': never;
+	'folders.openHere': never;
 	'folders.rename': never;
 	'folders.renameTo': { name: string | number };
-	'folders.showBeside': never;
 	'folders.sizeColumn': never;
 	'folders.tileState': { state: 'failed' | 'gone' | 'reconnect' };
 	'folders.typeColumn': never;
@@ -636,7 +628,6 @@ export interface MessageArgs {
 	'settings.pagerTitle': never;
 	'settings.pagerTop': never;
 	'settings.sectionAppearance': never;
-	'settings.sectionFolders': never;
 	'settings.sectionLanguage': never;
 	'settings.sectionPrivacy': never;
 	'settings.sectionTables': never;

@@ -976,11 +976,6 @@ export class Workspace {
 		};
 	}
 
-	/** Reads a file with what lies beside it, to look at: it doesn't become the open file. */
-	async peek(at: Current): Promise<Loaded | undefined> {
-		return (await this.#read(at))?.disk;
-	}
-
 	async load(at: Current): Promise<Loaded | undefined> {
 		const read = await this.#read(at);
 		if (!read) return undefined;

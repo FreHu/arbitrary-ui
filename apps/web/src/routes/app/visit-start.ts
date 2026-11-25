@@ -55,7 +55,8 @@ export function visitStart(
 		handedOff,
 		home,
 		loadsExample: !!example && !home,
-		showsPlace: !!address.place && !handedOff && !linkedExample,
+		// Files' folder, beside whatever document the address names.
+		showsPlace: !!address.place && !handedOff,
 		reopensLast: !home && !address.place && !handedOff && !linkedExample
 	};
 }

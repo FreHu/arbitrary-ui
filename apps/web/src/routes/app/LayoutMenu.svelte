@@ -12,8 +12,6 @@
 		panes = $bindable(),
 		stackedChoice = $bindable(),
 		stacked,
-		folder,
-		shown,
 		hidden
 	}: {
 		/** Holds what the two panes show: left and right, or top and bottom. */
@@ -22,14 +20,11 @@
 		stackedChoice: boolean;
 		/** Says whether the panes are one above the other as shown: always on a narrow screen. */
 		stacked: boolean;
-		/** Says a folder shows: its pane is the preview, the other the file clicked in it or nothing. */
-		folder: boolean;
-		/** Holds what each pane shows now, the clicked file (`detail`) among them. */
-		shown: [Pane | 'detail', Pane | 'detail'];
 		hidden: boolean;
 	} = $props();
 
 	const PANE_LABEL: Record<Pane, PlainKey> = {
+		files: 'app.paneFiles',
 		editor: 'app.paneEditor',
 		preview: 'app.preview',
 		outline: 'app.paneOutline',
@@ -61,15 +56,6 @@
 	function setPane(i: number, kind: Pane) {
 		panes = panes.with(i, kind) as [Pane, Pane];
 	}
-
-	/**
-	 * Shows the file clicked in a folder in pane `i`, or nothing there. The pane keeps what it held for
-	 * after the folder; one that held nothing takes the editor, as a second pane does by default.
-	 */
-	function setBeside(i: number, on: boolean) {
-		if (!on) setPane(i, 'none');
-		else if (panes[i] === 'none') setPane(i, 'editor');
-	}
 </script>
 
 <div
@@ -97,49 +83,25 @@
 		{/each}
 	</div>
 	{#each panes as pane, i (i)}
-		{#if folder}
-			<!-- Beside a folder: its pane is the preview, the other the file clicked in it or nothing. -->
-			<span
-				class="pane-picker"
-				use:tooltip={t('app.paneClickedFileTitle')}
+		<span class="pane-picker">
+			<select
+				id="pane-{i + 1}"
+				class="form-control"
+				aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
+				value={pane}
+				onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
 			>
-				<select
-					id="pane-{i + 1}"
-					class="form-control"
-					aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
-					value={shown[i]}
-					disabled={shown[i] === 'preview'}
-					onchange={(e) => setBeside(i, e.currentTarget.value === 'detail')}
-				>
-					{#if shown[i] === 'preview'}
-						<option value="preview">{t(PANE_LABEL.preview)}</option>
-					{:else}
-						<option value="detail">{t('app.paneClickedFile')}</option>
-						<option value="none">{t(PANE_LABEL.none)}</option>
-					{/if}
-				</select>
-			</span>
-		{:else}
-			<span class="pane-picker">
-				<select
-					id="pane-{i + 1}"
-					class="form-control"
-					aria-label={t(PANE_NAME[stacked ? 'stacked' : 'side'][i])}
-					value={pane}
-					onchange={(e) => setPane(i, e.currentTarget.value as Pane)}
-				>
-					{#each PANES as p (p)}
-						<!-- One pane always shows something. -->
-						<option
-							value={p}
-							disabled={p === 'none' && panes[1 - i] === 'none'}
-						>
-							{t(PANE_LABEL[p])}
-						</option>
-					{/each}
-				</select>
-			</span>
-		{/if}
+				{#each PANES as p (p)}
+					<!-- One pane always shows something. -->
+					<option
+						value={p}
+						disabled={p === 'none' && panes[1 - i] === 'none'}
+					>
+						{t(PANE_LABEL[p])}
+					</option>
+				{/each}
+			</select>
+		</span>
 	{/each}
 </div>
 
@@ -156,10 +118,6 @@
 			@media (width >= 48rem) {
 				display: flex;
 			}
-		}
-		/* Beside a folder: the folder's own pane, always its preview. */
-		.pane-picker select:disabled {
-			opacity: 0.6;
 		}
 	}
 </style>

@@ -1,16 +1,11 @@
 // Names the kinds of folder the preview shows as a table: an opened folder on disk, the examples
 // (their categories as folders), and the home page (made in home.ts). Folders keeps what shows and
 // asks its kind the rest: its name, rows, hints, what its rows do, what opening a file means.
-import {
-	loadExample,
-	type Example,
-	type ExampleGroup
-} from '@arbitrary-ui/examples';
+import type { ExampleGroup } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
-import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {
@@ -18,7 +13,6 @@ import type {
 	PickedCommands,
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
-import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import {
 	fileTableHints,
 	folderRows,
@@ -43,32 +37,21 @@ import {
 	type ShownFolder
 } from './folder-view';
 
-/** Describes a file read to show beside a folder's table. */
-export interface PeekRead {
-	text: string;
-	value?: unknown;
-	hints?: string;
-	css?: string;
-	name: string;
-}
-
 /** Describes what the page lends: its document, and how it opens what a folder names. */
 export interface FoldersHost {
 	/** Returns the editor's text. */
 	text(): string;
 	/** Returns the example the editor holds, '' for none. */
 	exampleId(): string;
-	/** Shows a folder's rows with `hints` in place of what showed, the document named `name`; the editor's text stays out of it. */
-	showListing(rows: unknown, hints: string, name: string): void;
-	/** Shows the folder's rows again, listed anew, and its hints where they changed. */
-	updateListing(rows: unknown, hints: string): void;
+	/** Brings the Files pane into view: beside the document, or in its place on a phone. */
+	showFilesPane(): void;
+	/** Shows the document in the Files pane's own place: a file opened with Shift. */
+	showDocumentHere(): void;
 	openDoc(at: Current): Promise<void>;
 	openExample(id: string): Promise<void>;
 	showFiles(read: ReadFile[], unreadable: SkippedFile[], folder?: string): void;
 	/** Asks for files to open, from a click. */
 	pickFiles(): Promise<void>;
-	/** Builds a document shown beside the table, as the preview would show it, read-only. */
-	peekDoc(read: PeekRead): ViewerDoc;
 	/** Returns the locale counts are written in: the reader's number format. */
 	numberLocale(): string | undefined;
 }
@@ -77,12 +60,8 @@ export interface FoldersHost {
 export interface KindHost {
 	readonly ws: Workspace;
 	readonly host: FoldersHost;
-	/** Holds what Enter and a click on a file do, the reader's pick: Shift does the other. */
-	readonly fileClick: 'beside' | 'open';
 	/** Shows `dir` of the folder `id`, in `mode` or the reader's. */
 	show(id: string, dir: string, mode?: FolderMode): void;
-	/** Shows the file at `path` of the folder `id` beside the table. */
-	peekAt(id: string, path: string): Promise<void>;
 	/** Asks for a folder to keep, and shows it. */
 	pickFolder(): Promise<void>;
 	/** Shows the settings page. */
@@ -114,11 +93,9 @@ export interface FolderKind {
 	picked?(rows: () => readonly FileRow[], at: ShownFolder): PickedCommands;
 	/** Builds what a folder does that shows as a group line of the tree; none where nothing shows as one. */
 	groups?(at: ShownFolder): GroupCommands;
-	/** Opens the file at `path` in place of the table. */
+	/** Opens the file at `path` as the document, in the preview. */
 	open(path: string): void;
-	/** Reads the file at `path` to show beside the table. */
-	read(path: string): Promise<PeekRead | undefined>;
-	/** Finds what a file shown beside the table names (`dir` its folder): a song, a picture; none in the examples. */
+	/** Finds a file its table names (`dir` its folder): a picture for its tile; none in the examples. */
 	localFile?(dir: string, path: string): Promise<Blob | undefined>;
 	/** Says how the address names `dir` shown in `mode`; undefined for the home page. */
 	place(dir: string, mode?: string): FolderPlace | undefined;
@@ -148,10 +125,11 @@ function doesFor(
 	changes: boolean
 ): FolderDoes {
 	return {
-		open: (path, beside) =>
-			beside ? inBackground(h.peekAt(kind.id, path)) : kind.open(path),
+		open: (path, here) => {
+			if (here) h.host.showDocumentHere();
+			kind.open(path);
+		},
 		enter: (path) => h.show(kind.id, path, at.mode),
-		fileClick: () => h.fileClick,
 		count: (n) => formatCount(n, h.host.numberLocale()),
 		...(changes && {
 			changes: {
@@ -185,16 +163,6 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 			folderPickedCommands(rows, doesFor(h, kind, at, true)),
 		groups: (at) => folderGroupCommands(at, doesFor(h, kind, at, true)),
 		open: (path) => inBackground(h.host.openDoc({ id, path })),
-		async read(path) {
-			const d = await h.ws.peek({ id, path });
-			return (
-				d && {
-					...d,
-					value: d.file?.value,
-					name: baseName(path)
-				}
-			);
-		},
 		localFile: (dir, path) => h.ws.fileFrom(id, dir, path),
 		place: (dir, mode) => ({
 			folder: kind.name(),
@@ -217,8 +185,7 @@ export interface ExamplesKind extends FolderKind {
  */
 export function examplesKind(
 	h: KindHost,
-	groups: ExampleGroup[],
-	all: Example[]
+	groups: ExampleGroup[]
 ): ExamplesKind {
 	const files = groups.flatMap((g) =>
 		g.examples.map((e) => ({
@@ -242,10 +209,6 @@ export function examplesKind(
 		open(path) {
 			const id = exampleAt(path);
 			if (id) inBackground(h.host.openExample(id));
-		},
-		async read(path) {
-			const e = all.find((x) => x.id === exampleAt(path));
-			return e && { ...(await loadExample(e)), name: e.file ?? e.id };
 		},
 		place: (dir, mode) => ({
 			examples: true,

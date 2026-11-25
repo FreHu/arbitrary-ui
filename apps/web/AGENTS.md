@@ -20,18 +20,19 @@ running + building: [docs/development.md](../../docs/development.md).
 - open file + its copy on disk (save, re-read on change, conflict with unsaved edits, file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
 - what a visit opens first (a linked example, file or folder, the home page, the last file again): `visitStart` in `visit-start.ts`; the page runs it.
-- what the address names (example, folder file, layout) + reading/writing it: `address.ts`. keeping it in step with what shows, and Back + Forward: `syncAddress` in `address-sync.svelte.ts`. a link's file whose folder can't be read yet, until it opens or something else shows: `WaitingLink` in `waiting-link.svelte.ts`, its banner `LinkedFileBar.svelte`.
-- home page (where app opens): every opened folder/file as big icons, folders first; then the app's own tiles (Open folder, Open files…, Examples, Settings) on a line of their own (`isHomeTile`, the viewer's `actionTiles`).
-  - settings page: `SettingsPage.svelte` (the viewer's `DisplaySettingsFields` + the app's own Folders section), shown over the home page while `Folders.settingsOpen`; anything shown closes it. the address names it `?settings`, so Back leaves it. the top bar's sliders button opens it too. no picking here or in the examples: their kinds give no `picked`, so the tiles have no Select items.
-  - folders as tables: `Folders` in `folders.svelte.ts` holds what shows: folder on show, file clicked beside table, files opened together, path above.
-    - table = folder's rows shown as a value, never editor text (page's `showValue`). reader's sorts, groups, columns kept per folder in localStorage, never written into the folder.
+- what the address names (Files' folder while it shows, the document while a pane shows it - an example or a folder's file -, the layout) + reading/writing it: `address.ts`. keeping it in step with what shows, and Back + Forward: `syncAddress` in `address-sync.svelte.ts`. a link's file whose folder can't be read yet, until it opens or something else shows: `WaitingLink` in `waiting-link.svelte.ts`, its banner `LinkedFileBar.svelte`.
+- the Files pane (`files`, a pane kind like the preview): browses folders - the home page, the examples, a folder opened - as a table, tree or icons. `FilesPane.svelte`: the folder's banners, toolbar, its rows in the viewer's `Preview`, Backspace up.
+  - a file clicked there opens as the document, in the preview beside Files (Shift: in Files' place, `documentInFilesPlace`); the folder stays. on a phone (narrow) the two take turns in one pane. which pane comes into view: `withFiles`, `withDocument` in `pane-layout.ts`.
+  - `Folders` in `folders.svelte.ts` holds what Files shows: the folder on show and its listing (rows, hints, name), files opened together, the path to each (`trail` for Files, `docTrail` for the document).
+    - listing = folder's rows shown as a value, never editor text. reader's sorts, groups, columns kept per folder in localStorage (`keepEdits`), never written into the folder.
   - what each kind of folder is + does (name, rows, hints, commands, opening a file, address): `folder-kinds.ts` (`FolderKind`; opened folder, examples), home page's in `home.ts`.
   - `folder-view.ts`: what a folder's rows do (commands on a row, on rows picked together).
-  - the table's toolbar (how it shows, what its files make together, New file, New folder): `FolderTools.svelte`. the bar over a file clicked beside it: `ClickedFileBar.svelte`.
-  - the path in the top bar (folders above what shows, else its name): `HeaderName.svelte`. the editor cursor's place beside it: `CursorPlace.svelte`. their small text, shown where the bar has room: `top-bar.css`.
+  - the table's toolbar (how it shows, what its files make together, New file, New folder): `FolderTools.svelte`.
+  - the path in the top bar (folders above what shows, else its name): `HeaderName.svelte`; the top bar names the open document while a pane shows one, else Files' folder (`headerTrail`); Files then shows its own path above its table (`FilesPane` `ownPath`). the editor cursor's place beside it: `CursorPlace.svelte`. their small text, shown where the bar has room: `top-bar.css`.
+- home page (where app opens, in Files): every opened folder/file as big icons, folders first; then the app's own tiles (Open folder, Open files…, Examples, Settings) on a line of their own (`isHomeTile`, the viewer's `actionTiles`). no picking here or in the examples: their kinds give no `picked`, so the tiles have no Select items.
+  - settings page: `SettingsPage.svelte` (the viewer's `DisplaySettingsFields`), shown over the main area while `Folders.settingsOpen`; anything shown closes it. the address names it `?settings`, so Back leaves it. the top bar's sliders button opens it too.
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
-- empty pane saying what will be there (large badge + explanation): `EmptyPane.svelte`.
 - strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centred`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in hints, labels, files beside the data).
 - editor tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`. read-only shared labels: `SharedLabels.svelte`. the Hints tab with its reference: `HintsPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
 - labels files beside what's open, which one the Labels tab edits, what they word: `labels-files.svelte.ts` (`LabelsFiles`).
@@ -55,7 +56,7 @@ running + building: [docs/development.md](../../docs/development.md).
 
 **Other app parts**
 
-- status bar (find box, its list of matches above, plugins' items, What's new): `routes/app/StatusBar.svelte`. the page picks which find it drives: the document's, or the clicked file's.
+- status bar (find box, its list of matches above, plugins' items, What's new): `routes/app/StatusBar.svelte`. the page picks which find it drives: the folder's in Files, or the document's (`atFiles`).
 - status bar version + **What's new**: `src/web/changelog/` (reads `CHANGELOG.md`). what a browser has shown kept in `localStorage`; first visit marks nothing new.
 - freeze recorder (breadcrumbs + heartbeat in page, record kept by worker, reported next load): `src/web/debug/`. the banner reporting it + the recorder's start: `routes/app/FreezeReport.svelte`. dev server's sink for the report: `scripts/freeze-sink.ts` (repo root).
 - a rejected promise nothing handled -> a toast: `src/web/say-unhandled.ts`.

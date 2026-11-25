@@ -35,8 +35,9 @@
 	};
 </script>
 
-{#if folders.modesAt}
-	{@const at = folders.modesAt}
+{#if folders.onShow}
+	{@const at = folders.onShow}
+	{@const tg = folders.togetherOn}
 	<div
 		class="folder-modes"
 		role="group"
@@ -55,17 +56,16 @@
 				{label}
 			</button>
 		{/each}
-		<!-- What its files make together: a click shows it here, Shift beside the table. -->
+		<!-- What its files make together: a click opens it as the document, in the preview. -->
 		{#each folders.togetherTypes as type (type)}
 			{@const together = type.together!}
 			{@const Icon = iconFor(together.icon)}
 			<button
 				class="segment small-label together-mode"
-				aria-pressed={at.type === type}
+				aria-pressed={tg?.type === type && tg.id === at.id && tg.dir === at.dir}
 				aria-label={together.label(folders.name(at.id))}
 				use:tooltip={together.title()}
-				onclick={(e) =>
-					inBackground(folders.openTogether(at.id, at.dir, type, e.shiftKey))}
+				onclick={() => inBackground(folders.openTogether(at.id, at.dir, type))}
 			>
 				{#if Icon}<span
 						class="mode-icon"

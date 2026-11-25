@@ -52,14 +52,6 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
-  # Display setting: what a click on a file in a folder shown in the preview does.
-  fileClick: 'Click on a file in a folder'
-  # Tooltip of that setting.
-  fileClickTitle: 'Shift-click does the other'
-  # Choice of that setting: the file shows read-only beside the folder, which stays.
-  fileClickBeside: 'Shows it beside the folder'
-  # Choice of that setting: the file opens in place of the folder, in the preview and the editor.
-  fileClickOpen: 'Opens it'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Home'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
@@ -74,16 +66,6 @@ app:
   iconsLarge: 'L'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Large icons'
-  # Button over a file shown beside a folder's table: opens it as the document, in the preview and the editor.
-  detailOpen: 'Open'
-  # Icon button over a file shown beside a folder's table: puts it away, and the pane shows what it did before.
-  detailClose: 'Close'
-  # The pane beside a folder's table, as its pane picker names it: it shows the file clicked in the table.
-  paneClickedFile: 'Clicked file'
-  # Tooltip on that pane picker, which can't be changed while a folder shows.
-  paneClickedFileTitle: 'Beside a folder this pane shows the file you click: there is no text to edit or outline'
-  # In that pane before a file is clicked. {click} is what a plain click does: beside (shows it here) or open (opens it in place).
-  detailEmpty: '{click, select, beside {Click a file to see it here; Shift-click opens it.} open {Shift-click a file to see it here; a click opens it.} other {Shift-click a file to see it here; a click opens it.}}'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Folder path'
   # Screen-reader name of the buttons that pick how a folder shows: Details or Tree.
@@ -339,6 +321,8 @@ app:
   paneBottom: 'Bottom pane'
   # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
   paneEditor: 'Editor'
+  # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
+  paneFiles: 'Files'
   # Screen-reader name of the dropdown that picks what the left pane shows.
   paneLeft: 'Left pane'
   # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
@@ -1497,8 +1481,6 @@ settings:
   sectionTables: 'Tables'
   # Section of the settings: whether images and sounds load from the web.
   sectionPrivacy: 'Privacy'
-  # Section of the settings in the web app: what a click on a file in a folder does.
-  sectionFolders: 'Folders'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
   dataFormat: 'Number and date format'
@@ -1591,8 +1573,8 @@ folders:
   newFolderName: 'Name of the new folder'
   # Menu item on a file or folder in a folder's table, and on a home page tile: opens it (a folder shows in place). A verb.
   open: 'Open'
-  # Menu item on a file in a folder's table: shows it read-only beside the table, which stays.
-  showBeside: 'Show beside'
+  # Item in a file's menu in Files, also Shift+Enter and a Shift-click: opens the file in the Files pane's own place, rather than beside it.
+  openHere: 'Open here'
   # Menu item on a file or folder in a folder's table: copies its path from the opened folder
   # (docs/setup.md); the browser can't tell the app where that folder is on disk.
   copyPath: 'Copy path'

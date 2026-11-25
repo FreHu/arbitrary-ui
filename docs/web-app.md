@@ -16,7 +16,7 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 ## Panes
 
-The app has two panes. Each one shows the editor, the preview, an outline of the data as written, or its structure.
+The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or its structure. On a phone the app shows one pane at a time.
 
 **Alt+R** gives the keyboard to the line between the panes. The arrow keys along it resize them. The arrows across it move the pane you last clicked in to that side, so Right, Down, Left and Up take it round the window.
 
@@ -42,7 +42,9 @@ In the data, **Go to…** lists every object something refers to, the most refer
 
 ## Folders
 
-An opened folder stays on the home page and lists as a table or a tree. It works as a file manager: you can open, create, rename, duplicate and delete files. A file's hints and other settings move with it.
+The **Files** pane browses folders: the home page, the examples and the folders you opened, as a table, a tree or icons. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's hints and other settings move with it.
+
+A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. While the file is beside it, Files shows its own folder's path above it.
 
 When another program is writing to a file, the view follows along.
 

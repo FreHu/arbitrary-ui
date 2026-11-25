@@ -1,0 +1,112 @@
+<script lang="ts">
+	/**
+	 * Shows the Files pane: the folder being browsed (the home page, the examples, a folder opened) as
+	 * a table or icons of its files, with why something in it failed and what is still being listed
+	 * over it. A file opened from it becomes the document, in the preview; the folder stays here.
+	 * What the reader changes in its table (a sort, a group) is kept for that folder in this browser.
+	 */
+	import { parseHints } from '@arbitrary-ui/core/infer/hints';
+	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
+	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
+	import Banner from './Banner.svelte';
+	import FolderTools from './FolderTools.svelte';
+	import HeaderName from './HeaderName.svelte';
+	import type { Folders } from './folders.svelte.ts';
+	import { HOME_FOLDER } from './folder-view';
+	import { isHomeTile } from './home';
+
+	let {
+		folders,
+		settings,
+		reveal,
+		ownPath,
+		onkeydown
+	}: {
+		folders: Folders;
+		/** Shows the folder's path over the table: the top bar names the document open beside it. */
+		ownPath: boolean;
+		/** Holds how the document shows: the table takes its number format, paging and theme. */
+		settings: ViewerSettings;
+		/** Holds what to bring into view: the match the status bar's find went to. */
+		reveal?: Reveal;
+		/** Takes the keys the table leaves: Backspace goes up a folder. */
+		onkeydown: (e: KeyboardEvent) => void;
+	} = $props();
+
+	const listing = $derived(folders.listing);
+	const onShow = $derived(folders.onShow);
+	const hints = $derived(parseHints(listing?.hints ?? '{}').hints);
+
+	/** Holds what the reader changed in the table, kept once they stop for a moment. */
+	let edits = $state.raw<HintEdit[]>([]);
+	$effect(() => {
+		const now = edits;
+		if (!now.length) return;
+		const id = setTimeout(() => folders.keepEdits(now), 300);
+		return () => clearTimeout(id);
+	});
+</script>
+
+{#snippet folderTools()}
+	<FolderTools {folders} />
+{/snippet}
+
+{#if ownPath && folders.trail.length}
+	<div class="files-path">
+		<HeaderName
+			{folders}
+			trail={folders.trail}
+		/>
+	</div>
+{/if}
+{#if folders.failure}
+	<Banner tone="warn">{folders.failure}</Banner>
+{/if}
+{#each folders.notices as notice (notice)}
+	<Banner tone="note">{notice}</Banner>
+{/each}
+<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
+<!-- Backspace comes from what has focus inside: a row. -->
+<!-- svelte-ignore a11y_no_static_element_interactions -->
+<div
+	class="preview-scroll"
+	{onkeydown}
+>
+	{#if listing && onShow}
+		<!-- A row's name opens by its commands (Enter, a click); a click they don't take (Ctrl) opens nothing. -->
+		<Preview
+			value={listing.rows}
+			{hints}
+			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}
+			tableTools={onShow.id === HOME_FOLDER ? undefined : folderTools}
+			onviewedits={(e) => (edits = e)}
+			openLink={() => ({ failed: true })}
+			rowCommands={folders.rowCommands}
+			pickedCommands={folders.pickedCommands}
+			groupCommands={folders.groupCommands}
+			format={settings.format}
+			paging={settings.paging}
+			theme={settings.theme}
+			{reveal}
+			ownSearch={false}
+			localFile={(path) => folders.inShownFolder(onShow, path)}
+			class="preview-fill"
+		/>
+	{/if}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* The folder's path, over its table while the top bar names the document beside it. */
+		.files-path {
+			flex-shrink: 0;
+			padding: 0.375rem 0.625rem;
+			border-bottom: 1px solid var(--color-line);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+	}
+</style>

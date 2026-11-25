@@ -1,10 +1,15 @@
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { load } from '@arbitrary-ui/core/input/storage';
 
-/** Names what a pane of the main area shows; 'none' leaves the pane out. */
-export type Pane = 'editor' | 'preview' | 'outline' | 'structure' | 'none';
+/**
+ * Names what a pane of the main area shows: the folder being browsed (`files`), or the open document
+ * as text, rendered, outlined or as its structure; 'none' leaves the pane out.
+ */
+export type Pane =
+	'files' | 'editor' | 'preview' | 'outline' | 'structure' | 'none';
 
 export const PANES: Pane[] = [
+	'files',
 	'editor',
 	'preview',
 	'outline',
@@ -92,6 +97,61 @@ function initialPanes(stored: StoredLayout, wide: boolean): [Pane, Pane] {
 	const old = OLD_LAYOUT[stored.layout ?? ''];
 	if (old) return old;
 	return wide ? ['preview', 'editor'] : ['none', 'preview'];
+}
+
+/**
+ * Returns the panes with Files shown, where a folder opens: as they are where one shows it; on a
+ * narrow screen in place of the pane that shows, as the two take turns there; else first, in place
+ * of the empty pane, of the editor (a folder's listing has no text), or of the pane other than `keep`.
+ */
+export function withFiles(
+	panes: [Pane, Pane],
+	narrow: boolean,
+	keep: 0 | 1
+): [Pane, Pane] {
+	if (panes.includes('files')) return panes;
+	if (narrow) return inShownPane(panes, 'files');
+	// Files first (left, or on top), as a file manager has it; the pane that stays after it.
+	const out = [panes.indexOf('none'), panes.indexOf('editor'), 1 - keep].find(
+		(i) => i >= 0
+	)!;
+	return ['files', panes[1 - out]];
+}
+
+/**
+ * Returns the panes with the open document shown, where it opens: as they are where a pane shows
+ * it already (the editor, the preview, the outline, the structure); else the preview, on a narrow
+ * screen in place of Files, else in the empty pane or in place of the pane other than `keep`.
+ */
+export function withDocument(
+	panes: [Pane, Pane],
+	narrow: boolean,
+	keep: 0 | 1
+): [Pane, Pane] {
+	if (panes.some((p) => p !== 'none' && p !== 'files')) return panes;
+	if (narrow) return inShownPane(panes, 'preview');
+	// Beside Files alone: Files first, the document after it.
+	if (panes.includes('files') && panes.includes('none'))
+		return ['files', 'preview'];
+	return withPane(panes, 'preview', keep);
+}
+
+/**
+ * Returns the panes with the preview in Files' place, for a file opened there (Shift-click): the
+ * other pane stays, unless it was the preview too, which then goes.
+ */
+export function documentInFilesPlace(panes: [Pane, Pane]): [Pane, Pane] {
+	const at = panes.indexOf('files');
+	if (at < 0) return panes;
+	const other = panes[1 - at] === 'preview' ? 'none' : panes[1 - at];
+	return panes.with(at, 'preview').with(1 - at, other) as [Pane, Pane];
+}
+
+/** Puts `kind` in place of the pane that shows, where one alone does: a phone's one pane at a time. */
+function inShownPane(panes: [Pane, Pane], kind: Pane): [Pane, Pane] {
+	const shown = panes.filter((p) => p !== 'none');
+	if (shown.length !== 1) return withPane(panes, kind);
+	return panes.with(panes.indexOf(shown[0]), kind) as [Pane, Pane];
 }
 
 /**
