@@ -1,6 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
 /// <reference path="./papaparse.d.ts" />
 import Papa from 'papaparse';
+import { isDateText } from './date-text';
 import { readerKindOf } from './file-names';
 import { BOOLEAN, NUMBER } from './guards';
 import { EACH, pathPattern, type Hint, type Hints, type Path } from './hints';
@@ -467,7 +468,10 @@ function unclosed(found: (QuoteLine & { kind: QuoteMark['kind'] })[]) {
 	return open ? { unclosedQuote: { row: open.row, line: open.line } } : {};
 }
 
-export function parseDelimited(text: string): Delimited {
+export function parseDelimited(
+	text: string,
+	options: ReadOptions = {}
+): Delimited {
 	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
 		delimitedCells(text);
 	const { preamble } = cells;
@@ -485,16 +489,17 @@ export function parseDelimited(text: string): Delimited {
 	if (table && Object.keys(problems).length) problems.table = table;
 	const quoted = quotedEmpties(text, body, delimiter);
 	return {
-		...typedRows(
-			head,
-			body,
-			delimiter,
+		...typedRows(head, body, delimiter, {
+			...options,
 			separators,
-			quoted && ((r, c) => quoted.has(cellId(r, c)))
-		),
+			emptyText: quoted && ((r, c) => quoted.has(cellId(r, c)))
+		}),
 		delimiter,
 		...(Object.keys(problems).length ? { problems } : {}),
-		...(preamble && { details: detailsOf(preamble, delimiter), table })
+		...(preamble && {
+			details: detailsOf(preamble, delimiter, options),
+			table
+		})
 	};
 }
 
@@ -538,14 +543,15 @@ function quotedEmpties(
  */
 function detailsOf(
 	preamble: Preamble,
-	delimiter: string
+	delimiter: string,
+	options: ReadOptions
 ): Record<string, unknown> {
 	const { details } = preamble;
 	return typedRows(
 		details.map((d) => d.name),
 		[details.map((d) => d.value)],
 		delimiter,
-		[]
+		{ ...options, separators: [] }
 	).rows[0];
 }
 
@@ -593,34 +599,74 @@ export interface TypedRows {
 }
 
 /**
+ * Lists the words exporters write for a missing value: `NULL` (SQL Server Management Studio), `\N`
+ * (MySQL, PostgreSQL's text format), `NA` (R), `#N/A` and `N/A` (Excel, people), `NaN`, `None` and
+ * `<NA>` (pandas, Python). A subset of what pandas reads as missing by default.
+ */
+export const MISSING_WORDS: readonly string[] = [
+	'NULL',
+	'null',
+	'\\N',
+	'NA',
+	'N/A',
+	'n/a',
+	'#N/A',
+	'NaN',
+	'nan',
+	'None',
+	'<NA>'
+];
+
+/** Says how a table's text cells are read; each unset as for a CSV nobody configured. */
+export interface ReadOptions {
+	/**
+	 * Lists the cells that mean a missing value in a column of numbers, dates or true and false, beside
+	 * an empty one (MISSING_WORDS). A column of text keeps them as written.
+	 */
+	missing?: readonly string[];
+}
+
+/**
+ * Says how typedRows reads cells: `separators`, the list separators a column may use; `emptyText`, the
+ * empty cells that hold an empty text rather than nothing (quotedEmpties).
+ */
+export interface TypingOptions extends ReadOptions {
+	separators?: readonly string[];
+	emptyText?: (row: number, column: number) => boolean;
+}
+
+/**
  * Turns text cells under a header into rows of objects, each column typed as a whole (see Delimited):
- * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator;
- * `separators`, the list separators a column may use; `emptyText`, the empty cells that hold an
- * empty text rather than nothing (quotedEmpties).
+ * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator.
  */
 export function typedRows(
 	head: string[],
 	body: (string | undefined)[][],
 	delimiter: string,
-	separators: readonly string[] = LIST_SEPARATORS,
-	emptyText?: (row: number, column: number) => boolean
+	{
+		separators = LIST_SEPARATORS,
+		emptyText,
+		missing = MISSING_WORDS
+	}: TypingOptions = {}
 ): TypedRows {
 	const names = headerNames(head);
 	const cells = trimmedColumns(body, names.length, emptyText);
 	const lists = separators.filter((s) => s !== delimiter);
+	const words = new Set(missing);
 	const decimals: Record<string, number> = {};
 	const columns = cells.map((c, i) => {
-		const typed = convert(
+		const { values, filled } = convert(
 			c,
 			body,
 			i,
 			delimiter,
 			lists,
-			namesWrittenAsIs(names[i])
+			namesWrittenAsIs(names[i]),
+			words
 		);
-		const d = writtenDecimals(c.filled, typed);
+		const d = writtenDecimals(filled, values);
 		if (d !== undefined) decimals[names[i]] = d;
-		return typed;
+		return values;
 	});
 	const rows = body.map((_, r) => recordOf(names, (c) => columns[c][r]));
 	// A number written with more digits than its double holds keeps them beside it (written-digits.ts).
@@ -793,21 +839,25 @@ function versionsByValue(filled: string[]): boolean {
 
 const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;
 
-/** Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. */
-function convert(
-	{ trimmed, filled, padded }: Cells,
-	body: (string | undefined)[][],
-	i: number,
-	delimiter: string,
-	separators: readonly string[],
-	asWritten: boolean
+/** Reads each filled cell of `trimmed` with `f`, in place; blanks stay missing. */
+function eachFilled(
+	trimmed: unknown[],
+	f: (c: string, r: number) => unknown
 ): unknown[] {
-	/** Reads each filled cell, trimmed, with `f`, in place; blanks stay missing. */
-	const each = (f: (c: string, r: number) => unknown) => {
-		for (let r = 0; r < trimmed.length; r++)
-			if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
-		return trimmed;
-	};
+	for (let r = 0; r < trimmed.length; r++)
+		if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
+	return trimmed;
+}
+
+/**
+ * Reads a column as numbers, dates or true and false when every filled cell reads as one; else
+ * undefined, `trimmed` untouched. Read, `trimmed` may hold the values.
+ */
+function typedColumn(
+	{ trimmed, filled }: Pick<Cells, 'trimmed' | 'filled'>,
+	delimiter: string,
+	asWritten: boolean
+): unknown[] | undefined {
 	if (!asWritten && !versionsByValue(filled)) {
 		const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
 		if (numbers) return numbers;
@@ -821,20 +871,67 @@ function convert(
 		const local = localNumbers(filled, { commaDecimal: delimiter !== ',' });
 		if (local) {
 			let i = 0;
-			return each(() => local[i++]);
+			return eachFilled(trimmed, () => local[i++]);
 		}
 	}
 	if (!asWritten) {
 		const dates = numericDates(filled);
 		if (dates) {
 			let i = 0;
-			return each(() => dates[i++]);
+			return eachFilled(trimmed, () => dates[i++]);
 		}
 	}
-	const booleans = readAll(trimmed, (c) =>
+	return readAll(trimmed, (c) =>
 		BOOLEAN.test(c) ? c.toLowerCase() === 'true' : NO
 	);
-	if (booleans) return booleans;
+}
+
+/**
+ * Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. A column that
+ * reads as numbers, dates or true and false once the cells in `missing` are left out reads so, those
+ * cells missing; one with nothing else stays text (`NA` is Namibia too). Returns the values, and the
+ * filled cells they were read from.
+ */
+function convert(
+	{ trimmed, filled, padded }: Cells,
+	body: (string | undefined)[][],
+	i: number,
+	delimiter: string,
+	separators: readonly string[],
+	asWritten: boolean,
+	missing: ReadonlySet<string>
+): { values: unknown[]; filled: string[] } {
+	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
+	const typed = typedColumn({ trimmed, filled }, delimiter, asWritten);
+	if (typed) return { values: typed, filled };
+	const known = missing.size ? filled.filter((c) => !missing.has(c)) : filled;
+	if (known.length && known.length < filled.length) {
+		const blanked = trimmed.map((c) =>
+			typeof c === 'string' && missing.has(c) ? undefined : c
+		);
+		const values = typedColumn(
+			{ trimmed: blanked, filled: known },
+			delimiter,
+			asWritten
+		);
+		if (values) return { values, filled: known };
+		// ISO dates stay text, which the renderer reads as dates: the words among them are missing too.
+		if (known.every(isDateText)) return { values: blanked, filled: known };
+	}
+	return {
+		values: textColumn({ trimmed, filled, padded }, body, i, separators),
+		filled
+	};
+}
+
+/** Reads a column that is no numbers, dates or true and false: lists, else text. Overwrites `trimmed`. */
+function textColumn(
+	{ trimmed, filled, padded }: Cells,
+	body: (string | undefined)[][],
+	i: number,
+	separators: readonly string[]
+): unknown[] {
+	const each = (f: (c: string, r: number) => unknown) => eachFilled(trimmed, f);
 	const sep = listSeparator(filled, separators);
 	if (sep)
 		return each((c) =>

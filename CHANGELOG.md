@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- A CSV column of numbers or dates with `NULL`, `NA` or `\N` in some cells still reads as numbers or dates, those cells missing.
 - An empty file opens, in the editor, where it used to leave the page as it was.
 - A CSV that writes both `""` and empty cells, as PostgreSQL exports do, reads `""` as an empty text and an empty cell as a missing value.
 - Copied and downloaded CSV writes an empty text as `""` and a missing value as nothing, so the two read back apart, as PostgreSQL writes them.

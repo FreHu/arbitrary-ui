@@ -47,7 +47,7 @@ for (const n of [10_000, 100_000]) {
 					papa();
 				}),
 				bench('typedRows alone (ours: typing columns, building rows)', () => {
-					typedRows(head, body, ',', separators);
+					typedRows(head, body, ',', { separators });
 				}),
 				bench('parseResponse (JSON tried first, then CSV)', () => {
 					parseResponse(csv);

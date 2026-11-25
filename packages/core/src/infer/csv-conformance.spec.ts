@@ -450,8 +450,8 @@ describe('missing values', () => {
 		]);
 	});
 
-	it.fails.each(['NULL', '\\N', 'NA', 'N/A', '#N/A'])(
-		'%s among numbers is missing, and the column still reads',
+	it.each(['NULL', '\\N', 'NA', 'N/A', '#N/A'])(
+		'%s among numbers or ISO dates is missing, and the column still reads',
 		(word) => {
 			const { rows } = parseDelimited(NUMBERS(word));
 			expect(rows[0].amount).toBe(12.5);
@@ -459,11 +459,42 @@ describe('missing values', () => {
 		}
 	);
 
+	it('among dates written as digits, and true and false', () => {
+		expect(
+			parseDelimited('d,ok\n15.03.2024,true\nNULL,NULL\n16.03.2024,false\n')
+				.rows
+		).toEqual([
+			{ d: '2024-03-15', ok: true },
+			{},
+			{ d: '2024-03-16', ok: false }
+		]);
+	});
+
 	it('a column of nothing but NA stays text: it may be Namibia', () => {
 		expect(parseDelimited('country,n\nNA,1\nNA,2\n').rows[0]).toEqual({
 			country: 'NA',
 			n: 1
 		});
+	});
+
+	it('a column of text keeps the words as written: None is an answer', () => {
+		expect(parseDelimited('allergies,n\nNone,1\nNuts,2\n').rows[0]).toEqual({
+			allergies: 'None',
+			n: 1
+		});
+	});
+
+	it('reads the words given in place of the usual ones', () => {
+		const dash = 'a,b\n1,-\n2,3\n';
+		expect(parseDelimited(dash, { missing: ['-'] }).rows).toEqual([
+			{ a: 1 },
+			{ a: 2, b: 3 }
+		]);
+		expect(parseDelimited(dash).rows[1]).toEqual({ a: 2, b: '3' });
+		// NA left out of the words: a column with it is text.
+		expect(
+			parseDelimited('a,b\n1,NA\n2,3\n', { missing: ['-'] }).rows[1]
+		).toEqual({ a: 2, b: '3' });
 	});
 
 	it('a file that quotes every field means nothing by "": empty cells are missing', () => {

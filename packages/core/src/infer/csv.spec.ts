@@ -250,7 +250,7 @@ describe('written decimals', () => {
 	it('none where the decimals differ, there are none, or the column isn’t numbers', () => {
 		expect(decimals('a\n12.5\n3.25\n')).toEqual({});
 		expect(decimals('a\n12\n3\n')).toEqual({});
-		expect(decimals('a\n1.50\nn/a\n')).toEqual({});
+		expect(decimals('a\n1.50\nabout 2\n')).toEqual({});
 		// Versions, kept as text.
 		expect(decimals('version\n1.10\n1.20\n')).toEqual({});
 	});
