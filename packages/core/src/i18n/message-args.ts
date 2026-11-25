@@ -701,7 +701,6 @@ export interface MessageArgs {
 	'table.chooseColumnsHidden': { columns: string | number };
 	'table.chooseColumnsMore': { count: number; n: string | number };
 	'table.chooseColumnsWithHidden': { count: number; n: string | number };
-	'table.clearSelection': never;
 	'table.closeSearch': never;
 	'table.collapseAll': never;
 	'table.collapseAllTitle': never;

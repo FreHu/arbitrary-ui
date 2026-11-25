@@ -1617,8 +1617,6 @@ table:
   # Screen-reader name of the choose-columns button while some columns are hidden: the button
   # shows {n}, the count, beside its icon, and the name must contain what it shows.
   chooseColumnsWithHidden: '{count, plural, other {Choose columns, {n} hidden}}'
-  # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
-  clearSelection: 'Clear'
   # Screen-reader name of the button that closes the table's search box.
   closeSearch: 'Close search'
   # Heading of a column converted to another currency. {column} is the original heading, {currency}

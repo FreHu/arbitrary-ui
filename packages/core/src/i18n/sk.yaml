@@ -1518,8 +1518,6 @@ table:
       one {Vybrať stĺpce, {n} skrytý}
       few {Vybrať stĺpce, {n} skryté}
       other {Vybrať stĺpce, {n} skrytých}}
-  # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
-  clearSelection: 'Zrušiť výber'
   # Screen-reader name of the button that closes the table's search box.
   closeSearch: 'Zavrieť hľadanie'
   # Heading of a column converted to another currency. {column} is the original heading, {currency}

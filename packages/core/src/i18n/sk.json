@@ -652,7 +652,6 @@
 	"table.chooseColumnsHidden": "Skryté: {columns}",
 	"table.chooseColumnsMore": "{count, plural,\n  one {{n} ďalší}\n  few {{n} ďalšie}\n  other {{n} ďalších}}",
 	"table.chooseColumnsWithHidden": "{count, plural,\n  one {Vybrať stĺpce, {n} skrytý}\n  few {Vybrať stĺpce, {n} skryté}\n  other {Vybrať stĺpce, {n} skrytých}}",
-	"table.clearSelection": "Zrušiť výber",
 	"table.closeSearch": "Zavrieť hľadanie",
 	"table.convertedColumn": "{column} ({currency})",
 	"table.convertedColumnNoCurrency": "{column} (prevedené)",

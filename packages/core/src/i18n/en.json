@@ -652,7 +652,6 @@
 	"table.chooseColumnsHidden": "Hidden: {columns}",
 	"table.chooseColumnsMore": "{count, plural, other {{n} more}}",
 	"table.chooseColumnsWithHidden": "{count, plural, other {Choose columns, {n} hidden}}",
-	"table.clearSelection": "Clear",
 	"table.closeSearch": "Close search",
 	"table.convertedColumn": "{column} ({currency})",
 	"table.convertedColumnNoCurrency": "{column} (converted)",

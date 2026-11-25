@@ -1521,8 +1521,6 @@ table:
       few {Вибрати стовпці, {n} приховані}
       many {Вибрати стовпці, {n} прихованих}
       other {Вибрати стовпці, {n} прихованого}}
-  # Button in the selection bar: deselects all selected rows. 'Clear' is a verb.
-  clearSelection: 'Скасувати вибір'
   # Screen-reader name of the button that closes the table's search box.
   closeSearch: 'Закрити пошук'
   # Heading of a column converted to another currency. {column} is the original heading, {currency}

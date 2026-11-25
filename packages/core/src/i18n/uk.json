@@ -652,7 +652,6 @@
 	"table.chooseColumnsHidden": "Приховано: {columns}",
 	"table.chooseColumnsMore": "{count, plural, other {ще {n}}}",
 	"table.chooseColumnsWithHidden": "{count, plural,\n  one {Вибрати стовпці, {n} прихований}\n  few {Вибрати стовпці, {n} приховані}\n  many {Вибрати стовпці, {n} прихованих}\n  other {Вибрати стовпці, {n} прихованого}}",
-	"table.clearSelection": "Скасувати вибір",
 	"table.closeSearch": "Закрити пошук",
 	"table.convertedColumn": "{column} ({currency})",
 	"table.convertedColumnNoCurrency": "{column} (конвертовано)",
