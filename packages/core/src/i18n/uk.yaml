@@ -1015,9 +1015,9 @@ menu:
   expandTitle: 'Відкрити цей стовпець у всіх рядках'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Фільтрувати'
-  filterOnly: 'Лише це значення'
+  filterOnly: 'Лише це'
   filterOnlyTitle: 'Залишити лише елементи з «{value}»'
-  filterWithout: 'Без цього значення'
+  filterWithout: 'Крім цього'
   filterWithoutTitle: 'Пропустити елементи з «{value}»'
   filterClear: 'Скинути'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →

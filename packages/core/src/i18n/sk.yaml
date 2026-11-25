@@ -1008,9 +1008,9 @@ menu:
   expandTitle: 'Otvoriť tento stĺpec na všetkých riadkoch'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Filter'
-  filterOnly: 'Len táto hodnota'
+  filterOnly: 'Len táto'
   filterOnlyTitle: 'Ponechať len položky s „{value}“'
-  filterWithout: 'Bez tejto hodnoty'
+  filterWithout: 'Okrem tejto'
   filterWithoutTitle: 'Vynechať položky s „{value}“'
   filterClear: 'Zrušiť'
   # Tooltip of the graph item in a column's menu (the item's label is e.g. Graph: Origin →

@@ -151,30 +151,30 @@ describe('the orders table', () => {
 			const lines = await openCellMenu('city');
 			expect(lines.slice(1, 5)).toEqual([
 				'Filter:',
-				'  Only this value',
-				'  Without this value',
+				'  Only this',
+				'  Except this',
 				'  Clear (off)'
 			]);
 			// The value is named once, in the tooltips.
-			expect(titleOf('Only this value')).toBe('Keep only items with “Vienna”');
-			expect(titleOf('Without this value')).toBe(
+			expect(titleOf('Only this')).toBe('Keep only items with “Vienna”');
+			expect(titleOf('Except this')).toBe(
 				'Leave out items with “Vienna”'
 			);
-			await choose('Only this value');
+			await choose('Only this');
 			await expect
 				.poll(() => column('city'))
 				.toEqual(['Vienna', 'Vienna', 'Vienna']);
 
 			// Leaving out the one value kept would leave nothing: it starts from every value.
 			await openCellMenu('city');
-			await choose('Without this value');
+			await choose('Except this');
 			await expect.poll(() => column('city')).toHaveLength(5);
 			expect(column('city')).not.toContain('Vienna');
 
 			// A second value left out adds to the first.
 			const next = column('city')[0]!;
 			await openCellMenu('city');
-			await choose('Without this value');
+			await choose('Except this');
 			await expect
 				.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
 				.toBe(false);
@@ -192,14 +192,14 @@ describe('the orders table', () => {
 		it('a number or a date can be left out too, though its filter is a range', async () => {
 			expect((await openCellMenu('items')).slice(1, 5)).toEqual([
 				'Filter:',
-				'  Only this value',
-				'  Without this value',
+				'  Only this',
+				'  Except this',
 				'  Clear (off)'
 			]);
 			await closeMenu();
 			const first = column('createdAt')[0];
 			await openCellMenu('createdAt');
-			await choose('Without this value');
+			await choose('Except this');
 			await expect.poll(() => column('createdAt')).toHaveLength(7);
 			expect(column('createdAt')).not.toContain(first);
 		});
@@ -209,7 +209,7 @@ describe('the orders table', () => {
 			expect((await openMenu('City')).join('\n')).not.toMatch(/^Filter:/m);
 			await closeMenu();
 			await openCellMenu('city');
-			await choose('Only this value');
+			await choose('Only this');
 			const lines = await openMenu('City');
 			expect(lines.slice(1, 3)).toEqual(['Filter:', '  Clear']);
 			await closeMenu();

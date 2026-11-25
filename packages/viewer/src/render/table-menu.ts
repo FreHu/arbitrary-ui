@@ -15,6 +15,7 @@ import IconCornerDownRight from '~icons/lucide/corner-down-right';
 import IconDownload from '~icons/lucide/download';
 import IconEyeOff from '~icons/lucide/eye-off';
 import IconFunnel from '~icons/lucide/funnel';
+import IconFunnelX from '~icons/lucide/funnel-x';
 import IconGroup from '~icons/lucide/group';
 import IconListChecks from '~icons/lucide/list-checks';
 import IconMaximize from '~icons/lucide/maximize';
@@ -102,6 +103,7 @@ export function filterItem(o: {
 			},
 			{
 				label: t('menu.filterWithout'),
+				icon: IconFunnelX,
 				title: t('menu.filterWithoutTitle', { value }),
 				onclick: o.cell.without
 			}

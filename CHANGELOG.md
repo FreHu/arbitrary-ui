@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- A cell's menu filters with Only this and Except this, the second with an icon of its own.
 - The Structure pane is called Diagram: it draws the data itself too, not only its structure.
 - Under each heading of a longer table, a strip shows how the column's values divide up; a click filters to a part.
 - A table's search waits for a pause in typing, so a word redraws the table once; Enter searches at once.

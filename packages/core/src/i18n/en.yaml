@@ -1079,13 +1079,13 @@ menu:
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Filter'
   # Option in the Filter line of a cell's right-click menu: show only rows with the right-clicked
-  # value.
-  filterOnly: 'Only this value'
+  # value. 'this' is that value, named in the tooltip; keep it short, it sits beside 'Except this'.
+  filterOnly: 'Only this'
   # Tooltip of filterOnly. {value} is the cell's value as shown, e.g. Keep only rows with “Prague”.
   filterOnlyTitle: 'Keep only items with “{value}”'
   # Option in the Filter line of a cell's right-click menu: show every row but those with the
-  # right-clicked value.
-  filterWithout: 'Without this value'
+  # right-clicked value. 'this' is that value, as in 'Only this'.
+  filterWithout: 'Except this'
   # Tooltip of filterWithout. {value} is the cell's value as shown, e.g. Leave out rows with
   # “Prague”.
   filterWithoutTitle: 'Leave out items with “{value}”'

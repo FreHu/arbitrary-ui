@@ -38,7 +38,7 @@ describe('the view as edits to the hints', () => {
 		const edits = await showReporting(orders);
 		expect(edits()).toEqual([]);
 		await userEvent.click(heading('Items').querySelector('button')!);
-		await fromCell('city', 'Only this value');
+		await fromCell('city', 'Only this');
 		await expect.poll(edits).toEqual([
 			{
 				pattern: '$',
