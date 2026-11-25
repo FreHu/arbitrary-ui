@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- A table's search waits for a pause in typing, so a word redraws the table once; Enter searches at once.
 - A column's filter applies when you close it, so unticking several values redraws the table once; Esc leaves it as it was, and **only** beside a value keeps just that one.
 - The structure of a long list opens at once: it reads the first 5,000 items, and a note beside its buttons says so.
 - A column's menu says what its values were read as, and when every one is different it leaves out the grouping and totals that would only count the rows.

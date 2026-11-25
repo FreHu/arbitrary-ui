@@ -1681,6 +1681,7 @@
 									} else if (e.key === 'Enter' || e.key === 'ArrowDown') {
 										// Off to the matching rows, the search kept.
 										e.preventDefault();
+										rv.searchNow();
 										refocus();
 									}
 								}}

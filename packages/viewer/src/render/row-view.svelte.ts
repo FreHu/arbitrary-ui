@@ -44,6 +44,9 @@ export interface TreeSource {
 	segments: (r: Row) => string[];
 }
 
+/** Sets how long typing in the search box pauses before the rows are searched. */
+const SEARCH_PAUSE_MS = 150;
+
 /** Lists the rows under `n`: itself for a row, every row below for a group. */
 const leavesOf = (n: TreeNode): Row[] =>
 	n.kind === 'leaf' ? [n.row] : n.children.flatMap(leavesOf);
@@ -109,7 +112,30 @@ export interface RowViewHost {
 export class RowView {
 	#host: RowViewHost;
 
-	query = $state('');
+	#typed = $state('');
+	/** Holds what the rows are searched for: the box's text once typing pauses. */
+	#searchedFor = $state('');
+	#pause?: ReturnType<typeof setTimeout>;
+	/** Holds the search box's text. */
+	get query() {
+		return this.#typed;
+	}
+	set query(text: string) {
+		this.#typed = text;
+		clearTimeout(this.#pause);
+		// An emptied box shows every row at once; text waits, so a word typed redraws the table once.
+		if (!text.trim()) this.#searchedFor = text;
+		else
+			this.#pause = setTimeout(
+				() => (this.#searchedFor = text),
+				SEARCH_PAUSE_MS
+			);
+	}
+	/** Searches for the box's text now, without waiting for a pause: Enter. */
+	searchNow() {
+		clearTimeout(this.#pause);
+		this.#searchedFor = this.#typed;
+	}
 	/** Holds the reader's sort; unset follows the hints', `null` is none. */
 	sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
 	readonly #paged: Paged;
@@ -236,7 +262,7 @@ export class RowView {
 		this.#search.results(
 			this.#host.columns.rows,
 			this.#host.columns.columns,
-			this.query,
+			this.#searchedFor,
 			this.#host.settings.format
 		)
 	);
@@ -442,7 +468,7 @@ export class RowView {
 	 * searched, else the top level. Groups where nothing differs start closed.
 	 */
 	#openByDefault = (g: TreeGroup) =>
-		!!this.query
+		!!this.#searchedFor
 		|| (g.flagged > 0 && (this.sorted.length <= 200 || g.depth === 0));
 
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);

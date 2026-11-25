@@ -444,6 +444,30 @@ describe('filters', () => {
 	});
 });
 
+describe('search', () => {
+	it('searches once typing pauses; Enter and an emptied box don’t wait', async () => {
+		await show(orders);
+		const cells = (key: string) =>
+			bodyRows().map((r) =>
+				r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
+			);
+		const before = bodyRows().length;
+		await page.getByRole('button', { name: 'Search items' }).click();
+		await userEvent.keyboard('Vienna');
+		await expect.poll(() => cells('city')).not.toContain('Brno');
+
+		const box = page.getByRole('searchbox');
+		await box.fill('');
+		// Well within the pause: these don't wait for it.
+		await expect.poll(() => bodyRows().length, { timeout: 100 }).toBe(before);
+		await box.fill('Brno');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.poll(() => new Set(cells('city')), { timeout: 100 })
+			.toEqual(new Set(['Brno']));
+	});
+});
+
 describe('cells', () => {
 	it('empty lists and objects read as [] and {}, with a tooltip, and don’t open', async () => {
 		await show(
