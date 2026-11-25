@@ -323,8 +323,8 @@ describe('paging', () => {
 		expect(range()).toBe('1–25 of 2,000');
 		await page.getByRole('button', { name: 'Next page' }).first().click();
 		expect(range()).toBe('26–50 of 2,000');
-		await page.getByRole('button', { name: 'Last page' }).first().click();
-		expect(range()).toBe('1,976–2,000 of 2,000');
+		await page.getByRole('button', { name: 'Previous page' }).first().click();
+		expect(range()).toBe('1–25 of 2,000');
 		await page
 			.getByRole('combobox', { name: 'Items per page' })
 			.first()
@@ -332,10 +332,13 @@ describe('paging', () => {
 		expect(range()).toBe('1–100 of 2,000');
 
 		await page.getByRole('button', { name: 'Select items' }).click();
-		const end = page.getByRole('button', { name: 'Last page' }).first();
-		await expect.element(end).toHaveTextContent('End');
-		await end.click();
-		expect(range()).toBe('1,901–2,000 of 2,000');
+		const down = page.getByRole('button', { name: 'Next page' }).first();
+		await expect.element(down).toHaveTextContent('PgDn');
+		// As the key: to the page's last row, then a page on.
+		await down.click();
+		expect(range()).toBe('1–100 of 2,000');
+		await down.click();
+		expect(range()).toBe('101–200 of 2,000');
 		expect(table().querySelectorAll('tbody tr.au-active')).toHaveLength(1);
 	});
 

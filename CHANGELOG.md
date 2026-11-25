@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- The pager keeps only Previous and Next: no first and last page buttons.
 - A scatter's two drop-downs (against what, coloured by what) wrap onto a new line together.
 - A grouped table's toolbar is shorter: × ungroups, one drop-down picks the chart, and stacking reads "by channel".
 - Switching a group's rows between cards and rows no longer freezes the page.

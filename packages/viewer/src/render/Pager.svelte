@@ -5,8 +5,6 @@
 	import type { Component } from 'svelte';
 	import IconChevronLeft from '~icons/lucide/chevron-left';
 	import IconChevronRight from '~icons/lucide/chevron-right';
-	import IconChevronsLeft from '~icons/lucide/chevrons-left';
-	import IconChevronsRight from '~icons/lucide/chevrons-right';
 
 	/**
 	 * Shows page buttons, the range shown and rows per page. While selecting, each button names its key
@@ -85,14 +83,8 @@
 				</option>{/each}
 		</select>
 	{/if}
+	<!-- No first and last page buttons: they took a phone's room, and the range shows where you are. -->
 	{#if pageCount > 1}
-		{@render pageButton(
-			'Home',
-			IconChevronsLeft,
-			t('table.firstPage'),
-			current === 0,
-			0
-		)}
 		{@render pageButton(
 			'PageUp',
 			IconChevronLeft,
@@ -107,13 +99,6 @@
 			t('table.nextPage'),
 			current >= pageCount - 1,
 			current + 1
-		)}
-		{@render pageButton(
-			'End',
-			IconChevronsRight,
-			t('table.lastPage'),
-			current >= pageCount - 1,
-			pageCount - 1
 		)}
 	{:else}
 		<span class="range">{rangeText}</span>

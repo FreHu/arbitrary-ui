@@ -236,7 +236,7 @@ describe('the tiles view', () => {
 		).toBeTruthy();
 		await page.getByRole('button', { name: 'Next page' }).click();
 		await expect.poll(() => shown()[0]).toBe('file-101.json');
-		await page.getByRole('button', { name: 'Last page' }).click();
+		await page.getByRole('button', { name: 'Next page' }).click();
 		await expect.poll(() => shown()).toHaveLength(50);
 		expect(shown().at(-1)).toBe('file-250.json');
 	});
