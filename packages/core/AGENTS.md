@@ -104,6 +104,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - run as [docs/testing.md](../../docs/testing.md) says. only browser spec here: `input/handoff.svelte.spec.ts`.
 - `infer/hostile.spec.ts`: time budgets on hostile inputs. `infer/problematic.spec.ts` + `infer/positional.spec.ts`: awkward real-world shapes.
 - `infer/csv-hostile.spec.ts`: CSV that tools upstream got wrong, by how hostile it is. `it.fails` marks a gap still open; a fix makes it fail, and becomes `it`.
+- `infer/csv-conformance.spec.ts`: CSV against RFC 4180, the public CSV test suites' cases and what exporters write; `it.fails` the same way.
 - helpers:
   - `infer/testing.ts`: `EN_UTC` (pinned locale + zone), column/row/label builders, `asTable`, `aliasBomb` (YAML whose aliases expand to 9^9 entries).
   - `infer/binary-testing.ts`: `bytes` builds binary files part by part, `box` an MP4 box.
