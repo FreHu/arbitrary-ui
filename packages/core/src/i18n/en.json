@@ -584,6 +584,8 @@
 	"structure.expandAll": "Expand all",
 	"structure.collapseAll": "Collapse all",
 	"structure.copyPath": "Copy path",
+	"structure.openAsTable": "Open as table",
+	"structure.tableTitle": "{name} · {count, plural, one {{n} object} other {{n} objects}}",
 	"structure.schemaToggle": "Schema",
 	"structure.schemaToggleTitle": "Lay the schema over the structure: what it names, allows and requires, and what breaks it",
 	"structure.notInData": "not in the data",

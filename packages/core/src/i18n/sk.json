@@ -584,6 +584,8 @@
 	"structure.expandAll": "Rozbaliť všetko",
 	"structure.collapseAll": "Zbaliť všetko",
 	"structure.copyPath": "Kopírovať cestu",
+	"structure.openAsTable": "Otvoriť ako tabuľku",
+	"structure.tableTitle": "{name} · {count, plural, one {{n} objekt} few {{n} objekty} other {{n} objektov}}",
 	"structure.schemaToggle": "Schéma",
 	"structure.schemaToggleTitle": "Položiť schému cez štruktúru: čo menuje, povoľuje a vyžaduje a čo ju porušuje",
 	"structure.notInData": "v dátach nie je",

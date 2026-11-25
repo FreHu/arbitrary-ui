@@ -25,9 +25,10 @@
 	import { settings, type Reveal } from './context';
 	import ContextMenu from './ContextMenu.svelte';
 	import GoToMenu from './GoToMenu.svelte';
+	import BoxTable from './BoxTable.svelte';
 	import type { MenuItem } from './menu';
 	import { copyText } from './clipboard';
-	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+	import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
@@ -57,6 +58,7 @@
 		ROW_HEIGHT,
 		matchAt,
 		firstPlace,
+		objectsAt,
 		rowPattern,
 		shapesUnder,
 		shapeOfMatch,
@@ -851,6 +853,14 @@
 						}
 					]
 				: []),
+			...(asTable(box, row)
+				? [
+						{
+							label: t('structure.openAsTable'),
+							onclick: () => openAsTable(box)
+						}
+					]
+				: []),
 			{ separator: true },
 			{
 				label: t('structure.copyPath'),
@@ -860,6 +870,30 @@
 			}
 		];
 	});
+
+	/** Holds the table a box's objects are open in. */
+	let boxTable = $state.raw<{
+		name: string;
+		objects: Record<string, unknown>[];
+		path: Path;
+	}>();
+	/** Tells whether a box's header offers its objects as a table: a box of the structure that stands for several. */
+	const asTable = (box: Box, row: string | undefined) =>
+		row === undefined
+		&& mode === 'structure'
+		&& box.over > 1
+		&& (box.shape.kind === 'object'
+			|| (box.shape.kind === 'list' ? box.shape.item : box.shape.value).object
+				!== undefined);
+	function openAsTable(box: Box) {
+		const pattern = rowPattern(boxes, box);
+		boxTable = {
+			name: box.key ?? '',
+			objects: objectsAt(value, pattern),
+			// The list they are the items of, so a hint on `$.orders[].status` reaches its column.
+			path: pattern.at(-1) === EACH ? pattern.slice(0, -1) : pattern
+		};
+	}
 
 	/** Says where one reference of the data points: the box it leads to, by name. */
 	const refersTo = (name: string) =>
@@ -1249,6 +1283,12 @@
 			y={menu.y}
 			items={menuItems}
 			onclose={() => (menu = undefined)}
+		/>
+	{/if}
+	{#if boxTable}
+		<BoxTable
+			{...boxTable}
+			onclose={() => (boxTable = undefined)}
 		/>
 	{/if}
 	{#if goToAt}

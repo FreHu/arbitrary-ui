@@ -1,6 +1,7 @@
 import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
 import {
+	isPlainObject,
 	pointerSegments,
 	valueAtPointer
 } from '@arbitrary-ui/core/infer/guards';
@@ -637,6 +638,24 @@ export function* placesOf(
 export function firstPlace(value: unknown, pattern: Path): Path | undefined {
 	for (const p of placesOf(value, pattern)) return p.path;
 	return undefined;
+}
+
+/**
+ * Collects the objects a box of the structure stands for, in the document's order: each place its
+ * pattern matches that holds an object, and the objects in each list it matches. Every one, not the
+ * structure's sample: they are references to the document's own, so a table of them costs no copy.
+ */
+export function objectsAt(
+	value: unknown,
+	pattern: Path
+): Record<string, unknown>[] {
+	const out: Record<string, unknown>[] = [];
+	for (const { value: v } of placesOf(value, pattern)) {
+		if (isPlainObject(v)) out.push(v);
+		else if (Array.isArray(v))
+			for (const item of v) if (isPlainObject(item)) out.push(item);
+	}
+	return out;
 }
 
 /** Describes a box (or a row of one) that references point to. */

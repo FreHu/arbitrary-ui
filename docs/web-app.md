@@ -39,7 +39,7 @@ With a schema, the diagram's **Schema** button lays the schema over the structur
 
 The diagram draws either the structure or the data, by its **Structure** and **Data** buttons:
 
-- **Structure** draws one box for each kind of object, with every list's items merged into it.
+- **Structure** draws one box for each kind of object, with every list's items merged into it. Right-click a box that stands for several objects and pick **Open as table** to see them all as a table, with its charts, filters and column menus.
 - **Data** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to shows an arrow ← and how many places do. Click it for a list of those places, grouped by where they sit, and pick one to draw it beside the box.
 
 In the data, **Go to…** lists every object something refers to, the most referred to first. Type to narrow the list by name, and pick one to start the diagram there instead of at the top of the file. Search then looks inside that object only. The list's first line takes you back to the top.

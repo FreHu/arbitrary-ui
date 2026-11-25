@@ -205,6 +205,35 @@ describe('DocumentDiagram', () => {
 			await expect.poll(boxKeys).toEqual(['$', 'customer', 'address']);
 		});
 
+		it('opens the objects a box stands for as a table, where it stands for several', async () => {
+			await page.viewport(1200, 800);
+			await showInPane({ value: doc });
+			await expect.poll(boxKeys).toContain('orders');
+
+			rightClick(headEl('customer')!);
+			await expect.element(page.getByRole('menu')).toBeVisible();
+			await settled();
+			expect(menuLines()).not.toContain('Open as table');
+			await closeMenu();
+
+			rightClick(headEl('orders')!);
+			await page.getByRole('menuitem', { name: 'Open as table' }).click();
+			const dialog = page.getByRole('dialog', { name: 'orders · 2 objects' });
+			await expect.element(dialog).toBeVisible();
+			// The orders as the preview shows them: a table, a row each, with its column menus.
+			await expect
+				.element(dialog.getByRole('button', { name: 'Filter ID' }))
+				.toBeVisible();
+			expect(
+				[...document.querySelectorAll('dialog tbody tr td[data-key="id"]')].map(
+					(c) => c.textContent?.trim()
+				)
+			).toEqual(['1', '2']);
+
+			await userEvent.keyboard('{Escape}');
+			await expect.element(dialog).not.toBeInTheDocument();
+		});
+
 		it('makes the same Alt+click from its menu, for the host to show in the text', async () => {
 			await page.viewport(1200, 800);
 			await showInPane({ value: doc, markPaths: true });

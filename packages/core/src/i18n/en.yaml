@@ -1449,6 +1449,10 @@ structure:
   collapseAll: 'Collapse all'
   # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Copy path'
+  # The same menu, on a box that stands for several objects: shows them all as a table, with its charts and filters.
+  openAsTable: 'Open as table'
+  # Heading of that table: the box's name, and how many objects it holds.
+  tableTitle: '{name} · {count, plural, one {{n} object} other {{n} objects}}'
   # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
   schemaToggle: 'Schema'
   # Tooltip on that button.

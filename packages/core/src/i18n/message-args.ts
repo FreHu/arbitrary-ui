@@ -681,6 +681,7 @@ export interface MessageArgs {
 	'structure.notInDataTitle': never;
 	'structure.object': never;
 	'structure.objects': { count: number; n: string | number };
+	'structure.openAsTable': never;
 	'structure.range': { max: string | number; min: string | number };
 	'structure.rangeTitle': { from: string | number; max: string | number; min: string | number; to: string | number };
 	'structure.readInPart': { count: number; n: string | number };
@@ -695,6 +696,7 @@ export interface MessageArgs {
 	'structure.schemaToggleTitle': never;
 	'structure.search': never;
 	'structure.showInText': never;
+	'structure.tableTitle': { count: number; n: string | number; name: string | number };
 	'structure.text': { max: string | number; min: string | number };
 	'structure.textOf': { count: number; n: string | number };
 	'structure.unnamed': never;

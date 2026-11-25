@@ -1359,6 +1359,8 @@ structure:
   collapseAll: 'Zbaliť všetko'
   # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Kopírovať cestu'
+  openAsTable: 'Otvoriť ako tabuľku'
+  tableTitle: '{name} · {count, plural, one {{n} objekt} few {{n} objekty} other {{n} objektov}}'
   # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
   schemaToggle: 'Schéma'
   # Tooltip on that button.

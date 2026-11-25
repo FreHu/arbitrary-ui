@@ -5,6 +5,7 @@ import {
 	BOX_WIDTH,
 	firstPlace,
 	matchAt,
+	objectsAt,
 	rowPattern,
 	firstShapes,
 	layOut,
@@ -395,6 +396,17 @@ describe('where a row stands in the document', () => {
 			['orders', 1, 'lines', 0, 'sku']
 		]);
 		expect(firstPlace(doc, ['orders', 0, 'nowhere'])).toBeUndefined();
+	});
+
+	it('collects every object a box stands for, across the lists and maps it merges', () => {
+		const objects = (key: string) =>
+			objectsAt(doc, rowPattern(boxes, box(key)));
+		expect(objects('orders')).toEqual(doc.orders);
+		expect(objects('lines')).toEqual([{ sku: 'a' }]);
+		expect(objects('users')).toHaveLength(40);
+		expect(objects('customer')).toEqual([doc.customer]);
+		// Each is the document's own object, not a copy.
+		expect(objects('orders')[1]).toBe(doc.orders[1]);
 	});
 
 	describe('references in the data', () => {
