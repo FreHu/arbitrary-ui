@@ -137,9 +137,10 @@ describe('grouped tables', () => {
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-bars').length)
 			.toBe(1);
-		expect(
-			page.getByRole('button', { name: 'Line', exact: true }).query()
-		).toBe(null);
+		const kinds = page
+			.getByRole('combobox', { name: 'Chart', exact: true })
+			.element() as HTMLSelectElement;
+		expect([...kinds.options].map((o) => o.value)).not.toContain('line');
 	});
 
 	it('bars grouped by an object column are labelled as its cells read, not [object Object]', async () => {
@@ -261,7 +262,9 @@ describe('the pie chart example', () => {
 			.map((th) => th.textContent?.trim());
 		expect(calculated).toEqual(['Count', 'Σ Units', 'Σ Revenue']);
 
-		await page.getByRole('button', { name: 'Bar', exact: true }).click();
+		await page
+			.getByRole('combobox', { name: 'Chart', exact: true })
+			.selectOptions('Bar');
 		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
 		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
 
@@ -379,7 +382,7 @@ describe('a pie with too many groups', () => {
 			.poll(() => document.querySelectorAll('figure.au-treemap .cell').length)
 			.toBe(30);
 		await expect
-			.element(page.getByRole('button', { name: 'Treemap', exact: true }))
-			.toHaveAttribute('aria-pressed', 'true');
+			.element(page.getByRole('combobox', { name: 'Chart', exact: true }))
+			.toHaveValue('treemap');
 	});
 });

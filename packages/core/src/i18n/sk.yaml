@@ -866,6 +866,10 @@ group:
   mixedCurrencies: '{measure} (rôzne meny)'
   # Option in the stack drop-down: bars are not split into parts.
   noStacking: 'Bez skladania'
+  # First choice in that drop-down: no chart.
+  noChart: 'Bez grafu'
+  # Screen-reader name and tooltip of the drop-down that picks how a grouped table is charted.
+  chartKind: 'Graf'
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Ostatné ({count})'
@@ -879,10 +883,10 @@ group:
   # Name of a drop-down that picks the column whose values split each bar into coloured parts.
   stackBy: 'Skladať podľa'
   stackByTitle: 'Rozdeliť každý pruh podľa hodnôt tohto stĺpca'
-  # Option in the stack drop-down. {column} is a column name, e.g. Stacked by Status.
-  stackedBy: 'Zložené podľa {column}'
-  # Button label (verb) that removes the grouping and shows the plain table again.
-  ungroup: 'Zrušiť'
+  # Option in the stack drop-down, whose name says Stack by. {column} is a column name, e.g. by Status.
+  stackedBy: 'podľa {column}'
+  # Name and tooltip of the × button beside the grouping (verb): removes the grouping and shows the plain table again.
+  ungroup: 'Zrušiť zoskupenie'
   # Heading of a grouped table's chart or box plot. {measure} is what is shown and {group} the
   # grouping column, e.g. Count by country.
   chartTitle: '{measure} podľa {group}'

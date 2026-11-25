@@ -456,6 +456,7 @@ export interface MessageArgs {
 	'group.bars': never;
 	'group.bucketedColumn': { bucket: string | number; column: string | number };
 	'group.byBucket': { bucket: 'day' | 'month' | 'quarter' | 'week' | 'year' };
+	'group.chartKind': never;
 	'group.chartMeasure': never;
 	'group.chartTitle': { group: string | number; measure: string | number };
 	'group.chartTitleSplit': { group: string | number; measure: string | number; split: string | number };
@@ -465,6 +466,7 @@ export interface MessageArgs {
 	'group.groupedBy': never;
 	'group.line': never;
 	'group.mixedCurrencies': { measure: string | number };
+	'group.noChart': never;
 	'group.noStacking': never;
 	'group.other': { count: string | number };
 	'group.pie': never;

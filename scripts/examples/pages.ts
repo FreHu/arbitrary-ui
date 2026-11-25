@@ -225,7 +225,7 @@ Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by
 				split: 'channel'
 			}
 		},
-		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (**Bar**, **Pie**, **Spread**) and what stacks it (**Stacked by channel**). **Pie** shows each region's share; **Spread** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
+		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Pie**, **Spread**) and what stacks it (**by channel**). **Pie** shows each region's share; **Spread** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
 
 ## Over time
 

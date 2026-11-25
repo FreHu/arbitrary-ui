@@ -945,6 +945,10 @@ group:
   mixedCurrencies: '{measure} (mixed currencies)'
   # Option in the stack drop-down: bars are not split into parts.
   noStacking: 'No stacking'
+  # First choice in that drop-down: the grouped table without a chart.
+  noChart: 'No chart'
+  # Screen-reader name and tooltip of the drop-down that picks how a grouped table is charted: bars, pie, treemap…
+  chartKind: 'Chart'
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Other ({count})'
@@ -959,9 +963,9 @@ group:
   # Name of a drop-down that picks the column whose values split each bar into coloured parts.
   stackBy: 'Stack by'
   stackByTitle: "Stack each bar by this column's values"
-  # Option in the stack drop-down. {column} is a column name, e.g. Stacked by Status.
-  stackedBy: 'Stacked by {column}'
-  # Button label (verb) that removes the grouping and shows the plain table again.
+  # Option in the stack drop-down, whose name says Stack by. {column} is a column name, e.g. by Status.
+  stackedBy: 'by {column}'
+  # Name and tooltip of the × button beside the grouping (verb): removes the grouping and shows the plain table again.
   ungroup: 'Ungroup'
   # Heading of a grouped table's chart or box plot. {measure} is what is shown and {group} the
   # grouping column, e.g. Count by country.

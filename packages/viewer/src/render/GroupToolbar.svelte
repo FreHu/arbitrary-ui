@@ -1,12 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import type { Snippet } from 'svelte';
-	import IconChartBar from '~icons/lucide/chart-bar';
-	import IconChartCandlestick from '~icons/lucide/chart-candlestick';
-	import IconChartColumn from '~icons/lucide/chart-column';
-	import IconChartLine from '~icons/lucide/chart-line';
-	import IconChartPie from '~icons/lucide/chart-pie';
-	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import IconX from '~icons/lucide/x';
 	import type { ChartKind } from '@arbitrary-ui/core/infer/hints';
 	import {
@@ -15,7 +9,7 @@
 	} from '@arbitrary-ui/core/infer/buckets';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { BUTTON, SELECT } from './table-view';
+	import { ICON_BUTTON, SELECT } from './table-view';
 
 	/**
 	 * Shows, above a grouped table, the column it's grouped by, picked among the others, the period for a
@@ -92,68 +86,65 @@
 			<option value="exact">{t('group.exactTime')}</option>
 		</select>
 	{/if}
+	<!-- Beside the column it removes, the × says enough; its name and tooltip say the rest. -->
 	<button
-		class="{BUTTON} with-icon"
+		class={ICON_BUTTON}
+		aria-label={t('group.ungroup')}
+		use:tooltip={t('group.ungroup')}
 		onclick={onungroup}
 	>
-		<IconX
-			class="icon"
-			aria-hidden="true"
-		/>
-		{t('group.ungroup')}
+		<IconX aria-hidden="true" />
 	</button>
 	{#if groupCount >= 2}
 		{@const kinds = [
-			[
-				'bars',
-				t(columns ? 'group.columns' : 'group.bars'),
-				columns ? IconChartColumn : IconChartBar
-			],
+			['bars', t(columns ? 'group.columns' : 'group.bars')],
 			// A line runs over time: only beside columns.
-			...(columns ? ([['line', t('group.line'), IconChartLine]] as const) : []),
-			['pie', t('group.pie'), IconChartPie],
-			['treemap', t('group.treemap'), IconLayoutDashboard],
-			...(spreadable
-				? ([['spread', t('group.spread'), IconChartCandlestick]] as const)
-				: [])
+			...(columns ? ([['line', t('group.line')]] as const) : []),
+			['pie', t('group.pie')],
+			['treemap', t('group.treemap')],
+			...(spreadable ? ([['spread', t('group.spread')]] as const) : [])
 		] as const}
-		{#each kinds as [kind, name, Icon] (kind)}
-			<button
-				class="{BUTTON} with-icon"
-				aria-pressed={chart === kind}
-				onclick={() => (chart = chart === kind ? undefined : kind)}
-			>
-				<Icon
-					class="icon"
-					aria-hidden="true"
-				/>
-				{name}
-			</button>
-		{/each}
-		{#if chart && measures.length > 1}
-			<select
-				bind:value={measure}
-				aria-label={t('group.chartMeasure')}
-				class={SELECT}
-			>
-				{#each measures as m (m.key)}<option value={m.key}>
-						{m.label}
-					</option>{/each}
-			</select>
-		{/if}
-		{#if splits.length}
-			<select
-				bind:value={split}
-				aria-label={t('group.stackBy')}
-				use:tooltip={t('group.stackByTitle')}
-				class={SELECT}
-			>
-				<option value={undefined}>{t('group.noStacking')}</option>
-				{#each splits as c (c)}<option value={c}>
-						{t('group.stackedBy', { column: splitLabel(c) })}
-					</option>{/each}
-			</select>
-		{/if}
+		<!-- One drop-down, not a button per kind: the row stays short enough for a phone. -->
+		<select
+			class={SELECT}
+			aria-label={t('group.chartKind')}
+			use:tooltip={t('group.chartKind')}
+			value={chart ?? ''}
+			onchange={(e) =>
+				(chart = (e.currentTarget.value || undefined) as ChartKind | undefined)}
+		>
+			<option value="">{t('group.noChart')}</option>
+			{#each kinds as [kind, name] (kind)}<option value={kind}>
+					{name}
+				</option>{/each}
+		</select>
+		<!-- What is added up and what splits it read as one phrase (Σ Revenue by channel): they wrap together. -->
+		<span class="measure">
+			{#if chart && measures.length > 1}
+				<select
+					bind:value={measure}
+					aria-label={t('group.chartMeasure')}
+					class={SELECT}
+				>
+					{#each measures as m (m.key)}<option value={m.key}>
+							{m.label}
+						</option>{/each}
+				</select>
+			{/if}
+			{#if splits.length}
+				<select
+					bind:value={split}
+					aria-label={t('group.stackBy')}
+					use:tooltip={t('group.stackByTitle')}
+					class={SELECT}
+				>
+					<option value={undefined}>{t('group.noStacking')}</option>
+					{#each splits as c (c)}<option value={c}>
+							{t('group.stackedBy', { column: splitLabel(c) })}
+						</option>{/each}
+				</select>
+			{/if}
+		</span>
 	{/if}
 	{@render children()}
 </div>
@@ -169,17 +160,12 @@
 		.picked {
 			font-weight: 600;
 		}
-		.with-icon {
+		.measure {
 			display: inline-flex;
-			align-items: center;
-			gap: 0.25rem;
-			&[aria-pressed='true'] {
-				background-color: var(--color-tint);
+			gap: 0.5rem;
+			&:empty {
+				display: none;
 			}
-		}
-		.with-icon :global(.icon) {
-			width: 0.875rem;
-			height: 0.875rem;
 		}
 	}
 </style>
