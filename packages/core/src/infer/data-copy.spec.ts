@@ -91,6 +91,11 @@ describe('a copy of a data file with the added fields', () => {
 		expect(copy.format).toBe('csv');
 	});
 
+	it('CSV keeps an empty text as "" and a missing value as nothing, as PostgreSQL writes them', () => {
+		const text = 'id,note,tag\n1,"",\n2,x,y\n';
+		expect(copyWithAddedFields(text, 'o.csv', {})!.text).toBe(text);
+	});
+
 	it('TSV quotes a tab, and a masked cell is written masked', () => {
 		const text = 'name\tcard\nAnn\t4242 4242 4242 4242\n"B\ten"\t\n';
 		const copy = copyWithAddedFields(text, 'o.tsv', {

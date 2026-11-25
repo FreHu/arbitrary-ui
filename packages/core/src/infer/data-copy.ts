@@ -138,6 +138,8 @@ function delimitedCopy(
 	const fields = root?.fields ?? [];
 	const after = root?.after ?? new Map<string, string[]>();
 	const field = (s: string) => delimitedField(s, delimiter);
+	// An empty text as `""`, apart from a missing value, as the reader reads them (quotedEmpties).
+	const valueField = (v: unknown) => (v === '' ? '""' : field(rawText(v)));
 	const line = (cells: string[]) => cells.join(delimiter);
 	const header = names.flatMap((n, i) => [head[i], ...(after.get(n) ?? [])]);
 	const lines = [line(header.map((h) => field(h ?? '')))];
@@ -147,11 +149,9 @@ function delimitedCopy(
 		const out = names.flatMap((n, i) => {
 			const v = row[n];
 			// Masked: the mask; otherwise the cell as written.
-			const cell = v === read[r][n] ? field(cells[i] ?? '') : field(rawText(v));
-			return [
-				cell,
-				...(after.get(n) ?? []).map((f) => field(rawText(extra[f])))
-			];
+			const cell =
+				v === read[r][n] && v !== '' ? field(cells[i] ?? '') : valueField(v);
+			return [cell, ...(after.get(n) ?? []).map((f) => valueField(extra[f]))];
 		});
 		lines.push(line(out));
 	});

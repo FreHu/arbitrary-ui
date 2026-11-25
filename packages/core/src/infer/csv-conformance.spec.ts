@@ -472,15 +472,44 @@ describe('missing values', () => {
 		});
 	});
 
-	it.fails(
-		'a file writing both "" and empty fields: "" is an empty string, empty is missing (PostgreSQL)',
-		() => {
-			expect(parseDelimited('a,b,c\n1,"",\n2,x,y\n').rows[0]).toEqual({
-				a: 1,
-				b: ''
-			});
+	it.each([
+		['commas', 'a,b,c\n1,"",\n2,x,y\n'],
+		['semicolons, CRLF', 'a;b;c\r\n1;"";\r\n2;x;y\r\n']
+	])(
+		'a file writing both "" and empty fields: "" is an empty text, empty is missing (PostgreSQL): %s',
+		(_, text) => {
+			expect(parseDelimited(text).rows).toEqual([
+				{ a: 1, b: '' },
+				{ a: 2, b: 'x', c: 'y' }
+			]);
 		}
 	);
+
+	it('a "" inside a quoted field is a quote, not an empty field', () => {
+		expect(parseDelimited('a,b,c\n1,"say "",""hi",\n2,x,y\n').rows[0]).toEqual({
+			a: 1,
+			b: 'say ","hi'
+		});
+	});
+
+	it('a column of numbers with an empty text in it is text; one with a missing value still numbers', () => {
+		expect(parseDelimited('a,b\n1,""\n,2\n3,4\n').rows).toEqual([
+			{ a: 1, b: '' },
+			{ b: '2' },
+			{ a: 3, b: '4' }
+		]);
+	});
+
+	it('what the writer writes reads back: an empty text, a missing value', () => {
+		const csv = toCsv(cols('a', 'b', 'c'), labels('a', 'b', 'c'), [
+			{ key: 0, cells: { a: 'x', b: '', c: null } },
+			{ key: 1, cells: { a: 'y', b: 'z', c: 'w' } }
+		]);
+		expect(parseDelimited(csv).rows).toEqual([
+			{ a: 'x', b: '' },
+			{ a: 'y', b: 'z', c: 'w' }
+		]);
+	});
 });
 
 describe('writing', () => {

@@ -493,12 +493,53 @@ export function parseDelimited(text: string): Delimited {
 	};
 	const table = preamble && tableKey(preamble);
 	if (table && Object.keys(problems).length) problems.table = table;
+	const quoted = quotedEmpties(text, body, delimiter);
 	return {
-		...typedRows(head, body, delimiter, separators),
+		...typedRows(
+			head,
+			body,
+			delimiter,
+			separators,
+			quoted && ((r, c) => quoted.has(cellId(r, c)))
+		),
 		delimiter,
 		...(Object.keys(problems).length ? { problems } : {}),
 		...(preamble && { details: detailsOf(preamble, delimiter), table })
 	};
+}
+
+const cellId = (row: number, column: number) => `${row}:${column}`;
+
+/**
+ * Finds the cells written as `""` in a file that also writes empty cells unquoted, by cellId: such a
+ * file writes an empty text as `""` and a missing value as nothing, as PostgreSQL's `COPY … CSV`
+ * and Python's `QUOTE_NOTNULL` do. A file that writes only one kind means nothing by it (one that
+ * quotes every field writes `""` for every empty cell); undefined then. One search says whether
+ * the text can hold a `""` field at all, which most files can't; only then is each row with an
+ * empty cell read again from the text.
+ */
+function quotedEmpties(
+	text: string,
+	body: string[][],
+	delimiter: string
+): Set<string> | undefined {
+	const d = delimiter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const any = new RegExp(`(?:^|[\\r\\n]|${d})""(?=[\\r\\n]|${d}|$)`);
+	if (!any.test(text) || !body.some((cells) => cells.includes(''))) return;
+	const ranges = rowRanges(text);
+	const quoted = new Set<string>();
+	let unquoted = false;
+	body.forEach((cells, r) => {
+		if (!cells.includes('') || !ranges[r]) return;
+		const fields = fieldRanges(text, ranges[r], delimiter);
+		cells.forEach((c, i) => {
+			if (c !== '' || !fields[i]) return;
+			if (text.slice(fields[i].start, fields[i].end) === '""')
+				quoted.add(cellId(r, i));
+			else unquoted = true;
+		});
+	});
+	return quoted.size && unquoted ? quoted : undefined;
 }
 
 /**
@@ -564,16 +605,18 @@ export interface TypedRows {
 /**
  * Turns text cells under a header into rows of objects, each column typed as a whole (see Delimited):
  * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator;
- * `separators`, the list separators a column may use.
+ * `separators`, the list separators a column may use; `emptyText`, the empty cells that hold an
+ * empty text rather than nothing (quotedEmpties).
  */
 export function typedRows(
 	head: string[],
 	body: (string | undefined)[][],
 	delimiter: string,
-	separators: readonly string[] = LIST_SEPARATORS
+	separators: readonly string[] = LIST_SEPARATORS,
+	emptyText?: (row: number, column: number) => boolean
 ): TypedRows {
 	const names = headerNames(head);
-	const cells = trimmedColumns(body, names.length);
+	const cells = trimmedColumns(body, names.length, emptyText);
 	const lists = separators.filter((s) => s !== delimiter);
 	const decimals: Record<string, number> = {};
 	const columns = cells.map((c, i) => {
@@ -678,10 +721,14 @@ interface Cells {
 	padded: boolean;
 }
 
-/** Reads the cells of `width` columns, each read once, row by row: column by column read every row ten times. */
+/**
+ * Reads the cells of `width` columns, each read once, row by row: column by column read every row ten
+ * times. An empty cell `emptyText` names is an empty text, filled, not missing.
+ */
 function trimmedColumns(
 	body: (string | undefined)[][],
-	width: number
+	width: number,
+	emptyText?: (row: number, column: number) => boolean
 ): Cells[] {
 	const columns: Cells[] = Array.from({ length: width }, () => ({
 		trimmed: new Array<unknown>(body.length),
@@ -692,7 +739,7 @@ function trimmedColumns(
 		const row = body[r];
 		for (let i = 0; i < width; i++) {
 			const c = row[i];
-			const t = c?.trim() || undefined;
+			const t = c?.trim() || (c === '' && emptyText?.(r, i) ? '' : undefined);
 			const col = columns[i];
 			col.trimmed[r] = t;
 			if (t === undefined) continue;
