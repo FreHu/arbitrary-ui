@@ -2137,6 +2137,13 @@
 														? cm.formatted(c, v.sample).text
 														: v.key}
 												edgeText={(n, dates) => stripEdge(c, n, dates)}
+												toneOf={(v) => {
+													const f = cm.formatted(c, v.sample);
+													// A chip with no tone of its own is drawn neutral (Chip.svelte).
+													return f.kind === 'chip'
+														? (f.tone ?? 'neutral')
+														: undefined;
+												}}
 												onpick={(p) => pickFromStrip(c, p)}
 											/>
 										{/if}

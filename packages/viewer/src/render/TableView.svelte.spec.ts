@@ -464,6 +464,13 @@ describe('value strips', () => {
 		await show(large);
 		expect(strip('id', '*')).toHaveLength(0);
 		expect(strip('items', '.bin').length).toBeGreaterThan(1);
+		// Each status in its chip's colour, not a palette slot.
+		const colour = (value: string) =>
+			strip('status', '.segment').find((s) =>
+				s.getAttribute('aria-label')?.startsWith(`${value} ·`)
+			)?.style.backgroundColor;
+		expect(colour('cancelled')).toBe('var(--color-bad)');
+		expect(colour('pending')).toBe('var(--color-warn)');
 		const first = labels('status')[0]!;
 		const value = first.split(' · ')[0];
 		strip('status', '.segment')[0].click();

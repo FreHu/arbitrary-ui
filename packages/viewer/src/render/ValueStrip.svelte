@@ -13,12 +13,24 @@
 				dates: boolean;
 				discrete: boolean;
 		  };
+
+	/** Returns a chip tone's colour: the one its chip is tinted with (hooks.css), at full strength. */
+	export const toneColour = (tone: Tone) =>
+		typeof tone === 'number'
+			? `oklch(0.6 0.14 ${tone})`
+			: {
+					good: 'var(--color-good)',
+					bad: 'var(--color-bad)',
+					warn: 'var(--color-warn)',
+					neutral: 'var(--color-muted)'
+				}[tone];
 </script>
 
 <script lang="ts">
 	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
 	import type { RawText } from '@arbitrary-ui/core/infer/table';
 	import type { ValueCount } from '@arbitrary-ui/core/infer/filters';
+	import type { Tone } from '@arbitrary-ui/core/infer/values';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { share } from './chart.svelte';
 	import { countFormatter } from './context';
@@ -35,11 +47,14 @@
 		strip,
 		valueText,
 		edgeText,
+		toneOf,
 		onpick
 	}: {
 		strip: ValueStrip;
 		/** Writes a value as its column shows it. */
 		valueText: (v: ValueCount) => string;
+		/** Gives a value's chip tone, where the column shows it as a chip. */
+		toneOf?: (v: ValueCount) => Tone | undefined;
 		/** Writes a bin's edge: an amount, or a time in ms as a date. */
 		edgeText: (n: number, dates: boolean) => string;
 		onpick: (p: StripPick) => void;
@@ -56,6 +71,18 @@
 					share: share(n, of)
 				})
 			: t('table.stripDropped', { value: label, n: count(n) });
+
+	/**
+	 * Colours each value as its chip, when every value has one: "cancelled" red in the cells and the
+	 * strip. A column of chips that runs out of the palette folds the rest grey as any other.
+	 */
+	const colours = $derived.by(() => {
+		if (strip.kind !== 'shares') return [];
+		const tones = strip.shares.map((v) => toneOf?.(v));
+		return tones.every((t) => t !== undefined)
+			? tones.map((t) => toneColour(t))
+			: strip.shares.map((_, i) => `var(${seriesVar(i)})`);
+	});
 
 	const peak = $derived(
 		strip.kind === 'bins' ? Math.max(1, ...strip.counts) : 1
@@ -76,7 +103,7 @@
 				class="segment"
 				class:dropped={!v.kept}
 				style:flex-grow={v.count}
-				style:background-color="var({seriesVar(i)})"
+				style:background-color={colours[i]}
 				aria-label={label}
 				use:tooltip={label}
 				onclick={() => onpick({ kind: 'share', key: v.key })}
