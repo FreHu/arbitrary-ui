@@ -9,7 +9,13 @@ import { gfmTableHtml } from 'micromark-extension-gfm-table';
 import { gfmTaskListItemHtml } from 'micromark-extension-gfm-task-list-item';
 import { decodeNamedCharacterReference } from 'decode-named-character-reference';
 import { decodeNumericCharacterReference } from 'micromark-util-decode-numeric-character-reference';
-import { headerNames, looksDelimited, typedRows } from './csv';
+import {
+	headerNames,
+	looksDelimited,
+	typedRows,
+	type ReadOptions
+} from './csv';
+import { MISSING_WORDS } from './missing-words';
 import { base64ToBytes } from './base64';
 import { readerKindOf } from './file-names';
 import { decodeBase64 } from './encoded';
@@ -113,7 +119,8 @@ const BASE64 = /^[A-Za-z0-9+/_-]+={0,2}$/;
  */
 function readData(
 	file: string,
-	text: string
+	text: string,
+	options: ReadOptions
 ):
 	| Pick<
 			Extract<MarkdownBlock, { kind: 'data' }>,
@@ -122,7 +129,7 @@ function readData(
 	| undefined {
 	let read;
 	try {
-		read = parseResponse(text, file);
+		read = parseResponse(text, file, options);
 	} catch {
 		return undefined;
 	}
@@ -161,7 +168,8 @@ function cutBase64Text(b64: string): string | undefined {
  * happens to decode stays code, as most IDs do.
  */
 function base64Data(
-	code: string
+	code: string,
+	options: ReadOptions
 ):
 	{ lang: string; read: NonNullable<ReturnType<typeof readData>> } | undefined {
 	const b64 = code.replace(/\s+/g, '');
@@ -172,7 +180,7 @@ function base64Data(
 	let lang: string | undefined;
 	if (start === '{' || start === '[') lang = 'json';
 	else if (looksDelimited(text)) lang = 'csv';
-	const read = lang && readData(`block.${lang}`, text);
+	const read = lang && readData(`block.${lang}`, text, options);
 	return lang && read ? { lang, read } : undefined;
 }
 
@@ -183,7 +191,8 @@ function base64Data(
  * as written, fences included; the closing fence may be missing, as at a file's end.
  */
 function dataFence(
-	written: string
+	written: string,
+	options: ReadOptions
 ): Extract<MarkdownBlock, { kind: 'data' }> | undefined {
 	const open = FENCE_OPEN.exec(written);
 	if (!open) return undefined;
@@ -200,7 +209,7 @@ function dataFence(
 	if (!code.trim()) return undefined;
 	const name = FENCE_NAME.exec(open[4])?.[1];
 	if (file) {
-		const read = readData(file, code);
+		const read = readData(file, code, options);
 		if (!read) return undefined;
 		const block: Extract<MarkdownBlock, { kind: 'data' }> = {
 			kind: 'data',
@@ -210,7 +219,7 @@ function dataFence(
 		if (name) block.name = name;
 		return block;
 	}
-	const found = base64Data(code);
+	const found = base64Data(code, options);
 	return (
 		found && {
 			kind: 'data',
@@ -430,8 +439,12 @@ const unescapeHtml = (s: string) =>
 		.replaceAll('&quot;', '"')
 		.replaceAll('&amp;', '&');
 
-export function parseMarkdown(text: string): MarkdownDoc {
-	return readOnce(text).doc;
+/** Reads a markdown text; its tables' and data blocks' cells as `options` say (ReadOptions). */
+export function parseMarkdown(
+	text: string,
+	options: ReadOptions = {}
+): MarkdownDoc {
+	return readOnce(text, options).doc;
 }
 
 /**
@@ -457,14 +470,28 @@ export interface BlockLayout {
 }
 
 /** Works out the layout of a text, asked for at every cursor move, from the one reading of it (readOnce). */
-export const markdownLayout = (text: string) => readOnce(text).layout;
+export const markdownLayout = (text: string) => readOnce(text, {}).layout;
 
 /**
  * Reads a long text once for its document and its layout, as both are asked for when it opens:
  * tokenizing is the costly part, and some texts make it cost far more than their length.
- * Holds the last few texts read.
+ * Holds the last few texts read, for each set of words for a missing value they were read with.
  */
-const readOnce = memoLong(read, 10_000, 4);
+function readOnce(text: string, options: ReadOptions) {
+	const key = (options.missing ?? MISSING_WORDS).join('\n');
+	let reader = READERS.get(key);
+	if (!reader) {
+		reader = memoLong((t) => read(t, options), 10_000, 4);
+		READERS.set(key, reader);
+	}
+	return reader(text);
+}
+
+/** Holds a memo of `read` per set of words for a missing value: the reader changes them rarely. */
+const READERS = new Map<
+	string,
+	(text: string) => { doc: MarkdownDoc; layout: MarkdownLayout }
+>();
 
 /**
  * Holds the tokens a document was read from, and the text they cover, while nothing asks for its HTML:
@@ -475,7 +502,10 @@ const TOKENS = new WeakMap<
 	{ text: string; events: ReturnType<typeof tokenize> }
 >();
 
-function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
+function read(
+	text: string,
+	options: ReadOptions
+): { doc: MarkdownDoc; layout: MarkdownLayout } {
 	let frontMatter: unknown;
 	let frontRange: TextRange | undefined;
 	let body = text;
@@ -490,7 +520,7 @@ function read(text: string): { doc: MarkdownDoc; layout: MarkdownLayout } {
 			// Not YAML after all: the text shows it as written.
 		}
 	}
-	const parsed = blocks(body, text.length - body.length);
+	const parsed = blocks(body, text.length - body.length, options);
 	const doc = new MarkdownDoc(frontMatter, parsed.blocks);
 	PARTS.set(doc, parsed.parts);
 	TOKENS.set(doc, { text: body, events: parsed.events });
@@ -541,7 +571,7 @@ export function markdownParts(
 	let parts = PARTS.get(doc);
 	if (!parts) {
 		parts = doc.blocks.map((b) =>
-			b.kind === 'text' ? (blocks(b.text, 0).parts[0] ?? []) : undefined
+			b.kind === 'text' ? (blocks(b.text, 0, {}).parts[0] ?? []) : undefined
 		);
 		PARTS.set(doc, parts);
 	}
@@ -726,7 +756,8 @@ const SHOWN = new Set([
 function blocks(
 	text: string,
 	/** Gives where `text` starts in the file: front matter comes before it. */
-	base: number
+	base: number,
+	options: ReadOptions
 ): {
 	blocks: MarkdownBlock[];
 	layout: BlockLayout[];
@@ -820,7 +851,7 @@ function blocks(
 		if (dataEnd !== undefined && start < dataEnd) continue;
 		// A fenced block of data at the top is lifted out as the data it holds, as a table is.
 		if (atTop && !table && htmlOpen === 0 && token.type === 'codeFenced') {
-			const data = dataFence(text.slice(start, end));
+			const data = dataFence(text.slice(start, end), options);
 			if (data) {
 				textBlock(start);
 				layout.push({ range: at(start, end) });
@@ -927,7 +958,8 @@ function blocks(
 			...typedRows(
 				head.map(shown),
 				body.map((r) => r.map(shown)),
-				'|'
+				'|',
+				options
 			),
 			markup
 		});

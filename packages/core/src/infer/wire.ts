@@ -7,7 +7,8 @@ import {
 	readsAsDelimitedFile,
 	readsAsProse,
 	tableHints,
-	type CsvProblems
+	type CsvProblems,
+	type ReadOptions
 } from './csv';
 import { isPlainObject } from './guards';
 import { clefEvents, parseLog, pinoLevels, type LogFormat } from './logs';
@@ -91,7 +92,7 @@ const isTextName = (name: string) =>
  * it plainly is (JSON, a log, CSV, well-formed XML), else its text. Never YAML, which takes any
  * line with a colon for a field, and never an error.
  */
-function readText(text: string): Parsed {
+function readText(text: string, options: ReadOptions): Parsed {
 	try {
 		return parseFramed(text);
 	} catch {
@@ -105,7 +106,7 @@ function readText(text: string): Parsed {
 		} catch {
 			// Not well-formed: text.
 		}
-	if (looksDelimited(text)) return readDelimited(text);
+	if (looksDelimited(text)) return readDelimited(text, options);
 	return { value: text, comments: { $: { format: 'text' } } };
 }
 
@@ -122,10 +123,16 @@ function readText(text: string): Parsed {
  *
  * A file too complex to read (an alias bomb, nesting deeper than the parser follows) throws a
  * TooComplexError, whatever the parser's own error was.
+ *
+ * `options` says how a table's cells read (ReadOptions): the reader's words for a missing value.
  */
-export function parseResponse(text: string, name?: string): Parsed {
+export function parseResponse(
+	text: string,
+	name?: string,
+	options: ReadOptions = {}
+): Parsed {
 	try {
-		return parseAny(text, name);
+		return parseAny(text, name, options);
 	} catch (e) {
 		const complexity = complexityOf(e);
 		throw complexity ? new TooComplexError(complexity, e) : e;
@@ -133,14 +140,18 @@ export function parseResponse(text: string, name?: string): Parsed {
 }
 
 /** Reads `text` as parseResponse says, with each parser's own errors. */
-function parseAny(text: string, name?: string): Parsed {
+function parseAny(
+	text: string,
+	name: string | undefined,
+	options: ReadOptions
+): Parsed {
 	const kind = name ? readerKindOf(name) : undefined;
-	if (kind === 'markdown') return readMarkdown(text);
+	if (kind === 'markdown') return readMarkdown(text, options);
 	if (kind === 'xml') return readXml(text);
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile); else its
 	// text as it is, with why it isn't a table.
 	if (kind === 'delimited') {
-		if (readsAsDelimitedFile(text)) return readDelimited(text);
+		if (readsAsDelimitedFile(text)) return readDelimited(text, options);
 		return {
 			value: text,
 			comments: { $: { format: 'text' } },
@@ -162,7 +173,7 @@ function parseAny(text: string, name?: string): Parsed {
 			}
 		};
 	if (hasXmlDeclaration(text)) return readXml(text);
-	if (name && isTextName(name)) return readText(text);
+	if (name && isTextName(name)) return readText(text, options);
 	try {
 		return parseFramed(text);
 	} catch (e) {
@@ -178,7 +189,7 @@ function parseAny(text: string, name?: string): Parsed {
 			} catch (x) {
 				xmlError = x;
 			}
-		if (looksDelimited(text)) return readDelimited(text);
+		if (looksDelimited(text)) return readDelimited(text, options);
 		const { value, duplicates } = readYaml(text);
 		if (typeof value === 'object' && value !== null) {
 			return noting(
@@ -197,8 +208,8 @@ function parseAny(text: string, name?: string): Parsed {
  * Reads a markdown file, its tables' headings as written: they were written for readers. A CSV in a
  * fenced block keeps its headings as a CSV file does.
  */
-function readMarkdown(text: string): Parsed {
-	const doc = parseMarkdown(text);
+function readMarkdown(text: string, options: ReadOptions): Parsed {
+	const doc = parseMarkdown(text, options);
 	const hints = doc.blocks.map((b, i) => {
 		if (b.kind === 'table')
 			return tableHints(['blocks', i, 'rows'], b, () => true);
@@ -309,8 +320,8 @@ function json(text: string): Parsed {
  * place. Details written before the table (a bank statement's account and balances) make it a record
  * of them, the rows under one field of it.
  */
-function readDelimited(text: string): Parsed {
-	const read = parseDelimited(text);
+function readDelimited(text: string, options: ReadOptions): Parsed {
+	const read = parseDelimited(text, options);
 	const { details, table } = read;
 	return withHints(
 		{

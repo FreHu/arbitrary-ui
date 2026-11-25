@@ -219,6 +219,19 @@
 		</label>
 		<label
 			class="field small-label"
+			use:tooltip={t('settings.missingWordsTitle')}
+		>
+			{t('settings.missingWords')}
+			<input
+				type="text"
+				bind:value={settings.missingText}
+				class="form-control"
+				spellcheck="false"
+				autocomplete="off"
+			/>
+		</label>
+		<label
+			class="field small-label"
 			use:tooltip={t('settings.pageSizeTitle')}
 		>
 			{t('settings.pageSize')}

@@ -17,6 +17,11 @@ export interface ViewerSettings {
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
 	schemaFiles?: Record<string, string>;
 	format: Omit<FormatOptions, 'now'>;
+	/**
+	 * Lists the words that mean a missing value in a table's column of numbers or dates (a CSV's `NULL`,
+	 * `NA`); unset, core's MISSING_WORDS.
+	 */
+	missing?: readonly string[];
 	/** Holds how the reader wants tables paged; unset, each table's own default and both controls. */
 	paging?: Paging;
 	/** Holds a theme's CSS, then the file's own. */

@@ -631,6 +631,8 @@ export interface MessageArgs {
 	'settings.dataFormat': never;
 	'settings.formatsAsLanguage': never;
 	'settings.language': never;
+	'settings.missingWords': never;
+	'settings.missingWordsTitle': never;
 	'settings.pageSize': never;
 	'settings.pageSizeAuto': never;
 	'settings.pageSizeTitle': never;

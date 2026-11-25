@@ -1438,6 +1438,10 @@ settings:
   pageSizeAuto: 'Automaticky'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Kolik položek má stránka tabulky na začátku, pokud není nastaveno jinak.'
+  # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
+  missingWords: 'Slova pro chybějící hodnotu'
+  # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
+  missingWordsTitle: 'Buňka s některým z těchto slov, třeba NULL nebo NA, se ve sloupci čísel nebo dat počítá jako prázdná. Slova oddělte mezerou. Sloupec textu je ponechá, jak jsou napsaná.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Ovládání stránek'
   # Option in that dropdown: the page buttons sit above the table.

@@ -12,7 +12,7 @@ import {
 import type { DocSource } from './render/doc-source';
 import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
+import type { CsvProblems, ReadOptions } from '@arbitrary-ui/core/infer/csv';
 import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
 
 /** Holds a document's text read as every host reads it, for the viewer. */
@@ -52,9 +52,13 @@ export function readAsText(text: string, complexity?: Complexity): ReadText {
 	};
 }
 
-/** Reads `text` (named `name`, when it has a name); throws where it doesn't parse. */
-export function readText(text: string, name?: string): ReadText {
-	const r = parseResponse(text, name);
+/** Reads `text` (named `name`, when it has a name), a table's cells as `options` say; throws where it doesn't parse. */
+export function readText(
+	text: string,
+	name?: string,
+	options?: ReadOptions
+): ReadText {
+	const r = parseResponse(text, name, options);
 	const textFormat = formatOf(r);
 	return {
 		parsed: r,

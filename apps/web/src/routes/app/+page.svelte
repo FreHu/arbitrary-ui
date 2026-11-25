@@ -691,10 +691,28 @@
 	const tabOf = (pane: Editors): Tab =>
 		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
 
+	/**
+	 * Holds the reader's display settings: the viewer package keeps them, as it does for the extension's
+	 * panels. Made before the first parse, which reads a table's cells by them.
+	 */
+	const display = new DisplaySettings();
+	display.apply();
+
 	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
-		parsed.read(src, shown.dataName, shown.fromBytes, () => parse(text));
+		parsed.read(src, shown.dataName, shown.fromBytes, () => parse(text), {
+			missing: display.missing
+		});
 	}
+	// The reader's words for a missing value change what a table's cells read as: read the text again
+	// when they change, not when the page starts (it has just read it).
+	let readWith = display.missingText;
+	$effect(() => {
+		const words = display.missingText;
+		if (words === readWith) return;
+		readWith = words;
+		untrack(() => parse(text));
+	});
 
 	/**
 	 * Goes up a folder on Backspace in the Files pane, as a file manager does; not while typing (the
@@ -1004,10 +1022,6 @@
 				inBackground(onDisk.saveBeside('schema', src));
 		}
 	);
-
-	/** Holds the reader's display settings: the viewer package keeps them, as it does for the extension's panels. */
-	const display = new DisplaySettings();
-	display.apply();
 
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
 	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints, unless the

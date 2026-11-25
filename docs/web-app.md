@@ -54,7 +54,7 @@ When another program is writing to a file, the view follows along.
 
 ## Making it yours
 
-Tabs beside the data's editor hold its hints, CSS, labels and schema ([customizing.md](customizing.md)). An empty **Schema** tab makes one from the data. **Save to hints** keeps what you set by clicking, such as sort and filters. The **Settings** page, from the home page or the sliders button at the top, chooses the theme, fonts, text size, language and number formats. It is a page of its own, so it fits a phone at any text size, and Back leaves it.
+Tabs beside the data's editor hold its hints, CSS, labels and schema ([customizing.md](customizing.md)). An empty **Schema** tab makes one from the data. **Save to hints** keeps what you set by clicking, such as sort and filters. The **Settings** page, from the home page or the sliders button at the top, chooses the theme, fonts, text size, language, number formats and the words that mean no value in a table (`NULL`, `NA`). It is a page of its own, so it fits a phone at any text size, and Back leaves it.
 
 ## Export
 

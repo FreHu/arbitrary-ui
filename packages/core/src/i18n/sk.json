@@ -624,6 +624,8 @@
 	"settings.pageSize": "Položiek na stránku",
 	"settings.pageSizeAuto": "Automaticky",
 	"settings.pageSizeTitle": "Koľko položiek má stránka tabuľky na začiatku, ak nie je nastavené inak.",
+	"settings.missingWords": "Slová pre chýbajúcu hodnotu",
+	"settings.missingWordsTitle": "Bunka s niektorým z týchto slov, napríklad NULL alebo NA, sa v stĺpci čísel alebo dátumov počíta ako prázdna. Slová oddeľte medzerou. Stĺpec textu ich ponechá tak, ako sú napísané.",
 	"settings.pager": "Ovládanie strán",
 	"settings.pagerTop": "Nad tabuľkou",
 	"settings.pagerBottom": "Pod tabuľkou",

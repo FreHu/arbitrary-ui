@@ -1533,6 +1533,10 @@ settings:
   pageSizeAuto: 'Automatic'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'How many items a table starts with on a page, unless configured otherwise.'
+  # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
+  missingWords: 'Words for no value'
+  # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
+  missingWordsTitle: 'Cells with one of these words count as empty in a column of numbers or dates, such as NULL or NA. Separate them with spaces. A column of text keeps them as written.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Page controls'
   # Option in that dropdown: the page buttons sit above the table.

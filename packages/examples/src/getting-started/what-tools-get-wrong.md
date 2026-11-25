@@ -108,3 +108,17 @@ call before 5pm
 What Excel does to them, opened and saved back:
 
 - Comment =1+1: Excel runs it as a formula and writes 2. A comment starting with - (-foo) becomes #NAME?.
+
+## Words for no value
+
+Programs write a missing value as a word: R writes NA, SQL Server Management Studio NULL, MySQL \N, Excel #N/A. Here one such word among numbers or dates is a missing value, and the column still reads as numbers or dates. A column of text keeps the word as written: Namibia's country code is NA.
+
+```csv #words-for-no-value
+Country,Code,Population (millions),Last census
+Namibia,NA,3.0,2023-09-24
+Norway,NO,5.5,NA
+Nepal,NP,NA,2021-11-25
+Niger,NE,27.2,2012-12-01
+```
+
+The words are a setting: **Settings**, **Words for no value**. Add the ones your files use (a dash, `n.a.`) and take out any your data means as itself.

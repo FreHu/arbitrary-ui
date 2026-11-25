@@ -1443,6 +1443,10 @@ settings:
   pageSizeAuto: 'Автоматично'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Скільки елементів таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
+  # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
+  missingWords: 'Слова для відсутнього значення'
+  # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
+  missingWordsTitle: 'Комірка з одним із цих слів, як-от NULL чи NA, у стовпці чисел або дат вважається порожньою. Розділяйте слова пробілом. Стовпець тексту залишає їх як написано.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Керування сторінками'
   # Option in that dropdown: the page buttons sit above the table.

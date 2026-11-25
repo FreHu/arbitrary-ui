@@ -3,6 +3,7 @@ import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { siteOf } from '@arbitrary-ui/core/infer/links';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import type { ReadOptions } from '@arbitrary-ui/core/infer/csv';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
@@ -542,9 +543,13 @@ export interface Summary {
 	error?: string;
 }
 
-export function summarize(c: Capture): Summary {
+export function summarize(c: Capture, options: ReadOptions = {}): Summary {
 	try {
-		const { value, framing, log, comments } = parseResponse(c.text, c.name);
+		const { value, framing, log, comments } = parseResponse(
+			c.text,
+			c.name,
+			options
+		);
 		if (Array.isArray(value) && isPositional(value))
 			return {
 				value,

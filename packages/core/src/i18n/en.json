@@ -624,6 +624,8 @@
 	"settings.pageSize": "Items per page",
 	"settings.pageSizeAuto": "Automatic",
 	"settings.pageSizeTitle": "How many items a table starts with on a page, unless configured otherwise.",
+	"settings.missingWords": "Words for no value",
+	"settings.missingWordsTitle": "Cells with one of these words count as empty in a column of numbers or dates, such as NULL or NA. Separate them with spaces. A column of text keeps them as written.",
 	"settings.pager": "Page controls",
 	"settings.pagerTop": "Above the table",
 	"settings.pagerBottom": "Below the table",

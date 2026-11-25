@@ -1,5 +1,5 @@
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
+import type { CsvProblems, ReadOptions } from '@arbitrary-ui/core/infer/csv';
 import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -53,13 +53,15 @@ export class ParsedText {
 	/**
 	 * Reads `src`, named `name` (a `.md` file is markdown). Text that is `fromBytes`' shows its value
 	 * instead: a file read from its bytes, or a folder's rows. A long markdown text is first timed in a
-	 * worker; until then the last document stays, and `again` runs once the verdict is in.
+	 * worker; until then the last document stays, and `again` runs once the verdict is in. A table's
+	 * cells read as `options` say.
 	 */
 	read(
 		src: string,
 		name: string | undefined,
 		fromBytes: FromBytes | undefined,
-		again: () => void
+		again: () => void,
+		options: ReadOptions = {}
 	) {
 		if (src === fromBytes?.text) {
 			this.#show(fromBytes.value);
@@ -74,7 +76,8 @@ export class ParsedText {
 		const verdict = markdownCheck.verdict(src, name, again);
 		if (verdict === 'checking') return;
 		try {
-			const r = verdict === 'slow' ? readAsText(src) : readText(src, name);
+			const r =
+				verdict === 'slow' ? readAsText(src) : readText(src, name, options);
 			this.value = r.value;
 			this.comments = r.comments;
 			this.duplicates = r.duplicates;

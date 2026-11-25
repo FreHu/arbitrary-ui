@@ -1,6 +1,7 @@
 // Holds the reader's display settings, for any host that offers them (the web app, the browser
 // extension's panels): what they are, where they are kept, and what the viewer takes from them.
 // DisplaySettingsFields.svelte sets them: in a popup (DisplaySettingsMenu.svelte) or on a host's settings page.
+import { MISSING_WORDS } from '@arbitrary-ui/core/infer/missing-words';
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 import { lightWhilePrinting, useFonts, useTextSize } from './colorScheme';
 import {
@@ -46,7 +47,8 @@ const STORE = {
 	webMedia: 'arbitrary-ui:web-media',
 	savesView: 'arbitrary-ui:saves-view',
 	pageSize: 'arbitrary-ui:page-size',
-	pager: 'arbitrary-ui:pager'
+	pager: 'arbitrary-ui:pager',
+	missing: 'arbitrary-ui:missing'
 };
 
 /** Lists the rows per page the reader can start tables with; `auto` leaves each table its own. */
@@ -112,6 +114,16 @@ export class DisplaySettings {
 
 	/** Holds where a table puts its page buttons and the rows-per-page pick. */
 	pager = $state<PagerPlace>('both');
+
+	/**
+	 * Holds the words that mean a missing value in a table's column of numbers or dates, separated by
+	 * spaces, as the reader writes them: `-` added, `NA` taken out where it names Namibia.
+	 */
+	missingText = $state(MISSING_WORDS.join(' '));
+	/** Lists those words, as the viewer takes them. */
+	readonly missing: string[] = $derived(
+		this.missingText.split(/\s+/).filter(Boolean)
+	);
 
 	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
 	readonly dark = $derived(
@@ -179,6 +191,7 @@ export class DisplaySettings {
 		this.savesView = read(STORE.savesView) === 'on';
 		this.pageSize = oneOf(read(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto');
 		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'both');
+		this.missingText = read(STORE.missing) ?? MISSING_WORDS.join(' ');
 	}
 
 	/**
@@ -237,5 +250,6 @@ export class DisplaySettings {
 		$effect(() => save(STORE.savesView, this.savesView ? 'on' : 'off'));
 		$effect(() => save(STORE.pageSize, this.pageSize));
 		$effect(() => save(STORE.pager, this.pager));
+		$effect(() => save(STORE.missing, this.missingText));
 	}
 }

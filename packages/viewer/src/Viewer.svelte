@@ -78,7 +78,9 @@
 		if (verdict === 'checking') return lastGood;
 		if (verdict === 'slow') return (lastGood = readAsText(doc.text));
 		try {
-			return (lastGood = readText(doc.text, doc.name));
+			return (lastGood = readText(doc.text, doc.name, {
+				missing: doc.missing
+			}));
 		} catch (e) {
 			// A file too complex for its parser shows as its text, saying why in the reader's words.
 			const complexity = complexityOf(e);

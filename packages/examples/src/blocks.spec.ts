@@ -44,3 +44,31 @@ describe('a markdown page’s blocks, as files of their own', () => {
 		}
 	);
 });
+
+describe('words for no value, on the page about what tools get wrong', () => {
+	const [, page] = pageOf('what-tools-get-wrong')!;
+	/** Returns the block's rows, the page read with `missing` as the words for no value. */
+	const rows = (missing?: string[]) => {
+		const doc = parseResponse(page, 'what-tools-get-wrong.md', { missing })
+			.value as MarkdownDoc;
+		const block = doc.blocks.find(
+			(b) => b.kind === 'data' && b.name === 'words-for-no-value'
+		);
+		return (block?.kind === 'data' ? block.value : []) as Record<
+			string,
+			unknown
+		>[];
+	};
+
+	it('NA is missing among numbers and dates, and Namibia’s code among text', () => {
+		const [namibia, norway, nepal] = rows();
+		expect(namibia).toMatchObject({ Code: 'NA', 'Population (millions)': 3 });
+		expect(norway).not.toHaveProperty('Last census');
+		expect(nepal).not.toHaveProperty('Population (millions)');
+	});
+
+	it('takes the reader’s words: without NA, the columns it is in stay text', () => {
+		const [namibia] = rows(['NULL']);
+		expect(namibia['Population (millions)']).toBe('3.0');
+	});
+});

@@ -57,9 +57,16 @@
 	// A cache, not state: `summaries` fills it while deriving.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const parsed = new Map<number, Summary>();
+	/** Holds the words for a missing value the cache was read with: other words read every capture again. */
+	let parsedWith = '';
 	const summaries = $derived.by(() => {
+		if (settings.missingText !== parsedWith) {
+			parsed.clear();
+			parsedWith = settings.missingText;
+		}
 		for (const c of captures)
-			if (!parsed.has(c.id)) parsed.set(c.id, summarize(c));
+			if (!parsed.has(c.id))
+				parsed.set(c.id, summarize(c, { missing: settings.missing }));
 		return new Map(parsed);
 	});
 	/** Holds the block picked on the page last: one picked after the user chose in the list opens. */

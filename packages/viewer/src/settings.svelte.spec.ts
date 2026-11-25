@@ -44,6 +44,23 @@ describe('display settings kept by the host', () => {
 		expect(settings.pager).toBe('top');
 	});
 
+	it('keep the words for a missing value as the reader writes them: the usual ones until changed', () => {
+		const { store, values } = hostStore();
+		const settings = new DisplaySettings(store);
+		expect(settings.missing).toContain('NULL');
+		expect(settings.missing).toContain('NA');
+		const stop = $effect.root(() => settings.keep());
+		onTestFinished(stop);
+		settings.missingText = ' NULL  -\t#N/A ';
+		flushSync();
+		expect(settings.missing).toEqual(['NULL', '-', '#N/A']);
+		expect(values['arbitrary-ui:missing']).toBe(' NULL  -\t#N/A ');
+		// Emptied, there are none: only an empty cell is missing.
+		values['arbitrary-ui:missing'] = '';
+		settings.load();
+		expect(settings.missing).toEqual([]);
+	});
+
 	it('leave out of the menu what the host sets in its own place', async () => {
 		await render(DisplaySettingsMenu, {
 			settings: new DisplaySettings(hostStore().store),

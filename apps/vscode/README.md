@@ -50,6 +50,7 @@ The **display settings** button on the preview's top line sets the rest, as in t
 - how numbers and dates are written
 - the time zone and relative dates
 - headings as written in the data
+- the words that mean no value in a table, such as `NULL` and `NA`
 
 Every preview uses these settings. They stay after VS Code restarts, and Settings Sync carries them along.
 

@@ -155,6 +155,18 @@ describe('a viewer', () => {
 		expect(target.querySelector('[role=search]')).toBeNull();
 	});
 
+	it('reads a table’s cells by the host’s words for a missing value, again when they change', async () => {
+		const v = mounted(doc('item,price\na,10\nb,-\nc,30\n', { name: 'x.csv' }));
+		const dash = () =>
+			page.getByRole('cell', { name: '-', exact: true }).all().length;
+		await expect.poll(rows).toBe(3);
+		// `-` isn't among the usual words: the column is text, the dash in it.
+		expect(dash()).toBe(1);
+		v.update({ missing: ['-'] });
+		await expect.poll(dash).toBe(0);
+		expect(rows()).toBe(3);
+	});
+
 	it('shows the text as a table and says where an Alt+clicked cell sits in it', async () => {
 		const ranges: (TextRange | undefined)[] = [];
 		const paths: Path[] = [];

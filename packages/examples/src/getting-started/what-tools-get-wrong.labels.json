@@ -21,5 +21,17 @@
 	"Time": { "cs": "Čas", "sk": "Čas", "uk": "Час" },
 	"Discount": { "cs": "Sleva", "sk": "Zľava", "uk": "Знижка" },
 	"Active": { "cs": "Aktivní", "sk": "Aktívny", "uk": "Активний" },
-	"Comment": { "cs": "Komentář", "sk": "Komentár", "uk": "Коментар" }
+	"Comment": { "cs": "Komentář", "sk": "Komentár", "uk": "Коментар" },
+	"Country": { "cs": "Země", "sk": "Krajina", "uk": "Країна" },
+	"Code": { "cs": "Kód", "sk": "Kód", "uk": "Код" },
+	"Population (millions)": {
+		"cs": "Obyvatel (miliony)",
+		"sk": "Obyvateľov (milióny)",
+		"uk": "Населення (мільйони)"
+	},
+	"Last census": {
+		"cs": "Poslední sčítání",
+		"sk": "Posledné sčítanie",
+		"uk": "Останній перепис"
+	}
 }

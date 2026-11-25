@@ -624,6 +624,8 @@
 	"settings.pageSize": "Položek na stránku",
 	"settings.pageSizeAuto": "Automaticky",
 	"settings.pageSizeTitle": "Kolik položek má stránka tabulky na začátku, pokud není nastaveno jinak.",
+	"settings.missingWords": "Slova pro chybějící hodnotu",
+	"settings.missingWordsTitle": "Buňka s některým z těchto slov, třeba NULL nebo NA, se ve sloupci čísel nebo dat počítá jako prázdná. Slova oddělte mezerou. Sloupec textu je ponechá, jak jsou napsaná.",
 	"settings.pager": "Ovládání stránek",
 	"settings.pagerTop": "Nad tabulkou",
 	"settings.pagerBottom": "Pod tabulkou",
