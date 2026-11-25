@@ -13,7 +13,7 @@ Nothing you open leaves your machine. External links in the data load only when 
 - **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
   - as the preview
   - as an outline of its keys and values, which also follows the cursor and takes Alt+click
-  - as its structure, which reads the first 5,000 items of each list
+  - as a diagram of its structure or its objects, which reads the first 5,000 items of each list
 - **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first. On a folder, use **Compare Folder in Arbitrary UI**. A `.hints.json` among the files says how they compare, for example which fields to leave out, lists in any order, or a tolerance for numbers.
 - **Save to hints** writes what you set in the preview's tables into the file's `.hints.json`. That covers sort, filters, totals and hidden columns. The file is created if there is none, and Undo takes the edit back.
 - **Open With… → Arbitrary UI** opens a file in a tab of its own:

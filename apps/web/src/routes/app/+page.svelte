@@ -1829,7 +1829,7 @@
 					<section
 						class="pane screen-only {SLOT[i]}"
 						class:faded={parsed.error}
-						aria-label={t('app.paneStructure')}
+						aria-label={t('app.paneDiagram')}
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>

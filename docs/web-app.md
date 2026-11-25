@@ -16,7 +16,7 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 ## Panes
 
-The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or its structure. On a phone the app shows one pane at a time.
+The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or a diagram of it. On a phone the app shows one pane at a time.
 
 The button beside the search at the bottom fills the window with the pane you last clicked in, and Esc shows the rest again. A table or code block still fills the window from its own corner.
 
@@ -24,18 +24,18 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **Alt+click** jumps between a value in the preview and its place in the text. The address follows what you see, so you can copy it and send it.
 
-The structure reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
+The diagram reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
 
-The structure answers the preview and the outline the same way. Alt+click a value, and the structure marks the field it belongs to. Alt+click a field in the structure, and the preview shows its first value. A field's right-click menu copies its path as hints write it, such as `$.orders[].status`, and opens or closes everything below it.
+The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path as hints write it, such as `$.orders[].status`, and opens or closes everything below it.
 
-Click a field in the structure to select it, then move with the keyboard:
+Click a field in the diagram to select it, then move with the keyboard:
 
 - **Up** and **Down** move through its box.
 - **Right** follows the field's line to the box it leads to, opening it if it is closed. **Left** goes back.
 - On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. An arrow → before the box's name says where they point, and a click on it goes there too.
 - **Enter** opens or closes what the field holds. **Alt+Enter** does what Alt+click does.
 
-With a schema, the structure's **Schema** button lays the schema over it ([customizing.md](customizing.md#the-schema-over-the-structure)).
+With a schema, the diagram's **Schema** button lays the schema over the structure ([customizing.md](customizing.md#the-schema-over-the-structure)).
 
 The diagram draws either the structure or the data, by its **Structure** and **Data** buttons:
 
