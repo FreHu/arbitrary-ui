@@ -66,6 +66,8 @@ describe('a table shown as code', () => {
 	});
 
 	it('the toolbar switches rows, cards and code; back from code as cards, then as the reader leaves it', async () => {
+		// Wide enough for cards side by side: on a phone the number of them per line isn't offered.
+		await page.viewport(1400, 1000);
 		await showText(many);
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
 		const modes = page.getByRole('group', { name: 'Show as' });
