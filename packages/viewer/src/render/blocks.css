@@ -94,6 +94,16 @@
 		color: var(--color-muted);
 	}
 
+	/* Controls that read as one phrase (Σ Revenue by channel, Price by city): a wrapping row moves them to the next line together. */
+	.wrap-together {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		&:empty {
+			display: none;
+		}
+	}
+
 	/* A note at the end of a table's or code's toolbar on what it shows ("CSV, decoded from base64"). */
 	.toolbar-note {
 		margin-left: auto;

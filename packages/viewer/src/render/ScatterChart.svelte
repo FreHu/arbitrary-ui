@@ -270,30 +270,33 @@
 				· {t('chart.correlation', { r: r.toFixed(2) })}
 			{/if}
 		</span>
-		{#if yOptions.length}
-			<select
-				bind:value={y}
-				aria-label={t('chart.scatterAgainst')}
-				use:tooltip={t('chart.scatterAgainst')}
-				class={SELECT}
-			>
-				{#each yOptions as o (o.key)}<option value={o.key}>
-						{o.label}
-					</option>{/each}
-			</select>
-		{/if}
-		{#if colorOptions.length}
-			<select
-				bind:value={color}
-				aria-label={t('chart.colourBy')}
-				class={SELECT}
-			>
-				<option value={undefined}>{t('chart.noColour')}</option>
-				{#each colorOptions as o (o.key)}<option value={o.key}>
-						{t('chart.colouredBy', { column: o.label })}
-					</option>{/each}
-			</select>
-		{/if}
+		<!-- Price by city reads as one phrase: the two wrap together. -->
+		<span class="wrap-together">
+			{#if yOptions.length}
+				<select
+					bind:value={y}
+					aria-label={t('chart.scatterAgainst')}
+					use:tooltip={t('chart.scatterAgainst')}
+					class={SELECT}
+				>
+					{#each yOptions as o (o.key)}<option value={o.key}>
+							{o.label}
+						</option>{/each}
+				</select>
+			{/if}
+			{#if colorOptions.length}
+				<select
+					bind:value={color}
+					aria-label={t('chart.colourBy')}
+					class={SELECT}
+				>
+					<option value={undefined}>{t('chart.noColour')}</option>
+					{#each colorOptions as o (o.key)}<option value={o.key}>
+							{t('chart.colouredBy', { column: o.label })}
+						</option>{/each}
+				</select>
+			{/if}
+		</span>
 		{#if onclose}
 			<ChartCloseButton
 				{title}

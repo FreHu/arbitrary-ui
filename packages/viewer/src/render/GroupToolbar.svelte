@@ -119,7 +119,7 @@
 				</option>{/each}
 		</select>
 		<!-- What is added up and what splits it read as one phrase (Σ Revenue by channel): they wrap together. -->
-		<span class="measure">
+		<span class="wrap-together">
 			{#if chart && measures.length > 1}
 				<select
 					bind:value={measure}
@@ -159,13 +159,6 @@
 		}
 		.picked {
 			font-weight: 600;
-		}
-		.measure {
-			display: inline-flex;
-			gap: 0.5rem;
-			&:empty {
-				display: none;
-			}
 		}
 	}
 </style>
