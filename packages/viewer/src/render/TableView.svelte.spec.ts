@@ -164,6 +164,12 @@ describe('opening cells', () => {
 /** Reads the pager's range, "1–25 of 2,000". */
 const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
 
+/** Reads a column's cells on the page shown, as their text. */
+const cells = (key: string) =>
+	bodyRows().map((r) =>
+		r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
+	);
+
 describe('paging', () => {
 	it('the next page starts at its top, clicked from the bottom of the last', async () => {
 		await show(large, hintsOf('{ "$": { "pageSize": 100 } }'));
@@ -219,10 +225,6 @@ describe('sorting', () => {
 				'{ "$": { "sort": { "by": "items", "dir": "desc" } }, "city": { "filter": { "except": ["Vienna"] } } }'
 			)
 		);
-		const cells = (key: string) =>
-			bodyRows().map((r) =>
-				r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
-			);
 		expect(heading('Items').getAttribute('aria-sort')).toBe('descending');
 		const items = cells('items').map(Number);
 		expect(items).toEqual([...items].sort((a, b) => b - a));
@@ -444,13 +446,49 @@ describe('filters', () => {
 	});
 });
 
+describe('value strips', () => {
+	const strip = (key: string, part: string) => [
+		...document.querySelectorAll<HTMLButtonElement>(
+			`th[data-key="${key}"] .au-value-strip ${part}`
+		)
+	];
+	const labels = (key: string) =>
+		strip(key, '.segment').map((s) => s.getAttribute('aria-label'));
+
+	it('a small table has none: you read its rows', async () => {
+		await show(orders);
+		expect(document.querySelector('.au-value-strip')).toBeNull();
+	});
+
+	it('a click keeps one value, the others faint and counted; again clears it', async () => {
+		await show(large);
+		expect(strip('id', '*')).toHaveLength(0);
+		expect(strip('items', '.bin').length).toBeGreaterThan(1);
+		const first = labels('status')[0]!;
+		const value = first.split(' · ')[0];
+		strip('status', '.segment')[0].click();
+		await expect.poll(range).toBe(`1–25 of ${first.split(' · ')[1]}`);
+		expect(
+			labels('status').filter((l) => !l?.endsWith('filtered out'))
+		).toEqual([first]);
+		expect(page.getByRole('button', { name: `Status: ${value}` })).toBeTruthy();
+		strip('status', '.segment')[0].click();
+		await expect.poll(range).toBe('1–25 of 2,000');
+	});
+
+	it('a bar of whole numbers keeps its one value', async () => {
+		await show(large);
+		const bar = strip('items', '.bin')[0];
+		const [value, n] = bar.getAttribute('aria-label')!.split(' · ');
+		bar.click();
+		await expect.poll(range).toBe(`1–25 of ${n}`);
+		expect(new Set(cells('items'))).toEqual(new Set([value]));
+	});
+});
+
 describe('search', () => {
 	it('searches once typing pauses; Enter and an emptied box don’t wait', async () => {
 		await show(orders);
-		const cells = (key: string) =>
-			bodyRows().map((r) =>
-				r.querySelector(`td[data-key="${key}"]`)?.textContent?.trim()
-			);
 		const before = bodyRows().length;
 		await page.getByRole('button', { name: 'Search items' }).click();
 		await userEvent.keyboard('Vienna');

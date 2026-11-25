@@ -68,6 +68,15 @@
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import TreemapChart, { type TreemapNode } from './TreemapChart.svelte';
+	import ValueStrip, { type StripPick } from './ValueStrip.svelte';
+	import { bucketKey, bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+	import {
+		sameFilter,
+		type ColumnFilter
+	} from '@arbitrary-ui/core/infer/filters';
+
+	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
+	const STRIP_MIN_ROWS = 20;
 	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 
 	import EmptyValue from './EmptyValue.svelte';
@@ -1524,6 +1533,44 @@
 		filters.open(column, x, y);
 	}
 
+	/** Shows the strips under the headings where there are rows enough for a shape to tell anything. */
+	const stripsShown = $derived(cm.rows.length >= STRIP_MIN_ROWS);
+
+	/** Writes a strip bar's edge: an amount as its column shows it, a time as its day. */
+	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {
+		if (!dates) return cm.formatted(c, n).text;
+		const { timeZone, locale } = s.format;
+		return bucketLabel(bucketKey(new Date(n), 'day', timeZone), 'day', locale);
+	}
+
+	/**
+	 * Filters to what was clicked in a heading's strip: a value, or a bar's span. Clicking what the
+	 * column is already filtered to clears it; the folded rest opens the filter menu.
+	 */
+	function pickFromStrip(c: ColumnKey, p: StripPick) {
+		const current = filters.active.get(c);
+		let next: ColumnFilter;
+		if (p.kind === 'rest') {
+			const th = box?.querySelector(`th[data-key="${CSS.escape(c)}"]`);
+			if (!th) return;
+			const { x, y } = below(th);
+			filters.open(c, x, y);
+			return;
+		} else if (p.kind === 'share') {
+			next = { kind: 'values', keep: new Set([p.key]) };
+		} else if (p.dates) {
+			const { timeZone } = s.format;
+			next = {
+				kind: 'dates',
+				from: bucketKey(new Date(p.from), 'day', timeZone),
+				to: bucketKey(new Date(p.to - 1), 'day', timeZone)
+			};
+		} else
+			next = { kind: 'range', min: p.from, max: p.discrete ? p.to - 1 : p.to };
+		filters.set(c, sameFilter(current, next) ? undefined : next);
+		rv.page = 0;
+	}
+
 	function removeFilter(column: ColumnKey) {
 		filters.set(column, undefined);
 		rv.page = 0;
@@ -2080,6 +2127,20 @@
 											/>
 										</button>
 									</span>
+									{#if stripsShown}
+										{@const counted = filters.stripOf(c)}
+										{#if counted}
+											<ValueStrip
+												strip={counted}
+												valueText={(v) =>
+													isPrimitive(v.sample)
+														? cm.formatted(c, v.sample).text
+														: v.key}
+												edgeText={(n, dates) => stripEdge(c, n, dates)}
+												onpick={(p) => pickFromStrip(c, p)}
+											/>
+										{/if}
+									{/if}
 									<!-- Drag to size the column; a double-click sizes it to its content again. -->
 									<span
 										class="au-resize"

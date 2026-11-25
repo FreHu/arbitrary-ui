@@ -52,7 +52,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 ### Tables: sort, filter, search, compare
 
 - cells, sorting, aggregates, histograms, grouping, CSV/TSV export: `infer/table.ts`.
-- column's filter + its value counts: `infer/filters.ts`.
+- column's filter + its value counts: `infer/filters.ts`. the strip under a heading (shares of its values, or bars of how its numbers or dates spread, over the filter menu's rows): `infer/value-strip.ts`.
 - searching rows: `infer/search.ts` (staged index). searching every value of a document: `infer/value-search.ts`. text folding for both: `infer/fold.ts`; number spellings: `infer/spelling.ts`.
 - comparing: `infer/compare.ts` (what counts as the same), `infer/diff.ts` (row status), `infer/patch.ts` (JSON Patch + Markdown list of differences).
 

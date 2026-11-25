@@ -249,6 +249,18 @@ export function duplicateKeys(rows: Row[], column: string): Set<string> {
 export const filtersNothing = (f: ColumnFilter) =>
 	f.kind === 'values' && f.keep.size === 0;
 
+/** Decides whether two filters keep the same rows the same way: a checklist's values in any order. */
+export function sameFilter(
+	a: ColumnFilter | undefined,
+	b: ColumnFilter | undefined
+): boolean {
+	const plain = (f: ColumnFilter | undefined) =>
+		JSON.stringify(f, (_, v: unknown) =>
+			v instanceof Set ? [...(v as Set<string>)].sort() : v
+		);
+	return plain(a) === plain(b);
+}
+
 export function applyFilters(
 	rows: Row[],
 	filters: ReadonlyMap<string, ColumnFilter>,

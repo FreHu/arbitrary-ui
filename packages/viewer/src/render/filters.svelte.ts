@@ -28,6 +28,10 @@ import {
 import { numericRange, type ColumnKind } from '@arbitrary-ui/core/infer/table';
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { toDate } from '@arbitrary-ui/core/infer/dates';
+import {
+	valueStrip,
+	type ValueStrip
+} from '@arbitrary-ui/core/infer/value-strip';
 
 /** Holds what a table hands its column filters: its columns and rows, and how it shows a value. */
 export interface FiltersHost {
@@ -83,13 +87,53 @@ export class ColumnFilters {
 
 	/** Lists the filters that actually narrow the rows: chips and blue funnels. */
 	readonly shown = $derived(only(this.active, (_, f) => !filtersNothing(f)));
+	/** Holds the rows every filter keeps: the pool of each column without a filter of its own. */
+	readonly #kept = $derived.by(() =>
+		applyFilters(this.#host.rows(), this.active, this.#host.format().timeZone)
+	);
+
+	/**
+	 * Lists the rows column `c`'s filter menu offers values from: what every other filter keeps, as
+	 * in a spreadsheet.
+	 */
+	poolFor(c: ColumnKey): Row[] {
+		if (!this.active.has(c)) return this.#kept;
+		const others = only(this.active, (k) => k !== c);
+		return applyFilters(
+			this.#host.rows(),
+			others,
+			this.#host.format().timeZone
+		);
+	}
+
+	/**
+	 * Counts column `c` for the strip under its heading, over the same rows as its filter menu; what
+	 * its own filter drops is counted apart.
+	 */
+	stripOf(c: ColumnKey): ValueStrip | undefined {
+		const pool = this.poolFor(c);
+		const own = this.active.get(c);
+		const { timeZone, locale } = this.#host.format();
+		// Plain lookups, read once here: nothing watches them change.
+		const kept =
+			own
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity
+			&& new Set(applyFilters(pool, new Map([[c, own]]), timeZone));
+		return valueStrip(
+			pool,
+			c,
+			this.#host.kindOf(c),
+			kept && ((r) => kept.has(r)),
+			locale
+		);
+	}
+
 	/** Works out what the popup offers for its column. */
 	readonly choices = $derived.by(() => {
 		if (!this.popup) return undefined;
 		const c = this.popup.column;
 		const { timeZone, locale } = this.#host.format();
-		const others = only(this.active, (k) => k !== c);
-		const pool = applyFilters(this.#host.rows(), others, timeZone);
+		const pool = this.poolFor(c);
 		const kind = this.#host.kindOf(c);
 		const values = kind === 'other' ? valueCounts(pool, c, locale) : [];
 		let range: Extent | undefined;

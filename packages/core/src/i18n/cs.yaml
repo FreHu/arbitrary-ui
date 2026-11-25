@@ -270,9 +270,9 @@ app:
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Osnova'
-  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
-  # structure drawn as boxes, one per kind of object, with what their fields hold.
-  paneStructure: 'Struktura'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: a diagram of
+  # the document, a box per kind of object or per object with its references followed.
+  paneDiagram: 'Diagram'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Pravý panel'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -1330,9 +1330,9 @@ structure:
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Hledat pole a hodnoty…'
-  # Screen-reader name of the structure drawing, which a click on a field gives the keyboard:
+  # Screen-reader name of the diagram, which a click on a field gives the keyboard:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
-  drawing: 'Struktura: šipkami se pohybujete mezi poli a po spojnicích'
+  drawing: 'Diagram: šipkami se pohybujete mezi poli a po spojnicích'
   # The field holds true or false.
   booleans: 'ano/ne'
   # How many different values the field holds.
@@ -1716,6 +1716,18 @@ table:
   # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
   selectItemsTitle: 'Vybrat položky (ovládání klávesnicí: F hledá, 1–9 otevře nabídku sloupce)'
+  # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value
+  # falls between {from} and {to}. {n} is their number, e.g. 100 – 200 · 1,204.
+  stripBin: '{from} – {to} · {n}'
+  # Tooltip of a segment of the strip under a column's heading whose value the column's filter
+  # leaves out. {value} is the value, {n} its rows, e.g. cancelled · 7,598 · filtered out.
+  stripDropped: '{value} · {n} · odfiltrováno'
+  # Tooltip of a segment of the strip under a column's heading: one value's rows. {value} is the
+  # value, {n} its rows, {share} their share of the rows, e.g. paid · 14,304 · 31%.
+  stripShare: '{value} · {n} · {share}'
+  # Tooltip of a bar of the strip under a number column's heading that holds one value alone.
+  # {value} is the value, {n} its rows, e.g. 3 · 1,204.
+  stripValue: '{value} · {n}'
   # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
   sumOf: 'Σ {column}'
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language
@@ -2055,7 +2067,7 @@ changelog:
 
 # The whole document, as the preview shows it.
 document:
-  # Name of the list of ways to show the document: Preview, Outline, Structure.
+  # Name of the list of ways to show the document: Preview, Outline, Diagram.
   showAs: 'Zobrazit jako'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.

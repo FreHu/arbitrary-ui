@@ -103,13 +103,13 @@ export interface MessageArgs {
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedUnreadable': { kind: 'file' | 'folder'; name: string | number; reason: string | number };
 	'app.paneBottom': never;
+	'app.paneDiagram': never;
 	'app.paneEditor': never;
 	'app.paneFiles': never;
 	'app.paneLeft': never;
 	'app.paneNothing': never;
 	'app.paneOutline': never;
 	'app.paneRight': never;
-	'app.paneStructure': never;
 	'app.paneTop': never;
 	'app.preview': never;
 	'app.relativeDates': never;
@@ -781,6 +781,10 @@ export interface MessageArgs {
 	'table.selectionKeys': never;
 	'table.showAs': never;
 	'table.sortedByCurrency': never;
+	'table.stripBin': { from: string | number; n: string | number; to: string | number };
+	'table.stripDropped': { n: string | number; value: string | number };
+	'table.stripShare': { n: string | number; share: string | number; value: string | number };
+	'table.stripValue': { n: string | number; value: string | number };
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
 	'table.timeSincePrevious': never;
