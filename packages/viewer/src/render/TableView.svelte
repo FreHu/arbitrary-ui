@@ -2122,7 +2122,8 @@
 											/>
 										</button>
 									</span>
-									{#if stripsShown}
+									<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
+									{#if stripsShown && !mixedMoney(c)}
 										{@const counted = filters.stripOf(c)}
 										{#if counted}
 											<ValueStrip
@@ -2286,7 +2287,7 @@
 			empties={filters.choices.empties}
 			format={(v) =>
 				isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
-			bins={spread?.kind === 'bins' ? spread : undefined}
+			bins={spread?.kind === 'bins' && !mixedMoney(c) ? spread : undefined}
 			edgeText={(n, dates) => stripEdge(c, n, dates)}
 			current={filters.active.get(c)}
 			onchange={(f) => {

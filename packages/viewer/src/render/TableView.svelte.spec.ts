@@ -533,6 +533,11 @@ describe('value strips', () => {
 		await show(large);
 		expect(strip('id', '*')).toHaveLength(0);
 		expect(strip('items', '.bin').length).toBeGreaterThan(1);
+		// Euros, crowns and dollars: no bars that would set them side by side.
+		expect(strip('amount', '*')).toHaveLength(0);
+		await page.getByRole('button', { name: 'Filter Amount' }).click();
+		expect(document.querySelector('.au-filter .range-bars')).toBeNull();
+		await userEvent.keyboard('{Escape}');
 		// Each status in its chip's colour, not a palette slot.
 		const colour = (value: string) =>
 			strip('status', '.segment').find((s) =>
