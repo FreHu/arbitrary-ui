@@ -12,6 +12,7 @@ import { decks } from '#web/workspace/test-plugin.ts';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
 import {
+	fromMore,
 	menuLines,
 	rightClick
 } from '@arbitrary-ui/viewer/render/table-testing';
@@ -455,7 +456,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('deletes the files picked together, asking once', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
 		await openFolderApp({ folder: 'page-spec', dir: 'notes' });
-		await page.getByRole('button', { name: 'Select items' }).click();
+		await fromMore('Select items');
 		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
 		await page.getByRole('button', { name: 'Delete…' }).click();
 		const dialog = await deleteDialog();

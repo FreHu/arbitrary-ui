@@ -729,6 +729,7 @@
 	"table.selectItem": "Vybrat položku",
 	"table.resizeTitle": "Tažením změníte šířku, dvojklikem ji přizpůsobíte obsahu",
 	"table.selectItems": "Vybrat položky",
+	"table.more": "Další",
 	"table.selectItemsTitle": "Vybrat položky (ovládání klávesnicí: F hledá, 1–9 otevře nabídku sloupce)",
 	"table.sumOf": "Σ {column}",
 	"table.sumSign": "Σ",

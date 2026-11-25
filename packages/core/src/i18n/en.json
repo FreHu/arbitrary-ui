@@ -729,6 +729,7 @@
 	"table.selectItem": "Select item",
 	"table.resizeTitle": "Drag to resize; double-click fits the content",
 	"table.selectItems": "Select items",
+	"table.more": "More",
 	"table.selectItemsTitle": "Select items (keyboard navigation: F searches, 1–9 open a column's menu)",
 	"table.sumOf": "Σ {column}",
 	"table.sumSign": "Σ",

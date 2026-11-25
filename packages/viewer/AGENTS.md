@@ -107,6 +107,7 @@ Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styli
   - `headingEntries`, `currentHeading`
   - `withPlugin(plugin)` installs plugin for one spec file
   - `openHeadingMenu(text)` right-clicks a heading, returns the menu's lines once settled; `closeMenu()`; `settled()`
+  - `fromMore(item, within?)` picks an item from a table toolbar's … menu (Select items, Show as code, Maximize)
 - one render for several tests: `renderOnce(rendering)` (`render/render-once.svelte.ts`, also exported by `table-testing.ts`).
   - inside a `describe` -> renders before first test, keeps page until last.
   - components go through `renderView(Component, props)` so per-test cleanup leaves them.

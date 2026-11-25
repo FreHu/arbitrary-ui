@@ -220,6 +220,26 @@ export async function openHeadingMenu(text: string): Promise<string[]> {
 	return menuLines();
 }
 
+/**
+ * Picks `item` from a table toolbar's … menu (Select items, Show as code, Maximize), the first
+ * table's unless `within` names another element holding one.
+ */
+export async function fromMore(item: string, within?: Element) {
+	const more = () =>
+		(within ?? document).querySelector<HTMLElement>(
+			'.au-table-toolbar button.more'
+		);
+	// The table may still be drawing.
+	await expect.poll(more).toBeTruthy();
+	more()!.click();
+	const line = () =>
+		[
+			...document.querySelectorAll<HTMLElement>('[role=menu] [role^=menuitem]')
+		].find((b) => b.textContent?.trim().startsWith(item));
+	await expect.poll(line).toBeTruthy();
+	line()!.click();
+}
+
 /** Presses Esc and waits for the menu to go. */
 export async function closeMenu() {
 	await userEvent.keyboard('{Escape}');

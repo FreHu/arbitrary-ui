@@ -23,6 +23,7 @@ import customers from '@arbitrary-ui/examples/blocks/values-that-read-themselves
 import pinnedUnits from '@arbitrary-ui/examples/tables/pinned-columns.json';
 import pinnedHints from '@arbitrary-ui/examples/tables/pinned-columns.hints.json?raw';
 import {
+	fromMore,
 	bodyRows,
 	closeMenu,
 	dragSideways,
@@ -279,7 +280,7 @@ describe('sorting', () => {
 describe('selecting rows', () => {
 	it('clicks and shift-clicks select; Ctrl+A all; Escape clears, then leaves', async () => {
 		await show(orders);
-		await page.getByRole('button', { name: 'Select items' }).click();
+		await fromMore('Select items');
 		await userEvent.click(bodyRows()[0]);
 		await userEvent.click(bodyRows()[3], { modifiers: ['Shift'] });
 		expect(selectedCount()).toBe(4);
@@ -299,7 +300,7 @@ describe('selecting rows', () => {
 
 	it('arrows move the active row, Space ticks it, Shift+arrow extends; the table is the grid that has focus, and names the row the arrows reached', async () => {
 		await show(orders);
-		await page.getByRole('button', { name: 'Select items' }).click();
+		await fromMore('Select items');
 		await expect.poll(() => document.activeElement).toBe(table());
 		expect(table().getAttribute('role')).toBe('grid');
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
@@ -331,7 +332,7 @@ describe('paging', () => {
 			.selectOptions('100');
 		expect(range()).toBe('1–100 of 2,000');
 
-		await page.getByRole('button', { name: 'Select items' }).click();
+		await fromMore('Select items');
 		const down = page.getByRole('button', { name: 'Next page' }).first();
 		await expect.element(down).toHaveTextContent('PgDn');
 		// As the key: to the page's last row, then a page on.
@@ -479,7 +480,7 @@ describe('pinned columns', () => {
 		};
 		await expect.poll(drift).toEqual([0, 0]);
 
-		await page.getByRole('button', { name: 'Select items' }).click();
+		await fromMore('Select items');
 		await expect.poll(drift).toEqual([0, 0, 0]);
 	});
 });

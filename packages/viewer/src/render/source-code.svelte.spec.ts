@@ -4,7 +4,7 @@ import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { readText } from '../source';
 import Preview from './Preview.svelte';
-import { bodyRows, renderView, rightClick } from './table-testing';
+import { bodyRows, fromMore, renderView, rightClick } from './table-testing';
 import './layout.css';
 
 /** Reads `text` as a host reads it (`name` says markdown) and shows it with its text; the edits Save to hints would write. */
@@ -89,14 +89,14 @@ describe('a table shown as code', () => {
 			.poll(() => document.querySelector('.au-cards-grid'))
 			.toBeTruthy();
 
-		await button('Code').click();
+		await fromMore('Show as code');
 		await expect.poll(code).toContain('"city":"Brno"');
 		await button('Cards').click();
 		await expect.poll(() => cards().length).toBeGreaterThan(5);
 		// The count picked before the code is kept.
 		await expect.element(perRow).toHaveValue(3);
 
-		await button('Code').click();
+		await fromMore('Show as code');
 		await expect.poll(code).toContain('"city":"Brno"');
 		await button('Rows').click();
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);

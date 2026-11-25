@@ -19,6 +19,7 @@ import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
 import {
+	fromMore,
 	heading,
 	renderOnce,
 	renderView,
@@ -268,14 +269,9 @@ describe('what a reader opens', () => {
 			'rows selectable, two selected, the table maximized',
 			'state-selecting-maximized',
 			async () => {
-				await page.getByRole('button', { name: 'Select items' }).click();
+				await fromMore('Select items');
 				await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{/Shift}');
-				await page
-					.elementLocator(
-						document.querySelector<HTMLElement>('.au-table-block')!
-					)
-					.getByRole('button', { name: 'Maximize' })
-					.click();
+				await fromMore('Maximize', document.querySelector('.au-table-block')!);
 			}
 		);
 	});

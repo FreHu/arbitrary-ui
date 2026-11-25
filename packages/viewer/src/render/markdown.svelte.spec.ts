@@ -3,7 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
-import { show, showMarkdown } from './table-testing';
+import { fromMore, show, showMarkdown } from './table-testing';
 import './layout.css';
 
 const description =
@@ -75,7 +75,7 @@ describe('markdown', () => {
 		expect(notes()).toHaveLength(1);
 		expect(notes()[0].closest('.au-table-toolbar')).toBeTruthy();
 		// Shown as code, the code's toolbar has it.
-		await page.getByRole('button', { name: 'Code', exact: true }).click();
+		await fromMore('Show as code');
 		await expect.poll(() => document.querySelector('pre')).toBeTruthy();
 		await expect.poll(() => notes().length).toBe(1);
 		expect(notes()[0].closest('.au-code-view')).toBeTruthy();

@@ -143,7 +143,11 @@
 	import CutMark from './CutMark.svelte';
 	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconColumns from '~icons/lucide/columns-3';
-	import SelectItemsButton from './SelectItemsButton.svelte';
+	import IconBraces from '~icons/lucide/braces';
+	import IconEllipsis from '~icons/lucide/ellipsis';
+	import IconListChecks from '~icons/lucide/list-checks';
+	import IconMaximize from '~icons/lucide/maximize';
+	import IconMinimize from '~icons/lucide/minimize';
 	import IconSearch from '~icons/lucide/search';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
@@ -433,7 +437,43 @@
 		columns?: true;
 		/** Holds the right-clicked group line of a tree, for the host's actions on it and opening all below. */
 		group?: TreeGroup;
+		/** Marks a menu opened from the toolbar's … button: `all` its tools, `code` only the way to code (a small table's). */
+		more?: 'all' | 'code';
 	}>();
+	/**
+	 * Lists the … button's menu: what the toolbar has no room for. Picking items, showing the table as
+	 * code, filling the window with it; a small table's toolbar only the way to code.
+	 */
+	function moreItems(which: 'all' | 'code'): MenuItem[] {
+		// Each item has the check slot, Select items' alone ever marked: their icons line up.
+		const code: MenuItem[] = oncode
+			? [
+					{
+						label: t('menu.showAsCode'),
+						icon: IconBraces,
+						checked: false,
+						onclick: oncode
+					}
+				]
+			: [];
+		if (which === 'code') return code;
+		return [
+			{
+				label: t('table.selectItems'),
+				icon: IconListChecks,
+				checked: sel.on,
+				onclick: () => sel.setOn(!sel.on)
+			},
+			...code,
+			{
+				label: maximized ? t('table.restoreSize') : t('common.maximize'),
+				icon: maximized ? IconMinimize : IconMaximize,
+				checked: false,
+				shortcut: 'Shift+F11',
+				onclick: () => setMaximized(!maximized)
+			}
+		];
+	}
 	/** Lists a group line's menu: the host's commands on it, then opening or closing all below it. */
 	function groupItems(g: TreeGroup): MenuItem[] {
 		const own = commandItems(s.groupCommands?.(path, groupSegments(g)) ?? []);
@@ -467,6 +507,7 @@
 		if (!menu) return [];
 		if (menu.group) return groupItems(menu.group);
 		if (menu.columns) return columnList();
+		if (menu.more) return moreItems(menu.more);
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
 		const host = hostRowItems(menu.row);
 		return host.length ? host : buildMenu(menu.column, menu.cell, menu.cells);
@@ -1665,7 +1706,6 @@
 						>
 							<IconSearch aria-hidden="true" />
 						</button>
-						<SelectItemsButton {sel} />
 						<!-- One column (a list of values) has nothing to choose between. -->
 						{#if cm.available.length > 1}
 							<button
@@ -1689,10 +1729,7 @@
 							</button>
 						{/if}
 						{#if hasModes}{@render modes()}{/if}
-						<MaximizeButton
-							{maximized}
-							onclick={() => setMaximized(!maximized)}
-						/>
+						{@render moreButton('all')}
 					{/if}
 					{#if !searchOpen && pagerAbove}{@render pager()}{/if}
 					{#if pivot}
@@ -1772,6 +1809,7 @@
 					use:arrowsBetweenButtons
 				>
 					{#if hostTools}{@render hostTools()}{:else}{@render modes()}{/if}
+					{#if oncode && !hostTools}{@render moreButton('code')}{/if}
 					{@render toolbarNoteText()}
 				</div>
 			{/if}
@@ -2286,11 +2324,27 @@
 		</span>{/if}
 {/snippet}
 
+{#snippet moreButton(which: 'all' | 'code')}
+	<!-- What the toolbar has no room for, a click away: picking items, code, the whole window. -->
+	<button
+		class="{ICON_BUTTON} tool more"
+		class:on={which === 'all' && (sel.on || maximized)}
+		aria-haspopup="menu"
+		aria-expanded={!!menu?.more}
+		aria-label={t('table.more')}
+		use:tooltip={t('table.more')}
+		onclick={(e) => (menu = { ...below(e.currentTarget), more: which })}
+	>
+		<IconEllipsis aria-hidden="true" />
+	</button>
+{/snippet}
+
 {#snippet modes()}
+	<!-- Code is in the … menu: the switch keeps to the two ways of showing the table. -->
 	<TableModes
 		mode={cm.cards ? 'cards' : 'rows'}
 		perRow={cardsPerRow}
-		withCode={!!oncode}
+		withCode={false}
 		onmode={setMode}
 		onperrow={(n) => (cm.userCardsPerRow = n)}
 	/>

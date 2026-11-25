@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- A table's toolbar is shorter: Select items, Show as code and filling the window are in its … menu.
 - The button that fills the window sits in the status bar and fills it with the pane you last clicked in; Esc shows the rest again.
 - Folders are a pane of their own, Files: a file opens in the preview beside it, and on a phone the two take turns.
 - The default theme has a name, Slate; it and light or dark share a line, which offers System, Light and Dark.

@@ -31,6 +31,8 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 
 Large tables are split into pages.
 
+A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick rows and act on them together, **Show as code**, and filling the window with the table.
+
 The arrow keys work as in a file manager. Left and Right move between a toolbar's buttons. In a table, Up and Down move between rows, from a row's link or from the table itself, which Tab reaches; in a tree, Right opens a folder or steps into it, and Left closes it or steps out. Among tiles, all four arrows move from tile to tile. Expand all opens 32 levels at most: deeper than anyone reads, and opening more could freeze the page.
 
 Other shapes get their own layout:
@@ -46,7 +48,7 @@ One search covers every value and field name in the document. It lists where eac
 
 ## Maximizing
 
-The document, a table or a code block can fill the window from the button in its corner. Shift+F11 does the same for the one you last clicked, and Esc or Shift+F11 again restores it.
+The document or a code block can fill the window from the button in its corner, and a table from its toolbar's **…** menu. Shift+F11 does the same for the one you last clicked, and Esc or Shift+F11 again restores it.
 
 ## Comparing files
 

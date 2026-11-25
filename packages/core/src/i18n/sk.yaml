@@ -1699,6 +1699,8 @@ table:
   resizeTitle: 'Ťahaním zmeníte šírku, dvojklikom ju prispôsobíte obsahu'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Vybrať položky'
+  # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
+  more: 'Ďalšie'
   # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
   selectItemsTitle: 'Vybrať položky (ovládanie klávesnicou: F hľadá, 1–9 otvorí ponuku stĺpca)'

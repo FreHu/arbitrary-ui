@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import ValueViewer from '../ValueViewer.svelte';
 import { maximize } from './maximize';
-import { renderOnce, show } from './table-testing';
+import { fromMore, renderOnce, show } from './table-testing';
 
 const orders = {
 	shop: 'Novák & syn',
@@ -26,10 +26,9 @@ const documentMaximize = () =>
 	page
 		.elementLocator(document.querySelector<HTMLElement>('.au-doc-tools')!)
 		.getByRole('button', { name: 'Maximize' });
-const tableMaximize = () =>
-	page
-		.elementLocator(document.querySelector<HTMLElement>('.au-table-block')!)
-		.getByRole('button', { name: 'Maximize' });
+/** Fills the window with the table, from its toolbar's … menu. */
+const maximizeTable = () =>
+	fromMore('Maximize', document.querySelector('.au-table-block')!);
 
 describe('maximizing', () => {
 	const edits: unknown[][] = [];
@@ -38,7 +37,7 @@ describe('maximizing', () => {
 	);
 
 	it('keeps the larger page a maximized table shows out of the view’s changes: nothing to save', async () => {
-		await userEvent.click(tableMaximize());
+		await maximizeTable();
 		await expect
 			.poll(() => document.querySelector('.au-maximized'))
 			.toBeTruthy();
@@ -52,7 +51,7 @@ describe('maximizing', () => {
 		await userEvent.click(documentMaximize());
 		expect(shown()).toEqual(['document']);
 
-		await userEvent.click(tableMaximize());
+		await maximizeTable();
 		expect(shown()).toEqual(['document', 'table']);
 
 		await userEvent.keyboard('{Escape}');

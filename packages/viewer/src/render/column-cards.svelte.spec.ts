@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
-import { menuLines, rightClick, showReporting, table } from './table-testing';
+import {
+	fromMore,
+	menuLines,
+	rightClick,
+	showReporting,
+	table
+} from './table-testing';
 
 const chooser = () => page.getByRole('button', { name: /^Choose columns/ });
 /** Reads the outer table's headings, not those of tables inside it. */
@@ -345,7 +351,7 @@ describe('cards', () => {
 
 		it('a card carries its checkbox while picking', async () => {
 			await showReporting(nested, perRow(2));
-			await page.getByRole('button', { name: 'Select items' }).click();
+			await fromMore('Select items');
 			await expect
 				.poll(() => cards()[0].querySelector('.card-corner input'))
 				.toBeTruthy();

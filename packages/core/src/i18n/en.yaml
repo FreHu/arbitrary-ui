@@ -1807,6 +1807,8 @@ table:
   resizeTitle: 'Drag to resize; double-click fits the content'
   # Screen-reader name of the toolbar button that turns on item selection mode.
   selectItems: 'Select items'
+  # Name and tooltip of a table toolbar's ... button (an icon): a menu of what the toolbar has no room for, such as Select items, Show as code and filling the window.
+  more: 'More'
   # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
   selectItemsTitle: "Select items (keyboard navigation: F searches, 1–9 open a column's menu)"

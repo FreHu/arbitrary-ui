@@ -745,6 +745,7 @@ export interface MessageArgs {
 	'table.modeCodeTitle': never;
 	'table.modeRows': never;
 	'table.modeRowsTitle': never;
+	'table.more': never;
 	'table.nextPage': never;
 	'table.noDifferences': never;
 	'table.noMatches': never;

@@ -729,6 +729,7 @@
 	"table.selectItem": "Вибрати елемент",
 	"table.resizeTitle": "Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст",
 	"table.selectItems": "Вибрати елементи",
+	"table.more": "Більше",
 	"table.selectItemsTitle": "Вибрати елементи (керування з клавіатури: F — пошук, 1–9 відкривають меню стовпця)",
 	"table.sumOf": "Σ {column}",
 	"table.sumSign": "Σ",

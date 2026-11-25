@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import type { Path } from '@arbitrary-ui/core/infer/hints';
 import type { RowCommand } from './row-commands';
-import { show, table } from './table-testing';
+import { fromMore, show, table } from './table-testing';
 
 const files = [
 	{ path: 'orders.json', size: 120 },
@@ -122,7 +122,7 @@ describe("a host's commands on a row", () => {
 				}
 			]
 		});
-		await page.getByRole('button', { name: 'Select items' }).click();
+		await fromMore('Select items');
 		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
 		const button = page.getByRole('button', { name: 'Delete…' });
 		await expect.element(button).toHaveAttribute('aria-keyshortcuts', 'Delete');
