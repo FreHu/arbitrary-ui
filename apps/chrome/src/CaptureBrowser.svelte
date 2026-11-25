@@ -17,7 +17,7 @@
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
+	import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
@@ -271,7 +271,7 @@
 			{:else if view === 'structure'}
 				<!-- Boxes laid out on a surface that pans: it fills a height, so it is given one. -->
 				<div class="structure">
-					<StructureView
+					<DocumentDiagram
 						value={summary.value}
 						locale={format.locale}
 					/>

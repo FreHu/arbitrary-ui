@@ -10,7 +10,7 @@
 	import type { DocSource } from './render/doc-source';
 	import Preview from './render/Preview.svelte';
 	import Outline from './render/Outline.svelte';
-	import StructureView from './render/StructureView.svelte';
+	import DocumentDiagram from './render/DocumentDiagram.svelte';
 	import type { DocumentView } from './render/views';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
@@ -119,7 +119,7 @@
 	</div>
 {:else if view === 'structure'}
 	<div class="au-root viewer-root pane-root">
-		<StructureView
+		<DocumentDiagram
 			{value}
 			locale={settings.format.locale}
 			schema={settings.schema}

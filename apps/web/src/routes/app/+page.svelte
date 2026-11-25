@@ -104,7 +104,7 @@
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
-	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
+	import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
@@ -1834,7 +1834,7 @@
 						onclickcapture={startInBackground(showInEditor)}
 					>
 						{#if parsed.hasValue}
-							<StructureView
+							<DocumentDiagram
 								value={parsed.value}
 								{find}
 								locale={format.locale}

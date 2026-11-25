@@ -14,7 +14,7 @@ import problemChild from '@arbitrary-ui/examples/messy-data/problem-child.json';
 import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
+import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
 import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
@@ -365,7 +365,7 @@ describe('what a reader opens', () => {
 	});
 
 	describe('in the structure', () => {
-		renderOnce(() => renderView(StructureView, { value: nested }));
+		renderOnce(() => renderView(DocumentDiagram, { value: nested }));
 
 		inLightAndDark('the structure', 'state-structure', async () => {});
 	});

@@ -9,7 +9,7 @@ import {
 	settled
 } from './table-testing';
 import { page, userEvent } from 'vitest/browser';
-import StructureView from './StructureView.svelte';
+import DocumentDiagram from './DocumentDiagram.svelte';
 import './layout.css';
 
 const heads = () =>
@@ -17,7 +17,7 @@ const heads = () =>
 		(h) => h.textContent?.replace(/\s+/g, ' ').trim()
 	);
 
-describe('StructureView', () => {
+describe('DocumentDiagram', () => {
 	it('draws a list of objects as one box, its fields summed up', async () => {
 		await page.viewport(1200, 800);
 		const rows = Array.from({ length: 1000 }, (_, i) => ({
@@ -27,7 +27,7 @@ describe('StructureView', () => {
 			...(i % 200 ? {} : { coupon: `C${i}` }),
 			lines: [{ sku: 'a' }]
 		}));
-		await render(StructureView, { value: { orders: rows } });
+		await render(DocumentDiagram, { value: { orders: rows } });
 		await expect
 			.poll(heads)
 			.toEqual(['$ object', 'orders 1,000 items', 'lines 1,000 items']);
@@ -59,7 +59,7 @@ describe('StructureView', () => {
 			orders: [{ amount: 12.5, currency: 'EUR' }],
 			bio: null
 		};
-		await render(StructureView, { value: user });
+		await render(DocumentDiagram, { value: user });
 		const kinds = () =>
 			Object.fromEntries(
 				[...document.querySelectorAll('.au-structure-box .name')].map((n) => [
@@ -125,14 +125,14 @@ describe('StructureView', () => {
 
 		/** Renders the view in a pane of a height, as a host gives it: it fits its drawing to that. */
 		const showInPane = async (props: Record<string, unknown>) => {
-			const shown = await render(StructureView, props);
+			const shown = await render(DocumentDiagram, props);
 			shown.container.style.height = '800px';
 			return shown;
 		};
 
 		it('marks the row a place in the document stands in, pointed at from elsewhere', async () => {
 			await page.viewport(1200, 800);
-			await render(StructureView, {
+			await render(DocumentDiagram, {
 				value: doc,
 				reveal: { path: ['orders', 1, 'coupon'], seq: 1 }
 			});
@@ -144,7 +144,7 @@ describe('StructureView', () => {
 
 		it('gives an Alt+clicked row the path of the first place it stands for, where the host maps paths', async () => {
 			await page.viewport(1200, 800);
-			const shown = await render(StructureView, {
+			const shown = await render(DocumentDiagram, {
 				value: doc,
 				markPaths: true
 			});
@@ -521,7 +521,7 @@ describe('StructureView', () => {
 		it('starts off, and lays the schema over the structure when its button is pressed', async () => {
 			localStorage.removeItem('arbitrary-ui:structure-schema');
 			await page.viewport(1400, 900);
-			await render(StructureView, { value: orders, schema });
+			await render(DocumentDiagram, { value: orders, schema });
 			await expect
 				.poll(() => chipsAt('$', 'status'))
 				.toEqual(['paid', 'shipped']);
@@ -564,7 +564,7 @@ describe('StructureView', () => {
 
 		it('offers no button without a schema', async () => {
 			await page.viewport(1400, 900);
-			await render(StructureView, { value: orders });
+			await render(DocumentDiagram, { value: orders });
 			await expect.poll(() => rowText('$', 'id')).toBeDefined();
 			expect(document.querySelector('.schema-toggle')).toBeNull();
 		});
@@ -581,7 +581,7 @@ describe('StructureView', () => {
 		);
 		renderOnce(async () => {
 			await page.viewport(900, 500);
-			await renderView(StructureView, { value });
+			await renderView(DocumentDiagram, { value });
 			await expect.poll(() => heads().length).toBe(25);
 		});
 
