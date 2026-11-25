@@ -114,7 +114,7 @@ app:
   saveViewAlwaysTitle: 'Od teď se změny v tabulkách zapisují do pokynů hned, u všech souborů; vypnout to jde v nastavení'
   saveViewSetting: 'Automaticky ukládat změny rozvržení do pokynů'
   saveViewSettingTitle: 'Co v tabulce změníte, se hned zapíše do pokynů jejího souboru; vypnuto to čeká na „Uložit do pokynů“'
-  exampleChanged: 'Tohle není původní příklad: vaše úpravy zobrazení si pamatuje tento prohlížeč'
+  exampleChanged: 'Tento příklad je upravený'
   resetExample: 'Vrátit původní'
   resetExampleTitle: 'Vrátí příkladu jeho vlastní pokyny; vaše úpravy zmizí'
   # Screen-reader name of the toolbar button that opens the display settings menu.

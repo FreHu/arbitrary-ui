@@ -114,7 +114,7 @@ app:
   saveViewAlwaysTitle: 'Відтепер зміни в таблицях одразу записуються в підказки, для всіх файлів; вимкнути це можна в налаштуваннях'
   saveViewSetting: 'Автоматично зберігати зміни макета в підказки'
   saveViewSettingTitle: 'Зміни в таблиці одразу записуються в підказки її файлу; вимкнено — чекають на «Зберегти в підказки»'
-  exampleChanged: 'Це не початковий приклад: ваші зміни вигляду зберігаються в цьому браузері'
+  exampleChanged: 'Цей приклад змінено'
   resetExample: 'Повернути початковий'
   resetExampleTitle: 'Повертає прикладу його власні підказки; ваші зміни зникнуть'
   # Screen-reader name of the toolbar button that opens the display settings menu.

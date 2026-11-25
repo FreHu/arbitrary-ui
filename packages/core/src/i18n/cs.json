@@ -69,7 +69,7 @@
 	"app.saveViewAlwaysTitle": "Od teď se změny v tabulkách zapisují do pokynů hned, u všech souborů; vypnout to jde v nastavení",
 	"app.saveViewSetting": "Automaticky ukládat změny rozvržení do pokynů",
 	"app.saveViewSettingTitle": "Co v tabulce změníte, se hned zapíše do pokynů jejího souboru; vypnuto to čeká na „Uložit do pokynů“",
-	"app.exampleChanged": "Tohle není původní příklad: vaše úpravy zobrazení si pamatuje tento prohlížeč",
+	"app.exampleChanged": "Tento příklad je upravený",
 	"app.resetExample": "Vrátit původní",
 	"app.resetExampleTitle": "Vrátí příkladu jeho vlastní pokyny; vaše úpravy zmizí",
 	"app.displaySettings": "Nastavení zobrazení",

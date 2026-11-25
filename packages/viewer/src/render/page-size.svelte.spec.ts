@@ -16,7 +16,7 @@ describe('a page size hint', () => {
 			}));
 		});
 
-		it('goes back to the default when the hint drops its size, as Reset to the original does', async () => {
+		it('goes back to the default when the hint drops its size, as Reset to original does', async () => {
 			// The hint there from the start pages the table.
 			await expect.poll(() => bodyRows().length).toBe(50);
 			await rerender({ hints: {} });
