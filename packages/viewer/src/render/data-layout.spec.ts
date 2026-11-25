@@ -3,11 +3,15 @@ import {
 	DataModel,
 	dataMatchAt,
 	firstDataShapes,
+	groupPlaces,
 	layOutData,
+	placeLabel,
 	placeName,
 	valueAtPlace
 } from './data-layout';
 import type { Box, MergedShape } from './structure-layout';
+import { structureOf } from '@arbitrary-ui/core/infer/structure';
+import { EACH } from '@arbitrary-ui/core/infer/hints';
 
 // An API description: schemas named once, operations that refer to them.
 const api = {
@@ -182,6 +186,39 @@ describe('the data drawn as boxes', () => {
 			row: 'type'
 		});
 		expect(dataMatchAt(model, ['info', 'title'], start)).toBeUndefined();
+	});
+
+	it('groups places by the pattern they share, each named by what tells it apart, written for a reader', () => {
+		// Enough operations to read as a map of paths, as an API's are.
+		const paths = Object.fromEntries(
+			Array.from({ length: 40 }, (_, i) => [
+				`/enums/kind${i}`,
+				{ get: { responses: { 200: { schema: { $ref: '#/x' } } } } }
+			])
+		);
+		const doc = { paths, x: {}, extra: { schema: { $ref: '#/x' } } };
+		const at = (key: string) => [
+			'paths',
+			key,
+			'get',
+			'responses',
+			'200',
+			'schema'
+		];
+		const groups = groupPlaces(structureOf(doc), [
+			at('/enums/kind0'),
+			['extra', 'schema'],
+			at('/enums/kind1')
+		]);
+		expect(groups.map((g) => [g.label, g.places.map((p) => p.label)])).toEqual([
+			[
+				'paths › … › get › responses › 200 › schema',
+				['/enums/kind0', '/enums/kind1']
+			],
+			// Alone in its pattern: no heading, said in full.
+			['', ['extra › schema']]
+		]);
+		expect(placeLabel(['paths', EACH, 'get'])).toBe('paths › … › get');
 	});
 
 	it("names a list's item by its list and index", () => {

@@ -3,6 +3,7 @@
 // every object of a kind; these stand for one each, so a reference has one place to go.
 import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
+import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
 import { refOf } from '@arbitrary-ui/core/infer/refs';
 import {
 	pointerSegments,
@@ -11,6 +12,7 @@ import {
 import {
 	arrange,
 	boxedShape,
+	patternOf,
 	stackRows,
 	ROW_HEIGHT,
 	ROWS_SHOWN,
@@ -151,6 +153,49 @@ export function valueAtPlace(root: unknown, place: Place): unknown {
 		at = (at as Record<string | number, unknown>)[s];
 	}
 	return at;
+}
+
+/**
+ * Writes a place, or a pattern of places, as a reader reads it: its keys joined by ›, as the
+ * preview's breadcrumbs, `…` where a pattern takes any key or index. Not as a hint writes it.
+ */
+export function placeLabel(place: Path): string {
+	return place.map((s) => (s === EACH ? '…' : String(s))).join(' › ');
+}
+
+/** Gathers places that share a pattern: what they are, and each by what tells it apart. */
+export interface PlaceGroup {
+	/** Holds the pattern they share, written for a reader; empty for the places alone in theirs. */
+	label: string;
+	/** Lists them, each named by the keys the pattern leaves open (`/orders` for paths › … › get). */
+	places: { place: Place; label: string }[];
+}
+
+/**
+ * Groups places by the pattern each stands in, as the structure draws it (`root`), the biggest
+ * group first: the 179 response schemas that refer to one type are one group, each named by its
+ * path, rather than 179 lines that differ near their ends.
+ */
+export function groupPlaces(root: Field, places: Place[]): PlaceGroup[] {
+	const groups = new Map<string, PlaceGroup>();
+	for (const place of places) {
+		const pattern = patternOf(root, place) ?? place;
+		const label = placeLabel(pattern);
+		const open = place.filter((_, i) => pattern[i] === EACH);
+		const group = groups.get(label) ?? { label, places: [] };
+		group.places.push({
+			place,
+			label: open.length ? placeLabel(open) : (placeName(place) ?? '$')
+		});
+		groups.set(label, group);
+	}
+	// A place alone in its pattern needs no heading: those go last, together, each said in full.
+	const shared = [...groups.values()].filter((g) => g.places.length > 1);
+	const alone = [...groups.values()]
+		.filter((g) => g.places.length === 1)
+		.map((g) => ({ ...g.places[0], label: placeLabel(g.places[0].place) }));
+	shared.sort((a, b) => b.places.length - a.places.length);
+	return alone.length ? [...shared, { label: '', places: alone }] : shared;
 }
 
 /** Names a place briefly: its last key, a list's item as its list's key and index. */

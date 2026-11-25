@@ -361,11 +361,12 @@ describe('StructureView', () => {
 			await settled();
 			expect(menuLines()).toEqual([
 				'» 2 places refer to this',
-				'$.paths./orders.get.schema',
-				'$.paths./order.get.schema'
+				'—',
+				'paths › /orders › get › schema',
+				'paths › /order › get › schema'
 			]);
 			await page
-				.getByRole('menuitem', { name: '$.paths./order.get.schema' })
+				.getByRole('menuitem', { name: 'paths › /order › get › schema' })
 				.click();
 			await expect.poll(selection).toBe('get schema');
 			expect(

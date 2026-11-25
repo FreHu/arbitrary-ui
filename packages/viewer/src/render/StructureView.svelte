@@ -71,6 +71,8 @@
 		firstDataShapes,
 		layOutData,
 		valueAtPlace,
+		groupPlaces,
+		placeLabel,
 		type Place
 	} from './data-layout';
 
@@ -860,7 +862,7 @@
 	/** Says where a reference of the data leads, as a hint writes the place, or that it leads outside the file. */
 	function targetTip(target: NonNullable<Row['target']>): string {
 		return target.place
-			? pathPattern(target.place)
+			? placeLabel(target.place)
 			: t('structure.refersOutsideTitle', { count: 1, n: n(1) });
 	}
 
@@ -870,29 +872,41 @@
 		return model.referrers(valueAtPlace(value, box.place));
 	}
 	/** Limits the places a "used by" menu lists. */
-	const MAX_USED_BY = 50;
+	const MAX_USED_BY = 200;
 	/** Holds the open "used by" menu: where, and its lines. */
 	let usedByMenu = $state.raw<{ x: number; y: number; items: MenuItem[] }>();
-	/** Opens the menu of the places that refer to a box's object, each drawn beside it when picked. */
+	/**
+	 * Opens the menu of the places that refer to a box's object, each drawn beside it when picked:
+	 * grouped by the pattern they share (`paths › … › get › responses › 200 › …`), the biggest group
+	 * first, each place named by what tells it apart in its group.
+	 */
 	function openUsedBy(e: MouseEvent, box: Box, referrers: Place[]) {
-		const r = (e.currentTarget as Element).getBoundingClientRect();
-		const shown = referrers.slice(0, MAX_USED_BY);
-		usedByMenu = {
-			x: r.left,
-			y: r.bottom,
-			items: [
-				{
-					title: t('structure.usedByHeading', {
-						count: referrers.length,
-						n: n(referrers.length)
-					})
-				},
-				...shown.map((p) => ({
-					label: pathPattern(p),
-					onclick: () => inBackground(showReferrer(box, p))
-				}))
-			]
-		};
+		// Centred under the box, so the places line up with what they refer to.
+		const at =
+			(e.currentTarget as Element).closest('.au-structure-box')
+			?? (e.currentTarget as Element);
+		const r = at.getBoundingClientRect();
+		const items: MenuItem[] = [
+			{
+				title: t('structure.usedByHeading', {
+					count: referrers.length,
+					n: n(referrers.length)
+				})
+			}
+		];
+		let lines = 0;
+		for (const g of groupPlaces(structure, referrers)) {
+			if (lines >= MAX_USED_BY) break;
+			items.push({ separator: true });
+			if (g.label) items.push({ title: `${g.label} · ${n(g.places.length)}` });
+			for (const p of g.places.slice(0, MAX_USED_BY - lines))
+				items.push({
+					label: p.label,
+					onclick: () => inBackground(showReferrer(box, p.place))
+				});
+			lines += g.places.length;
+		}
+		usedByMenu = { x: r.left + r.width / 2, y: r.bottom + 4, items };
 	}
 	/**
 	 * Draws a place that refers to a box's object beside it, from its header, and selects the row
@@ -1248,6 +1262,7 @@
 			x={usedByMenu.x}
 			y={usedByMenu.y}
 			items={usedByMenu.items}
+			centered
 			onclose={() => (usedByMenu = undefined)}
 		/>
 	{/if}

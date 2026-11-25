@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- The places that refer to a box are listed under it, grouped by where they sit and written as the preview's breadcrumbs.
 - References in the diagram show as arrows: → and the name of what a field points to, ← and how many places point to a box.
 - A field holding several categories shows the list icon; the category icon marks a single one.
 - Go to… starts the data diagram at any object something refers to, found by its name.

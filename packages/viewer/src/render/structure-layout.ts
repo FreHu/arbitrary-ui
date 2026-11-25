@@ -494,7 +494,10 @@ export function arrange(boxes: Box[], children: number[][]): Box[] {
  * A list's index or a map's key stays in its box (the box stands for every item); a field's name
  * picks the row; what follows goes on in that row's own box.
  */
-export function matchAt(root: Field, path: Path): StructureMatch | undefined {
+export function matchAt(
+	root: Field,
+	path: Path
+): (StructureMatch & { pattern: Path }) | undefined {
 	let shape = boxedShape(root);
 	if (!shape) return undefined;
 	const shapes: MergedShape[] = [shape];
@@ -502,6 +505,7 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 	let field: Field | undefined;
 	/** The box's own index or key is taken: what follows is a field of its items. */
 	let item = false;
+	const pattern: Path[number][] = [];
 	for (const segment of path) {
 		if (row !== undefined) {
 			const inner = field && boxedShape(field);
@@ -518,6 +522,7 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 				|| (shape.kind === 'map' && typeof segment === 'string'));
 		if (ofItems) {
 			item = true;
+			pattern.push(EACH);
 			continue;
 		}
 		const object = objectIn(shape);
@@ -526,8 +531,19 @@ export function matchAt(root: Field, path: Path): StructureMatch | undefined {
 		if (!next) break;
 		row = segment as string;
 		field = next;
+		pattern.push(segment);
 	}
-	return { path: shapes, row };
+	return { path: shapes, row, pattern };
+}
+
+/**
+ * Finds the pattern a place in the document stands in, as the structure draws it: its field names,
+ * with EACH for a list's index or a map's key, `$.paths[*].get` for "/orders"'s get. Undefined
+ * where the structure doesn't reach the whole place.
+ */
+export function patternOf(root: Field, place: Path): Path | undefined {
+	const m = matchAt(root, place);
+	return m && m.pattern.length === place.length ? m.pattern : undefined;
 }
 
 /**
@@ -666,7 +682,7 @@ export function refTargets(
 		// A field that holds a box points to that box; a map's value or list's item to the box that
 		// stands for them all; a plain field to its row.
 		const inner = shapeOfMatch(found);
-		const match =
+		const match: StructureMatch =
 			found.row !== undefined && inner && inner !== found.path.at(-1)
 				? { path: [...found.path, inner] }
 				: found;

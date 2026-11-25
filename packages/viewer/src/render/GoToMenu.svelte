@@ -3,7 +3,7 @@
 	import { floating } from './floating';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { pathPattern } from '@arbitrary-ui/core/infer/hints';
-	import type { Place, RefTargetPlace } from './data-layout';
+	import { placeLabel, type Place, type RefTargetPlace } from './data-layout';
 	import IconUsedBy from '~icons/lucide/arrow-left';
 
 	let {
@@ -36,7 +36,7 @@
 		return targets.filter(
 			(x) =>
 				x.name.toLowerCase().includes(q)
-				|| pathPattern(x.place).toLowerCase().includes(q)
+				|| placeLabel(x.place).toLowerCase().includes(q)
 		);
 	});
 	let list = $state<HTMLElement>();
@@ -112,7 +112,7 @@
 							aria-hidden="true"
 						/>{format(x.count)}
 					</span>
-					<span class="hint path">{pathPattern(x.place)}</span>
+					<span class="hint path">{placeLabel(x.place.slice(0, -1))}</span>
 				</button>
 			</li>
 		{:else}

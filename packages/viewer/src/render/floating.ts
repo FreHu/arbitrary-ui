@@ -37,6 +37,8 @@ export function floating(
 		x: number;
 		y: number;
 		onclose: () => void;
+		/** Centres it on x, under what opened it, rather than starting at x; kept on the screen. */
+		centered?: boolean;
 		/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
 		anchor?: HTMLElement;
 		/** Selects what takes the keyboard when it opens: the first element inside matching this selector. */
@@ -83,7 +85,9 @@ export function floating(
 		});
 	} else {
 		const r = node.getBoundingClientRect();
-		node.style.left = `${o.x + r.width > vw - 8 ? Math.max(8, o.x - r.width) : o.x}px`;
+		node.style.left = o.centered
+			? `${Math.max(8, Math.min(o.x - r.width / 2, vw - r.width - 8))}px`
+			: `${o.x + r.width > vw - 8 ? Math.max(8, o.x - r.width) : o.x}px`;
 		node.style.top = `${o.y + r.height > vh - 8 ? Math.max(8, vh - r.height - 8) : o.y}px`;
 	}
 
