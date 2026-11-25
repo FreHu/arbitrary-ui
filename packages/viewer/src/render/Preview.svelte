@@ -137,7 +137,10 @@
 		log?: boolean;
 		/** Shows the preview's own search box; off where its host finds across several views. */
 		ownSearch?: boolean;
-		/** A button fills the window with the document; off where the preview is all the window shows. */
+		/**
+		 * A button (and Shift+F11) fills the window with the document; off where the preview is all the
+		 * window shows, or the host fills it its own way (the web app's status bar fills a pane).
+		 */
 		maximizable?: boolean;
 		/** Shows the search's button in the document's corner; off where the host shows its own. */
 		searchOpener?: boolean;
@@ -570,7 +573,8 @@
 <svelte:window
 	onkeydown={(e) => {
 		if (maximized) restoreOnEscape(e, root, () => (maximized = false));
-		toggleOnShortcut(e, root, () => (maximized = !maximized));
+		// Where the host fills the window its own way (the web app's panes), not the shortcut either.
+		if (maximizable) toggleOnShortcut(e, root, () => (maximized = !maximized));
 	}}
 />
 

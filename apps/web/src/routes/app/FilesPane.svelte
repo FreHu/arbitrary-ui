@@ -78,6 +78,7 @@
 		<!-- A row's name opens by its commands (Enter, a click); a click they don't take (Ctrl) opens nothing. -->
 		<Preview
 			value={listing.rows}
+			maximizable={false}
 			{hints}
 			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}
 			tableTools={onShow.id === HOME_FOLDER ? undefined : folderTools}

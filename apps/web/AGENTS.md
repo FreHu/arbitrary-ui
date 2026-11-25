@@ -56,7 +56,7 @@ running + building: [docs/development.md](../../docs/development.md).
 
 **Other app parts**
 
-- status bar (find box, its list of matches above, plugins' items, What's new): `routes/app/StatusBar.svelte`. the page picks which find it drives: the folder's in Files, or the document's (`atFiles`).
+- status bar (find box, its list of matches above, the button filling the window with the pane last worked in - the page's `filled`, `shownPanes` over `arranged`; Esc restores -, plugins' items, What's new): `routes/app/StatusBar.svelte`. the app's Previews hide their own (`maximizable={false}`). the page picks which find it drives: the folder's in Files, or the document's (`atFiles`).
 - status bar version + **What's new**: `src/web/changelog/` (reads `CHANGELOG.md`). what a browser has shown kept in `localStorage`; first visit marks nothing new.
 - freeze recorder (breadcrumbs + heartbeat in page, record kept by worker, reported next load): `src/web/debug/`. the banner reporting it + the recorder's start: `routes/app/FreezeReport.svelte`. dev server's sink for the report: `scripts/freeze-sink.ts` (repo root).
 - a rejected promise nothing handled -> a toast: `src/web/say-unhandled.ts`.

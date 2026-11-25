@@ -492,6 +492,29 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeDisabled();
 	});
 
+	it('the status bar fills the window with the pane last clicked in; Esc shows the rest again', async () => {
+		await rememberFolder(FILES);
+		await openFolderApp({ folder: 'page-spec' });
+		await page.getByRole('link', { name: 'cities.json' }).click();
+		const brno = page.getByText('Brno');
+		await expect.element(brno).toBeVisible();
+		// The panes carry no button of their own in their corner (a table keeps its own): the status bar's is the one.
+		expect(
+			document.querySelectorAll('.main .au-doc-tools [aria-label="Maximize"]')
+		).toHaveLength(0);
+		await brno.click();
+		const header = () => document.querySelector<HTMLElement>('header.header')!;
+		await page.getByRole('button', { name: 'Fill the window' }).click();
+		await expect.poll(() => header().hidden).toBe(true);
+		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();
+		await expect.element(brno).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => header().hidden).toBe(false);
+		await expect
+			.poll(() => document.querySelector('.files-pane'))
+			.not.toBeNull();
+	});
+
 	it('is a pane like any other: Files first, picked in either picker, moved or put away', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });

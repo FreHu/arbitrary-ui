@@ -253,14 +253,28 @@
 		shown.aboutOpened !== undefined && text === shown.aboutOpened
 	);
 	/**
-	 * Picks the panes as shown: the reader's; for a document made from files, whose text means
+	 * Picks the panes as arranged: the reader's; for a document made from files, whose text means
 	 * nothing to edit, the preview in place of the document's other panes, Files kept.
 	 */
-	const shownPanes = $derived.by((): [Pane, Pane] => {
+	const arranged = $derived.by((): [Pane, Pane] => {
 		if (!madeFromFiles) return panes;
 		if (!panes.includes('files')) return ['none', 'preview'];
 		return panes.map((p) => (p === 'files' ? p : 'preview')) as [Pane, Pane];
 	});
+	/** Holds the pane filling the window (the status bar's button), the top bar and the other pane put away. */
+	let filled = $state<0 | 1>();
+	/** Picks the panes as shown: as arranged, or the one filling the window alone. */
+	const shownPanes = $derived.by((): [Pane, Pane] => {
+		if (filled === undefined || arranged[filled] === 'none') return arranged;
+		return arranged.map((p, i) => (i === filled ? p : 'none')) as [Pane, Pane];
+	});
+	/** Fills the window with the pane last worked in (the one showing, on a phone), or restores the rest. */
+	function fill() {
+		if (filled !== undefined) filled = undefined;
+		else
+			filled =
+				arranged[workedIn] === 'none' ? ((1 - workedIn) as 0 | 1) : workedIn;
+	}
 	/** Brings Files into view, where a folder opens: beside the document, or in its place on a phone. */
 	function showFilesPane() {
 		panes = withFiles(panes, !wide, workedIn);
@@ -788,10 +802,10 @@
 		if (c) untrack(() => revealPath(c.path));
 	});
 	/** Says the Files pane shows: the folder being browsed. */
-	const filesShown = $derived(shownPanes.includes('files'));
+	const filesShown = $derived(arranged.includes('files'));
 	/** Says a pane shows the document: the editor, the preview, the outline or the structure. */
 	const documentShown = $derived(
-		shownPanes.some((p) => p !== 'none' && p !== 'files')
+		arranged.some((p) => p !== 'none' && p !== 'files')
 	);
 	/**
 	 * Remembers whether the reader is at Files rather than the document: the pane last clicked or gone
@@ -1528,6 +1542,7 @@
 			     the content stays where the padding puts it. -->
 				{#key previewRun}<Preview
 						value={parsed.value}
+						maximizable={false}
 						onviewedits={(e) => (viewEdits = e)}
 						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}
@@ -1568,6 +1583,20 @@
 		const held = heldModifier(e);
 		if (held === 'alt' && e.code === 'KeyR' && focusSplitter()) {
 			e.preventDefault();
+			return;
+		}
+		// Esc shows the rest again, once nothing it would close first is open: a menu, a field being
+		// typed in, a table or code block over the window.
+		if (
+			e.key === 'Escape'
+			&& held === 'none'
+			&& filled !== undefined
+			&& !e.defaultPrevented
+			&& !typingIn(e.target)
+			&& !document.querySelector('.au-maximized')
+		) {
+			e.preventDefault();
+			filled = undefined;
 			return;
 		}
 		if (held !== 'mod') return;
@@ -1615,7 +1644,10 @@
 		</div>
 	{/if}
 	<FreezeReport />
-	<header class="header screen-only">
+	<header
+		class="header screen-only"
+		hidden={filled !== undefined}
+	>
 		<h1 class="title">
 			<!-- The app's home page: the examples and everything opened, as big icons. -->
 			<a
@@ -1832,6 +1864,8 @@
 		disabled={!findable}
 		bind:input={findInput}
 		bind:dragging
+		filled={filled !== undefined}
+		onfill={fill}
 	/>
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
 	<DeleteDialog />
@@ -1887,6 +1921,10 @@
 			color: var(--color-accent);
 		}
 
+		/* Put away while a pane fills the window. */
+		.header[hidden] {
+			display: none;
+		}
 		.header {
 			display: flex;
 			flex-wrap: wrap;

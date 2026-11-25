@@ -47,6 +47,8 @@ export interface MessageArgs {
 	'app.exportPdf': never;
 	'app.exportSchema': never;
 	'app.fileProblem': { error: string | number; file: string | number };
+	'app.fillPane': never;
+	'app.fillPaneTitle': never;
 	'app.folderDetails': never;
 	'app.folderMode': never;
 	'app.folderPath': never;
@@ -119,6 +121,7 @@ export interface MessageArgs {
 	'app.resizeRows': never;
 	'app.resizeSplit': never;
 	'app.resizeSplitTitle': never;
+	'app.restorePaneTitle': never;
 	'app.restoring': never;
 	'app.restoringFolder': { count: number; n: string | number; name: string | number };
 	'app.restoringSkip': never;

@@ -27,7 +27,9 @@ async function showBar() {
 		find,
 		name: 'team.json',
 		words: { hints: {}, format: {} },
-		disabled: false
+		disabled: false,
+		filled: false,
+		onfill: () => {}
 	});
 	return find;
 }

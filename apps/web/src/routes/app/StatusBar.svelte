@@ -1,6 +1,7 @@
 <script lang="ts">
 	/**
-	 * Shows the status bar under the panes: the find box, the plugins' items, and What's new. The
+	 * Shows the status bar under the panes: the find box, filling the window with a pane, the plugins'
+	 * items, and What's new. The
 	 * matches open in a list just above it, as wide as the window, so nothing covers the data.
 	 */
 	import IconX from '~icons/lucide/x';
@@ -12,6 +13,7 @@
 	import type { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import DocumentFindBox from '@arbitrary-ui/viewer/render/DocumentFindBox.svelte';
 	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
+	import MaximizeButton from '@arbitrary-ui/viewer/render/MaximizeButton.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import changelogText from '../../../../../CHANGELOG.md?raw';
@@ -25,8 +27,14 @@
 		locale,
 		disabled,
 		input = $bindable(),
-		dragging = $bindable(false)
+		dragging = $bindable(false),
+		filled,
+		onfill
 	}: {
+		/** Says a pane fills the window: the button restores it. */
+		filled: boolean;
+		/** Fills the window with the pane last worked in, or restores it. */
+		onfill: () => void;
 		/** Holds the find the box drives. */
 		find: DocumentFind;
 		/** Names what it searches, for the box's placeholder. */
@@ -128,6 +136,15 @@
 				{disabled}
 			/>
 		</div>
+		<!-- Here rather than on each pane: one button, taking none of the panes' width. -->
+		<MaximizeButton
+			maximized={filled}
+			onclick={onfill}
+			label={t('app.fillPane')}
+			title={t('app.fillPaneTitle')}
+			restoreTitle={t('app.restorePaneTitle')}
+			class="icon-button"
+		/>
 		{#each statusBarItems() as Item, i (i)}<Item />{/each}
 		<ChangelogButton entries={changelog} />
 	</footer>

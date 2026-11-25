@@ -11,6 +11,7 @@
 		onclick,
 		label = t('common.maximize'),
 		title = t('common.maximizeTitle'),
+		restoreTitle = t('table.restoreSizeTitle'),
 		class: className = ICON_BUTTON
 	}: {
 		maximized: boolean;
@@ -21,6 +22,8 @@
 		label?: string;
 		/** Sets its tooltip then. */
 		title?: string;
+		/** Sets its tooltip while it restores: the keys that restore too. */
+		restoreTitle?: string;
 	} = $props();
 </script>
 
@@ -29,7 +32,7 @@
 	aria-pressed={maximized}
 	{onclick}
 	aria-label={maximized ? t('table.restoreSize') : label}
-	use:tooltip={maximized ? t('table.restoreSizeTitle') : title}
+	use:tooltip={maximized ? restoreTitle : title}
 >
 	{#if maximized}
 		<IconMinimize

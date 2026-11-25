@@ -323,6 +323,12 @@ app:
   paneEditor: 'Editor'
   # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
   paneFiles: 'Files'
+  # Name of the status bar's button (an icon) that fills the window with one pane, hiding the top bar and the other pane.
+  fillPane: 'Fill the window'
+  # Its tooltip: which pane fills the window.
+  fillPaneTitle: 'Fill the window with the pane you last clicked in'
+  # Tooltip of that button while a pane fills the window: shows the top bar and the other pane again; Esc does too.
+  restorePaneTitle: 'Show the rest again (Esc)'
   # Screen-reader name of the dropdown that picks what the left pane shows.
   paneLeft: 'Left pane'
   # Option in each pane's dropdown: the pane is left out, so the other one fills the space.
