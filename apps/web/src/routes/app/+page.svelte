@@ -1637,7 +1637,7 @@
 					folders.showHome();
 				}}
 			>
-				<Logo class="logo" />Arbitrary UI
+				<Logo class="logo" /><span class="home-name">Arbitrary UI</span>
 			</a>
 		</h1>
 		<HeaderName
@@ -1961,6 +1961,17 @@
 			width: 1.25rem;
 			height: 1.25rem;
 			border-radius: var(--radius-sm);
+		}
+		/* On a phone the logo alone leads the bar, leaving the path the room; screen readers still hear the name. */
+		.home-name {
+			@media (width < 40rem) {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+				white-space: nowrap;
+			}
 		}
 
 		.file-input {

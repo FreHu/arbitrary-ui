@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- On a phone the top bar shows the logo without the app's name, leaving the path the room.
 - A changed example says so in a few words: “This example is modified”.
 - The selection bar drops Clear: Done unpicks everything too.
 - The selection bar's Copy and Download are an icon and CSV, short enough for a phone.
