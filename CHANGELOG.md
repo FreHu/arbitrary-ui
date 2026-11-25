@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- Arabic, Hebrew and other text written right to left reads in its own direction, numbers and Latin words inside it in place, and lines up on the right in a table.
 - A CSV from R reads a bare `NA` as missing and a quoted `"NA"` as text, in columns of text too.
 - The words that mean no value in a table (`NULL`, `NA`) are a setting: add a dash, or take out one your data means as itself.
 - A CSV column of numbers or dates with `NULL`, `NA` or `\N` in some cells still reads as numbers or dates, those cells missing.

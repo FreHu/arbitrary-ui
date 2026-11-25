@@ -194,7 +194,7 @@
 	.au-th {
 		position: relative;
 		padding: 0.5rem 0.75rem;
-		text-align: left;
+		text-align: start;
 		font-weight: 500;
 		white-space: nowrap;
 		color: var(--color-ink-soft);
@@ -337,7 +337,7 @@
 		max-width: 100%;
 		min-width: 0;
 		gap: 0.25rem;
-		text-align: left;
+		text-align: start;
 		white-space: normal;
 	}
 	.au-expand.au-ref {
@@ -622,6 +622,17 @@
 		box-decoration-break: clone;
 	}
 
+	/*
+	 * Text from the data runs in its own direction, whatever the page's: Arabic or Hebrew right to
+	 * left, its numbers and Latin words where its reader expects them, each paragraph by its first
+	 * letter. A table cell aligns to its text's start too (TableView's `dir="auto"`); a CSS isolate
+	 * here doesn't hide the text from that.
+	 */
+	.au-text,
+	.au-markdown :is(p, li, th, td, h1, h2, h3, h4, h5, h6, blockquote, dt, dd) {
+		unicode-bidi: plaintext;
+	}
+
 	/* Markdown from the data: text-sized, so a description in a cell reads like its neighbours. */
 	.au-markdown {
 		min-width: 0;
@@ -739,7 +750,7 @@
 		padding: 0.25rem 0.5rem;
 		border-width: 1px;
 		border-color: var(--color-line);
-		text-align: left;
+		text-align: start;
 	}
 	.au-markdown hr {
 		border-color: var(--color-line);

@@ -2044,6 +2044,7 @@
 									oncontextmenu={(e) => columnMenu(e, c)}
 									class="au-th head-cell {pa.class}"
 									class:au-th-num={cm.numeric[i]}
+									dir={cm.numeric[i] ? undefined : 'auto'}
 									aria-sort={rv.activeSort?.column === c
 										? ARIA_SORT[rv.activeSort.dir]
 										: undefined}
@@ -2538,6 +2539,7 @@
 				class:au-diff={f.diff}
 				style={f.pins.style}
 				class="au-td {f.layout} {f.pins.class}"
+				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
 				class:au-sized={!!widthOf(c)}
 			>
 				{#if f.was}

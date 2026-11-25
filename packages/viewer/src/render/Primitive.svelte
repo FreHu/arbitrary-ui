@@ -918,7 +918,8 @@
 		}
 		.cell-text {
 			max-width: 100%;
-			text-align: left;
+			/* Its own text's side: right for Arabic or Hebrew (hooks.css, .au-text). */
+			text-align: start;
 			&.whole {
 				display: block;
 			}
