@@ -7,7 +7,7 @@
 	} from '@arbitrary-ui/core/infer/hints';
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { codeViewEdits } from './view-edits';
+	import { codeViewEdits, hintEdit } from './view-edits';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
@@ -33,6 +33,7 @@
 		hintAt,
 		setSettings,
 		type CodeView,
+		type SplitChoice,
 		type DocumentText,
 		type RenderSettings,
 		type LocalFile,
@@ -331,6 +332,9 @@
 		get codeViews() {
 			return codeViews;
 		},
+		get splits() {
+			return splits;
+		},
 		get rowCommands() {
 			return rowCommands;
 		},
@@ -357,10 +361,26 @@
 			codeViewEdits(hints, path, code, hintAt(rendering, path)?.view)
 		)
 	);
+	/** Holds the lists each table was split along, a document's own as the switches are. */
+	const splits = $derived.by(() => {
+		void doc;
+		return new SvelteMap<string, SplitChoice>();
+	});
+	const splitEdits = $derived(
+		[...splits.values()].flatMap(({ path, lists }) =>
+			hintEdit(
+				hints,
+				path,
+				'unnest',
+				lists.length ? [...lists] : null,
+				hintAt(rendering, path)?.unnest
+			)
+		)
+	);
 	// A markdown file's block is saved under the key its hints already use, else by its name, which editing
 	// the text can't move.
 	$effect(() => {
-		const edits = [...viewEdits.values(), codeEdits].flat();
+		const edits = [...viewEdits.values(), codeEdits, splitEdits].flat();
 		onviewedits?.(
 			value instanceof MarkdownDoc
 				? edits.map((e) => ({

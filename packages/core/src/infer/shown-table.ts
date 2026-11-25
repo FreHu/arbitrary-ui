@@ -131,7 +131,13 @@ export function shownTable(
 	hintAt: HintAt
 ): ShownTable | undefined {
 	const hint = hintAt(path);
-	const views = viewsOf(value, { key, parent, hint });
+	const views = viewsOf(value, {
+		key,
+		parent,
+		hint,
+		at: path,
+		titleAt: (list) => hintAt(list)?.title
+	});
 	// A plugin's view or a comparison drawn in its place hides the data.
 	if (views[0].kind !== 'shape' && views[0].data === 'none') return undefined;
 	const { shape } = shapeView(views);

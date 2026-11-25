@@ -49,6 +49,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
   - JSON Schema of hints files (`hintsSchema()`, each value of an option explained on its own): `infer/hints-schema.ts`.
   - editing a hints file's text: `infer/hints-edit.ts`.
 - what a hint becomes in a table: `infer/project.ts` (paths, pulled-up fields, time spans), `infer/added-fields.ts` + `infer/shown-table.ts` (columns the page shows), `infer/data-copy.ts` (file's text again with those columns).
+- a table split into its lists' objects (`unnest` hint, Split into rows, the diagram's Open as table): `infer/unnest.ts` (`objectsUnder`: the rows, each starting with what it sits under, and where each came from; `placesMatching` walks a path pattern).
 - hints taken from a schema: `infer/schema.ts`.
 
 ### Tables: sort, filter, search, compare

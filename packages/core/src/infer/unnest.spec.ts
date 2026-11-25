@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest';
+import { EACH, type Path } from './hints';
+import { objectsUnder, placeOfCell, unnestPattern } from './unnest';
+
+const rows = (
+	value: unknown,
+	pattern: Path,
+	titleAt?: (list: Path) => string | undefined
+) => objectsUnder(value, pattern, { top: 'Top level', titleAt }).rows;
+
+const companies = [
+	{
+		name: 'Acme',
+		departments: [
+			{
+				name: 'Platform',
+				projects: [{ name: 'Core', tasks: [{ key: 'T1' }, { key: 'T2' }] }]
+			},
+			{ name: 'Sales', projects: [{ name: 'Leads', tasks: [{ key: 'T3' }] }] }
+		]
+	},
+	{
+		name: 'Beta',
+		departments: [{ name: 'Ops', projects: [{ tasks: [{ key: 'T4' }] }] }]
+	}
+];
+const tasks = unnestPattern(['departments', 'projects', 'tasks']);
+
+describe('objectsUnder', () => {
+	it('leads from a table of objects through each list named in turn', () => {
+		expect(tasks).toEqual([
+			EACH,
+			'departments',
+			EACH,
+			'projects',
+			EACH,
+			'tasks'
+		]);
+	});
+
+	it('starts each row with a column per list it hangs from, naming the parent there', () => {
+		expect(rows(companies, tasks)).toEqual([
+			{
+				'Top level': 'Acme',
+				departments: 'Platform',
+				projects: 'Core',
+				key: 'T1'
+			},
+			{
+				'Top level': 'Acme',
+				departments: 'Platform',
+				projects: 'Core',
+				key: 'T2'
+			},
+			{
+				'Top level': 'Acme',
+				departments: 'Sales',
+				projects: 'Leads',
+				key: 'T3'
+			},
+			// A project without a name is named by its place in its list.
+			{ 'Top level': 'Beta', departments: 'Ops', projects: '#1', key: 'T4' }
+		]);
+	});
+
+	it('names the top column by the key the table sits under', () => {
+		const found = objectsUnder(companies, tasks, {
+			top: 'Top level',
+			at: ['companies']
+		});
+		expect(Object.keys(found.rows[0])[0]).toBe('companies');
+	});
+
+	it('says where each row and each parent sits, from the top of the document', () => {
+		const found = objectsUnder(companies, tasks, {
+			top: 'Top level',
+			at: ['companies']
+		});
+		expect(found.places[2]).toEqual([
+			'companies',
+			0,
+			'departments',
+			1,
+			'projects',
+			0,
+			'tasks',
+			0
+		]);
+		expect(placeOfCell(found, 2, 'key')).toEqual([
+			'companies',
+			0,
+			'departments',
+			1,
+			'projects',
+			0,
+			'tasks',
+			0,
+			'key'
+		]);
+		expect(placeOfCell(found, 2, 'departments')).toEqual([
+			'companies',
+			0,
+			'departments',
+			1
+		]);
+		expect(placeOfCell(found, 2, 'companies')).toEqual(['companies', 0]);
+	});
+
+	it('leaves out a list every row shares a parent in, or whose name a field has', () => {
+		expect(Object.keys(rows([companies[0]], tasks)[0])).toEqual([
+			'departments',
+			'projects',
+			'key'
+		]);
+		const clash = structuredClone(companies);
+		clash[1].departments[0].projects[0].tasks[0] = {
+			key: 'T4',
+			projects: 'its own'
+		} as never;
+		expect(Object.keys(rows(clash, tasks)[0])).toEqual([
+			'Top level',
+			'departments',
+			'key'
+		]);
+	});
+
+	it('keeps the objects themselves where there is no parent to name', () => {
+		const orders = [{ id: 1 }, { id: 2 }];
+		const found = rows({ orders }, ['orders']);
+		expect(found).toEqual(orders);
+		expect(found[1]).toBe(orders[1]);
+	});
+
+	it('names a parent without a title by its first short text, or the field its title hint names', () => {
+		const commits = [
+			{
+				sha: '5326299',
+				at: '2026-11-20T10:00:00Z',
+				message: 'Fix the total when a cart holds a free item and a discount',
+				files: [{ path: 'a.ts' }]
+			},
+			{
+				sha: '32b7beb',
+				at: '2026-11-21T10:00:00Z',
+				message: 'Export invoices',
+				files: [{ path: 'b.ts' }]
+			}
+		];
+		const pattern = ['commits', EACH, 'files'];
+		expect(rows({ commits }, pattern).map((r) => r.commits)).toEqual([
+			'5326299',
+			'32b7beb'
+		]);
+		const titled = rows({ commits }, pattern, (list) =>
+			list.join() === 'commits' ? 'message' : undefined
+		);
+		// A title too long to name a row by isn't one: the next way to name it is taken.
+		expect(titled.map((r) => r.commits)).toEqual([
+			'5326299',
+			'Export invoices'
+		]);
+	});
+
+	it("names a map's parents by their keys, and numbers lists of one name", () => {
+		const users = { u1: { orders: [{ id: 1 }] }, u2: { orders: [{ id: 2 }] } };
+		expect(rows({ users }, ['users', EACH, 'orders'])).toEqual([
+			{ users: 'u1', id: 1 },
+			{ users: 'u2', id: 2 }
+		]);
+		const tree = {
+			children: [
+				{
+					name: 'a',
+					children: [
+						{ name: 'b', children: [{ id: 1 }] },
+						{ name: 'c', children: [{ id: 2 }] }
+					]
+				}
+			]
+		};
+		expect(
+			rows(tree, ['children', EACH, 'children', EACH, 'children'])
+		).toEqual([
+			{ 'children 2': 'b', id: 1 },
+			{ 'children 2': 'c', id: 2 }
+		]);
+	});
+});

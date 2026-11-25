@@ -1147,6 +1147,10 @@ menu:
   scatter: 'Scatter'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Each item as a dot: this column across, another number column up'
+  # Column menu item, on a column of lists of objects: makes a row of each object, beside the row it sat in.
+  split: 'Split into rows'
+  # Tooltip on that item.
+  splitTitle: 'A row for each item it holds, beside what it sat in'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Select…'
@@ -1875,6 +1879,10 @@ table:
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Restore size'
+  # Line above a table split into rows: names the lists it was split along, each a button back to it.
+  splitRows: 'Split into rows'
+  # Tooltip on a list named in that line: goes back to a row per item of it.
+  splitBackTitle: 'Back to a row per item of {name}'
 
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.

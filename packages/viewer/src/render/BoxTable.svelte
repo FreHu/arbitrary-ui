@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Unnested } from '@arbitrary-ui/core/infer/unnest';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import ChartCloseButton from './ChartCloseButton.svelte';
@@ -13,13 +14,14 @@
 	 */
 	let {
 		name,
-		objects,
+		found,
 		path,
 		onclose
 	}: {
 		/** Names the box: the key that leads to it. */
 		name: string;
-		objects: Record<string, unknown>[];
+		/** Holds its objects, as rows saying what each sits under, with where each came from. */
+		found: Unnested;
 		/** Holds where the list of them sits, as a hint writes it, so the hints for `$.orders[]` reach the table. */
 		path: Path;
 		onclose: () => void;
@@ -30,8 +32,8 @@
 	const title = $derived(
 		t('structure.tableTitle', {
 			name,
-			count: objects.length,
-			n: formatCount(objects.length, s.format.locale)
+			count: found.rows.length,
+			n: formatCount(found.rows.length, s.format.locale)
 		})
 	);
 	let dialog = $state<HTMLDialogElement>();
@@ -52,7 +54,8 @@
 		/>
 	</header>
 	<Value
-		value={objects}
+		value={found.rows}
+		from={found}
 		{path}
 	/>
 </dialog>

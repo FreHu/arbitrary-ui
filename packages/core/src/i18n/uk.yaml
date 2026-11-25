@@ -1073,6 +1073,8 @@ menu:
   scatter: 'Точкова діаграма'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Кожен елемент як точка: цей стовпець по горизонталі, інший числовий стовпець по вертикалі'
+  split: 'Розбити на рядки'
+  splitTitle: 'Рядок для кожного елемента, який він містить, поруч із тим, у чому він був'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Вибрати…'
@@ -1771,6 +1773,8 @@ table:
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Відновити розмір'
+  splitRows: 'Розбито на рядки'
+  splitBackTitle: 'Назад до рядка для кожного елемента з {name}'
 
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.

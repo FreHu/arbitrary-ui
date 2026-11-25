@@ -241,6 +241,11 @@ export interface Hint {
 	columns?: ColumnKey[];
 	/** Pulls nested fields up as table columns, beside the field they come from; the rest still show. */
 	add?: ColumnKey[];
+	/**
+	 * Splits a table into the objects of its nested lists, one row each, beside what it sits under: the
+	 * lists named in turn, `["departments", "projects"]` for a row per project of each department.
+	 */
+	unnest?: string[];
 	/** Holds a table column's width in px, as dragging its edge sets it. */
 	width?: number;
 	pageSize?: number;
@@ -997,6 +1002,15 @@ export function parseHints(text: string): ParsedHints {
 				case 'add':
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
 						hint[k] = v.map(columnKey);
+					else bad();
+					break;
+				case 'unnest':
+					if (
+						Array.isArray(v)
+						&& v.length > 0
+						&& v.every((c) => typeof c === 'string' && c !== '')
+					)
+						hint.unnest = v;
 					else bad();
 					break;
 				case 'tileSize':

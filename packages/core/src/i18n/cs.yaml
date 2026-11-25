@@ -1066,6 +1066,8 @@ menu:
   scatter: 'Bodový graf'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Každá položka jako bod: tento sloupec vodorovně, jiný číselný sloupec svisle'
+  split: 'Rozdělit na řádky'
+  splitTitle: 'Řádek pro každou položku, kterou obsahuje, vedle toho, v čem byla'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Vybrat…'
@@ -1765,6 +1767,8 @@ table:
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Obnovit velikost'
+  splitRows: 'Rozděleno na řádky'
+  splitBackTitle: 'Zpět na řádek pro každou položku z {name}'
 
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.

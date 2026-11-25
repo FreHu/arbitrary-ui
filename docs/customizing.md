@@ -216,6 +216,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 - **`columns`**: the only columns the table has, in this order. The others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
 - **`add`**, on the table: nested fields to pull up as columns (`["customer.name"]`). Each one goes beside the field it comes from. Unlike with `columns`, the other columns still show.
+- **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one row per project of each department. Each row starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
 - Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`order`**: the columns to lead with. The others follow instead of hiding.

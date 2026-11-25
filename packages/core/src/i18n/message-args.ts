@@ -566,6 +566,8 @@ export interface MessageArgs {
 	'menu.sortClear': never;
 	'menu.sortClearTitle': { column: string | number };
 	'menu.sortDescending': never;
+	'menu.split': never;
+	'menu.splitTitle': never;
 	'menu.stopSelecting': never;
 	'menu.total': never;
 	'menu.totalNone': never;
@@ -788,6 +790,8 @@ export interface MessageArgs {
 	'table.selectionKeys': never;
 	'table.showAs': never;
 	'table.sortedByCurrency': never;
+	'table.splitBackTitle': { name: string | number };
+	'table.splitRows': never;
 	'table.stripBin': { from: string | number; n: string | number; to: string | number };
 	'table.stripDropped': { n: string | number; value: string | number };
 	'table.stripShare': { n: string | number; share: string | number; value: string | number };

@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import Preview from './Preview.svelte';
+import {
+	heading,
+	hintsOf,
+	renderView,
+	rightClick,
+	show,
+	showReporting
+} from './table-testing';
+
+const companies = [
+	{
+		name: 'Acme',
+		departments: [
+			{
+				name: 'Platform',
+				projects: [
+					{ name: 'Core', budget: 10 },
+					{ name: 'Search', budget: 20 }
+				]
+			},
+			{ name: 'Sales', projects: [{ name: 'Leads', budget: 5 }] }
+		]
+	},
+	{
+		name: 'Beta',
+		departments: [{ name: 'Ops', projects: [{ name: 'Pager', budget: 7 }] }]
+	}
+];
+
+/** Reads the table's headings, as written. */
+const headings = () =>
+	[...document.querySelectorAll('.au-table th.au-th')].map((th) =>
+		th.querySelector('.au-th-sort')?.textContent?.trim()
+	);
+/** Reads a column's cells, top to bottom. */
+const column = (key: string) =>
+	[...document.querySelectorAll(`.au-table tbody td[data-key="${key}"]`)].map(
+		(td) => td.textContent?.trim()
+	);
+/** Reads the line above a split table: its label, then each list. */
+const splitLine = () =>
+	[...document.querySelectorAll('.au-split-line li')].map((li) =>
+		li.textContent?.trim()
+	);
+
+/** Finds the line above a split table, which names the lists it was split along. */
+const splitNav = () =>
+	page.getByRole('navigation', { name: 'Split into rows' });
+
+/** Splits a column's lists into rows, from its menu. */
+async function split(label: string) {
+	rightClick(heading(label));
+	await page.getByRole('menuitemradio', { name: 'Split into rows' }).click();
+}
+
+describe('a table split into rows', () => {
+	it('makes a row of each object of a column’s lists, beside what it sat in', async () => {
+		const edits = await showReporting(companies);
+		await split('Departments');
+		await expect.poll(headings).toEqual(['Top level', 'Name', 'Projects']);
+		expect(column('Top level')).toEqual(['Acme', 'Acme', 'Beta']);
+		expect(column('name')).toEqual(['Platform', 'Sales', 'Ops']);
+
+		await split('Projects');
+		await expect
+			.poll(headings)
+			.toEqual(['Top level', 'Departments', 'Name', 'Budget']);
+		expect(column('departments')).toEqual([
+			'Platform',
+			'Platform',
+			'Sales',
+			'Ops'
+		]);
+		expect(splitLine()).toEqual(['Top level', 'departments', 'projects']);
+		// Save to hints keeps it, as the lists to split along.
+		expect(edits()).toContainEqual({
+			pattern: '$',
+			option: 'unnest',
+			value: ['departments', 'projects']
+		});
+
+		// Each list but the last goes back to a row per item of it.
+		await splitNav().getByRole('button', { name: 'departments' }).click();
+		await expect.poll(headings).toEqual(['Top level', 'Name', 'Projects']);
+		await splitNav().getByRole('button', { name: 'Top level' }).click();
+		await expect.poll(headings).toEqual(['Name', 'Departments']);
+		expect(document.querySelector('.au-split-line')).toBeNull();
+	});
+
+	it('opens split where the hints say, and offers no split of a column of plain values', async () => {
+		await show(companies, hintsOf('{ "$": { "unnest": ["departments"] } }'));
+		await expect.poll(headings).toEqual(['Top level', 'Name', 'Projects']);
+		rightClick(heading('Name'));
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(
+			page.getByRole('menuitemradio', { name: 'Split into rows' }).query()
+		).toBeNull();
+	});
+
+	it('points each cell at its place in the file: a parent column at the parent', async () => {
+		await page.viewport(1400, 1000);
+		await renderView(Preview, {
+			value: { companies },
+			hints: hintsOf('{ "$.companies": { "unnest": ["departments"] } }'),
+			markPaths: true
+		});
+		const pathOf = (key: string, row: number) =>
+			JSON.parse(
+				document.querySelectorAll<HTMLElement>(
+					`.au-table tbody td[data-key="${key}"]`
+				)[row]?.dataset.path ?? 'null'
+			);
+		await expect
+			.poll(() => pathOf('name', 2))
+			.toEqual(['companies', 1, 'departments', 0, 'name']);
+		// Named by the key the table sits under, not "Top level".
+		expect(pathOf('companies', 2)).toEqual(['companies', 1]);
+	});
+});

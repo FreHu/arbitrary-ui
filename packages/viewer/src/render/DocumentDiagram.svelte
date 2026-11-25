@@ -30,6 +30,7 @@
 	import { copyText } from './clipboard';
 	import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
+	import { objectsUnder, type Unnested } from '@arbitrary-ui/core/infer/unnest';
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
@@ -58,7 +59,6 @@
 		ROW_HEIGHT,
 		matchAt,
 		firstPlace,
-		objectsUnder,
 		rowPattern,
 		shapesUnder,
 		shapeOfMatch,
@@ -874,7 +874,7 @@
 	/** Holds the table a box's objects are open in. */
 	let boxTable = $state.raw<{
 		name: string;
-		objects: Record<string, unknown>[];
+		found: Unnested;
 		path: Path;
 	}>();
 	/** Tells whether a box's header offers its objects as a table: a box of the structure that stands for several. */
@@ -889,12 +889,10 @@
 		const pattern = rowPattern(boxes, box);
 		boxTable = {
 			name: box.key ?? '',
-			objects: objectsUnder(
-				value,
-				pattern,
-				t('structure.topLevel'),
-				(list) => hintAt(s, list)?.title
-			),
+			found: objectsUnder(value, pattern, {
+				top: t('structure.topLevel'),
+				titleAt: (list) => hintAt(s, list)?.title
+			}),
 			// The list they are the items of, so a hint on `$.orders[].status` reaches its column.
 			path: pattern.at(-1) === EACH ? pattern.slice(0, -1) : pattern
 		};

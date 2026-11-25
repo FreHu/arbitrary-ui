@@ -58,7 +58,11 @@
 		type Hint,
 		type Path
 	} from '@arbitrary-ui/core/infer/hints';
-	import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import {
+		amountOf,
+		isEmpty,
+		isPlainObject
+	} from '@arbitrary-ui/core/infer/guards';
 	import { exactSum } from '@arbitrary-ui/core/infer/exact-sum';
 	import {
 		formatValue,
@@ -227,7 +231,9 @@
 		onmatched,
 		oncode,
 		startCards,
-		onstarted
+		onstarted,
+		placeOf,
+		onsplit
 	}: {
 		columns: ColumnKey[];
 		rows: Row[];
@@ -266,6 +272,13 @@
 		startCards?: boolean;
 		/** Says startCards was taken: a table made again later opens as the reader left it. */
 		onstarted?: () => void;
+		/**
+		 * Finds where a cell sits in the document, for rows gathered from many places (a table split into
+		 * its lists' objects); unset, a cell sits at the table's path, its row, its column.
+		 */
+		placeOf?: (row: RowKey, c: ColumnKey) => Path | undefined;
+		/** Splits the table into a row per object of a column's lists; unset, the menu doesn't offer it. */
+		onsplit?: (c: ColumnKey) => void;
 	} = $props();
 
 	/*
@@ -721,6 +734,10 @@
 					isNumber && !uniqueId ? charts.histogramMenu(column) : undefined,
 				graph: charts.graphMenu(column),
 				scatter: isNumber && !uniqueId ? charts.scatterMenu(column) : undefined,
+				split:
+					onsplit && !pivot && holdsObjectLists(column)
+						? () => onsplit(column)
+						: undefined,
 				remove: cm.userProjections.includes(column)
 					? () => cm.removeProjection(column)
 					: undefined
@@ -1075,7 +1092,15 @@
 			: t('table.pulledUpHere');
 	}
 
-	const cellPath = (row: Row, c: ColumnKey) => cellPathIn(path, row.key, c);
+	const cellPath = (row: Row, c: ColumnKey) =>
+		placeOf?.(row.key, c) ?? cellPathIn(path, row.key, c);
+
+	/** Tells whether a column holds lists of objects, which "Split into rows" makes rows of. */
+	const holdsObjectLists = (c: ColumnKey) =>
+		cm.rows.some((r) => {
+			const v = r.cells[c];
+			return Array.isArray(v) && v.some(isPlainObject);
+		});
 
 	/**
 	 * Names the form a schema's `oneOf` says a cell's object takes, before its summary; the tabs

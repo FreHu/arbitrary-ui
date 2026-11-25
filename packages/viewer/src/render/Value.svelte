@@ -2,7 +2,14 @@
 	import { tooltip } from './tooltip';
 	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
-	import { shapeFor, withNotes } from '@arbitrary-ui/core/infer/shape';
+	import {
+		shapeFor,
+		withNotes,
+		type ColumnKey,
+		type RowKey
+	} from '@arbitrary-ui/core/infer/shape';
+	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
+	import SplitLine from './SplitLine.svelte';
 	import {
 		formatMoneyObject,
 		formatValue,
@@ -50,7 +57,8 @@
 		path = [],
 		hint: given,
 		depth = 0,
-		indexes = false
+		indexes = false,
+		from
 	}: {
 		value: unknown;
 		key?: string;
@@ -61,6 +69,8 @@
 		depth?: number;
 		/** Shows, for a list, each item's position beside it. */
 		indexes?: boolean;
+		/** Holds where the rows of a list gathered from many places came from: its cells point there. */
+		from?: Unnested;
 	} = $props();
 
 	const s = settings();
@@ -69,11 +79,22 @@
 	);
 	/** Holds the reader's switch to code or back, over what the hints say. */
 	const chosen = $derived(s.codeViews?.get(pathKey(path))?.code);
-	const hint = $derived(
-		chosen === undefined || chosen === (hinted?.view === 'code')
-			? hinted
-			: { ...hinted, view: chosen ? 'code' : 'table' }
-	);
+	/** Holds the lists the reader split it along, over the `unnest` hint: none takes the hint off. */
+	const chosenSplit = $derived(s.splits?.get(pathKey(path))?.lists);
+	const hint = $derived.by(() => {
+		const viewed =
+			chosen === undefined || chosen === (hinted?.view === 'code')
+				? hinted
+				: { ...hinted, view: chosen ? ('code' as const) : ('table' as const) };
+		if (chosenSplit === undefined) return viewed;
+		return {
+			...viewed,
+			unnest: chosenSplit.length ? [...chosenSplit] : undefined
+		};
+	});
+	/** Splits it along these lists, or with none puts it back as it was. */
+	const splitAlong = (lists: string[]) =>
+		s.splits?.set(pathKey(path), { path, lists });
 	const showAsCode = (code: boolean, cards?: boolean) =>
 		s.codeViews?.set(pathKey(path), {
 			path,
@@ -82,7 +103,33 @@
 		});
 	/** Holds the mode picked above the code, for the table to open in once. */
 	const startCards = $derived(s.codeViews?.get(pathKey(path))?.cards);
-	const views = $derived(viewsOf(value, { key, parent, hint }));
+	const views = $derived(
+		viewsOf(value, {
+			key,
+			parent,
+			hint,
+			at: path,
+			titleAt: (list) => hintAt(s, list)?.title
+		})
+	);
+	/** Holds the rows a split made, with where each came from; drawn in place of the value. */
+	const split = $derived(shapeView(views).split);
+	const data = $derived(split?.rows ?? value);
+	/** Finds where a cell of rows gathered from many places sits: the split's, or the caller's. */
+	const placeOf = $derived.by(() => {
+		const source = split ?? from;
+		return (
+			source
+			&& ((row: RowKey, c: ColumnKey) =>
+				typeof row === 'number' ? placeOfCell(source, row, c) : undefined)
+		);
+	});
+	/** Names the table's own rows in the line above a split: its key, or the top of the file. */
+	const splitTop = $derived(
+		typeof path.at(-1) === 'string'
+			? String(path.at(-1))
+			: t('structure.topLevel')
+	);
 	/** Picks the view drawn: the first the viewer has a component for. */
 	const shown = $derived(
 		views.find((v) => v.kind !== 'plugin' || viewComponentFor(v.view.name))
@@ -229,7 +276,7 @@
 	{:else if shape.kind === 'empty'}
 		<EmptyValue list={shape.of === 'array'} />
 	{:else if shape.kind === 'numbers'}
-		{@const list = value as unknown[]}
+		{@const list = data as unknown[]}
 		{#if isSeries(list)}
 			<Sparkline
 				values={list}
@@ -263,7 +310,7 @@
 			{depth}
 		/>
 	{:else if shape.kind === 'tuples'}
-		{@const list = value as unknown[][]}
+		{@const list = data as unknown[][]}
 		<div class="au-tuples tuples">
 			{#each list.slice(0, NUMBERS_SHOWN) as t, i (i)}
 				<span class="one-line">[{t.map(String).join(', ')}]</span>
@@ -278,7 +325,7 @@
 		</div>
 	{:else if shape.kind === 'chips'}
 		<div class="au-chips chips">
-			{#each value as unknown[] as item, i (i)}
+			{#each data as unknown[] as item, i (i)}
 				{@const text = String(item)}
 				<Chip
 					{text}
@@ -312,6 +359,13 @@
 					{depth}
 				/>
 			{:else}
+				{#if split && hint?.unnest}
+					<SplitLine
+						top={splitTop}
+						lists={hint.unnest}
+						onback={(kept) => splitAlong(hint.unnest!.slice(0, kept))}
+					/>
+				{/if}
 				<TableView
 					columns={shape.columns}
 					rows={shape.rows}
@@ -326,18 +380,22 @@
 						: undefined}
 					{startCards}
 					onstarted={() => showAsCode(false)}
+					{placeOf}
+					onsplit={s.splits && !from && !shape.pivot
+						? (c) => splitAlong([...(hint?.unnest ?? []), c])
+						: undefined}
 				/>
 			{/if}
 		{/key}
 	{:else if shape.kind === 'tiles'}
 		<TilesView
-			items={value as Record<string, unknown>[]}
+			items={data as Record<string, unknown>[]}
 			{path}
 			{hint}
 		/>
 	{:else if shape.kind === 'list'}
 		<ListView
-			items={value as unknown[]}
+			items={data as unknown[]}
 			{key}
 			{path}
 			{depth}
@@ -345,7 +403,7 @@
 		/>
 	{:else}
 		<ObjectView
-			value={value as Record<string, unknown>}
+			value={data as Record<string, unknown>}
 			{path}
 			{depth}
 		/>

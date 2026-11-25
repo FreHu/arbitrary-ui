@@ -33,6 +33,8 @@ Large tables are split into pages.
 
 A column's right-click menu says what its values were read as, such as an identifier or a date, and when no two of them are the same. Such a column offers no total that would only count its rows, and no grouping unless it holds dates, which group by a period. An identifier offers no histogram either. Only the first 5,000 rows are read for this: in a longer table the menu says those are unique and keeps every option.
 
+A column that holds lists of objects offers **Split into rows** in its menu. The table then has a row for each object in those lists, and each row starts with what it sat in. Split again to go a level deeper, as far as the data goes. A line above the table names the lists it was split along; click one to go back to it. Alt+click on a cell still finds its place in the text.
+
 A column's filter takes effect when you close it: click outside it or press Enter. Esc closes it and leaves the table as it was. So you can untick several values and the table redraws once. **only** beside a value unticks all the others.
 
 A number or date column's filter shows how its values spread. Drag across the bars to keep that span; the fields below fill in. You type dates in the order your date format writes them (`25. 11. 2026`, or `11/25/2026` in American English), with or without the year, and the line under each field says which day it read. Up and Down move a day. The calendar button opens your browser's calendar.

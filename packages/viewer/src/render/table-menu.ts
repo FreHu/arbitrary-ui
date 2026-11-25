@@ -7,6 +7,7 @@ import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';
 import IconArrowLeftToLine from '~icons/lucide/arrow-left-to-line';
 import IconArrowRightToLine from '~icons/lucide/arrow-right-to-line';
 import IconArrowUpNarrowWide from '~icons/lucide/arrow-up-narrow-wide';
+import IconSplit from '~icons/lucide/between-horizontal-start';
 import IconCalculator from '~icons/lucide/calculator';
 import IconChartColumn from '~icons/lucide/chart-column';
 import IconChartScatter from '~icons/lucide/chart-scatter';
@@ -238,6 +239,8 @@ export function columnItem(o: {
 	graph?: { label: string; shown: boolean; toggle: () => void };
 	/** Plots this number column against another, as dots. */
 	scatter?: { shown: boolean; toggle: () => void };
+	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
+	split?: () => void;
 	remove?: () => void;
 }): MenuItem {
 	const actions: MenuOption[] = [
@@ -285,6 +288,13 @@ export function columnItem(o: {
 			title: t('menu.graphTitle'),
 			checked: o.graph.shown,
 			onclick: o.graph.toggle
+		});
+	if (o.split)
+		actions.push({
+			label: t('menu.split'),
+			icon: IconSplit,
+			title: t('menu.splitTitle'),
+			onclick: o.split
 		});
 	// A column added from the menu goes again from here.
 	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });

@@ -314,6 +314,13 @@ const HINT_PROPERTIES = {
 		description:
 			'On the table: nested fields to pull up as columns, e.g. "customer.name", each beside the field it comes from; unlike "columns", the others still show'
 	},
+	unnest: {
+		type: 'array',
+		items: { type: 'string', minLength: 1 },
+		minItems: 1,
+		description:
+			'On the table: one row per object of its nested lists, named in turn, e.g. ["departments", "projects"] for a row per project; each row starts with the parents it sits under'
+	},
 	width: {
 		type: 'integer',
 		minimum: 1,

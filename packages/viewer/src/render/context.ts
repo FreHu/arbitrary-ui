@@ -93,6 +93,8 @@ export interface RenderSettings {
 	readonly text?: DocumentText;
 	/** Holds the values the reader switched to code (`code: true`) or back, by pathKey. Unset, nothing offers the switch. */
 	readonly codeViews?: SvelteMap<string, CodeView>;
+	/** Holds the lists the reader split each table along ("Split into rows"), by pathKey; none, back to the table as it was. Unset, nothing offers it. */
+	readonly splits?: SvelteMap<string, SplitChoice>;
 	/** Holds the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link (see row-commands.ts). */
 	readonly rowCommands?: RowCommands;
 	/** Holds the host's commands on several rows picked at once, in the selection bar and on their keys. */
@@ -106,6 +108,12 @@ export interface CodeView {
 	readonly code: boolean;
 	/** Holds the mode picked above the code to come back in: cards, or rows; unset, as it was. */
 	readonly cards?: boolean;
+}
+
+/** Holds the lists a table was split along, as an `unnest` hint names them: none takes the hint off. */
+export interface SplitChoice {
+	readonly path: Path;
+	readonly lists: readonly string[];
 }
 
 export interface DocumentText {
