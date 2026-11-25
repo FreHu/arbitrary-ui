@@ -80,26 +80,16 @@ export interface LongRow {
 const withoutBom = (text: string) =>
 	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 
-/** Sets how far Papa looks to guess line endings, and so how far delimiterOf reads. */
-const GUESS_SPAN = 1024 * 1024;
-
 /**
- * Returns the delimiter Papa would guess, from the first megabyte. Papa guesses from the first ten rows,
- * but to find them splits the whole text, once per candidate (six), when it holds no quotes: at
- * a million rows, 0.4 s of a 1 s parse. When the first ten rows run past it, guessed from the whole
- * text as Papa guesses: the text is then read a window at a time, too little for Papa's own guess.
+ * Returns the delimiter Papa guesses from the first ten rows. Guessed once for the whole text: it is
+ * then read a window at a time, too little for Papa's own guess. Patched, Papa reads only those
+ * rows to guess (`patches/papaparse+*.patch`).
  */
-function delimiterOf(text: string): string {
-	const guess = (t: string) =>
-		Papa.parse<string[]>(t, { skipEmptyLines: 'greedy', preview: 11 });
-	const head = text.slice(0, GUESS_SPAN);
-	const r = guess(head);
-	return head.length === text.length || r.data.length > 10
-		? r.meta.delimiter
-		: guess(text).meta.delimiter;
-}
+const delimiterOf = (text: string): string =>
+	Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', preview: 11 }).meta
+		.delimiter;
 
-/** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops; it joins every row to ask. */
+/** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops. */
 const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
 
 /**
@@ -117,7 +107,7 @@ function unquoteCutField(rows: string[][]) {
  * Sets how much text is read at once. A quote never closed takes the rest of what is read into its field
  * before Papa says so; read a window at a time, a file of them stays linear.
  */
-const WINDOW = GUESS_SPAN;
+const WINDOW = 1024 * 1024;
 
 /**
  * Sets the window read past a stray quote, doubled with each window read without one up to WINDOW: the

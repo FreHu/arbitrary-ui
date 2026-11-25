@@ -281,7 +281,8 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 `patches/` holds changes to installed packages, made with [patch-package](https://github.com/ds300/patch-package). `npm install` and `npm ci` apply them afterwards (`postinstall`). An install fails when a patch no longer applies, which happens when that package is upgraded.
 
 - To change a patch, edit the package's files in `node_modules/`, then run `npx patch-package <package>`. It rewrites the patch file.
-- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), Svelte in [packages/viewer/AGENTS.md](../packages/viewer/AGENTS.md).
+- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), Svelte in [packages/viewer/AGENTS.md](../packages/viewer/AGENTS.md), PapaParse in [packages/core/AGENTS.md](../packages/core/AGENTS.md).
+- A patch reaches only the files it changes. A package whose `browser` field names another file (PapaParse's names its minified copy) is pointed at the patched one in `scripts/vite-common.ts`.
 - A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it.
 
 ## Licenses

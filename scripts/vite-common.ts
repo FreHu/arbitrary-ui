@@ -17,15 +17,35 @@ export const svelteRunes = (compilerOptions: SvelteCompilerOptions = {}) =>
 /** Turns `import X from '~icons/lucide/<name>'` into one Svelte component per Lucide icon used. */
 export const svelteIcons = (): PluginOption => Icons({ compiler: 'svelte' });
 
+/**
+ * Resolves PapaParse to `papaparse.js`, the file `patches/` patches, for the browser: its `browser`
+ * field names a minified copy the patch doesn't reach. Node, and Vite's server-side builds and
+ * module runner, take `papaparse.js` by the `main` field already, and load it as CommonJS: by path,
+ * the runner reads it as an ES module, where its wrapper finds no `this`.
+ */
+const patchedSources = (): PluginOption => ({
+	name: 'patched-sources',
+	enforce: 'pre',
+	resolveId(source, importer, options) {
+		if (source !== 'papaparse' || options.ssr) return null;
+		return this.resolve('papaparse/papaparse.js', importer, {
+			...options,
+			skipSelf: true
+		});
+	}
+});
+
 /** Gives what a component needs to compile, for a build or a spec that ships nothing: icons and runes. */
 export const componentPlugins = (): PluginOption[] => [
+	patchedSources(),
 	svelteIcons(),
 	svelteRunes()
 ];
 
 /**
  * Gives the plugins of a build that ships: the licence check first (so no build skips it), then
- * `before`, the icons unless `icons` is false, and Svelte, or `framework` (SvelteKit) in its place.
+ * the patched packages' sources, `before`, the icons unless `icons` is false, and Svelte, or
+ * `framework` (SvelteKit) in its place.
  * `server` is for a Node bundle, whose packages ship too.
  */
 export function appPlugins({
@@ -43,6 +63,7 @@ export function appPlugins({
 } = {}): PluginOption[] {
 	return [
 		shippedLicenses({ server }),
+		patchedSources(),
 		...before,
 		...(icons ? [svelteIcons()] : []),
 		framework ?? svelteRunes(compilerOptions)

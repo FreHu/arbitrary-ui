@@ -1,0 +1,69 @@
+diff --git a/node_modules/papaparse/papaparse.js b/node_modules/papaparse/papaparse.js
+index 7a683d6..fbf3170 100644
+--- a/node_modules/papaparse/papaparse.js
++++ b/node_modules/papaparse/papaparse.js
+@@ -32,6 +32,15 @@ License: MIT
+ {
+ 	'use strict';
+ 
++	/** Whether every cell is empty, whitespace, null or undefined: a row greedy skipEmptyLines drops. */
++	function isBlankRow(row)
++	{
++		for (var i = 0; i < row.length; i++)
++			if (row[i] !== null && row[i] !== undefined && String(row[i]).trim() !== '')
++				return false;
++		return true;
++	}
++
+ 	var global = (function() {
+ 		// alternative method, similar to `Function('return this')()`
+ 		// but without using `eval` (which is disabled when
+@@ -335,7 +344,7 @@ License: MIT
+ 				var nullLine = hasHeader ? Object.keys(data[row]).length === 0 : data[row].length === 0;
+ 				if (skipEmptyLines && !hasHeader)
+ 				{
+-					emptyLine = skipEmptyLines === 'greedy' ? data[row].join('').trim() === '' : data[row].length === 1 && (data[row][0] === null || data[row][0] === undefined || data[row][0].length === 0);
++					emptyLine = skipEmptyLines === 'greedy' ? isBlankRow(data[row]) : data[row].length === 1 && (data[row][0] === null || data[row][0] === undefined || data[row][0].length === 0);
+ 				}
+ 				if (skipEmptyLines === 'greedy' && hasHeader) {
+ 					var line = [];
+@@ -343,7 +352,7 @@ License: MIT
+ 						var cx = dataKeyedByField ? fields[c] : c;
+ 						line.push(data[row][cx]);
+ 					}
+-					emptyLine = line.join('').trim() === '';
++					emptyLine = isBlankRow(line);
+ 				}
+ 				if (!emptyLine)
+ 				{
+@@ -1127,7 +1136,7 @@ License: MIT
+ 		};
+ 
+ 		function testEmptyLine(s) {
+-			return _config.skipEmptyLines === 'greedy' ? s.join('').trim() === '' : s.length === 1 && s[0].length === 0;
++			return _config.skipEmptyLines === 'greedy' ? isBlankRow(s) : s.length === 1 && s[0].length === 0;
+ 		}
+ 
+ 		function testFloat(s) {
+@@ -1422,13 +1431,17 @@ License: MIT
+ 
+ 			if (fastMode || (fastMode !== false && input.indexOf(quoteChar) === -1))
+ 			{
+-				var rows = input.split(newline);
+-				for (var i = 0; i < rows.length; i++)
++				// Line by line, so a preview (the delimiter guess's ten rows among them) reads
++				// only the lines it returns.
++				for (var i = 0, lineStart = 0; lineStart <= input.length; i++)
+ 				{
+-					row = rows[i];
++					var lineEnd = input.indexOf(newline, lineStart);
++					var isLastRow = lineEnd === -1;
++					row = input.substring(lineStart, isLastRow ? input.length : lineEnd);
++					lineStart = isLastRow ? input.length + 1 : lineEnd + newline.length;
+ 					cursor += row.length;
+ 
+-					if (i !== rows.length - 1)
++					if (!isLastRow)
+ 						cursor += newline.length;
+ 					else if (ignoreLastRow)
+ 						return returnable();

@@ -97,6 +97,10 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - `infer/guards.ts` imports nothing, `infer/schema-refs.ts` imports no hints or translations - a worker imports them without the UI.
 - `infer/jsonpath.ts` runs user regexes on backtracking engine -> callers run it in stoppable worker.
 - `infer/csv.ts` carries `papaparse.d.ts` by reference comment - `@types/papaparse` would bring Node's globals into every program that includes core.
+- PapaParse is patched (`patches/papaparse+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)), upstream PRs mholt/PapaParse#1196 and #1197:
+  - a preview, and so the delimiter guess, reads only the rows it returns instead of splitting the whole text. `delimiterOf` relies on it.
+  - greedy `skipEmptyLines` checks cells one by one instead of joining each row.
+  - drop each part once upstream ships it.
 - `infer/unicode/` = third-party reference data for specs only. nothing ships, its notice stays beside it.
 
 ## Testing
