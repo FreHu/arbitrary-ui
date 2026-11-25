@@ -143,14 +143,15 @@ export function runKey(
 
 /**
  * Runs, for a click on a link in the row, the command its Enter would with the same keys held; true
- * when it ran, and the link doesn't open as a link.
+ * when it ran, and the link doesn't open as a link. A middle click (`auxclick`) does the same: the
+ * link's address is the host's name for the row, not a page a new tab could show.
  */
 export function runClick(
 	e: MouseEvent,
 	commands: readonly RowCommand[],
 	onEdit?: (edit: RowEdit) => void
 ) {
-	if (e.button !== 0 || !(e.target instanceof Element)) return false;
+	if (e.button > 1 || !(e.target instanceof Element)) return false;
 	if (!e.target.closest('a[href]')) return false;
 	const c = commandOn(commands, keyOf(e, 'Enter'));
 	if (!c) return false;

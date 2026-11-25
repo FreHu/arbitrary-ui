@@ -350,6 +350,10 @@
 			sel.clickCheckbox(e, rows[i]);
 			sel.focus();
 		}}
+		onauxclickcapture={(e) => {
+			if ((e.target as Element).closest('.rename')) return;
+			if (!sel.on || action) runClick(e, commandsOn(i), editOn(i));
+		}}
 		onkeydown={(e) => runKey(e, commandsOn(i), editOn(i))}
 	>
 		{#if sel.on && !action}

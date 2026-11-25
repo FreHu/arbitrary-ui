@@ -183,4 +183,15 @@ describe("a host's commands on a row", () => {
 		await userEvent.keyboard('{Enter}');
 		expect(ran).toEqual(['Open 0', 'Beside 0', 'Open 0']);
 	});
+
+	it('a middle click on the row’s link runs its Enter too, not the link as a path', async () => {
+		const ran: string[] = [];
+		await showWithCommands(ran);
+		await page
+			.getByRole('link', { name: 'orders.json' })
+			.click({ button: 'middle' });
+		expect(ran).toEqual(['Open 0']);
+		// Nothing tried it as a file beside the data, which would say it couldn't be opened.
+		expect(document.querySelector('.au-link-note')).toBeNull();
+	});
 });
