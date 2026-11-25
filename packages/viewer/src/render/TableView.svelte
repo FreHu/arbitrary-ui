@@ -1534,8 +1534,12 @@
 		filters.open(column, x, y);
 	}
 
-	/** Shows the strips under the headings where there are rows enough for a shape to tell anything. */
-	const stripsShown = $derived(cm.rows.length >= STRIP_MIN_ROWS);
+	/**
+	 * Shows the strips under the headings where there are rows enough for a shape to tell anything. A
+	 * pivot has none: its rows are fields and its columns sides of a comparison, so a column holds
+	 * values of unrelated fields that no share or spread compares.
+	 */
+	const stripsShown = $derived(!pivot && cm.rows.length >= STRIP_MIN_ROWS);
 
 	/** Writes a strip bar's edge: an amount as its column shows it, a time as its day. */
 	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {

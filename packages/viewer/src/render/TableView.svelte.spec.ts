@@ -735,6 +735,15 @@ describe('comparisons', () => {
 		expect(table().querySelectorAll('.au-diff')).toHaveLength(0);
 		expect(table().querySelectorAll('.au-differs').length).toBeGreaterThan(0);
 	});
+	it('a comparison has no strips: its columns are sides, each holding unrelated fields', async () => {
+		const side = (v: string) =>
+			Object.fromEntries(
+				Array.from({ length: 25 }, (_, i) => [`setting${i}`, i % 3 ? v : 'on'])
+			);
+		await show({ staging: side('a'), production: side('b') });
+		expect(bodyRows().length).toBeGreaterThanOrEqual(20);
+		expect(table().querySelector('.au-value-strip')).toBeNull();
+	});
 	it('settings that differ between environments are washed', async () => {
 		await show(environments);
 		await expect
