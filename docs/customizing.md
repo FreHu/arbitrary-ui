@@ -26,7 +26,7 @@ In the web app, each has its own tab beside the Data tab.
 
 The Hints tab takes a JSON object. Each key says which field it applies to. Each value says how to render it.
 
-The editor checks and completes the hints as you type. In the web app, **Reference** beside it shows what the option under the cursor does, with each of its values and what that value does. The Hints schema example lists every option the same way.
+The editor checks and completes the hints as you type. In the web app it also offers the data's own field names and paths where a key goes, and a field's values under its `values`, `tones` or `icons`. **Reference** beside it shows what the option under the cursor does, with each of its values and what that value does. The Hints schema example lists every option the same way.
 
 Most of what a table's menus set can also go into the hints:
 

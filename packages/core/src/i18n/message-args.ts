@@ -304,6 +304,12 @@ export interface MessageArgs {
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;
 	'document.unclosedQuote': never;
+	'editor.duplicateKey': { count: number; key: string | number; n: string | number };
+	'editor.longRow': { count: number; n: string | number };
+	'editor.readAs': { kind: string | number; value: string | number };
+	'editor.repeatedHeader': never;
+	'editor.strayQuote': never;
+	'editor.unclosedQuote': never;
 	'encoding.all': never;
 	'encoding.candidate': { confidence: string | number; encoding: string | number };
 	'encoding.candidateLang': { confidence: string | number; encoding: string | number; lang: string | number };

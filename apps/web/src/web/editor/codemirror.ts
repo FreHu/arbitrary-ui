@@ -31,7 +31,7 @@ import {
 } from '@codemirror/language';
 import { linter, lintKeymap } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
-import { EditorState, type Extension } from '@codemirror/state';
+import { EditorState, StateEffect, type Extension } from '@codemirror/state';
 import {
 	drawSelection,
 	dropCursor,
@@ -269,11 +269,18 @@ export function jsonAssist(uri: string): Extension {
 	return [
 		linter((view) => problems(uri, view.state.doc)),
 		EditorState.languageData.of(() => data),
-		hoverTooltip(async (view, pos) => {
-			if (view.state.doc.length > ASSIST_LIMIT) return null;
-			const found = await hover(uri, view.state.doc, pos);
-			if (!found) return null;
-			return {
+		hoverTooltip(async (view, pos) =>
+			view.state.doc.length > ASSIST_LIMIT
+				? null
+				: tipOf(await hover(uri, view.state.doc, pos))
+		)
+	];
+}
+
+/** Shows text over a range as a hover. */
+const tipOf = (found: Explained | null | undefined) =>
+	found
+		? {
 				pos: found.from,
 				end: found.to,
 				create: () => {
@@ -281,7 +288,79 @@ export function jsonAssist(uri: string): Extension {
 					dom.textContent = found.text;
 					return { dom };
 				}
-			};
+			}
+		: null;
+
+/** Tells the editor the page's help changed: its marks are read again. */
+export const helpChanged = StateEffect.define<null>();
+
+/** Holds what the page offers where a key is being typed, `from`..`to` the text it replaces. */
+export interface Suggestions {
+	from: number;
+	to: number;
+	options: { label: string; apply: string; type: string; detail?: string }[];
+}
+
+/** Holds a problem the page found in the text, at a range of it. */
+export interface Mark {
+	from: number;
+	to: number;
+	severity: 'error' | 'warning';
+	message: string;
+}
+
+/** Holds what the page says about a range of the text. */
+export interface Explained {
+	from: number;
+	to: number;
+	text: string;
+}
+
+/** Holds the page's help for one editor, read each time it is asked. */
+export interface PageHelp {
+	suggest?: (text: string, offset: number) => Suggestions | null;
+	/** Holds the problems the page found, with the text they were found in. */
+	marks?: { text: string; list: Mark[] };
+	explain?: (offset: number) => Explained | null;
+	/** Holds the editor's text as the page has it: marks found in another text aren't shown. */
+	value: string;
+	/** Tells whether the text is too heavy to explain: finding a place parses it up to there. */
+	plain: boolean;
+}
+
+/**
+ * Adds the page's help: its keys offered as you type, its problems marked in the text, what a
+ * value reads as on hover. `help` is read on each use, so it follows the page.
+ */
+export function pageHelp(help: () => PageHelp): Extension {
+	const data = [
+		{
+			autocomplete: (ctx: CompletionContext) => {
+				const suggest = help().suggest;
+				const found = suggest && suggest(ctx.state.doc.toString(), ctx.pos);
+				return found?.options.length
+					? { from: found.from, to: found.to, options: found.options }
+					: null;
+			}
+		}
+	];
+	return [
+		EditorState.languageData.of(() => data),
+		linter(
+			(view) => {
+				const { marks, value } = help();
+				if (!marks || marks.text !== value) return [];
+				const end = view.state.doc.length;
+				return marks.list.filter((m) => m.to <= end);
+			},
+			{
+				needsRefresh: (u) =>
+					u.transactions.some((tr) => tr.effects.some((e) => e.is(helpChanged)))
+			}
+		),
+		hoverTooltip((_view, pos) => {
+			const { explain, plain } = help();
+			return plain || !explain ? null : tipOf(explain(pos));
 		})
 	];
 }

@@ -24,6 +24,8 @@ export class ParsedText {
 	comments = $state.raw<Hints>();
 	/** Holds the text itself, when `value` is just that text read as JSON: the schema check copies it instead. */
 	source = $state.raw<{ text: string }>();
+	/** Holds the text last read into `value`, which places found in it (duplicate keys, rows) are offsets into. */
+	readFrom = $state.raw<string>();
 	/** Holds the text `value` was read from and how: a value shown as code shows it as written. */
 	text = $state.raw<DocumentText>();
 	/** Holds the text the data was parsed from, where the outline can read its numbers as written. */
@@ -69,6 +71,7 @@ export class ParsedText {
 		}
 		if (!src.trim()) {
 			this.hasValue = false;
+			this.readFrom = undefined;
 			this.#clearProblems();
 			return;
 		}
@@ -79,6 +82,7 @@ export class ParsedText {
 			const r =
 				verdict === 'slow' ? readAsText(src) : readText(src, name, options);
 			this.value = r.value;
+			this.readFrom = src;
 			this.comments = r.comments;
 			this.duplicates = r.duplicates;
 			this.csvProblems = r.csvProblems;
@@ -101,6 +105,7 @@ export class ParsedText {
 	/** Shows `value` as the document, with nothing about how a text wrote it. */
 	#show(value: unknown) {
 		this.value = value;
+		this.readFrom = undefined;
 		this.comments = undefined;
 		this.source = undefined;
 		this.text = undefined;

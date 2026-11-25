@@ -671,6 +671,25 @@ diff:
   # Tooltip of the Swap button.
   swapTitle: 'Compare the other way round: the second file before, the first after'
 
+# Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
+editor:
+  # Problem marked on a key written more than once in one object. {key} is the key, quoted; {count}
+  # is how many times it is written (2 or more), {n} the same number formatted.
+  duplicateKey: '{key} is written {count, plural, one {{n} time} other {{n} times}} in this object; only this last one is shown'
+  # Problem marked on a line of a CSV file: a quote opened in a cell there is never closed, and the
+  # row is shown as written.
+  strayQuote: 'A quote opened in a cell on this line is never closed; the row is shown as written'
+  # The same, where everything after the quote ends up in that one cell.
+  unclosedQuote: 'A quote opened in a cell on this line is never closed; everything after it in the file is in that one cell'
+  # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
+  # has, {n} the same number formatted.
+  longRow: "This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header; those past the last column aren't shown, and the rest may be in the wrong columns"
+  # Marked on the first row after the header row written again, as when two exports are joined.
+  repeatedHeader: 'The header is written again before this row, as when two files are joined; the rows from here are part of the same table'
+  # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
+  # {kind} is the kind, e.g. "Date and time"; {value} the value as shown, e.g. 25 Nov 2024, 14:00.
+  readAs: '{kind} · {value}'
+
 # Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
 # read.
 encoding:

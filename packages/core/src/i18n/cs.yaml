@@ -591,6 +591,25 @@ diff:
   # Tooltip of the Swap button.
   swapTitle: 'Porovnat obráceně: druhý soubor jako původní, první jako nový'
 
+# Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
+editor:
+  # Problem marked on a key written more than once in one object. {key} is the key, quoted; {count}
+  # is how many times it is written (2 or more), {n} the same number formatted.
+  duplicateKey: '{key} je v tomto objektu zapsaný {count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}}; zobrazuje se jen tento poslední'
+  # Problem marked on a line of a CSV file: a quote opened in a cell there is never closed, and the
+  # row is shown as written.
+  strayQuote: 'Uvozovky otevřené v buňce na tomto řádku se nikde nezavírají; řádek se zobrazuje tak, jak je zapsaný'
+  # The same, where everything after the quote ends up in that one cell.
+  unclosedQuote: 'Uvozovky otevřené v buňce na tomto řádku se nikde nezavírají; všechno za nimi až do konce souboru je v té jedné buňce'
+  # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
+  # has, {n} the same number formatted.
+  longRow: 'Tento řádek má {count, plural, one {{n} pole} few {{n} pole} many {{n} pole} other {{n} polí}}, víc než záhlaví; pole za posledním sloupcem se nezobrazují a ostatní můžou být ve špatných sloupcích'
+  # Marked on the first row after the header row written again, as when two exports are joined.
+  repeatedHeader: 'Před tímto řádkem je záhlaví zapsané znovu, jako když se spojí dva soubory; řádky odsud patří do stejné tabulky'
+  # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
+  # {kind} is the kind, e.g. "Date and time"; {value} the value as shown, e.g. 25 Nov 2024, 14:00.
+  readAs: '{kind} · {value}'
+
 # Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
 # read.
 encoding:

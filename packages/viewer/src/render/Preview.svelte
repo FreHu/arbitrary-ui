@@ -68,6 +68,7 @@
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
+	import type { SchemaErrors } from './schema-index';
 	import type { DocSource } from './doc-source';
 	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
@@ -99,6 +100,7 @@
 		tableTools,
 		actionTiles,
 		onviewedits,
+		onschemaerrors,
 		openLink,
 		rowCommands,
 		pickedCommands,
@@ -162,6 +164,8 @@
 		 * to them, each time it changes: for a host that can write the hints to save the view.
 		 */
 		onviewedits?: (edits: HintEdit[]) => void;
+		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
+		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
 		/**
 		 * Hands a link inside the document to a path (`setup.md#install`) to the host: it opens it and says what
 		 * it did, which the preview tells the reader when it kept the file shut. Without it the
@@ -272,6 +276,7 @@
 		else check.run(value, schema, schemaFiles, source);
 	});
 	$effect(() => () => check.stop());
+	$effect(() => onschemaerrors?.(check.result));
 
 	markOpenApi(() => isOpenApi(doc.value));
 	const rendering: RenderSettings = {

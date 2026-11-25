@@ -55,6 +55,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - JSON problems, hints-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
   - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks - colouring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s).
   - formats JSON only: the CSS tab has no Format button.
+  - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in Hints, Labels + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
 
 **Other app parts**
 

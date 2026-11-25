@@ -101,6 +101,53 @@ it('the hints tab offers what the hints schema allows', async () => {
 		.toContain('format');
 });
 
+it("offers the page's keys beside the schema's", async () => {
+	const { container } = await render(CodeEditor, {
+		value: '{ "" }',
+		uri: HINTS_URI,
+		suggest: (_text: string, offset: number) => ({
+			from: offset,
+			to: offset,
+			options: [
+				{
+					label: '$.orders[].status',
+					apply: '$.orders[].status',
+					type: 'variable'
+				}
+			]
+		})
+	});
+	const view = viewIn(container)!;
+	view.focus();
+	view.dispatch({ selection: { anchor: 3 } });
+	startCompletion(view);
+	await expect
+		.poll(() => currentCompletions(view.state).map((c) => c.label))
+		.toContain('$.orders[].status');
+});
+
+it('marks what the page found, only in the text it was found in', async () => {
+	const text = '{"id": 1, "id": 2}';
+	const mark = {
+		from: 10,
+		to: 17,
+		severity: 'warning' as const,
+		message: 'written twice'
+	};
+	const { container, rerender } = await render(CodeEditor, {
+		value: text,
+		language: 'markdown',
+		marks: { text, list: [mark] }
+	});
+	await expect
+		.poll(() => container.querySelector('.cm-lintRange-warning')?.textContent)
+		.toBe('"id": 2');
+	await rerender({ marks: { text: 'an older text', list: [mark] } });
+	await expect
+		.poll(() => container.querySelector('.cm-lintRange-warning'))
+		.toBeNull();
+});
+
 it('reports schema problems in the hints tab', async () => {
 	const { container } = await render(CodeEditor, {
 		value: '{ "amount": { "format": 5 } }',

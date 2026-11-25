@@ -49,7 +49,15 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { EditorLanguage } from './languages';
-	import { basics, jsonAssist, languageOf } from './codemirror';
+	import {
+		basics,
+		jsonAssist,
+		languageOf,
+		pageHelp,
+		helpChanged,
+		type PageHelp
+	} from './codemirror';
+	import { forceLinting } from '@codemirror/lint';
 	import { forget, formatEdits } from './json-service';
 
 	let {
@@ -60,7 +68,10 @@
 		uri,
 		share,
 		onreveal,
-		oncursor
+		oncursor,
+		suggest,
+		marks,
+		explain
 	}: {
 		value?: string;
 		dark?: boolean;
@@ -75,6 +86,12 @@
 		onreveal?: (offset: number) => void;
 		/** Is called with the cursor's text offset, once it has rested after moving. */
 		oncursor?: (offset: number) => void;
+		/** Offers keys where one is being typed, from what the page knows (the data's fields). */
+		suggest?: PageHelp['suggest'];
+		/** Marks problems the page found in the text, with the text they were found in. */
+		marks?: PageHelp['marks'];
+		/** Says on hover what the value at an offset reads as. */
+		explain?: PageHelp['explain'];
 	} = $props();
 
 	/** Names the text for the JSON service: its problems and completion are kept per address. */
@@ -91,6 +108,8 @@
 	const darkSlot = new Compartment();
 	/** Remembers what the language slots hold, so they are filled again only when that changes. */
 	let configured = '';
+	/** Tells whether the text shows plain: too heavy to colour, check or explain. */
+	let plain = false;
 	/** Remembers the last text the editor and `value` agreed on, so changes are checked against it instead of reading the whole text. */
 	let synced: string | undefined;
 
@@ -103,7 +122,7 @@
 
 	/** Lists the language slots' changes the text and language now call for, or none. */
 	function languageEffects(doc: Text) {
-		const plain = plainFor(doc);
+		plain = plainFor(doc);
 		const key = `${plain ? 'plaintext' : language}|${address}`;
 		if (key === configured) return [];
 		configured = key;
@@ -218,6 +237,9 @@
 				assistSlot.of([]),
 				wrapSlot.of(wrapFor(doc.length)),
 				darkSlot.of(EditorView.darkTheme.of(dark)),
+				suggest || marks || explain
+					? pageHelp(() => ({ suggest, marks, explain, value, plain }))
+					: [],
 				onreveal
 					? [
 							EditorView.domEventHandlers({
@@ -263,6 +285,13 @@
 			}
 			forget(address);
 		};
+	});
+
+	$effect(() => {
+		void marks;
+		if (!view) return;
+		view.dispatch({ effects: helpChanged.of(null) });
+		forceLinting(view);
 	});
 
 	$effect(() => {

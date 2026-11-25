@@ -9,6 +9,7 @@ import {
 	writeFiles
 } from '#web/workspace/opfs-testing.ts';
 import { decks } from '#web/workspace/test-plugin.ts';
+import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
 import {
@@ -166,6 +167,46 @@ describe('the splitter from the keyboard', () => {
 			'stacked editor,preview'
 		]);
 		expect(document.activeElement?.getAttribute('role')).toBe('separator');
+	});
+});
+
+describe('the data editor', { timeout: 60_000 }, () => {
+	/** Finds the editor on show. */
+	const shownEditor = () => {
+		const el = [...document.querySelectorAll<HTMLElement>('.cm-editor')].find(
+			(e) => e.checkVisibility()
+		);
+		return el && EditorView.findFromDOM(el);
+	};
+
+	it('marks a key written twice where it is written, and explains a value on hover', async () => {
+		await openApp({
+			example: 'repeated-keys',
+			layout: 'stacked',
+			panes: 'preview,editor'
+		});
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.cm-lintRange-warning')].map(
+					(e) => e.textContent
+				)
+			)
+			.toEqual(['port: 6432', 'timeoutSeconds: 120']);
+		const view = shownEditor()!;
+		const at = view.state.doc.toString().indexOf('120');
+		const box = view.coordsAtPos(at + 1)!;
+		view.contentDOM.dispatchEvent(
+			new MouseEvent('mousemove', {
+				clientX: box.left,
+				clientY: box.top + 2,
+				bubbles: true
+			})
+		);
+		await expect
+			.poll(
+				() => document.querySelector('.cm-tooltip-hover')?.textContent ?? ''
+			)
+			.toMatch(/^Duration · /);
 	});
 });
 

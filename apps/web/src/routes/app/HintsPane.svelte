@@ -8,6 +8,7 @@
 	import { load, save } from '@arbitrary-ui/core/input/storage';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import CodeEditor from '#web/editor/CodeEditor.svelte';
+	import type { PageHelp } from '#web/editor/codemirror.ts';
 	import { HINTS_URI } from '#web/editor/uris.ts';
 	import EditorPlaceholder from './EditorPlaceholder.svelte';
 	import HintReference from './HintReference.svelte';
@@ -20,7 +21,8 @@
 		reference,
 		format,
 		theme,
-		dragging = $bindable(false)
+		dragging = $bindable(false),
+		suggest
 	}: {
 		/** Holds the hints file's text. */
 		text: string;
@@ -33,6 +35,8 @@
 		format: FormatOptions;
 		theme: string;
 		dragging?: boolean;
+		/** Offers the data's keys and values as the hints are typed. */
+		suggest?: PageHelp['suggest'];
 	} = $props();
 
 	const KEY = 'arbitrary-ui:reference-share';
@@ -75,6 +79,7 @@
 			{look}
 			uri={HINTS_URI}
 			oncursor={(offset) => (cursor = offset)}
+			{suggest}
 		/>
 		{#if !text.trim()}
 			<EditorPlaceholder>

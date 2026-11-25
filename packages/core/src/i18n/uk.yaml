@@ -595,6 +595,25 @@ diff:
   # Tooltip of the Swap button.
   swapTitle: 'Порівняти навпаки: другий файл як попередній, перший як новий'
 
+# Messages in the code editor: problems marked in the text, and what a value under the pointer reads as.
+editor:
+  # Problem marked on a key written more than once in one object. {key} is the key, quoted; {count}
+  # is how many times it is written (2 or more), {n} the same number formatted.
+  duplicateKey: '{key} записано в цьому об’єкті {count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}}; показано лише цей, останній'
+  # Problem marked on a line of a CSV file: a quote opened in a cell there is never closed, and the
+  # row is shown as written.
+  strayQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; рядок показано так, як його записано'
+  # The same, where everything after the quote ends up in that one cell.
+  unclosedQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; усе, що далі є у файлі, потрапило в цю одну клітинку'
+  # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
+  # has, {n} the same number formatted.
+  longRow: 'У цьому рядку {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, більше, ніж у заголовку; поля після останнього стовпця не показано, а решта може стояти не в тих стовпцях'
+  # Marked on the first row after the header row written again, as when two exports are joined.
+  repeatedHeader: 'Перед цим рядком заголовок записано знову, як буває, коли два файли об’єднано; рядки звідси належать до тієї самої таблиці'
+  # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
+  # {kind} is the kind, e.g. "Date and time"; {value} the value as shown, e.g. 25 Nov 2024, 14:00.
+  readAs: '{kind} · {value}'
+
 # Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
 # read.
 encoding:

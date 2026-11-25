@@ -2,6 +2,12 @@
 
 What changed in the app, newest first, shown to readers under **What's new** in the web app. One line per change a reader sees, worded as the commit subject is.
 
+## 2026-11-26
+
+- The editor offers the data's field names and values as you write hints, labels and CSS.
+- The editor marks keys written twice, CSV rows out of place and schema errors where they are written.
+- Hovering a value in the editor says what the preview reads it as and how it shows it.
+
 ## 2026-11-25
 
 - The editor loads with the app, takes the theme's colours, and types and selects well on a phone.

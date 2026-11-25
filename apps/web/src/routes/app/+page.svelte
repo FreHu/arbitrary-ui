@@ -30,6 +30,13 @@
 	import { filesToShow, type Content } from './files-to-show.ts';
 	import { followLink } from './follow-link.ts';
 	import { LabelsFiles } from './labels-files.svelte.ts';
+	import {
+		cssSuggester,
+		explainAt,
+		keySuggester,
+		problemMarks
+	} from './editor-help.ts';
+	import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
@@ -1149,6 +1156,44 @@
 		mode: theme === 'system' ? undefined : theme,
 		fonts
 	});
+	/** Holds where the preview's last schema check found the data breaks its schema. */
+	let schemaErrors = $state.raw<SchemaErrors>();
+	/** Marks in the data's text what the page found wrong there: keys written twice, CSV rows, schema errors. */
+	const dataMarks = $derived(
+		parsed.readFrom === undefined
+			? undefined
+			: {
+					text: parsed.readFrom,
+					list: problemMarks(
+						parsed.readFrom,
+						parsed.format,
+						{
+							duplicates: parsed.duplicates,
+							csvProblems: parsed.csvProblems,
+							schema: schemaErrors
+						},
+						format.locale
+					)
+				}
+	);
+	/** Says what the value at an offset of the data's text reads as, while the text is the one read. */
+	const explainData = (offset: number) =>
+		parsed.readFrom === text
+			? explainAt(
+					text,
+					parsed.format,
+					parsed.value,
+					{ under: underHints, over: shownHints },
+					format,
+					offset
+				)
+			: null;
+	/** Offers the data's keys and values in the Hints and Labels tabs, its field names in the CSS tab. */
+	const suggestKeys = keySuggester(() =>
+		parsed.hasValue ? parsed.value : undefined
+	);
+	const suggestCss = cssSuggester(() => fieldNamesOf(parsed.value));
+
 	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
 	const exportName = $derived(
 		shown.dataName ?? `${shown.docName}.${parsed.format}`
@@ -1365,6 +1410,8 @@
 						{dark}
 						look="{display.look} {fonts}"
 						language={dataLanguage}
+						marks={dataMarks}
+						explain={explainData}
 						onreveal={showInPreview}
 						oncursor={(offset) =>
 							(cursorPath = pathAt(text, offset, parsed.format))}
@@ -1373,6 +1420,7 @@
 					<HintsPane
 						bind:text={hintsText}
 						bind:editor={pane.of.hints}
+						suggest={suggestKeys}
 						bind:dragging
 						{dark}
 						look="{display.look} {fonts}"
@@ -1388,6 +1436,7 @@
 						{dark}
 						look="{display.look} {fonts}"
 						language="css"
+						suggest={suggestCss}
 					/>
 					{#if !css.trim()}
 						<EditorPlaceholder>
@@ -1430,6 +1479,7 @@
 								bind:this={pane.of.labels}
 								share="labels"
 								bind:value={() => labels.text, (v) => labels.edit(v)}
+								suggest={suggestKeys}
 								{dark}
 								look="{display.look} {fonts}"
 							/>
@@ -1567,6 +1617,7 @@
 						value={parsed.value}
 						maximizable={false}
 						onviewedits={(e) => (viewEdits = e)}
+						onschemaerrors={(e) => (schemaErrors = e)}
 						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}
 						hints={settings.hints}
