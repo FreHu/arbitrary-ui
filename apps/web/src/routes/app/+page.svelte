@@ -105,7 +105,8 @@
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
+	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
+	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import StructureView from '@arbitrary-ui/viewer/render/StructureView.svelte';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
@@ -420,6 +421,8 @@
 		);
 		// The home page shows at once; the opened folders join it as they list.
 		if (start.home) folders.showHome();
+		// A link to the settings opens them over it.
+		if (start.home && address.settings) folders.showSettings();
 		// The launch that opened the page waits in the queue until this takes it; later ones come here too.
 		window.launchQueue?.setConsumer(({ files }) =>
 			inBackground(openLaunched(files))
@@ -634,6 +637,7 @@
 
 	/** Shows what an address names: an example, a file in a folder, a folder; else the home page. */
 	async function showAddress(a: Address) {
+		if (a.settings) return folders.showSettings();
 		const e = a.example && exampleFromLink(allExamples, a.example);
 		if (e) {
 			shown.exampleId = e.id;
@@ -1017,6 +1021,7 @@
 		shown: () => {
 			const e = allExamples.find((x) => x.id === shown.exampleId);
 			return {
+				settings: folders.settingsOpen,
 				example: linkWait.waiting || !e ? undefined : exampleLink(e),
 				inFolder: linkWait.waiting?.link ?? shownInFolder,
 				place: folders.place,
@@ -1668,29 +1673,20 @@
 			}}
 		/>
 		<div class="tools">
-			<DisplaySettingsMenu
-				settings={display}
-				addedLanguages={Object.keys(ws.catalogs)}
-				savesView
-				class="form-control header-button"
+			<!-- Opens the settings page, as the home page's Settings tile does. -->
+			<button
+				class="form-control header-button settings-button"
+				aria-pressed={folders.settingsOpen}
+				aria-label={t('settings.title')}
+				use:tooltip={t('app.displaySettingsTitle')}
+				onclick={() =>
+					folders.settingsOpen ? folders.showHome() : folders.showSettings()}
 			>
-				{#snippet hostSettings()}
-					<label
-						class="field small-label"
-						use:tooltip={t('app.fileClickTitle')}
-					>
-						{t('app.fileClick')}
-						<select
-							id="file-click"
-							bind:value={folders.fileClick}
-							class="form-control"
-						>
-							<option value="beside">{t('app.fileClickBeside')}</option>
-							<option value="open">{t('app.fileClickOpen')}</option>
-						</select>
-					</label>
-				{/snippet}
-			</DisplaySettingsMenu>
+				<IconSlidersHorizontal
+					class="icon"
+					aria-hidden="true"
+				/>
+			</button>
 			<ExportMenu
 				can={{ fields: exporting.canFields, schema: exporting.canSchema }}
 				disabled={!parsed.hasValue || exporting.busy || !!folders.onShow}
@@ -1712,11 +1708,19 @@
 		class="body"
 		class:dragging
 	>
+		{#if folders.settingsOpen}
+			<SettingsPage
+				{display}
+				addedLanguages={Object.keys(ws.catalogs)}
+				bind:fileClick={folders.fileClick}
+			/>
+		{/if}
 		<main
 			bind:this={mainEl}
 			style:--split="{split}%"
 			style:--rows="{rows}%"
 			class="main {grid}"
+			class:under-settings={folders.settingsOpen}
 			onpointerdowncapture={notePane}
 			onfocusincapture={notePane}
 		>
@@ -1988,6 +1992,17 @@
 			}
 		}
 		/* The settings, Export and its choices: drawn as the pane selects, in medium weight. */
+		.settings-button {
+			display: inline-flex;
+			align-items: center;
+			& :global(.icon) {
+				width: 0.875rem;
+				height: 0.875rem;
+			}
+			&[aria-pressed='true'] {
+				background-color: var(--color-subtle);
+			}
+		}
 		.tools :global(.header-button) {
 			font-weight: 500;
 			@media (hover: hover) {
@@ -2033,6 +2048,10 @@
 			}
 			@media print {
 				display: block;
+			}
+			/* Under the settings page: hidden, not removed, so the editors keep their undo history. */
+			&.under-settings {
+				display: none;
 			}
 		}
 		.main > :global(.slot-2) {

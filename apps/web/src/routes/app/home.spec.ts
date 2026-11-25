@@ -36,9 +36,10 @@ describe('the home page', () => {
 			['d', 'folder'],
 			['e', 'folder'],
 			['c', 'csv'],
-			[HOME_TILES.examples, 'examples'],
 			[HOME_TILES.openFolder, 'open-folder'],
-			[HOME_TILES.openFiles, 'open-files']
+			[HOME_TILES.openFiles, 'open-files'],
+			[HOME_TILES.examples, 'examples'],
+			[HOME_TILES.settings, 'settings']
 		]);
 		expect(rows.map(isHomeTile)).toEqual([
 			false,
@@ -46,6 +47,7 @@ describe('the home page', () => {
 			false,
 			false,
 			false,
+			true,
 			true,
 			true,
 			true

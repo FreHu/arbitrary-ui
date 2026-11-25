@@ -635,6 +635,12 @@ export interface MessageArgs {
 	'settings.pagerBottom': never;
 	'settings.pagerTitle': never;
 	'settings.pagerTop': never;
+	'settings.sectionAppearance': never;
+	'settings.sectionFolders': never;
+	'settings.sectionLanguage': never;
+	'settings.sectionPrivacy': never;
+	'settings.sectionTables': never;
+	'settings.title': never;
 	'structure.allowedAllTitle': { allowed: string | number };
 	'structure.allowedRange': { max: string | number; min: string | number };
 	'structure.allowedTitle': { allowed: string | number; unused: string | number };

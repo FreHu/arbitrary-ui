@@ -15,7 +15,7 @@ Entry + hosts (`src/`):
 - document already parsed, no parser shipped (exported pages): `ValueViewer.svelte`, `export/page.ts` (what an exported page carries), `export/fonts.ts` (font subsets inlined into it).
 - where Alt+click or a reveal points in the text: `source.ts`.
 - what a host passes in + gets back: `types.ts`. line under the document: `brand.ts`, `render/BrandLine.svelte`.
-- reader's display settings + where kept: `settings.svelte.ts`, menu `render/DisplaySettingsMenu.svelte`. languages + number/date locales: `locales.ts`. colour scheme + fonts attribute: `colorScheme.ts`.
+- reader's display settings + where kept: `settings.svelte.ts`. the fields, in sections: `render/DisplaySettingsFields.svelte`, which a host's settings page shows (the web app's) or `render/DisplaySettingsMenu.svelte` puts in a popup (the extension's panels). languages + number/date locales: `locales.ts`. colour scheme + fonts attribute: `colorScheme.ts`.
 - plugin hooks (value components, fences, object layouts): `plugins.ts`.
 - document facts as data for agents (rows, totals, groups): `report.ts`.
 - themes: `themes/*.theme.css`, loaded + described by `themes/index.ts`; theme's page colours `themes/page.ts`; contrast + colour-vision maths for specs `themes/vision.ts`.

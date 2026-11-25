@@ -106,7 +106,7 @@ const VIEWS = [
 	'diff',
 	'tiles'
 ] as const;
-/** Lists the icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder, and for a badge (Hint.badge) a warning and a lock. */
+/** Lists the icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder, settings, and for a badge (Hint.badge) a warning and a lock. */
 export const TILE_ICONS = [
 	'folder',
 	'file',
@@ -121,6 +121,7 @@ export const TILE_ICONS = [
 	'book-open',
 	'file-plus',
 	'folder-plus',
+	'settings',
 	'alert',
 	'lock'
 ] as const;

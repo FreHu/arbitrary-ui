@@ -1487,6 +1487,18 @@ structure:
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Browser language'
+  # The settings page: its name in the path at the top, its heading, and the home page tile that opens it.
+  title: 'Settings'
+  # Section of the settings: light or dark, theme, fonts, text size.
+  sectionAppearance: 'Appearance'
+  # Section of the settings: the app’s language, how numbers and dates are written, time zone.
+  sectionLanguage: 'Language and formats'
+  # Section of the settings: headings, items per page, where the page controls go.
+  sectionTables: 'Tables'
+  # Section of the settings: whether images and sounds load from the web.
+  sectionPrivacy: 'Privacy'
+  # Section of the settings in the web app: what a click on a file in a folder does.
+  sectionFolders: 'Folders'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
   dataFormat: 'Number and date format'

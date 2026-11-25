@@ -1,0 +1,322 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
+	import {
+		PAGE_SIZE_CHOICES,
+		type DisplaySettings,
+		type HostSetting
+	} from '../settings.svelte';
+	import { builtInThemes } from '../themes/index';
+	import { tooltip } from './tooltip';
+
+	/**
+	 * Shows the reader's display settings as fields, in sections: appearance, language and formats,
+	 * tables, privacy, then the host's own. A popup (DisplaySettingsMenu) or a page of the host's holds
+	 * them; they lay themselves out in one column, as wide as that gives them.
+	 */
+	let {
+		settings,
+		addedLanguages = [],
+		savesView = false,
+		omit = [],
+		hostSettings
+	}: {
+		settings: DisplaySettings;
+		/** Lists languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
+		addedLanguages?: string[];
+		/** The host writes table changes into hints, so it offers to do so at once. */
+		savesView?: boolean;
+		/**
+		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
+		 * fonts, display language and settings.
+		 */
+		omit?: readonly HostSetting[];
+		/** Adds sections of the host's own, after the viewer's: what only it does (the web app's folders). */
+		hostSettings?: Snippet;
+	} = $props();
+
+	const offered = (setting: HostSetting) => !omit.includes(setting);
+
+	/** Names a locale in its own language: Čeština, Deutsch (Österreich). */
+	const endonym = (tag: string) => {
+		try {
+			return new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? tag;
+		} catch {
+			return tag;
+		}
+	};
+	/**
+	 * Lists UI languages the host can offer: the bundled ones, whatever the reader's own catalogs add, and
+	 * a pick from before the split (or from a host) that would otherwise leave the picker blank.
+	 */
+	const languages = $derived.by(() => {
+		const offered: string[] = [...UI_LANGUAGES];
+		const add = (language: string) => {
+			if (!offered.includes(language)) offered.push(language);
+		};
+		if (settings.locale) add(settings.locale);
+		for (const l of addedLanguages)
+			if (!UI_LANGUAGES.some((x) => fallbackChain(x).includes(l))) add(l);
+		return offered;
+	});
+	/** Lists the formats the picker offers, and one a host set that isn't among them. */
+	const dataLocales = $derived(
+		settings.dataLocale
+			&& !(DATA_LOCALES as readonly string[]).includes(settings.dataLocale)
+			? [...DATA_LOCALES, settings.dataLocale]
+			: DATA_LOCALES
+	);
+	/** Lists the themes as the picker groups them: built in, then the host's own groups. */
+	const lookGroups = $derived([
+		{ label: t('app.builtInThemes'), themes: builtInThemes },
+		...settings.ownThemes
+	]);
+</script>
+
+<div class="settings-fields">
+	<fieldset class="section">
+		<legend class="section-title">{t('settings.sectionAppearance')}</legend>
+		{#if offered('theme')}
+			<label class="field small-label">
+				{t('app.theme')}
+				<select
+					bind:value={settings.theme}
+					class="form-control"
+				>
+					<option value="system">{t('app.themeSystem')}</option>
+					<option value="light">{t('app.themeLight')}</option>
+					<option value="dark">{t('app.themeDark')}</option>
+				</select>
+			</label>
+		{/if}
+		{#if offered('look')}
+			<label class="field small-label">
+				{t('app.look')}
+				<select
+					bind:value={settings.look}
+					class="form-control"
+				>
+					<option value="">{t('app.defaultLook')}</option>
+					<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->
+					{#if settings.ownThemes.length}
+						{#each lookGroups as g (g.label)}<optgroup label={g.label}>
+								{#each g.themes as th (th.id)}<option value={th.id}>
+										{th.name}
+									</option>{/each}
+							</optgroup>{/each}
+					{:else}
+						{#each builtInThemes as th (th.id)}<option value={th.id}>
+								{th.name}
+							</option>{/each}
+					{/if}
+				</select>
+			</label>
+		{/if}
+		{#if offered('fonts')}
+			<label
+				class="field small-label"
+				use:tooltip={t('app.fontsTitle')}
+			>
+				{t('app.fonts')}
+				<select
+					bind:value={settings.fonts}
+					class="form-control"
+				>
+					<option value="app">{t('app.fontsApp')}</option>
+					<option value="system">{t('app.fontsSystem')}</option>
+				</select>
+			</label>
+		{/if}
+		<label
+			class="field small-label"
+			use:tooltip={t('app.textSizeTitle')}
+		>
+			{t('app.textSize')}
+			<select
+				bind:value={settings.textSize}
+				class="form-control"
+			>
+				<option value="small">{t('app.textSizeSmall')}</option>
+				<option value="default">{t('app.textSizeDefault')}</option>
+				<option value="large">{t('app.textSizeLarge')}</option>
+				<option value="larger">{t('app.textSizeLarger')}</option>
+			</select>
+		</label>
+	</fieldset>
+
+	<fieldset class="section">
+		<legend class="section-title">{t('settings.sectionLanguage')}</legend>
+		{#if offered('language')}
+			<label class="field small-label">
+				{t('settings.language')}
+				<select
+					bind:value={settings.locale}
+					class="form-control"
+				>
+					<option value="">{t('settings.browserLanguage')}</option>
+					{#each languages as id (id)}<option value={id}>
+							{endonym(id)}
+						</option>{/each}
+				</select>
+			</label>
+		{/if}
+		<label class="field small-label">
+			{t('settings.dataFormat')}
+			<select
+				bind:value={settings.dataLocale}
+				class="form-control"
+			>
+				<option value="">{t('settings.formatsAsLanguage')}</option>
+				{#each dataLocales as id (id)}<option value={id}>
+						{endonym(id)}
+					</option>{/each}
+			</select>
+		</label>
+		<label class="field small-label">
+			{t('app.timeZone')}
+			<select
+				bind:value={settings.timeZone}
+				class="form-control"
+			>
+				<option value="">{t('app.localTime')}</option>
+				<option value="UTC">UTC</option>
+			</select>
+		</label>
+		<label
+			class="field small-label"
+			use:tooltip={t('app.dateStyleTitle')}
+		>
+			{t('app.dateStyle')}
+			<select
+				bind:value={settings.dates}
+				class="form-control"
+			>
+				<option value="absolute">{t('app.exactDates')}</option>
+				<option value="relative">{t('app.relativeDates')}</option>
+			</select>
+		</label>
+	</fieldset>
+
+	<fieldset class="section">
+		<legend class="section-title">{t('settings.sectionTables')}</legend>
+		<label
+			class="field small-label"
+			use:tooltip={t('app.headingsTitle')}
+		>
+			{t('app.headings')}
+			<select
+				bind:value={settings.keys}
+				class="form-control"
+			>
+				<option value="labels">{t('app.headingsLabels')}</option>
+				<option value="names">{t('common.propertyNames')}</option>
+			</select>
+		</label>
+		<label
+			class="field small-label"
+			use:tooltip={t('settings.pageSizeTitle')}
+		>
+			{t('settings.pageSize')}
+			<select
+				bind:value={settings.pageSize}
+				class="form-control"
+			>
+				{#each PAGE_SIZE_CHOICES as size (size)}<option value={size}>
+						{size === 'auto' ? t('settings.pageSizeAuto') : size}
+					</option>{/each}
+			</select>
+		</label>
+		<label
+			class="field small-label"
+			use:tooltip={t('settings.pagerTitle')}
+		>
+			{t('settings.pager')}
+			<select
+				bind:value={settings.pager}
+				class="form-control"
+			>
+				<option value="both">{t('settings.pagerBoth')}</option>
+				<option value="top">{t('settings.pagerTop')}</option>
+				<option value="bottom">{t('settings.pagerBottom')}</option>
+			</select>
+		</label>
+		{#if savesView}
+			<label
+				class="check-label check"
+				use:tooltip={t('app.saveViewSettingTitle')}
+			>
+				<input
+					type="checkbox"
+					bind:checked={settings.savesView}
+					class="checkbox"
+				/>
+				{t('app.saveViewSetting')}
+			</label>
+		{/if}
+	</fieldset>
+
+	{#if offered('webMedia')}
+		<fieldset class="section">
+			<legend class="section-title">{t('settings.sectionPrivacy')}</legend>
+			<label
+				class="check-label check"
+				use:tooltip={`${t('webMedia.privacy')} ${t('webMedia.settingTitle')}`}
+			>
+				<input
+					type="checkbox"
+					bind:checked={settings.webMediaOn}
+					class="checkbox"
+				/>
+				{t('webMedia.setting')}
+			</label>
+		</fieldset>
+	{/if}
+	{@render hostSettings?.()}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.settings-fields {
+			display: flex;
+			flex-direction: column;
+			gap: 1.25rem;
+		}
+		/* The host's own sections (hostSettings) take the same look. */
+		.settings-fields :global(.section) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.75rem;
+			min-width: 0;
+			margin: 0;
+			padding: 0;
+			border: 0;
+		}
+		.settings-fields :global(.section-title) {
+			padding: 0;
+			margin-bottom: 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 600;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: var(--color-muted);
+		}
+		.settings-fields :global(.field) {
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+			color: var(--color-ink-soft);
+			& :global(select) {
+				font-weight: 400;
+				color: var(--color-ink);
+			}
+		}
+		.check {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+	}
+</style>

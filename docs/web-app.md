@@ -1,6 +1,6 @@
 # The web app
 
-The web app is at https://arbitrary-ui.idempotent.space/app. It shows the data's preview with its text under it. The home page has the examples and your own files and folders.
+The web app is at https://arbitrary-ui.idempotent.space/app. It shows the data's preview with its text under it. The home page has your own files and folders, the examples and the settings.
 
 What the preview shows is in [viewer.md](viewer.md). This doc covers what the app adds around it.
 
@@ -48,7 +48,7 @@ When another program is writing to a file, the view follows along.
 
 ## Making it yours
 
-Tabs beside the data's editor hold its hints, CSS, labels and schema ([customizing.md](customizing.md)). An empty **Schema** tab makes one from the data. **Save to hints** keeps what you set by clicking, such as sort and filters. The display settings choose the theme, fonts, language and number formats.
+Tabs beside the data's editor hold its hints, CSS, labels and schema ([customizing.md](customizing.md)). An empty **Schema** tab makes one from the data. **Save to hints** keeps what you set by clicking, such as sort and filters. The **Settings** page, from the home page or the sliders button at the top, chooses the theme, fonts, text size, language and number formats. It is a page of its own, so it fits a phone at any text size, and Back leaves it.
 
 ## Export
 

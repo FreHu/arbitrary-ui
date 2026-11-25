@@ -9,6 +9,7 @@
 	import IconFolderPlus from '~icons/lucide/folder-plus';
 	import IconCircleAlert from '~icons/lucide/circle-alert';
 	import IconLock from '~icons/lucide/lock';
+	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import IconFile from '~icons/lucide/file';
 	import IconFileCode from '~icons/lucide/file-code';
 	import IconFileJson from '~icons/lucide/file-json';
@@ -72,6 +73,7 @@
 		'book-open': IconBookOpen,
 		'file-plus': IconFilePlus,
 		'folder-plus': IconFolderPlus,
+		settings: IconSlidersHorizontal,
 		alert: IconCircleAlert,
 		lock: IconLock
 	};

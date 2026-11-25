@@ -137,6 +137,15 @@ export class Folders implements KindHost {
 	/** Holds the folder the preview shows as a table of its files, until something else opens (leave). */
 	#shown = $state<ShownFolder>();
 	readonly onShow = $derived(this.#shown);
+	/** Marks that the settings page shows over the home page, until anything else is shown. */
+	#settings = $state(false);
+	readonly settingsOpen = $derived(this.#settings);
+
+	/** Shows the settings page, reached from the home page: Back or the path's Home leaves it. */
+	showSettings() {
+		if (this.#shown?.id !== HOME_FOLDER) this.showHome();
+		this.#settings = true;
+	}
 
 	/**
 	 * Holds what was read of the files shown (sizes and dates, their kind's own columns), by folder id,
@@ -332,6 +341,11 @@ export class Folders implements KindHost {
 	 */
 	readonly trail = $derived.by(
 		(): { name: string; folder?: { id: string; dir: string } }[] => {
+			if (this.#settings)
+				return [
+					...this.#foldersTo(HOME_FOLDER, ''),
+					{ name: t('settings.title') }
+				];
 			const at = this.onShow;
 			if (at) {
 				const steps = this.#foldersTo(at.id, at.dir);
@@ -432,6 +446,7 @@ export class Folders implements KindHost {
 	/** Lets go of the folder on show: something else opens in its place. */
 	leave() {
 		this.#shown = undefined;
+		this.#settings = false;
 	}
 
 	/**
@@ -595,6 +610,7 @@ export class Folders implements KindHost {
 	show(id: string, dir: string, picked = this.mode) {
 		const kind = this.kindOf(id);
 		if (!kind.listed()) return;
+		this.#settings = false;
 		const asked = ++this.#showAsked;
 		// A subfolder not listed yet shows once it is, the table on show staying until then.
 		if (kind.onDisk && !this.ws.levelListed(id, dir)) {

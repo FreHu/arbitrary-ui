@@ -32,10 +32,13 @@ export interface Address extends LinkedLayout {
 	inFolder?: FolderFile;
 	/** Holds a folder shown in the preview; a file named too wins. */
 	place?: FolderPlace;
+	/** Marks that the settings page shows (`?settings`); anything else named loses to it. */
+	settings?: true;
 }
 
 /** Lists the parameters, in the order the address writes them. */
 const PARAMS = [
+	'settings',
 	'example',
 	'examples',
 	'folder',
@@ -47,6 +50,7 @@ const PARAMS = [
 ] as const;
 /** Lists the parameters that say where the reader is, as against how the window is laid out. */
 const PLACE_PARAMS = new Set<string>([
+	'settings',
 	'example',
 	'examples',
 	'folder',
@@ -79,6 +83,7 @@ export function readAddress(search: string): Address {
 			};
 	}
 	return {
+		...(q.has('settings') ? { settings: true as const } : {}),
 		example,
 		inFolder: !example && folder && file ? { folder, file } : undefined,
 		place,
@@ -122,6 +127,7 @@ function linkedPanes(
 
 /** Holds what shows, for the address to name. */
 export interface Shown {
+	settings?: boolean;
 	example?: string;
 	inFolder?: FolderFile;
 	place?: FolderPlace;
@@ -140,6 +146,7 @@ export function addressQuery(search: string, shown: Shown): string {
 	const file = shown.example ? undefined : shown.inFolder;
 	const place = shown.example || file ? undefined : shown.place;
 	const ours: Record<(typeof PARAMS)[number], string | undefined> = {
+		settings: shown.settings ? '' : undefined,
 		example: shown.example,
 		examples: place?.examples ? '' : undefined,
 		folder: file?.folder ?? place?.folder,

@@ -19,7 +19,8 @@ import { EXAMPLES_FOLDER, HOME_FOLDER, rowAt } from './folder-view';
 export const HOME_TILES = {
 	examples: 'examples',
 	openFiles: 'open-files',
-	openFolder: 'open-folder'
+	openFolder: 'open-folder',
+	settings: 'settings'
 } as const;
 
 /** Tells whether a home page row is one of the app's own tiles, not something the reader opened. */
@@ -27,9 +28,9 @@ export const isHomeTile = (row: { path?: unknown }) =>
 	(Object.values(HOME_TILES) as unknown[]).includes(row.path);
 
 /**
- * Lists the home page's tiles: what the reader opened, folders first, then the app's own (the
- * examples, Open folder only where the browser can keep a folder, Open files…), which the viewer
- * shows on a line of their own (isHomeTile).
+ * Lists the home page's tiles: what the reader opened, folders first, then the app's own (Open
+ * folder only where the browser can keep a folder, Open files…, the examples, the settings), which
+ * the viewer shows on a line of their own (isHomeTile).
  */
 export function homeRows(
 	opened: readonly Opened[],
@@ -51,9 +52,10 @@ export function homeRows(
 			type: extensionOf(o.entry.name),
 			...stateField(o)
 		})),
-		tile(HOME_TILES.examples),
 		...(canOpenFolder ? [tile(HOME_TILES.openFolder)] : []),
-		tile(HOME_TILES.openFiles)
+		tile(HOME_TILES.openFiles),
+		tile(HOME_TILES.examples),
+		tile(HOME_TILES.settings)
 	];
 }
 
@@ -85,6 +87,7 @@ export function homeKind(h: KindHost): FolderKind {
 		if (key === HOME_TILES.openFiles) return h.host.pickFiles();
 		if (key === HOME_TILES.openFolder) return h.pickFolder();
 		if (key === HOME_TILES.examples) return h.show(EXAMPLES_FOLDER, '');
+		if (key === HOME_TILES.settings) return h.showSettings();
 		const o = h.ws.openedOf(key);
 		if (!o) return;
 		const { id, kind } = o.entry;
@@ -146,6 +149,7 @@ export function homeHints(opened: readonly Opened[]): Hints {
 				[HOME_TILES.examples]: t('folders.examples'),
 				[HOME_TILES.openFolder]: t('folders.openFolder'),
 				[HOME_TILES.openFiles]: t('app.openFiles'),
+				[HOME_TILES.settings]: t('settings.title'),
 				...Object.fromEntries(opened.map((o) => [o.entry.id, o.entry.name]))
 			}
 		},

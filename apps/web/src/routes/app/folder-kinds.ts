@@ -85,6 +85,8 @@ export interface KindHost {
 	peekAt(id: string, path: string): Promise<void>;
 	/** Asks for a folder to keep, and shows it. */
 	pickFolder(): Promise<void>;
+	/** Shows the settings page. */
+	showSettings(): void;
 	/** Holds the sizes and dates read of the opened folder `id`'s files. */
 	details(id: string): FileDetails | undefined;
 	/** Says, over the table, why something the reader asked for failed. */

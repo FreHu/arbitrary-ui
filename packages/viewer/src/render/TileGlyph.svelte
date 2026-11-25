@@ -23,6 +23,7 @@
 		video: 'var(--tile-video, var(--tile-all, #d84a48))',
 		archive: 'var(--tile-archive, var(--tile-all, #a7773e))',
 		'book-open': 'var(--tile-book, var(--tile-all, #3f86c9))',
+		settings: 'var(--tile-settings, var(--tile-all, #6f7f96))',
 		alert: 'var(--color-bad)',
 		lock: 'var(--tile-file, var(--tile-all, #8a8f98))'
 	};
@@ -162,6 +163,38 @@
 		<path
 			class="mark-line"
 			d="M24 13v28"
+		/>
+	{:else if name === 'settings'}
+		<!-- A panel of three sliders, each knob set at its own place. -->
+		<rect
+			class="body"
+			x="6"
+			y="8"
+			width="36"
+			height="32"
+			rx="4"
+		/>
+		<path
+			class="mark-line thin"
+			d="M13 16h22M13 24h22M13 32h22"
+		/>
+		<circle
+			class="mark"
+			cx="29"
+			cy="16"
+			r="3"
+		/>
+		<circle
+			class="mark"
+			cx="18"
+			cy="24"
+			r="3"
+		/>
+		<circle
+			class="mark"
+			cx="25"
+			cy="32"
+			r="3"
 		/>
 	{:else if name === 'alert'}
 		<circle

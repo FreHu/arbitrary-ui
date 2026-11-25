@@ -1,6 +1,6 @@
 // Holds the reader's display settings, for any host that offers them (the web app, the browser
 // extension's panels): what they are, where they are kept, and what the viewer takes from them.
-// DisplaySettingsMenu.svelte is the menu that sets them.
+// DisplaySettingsFields.svelte sets them: in a popup (DisplaySettingsMenu.svelte) or on a host's settings page.
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 import { lightWhilePrinting, useFonts, useTextSize } from './colorScheme';
 import {

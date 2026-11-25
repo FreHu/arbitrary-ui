@@ -81,6 +81,15 @@ describe('addressQuery', () => {
 		);
 	});
 
+	it('names the settings page as a place of its own, read back as one', () => {
+		const q = addressQuery('', { ...layout, settings: true });
+		expect(q).toBe('?settings&layout=stacked&panes=preview,editor');
+		expect(readAddress(q).settings).toBe(true);
+		expect(readAddress('?layout=stacked').settings).toBeUndefined();
+		// Leaving it is a step Back undoes.
+		expect(placeOf(q)).not.toBe(placeOf('?layout=stacked'));
+	});
+
 	it('names one pane by what it shows', () => {
 		expect(
 			addressQuery('', { panes: ['none', 'outline'], stacked: true })
