@@ -808,6 +808,10 @@ filter:
       other {All {n} values are unique}}
   # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
   firstUnique: '{count, plural, one {The first value is unique} other {The first {n} values are unique}}'
+  # Line at the bottom of a column's filter popup: what you change there reaches the table when
+  # the popup closes (a click outside it, or the Enter key); the Esc key closes it without
+  # changing the table. Keep it short: it fits the popup in one line.
+  appliesOnClose: 'Applies on close or Enter · Esc cancels'
   # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
   atLeast: 'At least'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.

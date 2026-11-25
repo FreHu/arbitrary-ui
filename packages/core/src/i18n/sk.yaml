@@ -734,6 +734,10 @@ filter:
       other {Všetkých {n} hodnôt je jedinečných}}
   # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
   firstUnique: '{count, plural, one {Prvá hodnota je jedinečná} few {Prvé {n} hodnoty sú jedinečné} other {Prvých {n} hodnôt je jedinečných}}'
+  # Line at the bottom of a column's filter popup: what you change there reaches the table when
+  # the popup closes (a click outside it, or the Enter key); the Esc key closes it without
+  # changing the table. Keep it short: it fits the popup in one line.
+  appliesOnClose: 'Platí po zatvorení alebo Enteri · Esc zruší'
   # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
   atLeast: 'Najmenej'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.

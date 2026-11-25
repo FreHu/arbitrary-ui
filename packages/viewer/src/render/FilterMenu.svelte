@@ -444,6 +444,9 @@
 			</label>
 		</div>
 	{/if}
+
+	<!-- The table changes only once the menu closes, which nothing else on the page says. -->
+	<p class="hint applies">{t('filter.appliesOnClose')}</p>
 </div>
 
 <style>
@@ -563,6 +566,13 @@
 		}
 		.none {
 			padding: 0.5rem 0.25rem;
+		}
+		.applies {
+			padding-top: 0.5rem;
+			border-top: 1px solid var(--color-line-faint);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
 		}
 		.empties {
 			display: flex;

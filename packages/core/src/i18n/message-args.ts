@@ -353,6 +353,7 @@ export interface MessageArgs {
 	'files.pickerLabels': never;
 	'filter.allBut': { count: number };
 	'filter.allUnique': { count: number; n: string | number };
+	'filter.appliesOnClose': never;
 	'filter.atLeast': never;
 	'filter.atMost': never;
 	'filter.clear': never;

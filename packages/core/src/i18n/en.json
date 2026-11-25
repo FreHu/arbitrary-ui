@@ -317,6 +317,7 @@
 	"filter.allBut": "all but {count, plural, one {# value} other {# values}}",
 	"filter.allUnique": "{count, plural,\n  one {The {n} value is unique}\n  other {All {n} values are unique}}",
 	"filter.firstUnique": "{count, plural, one {The first value is unique} other {The first {n} values are unique}}",
+	"filter.appliesOnClose": "Applies on close or Enter · Esc cancels",
 	"filter.atLeast": "At least",
 	"filter.atMost": "At most",
 	"filter.clear": "Clear",

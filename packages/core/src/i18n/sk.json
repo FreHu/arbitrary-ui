@@ -317,6 +317,7 @@
 	"filter.allBut": "okrem {count, plural, one {# hodnoty} other {# hodnôt}}",
 	"filter.allUnique": "{count, plural,\n  one {{n} hodnota je jedinečná}\n  few {Všetky {n} hodnoty sú jedinečné}\n  other {Všetkých {n} hodnôt je jedinečných}}",
 	"filter.firstUnique": "{count, plural, one {Prvá hodnota je jedinečná} few {Prvé {n} hodnoty sú jedinečné} other {Prvých {n} hodnôt je jedinečných}}",
+	"filter.appliesOnClose": "Platí po zatvorení alebo Enteri · Esc zruší",
 	"filter.atLeast": "Najmenej",
 	"filter.atMost": "Najviac",
 	"filter.clear": "Zrušiť",

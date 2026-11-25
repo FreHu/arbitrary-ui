@@ -317,6 +317,7 @@
 	"filter.allBut": "усі, крім {count, plural, one {# значення} few {# значень} many {# значень} other {# значення}}",
 	"filter.allUnique": "{count, plural,\n  one {Усі {n} значення унікальні}\n  few {Усі {n} значення унікальні}\n  many {Усі {n} значень унікальні}\n  other {Усі {n} значення унікальні}}",
 	"filter.firstUnique": "{count, plural, one {Перше значення унікальне} few {Перші {n} значення унікальні} many {Перші {n} значень унікальні} other {Перші {n} значення унікальні}}",
+	"filter.appliesOnClose": "Діє після закриття чи Enter · Esc скасовує",
 	"filter.atLeast": "Щонайменше",
 	"filter.atMost": "Щонайбільше",
 	"filter.clear": "Очистити",
