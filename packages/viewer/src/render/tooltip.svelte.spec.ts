@@ -44,6 +44,18 @@ const enter = (el: Element) =>
 const leave = (el: Element) =>
 	el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
 const scroll = () => dispatchEvent(new Event('scroll'));
+/** Sends a finger's event to `el`, `dx` px right of where it came down. */
+const touch = (el: Element, type: string, dx = 0) =>
+	el.dispatchEvent(
+		new PointerEvent(type, {
+			pointerType: 'touch',
+			pointerId: 7,
+			clientX: 50 + dx,
+			clientY: 50,
+			bubbles: true,
+			composed: true
+		})
+	);
 /** Polls often: how soon it shows after the delay is part of what these test. */
 const SLOW = { interval: 25 };
 
@@ -117,6 +129,63 @@ describe('a tooltip', () => {
 		await userEvent.click(button);
 		await pause(DELAY_AND_MORE);
 		expect(tip()).toBeNull();
+	});
+
+	it('a tap on what does nothing else shows it; the next touch anywhere hides it', async () => {
+		const mark = document.body.appendChild(document.createElement('span'));
+		mark.textContent = '!';
+		const action = tooltip(mark, 'Not there');
+		cleanup.push(() => {
+			action.destroy();
+			mark.remove();
+		});
+		const tip = () => document.querySelector('[role=tooltip]');
+		touch(mark, 'pointerdown');
+		touch(mark, 'pointerup');
+		expect(tip()?.textContent, 'at once').toBe('Not there');
+		await pause(2000);
+		expect(tip(), 'stays to be read').not.toBeNull();
+		// A tap on it again hides it.
+		touch(mark, 'pointerdown');
+		touch(mark, 'pointerup');
+		expect(tip()).toBeNull();
+		touch(mark, 'pointerdown');
+		touch(mark, 'pointerup');
+		touch(document.body, 'pointerdown');
+		expect(tip(), 'a touch elsewhere').toBeNull();
+		// A finger that slid away before lifting was scrolling, not tapping.
+		touch(mark, 'pointerdown');
+		touch(mark, 'pointerup', 40);
+		expect(tip()).toBeNull();
+	});
+
+	it('a tap on a button acts and shows none; a long press shows it', async () => {
+		const { button, away, tip } = setup('Explained');
+		// The real pointer off the button: resting on it, it would show the tooltip by hovering.
+		await userEvent.hover(away);
+		touch(button, 'pointerdown');
+		touch(button, 'pointerup');
+		await pause(DELAY_AND_MORE);
+		expect(tip()).toBeNull();
+		touch(button, 'pointerdown');
+		await expect.poll(tip, SLOW).not.toBeNull();
+		touch(button, 'pointerup');
+		expect(tip(), 'stays a moment after').not.toBeNull();
+	});
+
+	it('goes when the finger lifts elsewhere, as in a view that takes the finger to pan', async () => {
+		const { button, away, tip } = setup('Explained');
+		touch(button, 'pointerdown');
+		await expect.poll(tip, SLOW).not.toBeNull();
+		// The view captured the finger: its lift reaches the view, not the button.
+		touch(away, 'pointerup');
+		await expect.poll(tip, { timeout: 3000 }).toBeNull();
+		// Moving the finger pans: no long press shows one.
+		touch(button, 'pointerdown');
+		touch(away, 'pointermove', 40);
+		await pause(DELAY_AND_MORE);
+		expect(tip()).toBeNull();
+		touch(away, 'pointerup', 40);
 	});
 
 	it('a select’s opens above it, clear of the list that opens below', async () => {

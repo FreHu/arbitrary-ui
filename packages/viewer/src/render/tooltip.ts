@@ -7,6 +7,11 @@ export const DELAY = 300;
 const SKIP_DELAY = 400;
 /** A finger held this long shows the tooltip. */
 const LONG_PRESS = 500;
+/** A finger that moves further than this (px) pans or scrolls: no tap, no long press. */
+const SLOP = 10;
+/** Selects what a tap acts on: there a tap does that, and a long press shows the tooltip. */
+const ACTS =
+	'a[href], button, input, select, textarea, summary, label, [role=button], [role=link], [role=menuitem], [role=tab], [role=option], [role=checkbox], [role=switch], [role=slider]';
 const GAP = 6;
 /** Selects elements whose list opens below them, where their tooltip goes above. */
 const FIELDS = 'select, input, textarea';
@@ -29,7 +34,8 @@ function watchScrolling() {
 
 /**
  * Adds a tooltip that shows on hover, on keyboard focus and on a long press, unlike `title`, which
- * shows on hover alone. Esc hides it. It never takes a click or the pointer: what is under it stays
+ * shows on hover alone. On something a tap does nothing else to (a badge, a value), a tap shows it
+ * too; the next touch anywhere hides it. Esc hides it. It never takes a click or the pointer: what is under it stays
  * reachable. Drawn in the top layer inside the nearest `.au-root`, so it takes that viewer's
  * theme, and inside a shadow root when the viewer is in one. Screen readers get the text as the
  * element's description. On a wrapper (a label around a select), focus anywhere inside shows it.
@@ -101,6 +107,7 @@ export function tooltip(
 		addEventListener('keydown', escape, true);
 		addEventListener('scroll', scrolled, true);
 		addEventListener('resize', hide);
+		addEventListener('pointerdown', elsewhere, true);
 	}
 
 	function hide() {
@@ -111,6 +118,12 @@ export function tooltip(
 		removeEventListener('keydown', escape, true);
 		removeEventListener('scroll', scrolled, true);
 		removeEventListener('resize', hide);
+		removeEventListener('pointerdown', elsewhere, true);
+	}
+
+	/** Hides the tooltip when a press starts outside its element; one on it is the element's to judge. */
+	function elsewhere(e: PointerEvent) {
+		if (!e.composedPath().includes(node)) hide();
 	}
 
 	const later = (f: () => void, ms: number) => {
@@ -151,15 +164,65 @@ export function tooltip(
 		if (tip) lastLeft = Date.now();
 		hide();
 	}
+	/** Holds the finger pressing on the element, from its touch until it lifts. */
+	let press:
+		| {
+				id: number;
+				x: number;
+				y: number;
+				at: number;
+				acts: boolean;
+				shown: boolean;
+		  }
+		| undefined;
 	function onpointerdown(e: PointerEvent) {
-		if (e.pointerType === 'touch') later(show, LONG_PRESS);
-		else hide();
+		if (e.pointerType !== 'touch') return hide();
+		press = {
+			id: e.pointerId,
+			x: e.clientX,
+			y: e.clientY,
+			at: performance.now(),
+			acts: !!(e.target as Element).closest(ACTS),
+			shown: !!tip
+		};
+		later(show, LONG_PRESS);
+		// On the page, not the element: a view that pans takes the finger's later events for itself.
+		addEventListener('pointermove', moved, true);
+		addEventListener('pointerup', lifted, true);
+		addEventListener('pointercancel', cancelled, true);
 	}
-	function onpointerup(e: PointerEvent) {
-		if (e.pointerType !== 'touch') return;
-		// A tap is a tap; after a long press the tooltip stays a moment to be read.
-		if (tip) later(hide, 1500);
-		else clearTimeout(timer);
+	function release() {
+		press = undefined;
+		removeEventListener('pointermove', moved, true);
+		removeEventListener('pointerup', lifted, true);
+		removeEventListener('pointercancel', cancelled, true);
+	}
+	/** Tells whether the finger went further than a tap from where it came down. */
+	const strayed = (e: PointerEvent, p: { x: number; y: number }) =>
+		Math.hypot(e.clientX - p.x, e.clientY - p.y) > SLOP;
+	function moved(e: PointerEvent) {
+		if (e.pointerId !== press?.id || !strayed(e, press)) return;
+		// Panning or scrolling, not pressing.
+		release();
+		hide();
+	}
+	function cancelled(e: PointerEvent) {
+		if (e.pointerId !== press?.id) return;
+		release();
+		hide();
+	}
+	function lifted(e: PointerEvent) {
+		const p = press;
+		if (e.pointerId !== p?.id) return;
+		release();
+		if (strayed(e, p)) return hide();
+		const tap = performance.now() - p.at < LONG_PRESS;
+		// After a long press the tooltip stays a moment to be read.
+		if (!tap) return void (tip && later(hide, 1500));
+		clearTimeout(timer);
+		// A tap on what acts does that; elsewhere it shows the tooltip, or hides the one it showed.
+		if (p.shown || p.acts) hide();
+		else show();
 	}
 	// The keyboard, not a click: a clicked button gets focus too, but no focus ring. A clicked field
 	// or select does count (Chrome shows its ring), so it opens above, clear of its list.
@@ -180,8 +243,6 @@ export function tooltip(
 		node.addEventListener('pointerenter', onpointerenter);
 		node.addEventListener('pointerleave', onpointerleave);
 		node.addEventListener('pointerdown', onpointerdown);
-		node.addEventListener('pointerup', onpointerup);
-		node.addEventListener('pointercancel', hide);
 		node.addEventListener('focusin', onfocusin);
 		node.addEventListener('focusout', onfocusout);
 	}
@@ -201,12 +262,11 @@ export function tooltip(
 		},
 		destroy() {
 			hide();
+			release();
 			if (!listening) return;
 			node.removeEventListener('pointerenter', onpointerenter);
 			node.removeEventListener('pointerleave', onpointerleave);
 			node.removeEventListener('pointerdown', onpointerdown);
-			node.removeEventListener('pointerup', onpointerup);
-			node.removeEventListener('pointercancel', hide);
 			node.removeEventListener('focusin', onfocusin);
 			node.removeEventListener('focusout', onfocusout);
 		}
