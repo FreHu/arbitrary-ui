@@ -6,7 +6,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 - HTTP status codes show as chips coloured by class, with their name on hover, and a number under a key like `type` or `state` reads as a category rather than an amount.
 - Request timings example: measurements pasted as they come.
-- A box in the diagram that stands for several objects opens them as a table, with its charts and filters.
+- A box in the diagram that stands for several objects opens them as a table, with its charts and filters, each row starting with what it sits under.
 - A middle click on a file or folder in Files opens it as a click does, rather than saying it couldn't be opened.
 - A date filter takes days typed in your date format, says which day it read, and a drag across a number or date column's bars picks the span.
 - A cell's menu filters with Only this and Except this, the second with an icon of its own.

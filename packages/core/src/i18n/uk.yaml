@@ -1366,6 +1366,7 @@ structure:
   copyPath: 'Копіювати шлях'
   openAsTable: 'Відкрити як таблицю'
   tableTitle: '{name} · {count, plural, one {{n} об’єкт} few {{n} об’єкти} many {{n} об’єктів} other {{n} об’єкта}}'
+  topLevel: 'Верхній рівень'
   # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
   schemaToggle: 'Схема'
   # Tooltip on that button.

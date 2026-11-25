@@ -1453,6 +1453,8 @@ structure:
   openAsTable: 'Open as table'
   # Heading of that table: the box's name, and how many objects it holds.
   tableTitle: '{name} · {count, plural, one {{n} object} other {{n} objects}}'
+  # Heading of the table's column that names, per object, the item of the document's own list it sits under.
+  topLevel: 'Top level'
   # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
   schemaToggle: 'Schema'
   # Tooltip on that button.

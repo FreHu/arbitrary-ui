@@ -1361,6 +1361,7 @@ structure:
   copyPath: 'Kopírovat cestu'
   openAsTable: 'Otevřít jako tabulku'
   tableTitle: '{name} · {count, plural, one {{n} objekt} few {{n} objekty} other {{n} objektů}}'
+  topLevel: 'Nejvyšší úroveň'
   # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
   schemaToggle: 'Schéma'
   # Tooltip on that button.

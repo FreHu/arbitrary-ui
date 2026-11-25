@@ -22,7 +22,7 @@
 	} from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
-	import { settings, type Reveal } from './context';
+	import { hintAt, settings, type Reveal } from './context';
 	import ContextMenu from './ContextMenu.svelte';
 	import GoToMenu from './GoToMenu.svelte';
 	import BoxTable from './BoxTable.svelte';
@@ -58,7 +58,7 @@
 		ROW_HEIGHT,
 		matchAt,
 		firstPlace,
-		objectsAt,
+		objectsUnder,
 		rowPattern,
 		shapesUnder,
 		shapeOfMatch,
@@ -889,7 +889,12 @@
 		const pattern = rowPattern(boxes, box);
 		boxTable = {
 			name: box.key ?? '',
-			objects: objectsAt(value, pattern),
+			objects: objectsUnder(
+				value,
+				pattern,
+				t('structure.topLevel'),
+				(list) => hintAt(s, list)?.title
+			),
 			// The list they are the items of, so a hint on `$.orders[].status` reaches its column.
 			path: pattern.at(-1) === EACH ? pattern.slice(0, -1) : pattern
 		};

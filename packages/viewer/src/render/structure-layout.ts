@@ -5,6 +5,8 @@ import {
 	pointerSegments,
 	valueAtPointer
 } from '@arbitrary-ui/core/infer/guards';
+import { titleOf } from '@arbitrary-ui/core/infer/shape';
+import { isDateText } from '@arbitrary-ui/core/infer/date-text';
 import type { Tone } from '@arbitrary-ui/core/infer/values';
 import {
 	sameKind,
@@ -641,21 +643,97 @@ export function firstPlace(value: unknown, pattern: Path): Path | undefined {
 }
 
 /**
- * Collects the objects a box of the structure stands for, in the document's order: each place its
- * pattern matches that holds an object, and the objects in each list it matches. Every one, not the
- * structure's sample: they are references to the document's own, so a table of them costs no copy.
+ * Collects the objects a box of the structure stands for, in the document's order, as rows of a table:
+ * each place its pattern matches that holds an object, and the objects in each list it matches.
+ * Every one, not the structure's sample.
+ *
+ * Objects merged from many lists lose where they hung, so each row starts with a column per list
+ * the pattern steps through, naming the parent it sits under there: the parent's title, a map's
+ * key, or its position. A column is named by the list's key (`topName` for the document's own
+ * list), and left out where every row has the same parent or an object has a field of that name.
+ * Without such columns the rows are the document's own objects; with them, shallow copies.
+ * `titleAt` gives the field a `title` hint names for a list's items, by the list's pattern.
  */
-export function objectsAt(
+export function objectsUnder(
 	value: unknown,
-	pattern: Path
+	pattern: Path,
+	topName: string,
+	titleAt: (list: Path) => string | undefined = () => undefined
 ): Record<string, unknown>[] {
-	const out: Record<string, unknown>[] = [];
-	for (const { value: v } of placesOf(value, pattern)) {
-		if (isPlainObject(v)) out.push(v);
+	// The pattern's last EACH, when it ends on one, takes the objects themselves: no parent.
+	const levels = pattern.flatMap((s, i) =>
+		s === EACH && i < pattern.length - 1 ? [i] : []
+	);
+	const names = numbered(
+		levels.map((i) => {
+			const key = pattern[i - 1];
+			return typeof key === 'string' && key !== '' ? key : topName;
+		})
+	);
+	const titleFields = levels.map((i) => titleAt(pattern.slice(0, i)));
+	const found: { object: Record<string, unknown>; parents: string[] }[] = [];
+	for (const { path, value: v } of placesOf(value, pattern)) {
+		const parents = levels.map((i, j) =>
+			parentLabel(value, path, i, titleFields[j])
+		);
+		if (isPlainObject(v)) found.push({ object: v, parents });
 		else if (Array.isArray(v))
-			for (const item of v) if (isPlainObject(item)) out.push(item);
+			for (const item of v)
+				if (isPlainObject(item)) found.push({ object: item, parents });
 	}
-	return out;
+	const kept = names.flatMap((name, j) =>
+		new Set(found.map((f) => f.parents[j])).size > 1
+		&& !found.some((f) => Object.hasOwn(f.object, name))
+			? [j]
+			: []
+	);
+	if (!kept.length) return found.map((f) => f.object);
+	return found.map(({ object, parents }) => ({
+		...Object.fromEntries(kept.map((j) => [names[j], parents[j]])),
+		...object
+	}));
+}
+
+/** Numbers names that repeat, as a tree's `children` at each level does: `children 1`, `children 2`. */
+function numbered(names: string[]): string[] {
+	const seen = new Map<string, number>();
+	const repeats = new Set(names.filter((n, i) => names.indexOf(n) !== i));
+	return names.map((n) => {
+		if (!repeats.has(n)) return n;
+		const k = (seen.get(n) ?? 0) + 1;
+		seen.set(n, k);
+		return `${n} ${k}`;
+	});
+}
+
+/** Limits a text that can name a parent: past it, it's a description, not a name. */
+const MAX_NAME_LENGTH = 40;
+
+/**
+ * Names the parent at a place's step `i`, an EACH: a map's key as it is; a list's item by the field a
+ * `title` hint names, else its title, else its first short text that isn't a date (a commit's
+ * `sha`), else its position, counted from 1.
+ */
+function parentLabel(
+	root: unknown,
+	path: (string | number)[],
+	i: number,
+	titleField: string | undefined
+): string {
+	const key = path[i];
+	if (typeof key === 'string') return key;
+	let item: unknown = root;
+	for (const k of path.slice(0, i + 1))
+		item = (item as Record<string | number, unknown>)[k];
+	if (!isPlainObject(item)) return `#${key + 1}`;
+	const short = Object.values(item).find(
+		(v): v is string =>
+			typeof v === 'string'
+			&& v.trim() !== ''
+			&& v.length <= MAX_NAME_LENGTH
+			&& !isDateText(v)
+	);
+	return titleOf(item, titleField) ?? short ?? `#${key + 1}`;
 }
 
 /** Describes a box (or a row of one) that references point to. */

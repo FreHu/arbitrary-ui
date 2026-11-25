@@ -586,6 +586,7 @@
 	"structure.copyPath": "Kopírovať cestu",
 	"structure.openAsTable": "Otvoriť ako tabuľku",
 	"structure.tableTitle": "{name} · {count, plural, one {{n} objekt} few {{n} objekty} other {{n} objektov}}",
+	"structure.topLevel": "Najvyššia úroveň",
 	"structure.schemaToggle": "Schéma",
 	"structure.schemaToggleTitle": "Položiť schému cez štruktúru: čo menuje, povoľuje a vyžaduje a čo ju porušuje",
 	"structure.notInData": "v dátach nie je",

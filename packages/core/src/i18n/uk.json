@@ -586,6 +586,7 @@
 	"structure.copyPath": "Копіювати шлях",
 	"structure.openAsTable": "Відкрити як таблицю",
 	"structure.tableTitle": "{name} · {count, plural, one {{n} об’єкт} few {{n} об’єкти} many {{n} об’єктів} other {{n} об’єкта}}",
+	"structure.topLevel": "Верхній рівень",
 	"structure.schemaToggle": "Схема",
 	"structure.schemaToggleTitle": "Накласти схему на структуру: що вона називає, дозволяє й вимагає і що її порушує",
 	"structure.notInData": "немає в даних",

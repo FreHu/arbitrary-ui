@@ -699,6 +699,7 @@ export interface MessageArgs {
 	'structure.tableTitle': { count: number; n: string | number; name: string | number };
 	'structure.text': { max: string | number; min: string | number };
 	'structure.textOf': { count: number; n: string | number };
+	'structure.topLevel': never;
 	'structure.unnamed': never;
 	'structure.unnamedTitle': never;
 	'structure.usedByHeading': { count: number; n: string | number };

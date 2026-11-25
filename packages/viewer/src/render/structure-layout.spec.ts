@@ -5,7 +5,7 @@ import {
 	BOX_WIDTH,
 	firstPlace,
 	matchAt,
-	objectsAt,
+	objectsUnder,
 	rowPattern,
 	firstShapes,
 	layOut,
@@ -400,13 +400,140 @@ describe('where a row stands in the document', () => {
 
 	it('collects every object a box stands for, across the lists and maps it merges', () => {
 		const objects = (key: string) =>
-			objectsAt(doc, rowPattern(boxes, box(key)));
+			objectsUnder(doc, rowPattern(boxes, box(key)), 'Top level');
 		expect(objects('orders')).toEqual(doc.orders);
+		// Every line sits in the second order: no column says so.
 		expect(objects('lines')).toEqual([{ sku: 'a' }]);
 		expect(objects('users')).toHaveLength(40);
 		expect(objects('customer')).toEqual([doc.customer]);
-		// Each is the document's own object, not a copy.
+		// With no parent to name, each is the document's own object, not a copy.
 		expect(objects('orders')[1]).toBe(doc.orders[1]);
+	});
+
+	describe('objects merged from many lists', () => {
+		const companies = [
+			{
+				name: 'Acme',
+				departments: [
+					{
+						name: 'Platform',
+						projects: [{ name: 'Core', tasks: [{ key: 'T1' }, { key: 'T2' }] }]
+					},
+					{
+						name: 'Sales',
+						projects: [{ name: 'Leads', tasks: [{ key: 'T3' }] }]
+					}
+				]
+			},
+			{
+				name: 'Beta',
+				departments: [{ name: 'Ops', projects: [{ tasks: [{ key: 'T4' }] }] }]
+			}
+		];
+		const tasks = [EACH, 'departments', EACH, 'projects', EACH, 'tasks'];
+
+		it('start with a column per list they hang from, naming the parent there', () => {
+			expect(objectsUnder(companies, tasks, 'Top level')).toEqual([
+				{
+					'Top level': 'Acme',
+					departments: 'Platform',
+					projects: 'Core',
+					key: 'T1'
+				},
+				{
+					'Top level': 'Acme',
+					departments: 'Platform',
+					projects: 'Core',
+					key: 'T2'
+				},
+				{
+					'Top level': 'Acme',
+					departments: 'Sales',
+					projects: 'Leads',
+					key: 'T3'
+				},
+				// A project without a name is named by its place in its list.
+				{ 'Top level': 'Beta', departments: 'Ops', projects: '#1', key: 'T4' }
+			]);
+		});
+
+		it('leave out a list every row shares a parent in, or whose name a field has', () => {
+			const rows = objectsUnder([companies[0]], tasks, 'Top level');
+			expect(Object.keys(rows[0])).toEqual(['departments', 'projects', 'key']);
+			const clash = structuredClone(companies);
+			clash[1].departments[0].projects[0].tasks[0] = {
+				key: 'T4',
+				projects: 'its own'
+			} as never;
+			expect(Object.keys(objectsUnder(clash, tasks, 'Top level')[0])).toEqual([
+				'Top level',
+				'departments',
+				'key'
+			]);
+		});
+
+		it('name a parent without a title by its first short text, or the field its title hint names', () => {
+			const commits = [
+				{
+					sha: '5326299',
+					at: '2026-11-20T10:00:00Z',
+					message: 'Fix the total when a cart holds a free item and a discount',
+					files: [{ path: 'a.ts' }]
+				},
+				{
+					sha: '32b7beb',
+					at: '2026-11-21T10:00:00Z',
+					message: 'Export invoices',
+					files: [{ path: 'b.ts' }]
+				}
+			];
+			const pattern = ['commits', EACH, 'files'];
+			expect(
+				objectsUnder({ commits }, pattern, 'Top level').map((r) => r.commits)
+			).toEqual(['5326299', '32b7beb']);
+			const titles = objectsUnder({ commits }, pattern, 'Top level', (list) =>
+				list.join() === 'commits' ? 'message' : undefined
+			);
+			// A title too long to name a row by isn't one: the next way to name it is taken.
+			expect(titles.map((r) => r.commits)).toEqual([
+				'5326299',
+				'Export invoices'
+			]);
+		});
+
+		it("name a map's parents by their keys, and number lists of one name", () => {
+			const users = {
+				u1: { orders: [{ id: 1 }] },
+				u2: { orders: [{ id: 2 }] }
+			};
+			expect(
+				objectsUnder({ users }, ['users', EACH, 'orders'], 'Top level')
+			).toEqual([
+				{ users: 'u1', id: 1 },
+				{ users: 'u2', id: 2 }
+			]);
+			const tree = {
+				children: [
+					{
+						name: 'a',
+						children: [
+							{ name: 'b', children: [{ id: 1 }] },
+							{ name: 'c', children: [{ id: 2 }] }
+						]
+					}
+				]
+			};
+			expect(
+				objectsUnder(
+					tree,
+					['children', EACH, 'children', EACH, 'children'],
+					'Top level'
+				)
+			).toEqual([
+				{ 'children 2': 'b', id: 1 },
+				{ 'children 2': 'c', id: 2 }
+			]);
+		});
 	});
 
 	describe('references in the data', () => {
