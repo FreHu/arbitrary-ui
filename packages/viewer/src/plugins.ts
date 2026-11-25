@@ -26,9 +26,9 @@ export interface ValueProps {
 	open: boolean;
 }
 
-/** Describes what a plugin's component for a structure view is given: what the view recognised, and where. */
+/** Describes what a plugin view's component is given: what the view recognised, and where. */
 export interface ViewProps<Model = unknown> {
-	/** Holds what StructureView.detect or .hinted returned. */
+	/** Holds what PluginView.detect or .hinted returned. */
 	model: Model;
 	value: unknown;
 	key?: string;
@@ -81,7 +81,7 @@ export interface FenceDrawing {
 
 /** Describes a plugin as the viewer takes it, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
-	/** Holds the components by kind (ValueKind.kind) or view (StructureView.name). */
+	/** Holds the components by kind (ValueKind.kind) or view (PluginView.name). */
 	components?: Record<string, Component<ValueProps> | AnyViewComponent>;
 	/**
 	 * Draws markdown's fenced blocks, by the language their fence names (`mermaid`, `math`): the
@@ -135,7 +135,7 @@ function componentNamed(name: string) {
 export const componentFor = (kind: string) =>
 	componentNamed(kind) as Component<ValueProps> | undefined;
 
-/** Finds the component an installed plugin draws a structure view with. */
+/** Finds the component that draws an installed plugin's view. */
 export const viewComponentFor = (view: string) =>
 	componentNamed(view) as Component<ViewProps> | undefined;
 

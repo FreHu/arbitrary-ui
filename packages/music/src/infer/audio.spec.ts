@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import {
 	install,
-	structureViewOf,
+	pluginViewOf,
 	togetherIn,
 	uninstall
 } from '@arbitrary-ui/core/plugins';
@@ -43,7 +43,7 @@ describe('note names', () => {
 describe('music views', () => {
 	const peaks = { peaks: Array.from({ length: 32 }, (_, i) => i % 5) };
 	const viewOf = (value: unknown, key?: string, view?: string) =>
-		structureViewOf(value, {
+		pluginViewOf(value, {
 			key,
 			parent: undefined,
 			hint: { view }

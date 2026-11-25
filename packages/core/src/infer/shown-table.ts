@@ -1,7 +1,7 @@
 // Reads a value as the page's table shows it: whether it shows as a table at all, and the columns its
 // hints add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
 // document the way the page does (the report, the data copy with added fields) starts here.
-import { structureViewOf } from '../plugins';
+import { pluginViewOf } from '../plugins';
 import {
 	addConvertedColumns,
 	withConversions,
@@ -132,7 +132,7 @@ export function shownTable(
 	hintAt: HintAt
 ): ShownTable | undefined {
 	const hint = hintAt(path);
-	const plugged = structureViewOf(value, {
+	const plugged = pluginViewOf(value, {
 		key,
 		parent,
 		hint

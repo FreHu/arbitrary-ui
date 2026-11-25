@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import {
 	install,
-	structureViewOf,
+	pluginViewOf,
 	togetherIn,
 	uninstall
 } from '@arbitrary-ui/core/plugins';
@@ -70,9 +70,9 @@ describe('the gallery view', () => {
 			pictureColumn([{ picture: 'a.jpg' }, { name: 'x' }])
 		).toBeUndefined();
 		expect(pictureColumn([])).toBeUndefined();
-		const view = structureViewOf([{ picture: 'a.jpg' }], {
+		const view = pluginViewOf([{ picture: 'a.jpg' }], {
 			hint: { view: 'gallery' }
-		} as Parameters<typeof structureViewOf>[1]);
+		} as Parameters<typeof pluginViewOf>[1]);
 		expect(view?.view.name).toBe('gallery');
 		expect(view?.model).toBe('picture');
 	});

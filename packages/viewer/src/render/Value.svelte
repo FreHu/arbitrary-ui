@@ -17,7 +17,7 @@
 	import RenderFailed from './RenderFailed.svelte';
 	import PivotView from './PivotView.svelte';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-	import { structureViewOf } from '@arbitrary-ui/core/plugins';
+	import { pluginViewOf } from '@arbitrary-ui/core/plugins';
 	import { viewComponentFor } from '../plugins';
 	import { axisTable, gridAxes } from '@arbitrary-ui/core/infer/axes';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -96,7 +96,7 @@
 	/** Finds a plugin's view of it, and the component that draws it. */
 	const plugged = $derived.by(() => {
 		if (hint?.view === 'code') return undefined;
-		const found = structureViewOf(value, {
+		const found = pluginViewOf(value, {
 			key,
 			parent,
 			hint

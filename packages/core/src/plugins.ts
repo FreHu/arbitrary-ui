@@ -34,7 +34,7 @@ export interface ValueKind {
 }
 
 /** Says where a structure sits, for a plugin deciding whether to draw it. */
-export interface StructureContext {
+export interface PluginViewContext {
 	key: string | undefined;
 	/** Points to the object or list holding it. */
 	parent: unknown;
@@ -45,13 +45,13 @@ export interface StructureContext {
  * Describes a way to draw a structure (a list, an object): a piano roll of notes, a playlist of rows.
  * What it recognises (its model) goes to the component the plugin gives under `name`.
  */
-export interface StructureView<Model = unknown> {
+export interface PluginView<Model = unknown> {
 	/** Names its component's key, and what a `view` hint asks for it by (with `hinted`). */
 	name: string;
 	/** Recognises a structure in data whose hints ask for no view. */
-	detect?(value: unknown, c: StructureContext): Model | undefined;
+	detect?(value: unknown, c: PluginViewContext): Model | undefined;
 	/** Recognises a structure under `"view": name`; undefined shows the structure as detected. */
-	hinted?(value: unknown, c: StructureContext): Model | undefined;
+	hinted?(value: unknown, c: PluginViewContext): Model | undefined;
 	/** Says, for the hints editor, what `"view": name` does. */
 	description?: string;
 	/** Says whether it is drawn above the data, which stays below it, or in place of it. */
@@ -177,7 +177,7 @@ export interface Plugin {
 	messages?: Record<string, Record<string, string>>;
 	// Each plugin's own model type: the viewer hands it back to the plugin's component unread.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
-	views?: StructureView<any>[];
+	views?: PluginView<any>[];
 	/** Adds what it reads in markdown beyond CommonMark and GFM (`$x^2$`). */
 	markdown?: MarkdownSyntax;
 }
@@ -215,7 +215,7 @@ export const plugins = (): readonly Plugin[] => installed;
 export const valueKinds = (): ValueKind[] =>
 	installed.flatMap((p) => p.values ?? []);
 
-export const structureViews = (): StructureView[] =>
+export const pluginViews = (): PluginView[] =>
 	installed.flatMap((p) => p.views ?? []);
 
 export const fileTypes = (): FileType[] =>
@@ -300,13 +300,13 @@ export function acceptedFiles(): Record<string, string[]> {
  * Finds the first installed view that draws the structure: the one its `view` hint names, or, with no
  * hint asking for a view, one that recognises it.
  */
-export function structureViewOf(
+export function pluginViewOf(
 	value: unknown,
-	c: StructureContext
-): { view: StructureView; model: unknown } | undefined {
+	c: PluginViewContext
+): { view: PluginView; model: unknown } | undefined {
 	const asked = c.hint?.view;
 	const asIs = !asked || asked === 'auto';
-	for (const view of structureViews()) {
+	for (const view of pluginViews()) {
 		if (!asIs && asked !== view.name) continue;
 		const model = asIs ? view.detect?.(value, c) : view.hinted?.(value, c);
 		if (model !== undefined) return { view, model };

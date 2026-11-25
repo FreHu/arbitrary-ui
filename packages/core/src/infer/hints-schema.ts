@@ -23,7 +23,7 @@ import {
 import { MAX_DECIMALS } from './number-format';
 import type { Aggregate } from './table';
 import type { DateFormat } from './values';
-import { structureViews, valueKinds } from '../plugins';
+import { pluginViews, valueKinds } from '../plugins';
 
 /** Pairs one value of an option with fixed values with what it does, in markdown. */
 type Choice = readonly [value: string | boolean, text: string];
@@ -296,7 +296,7 @@ const HINT_PROPERTIES = {
 					'diff',
 					'On an object of exactly two lists of rows (`{ "before": […], "after": […] }`): one table of what was added, removed and changed, rows matched by a key column'
 				],
-				...structureViews()
+				...pluginViews()
 					.filter((v) => v.hinted)
 					.map((v): Choice => [v.name, v.description ?? ''])
 			] satisfies Choice[]

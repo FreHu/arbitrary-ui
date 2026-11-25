@@ -39,7 +39,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
   - `infer/number-format.ts`: what they share: grouped decimals, hinted digits, percentages, numbers shown as written.
 - what else it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/periods.ts`, `infer/units.ts` (unit from key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
 - domain file imports only types from `values.ts`, never a value - `values.ts` imports them.
-- kinds + file types plugins add are asked through `plugins.ts` (`valueKinds`, `fileTypes`, `structureViews`).
+- kinds + file types plugins add are asked through `plugins.ts` (`valueKinds`, `fileTypes`, `pluginViews`).
 
 ### Hints and labels
 

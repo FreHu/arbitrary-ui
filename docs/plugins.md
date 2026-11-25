@@ -122,7 +122,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 `packages/core/src/plugins.ts` holds the registry and the hooks that need no components, on `Plugin`. `install()` turns plugins on for the whole page, in order. The first plugin to claim a value gets it.
 
 - **`ValueKind`**: detectors for strings and numbers, a `hinted` formatter, and `opensBelow`. A detector returns a `Formatted` whose `kind` is the plugin's own, with its payload in `data`.
-- **`StructureView`**: `detect` for data whose hints ask for no view, and `hinted` for `"view": name`. Its `description` goes into the hints schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
+- **`PluginView`**: `detect` for data whose hints ask for no view, and `hinted` for `"view": name`. Its `description` goes into the hints schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
 - **`FileType`**: extensions, and the MIME type the open dialog offers them under.
   - A text type opens as its text, for the plugin's value kinds to recognise (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back.

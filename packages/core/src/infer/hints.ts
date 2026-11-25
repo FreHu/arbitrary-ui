@@ -16,7 +16,7 @@ import { parseJson, stringify } from './json';
 import { queryError } from './jsonpath';
 import { t } from '../i18n/language.svelte';
 import { fallbackChain, type PlainKey } from '../i18n/index';
-import { structureViews, valueKinds } from '../plugins';
+import { pluginViews, valueKinds } from '../plugins';
 import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
@@ -137,7 +137,7 @@ export type View = (typeof VIEWS)[number] | (string & {});
 /** Lists the views a hint can name: the built-in ones and those installed plugins draw on request. */
 export const views = (): View[] => [
 	...VIEWS,
-	...structureViews()
+	...pluginViews()
 		.filter((v) => v.hinted)
 		.map((v) => v.name)
 ];
