@@ -92,6 +92,11 @@ const UNUSED_ALLOWLIST: ReadonlyArray<{ keys: string[]; reason: string }> = [
 		],
 		reason:
 			'a finding, built as `music.quality.${kind}` in music/src/render/quality-words.ts'
+	},
+	{
+		keys: ['table.firstPage', 'table.lastPage'],
+		reason:
+			"the pager's first and last page buttons, left out of viewer/src/render/Pager.svelte as a trial; kept to bring back, deleted if the trial stays"
 	}
 ];
 
