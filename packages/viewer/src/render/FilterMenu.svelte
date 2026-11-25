@@ -180,7 +180,7 @@
 		onclose,
 		focus: 'input'
 	}}
-	class="au-filter popup filter"
+	class="au-filter popup popup-form filter"
 >
 	<div class="head">
 		<span class="title">
@@ -198,7 +198,7 @@
 	{#if kind === 'measure'}
 		<div class="pair">
 			<input
-				class="form-control field"
+				class="form-control popup-field"
 				type="number"
 				aria-label={t('filter.atLeast')}
 				placeholder={range ? `≥ ${range.min}` : t('filter.minPlaceholder')}
@@ -207,7 +207,7 @@
 			/>
 			<span class="dash">–</span>
 			<input
-				class="form-control field"
+				class="form-control popup-field"
 				type="number"
 				aria-label={t('filter.atMost')}
 				placeholder={range ? `≤ ${range.max}` : t('filter.maxPlaceholder')}
@@ -218,7 +218,7 @@
 	{:else if kind === 'date'}
 		<div class="pair">
 			<input
-				class="form-control field"
+				class="form-control popup-field"
 				type="date"
 				aria-label={t('filter.from')}
 				min={days?.min}
@@ -228,7 +228,7 @@
 			/>
 			<span class="dash">–</span>
 			<input
-				class="form-control field"
+				class="form-control popup-field"
 				type="date"
 				aria-label={t('filter.to')}
 				min={days?.min}
@@ -240,7 +240,7 @@
 	{:else if unique}
 		<!-- Every value distinct: the questions are "is X here?" and "is anything doubled?". -->
 		<textarea
-			class="form-control field terms"
+			class="form-control popup-field terms"
 			rows="2"
 			aria-label={t('filter.findValues')}
 			placeholder={t('filter.findPlaceholder')}
@@ -295,7 +295,7 @@
 		</div>
 	{:else}
 		<input
-			class="form-control field"
+			class="form-control popup-field"
 			type="search"
 			placeholder={searchLabel}
 			aria-label={searchLabel}
@@ -413,15 +413,7 @@
 	@layer reset, base, components;
 	@layer components {
 		.filter {
-			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
 			width: 18rem;
-			max-width: calc(100vw - 1rem);
-			max-height: min(70vh, 28rem);
-			padding: 0.75rem;
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
 		}
 		.head {
 			display: flex;
@@ -455,14 +447,7 @@
 		.dash {
 			color: var(--color-muted);
 		}
-		.field {
-			width: 100%;
-			min-width: 0;
-			border-radius: var(--radius-sm);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		/* After .field, so its smaller code font wins. */
+		/* Scoped, so it wins over the shared .popup-field's font. */
 		.terms {
 			resize: vertical;
 			font-family: var(--font-mono);

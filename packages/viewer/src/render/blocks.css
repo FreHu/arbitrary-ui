@@ -94,6 +94,26 @@
 		color: var(--color-muted);
 	}
 
+	/* A popup holding a small form (a column's filter, Go to…): controls in a column, as wide as the popup's own width allows on a phone. */
+	.popup-form {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		max-width: calc(100vw - 1rem);
+		max-height: min(70vh, 28rem);
+		padding: 0.75rem;
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+	}
+	/* A text field filling such a popup's width. */
+	.popup-field {
+		width: 100%;
+		min-width: 0;
+		border-radius: var(--radius-sm);
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+	}
+
 	/* Controls that read as one phrase (Σ Revenue by channel, Price by city): a wrapping row moves them to the next line together. */
 	.wrap-together {
 		display: inline-flex;

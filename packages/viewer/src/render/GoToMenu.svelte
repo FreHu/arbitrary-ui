@@ -68,11 +68,11 @@
 	aria-label={t('structure.goTo')}
 	tabindex="-1"
 	use:floating={{ x, y, onclose, focus: 'input' }}
-	class="au-structure-go-to popup go-to"
+	class="au-structure-go-to popup popup-form go-to"
 	{onkeydown}
 >
 	<input
-		class="form-control field"
+		class="form-control popup-field"
 		type="search"
 		placeholder={t('structure.goToSearch')}
 		aria-label={t('structure.goToSearch')}
@@ -133,22 +133,7 @@
 	@layer reset, base, components;
 	@layer components {
 		.go-to {
-			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
 			width: 22rem;
-			max-width: calc(100vw - 1rem);
-			max-height: min(70vh, 28rem);
-			padding: 0.75rem;
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		.field {
-			width: 100%;
-			min-width: 0;
-			border-radius: var(--radius-sm);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
 		}
 		.targets {
 			overflow-y: auto;
