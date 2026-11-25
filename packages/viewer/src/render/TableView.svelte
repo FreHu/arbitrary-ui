@@ -1446,12 +1446,14 @@
 		)
 	);
 
-	// A path to reveal through one of these rows: page to it, and open the cell it goes into.
+	// A path to reveal through one of these rows: open the tree's groups above it, page to it, and open
+	// the cell it goes into.
 	$effect(() => {
 		const rest = revealBelow(s.reveal, path);
 		if (!rest?.length || pivot) return;
 		untrack(() => {
 			const row = cm.rows.find((r) => String(r.key) === String(rest[0]));
+			if (row && !lineIndex.has(row.key)) rv.openTo(row.key);
 			const line = row && lineIndex.get(row.key);
 			if (!row || line === undefined) return;
 			rv.page = Math.floor(line / rv.pageSize);

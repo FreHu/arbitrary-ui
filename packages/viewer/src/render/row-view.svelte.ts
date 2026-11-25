@@ -477,6 +477,22 @@ export class RowView {
 	setOpenBelow = (g: TreeGroup, open: boolean) => this.#setOpen([g], open);
 	/** Opens or closes the tree's groups: what the toolbar's Expand all and Collapse all do. Opens at most EXPAND_LEVELS levels. */
 	setOpenAll = (open: boolean) => this.#setOpen(this.tree ?? [], open);
+	/** Opens every closed group on the way to the row keyed `key`, so its line shows: a match found below them. */
+	openTo(key: unknown) {
+		const way = (nodes: readonly TreeNode[]): TreeGroup[] | undefined => {
+			for (const n of nodes) {
+				if (n.kind === 'leaf') {
+					if (n.row.key === key) return [];
+					continue;
+				}
+				const below = way(n.children);
+				if (below) return [n, ...below];
+			}
+			return undefined;
+		};
+		for (const g of way(this.tree ?? []) ?? [])
+			if (!this.isOpen(g)) this.toggleGroup(g);
+	}
 	#setOpen(nodes: readonly TreeNode[], open: boolean) {
 		const visit = (n: TreeNode, level: number) => {
 			if (n.kind !== 'group' || (open && level >= EXPAND_LEVELS)) return;

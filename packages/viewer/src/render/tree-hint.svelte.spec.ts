@@ -307,4 +307,15 @@ describe('the keyboard in a table with nothing to focus in its rows', () => {
 		grid.blur();
 		await expect.poll(cursor).toBeUndefined();
 	});
+
+	it('opens the folders above a row a search goes to, and brings it into view', async () => {
+		const { rerender } = await show(files, tree);
+		expect(groups()).toEqual(['docs']);
+		// setup.md, under docs › guide, both shut.
+		await rerender({ reveal: { path: [0, 'path'], seq: 1 } });
+		await expect
+			.element(page.getByRole('link', { name: 'setup.md' }))
+			.toBeVisible();
+		expect(groups()).toEqual(['docs', 'guide']);
+	});
 });
