@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- HTTP status codes show as chips coloured by class, with their name on hover, and a number under a key like `type` or `state` reads as a category rather than an amount.
 - Request timings example: measurements pasted as they come.
 - A box in the diagram that stands for several objects opens them as a table, with its charts and filters.
 - A middle click on a file or folder in Files opens it as a click does, rather than saying it couldn't be opened.

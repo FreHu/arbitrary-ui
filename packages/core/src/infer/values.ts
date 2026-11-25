@@ -52,6 +52,7 @@ import {
 	telLink
 } from './links';
 import { hintedDate, numberAsMoment, stringAsDate, zoneNow } from './dates';
+import { httpStatusOf } from './http-status';
 import {
 	formatMoney,
 	MONEY_ANY,
@@ -230,6 +231,20 @@ const RATE_OF = new Set([
 	'win',
 	'completion'
 ]);
+/**
+ * Lists the keys whose whole numbers are an enum's codes, not amounts (`status: 2`, `type: 4`): they
+ * count, never sum. Ordered ones stay numbers, where a median means something (`level`, `priority`).
+ */
+const ENUM_NUMBER_LAST = new Set([
+	'status',
+	'state',
+	'type',
+	'kind',
+	'category',
+	'role',
+	'mode',
+	'phase'
+]);
 const CHIP_LAST = new Set([
 	'status',
 	'state',
@@ -363,6 +378,23 @@ function showsNothing(v: unknown): boolean {
 export function nestedJson(s: string): unknown {
 	const parsed = parseJsonString(s);
 	return parsed === undefined || showsNothing(parsed) ? undefined : parsed;
+}
+
+/**
+ * Reads a number as an enum's code, shown as a chip: an HTTP status in its class's tone with its
+ * reason phrase, or a whole number under a key that names an enum (ENUM_NUMBER_LAST).
+ */
+function codeChip(
+	words: readonly string[],
+	n: number,
+	raw: string
+): Formatted | undefined {
+	const http = httpStatusOf(words, n);
+	if (http)
+		return { kind: 'chip', text: raw, tone: http.tone, title: http.phrase };
+	if (ENUM_NUMBER_LAST.has(words.at(-1) ?? '') && Number.isInteger(n))
+		return { kind: 'chip', text: raw, tone: toneOf(raw) };
+	return undefined;
 }
 
 export function isChipListKey(key: string | undefined): boolean {
@@ -708,12 +740,15 @@ function formatAs(
 			return hintedDuration(value, n, raw, o, hint);
 		case 'date':
 			return hintedDate(value, n, raw, words, o, hint);
-		case 'chip':
+		case 'chip': {
+			const http = n === undefined ? undefined : httpStatusOf(words, n);
 			return {
 				kind: 'chip',
 				text: raw,
-				tone: toneOf(raw)
+				tone: http?.tone ?? toneOf(raw),
+				title: http?.phrase
 			};
+		}
 		case 'bool': {
 			return boolText(
 				!['false', '0', 'no', 'off', ''].includes(raw.trim().toLowerCase())
@@ -819,6 +854,8 @@ function guess(
 				text: raw,
 				align: 'right'
 			};
+		const code = codeChip(words, n, raw);
+		if (code) return code;
 		if (PLAIN_LAST.has(last))
 			return {
 				kind: 'plain',
@@ -953,6 +990,8 @@ function guess(
 			if (any(PERCENT_ANY)) return percentOf(n, s, o, hint);
 			const market = marketNumber(n, s, words, o, hint);
 			if (market) return market;
+			const code = codeChip(words, n, s);
+			if (code) return code;
 			if (COUNT_LAST.has(last))
 				return {
 					kind: 'number',
