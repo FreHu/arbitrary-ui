@@ -96,14 +96,14 @@
 			: t('table.stripDropped', { value: label, n: count(n) });
 
 	/**
-	 * Colours each value as its chip, when every value has one: "cancelled" red in the cells and the
-	 * strip. A column of chips that runs out of the palette folds the rest grey as any other.
+	 * Colours each value as its chip in the cells: "cancelled" red in both. In a column of chips, a
+	 * value shown as none (an empty cell) is neutral; a column with no chips takes the palette.
 	 */
 	const colours = $derived.by(() => {
 		if (strip.kind !== 'shares') return [];
 		const tones = strip.shares.map((v) => toneOf?.(v));
-		return tones.every((t) => t !== undefined)
-			? tones.map((t) => toneColour(t))
+		return tones.some((t) => t !== undefined)
+			? tones.map((t) => toneColour(t ?? 'neutral'))
 			: strip.shares.map((_, i) => `var(${seriesVar(i)})`);
 	});
 

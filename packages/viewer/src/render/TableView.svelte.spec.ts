@@ -524,6 +524,27 @@ describe('value strips', () => {
 	const labels = (key: string) =>
 		strip(key, '.segment').map((s) => s.getAttribute('aria-label'));
 
+	it('values shown as chips keep their chip’s colour beside an empty cell', async () => {
+		const types = ['md', 'json', 'yaml', ''];
+		await show(
+			Array.from({ length: 24 }, (_, i) => ({
+				path: `file-${i}`,
+				type: types[i % 4]
+			}))
+		);
+		const chipHue = (text: string) =>
+			[...document.querySelectorAll<HTMLElement>('td .au-chip')]
+				.find((c) => c.textContent?.trim() === text)
+				?.style.getPropertyValue('--h');
+		const segment = (value: string) =>
+			strip('type', '.segment').find((s) =>
+				s.getAttribute('aria-label')?.startsWith(`${value} ·`)
+			)?.style.backgroundColor;
+		for (const t of ['md', 'json', 'yaml'])
+			expect(segment(t)).toBe(`oklch(0.6 0.14 ${chipHue(t)})`);
+		expect(segment('(empty)')).toBe('var(--color-muted)');
+	});
+
 	it('a small table has none: you read its rows', async () => {
 		await show(orders);
 		expect(document.querySelector('.au-value-strip')).toBeNull();
