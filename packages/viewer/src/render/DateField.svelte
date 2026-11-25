@@ -1,10 +1,11 @@
 <script lang="ts">
 	import IconCalendar from '~icons/lucide/calendar';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { bucketKey, bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+	import { bucketKey } from '@arbitrary-ui/core/infer/buckets';
 	import {
 		addDays,
 		readTypedDay,
+		spelledDay,
 		typedDay
 	} from '@arbitrary-ui/core/infer/typed-date';
 	import { settings } from './context';
@@ -118,7 +119,7 @@
 		aria-live="polite"
 	>
 		{#if read}
-			{bucketLabel(read, 'day', locale)}
+			{spelledDay(read, locale)}
 		{:else if text.trim()}
 			{t('filter.notADate')}
 		{/if}

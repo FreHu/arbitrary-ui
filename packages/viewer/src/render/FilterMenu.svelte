@@ -19,8 +19,9 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
-	import { bucketKey } from '@arbitrary-ui/core/infer/buckets';
-	import { countFormatter, settings } from './context';
+	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
+	import { DAY_MS } from '@arbitrary-ui/core/infer/time-units';
+	import { countFormatter } from './context';
 	import { floating } from './floating';
 	import DateField from './DateField.svelte';
 	import RangeBars from './RangeBars.svelte';
@@ -188,19 +189,14 @@
 		);
 	}
 
-	const s = settings();
-	/** Names the day a time in ms falls on, in the reader's time zone, as the date filter compares days. */
-	const dayOf = (ms: number) =>
-		bucketKey(new Date(ms), 'day', s.format.timeZone);
-
-	/** Keeps the days from bar `first`'s start to bar `last`'s end, dragged across the bars. */
+	/** Keeps the days from bar `first`'s start to bar `last`'s end, dragged across the bars: whole days each. */
 	function setDays(first: number, last: number) {
 		if (!bins) return;
 		const dates = current?.kind === 'dates' ? current : undefined;
 		onchange({
 			kind: 'dates',
-			from: dayOf(bins.edges[first]),
-			to: dayOf(bins.edges[last + 1] - 1),
+			from: edgeDay(bins.edges[first]),
+			to: edgeDay(bins.edges[last + 1] - 1),
 			except: dates?.except
 		});
 	}
@@ -216,13 +212,13 @@
 			except: range?.except
 		});
 	}
-	/** Gives the span the filter keeps in the bars' units: amounts, or ms for dates. */
+	/** Gives the span the filter keeps in the bars' units: amounts, or a day's midnight in UTC for dates (see edgeDay). */
 	const picked = $derived.by(() => {
 		if (current?.kind === 'range') return { lo: current.min, hi: current.max };
 		if (current?.kind === 'dates')
 			return {
 				lo: current.from ? Date.parse(current.from) : undefined,
-				hi: current.to ? Date.parse(current.to) + 86_399_999 : undefined
+				hi: current.to ? Date.parse(current.to) + DAY_MS - 1 : undefined
 			};
 		return undefined;
 	});

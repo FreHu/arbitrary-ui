@@ -2,7 +2,9 @@
 // numbers or dates spread. The same rows as the column's filter menu (every other filter applied),
 // so the two give the same numbers; what the column's own filter drops is counted apart.
 import { MAX_SERIES } from './bars';
+import { bucketKey } from './buckets';
 import { toDate } from './dates';
+import { DAY_MS } from './time-units';
 import {
 	isMostlyUnique,
 	valueCounts,
@@ -30,7 +32,10 @@ export type ValueStrip =
 	  }
 	| {
 			kind: 'bins';
-			/** Holds the bins' edges: bin `i` runs from `edges[i]` to `edges[i + 1]`. */
+			/**
+			 * Holds the bins' edges: bin `i` runs from `edges[i]` to `edges[i + 1]`. For dates, each edge is
+			 * a day's midnight in UTC standing for that day in the reader's time zone: read it back in UTC.
+			 */
 			edges: number[];
 			counts: number[];
 			kept: number[];
@@ -48,23 +53,28 @@ const MAX_BINS = 24;
  * column's own filter keeps a row; without one, every row is kept. Returns undefined where a strip
  * would say nothing: no rows, a column of identifiers, or rows left that each hold their own value.
  * `all` holds every row of the table: a column is judged an identifier by them (its first rows, in
- * a big table), whatever the filters leave.
+ * a big table), whatever the filters leave. Dates are counted by their day in `timeZone`, so a bar
+ * holds whole days and a span of bars is a span of days.
  */
 export function valueStrip(
 	pool: Row[],
 	c: string,
 	kind: ColumnKind,
-	keeps: ((r: Row) => boolean) | undefined,
-	locale?: string,
-	all: Row[] = pool
+	o: {
+		keeps?: (r: Row) => boolean;
+		locale?: string;
+		timeZone?: string;
+		all?: Row[];
+	} = {}
 ): ValueStrip | undefined {
 	if (!pool.length) return undefined;
+	const { keeps, locale, timeZone, all = pool } = o;
 	const kept = keeps ?? (() => true);
 	if (kind === 'measure' || kind === 'date') {
 		const dates = kind === 'date';
 		const points = pool.flatMap((r) => {
 			const v = r.cells[c];
-			const n = dates ? toDate(v)?.getTime() : amountOf(v);
+			const n = dates ? dayNumber(v, timeZone) : amountOf(v);
 			return n === undefined || !Number.isFinite(n)
 				? []
 				: [{ n, kept: kept(r) }];
@@ -78,12 +88,13 @@ export function valueStrip(
 		for (const p of points) if (p.kept) keptCounts[binOf(h.edges, p.n)]++;
 		return {
 			kind: 'bins',
-			edges: h.edges,
+			edges: dates ? h.edges.map((d) => d * DAY_MS) : h.edges,
 			counts: h.counts,
 			kept: keptCounts,
 			dates,
 			discrete:
-				h.edges.every(Number.isInteger)
+				!dates
+				&& h.edges.every(Number.isInteger)
 				&& points.every((p) => Number.isInteger(p.n))
 		};
 	}
@@ -116,6 +127,19 @@ export function valueStrip(
 			: undefined,
 		total: pool.length
 	};
+}
+
+/** Names the day a date bar's edge stands for, `yyyy-mm-dd`: `edge - 1` is the day before it. */
+export const edgeDay = (edge: number) =>
+	new Date(edge).toISOString().slice(0, 10);
+
+/**
+ * Counts the days from 1970-01-01 to the day `v` falls on in `timeZone`: whole numbers, so the
+ * histogram's bars hold whole days.
+ */
+function dayNumber(v: unknown, timeZone?: string): number | undefined {
+	const d = toDate(v);
+	return d && Date.parse(bucketKey(d, 'day', timeZone)) / DAY_MS;
 }
 
 /** Remembers each table's distinct values per column: counted once, not on every filter change. */

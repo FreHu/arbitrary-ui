@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_SERIES } from './bars';
 import type { Row } from './shape';
+import { DAY_MS } from './time-units';
 import { valueStrip } from './value-strip';
 
 const rows = (values: unknown[]): Row[] =>
@@ -12,7 +13,7 @@ describe('valueStrip', () => {
 			rows(['paid', 'shipped', 'paid', 'paid', 'cancelled', 'shipped']),
 			'c',
 			'other',
-			(r) => r.cells.c !== 'cancelled'
+			{ keeps: (r) => r.cells.c !== 'cancelled' }
 		);
 		expect(s).toEqual({
 			kind: 'shares',
@@ -30,7 +31,7 @@ describe('valueStrip', () => {
 		const values = Array.from({ length: MAX_SERIES + 3 }, (_, i) =>
 			Array.from({ length: 20 - i }, () => `v${i}`)
 		).flat();
-		const s = valueStrip(rows(values), 'c', 'other', undefined);
+		const s = valueStrip(rows(values), 'c', 'other');
 		if (s?.kind !== 'shares') throw new Error('expected shares');
 		expect(s.shares).toHaveLength(MAX_SERIES - 1);
 		expect(s.rest?.values).toBe(4);
@@ -41,24 +42,15 @@ describe('valueStrip', () => {
 
 	it('draws nothing for identifiers, every value different', () => {
 		const ids = Array.from({ length: 100 }, (_, i) => `id-${i}`);
-		expect(valueStrip(rows(ids), 'c', 'other', undefined)).toBeUndefined();
+		expect(valueStrip(rows(ids), 'c', 'other')).toBeUndefined();
 	});
 
 	it('judges identifiers by every row, not the few a filter leaves', () => {
 		const all = rows(Array.from({ length: 100 }, (_, i) => `id-${i}`));
-		expect(
-			valueStrip(all.slice(0, 5), 'c', 'other', undefined, undefined, all)
-		).toBeUndefined();
+		expect(valueStrip(all.slice(0, 5), 'c', 'other', { all })).toBeUndefined();
 		const statuses = rows(Array.from({ length: 100 }, (_, i) => `s${i % 4}`));
 		const strip = (n: number) =>
-			valueStrip(
-				statuses.slice(0, n),
-				'c',
-				'other',
-				undefined,
-				undefined,
-				statuses
-			);
+			valueStrip(statuses.slice(0, n), 'c', 'other', { all: statuses });
 		// A value repeats among the rows left: a strip.
 		expect(strip(5)).toBeDefined();
 		// Each row left with its own value: none.
@@ -72,19 +64,14 @@ describe('valueStrip', () => {
 		);
 		// Rows left with a repeat (id-0 twice), which alone would make a strip.
 		const pool = [all[0], all[5000], all[1]];
-		expect(
-			valueStrip(pool, 'c', 'other', undefined, undefined, all)
-		).toBeUndefined();
+		expect(valueStrip(pool, 'c', 'other', { all })).toBeUndefined();
 	});
 
 	it('bins numbers, the filter’s range kept, the top value in the last bin', () => {
 		const values = Array.from({ length: 100 }, (_, i) => i);
-		const s = valueStrip(
-			rows(values),
-			'c',
-			'measure',
-			(r) => (r.cells.c as number) < 50
-		);
+		const s = valueStrip(rows(values), 'c', 'measure', {
+			keeps: (r) => (r.cells.c as number) < 50
+		});
 		if (s?.kind !== 'bins') throw new Error('expected bins');
 		expect(s.counts.reduce((a, b) => a + b, 0)).toBe(100);
 		expect(s.kept.reduce((a, b) => a + b, 0)).toBe(50);
@@ -92,15 +79,26 @@ describe('valueStrip', () => {
 		expect(s.dates).toBe(false);
 	});
 
-	it('bins dates by their time', () => {
+	it('bins dates by whole days, in the reader’s time zone', () => {
 		const s = valueStrip(
-			rows(['2026-01-01', '2026-02-01', '2026-03-01', 'not a date']),
+			rows([
+				'2026-01-01T10:00:00Z',
+				'2026-02-01T23:30:00Z',
+				'2026-03-01T08:00:00Z',
+				'not a date'
+			]),
 			'c',
 			'date',
-			undefined
+			{ timeZone: 'Europe/Bratislava' }
 		);
 		if (s?.kind !== 'bins') throw new Error('expected bins');
 		expect(s.dates).toBe(true);
 		expect(s.counts.reduce((a, b) => a + b, 0)).toBe(3);
+		// Every edge a midnight: a span of bars is a span of days.
+		expect(s.edges.every((e) => e % DAY_MS === 0)).toBe(true);
+		// 23:30 UTC is already 2 February in Bratislava.
+		const feb2 = Date.parse('2026-02-02');
+		const i = s.edges.findIndex((e, k) => e <= feb2 && feb2 < s.edges[k + 1]);
+		expect(s.counts[i]).toBeGreaterThan(0);
 	});
 });

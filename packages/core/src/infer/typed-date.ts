@@ -82,6 +82,19 @@ export function typedDay(iso: string, locale?: string): string {
 	}).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
+/**
+ * Writes day `iso` with its month as a word (`2. feb 2026`, `Feb 2, 2026`), so which number was the
+ * day and which the month can't be mistaken.
+ */
+export function spelledDay(iso: string, locale?: string): string {
+	return new Intl.DateTimeFormat(locale || undefined, {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'UTC'
+	}).format(new Date(`${iso}T00:00:00Z`));
+}
+
 /** Moves day `iso` by `days`, across months and years. */
 export function addDays(iso: string, days: number): string {
 	const [y, m, d] = iso.split('-').map(Number);

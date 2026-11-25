@@ -119,14 +119,12 @@ export class ColumnFilters {
 			own
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
 			&& new Set(applyFilters(pool, new Map([[c, own]]), timeZone));
-		return valueStrip(
-			pool,
-			c,
-			this.#host.kindOf(c),
-			kept && ((r) => kept.has(r)),
+		return valueStrip(pool, c, this.#host.kindOf(c), {
+			keeps: kept ? (r) => kept.has(r) : undefined,
 			locale,
-			this.#host.rows()
-		);
+			timeZone,
+			all: this.#host.rows()
+		});
 	}
 
 	/** Works out what the popup offers for its column. */

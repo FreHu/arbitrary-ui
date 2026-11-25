@@ -467,9 +467,8 @@ describe('the date filter', () => {
 		await expect.poll(range).toBe('1–25 of 207');
 	});
 
-	it('a drag across the bars fills in the span', async () => {
-		await show(large);
-		await page.getByRole('button', { name: 'Filter Items' }).click();
+	/** Drags across the filter's bars from one share of their width to another. */
+	function drag(from: number, to: number) {
 		const bars = document.querySelector<HTMLElement>('.au-filter .range-bars')!;
 		const r = bars.getBoundingClientRect();
 		const at = (type: string, share: number) =>
@@ -481,10 +480,30 @@ describe('the date filter', () => {
 					clientY: r.top + r.height / 2
 				})
 			);
+		at('pointerdown', from);
+		at('pointermove', to);
+		at('pointerup', to);
+	}
+	const lit = () =>
+		document.querySelectorAll('.au-filter .range-bars .in').length;
+
+	it('a span of days dragged keeps the bars dragged, no more', async () => {
+		// Far from UTC: a day there starts at no round hour in UTC.
+		await show(large, {}, { locale: 'en-US', timeZone: 'Pacific/Auckland' });
+		await page.getByRole('button', { name: 'Filter Created At' }).click();
+		const n = document.querySelectorAll('.au-filter .range-bars .bar').length;
+		// The second bar to the fourth.
+		drag(1.5 / n, 3.5 / n);
+		await expect.poll(lit).toBe(3);
+		await expect.element(field('From')).not.toHaveValue('');
+	});
+
+	it('a drag across the bars fills in the span', async () => {
+		await show(large);
+		await page.getByRole('button', { name: 'Filter Items' }).click();
 		// Items run 1 to 9, a bar each: the first three bars are 1 to 3.
-		at('pointerdown', 0.05);
-		at('pointermove', 0.3);
-		at('pointerup', 0.3);
+		drag(0.05, 0.3);
+		await expect.poll(lit).toBe(3);
 		await expect
 			.element(dialog().getByRole('spinbutton', { name: 'At least' }))
 			.toHaveValue(1);

@@ -69,7 +69,8 @@
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import TreemapChart, { type TreemapNode } from './TreemapChart.svelte';
 	import ValueStrip, { type StripPick } from './ValueStrip.svelte';
-	import { bucketKey, bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
 	import {
 		sameFilter,
 		type ColumnFilter
@@ -1539,8 +1540,7 @@
 	/** Writes a strip bar's edge: an amount as its column shows it, a time as its day. */
 	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {
 		if (!dates) return cm.formatted(c, n).text;
-		const { timeZone, locale } = s.format;
-		return bucketLabel(bucketKey(new Date(n), 'day', timeZone), 'day', locale);
+		return bucketLabel(edgeDay(n), 'day', s.format.locale);
 	}
 
 	/**
@@ -1559,12 +1559,7 @@
 		} else if (p.kind === 'share') {
 			next = { kind: 'values', keep: new Set([p.key]) };
 		} else if (p.dates) {
-			const { timeZone } = s.format;
-			next = {
-				kind: 'dates',
-				from: bucketKey(new Date(p.from), 'day', timeZone),
-				to: bucketKey(new Date(p.to - 1), 'day', timeZone)
-			};
+			next = { kind: 'dates', from: edgeDay(p.from), to: edgeDay(p.to - 1) };
 		} else
 			next = { kind: 'range', min: p.from, max: p.discrete ? p.to - 1 : p.to };
 		filters.set(c, sameFilter(current, next) ? undefined : next);
