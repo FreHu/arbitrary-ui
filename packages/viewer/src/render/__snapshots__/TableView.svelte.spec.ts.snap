@@ -2,10 +2,9 @@
 
 exports[`orders with exchange rates > a money column’s menu with a rate field: colour, conversion, totals 1`] = `
 [
-  "» Amount [Pin left] [Pin right] [Show below the row] [Hide]",
+  "» Amount Amount of money · All 60 values are unique [Pin left] [Pin right] [Show below the row] [Hide]",
   "Column:",
   "  Filter",
-  "  Group",
   "  Histogram",
   "  Scatter",
   "Sort:",
@@ -24,8 +23,6 @@ exports[`orders with exchange rates > a money column’s menu with a rate field:
   "—",
   "Total:",
   "  None [x]",
-  "  Count (off)",
-  "  Distinct (off)",
   "  Sum",
   "  Average",
   "  Min",
@@ -42,19 +39,13 @@ exports[`orders with exchange rates > a money column’s menu with a rate field:
 
 exports[`pinned columns > a pinned column’s menu offers Unpin 1`] = `
 [
-  "» SKU [Unpin [x]] [Pin right] [Show below the row] [Hide]",
+  "» SKU Identifier · All 6 values are unique [Unpin [x]] [Pin right] [Show below the row] [Hide]",
   "Column:",
   "  Filter",
-  "  Group",
   "Sort:",
   "  Ascending",
   "  Descending",
   "  Clear (off)",
-  "—",
-  "Total:",
-  "  None [x]",
-  "  Count (off)",
-  "  Distinct (off)",
   "—",
   "Copy:",
   "  One per line",

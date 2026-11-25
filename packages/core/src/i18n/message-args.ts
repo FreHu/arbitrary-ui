@@ -370,6 +370,7 @@ export interface MessageArgs {
 	'filter.exceptCount': { count: number };
 	'filter.findPlaceholder': never;
 	'filter.findValues': never;
+	'filter.firstUnique': { count: number; n: string | number };
 	'filter.from': never;
 	'filter.fromDay': { day: string | number };
 	'filter.maxPlaceholder': never;

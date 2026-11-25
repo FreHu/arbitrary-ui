@@ -4,6 +4,7 @@
 	import IconCheck from '~icons/lucide/check';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { floating } from './floating';
+	import FieldIcon from './FieldIcon.svelte';
 
 	let {
 		x,
@@ -159,8 +160,14 @@
 			</div>
 		{:else if 'title' in item}
 			<div class="title">
-				<span class="title-text">
-					{item.title}
+				<span class="title-words">
+					<span class="title-text">
+						{#if item.kind}<FieldIcon kind={item.kind} />{/if}
+						{item.title}
+					</span>
+					{#if item.subtitle}
+						<span class="subtitle">{item.subtitle}</span>
+					{/if}
 				</span>
 				<!-- Icons only: the tooltip and the accessible name say what each does. -->
 				{#each item.actions ?? [] as o (o.label)}
@@ -305,14 +312,24 @@
 			padding: 0.25rem 0.75rem 0.5rem;
 			border-bottom: 1px solid var(--color-line-faint);
 		}
-		.title-text {
+		/* The name, and what its values were read as under it. */
+		.title-words {
+			display: flex;
 			min-width: 0;
 			flex: 1;
+			flex-direction: column;
+		}
+		.title-text {
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
 			font-weight: 600;
 			color: var(--color-ink);
+		}
+		.subtitle {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
 		}
 		/* The shared class named too: the compact button's padding would tie with this one's. */
 		.action.tool-button {

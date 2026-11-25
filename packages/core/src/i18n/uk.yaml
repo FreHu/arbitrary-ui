@@ -728,13 +728,16 @@ filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'усі, крім {count, plural, one {# значення} few {# значень} many {# значень} other {# значення}}'
   # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
-  # values are unique. Shown only for columns of more than 50 different values.
+  # values are unique. In the filter popup, for columns of more than 50 different values; under a
+  # column's name in its menu, every value read.
   allUnique: |-
     {count, plural,
       one {Усі {n} значення унікальні}
       few {Усі {n} значення унікальні}
       many {Усі {n} значень унікальні}
       other {Усі {n} значення унікальні}}
+  # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
+  firstUnique: '{count, plural, one {Перше значення унікальне} few {Перші {n} значення унікальні} many {Перші {n} значень унікальні} other {Перші {n} значення унікальні}}'
   # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
   atLeast: 'Щонайменше'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.

@@ -2,7 +2,7 @@
 
 exports[`the column menu > a list column offers its items’ fields, sums and count 1`] = `
 [
-  "» Line Items [Pin left] [Pin right] [Show below the row] [Hide]",
+  "» Line Items List [Pin left] [Pin right] [Show below the row] [Hide]",
   "Column:",
   "  Filter",
   "  Group",
@@ -39,7 +39,7 @@ exports[`the column menu > a list column offers its items’ fields, sums and co
 
 exports[`the column menu > an object column offers its fields as columns 1`] = `
 [
-  "» Customer [Pin left] [Pin right] [Show below the row] [Hide]",
+  "» Customer Object [Pin left] [Pin right] [Show below the row] [Hide]",
   "Column:",
   "  Filter",
   "  Group",
@@ -72,7 +72,7 @@ exports[`the column menu > an object column offers its fields as columns 1`] = `
 
 exports[`the orders table > the column menu > a date column: date styles, time since the previous row 1`] = `
 [
-  "» Created At [Pin left] [Pin right] [Show below the row] [Hide]",
+  "» Created At Date and time · All 8 values are unique [Pin left] [Pin right] [Show below the row] [Hide]",
   "Column:",
   "  Filter",
   "  Group",
@@ -91,8 +91,6 @@ exports[`the orders table > the column menu > a date column: date styles, time s
   "—",
   "Total:",
   "  None [x]",
-  "  Count (off)",
-  "  Distinct (off)",
   "  Earliest",
   "  Latest",
   "—",

@@ -72,6 +72,7 @@
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
+	import type { FieldKind } from './field-kinds';
 	import { copyText } from './clipboard';
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
@@ -106,7 +107,8 @@
 
 	import {
 		addColumnItems,
-		everyValueUnique,
+		uniqueAmong,
+		UNIQUE_SCAN_ROWS,
 		filterItem,
 		colourItem,
 		columnHeaderActions,
@@ -512,31 +514,6 @@
 		const host = hostRowItems(menu.row);
 		return host.length ? host : buildMenu(menu.column, menu.cell, menu.cells);
 	});
-	/**
-	 * Whether every value in the menu's column is unique (which turns its count totals off) reads
-	 * the whole column: ~0.5 s on 100k rows. It is counted after the menu has shown, the menu then
-	 * built again with it; this goes up each time one is.
-	 */
-	let uniqueCounted = $state(0);
-	$effect(() => {
-		const column = menu?.column;
-		if (column === undefined || menu?.columns) return;
-		const rows = cm.rows;
-		if (untrack(() => everyValueUnique(rows, column, false)) !== undefined)
-			return;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		// The frame with the menu first, then the counting.
-		const frame = requestAnimationFrame(() => {
-			timer = setTimeout(() => {
-				everyValueUnique(rows, column);
-				uniqueCounted++;
-			});
-		});
-		return () => {
-			cancelAnimationFrame(frame);
-			clearTimeout(timer);
-		};
-	});
 
 	function columnMenu(
 		e: MouseEvent,
@@ -590,9 +567,24 @@
 		if (column) {
 			const line = filters.menuLine(column, cell, cells);
 			const filterHere = line && filterItem(line);
+			const kind = cm.fieldKindOf(column);
+			// Read up to UNIQUE_SCAN_ROWS rows as the menu opens, never more: all of a smaller table,
+			// certain; a bigger table's first rows, only a hint.
+			const found = uniqueAmong(cm.rows, column);
+			const unique = found === 'all';
+			const uniqueNote = found && uniqueSaid(found);
 			items.push(
 				{
 					title: labelOf(column),
+					kind,
+					subtitle:
+						kind
+						&& [
+							t('value.fieldKind', {
+								kind: kind as Exclude<FieldKind, 'other'>
+							}),
+							...(uniqueNote ? [uniqueNote] : [])
+						].join(' · '),
 					actions: columnHeaderActions({
 						canHide: cm.columns.length > 1,
 						hide: () => userHidden.set(column, true),
@@ -604,7 +596,7 @@
 				},
 				// First under the title: the one click a right-clicked value is most often for.
 				...(filterHere ? [filterHere] : []),
-				...columnSections(column)
+				...columnSections(column, kind, unique)
 			);
 		}
 		// The column's values from the rows on offer: the selection if any, else all matching.
@@ -648,6 +640,19 @@
 		return items;
 	}
 
+	/** Says what reading a column found unique: every value, or the first ones read of a bigger table. */
+	function uniqueSaid(found: 'all' | 'first'): string {
+		if (found === 'all')
+			return t('filter.allUnique', {
+				n: fmtCount(cm.rows.length),
+				count: cm.rows.length
+			});
+		return t('filter.firstUnique', {
+			n: fmtCount(UNIQUE_SCAN_ROWS),
+			count: UNIQUE_SCAN_ROWS
+		});
+	}
+
 	function columnList(): MenuItem[] {
 		return columnsItems({
 			columns: cm.available.map((c) => ({
@@ -678,19 +683,34 @@
 		rv.query = '';
 	}
 
-	/** Lists the menu's sections about one column: actions, sort, colour, dates, conversion, totals. */
-	function columnSections(column: ColumnKey): MenuItem[] {
+	/**
+	 * Lists the menu's sections about one column: actions, sort, colour, dates, conversion, totals. A
+	 * column counted `unique` (every value filled, no two the same) has no Group, each group one row,
+	 * unless it holds dates, which group by a period. It has no counting total either: that gives
+	 * the rows. An identifier's has no Histogram or scatter: its numbers are names, not amounts.
+	 */
+	function columnSections(
+		column: ColumnKey,
+		kind: FieldKind | undefined,
+		unique: boolean
+	): MenuItem[] {
+		const uniqueId = unique && kind === 'id';
 		const isNumber = cm.numeric[cm.columns.indexOf(column)];
 		const items: MenuItem[] = [
 			columnItem({
 				filtered: filters.shown.has(column),
 				// Opens where the menu was; the menu closes on click.
 				filter: () => menu && filters.open(column, menu.x, menu.y),
-				group: groupable ? () => groupOn(column) : undefined,
+				// Dates group by a period (a month, a quarter): unique ones group too.
+				group:
+					groupable && (!unique || isDateColumn(column))
+						? () => groupOn(column)
+						: undefined,
 				expand: expandAll(column),
-				histogram: isNumber ? charts.histogramMenu(column) : undefined,
+				histogram:
+					isNumber && !uniqueId ? charts.histogramMenu(column) : undefined,
 				graph: charts.graphMenu(column),
-				scatter: isNumber ? charts.scatterMenu(column) : undefined,
+				scatter: isNumber && !uniqueId ? charts.scatterMenu(column) : undefined,
 				remove: cm.userProjections.includes(column)
 					? () => cm.removeProjection(column)
 					: undefined
@@ -736,11 +756,7 @@
 				allowed: aggregatesFor(kindOf(column)),
 				label: (fn) => aggLabel(fn, column),
 				set: (fn) => userAggregates.set(column, fn),
-				// Counted once the menu shows (see the effect under menuItems): only what is known.
-				unique:
-					uniqueCounted >= 0 && everyValueUnique(cm.rows, column, false)
-						? { n: fmtCount(cm.rows.length), count: cm.rows.length }
-						: undefined
+				unique
 			})
 		);
 		return items;

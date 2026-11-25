@@ -725,12 +725,15 @@ filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'okrem {count, plural, one {# hodnoty} other {# hodnôt}}'
   # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
-  # values are unique. Shown only for columns of more than 50 different values.
+  # values are unique. In the filter popup, for columns of more than 50 different values; under a
+  # column's name in its menu, every value read.
   allUnique: |-
     {count, plural,
       one {{n} hodnota je jedinečná}
       few {Všetky {n} hodnoty sú jedinečné}
       other {Všetkých {n} hodnôt je jedinečných}}
+  # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
+  firstUnique: '{count, plural, one {Prvá hodnota je jedinečná} few {Prvé {n} hodnoty sú jedinečné} other {Prvých {n} hodnôt je jedinečných}}'
   # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
   atLeast: 'Najmenej'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.

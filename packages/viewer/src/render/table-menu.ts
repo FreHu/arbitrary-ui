@@ -461,38 +461,48 @@ export function convertItems(o: {
 	return items;
 }
 
-const uniqueness = new WeakMap<Row[], Map<ColumnKey, boolean>>();
+/**
+ * Counts how many rows a column's menu reads to tell its values are unique: a few ms, however big the
+ * table. Past it the menu doesn't know, and says only what it read.
+ */
+export const UNIQUE_SCAN_ROWS = 5000;
+
+/** Says what reading a column's first rows found: `all` read and none repeated, `first` the rows read, there being more. */
+export type Uniqueness = 'all' | 'first' | false;
+
+const uniqueness = new WeakMap<Row[], Map<ColumnKey, Uniqueness>>();
 
 /**
- * Tells whether every row holds a value in the column and no two the same, as the filter's checklist counts them.
- * It stops at the first empty or repeated value, so only a column of unique values (ids) is read
- * whole. Without `work`, only when that has already been found out: undefined until then.
+ * Tells whether the column's rows, up to UNIQUE_SCAN_ROWS of them, each hold a value and no two the
+ * same. `all` where that is every row: certain, so what would only count the rows can go. `first`
+ * where there are more, unread: a hint, nothing hidden for it. It stops at the first empty or
+ * repeated value.
  */
-export function everyValueUnique(
-	rows: Row[],
-	column: ColumnKey,
-	work = true
-): boolean | undefined {
+export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
 	if (rows.length < 2) return false;
 	let byColumn = uniqueness.get(rows);
 	const known = byColumn?.get(column);
-	if (known !== undefined || !work) return known;
+	if (known !== undefined) return known;
 	if (!byColumn) uniqueness.set(rows, (byColumn = new Map()));
+	const read = Math.min(rows.length, UNIQUE_SCAN_ROWS);
 	const seen = new Set<RawText>();
-	let unique = true;
-	for (const r of rows) {
-		const key = valueKey(r.cells[column]);
+	let found: Uniqueness = read === rows.length ? 'all' : 'first';
+	for (let i = 0; i < read; i++) {
+		const key = valueKey(rows[i].cells[column]);
 		if (key === '' || seen.has(key)) {
-			unique = false;
+			found = false;
 			break;
 		}
 		seen.add(key);
 	}
-	byColumn.set(column, unique);
-	return unique;
+	byColumn.set(column, found);
+	return found;
 }
 
-/** Builds the footer total; one set by a hint stays listed, checked, so it can be seen and turned off. */
+/**
+ * Builds the footer total; one set by a hint stays listed, checked, so it can be seen and turned off.
+ * Nothing where no total would say anything (a column of unique text: counting it gives the rows).
+ */
 export function totalItems(o: {
 	/** Holds the current total; null: turned off from the menu, over a hint. */
 	current: Aggregate | null | undefined;
@@ -500,17 +510,19 @@ export function totalItems(o: {
 	label: (fn: Aggregate) => string;
 	set: (fn: Aggregate | null) => void;
 	/**
-	 * Says every row's value is filled and none repeated: counting them, or their distinct values,
-	 * only gives the number of rows, so both are off and the line says why.
+	 * Says every row's value is filled and none repeated (the menu's heading says so): counting them,
+	 * or their distinct values, only gives the number of rows, so neither is offered.
 	 */
-	unique?: { n: string; count: number };
+	unique?: boolean;
 }): MenuItem[] {
-	const options =
+	const redundant = (a: Aggregate) =>
+		!!o.unique && (a === 'count' || a === 'distinct') && o.current !== a;
+	const listed =
 		o.current && !o.allowed.includes(o.current)
 			? [...o.allowed, o.current]
 			: o.allowed;
-	const redundant = (a: Aggregate) =>
-		!!o.unique && (a === 'count' || a === 'distinct') && o.current !== a;
+	const options = listed.filter((a) => !redundant(a));
+	if (!options.length && !o.current) return [];
 	return [
 		{ separator: true },
 		{
@@ -524,11 +536,9 @@ export function totalItems(o: {
 				...options.map((a) => ({
 					label: o.label(a),
 					checked: o.current === a,
-					disabled: redundant(a),
 					onclick: () => o.set(a)
 				}))
-			],
-			note: o.unique && t('filter.allUnique', o.unique)
+			]
 		}
 	];
 }

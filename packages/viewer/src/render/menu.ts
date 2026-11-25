@@ -4,6 +4,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import IconCopy from '~icons/lucide/copy';
 import IconDownload from '~icons/lucide/download';
 import { wrapIndex } from './clamp';
+import type { FieldKind } from './field-kinds';
 import { focusedNear } from './shadow';
 
 /** Finds the menu's enabled items, and where the keyboard is among them; the index is -1 when it is on none. */
@@ -67,8 +68,17 @@ export type MenuItem =
 	  }
 	| { separator: true }
 	| { heading: string }
-	/** Says what the menu is about, e.g. the column, named once at the top; `actions` as icons beside it. */
-	| { title: string; actions?: MenuOption[] }
+	/**
+	 * Says what the menu is about, e.g. the column, named once at the top; `actions` as icons beside
+	 * it. `kind` draws the icon of the kind of value it holds before it, `subtitle` a line under it
+	 * saying what it was read as ("Identifier · All 8 values are unique").
+	 */
+	| {
+			title: string;
+			actions?: MenuOption[];
+			kind?: FieldKind;
+			subtitle?: string;
+	  }
 	/** Holds one line of choices: `Sort [Ascending] [Descending] [Clear]`. Wraps when long. */
 	| {
 			label: string;

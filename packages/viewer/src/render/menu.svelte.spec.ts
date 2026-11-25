@@ -53,24 +53,28 @@ describe('the orders table', () => {
 	renderOnce(() => show(orders));
 
 	describe('a column of unique values', () => {
-		it('turns off Count and Distinct, which would only count the rows, and says why', async () => {
+		it('says unique text is unique, and offers no Group or Total, which would only count the rows', async () => {
 			const lines = await openMenu('Order Number');
-			const total = lines.indexOf('Total:');
-			expect(lines.slice(total + 1, total + 4)).toEqual([
-				'  None [x]',
-				'  Count (off)',
-				'  Distinct (off)'
-			]);
-			expect(document.querySelector('.au-menu-note')?.textContent?.trim()).toBe(
-				'All 8 values are unique'
-			);
+			expect(lines[0]).toContain('Text · All 8 values are unique');
+			expect(lines).not.toContain('Total:');
+			expect(lines).not.toContain('  Group');
 			await closeMenu();
 		});
 
-		it('a column with a repeat keeps them', async () => {
+		it('unique amounts keep the totals that mean something, without Count and Distinct', async () => {
+			const lines = await openMenu('Amount');
+			const total = lines.indexOf('Total:');
+			expect(lines[total + 1]).toBe('  None [x]');
+			expect(lines).not.toContain('  Count');
+			expect(lines).toContain('  Sum');
+			await closeMenu();
+		});
+
+		it('a column with a repeat keeps them all', async () => {
 			const lines = await openMenu('City');
 			expect(lines).toContain('  Count');
-			expect(document.querySelector('.au-menu-note')).toBe(null);
+			expect(lines).toContain('  Group');
+			expect(lines[0]).not.toContain('unique');
 			await closeMenu();
 		});
 	});

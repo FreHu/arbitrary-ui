@@ -800,12 +800,14 @@ filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'all but {count, plural, one {# value} other {# values}}'
   # Note that no value repeats, e.g. All 120 values are unique. {n} is the number of distinct
-  # values. In the filter popup, for columns of more than 50 different values; under the Total
-  # line of a column's menu, where Count and Distinct are then off.
+  # values. In the filter popup, for columns of more than 50 different values; under a column's
+  # name in its menu, every value read, where what would only count the rows then goes.
   allUnique: |-
     {count, plural,
       one {The {n} value is unique}
       other {All {n} values are unique}}
+  # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
+  firstUnique: '{count, plural, one {The first value is unique} other {The first {n} values are unique}}'
   # Screen-reader name of the lower-bound number field of a range filter; the placeholder is 'min'.
   atLeast: 'At least'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.

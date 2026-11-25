@@ -347,14 +347,11 @@ describe('a scatter from the menu, on a table with an ID', () => {
 		await expect.poll(caption).toMatch(/^Amount against items/);
 	});
 
-	it('offers no scatter of an ID', async () => {
+	it('offers no scatter or histogram of an ID, its numbers names rather than amounts', async () => {
 		rightClick(heading('ID'));
-		await expect
-			.element(page.getByRole('menuitemradio', { name: 'Histogram' }))
-			.toBeVisible();
-		expect(
-			page.getByRole('menuitemradio', { name: 'Scatter' }).query()
-		).toBeNull();
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		for (const name of ['Scatter', 'Histogram'])
+			expect(page.getByRole('menuitemradio', { name }).query()).toBeNull();
 		await userEvent.keyboard('{Escape}');
 	});
 });

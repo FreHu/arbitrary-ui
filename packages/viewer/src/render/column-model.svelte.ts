@@ -77,7 +77,7 @@ import {
 	type PinSide
 } from './table-columns';
 import { signedChange } from './comparison';
-import { fieldKind } from './field-kinds';
+import { fieldKind, type FieldKind } from './field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
 
 /** Holds what a table hands its columns: its data and hints, and where it sits in the document. */
@@ -415,6 +415,21 @@ export class ColumnModel {
 				})
 			)
 	);
+
+	/** Finds the kind of value a column holds, as its icon shows it: its first filled value's. */
+	fieldKindOf(c: ColumnKey): FieldKind | undefined {
+		const r = firstFilled(this.rows, c);
+		return (
+			r
+			&& fieldKind(
+				c,
+				r.cells[c],
+				r.cells,
+				this.#host.settings.format,
+				this.columnHints.get(c)
+			)
+		);
+	}
 
 	/** Remembers the detail choices from before cards were turned on, for turning them off again. */
 	#beforeCards: [string, boolean][] | undefined;
