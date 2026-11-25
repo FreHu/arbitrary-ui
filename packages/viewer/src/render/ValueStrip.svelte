@@ -2,6 +2,11 @@
 	lang="ts"
 	module
 >
+	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
+	import type { RawText } from '@arbitrary-ui/core/infer/table';
+	import type { Tone } from '@arbitrary-ui/core/infer/values';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+
 	/** Names what a click on the strip picked: a value, the folded rest, or a bin of numbers or dates. */
 	export type StripPick =
 		| { kind: 'share'; key: RawText }
@@ -24,14 +29,32 @@
 					warn: 'var(--color-warn)',
 					neutral: 'var(--color-muted)'
 				}[tone];
+
+	/**
+	 * Writes bar `i`'s span and rows, for its tooltip: `100 – 200 · 1,204`. Whole numbers hold the
+	 * bar's start up to the next edge less one, and a bar of one value is named alone: `3 · 99`.
+	 */
+	export function binText(
+		bins: Extract<ValueStrip, { kind: 'bins' }>,
+		i: number,
+		edgeText: (n: number, dates: boolean) => string,
+		count: (n: number) => string
+	): string {
+		const from = bins.edges[i];
+		const last = bins.discrete ? bins.edges[i + 1] - 1 : bins.edges[i + 1];
+		const n = count(bins.counts[i]);
+		return last === from
+			? t('table.stripValue', { value: edgeText(from, bins.dates), n })
+			: t('table.stripBin', {
+					from: edgeText(from, bins.dates),
+					to: edgeText(last, bins.dates),
+					n
+				});
+	}
 </script>
 
 <script lang="ts">
-	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
-	import type { RawText } from '@arbitrary-ui/core/infer/table';
 	import type { ValueCount } from '@arbitrary-ui/core/infer/filters';
-	import type { Tone } from '@arbitrary-ui/core/infer/values';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { share } from './chart.svelte';
 	import { countFormatter } from './context';
 	import { seriesVar, slotVar } from './palette';
@@ -132,19 +155,7 @@
 		{#each strip.counts as n, i (i)}
 			{@const from = strip.edges[i]}
 			{@const to = strip.edges[i + 1]}
-			<!-- Whole numbers: the bar holds `from` up to the next edge less one; one value alone is named alone. -->
-			{@const last = strip.discrete ? to - 1 : to}
-			{@const label =
-				last === from
-					? t('table.stripValue', {
-							value: edgeText(from, strip.dates),
-							n: count(n)
-						})
-					: t('table.stripBin', {
-							from: edgeText(from, strip.dates),
-							to: edgeText(last, strip.dates),
-							n: count(n)
-						})}
+			{@const label = binText(strip, i, edgeText, count)}
 			<button
 				tabindex="-1"
 				class="bin"

@@ -35,6 +35,8 @@ A column's right-click menu says what its values were read as, such as an identi
 
 A column's filter takes effect when you close it: click outside it or press Enter. Esc closes it and leaves the table as it was. So you can untick several values and the table redraws once. **only** beside a value unticks all the others.
 
+A number or date column's filter shows how its values spread. Drag across the bars to keep that span; the fields below fill in. You type dates in the order your date format writes them (`25. 11. 2026`, or `11/25/2026` in American English), with or without the year, and the line under each field says which day it read. Up and Down move a day. The calendar button opens your browser's calendar.
+
 A table of 20 rows or more shows under each heading how the column's values divide up. A column of a few values gets a bar of their shares, each value in its label's colour where the cells show it as one; numbers and dates get bars of how they spread. A column of identifiers, every value different, gets none, however few rows the filters leave. So does a column whose remaining rows each hold a value of their own. It counts the same rows as the column's filter menu, so what the column's own filter leaves out stays there, faint. Click a part to filter to it, and click it again to clear the filter.
 
 A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick rows and act on them together, **Show as code**, and filling the window with the table.

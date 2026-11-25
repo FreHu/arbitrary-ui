@@ -742,6 +742,9 @@ filter:
   atLeast: 'Najmenej'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.
   atMost: 'Najviac'
+  # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
+  # pick the day from.
+  calendar: 'Vybrať v kalendári'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Zrušiť'
   # Button in the filter popup: unticks every value in the list.
@@ -750,6 +753,9 @@ filter:
   clearShown: 'Zrušiť zobrazené'
   # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
   contains: 'obsahuje {term}'
+  # Tooltip of the bars in a number or date column's filter popup, showing how its values
+  # spread: dragging across them picks the span the filter keeps.
+  dragBars: 'Ťahaním cez stĺpce ponecháte to rozpätie'
   # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
   # values in 12 items.
   duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}} v {itemCount, plural, one {{items} položke} other {{items} položkách}}'
@@ -798,6 +804,8 @@ filter:
   noMatches: 'Žiadne zodpovedajúce hodnoty'
   # Filter chip text: only cells that hold something are kept.
   notEmpty: 'neprázdne'
+  # Under a date field in the filter popup, when what was typed there reads as no day.
+  notADate: 'Nie je dátum'
   # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
   notEmptyOnly: 'Len neprázdne'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.

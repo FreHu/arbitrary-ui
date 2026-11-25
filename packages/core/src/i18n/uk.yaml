@@ -746,6 +746,9 @@ filter:
   atLeast: 'Щонайменше'
   # Screen-reader name of the upper-bound number field of a range filter; the placeholder is 'max'.
   atMost: 'Щонайбільше'
+  # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
+  # pick the day from.
+  calendar: 'Вибрати в календарі'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Очистити'
   # Button in the filter popup: unticks every value in the list.
@@ -754,6 +757,9 @@ filter:
   clearShown: 'Зняти показані'
   # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
   contains: 'містить {term}'
+  # Tooltip of the bars in a number or date column's filter popup, showing how its values
+  # spread: dragging across them picks the span the filter keeps.
+  dragBars: 'Протягніть по стовпцях, щоб залишити цей проміжок'
   # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
   # values in 12 items.
   duplicateCounts: '{count, plural, one {{n} значення} few {{n} значення} many {{n} значень} other {{n} значення}} у {itemCount, plural, one {{items} елементі} few {{items} елементах} many {{items} елементах} other {{items} елемента}}'
@@ -803,6 +809,8 @@ filter:
   noMatches: 'Немає відповідних значень'
   # Filter chip text: only cells that hold something are kept.
   notEmpty: 'непорожні'
+  # Under a date field in the filter popup, when what was typed there reads as no day.
+  notADate: 'Не дата'
   # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
   notEmptyOnly: 'Лише непорожні'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.

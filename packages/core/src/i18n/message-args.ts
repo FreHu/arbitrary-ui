@@ -356,10 +356,12 @@ export interface MessageArgs {
 	'filter.appliesOnClose': never;
 	'filter.atLeast': never;
 	'filter.atMost': never;
+	'filter.calendar': never;
 	'filter.clear': never;
 	'filter.clearAll': never;
 	'filter.clearShown': never;
 	'filter.contains': { term: string | number };
+	'filter.dragBars': never;
 	'filter.duplicateCounts': { count: number; itemCount: number; items: string | number; n: string | number };
 	'filter.duplicates': never;
 	'filter.duplicatesOnly': never;
@@ -380,6 +382,7 @@ export interface MessageArgs {
 	'filter.missingTitle': never;
 	'filter.moreValues': { count: number; n: string | number };
 	'filter.noMatches': never;
+	'filter.notADate': never;
 	'filter.notEmpty': never;
 	'filter.notEmptyOnly': never;
 	'filter.nullTitle': never;

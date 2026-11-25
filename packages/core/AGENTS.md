@@ -38,7 +38,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
   - `infer/hidden-chars.ts`: characters a reader can't see or tell apart (invisible, direction-turning, unusual spaces, controls, tag text, look-alike letters), `markHidden` splits text into runs to mark.
   - `infer/too-complex.ts`: a parse that gave up because the file is too complex (`TooComplexError`, `complexityOf`: parts repeating others, or nesting or a loop deeper than the parser follows), thrown by `parseResponse` in place of the parser's own error.
   - `infer/number-format.ts`: what they share: grouped decimals, hinted digits, percentages, numbers shown as written.
-- what else it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/periods.ts`, `infer/units.ts` (unit from key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
+- what else it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/typed-date.ts` (a day the reader types, in their locale's order), `infer/periods.ts`, `infer/units.ts` (unit from key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
 - domain file imports only types from `values.ts`, never a value - `values.ts` imports them.
 - kinds + file types plugins add are asked through `plugins.ts` (`valueKinds`, `fileTypes`, `pluginViews`).
 

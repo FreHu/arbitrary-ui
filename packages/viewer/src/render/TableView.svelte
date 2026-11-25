@@ -2278,6 +2278,7 @@
 
 	{#if filters.popup && filters.choices}
 		{@const c = filters.popup.column}
+		{@const spread = filters.stripOf(c)}
 		<FilterMenu
 			x={filters.popup.x}
 			y={filters.popup.y}
@@ -2290,6 +2291,8 @@
 			empties={filters.choices.empties}
 			format={(v) =>
 				isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
+			bins={spread?.kind === 'bins' ? spread : undefined}
+			edgeText={(n, dates) => stripEdge(c, n, dates)}
 			current={filters.active.get(c)}
 			onchange={(f) => {
 				filters.set(c, f);

@@ -446,6 +446,56 @@ describe('filters', () => {
 	});
 });
 
+describe('the date filter', () => {
+	const dialog = () => page.getByRole('dialog');
+	const field = (name: string) => dialog().getByRole('textbox', { name });
+
+	it('reads days in the locale’s order, says what it read, Up steps a day', async () => {
+		// Slovak dates: day first, whatever language the browser runs in.
+		await show(large, {}, { locale: 'sk-SK', timeZone: 'UTC' });
+		await page.getByRole('button', { name: 'Filter Created At' }).click();
+		await field('From').fill('31.2.2026');
+		await expect
+			.poll(() => document.querySelector('.au-filter')?.textContent)
+			.toContain('Not a date');
+		await field('From').fill('1. 3. 2026');
+		// No year: this one.
+		await field('To').fill('30.3.');
+		await userEvent.keyboard('{ArrowUp}');
+		await expect.element(field('To')).toHaveValue('31. 3. 2026');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(range).toBe('1–25 of 207');
+	});
+
+	it('a drag across the bars fills in the span', async () => {
+		await show(large);
+		await page.getByRole('button', { name: 'Filter Items' }).click();
+		const bars = document.querySelector<HTMLElement>('.au-filter .range-bars')!;
+		const r = bars.getBoundingClientRect();
+		const at = (type: string, share: number) =>
+			bars.dispatchEvent(
+				new PointerEvent(type, {
+					bubbles: true,
+					pointerId: 1,
+					clientX: r.left + r.width * share,
+					clientY: r.top + r.height / 2
+				})
+			);
+		// Items run 1 to 9, a bar each: the first three bars are 1 to 3.
+		at('pointerdown', 0.05);
+		at('pointermove', 0.3);
+		at('pointerup', 0.3);
+		await expect
+			.element(dialog().getByRole('spinbutton', { name: 'At least' }))
+			.toHaveValue(1);
+		await expect
+			.element(dialog().getByRole('spinbutton', { name: 'At most' }))
+			.toHaveValue(3);
+		await userEvent.keyboard('{Escape}');
+		expect(range()).toBe('1–25 of 2,000');
+	});
+});
+
 describe('value strips', () => {
 	const strip = (key: string, part: string) => [
 		...document.querySelectorAll<HTMLButtonElement>(

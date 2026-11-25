@@ -18,8 +18,13 @@
 	import type { ColumnKind, RawText } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
-	import { countFormatter } from './context';
+	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
+	import { bucketKey } from '@arbitrary-ui/core/infer/buckets';
+	import { countFormatter, settings } from './context';
 	import { floating } from './floating';
+	import DateField from './DateField.svelte';
+	import RangeBars from './RangeBars.svelte';
+	import { binText } from './ValueStrip.svelte';
 
 	let {
 		x,
@@ -32,10 +37,16 @@
 		unique,
 		empties,
 		format,
+		bins,
+		edgeText,
 		current: applied,
 		onchange: apply,
 		onclose
 	}: {
+		/** Holds how a number or date column spreads, for picking a span by dragging across it. */
+		bins?: Extract<ValueStrip, { kind: 'bins' }>;
+		/** Writes a bar's edge: an amount as its column shows it, a time in ms as its day. */
+		edgeText?: (n: number, dates: boolean) => string;
 		/** Counts the column's empty cells by kind, and the filled ones. */
 		empties: EmptyCounts;
 		x: number;
@@ -177,6 +188,48 @@
 		);
 	}
 
+	const s = settings();
+	/** Names the day a time in ms falls on, in the reader's time zone, as the date filter compares days. */
+	const dayOf = (ms: number) =>
+		bucketKey(new Date(ms), 'day', s.format.timeZone);
+
+	/** Keeps the days from bar `first`'s start to bar `last`'s end, dragged across the bars. */
+	function setDays(first: number, last: number) {
+		if (!bins) return;
+		const dates = current?.kind === 'dates' ? current : undefined;
+		onchange({
+			kind: 'dates',
+			from: dayOf(bins.edges[first]),
+			to: dayOf(bins.edges[last + 1] - 1),
+			except: dates?.except
+		});
+	}
+	/** Keeps the amounts from bar `first`'s start to bar `last`'s end; whole numbers stop one below the next. */
+	function setSpan(first: number, last: number) {
+		if (!bins) return;
+		const range = current?.kind === 'range' ? current : undefined;
+		const top = bins.edges[last + 1];
+		onchange({
+			kind: 'range',
+			min: bins.edges[first],
+			max: bins.discrete ? top - 1 : top,
+			except: range?.except
+		});
+	}
+	/** Gives the span the filter keeps in the bars' units: amounts, or ms for dates. */
+	const picked = $derived.by(() => {
+		if (current?.kind === 'range') return { lo: current.min, hi: current.max };
+		if (current?.kind === 'dates')
+			return {
+				lo: current.from ? Date.parse(current.from) : undefined,
+				hi: current.to ? Date.parse(current.to) + 86_399_999 : undefined
+			};
+		return undefined;
+	});
+	/** Writes bar `i`'s span and count, as the strip under the heading does. */
+	const barLabel = (i: number) =>
+		bins && edgeText ? binText(bins, i, edgeText, count) : '';
+
 	let exact = $state(
 		untrack(() => (current?.kind === 'match' ? current.exact : false))
 	);
@@ -224,6 +277,14 @@
 	</div>
 
 	{#if kind === 'measure'}
+		{#if bins}
+			<RangeBars
+				{bins}
+				{picked}
+				label={barLabel}
+				onpick={setSpan}
+			/>
+		{/if}
 		<div class="pair">
 			<input
 				class="form-control popup-field"
@@ -244,25 +305,29 @@
 			/>
 		</div>
 	{:else if kind === 'date'}
-		<div class="pair">
-			<input
-				class="form-control popup-field"
-				type="date"
-				aria-label={t('filter.from')}
+		{#if bins}
+			<RangeBars
+				{bins}
+				{picked}
+				label={barLabel}
+				onpick={setDays}
+			/>
+		{/if}
+		<div class="pair days">
+			<DateField
+				label={t('filter.from')}
 				min={days?.min}
 				max={days?.max}
-				value={current?.kind === 'dates' ? (current.from ?? '') : ''}
-				onchange={(e) => setDay('from', e.currentTarget.value)}
+				value={current?.kind === 'dates' ? current.from : undefined}
+				onchange={(day) => setDay('from', day ?? '')}
 			/>
 			<span class="dash">–</span>
-			<input
-				class="form-control popup-field"
-				type="date"
-				aria-label={t('filter.to')}
+			<DateField
+				label={t('filter.to')}
 				min={days?.min}
 				max={days?.max}
-				value={current?.kind === 'dates' ? (current.to ?? '') : ''}
-				onchange={(e) => setDay('to', e.currentTarget.value)}
+				value={current?.kind === 'dates' ? current.to : undefined}
+				onchange={(day) => setDay('to', day ?? '')}
 			/>
 		</div>
 	{:else if unique}
@@ -483,6 +548,10 @@
 			display: flex;
 			align-items: center;
 			gap: 0.5rem;
+			/* Each day field has a line under it saying what it read: the dash stays on the fields' text. */
+			&.days {
+				align-items: baseline;
+			}
 		}
 		.dash {
 			color: var(--color-muted);
