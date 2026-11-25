@@ -206,7 +206,7 @@ describe("a picture's columns in a folder's table", () => {
 		);
 		// The picture's own data, megabytes of it, isn't read.
 		const file = new Blob([
-			head as Uint8Array<ArrayBuffer>,
+			head,
 			new Uint8Array(5 * 1024 * 1024),
 			new Uint8Array([0xff, 0xd9])
 		]);
