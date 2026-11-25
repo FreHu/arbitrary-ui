@@ -374,20 +374,20 @@
 			{:else}
 				{@render icon()}
 			{/if}
+			{#if badge}
+				<span
+					class="tile-mark"
+					role="img"
+					aria-label={badge.text}
+					use:tooltip={badge.text}
+				>
+					<badge.Icon
+						class="tile-mark-icon"
+						aria-hidden="true"
+					/>
+				</span>
+			{/if}
 		</div>
-		{#if badge}
-			<span
-				class="tile-mark"
-				role="img"
-				aria-label={badge.text}
-				use:tooltip={badge.text}
-			>
-				<badge.Icon
-					class="tile-mark-icon"
-					aria-hidden="true"
-				/>
-			</span>
-		{/if}
 		{#if titleKey}
 			<div class="name">
 				{#if editing?.i === i && editing.edit.column === titleKey}
@@ -489,6 +489,7 @@
 			}
 		}
 		.glyph {
+			position: relative;
 			display: flex;
 			align-items: center;
 			justify-content: center;
@@ -501,12 +502,12 @@
 				stroke-width: 1.25;
 			}
 		}
-		/* What the tile is marked with (a folder that isn't there): in the tile's corner, clear of its icon, over the name's link so it can be hovered. */
+		/* What the tile is marked with (a folder that isn't there): just past its icon's top corner however wide the tile, over the name's link so it can be hovered. */
 		.tile-mark {
 			position: absolute;
 			z-index: 1;
-			top: 0.375rem;
-			right: 0.375rem;
+			top: 0;
+			left: 100%;
 			display: flex;
 			color: var(--color-warn);
 			& :global(.tile-mark-icon) {
@@ -519,13 +520,9 @@
 			height: 1.25rem;
 		}
 		/* Small tiles have little room beside their icon. */
-		.grid.small .tile-mark {
-			top: 0.25rem;
-			right: 0.25rem;
-			& :global(.tile-mark-icon) {
-				width: 0.75rem;
-				height: 0.75rem;
-			}
+		.grid.small .tile-mark :global(.tile-mark-icon) {
+			width: 0.75rem;
+			height: 0.75rem;
 		}
 		.name {
 			max-width: 100%;

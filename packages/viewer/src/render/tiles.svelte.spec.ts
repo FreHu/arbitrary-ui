@@ -159,6 +159,11 @@ describe('the tiles view', () => {
 		expect(tiles()[1].querySelector('[role=img]')).toBeNull();
 		// The badge's icon marks the tile; the folder's stays its glyph.
 		expect(tiles()[0].querySelectorAll('svg').length).toBe(2);
+		// At the icon's top corner, not the tile's: a wide tile (one to a line on a phone) keeps it there.
+		const glyph = tiles()[0].querySelector('.glyph')!.getBoundingClientRect();
+		const mark = badge!.getBoundingClientRect();
+		expect(Math.abs(mark.left - glyph.right)).toBeLessThan(1);
+		expect(Math.abs(mark.top - glyph.top)).toBeLessThan(1);
 	});
 
 	it('renames a tile in place, its name a field, as a table’s row', async () => {
