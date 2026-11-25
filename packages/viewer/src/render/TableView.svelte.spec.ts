@@ -356,8 +356,10 @@ describe('filters', () => {
 		await page.getByRole('button', { name: 'Filter Status' }).click();
 		const boxes = page.getByRole('dialog').getByRole('checkbox');
 		await boxes.nth(1).click();
-		expect(bodyRows().length).toBeLessThan(before);
-		await userEvent.keyboard('{Escape}');
+		// The table takes the filter when the menu closes, once for every box ticked.
+		expect(bodyRows()).toHaveLength(before);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => bodyRows().length).toBeLessThan(before);
 		const chip = page.getByRole('button', { name: /^Status:/ });
 		await expect.element(chip).toBeVisible();
 		await page
@@ -367,13 +369,38 @@ describe('filters', () => {
 		await expect.element(chip).not.toBeInTheDocument();
 	});
 
+	it('only keeps one value; a click outside applies it, Esc leaves the table as it was', async () => {
+		await show(orders);
+		const before = bodyRows().length;
+		const status = () =>
+			bodyRows().map(
+				(r) => r.querySelector('td[data-key="status"]')?.textContent
+			);
+		const shown = status()[0]!.trim();
+		await page.getByRole('button', { name: 'Filter Status' }).click();
+		await page.getByRole('button', { name: `Only “${shown}”` }).click();
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+		expect(bodyRows()).toHaveLength(before);
+
+		await page.getByRole('button', { name: 'Filter Status' }).click();
+		await page.getByRole('button', { name: `Only “${shown}”` }).click();
+		await userEvent.click(document.body, { position: { x: 5, y: 995 } });
+		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
+		await expect
+			.poll(() => new Set(status().map((s) => s?.trim())))
+			.toEqual(new Set([shown]));
+	});
+
 	it('empty only tells no field, null and "" apart; not empty keeps the rest', async () => {
 		// 80 customers: 9 without a phone field, 9 with null, 8 with "".
 		await show(customers);
 		await page.getByRole('button', { name: 'Filter Phone' }).click();
 		const dialog = page.getByRole('dialog');
 		await dialog.getByRole('checkbox', { name: /^Empty only/ }).click();
+		await userEvent.keyboard('{Enter}');
 		await expect.poll(range).toBe('1–25 of 26');
+		await page.getByRole('button', { name: 'Filter Phone' }).click();
 		// The kinds show once the filter is on, each with its count.
 		await dialog.getByRole('checkbox', { name: /^missing/ }).click();
 		await page
@@ -383,14 +410,16 @@ describe('filters', () => {
 				)!
 			)
 			.click();
-		await expect.poll(() => bodyRows().length).toBe(9);
 		// The last kind left can't be unticked: that would keep nothing.
 		await expect
 			.element(dialog.getByRole('checkbox', { name: /^null/ }))
 			.toBeDisabled();
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => bodyRows().length).toBe(9);
+		await page.getByRole('button', { name: 'Filter Phone' }).click();
 		await dialog.getByRole('checkbox', { name: /^Not empty only/ }).click();
+		await userEvent.keyboard('{Enter}');
 		await expect.poll(range).toBe('1–25 of 54');
-		await userEvent.keyboard('{Escape}');
 		await expect
 			.element(page.getByRole('button', { name: 'Phone: not empty' }))
 			.toBeVisible();
@@ -407,6 +436,7 @@ describe('filters', () => {
 			.getByRole('dialog')
 			.getByRole('checkbox', { name: /^Empty only/ })
 			.click();
+		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => bodyRows().length).toBe(10);
 		document.body.replaceChildren();
 		await show(rows, hintsOf('{ "amount": { "filter": "notEmpty" } }'));

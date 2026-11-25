@@ -345,6 +345,8 @@
 	"filter.notEmpty": "not empty",
 	"filter.notEmptyOnly": "Not empty only",
 	"filter.nullTitle": "The field is there, set to null",
+	"filter.only": "only",
+	"filter.onlyValue": "Only “{value}”",
 	"filter.searchValues": "Search {count, plural, one {{n} value} other {{n} values}}…",
 	"filter.selectAll": "Select all",
 	"filter.selectShown": "Select shown",

@@ -382,6 +382,8 @@ export interface MessageArgs {
 	'filter.notEmpty': never;
 	'filter.notEmptyOnly': never;
 	'filter.nullTitle': never;
+	'filter.only': never;
+	'filter.onlyValue': { value: string | number };
 	'filter.searchValues': { count: number; n: string | number };
 	'filter.selectAll': never;
 	'filter.selectShown': never;

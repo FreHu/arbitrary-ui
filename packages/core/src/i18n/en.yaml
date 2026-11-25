@@ -869,6 +869,11 @@ filter:
   notEmptyOnly: 'Not empty only'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
   nullTitle: 'The field is there, set to null'
+  # Link beside a value in the filter popup's list: unticks every other value, keeping only this one.
+  # Lower case: it reads after the value, as "paid · only".
+  only: 'only'
+  # Screen-reader name of the "only" link. {value} is the value, e.g. Only “paid”.
+  onlyValue: 'Only “{value}”'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
   searchValues: 'Search {count, plural, one {{n} value} other {{n} values}}…'

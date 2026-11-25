@@ -33,6 +33,8 @@ Large tables are split into pages.
 
 A column's right-click menu says what its values were read as, such as an identifier or a date, and when no two of them are the same. Such a column offers no total that would only count its rows, and no grouping unless it holds dates, which group by a period. An identifier offers no histogram either. Only the first 5,000 rows are read for this: in a longer table the menu says those are unique and keeps every option.
 
+A column's filter takes effect when you close it: click outside it or press Enter. Esc closes it and leaves the table as it was. So you can untick several values and the table redraws once. **only** beside a value unticks all the others.
+
 A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick rows and act on them together, **Show as code**, and filling the window with the table.
 
 The arrow keys work as in a file manager. Left and Right move between a toolbar's buttons. In a table, Up and Down move between rows, from a row's link or from the table itself, which Tab reaches; in a tree, Right opens a folder or steps into it, and Left closes it or steps out. Among tiles, all four arrows move from tile to tile. Expand all opens 32 levels at most: deeper than anyone reads, and opening more could freeze the page.

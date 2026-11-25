@@ -345,6 +345,8 @@
 	"filter.notEmpty": "neprázdne",
 	"filter.notEmptyOnly": "Len neprázdne",
 	"filter.nullTitle": "Pole tu je, s hodnotou null",
+	"filter.only": "len",
+	"filter.onlyValue": "Len „{value}“",
 	"filter.searchValues": "Hľadať v {count, plural, one {{n} hodnote} other {{n} hodnotách}}…",
 	"filter.selectAll": "Vybrať všetko",
 	"filter.selectShown": "Vybrať zobrazené",

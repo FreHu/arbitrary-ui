@@ -798,6 +798,11 @@ filter:
   notEmptyOnly: 'Len neprázdne'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
   nullTitle: 'Pole tu je, s hodnotou null'
+  # Link beside a value in the filter popup's list: unticks every other value, keeping only this one.
+  # Lower case: it reads after the value, as "paid · only".
+  only: 'len'
+  # Screen-reader name of the "only" link. {value} is the value, e.g. Only “paid”.
+  onlyValue: 'Len „{value}“'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
   searchValues: 'Hľadať v {count, plural, one {{n} hodnote} other {{n} hodnotách}}…'

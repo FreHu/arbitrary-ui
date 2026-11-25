@@ -803,6 +803,11 @@ filter:
   notEmptyOnly: 'Лише непорожні'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
   nullTitle: 'Поле є, зі значенням null'
+  # Link beside a value in the filter popup's list: unticks every other value, keeping only this one.
+  # Lower case: it reads after the value, as "paid · only".
+  only: 'лише'
+  # Screen-reader name of the "only" link. {value} is the value, e.g. Only “paid”.
+  onlyValue: 'Лише «{value}»'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
   searchValues: 'Шукати серед {count, plural, one {{n} значення} few {{n} значень} many {{n} значень} other {{n} значення}}…'

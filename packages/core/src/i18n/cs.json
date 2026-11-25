@@ -345,6 +345,8 @@
 	"filter.notEmpty": "neprázdné",
 	"filter.notEmptyOnly": "Jen neprázdné",
 	"filter.nullTitle": "Pole tu je, s hodnotou null",
+	"filter.only": "jen",
+	"filter.onlyValue": "Jen „{value}“",
 	"filter.searchValues": "Hledat v {count, plural, one {{n} hodnotě} other {{n} hodnotách}}…",
 	"filter.selectAll": "Vybrat vše",
 	"filter.selectShown": "Vybrat zobrazené",

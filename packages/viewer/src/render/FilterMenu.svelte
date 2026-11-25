@@ -32,8 +32,8 @@
 		unique,
 		empties,
 		format,
-		current,
-		onchange,
+		current: applied,
+		onchange: apply,
 		onclose
 	}: {
 		/** Counts the column's empty cells by kind, and the filled ones. */
@@ -56,10 +56,34 @@
 		/** Writes a value as the column shows it. */
 		format: (v: ValueCount) => string;
 		current: ColumnFilter | undefined;
-		/** `undefined` removes the filter. */
+		/** Sets the filter once the menu closes; `undefined` removes it. */
 		onchange: (f: ColumnFilter | undefined) => void;
 		onclose: () => void;
 	} = $props();
+
+	/**
+	 * Holds the filter as edited here. The table takes it when the menu closes, so unticking five
+	 * values filters the rows once, not five times. Esc closes without it.
+	 */
+	let current = $state(untrack(() => applied));
+	const onchange = (f: ColumnFilter | undefined) => (current = f);
+	let cancelled = false;
+	function close() {
+		if (!cancelled && current !== applied) apply(current);
+		onclose();
+	}
+	function keys(e: KeyboardEvent) {
+		if (e.key === 'Escape') cancelled = true;
+		// Enter in the box of terms starts a new line; anywhere else it applies.
+		else if (
+			e.key === 'Enter'
+			&& !(e.target instanceof HTMLTextAreaElement)
+			&& !(e.target instanceof HTMLButtonElement)
+		) {
+			e.preventDefault();
+			close();
+		}
+	}
 
 	const count = countFormatter();
 
@@ -174,10 +198,11 @@
 	role="dialog"
 	aria-label={t('filter.title', { column: label })}
 	tabindex="-1"
+	onkeydowncapture={keys}
 	use:floating={{
 		x,
 		y,
-		onclose,
+		onclose: close,
 		focus: 'input'
 	}}
 	class="au-filter popup popup-form filter"
@@ -188,8 +213,11 @@
 		</span>
 		<button
 			class="link small"
-			disabled={!current}
-			onclick={() => onchange(undefined)}
+			disabled={!current && !applied}
+			onclick={() => {
+				onchange(undefined);
+				close();
+			}}
 		>
 			{t('filter.clear')}
 		</button>
@@ -333,6 +361,15 @@
 						</span>
 						<span class="hint count">{v.count}</span>
 					</label>
+					<button
+						class="link small only"
+						aria-label={t('filter.onlyValue', {
+							value: v.key === '' ? t('common.empty') : format(v)
+						})}
+						onclick={() => onchange(selectShown(undefined, allKeys, [v.key]))}
+					>
+						{t('filter.only')}
+					</button>
 				</li>
 			{:else}
 				<li class="hint none">
@@ -483,6 +520,34 @@
 				&:hover {
 					background-color: var(--color-tint);
 				}
+			}
+		}
+		.values li {
+			position: relative;
+			display: flex;
+			align-items: center;
+			& .value {
+				flex: 1;
+				min-width: 0;
+			}
+		}
+		.only {
+			padding-inline: 0.5rem;
+		}
+		/* With a pointer: over the count, while the pointer or the keyboard is on its line. */
+		@media (hover: hover) {
+			.only {
+				position: absolute;
+				inset-block: 0;
+				right: 0.25rem;
+				background-color: var(--color-tint);
+				opacity: 0;
+				&:focus-visible {
+					opacity: 1;
+				}
+			}
+			.values li:hover .only {
+				opacity: 1;
 			}
 		}
 		.name {

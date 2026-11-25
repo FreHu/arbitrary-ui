@@ -106,7 +106,7 @@ describe('a table from the keyboard', () => {
 		});
 	});
 
-	it('Enter on the funnel opens the filter in its search box; a filter set by keys, Esc puts focus back on the funnel', async () => {
+	it('Enter on the funnel opens the filter in its search box; Enter applies what keys set, Esc drops it and puts focus back on the funnel', async () => {
 		await show(orders);
 		const funnel = () =>
 			heading('City').querySelector<HTMLButtonElement>('.au-th-filter');
@@ -122,11 +122,19 @@ describe('a table from the keyboard', () => {
 		await userEvent.keyboard('{Tab}{Tab}');
 		expect(focused()?.textContent?.trim()).toBe('Clear shown');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(city).not.toContain('Vienna');
-
+		// Esc: the table as it was.
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => dialog.query()).toBeNull();
 		expect(focused()).toBe(funnel());
+		expect(city()).toContain('Vienna');
+
+		// Enter in the search box: the table takes the filter.
+		await userEvent.keyboard('{Enter}');
+		await expect.element(dialog).toBeVisible();
+		await userEvent.keyboard('Vienna{Tab}{Tab}{Enter}');
+		await userEvent.keyboard('{Shift>}{Tab}{Tab}{/Shift}{Enter}');
+		await expect.poll(() => dialog.query()).toBeNull();
+		await expect.poll(city).not.toContain('Vienna');
 	});
 
 	it('Shift+F10 on a cell’s button opens the cell’s menu; Esc closes it, focus back on the button', async () => {

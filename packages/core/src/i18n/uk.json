@@ -345,6 +345,8 @@
 	"filter.notEmpty": "непорожні",
 	"filter.notEmptyOnly": "Лише непорожні",
 	"filter.nullTitle": "Поле є, зі значенням null",
+	"filter.only": "лише",
+	"filter.onlyValue": "Лише «{value}»",
 	"filter.searchValues": "Шукати серед {count, plural, one {{n} значення} few {{n} значень} many {{n} значень} other {{n} значення}}…",
 	"filter.selectAll": "Вибрати всі",
 	"filter.selectShown": "Вибрати показані",
