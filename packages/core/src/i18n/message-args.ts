@@ -689,9 +689,8 @@ export interface MessageArgs {
 	'structure.textOf': { count: number; n: string | number };
 	'structure.unnamed': never;
 	'structure.unnamedTitle': never;
-	'structure.usedBy': { count: number; n: string | number };
 	'structure.usedByHeading': { count: number; n: string | number };
-	'structure.usedByTitle': never;
+	'structure.usedByTitle': { count: number; n: string | number };
 	'structure.zoomIn': never;
 	'structure.zoomOut': never;
 	'table.before': never;

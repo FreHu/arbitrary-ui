@@ -1398,11 +1398,10 @@ structure:
   modeData: 'Data'
   # Tooltip on it.
   modeDataTitle: 'One box for each object, opened one at a time; a reference leads to what it points to'
-  # On a box of the data, a link: how many places ({n}) refer to the object the box draws.
-  usedBy: '{count, plural, one {used by {n}} other {used by {n}}}'
-  # Tooltip on it.
-  usedByTitle: 'The places that refer to this; pick one to draw it beside'
-  # Heading of the menu it opens, listing those places.
+  # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
+  # draws. Its screen-reader name and tooltip; a click lists those places.
+  usedByTitle: '{count, plural, one {{n} place refers to this; pick it to draw it beside this} other {{n} places refer to this; pick one to draw it beside this}}'
+  # Heading of the menu it opens, listing those places; also the screen-reader name of the count beside each name in Go to…
   usedByHeading: '{count, plural, one {{n} place refers to this} other {{n} places refer to this}}'
   # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
   # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.

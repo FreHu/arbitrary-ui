@@ -291,7 +291,11 @@ describe('StructureView', () => {
 			await expect.poll(() => rowEl('responses', 'schema')).toBeTruthy();
 			// Objects that are only a reference draw no box: their row says where they point.
 			const schemaRow = rowEl('responses', 'schema')!;
-			expect(schemaRow.textContent).toContain('refers to “schemas”');
+			// An arrow and the name shown; the words are the button's name.
+			const link = schemaRow.querySelector('button')!;
+			expect(link.textContent?.trim()).toBe('schemas');
+			expect(link.querySelector('.ref-icon')).not.toBeNull();
+			expect(link.getAttribute('aria-label')).toBe('refers to “schemas”');
 			expect(boxKeys()).not.toContain('schema');
 			expect(rowEl('responses', 'other')!.textContent).toContain(
 				'refers to other files'
@@ -338,9 +342,9 @@ describe('StructureView', () => {
 			await press('{ArrowRight}');
 			await expect.poll(selection).toBe('get head');
 			await press('{ArrowDown}');
-			expect(rowEl('get', 'schema')!.textContent).toContain(
-				'refers to “Order”'
-			);
+			const toOrder = rowEl('get', 'schema')!.querySelector('button')!;
+			expect(toOrder.textContent?.trim()).toBe('Order');
+			expect(toOrder.getAttribute('aria-label')).toBe('refers to “Order”');
 			// Right opens the object it points to beside it; one value says itself.
 			await press('{ArrowRight}');
 			await expect.poll(selection).toBe('Order head');
@@ -348,7 +352,10 @@ describe('StructureView', () => {
 
 			// Two places refer to Order: its header lists them, and a pick draws one beside it.
 			const usedBy = headEl('Order')!.querySelector<HTMLElement>('.used-by')!;
-			expect(usedBy.textContent?.trim()).toBe('used by 2');
+			expect(usedBy.textContent?.trim()).toBe('2');
+			expect(usedBy.getAttribute('aria-label')).toBe(
+				'2 places refer to this; pick one to draw it beside this'
+			);
 			usedBy.click();
 			await expect.element(page.getByRole('menu')).toBeVisible();
 			await settled();
@@ -416,7 +423,11 @@ describe('StructureView', () => {
 			// The diagram starts at Customer, selected, and its references lead out from there.
 			await expect.poll(boxKeys).toEqual(['Customer']);
 			await expect.poll(selection).toBe('Customer head');
-			expect(headEl('Customer')!.textContent).toContain('used by 1');
+			expect(
+				headEl('Customer')!
+					.querySelector('.used-by')!
+					.getAttribute('aria-label')
+			).toBe('1 place refers to this; pick it to draw it beside this');
 
 			goTo().click();
 			await expect.element(page.getByRole('dialog')).toBeVisible();

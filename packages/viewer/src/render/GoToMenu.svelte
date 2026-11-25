@@ -4,6 +4,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { pathPattern } from '@arbitrary-ui/core/infer/hints';
 	import type { Place, RefTargetPlace } from './data-layout';
+	import IconUsedBy from '~icons/lucide/arrow-left';
 
 	let {
 		x,
@@ -98,8 +99,18 @@
 					onclick={() => pick(x.place)}
 				>
 					<span class="name">{x.name}</span>
-					<span class="hint count">
-						{t('structure.usedBy', { count: x.count, n: format(x.count) })}
+					<!-- How many places refer to it: an arrow and the count, as on its box. -->
+					<span
+						class="hint count"
+						aria-label={t('structure.usedByHeading', {
+							count: x.count,
+							n: format(x.count)
+						})}
+					>
+						<IconUsedBy
+							class="icon"
+							aria-hidden="true"
+						/>{format(x.count)}
 					</span>
 					<span class="hint path">{pathPattern(x.place)}</span>
 				</button>
@@ -182,6 +193,14 @@
 		}
 		.count {
 			font-variant-numeric: tabular-nums;
+			& :global(.icon) {
+				/* In the line of text, not above it: the reset makes an svg a block. */
+				display: inline-block;
+				width: 0.75rem;
+				height: 0.75rem;
+				margin-inline-end: 0.25rem;
+				vertical-align: -0.125rem;
+			}
 		}
 		.none {
 			padding: 0.25rem 0.5rem;

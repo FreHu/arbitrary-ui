@@ -44,6 +44,8 @@
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
+	import IconRefersTo from '~icons/lucide/arrow-right';
+	import IconUsedBy from '~icons/lucide/arrow-left';
 	import {
 		BOX_WIDTH,
 		HEADER_HEIGHT,
@@ -1200,6 +1202,14 @@
 	{/each}
 {/snippet}
 
+<!-- Where a reference points: an arrow and the name of what it leads to, and how many other places, if any; the control's label says it in words. -->
+{#snippet pointsTo(name: string, more = 0)}
+	<IconRefersTo
+		class="icon ref-icon"
+		aria-hidden="true"
+	/>{name}{#if more}<span class="more">+{n(more)}</span>{/if}
+{/snippet}
+
 <!-- How many values the row or header stands for break the schema: its check's errors there. -->
 {#snippet breakCount(count: number)}
 	<span
@@ -1328,15 +1338,20 @@
 						</span>
 						{#if referrers.length}
 							<!-- What refers to this object: a menu of those places, each drawn beside it when picked. -->
+							{@const said = t('structure.usedByTitle', {
+								count: referrers.length,
+								n: n(referrers.length)
+							})}
 							<button
 								class="link aside used-by"
-								use:tooltip={t('structure.usedByTitle')}
+								aria-label={said}
+								use:tooltip={said}
 								onclick={(e) => openUsedBy(e, box, referrers)}
 							>
-								{t('structure.usedBy', {
-									count: referrers.length,
-									n: n(referrers.length)
-								})}
+								<IconUsedBy
+									class="icon ref-icon"
+									aria-hidden="true"
+								/>{n(referrers.length)}
 							</button>
 						{/if}
 						{#if forms}
@@ -1387,10 +1402,11 @@
 									<!-- References: goes to the box they point to, as Right does. -->
 									<button
 										class="link jump"
+										aria-label={refText(refs)}
 										use:tooltip={refTip(refs)}
 										onclick={() => inBackground(followRef(refs, selected))}
 									>
-										{refText(refs)}
+										{@render pointsTo(refs.to[0].name, refs.to.length - 1)}
 									</button>
 								{:else if refs}
 									<span
@@ -1404,14 +1420,17 @@
 									<!-- Recursion: points to the box it repeats, and brings it into view. -->
 									<button
 										class="link jump"
+										aria-label={row.target && refersTo(row.target.name)}
 										use:tooltip={row.target
 											? targetTip(row.target)
 											: summary(row.field, row.key || box.key)}
 										onclick={() => show(target)}
 									>
-										{row.target
-											? refersTo(row.target.name)
-											: t('structure.sameAs', { name: target.key ?? '$' })}
+										{#if row.target}
+											{@render pointsTo(row.target.name)}
+										{:else}
+											{t('structure.sameAs', { name: target.key ?? '$' })}
+										{/if}
 									</button>
 								{:else if row.closed || row.child !== undefined}
 									{@const shape = row.closed ?? boxes[row.child!].shape}
@@ -1419,15 +1438,18 @@
 									<button
 										class="link jump"
 										aria-expanded={!row.closed}
+										aria-label={row.target && refersTo(row.target.name)}
 										use:tooltip={row.target
 											? targetTip(row.target)
 											: summary(row.field, row.key || box.key)}
 										onclick={() =>
 											row.closed ? open.add(shape) : open.delete(shape)}
 									>
-										{row.target
-											? refersTo(row.target.name)
-											: summary(row.field, row.key || box.key)}
+										{#if row.target}
+											{@render pointsTo(row.target.name)}
+										{:else}
+											{summary(row.field, row.key || box.key)}
+										{/if}
 									</button>
 								{:else if row.target}
 									<!-- A reference to another file, or to a place this one doesn't have: named, leading nowhere. -->
@@ -1985,6 +2007,19 @@
 		.zoom-button :global(.icon) {
 			width: 0.875rem;
 			height: 0.875rem;
+		}
+		/* The arrow of "refers to" and "used by": the size of the text, before it. */
+		.structure :global(.ref-icon) {
+			/* In the line of text, not above it: the reset makes an svg a block. */
+			display: inline-block;
+			width: 0.875rem;
+			height: 0.875rem;
+			margin-inline-end: 0.25rem;
+			vertical-align: -0.125rem;
+		}
+		.more {
+			margin-inline-start: 0.375rem;
+			color: var(--color-muted);
 		}
 		.au-structure-flash {
 			animation: au-structure-flash 1.6s ease-out;

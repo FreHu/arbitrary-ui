@@ -28,7 +28,7 @@ Click a field in the structure to select it, then move with the keyboard:
 
 - **Up** and **Down** move through its box.
 - **Right** follows the field's line to the box it leads to, opening it if it is closed. **Left** goes back.
-- On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. The field says which box that is, and a click on it goes there too.
+- On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. An arrow → before the box's name says where they point, and a click on it goes there too.
 - **Enter** opens or closes what the field holds. **Alt+Enter** does what Alt+click does.
 
 With a schema, the structure's **Schema** button lays the schema over it ([customizing.md](customizing.md#the-schema-over-the-structure)).
@@ -36,7 +36,7 @@ With a schema, the structure's **Schema** button lays the schema over it ([custo
 The diagram draws either the structure or the data, by its **Structure** and **Data** buttons:
 
 - **Structure** draws one box for each kind of object, with every list's items merged into it.
-- **Data** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to says how many places do; pick one to draw it beside the box.
+- **Data** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to shows an arrow ← and how many places do; click it and pick one to draw it beside the box.
 
 In the data, **Go to…** lists every object something refers to, the most referred to first. Type to narrow the list by name, and pick one to start the diagram there instead of at the top of the file. Search then looks inside that object only. The list's first line takes you back to the top.
 
