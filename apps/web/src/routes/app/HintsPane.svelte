@@ -7,7 +7,7 @@
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { load, save } from '@arbitrary-ui/core/input/storage';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
-	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
+	import CodeEditor from '#web/editor/CodeEditor.svelte';
 	import { HINTS_URI } from '#web/editor/uris.ts';
 	import EditorPlaceholder from './EditorPlaceholder.svelte';
 	import HintReference from './HintReference.svelte';
@@ -25,7 +25,7 @@
 		/** Holds the hints file's text. */
 		text: string;
 		/** Holds the editor, for the tab's Format button. */
-		editor?: MonacoEditor;
+		editor?: CodeEditor;
 		dark: boolean;
 		look: string;
 		/** Shows the reference beside the hints. */
@@ -67,7 +67,7 @@
 	style:--reference="{share}%"
 >
 	<div class="hints-editor">
-		<MonacoEditor
+		<CodeEditor
 			bind:this={editor}
 			share="hints"
 			bind:value={text}

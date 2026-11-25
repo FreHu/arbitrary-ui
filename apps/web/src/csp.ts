@@ -8,7 +8,7 @@ import type { Config } from '@sveltejs/kit/vite';
 export const CSP_DIRECTIVES: NonNullable<Config['csp']>['directives'] = {
 	'default-src': ['self'],
 	'script-src': ['self'],
-	// Svelte's style: directives, Monaco, and the CSS tab all write inline styles.
+	// Svelte's style: directives, the code editor and the CSS tab all write inline styles.
 	'style-src': ['self', 'unsafe-inline'],
 	'img-src': ['self', 'data:', 'blob:', 'https:'],
 	'media-src': ['self', 'data:', 'blob:', 'https:'],

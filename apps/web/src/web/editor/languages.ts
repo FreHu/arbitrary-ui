@@ -1,11 +1,11 @@
-/** Lists the languages the editor highlights; the build keeps Monaco's support for these only. */
+/** Lists the languages the editor colours. */
 export const EDITOR_LANGUAGES = [
 	'json',
 	'yaml',
 	'xml',
 	'css',
 	'markdown',
-	// For markdown's ```sql blocks: Monaco colours a fenced block only in a language it has.
+	// SQL files, shown as their text.
 	'sql'
 ] as const;
 

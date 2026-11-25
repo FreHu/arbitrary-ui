@@ -710,8 +710,8 @@ const HINT_PROPERTIES = {
 } satisfies Record<keyof Hint, object>;
 
 /**
- * Builds the JSON Schema for the hints editor, so Monaco can validate and autocomplete. It names what the
- * plugins installed when it is made offer: make it after installing them.
+ * Builds the JSON Schema for the hints editor, so it can check hints and offer them as you type.
+ * It names what the plugins installed when it is made offer: make it after installing them.
  */
 export const hintsSchema = () =>
 	withMarkdown({

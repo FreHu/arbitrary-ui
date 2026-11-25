@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- The editor loads with the app, takes the theme's colours, and types and selects well on a phone.
 - Markdown written in Arabic or Hebrew runs right to left, its list markers, quote bars and callouts on the right.
 - In an Arabic or Hebrew heading, the filter button no longer covers the sort arrows, and spacing in such cells sits on the right side.
 - Going to a search match in a tree opens the folders above it.

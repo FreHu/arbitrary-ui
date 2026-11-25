@@ -1,0 +1,346 @@
+<script
+	lang="ts"
+	module
+>
+	import {
+		Annotation,
+		Compartment,
+		EditorState,
+		Transaction,
+		type Text
+	} from '@codemirror/state';
+	import { EditorView, keymap } from '@codemirror/view';
+	import { isolateHistory } from '@codemirror/commands';
+
+	/** Holds the editors that edit one text, by their `share` key. */
+	const shared: Record<string, Set<EditorView>> = {};
+
+	/** Marks a change another editor of the same text made, with that text as a string. */
+	const fromPeer = Annotation.define<string>();
+	/** Marks a change that puts `value` in, with that text. */
+	const fromValue = Annotation.define<string>();
+
+	/** Sets the size above which lines don't wrap and new text replaces the old with no undo, which would keep a copy of it. */
+	const LARGE = 2_000_000;
+	/** Limits formatted pastes, in characters. */
+	const FORMAT_PASTE_LIMIT = 200_000;
+	const JSON_START = /^\s*[[{]/;
+
+	/**
+	 * Tells whether a text is too heavy to colour and check: large, or with a line too long for
+	 * colours to show anything useful. Both parse on the page: colouring the 20 MB example took
+	 * 1.2 s and checking it 0.3 s, 1 MB 68 and 16 ms (measured). A long line is parsed whole to
+	 * colour any of it.
+	 */
+	function weigh(doc: Text) {
+		const large = doc.length > 1_000_000;
+		let longLine = false;
+		if (!large && doc.length > 20_000) {
+			for (const lines = doc.iterLines(); !lines.next().done && !longLine;)
+				longLine = lines.value.length > 20_000;
+		}
+		return { large, longLine };
+	}
+
+	const wrapFor = (length: number) =>
+		length > LARGE ? [] : EditorView.lineWrapping;
+</script>
+
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { EditorLanguage } from './languages';
+	import { basics, jsonAssist, languageOf } from './codemirror';
+	import { forget, formatEdits } from './json-service';
+
+	let {
+		value = $bindable(''),
+		dark = false,
+		look,
+		language = 'json',
+		uri,
+		share,
+		onreveal,
+		oncursor
+	}: {
+		value?: string;
+		dark?: boolean;
+		/** Holds the page's theme and fonts, by any value that changes with them: the editor measures its text again. */
+		look?: string;
+		language?: EditorLanguage;
+		/** Sets the text's address; lets the JSON schema registered for it apply. */
+		uri?: string;
+		/** Editors with the same key edit one text; each keeps its own undo history. */
+		share?: string;
+		/** Is called on Alt+click or Alt+Enter, to show what's at this text offset elsewhere. */
+		onreveal?: (offset: number) => void;
+		/** Is called with the cursor's text offset, once it has rested after moving. */
+		oncursor?: (offset: number) => void;
+	} = $props();
+
+	/** Names the text for the JSON service: its problems and completion are kept per address. */
+	const address = $derived(
+		uri
+			?? `inmemory://arbitrary-ui/${share ?? Math.random().toString(36).slice(2)}.json`
+	);
+
+	let el: HTMLDivElement;
+	let view: EditorView | undefined;
+	const languageSlot = new Compartment();
+	const assistSlot = new Compartment();
+	const wrapSlot = new Compartment();
+	const darkSlot = new Compartment();
+	/** Remembers what the language slots hold, so they are filled again only when that changes. */
+	let configured = '';
+	/** Remembers the last text the editor and `value` agreed on, so changes are checked against it instead of reading the whole text. */
+	let synced: string | undefined;
+
+	/** Tells whether the text shows as plain text, with no colours or checks. */
+	function plainFor(doc: Text) {
+		const { large, longLine } = weigh(doc);
+		// Markdown's long lines (a query log's base64) are one paragraph to it: cheap to colour.
+		return large || (longLine && language !== 'markdown');
+	}
+
+	/** Lists the language slots' changes the text and language now call for, or none. */
+	function languageEffects(doc: Text) {
+		const plain = plainFor(doc);
+		const key = `${plain ? 'plaintext' : language}|${address}`;
+		if (key === configured) return [];
+		configured = key;
+		return [
+			languageSlot.reconfigure(plain ? [] : languageOf(language)),
+			assistSlot.reconfigure(
+				!plain && language === 'json' ? jsonAssist(address) : []
+			)
+		];
+	}
+
+	/** Reformats JSON by edits to its text, which keeps numbers JSON.parse would round. */
+	export function format() {
+		if (!view || language !== 'json' || plainFor(view.state.doc)) return;
+		const changes = formatEdits(address, view.state.doc);
+		if (changes.length)
+			view.dispatch({
+				changes,
+				annotations: isolateHistory.of('full'),
+				userEvent: 'format'
+			});
+	}
+
+	/** Selects text by offsets and scrolls it into the middle of the editor. */
+	export function select(start: number, end: number) {
+		if (!view) return;
+		// Called as the editor is shown, before it has noticed: the offsets are into the text now.
+		syncText();
+		const length = view.state.doc.length;
+		const anchor = Math.min(start, length);
+		const head = Math.min(end, length);
+		view.dispatch({
+			selection: { anchor, head },
+			effects: EditorView.scrollIntoView(anchor, { y: 'center' })
+		});
+		view.focus();
+	}
+
+	/** Applies transactions, passes edits to the other editors of the text, and reports them. */
+	function dispatched(trs: readonly Transaction[], v: EditorView) {
+		v.update(trs);
+		let changed = false;
+		let pasted = 0;
+		let moved = false;
+		for (const tr of trs) {
+			moved ||= !!tr.selection;
+			if (!tr.docChanged) continue;
+			const told = tr.annotation(fromPeer) ?? tr.annotation(fromValue);
+			if (told !== undefined) synced = told;
+			else changed = true;
+			if (tr.isUserEvent('input.paste'))
+				tr.changes.iterChanges(
+					(_a, _b, _c, _d, text) => (pasted += text.length)
+				);
+		}
+		const doc = v.state.doc;
+		if (trs.some((tr) => tr.docChanged)) {
+			// Before the next frame draws: a paste can turn the text heavy.
+			const effects = languageEffects(doc);
+			if (effects.length) v.dispatch({ effects });
+		}
+		if (changed) {
+			synced = doc.toString();
+			value = synced;
+		}
+		const peers = share ? shared[share] : undefined;
+		if (peers && peers.size > 1) {
+			const text = changed ? synced! : undefined;
+			for (const tr of trs) {
+				if (!tr.docChanged || tr.annotation(fromPeer) !== undefined) continue;
+				const told = text ?? tr.annotation(fromValue)!;
+				for (const peer of peers)
+					if (peer !== v)
+						peer.dispatch({
+							changes: tr.changes,
+							annotations: [
+								fromPeer.of(told),
+								Transaction.addToHistory.of(false)
+							]
+						});
+			}
+		}
+		// Format pasted JSON, but not big pastes, and not YAML pasted where the language hasn't
+		// followed it yet: the JSON formatter would mangle it.
+		if (
+			pasted
+			&& pasted <= FORMAT_PASTE_LIMIT
+			&& JSON_START.test(doc.sliceString(0, 4096))
+		)
+			queueMicrotask(format);
+		if (moved && oncursor) restCursor(v);
+	}
+
+	let rest: ReturnType<typeof setTimeout> | undefined;
+	/** Reports the cursor once it rests: holding an arrow key would look the path up on every line. */
+	function restCursor(v: EditorView) {
+		clearTimeout(rest);
+		rest = setTimeout(() => oncursor?.(v.state.selection.main.head), 200);
+	}
+
+	onMount(() => {
+		// Nothing renders from who shares a text: a plain Set.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const peers = share ? (shared[share] ??= new Set()) : undefined;
+		const other = peers?.values().next().value;
+		const doc = other ? other.state.doc : value;
+		const state = EditorState.create({
+			doc,
+			extensions: [
+				basics(),
+				languageSlot.of([]),
+				assistSlot.of([]),
+				wrapSlot.of(wrapFor(doc.length)),
+				darkSlot.of(EditorView.darkTheme.of(dark)),
+				onreveal
+					? [
+							EditorView.domEventHandlers({
+								mousedown(e, v) {
+									if (!e.altKey) return false;
+									const at = v.posAtCoords(e);
+									if (at !== null) onreveal(at);
+									return false;
+								}
+							}),
+							keymap.of([
+								{
+									key: 'Alt-Enter',
+									run: (v) => {
+										onreveal(v.state.selection.main.head);
+										return true;
+									}
+								}
+							])
+						]
+					: []
+			]
+		});
+		view = new EditorView({
+			state,
+			parent: el,
+			dispatchTransactions: dispatched
+		});
+		peers?.add(view);
+		const effects = languageEffects(view.state.doc);
+		if (effects.length) view.dispatch({ effects });
+		synced = view.state.doc.toString();
+		if (synced !== value) value = synced;
+		return () => {
+			clearTimeout(rest);
+			const v = view!;
+			view = undefined;
+			v.destroy();
+			if (peers) {
+				peers.delete(v);
+				if (peers.size) return;
+				delete shared[share!];
+			}
+			forget(address);
+		};
+	});
+
+	$effect(() => {
+		void language;
+		if (!view) return;
+		const effects = languageEffects(view.state.doc);
+		if (effects.length) view.dispatch({ effects });
+	});
+
+	$effect(() => {
+		const d = dark;
+		view?.dispatch({
+			effects: darkSlot.reconfigure(EditorView.darkTheme.of(d))
+		});
+	});
+
+	$effect(() => {
+		void look;
+		// After the page's own effects, which set the theme's fonts: the editor measures glyphs.
+		const frame = requestAnimationFrame(() => view?.requestMeasure());
+		return () => cancelAnimationFrame(frame);
+	});
+
+	/**
+	 * The editor takes up room on the page. A hidden one (its pane not shown) takes new text only
+	 * once shown: a file opened behind a full preview cost the page tens of milliseconds a switch
+	 * for an editor nobody saw, and several files passed through become one undo step.
+	 */
+	let shown = $state(false);
+	$effect(() => {
+		const ro = new ResizeObserver(([e]) => {
+			shown = e.contentRect.width > 0 && e.contentRect.height > 0;
+		});
+		ro.observe(el);
+		return () => ro.disconnect();
+	});
+	$effect(() => {
+		void value;
+		if (shown) syncText();
+	});
+
+	/** Puts `value` in the editor, unless it holds it already. */
+	function syncText() {
+		if (!view || value === synced) return;
+		const text = value;
+		synced = text;
+		const doc = view.state.doc;
+		// Another editor of the same text may have put it there already.
+		if (doc.length === text.length && doc.toString() === text) return;
+		view.dispatch({
+			changes: { from: 0, to: doc.length, insert: text },
+			selection: { anchor: 0 },
+			// One undo step; a large text not at all, which would keep a copy of what it replaced.
+			annotations: [
+				fromValue.of(text),
+				text.length > LARGE
+					? Transaction.addToHistory.of(false)
+					: isolateHistory.of('full')
+			],
+			effects: [
+				wrapSlot.reconfigure(wrapFor(text.length)),
+				EditorView.scrollIntoView(0)
+			]
+		});
+	}
+</script>
+
+<div
+	bind:this={el}
+	class="editor"
+></div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.editor {
+			width: 100%;
+			height: 100%;
+		}
+	}
+</style>

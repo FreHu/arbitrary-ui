@@ -2,14 +2,12 @@ import { defineConfig, searchForWorkspaceRoot } from 'vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { freezeSink } from '../../scripts/freeze-sink.ts';
-import { monacoSlim } from '../../scripts/monaco-slim.ts';
 import { appPlugins } from '../../scripts/vite-common.ts';
 import { CSP_DIRECTIVES } from './src/csp.ts';
-import { EDITOR_LANGUAGES } from './src/web/editor/languages.ts';
 
 export default defineConfig({
 	plugins: appPlugins({
-		before: [freezeSink(), monacoSlim(EDITOR_LANGUAGES)],
+		before: [freezeSink()],
 		framework: sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

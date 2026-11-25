@@ -8,7 +8,7 @@
 	import type { EditorLanguage } from '#web/editor/languages.ts';
 	import { exampleFile } from '#web/example-files.ts';
 	import PrintedName from '@arbitrary-ui/viewer/render/PrintedName.svelte';
-	import MonacoEditor from '#web/editor/MonacoEditor.svelte';
+	import CodeEditor from '#web/editor/CodeEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
 	import StatusBar from './StatusBar.svelte';
@@ -149,7 +149,7 @@
 	/** Holds an editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
 		tab = $state<Tab>('data');
-		of: Partial<Record<Tab, MonacoEditor>> = $state({});
+		of: Partial<Record<Tab, CodeEditor>> = $state({});
 		constructor(tab: Tab) {
 			this.tab = tab;
 		}
@@ -1345,8 +1345,8 @@
 						{t('app.makeSchema')}
 					</button>
 				{/if}
-				<!-- Monaco formats JSON only. -->
-				{#if !(tab === 'data' && (parsed.format !== 'json' || codeFile))}
+				<!-- The editor formats JSON only. -->
+				{#if tab !== 'css' && !(tab === 'data' && (parsed.format !== 'json' || codeFile))}
 					<button
 						onclick={() => pane.of[tab]?.format()}
 						class="icon-button format"
@@ -1358,7 +1358,7 @@
 			{/snippet}
 			{#snippet panel(id)}
 				{#if id === 'data'}
-					<MonacoEditor
+					<CodeEditor
 						bind:this={pane.of.data}
 						share="data"
 						bind:value={text}
@@ -1381,7 +1381,7 @@
 						theme={settings.theme}
 					/>
 				{:else if id === 'css'}
-					<MonacoEditor
+					<CodeEditor
 						bind:this={pane.of.css}
 						share="css"
 						bind:value={css}
@@ -1398,7 +1398,7 @@
 					{/if}
 				{:else if id === 'schema'}
 					<div class="schema">
-						<MonacoEditor
+						<CodeEditor
 							bind:this={pane.of.schema}
 							share="schema"
 							bind:value={schemaText}
@@ -1426,7 +1426,7 @@
 								locale={format.locale}
 							/>{/if}
 						<div class="labels-editor">
-							<MonacoEditor
+							<CodeEditor
 								bind:this={pane.of.labels}
 								share="labels"
 								bind:value={() => labels.text, (v) => labels.edit(v)}
@@ -1632,7 +1632,7 @@
 		// the status bar's box itself (the browser's find, for the words around the values).
 		if (key === 'f' && findable && findInput) {
 			const focused = document.activeElement;
-			if (focused === findInput || focused?.closest('.monaco-editor')) return;
+			if (focused === findInput || focused?.closest('.cm-editor')) return;
 			e.preventDefault();
 			findInput.focus();
 			findInput.select();

@@ -1,0 +1,118 @@
+import { expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { EditorView } from '@codemirror/view';
+import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
+import CodeEditor from './CodeEditor.svelte';
+import { HINTS_URI } from './uris';
+
+/** Finds the editor view rendered in a container. */
+const viewIn = (container: HTMLElement) => {
+	const el = container.querySelector<HTMLElement>('.cm-editor');
+	return el ? EditorView.findFromDOM(el) : null;
+};
+
+/** Types text at the cursor as a reader would. */
+const type = (view: EditorView, text: string) =>
+	view.dispatch(
+		view.state.update({
+			changes: { from: view.state.selection.main.head, insert: text },
+			userEvent: 'input.type'
+		})
+	);
+
+it('shows the value and gives back what is typed', async () => {
+	let value = '{}';
+	const { container } = await render(CodeEditor, {
+		get value() {
+			return value;
+		},
+		set value(v) {
+			value = v;
+		}
+	});
+	const view = viewIn(container)!;
+	expect(view.state.doc.toString()).toBe('{}');
+	view.dispatch({ selection: { anchor: 1 } });
+	type(view, '"a": 1');
+	expect(value).toBe('{"a": 1}');
+});
+
+it('a selection within the cursor’s line shows through its highlight', async () => {
+	const { container } = await render(CodeEditor, { value: '{"name": "Ada"}' });
+	container.style.setProperty('--color-ink', 'black');
+	container.style.setProperty('--color-subtle', '#eee');
+	const view = viewIn(container)!;
+	view.dispatch({ selection: { anchor: 10, head: 13 } });
+	await expect
+		.poll(() => container.querySelector('.cm-selectionBackground'))
+		.not.toBeNull();
+	// The selection is drawn behind the text: an opaque line would hide it.
+	const line = container.querySelector('.cm-activeLine')!;
+	expect(getComputedStyle(line).backgroundColor).toMatch(
+		/\/ 0?\.\d+\)$|rgba\(.*, 0?\.\d+\)$/
+	);
+});
+
+it('text set after a big document without line breaks is the text given', async () => {
+	const { container, rerender } = await render(CodeEditor, { value: '{}' });
+	const big = `[${'1,'.repeat(1_100_000)}1]`;
+	await rerender({ value: big });
+	await expect.poll(() => viewIn(container)?.state.doc.length).toBe(big.length);
+	await rerender({ value: '{\n\t"a": 1\n}' });
+	await expect
+		.poll(() => viewIn(container)?.state.doc.toString())
+		.toBe('{\n\t"a": 1\n}');
+});
+
+it('editors sharing a key edit one text', async () => {
+	const one = await render(CodeEditor, { value: '[]', share: 'spec' });
+	const two = await render(CodeEditor, { value: '[]', share: 'spec' });
+	const a = viewIn(one.container)!;
+	const b = viewIn(two.container)!;
+	a.dispatch({ selection: { anchor: 1 } });
+	type(a, '1');
+	expect(b.state.doc.toString()).toBe('[1]');
+	b.dispatch({ selection: { anchor: 2 } });
+	type(b, ', 2');
+	expect(a.state.doc.toString()).toBe('[1, 2]');
+});
+
+it('formatting keeps numbers JSON.parse would round', async () => {
+	const { container, component } = await render(CodeEditor, {
+		value: '{"id":12345678901234567890}'
+	});
+	component.format();
+	expect(viewIn(container)!.state.doc.toString()).toBe(
+		'{\n  "id": 12345678901234567890\n}'
+	);
+});
+
+it('the hints tab offers what the hints schema allows', async () => {
+	const { container } = await render(CodeEditor, {
+		value: '{ "amount": {  } }',
+		uri: HINTS_URI
+	});
+	const view = viewIn(container)!;
+	view.focus();
+	view.dispatch({ selection: { anchor: 14 } });
+	startCompletion(view);
+	await expect
+		.poll(() => currentCompletions(view.state).map((c) => c.label))
+		.toContain('format');
+});
+
+it('reports schema problems in the hints tab', async () => {
+	const { container } = await render(CodeEditor, {
+		value: '{ "amount": { "format": 5 } }',
+		uri: HINTS_URI
+	});
+	await expect
+		.poll(
+			() =>
+				container.querySelector('.cm-lintRange-error, .cm-lintRange-warning'),
+			{
+				timeout: 5000
+			}
+		)
+		.not.toBeNull();
+});

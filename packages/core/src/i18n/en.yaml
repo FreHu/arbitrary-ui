@@ -671,15 +671,6 @@ diff:
   # Tooltip of the Swap button.
   swapTitle: 'Compare the other way round: the second file before, the first after'
 
-# Code editor (Monaco) on the left of the page.
-editor:
-  # Placeholder shown while the code editor loads.
-  loading: 'Loading editor…'
-  # Shown in place of the code editor when its code didn't arrive.
-  loadFailed: "Couldn't load the editor: you may be offline, or the site was updated. Reload the page to try again"
-  # Item in the editor's right-click menu. A verb: scrolls the preview to what the cursor is on.
-  showInPreview: 'Show in preview'
-
 # Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
 # read.
 encoding:

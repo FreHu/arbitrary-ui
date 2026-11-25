@@ -91,20 +91,26 @@ function measure({
 			.slice(0, 3)
 			.map((v) => Math.round(v).toString(16).padStart(2, '0'))
 			.join('')}`;
+	/**
+	 * Tells whether an element shows text of its own that WCAG asks to be readable: not disabled,
+	 * not hidden, and not read by screen readers only (sr-only, SvelteKit's route announcer:
+	 * clipped to 1×1, never seen). Its own here: this function runs in the page, importing nothing.
+	 */
+	const showsText = (el: Element, s: CSSStyleDeclaration) => {
+		const own = [...el.childNodes].some(
+			(n) => n.nodeType === 3 && n.textContent!.trim()
+		);
+		const disabled =
+			(el as HTMLButtonElement).disabled || !!el.closest(':disabled');
+		const hidden =
+			s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0;
+		const r = el.getBoundingClientRect();
+		return own && !disabled && !hidden && r.width > 1 && r.height > 1;
+	};
 	const out: Finding[] = [];
 	for (const el of document.querySelectorAll('body *')) {
-		if (
-			![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())
-		)
-			continue;
-		if (el.closest('.monaco-editor')) continue; // Monaco's own theme
-		if ((el as HTMLButtonElement).disabled || el.closest(':disabled')) continue; // exempt in WCAG
 		const s = getComputedStyle(el);
-		if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity === 0)
-			continue;
-		const r = el.getBoundingClientRect();
-		// Read by screen readers only (sr-only, SvelteKit's route announcer): clipped to 1×1, never seen.
-		if (r.width <= 1 || r.height <= 1) continue;
+		if (!showsText(el, s)) continue;
 		const bg = backdrop(el);
 		const fg = over(rgba(s.color), bg);
 		const px = parseFloat(s.fontSize);

@@ -8,12 +8,8 @@ import { sayFailure } from '@arbitrary-ui/viewer/render/in-background';
 export function sayUnhandledFailures(): () => void {
 	const said = (e: PromiseRejectionEvent) => {
 		const r: unknown = e.reason;
-		// Monaco's cancelled work and aborted fetches aren't failures.
-		if (
-			r instanceof Error
-			&& (r.name === 'Canceled' || r.name === 'AbortError')
-		)
-			return;
+		// Aborted fetches aren't failures.
+		if (r instanceof Error && r.name === 'AbortError') return;
 		sayFailure(r);
 	};
 	window.addEventListener('unhandledrejection', said);

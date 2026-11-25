@@ -304,9 +304,6 @@ export interface MessageArgs {
 	'document.tooComplexNests': never;
 	'document.tooComplexRepeats': never;
 	'document.unclosedQuote': never;
-	'editor.loadFailed': never;
-	'editor.loading': never;
-	'editor.showInPreview': never;
 	'encoding.all': never;
 	'encoding.candidate': { confidence: string | number; encoding: string | number };
 	'encoding.candidateLang': { confidence: string | number; encoding: string | number; lang: string | number };

@@ -591,15 +591,6 @@ diff:
   # Tooltip of the Swap button.
   swapTitle: 'Porovnat obráceně: druhý soubor jako původní, první jako nový'
 
-# Code editor (Monaco) on the left of the page.
-editor:
-  # Placeholder shown while the code editor loads.
-  loading: 'Načítání editoru…'
-  # Shown in place of the code editor when its code didn't arrive.
-  loadFailed: 'Editor se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu'
-  # Item in the editor's right-click menu. A verb: scrolls the preview to what the cursor is on.
-  showInPreview: 'Zobrazit v náhledu'
-
 # Notice shown above the editor when a file is not UTF-8 text and the user can pick how it is
 # read.
 encoding:

@@ -1,0 +1,287 @@
+import {
+	autocompletion,
+	closeBrackets,
+	closeBracketsKeymap,
+	completionKeymap,
+	type CompletionContext,
+	snippet
+} from '@codemirror/autocomplete';
+import {
+	defaultKeymap,
+	history,
+	historyKeymap,
+	indentWithTab
+} from '@codemirror/commands';
+import { css } from '@codemirror/lang-css';
+import { json } from '@codemirror/lang-json';
+import { markdown } from '@codemirror/lang-markdown';
+import { sql } from '@codemirror/lang-sql';
+import { xml } from '@codemirror/lang-xml';
+import { yaml } from '@codemirror/lang-yaml';
+import {
+	bracketMatching,
+	foldGutter,
+	foldKeymap,
+	HighlightStyle,
+	indentOnInput,
+	indentUnit,
+	LanguageDescription,
+	syntaxHighlighting,
+	type LanguageSupport
+} from '@codemirror/language';
+import { linter, lintKeymap } from '@codemirror/lint';
+import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
+import { EditorState, type Extension } from '@codemirror/state';
+import {
+	drawSelection,
+	dropCursor,
+	EditorView,
+	highlightActiveLine,
+	highlightActiveLineGutter,
+	highlightSpecialChars,
+	hoverTooltip,
+	keymap,
+	lineNumbers
+} from '@codemirror/view';
+import { tags } from '@lezer/highlight';
+import type { EditorLanguage } from './languages';
+import { ASSIST_LIMIT, complete, hover, problems } from './json-service';
+
+/** Lists the languages a markdown file's fenced blocks are coloured in. */
+const FENCED = [
+	LanguageDescription.of({
+		name: 'JSON',
+		alias: ['jsonc', 'json5'],
+		support: json()
+	}),
+	LanguageDescription.of({ name: 'YAML', alias: ['yml'], support: yaml() }),
+	LanguageDescription.of({
+		name: 'XML',
+		alias: ['html', 'svg'],
+		support: xml()
+	}),
+	LanguageDescription.of({ name: 'CSS', support: css() }),
+	LanguageDescription.of({ name: 'SQL', support: sql() })
+];
+
+/** Gives each language the editor colours its support; plain text gets none. */
+export function languageOf(language: EditorLanguage): LanguageSupport | [] {
+	switch (language) {
+		case 'json':
+			return json();
+		case 'yaml':
+			return yaml();
+		case 'xml':
+			return xml();
+		case 'css':
+			return css();
+		case 'sql':
+			return sql();
+		case 'markdown':
+			return markdown({ codeLanguages: FENCED });
+		default:
+			return [];
+	}
+}
+
+/**
+ * Colours code by the page's roles (tokens.css), so it follows the theme and dark mode with no
+ * colour of its own: keys as the outline shows them, strings and numbers in the colours values take.
+ */
+const highlight = HighlightStyle.define([
+	{
+		tag: [tags.propertyName, tags.tagName, tags.heading],
+		color: 'var(--color-key)'
+	},
+	{ tag: tags.heading, fontWeight: '600' },
+	{
+		tag: [tags.string, tags.special(tags.string)],
+		color: 'var(--color-good-ink)'
+	},
+	{ tag: [tags.number, tags.integer, tags.float], color: 'var(--color-info)' },
+	{
+		tag: [
+			tags.bool,
+			tags.null,
+			tags.keyword,
+			tags.atom,
+			tags.definitionKeyword
+		],
+		color: 'var(--color-accent)'
+	},
+	{
+		tag: [tags.attributeName, tags.className, tags.labelName],
+		color: 'var(--color-warn)'
+	},
+	{
+		tag: [tags.comment, tags.meta, tags.processingInstruction],
+		color: 'var(--color-muted)'
+	},
+	{
+		tag: [tags.link, tags.url],
+		color: 'var(--color-accent)',
+		textDecoration: 'underline'
+	},
+	{ tag: tags.emphasis, fontStyle: 'italic' },
+	{ tag: tags.strong, fontWeight: '600' },
+	{ tag: tags.monospace, color: 'var(--color-ink-soft)' },
+	{ tag: tags.invalid, color: 'var(--color-bad)' }
+]);
+
+/** Paints the editor in the page's colours and fonts, read live from its custom properties. */
+const look = EditorView.theme({
+	'&': {
+		height: '100%',
+		fontSize: '13px',
+		backgroundColor: 'var(--color-surface)',
+		color: 'var(--color-ink)'
+	},
+	'&.cm-focused': { outline: 'none' },
+	'.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.45' },
+	'.cm-content': { caretColor: 'var(--color-accent-solid)' },
+	'.cm-cursor, .cm-dropCursor': {
+		borderLeftColor: 'var(--color-accent-solid)'
+	},
+	'&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
+		{
+			backgroundColor:
+				'color-mix(in oklab, var(--color-accent-line) 60%, transparent)'
+		},
+	'.cm-gutters': {
+		backgroundColor: 'var(--color-surface)',
+		color: 'var(--color-muted)',
+		border: 'none'
+	},
+	'.cm-activeLineGutter': {
+		color: 'var(--color-ink)',
+		backgroundColor: 'transparent'
+	},
+	// See-through: the selection is drawn on a layer behind the text, which an opaque line would cover.
+	'.cm-activeLine': {
+		backgroundColor: 'color-mix(in oklab, var(--color-ink) 3%, transparent)'
+	},
+	'.cm-selectionMatch': { backgroundColor: 'var(--color-tint)' },
+	'&.cm-focused .cm-matchingBracket': {
+		backgroundColor: 'var(--color-tint)',
+		outline: '1px solid var(--color-line-strong)'
+	},
+	'.cm-searchMatch': {
+		backgroundColor: 'var(--color-warn-tint, var(--color-tint))'
+	},
+	'.cm-searchMatch.cm-searchMatch-selected': {
+		backgroundColor: 'var(--color-accent-soft)'
+	},
+	'.cm-foldPlaceholder': {
+		backgroundColor: 'var(--color-tint)',
+		border: 'none',
+		color: 'var(--color-muted)'
+	},
+	'.cm-tooltip': {
+		backgroundColor: 'var(--color-surface)',
+		color: 'var(--color-ink)',
+		border: '1px solid var(--color-line)',
+		borderRadius: 'var(--radius-sm)',
+		boxShadow: 'var(--shadow-md)'
+	},
+	'.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+		backgroundColor: 'var(--color-accent-soft)',
+		color: 'var(--color-ink)'
+	},
+	'.cm-completionInfo, .cm-hover': {
+		maxWidth: '28rem',
+		padding: '0.25rem 0.5rem',
+		whiteSpace: 'pre-wrap',
+		fontFamily: 'var(--font-sans)'
+	},
+	'.cm-panels': {
+		backgroundColor: 'var(--color-subtle)',
+		color: 'var(--color-ink)'
+	},
+	'.cm-panels-bottom': { borderTop: '1px solid var(--color-line)' },
+	'.cm-textfield': {
+		backgroundColor: 'var(--color-surface)',
+		color: 'var(--color-ink)',
+		border: '1px solid var(--color-line)'
+	},
+	'.cm-button': {
+		backgroundImage: 'none',
+		backgroundColor: 'var(--color-surface)',
+		color: 'var(--color-ink)',
+		border: '1px solid var(--color-line)'
+	},
+	'.cm-diagnostic-error': { borderLeftColor: 'var(--color-bad)' },
+	'.cm-diagnostic-warning': { borderLeftColor: 'var(--color-warn)' }
+});
+
+/**
+ * Lists what every editor has: line numbers, folding, undo, find, bracket help, multiple cursors
+ * (Ctrl/Cmd+click), 2-space indents, the page's look.
+ */
+export function basics(): Extension {
+	return [
+		lineNumbers(),
+		highlightActiveLineGutter(),
+		highlightSpecialChars(),
+		history(),
+		foldGutter(),
+		drawSelection(),
+		dropCursor(),
+		EditorState.allowMultipleSelections.of(true),
+		indentOnInput(),
+		syntaxHighlighting(highlight),
+		bracketMatching(),
+		closeBrackets(),
+		autocompletion(),
+		highlightActiveLine(),
+		highlightSelectionMatches(),
+		EditorState.tabSize.of(2),
+		indentUnit.of('  '),
+		look,
+		keymap.of([
+			...closeBracketsKeymap,
+			...defaultKeymap,
+			...searchKeymap,
+			...historyKeymap,
+			...foldKeymap,
+			...completionKeymap,
+			...lintKeymap,
+			indentWithTab
+		])
+	];
+}
+
+/**
+ * Adds JSON's checks under an address: problems as you type, and the schema's completion and
+ * hovers where one applies (the hints tab's, or a JSON Schema's own drafts). Long texts get
+ * problems only: completion and hovers parse the whole text on each use.
+ */
+export function jsonAssist(uri: string): Extension {
+	// One source and one list for the editor's life: completion drops a pending answer from a
+	// source it doesn't recognise as the one it asked.
+	const data = [
+		{
+			autocomplete: (ctx: CompletionContext) =>
+				ctx.state.doc.length > ASSIST_LIMIT
+					? null
+					: complete(uri, ctx.state.doc, ctx.pos, (t) => snippet(t))
+		}
+	];
+	return [
+		linter((view) => problems(uri, view.state.doc)),
+		EditorState.languageData.of(() => data),
+		hoverTooltip(async (view, pos) => {
+			if (view.state.doc.length > ASSIST_LIMIT) return null;
+			const found = await hover(uri, view.state.doc, pos);
+			if (!found) return null;
+			return {
+				pos: found.from,
+				end: found.to,
+				create: () => {
+					const dom = document.createElement('div');
+					dom.textContent = found.text;
+					return { dom };
+				}
+			};
+		})
+	];
+}

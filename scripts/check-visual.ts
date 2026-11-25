@@ -67,16 +67,15 @@ interface Shot {
 }
 
 /**
- * Turns off everything that moves on its own: animations, transitions, carets, and Monaco's scrollbar
- * sliders, which show for a while after the editor scrolls and are caught on or off at random.
+ * Turns off everything that moves on its own: animations, transitions, carets, and the code editor's
+ * blinking cursor, caught on or off at random.
  */
 const STILL_CSS = `*, *::before, *::after {
 	animation: none !important;
 	transition: none !important;
 	caret-color: transparent !important;
 }
-.monaco-editor .cursors-layer,
-.monaco-scrollable-element > .scrollbar > .slider { visibility: hidden !important; }`;
+.cm-cursorLayer { visibility: hidden !important; }`;
 
 /** Matches a file the examples' lists take as an example; a sidecar beside one is none. */
 const EXAMPLE_FILE = /\.(?:json|yaml|csv|tsv|log|jsonl|ndjson|xml|md)$/;

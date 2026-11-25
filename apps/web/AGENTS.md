@@ -50,9 +50,11 @@ running + building: [docs/development.md](../../docs/development.md).
 
 **Editor (`src/web/editor/`)**
 
-- Monaco setup, workers, hints schema validation: `monaco.ts`. component: `MonacoEditor.svelte`.
-  - document over ~1 MB or with very long lines -> plain text, no per-bracket decorations - JSON worker froze the page for seconds on them.
-- languages Monaco ships: `languages.ts`. hints tab's model address: `uris.ts` (apart from `monaco.ts` -> page can name it without loading Monaco).
+- CodeMirror 6. component: `CodeEditor.svelte` (editors with one `share` key edit one text, each with its own undo).
+  - what every editor has, languages, colours from the page's roles: `codemirror.ts`. languages it colours: `languages.ts`.
+  - JSON problems, hints-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
+  - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks - colouring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s).
+  - formats JSON only: the CSS tab has no Format button.
 
 **Other app parts**
 
@@ -78,7 +80,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - `download.ts` fetches built files + saves a page.
   - `runtime-files.ts` names them for the build, the app, the size check.
   - `static/export/` = build output, gitignored.
-- `vite.config.ts`: plugins (licences, freeze sink, slim Monaco, icons), CSP, port 5317.
+- `vite.config.ts`: plugins (licences, freeze sink, icons), CSP, port 5317.
 
 ## Rules here
 
