@@ -710,26 +710,36 @@ export const toCsv = (
 	columns: readonly ColumnKey[],
 	headers: readonly Label[],
 	rows: Row[]
-) => delimited(columns, headers, rows, csvField, ',', '\r\n');
+) => delimited(columns, headers, rows, csvCell, ',', '\r\n');
 
 /** Writes rows of values as RFC 4180 CSV, the first row the header, written as toCsv writes a table. */
 export const rowsToCsv = (rows: readonly (readonly unknown[])[]) =>
-	`${rows.map((r) => line(r, csvField, ',')).join('\r\n')}\r\n`;
+	`${rows.map((r) => line(r, csvCell, ',')).join('\r\n')}\r\n`;
+
+/**
+ * Writes a value as a CSV field: a missing value as an empty field, an empty string as `""`, so the
+ * two read back apart, as PostgreSQL writes them (`COPY … CSV`).
+ */
+function csvCell(v: unknown): string {
+	if (v === null || v === undefined) return '';
+	if (v === '') return '""';
+	return csvField(exportText(v));
+}
 
 function delimited(
 	columns: readonly ColumnKey[],
 	headers: readonly string[],
 	rows: Row[],
-	field: (s: string) => string,
+	cell: (v: unknown) => string,
 	separator: string,
 	eol: string
 ): string {
-	const lines = [line(headers, field, separator)];
+	const lines = [line(headers, cell, separator)];
 	for (const row of rows)
 		lines.push(
 			line(
 				columns.map((c) => row.cells[c]),
-				field,
+				cell,
 				separator
 			)
 		);
@@ -738,9 +748,9 @@ function delimited(
 
 const line = (
 	values: readonly unknown[],
-	field: (s: string) => string,
+	cell: (v: unknown) => string,
 	separator: string
-) => values.map((v) => field(exportText(v))).join(separator);
+) => values.map(cell).join(separator);
 
 /**
  * Writes a cell for an exported file: its raw text, and `-0` as the data has it (`String(-0)` is
@@ -779,7 +789,7 @@ export const toTsv = (
 		columns,
 		headers,
 		rows,
-		(s) => s.replace(/[\t\r\n]+/g, ' '),
+		(v) => exportText(v).replace(/[\t\r\n]+/g, ' '),
 		'\t',
 		'\n'
 	);

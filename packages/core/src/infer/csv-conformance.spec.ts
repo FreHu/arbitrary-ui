@@ -495,16 +495,13 @@ describe('writing', () => {
 		).toBe('A,B,C,D\r\n"x,y","say ""hi""","two\nlines"," pad "\r\n');
 	});
 
-	it.fails(
-		'writes an empty string as "" and a missing value as nothing, as PostgreSQL does',
-		() => {
-			expect(
-				toCsv(cols('a', 'b', 'c'), labels('A', 'B', 'C'), [
-					{ key: 0, cells: { a: '', b: null } }
-				])
-			).toBe('A,B,C\r\n"",,\r\n');
-		}
-	);
+	it('writes an empty string as "" and a missing value as nothing, as PostgreSQL does', () => {
+		expect(
+			toCsv(cols('a', 'b', 'c'), labels('A', 'B', 'C'), [
+				{ key: 0, cells: { a: '', b: null } }
+			])
+		).toBe('A,B,C\r\n"",,\r\n');
+	});
 
 	it('a formula is written as it is', () => {
 		expect(
