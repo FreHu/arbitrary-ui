@@ -76,7 +76,7 @@ describe('StructureView', () => {
 			createdAt: 'date',
 			lastLoginAt: 'date',
 			favoriteColor: 'colour',
-			roles: 'chip',
+			roles: 'list',
 			address: 'object',
 			orders: 'list',
 			// The amount read beside its currency.

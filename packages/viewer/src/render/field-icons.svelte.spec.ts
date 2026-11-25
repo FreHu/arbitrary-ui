@@ -38,7 +38,7 @@ const EXPECTED = {
 	currency: 'chip',
 	deliveryTime: 'duration',
 	customer: 'object',
-	tags: 'chip'
+	tags: 'list'
 };
 
 /** Reads, per field in `within`, the kind its icon shows. */

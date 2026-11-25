@@ -129,8 +129,9 @@ function primitiveKind(
 
 /**
  * Finds the kind of a field merged over every place it occurs (core's structure): by its first value, read
- * in the object it sat in, as fieldKind reads one. A list of plain values reads as that list
- * (chips, most often), a list of objects as a list. Undefined where every value is empty.
+ * in the object it sat in, as fieldKind reads one. A list of plain values reads as the preview reads
+ * that list (a list, its words shown as chips or not), a list of objects as a list. Undefined
+ * where every value is empty.
  */
 export function mergedFieldKind(
 	key: string | undefined,
@@ -164,8 +165,9 @@ export function fieldKind(
 	switch (shape.kind) {
 		case 'object':
 			return 'object';
+		// Several categories are a list: the category's own icon says one value.
 		case 'chips':
-			return 'chip';
+			return 'list';
 		case 'money':
 			return 'money';
 		case 'ref':
