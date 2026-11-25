@@ -44,6 +44,39 @@ describe('valueStrip', () => {
 		expect(valueStrip(rows(ids), 'c', 'other', undefined)).toBeUndefined();
 	});
 
+	it('judges identifiers by every row, not the few a filter leaves', () => {
+		const all = rows(Array.from({ length: 100 }, (_, i) => `id-${i}`));
+		expect(
+			valueStrip(all.slice(0, 5), 'c', 'other', undefined, undefined, all)
+		).toBeUndefined();
+		const statuses = rows(Array.from({ length: 100 }, (_, i) => `s${i % 4}`));
+		const strip = (n: number) =>
+			valueStrip(
+				statuses.slice(0, n),
+				'c',
+				'other',
+				undefined,
+				undefined,
+				statuses
+			);
+		// A value repeats among the rows left: a strip.
+		expect(strip(5)).toBeDefined();
+		// Each row left with its own value: none.
+		expect(strip(4)).toBeUndefined();
+	});
+
+	it('judges a big table by its first rows, as unique there is probably unique', () => {
+		// Unique through the first 5,000 rows; every value twice over the whole table.
+		const all = rows(
+			Array.from({ length: 10_000 }, (_, i) => `id-${i % 5000}`)
+		);
+		// Rows left with a repeat (id-0 twice), which alone would make a strip.
+		const pool = [all[0], all[5000], all[1]];
+		expect(
+			valueStrip(pool, 'c', 'other', undefined, undefined, all)
+		).toBeUndefined();
+	});
+
 	it('bins numbers, the filter’s range kept, the top value in the last bin', () => {
 		const values = Array.from({ length: 100 }, (_, i) => i);
 		const s = valueStrip(

@@ -124,7 +124,8 @@ export class ColumnFilters {
 			c,
 			this.#host.kindOf(c),
 			kept && ((r) => kept.has(r)),
-			locale
+			locale,
+			this.#host.rows()
 		);
 	}
 

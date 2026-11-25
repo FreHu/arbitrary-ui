@@ -10,6 +10,7 @@ import {
 	type ValueCount
 } from './filters';
 import { amountOf } from './guards';
+import { firstSample } from './sample';
 import type { Row } from './shape';
 import { histogram, type ColumnKind, type RawText } from './table';
 
@@ -45,14 +46,17 @@ const MAX_BINS = 24;
 /**
  * Counts column `c` over `pool`, the rows every other filter leaves. `keeps` tells whether the
  * column's own filter keeps a row; without one, every row is kept. Returns undefined where a strip
- * would say nothing: no rows, or a column of identifiers whose every value is different.
+ * would say nothing: no rows, a column of identifiers, or rows left that each hold their own value.
+ * `all` holds every row of the table: a column is judged an identifier by them (its first rows, in
+ * a big table), whatever the filters leave.
  */
 export function valueStrip(
 	pool: Row[],
 	c: string,
 	kind: ColumnKind,
 	keeps: ((r: Row) => boolean) | undefined,
-	locale?: string
+	locale?: string,
+	all: Row[] = pool
 ): ValueStrip | undefined {
 	if (!pool.length) return undefined;
 	const kept = keeps ?? (() => true);
@@ -83,8 +87,10 @@ export function valueStrip(
 				&& points.every((p) => Number.isInteger(p.n))
 		};
 	}
+	if (identifiers(all, c)) return undefined;
 	const counts = valueCounts(pool, c, locale);
-	if (isMostlyUnique(counts.length, pool.length)) return undefined;
+	// The rows left, each its own value: a strip of equal parts says no more than the rows.
+	if (pool.length > 1 && counts.length === pool.length) return undefined;
 	const keptOf = new Map<RawText, number>();
 	if (keeps)
 		for (const r of pool) {
@@ -110,6 +116,29 @@ export function valueStrip(
 			: undefined,
 		total: pool.length
 	};
+}
+
+/** Remembers each table's distinct values per column: counted once, not on every filter change. */
+const distinct = new WeakMap<Row[], Map<string, number>>();
+
+/**
+ * Decides whether column `c` holds identifiers: every value different, or nearly every one. A big
+ * table is judged by its first rows (`firstSample`), as the column's menu judges it: unique there
+ * is probably unique.
+ */
+function identifiers(rows: Row[], c: string): boolean {
+	let byColumn = distinct.get(rows);
+	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
+	const sample = firstSample(rows);
+	let n = byColumn.get(c);
+	if (n === undefined) {
+		n = new Set(sample.map((r) => valueKey(r.cells[c]))).size;
+		byColumn.set(c, n);
+	}
+	return (
+		(sample.length > 1 && n === sample.length)
+		|| isMostlyUnique(n, sample.length)
+	);
 }
 
 /** Finds the bin `n` falls in; the top edge belongs to the last bin, as in `histogram`. */

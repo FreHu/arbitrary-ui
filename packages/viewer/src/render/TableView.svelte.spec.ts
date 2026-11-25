@@ -479,6 +479,13 @@ describe('value strips', () => {
 			labels('status').filter((l) => !l?.endsWith('filtered out'))
 		).toEqual([first]);
 		expect(page.getByRole('button', { name: `Status: ${value}` })).toBeTruthy();
+		// Down to a few rows, each order its own number: still identifiers, still no strip.
+		const city = labels('city')[0]!;
+		strip('city', '.segment')[0].click();
+		await expect.poll(range).toMatch(` of ${city.split(' · ')[1]}`);
+		expect(strip('id', '*')).toHaveLength(0);
+		expect(strip('orderNumber', '*')).toHaveLength(0);
+		strip('city', '.segment')[0].click();
 		strip('status', '.segment')[0].click();
 		await expect.poll(range).toBe('1–25 of 2,000');
 	});
