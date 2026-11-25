@@ -93,6 +93,10 @@ Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styli
 - search, select, schema-check workers run inline -> every host's single-file bundle carries them. `select-work.ts` imports no UI to keep that bundle small.
 - anything added to the page goes through `render/shadow.ts` (viewer may sit in a shadow root). popups use top layer (`floating.ts`).
 - links from user's data never go to app routes - those components disable `svelte/no-navigation-without-resolve` with a comment saying so.
+- Svelte is patched (`patches/svelte+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)).
+  - when an effect writes state it didn't read, Svelte walks the deriveds below that state, and without the patch it walks a derived once per path to it. A table's deriveds share earlier ones (diamonds), so the walk doubles with each one and multiplies through nested tables.
+  - seen: switching a group's rows from cards back to rows in the charts example froze the page for 30–48 s, all of it in `schedule_possible_effect_self_invalidation`. the patch passes a visited set through that walk: 4 ms.
+  - not upstream yet. a Svelte upgrade fails `npm install` until the patch is made again against it, or dropped once upstream fixes the walk.
 
 ## Testing
 

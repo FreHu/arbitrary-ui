@@ -1,0 +1,27 @@
+diff --git a/node_modules/svelte/src/internal/client/runtime.js b/node_modules/svelte/src/internal/client/runtime.js
+index 3175891..858e491 100644
+--- a/node_modules/svelte/src/internal/client/runtime.js
++++ b/node_modules/svelte/src/internal/client/runtime.js
+@@ -333,9 +333,12 @@ export function is_dirty(reaction) {
+  * @param {Effect} effect
+  * @param {boolean} [root]
+  */
+-function schedule_possible_effect_self_invalidation(signal, effect, root = true) {
++function schedule_possible_effect_self_invalidation(signal, effect, root = true, visited = new Set()) {
+ 	var reactions = signal.reactions;
+ 	if (reactions === null) return;
++	// Walks each derived once: without it, every diamond of shared deriveds doubles the walk.
++	if (visited.has(signal)) return;
++	visited.add(signal);
+ 
+ 	if (!async_mode_flag && current_sources !== null && current_sources.has(signal)) {
+ 		return;
+@@ -345,7 +348,7 @@ function schedule_possible_effect_self_invalidation(signal, effect, root = true)
+ 		var reaction = reactions[i];
+ 
+ 		if ((reaction.f & DERIVED) !== 0) {
+-			schedule_possible_effect_self_invalidation(/** @type {Derived} */ (reaction), effect, false);
++			schedule_possible_effect_self_invalidation(/** @type {Derived} */ (reaction), effect, false, visited);
+ 		} else if (effect === reaction) {
+ 			/** @type {Batch} */ (current_batch).schedule(
+ 				/** @type {Effect} */ (reaction),

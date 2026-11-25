@@ -281,7 +281,7 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 `patches/` holds changes to installed packages, made with [patch-package](https://github.com/ds300/patch-package). `npm install` and `npm ci` apply them afterwards (`postinstall`). An install fails when a patch no longer applies, which happens when that package is upgraded.
 
 - To change a patch, edit the package's files in `node_modules/`, then run `npx patch-package <package>`. It rewrites the patch file.
-- A patch says in the package's `AGENTS.md` what it changes and why. Today only `read-excel-file` is patched ([packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md)).
+- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), Svelte in [packages/viewer/AGENTS.md](../packages/viewer/AGENTS.md).
 - A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it.
 
 ## Licenses
