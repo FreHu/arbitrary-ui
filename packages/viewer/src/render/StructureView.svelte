@@ -41,7 +41,7 @@
 	} from '@arbitrary-ui/core/input/storage';
 	import { SchemaCheck } from './schema-check.svelte';
 	import { branchNames } from './variants';
-	import IconMaximize from '~icons/lucide/maximize';
+	import IconFit from '~icons/lucide/shrink';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
 	import IconRefersTo from '~icons/lucide/arrow-right';
@@ -1684,7 +1684,7 @@
 			use:tooltip={t('structure.fit')}
 			onclick={fit}
 		>
-			<IconMaximize
+			<IconFit
 				class="icon"
 				aria-hidden="true"
 			/>
