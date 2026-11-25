@@ -97,6 +97,10 @@
 				appearance: none;
 				margin: 0;
 			}
+			/* A card is at least 16rem wide (TableView's .au-cards-grid): on a phone one fits, whatever the number. */
+			@media (width < 36rem) {
+				display: none;
+			}
 		}
 	}
 </style>
