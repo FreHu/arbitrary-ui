@@ -14,7 +14,8 @@ import { cols, labels } from './testing';
 /** Returns the cells as written, header first: the product always reads the first row as one. */
 function cells(text: string): string[][] {
 	const { head, body } = delimitedCells(text);
-	return head.length ? [head, ...body] : body;
+	// Copies leave out which fields were quoted (QuotedRow), which the suites don't say.
+	return (head.length ? [head, ...body] : body).map((row) => [...row]);
 }
 
 const ENDINGS = [
@@ -473,6 +474,23 @@ describe('missing values', () => {
 	it('a column of nothing but NA stays text: it may be Namibia', () => {
 		expect(parseDelimited('country,n\nNA,1\nNA,2\n').rows[0]).toEqual({
 			country: 'NA',
+			n: 1
+		});
+	});
+
+	it('text quoted and the word bare, as R writes them: the bare word is missing, the quoted one text', () => {
+		const text =
+			'"country","code","pop"\n"Namibia","NA",2.6\n"Norway",NA,5.5\n"Nepal","NP",NA\n';
+		expect(parseDelimited(text).rows).toEqual([
+			{ country: 'Namibia', code: 'NA', pop: 2.6 },
+			{ country: 'Norway', pop: 5.5 },
+			{ country: 'Nepal', code: 'NP' }
+		]);
+	});
+
+	it('a word in a column of text not all quoted stays: nothing tells it from text', () => {
+		expect(parseDelimited('code,n\nNA,1\n"NO",2\nNP,3\n').rows[0]).toEqual({
+			code: 'NA',
 			n: 1
 		});
 	});

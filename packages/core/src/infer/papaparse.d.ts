@@ -20,6 +20,11 @@ declare module 'papaparse' {
 		skipEmptyLines?: boolean | 'greedy';
 		/** Limits the rows to parse. */
 		preview?: number;
+		/**
+		 * Lists on each row with quoted fields their indexes, as `quoted` (QuotedRow). Added by the
+		 * product's patch (`patches/papaparse+*.patch`).
+		 */
+		markQuoted?: boolean;
 		/** Receives each row in turn; the result then holds no rows. */
 		step?: (
 			row: { data: T; errors: ParseError[]; meta: Meta },
@@ -36,6 +41,9 @@ declare module 'papaparse' {
 		/** Holds where in the input it was found, in characters: for `MissingQuotes`, just past the field's opening quote. */
 		index?: number;
 	}
+
+	/** Holds a row's cells, and the indexes of those written in quotes when `markQuoted` asked; none, no field. */
+	export type QuotedRow = string[] & { quoted?: number[] };
 
 	interface ParseResult<T> {
 		data: T[];

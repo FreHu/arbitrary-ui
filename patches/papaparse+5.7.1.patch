@@ -1,5 +1,5 @@
 diff --git a/node_modules/papaparse/papaparse.js b/node_modules/papaparse/papaparse.js
-index 7a683d6..fbf3170 100644
+index 7a683d6..2c6535a 100644
 --- a/node_modules/papaparse/papaparse.js
 +++ b/node_modules/papaparse/papaparse.js
 @@ -32,6 +32,15 @@ License: MIT
@@ -45,7 +45,16 @@ index 7a683d6..fbf3170 100644
  		}
  
  		function testFloat(s) {
-@@ -1422,13 +1431,17 @@ License: MIT
+@@ -1363,6 +1372,8 @@ License: MIT
+ 		var step = config.step;
+ 		var preview = config.preview;
+ 		var fastMode = config.fastMode;
++		// Lists on each row the indexes of its quoted fields (row.quoted): `""` is then told from an empty field.
++		var markQuoted = config.markQuoted === true;
+ 		var quoteChar;
+ 		var renamedHeaders = null;
+ 		var headerParsed = false;
+@@ -1422,13 +1433,17 @@ License: MIT
  
  			if (fastMode || (fastMode !== false && input.indexOf(quoteChar) === -1))
  			{
@@ -67,3 +76,49 @@ index 7a683d6..fbf3170 100644
  						cursor += newline.length;
  					else if (ignoreLastRow)
  						return returnable();
+@@ -1488,6 +1503,7 @@ License: MIT
+ 									index: cursor
+ 								});
+ 							}
++							quoted();
+ 							return finish();
+ 						}
+ 
+@@ -1495,6 +1511,7 @@ License: MIT
+ 						if (quoteSearch === inputLen - 1)
+ 						{
+ 							var value = input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar);
++							quoted();
+ 							return finish(value);
+ 						}
+ 
+@@ -1525,6 +1542,7 @@ License: MIT
+ 						// Closing quote followed by delimiter or 'unnecessary spaces + delimiter'
+ 						if (input.substr(quoteSearch + 1 + spacesBetweenQuoteAndDelimiter, delimLen) === delim)
+ 						{
++							quoted();
+ 							row.push(input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar));
+ 							cursor = quoteSearch + 1 + spacesBetweenQuoteAndDelimiter + delimLen;
+ 
+@@ -1545,6 +1563,7 @@ License: MIT
+ 						// Closing quote followed by newline or 'unnecessary spaces + newLine'
+ 						if (input.substring(quoteSearch + 1 + spacesBetweenQuoteAndNewLine, quoteSearch + 1 + spacesBetweenQuoteAndNewLine + newlineLen) === newline)
+ 						{
++							quoted();
+ 							row.push(input.substring(cursor, quoteSearch).replace(quoteCharRegex, quoteChar));
+ 							saveRow(quoteSearch + 1 + spacesBetweenQuoteAndNewLine + newlineLen);
+ 							// Only search again if we skipped a delimiter in the quoted field.
+@@ -1630,6 +1649,13 @@ License: MIT
+ 			return finish();
+ 
+ 
++			/** Marks the field about to be pushed as quoted, when asked to (markQuoted). */
++			function quoted()
++			{
++				if (markQuoted)
++					(row.quoted || (row.quoted = [])).push(row.length);
++			}
++
+ 			function pushRow(row)
+ 			{
+ 				data.push(row);

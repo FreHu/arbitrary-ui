@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
 /// <reference path="./papaparse.d.ts" />
-import Papa from 'papaparse';
+import Papa, { type QuotedRow } from 'papaparse';
 import { isDateText } from './date-text';
 import { readerKindOf } from './file-names';
 import { BOOLEAN, NUMBER } from './guards';
@@ -220,7 +220,11 @@ interface QuoteMark {
  */
 function walkRows(
 	input: string,
-	options: { delimiter?: string; skipEmptyLines?: 'greedy' },
+	options: {
+		delimiter?: string;
+		skipEmptyLines?: 'greedy';
+		markQuoted?: boolean;
+	},
 	visit: {
 		window?: (rows: string[][]) => void;
 		row: (cells: string[], end: number, mark?: QuoteMark) => boolean | void;
@@ -328,7 +332,7 @@ function lineCounter(text: string) {
  */
 export function delimitedCells(text: string): {
 	head: string[];
-	body: string[][];
+	body: QuotedRow[];
 	delimiter: string;
 	/** Lists, for each time the header is written again, the index of the row after it. */
 	repeatedHeaders: number[];
@@ -342,12 +346,12 @@ export function delimitedCells(text: string): {
 	// The table alone, past the details; a quote's line still counts from the top of the file.
 	const from = preamble ? preamble.at - (text.length - whole.length) : 0;
 	const input = whole.slice(from);
-	let rows: string[][] = [];
+	let rows: QuotedRow[] = [];
 	const marked = new Map<string[], { kind: QuoteMark['kind']; line: number }>();
 	const lines = lineCounter(whole);
 	const delimiter = walkRows(
 		input,
-		{ delimiter: delimiterOf(input) },
+		{ delimiter: delimiterOf(input), markQuoted: true },
 		{
 			// A file read in one window, nearly every one, keeps Papa's rows uncopied.
 			window: (data) => {
@@ -488,12 +492,15 @@ export function parseDelimited(
 	};
 	const table = preamble && tableKey(preamble);
 	if (table && Object.keys(problems).length) problems.table = table;
-	const quoted = quotedEmpties(text, body, delimiter);
+	const quoted = body.some((cells) => cells.quoted)
+		? (r: number, c: number) => !!body[r].quoted?.includes(c)
+		: undefined;
 	return {
 		...typedRows(head, body, delimiter, {
 			...options,
 			separators,
-			emptyText: quoted && ((r, c) => quoted.has(cellId(r, c)))
+			quoted,
+			emptyText: quoted && writesBothEmpties(body) ? quoted : undefined
 		}),
 		delimiter,
 		...(Object.keys(problems).length ? { problems } : {}),
@@ -504,38 +511,25 @@ export function parseDelimited(
 	};
 }
 
-const cellId = (row: number, column: number) => `${row}:${column}`;
-
 /**
- * Finds the cells written as `""` in a file that also writes empty cells unquoted, by cellId: such a
- * file writes an empty text as `""` and a missing value as nothing, as PostgreSQL's `COPY … CSV`
- * and Python's `QUOTE_NOTNULL` do. A file that writes only one kind means nothing by it (one that
- * quotes every field writes `""` for every empty cell); undefined then. One search says whether
- * the text can hold a `""` field at all, which most files can't; only then is each row with an
- * empty cell read again from the text.
+ * Tells whether the rows write an empty cell both as `""` and as nothing: such a file writes an
+ * empty text as `""` and a missing value as nothing, as PostgreSQL's `COPY … CSV` and Python's
+ * `QUOTE_NOTNULL` do. A file that writes only one kind means nothing by it (one that quotes every
+ * field writes `""` for every empty cell). Read from Papa's marks (QuotedRow).
  */
-function quotedEmpties(
-	text: string,
-	body: string[][],
-	delimiter: string
-): Set<string> | undefined {
-	const d = delimiter.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const any = new RegExp(`(?:^|[\\r\\n]|${d})""(?=[\\r\\n]|${d}|$)`);
-	if (!any.test(text) || !body.some((cells) => cells.includes(''))) return;
-	const ranges = rowRanges(text);
-	const quoted = new Set<string>();
+function writesBothEmpties(body: QuotedRow[]): boolean {
+	let quoted = false;
 	let unquoted = false;
-	body.forEach((cells, r) => {
-		if (!cells.includes('') || !ranges[r]) return;
-		const fields = fieldRanges(text, ranges[r], delimiter);
-		cells.forEach((c, i) => {
-			if (c !== '' || !fields[i]) return;
-			if (text.slice(fields[i].start, fields[i].end) === '""')
-				quoted.add(cellId(r, i));
+	for (const cells of body) {
+		if (!cells.includes('')) continue;
+		for (let i = 0; i < cells.length; i++) {
+			if (cells[i] !== '') continue;
+			if (cells.quoted?.includes(i)) quoted = true;
 			else unquoted = true;
-		});
-	});
-	return quoted.size && unquoted ? quoted : undefined;
+			if (quoted && unquoted) return true;
+		}
+	}
+	return false;
 }
 
 /**
@@ -610,11 +604,14 @@ export interface ReadOptions {
 
 /**
  * Says how typedRows reads cells: `separators`, the list separators a column may use; `emptyText`, the
- * empty cells that hold an empty text rather than nothing (quotedEmpties).
+ * empty cells that hold an empty text rather than nothing (writesBothEmpties); `quoted`, the cells
+ * written in quotes, which tell a text from a word for no value.
  */
 export interface TypingOptions extends ReadOptions {
 	separators?: readonly string[];
 	emptyText?: (row: number, column: number) => boolean;
+	/** Tells whether a cell was written in quotes; unset where none was, or nothing says (a markdown table). */
+	quoted?: (row: number, column: number) => boolean;
 }
 
 /**
@@ -628,6 +625,7 @@ export function typedRows(
 	{
 		separators = LIST_SEPARATORS,
 		emptyText,
+		quoted,
 		missing = MISSING_WORDS
 	}: TypingOptions = {}
 ): TypedRows {
@@ -644,7 +642,8 @@ export function typedRows(
 			delimiter,
 			lists,
 			namesWrittenAsIs(names[i]),
-			words
+			words,
+			quoted && ((r) => quoted(r, i))
 		);
 		const d = writtenDecimals(filled, values);
 		if (d !== undefined) decimals[names[i]] = d;
@@ -881,7 +880,8 @@ function convert(
 	delimiter: string,
 	separators: readonly string[],
 	asWritten: boolean,
-	missing: ReadonlySet<string>
+	missing: ReadonlySet<string>,
+	quotedAt?: (row: number) => boolean
 ): { values: unknown[]; filled: string[] } {
 	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
 	const typed = typedColumn({ trimmed, filled }, delimiter, asWritten);
@@ -899,11 +899,49 @@ function convert(
 		if (values) return { values, filled: known };
 		// ISO dates stay text, which the renderer reads as dates: the words among them are missing too.
 		if (known.every(isDateText)) return { values: blanked, filled: known };
+		// Text quoted, the words not, as R's write.csv writes them: the words are missing, `"NA"` Namibia.
+		const words = quotedAt && unquotedWords(trimmed, missing, quotedAt);
+		if (words)
+			return {
+				values: textColumn(
+					{ trimmed: words, filled: known, padded },
+					body,
+					i,
+					separators
+				),
+				filled: known
+			};
 	}
 	return {
 		values: textColumn({ trimmed, filled, padded }, body, i, separators),
 		filled
 	};
+}
+
+/**
+ * Returns `trimmed` with the words for no value left out, in a column whose other cells are all
+ * written in quotes and some word isn't: a file that quotes text and writes no value as a bare word
+ * (R's `write.csv`, Python's `QUOTE_NONNUMERIC`). A quoted word stays: it is text. Undefined for any
+ * other column.
+ */
+function unquotedWords(
+	trimmed: unknown[],
+	missing: ReadonlySet<string>,
+	quotedAt: (row: number) => boolean
+): unknown[] | undefined {
+	let bare = false;
+	for (let r = 0; r < trimmed.length; r++) {
+		const c = trimmed[r];
+		if (typeof c !== 'string') continue;
+		if (!missing.has(c)) {
+			if (!quotedAt(r)) return undefined;
+		} else if (!quotedAt(r)) bare = true;
+	}
+	return bare
+		? trimmed.map((c, r) =>
+				typeof c === 'string' && missing.has(c) && !quotedAt(r) ? undefined : c
+			)
+		: undefined;
 }
 
 /** Reads a column that is no numbers, dates or true and false: lists, else text. Overwrites `trimmed`. */
