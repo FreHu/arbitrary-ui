@@ -297,19 +297,21 @@ export function acceptedFiles(): Record<string, string[]> {
 }
 
 /**
- * Finds the first installed view that draws the structure: the one its `view` hint names, or, with no
- * hint asking for a view, one that recognises it.
+ * Finds the installed views that draw the structure, in the order they were installed: the one its
+ * `view` hint names, or, with no hint asking for a view, each that recognises it. `viewsOf` puts them
+ * among the viewer's own.
  */
-export function pluginViewOf(
+export function pluginViewsOf(
 	value: unknown,
 	c: PluginViewContext
-): { view: PluginView; model: unknown } | undefined {
+): { view: PluginView; model: unknown }[] {
 	const asked = c.hint?.view;
 	const asIs = !asked || asked === 'auto';
+	const out: { view: PluginView; model: unknown }[] = [];
 	for (const view of pluginViews()) {
 		if (!asIs && asked !== view.name) continue;
 		const model = asIs ? view.detect?.(value, c) : view.hinted?.(value, c);
-		if (model !== undefined) return { view, model };
+		if (model !== undefined) out.push({ view, model });
 	}
-	return undefined;
+	return out;
 }

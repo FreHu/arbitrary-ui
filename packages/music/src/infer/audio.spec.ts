@@ -1,10 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import {
-	install,
-	pluginViewOf,
-	togetherIn,
-	uninstall
-} from '@arbitrary-ui/core/plugins';
+import { install, togetherIn, uninstall } from '@arbitrary-ui/core/plugins';
+import { viewsOf } from '@arbitrary-ui/core/infer/views';
 import { musicCore } from '../core';
 import { audioOf, midiOf, notesOf, peaksOf } from './audio';
 import { imageOf } from '@arbitrary-ui/core/infer/encoded';
@@ -42,12 +38,14 @@ describe('note names', () => {
 
 describe('music views', () => {
 	const peaks = { peaks: Array.from({ length: 32 }, (_, i) => i % 5) };
-	const viewOf = (value: unknown, key?: string, view?: string) =>
-		pluginViewOf(value, {
+	const viewOf = (value: unknown, key?: string, view?: string) => {
+		const [first] = viewsOf(value, {
 			key,
 			parent: undefined,
 			hint: { view }
-		})?.view.name;
+		});
+		return first.kind === 'plugin' ? first.view.name : undefined;
+	};
 	it('draw peaks, and a playlist where the hints ask for one', () => {
 		expect(viewOf(peaks.peaks, 'peaks')).toBe('peaks');
 		expect(viewOf(peaks.peaks, 'peaks', 'table')).toBeUndefined();

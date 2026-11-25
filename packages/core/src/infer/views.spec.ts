@@ -1,0 +1,97 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { install, uninstall } from '../plugins';
+import type { Hint } from './hints';
+import { HEATMAP_MAX_CELLS, shapeView, viewsOf } from './views';
+
+const views = (value: unknown, hint?: Hint, key?: string, parent?: unknown) =>
+	viewsOf(value, { key, parent, hint });
+const kinds = (...args: Parameters<typeof views>) =>
+	views(...args).map((v) => v.kind);
+
+const network = {
+	nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+	links: [
+		{ source: 'a', target: 'b' },
+		{ source: 'b', target: 'c' }
+	]
+};
+
+/** Builds a grid of `rows` by `columns` numbers, beside the scales that label it. */
+const labelledGrid = (rows: number, columns: number) => ({
+	hours: Array.from({ length: rows }, (_, i) => i),
+	days: Array.from({ length: columns }, (_, i) => i + 1),
+	counts: Array.from({ length: rows }, (_, r) =>
+		Array.from({ length: columns }, (_, c) => r * c)
+	)
+});
+
+describe('viewsOf', () => {
+	it('ends every list with the shape, the only view a plain value has', () => {
+		expect(kinds(42)).toEqual(['shape']);
+		const rows = views([
+			{ a: 1, b: 'x' },
+			{ a: 2, b: 'y' }
+		]);
+		expect(rows.map((v) => v.kind)).toEqual(['shape']);
+		expect(shapeView(rows).shape.kind).toBe('table');
+	});
+
+	it('draws a network with its rows folded below, unless a view hint asks for another view', () => {
+		expect(views(network)[0]).toMatchObject({ kind: 'graph', data: 'folded' });
+		expect(kinds(network, { view: 'table' })).toEqual(['shape']);
+	});
+
+	it('compares two lists of rows only when the hints ask for it', () => {
+		const pair = { before: [{ id: 1 }], after: [{ id: 2 }] };
+		expect(kinds(pair, { view: 'diff' })).toEqual(['diff', 'shape']);
+		expect(kinds(pair)).toEqual(['shape']);
+	});
+
+	it('draws a labelled grid as a heatmap, its numbers below, and keeps the axes for its table', () => {
+		const doc = labelledGrid(3, 5);
+		const found = views(doc.counts, undefined, 'counts', doc);
+		expect(found.map((v) => v.kind)).toEqual(['heatmap', 'shape']);
+		expect(found[0]).toMatchObject({ data: 'below' });
+		expect(shapeView(found).axes).toBeDefined();
+	});
+
+	it('leaves out the heatmap of a grid too big to draw, but not its axes', () => {
+		const side = Math.ceil(Math.sqrt(HEATMAP_MAX_CELLS)) + 1;
+		const doc = labelledGrid(side, side + 1);
+		const found = views(doc.counts, undefined, 'counts', doc);
+		expect(found.map((v) => v.kind)).toEqual(['shape']);
+		expect(shapeView(found).axes).toBeDefined();
+	});
+
+	describe('with a plugin', () => {
+		install({
+			name: 'views-spec',
+			views: [
+				{
+					name: 'tally',
+					detect: (v) =>
+						Array.isArray(v) && v.includes('tally') ? 'marks' : undefined,
+					hinted: (v) => (Array.isArray(v) ? 'asked' : undefined),
+					placement: 'instead'
+				}
+			]
+		});
+		afterAll(() => uninstall('views-spec'));
+
+		it('puts the plugin first, saying the data shows only through it', () => {
+			expect(views(['tally', 'b'])[0]).toMatchObject({
+				kind: 'plugin',
+				model: 'marks',
+				data: 'none'
+			});
+		});
+
+		it('asks the plugin by name under its view hint, and not at all for code', () => {
+			expect(views(['a'], { view: 'tally' })[0]).toMatchObject({
+				kind: 'plugin',
+				model: 'asked'
+			});
+			expect(kinds(['tally'], { view: 'code' })).toEqual(['shape']);
+		});
+	});
+});

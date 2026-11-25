@@ -112,8 +112,10 @@ npm test
 text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, else YAML; markdown, code and text files by name)
      → infer/shape.ts detectShape    (table, pivot, keyed table, numbers, chips, list, object, …)
      + infer/hints.ts parseHints     (the Hints tab; hints-schema.ts's schema drives the editor's validation)
-     → render/Preview.svelte → render/Value.svelte, per value: a plugin's view, a graph, the diff view,
-                               a heatmap, else by shape → TableView / ObjectView / ListView / charts
+     → infer/views.ts viewsOf        (every view a value can take: a plugin's view, a graph, the diff view,
+                                     a heatmap, its shape last)
+     → render/Preview.svelte → render/Value.svelte, per value: the first of those it can draw
+                               → TableView / ObjectView / ListView / charts by shape
 ```
 
 npm workspaces. Dependencies run one way, enforced by lint: `core` ← `viewer` ← plugins (`music`, `pictures`, `video`, `math`, `diagrams`, `spreadsheets`) ← `shipped` ← the apps; `examples` beside them.

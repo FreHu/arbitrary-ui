@@ -22,7 +22,7 @@ Entry + hosts (`src/`):
 
 Choosing a view (`src/render/`):
 
-- per-document + per-value dispatch: `Preview.svelte`, `Value.svelte`, `Primitive.svelte` (one scalar: links, dates, colours, long text).
+- per-document + per-value dispatch: `Preview.svelte`, `Value.svelte` (draws the first of core's `viewsOf` it has a component for), `Primitive.svelte` (one scalar: links, dates, colours, long text).
 - characters a reader can't see, marked in values, keys + headings: `HiddenText.svelte` exports the `hiddenText` snippet (a snippet, not a component: a component per cell cost ~20 µs). HTML shown as a string (markdown, coloured code): `markHiddenHtml` + `markTips` in `hidden-marks.ts`, which also holds what a mark says. looks in `hooks.css`.
 - shapes: `ObjectView.svelte`, `ListView.svelte`, `PivotView.svelte`, `Outline.svelte` (text-like tree), `DocumentDiagram.svelte` (the Diagram pane) + `structure-layout.ts` (its Structure mode: boxes per kind of object) + `data-layout.ts` (its Data mode: the objects themselves, references followed) + `GoToMenu.svelte` (where it starts, picked by name), `GraphView.svelte` + `graph-layout.ts`, `AriaTree.svelte`, `JsonDocument.svelte`, `DiffView.svelte`.
 - forms a schema's `oneOf` offers: `VariantTabs.svelte`, `variants.ts`.

@@ -1,13 +1,11 @@
 // Reads a value as the page's table shows it: whether it shows as a table at all, and the columns its
 // hints add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
 // document the way the page does (the report, the data copy with added fields) starts here.
-import { pluginViewOf } from '../plugins';
 import {
 	addConvertedColumns,
 	withConversions,
 	type Conversion
 } from './convert';
-import { rowLists } from './diff';
 import { isPlainObject } from './guards';
 import {
 	EACH,
@@ -27,7 +25,8 @@ import {
 	withProjections
 } from './project';
 import { normalizeRefs } from './refs';
-import { shapeFor, type ColumnKey, type Row, type Shape } from './shape';
+import type { ColumnKey, Row, Shape } from './shape';
+import { shapeView, viewsOf } from './views';
 
 /** Limits how deep nesting is searched for tables: none sits this deep. */
 const MAX_TABLE_DEPTH = 500;
@@ -132,14 +131,10 @@ export function shownTable(
 	hintAt: HintAt
 ): ShownTable | undefined {
 	const hint = hintAt(path);
-	const plugged = pluginViewOf(value, {
-		key,
-		parent,
-		hint
-	});
-	if (plugged && plugged.view.placement !== 'above') return undefined;
-	if (hint?.view === 'diff' && rowLists(value)) return undefined;
-	const shape = shapeFor(value, key, hint?.view);
+	const views = viewsOf(value, { key, parent, hint });
+	// A plugin's view or a comparison drawn in its place hides the data.
+	if (views[0].kind !== 'shape' && views[0].data === 'none') return undefined;
+	const { shape } = shapeView(views);
 	if (shape.kind !== 'table' || shape.pivot) return undefined;
 
 	const projections = hintedProjections(hint, shape.columns);

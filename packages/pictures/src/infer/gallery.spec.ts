@@ -1,11 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import {
-	install,
-	pluginViewOf,
-	togetherIn,
-	uninstall
-} from '@arbitrary-ui/core/plugins';
+import { install, togetherIn, uninstall } from '@arbitrary-ui/core/plugins';
+import { viewsOf } from '@arbitrary-ui/core/infer/views';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { picturesCore } from '../core';
 import { detailRows, galleryOrder, pictureColumn } from './gallery';
@@ -70,11 +66,13 @@ describe('the gallery view', () => {
 			pictureColumn([{ picture: 'a.jpg' }, { name: 'x' }])
 		).toBeUndefined();
 		expect(pictureColumn([])).toBeUndefined();
-		const view = pluginViewOf([{ picture: 'a.jpg' }], {
+		const [view] = viewsOf([{ picture: 'a.jpg' }], {
+			key: undefined,
+			parent: undefined,
 			hint: { view: 'gallery' }
-		} as Parameters<typeof pluginViewOf>[1]);
-		expect(view?.view.name).toBe('gallery');
-		expect(view?.model).toBe('picture');
+		});
+		expect(view.kind === 'plugin' && view.view.name).toBe('gallery');
+		expect(view.kind === 'plugin' && view.model).toBe('picture');
 	});
 
 	it('orders by name, numbers as numbers, or by when taken, the undated last', () => {

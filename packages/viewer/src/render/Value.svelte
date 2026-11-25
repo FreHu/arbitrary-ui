@@ -12,16 +12,14 @@
 	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 	import { isSeries } from '@arbitrary-ui/core/infer/shape';
 	import Sparkline from './Sparkline.svelte';
-	import { rowLists } from '@arbitrary-ui/core/infer/diff';
 	import DiffView from './DiffView.svelte';
 	import RenderFailed from './RenderFailed.svelte';
 	import PivotView from './PivotView.svelte';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-	import { pluginViewOf } from '@arbitrary-ui/core/plugins';
+	import { shapeView, viewsOf } from '@arbitrary-ui/core/infer/views';
 	import { viewComponentFor } from '../plugins';
-	import { axisTable, gridAxes } from '@arbitrary-ui/core/infer/axes';
+	import { axisTable } from '@arbitrary-ui/core/infer/axes';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-	import { graphOf } from '@arbitrary-ui/core/infer/graph';
 	import GraphView from './GraphView.svelte';
 	import Heatmap from './Heatmap.svelte';
 	import Chip from './Chip.svelte';
@@ -84,39 +82,22 @@
 		});
 	/** Holds the mode picked above the code, for the table to open in once. */
 	const startCards = $derived(s.codeViews?.get(pathKey(path))?.cards);
+	const views = $derived(viewsOf(value, { key, parent, hint }));
+	/** Picks the view drawn: the first the viewer has a component for. */
+	const shown = $derived(
+		views.find((v) => v.kind !== 'plugin' || viewComponentFor(v.view.name))
+			?? shapeView(views)
+	);
+	const axes = $derived(shapeView(views).axes);
 	const shape = $derived.by(() => {
-		const found = shapeFor(value, key, hint?.view);
+		const found = shapeView(views).shape;
 		// A comparison's keys explained: YAML comments or a schema's descriptions, in any column.
 		return found.kind === 'table' && found.pivot
 			? withNotes(found, keyNoteAt(s, path))
 			: found;
 	});
-	/** Tells whether it's drawn from the data itself; a view hint asks for something else. */
-	const asIs = $derived(!hint?.view || hint.view === 'auto');
-	/** Finds a plugin's view of it, and the component that draws it. */
-	const plugged = $derived.by(() => {
-		if (hint?.view === 'code') return undefined;
-		const found = pluginViewOf(value, {
-			key,
-			parent,
-			hint
-		});
-		const component = found && viewComponentFor(found.view.name);
-		return component && { ...found, component };
-	});
-	const axes = $derived(asIs ? gridAxes(value, key, parent) : undefined);
-	const graph = $derived(asIs ? graphOf(value) : undefined);
-	/** Finds two lists of rows to compare, row by row, when the hints ask for a diff. */
-	const diffOf = $derived(hint?.view === 'diff' ? rowLists(value) : undefined);
 	/** Collapsed sections render nothing, so a graph's rows cost nothing until asked for. */
 	let graphData = $state(false);
-	/** Past this many cells a heatmap costs more to draw than it shows. */
-	const HEATMAP_MAX_CELLS = 20_000;
-	const heatmap = $derived(
-		axes
-			&& axes.rows.values.length * axes.columns.values.length
-				<= HEATMAP_MAX_CELLS
-	);
 
 	/** Beyond this, structure is hidden behind a click so pathological nesting can't hang the page. */
 	const MAX_DEPTH = 32;
@@ -137,9 +118,10 @@
 </svelte:boundary>
 
 {#snippet content()}
-	{#if plugged}
-		{@const Plugged = plugged.component}
-		{#if plugged.view.placement === 'above'}
+	{#if shown.kind === 'plugin'}
+		{@const Plugged = viewComponentFor(shown.view.name)!}
+		{@const model = shown.model}
+		{#if shown.data === 'below'}
 			<div class="stack">
 				{@render view()}
 				{@render body()}
@@ -149,7 +131,7 @@
 		{/if}
 		{#snippet view()}
 			<Plugged
-				model={plugged.model}
+				{model}
 				{value}
 				{key}
 				{parent}
@@ -158,10 +140,10 @@
 				{depth}
 			/>
 		{/snippet}
-	{:else if graph}
+	{:else if shown.kind === 'graph'}
 		<!-- The network drawn from its rows; the rows themselves a click away. -->
 		<div class="stack">
-			<GraphView {graph} />
+			<GraphView graph={shown.graph} />
 			<details
 				class="au-graph-data"
 				bind:open={graphData}
@@ -174,19 +156,19 @@
 				{/if}
 			</details>
 		</div>
-	{:else if diffOf}
+	{:else if shown.kind === 'diff'}
 		<DiffView
-			lists={diffOf}
+			lists={shown.lists}
 			{path}
 			{hint}
 			{depth}
 		/>
-	{:else if heatmap && axes}
+	{:else if shown.kind === 'heatmap'}
 		<!-- The grid drawn against its labelled axes, the numbers themselves below. -->
 		<div class="stack">
 			<Heatmap
 				grid={value as number[][]}
-				{axes}
+				axes={shown.axes}
 				title={keyLabel(key ?? '', s.format)}
 			/>
 			{@render body()}
