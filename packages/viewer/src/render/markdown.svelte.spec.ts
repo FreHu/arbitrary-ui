@@ -326,7 +326,9 @@ describe('markdown', () => {
 		);
 		expect(document.querySelectorAll('.au-markdown kbd')).toHaveLength(2);
 		const p = page.getByText('Centred').element();
-		expect(p.getAttributeNames()).toEqual(['align']);
+		// Its own `align` stays; `dir` is the viewer's, the paragraph running as its text does.
+		expect(p.getAttributeNames()).toEqual(['align', 'dir']);
+		expect(p.getAttribute('dir')).toBe('auto');
 		expect(document.querySelector('.au-markdown input[type=text]')).toBeNull();
 		const box = document.querySelector<HTMLInputElement>(
 			'.au-markdown input[type=checkbox]'

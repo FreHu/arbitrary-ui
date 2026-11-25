@@ -21,7 +21,7 @@ Values are formatted as what they are, such as numbers, money, dates, sizes, dur
 
 Characters you can't see or tell apart are marked in values, keys, headings, markdown and code. These include invisible characters, ones that turn the direction of the text, unusual spaces, control characters, and a Cyrillic or Greek letter inside a Latin word. Each mark's tooltip names the character. Copying the text still copies exactly what the data holds.
 
-Text written right to left, such as Arabic, Hebrew, Persian or Urdu, reads in its own direction, whatever the language of the page. The numbers and Latin words inside it stay where its reader expects them. In a table, such a cell and its heading line up on the right. Charts still lay their labels out left to right.
+Text written right to left, such as Arabic, Hebrew, Persian or Urdu, reads in its own direction, whatever the language of the page. The numbers and Latin words inside it stay where its reader expects them. In a table, such a cell and its heading line up on the right. In markdown, each paragraph, heading, list, quote and callout runs the way its text does, its list markers and bars on that side; code stays left to right. Charts still lay their labels out left to right.
 
 ## Tables
 

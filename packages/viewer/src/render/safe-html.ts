@@ -166,6 +166,43 @@ export function safeHtml(
 	return box.innerHTML;
 }
 
+/** Matches the blocks that take the direction of their text: each part of a document a reader reads on its own. */
+const DIRECTED =
+	'p, h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, td, th, .au-callout';
+
+/**
+ * Gives each outermost block `dir="auto"`, so Arabic or Hebrew runs right to left with its list
+ * markers, quote bars and callout stripes on the right (their logical properties): the page stays
+ * left to right. Only the outermost: `dir="auto"` reads past text inside anything with a `dir` of
+ * its own, so a list whose items had one would find no text and stay left to right. A callout runs
+ * as its body does, its title too: a title in the reader's language ("Warning") doesn't decide it.
+ * Code stays left to right, inside a right-to-left quote too. A `dir` the text gave itself stays.
+ *
+ * Run on the page, once the HTML is in `root`: the callouts are made after sanitizing, by finding
+ * `<blockquote>` as written, which a `dir` in it would hide.
+ */
+export function directionByText(root: ParentNode) {
+	for (const pre of root.querySelectorAll('pre:not([dir])'))
+		pre.setAttribute('dir', 'ltr');
+	for (const el of root.querySelectorAll(DIRECTED)) {
+		if (el.closest('[dir]')) continue;
+		if (el.classList.contains('au-callout')) calloutDirection(el);
+		else el.setAttribute('dir', 'auto');
+	}
+}
+
+/**
+ * Sets a callout's direction from its body: its title set aside (`dir="auto"` reads past a child
+ * with a `dir`), the direction found fixed on the callout, and the title then running with it.
+ */
+function calloutDirection(callout: Element) {
+	const title = callout.querySelector(':scope > .au-callout-title');
+	title?.setAttribute('dir', 'auto');
+	callout.setAttribute('dir', 'auto');
+	callout.setAttribute('dir', callout.matches(':dir(rtl)') ? 'rtl' : 'ltr');
+	title?.removeAttribute('dir');
+}
+
 /** Marks an image from the web the reader hasn't let load; countWebImages finds it. */
 const WEB_MARK = 'data-au-web';
 

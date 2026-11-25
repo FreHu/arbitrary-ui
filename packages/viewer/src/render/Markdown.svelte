@@ -11,7 +11,7 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { fenceComponentFor } from '../plugins';
 	import type { RenderSettings } from './context';
-	import { safeHtml } from './safe-html';
+	import { directionByText, safeHtml } from './safe-html';
 
 	/** Gives the caption of a fenced block a plugin draws, or one of a format other tools draw, under what it is. */
 	function fence(lang: string) {
@@ -280,6 +280,10 @@
 	{@attach (node) => {
 		void html;
 		return codeBlockTools(node);
+	}}
+	{@attach (node) => {
+		void html;
+		directionByText(node);
 	}}
 >
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- micromark's output, the text's own HTML sanitized (safe-html.ts) -->

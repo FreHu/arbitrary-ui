@@ -129,4 +129,54 @@ describe('text written right to left', () => {
 		)!;
 		expect(readsRightToLeft(td)).toBe(true);
 	});
+
+	it('lays out an Arabic markdown file’s lists, quotes and callouts right to left, their markers and bars on the right; code stays left to right', async () => {
+		await showMarkdown(
+			[
+				'- البند الأول',
+				'- البند الثاني',
+				'',
+				'> اقتباس من التقرير',
+				'>',
+				'> ```',
+				'> const x = 1;',
+				'> ```',
+				'',
+				'> [!WARNING]',
+				'> لا تحذف هذا الملف',
+				'',
+				'> [!NOTE]',
+				'> Keep this file until the quarter ends.',
+				'',
+				'- first item',
+				'- second item'
+			].join('\n')
+		);
+		const lists = () => [...document.querySelectorAll('.au-markdown ul')];
+		await expect.poll(() => lists().length).toBe(2);
+		const style = (el: Element) => getComputedStyle(el);
+		const [arabic, english] = lists();
+		expect(style(arabic).direction).toBe('rtl');
+		expect(style(arabic).paddingRight).not.toBe('0px');
+		expect(style(arabic).paddingLeft).toBe('0px');
+		expect(style(english).direction).toBe('ltr');
+		const quote = document.querySelector('.au-markdown blockquote')!;
+		expect(style(quote).direction).toBe('rtl');
+		expect(style(quote).borderRightWidth).toBe('2px');
+		expect(style(quote.querySelector('pre')!).direction).toBe('ltr');
+		// Its title ("Warning") is in the reader's language: its body says which way it runs, the
+		// title with it.
+		const [warning, note] = document.querySelectorAll(
+			'.au-markdown .au-callout'
+		);
+		expect(style(warning).direction).toBe('rtl');
+		expect(style(warning).borderRightWidth).toBe('3px');
+		expect(style(warning.querySelector('.au-callout-title')!).direction).toBe(
+			'rtl'
+		);
+		expect(style(note).direction).toBe('ltr');
+		expect(style(note.querySelector('.au-callout-title')!).direction).toBe(
+			'ltr'
+		);
+	});
 });
