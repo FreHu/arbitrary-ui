@@ -1482,8 +1482,6 @@ folders:
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Видалити {n} вибраний файл чи теку з усім вмістом? Їх буде видалено з диска, а не переміщено в кошик.} few {Видалити {n} вибрані файли й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} many {Видалити {n} вибраних файлів і тек з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.} other {Видалити {n} вибраного файлу й теки з усім, що в теках? Їх буде видалено з диска, а не переміщено в кошик.}}'
-  # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
-  forgetPicked: 'Забути'
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).

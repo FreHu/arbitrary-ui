@@ -1476,8 +1476,6 @@ folders:
   # Question in the dialog before deleting several files and folders picked in a folder's table,
   # with Delete and Cancel. {n} is how many were picked.
   deleteConfirmPicked: '{count, plural, one {Smazat vybraný soubor nebo složku se vším, co obsahuje? Smaže se z disku, nepřesune se do koše.} few {Smazat {n} vybrané soubory a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} many {Smazat {n} vybraného souboru a složky i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.} other {Smazat {n} vybraných souborů a složek i se vším, co složky obsahují? Smažou se z disku, nepřesunou se do koše.}}'
-  # Button in the selection bar over the home page's tiles: removes the picked folders and files from the home page; they stay on disk. A verb.
-  forgetPicked: 'Zapomenout'
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).

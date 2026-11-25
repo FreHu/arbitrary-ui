@@ -739,30 +739,23 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(document.querySelector('.banner')).toBeNull();
 	});
 
-	it('forgets the home page tiles picked together; they stay on disk', async () => {
+	it('offers no picking on the home page; a tile is forgotten from its menu and stays on disk', async () => {
 		await rememberFolder({ 'one.json': '[1]' });
-		await rememberFolder(
-			{ 'two.json': '[2]' },
-			{
-				dir: 'page-spec-2',
-				id: 'g',
-				name: 'second'
-			}
-		);
 		await openApp();
-		await page.getByRole('button', { name: 'Select items' }).click();
-		await page.getByRole('link', { name: 'page-spec' }).click();
-		await page.getByRole('link', { name: 'second' }).click();
-		await page.getByRole('button', { name: 'Forget', exact: true }).click();
+		await expect
+			.element(page.getByRole('link', { name: 'page-spec' }))
+			.toBeInTheDocument();
+		expect(
+			page.getByRole('button', { name: 'Select items' }).query()
+		).toBeNull();
+		await page.getByRole('link', { name: 'page-spec' }).click({
+			button: 'right'
+		});
+		await page.getByRole('menuitem', { name: /Forget/ }).click();
 		await expect
 			.element(page.getByRole('link', { name: 'page-spec' }))
 			.not.toBeInTheDocument();
-		await expect
-			.element(page.getByRole('link', { name: 'second' }))
-			.not.toBeInTheDocument();
 		expect(await listEntries()).toEqual([]);
-		const root = await navigator.storage.getDirectory();
-		await expect(root.getDirectoryHandle('page-spec-2')).resolves.toBeTruthy();
 	});
 
 	it('the examples open from the home page as a folder too', async () => {

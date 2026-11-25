@@ -641,7 +641,6 @@
 	"folders.showBeside": "Show beside",
 	"folders.copyPath": "Copy path",
 	"folders.deleteConfirmPicked": "{count, plural, one {Delete the picked file or folder, and everything in it? It's deleted from disk, not moved to the recycle bin.} other {Delete the {n} picked files and folders, and everything in the folders? They're deleted from disk, not moved to the recycle bin.}}",
-	"folders.forgetPicked": "Forget",
 	"folders.tileState": "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in} failed {Can't be read} reconnect {Click to let the page read it again} other {Click to let the page read it again}}",
 	"folders.deleteTitle": "Delete from disk?",
 	"folders.deleteNow": "Delete",

@@ -308,7 +308,7 @@ export class Folders implements KindHost {
 	/** Builds the commands on several rows picked at once: the kind's. */
 	readonly pickedCommands = $derived.by((): PickedCommands | undefined => {
 		const at = this.onShow;
-		return at && this.#kind?.picked(() => this.#shownRows, at);
+		return at && this.#kind?.picked?.(() => this.#shownRows, at);
 	});
 
 	/** Builds the commands on a folder that shows as a group line of the tree: the kind's. */

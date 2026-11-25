@@ -127,19 +127,6 @@ export function homeKind(h: KindHost): FolderKind {
 				}
 			];
 		},
-		picked: (rows) => (paths) => {
-			const opened = paths
-				.map((p) => h.ws.openedOf(rowKey(rows(), p)))
-				.filter((o): o is Opened => !!o);
-			if (!opened.length) return [];
-			return [
-				{
-					label: t('folders.forgetPicked'),
-					key: 'Delete',
-					run: () => h.forget(opened)
-				}
-			];
-		},
 		open: (key) => inBackground(open(key)),
 		read: () => Promise.resolve(undefined),
 		place: () => undefined

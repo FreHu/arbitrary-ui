@@ -434,7 +434,6 @@ export interface MessageArgs {
 	'folders.fileColumn': never;
 	'folders.folderColumn': never;
 	'folders.forget': { name: string | number };
-	'folders.forgetPicked': never;
 	'folders.ignoredColumn': never;
 	'folders.keep': never;
 	'folders.nameInvalid': never;

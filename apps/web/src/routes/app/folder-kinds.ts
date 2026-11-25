@@ -108,8 +108,8 @@ export interface FolderKind {
 	baseHints(mode: FolderMode): Hints;
 	/** Builds what a row does: on its menu, its keys, a click on its name. */
 	commands(rows: () => readonly FileRow[], at: ShownFolder): RowCommands;
-	/** Builds what several rows picked at once do. */
-	picked(rows: () => readonly FileRow[], at: ShownFolder): PickedCommands;
+	/** Builds what several rows picked at once do; none where picking would offer nothing worth it. */
+	picked?(rows: () => readonly FileRow[], at: ShownFolder): PickedCommands;
 	/** Builds what a folder does that shows as a group line of the tree; none where nothing shows as one. */
 	groups?(at: ShownFolder): GroupCommands;
 	/** Opens the file at `path` in place of the table. */
@@ -236,7 +236,6 @@ export function examplesKind(
 		baseHints: fileTableHints,
 		commands: (rows, at) =>
 			folderRowCommands(rows, doesFor(h, kind, at, false)),
-		picked: () => () => [],
 		groups: (at) => folderGroupCommands(at, doesFor(h, kind, at, false)),
 		open(path) {
 			const id = exampleAt(path);
