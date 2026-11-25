@@ -16,7 +16,7 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 ## Panes
 
-The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or a diagram of it. On a phone the app shows one pane at a time.
+The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or a diagram of it. On a phone the app shows one pane at a time. An empty file opens in the editor, in place of the preview, because there is nothing to show but what you write. Your panes come back with the next file.
 
 The button beside the search at the bottom fills the window with the pane you last clicked in, and Esc shows the rest again. A table or code block still fills the window from its own corner.
 

@@ -126,6 +126,7 @@
 		DEFAULT_ROWS,
 		withPane,
 		withDocument,
+		withEditorForEmpty,
 		withFiles,
 		documentInFilesPlace,
 		docked,
@@ -252,11 +253,19 @@
 	const madeFromFiles = $derived(
 		shown.aboutOpened !== undefined && text === shown.aboutOpened
 	);
+	/** Says a file is open and empty: there is nothing to show but its text, and nothing to do but write it. */
+	const emptyFile = $derived(
+		(!!ws.current || shown.opened.length > 0)
+			&& !shown.fromBytes
+			&& !text.trim()
+	);
 	/**
 	 * Picks the panes as arranged: the reader's; for a document made from files, whose text means
-	 * nothing to edit, the preview in place of the document's other panes, Files kept.
+	 * nothing to edit, the preview in place of the document's other panes, Files kept; for an empty
+	 * file, the editor. Neither is kept as the reader's layout.
 	 */
 	const arranged = $derived.by((): [Pane, Pane] => {
+		if (emptyFile) return withEditorForEmpty(panes);
 		if (!madeFromFiles) return panes;
 		if (!panes.includes('files')) return ['none', 'preview'];
 		return panes.map((p) => (p === 'files' ? p : 'preview')) as [Pane, Pane];

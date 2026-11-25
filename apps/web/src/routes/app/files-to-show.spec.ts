@@ -71,6 +71,13 @@ describe('filesToShow', () => {
 		expect(s).toMatchObject({ guessed: [guessed], misnamed: ['song.mp3'] });
 	});
 
+	it('shows an empty file as itself: there is something to write in it', () => {
+		expect(filesToShow([file('empty.csv', '')])).toMatchObject({
+			content: { text: '' },
+			openedName: 'empty'
+		});
+	});
+
 	it('leaves what shows when none reads, saying why', () => {
 		expect(filesToShow([], skippedOne)).toEqual({
 			misnamed: [],

@@ -137,6 +137,18 @@ export function withDocument(
 }
 
 /**
+ * Returns the panes for an empty file, which has nothing to show but its text: the editor where the
+ * first pane showing the document is (the preview, the outline, the structure), else in the empty
+ * pane, Files kept. As they are where the editor shows already.
+ */
+export function withEditorForEmpty(panes: [Pane, Pane]): [Pane, Pane] {
+	if (panes.includes('editor')) return panes;
+	const at = panes.findIndex((p) => p !== 'files' && p !== 'none');
+	if (at >= 0) return panes.with(at, 'editor') as [Pane, Pane];
+	return withPane(panes, 'editor');
+}
+
+/**
  * Returns the panes with the preview in Files' place, for a file opened there (Shift-click): the
  * other pane stays, unless it was the preview too, which then goes.
  */

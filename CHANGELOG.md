@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- An empty file opens, in the editor, where it used to leave the page as it was.
 - A CSV that writes both `""` and empty cells, as PostgreSQL exports do, reads `""` as an empty text and an empty cell as a missing value.
 - Copied and downloaded CSV writes an empty text as `""` and a missing value as nothing, so the two read back apart, as PostgreSQL writes them.
 - A column of lists splits into rows from its menu, each row starting with what it sat in, as far down as the data goes.

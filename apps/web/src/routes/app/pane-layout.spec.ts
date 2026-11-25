@@ -5,6 +5,7 @@ import {
 	documentInFilesPlace,
 	initialLayout,
 	withDocument,
+	withEditorForEmpty,
 	withFiles,
 	withPane,
 	type StoredLayout
@@ -103,6 +104,29 @@ describe('Files and the document', () => {
 			'editor',
 			'preview'
 		]);
+	});
+});
+
+describe('an empty file', () => {
+	it('shows in the editor, where the preview, the outline or the structure would show it', () => {
+		expect(withEditorForEmpty(['none', 'preview'])).toEqual(['none', 'editor']);
+		expect(withEditorForEmpty(['files', 'preview'])).toEqual([
+			'files',
+			'editor'
+		]);
+		expect(withEditorForEmpty(['outline', 'structure'])).toEqual([
+			'editor',
+			'structure'
+		]);
+	});
+	it('leaves the panes as they are where the editor shows already', () => {
+		expect(withEditorForEmpty(['preview', 'editor'])).toEqual([
+			'preview',
+			'editor'
+		]);
+	});
+	it('beside Files alone, in the empty pane', () => {
+		expect(withEditorForEmpty(['files', 'none'])).toEqual(['files', 'editor']);
 	});
 });
 

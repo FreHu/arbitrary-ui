@@ -169,6 +169,31 @@ describe('the splitter from the keyboard', () => {
 	});
 });
 
+describe('an empty file', { timeout: 60_000 }, () => {
+	it('opens in the editor in the preview’s place, which comes back with the next file', async () => {
+		await openApp({ panes: 'none,preview' });
+		const panes = () => new URLSearchParams(location.search).get('panes') ?? '';
+		const shown = () =>
+			[...document.querySelectorAll('.main > section.pane')]
+				.filter((s) => s.checkVisibility())
+				.map((s) => s.getAttribute('aria-label'));
+		// Files, where the first visit opens, may show beside the document: the document's pane is the point.
+		const document_ = () => shown().filter((s) => s !== 'Files');
+		openFiles({ 'a.json': '{"x":1}' });
+		await expect.poll(printedName).toBe('a');
+		await expect.poll(document_).toEqual(['Preview']);
+		const kept = panes();
+		openFiles({ 'empty.csv': '' });
+		await expect.poll(printedName).toBe('empty');
+		await expect.poll(document_).toEqual(['Editors']);
+		// The reader's layout is theirs still: only what shows changed.
+		expect(panes()).toBe(kept);
+		openFiles({ 'b.json': '{"x":2}' });
+		await expect.poll(printedName).toBe('b');
+		await expect.poll(document_).toEqual(['Preview']);
+	});
+});
+
 describe('files the system opens with the installed app', () => {
 	it('opens each launch’s file, the first and one sent later, remembered as a file picked is', async () => {
 		const dir = await freshFolder('launch-spec');

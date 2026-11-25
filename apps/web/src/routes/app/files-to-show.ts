@@ -64,7 +64,9 @@ export function filesToShow(
 		...all.filter((f) => isLabelsFile(f.name))
 	]);
 	const skipped = [...unreadable, ...c.skipped];
-	if (!c.text) return { misnamed, skipped };
+	// One empty file opens as itself, to be written in; several make nothing to show.
+	const oneEmpty = files.length === 1 && files[0].text === '';
+	if (!c.text && !oneEmpty) return { misnamed, skipped };
 	const compared = c.sources.length > 1;
 	const folderLabels = c.labels.folders ?? [];
 	const schema =
