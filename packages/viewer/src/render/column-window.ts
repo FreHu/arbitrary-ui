@@ -85,45 +85,45 @@ export function estimateWidth(heading: string, values: unknown[]): number {
 
 /**
  * Works out the columns rows render: `cells` (the shown columns, detail ones left out) split into those
- * pinned left, the rest, and those pinned right; past WINDOW_FROM columns, only the window of
+ * pinned at the start, the rest, and those pinned at the end; past WINDOW_FROM columns, only the window of
  * the rest near the view. `width` and `view` are read only for a windowed table, so a narrow
  * one doesn't depend on the scroll position.
  */
 export function columnStrip(
 	cells: ColumnKey[],
-	pinnedLeft: number,
-	pinnedRight: number,
+	pinnedStart: number,
+	pinnedEnd: number,
 	width: (i: number) => number,
 	view: () => { scrollLeft: number; width: number },
 	/** Holds the column count past which it windows: printed, never. */
 	windowFrom = WINDOW_FROM
 ): Strip {
-	const lead = cells.slice(0, pinnedLeft);
-	const trailStart = cells.length - pinnedRight;
+	const lead = cells.slice(0, pinnedStart);
+	const trailStart = cells.length - pinnedEnd;
 	const trail = cells.slice(trailStart);
 	if (cells.length <= windowFrom)
 		return {
 			windowed: false,
 			lead,
-			shown: cells.slice(pinnedLeft, trailStart),
-			start: pinnedLeft,
+			shown: cells.slice(pinnedStart, trailStart),
+			start: pinnedStart,
 			trail,
 			trailStart,
 			before: 0,
 			after: 0
 		};
 	let leadWidth = 0;
-	for (let i = 0; i < pinnedLeft; i++) leadWidth += width(i);
+	for (let i = 0; i < pinnedStart; i++) leadWidth += width(i);
 	const rest = cells
-		.slice(pinnedLeft, trailStart)
-		.map((_, j) => width(pinnedLeft + j));
+		.slice(pinnedStart, trailStart)
+		.map((_, j) => width(pinnedStart + j));
 	const { scrollLeft, width: viewport } = view();
 	const w = columnWindow(rest, scrollLeft, viewport, leadWidth, viewport);
 	return {
 		windowed: true,
 		lead,
-		shown: cells.slice(pinnedLeft + w.start, pinnedLeft + w.end),
-		start: pinnedLeft + w.start,
+		shown: cells.slice(pinnedStart + w.start, pinnedStart + w.end),
+		start: pinnedStart + w.start,
 		trail,
 		trailStart,
 		before: w.before,

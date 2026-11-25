@@ -552,10 +552,10 @@ export interface MessageArgs {
 	'menu.hide': never;
 	'menu.hideTitle': never;
 	'menu.histogram': never;
-	'menu.pinLeft': never;
-	'menu.pinLeftTitle': never;
-	'menu.pinRight': never;
-	'menu.pinRightTitle': never;
+	'menu.pinEnd': never;
+	'menu.pinEndTitle': never;
+	'menu.pinStart': never;
+	'menu.pinStartTitle': never;
 	'menu.projectColumn': never;
 	'menu.remove': never;
 	'menu.scatter': never;

@@ -654,7 +654,7 @@ describe('pinned columns', () => {
 					+ box.clientWidth
 					- total().getBoundingClientRect().right
 			);
-		expect(total().matches('th:last-child.pinned.pin-edge-right')).toBe(true);
+		expect(total().matches('th:last-child.pinned.pin-edge-end')).toBe(true);
 		await expect.poll(gap).toBe(0);
 		box.scrollLeft = box.scrollWidth / 3;
 		await expect.poll(gap).toBe(0);
@@ -664,12 +664,12 @@ describe('pinned columns', () => {
 	// Turns selecting on: last.
 	it('stick at offsets that add up the widths before them, checkboxes included', async () => {
 		const pinned = () =>
-			[...table().querySelectorAll<HTMLElement>('thead th[data-pin]')].map(
-				(th) => ({
-					left: parseFloat(th.style.left),
-					width: th.getBoundingClientRect().width
-				})
-			);
+			[
+				...table().querySelectorAll<HTMLElement>('thead th[data-pin-start]')
+			].map((th) => ({
+				left: parseFloat(th.style.left),
+				width: th.getBoundingClientRect().width
+			}));
 		/** Measures how far each sticky cell sits from where the widths before it put it; measured as it resizes. */
 		const drift = () => {
 			let x = 0;
@@ -755,7 +755,7 @@ describe('comparisons', () => {
 		const key = [...table().querySelectorAll('th')].find(
 			(th) => th.getAttribute('data-key') === KEY_COLUMN
 		);
-		expect(key?.matches('.pinned.pin-edge')).toBe(true);
+		expect(key?.matches('.pinned.pin-edge-start')).toBe(true);
 	});
 });
 

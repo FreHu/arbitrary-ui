@@ -193,7 +193,7 @@ export interface Hint {
 	/** Masks the value itself: shown, searched, copied and exported only as its mask. */
 	mask?: Mask;
 	/** Keeps a table column at an edge while the table scrolls sideways. */
-	pinned?: 'left' | 'right';
+	pinned?: 'start' | 'end';
 	/** Shows a table column in full on a line of its own under each row, rather than as a column. */
 	detail?: boolean;
 	/** On the table, puts every column below its row, each row a card; a column's own `detail` wins. */
@@ -860,7 +860,7 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'pinned':
-					if (v === 'left' || v === 'right') hint.pinned = v;
+					if (v === 'start' || v === 'end') hint.pinned = v;
 					else bad();
 					break;
 				case 'hidden':

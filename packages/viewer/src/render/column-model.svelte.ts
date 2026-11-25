@@ -373,7 +373,7 @@ export class ColumnModel {
 		const p =
 			this.userPins.get(c)
 			?? this.columnHints.get(c)?.pinned
-			?? (this.#host.pivot() && c === KEY_COLUMN ? 'left' : undefined);
+			?? (this.#host.pivot() && c === KEY_COLUMN ? 'start' : undefined);
 		return p || undefined;
 	};
 
@@ -463,12 +463,12 @@ export class ColumnModel {
 		} else this.userDetails.set(c, !this.isDetail(c));
 	};
 
-	readonly pinnedCount = $derived(
-		this.columns.filter((c) => this.pinSide(c) === 'left').length
+	readonly pinnedStartCount = $derived(
+		this.columns.filter((c) => this.pinSide(c) === 'start').length
 	);
 
-	readonly pinnedRightCount = $derived(
-		this.columns.filter((c) => this.pinSide(c) === 'right').length
+	readonly pinnedEndCount = $derived(
+		this.columns.filter((c) => this.pinSide(c) === 'end').length
 	);
 
 	readonly hiddenCount = $derived(this.available.length - this.columns.length);

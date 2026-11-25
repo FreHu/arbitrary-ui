@@ -342,7 +342,7 @@
 			columns={t.columns}
 			rows={t.rows}
 			labels={t.labels}
-			columnOverrides={{ [axes.rows.key]: { pinned: 'left' } }}
+			columnOverrides={{ [axes.rows.key]: { pinned: 'start' } }}
 			{path}
 			{hint}
 			{depth}

@@ -1049,15 +1049,16 @@ menu:
   # Item in a column's menu: shows a chart of how the column's numbers are distributed (bars by
   # range).
   histogram: 'Histogram'
-  # Icon button at the top of a column's menu: keeps the column at the table's left edge while the
-  # table scrolls sideways. 'Pin' is a verb. Its name, read by screen readers.
-  pinLeft: 'Pripnúť vľavo'
+  # Icon button at the top of a column's menu: keeps the column at the edge the table starts from
+  # while it scrolls sideways: the left, as the table runs left to right. 'Pin' is a verb. Its name,
+  # read by screen readers.
+  pinStart: 'Pripnúť vľavo'
   # Tooltip of that button.
-  pinLeftTitle: 'Držať pri ľavom okraji pri posúvaní do strán'
-  # Icon button beside Pin left: keeps the column at the table's right edge instead.
-  pinRight: 'Pripnúť vpravo'
+  pinStartTitle: 'Držať pri ľavom okraji pri posúvaní do strán'
+  # Icon button beside Pin left: keeps the column at the edge the table ends at instead, the right.
+  pinEnd: 'Pripnúť vpravo'
   # Tooltip of that button.
-  pinRightTitle: 'Držať pri pravom okraji pri posúvaní do strán'
+  pinEndTitle: 'Držať pri pravom okraji pri posúvaní do strán'
   # Icon button at the top of a column's menu, beside the pins: shows the column in full on a line under
   # each row instead of in a column. Its name, read by screen readers.
   detail: 'Zobraziť pod riadkom'

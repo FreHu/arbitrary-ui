@@ -495,7 +495,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 				add: ['customer.name', 'customer.email', 'lineItems[].total:sum']
 			},
 			columns: {
-				orderNumber: { pinned: 'left' },
+				orderNumber: { pinned: 'start' },
 				'customer.email': { mask: 'ends' }
 			}
 		},

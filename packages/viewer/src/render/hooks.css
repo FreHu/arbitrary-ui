@@ -1177,28 +1177,28 @@
 	.au-table-box > table > tfoot > tr > td.pinned {
 		z-index: 3;
 	}
-	.au-table-box > table > tbody > tr > td.pin-edge {
+	.au-table-box > table > tbody > tr > td.pin-edge-start {
 		box-shadow: inset -1px 0 0 var(--edge-line);
 	}
-	.au-table-box > table > thead > tr > th.pin-edge {
+	.au-table-box > table > thead > tr > th.pin-edge-start {
 		box-shadow:
 			inset 0 -1px 0 var(--edge-rule, var(--edge-line)),
 			inset -1px 0 0 var(--edge-line);
 	}
-	.au-table-box > table > tfoot > tr > td.pin-edge {
+	.au-table-box > table > tfoot > tr > td.pin-edge-start {
 		box-shadow:
 			inset 0 1px 0 var(--edge-rule, var(--edge-line)),
 			inset -1px 0 0 var(--edge-line);
 	}
-	.au-table-box > table > tbody > tr > td.pin-edge-right {
+	.au-table-box > table > tbody > tr > td.pin-edge-end {
 		box-shadow: inset 1px 0 0 var(--edge-line);
 	}
-	.au-table-box > table > thead > tr > th.pin-edge-right {
+	.au-table-box > table > thead > tr > th.pin-edge-end {
 		box-shadow:
 			inset 0 -1px 0 var(--edge-rule, var(--edge-line)),
 			inset 1px 0 0 var(--edge-line);
 	}
-	.au-table-box > table > tfoot > tr > td.pin-edge-right {
+	.au-table-box > table > tfoot > tr > td.pin-edge-end {
 		box-shadow:
 			inset 0 1px 0 var(--edge-rule, var(--edge-line)),
 			inset 1px 0 0 var(--edge-line);

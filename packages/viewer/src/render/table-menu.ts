@@ -197,18 +197,18 @@ export function columnHeaderActions(o: {
 }): MenuOption[] {
 	return [
 		{
-			label: o.pinned === 'left' ? t('menu.unpin') : t('menu.pinLeft'),
+			label: o.pinned === 'start' ? t('menu.unpin') : t('menu.pinStart'),
 			icon: IconArrowLeftToLine,
-			title: o.pinned === 'left' ? undefined : t('menu.pinLeftTitle'),
-			checked: o.pinned === 'left',
-			onclick: () => o.pin(o.pinned === 'left' ? false : 'left')
+			title: o.pinned === 'start' ? undefined : t('menu.pinStartTitle'),
+			checked: o.pinned === 'start',
+			onclick: () => o.pin(o.pinned === 'start' ? false : 'start')
 		},
 		{
-			label: o.pinned === 'right' ? t('menu.unpin') : t('menu.pinRight'),
+			label: o.pinned === 'end' ? t('menu.unpin') : t('menu.pinEnd'),
 			icon: IconArrowRightToLine,
-			title: o.pinned === 'right' ? undefined : t('menu.pinRightTitle'),
-			checked: o.pinned === 'right',
-			onclick: () => o.pin(o.pinned === 'right' ? false : 'right')
+			title: o.pinned === 'end' ? undefined : t('menu.pinEndTitle'),
+			checked: o.pinned === 'end',
+			onclick: () => o.pin(o.pinned === 'end' ? false : 'end')
 		},
 		{
 			label: t('menu.detail'),

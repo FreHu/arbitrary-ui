@@ -31,14 +31,14 @@ describe('a wide table', () => {
 	});
 
 	it('keeps pinned columns rendered wherever it is scrolled', async () => {
-		await show(wide, { orderId: { pinned: 'left' } });
+		await show(wide, { orderId: { pinned: 'start' } });
 		const box = table().closest('.scroll-box')!;
 		box.scrollLeft = box.scrollWidth;
 		await expect.poll(headings).toContain('metric_117');
 		expect(headings()[0]).toBe('orderId');
 	});
 	it('keeps a column pinned right rendered, last, wherever it is scrolled', async () => {
-		await show(wide, { orderId: { pinned: 'right' } });
+		await show(wide, { orderId: { pinned: 'end' } });
 		await expect.poll(() => headings().at(-1)).toBe('orderId');
 		const box = table().closest('.scroll-box')!;
 		box.scrollLeft = box.scrollWidth;

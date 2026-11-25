@@ -3,7 +3,7 @@
 		"add": ["customer.name", "customer.email", "lineItems[].total:sum"]
 	},
 	"$[].orderNumber": {
-		"pinned": "left"
+		"pinned": "start"
 	},
 	"$[].customer.email": {
 		"mask": "ends"

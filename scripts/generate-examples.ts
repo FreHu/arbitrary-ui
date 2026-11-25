@@ -729,9 +729,9 @@ const examples: Example[] = [
 		file: 'tables/pinned-columns',
 		data: monthlyUnits(),
 		hints: {
-			sku: { pinned: 'left' },
-			name: { pinned: 'left' },
-			total: { pinned: 'right' }
+			sku: { pinned: 'start' },
+			name: { pinned: 'start' },
+			total: { pinned: 'end' }
 		},
 		labels: THING_NAME
 	},

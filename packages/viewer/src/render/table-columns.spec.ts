@@ -70,12 +70,12 @@ describe('column order', () => {
 		expect(hintedOrder(all, undefined, converted)).toBe(all);
 	});
 
-	it('columns pinned left lead and those pinned right trail, in their own order', () => {
+	it('columns pinned at the start lead and those pinned at the end trail, in their own order', () => {
 		const sides = new Map<string, PinSide>([
-			['d', 'right'],
-			['c', 'left'],
-			['a', 'left'],
-			['b', 'right']
+			['d', 'end'],
+			['c', 'start'],
+			['a', 'start'],
+			['b', 'end']
 		]);
 		expect(
 			pinnedToEdges(cols('a', 'b', 'c', 'd', 'e'), (c) => sides.get(c))

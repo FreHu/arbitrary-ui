@@ -186,7 +186,7 @@ describe('the view as edits to the hints', () => {
 			{
 				pattern: '$[].customer',
 				option: 'pinned',
-				value: 'left'
+				value: 'start'
 			}
 		]);
 	});

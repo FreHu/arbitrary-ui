@@ -1273,19 +1273,19 @@
 		() => {
 			void cm.columns;
 			void sel.on;
-			return cm.pinnedCount + cm.pinnedRightCount > 0;
+			return cm.pinnedStartCount + cm.pinnedEndCount > 0;
 		},
 		() => ({
-			last: cm.pinnedCount ? cm.columns[cm.pinnedCount - 1] : undefined,
-			firstRight: cm.pinnedRightCount
-				? cm.columns[
-						cm.columns.length - cm.details.length - cm.pinnedRightCount
-					]
+			last: cm.pinnedStartCount
+				? cm.columns[cm.pinnedStartCount - 1]
+				: undefined,
+			firstEnd: cm.pinnedEndCount
+				? cm.columns[cm.columns.length - cm.details.length - cm.pinnedEndCount]
 				: undefined
 		})
 	);
-	const pin = (k: ColumnKey) => pins.left(k);
-	const pinRight = (k: ColumnKey) => pins.right(k);
+	const pinStart = (k: ColumnKey) => pins.start(k);
+	const pinEnd = (k: ColumnKey) => pins.end(k);
 
 	/** Gives a column's width in px: dragged to, else as the hints set it; unset sizes to the content. */
 	const sizedWidth = (c: ColumnKey) =>
@@ -1304,8 +1304,8 @@
 		e.preventDefault();
 		const th = (e.currentTarget as HTMLElement).parentElement!;
 		const from = th.getBoundingClientRect().width;
-		// A column pinned right has its handle on its left side: dragging left widens it.
-		const dir = pinSide(c) === 'right' ? -1 : 1;
+		// A column pinned at the end has its handle on its left side: dragging left widens it.
+		const dir = pinSide(c) === 'end' ? -1 : 1;
 		followPointer(
 			e,
 			(dx) =>
@@ -1355,8 +1355,8 @@
 		const cut = printing.on && printCut ? printCut.shown : cells.length;
 		const next = columnStrip(
 			cells.slice(0, cut),
-			Math.min(cm.pinnedCount, cut),
-			cut < cells.length ? 0 : cm.pinnedRightCount,
+			Math.min(cm.pinnedStartCount, cut),
+			cut < cells.length ? 0 : cm.pinnedEndCount,
 			columnWidth,
 			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 }),
 			printing.on ? Infinity : undefined
@@ -1611,7 +1611,7 @@
 		if (!th && strip.windowed && box) {
 			const i = cm.columns.indexOf(column);
 			let x = 0;
-			for (let j = cm.pinnedCount; j < i; j++) x += columnWidth(j);
+			for (let j = cm.pinnedStartCount; j < i; j++) x += columnWidth(j);
 			box.scrollLeft = x;
 			windowing.scrollLeft = box.scrollLeft;
 			await tick();
@@ -2007,7 +2007,7 @@
 								{@const pa = pins.attrs(PIN_SELECT)}
 								<th
 									class="au-select select-head {pa.class}"
-									data-pin={cm.pinnedCount ? PIN_SELECT : undefined}
+									data-pin-start={cm.pinnedStartCount ? PIN_SELECT : undefined}
 									style={pa.style}
 								>
 									<input
@@ -2027,7 +2027,7 @@
 								{@const pa = pins.attrs(PIN_INDEX)}
 								<th
 									class="index-head {pa.class}"
-									data-pin={cm.pinnedCount ? PIN_INDEX : undefined}
+									data-pin-start={cm.pinnedStartCount ? PIN_INDEX : undefined}
 									style={pa.style}
 								>
 									#
@@ -2037,8 +2037,8 @@
 								{@const pa = pins.attrs(c)}
 								<th
 									data-key={c}
-									data-pin={pinSide(c) === 'left' ? c : undefined}
-									data-pin-right={pinSide(c) === 'right' ? c : undefined}
+									data-pin-start={pinSide(c) === 'start' ? c : undefined}
+									data-pin-end={pinSide(c) === 'end' ? c : undefined}
 									style={pa.style}
 									style:min-width={minWidth(c)}
 									style:width={widthOf(c)}
@@ -2179,7 +2179,7 @@
 									<!-- Drag to size the column; a double-click sizes it to its content again. -->
 									<span
 										class="au-resize"
-										class:au-resize-start={pinSide(c) === 'right'}
+										class:au-resize-start={pinSide(c) === 'end'}
 										class:au-resizing={resizing === c}
 										aria-hidden="true"
 										use:tooltip={t('table.resizeTitle')}
@@ -2389,8 +2389,8 @@
 			<td
 				data-key={c}
 				class="group-cell group-name"
-				class:pinned={!!pin(c)}
-				style:left={pin(c)}
+				class:pinned={!!pinStart(c)}
+				style:left={pinStart(c)}
 				style:padding-left="{0.75 + line.depth * 1.25}rem"
 			>
 				{@render groupToggle(line)}
@@ -2404,9 +2404,9 @@
 				class:right={cm.numeric[i]
 					|| sub?.fn === 'count'
 					|| sub?.fn === 'distinct'}
-				class:pinned={!!(pin(c) || pinRight(c))}
-				style:left={pin(c)}
-				style:right={pinRight(c)}
+				class:pinned={!!(pinStart(c) || pinEnd(c))}
+				style:left={pinStart(c)}
+				style:right={pinEnd(c)}
 			>
 				{sub?.text ?? ''}
 			</td>

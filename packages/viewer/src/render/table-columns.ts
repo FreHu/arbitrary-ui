@@ -219,7 +219,7 @@ export function hintedOrder(
 	];
 }
 
-export type PinSide = 'left' | 'right';
+export type PinSide = 'start' | 'end';
 
 /**
  * Columns pinned left lead and those pinned right trail, each in their own order, so they can
@@ -230,9 +230,9 @@ export function pinnedToEdges(
 	sideOf: (c: ColumnKey) => PinSide | undefined
 ): ColumnKey[] {
 	return [
-		...columns.filter((c) => sideOf(c) === 'left'),
+		...columns.filter((c) => sideOf(c) === 'start'),
 		...columns.filter((c) => !sideOf(c)),
-		...columns.filter((c) => sideOf(c) === 'right')
+		...columns.filter((c) => sideOf(c) === 'end')
 	];
 }
 

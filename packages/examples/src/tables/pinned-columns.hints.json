@@ -1,11 +1,11 @@
 {
 	"sku": {
-		"pinned": "left"
+		"pinned": "start"
 	},
 	"name": {
-		"pinned": "left"
+		"pinned": "start"
 	},
 	"total": {
-		"pinned": "right"
+		"pinned": "end"
 	}
 }
