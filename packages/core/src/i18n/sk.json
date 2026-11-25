@@ -659,6 +659,7 @@
 	"table.convertedHere": "Prevedené tu zo stĺpca {source}, v dátach ako stĺpec nie je",
 	"table.copyCsv": "Kopírovať ako CSV",
 	"table.countOfItems": "Počet položiek",
+	"table.csv": "CSV",
 	"table.differencesOnly": "Len rozdiely ({n})",
 	"table.distribution": "Rozloženie: {column}",
 	"table.distributionMixed": "Rozloženie: {column} (rôzne meny)",

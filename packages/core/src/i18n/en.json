@@ -659,6 +659,7 @@
 	"table.convertedHere": "Converted here from {source}, not in the data as a column",
 	"table.copyCsv": "Copy as CSV",
 	"table.countOfItems": "Count of items",
+	"table.csv": "CSV",
 	"table.differencesOnly": "Differences only ({n})",
 	"table.distribution": "Distribution of {column}",
 	"table.distributionMixed": "Distribution of {column} (mixed currencies)",

@@ -710,6 +710,7 @@ export interface MessageArgs {
 	'table.convertedHere': { source: string | number };
 	'table.copyCsv': never;
 	'table.countOfItems': never;
+	'table.csv': never;
 	'table.differencesOnly': { n: string | number };
 	'table.distribution': { column: string | number };
 	'table.distributionMixed': { column: string | number };

@@ -134,6 +134,8 @@
 	import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
 	import IconCalculator from '~icons/lucide/calculator';
+	import IconCopy from '~icons/lucide/copy';
+	import IconDownload from '~icons/lucide/download';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
 	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconChevronRight from '~icons/lucide/chevron-right';
@@ -1781,21 +1783,28 @@
 						selected={sel.rows.length}
 						total={navRows.length}
 					/>
+					<!-- The icon says what it does, CSV the format: short enough for a phone's line. -->
 					<button
-						class={BUTTON}
+						class="{ICON_BUTTON} csv"
 						disabled={!sel.rows.length}
+						aria-label={t('table.copyCsv')}
+						use:tooltip={t('table.copyCsv')}
 						onclick={() => {
 							copyText(csvText(sel.rows), box);
 						}}
 					>
-						{t('table.copyCsv')}
+						<IconCopy aria-hidden="true" />
+						<span>{t('table.csv')}</span>
 					</button>
 					<button
-						class={BUTTON}
+						class="{ICON_BUTTON} csv"
 						disabled={!sel.rows.length}
+						aria-label={t('table.downloadCsv')}
+						use:tooltip={t('table.downloadCsv')}
 						onclick={() => downloadCsv(sel.rows)}
 					>
-						{t('table.downloadCsv')}
+						<IconDownload aria-hidden="true" />
+						<span>{t('table.csv')}</span>
 					</button>
 					<SelectionActions
 						{sel}
@@ -3142,6 +3151,10 @@
 					white-space: normal;
 				}
 			}
+		}
+		/* An icon, then its words. */
+		.csv > span {
+			margin-left: 0.25rem;
 		}
 		/* Cards side by side: at most --cards-per-row on a line, fewer where each would be
 		   narrower than 16rem. The rows above the cards, and their own checkbox cells, don't show:

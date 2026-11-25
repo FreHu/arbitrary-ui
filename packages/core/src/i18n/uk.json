@@ -659,6 +659,7 @@
 	"table.convertedHere": "Конвертовано тут зі стовпця {source}, у даних такого стовпця немає",
 	"table.copyCsv": "Копіювати як CSV",
 	"table.countOfItems": "Кількість елементів",
+	"table.csv": "CSV",
 	"table.differencesOnly": "Лише відмінності ({n})",
 	"table.distribution": "Розподіл: {column}",
 	"table.distributionMixed": "Розподіл: {column} (різні валюти)",

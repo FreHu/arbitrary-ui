@@ -1538,6 +1538,8 @@ table:
   copyCsv: 'Копіювати як CSV'
   # Name of a calculated column in a column's menu: how many items the list in each cell holds.
   countOfItems: 'Кількість елементів'
+  # Short text of the selection bar's Copy and Download buttons, beside their icons; CSV is the file format.
+  csv: 'CSV'
   # Toggle that hides rows without differences between environments or files. {n} is the number of
   # rows that differ, e.g. 12.
   differencesOnly: 'Лише відмінності ({n})'
