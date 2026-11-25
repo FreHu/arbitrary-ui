@@ -105,10 +105,10 @@
 
 	import TotalsRow from './TotalsRow.svelte';
 
+	import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
 	import {
 		addColumnItems,
 		uniqueAmong,
-		UNIQUE_SCAN_ROWS,
 		filterItem,
 		colourItem,
 		columnHeaderActions,
@@ -568,7 +568,7 @@
 			const line = filters.menuLine(column, cell, cells);
 			const filterHere = line && filterItem(line);
 			const kind = cm.fieldKindOf(column);
-			// Read up to UNIQUE_SCAN_ROWS rows as the menu opens, never more: all of a smaller table,
+			// Read up to SAMPLE_SIZE rows as the menu opens, never more: all of a smaller table,
 			// certain; a bigger table's first rows, only a hint.
 			const found = uniqueAmong(cm.rows, column);
 			const unique = found === 'all';
@@ -648,8 +648,8 @@
 				count: cm.rows.length
 			});
 		return t('filter.firstUnique', {
-			n: fmtCount(UNIQUE_SCAN_ROWS),
-			count: UNIQUE_SCAN_ROWS
+			n: fmtCount(SAMPLE_SIZE),
+			count: SAMPLE_SIZE
 		});
 	}
 

@@ -677,6 +677,8 @@ export interface MessageArgs {
 	'structure.objects': { count: number; n: string | number };
 	'structure.range': { max: string | number; min: string | number };
 	'structure.rangeTitle': { from: string | number; max: string | number; min: string | number; to: string | number };
+	'structure.readInPart': { count: number; n: string | number };
+	'structure.readInPartTitle': { count: number; n: string | number };
 	'structure.refersOutside': never;
 	'structure.refersOutsideTitle': { count: number; n: string | number };
 	'structure.refersTo': { count: number; n: string | number; name: string | number };

@@ -2,6 +2,7 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { firstSample } from '@arbitrary-ui/core/infer/sample';
 import {
 	addConvertedColumns,
 	detectRateField,
@@ -151,11 +152,13 @@ export class ColumnModel {
 		this.#rare = untrack(
 			() =>
 				new Set(
-					host.settings.log ? [] : rareColumns(host.rows(), host.columns())
+					host.settings.log
+						? []
+						: rareColumns(firstSample(host.rows()), host.columns())
 				)
 		);
 		this.#odata = untrack(
-			() => new Set(odataColumns(host.rows(), host.columns()))
+			() => new Set(odataColumns(firstSample(host.rows()), host.columns()))
 		);
 		// Kept outside the table, so it survives the table being closed and opened again.
 		$effect(() => {
@@ -299,7 +302,7 @@ export class ColumnModel {
 			convertedFrom: this.convertedFrom,
 			conversions: this.conversions
 		};
-		const rows = this.#host.rows();
+		const rows = firstSample(this.#host.rows());
 		return new Map(
 			this.allColumns.map((c) => [
 				c as string,
@@ -323,9 +326,9 @@ export class ColumnModel {
 		);
 	}
 
-	/** GraphQL's `__typename` with one value in every row says nothing a column should repeat. */
+	/** GraphQL's `__typename` with one value in every row read says nothing a column should repeat. */
 	readonly #sameTypename = $derived.by(() => {
-		const rows = this.#host.rows();
+		const rows = firstSample(this.#host.rows());
 		const first = rows[0]?.cells.__typename;
 		return rows.every((r) => r.cells.__typename === first);
 	});

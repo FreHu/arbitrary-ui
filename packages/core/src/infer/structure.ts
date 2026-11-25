@@ -8,6 +8,7 @@
  */
 import { isDateText } from './date-text';
 import { isBranch } from './find';
+import { SAMPLE_SIZE } from './sample';
 
 /** Describes what an object, list or map holds, merged over every place it occurs. */
 export type MergedShape = ObjectShape | ListShape | MapShape;
@@ -27,6 +28,8 @@ export interface ListShape extends ShapeBase {
 	kind: 'list';
 	/** Counts the items in all, over every list merged. */
 	items: number;
+	/** Counts the items walked: at most `SAMPLE_SIZE` over every list merged. */
+	read: number;
 	/** Holds the shortest and longest list. */
 	minLength: number;
 	maxLength: number;
@@ -42,6 +45,8 @@ export interface MapShape extends ShapeBase {
 	kind: 'map';
 	/** Counts the keys in all, over every map merged. */
 	keys: number;
+	/** Counts the values walked: at most `SAMPLE_SIZE` over every map merged. */
+	read: number;
 	/** Holds a few of its keys, for the reader to recognise it by. */
 	sampleKeys: string[];
 	value: Field;
@@ -155,6 +160,7 @@ function place(
 			kind: 'list',
 			count: 0,
 			items: 0,
+			read: 0,
 			minLength: Infinity,
 			maxLength: 0,
 			item: newField()
@@ -166,6 +172,7 @@ function place(
 			kind: 'map',
 			count: 0,
 			keys: 0,
+			read: 0,
 			sampleKeys: [],
 			value: newField()
 		});
@@ -198,11 +205,16 @@ export function structureOf(value: unknown): Field {
 			shape.items += list.length;
 			shape.minLength = Math.min(shape.minLength, list.length);
 			shape.maxLength = Math.max(shape.maxLength, list.length);
-			for (const item of list) into(shape.item, item);
+			const take = Math.min(list.length, SAMPLE_SIZE - shape.read);
+			shape.read += take;
+			for (let i = 0; i < take; i++) into(shape.item, list[i]);
 		} else if (shape.kind === 'map') {
 			const keys = Object.keys(v);
 			shape.keys += keys.length;
-			for (const k of keys) {
+			const take = Math.min(keys.length, SAMPLE_SIZE - shape.read);
+			shape.read += take;
+			for (let i = 0; i < take; i++) {
+				const k = keys[i];
 				if (shape.sampleKeys.length < 5) shape.sampleKeys.push(k);
 				into(shape.value, (v as Record<string, unknown>)[k]);
 			}
@@ -219,6 +231,17 @@ export function structureOf(value: unknown): Field {
 	}
 	foldSparseObjects(root);
 	return root;
+}
+
+/** Tells whether some list or map in the structure was walked only in part (see SAMPLE_SIZE). */
+export function readInPart(root: Field): boolean {
+	for (const f of fieldsOf(root))
+		if (
+			(f.list && f.list.read < f.list.items)
+			|| (f.map && f.map.read < f.map.keys)
+		)
+			return true;
+	return false;
 }
 
 /** Yields every field in the structure once. */
@@ -268,11 +291,13 @@ function foldSparseObjects(root: Field): boolean {
 				kind: 'map',
 				count: o.count,
 				keys: 0,
+				read: 0,
 				sampleKeys: [],
 				value: newField()
 			};
 			for (const [k, field] of o.fields) {
 				map.keys += field.count;
+				map.read += field.count;
 				if (map.sampleKeys.length < 5) map.sampleKeys.push(k);
 				mergeField(map.value, field);
 			}
@@ -372,6 +397,7 @@ function mergeLists(a: ListShape, b: ListShape, todo: Pairs) {
 	if (a === b) return;
 	a.count += b.count;
 	a.items += b.items;
+	a.read += b.read;
 	a.minLength = Math.min(a.minLength, b.minLength);
 	a.maxLength = Math.max(a.maxLength, b.maxLength);
 	todo.push([a.item, b.item]);
@@ -380,6 +406,7 @@ function mergeMaps(a: MapShape, b: MapShape, todo: Pairs) {
 	if (a === b) return;
 	a.count += b.count;
 	a.keys += b.keys;
+	a.read += b.read;
 	for (const k of b.sampleKeys)
 		if (a.sampleKeys.length < 5 && !a.sampleKeys.includes(k))
 			a.sampleKeys.push(k);

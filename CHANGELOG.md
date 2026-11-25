@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-25
 
+- The structure of a long list opens at once: it reads the first 5,000 items, and a note beside its buttons says so.
 - A column's menu says what its values were read as, and when every one is different it leaves out the grouping and totals that would only count the rows.
 - The structure's Fit to the pane button has an icon of its own, no longer the one that fills the window.
 - A table's toolbar is shorter: Select items, Show as code and filling the window are in its … menu.

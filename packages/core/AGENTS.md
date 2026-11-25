@@ -63,6 +63,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### Small shared helpers
 
+- `infer/sample.ts`: how many rows a guess about the data reads (`SAMPLE_SIZE`: uniqueness, columns that start hidden, the structure's figures) and `firstSample`.
 - `infer/guards.ts` (value predicates, branded types, plain-number + boolean patterns, path segments, URL schemes, `messageOf` for a thrown value, JSON Pointer decoding + encoding + walking: `pointerSegments`, `pointerOf`, `valueAtPointer`; own-field `valueAt`), `infer/time-units.ts` (minute, hour, day in ms), `infer/find.ts`, `infer/record.ts` (`recordOf`, `setOwn` safe from `__proto__`), `infer/memo.ts`, `infer/yaml-keys.ts` (property a YAML key names), `infer/children.ts`, `infer/binary.ts` (header reading for plugins).
 
 ### Reading files: `input/`

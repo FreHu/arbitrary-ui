@@ -1394,6 +1394,10 @@ structure:
   modeData: 'Data'
   # Tooltip on it.
   modeDataTitle: 'One box for each object, opened one at a time; a reference leads to what it points to'
+  # Beside the diagram's buttons when a long list was read only in part: its figures come from its first {n} items
+  readInPart: '{count, plural, one {From the first item} other {From the first {n} items}}'
+  # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
+  readInPartTitle: '{count, plural, one {Lists are read only to their first item: ranges, unique values and how often a field is filled may leave the rest out} other {Lists longer than {n} items are read only that far: ranges, unique values and how often a field is filled may leave the rest out}}'
   # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
   # draws. Its screen-reader name and tooltip; a click lists those places.
   usedByTitle: '{count, plural, one {{n} place refers to this; pick it to draw it beside this} other {{n} places refer to this; pick one to draw it beside this}}'

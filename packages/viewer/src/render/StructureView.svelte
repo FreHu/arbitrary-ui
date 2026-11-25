@@ -14,7 +14,12 @@
 	import { DocumentFind, findStatus } from './document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
+	import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+	import {
+		readInPart,
+		structureOf,
+		type Field
+	} from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { settings, type Reveal } from './context';
@@ -1606,6 +1611,20 @@
 		</svg>
 	{/if}
 	<div class="zoom">
+		{#if mode === 'structure' && readInPart(structure)}
+			<!-- Focusable, so a keyboard reaches the tooltip that says what reading in part leaves out. -->
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<span
+				class="read-in-part"
+				tabindex="0"
+				use:tooltip={t('structure.readInPartTitle', {
+					n: n(SAMPLE_SIZE),
+					count: SAMPLE_SIZE
+				})}
+			>
+				{t('structure.readInPart', { n: n(SAMPLE_SIZE), count: SAMPLE_SIZE })}
+			</span>
+		{/if}
 		<!-- Which diagram: one box per kind of object, or the objects themselves. -->
 		<div
 			class="modes"
@@ -2022,6 +2041,17 @@
 		.zoom-button :global(.icon) {
 			width: 0.875rem;
 			height: 0.875rem;
+		}
+		/* Says the figures come from the first items of long lists. */
+		.read-in-part {
+			align-self: center;
+			margin-right: 0.25rem;
+			padding: 0.125rem 0.5rem;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-md);
+			background-color: var(--color-surface);
+			color: var(--color-ink-soft);
+			font-size: 0.75rem;
 		}
 		/* The arrow of "refers to" and "used by": the size of the text, before it. */
 		.structure :global(.ref-icon) {

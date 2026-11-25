@@ -218,10 +218,10 @@ export function firstDataShapes(
 	const v = valueAtPlace(model.value, start);
 	const top = model.shapeOf(v);
 	if (!top) return new Set();
-	const inner = Object.values(v as Record<string, unknown>)
-		.map((c) => model.shapeOf(c))
-		.filter((s) => s !== undefined);
-	return new Set(inner.length <= FIRST_CHILDREN ? [top, ...inner] : [top]);
+	// Counted before any is described: a list of 100,000 rows would otherwise describe each one.
+	const branches = Object.values(v as Record<string, unknown>).filter(isBranch);
+	if (branches.length > FIRST_CHILDREN) return new Set([top]);
+	return new Set([top, ...branches.map((c) => model.shapeOf(c)!)]);
 }
 /** Limits how many boxes the top one opens with: more, and it starts alone. */
 const FIRST_CHILDREN = 6;

@@ -561,6 +561,8 @@
 	"structure.modeStructureTitle": "Jeden rámček pre každý druh objektu, položky každého zoznamu zlúčené doň",
 	"structure.modeData": "Dáta",
 	"structure.modeDataTitle": "Jeden rámček pre každý objekt, otváraný postupne; odkaz vedie tam, kam ukazuje",
+	"structure.readInPart": "{count, plural, one {Z prvej položky} other {Z prvých {n} položiek}}",
+	"structure.readInPartTitle": "{count, plural, one {Zoznamy sa čítajú len po prvú položku: rozsahy, jedinečné hodnoty a to, ako často je pole vyplnené, nemusia zahŕňať zvyšok} other {Zoznamy dlhšie ako {n} položiek sa čítajú len po túto dĺžku: rozsahy, jedinečné hodnoty a to, ako často je pole vyplnené, nemusia zahŕňať zvyšok}}",
 	"structure.usedByTitle": "{count, plural, one {Sem odkazuje {n} miesto; vybrané sa vykreslí vedľa} few {Sem odkazujú {n} miesta; vybrané sa vykreslí vedľa} other {Sem odkazuje {n} miest; vybrané sa vykreslí vedľa}}",
 	"structure.usedByHeading": "{count, plural, one {Sem odkazuje {n} miesto} few {Sem odkazujú {n} miesta} other {Sem odkazuje {n} miest}}",
 	"structure.refersTo": "{count, plural, =0 {odkazuje na „{name}“} other {odkazuje na „{name}“ a {n} ďalšie}}",

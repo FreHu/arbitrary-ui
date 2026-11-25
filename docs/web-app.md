@@ -24,6 +24,8 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **Alt+click** jumps between a value in the preview and its place in the text. The address follows what you see, so you can copy it and send it.
 
+The structure reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
+
 The structure answers the preview and the outline the same way. Alt+click a value, and the structure marks the field it belongs to. Alt+click a field in the structure, and the preview shows its first value. A field's right-click menu copies its path as hints write it, such as `$.orders[].status`, and opens or closes everything below it.
 
 Click a field in the structure to select it, then move with the keyboard:

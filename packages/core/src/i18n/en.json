@@ -561,6 +561,8 @@
 	"structure.modeStructureTitle": "One box for each kind of object, every list's items merged into it",
 	"structure.modeData": "Data",
 	"structure.modeDataTitle": "One box for each object, opened one at a time; a reference leads to what it points to",
+	"structure.readInPart": "{count, plural, one {From the first item} other {From the first {n} items}}",
+	"structure.readInPartTitle": "{count, plural, one {Lists are read only to their first item: ranges, unique values and how often a field is filled may leave the rest out} other {Lists longer than {n} items are read only that far: ranges, unique values and how often a field is filled may leave the rest out}}",
 	"structure.usedByTitle": "{count, plural, one {{n} place refers to this; pick it to draw it beside this} other {{n} places refer to this; pick one to draw it beside this}}",
 	"structure.usedByHeading": "{count, plural, one {{n} place refers to this} other {{n} places refer to this}}",
 	"structure.refersTo": "{count, plural, =0 {refers to “{name}”} other {refers to “{name}” and {n} more}}",
