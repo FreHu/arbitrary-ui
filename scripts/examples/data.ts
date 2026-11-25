@@ -1349,6 +1349,45 @@ export function bankStatementCsv(): string {
 	].join('\n');
 }
 
+/**
+ * Writes a morning of an API's request timings as a monitoring tool exports them. Times have a long
+ * tail, as real ones do: most requests are quick, a few wait on a cold cache or a slow query, so the
+ * mean sits well above the median and p99 far above both. A request that timed out has no duration.
+ */
+export function requestTimingsCsv(): string {
+	const r = random(4127);
+	const endpoints: [string, string, number, number][] = [
+		// method, path, median ms, how widely it varies
+		['GET', '/api/products', 38, 0.35],
+		['GET', '/api/search', 160, 0.55],
+		['GET', '/api/cart', 55, 0.3],
+		['POST', '/api/orders', 240, 0.4],
+		['GET', '/api/recommendations', 310, 0.6]
+	];
+	const start = Date.UTC(2026, 10, 24, 8);
+	const rows = logTimes(r, 1200, start).map((t) => {
+		const [method, path, median, sigma] = r.pick(endpoints);
+		const slow = r.chance(0.02) ? r.between(6, 15) : 1;
+		const ms = round(median * Math.exp(sigma * r.normal()) * slow, 1);
+		const timedOut = r.chance(0.006);
+		const failed = r.chance(0.01);
+		let status = failed ? 500 : 200;
+		if (timedOut) status = 504;
+		return [
+			new Date(t).toISOString(),
+			method,
+			path,
+			status,
+			timedOut ? '' : ms,
+			timedOut ? '' : Math.round(r.between(0.4, 1.6) * median * 60)
+		];
+	});
+	return csv([
+		['time', 'method', 'endpoint', 'status', 'duration_ms', 'response_bytes'],
+		...rows
+	]);
+}
+
 /** Generates a Node service logging with pino: one JSON object per line. */
 export function jsonLinesLog(): string {
 	const r = random(43);

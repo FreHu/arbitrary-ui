@@ -25,6 +25,7 @@ import {
 	ACCOUNTING_COMMON_SCHEMA,
 	apiResponsesCompared,
 	bankStatementCsv,
+	requestTimingsCsv,
 	characterNetwork,
 	deepNesting,
 	EXPORTED_ORDERS,
@@ -687,6 +688,30 @@ const examples: Example[] = [
 				cs: 'Typ',
 				sk: 'Typ',
 				uk: 'Тип'
+			}
+		}
+	},
+	// Measurements pasted as they come, no hints: request timings with a long tail, where the mean,
+	// median and p99 tell different stories, and timeouts that leave a duration empty.
+	{
+		file: 'tables/request-timings',
+		raw: { ext: 'csv', text: requestTimingsCsv() },
+		labels: {
+			time: { cs: 'Čas', sk: 'Čas', uk: 'Час' },
+			method: { cs: 'Metoda', sk: 'Metóda', uk: 'Метод' },
+			endpoint: { cs: 'Adresa', sk: 'Adresa', uk: 'Адреса' },
+			status: { cs: 'Stav', sk: 'Stav', uk: 'Статус' },
+			duration_ms: {
+				en: 'Duration',
+				cs: 'Doba odezvy',
+				sk: 'Doba odozvy',
+				uk: 'Час відповіді'
+			},
+			response_bytes: {
+				en: 'Response size',
+				cs: 'Velikost odpovědi',
+				sk: 'Veľkosť odpovede',
+				uk: 'Розмір відповіді'
 			}
 		}
 	},

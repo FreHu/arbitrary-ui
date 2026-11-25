@@ -44,7 +44,8 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'invoices-with-shared-schema',
 		'orders-with-inferred-schema',
 		'payments-by-method',
-		'bank-statement'
+		'bank-statement',
+		'request-timings'
 	],
 	objects: [
 		'ten-levels-deep',
