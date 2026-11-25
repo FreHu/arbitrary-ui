@@ -1097,6 +1097,11 @@ menu:
   sortClearTitle: 'Zrušiť radenie podľa „{column}“'
   # Option in the Sort submenu: largest or Z first.
   sortDescending: 'Zostupne'
+  # Option in the Sort submenu, while the table is sorted by another column: adds this column to
+  # the sort, to order the rows the first one leaves tied.
+  sortThenBy: 'Potom podľa tohto stĺpca'
+  # Tooltip of the Then by this column option. {column} is the heading the table is sorted by.
+  sortThenByTitle: 'Ponechá radenie podľa „{column}“ a riadky s rovnakou hodnotou zoradí podľa tohto stĺpca. To isté urobí Shift+klik na hlavičku.'
   # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Ukončiť výber'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
@@ -1664,6 +1669,12 @@ table:
   noDifferences: 'Žiadne rozdiely'
   # Message in the table body when the search or filters leave no rows.
   noMatches: 'Nič sa nenašlo'
+  # Button under No matches in an empty table: empties the table’s search box.
+  clearSearchButton: 'Vymazať hľadanie'
+  # Button under No matches in an empty table: removes every column filter.
+  clearFiltersButton: 'Zrušiť filtre'
+  # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
+  sortsTies: 'Radí riadky, ktoré stĺpce radené pred ním nechajú rovnaké'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nič nechýba'
   # Column heading in a translation table, after the key: what explains each key, taken from the

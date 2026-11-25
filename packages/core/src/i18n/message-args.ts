@@ -569,6 +569,8 @@ export interface MessageArgs {
 	'menu.sortClear': never;
 	'menu.sortClearTitle': { column: string | number };
 	'menu.sortDescending': never;
+	'menu.sortThenBy': never;
+	'menu.sortThenByTitle': { column: string | number };
 	'menu.split': never;
 	'menu.splitTitle': never;
 	'menu.stopSelecting': never;
@@ -722,6 +724,8 @@ export interface MessageArgs {
 	'table.chooseColumnsHidden': { columns: string | number };
 	'table.chooseColumnsMore': { count: number; n: string | number };
 	'table.chooseColumnsWithHidden': { count: number; n: string | number };
+	'table.clearFiltersButton': never;
+	'table.clearSearchButton': never;
 	'table.closeSearch': never;
 	'table.collapseAll': never;
 	'table.collapseAllTitle': never;
@@ -795,6 +799,7 @@ export interface MessageArgs {
 	'table.selectionKeys': never;
 	'table.showAs': never;
 	'table.sortedByCurrency': never;
+	'table.sortsTies': never;
 	'table.splitBackTitle': { name: string | number };
 	'table.splitRows': never;
 	'table.stripBin': { from: string | number; n: string | number; to: string | number };

@@ -390,6 +390,9 @@
 	const setSort = (c: ColumnKey | undefined, dir?: SortDir) =>
 		rv.setSort(c, dir);
 	const toggleSort = (c: ColumnKey) => rv.toggleSort(c);
+	/** Finds the column's place in the sort, from 0; -1 when the rows aren't sorted by it. */
+	const sortPlace = (c: ColumnKey) =>
+		rv.sortKeys.findIndex((k) => k.column === c);
 	const {
 		userDateFormats,
 		userConversions,
@@ -743,9 +746,13 @@
 					: undefined
 			}),
 			sortItem({
-				dir: rv.activeSort?.column === column ? rv.activeSort.dir : undefined,
+				dir: rv.sortKeys.find((k) => k.column === column)?.dir,
 				sortedBy: rv.activeSort && labelOf(rv.activeSort.column),
-				sort: (dir) => (dir ? setSort(column, dir) : setSort(undefined))
+				sort: (dir) => (dir ? setSort(column, dir) : setSort(undefined)),
+				thenBy:
+					rv.activeSort && !rv.sortKeys.some((k) => k.column === column)
+						? () => rv.addSort(column)
+						: undefined
 			})
 		];
 		const range = cm.ranges[cm.columns.indexOf(column)];
@@ -1602,6 +1609,12 @@
 		rv.page = 0;
 	}
 
+	/** Removes every filter that narrows the rows: the empty table's Clear filters. */
+	function clearFilters() {
+		for (const c of [...filters.shown.keys()]) filters.set(c, undefined);
+		rv.page = 0;
+	}
+
 	/** Opens the column's menu under its heading as a right-click there would. */
 	async function headerMenu(column: ColumnKey) {
 		const find = () =>
@@ -2065,7 +2078,8 @@
 										{/if}
 										<button
 											class="au-th-sort"
-											onclick={() => toggleSort(c)}
+											onclick={(e) =>
+												e.shiftKey ? rv.addSort(c) : toggleSort(c)}
 											use:tooltip={[
 												cm.columnHints.get(c)?.description,
 												keyTooltip(c, cm.headers[i]),
@@ -2104,16 +2118,28 @@
 													/>
 												</span>
 											{/if}
-											{#if rv.activeSort?.column === c}
+											{#if sortPlace(c) >= 0}
+												{@const sortAt = sortPlace(c)}
 												{@const Arrow =
-													rv.activeSort.dir === 'asc'
+													rv.sortKeys[sortAt].dir === 'asc'
 														? IconChevronUp
 														: IconChevronDown}
 												<Arrow
 													class="sort-arrow line-icon"
 													aria-hidden="true"
 												/>
-												{#if rv.sortedByCurrency}
+												<!-- Sorted by several columns: each one's place in the sort. -->
+												{#if rv.sortKeys.length > 1}
+													<span
+														class="au-sort-place"
+														use:tooltip={sortAt > 0
+															? t('table.sortsTies')
+															: undefined}
+													>
+														{fmtCount(sortAt + 1)}
+													</span>
+												{/if}
+												{#if rv.mixedMoney(c)}
 													<span
 														class="au-sorted-by-currency"
 														role="img"
@@ -2255,6 +2281,26 @@
 									class="no-matches"
 								>
 									{t('table.noMatches')}
+									{#if rv.query || filters.shown.size}
+										<span class="no-matches-actions">
+											{#if rv.query}
+												<button
+													class="secondary-button"
+													onclick={closeSearch}
+												>
+													{t('table.clearSearchButton')}
+												</button>
+											{/if}
+											{#if filters.shown.size}
+												<button
+													class="secondary-button"
+													onclick={clearFilters}
+												>
+													{t('table.clearFiltersButton')}
+												</button>
+											{/if}
+										</span>
+									{/if}
 								</td>
 							</tr>
 						{/each}
@@ -3091,6 +3137,12 @@
 		.head-cell :global(.sort-arrow) {
 			color: var(--color-accent);
 		}
+		.au-sort-place {
+			margin-inline-start: -0.15em;
+			color: var(--color-accent);
+			font-size: 0.75em;
+			font-variant-numeric: tabular-nums;
+		}
 		.head-cell :global(.currency-warning) {
 			color: var(--color-warn);
 		}
@@ -3177,6 +3229,13 @@
 			padding: 1.5rem 0.75rem;
 			text-align: center;
 			color: var(--color-muted);
+		}
+		.no-matches-actions {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5rem;
+			margin-top: 0.75rem;
 		}
 		.print-cut {
 			display: none;

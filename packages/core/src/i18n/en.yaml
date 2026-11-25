@@ -1180,6 +1180,11 @@ menu:
   sortClearTitle: 'Clear the sort by “{column}”'
   # Option in the Sort submenu: largest or Z first.
   sortDescending: 'Descending'
+  # Option in the Sort submenu, while the table is sorted by another column: adds this column to
+  # the sort, to order the rows the first one leaves tied.
+  sortThenBy: 'Then by this column'
+  # Tooltip of the Then by this column option. {column} is the heading the table is sorted by.
+  sortThenByTitle: 'Keeps the sort by “{column}” and orders the rows it leaves tied by this column. Shift+click on a heading does the same.'
   # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Stop selecting'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
@@ -1759,6 +1764,12 @@ table:
   noDifferences: 'No differences'
   # Message in the table body when the search or filters leave no rows.
   noMatches: 'No matches'
+  # Button under No matches in an empty table: empties the table’s search box.
+  clearSearchButton: 'Clear search'
+  # Button under No matches in an empty table: removes every column filter.
+  clearFiltersButton: 'Clear filters'
+  # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
+  sortsTies: 'Orders the rows that the columns sorted before it leave tied'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nothing missing'
   # Column heading in a translation table, after the key: what explains each key, taken from the

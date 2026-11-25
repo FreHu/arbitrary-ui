@@ -200,15 +200,47 @@ export class RowView {
 		);
 	}
 
+	/** Holds the columns that order rows the sort leaves tied, in turn. */
+	thenBy = $state<{ column: ColumnKey; dir: SortDir }[]>([]);
+
+	/**
+	 * Sorts by `column` alone, or by nothing; a column already in the sort keeps its place and takes
+	 * `dir`.
+	 */
 	setSort(column: ColumnKey | undefined, dir: SortDir = 'asc') {
-		this.sort = column ? { column, dir } : null;
+		const at = this.thenBy.findIndex((k) => k.column === column);
+		if (column && at >= 0)
+			this.thenBy = this.thenBy.map((k, i) => (i === at ? { column, dir } : k));
+		else {
+			if (!column || column !== this.activeSort?.column) this.thenBy = [];
+			this.sort = column ? { column, dir } : null;
+		}
 		this.page = 0;
 	}
 
 	toggleSort(column: ColumnKey) {
 		const on = this.activeSort;
+		this.thenBy = [];
 		if (on?.column !== column) this.setSort(column);
 		else this.setSort(on.dir === 'asc' ? column : undefined, 'desc');
+	}
+
+	/**
+	 * Adds `column` to the sort, to order the rows it leaves tied: Shift+click on a heading. Again turns
+	 * it descending, a third time takes it out; the next column then leads.
+	 */
+	addSort(column: ColumnKey) {
+		const keys = this.sortKeys;
+		if (!keys.length) return this.toggleSort(column);
+		const at = keys.findIndex((k) => k.column === column);
+		let next: { column: ColumnKey; dir: SortDir }[];
+		if (at < 0) next = [...keys, { column, dir: 'asc' }];
+		else if (keys[at].dir === 'asc')
+			next = keys.map((k, i) => (i === at ? { column, dir: 'desc' } : k));
+		else next = keys.filter((_, i) => i !== at);
+		this.sort = next[0] ?? null;
+		this.thenBy = next.slice(1);
+		this.page = 0;
 	}
 
 	/**
@@ -410,21 +442,34 @@ export class RowView {
 		() => [...this.filters.active].find(([, f]) => f.kind === 'duplicates')?.[0]
 	);
 
-	/** Tells whether the sorted column's rows mix currencies, so they sort by currency, then by amount. */
-	readonly sortedByCurrency = $derived(
-		!!this.activeSort && this.mixedMoney(this.activeSort.column)
-	);
+	/** Lists the columns the rows are sorted by, the leading one first, then those ordering its ties. */
+	readonly sortKeys = $derived.by(() => {
+		const on = this.activeSort;
+		if (!on) return [];
+		const columns = this.#host.columns.columns;
+		return [
+			on,
+			...this.thenBy.filter(
+				(k) => k.column !== on.column && columns.includes(k.column)
+			)
+		];
+	});
 
 	readonly sorted = $derived.by(() => {
-		const on = this.activeSort;
-		if (on)
-			return sortRows(
-				this.filtered,
-				on.column,
-				on.dir,
-				this.sortedByCurrency ? (r) => currencyOf(r.cells) : undefined,
-				this.#host.settings.format.locale,
-				this.#host.columns.columnHints.get(on.column)?.title
+		const keys = this.sortKeys;
+		// The sort is stable: sorting by the last column first leaves each earlier one's ties in its order.
+		if (keys.length)
+			return keys.reduceRight(
+				(rows, { column, dir }) =>
+					sortRows(
+						rows,
+						column,
+						dir,
+						this.mixedMoney(column) ? (r) => currencyOf(r.cells) : undefined,
+						this.#host.settings.format.locale,
+						this.#host.columns.columnHints.get(column)?.title
+					),
+				this.filtered
 			);
 		// Duplicates found: sorted by that column, so each value's rows sit together.
 		if (this.#dupColumn)

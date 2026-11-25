@@ -277,6 +277,54 @@ describe('sorting', () => {
 		).toContain('Sorted by currency, then by amount');
 		expect(table().querySelectorAll('.au-sorted-by-currency')).toHaveLength(1);
 	});
+
+	it('Shift+click orders the ties by another column: ascending, descending, then out', async () => {
+		await show([
+			{ id: 'a', city: 'Brno', amount: 30 },
+			{ id: 'b', city: 'Praha', amount: 10 },
+			{ id: 'c', city: 'Brno', amount: 10 },
+			{ id: 'd', city: 'Praha', amount: 20 },
+			{ id: 'e', city: 'Brno', amount: 20 }
+		]);
+		const ids = () =>
+			bodyRows().map((r) =>
+				r.querySelector('td[data-key="id"]')?.textContent?.trim()
+			);
+		const places = () =>
+			[...table().querySelectorAll('.au-sort-place')].map((p) => p.textContent);
+		const amount = heading('Amount').querySelector('button')!;
+		await userEvent.click(heading('City').querySelector('button')!);
+		await userEvent.click(amount, { modifiers: ['Shift'] });
+		expect(ids()).toEqual(['c', 'e', 'a', 'b', 'd']);
+		expect(places()).toEqual(['1', '2']);
+		// The leading column alone tells assistive technology how the table is sorted.
+		expect(heading('City').getAttribute('aria-sort')).toBe('ascending');
+		expect(heading('Amount').getAttribute('aria-sort')).toBe(null);
+
+		await userEvent.click(amount, { modifiers: ['Shift'] });
+		expect(ids()).toEqual(['a', 'e', 'c', 'd', 'b']);
+		await userEvent.click(amount, { modifiers: ['Shift'] });
+		expect(places()).toEqual([]);
+		expect(ids()).toEqual(['a', 'c', 'e', 'b', 'd']);
+
+		// A plain click sorts by that column alone.
+		await userEvent.click(amount, { modifiers: ['Shift'] });
+		await userEvent.click(heading('ID').querySelector('button')!);
+		expect(places()).toEqual([]);
+		expect(ids()).toEqual(['a', 'b', 'c', 'd', 'e']);
+	});
+
+	it('a column’s menu adds it to the sort while another column leads', async () => {
+		await show(orders);
+		expect(await openMenu('Items')).not.toContain('  Then by this column');
+		await closeMenu();
+		await userEvent.click(heading('City').querySelector('button')!);
+		expect(await openMenu('Items')).toContain('  Then by this column');
+		await page.getByText('Then by this column').click();
+		await expect
+			.poll(() => heading('Items').querySelector('.au-sort-place')?.textContent)
+			.toBe('2');
+	});
 });
 
 describe('selecting rows', () => {
@@ -612,6 +660,31 @@ describe('search', () => {
 		await expect
 			.poll(() => new Set(cells('city')), { timeout: 100 })
 			.toEqual(new Set(['Brno']));
+	});
+
+	it('an emptied table offers to clear what emptied it', async () => {
+		await show(
+			orders,
+			hintsOf('{ "city": { "filter": { "except": ["Vienna"] } } }')
+		);
+		const before = bodyRows().length;
+		await page.getByRole('button', { name: 'Search items' }).click();
+		await userEvent.keyboard('Vienna{Enter}');
+		await expect
+			.element(page.getByRole('cell', { name: /^No matches/ }))
+			.toBeVisible();
+
+		await page.getByRole('button', { name: 'Clear filters' }).click();
+		await expect
+			.poll(() => new Set(cells('city')))
+			.toEqual(new Set(['Vienna']));
+		await page.getByRole('searchbox').fill('nowhere at all');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(page.getByRole('button', { name: 'Clear filters' }))
+			.not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Clear search' }).click();
+		await expect.poll(() => bodyRows().length).toBeGreaterThan(before);
 	});
 });
 

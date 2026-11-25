@@ -19,6 +19,7 @@ import IconFunnel from '~icons/lucide/funnel';
 import IconFunnelX from '~icons/lucide/funnel-x';
 import IconGroup from '~icons/lucide/group';
 import IconListChecks from '~icons/lucide/list-checks';
+import IconListOrdered from '~icons/lucide/list-ordered';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
 import IconPanelBottom from '~icons/lucide/panel-bottom';
@@ -154,10 +155,22 @@ export function sortItem(o: {
 	/** Names the column the table is sorted by, in Clear's tooltip. */
 	sortedBy: string | undefined;
 	sort: (dir: SortDir | undefined) => void;
+	/** Adds the column to the sort, to order the rows it leaves tied; while another column leads it. */
+	thenBy?: () => void;
 }): MenuItem {
 	return {
 		label: t('menu.sort'),
 		options: [
+			...(o.thenBy && o.sortedBy
+				? [
+						{
+							label: t('menu.sortThenBy'),
+							icon: IconListOrdered,
+							title: t('menu.sortThenByTitle', { column: o.sortedBy }),
+							onclick: o.thenBy
+						}
+					]
+				: []),
 			{
 				label: t('menu.sortAscending'),
 				icon: IconArrowUpNarrowWide,

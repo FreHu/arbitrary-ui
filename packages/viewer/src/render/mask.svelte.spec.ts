@@ -23,6 +23,8 @@ describe('a masked column', () => {
 		).toBe(REDACTED);
 		await page.getByRole('button', { name: 'Search items' }).click();
 		await userEvent.keyboard('1920');
-		await expect.poll(rows).toEqual(['No matches']);
+		await expect
+			.poll(rows)
+			.toEqual([expect.stringMatching(/^No matches\s*Clear search$/)]);
 	});
 });

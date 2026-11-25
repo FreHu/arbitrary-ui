@@ -4,12 +4,11 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Tables sort by several columns: Shift+click a second heading.
+- A table the search or filters leave empty offers to clear them.
 - The editor offers the data's field names and values as you write hints, labels and CSS.
 - The editor marks keys written twice, CSV rows out of place and schema errors where they are written.
 - Hovering a value in the editor says what the preview reads it as and how it shows it.
-
-## 2026-11-26
-
 - The `pinned` hint takes `"start"` and `"end"` in place of `"left"` and `"right"`.
 
 ## 2026-11-25
