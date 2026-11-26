@@ -29,31 +29,31 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 
 - pin, resize and hide columns
 - pull up nested fields as columns
-- show rows as cards or as the file's own text
+- show items as cards or as the file's own text
 
 Large tables are split into pages.
 
 A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A percentile with too few values shows none, and says how many it needs.
 
-A column's right-click menu says what its values were read as, such as an identifier or a date, and when no two of them are the same. Such a column offers no total that would only count its rows, and no grouping unless it holds dates, which group by a period. An identifier offers no histogram either. Only the first 5,000 rows are read for this: in a longer table the menu says those are unique and keeps every option.
+A column's right-click menu says what its values were read as, such as an identifier or a date, and when no two of them are the same. Such a column offers no total that would only count its items, and no grouping unless it holds dates, which group by a period. An identifier offers no histogram either. Only the first 5,000 items are read for this: in a longer table the menu says those are unique and keeps every option.
 
-A column that holds lists of objects offers **Split into rows** in its menu. The table then has a row for each object in those lists, and each row starts with what it sat in. Split again to go a level deeper, as far as the data goes. A line above the table names the lists it was split along; click one to go back to it. Alt+click on a cell still finds its place in the text.
+A column that holds lists of objects offers **Split into rows** in its menu. The table then has an item for each object in those lists, and each item starts with what it sat in. Split again to go a level deeper, as far as the data goes. A line above the table names the lists it was split along; click one to go back to it. Alt+click on a cell still finds its place in the text.
 
-Click a heading to sort by it. To order the rows it leaves tied, Shift+click another heading, or pick **Then by this column** in that column's menu. With several, each heading's arrow shows its place in the sort.
+Click a heading to sort by it. To order the items it leaves tied, Shift+click another heading, or pick **Then by this column** in that column's menu. With several, each heading's arrow shows its place in the sort.
 
-When the search or the filters leave no rows, the table says so and offers to clear them.
+When the search or the filters leave no items, the table says so and offers to clear them.
 
 A column's filter takes effect when you close it: click outside it or press Enter. Esc closes it and leaves the table as it was. So you can untick several values and the table redraws once. **only** beside a value unticks all the others. At its foot, the filter offers what you often do next with the column: group by it, total it or chart it. **More** opens the column's whole menu.
 
 A number or date column's filter shows how its values spread. Drag across the bars to keep that span; the fields below fill in. You type dates in the order your date format writes them (`25. 11. 2026`, or `11/25/2026` in American English), with or without the year, and the line under each field says which day it read. Up and Down move a day. The calendar button opens your browser's calendar. A column of lists of objects filters by how many items each holds, from one number to another.
 
-A table of 20 rows or more shows under each heading how the column's values divide up. A comparison doesn't: its columns are the sides compared, each holding unrelated fields. A column of a few values gets a bar of their shares, each value in its label's color where the cells show it as one; numbers and dates get bars of how they spread. Marks over the bars show the quartiles, the median strongest. Hovering the bars of numbers also gives the count, the lowest, median, average and highest, the standard deviation and p95. For dates, it gives the earliest, median and latest. A column of identifiers, every value different, gets none, however few rows the filters leave. Neither does a column of lists of objects, whose cells only say how many items each holds. So does a column whose remaining rows each hold a value of their own, and one of amounts in several currencies: a converted column of them gets one. It counts the same rows as the column's filter menu, so what the column's own filter leaves out stays there, faint. Click a part to filter to it, and click it again to clear the filter.
+A table of 20 items or more shows under each heading how the column's values divide up. A comparison doesn't: its columns are the sides compared, each holding unrelated fields. A column of a few values gets a bar of their shares, each value in its label's color where the cells show it as one; numbers and dates get bars of how they spread. Marks over the bars show the quartiles, the median strongest. Hovering the bars of numbers also gives the count, the lowest, median, average and highest, the standard deviation and p95. For dates, it gives the earliest, median and latest. A column of identifiers, every value different, gets none, however few items the filters leave. Neither does a column of lists of objects, whose cells only say how many items each holds. So does a column whose remaining items each hold a value of their own, and one of amounts in several currencies: a converted column of them gets one. It counts the same items as the column's filter menu, so what the column's own filter leaves out stays there, faint. Click a part to filter to it, and click it again to clear the filter.
 
-A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick rows and act on them together, **Summarize columns**, **Show as code**, and filling the window with the table.
+A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick some and act on them together, **Summarize columns**, **Show as code**, and filling the window with the table.
 
-**Summarize columns** shows one row per column in the rows' place, over the rows the search and filters leave. Each row counts the column's values, its empty cells and its distinct values. For numbers and dates, it adds where the values lie: average, standard deviation, lowest, quartiles, median and highest, written as the column writes them. It is a table, so it sorts, copies and exports. **Show the rows** goes back.
+**Summarize columns** shows one row per column in the rows' place, over the items the search and filters leave. Each row counts the column's values, its empty cells and its distinct values. For numbers and dates, it adds where the values lie: average, standard deviation, lowest, quartiles, median and highest, written as the column writes them. It is a table, so it sorts, copies and exports. **Show the rows** goes back.
 
-While you select items, each heading has a checkbox too, and Shift picks a run of columns. Copying then takes the picked rows' cells in the picked columns, with their headings. With columns picked and no rows, it takes every row the table shows.
+While you select items, each heading has a checkbox too, and Shift picks a run of columns. Copying then takes the picked items' cells in the picked columns, with their headings. With columns picked and no items, it takes every item the table shows.
 
 To copy a block of cells, drag from one corner to the other, then press Ctrl+C. A line under the table counts the cells in the block. When the block holds one column of amounts, the line adds their sum, average, lowest and highest. A drag within one cell still selects its text.
 
@@ -66,7 +66,7 @@ Other shapes get their own layout:
 - objects as sections
 - grids of numbers as heatmaps
 - price data as candlesticks
-- linked rows as a graph
+- linked items as a graph
 
 ## Search
 
@@ -83,7 +83,7 @@ The document or a code block can fill the window from the button in its corner, 
 When you open several files together, they become one document:
 
 - Configs and translations show side by side, one row per key.
-- Two tables are compared row by row, and each row is marked added, removed or changed.
+- Two tables are compared item by item, and each item is marked added, removed or changed.
 
 Rules leave out differences that don't count ([customizing.md](customizing.md#comparison-rules)). You can copy the differences as a list or as a JSON Patch.
 

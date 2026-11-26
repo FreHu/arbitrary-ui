@@ -55,7 +55,7 @@ describe('schemaFromData', () => {
 		expect(schema.type).toBe('array');
 		const f = fieldsOf(schema);
 		expect(f.id).toEqual({
-			$comment: 'In all 1,000 rows. All 1,000 are whole numbers',
+			$comment: 'In all 1,000 items. All 1,000 are whole numbers',
 			type: 'integer'
 		});
 		expect(f.amount.type).toBe('number');
@@ -64,11 +64,11 @@ describe('schemaFromData', () => {
 		expect(f.day.format).toBe('date');
 		expect(f.site.format).toBe('uri');
 		expect(f.status).toEqual({
-			$comment: 'In all 1,000 rows. 4 values in 1,000 rows',
+			$comment: 'In all 1,000 items. 4 values in 1,000 items',
 			type: 'string',
 			enum: ['paid', 'shipped', 'delivered', 'cancelled']
 		});
-		expect(f.coupon.$comment).toBe('In 334 of 1,000 rows');
+		expect(f.coupon.$comment).toBe('In 334 of 1,000 items');
 		expect(requiredOf(schema)).toEqual([
 			'id',
 			'email',
@@ -94,10 +94,10 @@ describe('schemaFromData', () => {
 		const f = fieldsOf(schema);
 		expect(requiredOf(schema)).toContain('email');
 		expect(f.email.$comment).toBe(
-			'1 of 1,000 rows lacks it. All 999 fit email'
+			'1 of 1,000 items lacks it. All 999 fit email'
 		);
 		expect(f.amount).toEqual({
-			$comment: 'In all 1,000 rows. Exceptions: 1 null, 1 string ("12.50")',
+			$comment: 'In all 1,000 items. Exceptions: 1 null, 1 string ("12.50")',
 			type: 'number'
 		});
 		expect(f.status.enum).toEqual([
@@ -107,10 +107,10 @@ describe('schemaFromData', () => {
 			'delivered'
 		]);
 		expect(f.status.$comment).toBe(
-			'In all 1,000 rows. 4 values in 1,000 rows, and 1 other ("shiped")'
+			'In all 1,000 items. 4 values in 1,000 items, and 1 other ("shiped")'
 		);
 		expect(f.placed.$comment).toBe(
-			`In all 1,000 rows. 999 of 1,000 fit date-time, and 1 doesn't ("yesterday")`
+			`In all 1,000 items. 999 of 1,000 fit date-time, and 1 doesn't ("yesterday")`
 		);
 		// Validating the data against its own schema flags the mistakes, and only them.
 		expect(exceptions).toBe(5);
@@ -125,14 +125,14 @@ describe('schemaFromData', () => {
 		const { schema, exceptions } = schemaFromData(data);
 		expect(requiredOf(schema)).not.toContain('email');
 		expect(fieldsOf(schema).email.$comment).toBe(
-			'In 998 of 1,000 rows. All 998 fit email'
+			'In 998 of 1,000 items. All 998 fit email'
 		);
 		expect(fieldsOf(schema).amount.type).toEqual(['number', 'null']);
 		expect(exceptions).toBe(0);
 		expect(breaks(data, schema)).toBe(0);
 	});
 
-	it('allows no exceptions under 1,000 values: one missing field in 100 rows is optional', () => {
+	it('allows no exceptions under 1,000 values: one missing field in 100 items is optional', () => {
 		const data = orders(100, (rows) => delete rows[5].email);
 		const { schema } = schemaFromData(data);
 		expect(requiredOf(schema)).not.toContain('email');
@@ -245,7 +245,7 @@ describe('schemaFromData', () => {
 			type: 'array',
 			items: {
 				type: 'object',
-				properties: { id: { $comment: 'In all 2 rows', type: 'string' } },
+				properties: { id: { $comment: 'In all 2 items', type: 'string' } },
 				required: ['id']
 			}
 		});

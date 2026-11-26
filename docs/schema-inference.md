@@ -59,9 +59,9 @@ $ arbitrary-ui infer-schema orders.json --comments stdout -o orders.schema.json
 warning: $[211].status: The schema allows only “delivered”, “shipped”, “pending”, or “cancelled” here
 warning: $[640].total: The schema expects a whole number here, not text
 D:\data\orders.schema.json
-$[].id: In all 1,200 rows. All 1,200 are whole numbers
-$[].status: In all 1,200 rows. 4 values in 1,200 rows, and 1 other ("shiped")
-$[].total: In all 1,200 rows. All 1,199 are whole numbers. Exceptions: 1 string ("n/a")
+$[].id: In all 1,200 items. All 1,200 are whole numbers
+$[].status: In all 1,200 items. 4 values in 1,200 items, and 1 other ("shiped")
+$[].total: In all 1,200 items. All 1,199 are whole numbers. Exceptions: 1 string ("n/a")
 ```
 
 The paths are written the way hints name fields:
@@ -86,7 +86,7 @@ Every schema starts with a comment that says where it came from:
 }
 ```
 
-Each field's `$comment` then says what its rules rest on: how many rows have it, and what the values were.
+Each field's `$comment` then says what its rules rest on: how many items have it, and what the values were.
 
 ### Types
 
@@ -124,26 +124,26 @@ A field's type is the one its values have.
 
 ```json
 "id": {
-	"$comment": "In all 3 rows. All 3 are whole numbers",
+	"$comment": "In all 3 items. All 3 are whole numbers",
 	"type": "integer"
 },
 "price": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "number"
 },
 "inStock": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "boolean"
 },
 "tags": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "array",
 	"items": {
 		"type": "string"
 	}
 },
 "discontinued": {
-	"$comment": "In all 3 rows. Fits date",
+	"$comment": "In all 3 items. Fits date",
 	"type": ["string", "null"],
 	"format": "date"
 }
@@ -172,27 +172,27 @@ A string field gets a `format` when the viewer recognizes its values as a format
 
 ```json
 "placedAt": {
-	"$comment": "In all 2 rows. All 2 fit date-time",
+	"$comment": "In all 2 items. All 2 fit date-time",
 	"type": "string",
 	"format": "date-time"
 },
 "deliverBy": {
-	"$comment": "In all 2 rows. All 2 fit date",
+	"$comment": "In all 2 items. All 2 fit date",
 	"type": "string",
 	"format": "date"
 },
 "email": {
-	"$comment": "In all 2 rows. All 2 fit email",
+	"$comment": "In all 2 items. All 2 fit email",
 	"type": "string",
 	"format": "email"
 },
 "tracking": {
-	"$comment": "In all 2 rows. All 2 fit uri",
+	"$comment": "In all 2 items. All 2 fit uri",
 	"type": "string",
 	"format": "uri"
 },
 "window": {
-	"$comment": "In all 2 rows. All 2 fit duration",
+	"$comment": "In all 2 items. All 2 fit duration",
 	"type": "string",
 	"format": "duration"
 }
@@ -233,20 +233,20 @@ These get no `enum`:
 
 ```json
 "orderNumber": {
-	"$comment": "In all 60 rows",
+	"$comment": "In all 60 items",
 	"type": "string"
 },
 "customer": {
-	"$comment": "In all 60 rows",
+	"$comment": "In all 60 items",
 	"type": "string"
 },
 "status": {
-	"$comment": "In all 60 rows. 4 values in 60 rows",
+	"$comment": "In all 60 items. 4 values in 60 items",
 	"type": "string",
 	"enum": ["delivered", "cancelled", "pending", "shipped"]
 },
 "currency": {
-	"$comment": "In all 60 rows. 3 values in 60 rows",
+	"$comment": "In all 60 items. 3 values in 60 items",
 	"type": "string",
 	"enum": ["EUR", "USD", "CZK"]
 }
@@ -279,15 +279,15 @@ A field is `required` when all but 1 in 1,000 of the objects have it. This takes
 ```json
 "properties": {
 	"id": {
-		"$comment": "In all 3 rows. All 3 are whole numbers",
+		"$comment": "In all 3 items. All 3 are whole numbers",
 		"type": "integer"
 	},
 	"total": {
-		"$comment": "In all 3 rows. All 3 are whole numbers",
+		"$comment": "In all 3 items. All 3 are whole numbers",
 		"type": "integer"
 	},
 	"coupon": {
-		"$comment": "In 1 of 3 rows",
+		"$comment": "In 1 of 3 items",
 		"type": "string"
 	}
 },
@@ -336,12 +336,12 @@ warning: $[640].total: The schema expects a whole number here, not text
 
 ```json
 "status": {
-	"$comment": "In all 1,200 rows. 4 values in 1,200 rows, and 1 other (\"shiped\")",
+	"$comment": "In all 1,200 items. 4 values in 1,200 items, and 1 other (\"shiped\")",
 	"type": "string",
 	"enum": ["delivered", "shipped", "pending", "cancelled"]
 },
 "total": {
-	"$comment": "In all 1,200 rows. All 1,199 are whole numbers. Exceptions: 1 string (\"n/a\")",
+	"$comment": "In all 1,200 items. All 1,199 are whole numbers. Exceptions: 1 string (\"n/a\")",
 	"type": "integer"
 }
 ```
@@ -412,24 +412,24 @@ zip,phone,version,joined,newsletter
 
 ```json
 "zip": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "string"
 },
 "phone": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "string"
 },
 "version": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "string"
 },
 "joined": {
-	"$comment": "In all 3 rows. All 3 fit date",
+	"$comment": "In all 3 items. All 3 fit date",
 	"type": "string",
 	"format": "date"
 },
 "newsletter": {
-	"$comment": "In all 3 rows",
+	"$comment": "In all 3 items",
 	"type": "boolean"
 }
 ```
@@ -455,4 +455,4 @@ An agent with no schema to start from runs `infer-schema` first. It reads the wa
 - **A short list of names becomes an `enum`** when the field is named neither like a name nor like a person. For example, 60 orders from 4 people in a field called `placedBy` give an `enum` of the 4 names.
 - **No titles or descriptions.** The data doesn't say what a field means.
 - **Only the formats JSON Schema defines.** Money, percentages and colors, which the viewer recognizes, have no JSON Schema format.
-- **One schema per field across the file.** Where a field holds different kinds of values in different rows, it gets a list of types, not a separate shape for each kind of row (`oneOf`).
+- **One schema per field across the file.** Where a field holds different kinds of values in different items, it gets a list of types, not a separate shape for each kind of item (`oneOf`).

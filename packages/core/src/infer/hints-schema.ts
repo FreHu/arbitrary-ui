@@ -102,12 +102,12 @@ const HINT_PROPERTIES = {
 	title: {
 		type: 'string',
 		description:
-			'The field whose value names these objects in one-line summaries, e.g. "method" for payments: on a field holding them, its collapsed section\'s summary; on a column holding them, its cells; on the table, its rows in a scatter plot or graph. Unset, a name-like field wins (name, displayName…), then a code (orderNumber, sku), then an id, then a category.'
+			'The field whose value names these objects in one-line summaries, e.g. "method" for payments: on a field holding them, its collapsed section\'s summary; on a column holding them, its cells; on the table, its items in a scatter plot or graph. Unset, a name-like field wins (name, displayName…), then a code (orderNumber, sku), then an id, then a category.'
 	},
 	hidden: {
 		type: 'boolean',
 		description:
-			'true: do not show this field; an exported page still carries it (see "mask"). A table column starts hidden and stays in the column list, so the reader can show it. In a table of 50 rows or more, a column fewer than 1 in 20 rows fill starts hidden; false shows it.'
+			'true: do not show this field; an exported page still carries it (see "mask"). A table column starts hidden and stays in the column list, so the reader can show it. In a table of 50 items or more, a column fewer than 1 in 20 items fill starts hidden; false shows it.'
 	},
 	pinned: choices(
 		'On a column: keep it at an edge while the table scrolls sideways. Without it a column scrolls with the rest, but for a comparison\'s key column, which starts pinned at the start. A `"detail"` column is never pinned.',
@@ -124,7 +124,7 @@ const HINT_PROPERTIES = {
 	cards: {
 		type: 'boolean',
 		description:
-			'On the table: true shows every column below its row, so each row reads as a card of fields, as the column chooser\'s Show as cards does. A column\'s own "detail": false keeps it a column.'
+			'On the table: true shows every column below its row, so each item reads as a card of fields, as the column chooser\'s Show as cards does. A column\'s own "detail": false keeps it a column.'
 	},
 	cardsPerRow: {
 		type: 'integer',
@@ -145,7 +145,7 @@ const HINT_PROPERTIES = {
 				['number', 'Grouped digits'],
 				[
 					'money',
-					'With the `"currency"` hint, else the row\'s currency field, else a code the key ends in (`priceUsd`)'
+					'With the `"currency"` hint, else the item\'s currency field, else a code the key ends in (`priceUsd`)'
 				],
 				['percent', '`0.15` and `15` both show as 15%'],
 				['bytes', 'A number of bytes as KB, MB…'],
@@ -195,7 +195,7 @@ const HINT_PROPERTIES = {
 	linkUnless: {
 		type: 'string',
 		description:
-			'With "linkTemplate": the column that says a row gets no link, where its value is true, e.g. a file the app can\'t open.'
+			'With "linkTemplate": the column that says an item gets no link, where its value is true, e.g. a file the app can\'t open.'
 	},
 	text: {
 		anyOf: [
@@ -220,7 +220,7 @@ const HINT_PROPERTIES = {
 	currency: {
 		type: 'string',
 		description:
-			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the row (currency, currencyCode, currency_code, curr, ccy), so leave it out when rows name their own.'
+			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the item (currency, currencyCode, currency_code, curr, ccy), so leave it out when items name their own.'
 	},
 	sourceUnit: choices(
 		'What a number counts, which the data rarely says. Without it, a number under a key that only says `duration`, a percentage of 1 or less, or a bare bitrate shows as written, its column heading marked.',
@@ -289,11 +289,11 @@ const HINT_PROPERTIES = {
 				],
 				[
 					'graph',
-					'Draws a table\'s rows as links between its `"from"` and `"to"` columns, above the table'
+					'Draws a table\'s items as links between its `"from"` and `"to"` columns, above the table'
 				],
 				[
 					'diff',
-					'On an object of exactly two lists of rows (`{ "before": […], "after": […] }`): one table of what was added, removed and changed, rows matched by a key column'
+					'On an object of exactly two lists of items (`{ "before": […], "after": […] }`): one table of what was added, removed and changed, items matched by a key column'
 				],
 				...pluginViews()
 					.filter((v) => v.hinted)
@@ -318,7 +318,7 @@ const HINT_PROPERTIES = {
 		items: { type: 'string', minLength: 1 },
 		minItems: 1,
 		description:
-			'On the table: one row per object of its nested lists, named in turn, e.g. ["departments", "projects"] for a row per project; each row starts with the parents it sits under.'
+			'On the table: one item per object of its nested lists, named in turn, e.g. ["departments", "projects"] for an item per project; each item starts with the parents it sits under.'
 	},
 	width: {
 		type: 'integer',
@@ -349,11 +349,11 @@ const HINT_PROPERTIES = {
 		"On the table or tiles: where the page buttons sit, whatever the reader's display settings say. Unset, as they say.",
 		[
 			['top', 'Above the table'],
-			['bottom', 'Below the table, the row count shown even on one page'],
+			['bottom', 'Below the table, the item count shown even on one page'],
 			['both', 'Above and below'],
 			[
 				'none',
-				'No pages: every row in one table, only those on screen drawn, as a file list scrolls. Tables only: tiles still page.'
+				'No pages: every item in one table, only those on screen drawn, as a file list scrolls. Tables only: tiles still page.'
 			]
 		]
 	),
@@ -384,7 +384,7 @@ const HINT_PROPERTIES = {
 			'The IANA time zone a date-time without an offset was written in, e.g. "UTC" for Python\'s utcnow() or "Europe/Prague" for a local MySQL DATETIME. With it, such a time shows in the reader\'s zone and can read "3 hours ago"; without it, it shows as written, as its moment is unknown.'
 	},
 	aggregate: choices('On a column: the total in the footer row.', [
-		['count', 'How many rows hold a value'],
+		['count', 'How many items hold a value'],
 		['distinct', 'How many different values'],
 		['sum', 'The sum'],
 		['avg', 'The average'],
@@ -393,7 +393,7 @@ const HINT_PROPERTIES = {
 			'max',
 			'The highest, in the order the column sorts in: dates and text too'
 		],
-		['median', 'The middle value: half the rows lie below it. Dates too.'],
+		['median', 'The middle value: half the items lie below it. Dates too.'],
 		[
 			'stdev',
 			'The sample standard deviation (n − 1), as Excel’s STDEV.S: how far values lie from the average, in the column’s unit'
@@ -401,10 +401,10 @@ const HINT_PROPERTIES = {
 		['range', 'The highest less the lowest'],
 		[
 			'p90',
-			'The value 90 % of the rows lie at or below (Excel’s PERCENTILE.INC); needs 10 values'
+			'The value 90 % of the items lie at or below (Excel’s PERCENTILE.INC); needs 10 values'
 		],
-		['p95', 'The value 95 % of the rows lie at or below; needs 20 values'],
-		['p99', 'The value 99 % of the rows lie at or below; needs 100 values']
+		['p95', 'The value 95 % of the items lie at or below; needs 20 values'],
+		['p99', 'The value 99 % of the items lie at or below; needs 100 values']
 	] satisfies [Aggregate, string][]),
 	mask: choices(
 		'Hide the value itself, in the data and not only on screen: search, copies, charts and exported pages get only the mask. A list or object is redacted whole.',
@@ -437,7 +437,7 @@ const HINT_PROPERTIES = {
 	convert: {
 		type: 'object',
 		description:
-			'On a money column whose rows use different currencies: adds a column beside it in one currency (key "<column>_<to>", e.g. "amount_EUR") that totals, sorts and charts; the original stays, and its "aggregate" moves to the new column. Needs "rate" or "rates". Rows already in "to" need no rate; rows that can\'t be converted are left out of totals.',
+			'On a money column whose items use different currencies: adds a column beside it in one currency (key "<column>_<to>", e.g. "amount_EUR") that totals, sorts and charts; the original stays, and its "aggregate" moves to the new column. Needs "rate" or "rates". Items already in "to" need no rate; items that can\'t be converted are left out of totals.',
 		additionalProperties: false,
 		properties: {
 			to: {
@@ -447,7 +447,7 @@ const HINT_PROPERTIES = {
 			rate: {
 				type: 'string',
 				description:
-					'The field on each row holding its exchange rate; the amount is multiplied by it.'
+					'The field on each item holding its exchange rate; the amount is multiplied by it.'
 			},
 			divide: {
 				type: 'boolean',
@@ -458,7 +458,7 @@ const HINT_PROPERTIES = {
 				type: 'object',
 				additionalProperties: { type: 'number' },
 				description:
-					'A fixed table keyed by the currency the row\'s currency field names (currency, currencyCode, currency_code, curr, ccy): 1 unit of it is this many units of "to", e.g. { "CZK": 0.04 }.'
+					'A fixed table keyed by the currency the item\'s currency field names (currency, currencyCode, currency_code, curr, ccy): 1 unit of it is this many units of "to", e.g. { "CZK": 0.04 }.'
 			}
 		}
 	},
@@ -473,7 +473,7 @@ const HINT_PROPERTIES = {
 	badge: {
 		type: 'string',
 		description:
-			'On a list with "view": "tiles": the field whose value, where a row has one, marks its tile with a small icon (that field\'s "icons" hint) and a name on hover (its "values" hint), e.g. "state" with { "gone": "alert" }.'
+			'On a list with "view": "tiles": the field whose value, where an item has one, marks its tile with a small icon (that field\'s "icons" hint) and a name on hover (its "values" hint), e.g. "state" with { "gone": "alert" }.'
 	},
 	icons: {
 		type: 'object',
@@ -482,7 +482,7 @@ const HINT_PROPERTIES = {
 			TILE_ICONS.map((i) => [i, i] as [TileIcon, string])
 		),
 		description:
-			'On a column, with "view": "tiles" on the list: the icon a row\'s tile shows for each value of it, e.g. { "folder": "folder", "json": "file-json" }; a tile whose row holds a picture shows the picture instead.'
+			'On a column, with "view": "tiles" on the list: the icon an item\'s tile shows for each value of it, e.g. { "folder": "folder", "json": "file-json" }; a tile whose item holds a picture shows the picture instead.'
 	},
 	tones: {
 		type: 'object',
@@ -531,7 +531,7 @@ const HINT_PROPERTIES = {
 			}
 		},
 		description:
-			'On the table: its rows as dots above it, one number column against another; with "quadrants", a quadrant chart.'
+			'On the table: its items as dots above it, one number column against another; with "quadrants", a quadrant chart.'
 	},
 	values: {
 		type: 'object',
@@ -547,7 +547,7 @@ const HINT_PROPERTIES = {
 	tree: {
 		type: 'string',
 		description:
-			'On the table: the column whose /-separated paths ("docs/setup.md") nest its rows as a tree, each folder a line that opens and shuts, each row named by its last segment; a button switches between the tree and the flat table.'
+			'On the table: the column whose /-separated paths ("docs/setup.md") nest its items as a tree, each folder a line that opens and shuts, each item named by its last segment; a button switches between the tree and the flat table.'
 	},
 	period: choices(
 		'With `"groupBy"` naming a date column: the period each group spans, in the time zone the dates are shown in; the chart above draws one bar or point per period, in time order. Unset, the period that gives a handful to a few dozen groups over the dates\' span (day up to 45 days, week up to 26 weeks, month up to 4 years, quarter up to 12, then year). Ignored unless the grouped column holds dates.',
@@ -593,7 +593,7 @@ const HINT_PROPERTIES = {
 				items: { type: ['string', 'number', 'boolean', 'null'] },
 				description: 'The values to keep; null keeps empty cells.'
 			},
-			{ const: 'duplicates', description: 'Rows whose value repeats.' },
+			{ const: 'duplicates', description: 'Items whose value repeats.' },
 			{
 				const: 'empty',
 				description: 'Empty cells: no such field, null or "".'
@@ -669,7 +669,7 @@ const HINT_PROPERTIES = {
 	measure: {
 		type: 'string',
 		description:
-			'On the table, with "groupBy": the number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts rows. For "spread", the number column whose values it spreads.'
+			'On the table, with "groupBy": the number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts items. For "spread", the number column whose values it spreads.'
 	},
 	split: {
 		type: 'string',
@@ -679,7 +679,7 @@ const HINT_PROPERTIES = {
 	from: {
 		type: 'string',
 		description:
-			'On the table, with "view": "graph" and "to": the column holding one end of each row\'s link, e.g. "origin".'
+			'On the table, with "view": "graph" and "to": the column holding one end of each item\'s link, e.g. "origin".'
 	},
 	to: {
 		type: 'string',
@@ -688,7 +688,7 @@ const HINT_PROPERTIES = {
 	},
 	compare: {
 		description:
-			'How files opened together, or a "pivot" or "diff" view, compare what this key matches and everything inside it. false: not compared; it still shows, marked as not compared, and never counts as a difference (a timestamp, a request id). On the comparison itself ("$" for files opened together), it applies to every value; on a field name ("updatedAt") or a path, to that field and what it holds, its options over the comparison\'s. A path starts at the comparison, with * for the compared side and [] for every row: "$.*.meta" in files opened together, "$.*[].price" in a diff of two lists.',
+			'How files opened together, or a "pivot" or "diff" view, compare what this key matches and everything inside it. false: not compared; it still shows, marked as not compared, and never counts as a difference (a timestamp, a request id). On the comparison itself ("$" for files opened together), it applies to every value; on a field name ("updatedAt") or a path, to that field and what it holds, its options over the comparison\'s. A path starts at the comparison, with * for the compared side and [] for every item: "$.*.meta" in files opened together, "$.*[].price" in a diff of two lists.',
 		oneOf: [
 			{ const: false },
 			{
@@ -703,7 +703,7 @@ const HINT_PROPERTIES = {
 					by: {
 						type: 'string',
 						description:
-							'On a list of objects: the field its items are matched by, in any order (e.g. "sku"). On a diff of two lists: the column its rows are matched by. Applies to this list only, not to lists inside it.'
+							'On a list of objects: the field its items are matched by, in any order (e.g. "sku"). On a diff of two lists: the column its items are matched by. Applies to this list only, not to lists inside it.'
 					},
 					tolerance: {
 						type: 'number',
@@ -741,7 +741,7 @@ export const hintsSchema = () =>
 	withMarkdown({
 		type: 'object',
 		description:
-			'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, "$.labels[\'app.kubernetes.io/name\']" for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every row ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
+			'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, "$.labels[\'app.kubernetes.io/name\']" for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every item ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
 		additionalProperties: {
 			type: 'object',
 			description:

@@ -300,7 +300,7 @@ function emit(n: Node, key: string | undefined, noun: string): Emitted {
 	}
 
 	if (types.includes('array') && n.items?.seen) {
-		const items = emit(n.items, key, 'rows');
+		const items = emit(n.items, key, 'items');
 		schema.items = withNotes(items);
 		exceptions += items.exceptions;
 	}
@@ -418,7 +418,7 @@ const withNotes = ({ schema, notes }: Emitted): JsonSchema =>
 export function schemaFromData(value: unknown): DataSchema {
 	const root = node();
 	visit(root, value, undefined, undefined);
-	const e = emit(root, undefined, 'rows');
+	const e = emit(root, undefined, 'items');
 	return {
 		schema: {
 			$schema: 'https://json-schema.org/draft/2020-12/schema',

@@ -38,7 +38,7 @@ Most of what a table's menus set can also go into the hints:
 - fields pulled up from nested objects
 - color scales, date styles and conversions
 
-A column hidden or shown is written only where it differs from the default, which hides the columns that few rows fill.
+A column hidden or shown is written only where it differs from the default, which hides the columns that few items fill.
 
 ### Saving what you set in a table
 
@@ -48,7 +48,7 @@ Until what you set is in the hints, a strip above the preview offers three choic
 - **Always save** does the same, and from then on saves every file's table changes at once. The settings turn this off again: **Save table changes to hints** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code.
 - **Discard** throws the changes away.
 
-A table opened inside a list's row is written for every row (`"$.orders[].lineItems"`), because the rows share one layout. A pivot's or a grouped table's settings aren't written.
+A table opened inside a list's item is written for every item (`"$.orders[].lineItems"`), because the items share one layout. A pivot's or a grouped table's settings aren't written.
 
 ```json
 {
@@ -114,8 +114,8 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - A CSV header shaped like a key (`unit_price`) reads as a key does.
 - **`description`**: what the field means, shown on hover over its name.
 - **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
-  - in a table of 50 rows or more, a column that fewer than 1 in 20 rows fill, except in a log
-  - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the rows' types differ.
+  - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
+  - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the items' types differ.
 - **`mask`**: hide the value itself. It is masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). By contrast, `hidden` only stops showing a field, and an exported page still carries it. The masks are:
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
   - `"ends"`: the last letters and digits, a quarter of them and at most 4, with separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. You can recognize it by its end, but it shows the value's length and layout.
@@ -163,8 +163,8 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - `none` wraps the whole value.
   - Unset, paths, links and IDs get `middle`, and other text wraps.
 - **`currency`**: an ISO 4217 code for money, such as `"EUR"`. A number with it shows as money.
-  - It wins over the row's own currency field (`currency`, `currencyCode`…), so leave it out when rows name theirs.
-  - Without the hint, an amount is money only when a field names its currency. That can be the row's `currency`, a field of its own, or the key's own suffix (`total_price_usd`). An example of a field of its own is `priceCurrency` beside `price`.
+  - It wins over the item's own currency field (`currency`, `currencyCode`…), so leave it out when items name theirs.
+  - Without the hint, an amount is money only when a field names its currency. That can be the item's `currency`, a field of its own, or the key's own suffix (`total_price_usd`). An example of a field of its own is `priceCurrency` beside `price`.
   - So a paginator's `total` of 194 shows as 194, not 194.00.
 - **`sourceUnit`**: the unit the data's number is in. It names the data's unit, not how it shows. See [below](#units-sourceunit).
 - **`decimals`**: fixed digits after the decimal point, 0 to 100, for numbers, money and percentages.
@@ -216,17 +216,17 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 - **`columns`**: the only columns the table has, in this order. The others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
 - **`add`**, on the table: nested fields to pull up as columns (`["customer.name"]`). Each one goes beside the field it comes from. Unlike with `columns`, the other columns still show.
-- **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one row per project of each department. Each row starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
+- **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
 - Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`order`**: the columns to lead with. The others follow instead of hiding.
 - **`pinned`**: keep a column at an edge while the table scrolls sideways. `"start"` pins it to the edge the table starts from, the left, and `"end"` to the other, for example a total or a status. Without the hint a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned at the start. You can also set it from the column's menu.
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
-- **`cards`**, on the table: `true` shows every column below its row, so each row reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
+- **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and Save to hints writes it. On a phone only one card fits, so the number isn't shown there.
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25.
-- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the row count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
-  - `"none"`: no pages. The table scrolls through every row, and only the rows on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
+- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
+  - `"none"`: no pages. The table scrolls through every item, and only the items on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
 - **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by. Give `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - **`filter`**, on a column: what it opens filtered to. You can change or clear it, and once cleared, it stays cleared. The filters are:
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.
@@ -234,13 +234,13 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - `{ "min": 100, "max": 500 }`, or either alone. Add `except` for numbers inside the range to leave out.
   - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. Add `except` for days to leave out.
   - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text, ignoring case.
-  - `"duplicates"`: rows whose value appears more than once.
+  - `"duplicates"`: items whose value appears more than once.
   - `"empty"`: empty cells, on any kind of column. Empty means no such field (shown as —), `null` or `""`.
   - `"notEmpty"`: every other cell. `0`, `false` and `[]` are values.
   - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`). This is for an API where they mean different things: never sent, cleared, typed blank.
 - **`aggregate`**: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`, or how the values spread: `median`, `stdev` (sample standard deviation, as Excel's `STDEV.S`), `range`, `p90`, `p95`, `p99` (as Excel's `PERCENTILE.INC`). A percentile needs enough values to mean more than the extreme one: 10 for p90, 20 for p95, 100 for p99. Dates take `median` too. You can also set it from the column's menu. In a table shown as a tree:
-  - Each group's line carries its own rows' total under the column too.
-  - Sorting by that column ranks each level's groups by their totals, beside its rows. For example, a folder ranks by its size.
+  - Each group's line carries its own items' total under the column too.
+  - Sorting by that column ranks each level's groups by their totals, beside its items. For example, a folder ranks by its size.
 - **`scale`**: a color scale behind a number column: `shade`, `bar`, `diverge`. A column of lists of objects is scaled by how many each holds. See [Color scales](#color-scales).
 - **`range`**: the values that color scale runs between, low to high, such as `[1, 5]` for a rating out of 5. Unset, it runs between the column's own lowest and highest.
 - **`convert`**: convert money to one currency. See [Currency conversion](#currency-conversion).
@@ -259,20 +259,20 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - **`pivot`**: turns `{ a: {…}, b: {…} }` into one row per key, with a column for each of `a` and `b`. It's automatic for:
   - translations keyed by language, with missing keys highlighted
   - configs keyed by environment, with differences highlighted
-- **`diff`**: compares two lists of rows, matched by a key column. Both comparisons, `pivot` and `diff`, follow the `compare` rules. See [Comparison rules](#comparison-rules).
-- **`graph`**: draws a table's rows as links between two of its columns, named by `from` and `to` (such as `"origin"` and `"destination"`).
+- **`diff`**: compares two lists of items, matched by a key column. Both comparisons, `pivot` and `diff`, follow the `compare` rules. See [Comparison rules](#comparison-rules).
+- **`graph`**: draws a table's items as links between two of its columns, named by `from` and `to` (such as `"origin"` and `"destination"`).
 - **`tiles`**: a list shown as a file manager's icons. See [below](#tiles).
-- **`gallery`**: thumbnails of rows that each hold a picture, with their details in a table under them. The picture can be a path in the opened folder, or one in the data.
+- **`gallery`**: thumbnails of items that each hold a picture, with their details in a table under them. The picture can be a path in the opened folder, or one in the data.
 - **`playlist`** and the other views for sound, pictures and video: see [sound and music](../packages/music/README.md), [pictures](../packages/pictures/README.md) and [video](../packages/video/README.md).
 
 ##### Tiles
 
-- Each row is a tile, named by its `title` field (`"title": "path"`).
+- Each item is a tile, named by its `title` field (`"title": "path"`).
 - A tile shows a picture it holds, or the icon a column's `icons` hint gives its value: `"type": { "icons": { "folder": "folder", "json": "file-json" } }`.
 - The icons are `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `settings`, `alert` and `lock`.
 - `tileSize` is `small`, `medium` (unset) or `large`.
 - Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` hints. Unset, the reader's **Items per page** applies, else 100. Tiles page even under `"pager": "none"`.
-- `badge` names a field whose value marks its tile, where a row has one. The mark is a small icon in the corner (that field's `icons` hint), with a name on hover (its `values` hint):
+- `badge` names a field whose value marks its tile, where an item has one. The mark is a small icon in the corner (that field's `icons` hint), with a name on hover (its `values` hint):
 
   ```json
   {
@@ -295,7 +295,7 @@ Chart hints go on the table: on `$` when the data is the list itself, or on the 
   - The toolbar's Treemap button opens and closes it too.
 - **`groupBy` with `chart`, `measure` and `split`**:
   - `chart` is `bars`, `line`, `pie`, `treemap` or `spread`.
-  - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts rows. For `spread`, it is the column whose values it spreads.
+  - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts items. For `spread`, it is the column whose values it spreads.
   - `split` is the column to stack by, one with 2 to 12 values.
   - Without `groupBy`, they do nothing.
   - A `line` over groups that aren't dates draws bars.
@@ -345,7 +345,7 @@ Chart hints go on the table: on `$` when the data is the list itself, or on the 
 
 ## Currency conversion
 
-A money column whose rows use different currencies can't be summed as it is. `convert` adds a converted column next to it, such as **Amount (EUR)** (key `amount_EUR`), and leaves the original untouched.
+A money column whose items use different currencies can't be summed as it is. `convert` adds a converted column next to it, such as **Amount (EUR)** (key `amount_EUR`), and leaves the original untouched.
 
 ```json
 {
@@ -374,16 +374,16 @@ A money column whose rows use different currencies can't be summed as it is. `co
 }
 ```
 
-- **`rate`**: a field on each row. The amount is multiplied by it, or divided with `divide: true`, for "units per target" rates. The data can't tell the two apart, so the hint has to say.
-- **`rates`**: a fixed table keyed by the row's `currency` field. 1 unit of the key is that many units of `to`.
-- Rows already in `to` need no rate.
-- Rows that can't be converted are left out of totals, rather than added in the wrong unit.
+- **`rate`**: a field on each item. The amount is multiplied by it, or divided with `divide: true`, for "units per target" rates. The data can't tell the two apart, so the hint has to say.
+- **`rates`**: a fixed table keyed by the item's `currency` field. 1 unit of the key is that many units of `to`.
+- Items already in `to` need no rate.
+- Items that can't be converted are left out of totals, rather than added in the wrong unit.
 - The converted column is an ordinary column: you can total, sort, group, chart and export it. An `aggregate` on the source moves to it, because a total of mixed currencies means nothing.
-- When rows have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without a hint.
+- When items have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without a hint.
 
 ## Comparison rules
 
-Calling the same API twice gives two responses that differ in their `requestId` and `timestamp` every time. Compared as they are, those two rows hide the delivery date that really moved.
+Calling the same API twice gives two responses that differ in their `requestId` and `timestamp` every time. Compared as they are, those two items hide the delivery date that really moved.
 
 `compare` says which differences don't count. It works the same in every comparison:
 
@@ -420,7 +420,7 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 
 - **`false`**: not compared. The field still shows, marked **not compared**, and never counts as a difference. A diff's column says so in its heading.
 - **`unordered`**: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, as they already are side by side. Otherwise they are matched by their values.
-- **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the rows are matched by. It applies to that list only.
+- **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the items are matched by. It applies to that list only.
 - **`tolerance`**: numbers at most this far apart are the same.
 - **`relative`**: numbers apart by at most this fraction of the larger are the same (`0.01` is 1%). With both `tolerance` and `relative`, passing either is enough.
 - **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
@@ -429,7 +429,7 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 Where the rules go:
 
 - **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.
-- **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every row: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
+- **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every item: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
 - **Files opened together** read their rules from a `.hints.json` opened with them, by any name. For example, `get-order.hints.json` beside `get-order.first-call.json` and `get-order.second-call.json`. It holds the comparison's hints. When its `"$"` names no view, the view the files ask for is added to it.
 
 The comparison has two buttons:
@@ -492,7 +492,7 @@ The data is checked against the schema too. A value that breaks it carries a red
 
 A required field that has nowhere to show is named where it would be:
 
-- a column no row holds, on the table's header
+- a column no item holds, on the table's header
 - an object's missing fields, on its title, in red
 - the document's own missing fields, above its fields
 
@@ -731,7 +731,7 @@ The `scale` hint sets one up front: `"amount": { "scale": "shade" }`.
 For anything else, number cells carry two CSS custom properties:
 
 - `--value`: the raw number.
-- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all rows, not just the page shown. With a `range`, it is where the number sits in that range.
+- `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all items, not just the page shown. With a `range`, it is where the number sits in that range.
 
 ```css
 /* stronger green for larger amounts */
