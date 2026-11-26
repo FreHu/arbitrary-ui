@@ -27,6 +27,13 @@ describe('valueStrip', () => {
 		});
 	});
 
+	it('has no strip for lists of objects, whose cells read only how many', () => {
+		const list = (n: number) => Array.from({ length: n }, (_, i) => ({ i }));
+		expect(
+			valueStrip(rows([list(2), list(2), list(3), list(1)]), 'c', 'other')
+		).toBeUndefined();
+	});
+
 	it('folds the tail into one segment once the palette runs out', () => {
 		const values = Array.from({ length: MAX_SERIES + 3 }, (_, i) =>
 			Array.from({ length: 20 - i }, () => `v${i}`)

@@ -14,7 +14,7 @@ import {
 import { amountOf } from './guards';
 import { firstSample } from './sample';
 import type { Row } from './shape';
-import { histogram, type ColumnKind, type RawText } from './table';
+import { histogram, itemCount, type ColumnKind, type RawText } from './table';
 
 /** Holds one value's share: how many rows hold it, and how many of them the column's filter keeps. */
 export interface StripShare extends ValueCount {
@@ -99,6 +99,8 @@ export function valueStrip(
 		};
 	}
 	if (identifiers(all, c)) return undefined;
+	// Lists of objects read "3 items": shares of those texts say only which sizes repeat.
+	if (pool.some((r) => itemCount(r.cells[c]) !== undefined)) return undefined;
 	const counts = valueCounts(pool, c, locale);
 	// The rows left, each its own value: a strip of equal parts says no more than the rows.
 	if (pool.length > 1 && counts.length === pool.length) return undefined;
