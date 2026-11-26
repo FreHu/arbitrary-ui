@@ -2163,12 +2163,12 @@ webMedia:
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
-  # Screen-reader name of the status bar's version button. {date} is the version, e.g. 2026-11-17.
-  open: 'Що нового у версії {date}'
+  # Screen-reader name of the status bar's version button. {version} is the version, e.g. 0.2.0.
+  open: 'Що нового у версії {version}'
   # The same, when changes came since the reader last looked.
-  openNew: 'Що нового у версії {date}: зміни від вашого останнього візиту'
+  openNew: 'Що нового у версії {version}: зміни від вашого останнього візиту'
   # Tooltip on that button.
-  openTitle: 'Версія {date}. Показати, що змінилося'
+  openTitle: 'Версія {version}. Показати, що змінилося'
   # Title of the dialog that lists the changes.
   title: 'Що нового'
   # Badge on a change that came since the reader last looked.

@@ -2294,12 +2294,12 @@ webMedia:
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
-  # Screen-reader name of the status bar's version button. {date} is the version, e.g. 2026-11-17.
-  open: "What's new in version {date}"
+  # Screen-reader name of the status bar's version button. {version} is the version, e.g. 0.2.0.
+  open: "What's new in version {version}"
   # The same, when changes came since the reader last looked.
-  openNew: "What's new in version {date}: changes since your last visit"
+  openNew: "What's new in version {version}: changes since your last visit"
   # Tooltip on that button.
-  openTitle: 'Version {date}. See what changed'
+  openTitle: 'Version {version}. See what changed'
   # Title of the dialog that lists the changes.
   title: "What's new"
   # Badge on a change that came since the reader last looked.

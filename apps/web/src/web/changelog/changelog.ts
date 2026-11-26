@@ -1,45 +1,93 @@
-// Reads what changed in the app from CHANGELOG.md at the repository's root: a dated heading
-// (`## 2026-11-17`) per release, newest first, a bullet under it for each change a reader sees.
-import { load, save } from '@arbitrary-ui/core/input/storage';
+// Reads and writes CHANGELOG.md at the repository's root, one file for every part of the product.
+// Changes since the last release collect under `## [Unreleased]`; a release turns that heading into
+// `## [0.2.0] - 2026-12-01`, newest first. The web app's What's new shows the released ones, and
+// `scripts/release.ts` cuts a release and reads its notes from here.
 
 export interface ChangelogEntry {
-	/** Holds the release's date, `2026-11-17`, which names the version. */
+	/** Holds the release's version, `0.2.0`. */
+	version: string;
+	/** Holds the day it was released, `2026-12-01`. */
 	date: string;
 	/** Holds the markdown under its heading. */
 	markdown: string;
 }
 
-const HEADING = /^##[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/;
+const VERSION = /^\d+\.\d+\.\d+$/;
+const RELEASE =
+	/^##[ \t]+\[(\d+\.\d+\.\d+)\][ \t]+-[ \t]+(\d{4}-\d{2}-\d{2})[ \t]*$/;
+const UNRELEASED = /^##[ \t]+\[Unreleased\][ \t]*$/;
+const HEADING = /^##[ \t]/;
 
-/** Lists the entries in the file's order. Text before the first dated heading is ignored. */
-export function parseChangelog(text: string): ChangelogEntry[] {
-	const entries: { date: string; lines: string[] }[] = [];
-	let open: string[] | undefined;
-	for (const line of text.split(/\r?\n/)) {
-		const heading = HEADING.exec(line);
-		if (heading) {
-			open = [];
-			entries.push({ date: heading[1], lines: open });
-		} else if (/^##[ \t]/.test(line)) open = undefined;
-		else open?.push(line);
-	}
-	return entries
-		.map((e) => ({ date: e.date, markdown: e.lines.join('\n').trim() }))
-		.filter((e) => e.markdown !== '');
+export const isVersion = (v: string) => VERSION.test(v);
+
+/** Splits the text into its `##` sections, each with the line it starts on. */
+function sections(lines: string[]) {
+	const found: { heading: string; start: number; end: number }[] = [];
+	lines.forEach((line, i) => {
+		if (!HEADING.test(line)) return;
+		if (found.length) found[found.length - 1].end = i;
+		found.push({ heading: line, start: i, end: lines.length });
+	});
+	return found;
 }
 
-/** Lists the entries newer than the one last seen; none for a reader who has seen nothing yet. */
+const body = (lines: string[], s: { start: number; end: number }) =>
+	lines
+		.slice(s.start + 1, s.end)
+		.join('\n')
+		.trim();
+
+/** Lists the released entries in the file's order, skipping empty ones and any other heading. */
+export function parseChangelog(text: string): ChangelogEntry[] {
+	const lines = text.split(/\r?\n/);
+	return sections(lines).flatMap((s) => {
+		const m = RELEASE.exec(s.heading);
+		const markdown = body(lines, s);
+		return m && markdown ? [{ version: m[1], date: m[2], markdown }] : [];
+	});
+}
+
+/** Returns the markdown under `## [Unreleased]`, or undefined when there is no such heading. */
+export function unreleased(text: string): string | undefined {
+	const lines = text.split(/\r?\n/);
+	const s = sections(lines).find((x) => UNRELEASED.test(x.heading));
+	return s && body(lines, s);
+}
+
+/**
+ * Turns `## [Unreleased]` into the heading of release `version` on `date`, which the next change
+ * after it opens again. Throws when there is nothing to release or the version is taken.
+ */
+export function cutRelease(
+	text: string,
+	version: string,
+	date: string
+): string {
+	if (parseChangelog(text).some((e) => e.version === version))
+		throw new Error(`CHANGELOG.md already has ${version}`);
+	if (!unreleased(text))
+		throw new Error(
+			'CHANGELOG.md has nothing under ## [Unreleased] to release'
+		);
+	return text.replace(
+		new RegExp(UNRELEASED.source, 'm'),
+		`## [${version}] - ${date}`
+	);
+}
+
+/** Compares two versions number by number: negative when `a` is older. */
+export function compareVersions(a: string, b: string): number {
+	const x = a.split('.').map(Number);
+	const y = b.split('.').map(Number);
+	for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
+	return 0;
+}
+
+/** Lists the entries newer than the version last seen; none for a reader who has seen nothing yet. */
 export function entriesAfter(
 	entries: ChangelogEntry[],
 	seen: string | null
 ): ChangelogEntry[] {
 	if (seen === null) return [];
-	return entries.filter((e) => e.date > seen);
+	return entries.filter((e) => compareVersions(e.version, seen) > 0);
 }
-
-const SEEN = 'arbitrary-ui:changelog-seen';
-
-/** Returns the newest entry's date this browser has shown the reader, or null on a first visit. */
-export const seenChangelog = () => load(SEEN);
-
-export const markChangelogSeen = (date: string) => save(SEEN, date);

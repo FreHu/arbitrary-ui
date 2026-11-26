@@ -186,11 +186,10 @@ One commit per change, on main. Subject = what user now sees, short, one clause 
 The changelog:
 
 - change a reader sees (feature, fix to what they saw, new format or example) -> line in [CHANGELOG.md](CHANGELOG.md) in same commit, worded as commit subject: one short sentence a reader skims.
-- goes under today's heading (`## YYYY-MM-DD`, added at top when first of the day).
+- goes under `## [Unreleased]` at top (added when the first change after a release has none).
+- line true for one part only names it ("In VS Code, …").
 - refactors, specs, scripts, docs, lint changes get none.
-- heading = a release: web app shows its date as version + its lines under **What's new**.
-- `changelog.spec.ts` holds file to newest first, one heading per date, bullets only.
+- never write a version heading: `node scripts/release.ts version <1.2.3>` turns Unreleased into `## [1.2.3] - <date>`. web app's **What's new**, the GitHub Release notes + Marketplace changelog all read those.
+- `changelog.spec.ts` holds file to newest first, newest release = `package.json` version, bullets only.
 
-Push to main releases the site: Cloudflare Pages builds `main` on every push, without waiting for CI. `.github/workflows/ci.yml` runs check, lint, tests, audit on the same push and only reports ([docs/development.md](docs/development.md), "Deploying").
-
-Pushed `v*` tag releases the extensions + CLI: `.github/workflows/release.yml` attaches the VSIX, the Chrome zips and the CLI tarball to a GitHub Release once the same checks pass. version set by `node scripts/release.ts version <1.2.3>` ([docs/development.md](docs/development.md), "Releasing").
+Pushed `v*` tag releases everything at one version: `.github/workflows/release.yml` waits for the same checks as CI, attaches the VSIX, the Chrome zips and the CLI tarball to a GitHub Release, and moves `production` (the branch Cloudflare Pages serves) to the tag. push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing").

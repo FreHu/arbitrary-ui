@@ -1,12 +1,13 @@
 /**
- * Prepares a release of the VS Code extension, the browser extension and the command line. The
- * release workflow (.github/workflows/release.yml) runs `check`, `pack` and `notes` on a pushed
- * `v*` tag; `version` is run by hand before tagging. See "Releasing" in docs/development.md.
+ * Prepares a release of every part: the site, the VS Code extension, the browser extension and the
+ * command line. The release workflow (.github/workflows/release.yml) runs `check`, `pack` and
+ * `notes` on a pushed `v*` tag; `version` is run by hand before tagging. See "Releasing" in
+ * docs/development.md.
  *
- *   node scripts/release.ts version 0.2.0   # stamps every artifact's manifest with 0.2.0
- *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0
+ *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
+ *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
- *   node scripts/release.ts notes v0.2.0    # prints the notes: commit subjects since the last tag
+ *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
  */
 import {
 	spawnSync,
@@ -21,6 +22,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { basename, join } from 'node:path';
+import { cutRelease } from '../apps/web/src/web/changelog/changelog.ts';
 import {
 	readVersions,
 	releaseNotes,
@@ -31,14 +33,24 @@ import {
 
 const root = join(import.meta.dirname, '..');
 const out = join(root, 'release');
+const changelogFile = join(root, 'CHANGELOG.md');
+const readChangelog = () => readFileSync(changelogFile, 'utf8');
 
-/** Runs a command from the repository's root and returns its output, or exits with its status. */
-function run(command: string, args: string[], capture = false): string {
+/** Returns what stops `tag` from being released: a manifest out of step, or no changelog entry. */
+function releaseProblems(tag: string): string[] {
+	const problems = tagProblems(tag, readVersions(root));
+	if (!problems.length && !releaseNotes(readChangelog(), tag.slice(1)))
+		problems.push(`CHANGELOG.md has no lines under ## [${tag.slice(1)}]`);
+	return problems;
+}
+
+/** Runs a command from the repository's root, or exits with its status when it fails. */
+function run(command: string, args: string[]) {
 	// `npm` is a .cmd file on Windows, which only a shell runs. The shell gets one command line,
 	// not arguments it would join unescaped; none of the arguments here holds a space.
 	const options: SpawnSyncOptionsWithStringEncoding = {
 		cwd: root,
-		stdio: capture ? ['ignore', 'pipe', 'inherit'] : 'inherit',
+		stdio: 'inherit',
 		encoding: 'utf8'
 	};
 	const done =
@@ -46,7 +58,6 @@ function run(command: string, args: string[], capture = false): string {
 			? spawnSync([command, ...args].join(' '), { ...options, shell: true })
 			: spawnSync(command, args, options);
 	if (done.status !== 0) process.exit(done.status ?? 1);
-	return done.stdout ?? '';
 }
 
 function fail(lines: string[]): never {
@@ -57,6 +68,15 @@ function fail(lines: string[]): never {
 function setVersion(version: string) {
 	const bad = versionProblem(version);
 	if (bad) fail([bad]);
+	// Before the manifests: with nothing to release, nothing is written.
+	const today = new Date().toLocaleDateString('sv-SE');
+	let changelog: string;
+	try {
+		changelog = cutRelease(readChangelog(), version, today);
+	} catch (e) {
+		fail([(e as Error).message]);
+	}
+	writeFileSync(changelogFile, changelog);
 	// npm writes the package.json files and package-lock.json together, so `npm ci` still agrees.
 	run('npm', [
 		'version',
@@ -77,16 +97,16 @@ function setVersion(version: string) {
 		manifest,
 		text.replace(/("version":\s*)"[^"]*"/, `$1"${version}"`)
 	);
-	const problems = tagProblems(`v${version}`, readVersions(root));
+	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	console.log(
-		`Every artifact is now ${version}. Commit, then tag v${version} and push the tag.`
+		`Every artifact is now ${version}, and CHANGELOG.md lists it under ${today}. Read its lines, commit, then tag v${version} and push the tag.`
 	);
 }
 
 function pack() {
 	const version = readVersions(root)['package.json'];
-	const problems = tagProblems(`v${version}`, readVersions(root));
+	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	rmSync(out, { recursive: true, force: true });
 	mkdirSync(out);
@@ -132,32 +152,19 @@ function pack() {
 }
 
 function notes(tag: string) {
-	// The newest v* tag reachable before this one; none for the first release.
-	const previous = spawnSync(
-		'git',
-		['describe', '--tags', '--abbrev=0', '--match', 'v*', `${tag}^`],
-		{ cwd: root, encoding: 'utf8' }
-	);
-	const previousTag =
-		previous.status === 0 ? previous.stdout.trim() : undefined;
-	const subjects = previousTag
-		? run(
-				'git',
-				['log', '--no-merges', '--format=%s', `${previousTag}..${tag}`],
-				true
-			)
-				.split('\n')
-				.filter(Boolean)
-		: [];
-	process.stdout.write(releaseNotes(subjects, previousTag));
+	const text = releaseNotes(readChangelog(), tag.replace(/^v/, ''));
+	if (!text) fail([`CHANGELOG.md has no lines under ## [${tag.slice(1)}]`]);
+	process.stdout.write(text);
 }
 
 const [command, arg] = process.argv.slice(2);
 if (command === 'version' && arg) setVersion(arg);
 else if (command === 'check' && arg) {
-	const problems = tagProblems(arg, readVersions(root));
+	const problems = releaseProblems(arg);
 	if (problems.length) fail(problems);
-	console.log(`${arg} matches every artifact's version.`);
+	console.log(
+		`${arg} matches every artifact's version, and CHANGELOG.md lists it.`
+	);
 } else if (command === 'pack') pack();
 else if (command === 'notes' && arg) notes(arg);
 else

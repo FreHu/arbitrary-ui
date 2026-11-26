@@ -240,7 +240,7 @@
 		"vscode:prepublish": "npm run build",
 		"test:ui": "npm run build && npm run test:ui:run -- \"ui-tests/*.uitest.ts\"",
 		"test:ui:run": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./ui-tests/timings.ts --test-reporter-destination=stdout",
-		"package": "node -e \"require('node:fs').mkdirSync('vsix', { recursive: true })\" && vsce package --no-dependencies --out vsix/"
+		"package": "node -e \"const fs = require('node:fs'); fs.mkdirSync('vsix', { recursive: true }); fs.copyFileSync('../../CHANGELOG.md', 'CHANGELOG.md')\" && vsce package --no-dependencies --out vsix/"
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",

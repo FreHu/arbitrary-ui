@@ -1,5 +1,5 @@
 # What the VSIX holds: the build, the manifest and its words in each language, its README,
-# changelog and icon. vsce applies
+# changelog (the root's, which `npm run package` copies in) and icon. vsce applies
 # the `!` lines after every other, so nothing under build/ can be left out again here.
 **
 !build/**

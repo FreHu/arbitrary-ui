@@ -38,7 +38,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
   - `vite.config.ts` writes `build/webview/`.
   - `.vscodeignore` decides what VSIX holds.
 - Words shown by host (`vscode.l10n.t(...)`): `l10n/bundle.l10n*.json`, one bundle per language. Words inside webview come from core's catalogs, as in every host.
-- `CHANGELOG.md` here = Marketplace changelog. `manifest.spec.ts` checks it has an entry for `package.json` version.
+- Marketplace changelog = root `CHANGELOG.md`, copied in by `npm run package` (gitignored here). no changelog of its own.
 
 ## Rules here
 

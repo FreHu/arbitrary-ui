@@ -2153,12 +2153,12 @@ webMedia:
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
-  # Screen-reader name of the status bar's version button. {date} is the version, e.g. 2026-11-17.
-  open: 'Co je nového ve verzi {date}'
+  # Screen-reader name of the status bar's version button. {version} is the version, e.g. 0.2.0.
+  open: 'Co je nového ve verzi {version}'
   # The same, when changes came since the reader last looked.
-  openNew: 'Co je nového ve verzi {date}: změny od vaší poslední návštěvy'
+  openNew: 'Co je nového ve verzi {version}: změny od vaší poslední návštěvy'
   # Tooltip on that button.
-  openTitle: 'Verze {date}. Ukázat, co se změnilo'
+  openTitle: 'Verze {version}. Ukázat, co se změnilo'
   # Title of the dialog that lists the changes.
   title: 'Co je nového'
   # Badge on a change that came since the reader last looked.

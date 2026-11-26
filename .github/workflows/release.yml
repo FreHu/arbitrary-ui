@@ -1,6 +1,7 @@
-# A pushed v* tag becomes a GitHub Release of this repository with the VS Code extension, the
-# browser extension (whole, and the DevTools tab alone) and the command line attached, once the
-# same checks as every push pass. Nothing goes to a store. See "Releasing" in docs/development.md.
+# A pushed v* tag releases every part once the same checks as every push pass: a GitHub Release of
+# this repository with the VS Code extension, the browser extension (whole, and the DevTools tab
+# alone) and the command line attached, and the site, by moving the `production` branch Cloudflare
+# Pages serves to the tag. Nothing goes to a store. See "Releasing" in docs/development.md.
 name: Release
 
 on:
@@ -84,3 +85,9 @@ jobs:
           else
             gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md --verify-tag
           fi
+      # Pages builds the site from `production`. Only forward: releasing an older tag again fails
+      # here, and the site is rolled back in Pages' Deployments list instead.
+      - name: Put the site at this release
+        env:
+          TAG: ${{ github.ref_name }}
+        run: git push origin "refs/tags/$TAG^{commit}:refs/heads/production"

@@ -184,9 +184,9 @@ export interface MessageArgs {
 	'cell.openText': never;
 	'changelog.close': never;
 	'changelog.newBadge': never;
-	'changelog.open': { date: string | number };
-	'changelog.openNew': { date: string | number };
-	'changelog.openTitle': { date: string | number };
+	'changelog.open': { version: string | number };
+	'changelog.openNew': { version: string | number };
+	'changelog.openTitle': { version: string | number };
 	'changelog.title': never;
 	'chart.barsFirst': { shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };

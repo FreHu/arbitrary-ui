@@ -6,27 +6,37 @@
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import IconSparkles from '~icons/lucide/sparkles';
 	import IconX from '~icons/lucide/x';
+	import { load, save } from '@arbitrary-ui/core/input/storage';
 	import {
+		compareVersions,
 		entriesAfter,
-		markChangelogSeen,
-		seenChangelog,
+		isVersion,
 		type ChangelogEntry
 	} from './changelog';
 
 	/**
-	 * Shows the version in the status bar, the date of the newest change, with a dot while there are
-	 * changes the reader hasn't looked at. It opens a dialog listing them, those since the last
-	 * look marked. A first visit has no old version to compare with: nothing is new then.
+	 * Shows the version in the status bar, the newest release, with a dot while there are changes
+	 * the reader hasn't looked at. It opens a dialog listing them, those since the last look marked.
+	 * A first visit has no old version to compare with: nothing is new then.
 	 */
 	let { entries }: { entries: ChangelogEntry[] } = $props();
 
-	const version = $derived(entries[0]?.date);
+	const SEEN = 'arbitrary-ui:changelog-seen';
+	/** Returns the newest version this browser has shown, or null when it holds none. */
+	const seenChangelog = () => {
+		const v = load(SEEN);
+		return v !== null && isVersion(v) ? v : null;
+	};
+	const markChangelogSeen = (v: string) => save(SEEN, v);
+
+	const version = $derived(entries[0]?.version);
 	let seen = $state<string | null>(null);
 	/** Remembers what had been seen when the dialog opened, for marking what came since. */
 	let since = $state<string | null>(null);
 	let opened = $state(false);
 	const unseen = $derived(entriesAfter(entries, seen).length > 0);
-	const isNew = (e: ChangelogEntry) => since !== null && e.date > since;
+	const isNew = (e: ChangelogEntry) =>
+		since !== null && compareVersions(e.version, since) > 0;
 
 	onMount(() => {
 		seen = seenChangelog();
@@ -71,12 +81,12 @@
 		class="version"
 		onclick={open}
 		aria-label={unseen
-			? t('changelog.openNew', { date: version })
-			: t('changelog.open', { date: version })}
-		use:tooltip={t('changelog.openTitle', { date: version })}
+			? t('changelog.openNew', { version })
+			: t('changelog.open', { version })}
+		use:tooltip={t('changelog.openTitle', { version })}
 	>
 		<IconSparkles aria-hidden="true" />
-		<span class="date">{version}</span>
+		<span class="number">{version}</span>
 		{#if unseen}<span
 				class="dot"
 				aria-hidden="true"
@@ -108,10 +118,11 @@
 			</button>
 		</header>
 		<div class="entries">
-			{#each entries as entry (entry.date)}
+			{#each entries as entry (entry.version)}
 				<section class="entry">
 					<h3 class="entry-date">
-						{entry.date}
+						{entry.version}
+						<span class="released">{entry.date}</span>
 						{#if isNew(entry)}
 							<span class="badge info">{t('changelog.newBadge')}</span>
 						{/if}
@@ -153,7 +164,7 @@
 			}
 		}
 		/* Phones keep the icon and the dot: the search takes the width. */
-		.date {
+		.number {
 			display: none;
 			@media (width >= 40rem) {
 				display: inline;
@@ -202,6 +213,10 @@
 			margin-bottom: 0.25rem;
 			font-weight: 600;
 			font-variant-numeric: tabular-nums;
+		}
+		.released {
+			font-weight: 400;
+			color: var(--color-muted);
 		}
 		.entry-body {
 			color: var(--color-ink-soft);

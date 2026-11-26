@@ -69,15 +69,14 @@ describe('zipFolder', () => {
 });
 
 describe('releaseNotes', () => {
-	it('lists each subject since the previous tag', () => {
-		expect(releaseNotes(['Tables sort', 'Charts draw'], 'v0.1.0')).toBe(
-			'Since v0.1.0:\n\n- Tables sort\n- Charts draw\n'
-		);
+	const changelog =
+		'# Changelog\n\n## [Unreleased]\n\n- Charts draw\n\n## [0.2.0] - 2026-12-01\n\n- Tables sort\n';
+
+	it("reads the release's lines from the changelog", () => {
+		expect(releaseNotes(changelog, '0.2.0')).toBe('- Tables sort\n');
 	});
 
-	it('lists no commits for the first release', () => {
-		expect(releaseNotes(['Tables sort'], undefined)).toBe(
-			'The first release.\n'
-		);
+	it('has none for a version the changelog has not released', () => {
+		expect(releaseNotes(changelog, '0.3.0')).toBeUndefined();
 	});
 });

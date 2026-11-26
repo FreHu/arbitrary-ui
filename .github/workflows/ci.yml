@@ -1,6 +1,6 @@
-# Checks every push to main and reports. Cloudflare Pages builds main on its own, without waiting
-# for this (see "Deploying" in docs/development.md). The release workflow calls it as the gate
-# before it publishes (release.yml).
+# Checks every push to main and reports. Cloudflare Pages builds main as a preview on its own,
+# without waiting for this (see "Deploying" in docs/development.md). The release workflow calls it
+# as the gate before it publishes and puts the site live (release.yml).
 name: CI
 
 on:

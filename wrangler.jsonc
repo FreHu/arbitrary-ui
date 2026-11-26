@@ -1,5 +1,6 @@
 // Cloudflare Pages: the built site as static files, no Worker code. Pages builds it from Git, the
-// `deploy` branch CI moves to each commit that passes, and reads this file at the repo's root; nothing uploads a local build (see "Deploying" in
+// `production` branch the release workflow moves to each released tag (other branches as previews),
+// and reads this file at the repo's root; nothing uploads a local build (see "Deploying" in
 // docs/development.md). Pages serves index.html for every path (there is no 404.html) and applies
 // apps/web/build/_headers. A subdomain of a domain whose DNS lives elsewhere attaches with a CNAME
 // to the pages.dev name.

@@ -89,23 +89,36 @@ Most are written by `npm run examples` (`scripts/generate-examples.ts`). Edit th
 
 ## Deploying
 
-A push to `main` is a release. Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/, with the landing page at `/` and the app at `/app`.
+The site goes live with a release ([Releasing](#releasing)), not with a push to `main`. Cloudflare Pages serves it at https://arbitrary-ui.idempotent.space/, with the landing page at `/` and the app at `/app`.
 
-- **Pages builds `main`**, its production branch, on every push. It doesn't wait for CI: a commit that fails CI still goes live.
-- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main` too. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. It gates the extension and CLI releases (below), not the site.
+- **Pages builds `production`**, its production branch. The release workflow moves that branch to the release's tag once the checks pass. Nobody pushes to it by hand.
+- **A push to `main` builds a preview**: Pages builds every other branch as a preview deployment, at `main.arbitrary-ui.pages.dev`. It doesn't wait for CI.
+- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. The release workflow runs it again as its gate.
 - **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
 - **Nothing uploads a build from this machine.** A local build would carry whatever sits in the examples folder, gitignored or not.
 - **Error-reporting headers:** Pages adds Cloudflare's `NEL` and `Report-To` headers to every response. A Response Header Transform Rule on the `idempotent.space` zone removes them. `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
-- **To roll back**, promote an earlier deployment in the Pages project's Deployments list. Then fix forward on `main`.
+- **To roll back**, promote an earlier deployment in the Pages project's Deployments list. Then fix forward on `main` and release again.
 
 ## Releasing
 
-The VS Code extension, the browser extension and the command line ship together, all with one version, from a pushed `v*` tag. The release workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds them while CI's checks run. Once both pass, it attaches them to a GitHub Release of this repository. Nothing goes to a store.
+The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a pushed `v*` tag. The release workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds the extensions and the command line while CI's checks run. Once both pass, it attaches them to a GitHub Release of this repository and moves `production` to the tag, which puts the site live. Nothing goes to a store.
 
 ```sh
-node scripts/release.ts version 0.2.0   # writes 0.2.0 into each artifact's manifest
+node scripts/release.ts version 0.2.0   # writes 0.2.0 into each manifest and into CHANGELOG.md
 git commit -am "Release 0.2.0" && git tag v0.2.0 && git push origin main v0.2.0
 ```
+
+### The changelog
+
+[CHANGELOG.md](../CHANGELOG.md) is one file for every part. A change you can see adds its line under `## [Unreleased]` at the top. `version` turns that heading into `## [0.2.0] - <today>`, and refuses when nothing is under it. Read the lines before you commit: this is the moment to merge lines about one feature and drop what a later line undid.
+
+What reads it:
+
+- **The web app's What's new** lists the released versions and marks the ones since your last visit. It never shows Unreleased.
+- **The release notes** on GitHub are the version's lines (`node scripts/release.ts notes v0.2.0`).
+- **The VS Code Marketplace** shows the whole file on the extension's Changelog tab. `npm run package:vscode` copies it into `apps/vscode/`, where it is gitignored.
+
+A line that is true for one part only names it ("In VS Code, …").
 
 ### The version
 
@@ -118,7 +131,7 @@ A version is three numbers. The Chrome Web Store takes no suffix, and the VS Cod
 - `package-lock.json` (through `npm version`)
 - `apps/chrome/public/manifest.json`
 
-The workflow stops when the tag and any of them differ (`node scripts/release.ts check v0.2.0`).
+The workflow stops when the tag and any of them differ, or when CHANGELOG.md has no lines for the version (`node scripts/release.ts check v0.2.0`).
 
 ### What the release attaches
 
@@ -132,8 +145,8 @@ The workflow stops when the tag and any of them differ (`node scripts/release.ts
 
 ### Notes and re-runs
 
-- The release notes are the commit subjects since the previous tag (`node scripts/release.ts notes v0.2.0`). The first release says only that it is the first.
 - You can release a tag again, or release while `main`'s checks fail for reasons that aren't the release's. Go to Actions → Release → Run workflow, with the tag as the ref. Tick **skip-checks** if needed. An existing release gets its files replaced.
+- `production` only moves forward. Releasing an older tag again replaces its files but fails at the step that moves the site; roll the site back in Pages instead (above).
 - As with the site, a release is built in CI only. A local `pack` is for trying the files.
 
 ### Installing from a release
@@ -236,7 +249,7 @@ npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitr
 code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
-`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README and changelog, and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
+`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README, the root's changelog (copied in by `npm run package`) and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
 
 ### UI tests
 

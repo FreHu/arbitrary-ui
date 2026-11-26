@@ -380,9 +380,3 @@ describe('engines.vscode', () => {
 		expect(tMajor * 1000 + tMinor).toBeLessThanOrEqual(fMajor * 1000 + fMinor);
 	});
 });
-
-describe('CHANGELOG.md', () => {
-	it('has an entry for the version package.json gives', () => {
-		expect(read('../CHANGELOG.md')).toContain(`## [${manifest.version}]`);
-	});
-});
