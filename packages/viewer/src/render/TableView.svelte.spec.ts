@@ -448,6 +448,14 @@ describe('selecting rows', () => {
 				['Wien', cell(1, 'price').textContent?.trim()]
 			]);
 			expect(cell(0, 'price').textContent).toContain('1,830.91');
+			// A spreadsheet takes the amount under the text: a number it sums.
+			const amount = pasted.querySelector('tbody td:nth-child(2)');
+			expect(amount?.getAttribute('x:num')).toBe('1830.91');
+			// …shown there as here: two decimals, grouped, the currency around it.
+			expect(
+				JSON.parse(amount?.getAttribute('data-sheets-numberformat') ?? '{}')[2]
+			).toMatch(/^.*#,##0\.00.*$/);
+			expect(amount?.getAttribute('style')).toContain('mso-number-format:"');
 
 			const copies = watchCopies();
 			await userEvent.keyboard('{Control>}{Shift>}c{/Shift}{/Control}');

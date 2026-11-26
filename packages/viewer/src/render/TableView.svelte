@@ -68,7 +68,8 @@
 		formatValue,
 		keyTooltip,
 		nestedJson,
-		opensBelow
+		opensBelow,
+		type Formatted
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import TreemapChart, { type TreemapNode } from './TreemapChart.svelte';
@@ -90,6 +91,7 @@
 	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
 	import {
 		toHtmlTable,
+		numberFormatOf,
 		toMarkdownTable,
 		type ShownCell
 	} from '@arbitrary-ui/core/infer/copy-formats';
@@ -1314,13 +1316,35 @@
 		const { columns } = pickedColumns;
 		const numeric = columns.map((c) => cm.numeric[cm.columns.indexOf(c)]);
 		return of.map((r) =>
-			columns.map((c, i) => ({
-				text: isEmpty(r.cells[c])
-					? ''
-					: cm.formatted(c, r.cells[c], r.cells).text,
-				numeric: !!numeric[i]
-			}))
+			columns.map((c, i) => {
+				const v = r.cells[c];
+				if (isEmpty(v)) return { text: '', numeric: !!numeric[i] };
+				const f = cm.formatted(c, v, r.cells);
+				const value = spreadsheetValueOf(v, f);
+				return {
+					text: f.text,
+					numeric: !!numeric[i],
+					value,
+					// A number shows in the spreadsheet as it shows here: decimals, currency.
+					format:
+						typeof value === 'number'
+							? numberFormatOf(f.text, value, s.format.locale)
+							: undefined
+				};
+			})
 		);
+	}
+
+	/**
+	 * Gives the value a spreadsheet should hold for a cell rather than its text: its moment, true or
+	 * false, or its number (an amount of money's amount). Digits written as text (a ZIP code, an id
+	 * with leading zeros) stay text.
+	 */
+	function spreadsheetValueOf(v: unknown, f: Formatted): ShownCell['value'] {
+		if (f.moment) return f.moment;
+		if (typeof f.bool === 'boolean') return f.bool;
+		if (typeof v === 'number') return v;
+		return moneyOf(v)?.amount;
 	}
 
 	/**

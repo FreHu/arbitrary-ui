@@ -211,6 +211,24 @@ function dateText(
 			unclear
 		};
 	}
+	return {
+		...styledDate(d, hasTime, raw, o, s),
+		moment: {
+			ms: d.getTime(),
+			time: hasTime,
+			zone: hasTime ? o.timeZone : 'UTC'
+		}
+	};
+}
+
+/** Writes the date in style `s`; dateText adds the moment. */
+function styledDate(
+	d: Date,
+	hasTime: boolean,
+	raw: string,
+	o: FormatOptions,
+	s: DateFormat | 'auto'
+): Formatted {
 	const absolute = formatDate(d, hasTime, o);
 	switch (s) {
 		case 'relative':

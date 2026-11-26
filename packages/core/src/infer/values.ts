@@ -128,6 +128,11 @@ export interface Formatted {
 	data?: unknown;
 	/** Holds the truth value behind `kind: 'bool'`. */
 	bool?: boolean;
+	/**
+	 * Holds the moment behind `kind: 'date'`: when, whether the text names a time of day, and the zone
+	 * it is read in (UTC for a day alone). A copy for a spreadsheet writes it as the cell's date.
+	 */
+	moment?: { ms: number; time: boolean; zone?: string };
 	/** Marks text or title that goes stale as time passes ("3 days ago"): format it again now and then. */
 	live?: true;
 	/**
