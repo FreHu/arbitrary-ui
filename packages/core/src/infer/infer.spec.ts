@@ -1254,7 +1254,6 @@ describe('table ops', () => {
 		]);
 		expect(g.columns).toEqual([
 			's',
-			GROUP_COUNT,
 			'n',
 			groupAggKey('count', 'name'),
 			GROUP_ROWS

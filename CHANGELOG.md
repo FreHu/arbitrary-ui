@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- A grouped table has no Count column: a bar behind each group's items compares their sizes.
 - Drag across cells to pick a block of them and copy it with Ctrl+C; while selecting items, Shift with the arrows does too.
 - Shift+click on a row's or a column's checkbox ticks that box too, not only the ones before it.
 - While selecting items, a heading's checkbox picks its column, and copying takes only the picked columns.

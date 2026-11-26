@@ -131,10 +131,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 	const text = typeof value === 'string';
 	const money = moneyOf(value)?.amount;
 	if (r === 2 && money === undefined) {
-		const items =
-			Array.isArray(value) && !value.every(isPrimitive)
-				? value.length
-				: undefined;
+		const items = itemCount(value);
 		return {
 			rank: r,
 			value,
@@ -317,10 +314,25 @@ function currencyBlocks(
 	return out;
 }
 
-/** Finds the min and max of a column's numbers across all rows, or undefined when it has none. */
-export function numericRange(rows: Row[], column: string): Extent | undefined {
+/** Counts a list of objects' items: its cell reads "3 items", so it sorts and shades by how many. */
+export function itemCount(v: unknown): number | undefined {
+	return Array.isArray(v) && !v.every(isPrimitive) ? v.length : undefined;
+}
+
+/** Reads the number a cell's colour scale goes by: its amount, or how many objects its list holds. */
+export const scaledAmount = (v: unknown) => amountOf(v) ?? itemCount(v);
+
+/**
+ * Finds the min and max of a column's numbers across all rows, or undefined when it has none.
+ * `read` takes the number from a cell: its amount, unless the caller counts lists too.
+ */
+export function numericRange(
+	rows: Row[],
+	column: string,
+	read: (v: unknown) => number | undefined = amountOf
+): Extent | undefined {
 	return extent(
-		rows.map((r) => amountOf(r.cells[column])).filter((n) => n !== undefined)
+		rows.map((r) => read(r.cells[column])).filter((n) => n !== undefined)
 	);
 }
 
@@ -329,7 +341,7 @@ export function rangePosition(
 	v: unknown,
 	range: Extent | undefined
 ): number | undefined {
-	const n = amountOf(v);
+	const n = scaledAmount(v);
 	if (!range || n === undefined) return undefined;
 	if (range.max === range.min) return 0.5;
 	return (n - range.min) / (range.max - range.min);
@@ -640,7 +652,8 @@ export const groupAggKey = (fn: Aggregate, column: string) =>
 
 /**
  * Builds one row per distinct value of `column`, largest group first. Each group row holds the value,
- * a count, the chosen aggregates, and its member rows. Sum/avg/min/max keep the source column's
+ * a count, the chosen aggregates, and its member rows. The count is in the cells but not the columns:
+ * the member rows' cell says how many. Sum/avg/min/max keep the source column's
  * key so they format the same way; fields every member shares (e.g. `currency`) ride along so
  * sibling-aware formatting still applies.
  */
@@ -697,7 +710,6 @@ export function groupRows(
 	return {
 		columns: [
 			columnKey(column),
-			GROUP_COUNT,
 			...aggColumns.map(([, , key]) => columnKey(key)),
 			GROUP_ROWS
 		],

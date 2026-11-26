@@ -9,7 +9,7 @@ import {
 	withConversions,
 	type Conversion
 } from '@arbitrary-ui/core/infer/convert';
-import { amountOf, type Extent } from '@arbitrary-ui/core/infer/guards';
+import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
 	type ColorScale,
@@ -45,6 +45,8 @@ import {
 	commonFields,
 	MEASURE_KINDS,
 	numericRange,
+	itemCount,
+	scaledAmount,
 	percentScaleOf,
 	clockReadingOf,
 	rangePosition,
@@ -494,7 +496,7 @@ export class ColumnModel {
 	): string | undefined => {
 		const scale = this.scaleOf(c);
 		if (!scale || at === undefined || !range) return undefined;
-		const n = amountOf(v);
+		const n = scaledAmount(v);
 		if (n === undefined) return undefined;
 		return scaleLayer(scaleFill(scale, n, at, range));
 	};
@@ -714,11 +716,17 @@ export class ColumnModel {
 		})
 	);
 
-	/** Holds the range per numeric column, over all rows so a cell's colour doesn't shift between pages. */
+	/**
+	 * Holds the range per numeric column, over all rows so a cell's colour doesn't shift between pages.
+	 * A column with a colour scale and no numbers ranges over its lists' counts (a group's items).
+	 */
 	readonly ranges = $derived(
-		this.columns.map((c, i) =>
-			this.numeric[i] ? numericRange(this.rows, c) : undefined
-		)
+		this.columns.map((c, i) => {
+			if (this.numeric[i]) return numericRange(this.rows, c);
+			return this.scaleOf(c)
+				? numericRange(this.rows, c, itemCount)
+				: undefined;
+		})
 	);
 
 	/** Finds what a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */

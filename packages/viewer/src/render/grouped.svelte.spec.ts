@@ -53,6 +53,17 @@ describe('grouped tables', () => {
 				)
 			)
 			.toEqual(['[ 1,100 items ]', '[ 100 items ]']);
+		// The items cell is the count: no column repeats it, and its bar compares the groups.
+		const headings = [...document.querySelectorAll('thead th')].map((th) =>
+			th.textContent?.trim()
+		);
+		expect(headings).not.toContain('Count');
+		const cells = [...document.querySelectorAll('.au-expand')].map((b) =>
+			b.closest('td')!
+		);
+		expect(cells.every((td) => td.classList.contains('au-scaled'))).toBe(true);
+		const bar = (td: HTMLElement) => td.style.getPropertyValue('--scale-bg');
+		expect(bar(cells[0])).not.toBe(bar(cells[1]));
 	});
 
 	it('stacked bars: a legend per channel, a tooltip with the share; unstacking', async () => {
@@ -256,11 +267,11 @@ describe('the pie chart example', () => {
 			document.querySelectorAll('figure.au-pie svg .slice.dim')
 		).toHaveLength(2);
 
-		// Counts and sums are the group's own calculation: marked, a sum as Σ.
+		// Sums are the group's own calculation: marked, as Σ. The count is in the items cell, not a column.
 		const calculated = [...document.querySelectorAll('thead th')]
 			.filter((th) => th.querySelector('.au-derived[aria-label="Calculated"]'))
 			.map((th) => th.textContent?.trim());
-		expect(calculated).toEqual(['Count', 'Σ Units', 'Σ Revenue']);
+		expect(calculated).toEqual(['Σ Units', 'Σ Revenue']);
 
 		await page
 			.getByRole('combobox', { name: 'Chart', exact: true })

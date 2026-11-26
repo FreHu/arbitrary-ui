@@ -240,7 +240,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - **`aggregate`**: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max`. You can also set it from the column's menu. In a table shown as a tree:
   - Each group's line carries its own rows' total under the column too.
   - Sorting by that column ranks each level's groups by their totals, beside its rows. For example, a folder ranks by its size.
-- **`scale`**: a colour scale behind a number column: `shade`, `bar`, `diverge`. See [Colour scales](#colour-scales).
+- **`scale`**: a colour scale behind a number column: `shade`, `bar`, `diverge`. A column of lists of objects is scaled by how many each holds. See [Colour scales](#colour-scales).
 - **`range`**: the values that colour scale runs between, low to high, such as `[1, 5]` for a rating out of 5. Unset, it runs between the column's own lowest and highest.
 - **`convert`**: convert money to one currency. See [Currency conversion](#currency-conversion).
 

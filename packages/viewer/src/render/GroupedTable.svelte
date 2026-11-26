@@ -112,7 +112,6 @@
 		const b = bucket;
 		const g = groupedRows(filtered, group, aggs, b, s.format);
 		const names: Record<string, string> = {
-			[GROUP_COUNT]: t('aggregate.count'),
 			[GROUP_ROWS]: t('common.items')
 		};
 		if (b)
@@ -124,7 +123,7 @@
 					bucket: calendarUnit(b)
 				})
 			);
-		const calculated: ColumnKey[] = [GROUP_COUNT];
+		const calculated: ColumnKey[] = [];
 		for (const [c, fn] of aggs) {
 			if (c === group) continue;
 			const key = fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c;
@@ -208,19 +207,17 @@
 		};
 	});
 	/**
-	 * Draws each group's count and sums as bars in their own cells, so the table reads as its
-	 * chart. Mixed currencies are left alone: their bars would compare what can't be compared.
-	 * A scale the hints or the menu chose wins.
+	 * Draws each group's sums as bars in their own cells, so the table reads as its chart, and its
+	 * count as a bar behind its items: "[3 items]" already says the number. Mixed currencies are
+	 * left alone: their bars would compare what can't be compared. A scale the hints or the menu
+	 * chose wins.
 	 */
 	const barred = $derived({
 		...overrides,
+		[GROUP_ROWS]: { scale: 'bar' as const, ...overrides[GROUP_ROWS] },
 		...Object.fromEntries(
 			measures
-				.filter(
-					(m) =>
-						(m.key === GROUP_COUNT || aggregateOf(m.key) === 'sum')
-						&& !mixedMoney(m.key)
-				)
+				.filter((m) => aggregateOf(m.key) === 'sum' && !mixedMoney(m.key))
 				.map((m) => [m.key, { scale: 'bar' as const, ...overrides[m.key] }])
 		)
 	});
