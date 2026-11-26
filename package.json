@@ -13,6 +13,7 @@
 		"build": "npm run build -w @arbitrary-ui/web",
 		"build:export": "npm run build:export -w @arbitrary-ui/web",
 		"dev:export": "npm run dev:export -w @arbitrary-ui/web",
+		"dev:phone": "npm run dev -w @arbitrary-ui/web -- --host 127.0.0.1",
 		"preview": "npm run preview -w @arbitrary-ui/web",
 		"build:extension": "npm run build -w @arbitrary-ui/chrome",
 		"build:extension:devtools": "npm run build:devtools -w @arbitrary-ui/chrome",

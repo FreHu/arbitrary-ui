@@ -14,6 +14,8 @@ npm run examples   # once on a fresh clone: writes the gitignored huge example
 npm run dev        # http://localhost:5317: the landing page, the app at /app
 ```
 
+`npm run dev:phone` starts the same server on 127.0.0.1, where a phone plugged in over USB can reach it ([testing.md](testing.md#performance)).
+
 | Command                | Does                                                                                                          |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `npm test`             | Every test project: pure TypeScript in node, rendering specs in headless Chromium                             |

@@ -78,6 +78,8 @@ Speed is checked in three ways, from cheapest to most realistic.
 
 State the expected effect before measuring.
 
+**On an Android phone over USB**, `scripts/phone.ts` drives the phone's own Chrome. It reports load timings on the phone's CPU, layout overflow, small tap targets and console errors, and takes screenshots of the real screen. Start the dev server with `npm run dev:phone`: the USB tunnel reaches only 127.0.0.1. The dev server serves every module as its own file, so time loads against a production build. Setup and pitfalls: `.claude/skills/phone-testing/SKILL.md`.
+
 Timings on a fast development machine are a best case. Run the measurement with the CPU slowed down too, and say which number is which. The `measure-*` scripts for menus, sorting, searching, exported pages and the extension slow the CPU themselves.
 
 ## Helpers for specs
