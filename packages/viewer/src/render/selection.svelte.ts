@@ -16,6 +16,15 @@ export interface SelectionHost {
 	box: () => HTMLElement | undefined;
 }
 
+/**
+ * Ticks the clicked checkbox as the pick left it. A Shift run can leave the box as it was, which its
+ * own click flipped; cancelling the click doesn't do: the browser puts the box back after the
+ * handlers, and after Svelte has drawn the new state, so the box shows the opposite of the pick.
+ */
+function showPicked(e: MouseEvent, picked: boolean) {
+	(e.currentTarget as HTMLInputElement).checked = picked;
+}
+
 /** Maps each row to its position on screen; rebuilt when the rows change, never changed in place. */
 const positions = (rows: Row[]) => new Map(rows.map((r, i) => [r.key, i]));
 
@@ -86,16 +95,15 @@ export class RowSelection {
 	pickColumn(e: MouseEvent, column: ColumnKey, order: readonly ColumnKey[]) {
 		const from = this.#columnAnchor && order.indexOf(this.#columnAnchor);
 		if (e.shiftKey && from !== undefined && from >= 0) {
-			// The box shows what the run leaves, not its own click's flip.
-			e.preventDefault();
 			const to = order.indexOf(column);
 			this.columns.clear();
 			for (const c of order.slice(Math.min(from, to), Math.max(from, to) + 1))
 				this.columns.add(c);
-			return;
+		} else {
+			toggleIn(this.columns, column);
+			this.#columnAnchor = column;
 		}
-		toggleIn(this.columns, column);
-		this.#columnAnchor = column;
+		showPicked(e, this.columns.has(column));
 	}
 
 	/** Selects from..to (by screen order), replacing what was selected. */
@@ -171,8 +179,8 @@ export class RowSelection {
 	}
 
 	clickCheckbox(e: MouseEvent, row: Row) {
-		if (e.shiftKey && this.#anchor !== undefined) e.preventDefault();
 		this.#pick(e, row);
+		showPicked(e, this.selected.has(row.key));
 	}
 
 	/** Toggles the row, or with shift selects from the anchor to it. */

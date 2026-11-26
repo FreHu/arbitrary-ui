@@ -348,6 +348,22 @@ describe('selecting rows', () => {
 		);
 	});
 
+	it('Shift on a row’s checkbox picks the run, its own box ticked with the rest', async () => {
+		await show(orders);
+		await fromMore('Select items');
+		const box = (i: number) =>
+			bodyRows()[i].querySelector<HTMLInputElement>('input[type=checkbox]')!;
+		await userEvent.click(box(0));
+		await userEvent.click(box(3), { modifiers: ['Shift'] });
+		expect(selectedCount()).toBe(4);
+		expect([0, 1, 2, 3].map((i) => box(i).checked)).toEqual([
+			true,
+			true,
+			true,
+			true
+		]);
+	});
+
 	it('arrows move the active row, Space ticks it, Shift+arrow extends; the table is the grid that has focus, and names the row the arrows reached', async () => {
 		await show(orders);
 		await fromMore('Select items');
@@ -408,6 +424,10 @@ describe('selecting rows', () => {
 		// Shift picks the run from the last column clicked, in place of what was picked.
 		await pick('City');
 		await pick('Status', true);
+		// The box Shift reached shows as picked too, not flipped back by its own click.
+		await expect
+			.element(page.getByRole('checkbox', { name: 'Pick the “Status” column' }))
+			.toBeChecked();
 		await userEvent.click(bodyRows()[1]);
 		await userEvent.keyboard('{Control>}c{/Control}');
 		await expect
