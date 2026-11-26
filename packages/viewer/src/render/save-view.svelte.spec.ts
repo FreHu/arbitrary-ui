@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import large from '@arbitrary-ui/examples/tables/large-table.json';
@@ -29,7 +30,9 @@ async function fromCell(key: string, label: string) {
 
 /** Shows or hides a column from the column chooser. */
 async function chooseColumn(name: string) {
-	await page.getByRole('button', { name: /^Choose columns/ }).click();
+	await page
+		.getByRole('button', { name: t('table.chooseColumns'), exact: false })
+		.click();
 	await page.getByRole('menuitemcheckbox', { name, exact: true }).click();
 }
 
@@ -38,7 +41,7 @@ describe('the view as edits to the hints', () => {
 		const edits = await showReporting(orders);
 		expect(edits()).toEqual([]);
 		await userEvent.click(heading('Items').querySelector('button')!);
-		await fromCell('city', 'Only this');
+		await fromCell('city', t('menu.filterOnly'));
 		await expect.poll(edits).toEqual([
 			{
 				pattern: '$',
@@ -130,7 +133,8 @@ describe('the view as edits to the hints', () => {
 		);
 		return () => edits;
 	}
-	const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
+	const byPeriod = () =>
+		page.getByRole('combobox', { name: t('group.groupDatesBy') });
 
 	it("a date grouping's period is written once picked", async () => {
 		const edits = await showDates();
@@ -151,7 +155,7 @@ describe('the view as edits to the hints', () => {
 		await expect.element(byPeriod()).toHaveValue('quarter');
 		expect(edits()).toEqual([]);
 		await page
-			.getByRole('combobox', { name: 'Grouped by' })
+			.getByRole('combobox', { name: t('group.groupedBy') })
 			.selectOptions('Region');
 		await expect.poll(edits).toContainEqual({
 			pattern: '$',
@@ -175,8 +179,8 @@ describe('the view as edits to the hints', () => {
 				)!
 				.click();
 		};
-		await choose('Customer', 'Pin left');
-		await choose('City', 'Group');
+		await choose('Customer', t('menu.pinStart'));
+		await choose('City', t('menu.group'));
 		await expect.poll(edits).toEqual([
 			{
 				pattern: '$',
@@ -284,7 +288,11 @@ describe('the view as edits to the hints', () => {
 		expect(edits()).toEqual([]);
 		// Ascending, the hinted sort: one click makes it descending.
 		await userEvent.click(heading('Items').querySelector('button')!);
-		await page.getByRole('button', { name: 'Remove the City filter' }).click();
+		await page
+			.getByRole('button', {
+				name: t('table.removeFilter', { column: 'City' })
+			})
+			.click();
 		await expect.poll(edits).toEqual([
 			{
 				pattern: '$',

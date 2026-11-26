@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import Preview from './Preview.svelte';
 import {
 	heading,
@@ -48,33 +49,39 @@ const splitLine = () =>
 
 /** Finds the line above a split table, which names the lists it was split along. */
 const splitNav = () =>
-	page.getByRole('navigation', { name: 'Split into rows' });
+	page.getByRole('navigation', { name: t('table.splitRows') });
 
 /** Splits a column's lists into rows, from its menu. */
 async function split(label: string) {
 	rightClick(heading(label));
-	await page.getByRole('menuitemradio', { name: 'Split into rows' }).click();
+	await page.getByRole('menuitemradio', { name: t('menu.split') }).click();
 }
 
 describe('a table split into rows', () => {
 	it('makes a row of each object of a column’s lists, beside what it sat in', async () => {
 		const edits = await showReporting(companies);
 		await split('Departments');
-		await expect.poll(headings).toEqual(['Top level', 'Name', 'Projects']);
+		await expect
+			.poll(headings)
+			.toEqual([t('structure.topLevel'), 'Name', 'Projects']);
 		expect(column('Top level')).toEqual(['Acme', 'Acme', 'Beta']);
 		expect(column('name')).toEqual(['Platform', 'Sales', 'Ops']);
 
 		await split('Projects');
 		await expect
 			.poll(headings)
-			.toEqual(['Top level', 'Departments', 'Name', 'Budget']);
+			.toEqual([t('structure.topLevel'), 'Departments', 'Name', 'Budget']);
 		expect(column('departments')).toEqual([
 			'Platform',
 			'Platform',
 			'Sales',
 			'Ops'
 		]);
-		expect(splitLine()).toEqual(['Top level', 'departments', 'projects']);
+		expect(splitLine()).toEqual([
+			t('structure.topLevel'),
+			'departments',
+			'projects'
+		]);
 		// Save to hints keeps it, as the lists to split along.
 		expect(edits()).toContainEqual({
 			pattern: '$',
@@ -84,19 +91,25 @@ describe('a table split into rows', () => {
 
 		// Each list but the last goes back to a row per item of it.
 		await splitNav().getByRole('button', { name: 'departments' }).click();
-		await expect.poll(headings).toEqual(['Top level', 'Name', 'Projects']);
-		await splitNav().getByRole('button', { name: 'Top level' }).click();
+		await expect
+			.poll(headings)
+			.toEqual([t('structure.topLevel'), 'Name', 'Projects']);
+		await splitNav()
+			.getByRole('button', { name: t('structure.topLevel') })
+			.click();
 		await expect.poll(headings).toEqual(['Name', 'Departments']);
 		expect(document.querySelector('.au-split-line')).toBeNull();
 	});
 
 	it('opens split where the hints say, and offers no split of a column of plain values', async () => {
 		await show(companies, hintsOf('{ "$": { "unnest": ["departments"] } }'));
-		await expect.poll(headings).toEqual(['Top level', 'Name', 'Projects']);
+		await expect
+			.poll(headings)
+			.toEqual([t('structure.topLevel'), 'Name', 'Projects']);
 		rightClick(heading('Name'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(
-			page.getByRole('menuitemradio', { name: 'Split into rows' }).query()
+			page.getByRole('menuitemradio', { name: t('menu.split') }).query()
 		).toBeNull();
 	});
 

@@ -9,6 +9,7 @@ import {
 	settled
 } from './table-testing';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import DocumentDiagram from './DocumentDiagram.svelte';
 import './layout.css';
 
@@ -30,8 +31,14 @@ describe('DocumentDiagram', () => {
 		await render(DocumentDiagram, { value: { orders: rows } });
 		await expect
 			.poll(heads)
-			.toEqual(['$ object', 'orders 1,000 items', 'lines 1,000 items']);
-		await expect.element(page.getByText('0 to 999')).toBeInTheDocument();
+			.toEqual([
+				`$ ${t('structure.object')}`,
+				`orders ${t('structure.items', { count: 1000, n: '1,000' })}`,
+				`lines ${t('structure.items', { count: 1000, n: '1,000' })}`
+			]);
+		await expect
+			.element(page.getByText(t('structure.range', { min: '0', max: '999' })))
+			.toBeInTheDocument();
 		// Two numbers are listed, not given as everything between them; ports as the preview writes them.
 		await expect.element(page.getByText('6379 · 8080')).toBeInTheDocument();
 		// A short list of words, as chips: listed, never joined into text.
@@ -188,20 +195,24 @@ describe('DocumentDiagram', () => {
 			await settled();
 			expect(menuLines()).toEqual([
 				'» $.orders[].coupon',
-				'Show the first one in the text Alt+click',
+				`${t('structure.showInText')} Alt+click`,
 				'—',
-				'Copy path'
+				t('structure.copyPath')
 			]);
 			await closeMenu();
 
 			rightClick(headEl('$')!);
 			await expect.element(page.getByRole('menu')).toBeVisible();
-			await page.getByRole('menuitem', { name: 'Collapse all' }).click();
+			await page
+				.getByRole('menuitem', { name: t('structure.collapseAll') })
+				.click();
 			await expect.poll(boxKeys).toEqual(['$']);
 
 			rightClick(rowEl('$', 'customer')!);
 			await expect.element(page.getByRole('menu')).toBeVisible();
-			await page.getByRole('menuitem', { name: 'Expand all' }).click();
+			await page
+				.getByRole('menuitem', { name: t('structure.expandAll') })
+				.click();
 			await expect.poll(boxKeys).toEqual(['$', 'customer', 'address']);
 		});
 
@@ -213,16 +224,24 @@ describe('DocumentDiagram', () => {
 			rightClick(headEl('customer')!);
 			await expect.element(page.getByRole('menu')).toBeVisible();
 			await settled();
-			expect(menuLines()).not.toContain('Open as table');
+			expect(menuLines()).not.toContain(t('structure.openAsTable'));
 			await closeMenu();
 
 			rightClick(headEl('orders')!);
-			await page.getByRole('menuitem', { name: 'Open as table' }).click();
-			const dialog = page.getByRole('dialog', { name: 'orders · 2 objects' });
+			await page
+				.getByRole('menuitem', { name: t('structure.openAsTable') })
+				.click();
+			const dialog = page.getByRole('dialog', {
+				name: t('structure.tableTitle', { name: 'orders', count: 2, n: '2' })
+			});
 			await expect.element(dialog).toBeVisible();
 			// The orders as the preview shows them: a table, a row each, with its column menus.
 			await expect
-				.element(dialog.getByRole('button', { name: 'Filter ID' }))
+				.element(
+					dialog.getByRole('button', {
+						name: t('filter.title', { column: 'ID' })
+					})
+				)
 				.toBeVisible();
 			expect(
 				[...document.querySelectorAll('dialog tbody tr td[data-key="id"]')].map(
@@ -250,7 +269,7 @@ describe('DocumentDiagram', () => {
 				rightClick(rowEl('lines', 'sku')!);
 				await expect.element(page.getByRole('menu')).toBeVisible();
 				await page
-					.getByRole('menuitem', { name: 'Show the first one in the text' })
+					.getByRole('menuitem', { name: t('structure.showInText') })
 					.click();
 				expect(clicked).toEqual([['orders', 1, 'lines', 0, 'sku']]);
 			} finally {
@@ -324,10 +343,12 @@ describe('DocumentDiagram', () => {
 			const link = schemaRow.querySelector('button')!;
 			expect(link.textContent?.trim()).toBe('schemas');
 			expect(link.querySelector('.ref-icon')).not.toBeNull();
-			expect(link.getAttribute('aria-label')).toBe('refers to “schemas”');
+			expect(link.getAttribute('aria-label')).toBe(
+				t('structure.refersTo', { name: 'schemas', count: 0, n: '0' })
+			);
 			expect(boxKeys()).not.toContain('schema');
 			expect(rowEl('responses', 'other')!.textContent).toContain(
-				'refers to other files'
+				t('structure.refersOutside')
 			);
 
 			await page.elementLocator(schemaRow.querySelector('button')!).click();
@@ -357,10 +378,12 @@ describe('DocumentDiagram', () => {
 				}
 			};
 			await showInPane({ value: api });
-			pickDiagram('Data');
+			pickDiagram(t('structure.modeData'));
 			// The top object and its few children, each its own keys.
 			await expect.poll(boxKeys).toEqual(['$', 'paths', 'components']);
-			expect(rowEl('paths', '/orders')!.textContent).toContain('1 field');
+			expect(rowEl('paths', '/orders')!.textContent).toContain(
+				t('structure.fields', { count: 1, n: '1' })
+			);
 
 			// Down to the first reference, by keyboard.
 			await page
@@ -373,7 +396,9 @@ describe('DocumentDiagram', () => {
 			await press('{ArrowDown}');
 			const toOrder = rowEl('get', 'schema')!.querySelector('button')!;
 			expect(toOrder.textContent?.trim()).toBe('Order');
-			expect(toOrder.getAttribute('aria-label')).toBe('refers to “Order”');
+			expect(toOrder.getAttribute('aria-label')).toBe(
+				t('structure.refersTo', { name: 'Order', count: 0, n: '0' })
+			);
 			// Right opens the object it points to beside it; one value says itself.
 			await press('{ArrowRight}');
 			await expect.poll(selection).toBe('Order head');
@@ -383,13 +408,13 @@ describe('DocumentDiagram', () => {
 			const usedBy = headEl('Order')!.querySelector<HTMLElement>('.used-by')!;
 			expect(usedBy.textContent?.trim()).toBe('2');
 			expect(usedBy.getAttribute('aria-label')).toBe(
-				'2 places refer to this; pick one to draw it beside this.'
+				t('structure.usedByTitle', { count: 2, n: '2' })
 			);
 			usedBy.click();
 			await expect.element(page.getByRole('menu')).toBeVisible();
 			await settled();
 			expect(menuLines()).toEqual([
-				'» 2 places refer to this',
+				`» ${t('structure.usedByHeading', { count: 2, n: '2' })}`,
 				'—',
 				'paths › /orders › get › schema',
 				'paths › /order › get › schema'
@@ -408,7 +433,7 @@ describe('DocumentDiagram', () => {
 			await expect.poll(selection).toBe('Order head');
 
 			// Back to the structure, its own boxes; the choice is kept, so the next spec starts there too.
-			pickDiagram('Structure');
+			pickDiagram(t('structure.modeStructure'));
 			await expect
 				.poll(() => document.querySelector('.au-structure .used-by'))
 				.toBeNull();
@@ -434,7 +459,7 @@ describe('DocumentDiagram', () => {
 			await showInPane({ value: api });
 			// The structure has no references to start from: no picker.
 			expect(document.querySelector('.au-structure .go-to')).toBeNull();
-			pickDiagram('Data');
+			pickDiagram(t('structure.modeData'));
 			const goTo = () =>
 				document.querySelector<HTMLButtonElement>('.au-structure .go-to')!;
 			await expect.poll(goTo).not.toBeNull();
@@ -457,15 +482,13 @@ describe('DocumentDiagram', () => {
 				headEl('Customer')!
 					.querySelector('.used-by')!
 					.getAttribute('aria-label')
-			).toBe('1 place refers to this; pick it to draw it beside this.');
+			).toBe(t('structure.usedByTitle', { count: 1, n: '1' }));
 
 			goTo().click();
 			await expect.element(page.getByRole('dialog')).toBeVisible();
-			await page
-				.getByRole('button', { name: 'From the top of the file' })
-				.click();
+			await page.getByRole('button', { name: t('structure.goToTop') }).click();
 			await expect.poll(boxKeys).toEqual(['$', 'info', 'paths', 'components']);
-			pickDiagram('Structure');
+			pickDiagram(t('structure.modeStructure'));
 		});
 	});
 
@@ -560,9 +583,11 @@ describe('DocumentDiagram', () => {
 			document.querySelector<HTMLButtonElement>('.schema-toggle')!.click();
 			await expect
 				.poll(() => rowText('$', 'coupon'))
-				.toBe('coupon not in the data');
+				.toBe(`coupon ${t('structure.notInData')}`);
 			// Every value the schema allows, those the data doesn't hold faded.
-			expect(rowText('$', 'status')).toContain('2 of 5 allowed');
+			expect(rowText('$', 'status')).toContain(
+				t('structure.allowedUsed', { used: '2', n: '5', count: 5 })
+			);
 			expect(chipsAt('$', 'status')).toEqual([
 				'pending (unused)',
 				'paid',
@@ -570,16 +595,24 @@ describe('DocumentDiagram', () => {
 				'delivered (unused)',
 				'refunded (unused)'
 			]);
-			expect(rowText('$', 'giftNote')).toContain('not in the schema');
+			expect(rowText('$', 'giftNote')).toContain(t('structure.unnamed'));
 			expect(rowText('$', 'payment')).toBeDefined();
-			expect(rowText('payment', 'email')).toBe('email not in the data');
-			expect(rowText('payment', 'method')).toContain('2 of 3 allowed');
+			expect(rowText('payment', 'email')).toBe(
+				`email ${t('structure.notInData')}`
+			);
+			expect(rowText('payment', 'method')).toContain(
+				t('structure.allowedUsed', { used: '2', n: '3', count: 3 })
+			);
 			// From the check, in its worker: what breaks the schema, and the forms the data takes.
 			await expect
 				.poll(() => rowText('$', 'amount'))
-				.toContain('of 0 to 10,000 ✕ 1');
+				.toContain(
+					`${t('structure.allowedRange', { min: '0', max: '10,000' })} ✕ 1`
+				);
 			await expect.poll(() => rowText('$', 'currency')).toContain('✕ 1');
-			await expect.poll(() => headText('payment')).toContain('2 of 3 kinds');
+			await expect
+				.poll(() => headText('payment'))
+				.toContain(t('structure.kinds', { used: '2', n: '3', count: 3 }));
 			// The form no value takes, drawn beside it, faded: its fields named, nothing of the data.
 			await expect
 				.poll(() =>
@@ -587,7 +620,9 @@ describe('DocumentDiagram', () => {
 						(h) => h.textContent?.replace(/\s+/g, ' ').trim()
 					)
 				)
-				.toEqual(['payment PayPal · not in the data']);
+				.toEqual([
+					`payment ${t('structure.formNotInData', { name: 'PayPal' })}`
+				]);
 			expect(localStorage.getItem('arbitrary-ui:structure-schema')).toBe('on');
 		});
 
@@ -628,7 +663,9 @@ describe('DocumentDiagram', () => {
 
 		it('finds a field in a box not drawn, opens the way to it, and marks it on the minimap', async () => {
 			await page.getByRole('searchbox').fill('needle');
-			await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+			await expect
+				.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
+				.toBeInTheDocument();
 			// kind17's inner box is drawn, its row the one in view.
 			await expect.poll(() => heads().length).toBe(26);
 			const row = [...document.querySelectorAll('.au-structure-box div')].find(
@@ -639,7 +676,9 @@ describe('DocumentDiagram', () => {
 			expect(document.querySelector('.au-structure-map .hit')).not.toBeNull();
 			// By value too.
 			await page.getByRole('searchbox').fill('found it');
-			await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+			await expect
+				.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
+				.toBeInTheDocument();
 		});
 	});
 });

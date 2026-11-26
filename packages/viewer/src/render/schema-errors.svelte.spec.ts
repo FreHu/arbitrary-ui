@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import Preview from './Preview.svelte';
 import './layout.css';
 
@@ -46,10 +47,26 @@ describe('values that break the schema', () => {
 		});
 		await expect.poll(() => flagged().length).toBe(4);
 		expect(flagged()).toEqual([
-			['id', 'The schema expects a whole number here, not text.'],
-			['status', 'The schema allows only “paid” or “shipped” here.'],
-			['total', 'The schema expects at least 0.'],
-			['status', 'Missing: the schema requires it.']
+			[
+				'id',
+				t('schemaError.type', {
+					expected: t('schemaError.typeInteger'),
+					actual: t('schemaError.typeString')
+				})
+			],
+			[
+				'status',
+				t('schemaError.enum', {
+					allowed: listOf(
+						['paid', 'shipped'].map((value) =>
+							t('schemaError.quoted', { value })
+						),
+						'disjunction'
+					)
+				})
+			],
+			['total', t('schemaError.minimum', { limit: 0 })],
+			['status', t('schemaError.required')]
 		]);
 	});
 
@@ -60,7 +77,7 @@ describe('values that break the schema', () => {
 		});
 		await expect
 			.poll(() => flagged())
-			.toEqual([['rating', 'The schema expects at most 5.']]);
+			.toEqual([['rating', t('schemaError.maximum', { limit: 5 })]]);
 	});
 
 	it('a required column no row holds is named on the table’s header, with how many rows lack it', async () => {
@@ -73,9 +90,12 @@ describe('values that break the schema', () => {
 		const header = () =>
 			document.querySelector<HTMLElement>('thead .au-missing-columns')?.dataset
 				.tooltip;
-		await expect
-			.poll(header)
-			.toBe('“total” is missing from 3 items: the schema requires it.');
+		await expect.poll(header).toBe(
+			t('schemaError.missingColumn', {
+				column: t('schemaError.quoted', { value: 'total' }),
+				count: 3
+			})
+		);
 		// `status` has a column: its two empty cells carry the flag.
 		expect(flagged().filter(([k]) => k === 'status')).toHaveLength(2);
 	});
@@ -92,11 +112,20 @@ describe('values that break the schema', () => {
 			document.querySelector<HTMLElement>(
 				'[data-key="address"] > .au-section-title.au-invalid'
 			)?.dataset.tooltip;
-		await expect
-			.poll(title)
-			.toBe('Missing “zip” and “street”: the schema requires them.');
+		await expect.poll(title).toBe(
+			t('schemaError.missingFields', {
+				fields: listOf(
+					['zip', 'street'].map((value) => t('schemaError.quoted', { value })),
+					'conjunction'
+				),
+				count: 2
+			})
+		);
 		expect(document.querySelector('.au-missing')?.textContent?.trim()).toBe(
-			'Missing “owner”: the schema requires it.'
+			t('schemaError.missingFields', {
+				fields: t('schemaError.quoted', { value: 'owner' }),
+				count: 1
+			})
 		);
 	});
 

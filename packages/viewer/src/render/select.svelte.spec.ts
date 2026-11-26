@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import responseJson from '@arbitrary-ui/examples/objects/one-part-of-a-response.json?raw';
 import responseHints from '@arbitrary-ui/examples/objects/one-part-of-a-response.hints.json?raw';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
@@ -64,7 +65,9 @@ describe('the select hint', () => {
 			markPaths: true
 		});
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
-		expect(text()).toContain('Only “$.data.products” · 1 match');
+		expect(text()).toContain(
+			t('select.caption', { query: '$.data.products', count: 1, n: '1' })
+		);
 		expect(text()).toContain('€9.00');
 		expect(text()).not.toContain('Cost');
 		expect(pathOf('name')).toEqual(['data', 'products', 0, 'name']);
@@ -81,7 +84,13 @@ describe('the select hint', () => {
 			markPaths: true
 		});
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
-		expect(text()).toContain('2 matches');
+		expect(text()).toContain(
+			t('select.caption', {
+				query: '$..products[?@.price > 1]',
+				count: 2,
+				n: '2'
+			})
+		);
 		expect(text()).toContain('Pen');
 		expect(text()).not.toContain('sk-');
 		// The list has no place in the document to point back to.
@@ -94,15 +103,15 @@ describe('the select hint', () => {
 			hints: { $: { select: '$.orders' } },
 			format
 		});
-		await expect
-			.poll(text)
-			.toContain('Nothing in the document matches the select hint “$.orders”');
+		await expect.poll(text).toContain(t('select.none', { query: '$.orders' }));
 		await rerender({ hints: { $: { select: '$.data[' } } });
-		await expect
-			.poll(text)
-			.toContain(
-				"The select hint “$.data[” isn't a JSONPath query: unexpected end of query (character 8)"
-			);
+		await expect.poll(text).toContain(
+			t('select.invalid', {
+				query: '$.data[',
+				message: 'unexpected end of query',
+				at: '8'
+			})
+		);
 	});
 
 	it('the example: a GraphQL response’s products alone, its hints by the response’s paths', async () => {

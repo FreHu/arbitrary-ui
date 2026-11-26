@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { lightWhilePrinting } from '../colorScheme';
 import { show, table } from './table-testing';
 
 const heads = () => table().querySelectorAll('thead th[data-key]').length;
-const note = () =>
-	[...document.querySelectorAll('p')]
-		.map((p) => p.textContent?.trim())
-		.find((s) => s?.startsWith('Columns on paper'));
+const note = () => document.querySelector('p.print-cut')?.textContent?.trim();
 const print = (event: 'beforeprint' | 'afterprint') =>
 	dispatchEvent(new Event(event));
 
@@ -29,7 +27,7 @@ describe('printing', () => {
 		expect(printed).toBeGreaterThan(5);
 		expect(printed).toBeLessThan(120);
 		expect(note()).toBe(
-			`Columns on paper: ${printed} of 120; the rest don't fit across the page.`
+			t('table.printedColumns', { shown: String(printed), total: '120' })
 		);
 		expect(document.head.textContent).toContain('size: landscape');
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import Preview from './Preview.svelte';
 import './layout.css';
 
@@ -37,9 +38,7 @@ describe('images on the web', () => {
 	it('are links while web media is off: the page puts no image from the web on it', async () => {
 		await showDoc(turnedOn(false));
 		// The link says how to show them, in a host that has the setting.
-		expect(await linkTooltip()).toContain(
-			'Load media from URLs in opened files'
-		);
+		expect(await linkTooltip()).toContain(t('webMedia.setting'));
 	});
 
 	it('show, from their site, telling it nothing of the page, once the reader turned it on', async () => {
@@ -53,7 +52,7 @@ describe('images on the web', () => {
 
 	it('are links where no host keeps the choice (an exported page), never fetched', async () => {
 		await showDoc();
-		expect(await linkTooltip()).not.toContain('in the settings');
+		expect(await linkTooltip()).not.toContain(t('webMedia.setting'));
 		const link = page.getByRole('link', { name: /logo\.png/ });
 		await expect.element(link).toBeVisible();
 		expect(link.element().getAttribute('href')).toBe(logo);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import schema from '@arbitrary-ui/examples/blocks/reading-an-api-response/openapi.json';
 import Preview from './Preview.svelte';
 import { hintsOf } from './table-testing';
@@ -108,7 +109,7 @@ describe('list positions', () => {
 			.toBe(3);
 		expect(markers()).toEqual([]);
 		const button = document.querySelector<HTMLButtonElement>(
-			'[aria-label="Show positions"]'
+			`[aria-label="${t('value.showPositions')}"]`
 		)!;
 		// At the summary's end, on its line, though not inside it: a control within a control.
 		const summary = document.querySelector('details.au-section > summary')!;

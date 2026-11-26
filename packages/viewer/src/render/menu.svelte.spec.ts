@@ -7,7 +7,11 @@ import jsonLines from '@arbitrary-ui/examples/logs/json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import apiV1 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v2.json';
-import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import {
+	listOf,
+	t,
+	useLanguage
+} from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	bodyRows,
 	closeMenu,
@@ -55,26 +59,28 @@ describe('the orders table', () => {
 	describe('a column of unique values', () => {
 		it('says unique text is unique, and offers no Group or Total, which would only count the rows', async () => {
 			const lines = await openMenu('Order Number');
-			expect(lines[0]).toContain('Text · All 8 values are unique');
-			expect(lines).not.toContain('Total:');
-			expect(lines).not.toContain('  Group');
+			expect(lines[0]).toContain(t('filter.allUnique', { n: '8', count: 8 }));
+			expect(lines).not.toContain(`${t('menu.total')}:`);
+			expect(lines).not.toContain(`  ${t('menu.group')}`);
 			await closeMenu();
 		});
 
 		it('unique amounts keep the totals that mean something, without Count and Distinct', async () => {
 			const lines = await openMenu('Amount');
-			const total = lines.indexOf('Total:');
-			expect(lines[total + 1]).toBe('  None [x]');
-			expect(lines).not.toContain('  Count');
-			expect(lines).toContain('  Sum');
+			const total = lines.indexOf(`${t('menu.total')}:`);
+			expect(lines[total + 1]).toBe(`  ${t('menu.totalNone')} [x]`);
+			expect(lines).not.toContain(`  ${t('aggregate.count')}`);
+			expect(lines).toContain(`  ${t('aggregate.sum')}`);
 			await closeMenu();
 		});
 
 		it('a column with a repeat keeps them all', async () => {
 			const lines = await openMenu('City');
-			expect(lines).toContain('  Count');
-			expect(lines).toContain('  Group');
-			expect(lines[0]).not.toContain('unique');
+			expect(lines).toContain(`  ${t('aggregate.count')}`);
+			expect(lines).toContain(`  ${t('menu.group')}`);
+			expect(lines[0]).not.toContain(
+				t('filter.allUnique', { n: '8', count: 8 })
+			);
 			await closeMenu();
 		});
 	});
@@ -107,17 +113,21 @@ describe('the orders table', () => {
 
 		it('the right-click menu leaves out the columns, selecting and maximizing; the toolbar has them, its columns button listing the columns', async () => {
 			const right = await openMenu('Status');
-			expect(right).not.toContain('» Columns');
-			expect(right).not.toContain('Rows:');
+			expect(right).not.toContain(`» ${t('menu.columns')}`);
+			expect(right).not.toContain(`${t('common.items')}:`);
 			await closeMenu();
-			await page.getByRole('button', { name: /^Choose columns/ }).click();
+			await page
+				.getByRole('button', { name: t('table.chooseColumns'), exact: false })
+				.click();
 			const lines = menuLines();
 			// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
 			expect(lines.slice(0, 2)).toEqual([
-				'Show all columns (off)',
-				'» Columns'
+				`${t('menu.showAllColumns')} (off)`,
+				`» ${t('menu.columns')}`
 			]);
-			expect(lines).toContain('Status [x] [Show Status below the row]');
+			expect(lines).toContain(
+				`Status [x] [${t('menu.detailField', { field: 'Status' })}]`
+			);
 			await closeMenu();
 		});
 	});
@@ -150,38 +160,44 @@ describe('the orders table', () => {
 		it('a right-clicked value filters to only it, to every row but it, or clears', async () => {
 			const lines = await openCellMenu('city');
 			expect(lines.slice(1, 5)).toEqual([
-				'Filter:',
-				'  Only this',
-				'  Except this',
-				'  Clear (off)'
+				`${t('menu.filter')}:`,
+				`  ${t('menu.filterOnly')}`,
+				`  ${t('menu.filterWithout')}`,
+				`  ${t('menu.filterClear')} (off)`
 			]);
 			// The value is named once, in the tooltips.
-			expect(titleOf('Only this')).toBe('Keep only items with “Vienna”');
-			expect(titleOf('Except this')).toBe('Leave out items with “Vienna”');
-			await choose('Only this');
+			expect(titleOf(t('menu.filterOnly'))).toBe(
+				t('menu.filterOnlyTitle', { value: 'Vienna' })
+			);
+			expect(titleOf(t('menu.filterWithout'))).toBe(
+				t('menu.filterWithoutTitle', { value: 'Vienna' })
+			);
+			await choose(t('menu.filterOnly'));
 			await expect
 				.poll(() => column('city'))
 				.toEqual(['Vienna', 'Vienna', 'Vienna']);
 
 			// Leaving out the one value kept would leave nothing: it starts from every value.
 			await openCellMenu('city');
-			await choose('Except this');
+			await choose(t('menu.filterWithout'));
 			await expect.poll(() => column('city')).toHaveLength(5);
 			expect(column('city')).not.toContain('Vienna');
 
 			// A second value left out adds to the first.
 			const next = column('city')[0]!;
 			await openCellMenu('city');
-			await choose('Except this');
+			await choose(t('menu.filterWithout'));
 			await expect
 				.poll(() => column('city').some((c) => c === next || c === 'Vienna'))
 				.toBe(false);
 
-			expect(await openCellMenu('city')).toContain('  Clear');
+			expect(await openCellMenu('city')).toContain(
+				`  ${t('menu.filterClear')}`
+			);
 			// Sort has a Clear too: the Filter line's.
 			await page
-				.getByRole('group', { name: 'Filter' })
-				.getByRole('menuitemradio', { name: 'Clear' })
+				.getByRole('group', { name: t('menu.filter') })
+				.getByRole('menuitemradio', { name: t('menu.filterClear') })
 				.click();
 			await expect.poll(() => column('city')).toHaveLength(8);
 		});
@@ -189,27 +205,32 @@ describe('the orders table', () => {
 		// Needs all eight rows, as the test before leaves them.
 		it('a number or a date can be left out too, though its filter is a range', async () => {
 			expect((await openCellMenu('items')).slice(1, 5)).toEqual([
-				'Filter:',
-				'  Only this',
-				'  Except this',
-				'  Clear (off)'
+				`${t('menu.filter')}:`,
+				`  ${t('menu.filterOnly')}`,
+				`  ${t('menu.filterWithout')}`,
+				`  ${t('menu.filterClear')} (off)`
 			]);
 			await closeMenu();
 			const first = column('createdAt')[0];
 			await openCellMenu('createdAt');
-			await choose('Except this');
+			await choose(t('menu.filterWithout'));
 			await expect.poll(() => column('createdAt')).toHaveLength(7);
 			expect(column('createdAt')).not.toContain(first);
 		});
 
 		// Needs City unfiltered, as the tests before leave it.
 		it('a heading offers Clear only while its column is filtered', async () => {
-			expect((await openMenu('City')).join('\n')).not.toMatch(/^Filter:/m);
+			expect((await openMenu('City')).join('\n')).not.toContain(
+				`${t('menu.filter')}:`
+			);
 			await closeMenu();
 			await openCellMenu('city');
-			await choose('Only this');
+			await choose(t('menu.filterOnly'));
 			const lines = await openMenu('City');
-			expect(lines.slice(1, 3)).toEqual(['Filter:', '  Clear']);
+			expect(lines.slice(1, 3)).toEqual([
+				`${t('menu.filter')}:`,
+				`  ${t('menu.filterClear')}`
+			]);
 			await closeMenu();
 		});
 	});
@@ -220,8 +241,12 @@ describe('the column menu', () => {
 	it('a column the hints hide is listed, off, and comes back with a click', async () => {
 		await show(orders, hintsOf('{ "status": { "hidden": true } }'));
 		expect(document.querySelector('th[data-key="status"]')).toBe(null);
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
-		expect(menuLines()).toContain('Status [Show Status below the row]');
+		await page
+			.getByRole('button', { name: t('table.chooseColumns'), exact: false })
+			.click();
+		expect(menuLines()).toContain(
+			`Status [${t('menu.detailField', { field: 'Status' })}]`
+		);
 		await page
 			.getByRole('menuitemcheckbox', { name: 'Status', exact: true })
 			.click();
@@ -254,7 +279,9 @@ describe('the column menu', () => {
 		expect(document.querySelector('th[data-key="Customer"]')).not.toBe(null);
 		expect(document.querySelector('th[data-key="__metadata"]')).toBe(null);
 		expect(document.querySelector('th[data-key="Items"]')).toBe(null);
-		await page.getByRole('button', { name: /^Choose columns/ }).click();
+		await page
+			.getByRole('button', { name: t('table.chooseColumns'), exact: false })
+			.click();
 		await page
 			.getByRole('menuitemcheckbox', { name: '__metadata', exact: true })
 			.click();
@@ -266,17 +293,30 @@ describe('the column menu', () => {
 	it('the columns button names the hidden columns as their headings read', async () => {
 		await show(contacts);
 		expect(document.querySelector('th[data-key="fax"]')).toBe(null);
-		const button = page.getByRole('button', { name: /^Choose columns/ });
-		await expect.element(button).toHaveAttribute('data-tooltip', 'Hidden: Fax');
+		const button = page.getByRole('button', {
+			name: t('table.chooseColumns'),
+			exact: false
+		});
+		await expect
+			.element(button)
+			.toHaveAttribute(
+				'data-tooltip',
+				t('table.chooseColumnsHidden', { columns: 'Fax' })
+			);
 		// The count it shows is in its name too (WCAG 2.5.3, label in name).
 		await expect
 			.element(button)
-			.toHaveAccessibleName('Choose columns, 1 hidden');
+			.toHaveAccessibleName(
+				t('table.chooseColumnsWithHidden', { count: 1, n: '1' })
+			);
 		document.body.replaceChildren();
 		await show(contacts, hintsOf('{ "city": { "hidden": true } }'));
-		await expect
-			.element(button)
-			.toHaveAttribute('data-tooltip', 'Hidden: City and Fax');
+		await expect.element(button).toHaveAttribute(
+			'data-tooltip',
+			t('table.chooseColumnsHidden', {
+				columns: listOf(['City', 'Fax'], 'conjunction')
+			})
+		);
 		document.body.replaceChildren();
 		// Nothing hidden: the tooltip would only repeat the button's name.
 		await show(contacts, hintsOf('{ "fax": { "hidden": false } }'));
@@ -296,10 +336,23 @@ describe('the column menu', () => {
 			)
 		);
 		await expect
-			.element(page.getByRole('button', { name: /^Choose columns/ }))
+			.element(
+				page.getByRole('button', {
+					name: t('table.chooseColumns'),
+					exact: false
+				})
+			)
 			.toHaveAttribute(
 				'data-tooltip',
-				`Hidden: ${Array.from({ length: 10 }, (_, i) => `Field${i + 1}`).join(', ')}, and 4 more`
+				t('table.chooseColumnsHidden', {
+					columns: listOf(
+						[
+							...Array.from({ length: 10 }, (_, i) => `Field${i + 1}`),
+							t('table.chooseColumnsMore', { n: '4', count: 4 })
+						],
+						'conjunction'
+					)
+				})
 			);
 	});
 
@@ -319,9 +372,9 @@ describe('the column menu', () => {
 			{ name: 'b', n: 2 }
 		]);
 		const lines = await openMenu('Name');
-		expect(lines).toContain('  Select…');
-		expect(lines).toContain('  Maximize');
-		expect(lines).toContain('» Columns');
+		expect(lines).toContain(`  ${t('menu.select')}`);
+		expect(lines).toContain(`  ${t('common.maximize')}`);
+		expect(lines).toContain(`» ${t('menu.columns')}`);
 	});
 
 	it('an object column offers its fields as columns', async () => {
@@ -356,7 +409,7 @@ describe('the column menu', () => {
 			}
 		]);
 		const lines = await openMenu('Data');
-		expect(lines.join('\n')).toContain('» Pull up');
+		expect(lines.join('\n')).toContain(`» ${t('menu.projectColumn')}`);
 		expect(lines).toContain('Message');
 		await page.getByRole('menuitem', { name: 'Message', exact: true }).click();
 		expect(menuLines()).toContain('Content');
@@ -364,11 +417,13 @@ describe('the column menu', () => {
 		expect(menuLines().join('\n')).toContain('Text');
 		// The fields are list projections: their columns will be calculated, as in the header.
 		expect(
-			document.querySelectorAll('.item-mark[data-tooltip="Calculated"]').length
+			document.querySelectorAll(
+				`.item-mark[data-tooltip="${t('table.calculated')}"]`
+			).length
 		).toBeGreaterThan(0);
 		expect(
 			document.querySelectorAll(
-				'.item-mark[data-tooltip="From a nested field"]'
+				`.item-mark[data-tooltip="${t('table.fromNestedField')}"]`
 			).length
 		).toBeGreaterThan(0);
 		await page
@@ -380,7 +435,7 @@ describe('the column menu', () => {
 		// The icon at the end of the line shifts it into the row detail instead.
 		await page
 			.getByRole('menuitemcheckbox', {
-				name: 'Show Text below the row'
+				name: t('menu.detailField', { field: 'Text' })
 			})
 			.click();
 		// Both targets keep the line checked; the button shows which one it is.
@@ -432,7 +487,7 @@ describe('the column menu', () => {
 	it('a nested table’s menu shows above the rows opened below it', async () => {
 		await show(nested);
 		await openMenu('Customer');
-		await choose('Expand');
+		await choose(t('menu.expand'));
 		const history = [
 			...document.querySelectorAll<HTMLButtonElement>('.au-expand')
 		].find((b) => b.closest('td')?.dataset.key === 'history');
@@ -460,11 +515,13 @@ describe('the column menu', () => {
 		const open = () =>
 			document.querySelectorAll('.au-expand[aria-expanded="true"]').length;
 		await openMenu('Line Items');
-		await choose('Expand');
+		await choose(t('menu.expand'));
 		// The first page: 25 rows, each with its line items open.
 		await expect.poll(open).toBe(25);
-		expect(await openMenu('Line Items')).toContain('  Collapse [x]');
-		await choose('Collapse');
+		expect(await openMenu('Line Items')).toContain(
+			`  ${t('menu.collapse')} [x]`
+		);
+		await choose(t('menu.collapse'));
 		await expect.poll(open).toBe(0);
 	});
 });
@@ -473,37 +530,46 @@ describe('how a column’s values spread', () => {
 	it('a row of its own under Total; a percentile without enough values says how many it needs', async () => {
 		await show(orders);
 		const lines = await openMenu('Amount');
-		const spread = lines.indexOf('Spread:');
-		expect(spread).toBeGreaterThan(lines.indexOf('Total:'));
-		expect(lines.slice(spread + 1, spread + 7)).toEqual([
-			'  Median',
-			'  Std dev (sample)',
-			'  Range',
-			'  p90',
-			'  p95',
-			'  p99'
-		]);
-		await choose('Median');
+		const spread = lines.indexOf(`${t('menu.statistics')}:`);
+		expect(spread).toBeGreaterThan(lines.indexOf(`${t('menu.total')}:`));
+		expect(lines.slice(spread + 1, spread + 7)).toEqual(
+			(
+				[
+					'aggregate.median',
+					'aggregate.stdev',
+					'aggregate.range',
+					'aggregate.p90',
+					'aggregate.p95',
+					'aggregate.p99'
+				] as const
+			).map((key) => `  ${t(key)}`)
+		);
+		await choose(t('aggregate.median'));
 		const footer = () =>
 			document.querySelector<HTMLElement>('td.au-tf[data-key="amount"]');
 		await expect.poll(() => footer()?.dataset.aggregate).toBe('median');
 		expect(footer()?.textContent).toMatch(/\d/);
 
 		await openMenu('Amount');
-		await choose('p99');
+		await choose(t('aggregate.p99'));
 		await expect.poll(() => footer()?.dataset.aggregate).toBe('p99');
 		expect(footer()?.textContent?.trim()).toMatch(/—$/);
 		expect(footer()?.dataset.tooltip).toBe(
-			`p99 needs 100 values; there are ${orders.length} here.`
+			t('table.totalNeedsValues', {
+				figure: t('aggregate.p99'),
+				needed: '100',
+				n: String(orders.length),
+				count: orders.length
+			})
 		);
 	});
 
 	it('dates offer their median alone under Spread, where a number column’s median is', async () => {
 		await show(orders);
 		const lines = await openMenu('Created At');
-		const spread = lines.indexOf('Spread:');
-		expect(lines[spread + 1]).toBe('  Median');
-		expect(lines).not.toContain('  p99');
+		const spread = lines.indexOf(`${t('menu.statistics')}:`);
+		expect(lines[spread + 1]).toBe(`  ${t('aggregate.median')}`);
+		expect(lines).not.toContain(`  ${t('aggregate.p99')}`);
 		await closeMenu();
 	});
 });
@@ -557,7 +623,9 @@ describe('menus', () => {
 	it('a list of plain values has no columns to choose', async () => {
 		await show(Array.from({ length: 30 }, (_, i) => `version ${i}`));
 		expect(
-			page.getByRole('button', { name: /^Choose columns/ }).query()
+			page
+				.getByRole('button', { name: t('table.chooseColumns'), exact: false })
+				.query()
 		).toBeNull();
 	});
 });
@@ -571,29 +639,37 @@ describe('the filter popup footer', () => {
 				.querySelector<HTMLButtonElement>('.au-th-filter')!;
 
 		await filterButton('Status').click();
-		const dialog = page.getByRole('dialog', { name: 'Filter Status' });
+		const dialog = page.getByRole('dialog', {
+			name: t('filter.title', { column: 'Status' })
+		});
 		await expect.element(dialog).toBeVisible();
 		await expect
-			.element(dialog.getByRole('button', { name: 'Group' }))
+			.element(dialog.getByRole('button', { name: t('menu.group') }))
 			.toBeVisible();
 		await expect
-			.element(dialog.getByRole('button', { name: 'Total' }))
+			.element(dialog.getByRole('button', { name: t('menu.total') }))
 			.toBeVisible();
-		expect(dialog.getByRole('button', { name: 'Chart' }).query()).toBeNull();
+		expect(
+			dialog.getByRole('button', { name: t('filter.chart') }).query()
+		).toBeNull();
 
-		await dialog.getByRole('button', { name: /^More/ }).click();
+		await dialog
+			.getByRole('button', { name: t('table.more'), exact: false })
+			.click();
 		await expect.element(dialog).not.toBeInTheDocument();
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(menuLines()[0]).toContain('Status');
 		await closeMenu();
 
 		await filterButton('Amount').click();
-		const numDialog = page.getByRole('dialog', { name: 'Filter Amount' });
+		const numDialog = page.getByRole('dialog', {
+			name: t('filter.title', { column: 'Amount' })
+		});
 		await expect.element(numDialog).toBeVisible();
 		await expect
-			.element(numDialog.getByRole('button', { name: 'Chart' }))
+			.element(numDialog.getByRole('button', { name: t('filter.chart') }))
 			.toBeVisible();
-		await numDialog.getByRole('button', { name: 'Total' }).click();
+		await numDialog.getByRole('button', { name: t('menu.total') }).click();
 		await expect.element(numDialog).not.toBeInTheDocument();
 		await expect
 			.poll(

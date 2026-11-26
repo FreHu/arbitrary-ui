@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
 import webhooks from '@arbitrary-ui/examples/objects/webhook-deliveries.json';
 import webhooksSchema from '@arbitrary-ui/examples/objects/webhook-deliveries.schema.json?raw';
@@ -69,7 +70,9 @@ describe('the forms a schema’s oneOf allows', () => {
 			'Charged to a payment card'
 		);
 		expect(bank.getAttribute('aria-description')).toBe(
-			'Another form the schema allows here, with Type, IBAN, and Account holder; this value doesn’t take it.'
+			t('variants.otherFormFields', {
+				fields: listOf(['Type', 'IBAN', 'Account holder'], 'conjunction')
+			})
 		);
 		// The open tab names the fields below it; a click on another opens nothing.
 		const panel = document.querySelector('[role="tabpanel"]')!;
@@ -92,7 +95,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			schema
 		});
 		await expect.poll(() => tabs().length).toBe(3);
-		expect(tabs().map((t) => t.tabIndex)).toEqual([-1, 0, -1]);
+		expect(tabs().map((tab) => tab.tabIndex)).toEqual([-1, 0, -1]);
 		tabs()[1].focus();
 		await userEvent.keyboard('{ArrowRight}');
 		expect(document.activeElement).toBe(tabs()[2]);
@@ -111,7 +114,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			.poll(() =>
 				document.querySelector('.au-variant-none')?.textContent?.trim()
 			)
-			.toBe('Matches none of these forms, so none is open.');
+			.toBe(t('variants.none'));
 		expect(tabState().every(([, selected]) => selected === 'false')).toBe(true);
 		expect(document.querySelector('[role="tabpanel"]')).toBeNull();
 
@@ -133,7 +136,14 @@ describe('the forms a schema’s oneOf allows', () => {
 				document.querySelector('.au-variant-none')?.textContent?.trim()
 			)
 			.toBe(
-				'Fits “Has A” and “Has B” at once, so none is open: the schema allows exactly one.'
+				t('variants.several', {
+					forms: listOf(
+						['Has A', 'Has B'].map((value) =>
+							t('schemaError.quoted', { value })
+						),
+						'conjunction'
+					)
+				})
 			);
 	});
 
@@ -165,7 +175,7 @@ describe('the forms a schema’s oneOf allows', () => {
 					el.textContent?.trim()
 				)
 			)
-			.toEqual(['Matches none of these forms, so none is open.']);
+			.toEqual([t('variants.none')]);
 	});
 
 	it('in a table, a cell names the form its object takes, unless its summary already does; the tabs show when it opens', async () => {

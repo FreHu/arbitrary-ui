@@ -2,6 +2,7 @@ import { watchCopies } from './clipboard-testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Outline from './Outline.svelte';
@@ -101,7 +102,11 @@ describe('Outline', () => {
 		await expect.element(page.getByText('"Ana"')).toBeVisible();
 		expect(lineOf(['orders', 99])).not.toBeNull();
 		expect(lineOf(['orders', 100])).toBeNull();
-		await page.getByRole('button', { name: 'Show 100 more of 150' }).click();
+		await page
+			.getByRole('button', {
+				name: t('value.showMoreOf', { step: '100', n: '150' })
+			})
+			.click();
 		expect(lineOf(['orders', 199])).not.toBeNull();
 	});
 
@@ -171,7 +176,7 @@ describe('Outline', () => {
 			.toBe('menu');
 		await userEvent.keyboard('{ArrowDown}');
 		await expect
-			.element(page.getByRole('menuitem', { name: 'Expand all' }))
+			.element(page.getByRole('menuitem', { name: t('outline.expandAll') }))
 			.toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		const deepest = () =>
@@ -220,18 +225,26 @@ describe('Outline', () => {
 		await expect.element(page.getByText('3 of 3')).toBeInTheDocument();
 
 		await page.getByRole('searchbox').fill('zofie');
-		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		await expect
+			.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
+			.toBeInTheDocument();
 		// Every word, wherever in the value: as the preview's document search reads a query.
 		await page.getByRole('searchbox').fill('brno ana');
-		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		await expect
+			.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
+			.toBeInTheDocument();
 		expect(lineOf(['team', 2, 'manager', 'name'])?.classList).toContain(
 			'au-outline-current'
 		);
 		// A field's name: once, at its first line, however many rows have it.
 		await page.getByRole('searchbox').fill('manager');
-		await expect.element(page.getByText('1 of 1')).toBeInTheDocument();
+		await expect
+			.element(page.getByText(t('find.matchAt', { at: '1', n: '1' })))
+			.toBeInTheDocument();
 		await page.getByRole('searchbox').fill('nowhere');
-		await expect.element(page.getByText('No matches')).toBeInTheDocument();
+		await expect
+			.element(page.getByText(t('find.noMatches')))
+			.toBeInTheDocument();
 	});
 
 	describe('of an order book', () => {
@@ -252,17 +265,21 @@ describe('Outline', () => {
 		it('copies a line’s path from its menu', async () => {
 			const copies = watchCopies();
 			rightClick(['orders', 3]);
-			await page.getByRole('menuitem', { name: 'Copy path' }).click();
+			await page.getByRole('menuitem', { name: t('outline.copyPath') }).click();
 			await expect.poll(copies.lastText).toBe('$.orders[3]');
 			copies.restore();
 		});
 
 		it('expands and collapses everything below a line from its menu', async () => {
 			rightClick(['meta']);
-			await page.getByRole('menuitem', { name: 'Expand all' }).click();
+			await page
+				.getByRole('menuitem', { name: t('outline.expandAll') })
+				.click();
 			await expect.poll(() => lineOf(['meta', 'owner', 'name'])).not.toBeNull();
 			rightClick(['meta']);
-			await page.getByRole('menuitem', { name: 'Collapse all' }).click();
+			await page
+				.getByRole('menuitem', { name: t('outline.collapseAll') })
+				.click();
 			await expect.poll(() => lineOf(['meta', 'owner'])).toBeNull();
 			// Opened again, what was below stays closed.
 			await page.getByRole('button', { name: /meta/ }).click();
@@ -334,7 +351,7 @@ describe('Outline', () => {
 			const at = document.activeElement;
 			await press('{Shift>}{F10}{/Shift}');
 			await expect
-				.element(page.getByRole('menuitem', { name: 'Copy path' }))
+				.element(page.getByRole('menuitem', { name: t('outline.copyPath') }))
 				.toBeInTheDocument();
 			await expect
 				.poll(() => document.activeElement?.getAttribute('role'))
@@ -408,7 +425,7 @@ describe('Outline of a markdown file', () => {
 	it('says when there are none', async () => {
 		await render(Outline, { value: parseMarkdown('Just text.\n') });
 		await expect
-			.element(page.getByText('This document has no headings.'))
+			.element(page.getByText(t('document.noHeadings')))
 			.toBeVisible();
 	});
 });
