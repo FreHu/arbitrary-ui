@@ -5,7 +5,7 @@
 	"command.previewFolder": "Compare Folder in Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
-	"config.theme.plain": "Default look",
+	"config.theme.plain": "Slate",
 	"config.followCursor.description": "Bring the value under the editor's cursor into view in the preview. Paused while the file has unsaved changes: the preview shows what's saved.",
 	"config.saveViewAutomatically.description": "What you change in the preview's tables goes into the file's hints (name.hints.json beside it) at once. Off, it waits for Save to hints.",
 	"config.loadWebMedia.description": "Load images and sounds from the web in the preview without asking. Loading one tells its site your IP address and that you opened the file. Off, each asks first, and markdown offers to show its images.",
