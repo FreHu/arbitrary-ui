@@ -1055,7 +1055,7 @@ menu:
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Collapse'
   # Tooltip of the Collapse item in a column's menu.
-  collapseTitle: 'Close this column on every row'
+  collapseTitle: 'Close this column for every item'
   # Submenu in a column's menu: choose how numbers in the column are colored. 'Color' is a noun,
   # as in color scale.
   color: 'Color'
@@ -1121,7 +1121,7 @@ menu:
   # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
   expand: 'Expand'
   # Tooltip of the Expand item in a column's menu.
-  expandTitle: 'Open this column on every row'
+  expandTitle: 'Open this column for every item'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
   filter: 'Filter'
   # Option in the Filter line of a cell's right-click menu: show only rows with the right-clicked
@@ -1209,7 +1209,7 @@ menu:
   # the sort, to order the rows the first one leaves tied.
   sortThenBy: 'Then by this column'
   # Tooltip of the Then by this column option. {column} is the heading the table is sorted by.
-  sortThenByTitle: 'Keeps the sort by “{column}” and orders the rows it leaves tied by this column. Shift+click on a heading does the same.'
+  sortThenByTitle: 'Keeps the sort by “{column}” and orders the items it leaves tied by this column. Shift+click on a heading does the same.'
   # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Stop selecting'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
@@ -1756,7 +1756,7 @@ table:
   # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
   flat: 'Flat'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
-  flatTitle: 'Show every key as one row'
+  flatTitle: 'Show every key as one item'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
   # inside a nested field.
   fromNestedField: 'From a nested field'
@@ -1815,7 +1815,7 @@ table:
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Clear filters'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
-  sortsTies: 'Sorts rows that are equal in the columns before it.'
+  sortsTies: 'Sorts items that are equal in the columns before it.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nothing missing'
   # Column heading in a translation table, after the key: what explains each key, taken from the
@@ -1918,9 +1918,9 @@ table:
   # in the rows' place.
   summarizeColumns: 'Summarize columns'
   # Above the summary of every column: what it sums up. {columns} and {rows} are counts.
-  summaryOf: '{columnCount, plural, one {# column} other {{columns} columns}} over {rowCount, plural, one {# row} other {{rows} rows}}'
+  summaryOf: '{columnCount, plural, one {# column} other {{columns} columns}} over {rowCount, plural, one {# item} other {{rows} items}}'
   # Button above the summary of every column: shows the rows again.
-  showRows: 'Show the rows'
+  showRows: 'Show the items'
   # Heading of the summary of every column's first column: which column each row sums up.
   summaryColumn: 'Column'
   # How many cells of a column are empty: a column of the summary of every column, and a figure in
