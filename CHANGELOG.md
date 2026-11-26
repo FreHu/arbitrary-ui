@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- The command line answers to `aui` too, short for `arbitrary-ui`.
+
 ## [0.1.0] - 2026-11-26
 
 - The first version: open a data file and read it as a page, in the web app, in VS Code, in Chrome, from the command line, or in your own page with the `<arbitrary-ui>` tag.

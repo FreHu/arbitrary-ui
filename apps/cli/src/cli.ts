@@ -98,6 +98,8 @@ Export options:
   --select <jsonpath>    Only what this JSONPath query (RFC 9535) finds: one match, or a list of them
   --readable-data        The data as JSON a text editor can read (default: compressed, about 5x smaller)
   --open                 Open the page in the default browser
+
+aui is the same command, shorter: aui export orders.json
 `;
 
 /** Tells whether an argument is JSON written in place (`{…}`) rather than a file's name. */

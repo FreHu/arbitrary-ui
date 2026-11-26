@@ -9,7 +9,8 @@
 		"node": ">=20"
 	},
 	"bin": {
-		"arbitrary-ui": "build/cli.mjs"
+		"arbitrary-ui": "build/cli.mjs",
+		"aui": "build/cli.mjs"
 	},
 	"files": [
 		"build"
