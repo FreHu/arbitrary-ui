@@ -1,0 +1,134 @@
+<script lang="ts">
+	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+	import {
+		commonFields,
+		type ColumnKind
+	} from '@arbitrary-ui/core/infer/table';
+	import { columnSummaryRows, SUMMARY_COLUMNS } from './column-summary';
+	import { countFormatter, settings } from './context';
+	import { totalText } from './table-figures';
+	import TableView from './TableView.svelte';
+
+	/**
+	 * Shows the summary of every column in the table's place: one row per column, with its counts and
+	 * where its values lie. It is a table itself, so it sorts, copies and exports. Over the rows the
+	 * search and filters leave.
+	 */
+	let {
+		rows,
+		columns,
+		labelOf,
+		kindOf,
+		hintOf,
+		path,
+		depth,
+		nested,
+		onclose
+	}: {
+		rows: Row[];
+		columns: ColumnKey[];
+		labelOf: (c: ColumnKey) => string;
+		kindOf: (c: ColumnKey) => ColumnKind;
+		hintOf: (c: ColumnKey) => Hint | undefined;
+		path: Path;
+		depth: number;
+		nested: boolean;
+		/** Shows the rows again in the summary's place. */
+		onclose: () => void;
+	} = $props();
+
+	const s = settings();
+	const count = countFormatter();
+
+	const summary = $derived.by(() => {
+		const shared = commonFields(rows);
+		return columnSummaryRows({
+			rows,
+			columns,
+			labelOf,
+			kindOf,
+			// Written as the column writes its totals: a price with its currency, a duration in its unit.
+			text: (c, v) =>
+				totalText(c, 'avg', v, rows, shared, s.format, hintOf(c)).text
+		});
+	});
+
+	const labels = $derived({
+		column: t('table.summaryColumn'),
+		count: t('aggregate.count'),
+		empty: t('table.emptyCount'),
+		distinct: t('aggregate.distinct'),
+		mean: t('aggregate.average'),
+		stdev: t('aggregate.stdev'),
+		min: t('aggregate.min'),
+		q1: t('aggregate.q1'),
+		median: t('aggregate.median'),
+		q3: t('aggregate.q3'),
+		max: t('aggregate.max')
+	});
+</script>
+
+{#snippet about()}
+	<p class="summary-line">
+		<span>
+			{t('table.summaryOf', {
+				columns: count(columns.length),
+				columnCount: columns.length,
+				rows: count(rows.length),
+				rowCount: rows.length
+			})}
+		</span>
+		<button
+			class="link"
+			onclick={onclose}
+		>
+			{t('table.showRows')}
+		</button>
+	</p>
+{/snippet}
+
+<div class="column-summary">
+	<TableView
+		columns={SUMMARY_COLUMNS}
+		rows={summary}
+		{path}
+		{labels}
+		groupable={false}
+		{depth}
+		{nested}
+		belowToolbar={about}
+	/>
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		/* The figures are written as each column writes them, so as text; they line up as the numbers they are. */
+		.column-summary
+			:global(
+				:is(td, th):is(
+					[data-key='mean'],
+					[data-key='stdev'],
+					[data-key='min'],
+					[data-key='q1'],
+					[data-key='median'],
+					[data-key='q3'],
+					[data-key='max']
+				)
+			) {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+		.summary-line {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.25rem 0.75rem;
+			align-items: baseline;
+			margin: 0 0 0.5rem;
+			font-size: var(--text-sm);
+			color: var(--color-muted);
+		}
+	}
+</style>

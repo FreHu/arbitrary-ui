@@ -11,6 +11,8 @@ export interface MessageArgs {
 	'aggregate.p90': never;
 	'aggregate.p95': never;
 	'aggregate.p99': never;
+	'aggregate.q1': never;
+	'aggregate.q3': never;
 	'aggregate.range': never;
 	'aggregate.stdev': never;
 	'aggregate.sum': never;
@@ -754,6 +756,7 @@ export interface MessageArgs {
 	'table.distributionMixed': { column: string | number };
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
+	'table.emptyCount': never;
 	'table.expandAll': never;
 	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };
@@ -815,6 +818,7 @@ export interface MessageArgs {
 	'table.selectedOf': { selected: string | number; total: string | number };
 	'table.selectionKeys': never;
 	'table.showAs': never;
+	'table.showRows': never;
 	'table.sortedByCurrency': never;
 	'table.sortsTies': never;
 	'table.splitBackTitle': { name: string | number };
@@ -825,6 +829,9 @@ export interface MessageArgs {
 	'table.stripValue': { n: string | number; value: string | number };
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
+	'table.summarizeColumns': never;
+	'table.summaryColumn': never;
+	'table.summaryOf': { columnCount: number; columns: string | number; rowCount: number; rows: string | number };
 	'table.timeSincePrevious': never;
 	'table.timeUntil': { field: string | number };
 	'table.totalLeftOut': { count: number; n: string | number };

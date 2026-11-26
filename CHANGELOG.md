@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Summarize columns, in a table's … menu, shows one row per column with its counts and how its values spread.
 - The bars under a heading mark the median and quartiles, and hovering them gives the column's median, average, spread and p95.
 - Picked cells are summed up under the table: how many, and for one column of amounts their sum, average, lowest and highest.
 - A column's footer shows the median, standard deviation, range or a percentile, and dates their median.

@@ -906,6 +906,49 @@ describe('value strips', () => {
 	});
 });
 
+describe('the summary of every column', () => {
+	it('shows a row per column in the rows’ place: counts as numbers, figures as each column writes them', async () => {
+		await show(
+			Array.from({ length: 12 }, (_, i) => ({
+				city: ['Brno', 'Praha', 'Wien'][i % 3],
+				amount: (i + 1) * 10,
+				note: i % 4 ? 'ok' : null
+			}))
+		);
+		await fromMore('Summarize columns');
+		await expect
+			.element(page.getByText('3 columns over 12 rows'))
+			.toBeVisible();
+		const row = (name: string) => {
+			const tr = bodyRows().find(
+				(r) =>
+					r.querySelector('td[data-key="column"]')?.textContent?.trim() === name
+			)!;
+			return (key: string) =>
+				tr.querySelector(`td[data-key="${key}"]`)?.textContent?.trim();
+		};
+		const amount = row('Amount');
+		expect(
+			['count', 'empty', 'distinct', 'min', 'median', 'mean', 'max'].map(amount)
+		).toEqual(['12', '0', '12', '10', '65', '65', '120']);
+		const city = row('City');
+		expect(['count', 'distinct'].map(city)).toEqual(['12', '3']);
+		// Text has counts alone: its figure cells are empty.
+		expect(city('mean')).not.toMatch(/\d/);
+		expect(row('Note')('empty')).toBe('3');
+
+		// It's a table: it sorts, here by how many are empty.
+		await userEvent.click(heading('Empty').querySelector('button')!);
+		await userEvent.click(heading('Empty').querySelector('button')!);
+		expect(
+			bodyRows()[0].querySelector('td[data-key="column"]')?.textContent?.trim()
+		).toBe('Note');
+
+		await page.getByRole('button', { name: 'Show the rows' }).click();
+		await expect.poll(() => bodyRows().length).toBe(12);
+	});
+});
+
 describe('search', () => {
 	it('searches once typing pauses; Enter and an emptied box don’t wait', async () => {
 		await show(orders);

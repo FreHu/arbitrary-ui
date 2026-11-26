@@ -1,0 +1,90 @@
+import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
+import { toDate } from '@arbitrary-ui/core/infer/dates';
+import { moneyOf } from '@arbitrary-ui/core/infer/money';
+import {
+	columnKey,
+	type ColumnKey,
+	type Row
+} from '@arbitrary-ui/core/infer/shape';
+import { summarize } from '@arbitrary-ui/core/infer/summary';
+import { rawText, type ColumnKind } from '@arbitrary-ui/core/infer/table';
+
+/**
+ * Lists the summary's columns: which column, how many values, how many empty, how many different, then
+ * where the values lie and how far they spread, as pandas' describe() and DuckDB's SUMMARIZE give them.
+ */
+export const SUMMARY_COLUMNS = [
+	'column',
+	'count',
+	'empty',
+	'distinct',
+	'mean',
+	'stdev',
+	'min',
+	'q1',
+	'median',
+	'q3',
+	'max'
+].map(columnKey);
+
+/** Sums up a column's values as their kind reads them: amounts, or dates by their moment; other kinds give none. */
+function summaryOf(values: unknown[], kind: ColumnKind) {
+	if (kind === 'date') return summarize(values, (v) => toDate(v)?.getTime());
+	if (kind === 'measure')
+		return summarize(values, (v) => moneyOf(v)?.amount ?? amountOf(v));
+	return undefined;
+}
+
+/** Lists the summary's figures a column's values give: written as that column writes them. */
+const FIGURES = ['mean', 'stdev', 'min', 'q1', 'median', 'q3', 'max'] as const;
+
+/**
+ * Sums up each column of `rows` in a row of its own: the summary of every column. Counts stay numbers,
+ * so they sort and add up. The figures are written as each column writes its values (`text`): one
+ * row's mean is a price, the next one's a duration, so a column of them can't be one kind. Dates give
+ * their earliest, quartiles, median and latest, as moments; an average or a deviation of moments isn't
+ * a date. Other columns give their counts alone.
+ */
+export function columnSummaryRows(o: {
+	rows: Row[];
+	columns: readonly ColumnKey[];
+	labelOf: (c: ColumnKey) => string;
+	kindOf: (c: ColumnKey) => ColumnKind;
+	/** Writes a figure as column `c` writes its values: an amount, or a moment as an ISO string. */
+	text: (c: ColumnKey, v: number | string) => string;
+}): Row[] {
+	return o.columns.map((c) => {
+		const values = o.rows.map((r) => r.cells[c]);
+		const filled = values.filter((v) => !isEmpty(v));
+		const cells: Record<string, unknown> = {
+			column: o.labelOf(c),
+			count: filled.length,
+			empty: values.length - filled.length,
+			distinct: new Set(filled.map(rawText)).size
+		};
+		const kind = o.kindOf(c);
+		const dates = kind === 'date';
+		const s = summaryOf(values, kind);
+		if (s) {
+			const figures = {
+				mean: s.mean,
+				stdev: s.stdev,
+				min: s.min,
+				q1: s.q1,
+				median: s.median,
+				q3: s.q3,
+				max: s.max
+			};
+			for (const f of FIGURES) {
+				const v = figures[f];
+				if (v === undefined || (dates && (f === 'mean' || f === 'stdev')))
+					continue;
+				cells[f] = dates
+					? o.text(c, new Date(Math.round(v)).toISOString())
+					: // A computed figure keeps one decimal more than the values have (summarize).
+						o.text(c, Number(v.toFixed(s.decimals)));
+			}
+		}
+		return { key: String(c), cells };
+	});
+}

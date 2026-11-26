@@ -102,6 +102,7 @@
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
 	import GroupedTable from './GroupedTable.svelte';
+	import ColumnSummary from './ColumnSummary.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import Pager from './Pager.svelte';
@@ -172,6 +173,7 @@
 	import IconBraces from '~icons/lucide/braces';
 	import IconEllipsis from '~icons/lucide/ellipsis';
 	import IconListChecks from '~icons/lucide/list-checks';
+	import IconSigma from '~icons/lucide/sigma';
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinimize from '~icons/lucide/minimize';
 	import IconSearch from '~icons/lucide/search';
@@ -461,6 +463,8 @@
 	let chart = $derived<ChartKind | undefined>(hintedChart);
 	let split = $derived<ColumnKey | undefined>(hintedSplit);
 	let pieMeasure = $derived(hintedMeasure ?? GROUP_COUNT);
+	/** Shows the summary of every column in the rows' place (ColumnSummary): the … menu's Summarize columns. */
+	let summarizing = $state(false);
 
 	let menu = $state<{
 		x: number;
@@ -504,6 +508,17 @@
 				checked: sel.on,
 				onclick: () => sel.setOn(!sel.on)
 			},
+			// A table made from the data: a summary's or a grouped view's table has nothing more to sum up.
+			...(groupable
+				? [
+						{
+							label: t('table.summarizeColumns'),
+							icon: IconSigma,
+							checked: summarizing,
+							onclick: () => (summarizing = !summarizing)
+						}
+					]
+				: []),
 			...code,
 			{
 				label: maximized ? t('table.restoreSize') : t('common.maximize'),
@@ -1931,6 +1946,18 @@
 				onremove={removeFilter}
 			/>
 		</GroupedTable>
+	{:else if summarizing}
+		<ColumnSummary
+			rows={rv.filtered}
+			columns={cm.columns}
+			{labelOf}
+			{kindOf}
+			hintOf={(c) => cm.columnHints.get(c)}
+			{path}
+			{depth}
+			{nested}
+			onclose={() => (summarizing = false)}
+		/>
 	{:else}
 		{#if candles && !candlesClosed}
 			<CandleChart

@@ -55,6 +55,10 @@ aggregate:
   p95: 'p95'
   # Calculation name in a menu: the 99th percentile.
   p99: 'p99'
+  # Column name in the summary of every column: the first quartile, a quarter of the values below it.
+  q1: 'Q1'
+  # Column name in the summary of every column: the third quartile, three quarters below it.
+  q3: 'Q3'
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
@@ -1791,6 +1795,18 @@ table:
   # A figure over cells and its value: under a table for the picked cells, and in a column strip's
   # tooltip, e.g. "Sum 1 234,50 €". {figure} is the figure's name (Sum, Median, Max…).
   figure: '{figure}: {value}'
+  # Item in a table's … menu: shows one row per column, with its counts and how its values spread,
+  # in the rows' place.
+  summarizeColumns: 'Підсумок стовпців'
+  # Above the summary of every column: what it sums up. {columns} and {rows} are counts.
+  summaryOf: '{columnCount, plural, one {# стовпець} few {{columns} стовпці} many {{columns} стовпців} other {{columns} стовпця}} з {rowCount, plural, one {# рядка} other {{rows} рядків}}'
+  # Button above the summary of every column: shows the rows again.
+  showRows: 'Показати рядки'
+  # Heading of the summary of every column's first column: which column each row sums up.
+  summaryColumn: 'Стовпець'
+  # How many cells of a column are empty: a column of the summary of every column, and a figure in
+  # a column strip's tooltip.
+  emptyCount: 'Порожні'
   # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
   selectionKeys: '↑↓←→ переміщення · Space вибирає · Shift розширює · перетягування вибирає клітинки · Ctrl+A усе · Ctrl+C копіює · Enter відкриває · Ctrl+Shift+C копіює як…'

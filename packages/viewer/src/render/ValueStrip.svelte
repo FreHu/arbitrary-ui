@@ -141,7 +141,7 @@
 			...(s.empty
 				? [
 						t('table.figure', {
-							figure: t('common.empty'),
+							figure: t('table.emptyCount'),
 							value: count(s.empty)
 						})
 					]
