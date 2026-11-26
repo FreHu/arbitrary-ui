@@ -1,10 +1,11 @@
 /**
  * Prepares a release of every part: the site, the VS Code extension, the browser extension and the
- * command line. The release workflow (.github/workflows/release.yml) runs `check`, `pack` and
- * `notes` on a pushed `v*` tag; `version` is run by hand before tagging. See "Releasing" in
- * docs/development.md.
+ * command line. `version` and `tag` are run by hand; the release workflow
+ * (.github/workflows/release.yml) runs `check`, `pack` and `notes` when dispatched from the tag.
+ * See "Releasing" in docs/development.md.
  *
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
+ *   node scripts/release.ts tag             # runs the suite, then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
  *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
@@ -27,6 +28,7 @@ import {
 	readVersions,
 	releaseNotes,
 	tagProblems,
+	VERSION_FILES,
 	versionProblem,
 	zipFolder
 } from './lib/release.ts';
@@ -157,8 +159,44 @@ function notes(tag: string) {
 	process.stdout.write(text);
 }
 
+/** Returns git's output, trimmed, and whether it succeeded. */
+function git(...args: string[]) {
+	const done = spawnSync('git', args, { cwd: root, encoding: 'utf8' });
+	return { ok: done.status === 0, out: (done.stdout ?? '').trim() };
+}
+
+/**
+ * Tags the committed version once the suite passes, as `npm run tag`. Pushing the tag and
+ * dispatching the release stay separate steps: they are what publish.
+ */
+function tag() {
+	const version = readVersions(root)['package.json'];
+	const name = `v${version}`;
+	const problems = releaseProblems(name);
+	// Other sessions' unfinished files may sit in the tree; only the release's own must be committed.
+	const releaseFiles = ['CHANGELOG.md', 'package-lock.json', ...VERSION_FILES];
+	const uncommitted = git('status', '--porcelain', '--', ...releaseFiles).out;
+	if (uncommitted) problems.push(`Commit the release first:\n${uncommitted}`);
+	if (git('rev-parse', '-q', '--verify', `refs/tags/${name}`).ok)
+		problems.push(
+			`${name} exists already: run version with the next one, or delete the tag`
+		);
+	if (problems.length) fail(problems);
+
+	run('node', ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm', 'test']);
+	if (!git('tag', name).ok) fail([`git couldn't create ${name}`]);
+	console.log(
+		[
+			`Tests passed. Tagged ${name} on ${git('rev-parse', '--short', 'HEAD').out}.`,
+			`Push it, which runs the checks:   git push origin main ${name}`,
+			`Then release it, which publishes and puts the site live:   gh workflow run release.yml --ref ${name}`
+		].join('\n')
+	);
+}
+
 const [command, arg] = process.argv.slice(2);
 if (command === 'version' && arg) setVersion(arg);
+else if (command === 'tag') tag();
 else if (command === 'check' && arg) {
 	const problems = releaseProblems(arg);
 	if (problems.length) fail(problems);
@@ -169,5 +207,5 @@ else if (command === 'check' && arg) {
 else if (command === 'notes' && arg) notes(arg);
 else
 	fail([
-		'Usage: node scripts/release.ts version <1.2.3> | check <v1.2.3> | pack | notes <v1.2.3>'
+		'Usage: node scripts/release.ts version <1.2.3> | tag | check <v1.2.3> | pack | notes <v1.2.3>'
 	]);

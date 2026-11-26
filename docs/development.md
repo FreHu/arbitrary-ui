@@ -91,7 +91,7 @@ Most are written by `npm run examples` (`scripts/generate-examples.ts`). Edit th
 
 The site goes live with a release ([Releasing](#releasing)), not with a push to `main`. Cloudflare Pages serves it at https://arbitrary-ui.idempotent.space/, with the landing page at `/` and the app at `/app`.
 
-- **Pages builds `production`**, its production branch. The release workflow moves that branch to the release's tag once the checks pass. Nobody pushes to it by hand.
+- **Pages builds `production`**, its production branch. The release workflow moves that branch to the release's tag once you run it from the tag and the checks pass. Nobody pushes to it by hand.
 - **A push to `main` builds a preview**: Pages builds every other branch as a preview deployment, at `main.arbitrary-ui.pages.dev`. It doesn't wait for CI.
 - **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. The release workflow runs it again as its gate.
 - **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
@@ -101,12 +101,21 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 
 ## Releasing
 
-The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a pushed `v*` tag. The release workflow ([`.github/workflows/release.yml`](../.github/workflows/release.yml)) builds the extensions and the command line while CI's checks run. Once both pass, it attaches them to a GitHub Release of this repository and moves `production` to the tag, which puts the site live. Nothing goes to a store.
+The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a `v*` tag. Nothing goes to a store.
 
 ```sh
 node scripts/release.ts version 0.2.0   # writes 0.2.0 into each manifest and into CHANGELOG.md
-git commit -am "Release 0.2.0" && git tag v0.2.0 && git push origin main v0.2.0
+git commit -am "Release 0.2.0"
+npm run tag                             # runs the suite, then tags v0.2.0
+git push origin main v0.2.0             # runs the checks on the tag
+gh workflow run release.yml --ref v0.2.0
 ```
+
+1. **`npm run tag`** runs `npm test` through the browser lock, then tags the committed version. It refuses when the release's files aren't committed, when the tag exists, or when CHANGELOG.md has no lines for the version.
+2. **Pushing the tag** runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
+3. **Running the workflow from the tag** is the decision to release. It runs the checks again, then one job builds every artifact, attaches them to a GitHub Release of this repository, and moves `production` to the tag, which puts the site live. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
+
+Pushing the tag and running the workflow are separate on purpose: you can push a tag, see its checks, and release it later or never.
 
 ### The changelog
 
@@ -145,7 +154,7 @@ The workflow stops when the tag and any of them differ, or when CHANGELOG.md has
 
 ### Notes and re-runs
 
-- You can release a tag again, or release while `main`'s checks fail for reasons that aren't the release's. Go to Actions → Release → Run workflow, with the tag as the ref. Tick **skip-checks** if needed. An existing release gets its files replaced.
+- You can release a tag again, or release while the checks fail for reasons that aren't the release's: run the workflow from the tag again, with **skip-checks** ticked if needed (`gh workflow run release.yml --ref v0.2.0 -f skip-checks=true`). An existing release gets its files replaced.
 - `production` only moves forward. Releasing an older tag again replaces its files but fails at the step that moves the site; roll the site back in Pages instead (above).
 - As with the site, a release is built in CI only. A local `pack` is for trying the files.
 
