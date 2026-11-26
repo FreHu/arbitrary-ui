@@ -2,7 +2,10 @@
 
 ## [Unreleased]
 
-- Messages that are full sentences end with a period, a network chart counts its links the same way whether or not they carry a weight, and a comparison says "unchanged" instead of "the same".
+- A record is called an item, whether the table shows rows or cards.
+- Messages that are full sentences end with a period.
+- A network chart counts its links the same way, whether or not they carry a weight.
+- A comparison says "unchanged" instead of "the same".
 - English uses American spelling: the Colour-blind safe theme is now Color-blind safe, `color-blind-safe`, and the old name still picks it.
 - The command line answers to `aui` too, short for `arbitrary-ui`.
 - A pattern of file names, such as `*.mp3` in an extension's manifest, reads as text, not as a sound or picture to open.
