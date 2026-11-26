@@ -6,13 +6,13 @@ import { parseChangelog } from './changelog';
 import '@arbitrary-ui/viewer/render/layout.css';
 
 const entries = parseChangelog(`
-## 2026-11-17
+## [0.10.0] - 2026-11-17
 - Pie charts sort their slices.
 
-## 2026-11-16
+## [0.9.1] - 2026-11-16
 - Markdown shows [callouts](https://example.com/callouts).
 
-## 2026-11-15
+## [0.9.0] - 2026-11-15
 - Formulas draw.
 `);
 
@@ -25,21 +25,21 @@ const dialog = () => page.getByRole('dialog', { name: "What's new" });
 beforeEach(() => localStorage.clear());
 
 describe('the version in the status bar', () => {
-	it('shows no dot on a first visit, and remembers the newest change as seen', async () => {
+	it('shows no dot on a first visit, and remembers the newest version as seen', async () => {
 		await render(ChangelogButton, { entries });
 		await expect
 			.element(button())
-			.toHaveAccessibleName("What's new in version 2026-11-17");
-		expect(localStorage.getItem(SEEN)).toBe('2026-11-17');
+			.toHaveAccessibleName("What's new in version 0.10.0");
+		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
 	});
 
 	it('dots the button for changes newer than the last look, and opening clears it', async () => {
-		localStorage.setItem(SEEN, '2026-11-15');
+		localStorage.setItem(SEEN, '0.9.0');
 		await render(ChangelogButton, { entries });
 		await expect
 			.element(button())
 			.toHaveAccessibleName(
-				"What's new in version 2026-11-17: changes since your last visit"
+				"What's new in version 0.10.0: changes since your last visit"
 			);
 
 		await button().click();
@@ -48,14 +48,14 @@ describe('the version in the status bar', () => {
 		await expect
 			.element(page.getByText('New', { exact: true }))
 			.toHaveLength(2);
-		expect(localStorage.getItem(SEEN)).toBe('2026-11-17');
+		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
 		await expect
 			.element(button())
-			.toHaveAccessibleName("What's new in version 2026-11-17");
+			.toHaveAccessibleName("What's new in version 0.10.0");
 	});
 
 	it('lists every change in the dialog, links out, and closes from its button', async () => {
-		localStorage.setItem(SEEN, '2026-11-17');
+		localStorage.setItem(SEEN, '0.10.0');
 		await render(ChangelogButton, { entries });
 		await button().click();
 		await expect
@@ -71,6 +71,15 @@ describe('the version in the status bar', () => {
 
 		await page.getByRole('button', { name: 'Close' }).click();
 		await expect.element(dialog()).not.toBeInTheDocument();
+	});
+
+	it('takes a date kept from before versions as a first visit', async () => {
+		localStorage.setItem(SEEN, '2026-11-15');
+		await render(ChangelogButton, { entries });
+		await expect
+			.element(button())
+			.toHaveAccessibleName("What's new in version 0.10.0");
+		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
 	});
 
 	it('is absent without a change to show', async () => {
