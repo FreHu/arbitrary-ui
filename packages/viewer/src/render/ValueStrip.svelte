@@ -55,6 +55,8 @@
 
 <script lang="ts">
 	import type { ValueCount } from '@arbitrary-ui/core/infer/filters';
+	import type { Aggregate } from '@arbitrary-ui/core/infer/table';
+	import { aggregateLabel } from './table-view';
 	import { share } from './chart.svelte';
 	import { countFormatter } from './context';
 	import { seriesVar, slotVar } from './palette';
@@ -110,6 +112,79 @@
 	const peak = $derived(
 		strip.kind === 'bins' ? Math.max(1, ...strip.counts) : 1
 	);
+
+	/**
+	 * Sums up a column of numbers or dates for every bar's tooltip, under the bar's own line: how many,
+	 * how many empty, then where the values lie and how far they spread. Dates give their earliest, median
+	 * and latest alone: an average or a deviation of moments isn't a date.
+	 */
+	const figures = $derived.by(() => {
+		if (strip.kind !== 'bins') return '';
+		const { summary: s, dates } = strip;
+		// A computed figure keeps one decimal more than the values have (summarize), not every digit.
+		const rounded = (v: number | undefined) =>
+			v === undefined || dates ? v : Number(v.toFixed(s.decimals));
+		const figure = (fn: Aggregate, v: number | undefined) =>
+			v === undefined
+				? []
+				: [
+						t('table.figure', {
+							figure: aggregateLabel(fn, dates),
+							value: edgeText(v, dates)
+						})
+					];
+		const counts = [
+			t('table.figure', {
+				figure: aggregateLabel('count', dates),
+				value: count(s.count)
+			}),
+			...(s.empty
+				? [
+						t('table.figure', {
+							figure: t('common.empty'),
+							value: count(s.empty)
+						})
+					]
+				: [])
+		];
+		const where = [
+			...figure('min', s.min),
+			...figure('median', rounded(s.median)),
+			...(dates ? [] : figure('avg', rounded(s.mean))),
+			...figure('max', s.max)
+		];
+		const spread = dates
+			? []
+			: [
+					...figure('stdev', rounded(s.stdev)),
+					...figure('p95', rounded(s.percentiles[95]))
+				];
+		return [counts, where, spread]
+			.filter((l) => l.length)
+			.map((l) => l.join(' · '))
+			.join('\n');
+	});
+
+	/**
+	 * Places the quartiles over the bars, 0 to 1 across the strip, the median strongest: the strip reads
+	 * as a box plot too. Each bar is as wide as the next, so a value sits in its bar's share of the width.
+	 */
+	const ticks = $derived.by(() => {
+		if (strip.kind !== 'bins') return [];
+		const { edges, summary: s } = strip;
+		const bars = edges.length - 1;
+		const at = (v: number) => {
+			let i = 0;
+			while (i < bars - 1 && v >= edges[i + 1]) i++;
+			const width = edges[i + 1] - edges[i] || 1;
+			return (i + Math.min(1, Math.max(0, (v - edges[i]) / width))) / bars;
+		};
+		return [
+			{ at: at(s.q1), median: false },
+			{ at: at(s.median), median: true },
+			{ at: at(s.q3), median: false }
+		];
+	});
 </script>
 
 <!-- Pointer only: the filter menu holds every value, counted alike, for the keyboard and screen readers. -->
@@ -161,7 +236,7 @@
 				class="bin"
 				disabled={!n}
 				aria-label={label}
-				use:tooltip={n ? label : undefined}
+				use:tooltip={n ? `${label}\n${figures}` : figures}
 				onclick={() =>
 					onpick({
 						kind: 'bin',
@@ -182,6 +257,13 @@
 				</span>
 			</button>
 		{/each}
+		{#each ticks as tick, i (i)}
+			<span
+				class="tick"
+				class:median={tick.median}
+				style:left="{tick.at * 100}%"
+			></span>
+		{/each}
 	{/if}
 </div>
 
@@ -199,9 +281,26 @@
 			border-radius: 2px;
 			font-weight: normal;
 			&.bins {
+				position: relative;
 				height: 0.875rem;
 				align-items: flex-end;
 				border-radius: 0;
+			}
+		}
+		/* The quartiles over the bars, the median stronger: a box plot drawn into the strip. Clicks pass through. */
+		.tick {
+			position: absolute;
+			top: 0;
+			bottom: 0;
+			width: 1px;
+			margin-inline-start: -0.5px;
+			background-color: var(--color-text);
+			opacity: 0.35;
+			pointer-events: none;
+			&.median {
+				width: 2px;
+				margin-inline-start: -1px;
+				opacity: 0.8;
 			}
 		}
 		.segment {

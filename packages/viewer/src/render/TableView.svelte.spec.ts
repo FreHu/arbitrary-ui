@@ -832,6 +832,35 @@ describe('value strips', () => {
 		expect(document.querySelector('.au-value-strip')).toBeNull();
 	});
 
+	it('a column of numbers says how they spread on hover, and marks its quartiles; dates their median', async () => {
+		await show(
+			Array.from({ length: 20 }, (_, i) => ({
+				score: i + 1,
+				day: `2026-01-${String(i + 1).padStart(2, '0')}`
+			}))
+		);
+		const tip = strip('score', '.bin')[0].dataset.tooltip!;
+		const [bar, ...figures] = tip.split('\n');
+		expect(bar).toMatch(/^0 – 4 · 4$/);
+		expect(figures).toEqual([
+			'Count 20',
+			'Min 1 · Median 10.5 · Average 10.5 · Max 20',
+			'Std dev (sample) 5.9 · p95 19.1'
+		]);
+		const ticks = [
+			...document.querySelectorAll<HTMLElement>(
+				'th[data-key="score"] .au-value-strip .tick'
+			)
+		];
+		expect(ticks).toHaveLength(3);
+		expect(ticks.filter((t) => t.classList.contains('median'))).toHaveLength(1);
+
+		const dates = strip('day', '.bin')[0].dataset.tooltip!.split('\n').slice(1);
+		expect(dates[0]).toBe('Count 20');
+		expect(dates[1]).toMatch(/^Earliest .+ · Median .+ · Latest .+$/);
+		expect(dates).toHaveLength(2);
+	});
+
 	it('a click keeps one value, the others faint and counted; again clears it', async () => {
 		await show(large);
 		expect(strip('id', '*')).toHaveLength(0);

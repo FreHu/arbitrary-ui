@@ -1782,9 +1782,9 @@ table:
   pickColumn: 'Vybrať stĺpec „{column}“'
   # Under a table, while cells are picked: how many of them hold a value.
   pickedCells: '{count, plural, one {# bunka} few {{n} bunky} many {{n} bunky} other {{n} buniek}}'
-  # Under a table, while cells of one column of amounts are picked: a figure over them and its
-  # value, e.g. "Sum 1 234,50 €". {figure} is the total's name (Sum, Average, Min, Max).
-  pickedFigure: '{figure} {value}'
+  # A figure over cells and its value: under a table for the picked cells, and in a column strip's
+  # tooltip, e.g. "Sum 1 234,50 €". {figure} is the figure's name (Sum, Median, Max…).
+  figure: '{figure} {value}'
   # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
   selectionKeys: '↑↓←→ pohyb · Medzerník vyberie · Shift rozšíri · ťahaním vyberiete bunky · Ctrl+A všetko · Ctrl+C skopíruje · Enter otvorí · Ctrl+Shift+C kopíruje ako…'

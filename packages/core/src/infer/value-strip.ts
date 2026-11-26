@@ -12,6 +12,7 @@ import {
 	type ValueCount
 } from './filters';
 import { amountOf } from './guards';
+import { summarize, type Summary } from './summary';
 import { firstSample } from './sample';
 import type { Row } from './shape';
 import { histogram, itemCount, type ColumnKind, type RawText } from './table';
@@ -43,6 +44,11 @@ export type ValueStrip =
 			dates: boolean;
 			/** Marks whole numbers in whole-number bins: bin `i` holds `edges[i]` to `edges[i + 1] - 1`. */
 			discrete: boolean;
+			/**
+			 * Sums up the same rows the bars count: what hovering the strip says (median, spread), and
+			 * where its ticks mark the quartiles. Dates as times in ms.
+			 */
+			summary: Summary;
 	  };
 
 /** Sets how many bars a column of numbers or dates gets at most: the strip is a column wide. */
@@ -83,7 +89,11 @@ export function valueStrip(
 			points.map((p) => p.n),
 			MAX_BINS
 		);
-		if (!h) return undefined;
+		const summary = summarize(
+			pool.map((r) => r.cells[c]),
+			dates ? (v) => toDate(v)?.getTime() : amountOf
+		);
+		if (!h || !summary) return undefined;
 		const keptCounts = new Array<number>(h.counts.length).fill(0);
 		for (const p of points) if (p.kept) keptCounts[binOf(h.edges, p.n)]++;
 		return {
@@ -95,7 +105,8 @@ export function valueStrip(
 			discrete:
 				!dates
 				&& h.edges.every(Number.isInteger)
-				&& points.every((p) => Number.isInteger(p.n))
+				&& points.every((p) => Number.isInteger(p.n)),
+			summary
 		};
 	}
 	if (identifiers(all, c)) return undefined;

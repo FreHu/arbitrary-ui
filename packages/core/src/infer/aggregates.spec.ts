@@ -44,13 +44,15 @@ describe('how values spread', () => {
 	const of = (fn: Aggregate) => aggregate(rows, 'ms', fn);
 
 	it('gives the median, the sample standard deviation, the range and the percentiles of the amounts', () => {
+		// Each to one decimal more than the whole numbers have.
 		expect(of('median')).toBe(10.5);
-		// Sample (n − 1), as Excel's STDEV.S: √35 for 1 to 20.
-		expect(of('stdev')).toBeCloseTo(Math.sqrt(35), 10);
+		// Sample (n − 1), as Excel's STDEV.S: √35 = 5.916… for 1 to 20.
+		expect(of('stdev')).toBe(5.9);
 		expect(of('range')).toBe(19);
-		// PERCENTILE.INC: rank 0.9 × 19 = 17.1 from the bottom, between 18 and 19.
-		expect(of('p90')).toBeCloseTo(18.1, 10);
-		expect(of('p95')).toBeCloseTo(19.05, 10);
+		// PERCENTILE.INC: rank 0.9 × 19 = 17.1 from the bottom, between 18 and 19: 18.1.
+		expect(of('p90')).toBe(18.1);
+		// 19.05, to one decimal.
+		expect(of('p95')).toBe(19.1);
 		expect(leftOutOf(rows, 'ms', 'stdev')).toBe(1);
 	});
 

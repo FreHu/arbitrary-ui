@@ -420,11 +420,15 @@ function statistic(values: unknown[], fn: Aggregate): unknown {
 		(v) => moneyOf(v)?.amount ?? amountOf(v)
 	);
 	if (amounts) {
-		if (fn === 'median') return amounts.median;
-		if (fn === 'stdev') return amounts.stdev;
+		// A computed figure keeps one decimal more than the values have (summarize), not every digit
+		// a division leaves; the range is exact, as its ends are.
+		const rounded = (v: number | undefined) =>
+			v === undefined ? v : Number(v.toFixed(amounts.decimals));
+		if (fn === 'median') return rounded(amounts.median);
+		if (fn === 'stdev') return rounded(amounts.stdev);
 		if (fn === 'range') return amounts.max - amounts.min;
 		const p = PERCENTILE_OF[fn];
-		return p === undefined ? undefined : amounts.percentiles[p];
+		return p === undefined ? undefined : rounded(amounts.percentiles[p]);
 	}
 	if (fn !== 'median') return undefined;
 	const moments = summarizeNumbers(values, (v) => toDate(v)?.getTime());

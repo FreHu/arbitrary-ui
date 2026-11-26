@@ -757,6 +757,7 @@ export interface MessageArgs {
 	'table.expandAll': never;
 	'table.expandAllTitle': never;
 	'table.fieldSpan': { field: string | number };
+	'table.figure': { figure: string | number; value: string | number };
 	'table.filterChip': { column: string | number; filter: string | number };
 	'table.filteredBy': { filter: string | number };
 	'table.firstPage': never;
@@ -791,7 +792,6 @@ export interface MessageArgs {
 	'table.pageButtonKey': { action: string | number; key: string | number };
 	'table.pickColumn': { column: string | number };
 	'table.pickedCells': { count: number; n: string | number };
-	'table.pickedFigure': { figure: string | number; value: string | number };
 	'table.previousPage': never;
 	'table.printedColumns': { shown: string | number; total: string | number };
 	'table.pulledUpHere': never;

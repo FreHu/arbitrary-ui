@@ -2601,7 +2601,7 @@
 									count: pickFigures.cells
 								}),
 								...pickFigures.figures.map((f) =>
-									t('table.pickedFigure', { figure: f.label, value: f.text })
+									t('table.figure', { figure: f.label, value: f.text })
 								)
 							].join(' · ')}
 						</p>

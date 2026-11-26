@@ -766,7 +766,7 @@
 	"table.columnsPicked": "{count, plural, one {· {n} стовпець} few {· {n} стовпці} many {· {n} стовпців} other {· {n} стовпця}}",
 	"table.pickColumn": "Вибрати стовпець «{column}»",
 	"table.pickedCells": "{count, plural, one {# клітинка} few {{n} клітинки} many {{n} клітинок} other {{n} клітинки}}",
-	"table.pickedFigure": "{figure}: {value}",
+	"table.figure": "{figure}: {value}",
 	"table.selectionKeys": "↑↓←→ переміщення · Space вибирає · Shift розширює · перетягування вибирає клітинки · Ctrl+A усе · Ctrl+C копіює · Enter відкриває · Ctrl+Shift+C копіює як…",
 	"table.selectItem": "Вибрати елемент",
 	"table.resizeTitle": "Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст",
