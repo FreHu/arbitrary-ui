@@ -94,6 +94,30 @@ describe('the preview of a data file', () => {
 			await step('beside the editor, which keeps its file');
 			assert.equal(await page.locator('.editor-group-container').count(), 2);
 			await page.locator('.tab', { hasText: 'orders.json' }).waitFor();
+
+			// package.json defaults workbench.editor.autoLockGroups on for the preview's view type.
+			await step(
+				"with the preview's group active, open another file: it opens beside, not over the preview"
+			);
+			await page.locator('.tab', { hasText: /^Preview|Arbitrary UI/ }).click();
+			await openFile(page, 'orders-with-schema.json');
+			const groups = page.locator('.editor-group-container');
+			const previewGroup = groups.filter({
+				has: page.locator('.tab', { hasText: /^Preview|Arbitrary UI/ })
+			});
+			assert.equal(await groups.count(), 2);
+			assert.equal(
+				await previewGroup
+					.locator('.tab', { hasText: 'orders-with-schema.json' })
+					.count(),
+				0
+			);
+			await groups
+				.filter({
+					hasNot: page.locator('.tab', { hasText: /^Preview|Arbitrary UI/ })
+				})
+				.locator('.tab.active', { hasText: 'orders-with-schema.json' })
+				.waitFor();
 		}));
 
 	test('Alt+click in the preview selects the value in the editor', () =>
