@@ -5,6 +5,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 ## 2026-11-26
 
 - A grouped table has no Count column: a bar behind each group's items compares their sizes.
+- A column of lists of objects filters by how many items each holds, from one number to another.
 - A column of lists of objects has no strip of shares under its heading.
 - Drag across cells to pick a block of them and copy it with Ctrl+C; while selecting items, Shift with the arrows does too.
 - Shift+click on a row's or a column's checkbox ticks that box too, not only the ones before it.

@@ -25,7 +25,11 @@ import {
 	type ColumnKey,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
-import { numericRange, type ColumnKind } from '@arbitrary-ui/core/infer/table';
+import {
+	itemCount,
+	numericRange,
+	type ColumnKind
+} from '@arbitrary-ui/core/infer/table';
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { toDate } from '@arbitrary-ui/core/infer/dates';
 import {
@@ -133,11 +137,14 @@ export class ColumnFilters {
 		const c = this.popup.column;
 		const { timeZone, locale } = this.#host.format();
 		const pool = this.poolFor(c);
-		const kind = this.#host.kindOf(c);
+		// A list of objects reads "3 items": it filters by how many, from–to, as numbers do.
+		const counted = pool.some((r) => itemCount(r.cells[c]) !== undefined);
+		const kind = counted ? 'measure' : this.#host.kindOf(c);
 		const values = kind === 'other' ? valueCounts(pool, c, locale) : [];
 		let range: Extent | undefined;
 		let days: { min: string; max: string } | undefined;
-		if (kind === 'measure') range = numericRange(pool, c);
+		if (kind === 'measure')
+			range = numericRange(pool, c, counted ? itemCount : undefined);
 		if (kind === 'date') {
 			const keys = pool.flatMap((r) => {
 				const d = toDate(r.cells[c]);

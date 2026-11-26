@@ -66,6 +66,19 @@ describe('grouped tables', () => {
 		expect(bar(cells[0])).not.toBe(bar(cells[1]));
 	});
 
+	it('filters groups by how many items they hold, from–to', async () => {
+		const rows = ['Prague', 'Prague', 'Prague', 'Brno', 'Brno', 'Vienna'].map(
+			(city) => ({ city })
+		);
+		await show(rows, hintsOf(JSON.stringify({ $: { groupBy: 'city' } })));
+		await page.getByRole('button', { name: 'Filter Items' }).click();
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog.getByRole('checkbox')).not.toBeInTheDocument();
+		await dialog.getByRole('spinbutton', { name: 'At least' }).fill('2');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => groups('city')).toBe(2);
+	});
+
 	it('stacked bars: a legend per channel, a tooltip with the share; unstacking', async () => {
 		await show(stacked, hintsOf(stackedHints));
 		await expect.element(groupedBy()).toHaveDisplayValue('Product');
