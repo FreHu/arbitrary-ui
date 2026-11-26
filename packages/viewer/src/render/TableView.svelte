@@ -1276,6 +1276,24 @@
 		downloadCsvFile('table.csv', csvText(of));
 	}
 
+	/** Lists the columns copying takes while picking: the picked ones as shown, else every one shown. */
+	const pickedColumns = $derived.by(() => {
+		const columns =
+			sel.on && sel.columns.size
+				? cm.columns.filter((c) => sel.columns.has(c))
+				: cm.columns;
+		return {
+			columns,
+			headers: columns.map((c) => cm.headers[cm.columns.indexOf(c)])
+		};
+	});
+	/** Lists the rows copying takes while picking: the picked ones, else, with columns picked, every match. */
+	const pickedRows = $derived(
+		sel.rows.length || !sel.columns.size ? sel.rows : rv.sorted
+	);
+	const pickedCsv = () =>
+		toCsv(pickedColumns.columns, pickedColumns.headers, pickedRows);
+
 	const pins = new PinOffsets(
 		() => {
 			void cm.columns;
@@ -1534,9 +1552,9 @@
 				if (!(e.ctrlKey || e.metaKey)) return;
 				// Text picked out with the mouse copies as usual.
 				if (getSelection()?.toString()) return;
-				const of = sel.rows.length ? sel.rows : [row].filter((r) => !!r);
+				const of = pickedRows.length ? pickedRows : [row].filter((r) => !!r);
 				if (!of.length) return;
-				copyText(toTsv(cm.columns, cm.headers, of), box);
+				copyText(toTsv(pickedColumns.columns, pickedColumns.headers, of), box);
 				break;
 			}
 			case 'f':
@@ -1956,14 +1974,22 @@
 						selected={sel.rows.length}
 						total={navRows.length}
 					/>
+					{#if sel.columns.size}
+						<span class="picked-columns">
+							{t('table.columnsPicked', {
+								n: fmtCount(pickedColumns.columns.length),
+								count: pickedColumns.columns.length
+							})}
+						</span>
+					{/if}
 					<!-- The icon says what it does, CSV the format: short enough for a phone's line. -->
 					<button
 						class="{ICON_BUTTON} csv"
-						disabled={!sel.rows.length}
+						disabled={!pickedRows.length}
 						aria-label={t('table.copyCsv')}
 						use:tooltip={t('table.copyCsv')}
 						onclick={() => {
-							copyText(csvText(sel.rows), box);
+							copyText(pickedCsv(), box);
 						}}
 					>
 						<IconCopy aria-hidden="true" />
@@ -1971,10 +1997,10 @@
 					</button>
 					<button
 						class="{ICON_BUTTON} csv"
-						disabled={!sel.rows.length}
+						disabled={!pickedRows.length}
 						aria-label={t('table.downloadCsv')}
 						use:tooltip={t('table.downloadCsv')}
-						onclick={() => downloadCsv(sel.rows)}
+						onclick={() => downloadCsvFile('table.csv', pickedCsv())}
 					>
 						<IconDownload aria-hidden="true" />
 						<span>{t('table.csv')}</span>
@@ -2090,6 +2116,7 @@
 									class:au-sized={!!widthOf(c)}
 									oncontextmenu={(e) => columnMenu(e, c)}
 									class="au-th head-cell {pa.class}"
+									class:au-picked-column={sel.on && sel.columns.has(c)}
 									class:au-th-num={cm.numeric[i]}
 									dir={cm.numeric[i] ? undefined : 'auto'}
 									aria-sort={rv.activeSort?.column === c
@@ -2099,6 +2126,18 @@
 									<!-- One row on the heading's baseline; its icons centre on the capitals (.line-icon). -->
 
 									<span class="heading">
+										{#if sel.on}
+											<!-- Picks the column for copying, as a row's checkbox picks the row. -->
+											<input
+												type="checkbox"
+												class="checkbox au-pick-column"
+												aria-label={t('table.pickColumn', {
+													column: labelOf(c)
+												})}
+												checked={sel.columns.has(c)}
+												onclick={(e) => sel.pickColumn(e, c, cm.columns)}
+											/>
+										{/if}
 										<!-- Required columns no row holds have no cells: the header names them. -->
 										{#if cm.missingColumns && c === cm.columns[0]}
 											<span
@@ -2620,6 +2659,7 @@
 				class:au-diff={f.diff}
 				style={f.pins.style}
 				class="au-td {f.layout} {f.pins.class}"
+				class:au-picked-column={sel.on && sel.columns.has(c)}
 				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
 				class:au-sized={!!widthOf(c)}
 			>
@@ -3169,6 +3209,9 @@
 		}
 		.head-cell :global(.sort-arrow) {
 			color: var(--color-accent);
+		}
+		.au-pick-column {
+			margin-inline-end: 0.375rem;
 		}
 		.au-sort-place {
 			margin-inline-start: -0.15em;

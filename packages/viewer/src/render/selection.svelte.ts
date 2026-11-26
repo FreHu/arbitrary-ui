@@ -2,7 +2,7 @@ import { tick } from 'svelte';
 import { SvelteSet } from 'svelte/reactivity';
 import { inBackground } from './in-background';
 import { clampIndex } from './clamp';
-import type { Row, RowKey } from '@arbitrary-ui/core/infer/shape';
+import type { ColumnKey, Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { toggleIn, type JumpKey } from './table-view';
 
 /** Describes what a table hands its selection: its rows and paging, and the element holding the rows. */
@@ -27,6 +27,9 @@ const positions = (rows: Row[]) => new Map(rows.map((r, i) => [r.key, i]));
 export class RowSelection {
 	on = $state(false);
 	readonly selected = new SvelteSet<RowKey>();
+	/** Holds the columns picked by their headings' checkboxes: what copying takes from each row. */
+	readonly columns = new SvelteSet<ColumnKey>();
+	#columnAnchor: ColumnKey | undefined;
 	active = $state<RowKey>();
 	#anchor: RowKey | undefined;
 	#host: SelectionHost;
@@ -55,7 +58,7 @@ export class RowSelection {
 	setOn(on: boolean) {
 		this.on = on;
 		if (!on) {
-			this.selected.clear();
+			this.clear();
 			this.active = this.#anchor = undefined;
 		} else inBackground(tick().then(() => this.focus()));
 	}
@@ -67,6 +70,32 @@ export class RowSelection {
 
 	selectAll() {
 		for (const r of this.#rowsNow()) this.selected.add(r.key);
+	}
+
+	/** Unpicks every row and column. */
+	clear() {
+		this.selected.clear();
+		this.columns.clear();
+		this.#columnAnchor = undefined;
+	}
+
+	/**
+	 * Picks or unpicks a column from its heading's checkbox; with Shift, picks the run from the last one
+	 * clicked to it, in `order` (the columns as shown), in place of the columns picked before.
+	 */
+	pickColumn(e: MouseEvent, column: ColumnKey, order: readonly ColumnKey[]) {
+		const from = this.#columnAnchor && order.indexOf(this.#columnAnchor);
+		if (e.shiftKey && from !== undefined && from >= 0) {
+			// The box shows what the run leaves, not its own click's flip.
+			e.preventDefault();
+			const to = order.indexOf(column);
+			this.columns.clear();
+			for (const c of order.slice(Math.min(from, to), Math.max(from, to) + 1))
+				this.columns.add(c);
+			return;
+		}
+		toggleIn(this.columns, column);
+		this.#columnAnchor = column;
 	}
 
 	/** Selects from..to (by screen order), replacing what was selected. */
@@ -180,7 +209,7 @@ export class RowSelection {
 				this.#toggle(this.activeRow.key);
 				return true;
 			case 'Escape':
-				if (this.selected.size) this.selected.clear();
+				if (this.selected.size || this.columns.size) this.clear();
 				else this.setOn(false);
 				return true;
 			case 'a':

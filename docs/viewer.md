@@ -49,6 +49,8 @@ A table of 20 rows or more shows under each heading how the column's values divi
 
 A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick rows and act on them together, **Show as code**, and filling the window with the table.
 
+While you select items, each heading has a checkbox too, and Shift picks a run of columns. Copying then takes the picked rows' cells in the picked columns, with their headings. With columns picked and no rows, it takes every row the table shows.
+
 The arrow keys work as in a file manager. Left and Right move between a toolbar's buttons. In a table, Up and Down move between rows, from a row's link or from the table itself, which Tab reaches; in a tree, Right opens a folder or steps into it, and Left closes it or steps out. Among tiles, all four arrows move from tile to tile. Expand all opens 32 levels at most: deeper than anyone reads, and opening more could freeze the page.
 
 Other shapes get their own layout:

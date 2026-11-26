@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
@@ -365,6 +365,58 @@ describe('selecting rows', () => {
 		await userEvent.keyboard('{Shift>}{ArrowDown}{/Shift}');
 		expect(selectedCount()).toBe(2);
 		expect(active()).toBe(2);
+	});
+
+	it('a heading’s checkbox picks its column: copying takes the picked rows’ cells in it, with headings', async () => {
+		// Enough rows for a toolbar, few enough for one page.
+		const data = Array.from({ length: 12 }, (_, i) => ({
+			id: i + 1,
+			city: ['Brno', 'Praha', 'Wien'][i % 3],
+			status: i % 2 ? 'shipped' : 'open',
+			amount: (i + 1) * 10
+		}));
+		await show(data);
+		const write = vi
+			.spyOn(navigator.clipboard, 'writeText')
+			.mockResolvedValue(undefined);
+		const copied = async () => {
+			write.mockClear();
+			await page.getByRole('button', { name: 'Copy as CSV' }).click();
+			await expect.poll(() => write.mock.calls.length).toBe(1);
+			return write.mock.calls[0][0];
+		};
+		const pick = (column: string, shift = false) =>
+			userEvent.click(
+				page.getByRole('checkbox', { name: `Pick the “${column}” column` }),
+				{
+					modifiers: shift ? ['Shift'] : []
+				}
+			);
+		await fromMore('Select items');
+
+		// Columns alone: every row, in those columns, the cells washed.
+		await pick('City');
+		await pick('Amount');
+		expect(await copied()).toBe(
+			['City,Amount', ...data.map((r) => `${r.city},${r.amount}`), ''].join(
+				'\r\n'
+			)
+		);
+		expect(table().querySelectorAll('td.au-picked-column')).toHaveLength(24);
+		await expect.element(page.getByText('· 2 columns')).toBeVisible();
+
+		// Shift picks the run from the last column clicked, in place of what was picked.
+		await pick('City');
+		await pick('Status', true);
+		await userEvent.click(bodyRows()[1]);
+		await userEvent.keyboard('{Control>}c{/Control}');
+		await expect
+			.poll(() => write.mock.calls.at(-1)?.[0])
+			.toBe('City\tStatus\nPraha\tshipped\n');
+
+		await userEvent.keyboard('{Escape}');
+		expect(table().querySelectorAll('.au-picked-column')).toHaveLength(0);
+		write.mockRestore();
 	});
 });
 

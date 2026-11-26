@@ -1012,7 +1012,8 @@
 		color: inherit;
 	}
 	.au-diff,
-	.au-selected > td {
+	.au-selected > td,
+	.au-picked-column {
 		background-image:
 			linear-gradient(var(--wash), var(--wash)),
 			var(--scale-bg, linear-gradient(transparent, transparent));
@@ -1036,9 +1037,14 @@
 		}
 	}
 
-	/* Selection mode: selected rows washed, the keyboard's row outlined. */
-	.au-selected > td {
+	/* Selection mode: selected rows and picked columns washed, the cells where they cross (what
+   copying takes) deeper; the keyboard's row outlined. */
+	.au-selected > td,
+	.au-picked-column {
 		--wash: color-mix(in oklab, var(--color-accent) 12%, transparent);
+	}
+	.au-selected > .au-picked-column {
+		--wash: color-mix(in oklab, var(--color-accent) 24%, transparent);
 	}
 	.au-active > td {
 		box-shadow:

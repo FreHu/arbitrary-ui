@@ -750,6 +750,8 @@
 	"table.searchItems": "Hľadať v položkách",
 	"table.selectAllItems": "Vybrať všetky položky",
 	"table.selectedOf": "Vybrané {selected} z {total}",
+	"table.columnsPicked": "{count, plural, one {· {n} stĺpec} few {· {n} stĺpce} many {· {n} stĺpca} other {· {n} stĺpcov}}",
+	"table.pickColumn": "Vybrať stĺpec „{column}“",
 	"table.selectionKeys": "↑↓ pohyb · Medzerník vyberie · Shift rozšíri · Ctrl+A všetko · Ctrl+C skopíruje · Enter otvorí",
 	"table.selectItem": "Vybrať položku",
 	"table.resizeTitle": "Ťahaním zmeníte šírku, dvojklikom ju prispôsobíte obsahu",

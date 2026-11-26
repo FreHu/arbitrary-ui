@@ -730,6 +730,7 @@ export interface MessageArgs {
 	'table.closeSearch': never;
 	'table.collapseAll': never;
 	'table.collapseAllTitle': never;
+	'table.columnsPicked': { count: number; n: string | number };
 	'table.convertedColumn': { column: string | number; currency: string | number };
 	'table.convertedColumnNoCurrency': { column: string | number };
 	'table.convertedHere': { source: string | number };
@@ -776,6 +777,7 @@ export interface MessageArgs {
 	'table.note': never;
 	'table.nothingMissing': never;
 	'table.pageButtonKey': { action: string | number; key: string | number };
+	'table.pickColumn': { column: string | number };
 	'table.previousPage': never;
 	'table.printedColumns': { shown: string | number; total: string | number };
 	'table.pulledUpHere': never;

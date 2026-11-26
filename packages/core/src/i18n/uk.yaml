@@ -1753,6 +1753,11 @@ table:
   # Selection bar status: {selected} is the selected count, shown in bold, {total} the number of
   # rows, e.g. 3 of 120 selected.
   selectedOf: 'Вибрано {selected} з {total}'
+  # Beside "N of M selected" in the selection bar, while columns are picked by their headings
+  # checkboxes: how many columns copying takes. Starts with the · that separates it.
+  columnsPicked: '{count, plural, one {· {n} стовпець} few {· {n} стовпці} many {· {n} стовпців} other {· {n} стовпця}}'
+  # Screen-reader name of the checkbox in a heading while selecting: picks the column for copying.
+  pickColumn: 'Вибрати стовпець «{column}»'
   # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
   selectionKeys: '↑↓ переміщення · Space вибирає · Shift розширює · Ctrl+A усе · Ctrl+C копіює · Enter відкриває'

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- While selecting items, a heading's checkbox picks its column, and copying takes only the picked columns.
 - A column's filter offers Group, Total, Chart and the rest of its menu at its foot.
 - A summed list column takes the currency of its items, or of the row.
 - Tables sort by several columns: Shift+click a second heading.
