@@ -1,15 +1,12 @@
 # Changelog
 
-## [Unreleased]
-
-- Search marks every occurrence of the words where they show and steps through them one at a time; in markdown, it goes to the words, not the whole block of text.
-
 ## [0.1.0] - 2026-11-26
 
 - The first version: open a data file and read it as a page, in the web app, in VS Code, in Chrome, from the command line, or in your own page with the `<arbitrary-ui>` tag.
 - Reads JSON, JSONC, YAML, XML, CSV and TSV, Excel workbooks, logs and markdown, including files other tools break on.
 - Values read as what they are: money, dates, sizes, durations, statuses, links and encoded data.
 - Lists show as tables you can sort by several columns, filter, search, group, total, summarize and chart; drag across cells to pick them and copy them into a spreadsheet or a document.
+- Search marks every occurrence of the words where they show and steps through them one at a time; in markdown, it goes to the words, not the whole block of text.
 - Configs and translations compare side by side, two exports row by row.
 - Hints, CSS, labels in other languages and a JSON Schema kept beside the data decide how it shows, and travel with it.
 - Sound files, pictures and video open as players, formulas and diagrams in markdown are drawn.
