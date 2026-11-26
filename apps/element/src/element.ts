@@ -11,7 +11,7 @@ import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
-import { builtInName, builtInThemes } from '@arbitrary-ui/viewer/themes/index';
+import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import type { Brand, ViewerDoc } from '@arbitrary-ui/viewer/types';
 import css from './element.css?inline';
 import { documentRules, PAGE_CLASS, scoped } from './styles';
@@ -24,8 +24,6 @@ export interface ShowInSourceDetail {
 	range?: TextRange;
 	path: Path;
 }
-
-const THEMES = new Map(builtInThemes.map((t) => [builtInName(t), t.css]));
 
 /** Holds one stylesheet for every tag on the page; the rules only the document honours go there once. */
 let sheet: CSSStyleSheet | undefined;
@@ -210,7 +208,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			name: this.#name,
 			hints: this.#hints,
 			format: { locale: attr('locale'), timeZone: attr('time-zone') },
-			theme: scoped(THEMES.get(attr('theme') ?? '') ?? ''),
+			theme: scoped(builtInTheme(attr('theme') ?? '')?.css ?? ''),
 			css: scoped(this.#css),
 			language:
 				this.lang || document.documentElement.lang || navigator.language,

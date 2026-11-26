@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contrast, deltaE, hex, oklab, simulate } from './vision';
 
-describe('how a colour reads', () => {
+describe('how a color reads', () => {
 	it('contrast follows WCAG: black on white is 21:1, #777 on white just under 4.5:1', () => {
 		expect(contrast([0, 0, 0], [255, 255, 255])).toBeCloseTo(21, 5);
 		expect(contrast(hex('#777777'), hex('#ffffff'))).toBeCloseTo(4.48, 2);
@@ -11,7 +11,7 @@ describe('how a colour reads', () => {
 		expect(L).toBeCloseTo(1, 4);
 		expect(Math.abs(a) + Math.abs(b)).toBeLessThan(1e-3);
 	});
-	it('every deficiency leaves greys alone, and brings a red and a green of one lightness together but for tritanopia', () => {
+	it('every deficiency leaves grays alone, and brings a red and a green of one lightness together but for tritanopia', () => {
 		for (const kind of ['protanopia', 'deuteranopia', 'tritanopia'] as const)
 			expect(
 				deltaE(simulate([128, 128, 128], kind), [128, 128, 128])

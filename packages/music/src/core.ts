@@ -100,7 +100,7 @@ export const musicCore = {
 		{
 			kind: 'audio',
 			string: (s, c) => audioFormatted(audioOf(s, c.words, c.parent), c.o),
-			// Plays any link when hinted as sound, as well as what's recognised anyway.
+			// Plays any link when hinted as sound, as well as what's recognized anyway.
 			hinted: (value, c) =>
 				typeof value === 'string'
 					? audioFormatted(

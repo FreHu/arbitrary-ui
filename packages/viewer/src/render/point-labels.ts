@@ -2,7 +2,7 @@
 // quadrant chart names its points, and points cluster.
 
 /** Describes a dot to name: where it is, in pixels, and how wide its name is. */
-export interface LabelledDot {
+export interface LabeledDot {
 	x: number;
 	y: number;
 	width: number;
@@ -31,7 +31,7 @@ const overlaps = (a: Box, b: Box) =>
  * is on hover. Dots are named in the order given, so the caller puts first the ones that matter most.
  */
 export function placeLabels(
-	dots: LabelledDot[],
+	dots: LabeledDot[],
 	bounds: Box,
 	{ height = 12, gap = 6, radius = 4, blocked = [] as Box[] } = {}
 ): PlacedLabel[] {

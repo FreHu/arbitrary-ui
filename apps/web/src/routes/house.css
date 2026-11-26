@@ -1,10 +1,10 @@
-/* The landing page's paper and ink: one ink colour for the drawing and the word "file", red only
+/* The landing page's paper and ink: one ink color for the drawing and the word "file", red only
    where data breaks, a book serif as the human voice. Imported by the landing page alone, so the
-   app and the business page keep the viewer's colours.
+   app and the business page keep the viewer's colors.
 
-   The viewer mixes its roles (lines, muted text, tints) from a few base colours on :root, so a
-   base colour changed here would not reach them: .house declares the roles again from its own
-   base. The demo's viewer declares its colours on .au-root and keeps them. */
+   The viewer mixes its roles (lines, muted text, tints) from a few base colors on :root, so a
+   base color changed here would not reach them: .house declares the roles again from its own
+   base. The demo's viewer declares its colors on .au-root and keeps them. */
 @layer reset, base, components;
 
 @layer base {

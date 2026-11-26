@@ -50,7 +50,7 @@
 			() => scatter.y,
 			(v) => (charts.scatterOf = { ...charts.scatterOf!, y: v as ColumnKey })
 		}
-		colorOptions={charts.colourColumns.map((c) => ({
+		colorOptions={charts.colorColumns.map((c) => ({
 			key: c,
 			label: labelOf(c)
 		}))}

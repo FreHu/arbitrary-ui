@@ -4,9 +4,9 @@ import { exactSum } from './exact-sum';
 import { rawText } from './table';
 import { isPrimitive } from './shape';
 
-/** Limits series to one colour per validated palette slot; past that, the smallest series fold into "Other". */
+/** Limits series to one color per validated palette slot; past that, the smallest series fold into "Other". */
 export const MAX_SERIES = 8;
-/** Limits a split column's values: more than this makes a legend nobody can match to colours. */
+/** Limits a split column's values: more than this makes a legend nobody can match to colors. */
 const MAX_SPLIT_VALUES = 12;
 /** Counts the rows splitCandidates reads. */
 export const SPLIT_SAMPLE = 2000;

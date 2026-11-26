@@ -1,5 +1,5 @@
-// Measures how a colour reads: its WCAG contrast against another, and how it looks to a reader with one of
-// the common colour-vision deficiencies. For the theme specs; colours are sRGB, 0–255.
+// Measures how a color reads: its WCAG contrast against another, and how it looks to a reader with one of
+// the common color-vision deficiencies. For the theme specs; colors are sRGB, 0–255.
 import { clamp01 } from '../render/clamp';
 
 export type Rgb = [number, number, number];
@@ -54,7 +54,7 @@ const MACHADO: Record<Deficiency, number[][]> = {
 	]
 };
 
-/** Returns the colour as a reader with `kind` sees it. */
+/** Returns the color as a reader with `kind` sees it. */
 export function simulate(c: Rgb, kind: Deficiency): Rgb {
 	const l = c.map(linear);
 	return MACHADO[kind].map((row) =>

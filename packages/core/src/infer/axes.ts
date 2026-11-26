@@ -1,4 +1,4 @@
-// Recognises a grid of numbers whose axes are its siblings: { steps: [0, 50, …], rates: [-1, …], counts: [[…], …] }.
+// Recognizes a grid of numbers whose axes are its siblings: { steps: [0, 50, …], rates: [-1, …], counts: [[…], …] }.
 import { isFiniteNumber, isPlainObject } from './guards';
 import { recordOf } from './record';
 import { columnKey, type ColumnKey, type Row } from './shape';

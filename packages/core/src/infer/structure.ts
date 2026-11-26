@@ -47,7 +47,7 @@ export interface MapShape extends ShapeBase {
 	keys: number;
 	/** Counts the values walked: at most `SAMPLE_SIZE` over every map merged. */
 	read: number;
-	/** Holds a few of its keys, for the reader to recognise it by. */
+	/** Holds a few of its keys, for the reader to recognize it by. */
 	sampleKeys: string[];
 	value: Field;
 }

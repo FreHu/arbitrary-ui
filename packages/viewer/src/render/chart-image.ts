@@ -29,7 +29,7 @@ function plotOf(figure: HTMLElement): SVGSVGElement | undefined {
 
 /**
  * Builds the chart in `figure` as a standalone SVG: its title above, the plot as drawn, the legend's
- * items below in rows as wide as the plot, on the page's background, in the page's colours.
+ * items below in rows as wide as the plot, on the page's background, in the page's colors.
  * Returns undefined for a chart with no SVG to draw from.
  */
 export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
@@ -45,7 +45,7 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 	const title = figure.querySelector('.chart-title')?.textContent?.trim() ?? '';
 	const legend = [...figure.querySelectorAll<HTMLElement>(LEGEND)].map(
 		(item) => ({
-			colour: item.querySelector('.swatch')
+			color: item.querySelector('.swatch')
 				? getComputedStyle(item.querySelector('.swatch')!).backgroundColor
 				: undefined,
 			label: (item.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -108,14 +108,14 @@ export function chartSvg(figure: HTMLElement): SVGSVGElement | undefined {
 	rows.forEach((row, r) => {
 		const y = legendTop + r * line;
 		for (const { x: at, item } of row) {
-			if (item.colour)
+			if (item.color)
 				add('rect', {
 					x: PAD + at,
 					y: y + (line - SWATCH) / 2,
 					width: SWATCH,
 					height: SWATCH,
 					rx: 2,
-					fill: srgb(item.colour)
+					fill: srgb(item.color)
 				});
 			add('text', {
 				x: PAD + at + SWATCH + 6,

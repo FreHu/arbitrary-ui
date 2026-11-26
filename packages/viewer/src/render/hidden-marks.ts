@@ -1,6 +1,6 @@
 // Marks characters a reader can't see or tell apart (core's hidden-chars.ts finds them): what a mark
 // says, for the hiddenText snippet (HiddenText.svelte) and for HTML the viewer shows as it is
-// (markdown, coloured code). Looks in hooks.css, on the classes below.
+// (markdown, colored code). Looks in hooks.css, on the classes below.
 import { markHidden, type Marked } from '@arbitrary-ui/core/infer/hidden-chars';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { tooltip } from './tooltip';

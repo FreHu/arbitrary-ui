@@ -1,4 +1,4 @@
-<!-- Shows the question askToDelete asks: what goes, Cancel first and focused, Delete in the colour of what can't be undone. -->
+<!-- Shows the question askToDelete asks: what goes, Cancel first and focused, Delete in the color of what can't be undone. -->
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { deleteAsk } from './ask-delete.svelte';

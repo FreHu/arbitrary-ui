@@ -23,7 +23,7 @@
 		/** Adds sections of the host's own, after the viewer's: what only it does. */
 		hostSettings?: Snippet;
 		/**
-		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
+		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's color theme,
 		 * fonts, display language and settings.
 		 */
 		omit?: readonly HostSetting[];

@@ -35,7 +35,7 @@ export type ValueView =
 	| {
 			kind: 'shape';
 			shape: ViewShape;
-			/** Holds the grid's labelled axes, which its table pins as a first column. */
+			/** Holds the grid's labeled axes, which its table pins as a first column. */
 			axes?: GridAxes;
 			/** Holds the rows an `unnest` hint split the table into, with where each came from. */
 			split?: Unnested;
@@ -52,8 +52,8 @@ export interface ViewContext extends PluginViewContext {
 }
 
 /**
- * Lists every way to show the value, most specific first: the plugins' views that recognise it, a
- * network, a comparison the hints ask for, a heatmap of a labelled grid, and last its shape. A
+ * Lists every way to show the value, most specific first: the plugins' views that recognize it, a
+ * network, a comparison the hints ask for, a heatmap of a labeled grid, and last its shape. A
  * `view` hint narrows the list to what it asks for; `"view": "code"` leaves out the plugins. An
  * `unnest` hint asks for the table of its lists' objects alone.
  */

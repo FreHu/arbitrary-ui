@@ -133,7 +133,7 @@ describe('what a schema fixes about a value', () => {
 		expect(of({ type: 'number' })).toBeUndefined();
 	});
 
-	it('a range for colour scales from both bounds, exclusive ones too; one bound alone sets none', () => {
+	it('a range for color scales from both bounds, exclusive ones too; one bound alone sets none', () => {
 		expect(
 			of({
 				type: 'number',

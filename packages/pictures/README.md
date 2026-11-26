@@ -6,14 +6,14 @@ A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). A picture
 
 It opens `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.avif`, `.heic`, `.heif`, `.tif`, `.tiff` and `.bmp` files. The picture is fitted to the pane, and a click shows it at its own size. Below it you see:
 
-- **The file:** format, file size, size in pixels, bit depth, colours (RGB, with alpha, grayscale, palette, CMYK), the frames of an animation, and the DPI it asks to be printed at.
+- **The file:** format, file size, size in pixels, bit depth, colors (RGB, with alpha, grayscale, palette, CMYK), the frames of an animation, and the DPI it asks to be printed at.
 - **From its EXIF:**
   - when it was taken
   - the camera and lens
   - exposure, aperture, ISO, focal length and flash
   - the software that last saved it
   - its artist, copyright and description
-  - its colour profile
+  - its color profile
 - **Where it was taken**, when the file holds GPS: latitude, longitude and altitude, as numbers. Nothing is looked up on a map.
 - **The text a PNG carries**, such as comments, titles, or an AI image tool's prompt and settings (`parameters`, or a ComfyUI `prompt` or `workflow`, shown as the structure it is).
 

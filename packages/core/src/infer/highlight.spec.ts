@@ -6,7 +6,7 @@ const kindOf = (text: string, lang: string, piece: string) =>
 	syntaxTokens(text, lang)?.find((t) => t.text.trim() === piece)?.kind;
 
 describe('syntax highlighting', () => {
-	it('colours SQL by what each piece is', () => {
+	it('colors SQL by what each piece is', () => {
 		const q =
 			"select Id, json_value(Data, '$.x') -- note\nfrom t where x is NULL and y = 3";
 		expect(kindOf(q, 'sql', 'select')).toBe('keyword');
@@ -17,7 +17,7 @@ describe('syntax highlighting', () => {
 		expect(kindOf(q, 'sql', '3')).toBe('number');
 	});
 
-	it('colours a SQL variable without the comma after it', () => {
+	it('colors a SQL variable without the comma after it', () => {
 		const tokens = syntaxTokens('select @r, @g;', 'sql')!;
 		expect(
 			tokens.filter((t) => t.kind === 'variable').map((t) => t.text)
@@ -69,13 +69,13 @@ describe('syntax highlighting', () => {
 		expect(html).not.toContain('au-decoded');
 	});
 
-	it('leaves code past its size limit uncoloured', () => {
+	it('leaves code past its size limit uncolored', () => {
 		expect(syntaxHtml('select 1;\n'.repeat(30_000), 'sql')).toBeUndefined();
 	});
 });
 
 describe('markdown code blocks', () => {
-	it('colours a fenced block in a language it knows', () => {
+	it('colors a fenced block in a language it knows', () => {
 		const html = markdownHtml('```sql\nselect "a<b" from t\n```\n');
 		expect(html).toContain('<span class="au-syntax-keyword">select</span>');
 		expect(html).toContain(

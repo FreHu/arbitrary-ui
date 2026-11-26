@@ -257,9 +257,9 @@ export interface Hint {
 	collapsed?: boolean;
 	/** Shows a total of a table column in the footer row. */
 	aggregate?: Aggregate;
-	/** Colours a number column by value: shaded cells, a bar, or blue/red around zero. */
+	/** Colors a number column by value: shaded cells, a bar, or blue/red around zero. */
 	scale?: ColorScale;
-	/** Gives the values the colour scale runs between, low to high; unset, the column's own lowest and highest. */
+	/** Gives the values the color scale runs between, low to high; unset, the column's own lowest and highest. */
 	range?: [number, number];
 	/** Convert a money column to one currency for totals, sorting and charts. */
 	convert?: Conversion;
@@ -281,7 +281,7 @@ export interface Hint {
 	/** With `view: "graph"`: names the columns each row joins, e.g. "origin" and "destination". */
 	from?: ColumnKey;
 	to?: ColumnKey;
-	/** Gives a chip colour per value, e.g. { "on hold": "warn" }. */
+	/** Gives a chip color per value, e.g. { "on hold": "warn" }. */
 	tones?: Record<string, NamedTone>;
 	/** With `view: "tiles"`: picks the icon a row's tile shows for this column's value, e.g. { "folder": "folder" }. */
 	icons?: Record<string, TileIcon>;
@@ -296,7 +296,7 @@ export interface Hint {
 	/** Puts table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
 	order?: ColumnKey[];
 	/**
-	 * Draws a table's rows as dots: one number column across, another up, optionally coloured by a
+	 * Draws a table's rows as dots: one number column across, another up, optionally colored by a
 	 * third. With `quadrants`, split into four at the middle of each axis's scale (or at `split`),
 	 * each dot named, the quarters named by the four names given (top right, top left, bottom left,
 	 * bottom right, as Mermaid's quadrant charts number them) or not at all (`true`).

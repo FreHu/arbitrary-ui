@@ -9,7 +9,7 @@
 
 <Banner
 	tone="note"
-	centred
+	centered
 	class="au-example-changed"
 >
 	{t('app.exampleChanged')}

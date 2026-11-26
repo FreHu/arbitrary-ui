@@ -386,7 +386,7 @@ function compile(
 }
 
 /**
- * Turns micromark's HTML into HTML with web images as links (or not), code coloured by its language, and a
+ * Turns micromark's HTML into HTML with web images as links (or not), code colored by its language, and a
  * block `fence` names in a figure, for a plugin to draw.
  */
 const finish = (
@@ -401,9 +401,9 @@ const finish = (
 				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
 		})
 		.replace(FENCED, (block, open: string, lang: string, code: string) => {
-			const coloured = syntaxHtml(unescapeHtml(code), lang);
+			const colored = syntaxHtml(unescapeHtml(code), lang);
 			const pre =
-				coloured === undefined ? block : `${open}${coloured}</code></pre>`;
+				colored === undefined ? block : `${open}${colored}</code></pre>`;
 			const figure = fence?.(lang);
 			if (!figure) return pre;
 			const caption = figure.caption

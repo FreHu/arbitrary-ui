@@ -9,14 +9,14 @@ export const SCATTER_SERIES = MAX_SERIES - 1;
 export interface ScatterPoint {
 	x: number;
 	y: number;
-	/** Holds the colour slot: an index into `series`; 0 without a colour column. */
+	/** Holds the color slot: an index into `series`; 0 without a color column. */
 	series: number;
 	/** Names what the row is, for the tooltip. */
 	label: string;
 }
 
 /**
- * Makes one dot per row with a number in both columns. With `colourOf`, dots are coloured by its text:
+ * Makes one dot per row with a number in both columns. With `colorOf`, dots are colored by its text:
  * the commonest values get a slot each, the rest share the last one, named `other`.
  */
 export function scatterPoints(
@@ -25,15 +25,15 @@ export function scatterPoints(
 	y: ColumnKey,
 	opts: {
 		labelOf: (r: Row) => string;
-		colourOf?: (r: Row) => string;
+		colorOf?: (r: Row) => string;
 		other: string;
 	}
 ): { points: ScatterPoint[]; series: string[] } {
-	const { colourOf } = opts;
+	const { colorOf } = opts;
 	const counts = new Map<string, number>();
-	if (colourOf)
+	if (colorOf)
 		for (const r of rows) {
-			const k = colourOf(r);
+			const k = colorOf(r);
 			counts.set(k, (counts.get(k) ?? 0) + 1);
 		}
 	const ranked = [...counts].sort((a, b) => b[1] - a[1]).map(([k]) => k);
@@ -52,10 +52,10 @@ export function scatterPoints(
 			{
 				x: px,
 				y: py,
-				series: colourOf ? (slot.get(colourOf(r)) ?? 0) : 0,
+				series: colorOf ? (slot.get(colorOf(r)) ?? 0) : 0,
 				label: opts.labelOf(r)
 			}
 		];
 	});
-	return { points, series: colourOf ? series : [] };
+	return { points, series: colorOf ? series : [] };
 }

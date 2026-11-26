@@ -1,6 +1,6 @@
-// Holds the colour-blind-safe theme to what it promises: WCAG 2.2 AA contrast for every text and
+// Holds the color-blind-safe theme to what it promises: WCAG 2.2 AA contrast for every text and
 // every mark that carries meaning, in light and dark, and its meanings apart as readers with each
-// common colour-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
+// common color-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
 // and the default look too, and writes what fails in them to .scratch/frederik/theme-contrast.txt;
 // only this theme has to pass.
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
@@ -23,7 +23,7 @@ import {
 } from './vision';
 import '../render/layout.css';
 
-const accessible = builtInTheme('colour-blind-safe')!;
+const accessible = builtInTheme('color-blind-safe')!;
 const ALL = import.meta.env.VITE_CONTRAST_ALL === '1';
 const themes: Theme[] = ALL
 	? [
@@ -54,7 +54,7 @@ afterAll(async () => {
 const frame = () =>
 	new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
 
-/** Turns any CSS colour (oklch, color-mix…) into sRGB and alpha, by painting it. */
+/** Turns any CSS color (oklch, color-mix…) into sRGB and alpha, by painting it. */
 const paint = (() => {
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 1;
@@ -69,7 +69,7 @@ const paint = (() => {
 	};
 })();
 
-/** Resolves a role's colour as the preview does, e.g. `good` for `--color-good`. */
+/** Resolves a role's color as the preview does, e.g. `good` for `--color-good`. */
 function role(name: string): Rgb {
 	const probe = document.createElement('span');
 	probe.style.color = `var(--color-${name}, var(--${name}))`;
@@ -154,7 +154,7 @@ const orders = [
 	}
 ];
 
-describe('the colour-blind-safe theme', () => {
+describe('the color-blind-safe theme', () => {
 	/** Lists the examples that show the most kinds of text: chips, flags, differences, badges, totals. */
 	const SHOWN = [
 		'Orders with hints and CSS',
@@ -227,7 +227,7 @@ describe('the colour-blind-safe theme', () => {
 			await unmount();
 		}
 		document.body.style.background = '';
-		// One line per theme, mode and colour pair: the first sample stands for the rest.
+		// One line per theme, mode and color pair: the first sample stands for the rest.
 		const seen = new Set<string>();
 		const distinct = failures
 			.sort((a, b) => a.ratio - b.ratio)
@@ -315,7 +315,7 @@ describe('the colour-blind-safe theme', () => {
 								need
 							});
 					}
-					// Chart colours are marks on the chart's surface. On light, Okabe–Ito's sky blue
+					// Chart colors are marks on the chart's surface. On light, Okabe–Ito's sky blue
 					// and yellow can't reach 3:1; the theme puts them last.
 					const charts = mode === 'light' ? 6 : 8;
 					for (let i = 1; i <= charts; i++) {
@@ -334,7 +334,7 @@ describe('the colour-blind-safe theme', () => {
 			expect(report('Role pairs under WCAG AA', failures)).toEqual([]);
 		});
 
-		it('keeps good from bad, added from removed, warnings from notes, a change from none, in every kind of colour vision', async () => {
+		it('keeps good from bad, added from removed, warnings from notes, a change from none, in every kind of color vision', async () => {
 			const close: string[] = [];
 			for (const theme of themes) close.push(...(await tooClose(theme)));
 			written.push(

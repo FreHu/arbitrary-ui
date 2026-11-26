@@ -10,7 +10,7 @@
 	initial-value: 0px;
 }
 
-/* What a theme or the reader may change, as custom properties: colours, fonts, font sizes with
+/* What a theme or the reader may change, as custom properties: colors, fonts, font sizes with
    their line heights, radii, shadows. Spacing and sizes are plain rem values in each rule. */
 @layer base {
 	:root,
@@ -71,7 +71,7 @@
 	}
 
 	/*
-	 * What a theme sets: a handful of colours, each with a dark value. Every other colour is mixed
+	 * What a theme sets: a handful of colors, each with a dark value. Every other color is mixed
 	 * from them below, so a theme needs only these (and may set any role below to its own).
 	 * Declared on .au-root too: a theme sets them there, and a role declared only on :root would
 	 * mix them there, before the theme.
@@ -86,7 +86,7 @@
 		--color-accent: oklch(50% 0.134 242.749);
 		/* Text and icons on a filled accent button. */
 		--color-on-accent: var(--color-white);
-		/* What a value means, named for the meaning, not the hue, so a theme can recolour one (blue
+		/* What a value means, named for the meaning, not the hue, so a theme can recolor one (blue
 		   for good, for a reader who can't tell red from green). */
 		--color-good: oklch(50.8% 0.118 165.612);
 		--color-bad: oklch(50.5% 0.213 27.518);
@@ -113,7 +113,7 @@
 		);
 	}
 
-	/* The roles components colour by, mixed from the colours above, the same in light and dark. */
+	/* The roles components color by, mixed from the colors above, the same in light and dark. */
 	:root,
 	.au-root {
 		/* Table heads, toolbars. */
@@ -175,7 +175,7 @@
 			var(--color-surface)
 		);
 		/* Code inside a line of markdown text: set off by its background and font, in the text's own
-		   colour, so it never reads as a link (the accent). */
+		   color, so it never reads as a link (the accent). */
 		--color-code-background: var(--color-tint);
 		--color-code: var(--color-ink);
 		/* A key in the outline and the structure, a bracket opened: the accent, deepened toward the text. */

@@ -76,7 +76,7 @@
 			class="form-control top-button"
 		/>
 	{/if}
-	<!-- VS Code has the rest: its colour theme, fonts and display language, arbitraryUi.theme and
+	<!-- VS Code has the rest: its color theme, fonts and display language, arbitraryUi.theme and
 	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
 	<DisplaySettingsMenu
 		{settings}

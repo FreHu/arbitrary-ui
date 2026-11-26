@@ -211,7 +211,7 @@
 			{depth}
 		/>
 	{:else if shown.kind === 'heatmap'}
-		<!-- The grid drawn against its labelled axes, the numbers themselves below. -->
+		<!-- The grid drawn against its labeled axes, the numbers themselves below. -->
 		<div class="stack">
 			<Heatmap
 				grid={value as number[][]}

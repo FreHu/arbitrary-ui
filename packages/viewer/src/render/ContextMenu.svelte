@@ -21,7 +21,7 @@
 		onclose: () => void;
 		/** Holds the button that opened it, for a menu a button toggles (see floating). */
 		anchor?: HTMLElement;
-		/** Centres it on x, under what opened it (see floating). */
+		/** Centers it on x, under what opened it (see floating). */
 		centered?: boolean;
 		/** Says what the menu is, where no title item names it. */
 		label?: string;

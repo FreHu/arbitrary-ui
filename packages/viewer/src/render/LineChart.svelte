@@ -35,7 +35,7 @@
 	const y = (v: number) => 100 - at(v);
 	const line = (j: number) =>
 		points.map((p, i) => `${x(i)},${y(p.values[j] ?? 0)}`).join(' ');
-	const colour = (j: number) => seriesFill(j, stack.series.length, stack.other);
+	const color = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const several = $derived(stack.series.length > 1);
 
 	/** Labels under the plot thin out so they don't run into each other. */
@@ -80,7 +80,7 @@
 			<ChartLegend
 				items={stack.series.map((s, j) => ({
 					label: s.label,
-					colour: colour(j),
+					color: color(j),
 					shape: 'line'
 				}))}
 			/>
@@ -117,7 +117,7 @@
 					<polyline
 						points={line(j)}
 						fill="none"
-						stroke={colour(j)}
+						stroke={color(j)}
 						stroke-width="2"
 						stroke-linejoin="round"
 						stroke-linecap="round"
@@ -137,7 +137,7 @@
 						class="point"
 						style:left="{x(active)}%"
 						style:top="{y(v)}%"
-						style:background={colour(j)}
+						style:background={color(j)}
 					></span>
 				{/each}
 			{/if}
@@ -145,10 +145,10 @@
 		<div class="axis-label labels">
 			{#each points as p, i (i)}
 				{#if i % every === 0}
-					<!-- Centred under its point, except the first, which would hang off the left edge. -->
+					<!-- Centered under its point, except the first, which would hang off the left edge. -->
 					<span
 						class="label"
-						class:centred={i !== 0}
+						class:centered={i !== 0}
 						style:left="{x(i)}%"
 					>
 						{p.label}
@@ -170,7 +170,7 @@
 					{#if several}
 						<span
 							class="swatch dot"
-							style:background={colour(j)}
+							style:background={color(j)}
 						></span>
 					{/if}
 					<span>
@@ -240,7 +240,7 @@
 		.label {
 			position: absolute;
 			white-space: nowrap;
-			&.centred {
+			&.centered {
 				translate: -50%;
 			}
 		}

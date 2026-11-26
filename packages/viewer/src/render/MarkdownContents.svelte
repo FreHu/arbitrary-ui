@@ -228,7 +228,7 @@
 				flex: 1 1 auto;
 			}
 		}
-		/* Its line centred in the 24px it's pressed by; the chevron on the line's capitals. */
+		/* Its line centered in the 24px it's pressed by; the chevron on the line's capitals. */
 		.toggle {
 			display: flex;
 			min-height: 1.5rem;

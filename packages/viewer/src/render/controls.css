@@ -6,7 +6,7 @@
 	 * What can be pressed takes its frame and shadow from variables a theme sets (the Raw theme's ink
 	 * frame and hard shadow), which reach the app around the preview too: --control-border-width,
 	 * --control-border-color, --control-shadow, and --control-press-shift, how far a pressed one sinks
-	 * onto its shadow. Unset, a hairline in the line colour and no shadow.
+	 * onto its shadow. Unset, a hairline in the line color and no shadow.
 	 */
 	/* A bordered button among others: the table's toolbar and pager (table-view.ts names it). */
 	.tool-button {
@@ -100,11 +100,11 @@
 			display: none !important;
 		}
 	}
-	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colours. */
+	/* A select among the buttons, as tall and drawn like them; its list opens in the page's colors. */
 	.tool-select {
 		background-color: transparent;
 	}
-	/* Where the browser can't draw the list (no customizable select), it opens in the page's colours. */
+	/* Where the browser can't draw the list (no customizable select), it opens in the page's colors. */
 	@supports not (appearance: base-select) {
 		.tool-select > * {
 			background-color: var(--color-surface);

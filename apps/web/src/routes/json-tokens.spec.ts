@@ -17,7 +17,7 @@ describe('jsonTokens', () => {
 		]);
 	});
 
-	it('colours numbers and literals, escapes kept inside strings', () => {
+	it('colors numbers and literals, escapes kept inside strings', () => {
 		expect(kinds('[-1.5e3, true, null, "say \\"hi\\""]')).toEqual([
 			'punct:[',
 			'number:-1.5e3',

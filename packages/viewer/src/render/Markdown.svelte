@@ -100,7 +100,7 @@
 	const enclosing = enclosingWebImages();
 	/** Holds its images from the web: the page's when it's part of one (MarkdownDocument), else its own. */
 	const images = enclosing ?? new WebImages();
-	// Marked last: the code blocks are coloured by matching their HTML, which a mark inside would break.
+	// Marked last: the code blocks are colored by matching their HTML, which a mark inside would break.
 	const html = $derived(
 		markHiddenHtml(
 			typeof text === 'string'

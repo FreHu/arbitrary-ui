@@ -315,7 +315,7 @@ async function diffInPage({
 				changed++;
 				out.data.set([255, 0, 64, 255], o);
 			} else {
-				// The baseline, greyed and faded, so the red reads against it.
+				// The baseline, grayed and faded, so the red reads against it.
 				const g = (a.data[ia] + a.data[ia + 1] + a.data[ia + 2]) / 3;
 				const v = 200 + g * 0.2;
 				out.data.set([v, v, v, 255], o);
@@ -405,7 +405,7 @@ h2 { font-size: 15px; margin: 32px 0 8px; }
 .cap { color: #666; font-size: 12px; }
 </style></head><body>
 <h1>Visual check</h1>
-<p>${changed.length} of ${results.length} shots changed. Columns: baseline, current, changed pixels in red. A pixel counts as changed when a colour channel moved by more than ${TOLERANCE}/255.</p>
+<p>${changed.length} of ${results.length} shots changed. Columns: baseline, current, changed pixels in red. A pixel counts as changed when a color channel moved by more than ${TOLERANCE}/255.</p>
 ${changed
 	.map(
 		(

@@ -236,7 +236,7 @@ app:
   # Error line under the editor, for a folder's labels file. {file} is its file name, e.g. labels.json;
   # {error} is a validation message.
   fileProblem: '{file}: {error}'
-  # Example column title shown as grey sample text in the empty Labels editor, next to the property
+  # Example column title shown as gray sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Suma'
   sharedLabels: |-
@@ -344,7 +344,7 @@ app:
   tabLabelsAll: 'Popisky (všetky jazyky)'
   # Editor tab label. The tab holds the JSON Schema the data is checked against.
   tabSchema: 'Schéma'
-  # Label above the dropdown in the display settings that chooses light or dark colours (not the
+  # Label above the dropdown in the display settings that chooses light or dark colors (not the
   # named theme, which the Themes dropdown below it picks).
   theme: 'Režim'
   # Name of the default theme in the theme list: the preview with no theme applied. A name, like the other themes' (Paper, Nord, Terminal), which stay in English: keep it as it is.
@@ -366,7 +366,7 @@ cell:
   # below the cell.
   openText: 'Zobraziť celé pod riadkom'
   # Tooltip on a button beside an image in a table cell, where the image is one field of an object
-  # (its address, beside its size or colour). A verb: shows the object's other fields in a row below.
+  # (its address, beside its size or color). A verb: shows the object's other fields in a row below.
   openImageFields: 'Zobraziť zvyšok pod riadkom'
 
 # Charts: bar, pie, line, scatter, histogram, heatmap, box plot and graph views, with their
@@ -386,11 +386,11 @@ chart:
   # Heading of a candlestick chart.
   candles: 'Sviečky'
   close: 'Zavrieť „{title}“'
-  # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the colour
+  # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the color
   # of the dots.
-  colourBy: 'Zafarbiť body podľa'
-  # Option in the scatter chart's colour drop-down. {column} is a column name, e.g. Country.
-  colouredBy: 'Podľa {column}'
+  colorBy: 'Zafarbiť body podľa'
+  # Option in the scatter chart's color drop-down. {column} is a column name, e.g. Country.
+  coloredBy: 'Podľa {column}'
   # Tooltip line for a node of a graph: how many links it has to other nodes. {count} is the number,
   # {n} is the same number formatted.
   connections: |-
@@ -403,9 +403,9 @@ chart:
   correlation: 'korelácia {r}'
   # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
   # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
-  # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
-  # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
-  graphSummary: '{nodeCount, plural, one {{nodes} uzol} few {{nodes} uzly} other {{nodes} uzlov}} · {weighted, select, yes {{edgeCount, plural, one {{edges} väzba} few {{edges} väzby} other {{edges} väzieb}}} no {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hrán}}} other {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hrán}}}}{coloured, select, yes { · farby podľa {group}} no {} other {}}'
+  # (then they are called links, otherwise edges). {colored} is yes when nodes are colored by a
+  # column named {group}. Example: 24 nodes · 31 links · colored by Team.
+  graphSummary: '{nodeCount, plural, one {{nodes} uzol} few {{nodes} uzly} other {{nodes} uzlov}} · {weighted, select, yes {{edgeCount, plural, one {{edges} väzba} few {{edges} väzby} other {{edges} väzieb}}} no {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hrán}}} other {{edgeCount, plural, one {{edges} hrana} few {{edges} hrany} other {{edges} hrán}}}}{colored, select, yes { · farby podľa {group}} no {} other {}}'
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
   graphTooLarge: 'Dáta neobsahujú pozície a uzlov je viac ako {n}, aby sa dali rozmiestniť tu.'
@@ -423,8 +423,8 @@ chart:
   # Note under a stacked bar chart: values below zero are not drawn.
   negativeLeftOut: 'Záporné hodnoty sa nedajú skladať, preto sú vynechané.'
   notAmountsLeftOut: 'Hodnoty, ktoré nie sú čísla, sú vynechané.'
-  # Option in the scatter chart's colour drop-down: all dots get the same colour.
-  noColour: 'Jedna farba'
+  # Option in the scatter chart's color drop-down: all dots get the same color.
+  noColor: 'Jedna farba'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
   outliers: |-
     {count, plural,
@@ -556,10 +556,10 @@ diff:
   byPosition: 'poradia'
   # Status label of a row present in both files whose values differ.
   changed: 'zmenené'
-  # Column heading for a column only the second file has. {column} is the heading, e.g. Colour
+  # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (pridané)'
-  # Column heading for a column only the first file has. {column} is the heading, e.g. Colour
+  # Column heading for a column only the first file has. {column} is the heading, e.g. Color
   # (removed).
   columnRemoved: '{column} (odobraté)'
   # Caption of a comparison: {before} is the first file's name and {after} the second's, e.g.
@@ -746,7 +746,7 @@ files:
   # File type description in the browser's open-file dialog. Labels are translated column titles.
   pickerLabels: 'Popisky'
 
-# Filter popup opened from a column heading, and the chips that summarise active filters.
+# Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'okrem {count, plural, one {# hodnoty} other {# hodnôt}}'
@@ -927,7 +927,7 @@ group:
   # Button label that shows the grouped table as a box plot (how values are spread out within each
   # group).
   spread: 'Rozptyl'
-  # Name of a drop-down that picks the column whose values split each bar into coloured parts.
+  # Name of a drop-down that picks the column whose values split each bar into colored parts.
   stackBy: 'Skladať podľa'
   stackByTitle: 'Rozdeliť každý pruh podľa hodnôt tohto stĺpca'
   # Option in the stack drop-down, whose name says Stack by. {column} is a column name, e.g. by Status.
@@ -980,23 +980,23 @@ menu:
   collapse: 'Zbaliť'
   # Tooltip of the Collapse item in a column's menu.
   collapseTitle: 'Zavrieť tento stĺpec na všetkých riadkoch'
-  # Submenu in a column's menu: choose how numbers in the column are coloured. 'Colour' is a noun,
-  # as in colour scale.
-  colour: 'Farba'
-  # Option in the Colour submenu: a bar behind each number.
-  colourBar: 'Pruh'
-  # Tooltip of the Bar option in the Colour submenu.
-  colourBarTitle: 'Pruh za každou hodnotou, dlhý podľa hodnoty'
-  # Option in the Colour submenu: colours below and above zero differ; ± means plus or minus.
-  colourDiverge: '± okolo 0'
-  # Tooltip of the ± around 0 option in the Colour submenu.
-  colourDivergeTitle: 'Jedna farba pod nulou, iná nad ňou, tým sýtejšia, čím ďalej od nuly'
-  # Option in the Colour submenu: no colouring.
-  colourOff: 'Vypnuté'
-  # Option in the Colour submenu: cell background shaded by value.
-  colourShade: 'Odtieň'
-  # Tooltip of the Shade option in the Colour submenu.
-  colourShadeTitle: 'Od svetlomodrej po tmavomodrú, od najnižšej po najvyššiu'
+  # Submenu in a column's menu: choose how numbers in the column are colored. 'Color' is a noun,
+  # as in color scale.
+  color: 'Farba'
+  # Option in the Color submenu: a bar behind each number.
+  colorBar: 'Pruh'
+  # Tooltip of the Bar option in the Color submenu.
+  colorBarTitle: 'Pruh za každou hodnotou, dlhý podľa hodnoty'
+  # Option in the Color submenu: colors below and above zero differ; ± means plus or minus.
+  colorDiverge: '± okolo 0'
+  # Tooltip of the ± around 0 option in the Color submenu.
+  colorDivergeTitle: 'Jedna farba pod nulou, iná nad ňou, tým sýtejšia, čím ďalej od nuly'
+  # Option in the Color submenu: no coloring.
+  colorOff: 'Vypnuté'
+  # Option in the Color submenu: cell background shaded by value.
+  colorShade: 'Odtieň'
+  # Tooltip of the Shade option in the Color submenu.
+  colorShadeTitle: 'Od svetlomodrej po tmavomodrú, od najnižšej po najvyššiu'
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Stĺpec'
@@ -1439,7 +1439,7 @@ structure:
   formNotInDataTitle: 'Schéma tu túto podobu ponúka, žiadna hodnota ju nemá'
   # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
   chipUnused: 'Schéma túto hodnotu povoľuje, dáta ju neobsahujú'
-  # Tooltip on a chip ringed in warning colour: a value the data holds that the schema doesn't allow.
+  # Tooltip on a chip ringed in warning color: a value the data holds that the schema doesn't allow.
   chipStray: 'Dáta túto hodnotu obsahujú, schéma ju nepovoľuje'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Priblížiť'
@@ -1974,7 +1974,7 @@ value:
       link {Odkaz}
       id {Identifikátor}
       code {Kód}
-      colour {Farba}
+      color {Farba}
       picture {Obrázok}
       object {Objekt}
       list {Zoznam}

@@ -37,7 +37,7 @@ export interface MessageArgs {
 	'music.playFrom': { time: string | number };
 	'music.playNotes': never;
 	'music.playNotesTitle': never;
-	'music.quality.analysing': { percent: string | number };
+	'music.quality.analyzing': { percent: string | number };
 	'music.quality.bad': never;
 	'music.quality.bits': { n: string | number };
 	'music.quality.cancel': never;

@@ -1,4 +1,4 @@
-// Recognising files carried as base64 without decoding them whole.
+// Recognizing files carried as base64 without decoding them whole.
 
 const STANDARD = /^[A-Za-z0-9+/]+={0,2}$/;
 

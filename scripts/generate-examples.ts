@@ -902,7 +902,7 @@ const examples: Example[] = [
 			}
 		}
 	},
-	// Networks in the JSON shapes graph tools write: drawn, coloured by group, placed where they say.
+	// Networks in the JSON shapes graph tools write: drawn, colored by group, placed where they say.
 	{ file: 'graphs/character-network', data: characterNetwork() },
 	{ file: 'graphs/volunteer-network', data: volunteerNetwork() },
 	{ file: 'graphs/metro-map', data: metroMap() },

@@ -57,7 +57,7 @@
 	"music.quality.checking": "Kontroluje sa {n} z {total}…",
 	"music.quality.reading": "Načítava sa súbor…",
 	"music.quality.decoding": "Dekóduje sa…",
-	"music.quality.analysing": "Analyzuje sa · {percent}",
+	"music.quality.analyzing": "Analyzuje sa · {percent}",
 	"music.quality.cancel": "Zrušiť",
 	"music.quality.tooLong": "Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte",
 	"music.quality.failed": "Tu sa nedá dekódovať, takže sa nedá skontrolovať",

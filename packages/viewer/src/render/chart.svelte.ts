@@ -24,15 +24,15 @@ export const labelStride = (slot: number, gap: number) =>
 	Math.max(1, Math.ceil(gap / Math.max(slot, 0.001)));
 
 /**
- * Picks the palette colour by position; the last of `count` is the neutral "Other" when the series
+ * Picks the palette color by position; the last of `count` is the neutral "Other" when the series
  * were folded into it (`other`). Without a fold, a position past the palette's end goes neutral too.
  */
 export const seriesFill = (i: number, count: number, other: boolean) =>
 	`var(${seriesVar(i, other ? count - 1 : tailStart(count))})`;
 
 /**
- * Picks the colour of overlay line `k`: the palette slot after the `count` series' own. When the
- * series use every slot, the line takes the ink colour, so it never shares a colour with a series
+ * Picks the color of overlay line `k`: the palette slot after the `count` series' own. When the
+ * series use every slot, the line takes the ink color, so it never shares a color with a series
  * or with "Other".
  */
 export const overlayFill = (k: number, count: number) =>

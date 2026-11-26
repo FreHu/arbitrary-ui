@@ -1,8 +1,8 @@
 /**
  * Prints examples to PDF as Chromium's print dialog would, from the running dev server, in a dark
- * colour scheme (print should come out light anyway), and writes each to
+ * color scheme (print should come out light anyway), and writes each to
  * .scratch/frederik/print/<example>.pdf with its page count. For looking at, not a pass/fail:
- * what a printout leaves out or cuts is a judgement.
+ * what a printout leaves out or cuts is a judgment.
  *
  *   node scripts/check-print.ts [example id…]
  */

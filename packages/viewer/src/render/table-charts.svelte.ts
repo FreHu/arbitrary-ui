@@ -178,8 +178,8 @@ export class TableChartState {
 		};
 	});
 
-	/** Lists the columns a scatter can colour its dots by: a handful of values each. */
-	readonly colourColumns = $derived.by(() => {
+	/** Lists the columns a scatter can color its dots by: a handful of values each. */
+	readonly colorColumns = $derived.by(() => {
 		const sc = this.scatterOf;
 		return sc
 			? splitCandidates(
@@ -200,12 +200,12 @@ export class TableChartState {
 		if (!sc || !columns.includes(sc.x) || !columns.includes(sc.y))
 			return undefined;
 		const color =
-			sc.color && this.colourColumns.includes(sc.color) ? sc.color : undefined;
+			sc.color && this.colorColumns.includes(sc.color) ? sc.color : undefined;
 		const filtered = h.filtered();
 		const shared = commonFields(filtered);
 		const { points, series } = scatterPoints(filtered, sc.x, sc.y, {
 			labelOf: (r) => summarize(r.cells, h.hint()?.title),
-			colourOf: color
+			colorOf: color
 				? (r) =>
 						formatValue(
 							color,

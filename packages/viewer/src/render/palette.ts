@@ -2,21 +2,21 @@
 
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
 
-/** Returns a slot's colour as the custom property palette.css sets: 0 is `--cat-1`. */
+/** Returns a slot's color as the custom property palette.css sets: 0 is `--cat-1`. */
 export const slotVar = (slot: number | 'other') =>
 	slot === 'other' ? '--cat-other' : `--cat-${slot + 1}`;
 
 /**
- * Finds the first entry that shares the neutral "Other" colour when `count` entries are drawn: up to
- * `MAX_SERIES` entries each have a colour of their own; with more, the last colour is given up so
+ * Finds the first entry that shares the neutral "Other" color when `count` entries are drawn: up to
+ * `MAX_SERIES` entries each have a color of their own; with more, the last color is given up so
  * the tail has one that means "the rest".
  */
 export const tailStart = (count: number) =>
 	count > MAX_SERIES ? MAX_SERIES - 1 : MAX_SERIES;
 
 /**
- * Returns the colour of entry `i`, which is the neutral "Other" from `tail` on (see `tailStart`). A
- * colour is never reused for a second entry.
+ * Returns the color of entry `i`, which is the neutral "Other" from `tail` on (see `tailStart`). A
+ * color is never reused for a second entry.
  */
 export const seriesVar = (i: number, tail = MAX_SERIES) =>
 	slotVar(i >= tail ? 'other' : i);

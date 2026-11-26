@@ -1,5 +1,5 @@
 @import '@arbitrary-ui/shipped/layout.css';
-/* The charts' colours, which they import themselves where a page has one stylesheet. */
+/* The charts' colors, which they import themselves where a page has one stylesheet. */
 @import '@arbitrary-ui/viewer/render/palette.css';
 
 /* The page's rules for the tag itself win over :host, so this is only the default. */
@@ -7,7 +7,7 @@
 	display: block;
 }
 
-/* Inherited properties cross into a shadow root: the page's font, colour, letter spacing… would
+/* Inherited properties cross into a shadow root: the page's font, color, letter spacing… would
    reach the view through the tag. The view starts from none of them. */
 .au-page {
 	all: initial;

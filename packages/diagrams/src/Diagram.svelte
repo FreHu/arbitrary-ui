@@ -62,7 +62,7 @@
 	/** Lists the ends a line can have, at its start and at its end. */
 	const ENDS = ['arrow', 'open', 'circle', 'cross'] as const;
 
-	/** Finds where an end meets its line: a head's point at the line's end, a mark on it centred. */
+	/** Finds where an end meets its line: a head's point at the line's end, a mark on it centered. */
 	function tip(end: (typeof ENDS)[number], side: string): number {
 		if (end === 'circle' || end === 'cross') return 5;
 		return side === 'end' ? 9 : 1;

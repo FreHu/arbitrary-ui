@@ -53,9 +53,9 @@ Keep in step with code:
 - **UI tests are vitest browser specs**, not probes against a running dev server. only what a host alone shows drives the real program (VS Code UI tests). [docs/testing.md](docs/testing.md).
 - **Measure before optimizing.** State expected effect, then measure (`npm run bench`, `scripts/measure-*.ts`; [docs/testing.md](docs/testing.md#performance)). Large data tested on the 100k-row example.
 - **What ships is ours to sell.** Every build runs `scripts/licenses.ts`.
-  - fails on shipped package whose licence isn't on its allowlist.
+  - fails on shipped package whose license isn't on its allowlist.
   - writes notices, an SBOM, `LICENSE.md` into output.
-  - a build config takes its plugins from `appPlugins` in `scripts/vite-common.ts`, which puts the licence check first: a new one gets it by using it.
+  - a build config takes its plugins from `appPlugins` in `scripts/vite-common.ts`, which puts the license check first: a new one gets it by using it.
   - widening allowlist = owner's decision, not a fix for a failing build.
 - **Chrome extension asks for no site at install** (no `content_scripts`, no `host_permissions`; `capture.spec.ts` holds manifest to it).
   - hostile update can reach only sites a person granted: don't widen manifest to make something easier.
@@ -92,7 +92,7 @@ npx vitest run --project core packages/core/src/infer/infer.spec.ts
 npx tsc -p packages/core/tsconfig.json --noEmit
 npx eslint packages/core/src/infer/values.ts && npx prettier --check packages/core/src/infer/values.ts
 
-# before a commit: the pair; no test run unless behaviour changed
+# before a commit: the pair; no test run unless behavior changed
 npm run check && npm run lint
 
 # before handover or a push: the suite, once
@@ -130,9 +130,9 @@ Each package + app has own `AGENTS.md`: where to start, where each thing lives, 
 - `packages/music/`, `packages/pictures/`, `packages/video/`, `packages/spreadsheets/`, `packages/math/`, `packages/diagrams/`: the plugins. each README says what it does for reader.
 - `packages/shipped/`: plugins a build ships, every host's stylesheet.
 - `packages/examples/`: app's examples, mostly written by `scripts/generate-examples.ts`.
-  - data from other projects or people isn't checked in, whatever its licence: generate an example of its shape instead.
+  - data from other projects or people isn't checked in, whatever its license: generate an example of its shape instead.
 - `apps/web/` (app + landing page), `apps/vscode/` (extension), `apps/chrome/` (side panel + DevTools tab that capture a site's JSON), `apps/cli/` (`arbitrary-ui` command), `apps/element/` (the tag).
-- `scripts/`: checks against running app + built extension, examples generator, licence check, what every build config shares (`vite-common.ts`).
+- `scripts/`: checks against running app + built extension, examples generator, license check, what every build config shares (`vite-common.ts`).
 
 Across packages:
 
@@ -170,6 +170,7 @@ Copy, the words themselves:
   - control whose visible text + `aria-expanded` already say everything gets no tooltip.
 - **Name the object only where nothing else does**: icon-only button that can appear several times on a page, named by what makes it unique, title quoted: "Close “Area against price”". Elsewhere generic verb.
 - **Errors say what went wrong + what to do next**: "Skipped orders.csv: couldn't read it". No "please", no exclamation marks, no "successfully".
+- **American spelling** in UI text, docs, comments and names ("color", "center", "analyze"). Third-party names keep theirs (`AnalyserNode`, chardet's `analyse`). Matching keys in other people's data takes both spellings (`colour` and `color`).
 - **Typography:** sentence case; straight apostrophes; quotation marks as each language prints them (“Other”, „Ostatní“); `…` (one character) ends a label that opens a picker or asks for more; `·` separates facets of a caption ("Piano roll · 12 notes · 0:30").
 - **Each language reads as written in it**, not translated word for word. When Czech says it better, English follows.
 

@@ -149,7 +149,7 @@
 			max-width: 75rem;
 			margin-inline: auto;
 		}
-		:global(.au-maximized) .doc :global(.sized-to-table.centred) {
+		:global(.au-maximized) .doc :global(.sized-to-table.centered) {
 			margin-inline: 0;
 		}
 		.wide > :global(.au-contents:has(.au-heading-list)) {

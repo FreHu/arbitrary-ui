@@ -14,7 +14,7 @@
 	import TextLines from './TextLines.svelte';
 
 	/**
-	 * Draws a sequence diagram in the viewer's colours: a lifeline per participant, messages going
+	 * Draws a sequence diagram in the viewer's colors: a lifeline per participant, messages going
 	 * down between them, blocks framed around what they hold. Right-click to number the messages,
 	 * leave out the participants at the bottom, show its code or take it along as SVG.
 	 */

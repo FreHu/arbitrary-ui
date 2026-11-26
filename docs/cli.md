@@ -94,7 +94,7 @@ A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when 
 
 One of:
 
-- a built-in theme: `colour-blind-safe`, `paper`, `nord`, `raw`, `terminal`
+- a built-in theme: `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`
 - a `name.theme.css` beside the data, by its name
 - a path to a `.theme.css`
 
@@ -107,7 +107,7 @@ One of:
 `arbitrary-ui infer-schema <file>` writes a JSON Schema (draft 2020-12) of a data file. It writes to stdout, or to the file `-o` names. The schema holds:
 
 - each field's type
-- the formats JSON Schema defines that the viewer recognises
+- the formats JSON Schema defines that the viewer recognizes
 - the few values a field takes
 - the fields every row has
 - a `$comment` on each, saying what it rests on

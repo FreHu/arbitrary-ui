@@ -24,7 +24,7 @@ export const FIELD_KINDS = [
 	'link',
 	'id',
 	'code',
-	'colour',
+	'color',
 	'picture',
 	'object',
 	'list',
@@ -47,7 +47,7 @@ export const FIELD_ICON: Record<FieldKind, SpriteName> = {
 	link: 'kind-link',
 	id: 'kind-id',
 	code: 'kind-code',
-	colour: 'kind-colour',
+	color: 'kind-color',
 	picture: 'kind-picture',
 	object: 'kind-object',
 	list: 'kind-list',
@@ -113,7 +113,7 @@ function primitiveKind(
 		case 'aria':
 			return 'code';
 		case 'color':
-			return 'colour';
+			return 'color';
 		case 'image':
 			return 'picture';
 		case 'json':

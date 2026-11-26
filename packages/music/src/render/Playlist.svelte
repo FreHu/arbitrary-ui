@@ -292,7 +292,7 @@
 						{t('music.quality.checking', {
 							n: album.at + 1,
 							total: tracks.length
-						})}{album.check.phase === 'analysing' ? ` · ${percent}` : ''}
+						})}{album.check.phase === 'analyzing' ? ` · ${percent}` : ''}
 					</span>
 					<button
 						class="tool-button compact"

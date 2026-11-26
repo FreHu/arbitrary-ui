@@ -25,7 +25,7 @@ const shown = (n: number) => Math.min(4, Math.floor(n / 4));
 
 /**
  * Turns a value into `•••• •••• •••• 4242`: the last letters and digits kept (see shown), the rest bulleted, the
- * separators where they were, so the value is still recognisable by its end and its layout.
+ * separators where they were, so the value is still recognizable by its end and its layout.
  */
 function keepEnd(s: string): string {
 	const chars = [...s];

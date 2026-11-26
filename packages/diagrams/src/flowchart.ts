@@ -195,7 +195,7 @@ interface Edge {
 
 /** Reads an edge at the start of `s`: `-->`, `-.->`, `==>`, `~~~`, with markers, labels inside or after. */
 function readEdge(s: string): Edge | undefined {
-	const edge = plainEdge(s) ?? labelledEdge(s);
+	const edge = plainEdge(s) ?? labeledEdge(s);
 	// A start marker is one only where an end marker matches it (`<-->`, `o--o`): else `o` is a node.
 	if (!edge || (edge.start !== 'none' && edge.end === 'none')) return undefined;
 	// `-->|text|`
@@ -243,7 +243,7 @@ function plainEdge(s: string): Edge | undefined {
 }
 
 /** Reads an edge with its label inside: `-- text -->`, `-. text .->`, `== text ==>`. */
-function labelledEdge(s: string): Edge | undefined {
+function labeledEdge(s: string): Edge | undefined {
 	const m =
 		/^([<ox])?(--|-\.|==)[ \t]+([^\s\-=.>][^]*?)[ \t]+(?:(-{2,})|\.(-+)|(={2,}))([>ox])?(?=[\s\p{L}\p{N}_"&]|$)/u.exec(
 			s

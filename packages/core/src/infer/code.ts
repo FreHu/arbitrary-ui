@@ -4,7 +4,7 @@ import type { Formatted, FormatOptions } from './values';
 
 /**
  * Code carried in a string (a theme's CSS, an email's HTML, a logged query) is minified more
- * often than not. Recognised here, then laid out one declaration, tag or clause per line:
+ * often than not. Recognized here, then laid out one declaration, tag or clause per line:
  * readable, not a full formatter.
  */
 export type CodeLang = 'css' | 'html' | 'xml' | 'sql';
@@ -23,7 +23,7 @@ const DECLARATION = /[a-z-]+\s*:/i;
  * (a theme's thousands of custom properties), so its closing brace is never seen.
  */
 const OPENING_RULE = /^[^{};]{1,300}\{(?:\s*[\w-]+\s*:[^;{}]{1,500};){3}/;
-/** Limits how much is read to recognise code by; the checks never read further. */
+/** Limits how much is read to recognize code by; the checks never read further. */
 const HEAD = 4000;
 const SQL_START =
 	/^\s*(select\b[\s\S]+\bfrom\b|with\s+\w+\s+as\s*\(|insert\s+into\b|update\s+\S+\s+set\b|delete\s+from\b|create\s+(or\s+replace\s+)?(table|view|index|function|procedure)\b|alter\s+table\b)/i;
@@ -172,8 +172,8 @@ export const CODE_NAMES: Record<CodeLang, string> = {
 const isCodeLang = (s: string): s is CodeLang => Object.hasOwn(CODE_NAMES, s);
 
 /**
- * Shows code in a language its file or hints name (`ts`, `css`) as a block labelled by it ("TS · 2 KB"),
- * coloured where the language is one it knows, as written otherwise. Never guessed past.
+ * Shows code in a language its file or hints name (`ts`, `css`) as a block labeled by it ("TS · 2 KB"),
+ * colored where the language is one it knows, as written otherwise. Never guessed past.
  */
 export function codeAs(
 	s: string,

@@ -4,10 +4,10 @@ A real folder of markdown, to open in markdown viewers and compare what each doe
 
 | Path | What it tries |
 | --- | --- |
-| `README.md` | A README as projects write it: a centred logo in HTML, a row of remote badges, a relative screenshot, a contents list linking headings here and in other files, code in bash, PowerShell, TypeScript, YAML and a `diff`. |
+| `README.md` | A README as projects write it: a centered logo in HTML, a row of remote badges, a relative screenshot, a contents list linking headings here and in other files, code in bash, PowerShell, TypeScript, YAML and a `diff`. |
 | `docs/setup.md` | TOML front matter (Hugo), images beside and above the file, code titles and highlighted lines as VitePress and Docusaurus write them, a dozen languages, a block with no language and one with an unknown one, a very long line and a one-line paragraph. |
 | `docs/links.md` | Every kind of link and image path: beside, up, from the root, to a heading, with a space, an upper-case extension, a folder, a missing file and heading, a query, the wrong case, reference-style, `mailto:`, `tel:`, `file:`. |
-| `docs/gitlab.md` | GitLab's own syntax: `[[_TOC_]]`, the `>>>` quote, colour chips, a JSON table it can sort and filter, issue and merge request references, inline diff. |
+| `docs/gitlab.md` | GitLab's own syntax: `[[_TOC_]]`, the `>>>` quote, color chips, a JSON table it can sort and filter, issue and merge request references, inline diff. |
 | `docs/azure-devops.md` | Azure DevOps wiki syntax: `[[_TOC_]]`, `::: mermaid`, `[[_TOSP_]]`, work items and people. |
 | `docs/json-front-matter.md` | Front matter written as JSON. |
 | `data/stock.md` | A table of 72 stock movements: the one to sort, filter, total and chart. |

@@ -9,15 +9,15 @@
 	let {
 		tone,
 		mono = false,
-		centred = false,
+		centered = false,
 		class: extra = '',
 		actions,
 		children
 	}: {
 		tone: 'error' | 'warn' | 'note';
 		mono?: boolean;
-		/** Centres the words and buttons on one line, where a row of several lines aligns them to the top. */
-		centred?: boolean;
+		/** Centers the words and buttons on one line, where a row of several lines aligns them to the top. */
+		centered?: boolean;
 		class?: string;
 		/** Holds the buttons that go after the words. */
 		actions?: Snippet;
@@ -29,7 +29,7 @@
 	class="banner {tone} screen-only {extra}"
 	class:mono
 	class:row={actions}
-	class:centred
+	class:centered
 	role={tone === 'error' ? 'alert' : 'status'}
 >
 	{#if actions}
@@ -50,7 +50,7 @@
 			display: flex;
 			align-items: flex-start;
 			gap: 0.75rem;
-			&.centred {
+			&.centered {
 				align-items: center;
 			}
 		}

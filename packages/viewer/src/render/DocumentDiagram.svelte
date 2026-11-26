@@ -265,7 +265,7 @@
 	/** Limits the values a row shows as chips: past it, a field holds names, not a short list. */
 	const MAX_CHIPS = 12;
 	/**
-	 * Lists the values a row shows as chips, coloured as the preview colours them: with the schema over
+	 * Lists the values a row shows as chips, colored as the preview colors them: with the schema over
 	 * the structure, every value it allows (those the data doesn't hold faded) and any the data holds
 	 * that it doesn't; else the field's own few values, where the preview shows them as chips.
 	 */
@@ -328,7 +328,7 @@
 		return undefined;
 	}
 
-	/** Colours a row's values by what they are, as code is coloured: numbers, true or false, dates, a few words. */
+	/** Colors a row's values by what they are, as code is colored: numbers, true or false, dates, a few words. */
 	function valueClass(f: Field) {
 		const v = f.values;
 		if (v.number && !v.string && !v.boolean) return 'number';
@@ -923,7 +923,7 @@
 	 * first, each place named by what tells it apart in its group.
 	 */
 	function openUsedBy(e: MouseEvent, box: Box, referrers: Place[]) {
-		// Centred under the box, so the places line up with what they refer to.
+		// Centered under the box, so the places line up with what they refer to.
 		const at =
 			(e.currentTarget as Element).closest('.au-structure-box')
 			?? (e.currentTarget as Element);
@@ -1215,8 +1215,8 @@
 		);
 	}
 	/**
-	 * Picks a box's colour from the chart palette by its key, so boxes of one name share one (every
-	 * `details` alike) in any theme, the colour-blind safe one too. The top box has none.
+	 * Picks a box's color from the chart palette by its key, so boxes of one name share one (every
+	 * `details` alike) in any theme, the color-blind safe one too. The top box has none.
 	 */
 	function boxTint(box: Box): string | undefined {
 		if (box.key === undefined) return undefined;
@@ -1240,7 +1240,7 @@
 	</span>
 {/snippet}
 
-<!-- A field's few values as chips, coloured as the preview colours them; with the schema over the
+<!-- A field's few values as chips, colored as the preview colors them; with the schema over the
      structure, the values it allows that the data doesn't hold faded, any it doesn't allow marked. -->
 {#snippet chipList(list: readonly ChipSpec[])}
 	{#each list as c (c.text)}
@@ -1836,7 +1836,7 @@
 			padding-top: 0.125rem;
 		}
 		/* A row's or header's background: its own, another match, the match in view. A header's own
-		   is its box's colour (boxTint), mixed into the surface so it sits in any theme. */
+		   is its box's color (boxTint), mixed into the surface so it sits in any theme. */
 		.subtle {
 			background-color: color-mix(
 				in oklab,
@@ -1946,7 +1946,7 @@
 			flex-shrink: 0;
 			color: var(--color-key);
 		}
-		/* A row's values coloured as code colours them. */
+		/* A row's values colored as code colors them. */
 		.values.number {
 			color: var(--color-syntax-number);
 		}

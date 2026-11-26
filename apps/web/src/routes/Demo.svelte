@@ -152,9 +152,9 @@
 	/** Chooses the page or the text it was made from: the demo has no editor to show the text beside it. */
 	let showText = $state(false);
 	const LONG_LINE = 200;
-	/** Holds what the file view showed last, kept while it fades out, not re-coloured on every live line then. */
+	/** Holds what the file view showed last, kept while it fades out, not re-colored on every live line then. */
 	let lastTokens: Token[] = [];
-	/** Colours the text, each line cut short: a sound inside the data is one line of 200,000 characters. */
+	/** Colors the text, each line cut short: a sound inside the data is one line of 200,000 characters. */
 	const tokens = $derived.by(() => {
 		if (!showText || !doc) return lastTokens;
 		lastTokens = jsonTokens(

@@ -17,7 +17,7 @@ const network = {
 };
 
 /** Builds a grid of `rows` by `columns` numbers, beside the scales that label it. */
-const labelledGrid = (rows: number, columns: number) => ({
+const labeledGrid = (rows: number, columns: number) => ({
 	hours: Array.from({ length: rows }, (_, i) => i),
 	days: Array.from({ length: columns }, (_, i) => i + 1),
 	counts: Array.from({ length: rows }, (_, r) =>
@@ -47,8 +47,8 @@ describe('viewsOf', () => {
 		expect(kinds(pair)).toEqual(['shape']);
 	});
 
-	it('draws a labelled grid as a heatmap, its numbers below, and keeps the axes for its table', () => {
-		const doc = labelledGrid(3, 5);
+	it('draws a labeled grid as a heatmap, its numbers below, and keeps the axes for its table', () => {
+		const doc = labeledGrid(3, 5);
 		const found = views(doc.counts, undefined, 'counts', doc);
 		expect(found.map((v) => v.kind)).toEqual(['heatmap', 'shape']);
 		expect(found[0]).toMatchObject({ data: 'below' });
@@ -57,7 +57,7 @@ describe('viewsOf', () => {
 
 	it('leaves out the heatmap of a grid too big to draw, but not its axes', () => {
 		const side = Math.ceil(Math.sqrt(HEATMAP_MAX_CELLS)) + 1;
-		const doc = labelledGrid(side, side + 1);
+		const doc = labeledGrid(side, side + 1);
 		const found = views(doc.counts, undefined, 'counts', doc);
 		expect(found.map((v) => v.kind)).toEqual(['shape']);
 		expect(shapeView(found).axes).toBeDefined();

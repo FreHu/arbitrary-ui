@@ -1,6 +1,6 @@
 # Diagrams
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It draws Mermaid diagrams in markdown: flowcharts, sequence and state diagrams, and pie, quadrant and XY charts. They take the viewer's own colours, light and dark, in every theme.
+A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It draws Mermaid diagrams in markdown: flowcharts, sequence and state diagrams, and pie, quadrant and XY charts. They take the viewer's own colors, light and dark, in every theme.
 
 Flowcharts, sequence and state diagrams are most of the Mermaid in markdown files. On GitHub, about 70% are flowcharts, 15% sequence diagrams and 3% state diagrams.
 
@@ -8,7 +8,7 @@ Flowcharts, sequence and state diagrams are most of the Mermaid in markdown file
 
 - Every drawn diagram stays text in the page, so you can search it and copy from it.
 - **Right-click** a diagram to show its code under it.
-- **Right-click** also offers **SVG**: copy the diagram, or download it as a file, in the colours it has on the page.
+- **Right-click** also offers **SVG**: copy the diagram, or download it as a file, in the colors it has on the page.
 - A diagram's `accTitle` names it to a screen reader, and its `accDescr` describes it, as in Mermaid. `accDescr` can be one line or a `{ … }` block. This works whatever the kind of diagram.
 
 A diagram stays as its code, under the caption "Mermaid diagram", when:
@@ -35,11 +35,11 @@ It reads the following, as [Mermaid's documentation](https://mermaid.js.org/synt
   - with `o` and `x` ends
   - both ways (`<-->`)
   - longer (`--->`)
-  - labelled (`-->|yes|`, `-- yes -->`)
+  - labeled (`-->|yes|`, `-- yes -->`)
 - Chains (`A --> B --> C`) and groups (`A & B --> C`).
 - Subgraphs, nested, with titles.
 
-These are read and left out, because the chart takes the viewer's colours:
+These are read and left out, because the chart takes the viewer's colors:
 
 - styling (`classDef`, `class`, `style`, `linkStyle`, `:::name`)
 - `click`
@@ -103,7 +103,7 @@ A ` ```mermaid ` block that starts with `pie` shows as the viewer's own pie char
 
 - Each slice is a line `"Label" : value`.
 - `title` names the chart. It can also be on a line of its own.
-- The chart has the viewer's colours and tooltips.
+- The chart has the viewer's colors and tooltips.
 - Its legend shows each value as written, and its share.
 - Its right-click menu orders the slices and copies or downloads them as CSV. **Show the code** is added to it.
 - Past eight slices, the smallest share one slice, as in any pie chart here.
@@ -119,7 +119,7 @@ A ` ```mermaid ` block that starts with `quadrantChart` shows as the viewer's ow
 
 Each point is a line such as `Campaign A: [0.3, 0.6]`. Its name shows beside its dot where there's room, clear of the quarters' names. On hover it always shows.
 
-`title` names the chart. These are read and left out, because the chart takes the viewer's colours:
+`title` names the chart. These are read and left out, because the chart takes the viewer's colors:
 
 - a point's `radius`, `color` and `:::class`
 - `classDef`
@@ -128,7 +128,7 @@ Its right-click menu copies or downloads the chart as a picture or as CSV. **Sho
 
 ## Mermaid XY charts
 
-A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the viewer's own bar chart. It has the viewer's colours, tooltips and right-click menu, which copies or downloads it as a picture or as CSV. **Show the code** is added to the menu.
+A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the viewer's own bar chart. It has the viewer's colors, tooltips and right-click menu, which copies or downloads it as a picture or as CSV. **Show the code** is added to the menu.
 
 It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/xyChart.html) and its grammar describe them:
 

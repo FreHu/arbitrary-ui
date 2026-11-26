@@ -135,7 +135,7 @@
 		addColumnItems,
 		uniqueAmong,
 		filterItem,
-		colourItem,
+		colorItem,
 		columnHeaderActions,
 		columnItem,
 		columnsItems,
@@ -428,7 +428,7 @@
 		aggregateOf,
 		labelOf,
 		kindOf,
-		colourPosition
+		colorPosition
 	} = cm;
 
 	/**
@@ -739,7 +739,7 @@
 	}
 
 	/**
-	 * Lists the menu's sections about one column: actions, sort, colour, dates, conversion, totals. A
+	 * Lists the menu's sections about one column: actions, sort, color, dates, conversion, totals. A
 	 * column counted `unique` (every value filled, no two the same) has no Group, each group one row,
 	 * unless it holds dates, which group by a period. It has no counting total either: that gives
 	 * the rows. An identifier's has no Histogram or scatter: its numbers are names, not amounts.
@@ -787,7 +787,7 @@
 		const range = cm.ranges[cm.columns.indexOf(column)];
 		if (range && kindOf(column) === 'measure')
 			items.push(
-				colourItem(range, scaleOf(column), (s) => userScales.set(column, s))
+				colorItem(range, scaleOf(column), (s) => userScales.set(column, s))
 			);
 		if (isDateColumn(column))
 			items.push(
@@ -1265,7 +1265,7 @@
 	) {
 		const row = line.row;
 		const v = row.cells[c];
-		const pos = colourPosition(v, i);
+		const pos = colorPosition(v, i);
 		const at = pivot ? undefined : cellPath(row, c);
 		const was = wasIn(row, c);
 		return {
@@ -1274,7 +1274,7 @@
 			pins: pins.attrs(c),
 			invalid: at && invalidTitle(s, at),
 			dataPath: at && pathAttr(s, at),
-			scaleBg: cellScale(c, v, pos, cm.colourRanges[i]),
+			scaleBg: cellScale(c, v, pos, cm.colorRanges[i]),
 			scaled: !!scaleOf(c) && pos !== undefined,
 			layout: cellLayout(cm.numeric[i], v),
 			treeIndent:
@@ -1296,7 +1296,7 @@
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
 		// the start, so opening doesn't make it jump.
-		// Maximized, a table keeps its width (see `centred`): stretched over a wide window, its
+		// Maximized, a table keeps its width (see `centered`): stretched over a wide window, its
 		// columns drift apart and a row is hard to follow across.
 		if (fill || expandable || anyOpen || cm.cards) return 'full';
 		return small ? 'fit' : 'fit roomy';
@@ -2010,11 +2010,11 @@
 		{/if}
 		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far
 		     edge. Tiny tables stretch to the block's minimum so the toolbar lines up with them. -->
-		<!-- centred: in the middle of the window when over it, this table maximized or the document
+		<!-- centered: in the middle of the window when over it, this table maximized or the document
 		     it is the whole of; a table further down a maximized document stays with its section. -->
 		<div
 			class="sized-to-table {layoutWidth}"
-			class:centred={maximized || depth === 0}
+			class:centered={maximized || depth === 0}
 		>
 			<!-- Every row of a small table is visible, so search and paging would be noise.
 			     CSV export lives in the right-click menu for all tables. -->
@@ -2363,7 +2363,7 @@
 										? ARIA_SORT[rv.activeSort.dir]
 										: undefined}
 								>
-									<!-- One row on the heading's baseline; its icons centre on the capitals (.line-icon). -->
+									<!-- One row on the heading's baseline; its icons center on the capitals (.line-icon). -->
 
 									<span class="heading">
 										{#if sel.on}
@@ -2922,7 +2922,7 @@
 			{@const f = cellFacts(line, c, i)}
 			{@const v = f.v}
 			{@const shows = f.shows}
-			<!-- --value / --t (0 = column min, 1 = max) let custom CSS colour-code numbers. -->
+			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
 			<td
 				data-key={c}
 				data-path={f.dataPath}
@@ -3386,7 +3386,7 @@
 				min-width: min(100%, 20rem);
 			}
 		}
-		:global(.au-maximized) .sized-to-table.centred {
+		:global(.au-maximized) .sized-to-table.centered {
 			margin-inline: auto;
 		}
 		.toolbar {

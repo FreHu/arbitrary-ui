@@ -52,7 +52,7 @@ describe('printing', () => {
 		expect(document.head.textContent).not.toContain('size: landscape');
 	});
 
-	it('prints in light colours, and goes back after', () => {
+	it('prints in light colors, and goes back after', () => {
 		const stop = lightWhilePrinting();
 		document.documentElement.dataset.theme = 'dark';
 		print('beforeprint');

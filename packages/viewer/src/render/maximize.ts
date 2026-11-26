@@ -5,14 +5,14 @@ const shown: HTMLElement[] = [];
 
 /**
  * Finds the background `node` shows on: its own, else the first of its ancestors', across a shadow root's edge,
- * with a colour of its own. Undefined when none has one, and the page's own colour shows.
+ * with a color of its own. Undefined when none has one, and the page's own color shows.
  */
 function backdropOf(node: HTMLElement): string | undefined {
 	let at: Element | null = node;
 	while (at) {
-		const colour = getComputedStyle(at).backgroundColor;
-		if (colour && colour !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(colour))
-			return colour;
+		const color = getComputedStyle(at).backgroundColor;
+		if (color && color !== 'transparent' && !/^rgba\(.*,\s*0\)$/.test(color))
+			return color;
 		at = at.parentElement ?? shadowOf(at)?.host ?? null;
 	}
 	return undefined;
@@ -122,8 +122,8 @@ export function maximize(node: HTMLElement, on: boolean) {
 			// au-root, so the user's custom CSS still reaches what it shows; au-maximized's looks
 			// are in hooks.css.
 			overlay.className = 'au-root au-maximized';
-			// The colour it sat on, which the body it moves to doesn't have: an embed's box, a host's panel.
-			// Painted over the page colour instead of replacing it: a card's see-through tint would
+			// The color it sat on, which the body it moves to doesn't have: an embed's box, a host's panel.
+			// Painted over the page color instead of replacing it: a card's see-through tint would
 			// otherwise leave the overlay see-through too, showing the page's own header through it.
 			const backdrop = backdropOf(node);
 			if (backdrop)

@@ -133,9 +133,9 @@ describe('the DevTools panel', () => {
 		);
 		await page
 			.getByRole('combobox', { name: 'Theme' })
-			.selectOptions('Colour-blind safe');
+			.selectOptions('Color-blind safe');
 		// The theme's CSS reaches the page re-serialized (cssForPage), so its comments are gone:
-		// look for a colour only Colour-blind safe uses.
+		// look for a color only Color-blind safe uses.
 		const themed = () =>
 			document.querySelector('style[data-arbitrary-ui="theme"]')?.textContent;
 		await expect.poll(themed).toContain('#f8fafe');

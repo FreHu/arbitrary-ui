@@ -530,7 +530,7 @@
 		// A function or a symbol has no text: its kind stands in.
 		return leafText(v) ?? JSON.stringify(v) ?? typeof v;
 	}
-	/** Gives each kind of value its own colour, so text, numbers and the rest tell apart at a glance. */
+	/** Gives each kind of value its own color, so text, numbers and the rest tell apart at a glance. */
 	function leafClass(v: unknown) {
 		if (typeof v === 'string' || v instanceof Date)
 			return 'au-outline-string string';

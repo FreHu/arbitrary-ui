@@ -34,7 +34,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - settings page: `SettingsPage.svelte` (the viewer's `DisplaySettingsFields`), shown over the main area while `Folders.settingsOpen`; anything shown closes it. the address names it `?settings`, so Back leaves it. the top bar's sliders button opens it too.
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
-- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centred`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in hints, labels, files beside the data).
+- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centered`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in hints, labels, files beside the data).
 - editor tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`. read-only shared labels: `SharedLabels.svelte`. the Hints tab with its reference: `HintsPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
 - labels files beside what's open, which one the Labels tab edits, what they word: `labels-files.svelte.ts` (`LabelsFiles`).
 - export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`, the ways in `export-as.ts`. the exporting itself: `Exporting` in `exporting.svelte.ts`, handed what shows by the page.
@@ -52,9 +52,9 @@ running + building: [docs/development.md](../../docs/development.md).
 **Editor (`src/web/editor/`)**
 
 - CodeMirror 6. component: `CodeEditor.svelte` (editors with one `share` key edit one text, each with its own undo).
-  - what every editor has, languages, colours from the page's roles: `codemirror.ts`. languages it colours: `languages.ts`. a CSV coloured by column, delimiter guessed as core's parser guesses it: `csv-language.ts`.
+  - what every editor has, languages, colors from the page's roles: `codemirror.ts`. languages it colors: `languages.ts`. a CSV colored by column, delimiter guessed as core's parser guesses it: `csv-language.ts`.
   - JSON problems, hints-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
-  - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks, no bracket matching - colouring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s), matching scans a long line whole on each keystroke (20 MB: 118 ms).
+  - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks, no bracket matching - coloring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s), matching scans a long line whole on each keystroke (20 MB: 118 ms).
   - formats JSON only: the CSS tab has no Format button.
   - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in Hints, Labels + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
 
@@ -68,8 +68,8 @@ running + building: [docs/development.md](../../docs/development.md).
 
 **Site pages (`src/routes/`)**
 
-- landing: `+page.svelte` + `Demo.svelte` (live viewer demos) + `live-log.ts` (made-up growing log). `FileBar.svelte`: the bar over a live viewer, its file name and Show the file; `CrossFade.svelte` fades between that page and the file; `CodeText.svelte` colours a file by its language. `json-tokens.ts` colours its JSON. its preview image: `scripts/og-image.ts` (repo root).
-  - the descent: `FileHouse.svelte` (opening drawing), `Descent.svelte` (one record down six circles of a mangled export, the sixth an email with the other five attached as one Markdown note), `CirclesNote.svelte` (the real viewer reading that note, its hints making cards, before the slogan), `descent.ts` (computes each circle: real escaping, cut, base64, the note and its hints). paper + ink colours: `house.css`, imported by the landing page alone.
+- landing: `+page.svelte` + `Demo.svelte` (live viewer demos) + `live-log.ts` (made-up growing log). `FileBar.svelte`: the bar over a live viewer, its file name and Show the file; `CrossFade.svelte` fades between that page and the file; `CodeText.svelte` colors a file by its language. `json-tokens.ts` colors its JSON. its preview image: `scripts/og-image.ts` (repo root).
+  - the descent: `FileHouse.svelte` (opening drawing), `Descent.svelte` (one record down six circles of a mangled export, the sixth an email with the other five attached as one Markdown note), `CirclesNote.svelte` (the real viewer reading that note, its hints making cards, before the slogan), `descent.ts` (computes each circle: real escaping, cut, base64, the note and its hints). paper + ink colors: `house.css`, imported by the landing page alone.
 - business: `business/+page.svelte`. shared: `SiteHeader.svelte`, `SiteFooter.svelte`, `PageMeta.svelte` (title + previews), `Prose.svelte`, `ContactLink.svelte`, `site.css`.
 - pages search engines should find: `site.ts` (`publicPages`, read by `routes/sitemap.xml/+server.ts`). robots file: `routes/robots.txt/+server.ts`. page is public only when its `+page.ts` sets both `ssr` + `prerender`.
 - page-wide setup: `+layout.ts` (server rendering off, installs shipped plugins), `+layout.svelte` (stylesheets).
@@ -82,7 +82,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - `download.ts` fetches built files + saves a page.
   - `runtime-files.ts` names them for the build, the app, the size check.
   - `static/export/` = build output, gitignored.
-- `vite.config.ts`: plugins (licences, freeze sink, icons), CSP, port 5317.
+- `vite.config.ts`: plugins (licenses, freeze sink, icons), CSP, port 5317.
 
 ## Rules here
 

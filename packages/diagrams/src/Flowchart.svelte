@@ -13,7 +13,7 @@
 	import TextLines from './TextLines.svelte';
 
 	/**
-	 * Draws a flowchart in the viewer's colours: dagre places it, SVG draws it, the page's font
+	 * Draws a flowchart in the viewer's colors: dagre places it, SVG draws it, the page's font
 	 * sizes its text. Its words stay text, for search and copying. Right-click to lay it out
 	 * another way, show its code, or take it along as SVG.
 	 */
@@ -93,7 +93,7 @@
 		];
 	}
 
-	/** Returns the outline of a node's shape, around its centre. */
+	/** Returns the outline of a node's shape, around its center. */
 	function outline(n: PlacedNode): string {
 		const w = n.width / 2;
 		const h = n.height / 2;

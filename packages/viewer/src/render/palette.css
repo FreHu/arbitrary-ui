@@ -1,6 +1,6 @@
 /* Reference categorical palette for charts, fixed order; validated adjacent + wrap-around pairs on
    this app's zinc-50 / zinc-950 surfaces. "Other" grays validated against slots 7 and 1.
-   The colour scales' blue and red too. On :root, so a theme sets them once on the preview's
+   The color scales' blue and red too. On :root, so a theme sets them once on the preview's
    root and every chart and table inside picks them up. The charts import this file themselves,
    so it may reach the page before layout.css: it states the layer order too. */
 @layer reset, base, components;

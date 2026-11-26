@@ -99,7 +99,7 @@
 	const base = $derived(Math.min(hi, Math.max(lo, 0)));
 
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
-	const lineColour = (k: number) => overlayFill(k, stack.series.length);
+	const lineColor = (k: number) => overlayFill(k, stack.series.length);
 
 	/** Sets the room between a bar's parts, its rounded end, between bars side by side. */
 	const PART_GAP = 2;
@@ -318,10 +318,10 @@
 		{#if several || lines.length}
 			<ChartLegend
 				items={[
-					...stack.series.map((s, j) => ({ label: s.label, colour: fill(j) })),
+					...stack.series.map((s, j) => ({ label: s.label, color: fill(j) })),
 					...lines.map((l, k) => ({
 						label: l.label,
-						colour: lineColour(k),
+						color: lineColor(k),
 						shape: 'line' as const
 					}))
 				]}
@@ -518,7 +518,7 @@
 							<polyline
 								points={linePoints(l)}
 								fill="none"
-								stroke={lineColour(k)}
+								stroke={lineColor(k)}
 								stroke-width={STROKE}
 								stroke-linejoin="round"
 								stroke-linecap="round"
@@ -534,7 +534,7 @@
 										cx={p.x}
 										cy={p.y}
 										r="4"
-										fill={lineColour(k)}
+										fill={lineColor(k)}
 									/>
 								{/if}
 							{/each}
@@ -593,7 +593,7 @@
 						<div class="tip-line tip-key">
 							<span
 								class="swatch line"
-								style:background={lineColour(k)}
+								style:background={lineColor(k)}
 							></span>
 							{l.label} · {format(l.values[active.bar])}
 						</div>

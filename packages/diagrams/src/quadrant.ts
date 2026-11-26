@@ -13,7 +13,7 @@ export interface Quadrant {
 	points: { label: string; x: number; y: number }[];
 }
 
-/** Matches the styling the viewer's colours replace. */
+/** Matches the styling the viewer's colors replace. */
 const IGNORED = /^classDef\b/;
 /** Matches an axis: `x-axis Low --> High`, or its low end alone. */
 const AXIS = /^([xy])-axis\s+(.*?)(?:\s*-->\s*(.*))?$/;

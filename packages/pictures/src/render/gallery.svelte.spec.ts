@@ -9,11 +9,11 @@ import { withExif, type ExifFacts } from '../infer/exif-testing';
 
 withPlugin(pictures);
 
-/** Builds a small JPEG of one colour, with EXIF saying what the camera would. */
-async function jpeg(colour: string, facts: ExifFacts = {}): Promise<Blob> {
+/** Builds a small JPEG of one color, with EXIF saying what the camera would. */
+async function jpeg(color: string, facts: ExifFacts = {}): Promise<Blob> {
 	const canvas = new OffscreenCanvas(48, 36);
 	const g = canvas.getContext('2d')!;
-	g.fillStyle = colour;
+	g.fillStyle = color;
 	g.fillRect(0, 0, 48, 36);
 	const plain = await canvas.convertToBlob({ type: 'image/jpeg' });
 	const bytes = withExif(new Uint8Array(await plain.arrayBuffer()), facts);

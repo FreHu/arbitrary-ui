@@ -271,11 +271,11 @@ describe('Mermaid diagrams', () => {
 		const title = page.getByText('Ideas to sort');
 		await expect.element(title).toBeVisible();
 		const figure = title.element().closest<HTMLElement>('figure.au-scatter')!;
-		const centre = (e: Element) => {
+		const center = (e: Element) => {
 			const r = e.getBoundingClientRect();
 			return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 		};
-		const quarters = [...figure.querySelectorAll('rect.quarter')].map(centre);
+		const quarters = [...figure.querySelectorAll('rect.quarter')].map(center);
 		const names = [...figure.querySelectorAll('.au-quadrant')];
 		expect(names.map((n) => n.textContent?.trim())).toEqual([
 			'Build now',
@@ -286,7 +286,7 @@ describe('Mermaid diagrams', () => {
 		// Drawn top left, top right, bottom left, bottom right; named top right first, as Mermaid counts.
 		const order = [1, 0, 2, 3];
 		for (const [q, name] of names.entries()) {
-			const at = centre(name);
+			const at = center(name);
 			const quarter = quarters[order[q]];
 			expect(Math.abs(at.x - quarter.x)).toBeLessThan(2);
 			expect(Math.abs(at.y - quarter.y)).toBeLessThan(4);

@@ -119,7 +119,7 @@ export interface Formatted {
 	local?: string;
 	/**
 	 * Holds code as a block (`kind: 'code'`): the language it lays out (CSS, SQL…), the language its file or hints name
-	 * (`ts`), which colours it where a grammar has it, and "CSS · 6 KB" to label it.
+	 * (`ts`), which colors it where a grammar has it, and "CSS · 6 KB" to label it.
 	 */
 	code?: { lang?: CodeLang; language?: string; caption: string };
 	/** Holds an accessibility tree (`kind: 'aria'`): its nodes, "ARIA · 34 nodes", and its headings. */
@@ -324,7 +324,7 @@ const GROUPED_NUMBER =
 	/^-?\d{1,3}(?:[,.]\d{3}){2,}(?:[.,]\d+)?$|^-?\d{1,3}(?:[,.]\d{3})+(?:[.,]\d+)$/;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
-/** Matches colours: `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
+/** Matches colors: `#f80`, `#ff8800cc`, `rgb(255 136 0)`, `hsl(32, 100%, 50%)`, `oklch(0.75 0.18 60 / 50%)`. */
 const COLOR_RE = (() => {
 	const hex = '#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})';
 	const n = '[-+]?[\\d.]+(?:e-?\\d+)?(?:%|deg|turn|rad|grad)?';
@@ -332,8 +332,8 @@ const COLOR_RE = (() => {
 	return new RegExp(`^(?:${hex}|${fn})$`, 'i');
 })();
 /**
- * `#1201` is a colour by syntax but an order or ticket number by habit: a hex of digits alone is
- * a colour only under a key that says so.
+ * `#1201` is a color by syntax but an order or ticket number by habit: a hex of digits alone is
+ * a color only under a key that says so.
  */
 const DIGITS_HEX = /^#\d+$/;
 const COLOR_WORDS = new Set([
@@ -461,7 +461,7 @@ export function formatValue(
 	const words = key
 		? keyWords(key.includes(':') ? key.replace(/:(sum|count)$/, '') : key)
 		: [];
-	// A price or amount keeps the data's digits; a change is signed and coloured; -0 is 0.
+	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
 	const digits = digitsFor(hint, words, parent, zeroed);
 	const shown = digits === undefined ? hint : { ...hint, decimals: digits };

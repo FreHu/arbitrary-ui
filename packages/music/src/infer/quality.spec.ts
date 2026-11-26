@@ -48,7 +48,7 @@ function content(
 	return out;
 }
 
-function analyse(
+function analyze(
 	samples: Float32Array,
 	rate: number,
 	bitDepth?: number,
@@ -78,11 +78,11 @@ const headline = (format: SoundFormat, a: QualityAnalysis) =>
 
 describe('QualityMeter and verdict', () => {
 	// Lossy content cut at 16 kHz, and a second of mono to the top: each made once.
-	const cutAt16k = analyse(content(44100, 2, 16000), 44100);
+	const cutAt16k = analyze(content(44100, 2, 16000), 44100);
 	const mono = content(44100, 1, 21900);
 
 	it('finds no wall in a lossless file whose content runs to the top', () => {
-		const a = analyse(content(44100, 2, 21900), 44100);
+		const a = analyze(content(44100, 2, 21900), 44100);
 		expect(a.wall).toBeUndefined();
 		expect(a.topHz).toBeGreaterThan(21500);
 		expect(verdict(FLAC, a)).toEqual({
@@ -94,7 +94,7 @@ describe('QualityMeter and verdict', () => {
 	it('finds the wall of a lossless file made from a lossy one', () => {
 		for (const [top, a] of [
 			[16000, cutAt16k],
-			[20000, analyse(content(44100, 2, 20000), 44100)]
+			[20000, analyze(content(44100, 2, 20000), 44100)]
 		] as const) {
 			expect(Math.abs(a.wall!.hz - top)).toBeLessThan(150);
 			expect(verdict(FLAC, a).level).toBe('bad');
@@ -103,16 +103,16 @@ describe('QualityMeter and verdict', () => {
 	});
 
 	it('tells a hi-res file made from a 44.1 kHz one', () => {
-		const a = analyse(content(96000, 2, 21900), 96000);
+		const a = analyze(content(96000, 2, 21900), 96000);
 		expect(headline(FLAC, a)).toMatchObject({ kind: 'upsampled', from: 44100 });
 	});
 
 	it("takes a lossy file's own lowpass as what it claims", () => {
 		expect(
-			headline(mp3(320), analyse(content(44100, 2, 20200), 44100)).kind
+			headline(mp3(320), analyze(content(44100, 2, 20200), 44100)).kind
 		).toBe('lossy');
 		expect(
-			headline(mp3(128), analyse(content(44100, 2, 16600), 44100)).kind
+			headline(mp3(128), analyze(content(44100, 2, 16600), 44100)).kind
 		).toBe('lossy');
 	});
 
@@ -120,7 +120,7 @@ describe('QualityMeter and verdict', () => {
 		// Its wall far below what 320 kbps keeps.
 		expect(headline(mp3(320), cutAt16k).kind).toBe('reencoded');
 		// An earlier copy's wall, with that copy's noise above it, which this encoder kept.
-		const passed = analyse(
+		const passed = analyze(
 			content(44100, 2, 20000, { db: -20, to: 21900 }),
 			44100
 		);
@@ -130,8 +130,8 @@ describe('QualityMeter and verdict', () => {
 
 	it('reads the same fed in chunks as whole', () => {
 		const s = content(44100, 2, 18000);
-		const whole = analyse(s, 44100);
-		const chunked = analyse(s, 44100, undefined, 10007);
+		const whole = analyze(s, 44100);
+		const chunked = analyze(s, 44100, undefined, 10007);
 		expect(chunked.image).toEqual(whole.image);
 		expect(chunked.spectrum).toEqual(whole.spectrum);
 		expect(chunked.wall).toEqual(whole.wall);
@@ -145,12 +145,12 @@ describe('QualityMeter and verdict', () => {
 				const n = q(v);
 				return n < 0 ? n / 8388608 : n / 8388607;
 			});
-		const real = analyse(
+		const real = analyze(
 			as24((v) => Math.round(v * 8388607)),
 			44100,
 			24
 		);
-		const padded = analyse(
+		const padded = analyze(
 			as24((v) => Math.round(v * 32767) * 256),
 			44100,
 			24
@@ -168,7 +168,7 @@ describe('QualityMeter and verdict', () => {
 		s.fill(1, 5000, 5005);
 		s.fill(-1, 9000, 9003);
 		s.set([1.01, 1.02, 1.015, 1.03], 12000);
-		const a = analyse(s, 44100);
+		const a = analyze(s, 44100);
 		expect(a.clips).toBe(2);
 		expect(verdict(FLAC, a).findings.at(-1)).toEqual({
 			kind: 'clipped',

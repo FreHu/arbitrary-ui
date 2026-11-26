@@ -17,7 +17,7 @@ const thread = {
 
 describe('graphs as graph tools write them', () => {
 	it.each([
-		// file, where the graph is in it, nodes, edges, placed, coloured by
+		// file, where the graph is in it, nodes, edges, placed, colored by
 		['graphs/character-network', '', 52, 99, false, 'group'],
 		['graphs/volunteer-network', '', 30, 63, false, 'club'],
 		['graphs/metro-map', 'elements', 46, 45, true, undefined],
@@ -32,7 +32,7 @@ describe('graphs as graph tools write them', () => {
 			groupBy
 		]);
 	});
-	it('Cytoscape\'s flat element list, its `group: "nodes"` not taken for a colour', () => {
+	it('Cytoscape\'s flat element list, its `group: "nodes"` not taken for a color', () => {
 		const element = {
 			removed: false,
 			selected: false,

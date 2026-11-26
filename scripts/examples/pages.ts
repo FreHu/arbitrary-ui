@@ -85,7 +85,7 @@ There is no server. Files you open are read and saved by your browser, on your o
 
 ## Values read by their names
 
-The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: \`placedAt\` is a date, \`total\` an amount in the \`currency\` beside it, \`deliveryTime\` a duration, \`brandColor\` a colour, \`tags\` a few labels.`,
+The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: \`placedAt\` is a date, \`total\` an amount in the \`currency\` beside it, \`deliveryTime\` a duration, \`brandColor\` a color, \`tags\` a few labels.`,
 		json(
 			{
 				orderNumber: 'ORD-202600042',
@@ -123,7 +123,7 @@ Names only go so far. These are a night's jobs as a scheduler logs them. \`durat
 
 ## Tables
 
-A list of objects that share their fields is a table. Click a heading to sort, click it again to reverse. Right-click one for its menu: filter, group, totals, colour scales, pinning. The magnifier above the table searches every column.`,
+A list of objects that share their fields is a table. Click a heading to sort, click it again to reverse. Right-click one for its menu: filter, group, totals, color scales, pinning. The magnifier above the table searches every column.`,
 		json(
 			orders(6).map((o) => ({
 				orderNumber: o.orderNumber,
@@ -245,7 +245,7 @@ The same sales grouped by their date. A date column groups by a stretch of time,
 
 ## One number against another
 
-Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, coloured by city, with how closely the two move together.`,
+Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, colored by city, with how closely the two move together.`,
 		{
 			...flatsCsv,
 			name: 'flats',
@@ -257,12 +257,12 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 				}
 			}
 		},
-		`To draw one yourself: right-click the heading of the number that goes across (Area), **Scatter** in the menu's first row. The vertical axis starts as the next number column, here Price; the drop-down beside the chart's title picks another, and the one beside it a column to colour by (City).
+		`To draw one yourself: right-click the heading of the number that goes across (Area), **Scatter** in the menu's first row. The vertical axis starts as the next number column, here Price; the drop-down beside the chart's title picks another, and the one beside it a column to color by (City).
 
 ## From a column's menu
 
 - **Histogram**: how a number column's values spread, in bands.
-- **Colour**: **Shade** behind each number, a **Bar** for its size, or **± around 0** for a change, one colour below zero and another above.
+- **Color**: **Shade** behind each number, a **Bar** for its size, or **± around 0** for a change, one color below zero and another above.
 - **Total**: a sum, an average, a count or the largest, in the footer row.
 
 ## For an agent
@@ -580,7 +580,7 @@ Data rarely says what its values are. A number may be a date, a size or a price;
 
 ## A record
 
-One user's profile. The avatar shows, the home page and e-mail are links, the address opens on a map, \`lastLoginAt\` is a moment though it is a plain number, and the colour is a swatch.`,
+One user's profile. The avatar shows, the home page and e-mail are links, the address opens on a map, \`lastLoginAt\` is a moment though it is a plain number, and the color is a swatch.`,
 		json(USER_PROFILE, 'profile'),
 		`## Numbers in disguise
 
@@ -594,7 +594,7 @@ Milliseconds since 1970 under a key that says so, durations, sizes, IDs, a pair 
 		},
 		`## Strings that hold something else
 
-A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, a picture in base64 or a data address shows, and CSS, SQL and HTML are coloured as code.`,
+A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, a picture in base64 or a data address shows, and CSS, SQL and HTML are colored as code.`,
 		json(stringsWithContent(), 'strings'),
 		`A webhook log stores each payload as a string of JSON. It opens in place, as the object it is.`,
 		json(JSON_IN_A_STRING, 'json-in-strings'),

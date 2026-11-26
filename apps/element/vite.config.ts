@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { appPlugins, iifeBundle } from '../../scripts/vite-common.ts';
 
 /**
- * Inlines the palette: the charts import palette.css for its colours, which a page build emits as a file of its own:
+ * Inlines the palette: the charts import palette.css for its colors, which a page build emits as a file of its own:
  * element.css holds it already, inside the shadow root, where a stylesheet beside the script
  * wouldn't reach.
  */

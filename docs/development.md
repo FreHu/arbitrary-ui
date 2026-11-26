@@ -40,7 +40,7 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 `packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) against WCAG 2.2 A and AA. It checks every example, in light and dark. It also checks what a reader opens: menus, dialogs, the searches and the outline.
 
 - A violation fails the spec unless its `KNOWN` list names it, with the reason it is still open.
-- Colour contrast is not failed. It is reported in the test's annotations (`--reporter=verbose`).
+- Color contrast is not failed. It is reported in the test's annotations (`--reporter=verbose`).
 
 The keyboard flows are in `packages/viewer/src/render/keyboard.svelte.spec.ts`. Each one closes with focus back where it was. They cover:
 
@@ -258,7 +258,7 @@ npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitr
 code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
-`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the pictures in `media/`, the root's changelog and licence (copied in by `npm run package`, so vsce finds the licence its `license` field names) and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
+`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the pictures in `media/`, the root's changelog and license (copied in by `npm run package`, so vsce finds the license its `license` field names) and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
 
 ### UI tests
 
@@ -274,7 +274,7 @@ They check that the extension works as the web app does, with VS Code in place o
 - The cursor and Alt+click point between editor and preview.
 - Files picked, or a folder, combine into one comparison.
 
-The viewer's own behaviour, such as sorting, filtering and formats, is the component specs' job, not theirs.
+The viewer's own behavior, such as sorting, filtering and formats, is the component specs' job, not theirs.
 
 The first run downloads a pinned VS Code into `.vscode-test/`. Every session is recorded to `screenshots/vscode-ui-tests/<session>.webm`. A failing test also leaves `<test>.failed.png` there.
 

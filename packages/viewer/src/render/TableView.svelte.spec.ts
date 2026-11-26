@@ -196,7 +196,7 @@ describe('paging', () => {
 });
 
 describe('hovering', () => {
-	it('tints the cell under the pointer, over its colour scale', async () => {
+	it('tints the cell under the pointer, over its color scale', async () => {
 		await show(
 			[
 				{ name: 'a', n: 1 },
@@ -802,7 +802,7 @@ describe('value strips', () => {
 	const labels = (key: string) =>
 		strip(key, '.segment').map((s) => s.getAttribute('aria-label'));
 
-	it('values shown as chips keep their chip’s colour beside an empty cell', async () => {
+	it('values shown as chips keep their chip’s color beside an empty cell', async () => {
 		const types = ['md', 'json', 'yaml', ''];
 		await show(
 			Array.from({ length: 24 }, (_, i) => ({
@@ -866,13 +866,13 @@ describe('value strips', () => {
 		await page.getByRole('button', { name: 'Filter Amount' }).click();
 		expect(document.querySelector('.au-filter .range-bars')).toBeNull();
 		await userEvent.keyboard('{Escape}');
-		// Each status in its chip's colour, not a palette slot.
-		const colour = (value: string) =>
+		// Each status in its chip's color, not a palette slot.
+		const color = (value: string) =>
 			strip('status', '.segment').find((s) =>
 				s.getAttribute('aria-label')?.startsWith(`${value} ·`)
 			)?.style.backgroundColor;
-		expect(colour('cancelled')).toBe('var(--color-bad)');
-		expect(colour('pending')).toBe('var(--color-warn)');
+		expect(color('cancelled')).toBe('var(--color-bad)');
+		expect(color('pending')).toBe('var(--color-warn)');
 		const first = labels('status')[0]!;
 		const value = first.split(' · ')[0];
 		strip('status', '.segment')[0].click();
@@ -1288,7 +1288,7 @@ describe('orders with exchange rates', () => {
 	});
 
 	// The menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
-	it('a money column’s menu with a rate field: colour, conversion, totals', async () => {
+	it('a money column’s menu with a rate field: color, conversion, totals', async () => {
 		expect(await openMenu('Amount')).toMatchSnapshot();
 		await closeMenu();
 	});

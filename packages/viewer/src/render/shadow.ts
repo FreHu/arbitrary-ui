@@ -33,7 +33,7 @@ export const styleParent = (node: Node): ParentNode =>
 
 /**
  * Finds where an element shown over the page for `node` goes (a maximized table): the page's body, or
- * inside a shadow root the element carrying its colour scheme, so the theme still reaches it.
+ * inside a shadow root the element carrying its color scheme, so the theme still reaches it.
  */
 export function overlayParent(node: Element): ParentNode {
 	const shadow = shadowOf(node);

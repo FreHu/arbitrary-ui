@@ -38,7 +38,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
   - `vite.config.ts` writes `build/webview/`.
   - `.vscodeignore` decides what VSIX holds.
 - Words shown by host (`vscode.l10n.t(...)`): `l10n/bundle.l10n*.json`, one bundle per language. Words inside webview come from core's catalogs, as in every host.
-- Marketplace changelog + licence = root `CHANGELOG.md` + `LICENSE.md`, copied in by `npm run package` (gitignored here). `license` field is the SPDX expression; vsce looks for `LICENSE.md` beside `package.json`.
+- Marketplace changelog + license = root `CHANGELOG.md` + `LICENSE.md`, copied in by `npm run package` (gitignored here). `license` field is the SPDX expression; vsce looks for `LICENSE.md` beside `package.json`.
 
 ## Rules here
 
@@ -70,7 +70,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
   - `web-media.uitest.ts` needs network.
 - `ui-tests/harness.ts` starts pinned VS Code (downloaded into `.vscode-test/` on first run; `UI_VSCODE_VERSION` tries another) with fresh profile + extension from `build/`, on a folder of copies of:
   - examples (`example('tables')`, `musicExample`)
-  - `ui-tests/fixtures/` (`fixture('markdown-folder')`, a made-up markdown project with its own licence)
+  - `ui-tests/fixtures/` (`fixture('markdown-folder')`, a made-up markdown project with its own license)
   - files a test writes
   - VS Code takes ~5 s to start -> most tests share one per file: `session(name, opts)` called in a `describe` starts it before first test, closes it after last. Each test runs its body through `session.run(testName, body)`.
     - between tests window is reset: editors closed, unsaved ones dropped, notifications cleared, Explorer folded.

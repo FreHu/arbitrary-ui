@@ -670,7 +670,7 @@ describe('formatValue strings', () => {
 		['x', 'rgba(255,136,0,.5)', 'color'],
 		['x', 'hsl(32deg 100% 50% / 50%)', 'color'],
 		['x', 'oklch(0.75 0.18 60)', 'color'],
-		// A hash and digits is an order or ticket number, unless the key says colour.
+		// A hash and digits is an order or ticket number, unless the key says color.
 		['order', '#1201', 'text'],
 		['x', '#123', 'text'],
 		['background', '#111', 'color'],
@@ -1193,7 +1193,7 @@ describe('table ops', () => {
 		expect(keysOf(filterRows(people, ['name'], 'ŽOFIE'))).toEqual([0, 1]);
 		expect(keysOf(filterRows(people, ['name'], 'jurgen strasse'))).toEqual([2]);
 	});
-	it('numeric range and position for colour scales', () => {
+	it('numeric range and position for color scales', () => {
 		const range = numericRange(rows, 'n');
 		expect(range).toEqual({ min: 2, max: 1000 });
 		expect(rangePosition(2, range)).toBe(0);

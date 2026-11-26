@@ -87,7 +87,7 @@
 			lead: 'Checked by tests, not by hand once.',
 			points: [
 				'Every example, in light and dark, and every menu, dialog and search a reader opens, is checked against WCAG 2.2 A and AA with axe.',
-				'A colour-blind safe theme meets WCAG 2.2 AA contrast for text and for every mark that carries meaning. Good and bad stay apart for readers who can’t tell red from green.',
+				'A color-blind safe theme meets WCAG 2.2 AA contrast for text and for every mark that carries meaning. Good and bad stay apart for readers who can’t tell red from green.',
 				'User-defined themes are easy to add to adapt to your company branding or a specific accessibility need. They can sit beside the data or be bundled in your self-hosted build.',
 				'Seamless keyboard navigation.',
 				'Screen-reader friendly.'

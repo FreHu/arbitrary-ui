@@ -26,7 +26,7 @@ describe('units a key ends in', () => {
 		expect(fmt('c', 3).text).toBe('3');
 	});
 	it('a one-letter unit only after a word for what it measures', () => {
-		// Millions, a colour channel, minutes: not metres or grams.
+		// Millions, a color channel, minutes: not metres or grams.
 		expect(fmt('populationM', 8.4).text).toBe('8.4');
 		expect(fmt('colorG', 128).text).toBe('128');
 		expect(fmt('delayM', 5).text).toBe('5');

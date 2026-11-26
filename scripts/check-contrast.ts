@@ -1,9 +1,9 @@
 /**
  * Checks WCAG text contrast in both themes: loads examples, and for every element with text of its
- * own measures its colour against the background actually behind it (translucent layers
+ * own measures its color against the background actually behind it (translucent layers
  * composited), then lists the pairs under 4.5:1 (3:1 for large or bold text) with a sample.
  * Covers the page, open sections, a column's context menu and its filter popup.
- * Background images (row washes, colour scales) are not composited; check those cells by eye.
+ * Background images (row washes, color scales) are not composited; check those cells by eye.
  * Each place with a failure is screenshotted, the failing text outlined, into
  * screenshots/contrast/<theme>-<place>.png.
  *
@@ -53,7 +53,7 @@ function measure({
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 1;
 	const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-	/** Turns any CSS colour (oklch, color-mix…) into sRGB 0–255 and alpha, by painting it. */
+	/** Turns any CSS color (oklch, color-mix…) into sRGB 0–255 and alpha, by painting it. */
 	const rgba = (c: string): number[] => {
 		ctx.clearRect(0, 0, 1, 1);
 		ctx.fillStyle = '#000';
@@ -212,7 +212,7 @@ const all = await withBrowser(async (browser) => {
 	return all;
 });
 
-// Groups the findings into one line per theme, colour pair and class, worst first.
+// Groups the findings into one line per theme, color pair and class, worst first.
 const groups = new Map<string, Finding & { count: number }>();
 for (const f of all) {
 	const key = `${f.theme} ${f.fg} ${f.bg} ${f.cls}`;

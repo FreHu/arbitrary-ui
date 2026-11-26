@@ -12,7 +12,7 @@
 		onseek
 	}: {
 		peaks: Peaks;
-		/** Holds 0…1 of the way through; that part draws in the played colour. */
+		/** Holds 0…1 of the way through; that part draws in the played color. */
 		progress?: number;
 		/** Holds 0…1 places to tick along the bottom: where lyric lines start. */
 		marks?: number[];

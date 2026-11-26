@@ -182,11 +182,11 @@
 		if (hint?.ellipsis === 'end') return 0;
 		return middleTail(f.text, hint?.ellipsis === 'middle');
 	});
-	/** Holds code in the string, laid out and coloured: escaped HTML, built only once it's shown. */
+	/** Holds code in the string, laid out and colored: escaped HTML, built only once it's shown. */
 	const codeHtml = $derived.by(() => {
 		if (f.kind !== 'code' || !f.code || !(showFull || codeOpen)) return '';
 		const lang = f.code.lang;
-		// A language it doesn't lay out (a TypeScript file's): as written, coloured by its grammar.
+		// A language it doesn't lay out (a TypeScript file's): as written, colored by its grammar.
 		if (!lang)
 			return markHiddenHtml(
 				(f.code.language && syntaxHtml(f.text, f.code.language))
@@ -470,7 +470,7 @@
 			{#if badge}
 				<div class="encoding-row">
 					<!-- The badge shows the value as the file writes it, and hides it again. A span acting
-					     as the button: a <button> centres its content its own way, which moves the pill
+					     as the button: a <button> centers its content its own way, which moves the pill
 					     off the line the badge's own rules align it to. -->
 					<span
 						class="badge encoding raw-toggle info kind"

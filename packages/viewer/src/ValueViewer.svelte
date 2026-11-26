@@ -85,7 +85,7 @@
 		text?: DocumentText;
 		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
-		/** Points to the element carrying the colour scheme and fonts (`data-theme`); unset, the page's html. */
+		/** Points to the element carrying the color scheme and fonts (`data-theme`); unset, the page's html. */
 		scheme?: HTMLElement;
 		/** Receives what the reader changed in the tables against the hints, each time it changes (see Preview). */
 		onviewedits?: (edits: HintEdit[]) => void;

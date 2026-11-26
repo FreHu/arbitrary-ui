@@ -101,7 +101,7 @@ export function fileKeys(names: string[]): string[] {
 const indent = (text: string, by: string) =>
 	text.trim().replace(/\n/g, `\n${by}`);
 
-/** Tells whether a plugin's text file (lyrics) is read as its text, for the plugin's value kinds to recognise. */
+/** Tells whether a plugin's text file (lyrics) is read as its text, for the plugin's value kinds to recognize. */
 function isTextType(name: string) {
 	const type = fileTypeOf(name);
 	return !!type && !type.document;

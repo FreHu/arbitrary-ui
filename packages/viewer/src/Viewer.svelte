@@ -61,7 +61,7 @@
 		 * the format the text was read as. A new place in the same value doesn't flash it again.
 		 */
 		revealAt?: { offset: number; seq: number };
-		/** Points to the element carrying the colour scheme and fonts; unset, the page's html (see ValueViewer). */
+		/** Points to the element carrying the color scheme and fonts; unset, the page's html (see ValueViewer). */
 		scheme?: HTMLElement;
 	} = $props();
 

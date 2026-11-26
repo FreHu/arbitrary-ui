@@ -158,7 +158,7 @@ function parseAny(
 			csvProblems: { asText: asTextReason(text) }
 		};
 	}
-	// A plugin's text file: its text, for the plugin's own value kinds to recognise.
+	// A plugin's text file: its text, for the plugin's own value kinds to recognize.
 	const type = name ? fileTypeOf(name) : undefined;
 	if (type && !type.document) return { value: text };
 	// Source code: its text, which shows as code; read as data, YAML would make fields of it.

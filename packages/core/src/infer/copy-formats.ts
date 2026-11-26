@@ -165,7 +165,7 @@ function numericColumns(
 
 /**
  * Writes an HTML table with inline styles only: a pasted table takes no stylesheet along, and no
- * theme colour either, so it reads on whatever page it lands on. Line breaks in a cell stay breaks.
+ * theme color either, so it reads on whatever page it lands on. Line breaks in a cell stay breaks.
  *
  * Email and documents show each cell's text. Excel and Sheets take a cell's value instead, where it
  * has one: Excel reads its marks only inside its own namespace, Sheets only inside its origin tag, so

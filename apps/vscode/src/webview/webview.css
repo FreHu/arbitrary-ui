@@ -23,7 +23,7 @@
    ends short of the two buttons. */
 body:has(.au-markdown-doc > details.au-contents:first-child) {
 	--au-viewer-height: 100vh;
-	/* A strip across the top in the page's colour, so the text scrolls under it, not between. */
+	/* A strip across the top in the page's color, so the text scrolls under it, not between. */
 	& .webview-top-line {
 		--toolbar-height: 1.625rem;
 		position: fixed;

@@ -25,7 +25,7 @@ export interface StripShare extends ValueCount {
 export type ValueStrip =
 	| {
 			kind: 'shares';
-			/** Lists the values with a colour of their own, most common first. */
+			/** Lists the values with a color of their own, most common first. */
 			shares: StripShare[];
 			/** Holds the values folded into one neutral segment: how many, and their rows. */
 			rest?: { values: number; count: number; kept: number };

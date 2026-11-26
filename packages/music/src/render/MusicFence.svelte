@@ -198,7 +198,7 @@
 			gap: 0.5rem;
 			margin-block: 0.5rem;
 		}
-		/* Centres the cover and one column in the text: the player, its picture and the lyrics all
+		/* Centers the cover and one column in the text: the player, its picture and the lyrics all
 		   as wide as it, so they line up. Shrunk to fit instead, the picture would shrink too. */
 		.song {
 			display: flex;

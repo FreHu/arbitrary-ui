@@ -17,7 +17,7 @@ export const ENUM_MIN_STRINGS = 50;
 /** Values that break a restriction, up to this share of those it covers, are exceptions. */
 export const EXCEPTION_SHARE = 0.001;
 
-/** Lists the formats JSON Schema defines that the detection recognises, by the kind it gives a value. */
+/** Lists the formats JSON Schema defines that the detection recognizes, by the kind it gives a value. */
 const FORMAT_OF_KIND: Record<string, (s: string) => string | undefined> = {
 	date: (s) => (s.length === 10 ? 'date' : 'date-time'),
 	email: () => 'email',

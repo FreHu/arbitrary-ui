@@ -36,7 +36,7 @@ export const PRICE_WORDS = new Set([
 	'settlement',
 	'vwap'
 ]);
-/** Lists keys that name a change: signed and coloured, unlike a price level. */
+/** Lists keys that name a change: signed and colored, unlike a price level. */
 export const CHANGE_WORDS = new Set([
 	'change',
 	'delta',

@@ -43,7 +43,7 @@ export async function decode(bytes: ArrayBuffer): Promise<AudioBuffer> {
 }
 
 /**
- * Draws a min/max column per pixel, the part before `progress` in the played colour. Colours come
+ * Draws a min/max column per pixel, the part before `progress` in the played color. Colors come
  * from the canvas's CSS: `color` for played, `--rest` for the rest.
  */
 export function drawPeaks(
@@ -100,7 +100,7 @@ export function audioContext(): AudioContext {
 	return shared;
 }
 
-/** Returns a spectrogram's colour for a level 0–1: magma-like on near-black, quiet dark, loud red, orange, pale yellow. */
+/** Returns a spectrogram's color for a level 0–1: magma-like on near-black, quiet dark, loud red, orange, pale yellow. */
 export function heat(v: number): [number, number, number] {
 	if (v < 0.02) return [16, 15, 12];
 	return [

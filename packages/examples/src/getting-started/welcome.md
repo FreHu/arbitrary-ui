@@ -24,7 +24,7 @@ There is no server. Files you open are read and saved by your browser, on your o
 
 ## Values read by their names
 
-The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: `placedAt` is a date, `total` an amount in the `currency` beside it, `deliveryTime` a duration, `brandColor` a colour, `tags` a few labels.
+The block below is one order as an online shop might store it, every value a plain string or number. Nobody said what any of them is. The page reads it from the names: `placedAt` is a date, `total` an amount in the `currency` beside it, `deliveryTime` a duration, `brandColor` a color, `tags` a few labels.
 
 ```json #order
 {
@@ -113,7 +113,7 @@ Hints like these, for what the data can't say, are the ones written by hand; the
 
 ## Tables
 
-A list of objects that share their fields is a table. Click a heading to sort, click it again to reverse. Right-click one for its menu: filter, group, totals, colour scales, pinning. The magnifier above the table searches every column.
+A list of objects that share their fields is a table. Click a heading to sort, click it again to reverse. Right-click one for its menu: filter, group, totals, color scales, pinning. The magnifier above the table searches every column.
 
 ```json #orders
 [

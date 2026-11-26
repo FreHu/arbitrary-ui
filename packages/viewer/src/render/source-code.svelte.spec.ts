@@ -145,7 +145,7 @@ describe('a table shown as code', () => {
 		]);
 	});
 
-	it('view json writes a YAML file’s list out as JSON, coloured, with Copy and no way to a table', async () => {
+	it('view json writes a YAML file’s list out as JSON, colored, with Copy and no way to a table', async () => {
 		await showText('orders:\n  - id: 1 # first\n', {
 			'$.orders': { view: 'json' }
 		});

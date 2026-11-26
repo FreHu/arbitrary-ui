@@ -41,12 +41,12 @@ describe('schemas and labels beside the data', () => {
 			'schemas/money.json':
 				'{ "title": "Amount due", "description": "In euros" }',
 			// folder-labels: in a folder of their own, as labels.json words every file below it
-			'labelled/labels.json':
+			'labeled/labels.json':
 				'{ "id": { "en": "Number" }, "city": { "en": "Town" }, "amount": { "en": "Sum" } }',
-			'labelled/2026/labels.json': '{ "id": { "en": "Order" } }',
-			'labelled/2026/sales.json':
+			'labeled/2026/labels.json': '{ "id": { "en": "Order" } }',
+			'labeled/2026/sales.json':
 				'[{ "id": 1, "city": "Brno", "amount": 3 }, { "id": 2, "city": "Ostrava", "amount": 5 }]',
-			'labelled/2026/sales.labels.json': '{ "amount": { "en": "Amount due" } }',
+			'labeled/2026/sales.labels.json': '{ "amount": { "en": "Amount due" } }',
 			// schema-from-data
 			'shipments.json': JSON.stringify(shipments, null, 1)
 		}
@@ -90,17 +90,17 @@ describe('schemas and labels beside the data', () => {
 
 	test("a folder's labels.json words the files below it, the nearest winning, under the file's own labels", () =>
 		vs.run('folder-labels', async ({ page, step, replaceText }) => {
-			await step('open labelled/2026/sales.json and its preview');
+			await step('open labeled/2026/sales.json and its preview');
 			await openFile(page, 'sales.json');
 			await clickOpenPreview(page);
 			const view = preview(page);
 
 			await step(
-				"its folder's labels.json over labelled/labels.json, its own sales.labels.json over both"
+				"its folder's labels.json over labeled/labels.json, its own sales.labels.json over both"
 			);
 			assert.deepEqual(await headings(view), ['Order', 'Town', 'Amount due']);
 
-			await step('edit labelled/labels.json: City becomes Place, save');
+			await step('edit labeled/labels.json: City becomes Place, save');
 			await page.locator('.editor-group-container').first().click();
 			await openFile(page, 'labels.json');
 			await replaceText('{ "city": { "en": "Place" } }');

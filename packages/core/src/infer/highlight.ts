@@ -12,7 +12,7 @@ import { escapeHtml } from './escape-html';
 import { own } from './record';
 
 /**
- * Colours code by what each piece is: a fenced block in markdown, a query in a string. The
+ * Colors code by what each piece is: a fenced block in markdown, a query in a string. The
  * grammars are speed-highlight's, run synchronously over the languages bundled here.
  */
 export type SyntaxKind =
@@ -34,7 +34,7 @@ export type SyntaxKind =
 export interface SyntaxToken {
 	text: string;
 	kind?: SyntaxKind;
-	/** Holds the JSON of a string literal of base64 JSON, indented and coloured, to show instead. */
+	/** Holds the JSON of a string literal of base64 JSON, indented and colored, to show instead. */
 	decoded?: SyntaxToken[];
 }
 
@@ -138,7 +138,7 @@ export function syntaxLanguage(name: string): string | undefined {
 		: undefined;
 }
 
-/** Splits code into coloured pieces; returns undefined for a language there's no grammar for. */
+/** Splits code into colored pieces; returns undefined for a language there's no grammar for. */
 export function syntaxTokens(
 	text: string,
 	language: string
@@ -201,15 +201,15 @@ const tokensHtml = (tokens: SyntaxToken[]): string =>
 		})
 		.join('');
 
-/** Past this, a span per coloured piece weighs the page down: the code shows uncoloured. */
-const MAX_COLOURED = 200_000;
+/** Past this, a span per colored piece weighs the page down: the code shows uncolored. */
+const MAX_COLORED = 200_000;
 
 /**
- * Turns code into HTML: its text escaped, each coloured piece in an `au-syntax-<kind>` span.
- * Undefined for a language without a grammar, or for code past `MAX_COLOURED`.
+ * Turns code into HTML: its text escaped, each colored piece in an `au-syntax-<kind>` span.
+ * Undefined for a language without a grammar, or for code past `MAX_COLORED`.
  */
 export function syntaxHtml(text: string, language: string): string | undefined {
-	if (text.length > MAX_COLOURED) return undefined;
+	if (text.length > MAX_COLORED) return undefined;
 	const tokens = syntaxTokens(text, language);
 	return tokens && tokensHtml(tokens);
 }

@@ -1,4 +1,4 @@
-// Decides where each node of a graph is drawn, how big, in which colour slot.
+// Decides where each node of a graph is drawn, how big, in which color slot.
 import {
 	forceCenter,
 	forceLink,
@@ -44,7 +44,7 @@ export interface Placed {
 	degree: Int32Array;
 	/** Holds the rows through each node, when edges were merged from a table; the degree otherwise. */
 	weight: Float64Array;
-	/** Holds the colour slot per node: 0 … legend.length-1, legend.length for "Other", -1 when ungrouped. */
+	/** Holds the color slot per node: 0 … legend.length-1, legend.length for "Other", -1 when ungrouped. */
 	slot: Int8Array;
 	/** Holds the group in each slot, most frequent first, and how many nodes it has. */
 	legend: { group: string | number; count: number }[];
@@ -208,6 +208,6 @@ function layTree(graph: Graph, x: Float64Array, y: Float64Array): boolean {
 	return true;
 }
 
-/** Returns the colour property of a node in `slot` when `kept` groups have their own; an ungrouped node takes the first. */
-export const slotColour = (slot: number, kept: number) =>
+/** Returns the color property of a node in `slot` when `kept` groups have their own; an ungrouped node takes the first. */
+export const slotColor = (slot: number, kept: number) =>
 	seriesVar(Math.max(slot, 0), kept);

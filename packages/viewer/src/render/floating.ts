@@ -37,7 +37,7 @@ export function floating(
 		x: number;
 		y: number;
 		onclose: () => void;
-		/** Centres it on x, under what opened it, rather than starting at x; kept on the screen. */
+		/** Centers it on x, under what opened it, rather than starting at x; kept on the screen. */
 		centered?: boolean;
 		/** Holds the button that opened it: a tap there toggles it rather than counting as outside. */
 		anchor?: HTMLElement;

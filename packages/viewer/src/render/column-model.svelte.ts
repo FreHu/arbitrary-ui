@@ -131,7 +131,7 @@ export class ColumnModel {
 	userCardsPerRow = $state<number>();
 	/** Holds menu choices; `null` turns off an aggregate that came from a hint. */
 	readonly userAggregates = new SvelteMap<string, Aggregate | null>();
-	/** Holds colour scales from the menu; `null` turns off one a hint set. */
+	/** Holds color scales from the menu; `null` turns off one a hint set. */
 	readonly userScales = new SvelteMap<string, ColorScale | null>();
 	/**
 	 * Holds the data's own columns that few rows fill, hidden to start with (rareColumns); added ones
@@ -487,7 +487,7 @@ export class ColumnModel {
 			? (this.userScales.get(c) ?? undefined)
 			: this.columnHints.get(c)?.scale;
 
-	/** Gives a cell's colour by value (see scale.ts), for the cells of a column with a scale. */
+	/** Gives a cell's color by value (see scale.ts), for the cells of a column with a scale. */
 	cellScale = (
 		c: ColumnKey,
 		v: unknown,
@@ -676,7 +676,7 @@ export class ColumnModel {
 
 	kindOf = (c: ColumnKey): ColumnKind => this.#kinds.get(c) ?? 'other';
 
-	/** Decides, per shown column, whether it holds amounts: right-aligned, coloured, charted. */
+	/** Decides, per shown column, whether it holds amounts: right-aligned, colored, charted. */
 	readonly numeric = $derived(
 		this.columns.map((c) => {
 			const f = this.columnHints.get(c)?.format;
@@ -717,8 +717,8 @@ export class ColumnModel {
 	);
 
 	/**
-	 * Holds the range per numeric column, over all rows so a cell's colour doesn't shift between pages.
-	 * A column with a colour scale and no numbers ranges over its lists' counts (a group's items).
+	 * Holds the range per numeric column, over all rows so a cell's color doesn't shift between pages.
+	 * A column with a color scale and no numbers ranges over its lists' counts (a group's items).
 	 */
 	readonly ranges = $derived(
 		this.columns.map((c, i) => {
@@ -729,17 +729,17 @@ export class ColumnModel {
 		})
 	);
 
-	/** Finds what a column's colour runs over: its `range` hint (a schema's minimum and maximum), else its values. */
-	readonly colourRanges = $derived(
+	/** Finds what a column's color runs over: its `range` hint (a schema's minimum and maximum), else its values. */
+	readonly colorRanges = $derived(
 		this.columns.map((c, i) => {
 			const r = this.columnHints.get(c)?.range;
 			return r && this.ranges[i] ? { min: r[0], max: r[1] } : this.ranges[i];
 		})
 	);
 
-	/** Finds a value's place in its column's colour range, held to it: data past a schema's bounds stays at an end. */
-	colourPosition = (v: unknown, i: number) => {
-		const p = rangePosition(v, this.colourRanges[i]);
+	/** Finds a value's place in its column's color range, held to it: data past a schema's bounds stays at an end. */
+	colorPosition = (v: unknown, i: number) => {
+		const p = rangePosition(v, this.colorRanges[i]);
 		return p === undefined ? undefined : clamp01(p);
 	};
 

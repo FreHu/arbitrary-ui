@@ -37,7 +37,7 @@ describe('a field list', () => {
 		});
 		await page.getByText('Get Groups').click();
 		await expect.element(page.getByText('Second paragraph.')).toBeVisible();
-		// The status is a chip, which centres on the label's capitals instead (alignment.svelte.spec.ts).
+		// The status is a chip, which centers on the label's capitals instead (alignment.svelte.spec.ts).
 		const offsets = Object.fromEntries(
 			['summary', 'description'].map((key) => {
 				const field = document.querySelector(`.au-field[data-key="${key}"]`)!;

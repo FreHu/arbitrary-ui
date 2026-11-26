@@ -163,7 +163,7 @@ describe('exportFile', () => {
 	it('warns about hints it ignores, and refuses hints that are not JSON', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid" }]',
-			'orders.hints.json': '{ "status": { "colour": "red" } }'
+			'orders.hints.json': '{ "status": { "color": "red" } }'
 		});
 		const { warnings } = await exportFile(
 			path,

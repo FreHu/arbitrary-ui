@@ -1,5 +1,5 @@
 // Turns a drawn chart into an SVG file of its own: the page's stylesheet doesn't go along, so each
-// element carries the colours, lines and font the page gave it.
+// element carries the colors, lines and font the page gave it.
 
 /** Lists what the page's styles set on a chart's parts, which are written onto each part. */
 const PROPERTIES = [
@@ -18,25 +18,25 @@ const PROPERTIES = [
 	'fill-opacity'
 ];
 
-/** Lists the properties holding a colour, written as plain sRGB (see `srgb`). */
-const COLOURS = new Set(['fill', 'stroke']);
+/** Lists the properties holding a color, written as plain sRGB (see `srgb`). */
+const COLORS = new Set(['fill', 'stroke']);
 
 let pixel: CanvasRenderingContext2D | null | undefined;
 
 /**
- * Turns a CSS colour into `rgb()` or `rgba()`, by painting it: the page's colours are mixed in
+ * Turns a CSS color into `rgb()` or `rgba()`, by painting it: the page's colors are mixed in
  * OKLab (tokens.css), which many programs that open an SVG file can't read. Leaves `none`, a
  * `url(…)` and anything unpaintable as it is.
  */
-export function srgb(colour: string): string {
-	if (!colour || colour === 'none' || colour.startsWith('url(')) return colour;
+export function srgb(color: string): string {
+	if (!color || color === 'none' || color.startsWith('url(')) return color;
 	pixel ??= document
 		.createElement('canvas')
 		.getContext('2d', { willReadFrequently: true });
-	if (!pixel) return colour;
+	if (!pixel) return color;
 	pixel.canvas.width = pixel.canvas.height = 1;
 	pixel.clearRect(0, 0, 1, 1);
-	pixel.fillStyle = colour;
+	pixel.fillStyle = color;
 	pixel.fillRect(0, 0, 1, 1);
 	const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
 	return a === 255
@@ -64,7 +64,7 @@ export function standaloneSvg(svg: SVGSVGElement): SVGSVGElement {
 			'style',
 			PROPERTIES.map((p) => {
 				const value = style.getPropertyValue(p);
-				return `${p}:${COLOURS.has(p) ? srgb(value) : value}`;
+				return `${p}:${COLORS.has(p) ? srgb(value) : value}`;
 			}).join(';')
 		);
 	});

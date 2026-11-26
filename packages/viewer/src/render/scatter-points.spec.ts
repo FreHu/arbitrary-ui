@@ -28,9 +28,9 @@ describe('scatterPoints', () => {
 		expect(series).toEqual([]);
 	});
 
-	it('colours by the commonest values first, the rest share "Other"', () => {
-		const colours = 'aaaaabbbbcccdddeeffgh'.split('');
-		const rows = colours.map((c, i) =>
+	it('colors by the commonest values first, the rest share "Other"', () => {
+		const colors = 'aaaaabbbbcccdddeeffgh'.split('');
+		const rows = colors.map((c, i) =>
 			row(i, {
 				x: i,
 				y: i,
@@ -39,12 +39,12 @@ describe('scatterPoints', () => {
 		);
 		const { points, series } = scatterPoints(rows, X, Y, {
 			labelOf: label,
-			colourOf: (r) => String(r.cells[C]),
+			colorOf: (r) => String(r.cells[C]),
 			other: 'Other'
 		});
 		expect(series).toHaveLength(SCATTER_SERIES);
 		expect(series).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'Other']);
-		const slotOf = (c: string) => points[colours.indexOf(c)].series;
+		const slotOf = (c: string) => points[colors.indexOf(c)].series;
 		expect(slotOf('a')).toBe(0);
 		expect(slotOf('g')).toBe(SCATTER_SERIES - 1);
 		expect(slotOf('h')).toBe(SCATTER_SERIES - 1);

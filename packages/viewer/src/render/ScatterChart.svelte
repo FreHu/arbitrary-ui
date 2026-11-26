@@ -48,7 +48,7 @@
 		onclose
 	}: {
 		points: ScatterPoint[];
-		/** Lists the colour column's values, in palette order; empty without one. */
+		/** Lists the color column's values, in palette order; empty without one. */
 		series: string[];
 		title: string;
 		xLabel: string;
@@ -58,7 +58,7 @@
 		/** Lists the columns the vertical axis can show; none, no choice is offered. */
 		yOptions?: { key: string; label: string }[];
 		y?: string;
-		/** Lists the columns the dots can be coloured by. */
+		/** Lists the columns the dots can be colored by. */
 		colorOptions?: { key: string; label: string }[];
 		color?: string | undefined;
 		/**
@@ -100,10 +100,10 @@
 	};
 	let width = $state(0);
 	const room = $derived(Math.max(0, width - PAD.left - PAD.right));
-	/** Sets the plot: a quadrant chart's square, as wide as the pane allows up to 480px, centred. */
+	/** Sets the plot: a quadrant chart's square, as wide as the pane allows up to 480px, centered. */
 	const plotW = $derived(quadrants ? Math.min(room, 480) : room);
 	const plotH = $derived(quadrants ? plotW : 260 - PAD.top - PAD.bottom);
-	/** Holds the plot's left edge: past the ticks, and centred where it's narrower than the pane. */
+	/** Holds the plot's left edge: past the ticks, and centered where it's narrower than the pane. */
 	const left = $derived(PAD.left + (room - plotW) / 2);
 	/** Holds the room under the plot: the ticks, and the axis's ends under them when there are any. */
 	const bottom = $derived(PAD.bottom + (ends?.x?.length ? 16 : 0));
@@ -226,7 +226,7 @@
 	const fill = (i: number) =>
 		series.length ? seriesFill(i, series.length, false) : 'var(--cat-1)';
 
-	/** The end labels stay inside the plot; the rest centre on their tick. */
+	/** The end labels stay inside the plot; the rest center on their tick. */
 	function anchor(i: number, n: number) {
 		if (i === 0) return 'start';
 		return i === n - 1 ? 'end' : 'middle';
@@ -235,7 +235,7 @@
 	const tip = new PointerTip<number>();
 
 	let figure = $state<HTMLElement>();
-	/** Turns its dots into CSV: a line a dot, with the colour column's value when there is one. */
+	/** Turns its dots into CSV: a line a dot, with the color column's value when there is one. */
 	const csvRows = () => {
 		const by = colorOptions.find((o) => o.key === color)?.label;
 		return [
@@ -287,12 +287,12 @@
 			{#if colorOptions.length}
 				<select
 					bind:value={color}
-					aria-label={t('chart.colourBy')}
+					aria-label={t('chart.colorBy')}
 					class={SELECT}
 				>
-					<option value={undefined}>{t('chart.noColour')}</option>
+					<option value={undefined}>{t('chart.noColor')}</option>
 					{#each colorOptions as o (o.key)}<option value={o.key}>
-							{t('chart.colouredBy', { column: o.label })}
+							{t('chart.coloredBy', { column: o.label })}
 						</option>{/each}
 				</select>
 			{/if}
@@ -308,7 +308,7 @@
 		<ChartLegend
 			items={series.map((s, i) => ({
 				label: s,
-				colour: fill(i),
+				color: fill(i),
 				shape: 'dot'
 			}))}
 		/>
@@ -477,7 +477,7 @@
 			</svg>
 			<!-- An axis named by its ends says it in the plot; the column names say it here. -->
 			{#if !ends}
-				<!-- As wide as the plot reaches: a centred square's right edge, not the pane's. -->
+				<!-- As wide as the plot reaches: a centered square's right edge, not the pane's. -->
 				<div
 					class="axis-label axes"
 					style:width="{left + plotW}px"

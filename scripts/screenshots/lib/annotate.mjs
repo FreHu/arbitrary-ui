@@ -18,7 +18,7 @@ const HIDDEN_ATTR = "data-annotated-screenshots-hidden";
  *   `text` with `labelX`: callout label at that x, level with the target.
  *   `text` with `above` / `below`: label that many px above or below the target.
  *   `marker: n`: numbered circle on the target. `box: true`: outline (label to its right).
- *   `redact: true` or a CSS colour: covers the target with an opaque fill (default `style.redaction`),
+ *   `redact: true` or a CSS color: covers the target with an opaque fill (default `style.redaction`),
  *   drawn under every callout. Combine with `text`, `marker` or `box` to label the covered area.
  * `target`: see targets.mjs.
  */

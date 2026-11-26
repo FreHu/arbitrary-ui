@@ -115,7 +115,7 @@ function purify() {
 	purifier = DOMPurify(window);
 	purifier.addHook('uponSanitizeAttribute', (_node, data) => {
 		if (data.attrName === 'class') {
-			// `language-sql` names a code block's language, for its colours.
+			// `language-sql` names a code block's language, for its colors.
 			const kept = data.attrValue
 				.split(/\s+/)
 				.filter((c) => OWN_CLASSES.has(c) || /^language-[\w+#.-]+$/.test(c));

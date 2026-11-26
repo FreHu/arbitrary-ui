@@ -37,7 +37,7 @@
 					"default": "",
 					"enum": [
 						"",
-						"colour-blind-safe",
+						"color-blind-safe",
 						"paper",
 						"nord",
 						"raw",
@@ -45,7 +45,7 @@
 					],
 					"enumItemLabels": [
 						"%config.theme.plain%",
-						"Colour-blind safe",
+						"Color-blind safe",
 						"Paper",
 						"Nord",
 						"Raw",

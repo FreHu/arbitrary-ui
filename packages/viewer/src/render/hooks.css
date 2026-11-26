@@ -5,7 +5,7 @@
 /* In the components layer, so a file's own CSS still wins. */
 @layer components {
 	/* What a find looks for, wherever it shows (find-highlights.ts): every occurrence, and the one gone to
-	   more strongly, underlined too, so it reads without colour. */
+	   more strongly, underlined too, so it reads without color. */
 	::highlight(au-find) {
 		background-color: var(--color-accent-soft);
 	}
@@ -14,7 +14,7 @@
 		text-decoration: underline 2px var(--color-accent-solid);
 	}
 	/* A popup in the top layer (see floating.ts): placed and padded by its own classes, not the
-	   browser's centred, padded, CanvasText default. */
+	   browser's centered, padded, CanvasText default. */
 	[popover] {
 		margin: 0;
 		inset: auto;
@@ -435,7 +435,7 @@
 		width: 1em;
 		height: 1em;
 		margin-inline-end: 0.375rem;
-		/* Centred on the label's capitals, measured from its own font. */
+		/* Centered on the label's capitals, measured from its own font. */
 		vertical-align: calc(0.5cap - 0.5em);
 		color: var(--color-faint);
 	}
@@ -543,14 +543,14 @@
 	.au-bool {
 		position: relative;
 		display: inline-flex;
-		/* 1.1em tall, centred on the text's capitals. */
+		/* 1.1em tall, centered on the text's capitals. */
 		vertical-align: calc(0.5cap - 0.55em);
 		color: var(--color-muted);
 	}
 	.au-bool-yes {
 		color: var(--color-good);
 	}
-	/* A value as a pill: its shape and size are a badge's (blocks.css), its colour its tone's. */
+	/* A value as a pill: its shape and size are a badge's (blocks.css), its color its tone's. */
 	.au-chip-good {
 		background-color: var(--color-good-tint);
 		color: var(--color-good-ink);
@@ -571,7 +571,7 @@
 		color: var(--color-ink-soft);
 		--chip-ring: color-mix(in oklab, var(--color-muted) 20%, transparent);
 	}
-	/* A chip coloured by its text's hue (--h), for values with no tone of their own: the hue mixed
+	/* A chip colored by its text's hue (--h), for values with no tone of their own: the hue mixed
 	   into the surface and the ink as a meaning's chip is, so it sits in any theme, light or dark. */
 	.au-chip-hue {
 		--hue: oklch(0.6 0.14 var(--h));
@@ -579,7 +579,7 @@
 		color: color-mix(in oklab, var(--hue) 55%, var(--color-ink));
 		--chip-ring: color-mix(in oklab, var(--hue) 30%, transparent);
 	}
-	/* Code coloured by what each piece is: a markdown code block, a query in a string. */
+	/* Code colored by what each piece is: a markdown code block, a query in a string. */
 	.au-syntax-keyword,
 	.au-syntax-heading {
 		color: var(--color-syntax-keyword);
@@ -782,7 +782,7 @@
 		:is(ul, ol):has(> li > :is(input, p > input)[type='checkbox']:first-child) {
 		padding-inline-start: 1.25rem;
 	}
-	/* Sized by the text, centred on its capitals; no margin above or below, which the browser's own
+	/* Sized by the text, centered on its capitals; no margin above or below, which the browser's own
 	   would add under the box and lift it off the line. */
 	.au-markdown li > :is(input, p > input)[type='checkbox']:first-child {
 		width: 0.875em;
@@ -816,7 +816,7 @@
 	.au-markdown code[data-drawn] {
 		display: none;
 	}
-	/* The text's own HTML. GitHub's images for one colour scheme name it in their address.
+	/* The text's own HTML. GitHub's images for one color scheme name it in their address.
    A key to press, as a key cap: in markdown, and beside a menu item (.key-cap). */
 	.au-markdown kbd,
 	kbd.key-cap {
@@ -850,7 +850,7 @@
 	[data-theme='light'] .au-markdown img[src$='#gh-dark-mode-only'] {
 		display: none;
 	}
-	/* A callout (`> [!WARNING]`): a box coloured by its kind, its title after the kind's icon
+	/* A callout (`> [!WARNING]`): a box colored by its kind, its title after the kind's icon
 	   (lucide's), folding when it's a <details>. */
 	.au-markdown .au-callout {
 		--callout: var(--color-accent);
@@ -998,7 +998,7 @@
 		background-color: var(--color-bad-solid);
 	}
 	/* An object whose fields break the schema, or leave required ones out: its title in red too.
-   Heavier than the section's own title colour. */
+   Heavier than the section's own title color. */
 	.au-section > .au-section-title.au-invalid {
 		color: var(--color-bad);
 	}
@@ -1012,13 +1012,13 @@
 	.au-differs > td:first-child {
 		box-shadow: inset 3px 0 0 var(--color-changed);
 	}
-	/* Washes are images, not colours, so a pinned cell's solid colour stays under them. A
-   colour scale is the bottom image (--scale-bg); a row's wash stacks on top of it. */
+	/* Washes are images, not colors, so a pinned cell's solid color stays under them. A
+   color scale is the bottom image (--scale-bg); a row's wash stacks on top of it. */
 	.au-td {
 		background-image: var(--scale-bg, none);
 	}
-	/* The colour behind the value carries the scale; the value keeps the text colour
-   (a red negative on a red wash would only lose contrast). Heavier than a value's own colour. */
+	/* The color behind the value carries the scale; the value keeps the text color
+   (a red negative on a red wash would only lose contrast). Heavier than a value's own color. */
 	.au-row > .au-td.au-scaled * {
 		color: inherit;
 	}

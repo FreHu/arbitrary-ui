@@ -35,7 +35,7 @@ export const groupSegments = (g: TreeGroup) => g.id.split(SEP);
 /**
  * Groups rows by their key segments, keeping the order rows arrive in (so a sort carries over).
  * A group with a single child merges into it: `paths` › `/orders` › `get` becomes one group
- * labelled with all three when nothing branches in between.
+ * labeled with all three when nothing branches in between.
  */
 export function buildTree(
 	rows: Row[],

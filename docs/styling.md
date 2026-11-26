@@ -17,7 +17,7 @@ Every host imports one stylesheet, `@arbitrary-ui/shipped/layout.css`. It holds 
 | File                                      | Holds                                                                                                                                         |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/viewer/src/render/layout.css`   | The viewer's entry: imports the rest, base rules (the focus ring, the pointer cursor, `.sr-only`, `.viewer-page`)                             |
-| `packages/viewer/src/render/tokens.css`   | The layer order and the tokens: colours, fonts, font sizes, radii, shadows                                                                    |
+| `packages/viewer/src/render/tokens.css`   | The layer order and the tokens: colors, fonts, font sizes, radii, shadows                                                                     |
 | `packages/viewer/src/render/reset.css`    | The reset: every element starts plain                                                                                                         |
 | `packages/viewer/src/render/hooks.css`    | The `au-*` hook classes' looks, the toast, the tooltip, the maximized overlay                                                                 |
 | `packages/viewer/src/render/controls.css` | What several components let the reader press, pick or type into: buttons, menu items, tabs, fields, links ([Shared classes](#shared-classes)) |
@@ -25,7 +25,7 @@ Every host imports one stylesheet, `@arbitrary-ui/shipped/layout.css`. It holds 
 | `packages/viewer/src/render/charts.css`   | What the charts draw alike: the frame, the title, the legend, the axes' labels and text, the SVG, the caption line                            |
 | `apps/web/src/routes/site.css`            | What the landing page and the business page draw alike                                                                                        |
 | `apps/chrome/src/panel.css`               | The Chrome extension's stylesheet: the viewer's, then what its two panels draw alike                                                          |
-| `packages/viewer/src/render/palette.css`  | Chart colours (`--cat-1` … `--cat-8`, `--cat-other`, `--scale-pos`, `--scale-neg`), imported by the charts themselves                         |
+| `packages/viewer/src/render/palette.css`  | Chart colors (`--cat-1` … `--cat-8`, `--cat-other`, `--scale-pos`, `--scale-neg`), imported by the charts themselves                          |
 | `packages/viewer/src/themes/*.theme.css`  | The built-in themes                                                                                                                           |
 | `packages/music/src/styles.css`           | The music plugin's global rules                                                                                                               |
 | A component's `<style>`                   | Everything else: what the component's own elements look like                                                                                  |
@@ -59,7 +59,7 @@ Two specs hold this:
 - `scripts/repo/component-layers.spec.ts` fails on a `<style>` that uses a layer without the order statement.
 - `packages/viewer/src/render/layers.svelte.spec.ts` imports a component before the stylesheet. It checks that the component's rule beats the reset, and that a file's CSS beats the component.
 
-Hook classes and a component's scoped rules share the `components` layer, so between them the heavier selector wins. Some hook rules must win over a component's own rule, such as an invalid section's red title, or a coloured cell's text keeping the cell's colour. Such a hook rule has a selector heavier than a scoped class.
+Hook classes and a component's scoped rules share the `components` layer, so between them the heavier selector wins. Some hook rules must win over a component's own rule, such as an invalid section's red title, or a colored cell's text keeping the cell's color. Such a hook rule has a selector heavier than a scoped class.
 
 ## Tokens
 
@@ -73,7 +73,7 @@ The tokens are custom properties in `tokens.css`, on `:root` (and `:host`). A th
 | `--color-accent-solid`, `-accent-soft`, `-accent-line`                                                                                                                                                   | Accent roles, mixed from the accent and the surface                                                                                                                  |
 | `--color-good-tint`, `-good-ink`; `--color-bad-solid`, `-bad-soft`, `-bad-tint`, `-bad-ink`, `-bad-line`; `--color-warn-soft`, `-warn-tint`, `-warn-ink`, `-warn-line`; `--color-info-tint`, `-info-ink` | Meaning roles, each meaning mixed into the surface or the ink                                                                                                        |
 | `--color-changed`, `-changed-soft`, `-changed-tint`, `-changed-ink`, `-changed-line`, `--color-added`, `--color-removed`                                                                                 | Comparisons                                                                                                                                                          |
-| `--color-syntax-string`, `-number`, `-boolean`                                                                                                                                                           | The outline's values by type; with `-keyword`, `-function`, `-type`, `-variable`, coloured code                                                                      |
+| `--color-syntax-string`, `-number`, `-boolean`                                                                                                                                                           | The outline's values by type; with `-keyword`, `-function`, `-type`, `-variable`, colored code                                                                       |
 | `--font-sans`, `--font-mono`                                                                                                                                                                             | Inter, JetBrains Mono, then the system's                                                                                                                             |
 | `--text-xs` … `--text-6xl`, each with `--text-*--line-height`                                                                                                                                            | 0.75rem / 1rem, 0.875rem / 1.25rem, 1rem / 1.5rem, 1.125rem / 1.75rem, 1.25rem / 1.75rem, 1.5rem / 2rem, 1.875rem / 2.25rem, 2.25rem / 2.5rem, 3rem / 1, 3.75rem / 1 |
 | `--radius-xs` … `--radius-4xl`                                                                                                                                                                           | 0.125rem, 0.25rem, 0.375rem, 0.5rem, 0.75rem, 1rem, 1.5rem, 2rem                                                                                                     |
@@ -81,26 +81,26 @@ The tokens are custom properties in `tokens.css`, on `:root` (and `:host`). A th
 | `--line-cap`                                                                                                                                                                                             | The capital height of the text a badge sits in (registered with `@property`; `blocks.css` sets it on a badge's parent)                                               |
 | `--shadow-2xs` … `--shadow-2xl`                                                                                                                                                                          | From a hairline under a card to a popup's deep shadow                                                                                                                |
 
-Components colour by role where one fits, so a theme restyles a meaning in light and dark at once.
+Components color by role where one fits, so a theme restyles a meaning in light and dark at once.
 
-- A role is mixed (`color-mix()`) from the few colours a theme sets. The mix is the same in light and dark.
-- Only those colours, and the surface, have a dark value, under `:root[data-theme='dark']` in `tokens.css`.
-- There are no scales of steps. `--color-red-500` or `--color-accent-700` draws nothing, and `scripts/repo/colour-roles.spec.ts` fails on one.
+- A role is mixed (`color-mix()`) from the few colors a theme sets. The mix is the same in light and dark.
+- Only those colors, and the surface, have a dark value, under `:root[data-theme='dark']` in `tokens.css`.
+- There are no scales of steps. `--color-red-500` or `--color-accent-700` draws nothing, and `scripts/repo/color-roles.spec.ts` fails on one.
 
 Spacing and sizes are plain `rem` values written in each rule, with no variables. They are mostly in steps of 0.25rem (`padding: 0.75rem`, `gap: 0.375rem`). Font weights and letter spacing are plain values too (`font-weight: 600`, `letter-spacing: -0.025em`).
 
 ## Lining things up in a line of text
 
-An icon, a mark or a badge in a line of text centres on the middle of that text's capitals. The middle is measured from the font itself. So it stays put whatever font a theme or the reader picks, and at any page font size.
+An icon, a mark or a badge in a line of text centers on the middle of that text's capitals. The middle is measured from the font itself. So it stays put whatever font a theme or the reader picks, and at any page font size.
 
 - **An icon** uses the shared `.line-icon` class, sized by `--line-icon-size` in `em` (1em by default).
   - It rests on the baseline and moves down onto the capitals. So it works inline and in a flex row alike, as long as the row is `align-items: baseline`.
-  - `align-items: center` centres on the line box instead, which each font fills differently.
+  - `align-items: center` centers on the line box instead, which each font fills differently.
   - An icon that is the whole of a button moves with the button (`.au-th-filter`). Moved alone, it would stick out of what you press, and axe could no longer measure the target.
 - **A mark drawn by a hook rule**, such as a field's icon, the yes/no mark or the invalid flag, of height `h` in `em`, uses `vertical-align: calc(0.5cap - h / 2)`. Never use an offset tuned by eye (`-0.125em`, `-3px`). It fits one font and misses in the next.
 - **A badge or a chip** uses the shared `.badge` rule ([Shared classes](#shared-classes)).
   - Its text is trimmed to the capitals and the baseline (`text-box`).
-  - The text is centred in a pill of `--inline-height`.
+  - The text is centered in a pill of `--inline-height`.
   - The pill is shifted onto the surrounding text's capitals (`--line-cap`).
 - **Text in another font inside a line**, such as monospace at `0.92em`, gets `line-height: 1`. That way its taller ascent and descent don't stretch the line.
 - **Several chips are a line of text**, inline and spaced by margin, not a flex box. A box has no line for them to sit on, so they would sit at its top instead of on the text beside them.
@@ -123,9 +123,9 @@ Every icon, mark and chip must be within 0.2px of the capitals' middle, and ever
 - `box-sizing` is `border-box`.
 - Headings have the text's size and weight.
 - Lists have no bullets.
-- Links are in the text's colour.
+- Links are in the text's color.
 - Images, SVGs and media are blocks that fit their box.
-- Controls take the surrounding font and colour, with no background or corners.
+- Controls take the surrounding font and color, with no background or corners.
 - `[hidden]` hides an element, whatever a class says.
 
 The page's font, line height (1.5) and tab size are set on `html` (and `:host`).
@@ -200,26 +200,26 @@ What several components draw alike is one class each. The element takes the shar
 
 ### Controls (`controls.css`)
 
-| Class                       | What it is                                                                                        | Used by                                                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `.tool-button`              | A bordered button among others; hidden on paper; dimmed while disabled                            | TableView, Pager, GroupToolbar, DiffView, CompareMenu, CopyDifferences, MaximizeButton                                                                           |
-| `.tool-button.compact`      | The same, lower and in the surrounding text's size                                                | CaptureBrowser, SidePanel, PianoRoll (the spectrum switch), ContextMenu (the options, and the title's icon actions as squares)                                   |
-| `.tool-button.on`           | Pressed, or the chosen one of several; keeps its colours under the pointer                        | TableView (select rows), ContextMenu (checked options and actions), PianoRoll (spectrum on). TableView's "differences only" is the same in the `changed` colours |
-| `.tool-icon-button`         | A tool button led by an icon                                                                      | TableView, MaximizeButton                                                                                                                                        |
-| `.tool-select`              | A select among tool buttons, drawn like them; the page draws its list                             | DiffView, GroupToolbar, Pager, ScatterChart                                                                                                                      |
-| `.code-tool`                | A small button in a code block's corner or the document's; `aria-pressed="true"` accents it       | CodeBlockTools (but in a table's code toolbar), MaximizeButton (there), Primitive (Copy), Preview and DocumentSearch (the document's corner)                     |
-| `.icon-button`              | A button with no frame until hovered, mostly an icon alone; `aria-pressed="true"` keeps it tinted | FindBox, the app's +page (the hints reference, the Format button, the cursor path), ChangelogButton, ObjectView, ChartCloseButton                                |
-| `.primary-button`           | The action a dialog or a page asks for                                                            | WebMediaDialog, SiteHeader, the business page                                                                                                                    |
-| `.secondary-button`         | The action beside it                                                                              | WebMediaDialog, the business page                                                                                                                                |
-| `.menu-item`                | A choice in a menu, lit under the pointer and the keyboard                                        | ContextMenu, ExportChoices                                                                                                                                       |
-| `.tab`                      | A tab over a panel, accented while `aria-selected`                                                | VariantTabs, EditorTabs                                                                                                                                          |
-| `.form-control`             | A text input, number or select                                                                    | DisplaySettingsMenu, the app's +page, CompareMenu, FilterMenu, CaptureBrowser, EncodingNotice                                                                    |
-| `.check-label`              | A label holding its checkbox                                                                      | CompareMenu, FilterMenu, DisplaySettingsMenu, SidePanel                                                                                                          |
-| `.checkbox`                 | A checkbox in the accent                                                                          | CompareMenu, FilterMenu, DisplaySettingsMenu, TableView                                                                                                          |
-| `.search-field`             | A search box's frame, lit while typing; styles the magnifier and the input inside it              | FindBox, TableView (always lit)                                                                                                                                  |
-| `.link`                     | A link, or a button that reads as one                                                             | FilterMenu, ListView, ObjectView, Primitive, SaveViewBar, ExampleChangedBar, DocumentDiagram, Outline, RefLink, Demo, the landing and business pages             |
-| `.url-link`                 | A link the data holds, underlined faintly                                                         | Primitive (`au-url`, `au-image-link`, linked text)                                                                                                               |
-| `.chevron`, `.chevron.open` | The arrow of something that opens; turned while `.open` or while its `<details>` is open          | TableView (group rows), ObjectView, RefLink, PianoRoll, Outline (a text glyph). Sizes stay the component's                                                       |
+| Class                       | What it is                                                                                        | Used by                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.tool-button`              | A bordered button among others; hidden on paper; dimmed while disabled                            | TableView, Pager, GroupToolbar, DiffView, CompareMenu, CopyDifferences, MaximizeButton                                                                          |
+| `.tool-button.compact`      | The same, lower and in the surrounding text's size                                                | CaptureBrowser, SidePanel, PianoRoll (the spectrum switch), ContextMenu (the options, and the title's icon actions as squares)                                  |
+| `.tool-button.on`           | Pressed, or the chosen one of several; keeps its colors under the pointer                         | TableView (select rows), ContextMenu (checked options and actions), PianoRoll (spectrum on). TableView's "differences only" is the same in the `changed` colors |
+| `.tool-icon-button`         | A tool button led by an icon                                                                      | TableView, MaximizeButton                                                                                                                                       |
+| `.tool-select`              | A select among tool buttons, drawn like them; the page draws its list                             | DiffView, GroupToolbar, Pager, ScatterChart                                                                                                                     |
+| `.code-tool`                | A small button in a code block's corner or the document's; `aria-pressed="true"` accents it       | CodeBlockTools (but in a table's code toolbar), MaximizeButton (there), Primitive (Copy), Preview and DocumentSearch (the document's corner)                    |
+| `.icon-button`              | A button with no frame until hovered, mostly an icon alone; `aria-pressed="true"` keeps it tinted | FindBox, the app's +page (the hints reference, the Format button, the cursor path), ChangelogButton, ObjectView, ChartCloseButton                               |
+| `.primary-button`           | The action a dialog or a page asks for                                                            | WebMediaDialog, SiteHeader, the business page                                                                                                                   |
+| `.secondary-button`         | The action beside it                                                                              | WebMediaDialog, the business page                                                                                                                               |
+| `.menu-item`                | A choice in a menu, lit under the pointer and the keyboard                                        | ContextMenu, ExportChoices                                                                                                                                      |
+| `.tab`                      | A tab over a panel, accented while `aria-selected`                                                | VariantTabs, EditorTabs                                                                                                                                         |
+| `.form-control`             | A text input, number or select                                                                    | DisplaySettingsMenu, the app's +page, CompareMenu, FilterMenu, CaptureBrowser, EncodingNotice                                                                   |
+| `.check-label`              | A label holding its checkbox                                                                      | CompareMenu, FilterMenu, DisplaySettingsMenu, SidePanel                                                                                                         |
+| `.checkbox`                 | A checkbox in the accent                                                                          | CompareMenu, FilterMenu, DisplaySettingsMenu, TableView                                                                                                         |
+| `.search-field`             | A search box's frame, lit while typing; styles the magnifier and the input inside it              | FindBox, TableView (always lit)                                                                                                                                 |
+| `.link`                     | A link, or a button that reads as one                                                             | FilterMenu, ListView, ObjectView, Primitive, SaveViewBar, ExampleChangedBar, DocumentDiagram, Outline, RefLink, Demo, the landing and business pages            |
+| `.url-link`                 | A link the data holds, underlined faintly                                                         | Primitive (`au-url`, `au-image-link`, linked text)                                                                                                              |
+| `.chevron`, `.chevron.open` | The arrow of something that opens; turned while `.open` or while its `<details>` is open          | TableView (group rows), ObjectView, RefLink, PianoRoll, Outline (a text glyph). Sizes stay the component's                                                      |
 
 ### Boxes and labels (`blocks.css`, `layout.css`)
 
@@ -242,8 +242,8 @@ What several components draw alike is one class each. The element takes the shar
 | `.code-block`                                    | Text as written, in the code font on a tint                                                                                                                                                                                                                       | Value (`au-json`), Primitive (the source view), markdown's code blocks                                                                                        |
 | `.code-frame`, `.code-tools`                     | A code block and its buttons over its corner, shown on hover (code-blocks.ts); a table shown as code has a toolbar above instead                                                                                                                                  | Value, Primitive, markdown's code blocks (in a `.code-box` that keeps their place while one fills the window)                                                 |
 | `.corner-tools`                                  | The document's buttons, 24px square, one under the other in a 2rem gutter the preview keeps on its right on screen (replacing the host's right padding), so they cover no content; shown on hover. The VS Code preview has neither: its search is on its top line | Preview, DocumentSearch                                                                                                                                       |
-| `.line-icon`                                     | An icon in a line of text, centred on its capitals; `--line-icon-size` sizes it ([Lining things up](#lining-things-up-in-a-line-of-text))                                                                                                                         | TableView (the headings' icons, the openers' and groups' chevrons), ObjectView (the sections' chevrons), Primitive (the warning marks), FilterMenu, BrandLine |
-| `.badge`, `.bad`, `.changed`, `.info`            | A short tag in a line of text: a count, a kind, a state; the pill a chip (`.au-chip`) shares, centred on the text's capitals ([Lining things up](#lining-things-up-in-a-line-of-text))                                                                            | Primitive (the kind tags), CompareMenu, EditorTabs, AriaTree, RefLink, TableView (`changed`: counts and missing cells)                                        |
+| `.line-icon`                                     | An icon in a line of text, centered on its capitals; `--line-icon-size` sizes it ([Lining things up](#lining-things-up-in-a-line-of-text))                                                                                                                        | TableView (the headings' icons, the openers' and groups' chevrons), ObjectView (the sections' chevrons), Primitive (the warning marks), FilterMenu, BrandLine |
+| `.badge`, `.bad`, `.changed`, `.info`            | A short tag in a line of text: a count, a kind, a state; the pill a chip (`.au-chip`) shares, centered on the text's capitals ([Lining things up](#lining-things-up-in-a-line-of-text))                                                                           | Primitive (the kind tags), CompareMenu, EditorTabs, AriaTree, RefLink, TableView (`changed`: counts and missing cells)                                        |
 | `.group-heading`                                 | The small capitals over a group of entries                                                                                                                                                                                                                        | ContextMenu                                                                                                                                                   |
 | `.small-label`                                   | Small words in medium weight naming a field or on a small control                                                                                                                                                                                                 | DisplaySettingsMenu, the app's +page (the layout switch, the file actions)                                                                                    |
 | `.small-note`                                    | Small, muted words about what they sit beside: a count, a byline, a note under a chart                                                                                                                                                                            | BarChart, BoxPlot, GraphView, ContextMenu, FindResults, Primitive, WebMediaDialog, Playlist, MusicFence, Gallery, ExportChoices, Descent                      |
@@ -258,8 +258,8 @@ What several components draw alike is one class each. The element takes the shar
 | `.chart-plot`                            | The area a chart draws in, when its figure isn't a `.chart`                               | GraphView, Heatmap, HistogramChart                                                       |
 | `.chart-header`                          | The line over a chart a table opened: its title, counts, controls and close button; wraps | ScatterChart, HistogramChart, GraphView, Heatmap (as one line of text, not a row)        |
 | `.chart-title`                           | The chart's name in its caption                                                           | BarChart, LineChart, PieChart, ScatterChart, BoxPlot, HistogramChart, GraphView, Heatmap |
-| `.legend`, `.legend-item`                | What each colour stands for                                                               | ChartLegend (BarChart, LineChart, ScatterChart, GraphView), PianoRoll                    |
-| `.swatch`, `.swatch.dot`, `.swatch.line` | A series' colour (set inline): a square, a dot, a stroke                                  | BarChart, PieChart, PianoRoll; `.dot`: ScatterChart, GraphView; `.line`: LineChart       |
+| `.legend`, `.legend-item`                | What each color stands for                                                                | ChartLegend (BarChart, LineChart, ScatterChart, GraphView), PianoRoll                    |
+| `.swatch`, `.swatch.dot`, `.swatch.line` | A series' color (set inline): a square, a dot, a stroke                                   | BarChart, PieChart, PianoRoll; `.dot`: ScatterChart, GraphView; `.line`: LineChart       |
 | `.axis-label`                            | The small numbers and names along an axis, in tabular figures                             | BarChart, LineChart, BoxPlot, ScatterChart, PianoRoll (Spectrogram's are fainter)        |
 | `.axis`                                  | Text along an axis inside a chart's SVG: muted, 10px, tabular figures                     | BarChart, BoxPlot, CandleChart, ValueAxis                                                |
 | `.chart-svg`                             | A chart's SVG as a block whose marks may draw past its edge                               | BarChart, BoxPlot, CandleChart                                                           |
@@ -286,9 +286,9 @@ The price cards are written out on each of the two pages, drawn by the `site-*` 
 
 ## Dark mode
 
-In dark mode, the page carries `data-theme='dark'`. In the tag, the element `mountViewer` was given carries it instead. The colour roles then switch to their dark steps.
+In dark mode, the page carries `data-theme='dark'`. In the tag, the element `mountViewer` was given carries it instead. The color roles then switch to their dark steps.
 
-- A component that colours by role needs nothing more.
+- A component that colors by role needs nothing more.
 - A component that needs a different rule in dark writes `:global([data-theme='dark']) .x { … }` in its `<style>`.
 - A global stylesheet writes `[data-theme='dark'] .au-x`.
 

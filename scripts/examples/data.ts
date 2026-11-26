@@ -337,7 +337,7 @@ export function dailyTraffic() {
 
 /**
  * Generates flats for sale: price rises with floor area, at a different rate per city, so the dots form a
- * band per colour. A few overpriced outliers stand apart.
+ * band per color. A few overpriced outliers stand apart.
  */
 export function flats() {
 	const r = random(38);
@@ -2471,7 +2471,7 @@ export function metroMap() {
 		position: { x: number; y: number };
 	}[] = [];
 	const edges: { data: Record<string, unknown> }[] = [];
-	// Every line crosses the centre at its own angle and stops at the one station there.
+	// Every line crosses the center at its own angle and stops at the one station there.
 	let hub: string | undefined;
 	LINES.forEach((line, l) => {
 		const angle = (l / LINES.length) * Math.PI + r.between(-0.2, 0.2);
@@ -2539,8 +2539,8 @@ export function researchNetwork() {
 		'Portugal',
 		'Norway'
 	];
-	const TYPES = ['University', 'Research centre', 'Company', 'Public body'];
-	const centres = COUNTRIES.map((_, i) => ({
+	const TYPES = ['University', 'Research center', 'Company', 'Public body'];
+	const centers = COUNTRIES.map((_, i) => ({
 		x: Math.cos((i / COUNTRIES.length) * 2 * Math.PI) * 600,
 		y: Math.sin((i / COUNTRIES.length) * 2 * Math.PI) * 600
 	}));
@@ -2552,8 +2552,8 @@ export function researchNetwork() {
 				label: `${r.pick(PARTS_OF_NAMES)} ${r.pick(TYPES)} ${i}`,
 				country: COUNTRIES[c],
 				actor_type: r.pick(TYPES),
-				x: round(centres[c].x + r.normal() * 120, 2),
-				y: round(centres[c].y + r.normal() * 120, 2),
+				x: round(centers[c].x + r.normal() * 120, 2),
+				y: round(centers[c].y + r.normal() * 120, 2),
 				size: round(1 + r.small() * 9, 2)
 			}
 		};

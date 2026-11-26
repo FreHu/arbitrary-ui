@@ -13,7 +13,7 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
   - **VS Code:** the file open in the editor, and the files beside it that describe it.
   - **Browser extension:** nothing at install. A tab when you click its button or its item in the page's right-click menu; a whole site only if you allow it.
 - **The hosting provider sees what any website's host sees:** requests for the app's files, with your IP address and browser. It never sees the data. A company that minds can host the static files itself.
-- **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the licence. A dependency under a licence that isn't on the allowlist fails the build.
+- **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the license. A dependency under a license that isn't on the allowlist fails the build.
 
 | Host                | What it can read                                                               | What it asks the browser or editor for                                                           | Network                                                            |
 | ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
@@ -290,7 +290,7 @@ Like the host of any website, Cloudflare sees each request for the app's files: 
 
 **No error reports go to Cloudflare.** Pages adds Network Error Logging headers (`NEL`, `Report-To`) to every response. They would have the browser report failed requests for the site to Cloudflare, with the URL, the IP address and the error. A rule on the domain removes both headers before they reach the browser. The same app at `arbitrary-ui.pages.dev`, Cloudflare's own domain, still carries them.
 
-**Self-hosting** takes the provider out of the picture. The licence allows a company to host the web app inside its own network ([LICENSING.md](../LICENSING.md)).
+**Self-hosting** takes the provider out of the picture. The license allows a company to host the web app inside its own network ([LICENSING.md](../LICENSING.md)).
 
 - `npm run build` writes the whole app as static files to `apps/web/build/`. Any static file server will do.
 - The CSP is in the page itself.
@@ -300,19 +300,19 @@ Like the host of any website, Cloudflare sees each request for the app's files: 
 
 Every build runs [`scripts/licenses.ts`](../scripts/licenses.ts). That covers the web app, each extension and the command line. It writes these beside the build's output:
 
-- `THIRD-PARTY-NOTICES.txt`: every third-party package in the build, with its version, licence and licence text.
+- `THIRD-PARTY-NOTICES.txt`: every third-party package in the build, with its version, license and license text.
 - `sbom.cdx.json`: a CycloneDX software bill of materials of exactly what that build ships.
-- `LICENSE.md`: the product's own licence.
+- `LICENSE.md`: the product's own license.
 
-The build fails on a shipped package whose licence isn't on the allowlist in that script. The allowlist holds permissive licences (MIT, ISC, BSD, Apache 2.0 and the like) that ask at most for their notice to come along. Copyleft and non-commercial licences would bind what's shipped, so they fail the build until the owner decides.
+The build fails on a shipped package whose license isn't on the allowlist in that script. The allowlist holds permissive licenses (MIT, ISC, BSD, Apache 2.0 and the like) that ask at most for their notice to come along. Copyleft and non-commercial licenses would bind what's shipped, so they fail the build until the owner decides.
 
 The source is available to read, so you can check every claim on this page against it.
 
-## Licence
+## License
 
 Arbitrary UI is source-available. It is free for individuals, noncommercial organizations and small companies, and paid for bigger companies.
 
-- The licence texts are in [LICENSE.md](../LICENSE.md).
-- [LICENSING.md](../LICENSING.md) says who needs what, and what a commercial licence covers.
+- The license texts are in [LICENSE.md](../LICENSE.md).
+- [LICENSING.md](../LICENSING.md) says who needs what, and what a commercial license covers.
 
 **Price:** not listed yet. Each commercial license is priced case by case ([LICENSING.md](../LICENSING.md#prices)).

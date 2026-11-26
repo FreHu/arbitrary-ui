@@ -57,7 +57,7 @@
 	"music.quality.checking": "Checking {n} of {total}…",
 	"music.quality.reading": "Reading the file…",
 	"music.quality.decoding": "Decoding…",
-	"music.quality.analysing": "Analysing · {percent}",
+	"music.quality.analyzing": "Analyzing · {percent}",
 	"music.quality.cancel": "Cancel",
 	"music.quality.tooLong": "Too long to check here: decoding it would take {size} of memory",
 	"music.quality.failed": "Couldn't decode it here, so it can't be checked",

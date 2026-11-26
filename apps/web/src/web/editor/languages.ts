@@ -1,4 +1,4 @@
-/** Lists the languages the editor colours. */
+/** Lists the languages the editor colors. */
 export const EDITOR_LANGUAGES = [
 	'json',
 	'yaml',

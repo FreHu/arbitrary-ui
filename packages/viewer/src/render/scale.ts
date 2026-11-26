@@ -1,4 +1,4 @@
-// Works out colour scales on number columns: how much of which colour a value gets, then that as CSS.
+// Works out color scales on number columns: how much of which color a value gets, then that as CSS.
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
 
@@ -11,7 +11,7 @@ export interface ScaleFill {
 }
 
 /**
- * Works out a value's fill. Shade: one hue, more colour for more, by the value's place between min and max (`t`).
+ * Works out a value's fill. Shade: one hue, more color for more, by the value's place between min and max (`t`).
  * Bar: a bar from the left, measured from zero when nothing is negative so the smallest value
  * still has one. Diverge: red below zero, blue above, stronger further from zero.
  */

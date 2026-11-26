@@ -1,5 +1,5 @@
-// Splits JSON into what a highlighter colours: keys, strings, numbers, true/false/null and the
-// punctuation between them. Forgiving, as it colours text cut short: a string missing its
+// Splits JSON into what a highlighter colors: keys, strings, numbers, true/false/null and the
+// punctuation between them. Forgiving, as it colors text cut short: a string missing its
 // closing quote runs to the end of its line.
 
 export type TokenKind = 'key' | 'string' | 'number' | 'literal' | 'punct';

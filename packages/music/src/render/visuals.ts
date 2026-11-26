@@ -206,7 +206,7 @@ function scope(): Visual {
 /**
  * Draws MilkDrop's trick: the last frame comes back zoomed in, turned and faded, and the sound is drawn
  * over it as a ring, so every ring flies outward as a tunnel. The bass pushes the zoom, the mids
- * the turn; a beat kicks both and shifts the colour.
+ * the turn; a beat kicks both and shifts the color.
  */
 function tunnel(): Visual {
 	const last = document.createElement('canvas');
@@ -271,11 +271,11 @@ function ring(
 	stretch: number,
 	wave: Float32Array,
 	from: number,
-	colour: string
+	color: string
 ) {
 	const K = 160;
 	const step = Math.max(1, Math.floor((wave.length >> 1) / K));
-	g.strokeStyle = colour;
+	g.strokeStyle = color;
 	g.beginPath();
 	for (let k = 0; k <= K; k++) {
 		// The last point meets the first, so the seam doesn't jump.
@@ -290,7 +290,7 @@ function ring(
 	g.stroke();
 }
 
-/** Draws flying through stars: the louder, the faster, a beat a jolt forward; each streak coloured by its direction. */
+/** Draws flying through stars: the louder, the faster, a beat a jolt forward; each streak colored by its direction. */
 function stars(): Visual {
 	const N = 500;
 	const x = new Float32Array(N);
@@ -346,12 +346,12 @@ function stars(): Visual {
 }
 
 /**
- * Draws birds at dusk, a small flock for each band of the spectrum, coloured from red (bass) to violet
+ * Draws birds at dusk, a small flock for each band of the spectrum, colored from red (bass) to violet
  * (highs), after Reynolds' boids: each bird keeps apart from every other, and flies with and
  * toward the birds of its own flock. The spectrum moves them as it moves the bars:
  * - each flock has its place across the sky, low to high frequencies left to right, and flies up
  *   as its band gets louder and sinks as it goes quiet: the bar's height, flown;
- * - in the same frame, with no flying in between, its wings open and its colour brightens with
+ * - in the same frame, with no flying in between, its wings open and its color brightens with
  *   its band;
  * - a beat sends a ripple through every flock: birds bank as the front passes, turning and
  *   showing more wing; a hard bass hit sends a hawk the nearby birds scatter from.
@@ -589,7 +589,7 @@ function birds(): Visual {
 			g.drawImage(sun, 0, 0);
 			g.globalAlpha = 1;
 
-			// Each flock in its colour, brighter and wider-winged the louder its band, this frame.
+			// Each flock in its color, brighter and wider-winged the louder its band, this frame.
 			// Sized to the picture, within bounds: full screen would make them chunky triangles.
 			const length = Math.min(5, Math.max(2.5, 3.2 * s));
 			for (let b = 0; b < BANDS; b++) {

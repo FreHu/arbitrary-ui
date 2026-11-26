@@ -475,7 +475,7 @@ const escaped = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /**
  * Turns a subtitle block's text into WebVTT cue text: SRT's and ASS's italics, bold and underline kept,
- * their other tags (fonts, colours, positions) dropped. A WebVTT track's text already is.
+ * their other tags (fonts, colors, positions) dropped. A WebVTT track's text already is.
  */
 export function cueText(codec: string, payload: Uint8Array): string {
 	let s = new TextDecoder().decode(payload).replace(/\r\n?/g, '\n');

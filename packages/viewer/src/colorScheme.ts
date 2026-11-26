@@ -19,7 +19,7 @@ export function useTextSize(
 }
 
 /**
- * Prints in light colours whatever the screen shows: paper is white, and dark ink costs less
+ * Prints in light colors whatever the screen shows: paper is white, and dark ink costs less
  * than a dark page. `data-theme` turns light before printing, so themes and canvas charts redraw
  * too, and back after. Returns what stops it.
  */
@@ -44,7 +44,7 @@ export function lightWhilePrinting(
 }
 
 /**
- * Sets the page's colour scheme (`data-theme`, which the renderer's dark variant reads): the mode
+ * Sets the page's color scheme (`data-theme`, which the renderer's dark variant reads): the mode
  * given, else the system's, followed as it changes; light when printed. Returns what stops
  * following.
  */

@@ -6,7 +6,7 @@ const css =
 	+ '.hs-button:hover{background-color:#ff7a59;content:"a;b"}@media (max-width:400px){.x{display:none}}';
 
 describe('code in strings', () => {
-	it('recognises CSS, HTML, XML and SQL; leaves prose and short strings alone', () => {
+	it('recognizes CSS, HTML, XML and SQL; leaves prose and short strings alone', () => {
 		expect(detectCode(css)).toBe('css');
 		expect(
 			detectCode(
@@ -30,7 +30,7 @@ describe('code in strings', () => {
 		).toBeUndefined();
 		expect(detectCode('.a{b:c}')).toBeUndefined();
 	});
-	it('recognises one rule too long to close within what is read', () => {
+	it('recognizes one rule too long to close within what is read', () => {
 		// A WordPress theme's custom properties: one `html body` rule, thousands of characters.
 		const props = Array.from(
 			{ length: 300 },
@@ -94,14 +94,14 @@ describe('code in strings', () => {
 describe('code in a language its file names', () => {
 	// Braces and colons the CSS guess would take for rules.
 	const ts = 'export const a = { b: 1 };\nfunction c() { return { d: 2 }; }\n';
-	it('is taken as said, never guessed: a TypeScript file is TS, uncoloured', () => {
+	it('is taken as said, never guessed: a TypeScript file is TS, uncolored', () => {
 		expect(codeAs(ts, 'ts', {}).code).toEqual({
 			language: 'ts',
 			lang: undefined,
 			caption: 'TS · 61 B'
 		});
 	});
-	it('is coloured where it is a language the viewer knows', () => {
+	it('is colored where it is a language the viewer knows', () => {
 		expect(codeAs('a { color: red; }', 'CSS', {}).code?.lang).toBe('css');
 	});
 });

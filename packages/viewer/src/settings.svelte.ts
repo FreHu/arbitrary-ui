@@ -10,7 +10,7 @@ import {
 	type Paging,
 	type WebMedia
 } from './render/context';
-import { builtInThemes, type Theme } from './themes/index';
+import { builtInThemes, currentThemeId, type Theme } from './themes/index';
 import { pageVariables } from './themes/page';
 import { cssForPage } from './render/web-css';
 import { TEXT_SIZES, type Fonts, type TextSize } from './types';
@@ -179,7 +179,7 @@ export class DisplaySettings {
 	load() {
 		const read = (key: string) => this.#store.load(key);
 		this.theme = oneOf(read(STORE.theme), THEME_CHOICES, 'system');
-		this.look = read(STORE.look) ?? '';
+		this.look = currentThemeId(read(STORE.look) ?? '');
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
 		this.locale = read(STORE.locale) ?? '';
@@ -196,11 +196,11 @@ export class DisplaySettings {
 
 	/**
 	 * Call once from the host's component; it keeps each setting as it changes, and draws the page
-	 * in the colours and fonts picked (light while printing). The language is the host's to set
+	 * in the colors and fonts picked (light while printing). The language is the host's to set
 	 * (`useLanguage(settings.language, …)`), as only it knows the catalogs it has.
 	 *
 	 * `surroundingsDark` says what "as the system" means where the page sits inside something with
-	 * colours of its own (a DevTools tab follows DevTools, not the operating system).
+	 * colors of its own (a DevTools tab follows DevTools, not the operating system).
 	 */
 	apply(o: { surroundingsDark?: boolean } = {}) {
 		if (o.surroundingsDark !== undefined) this.#systemDark = o.surroundingsDark;
@@ -215,7 +215,7 @@ export class DisplaySettings {
 			document.documentElement.dataset.theme = this.dark ? 'dark' : 'light';
 		});
 		$effect(lightWhilePrinting);
-		// The theme's colours on the whole page, so what the host draws around the preview matches.
+		// The theme's colors on the whole page, so what the host draws around the preview matches.
 		$effect(() => {
 			const el = document.createElement('style');
 			el.dataset.arbitraryUi = 'page-theme';
@@ -233,7 +233,7 @@ export class DisplaySettings {
 
 	/**
 	 * Keeps each setting as it changes, from the host's component: `apply` does, and a host that
-	 * draws the page itself (VS Code's colours, the viewer's fonts) calls only this.
+	 * draws the page itself (VS Code's colors, the viewer's fonts) calls only this.
 	 */
 	keep() {
 		const save = (key: string, value: string) => this.#store.save(key, value);

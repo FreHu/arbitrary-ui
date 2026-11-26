@@ -71,7 +71,7 @@ const HASH =
 /** Matches Subresource Integrity, as npm locks and `<script integrity>` write it: `sha512-<base64>`. */
 const INTEGRITY = /^(sha256|sha384|sha512)-([A-Za-z0-9+/]{40,}={0,2})$/;
 
-/** Shortens `sha512-MGQsmw10ZyI+…` to `sha512 · MGQsmw10ZyI+`: recognisable, one line; the full value goes in the tooltip. */
+/** Shortens `sha512-MGQsmw10ZyI+…` to `sha512 · MGQsmw10ZyI+`: recognizable, one line; the full value goes in the tooltip. */
 export function shortIntegrity(s: string): string | undefined {
 	const m = INTEGRITY.exec(s);
 	return m ? `${m[1]} · ${m[2].slice(0, 12)}` : undefined;

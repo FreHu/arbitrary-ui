@@ -5,7 +5,7 @@
 	import type { TileIcon } from '@arbitrary-ui/core/infer/hints';
 
 	/**
-	 * Gives each kind its colour: a variable a theme can set, one kind's (--tile-folder) or every
+	 * Gives each kind its color: a variable a theme can set, one kind's (--tile-folder) or every
 	 * kind's at once (--tile-all, the Raw theme's ink), else a file manager's usual one. Folders
 	 * amber, data orange, code violet, tables green.
 	 */
@@ -32,7 +32,7 @@
 <script lang="ts">
 	/**
 	 * Draws a tile's icon, as a file manager draws one: the shape filled with a light tint of its kind's
-	 * colour under a firmer outline in it, and a mark inside that says what it holds. Drawn on a
+	 * color under a firmer outline in it, and a mark inside that says what it holds. Drawn on a
 	 * 48-unit grid for the 32-96px tiles show it at; sized and placed by `class`.
 	 */
 	let { name, class: className }: { name: TileIcon; class?: string } = $props();
@@ -235,7 +235,7 @@
 	{/if}
 
 	{#if name === 'folder-plus' || name === 'file-plus'}
-		<!-- What opening adds: a plus on a disc at the corner, in the kind's colour. -->
+		<!-- What opening adds: a plus on a disc at the corner, in the kind's color. -->
 		<circle
 			class="badge"
 			cx="36"
@@ -253,7 +253,7 @@
 	@layer reset, base, components;
 	@layer components {
 		svg {
-			/* The outline and the marks in the kind's colour, deepened toward the text so they hold
+			/* The outline and the marks in the kind's color, deepened toward the text so they hold
 			   on a light page; the fill a light tint of it over the page. */
 			--line: color-mix(in oklab, var(--hue) 78%, var(--color-ink));
 			--fill: color-mix(in oklab, var(--hue) 20%, var(--color-canvas));

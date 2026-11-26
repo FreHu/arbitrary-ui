@@ -673,8 +673,8 @@
 	}}
 />
 
-<!-- Its own text colour, from the palette as a theme sets it here: inherited from the page, the
-     colour would be resolved there, before the theme. -->
+<!-- Its own text color, from the palette as a theme sets it here: inherited from the page, the
+     color would be resolved there, before the theme. -->
 <div
 	bind:this={root}
 	class="au-root root {className}"

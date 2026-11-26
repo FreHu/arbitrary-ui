@@ -1,6 +1,6 @@
 // What axe (Deque's accessibility engine) can check of WCAG 2.0, 2.1 and 2.2, levels A and AA: every
 // example rendered as a host renders it, in light and dark, and the states only a reader's action
-// opens (menus, dialogs, the search, the outline). Colour contrast is reported, not held to here:
+// opens (menus, dialogs, the search, the outline). Color contrast is reported, not held to here:
 // the themes' spec owns it. What axe can't judge is listed for a person with a screen reader.
 import './install';
 import axe from 'axe-core';
@@ -70,7 +70,7 @@ function settled(quiet = 150, most = 5000) {
 
 /**
  * Says what changed since the page was last audited: `changed` waits for it to settle; `restyled` (only
- * the colour scheme switched on a page already settled) waits for the canvases to redraw, the
+ * the color scheme switched on a page already settled) waits for the canvases to redraw, the
  * frame after the switch.
  */
 type Since = 'changed' | 'restyled';
@@ -162,7 +162,7 @@ async function showExample(e: Example, mode: 'light' | 'dark') {
 const example = (id: string) => all.find((e) => e.id === id)!;
 
 /**
- * Sets the colour scheme as a host's mode does (`data-theme`; the CSS and the canvases follow it),
+ * Sets the color scheme as a host's mode does (`data-theme`; the CSS and the canvases follow it),
  * so a page rendered once is audited in light and then in dark. The listener it adds for printing
  * goes at once.
  */

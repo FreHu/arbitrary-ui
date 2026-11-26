@@ -32,7 +32,7 @@
 
 ## Testing
 
-- `src/element.svelte.spec.ts` = browser spec: tag in page with hostile stylesheet (isolation, colour scheme, brand, Alt+click event, filling window).
+- `src/element.svelte.spec.ts` = browser spec: tag in page with hostile stylesheet (isolation, color scheme, brand, Alt+click event, filling window).
 - `src/styles.spec.ts` = node spec of `scoped`.
 - No `*-testing.ts` helpers. Browser spec has own `tag()` + `add()`, which remove what they add.
 - Run: `npx vitest run --project element` (node), `npx vitest run --project browser apps/element` (browser).

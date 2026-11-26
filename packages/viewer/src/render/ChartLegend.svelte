@@ -1,17 +1,17 @@
 <script lang="ts">
-	/** Holds one legend row: the series' colour as a CSS value, its name, and what it counts. */
+	/** Holds one legend row: the series' color as a CSS value, its name, and what it counts. */
 	export type LegendItem = {
 		label: string;
-		colour: string;
+		color: string;
 		/** Draws the swatch as a square (default), a dot for points, or a stroke for lines. */
 		shape?: 'dot' | 'line';
 		count?: string;
 	};
 
 	/**
-	 * Lists what each colour of a chart stands for, a swatch then its name. `chart-image.ts` reads the
+	 * Lists what each color of a chart stands for, a swatch then its name. `chart-image.ts` reads the
 	 * `.legend-item` and `.swatch` classes to draw the legend into an exported picture. `below` sets it
-	 * under a plot in the quiet text colour.
+	 * under a plot in the quiet text color.
 	 */
 	let { items, below = false }: { items: LegendItem[]; below?: boolean } =
 		$props();
@@ -25,7 +25,7 @@
 		<li class="legend-item">
 			<span
 				class={['swatch', item.shape]}
-				style:background={item.colour}
+				style:background={item.color}
 			></span>
 			<span class="series">{item.label}</span>
 			{#if item.count !== undefined}

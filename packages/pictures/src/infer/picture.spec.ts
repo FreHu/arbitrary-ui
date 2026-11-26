@@ -17,17 +17,17 @@ import { exifBlock } from './exif-testing';
 const chunk = (type: string, data: number[] | Uint8Array) =>
 	bytes(u32be(data.length), type, data, [0, 0, 0, 0]);
 
-/** Builds a PNG: its signature, a W×H header of the bit depth and colour type, `more` chunks, its end. */
+/** Builds a PNG: its signature, a W×H header of the bit depth and color type, `more` chunks, its end. */
 const png = (
 	w: number,
 	h: number,
 	depth: number,
-	colour: number,
+	color: number,
 	...more: Uint8Array[]
 ) =>
 	bytes(
 		[0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
-		chunk('IHDR', [...u32be(w), ...u32be(h), depth, colour, 0, 0, 0]),
+		chunk('IHDR', [...u32be(w), ...u32be(h), depth, color, 0, 0, 0]),
 		...more,
 		chunk('IEND', [])
 	);
@@ -52,7 +52,7 @@ async function deflate(s: string): Promise<Uint8Array> {
 }
 
 describe('pictureFormat', () => {
-	it("reads a PNG's size, colours, frames and DPI, and its text, compressed or not", async () => {
+	it("reads a PNG's size, colors, frames and DPI, and its text, compressed or not", async () => {
 		const picture = png(
 			640,
 			480,
@@ -87,7 +87,7 @@ describe('pictureFormat', () => {
 		});
 	});
 
-	it("reads a JPEG's size, depth and colours from its frame, and its DPI from JFIF", async () => {
+	it("reads a JPEG's size, depth and colors from its frame, and its DPI from JFIF", async () => {
 		const jpeg = bytes(
 			[0xff, 0xd8],
 			[0xff, 0xe0],

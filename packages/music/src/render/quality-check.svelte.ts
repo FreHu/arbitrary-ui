@@ -1,5 +1,5 @@
 // Checks a sound file's quality, from its bytes to its verdict: the page reads and decodes (the
-// browser decodes off the main thread), a worker analyses (quality-work.ts). An MP3 too long to
+// browser decodes off the main thread), a worker analyzes (quality-work.ts). An MP3 too long to
 // hold decoded is decoded a slice at a time; another format that long isn't checked.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { WorkerChannel } from '@arbitrary-ui/viewer/render/worker-channel';
@@ -14,7 +14,7 @@ import { qualityWork, type QualityIn, type QualityOut } from './quality-work';
 import QualityWorker from './quality.worker?worker&inline';
 
 export type QualityPhase =
-	'idle' | 'reading' | 'decoding' | 'analysing' | 'done' | 'failed' | 'tooLong';
+	'idle' | 'reading' | 'decoding' | 'analyzing' | 'done' | 'failed' | 'tooLong';
 
 /**
  * Says why a check failed: its bytes couldn't be read (not in the folder, a read error), the browser
@@ -71,7 +71,7 @@ export class QualityCheck {
 	#run = 0;
 	#format?: SoundFormat;
 	#total = 0;
-	#analysed = 0;
+	#analyzed = 0;
 	#waiting?: { samples: number; go: () => void };
 
 	constructor() {
@@ -139,8 +139,8 @@ export class QualityCheck {
 				for (let at = 0; at < bytes.length; at += SLICE) {
 					const buf = await decodeAt(bytes.slice(at, at + SLICE).buffer, rate);
 					if (stale()) return;
-					// One slice analysed while the next decodes: no more held at once.
-					await this.#analysedUpTo(fed);
+					// One slice analyzed while the next decodes: no more held at once.
+					await this.#analyzedUpTo(fed);
 					if (stale()) return;
 					fed += buf.length;
 					this.#feed(
@@ -190,14 +190,14 @@ export class QualityCheck {
 		this.progress = 0;
 		this.result = undefined;
 		this.failure = undefined;
-		this.#analysed = 0;
+		this.#analyzed = 0;
 		return ++this.#run;
 	}
 
 	#begin(setup: QualitySetup) {
 		this.#total = setup.length;
 		this.#channel.send({ type: 'start', setup });
-		this.phase = 'analysing';
+		this.phase = 'analyzing';
 	}
 
 	/** Hands the samples over, not copies; a copy where the browser won't let them go. */
@@ -216,14 +216,14 @@ export class QualityCheck {
 		}
 	}
 
-	#analysedUpTo(samples: number): Promise<void> {
-		if (this.#analysed >= samples) return Promise.resolve();
+	#analyzedUpTo(samples: number): Promise<void> {
+		if (this.#analyzed >= samples) return Promise.resolve();
 		return new Promise((go) => (this.#waiting = { samples, go }));
 	}
 
 	#reply(m: QualityOut) {
 		if (m.type === 'progress') {
-			this.#analysed = m.samples;
+			this.#analyzed = m.samples;
 			this.progress = this.#total ? Math.min(1, m.samples / this.#total) : 0;
 			if (this.#waiting && m.samples >= this.#waiting.samples) {
 				this.#waiting.go();

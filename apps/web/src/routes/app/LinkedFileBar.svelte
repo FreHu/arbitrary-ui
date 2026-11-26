@@ -24,7 +24,7 @@
 
 <Banner
 	tone="warn"
-	centred
+	centered
 >
 	{#if problem === 'reconnect'}
 		{t('app.linkReconnect', values)}

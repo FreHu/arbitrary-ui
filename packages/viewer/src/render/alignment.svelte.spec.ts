@@ -11,7 +11,7 @@ import { builtInTheme } from '../themes/index';
 import './layout.css';
 
 /*
- * Everything in a line of text centres on the middle of that text's capitals: a field's icon, a
+ * Everything in a line of text centers on the middle of that text's capitals: a field's icon, a
  * yes/no mark, a chip. Measured from the font itself, so it holds in every font a theme or the
  * reader picks and at every size.
  */
@@ -57,7 +57,7 @@ const middle = (el: Element) => {
 	return (r.top + r.bottom) / 2;
 };
 
-/** Measures, per field, how far each mark's centre is from the label's capitals' middle. */
+/** Measures, per field, how far each mark's center is from the label's capitals' middle. */
 function offsets() {
 	return [...document.querySelectorAll('.au-field')].flatMap((field) => {
 		const line = capMiddle(field.querySelector('.au-label')!);

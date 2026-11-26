@@ -57,7 +57,7 @@
 	"music.quality.checking": "Перевірка {n} з {total}…",
 	"music.quality.reading": "Читання файлу…",
 	"music.quality.decoding": "Декодування…",
-	"music.quality.analysing": "Аналіз · {percent}",
+	"music.quality.analyzing": "Аналіз · {percent}",
 	"music.quality.cancel": "Скасувати",
 	"music.quality.tooLong": "Задовгий, щоб перевірити тут: декодування зайняло б {size} пам’яті",
 	"music.quality.failed": "Тут його не вдається декодувати, тож перевірити не можна",

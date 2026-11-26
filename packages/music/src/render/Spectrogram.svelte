@@ -24,7 +24,7 @@
 
 	let canvas = $state<HTMLCanvasElement>();
 
-	function colour(v: number): string {
+	function color(v: number): string {
 		const [r, g, b] = heat(v);
 		return `rgb(${r},${g},${b})`;
 	}
@@ -66,7 +66,7 @@
 			g.drawImage(c, -n, 0);
 			const x = c.width - n;
 			for (let y = 0; y < c.height; y++) {
-				g.fillStyle = colour(bins[rows[y]] / 255);
+				g.fillStyle = color(bins[rows[y]] / 255);
 				g.fillRect(x, y, n, 1);
 			}
 			g.fillStyle = accent(0.5);

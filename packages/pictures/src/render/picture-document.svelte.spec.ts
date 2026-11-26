@@ -8,7 +8,7 @@ import { pictureDocument } from '../infer/picture';
 
 withPlugin(pictures);
 
-/** Makes a PNG of one colour, `width` × `height`. */
+/** Makes a PNG of one color, `width` × `height`. */
 async function png(width: number, height: number): Promise<Blob> {
 	const canvas = new OffscreenCanvas(width, height);
 	const g = canvas.getContext('2d')!;

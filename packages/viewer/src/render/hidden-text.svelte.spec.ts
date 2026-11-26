@@ -101,7 +101,7 @@ describe('characters a reader cannot see, in markdown and code', () => {
 			.not.toBeNull();
 
 		const pre = article()!.querySelector('pre')!;
-		// Still coloured, and copying the block copies what the file holds.
+		// Still colored, and copying the block copies what the file holds.
 		expect(pre.querySelector('.au-hidden-char')).not.toBeNull();
 		expect(pre.querySelectorAll('span').length).toBeGreaterThan(3);
 		expect(pre.textContent).toContain(code);

@@ -158,7 +158,7 @@ const HINT_PROPERTIES = {
 					'date',
 					'A date string, or a number as Unix seconds or milliseconds; shown as `"dateFormat"` says'
 				],
-				['chip', 'A coloured label (see `"tones"`)'],
+				['chip', 'A colored label (see `"tones"`)'],
 				[
 					'bool',
 					'A yes/no mark: `false`, `0`, `no`, `off` and `""` read no, anything else yes'
@@ -169,7 +169,7 @@ const HINT_PROPERTIES = {
 					'Base64, a data URI, or an http(s) URL, which shows as a link until the reader turns on web media'
 				],
 				['email', 'A mailto link'],
-				['color', 'A CSS colour with its swatch'],
+				['color', 'A CSS color with its swatch'],
 				['json', 'A string holding JSON, shown as the structure'],
 				['markdown', 'A string rendered as markdown'],
 				[
@@ -191,7 +191,7 @@ const HINT_PROPERTIES = {
 	language: {
 		type: 'string',
 		description:
-			'With "format": "code": the code\'s language by its file extension, e.g. "ts" or "css", taken as said rather than guessed from the text. CSS, HTML, XML and SQL are coloured; any other is laid out as written'
+			'With "format": "code": the code\'s language by its file extension, e.g. "ts" or "css", taken as said rather than guessed from the text. CSS, HTML, XML and SQL are colored; any other is laid out as written'
 	},
 	linkUnless: {
 		type: 'string',
@@ -282,11 +282,11 @@ const HINT_PROPERTIES = {
 				],
 				[
 					'json',
-					"Written out as JSON, coloured, with Copy, whatever the file's format"
+					"Written out as JSON, colored, with Copy, whatever the file's format"
 				],
 				[
 					'code',
-					'As the file writes it, comments and spacing kept, coloured, with Copy: a markdown table as its pipes. A masked or selected document shows JSON instead'
+					'As the file writes it, comments and spacing kept, colored, with Copy: a markdown table as its pipes. A masked or selected document shows JSON instead'
 				],
 				[
 					'graph',
@@ -422,7 +422,7 @@ const HINT_PROPERTIES = {
 			]
 		] satisfies [Mask, string][]
 	),
-	scale: choices('On a number column: colour it by value', [
+	scale: choices('On a number column: color it by value', [
 		['shade', 'Light to dark, low to high'],
 		['bar', 'A bar behind the value, from zero'],
 		['diverge', 'Red below zero, blue above']
@@ -433,7 +433,7 @@ const HINT_PROPERTIES = {
 		minItems: 2,
 		maxItems: 2,
 		description:
-			"On a number column: the values its colour scale runs between, low to high: [1, 5] for a rating. Unset, the column's lowest and highest"
+			"On a number column: the values its color scale runs between, low to high: [1, 5] for a rating. Unset, the column's lowest and highest"
 	},
 	convert: {
 		type: 'object',
@@ -487,14 +487,14 @@ const HINT_PROPERTIES = {
 	},
 	tones: {
 		type: 'object',
-		additionalProperties: choices('The colour of the chips with this value', [
+		additionalProperties: choices('The color of the chips with this value', [
 			['good', 'Good news: paid, done'],
 			['bad', 'Bad news: failed, cancelled'],
 			['warn', 'Needs a look: on hold, overdue'],
 			['neutral', 'Neither: a draft, unknown']
 		] satisfies [NamedTone, string][]),
 		description:
-			'The colour per value of a value shown as a chip or a yes/no mark, e.g. { "on hold": "warn" }; on other values it does nothing, so add "format": "chip"'
+			'The color per value of a value shown as a chip or a yes/no mark, e.g. { "on hold": "warn" }; on other values it does nothing, so add "format": "chip"'
 	},
 	scatter: {
 		type: 'object',
@@ -505,7 +505,7 @@ const HINT_PROPERTIES = {
 			y: { type: 'string', description: 'Number column up' },
 			color: {
 				type: 'string',
-				description: 'Column the dots are coloured by'
+				description: 'Column the dots are colored by'
 			},
 			quadrants: {
 				oneOf: [

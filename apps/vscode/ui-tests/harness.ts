@@ -107,7 +107,7 @@ export interface Options {
 
 /** Describes a started VS Code: what each test gets, and what the harness needs to end it. */
 interface Started {
-	/** Gives the test called `name`'s view of the window: its steps are labelled and timed as its own. */
+	/** Gives the test called `name`'s view of the window: its steps are labeled and timed as its own. */
 	forTest(name: string): VSCode;
 	/** Puts the window as a fresh one has it: no editors (unsaved ones dropped), no notifications, the Explorer folded. */
 	reset(): Promise<void>;

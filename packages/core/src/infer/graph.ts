@@ -12,7 +12,7 @@ export interface GraphNode {
 	/** Holds where the data puts it; absent when the graph has to be laid out. */
 	x?: number;
 	y?: number;
-	/** Holds what it is coloured by: a group, community or club the data names. */
+	/** Holds what it is colored by: a group, community or club the data names. */
 	group?: string | number;
 	/** Holds the node's own fields, for the tooltip. */
 	fields: Record<string, unknown>;

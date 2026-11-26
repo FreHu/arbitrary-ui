@@ -117,8 +117,8 @@ music:
     reading: 'Читання файлу…'
     # Shown while the check decodes the sound.
     decoding: 'Декодування…'
-    # Shown while the check analyses the sound. {percent} is how far it got, e.g. 42 %.
-    analysing: 'Аналіз · {percent}'
+    # Shown while the check analyzes the sound. {percent} is how far it got, e.g. 42 %.
+    analyzing: 'Аналіз · {percent}'
     # Button stopping the check.
     cancel: 'Скасувати'
     # The check can't run: the file decoded would need more memory than the device can spare.

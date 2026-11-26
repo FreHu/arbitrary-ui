@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`orders with exchange rates > a money column’s menu with a rate field: colour, conversion, totals 1`] = `
+exports[`orders with exchange rates > a money column’s menu with a rate field: color, conversion, totals 1`] = `
 [
   "» Amount Amount of money · All 60 values are unique [Pin left] [Pin right] [Show below the row] [Hide]",
   "Column:",
@@ -11,7 +11,7 @@ exports[`orders with exchange rates > a money column’s menu with a rate field:
   "  Ascending",
   "  Descending",
   "  Clear (off)",
-  "Colour:",
+  "Color:",
   "  Off [x]",
   "  Shade",
   "  Bar",

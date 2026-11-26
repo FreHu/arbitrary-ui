@@ -51,7 +51,7 @@ For `orders.json`, the preview also reads these files:
 
 ## Settings
 
-- `arbitraryUi.theme`: a built-in look (Colour-blind safe, Paper, Nord, Raw, Terminal), or the default, Slate.
+- `arbitraryUi.theme`: a built-in look (Color-blind safe, Paper, Nord, Raw, Terminal), or the default, Slate.
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
 - `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its hints at once. The preview's **Always save** turns it on.
 - `arbitraryUi.loadWebMedia`: load images and sounds from the web without asking. **Always load from the web** turns it on.
@@ -66,7 +66,7 @@ The **display settings** button on the preview's top line sets the rest, as in t
 
 Every preview uses these settings. They stay after VS Code restarts, and Settings Sync carries them along.
 
-The preview uses VS Code's own font, your editor's font for code, and your editor's font size. Light or dark follows VS Code's colour theme, and the language follows its display language. That is why the menu doesn't offer them like it does in the web app.
+The preview uses VS Code's own font, your editor's font for code, and your editor's font size. Light or dark follows VS Code's color theme, and the language follows its display language. That is why the menu doesn't offer them like it does in the web app.
 
 The extension speaks VS Code's display language where it has a translation: English, Czech, Slovak and Ukrainian. That covers its commands, settings, messages and the preview.
 

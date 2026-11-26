@@ -3,7 +3,7 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
-	"description": "A plugin: Mermaid's flowcharts in markdown (```mermaid), drawn in the viewer's own colours. `./core` for a host without the viewer, `./viewer` for one with it.",
+	"description": "A plugin: Mermaid's flowcharts in markdown (```mermaid), drawn in the viewer's own colors. `./core` for a host without the viewer, `./viewer` for one with it.",
 	"exports": {
 		"./*.svelte": "./src/*.svelte",
 		"./*": "./src/*.ts"

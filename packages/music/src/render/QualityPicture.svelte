@@ -16,7 +16,7 @@
 
 	let canvas = $state<HTMLCanvasElement>();
 	const top = $derived(analysis.sampleRate / 2);
-	/** Lists lines every 2 kHz, or 5 for a hi-res file, labelled. */
+	/** Lists lines every 2 kHz, or 5 for a hi-res file, labeled. */
 	const ticks = $derived.by(() => {
 		const step = top > 30000 ? 5000 : 2000;
 		const out: number[] = [];

@@ -30,7 +30,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 
 ## What a plugin can add
 
-- **Kinds of value.** A plugin recognises a value and shows it with a component of its own. For example, a link to an MP3 becomes a player, a MIDI note number a note name, and lyrics with timestamps scroll. A `format` hint can ask for the kind by name.
+- **Kinds of value.** A plugin recognizes a value and shows it with a component of its own. For example, a link to an MP3 becomes a player, a MIDI note number a note name, and lyrics with timestamps scroll. A `format` hint can ask for the kind by name.
 - **Ways to draw a structure.** Examples: a list of notes drawn as a piano roll above the data, a list of waveform levels drawn as a waveform instead of numbers, or a list of songs played as a playlist when a `view` hint asks for one. The hints editor offers the plugin's view names.
 - **Layout of an object's fields.** A field can take its row whole, such as a page-wide player. Or it can move into a column beside the others, such as the lyrics next to the song.
 - **Kinds of file.** See [below](#kinds-of-file).
@@ -107,9 +107,9 @@ To build without a plugin, take it out of:
 
 Its examples and its docs go with it.
 
-The app's specs pass either way. Specs of a plugin's behaviour live in its package. The app's own specs of plugin plumbing use a made-up plugin (`apps/web/src/web/workspace/test-plugin.ts`).
+The app's specs pass either way. Specs of a plugin's behavior live in its package. The app's own specs of plugin plumbing use a made-up plugin (`apps/web/src/web/workspace/test-plugin.ts`).
 
-What the plugin recognised then shows as plain data. A sound link shows as a link, and lyrics as text.
+What the plugin recognized then shows as plain data. A sound link shows as a link, and lyrics as text.
 
 ## How it fits together
 
@@ -124,7 +124,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 - **`ValueKind`**: detectors for strings and numbers, a `hinted` formatter, and `opensBelow`. A detector returns a `Formatted` whose `kind` is the plugin's own, with its payload in `data`.
 - **`PluginView`**: `detect` for data whose hints ask for no view, and `hinted` for `"view": name`. Its `description` goes into the hints schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
 - **`FileType`**: extensions, and the MIME type the open dialog offers them under.
-  - A text type opens as its text, for the plugin's value kinds to recognise (lyrics).
+  - A text type opens as its text, for the plugin's value kinds to recognize (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back.
   - `document` may return `withHints(document, hints)`: hints its file states (a workbook's number formats). They reach `ReadFile.hints`, and every host lays them under the rest (`withComments` in `packages/viewer/src/source.ts`).
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
@@ -169,7 +169,7 @@ These are what someone writing a plugin would still trip on, most likely first.
   - charts
   - actions in the web app's folder listing or toolbar
   - settings
-  - behaviour in the Chrome extension's capture or the VS Code extension's Node side
+  - behavior in the Chrome extension's capture or the VS Code extension's Node side
 - **Untyped payloads.** A plugin's value carries its data as `unknown`, and a view's model as `any`. Components cast them back. Typing them by kind would catch a mismatch at compile time.
 - **Order is fixed.** The first installed plugin wins a value, and plugins only ever run at their fixed points. Two plugins wanting the same values, or one wanting to go before a built-in rule, need a priority.
 - **Install first, or words go missing.** A message looked up before its plugin is installed is cached as its key. Every host installs at its entry, before anything shows. A warning when `t` runs before installing would make the mistake visible.

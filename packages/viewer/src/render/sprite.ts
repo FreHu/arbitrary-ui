@@ -44,7 +44,7 @@ export const SPRITE = {
 	'kind-link': IconLink,
 	'kind-id': IconFingerprint,
 	'kind-code': IconCode,
-	'kind-colour': IconPalette,
+	'kind-color': IconPalette,
 	'kind-picture': IconImage,
 	'kind-object': IconBraces,
 	'kind-list': IconList,

@@ -1,4 +1,4 @@
-// Reads what a picture file's own headers say: its format, size, bit depth, colours, frames and DPI,
+// Reads what a picture file's own headers say: its format, size, bit depth, colors, frames and DPI,
 // and the text a PNG carries (an AI image tool's prompt and settings, a ComfyUI workflow). Read
 // from the bytes by each format's spec: PNG chunks (w3.org/TR/png-3), JPEG markers (ITU T.81)
 // with JFIF's density, GIF blocks (GIF89a), WebP's RIFF chunks, ISO BMFF's `ispe` (AVIF, HEIC),
@@ -27,7 +27,7 @@ export interface PictureFormat {
 	height?: number;
 	/** Holds the bits per channel. */
 	bitDepth?: number;
-	/** Names the colour model: `RGB`, `RGB with alpha`, `grayscale`, `palette`, `CMYK`… */
+	/** Names the color model: `RGB`, `RGB with alpha`, `grayscale`, `palette`, `CMYK`… */
 	color?: string;
 	/** Counts the frames, more than one for an animation. */
 	frames?: number;

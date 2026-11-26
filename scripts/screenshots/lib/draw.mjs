@@ -146,17 +146,17 @@ export function drawAnnotations({ items, style, rootId, mode, scale = 1 }) {
   }
   document.body.append(root);
 
-  // Checked on the computed colour, i.e. what gets painted: a mistyped colour, `transparent`, an
+  // Checked on the computed color, i.e. what gets painted: a mistyped color, `transparent`, an
   // alpha below 1 or an unset var() would all leave what is under the cover readable.
   const ctx = document.createElement("canvas").getContext("2d");
   for (const { el, fill } of covers) {
     ctx.clearRect(0, 0, 1, 1);
-    ctx.fillStyle = "transparent"; // kept if the canvas can't parse the colour: fails safe
+    ctx.fillStyle = "transparent"; // kept if the canvas can't parse the color: fails safe
     ctx.fillStyle = getComputedStyle(el).backgroundColor;
     ctx.fillRect(0, 0, 1, 1);
     if (ctx.getImageData(0, 0, 1, 1).data[3] !== 255) {
       root.remove();
-      throw new Error(`a redaction needs an opaque CSS colour, got ${JSON.stringify(fill)}`);
+      throw new Error(`a redaction needs an opaque CSS color, got ${JSON.stringify(fill)}`);
     }
   }
 }

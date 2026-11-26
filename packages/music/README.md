@@ -22,7 +22,7 @@ Sound files (`.mp3`, `.mpga`, `.mpeg`, `.wav`, `.flac`, `.ogg`, `.opus`, `.aac`,
   - **Scope**: an oscilloscope.
   - **Tunnel**: rings flying outward.
   - **Stars**: a flight through stars.
-  - **Birds**: a small flock for each band of the spectrum, in its colour. Each flock flies as high as its band is loud and ripples on each beat.
+  - **Birds**: a small flock for each band of the spectrum, in its color. Each flock flies as high as its band is loud and ripples on each beat.
 - **Full screen** for the picture, with the lyrics sung over it in large type. Esc returns.
 - **Its tags:** title, artist, album, year, track, genre, cover and lyrics.
 - **Its stream:** length, sample rate, bit depth and channels.

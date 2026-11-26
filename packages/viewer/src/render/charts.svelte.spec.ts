@@ -164,7 +164,7 @@ describe('sparklines', () => {
 		);
 	});
 
-	it('short lists of numbers, coordinates or colours, stay numbers', async () => {
+	it('short lists of numbers, coordinates or colors, stay numbers', async () => {
 		await render(Preview, {
 			value: { point: [50.08, 14.43], rgb: [255, 0, 0] }
 		});
@@ -182,7 +182,7 @@ const caption = () =>
 		.trim();
 
 describe('scatter plot', () => {
-	it('a hint plots one column against another, coloured, with how closely they follow', async () => {
+	it('a hint plots one column against another, colored, with how closely they follow', async () => {
 		await show(flats, hintsOf(flatsHints));
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)

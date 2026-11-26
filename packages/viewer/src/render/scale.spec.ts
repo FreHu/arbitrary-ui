@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scaleFill, scaleLayer } from './scale';
 
-describe('colour scales', () => {
+describe('color scales', () => {
 	it('shade follows the value’s place between min and max', () => {
 		expect(scaleFill('shade', 50, 0.25, { min: 25, max: 125 })).toEqual({
 			tone: 'pos',
@@ -36,7 +36,7 @@ describe('colour scales', () => {
 		expect(scaleFill('diverge', 0, 0.5, range).share).toBe(0);
 	});
 
-	it('diverge over all zeros has no colour rather than dividing by zero', () => {
+	it('diverge over all zeros has no color rather than dividing by zero', () => {
 		expect(scaleFill('diverge', 0, 0.5, { min: 0, max: 0 }).share).toBe(0);
 	});
 

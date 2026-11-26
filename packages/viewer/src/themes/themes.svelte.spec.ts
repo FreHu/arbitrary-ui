@@ -28,7 +28,7 @@ afterEach(() => {
 describe('themes', () => {
 	it('the built-in ones load, each named and with its CSS', () => {
 		expect(builtInThemes.map((t) => t.name)).toEqual([
-			'Colour-blind safe',
+			'Color-blind safe',
 			'Nord',
 			'Paper',
 			'Raw',
@@ -57,7 +57,7 @@ describe('themes', () => {
 	describe('a theme on the preview', () => {
 		renderOnce(() => renderView(Preview, { value: orders, theme: paper.css }));
 
-		it('restyles it: its colours, font and background', async () => {
+		it('restyles it: its colors, font and background', async () => {
 			await expect
 				.poll(() => style().backgroundColor)
 				.toBe('rgb(251, 248, 241)');
@@ -93,11 +93,11 @@ describe('a theme on the page around the preview', () => {
 		return el;
 	}
 
-	it('sets its colours on the page, light and dark, and the page’s roles follow them', () => {
+	it('sets its colors on the page, light and dark, and the page’s roles follow them', () => {
 		const el = apply(paper.css);
 		try {
 			expect(page().getPropertyValue('--color-canvas')).toBe('#fbf8f1');
-			// A role mixed from the theme's colours, as in the preview.
+			// A role mixed from the theme's colors, as in the preview.
 			expect(page().getPropertyValue('--color-tint')).toContain('#241f19');
 			const light = page().getPropertyValue('--color-surface');
 			document.documentElement.dataset.theme = 'dark';

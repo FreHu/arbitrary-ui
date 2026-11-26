@@ -341,7 +341,7 @@ function locateYaml(text: string, path: Path): TextRange | undefined {
 	return { start, end: node.range[1] };
 }
 
-/** Holds a value as the text writes it, and the language to colour it in (`highlight.ts`). */
+/** Holds a value as the text writes it, and the language to color it in (`highlight.ts`). */
 export interface ValueSource {
 	text: string;
 	language: string;

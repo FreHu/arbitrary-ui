@@ -48,7 +48,7 @@ import type { EditorLanguage } from './languages';
 import { COLUMN_TAGS, csvLanguage } from './csv-language';
 import { ASSIST_LIMIT, complete, hover, problems } from './json-service';
 
-/** Lists the languages a markdown file's fenced blocks are coloured in. */
+/** Lists the languages a markdown file's fenced blocks are colored in. */
 const FENCED = [
 	LanguageDescription.of({
 		name: 'JSON',
@@ -71,16 +71,16 @@ const FENCED = [
 ];
 
 /**
- * Lists what only a text light enough gets: its language's colours and bracket matching. Matching
+ * Lists what only a text light enough gets: its language's colors and bracket matching. Matching
  * scans the text around the cursor, which on a 20 MB line is the whole line: 118 ms a keystroke
  * (measured).
  */
-export const coloured = (language: EditorLanguage): Extension => [
+export const colored = (language: EditorLanguage): Extension => [
 	languageOf(language),
 	bracketMatching()
 ];
 
-/** Gives each language the editor colours its support; plain text gets none. */
+/** Gives each language the editor colors its support; plain text gets none. */
 function languageOf(language: EditorLanguage): LanguageSupport | [] {
 	switch (language) {
 		case 'json':
@@ -103,8 +103,8 @@ function languageOf(language: EditorLanguage): LanguageSupport | [] {
 }
 
 /**
- * Colours code by the page's roles (tokens.css), so it follows the theme and dark mode with no
- * colour of its own: keys as the outline shows them, strings and numbers in the colours values take.
+ * Colors code by the page's roles (tokens.css), so it follows the theme and dark mode with no
+ * color of its own: keys as the outline shows them, strings and numbers in the colors values take.
  */
 const highlight = HighlightStyle.define([
 	{
@@ -145,7 +145,7 @@ const highlight = HighlightStyle.define([
 	{ tag: tags.monospace, color: 'var(--color-ink-soft)' },
 	{ tag: tags.invalid, color: 'var(--color-bad)' },
 	{ tag: tags.separator, color: 'var(--color-muted)' },
-	// A CSV's columns, each in a colour meant for text, so values stay readable on the surface.
+	// A CSV's columns, each in a color meant for text, so values stay readable on the surface.
 	...[
 		'var(--color-ink)',
 		'var(--color-key)',
@@ -155,7 +155,7 @@ const highlight = HighlightStyle.define([
 	].map((color, i) => ({ tag: COLUMN_TAGS[i], color }))
 ]);
 
-/** Paints the editor in the page's colours and fonts, read live from its custom properties. */
+/** Paints the editor in the page's colors and fonts, read live from its custom properties. */
 const look = EditorView.theme({
 	'&': {
 		height: '100%',
@@ -283,7 +283,7 @@ export function basics(): Extension {
  */
 export function jsonAssist(uri: string): Extension {
 	// One source and one list for the editor's life: completion drops a pending answer from a
-	// source it doesn't recognise as the one it asked.
+	// source it doesn't recognize as the one it asked.
 	const data = [
 		{
 			autocomplete: (ctx: CompletionContext) =>

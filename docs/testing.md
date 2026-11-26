@@ -15,7 +15,7 @@ Specs sit beside the code they check.
 
 - **Node specs** have one project per package or app, named after its folder: `core`, `viewer`, `music`, `web`, `vscode`, and so on. The `repo` project holds the checks on the repo's own files (`scripts/repo/`). A file path after the project narrows the run to that spec.
 - **Rendering specs** run in one project, `browser`, for every package. These are specs that render a component or need the page. The path picks the package (`packages/viewer`) or a single spec.
-- **UI behaviour** is tested by rendering `Preview` or `TableView` through `packages/viewer/src/render/table-testing.ts`, not by probing a running dev server. Only what a host alone shows gets a test against the real program: the VS Code UI tests in `apps/vscode/ui-tests/`.
+- **UI behavior** is tested by rendering `Preview` or `TableView` through `packages/viewer/src/render/table-testing.ts`, not by probing a running dev server. Only what a host alone shows gets a test against the real program: the VS Code UI tests in `apps/vscode/ui-tests/`.
 
 ### One browser run at a time
 
@@ -47,7 +47,7 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
 `npm run test:a11y` runs every spec whose file name contains `accessib` or `keyboard`. Name a new accessibility spec that way and the command finds it.
 
 - `packages/shipped/src/accessibility.svelte.spec.ts` runs axe over every example, light and dark, and over what a reader opens. Violations left open on purpose are in its `KNOWN` list.
-- `packages/viewer/src/themes/accessible.svelte.spec.ts` checks that the colour-blind-safe theme keeps its promise, light and dark. The promise is WCAG 2.2 AA contrast, with meanings kept apart for each common colour-vision deficiency. `VITE_CONTRAST_ALL=1` also measures every other theme.
+- `packages/viewer/src/themes/accessible.svelte.spec.ts` checks that the color-blind-safe theme keeps its promise, light and dark. The promise is WCAG 2.2 AA contrast, with meanings kept apart for each common color-vision deficiency. `VITE_CONTRAST_ALL=1` also measures every other theme.
 - `packages/viewer/src/render/keyboard.svelte.spec.ts` checks the keyboard flows. Each one ends with focus back where it was.
 - `node scripts/check-contrast.ts` checks contrast as the running app shows it, against the dev server. It takes screenshots of what fails.
 

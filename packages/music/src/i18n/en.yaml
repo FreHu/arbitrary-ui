@@ -135,8 +135,8 @@ music:
     reading: 'Reading the file…'
     # Shown while the check decodes the sound.
     decoding: 'Decoding…'
-    # Shown while the check analyses the sound. {percent} is how far it got, e.g. 42 %.
-    analysing: 'Analysing · {percent}'
+    # Shown while the check analyzes the sound. {percent} is how far it got, e.g. 42 %.
+    analyzing: 'Analyzing · {percent}'
     # Button stopping the check.
     cancel: 'Cancel'
     # The check can't run: the file decoded would need more memory than the device can spare.

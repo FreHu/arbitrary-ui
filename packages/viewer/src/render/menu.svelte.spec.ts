@@ -30,7 +30,7 @@ async function openCellMenu(key: string, row = 0) {
 	return menuLines();
 }
 
-/** Clicks the open menu's choice labelled `label`. */
+/** Clicks the open menu's choice labeled `label`. */
 const choose = (label: string) =>
 	page.getByRole('menuitemradio', { name: label, exact: true }).click();
 
@@ -141,7 +141,7 @@ describe('the orders table', () => {
 
 	// Filters the rows: after the menus above, which read the whole table.
 	describe('filtering from a cell', () => {
-		/** Returns the tooltip of the open menu's choice labelled `label`. */
+		/** Returns the tooltip of the open menu's choice labeled `label`. */
 		const titleOf = (label: string) =>
 			[
 				...document.querySelectorAll<HTMLButtonElement>('[role=menuitemradio]')

@@ -21,7 +21,7 @@
 {#if onDisk.conflict}
 	<Banner
 		tone="warn"
-		centred
+		centered
 	>
 		{t('app.conflict')}
 		{#snippet actions()}

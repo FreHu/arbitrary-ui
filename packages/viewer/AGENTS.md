@@ -15,15 +15,15 @@ Entry + hosts (`src/`):
 - document already parsed, no parser shipped (exported pages): `ValueViewer.svelte`, `export/page.ts` (what an exported page carries), `export/fonts.ts` (font subsets inlined into it).
 - where Alt+click or a reveal points in the text: `source.ts`.
 - what a host passes in + gets back: `types.ts`. line under the document: `brand.ts`, `render/BrandLine.svelte`.
-- reader's display settings + where kept: `settings.svelte.ts`. the fields, in sections: `render/DisplaySettingsFields.svelte`, which a host's settings page shows (the web app's) or `render/DisplaySettingsMenu.svelte` puts in a popup (the extension's panels). languages + number/date locales: `locales.ts`. colour scheme + fonts attribute: `colorScheme.ts`.
+- reader's display settings + where kept: `settings.svelte.ts`. the fields, in sections: `render/DisplaySettingsFields.svelte`, which a host's settings page shows (the web app's) or `render/DisplaySettingsMenu.svelte` puts in a popup (the extension's panels). languages + number/date locales: `locales.ts`. color scheme + fonts attribute: `colorScheme.ts`.
 - plugin hooks (value components, fences, object layouts): `plugins.ts`.
 - document facts as data for agents (rows, totals, groups): `report.ts`.
-- themes: `themes/*.theme.css`, loaded + described by `themes/index.ts`; theme's page colours `themes/page.ts`; contrast + colour-vision maths for specs `themes/vision.ts`.
+- themes: `themes/*.theme.css`, loaded + described by `themes/index.ts`; theme's page colors `themes/page.ts`; contrast + color-vision maths for specs `themes/vision.ts`.
 
 Choosing a view (`src/render/`):
 
-- per-document + per-value dispatch: `Preview.svelte`, `Value.svelte` (draws the first of core's `viewsOf` it has a component for), `Primitive.svelte` (one scalar: links, dates, colours, long text).
-- characters a reader can't see, marked in values, keys + headings: `HiddenText.svelte` exports the `hiddenText` snippet (a snippet, not a component: a component per cell cost ~20 µs). HTML shown as a string (markdown, coloured code): `markHiddenHtml` + `markTips` in `hidden-marks.ts`, which also holds what a mark says. looks in `hooks.css`.
+- per-document + per-value dispatch: `Preview.svelte`, `Value.svelte` (draws the first of core's `viewsOf` it has a component for), `Primitive.svelte` (one scalar: links, dates, colors, long text).
+- characters a reader can't see, marked in values, keys + headings: `HiddenText.svelte` exports the `hiddenText` snippet (a snippet, not a component: a component per cell cost ~20 µs). HTML shown as a string (markdown, colored code): `markHiddenHtml` + `markTips` in `hidden-marks.ts`, which also holds what a mark says. looks in `hooks.css`.
 - shapes: `ObjectView.svelte`, `ListView.svelte`, `PivotView.svelte`, `Outline.svelte` (text-like tree), `DocumentDiagram.svelte` (the Diagram pane) + `structure-layout.ts` (its Structure mode: boxes per kind of object) + `data-layout.ts` (its Data mode: the objects themselves, references followed) + `GoToMenu.svelte` (where it starts, picked by name), `GraphView.svelte` + `graph-layout.ts`, `AriaTree.svelte`, `JsonDocument.svelte`, `DiffView.svelte`.
 - forms a schema's `oneOf` offers: `VariantTabs.svelte`, `variants.ts`.
 
@@ -36,7 +36,7 @@ Tables:
   - which columns start hidden (rare, OData's own): `startsHidden` in `column-model.svelte.ts`, from `rareColumns` (`table-columns.ts`) + core's `odataColumns`.
   - pinned columns: `pins.svelte.ts` (offsets, and the classes + style a sticky cell carries: `attrs`).
 - rows (sort, filter, comparison marks): `row-view.svelte.ts`, `filters.svelte.ts`. selection: `selection.svelte.ts` (the tiles' too), what its bar says + does with the picked rows: `SelectionCount.svelte` ("N of M selected"), `SelectionActions.svelte`. paging: `Pager.svelte`, `context.ts` (paging settings). search: `table-search.svelte.ts`.
-- filter UI: `FilterMenu.svelte` (column's filter), `FilterChips.svelte`. a day typed in the reader's order: `DateField.svelte`. a number or date column's bars to drag a span across: `RangeBars.svelte`. strip under each heading (how the column's values divide up, a click filters): `ValueStrip.svelte`, counted by `stripOf` in `filters.svelte.ts` over the filter menu's rows (`poolFor`). header + cell menu: `table-menu.ts`, `ContextMenu.svelte`. host's commands on a row (its menu, its keys, a click on its link; table + tiles), on rows picked together (selection bar), and on a tree's group line (its menu, beside Expand all and Collapse all): `row-commands.ts` (`commandsOn`, `pickedOn` for a row keyed by number or key). a row's cell as a field to rename it in place: `RenameField.svelte`. cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (colour scales on number columns).
+- filter UI: `FilterMenu.svelte` (column's filter), `FilterChips.svelte`. a day typed in the reader's order: `DateField.svelte`. a number or date column's bars to drag a span across: `RangeBars.svelte`. strip under each heading (how the column's values divide up, a click filters): `ValueStrip.svelte`, counted by `stripOf` in `filters.svelte.ts` over the filter menu's rows (`poolFor`). header + cell menu: `table-menu.ts`, `ContextMenu.svelte`. host's commands on a row (its menu, its keys, a click on its link; table + tiles), on rows picked together (selection bar), and on a tree's group line (its menu, beside Expand all and Collapse all): `row-commands.ts` (`commandsOn`, `pickedOn` for a row keyed by number or key). a row's cell as a field to rename it in place: `RenameField.svelte`. cell contents: `cells.ts`, `ellipsis.ts`, `RefLink.svelte`, `Chip.svelte`, `Sparkline.svelte`, `scale.ts` (color scales on number columns).
 - what a table counts (hinted filters, totals, date groups), shared with `report.ts`: `table-figures.ts`. totals: `TotalsRow.svelte`. grouping: `GroupedTable.svelte`, `GroupToolbar.svelte`. summary of every column (the … menu's Summarize columns): `ColumnSummary.svelte`, its rows from `column-summary.ts`. charts under a table: `TableCharts.svelte`, `table-charts.svelte.ts`, `scatter-points.ts`.
 - a table split into rows: `SplitLine.svelte` (the line above it, back a step), `placeOf` on `TableView` (where a gathered row's cells sit). a diagram box's objects as a table: `BoxTable.svelte`.
 - comparisons + diffs: `comparison.ts` (what is marked), `comparison-rules.svelte.ts`, `CompareMenu.svelte`, `CopyDifferences.svelte`, `DiffView.svelte`.
@@ -46,8 +46,8 @@ Tables:
 Charts:
 
 - bars across or columns, histogram, box plot, line, scatter, candles, pie, heatmap: `BarChart.svelte`, `HistogramChart.svelte`, `BoxPlot.svelte`, `LineChart.svelte`, `ScatterChart.svelte`, `CandleChart.svelte`, `PieChart.svelte`, `Heatmap.svelte`.
-- shared maths + layout: `chart.svelte.ts` (axes, shares), `chart-rows.svelte.ts` (row-style charts), `canvas.ts`, `ChartRowText.svelte`. palette slot's colour + where the neutral "Other" starts: `palette.ts` (`seriesVar`, `tailStart`); an overlay line's colour: `overlayFill` in `chart.svelte.ts`.
-- shared parts: `ChartTip.svelte`, `ChartMenu.svelte`, `PointerMenu.svelte`, `ChartCloseButton.svelte`, `ChartLegend.svelte` (what each colour stands for: bars, lines, scatter, graphs), `ValueAxis.svelte` (value ticks + gridlines: candles, scatter, histogram).
+- shared maths + layout: `chart.svelte.ts` (axes, shares), `chart-rows.svelte.ts` (row-style charts), `canvas.ts`, `ChartRowText.svelte`. palette slot's color + where the neutral "Other" starts: `palette.ts` (`seriesVar`, `tailStart`); an overlay line's color: `overlayFill` in `chart.svelte.ts`.
+- shared parts: `ChartTip.svelte`, `ChartMenu.svelte`, `PointerMenu.svelte`, `ChartCloseButton.svelte`, `ChartLegend.svelte` (what each color stands for: bars, lines, scatter, graphs), `ValueAxis.svelte` (value ticks + gridlines: candles, scatter, histogram).
 - taking a chart along: `chart-image.ts` (SVG/PNG with title + legend), `svg-file.ts` (styles written onto the SVG), `csv-item.ts` (values as CSV).
 
 Markdown:
@@ -87,7 +87,7 @@ Shared UI plumbing:
 
 Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styling.md)):
 
-- `layout.css` imports the rest: `tokens.css` (layers + what a theme sets), `reset.css`, `hooks.css` (cell, heading, value looks on hook classes), `blocks.css` + `controls.css` (shared classes), `charts.css`. `palette.css` = chart colours; charts import it themselves.
+- `layout.css` imports the rest: `tokens.css` (layers + what a theme sets), `reset.css`, `hooks.css` (cell, heading, value looks on hook classes), `blocks.css` + `controls.css` (shared classes), `charts.css`. `palette.css` = chart colors; charts import it themselves.
 
 ## Rules here
 

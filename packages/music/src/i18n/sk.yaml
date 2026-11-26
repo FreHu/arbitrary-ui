@@ -117,8 +117,8 @@ music:
     reading: 'Načítava sa súbor…'
     # Shown while the check decodes the sound.
     decoding: 'Dekóduje sa…'
-    # Shown while the check analyses the sound. {percent} is how far it got, e.g. 42 %.
-    analysing: 'Analyzuje sa · {percent}'
+    # Shown while the check analyzes the sound. {percent} is how far it got, e.g. 42 %.
+    analyzing: 'Analyzuje sa · {percent}'
     # Button stopping the check.
     cancel: 'Zrušiť'
     # The check can't run: the file decoded would need more memory than the device can spare.

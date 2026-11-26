@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Shows the landing page's last circle as the app reads it: the Markdown note that holds the five
 	// circles above, in the real viewer, its tables of records as cards by the note's hints; the bar
-	// over it shows the note as written instead, coloured, the two cross-fading as the demo's do.
+	// over it shows the note as written instead, colored, the two cross-fading as the demo's do.
 	import { parseHints } from '@arbitrary-ui/core/infer/hints';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';

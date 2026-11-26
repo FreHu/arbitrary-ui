@@ -144,7 +144,7 @@ The toolbar switches the stretch (**By quarter**: by day, week, month, year) and
 
 ## One number against another
 
-Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, coloured by city, with how closely the two move together.
+Eighty flats for sale in four cities. Does the price follow the floor area, and does it the same way everywhere? A scatter puts every flat at its area and price, colored by city, with how closely the two move together.
 
 ```csv #flats
 city,rooms,area,price
@@ -230,12 +230,12 @@ Ostrava,5,132,286300
 Ostrava,4,112,229600
 ```
 
-To draw one yourself: right-click the heading of the number that goes across (Area), **Scatter** in the menu's first row. The vertical axis starts as the next number column, here Price; the drop-down beside the chart's title picks another, and the one beside it a column to colour by (City).
+To draw one yourself: right-click the heading of the number that goes across (Area), **Scatter** in the menu's first row. The vertical axis starts as the next number column, here Price; the drop-down beside the chart's title picks another, and the one beside it a column to color by (City).
 
 ## From a column's menu
 
 - **Histogram**: how a number column's values spread, in bands.
-- **Colour**: **Shade** behind each number, a **Bar** for its size, or **± around 0** for a change, one colour below zero and another above.
+- **Color**: **Shade** behind each number, a **Bar** for its size, or **± around 0** for a change, one color below zero and another above.
 - **Total**: a sum, an average, a count or the largest, in the footer row.
 
 ## For an agent

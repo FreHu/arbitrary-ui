@@ -107,7 +107,7 @@
 	const total = $derived(slices.reduce((n, s) => n + s.value, 0));
 	const hasOther = $derived(!!slices.at(-1)?.other);
 
-	/** Picks the slot colour by position; colours follow the fixed categorical order, "Other" is neutral. */
+	/** Picks the slot color by position; colors follow the fixed categorical order, "Other" is neutral. */
 	const fill = (i: number) => seriesFill(i, slices.length, !!hasOther);
 
 	const arcs = $derived.by(() => {
@@ -179,7 +179,7 @@
 							{...tip.on(i)}
 						/>
 					{:else}
-						<!-- The surface-coloured stroke is the 2px gap that separates neighbouring slices. -->
+						<!-- The surface-colored stroke is the 2px gap that separates neighbouring slices. -->
 						<path
 							d={arcs[i].d}
 							fill={fill(i)}

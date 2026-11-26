@@ -25,8 +25,8 @@ export function themeOf(id: string, fileName: string, css: string): Theme {
 }
 
 /**
- * Picks three colours to show a theme by in a list: its page, its accent and its first chart
- * colour, as its light version sets them. Ones it leaves alone show the default look's.
+ * Picks three colors to show a theme by in a list: its page, its accent and its first chart
+ * color, as its light version sets them. Ones it leaves alone show the default look's.
  */
 export function swatch(css: string): [string, string, string] {
 	const value = (name: string, fallback: string) =>
@@ -57,6 +57,19 @@ export const builtInThemes: Theme[] = Object.entries(files)
 export const builtInName = (t: Theme): string | undefined =>
 	t.id.startsWith(BUILT_IN) ? t.id.slice(BUILT_IN.length) : undefined;
 
-/** Finds the built-in theme by its short name (`paper`). */
-export const builtInTheme = (name: string): Theme | undefined =>
-	builtInThemes.find((t) => t.id === `${BUILT_IN}${name}`);
+/** Maps a built-in theme's earlier short name, still in settings saved by 0.1.0, to its current one. */
+const RENAMED: Record<string, string> = {
+	'colour-blind-safe': 'color-blind-safe'
+};
+
+/** Finds the built-in theme by its short name (`paper`), or by a name it had before. */
+export const builtInTheme = (name: string): Theme | undefined => {
+	const current = RENAMED[name] ?? name;
+	return builtInThemes.find((t) => t.id === `${BUILT_IN}${current}`);
+};
+
+/** Gives a saved theme id (`builtin:paper`) as it is now, for one saved under a name since changed. */
+export const currentThemeId = (id: string): string =>
+	id.startsWith(BUILT_IN) && RENAMED[id.slice(BUILT_IN.length)]
+		? `${BUILT_IN}${RENAMED[id.slice(BUILT_IN.length)]}`
+		: id;

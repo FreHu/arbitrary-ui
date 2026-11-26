@@ -393,7 +393,7 @@ const ENVIRONMENTS = new Set(
 	)
 );
 
-/** Recognises per-environment config (`{ dev: {...}, staging: {...}, prod: {...} }`), compared setting by setting. */
+/** Recognizes per-environment config (`{ dev: {...}, staging: {...}, prod: {...} }`), compared setting by setting. */
 function looksLikeEnvironments(entries: [string, unknown][]): boolean {
 	return (
 		entries.length >= 2
@@ -665,7 +665,7 @@ function forceTable(value: unknown): Shape {
 	};
 }
 
-/** Recognises `[["name","age"],["Ann",3],...]`: a header row of strings followed by rows of equal width. */
+/** Recognizes `[["name","age"],["Ann",3],...]`: a header row of strings followed by rows of equal width. */
 function matrixShape(value: unknown[]): Shape | undefined {
 	if (value.length < 2 || !value.every((r) => Array.isArray(r)))
 		return undefined;
@@ -692,7 +692,7 @@ function matrixShape(value: unknown[]): Shape | undefined {
 const GRID_MIN_WIDTH = 3;
 
 /**
- * Recognises a grid of values with no header row: rows of one length, at least three wide, holding
+ * Recognizes a grid of values with no header row: rows of one length, at least three wide, holding
  * values only. A table with the positions for column names, rows numbered from 0: the
  * matrix reads as one, column by column, where tuples wrapped inline lose the columns.
  * A first row of distinct names is a header instead (see matrixShape).
@@ -727,7 +727,7 @@ export const isShortNumberList = (v: unknown): v is (number | bigint)[] =>
 
 /**
  * Tells whether numbers read as a series over something, worth a sparkline: long enough for a shape and
- * short enough to draw. Shorter lists are coordinates, colours, versions: read as written.
+ * short enough to draw. Shorter lists are coordinates, colors, versions: read as written.
  */
 export const isSeries = (v: unknown): v is number[] =>
 	Array.isArray(v)

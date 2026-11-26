@@ -93,7 +93,7 @@ export function placeSequence(
 	const at = (id: string) => index.get(id)!;
 	const n = diagram.participants.length;
 
-	// Boxes, then the gaps between their centres, widened for what goes between them.
+	// Boxes, then the gaps between their centers, widened for what goes between them.
 	const texts = diagram.participants.map((p) => measure(p.label));
 	const widths = texts.map((t) => Math.max(t.width + 2 * PAD_X, 80));
 	const boxHeight =

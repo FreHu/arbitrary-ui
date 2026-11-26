@@ -318,39 +318,39 @@ export function columnItem(o: {
 	return { label: t('menu.column'), options: actions };
 }
 
-/** Builds a number column's colour scale; `± around 0` only where zero sits inside the values. */
-export function colourItem(
+/** Builds a number column's color scale; `± around 0` only where zero sits inside the values. */
+export function colorItem(
 	range: Extent,
 	scale: ColorScale | undefined,
 	set: (scale: ColorScale | null) => void
 ): MenuItem {
 	const options: MenuOption[] = [
 		{
-			label: t('menu.colourOff'),
+			label: t('menu.colorOff'),
 			checked: !scale,
 			onclick: () => set(null)
 		},
 		{
-			label: t('menu.colourShade'),
-			title: t('menu.colourShadeTitle'),
+			label: t('menu.colorShade'),
+			title: t('menu.colorShadeTitle'),
 			checked: scale === 'shade',
 			onclick: () => set('shade')
 		},
 		{
-			label: t('menu.colourBar'),
-			title: t('menu.colourBarTitle'),
+			label: t('menu.colorBar'),
+			title: t('menu.colorBarTitle'),
 			checked: scale === 'bar',
 			onclick: () => set('bar')
 		}
 	];
 	if (range.min < 0 && range.max > 0)
 		options.push({
-			label: t('menu.colourDiverge'),
-			title: t('menu.colourDivergeTitle'),
+			label: t('menu.colorDiverge'),
+			title: t('menu.colorDivergeTitle'),
 			checked: scale === 'diverge',
 			onclick: () => set('diverge')
 		});
-	return { label: t('menu.colour'), options };
+	return { label: t('menu.color'), options };
 }
 
 export function datesItem(

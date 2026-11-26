@@ -120,7 +120,7 @@ describe('<arbitrary-ui>', () => {
 		expect(before[0]).toBe('40px');
 	});
 
-	it("keeps its colour scheme on itself: the page's html keeps its own", async () => {
+	it("keeps its color scheme on itself: the page's html keeps its own", async () => {
 		document.documentElement.dataset.theme = 'page-own';
 		try {
 			const el = tag({ mode: 'dark', theme: 'paper' });

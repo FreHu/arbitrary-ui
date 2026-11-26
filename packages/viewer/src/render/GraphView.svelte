@@ -14,7 +14,7 @@
 		LAYOUT_MAX_NODES,
 		layoutsOf,
 		place,
-		slotColour,
+		slotColor,
 		type GraphLayout
 	} from './graph-layout';
 	import { csvItem } from './csv-item';
@@ -170,7 +170,7 @@
 		g.lineWidth = 1;
 		for (let i = 0; i < placed.x.length; i++) {
 			g.fillStyle = css.getPropertyValue(
-				slotColour(slot[i], placed.legend.length)
+				slotColor(slot[i], placed.legend.length)
 			);
 			g.beginPath();
 			g.arc(px(i), py(i), radii[i], 0, Math.PI * 2);
@@ -192,7 +192,7 @@
 			if (!oneWay[i / 2]) continue;
 			const [a, b] = [edges[i], edges[i + 1]];
 			const angle = Math.atan2(py(b) - py(a), px(b) - px(a));
-			// The tip touches the target's rim, not its centre.
+			// The tip touches the target's rim, not its center.
 			const tx = px(b) - Math.cos(angle) * (radii[b] + 1);
 			const ty = py(b) - Math.sin(angle) * (radii[b] + 1);
 			g.beginPath();
@@ -232,7 +232,7 @@
 				continue;
 			taken.push(box);
 			drawn++;
-			// A halo in the background colour keeps the text readable over edges.
+			// A halo in the background color keeps the text readable over edges.
 			g.strokeStyle = css.getPropertyValue('--graph-ring');
 			g.lineWidth = 3;
 			g.strokeText(text, x, y);
@@ -294,7 +294,7 @@
 			edgeCount: graph.edges.length,
 			edges: count(graph.edges.length),
 			weighted: graph.weights ? 'yes' : 'no',
-			coloured: groupLabel ? 'yes' : 'no',
+			colored: groupLabel ? 'yes' : 'no',
 			group: groupLabel || ''
 		})}
 		{#if onclose}
@@ -355,7 +355,7 @@
 				items={[
 					...placed.legend.map((l, i) => ({
 						label: String(l.group),
-						colour: `var(${slotColour(i, placed.legend.length)})`,
+						color: `var(${slotColor(i, placed.legend.length)})`,
 						shape: 'dot' as const,
 						count: count(l.count)
 					})),
@@ -363,7 +363,7 @@
 						? [
 								{
 									label: t('chart.other'),
-									colour: `var(${slotColour(placed.legend.length, placed.legend.length)})`,
+									color: `var(${slotColor(placed.legend.length, placed.legend.length)})`,
 									shape: 'dot' as const,
 									count: count(placed.other)
 								}

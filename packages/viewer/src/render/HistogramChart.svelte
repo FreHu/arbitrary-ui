@@ -53,7 +53,7 @@
 	const labelEvery = $derived(labelStride(bw, 70));
 
 	/**
-	 * Discrete data labels each bar's value under its centre. Continuous data labels bin edges;
+	 * Discrete data labels each bar's value under its center. Continuous data labels bin edges;
 	 * the last edge is always shown, so a regular label too close to it is dropped.
 	 */
 	const xLabels = $derived.by(() => {
@@ -230,7 +230,7 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* Single series: one sequential hue (the first chart colour); no legend, the title names it. */
+		/* Single series: one sequential hue (the first chart color); no legend, the title names it. */
 		.hist {
 			position: relative;
 			--hist-bar: var(--cat-1);

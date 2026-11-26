@@ -29,7 +29,7 @@
 		/** The host writes table changes into hints, so it offers to do so at once. */
 		savesView?: boolean;
 		/**
-		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's colour theme,
+		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's color theme,
 		 * fonts, display language and settings.
 		 */
 		omit?: readonly HostSetting[];

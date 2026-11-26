@@ -289,16 +289,16 @@ mkdirSync(shots, { recursive: true });
 await panel.screenshot({ path: join(shots, '1-menu-default-look.png') });
 await settingsMenu
 	.getByRole('combobox', { name: 'Themes' })
-	.selectOption({ label: 'Colour-blind safe' });
+	.selectOption({ label: 'Color-blind safe' });
 const themed = (p: Page) =>
 	p.evaluate(
 		() =>
 			document
 				.querySelector('style[data-arbitrary-ui="theme"]')
-				?.textContent?.includes('Colour-blind safe') ?? false
+				?.textContent?.includes('Color-blind safe') ?? false
 	);
 console.log('theme picked, preview in it:', await themed(panel));
-await panel.screenshot({ path: join(shots, '2-colour-blind-safe-picked.png') });
+await panel.screenshot({ path: join(shots, '2-color-blind-safe-picked.png') });
 await panel.keyboard.press('Escape');
 await panel.reload();
 await panel.locator('.au-root tbody tr').first().waitFor();

@@ -115,7 +115,7 @@ export const parseAriaSnapshot = memoLong(
 export const ariaCount = (nodes: AriaNode[]): number =>
 	nodes.reduce((n, a) => n + 1 + ariaCount(a.children), 0);
 
-/** Summarises what a snapshot is about at a glance: its headings, else its first named nodes. */
+/** Summarizes what a snapshot is about at a glance: its headings, else its first named nodes. */
 export function ariaGlimpse(nodes: AriaNode[]): string {
 	const all: AriaNode[] = [];
 	const walk = (ns: AriaNode[]) => {

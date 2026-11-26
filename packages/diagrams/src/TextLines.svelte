@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { LINE } from './measure';
 
-	/** Draws lines of text centred on the point it's drawn at, each under the last. */
+	/** Draws lines of text centered on the point it's drawn at, each under the last. */
 	let { lines, class: className }: { lines: string[]; class?: string } =
 		$props();
 </script>

@@ -63,7 +63,7 @@ Text inside an open `<details>`.
 
 Press <kbd>Ctrl</kbd>+<kbd>P</kbd> to print a label. H<sub>2</sub>O, 2<sup>10</sup> = 1024, <ins>inserted</ins>, <mark>marked</mark>.
 
-<p align="center">Centred with <code>align</code></p>
+<p align="center">Centered with <code>align</code></p>
 
 <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiBmaWxsPSIjZjk3MzE2Ii8+PC9zdmc+" width="24" alt="An orange square at half size">
 

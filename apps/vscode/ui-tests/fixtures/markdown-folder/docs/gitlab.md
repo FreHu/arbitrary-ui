@@ -15,9 +15,9 @@ across several lines,
 with a paragraph break inside.
 >>>
 
-## Colour chips
+## Color chips
 
-The brand colour is `#F97316`, the warning `RGB(234, 179, 8)` and the text `HSL(222, 47%, 11%)`.
+The brand color is `#F97316`, the warning `RGB(234, 179, 8)` and the text `HSL(222, 47%, 11%)`.
 
 ## JSON table
 

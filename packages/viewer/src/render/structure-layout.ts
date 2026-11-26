@@ -105,7 +105,7 @@ export const CHIP_LINE = 24;
 /** Describes a value a row shows as a chip: the field's own few values, or those its schema allows. */
 export interface ChipSpec {
 	text: string;
-	/** Holds its colour as the preview gives it (a tone, or a hue by number), when it has one. */
+	/** Holds its color as the preview gives it (a tone, or a hue by number), when it has one. */
 	tone?: Tone;
 	/** Marks a value the schema allows that the data doesn't hold. */
 	unused?: boolean;
@@ -278,7 +278,7 @@ export function firstShapes(root: Field): Set<MergedShape> {
 
 /**
  * Lays out the shapes in `drawn`, the rest left as rows that open them. Iterative: a box's
- * children are placed after it, then each parent is centred on its children's span, deepest
+ * children are placed after it, then each parent is centered on its children's span, deepest
  * first.
  */
 export function layOut(
@@ -438,7 +438,7 @@ export function stackRows(
  * deepest boxes first, and where its parts sit in it:
  * - one child below its box, stepped right, so a chain of nested objects runs down a
  *   staircase rather than along one line ten boxes wide;
- * - several in a column to the right, the box centred on them.
+ * - several in a column to the right, the box centered on them.
  */
 export function arrange(boxes: Box[], children: number[][]): Box[] {
 	const n = boxes.length;

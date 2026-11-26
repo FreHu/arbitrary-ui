@@ -295,7 +295,7 @@ describe('formatValue with hints', () => {
 			formatValue('amount', 10, undefined, EN_UTC, { currency: 'NOPE!' }).text
 		).toBe('10.00');
 	});
-	it('tones recolour chips', () => {
+	it('tones recolor chips', () => {
 		expect(
 			formatValue('status', 'on hold', undefined, EN_UTC, {
 				tones: { 'on hold': 'bad' }
@@ -329,7 +329,7 @@ describe('shapeFor', () => {
 describe('parseHints', () => {
 	it('keeps valid hints and reports bad ones', () => {
 		const { hints, errors } = parseHints(
-			'{"a": {"format": "money", "decimals": 1, "colour": "red"}, "b": {"view": "grid"}, "c": 5}'
+			'{"a": {"format": "money", "decimals": 1, "color": "red"}, "b": {"view": "grid"}, "c": 5}'
 		);
 		expect(hints.a).toEqual({ format: 'money', decimals: 1 });
 		expect(hints.b).toEqual({});

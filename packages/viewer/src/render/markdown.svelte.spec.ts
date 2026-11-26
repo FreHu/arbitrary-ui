@@ -81,7 +81,7 @@ describe('markdown', () => {
 		expect(notes()[0].closest('.au-code-view')).toBeTruthy();
 	});
 
-	it('colours a fenced code block by its language', async () => {
+	it('colors a fenced code block by its language', async () => {
 		await render(Preview, {
 			value: parseMarkdown('# Query\n\n```sql\nselect count(*) from t\n```\n')
 		});
@@ -190,7 +190,7 @@ describe('markdown', () => {
 		expect(document.querySelector('.badge.encoding')).toBeNull();
 	});
 
-	it('colours a query held in a string once it is opened', async () => {
+	it('colors a query held in a string once it is opened', async () => {
 		const query =
 			'select Id, json_value(Data, "$.x") from preparedreplygroups where Id = 781 and Data is not null';
 		await render(Preview, { value: { query } });
@@ -314,7 +314,7 @@ describe('markdown', () => {
 	it('shows the HTML a README may hold, and nothing that restyles the page or takes its ids', async () => {
 		await render(Preview, {
 			value: parseMarkdown(
-				'<details>\n<summary>Opening hours</summary>\n\n- Mon–Fri\n\n</details>\n\nPress <kbd>Ctrl</kbd>+<kbd>P</kbd>. H<sub>2</sub>O.\n\n<p align="center" class="au-root fixed" style="position:fixed" id="app">Centred</p>\n\n<input type="text" value="typed"> <input type="checkbox" checked>\n'
+				'<details>\n<summary>Opening hours</summary>\n\n- Mon–Fri\n\n</details>\n\nPress <kbd>Ctrl</kbd>+<kbd>P</kbd>. H<sub>2</sub>O.\n\n<p align="center" class="au-root fixed" style="position:fixed" id="app">Centered</p>\n\n<input type="text" value="typed"> <input type="checkbox" checked>\n'
 			)
 		});
 		await expect.element(page.getByText('Opening hours')).toBeVisible();
@@ -325,7 +325,7 @@ describe('markdown', () => {
 			'Mon–Fri'
 		);
 		expect(document.querySelectorAll('.au-markdown kbd')).toHaveLength(2);
-		const p = page.getByText('Centred').element();
+		const p = page.getByText('Centered').element();
 		// Its own `align` stays; `dir` is the viewer's, the paragraph running as its text does.
 		expect(p.getAttributeNames()).toEqual(['align', 'dir']);
 		expect(p.getAttribute('dir')).toBe('auto');

@@ -75,7 +75,7 @@ describe('DocumentDiagram', () => {
 			verified: 'bool',
 			createdAt: 'date',
 			lastLoginAt: 'date',
-			favoriteColor: 'colour',
+			favoriteColor: 'color',
 			roles: 'list',
 			address: 'object',
 			orders: 'list',
@@ -635,7 +635,7 @@ describe('DocumentDiagram', () => {
 				(d) => d.textContent?.trim().startsWith('needle')
 			);
 			expect(row?.className).toContain('au-structure-current');
-			// The drawing doesn't fit the pane: the minimap shows, the box with the match in colour.
+			// The drawing doesn't fit the pane: the minimap shows, the box with the match in color.
 			expect(document.querySelector('.au-structure-map .hit')).not.toBeNull();
 			// By value too.
 			await page.getByRole('searchbox').fill('found it');

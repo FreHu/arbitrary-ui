@@ -167,7 +167,7 @@ describe('grouped tables', () => {
 		expect([...kinds.options].map((o) => o.value)).not.toContain('line');
 	});
 
-	it('bars grouped by an object column are labelled as its cells read, not [object Object]', async () => {
+	it('bars grouped by an object column are labeled as its cells read, not [object Object]', async () => {
 		await show(nested, {
 			$: { groupBy: columnKey('customer'), chart: 'bars' }
 		});

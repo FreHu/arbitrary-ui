@@ -700,9 +700,9 @@
 
 	const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
 
-	/** Source code shows as its text: the editor neither colours it as data nor formats it as JSON. */
+	/** Source code shows as its text: the editor neither colors it as data nor formats it as JSON. */
 	const codeFile = $derived(!!shown.dataName && isCodeFile(shown.dataName));
-	/** Picks what the data editor colours the text as. */
+	/** Picks what the data editor colors the text as. */
 	const dataLanguage = $derived.by((): EditorLanguage => {
 		if (codeFile) {
 			const ext = shown.dataName && extensionOf(shown.dataName);
@@ -1854,7 +1854,7 @@
 			/>
 		{/if}
 
-		<!-- No accept list: iOS greys out every file whose extension it has no type for (.jsonl,
+		<!-- No accept list: iOS grays out every file whose extension it has no type for (.jsonl,
 			.ndjson, .lrc), with no way past it. Dropped files aren't filtered either. -->
 		<input
 			bind:this={fileInput}

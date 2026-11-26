@@ -151,7 +151,7 @@ A field's type is the one its values have.
 
 ### Formats
 
-A string field gets a `format` when the viewer recognises its values as a format that JSON Schema defines, and a JSON Schema validator agrees. These are `date-time`, `date`, `email`, `uri` and `duration`.
+A string field gets a `format` when the viewer recognizes its values as a format that JSON Schema defines, and a JSON Schema validator agrees. These are `date-time`, `date`, `email`, `uri` and `duration`.
 
 ```json
 [
@@ -454,5 +454,5 @@ An agent with no schema to start from runs `infer-schema` first. It reads the wa
 - **It describes one file.** A status the file doesn't hold isn't in the `enum`. A field every row of this file has may still be optional.
 - **A short list of names becomes an `enum`** when the field is named neither like a name nor like a person. For example, 60 orders from 4 people in a field called `placedBy` give an `enum` of the 4 names.
 - **No titles or descriptions.** The data doesn't say what a field means.
-- **Only the formats JSON Schema defines.** Money, percentages and colours, which the viewer recognises, have no JSON Schema format.
+- **Only the formats JSON Schema defines.** Money, percentages and colors, which the viewer recognizes, have no JSON Schema format.
 - **One schema per field across the file.** Where a field holds different kinds of values in different rows, it gets a list of types, not a separate shape for each kind of row (`oneOf`).

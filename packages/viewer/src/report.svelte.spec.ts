@@ -28,7 +28,7 @@ async function compare(value: unknown, hints: Hints) {
 }
 
 describe('the report counts what the page shows', () => {
-	it('groups by the hinted period, labelled as the groups are', async () => {
+	it('groups by the hinted period, labeled as the groups are', async () => {
 		const table = await compare(overTime, hintsOf(overTimeHints));
 		expect(table.groups!.period).toBe('quarter');
 		const shown = () =>

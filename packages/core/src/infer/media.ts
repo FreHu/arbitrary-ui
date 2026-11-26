@@ -1,4 +1,4 @@
-// Recognises files and media in values: media types, file names beside a stated type, images by link, by
+// Recognizes files and media in values: media types, file names beside a stated type, images by link, by
 // path or carried in the string.
 import { carriedImageOf, imageOf } from './encoded';
 import { formatBytes } from './bytes-and-rates';

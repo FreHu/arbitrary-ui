@@ -1,7 +1,7 @@
-/* Colour-blind safe: all text meets WCAG AA contrast, and good and bad, added and removed stay apart for readers who can't tell red from green or blue from yellow. */
+/* Color-blind safe: all text meets WCAG AA contrast, and good and bad, added and removed stay apart for readers who can't tell red from green or blue from yellow. */
 
 /*
- * See paper.theme.css for what a theme can set. The hues are Okabe and Ito's colour-blind-safe
+ * See paper.theme.css for what a theme can set. The hues are Okabe and Ito's color-blind-safe
  * set ("Color Universal Design: how to make figures and presentations that are friendly to
  * colorblind people", Masataka Okabe and Kei Ito, 2002): good is their blue, bad their
  * vermillion, a warning their orange, a note their bluish green, the accent their reddish purple;
@@ -72,7 +72,7 @@
 	--scale-neg: #ff843d;
 }
 
-/* A differing cell keeps the light wash: the darker mark colour would wash its text under 4.5:1. */
+/* A differing cell keeps the light wash: the darker mark color would wash its text under 4.5:1. */
 .au-diff {
 	--wash: color-mix(in oklab, #e19b04 14%, transparent);
 }

@@ -36,7 +36,7 @@
 	});
 	let box = $state<HTMLElement>();
 	const busy = $derived(
-		['reading', 'decoding', 'analysing'].includes(check.phase)
+		['reading', 'decoding', 'analyzing'].includes(check.phase)
 	);
 	const percent = $derived(percentText(check.progress, s.format.locale));
 
@@ -55,14 +55,14 @@
 		{#if busy}
 			<progress
 				max="1"
-				value={check.phase === 'analysing' ? check.progress : undefined}
+				value={check.phase === 'analyzing' ? check.progress : undefined}
 			></progress>
 			<span
 				class="readout"
 				aria-live="polite"
 			>
-				{check.phase === 'analysing'
-					? t('music.quality.analysing', { percent })
+				{check.phase === 'analyzing'
+					? t('music.quality.analyzing', { percent })
 					: t(
 							check.phase === 'reading'
 								? 'music.quality.reading'

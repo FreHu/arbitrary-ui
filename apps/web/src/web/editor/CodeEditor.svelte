@@ -27,10 +27,10 @@
 	const JSON_START = /^\s*[[{]/;
 
 	/**
-	 * Tells whether a text is too heavy to colour and check: large, or with a line too long for
-	 * colours to show anything useful. Both parse on the page: colouring the 20 MB example took
+	 * Tells whether a text is too heavy to color and check: large, or with a line too long for
+	 * colors to show anything useful. Both parse on the page: coloring the 20 MB example took
 	 * 1.2 s and checking it 0.3 s, 1 MB 68 and 16 ms (measured). A long line is parsed whole to
-	 * colour any of it.
+	 * color any of it.
 	 */
 	function weigh(doc: Text) {
 		const large = doc.length > 1_000_000;
@@ -52,7 +52,7 @@
 	import {
 		basics,
 		jsonAssist,
-		coloured,
+		colored,
 		pageHelp,
 		helpChanged,
 		type PageHelp,
@@ -109,15 +109,15 @@
 	const darkSlot = new Compartment();
 	/** Remembers what the language slots hold, so they are filled again only when that changes. */
 	let configured = '';
-	/** Tells whether the text shows plain: too heavy to colour, check or explain. */
+	/** Tells whether the text shows plain: too heavy to color, check or explain. */
 	let plain = false;
 	/** Remembers the last text the editor and `value` agreed on, so changes are checked against it instead of reading the whole text. */
 	let synced: string | undefined;
 
-	/** Tells whether the text shows as plain text, with no colours or checks. */
+	/** Tells whether the text shows as plain text, with no colors or checks. */
 	function plainFor(doc: Text) {
 		const { large, longLine } = weigh(doc);
-		// Markdown's long lines (a query log's base64) are one paragraph to it: cheap to colour.
+		// Markdown's long lines (a query log's base64) are one paragraph to it: cheap to color.
 		return large || (longLine && language !== 'markdown');
 	}
 
@@ -128,7 +128,7 @@
 		if (key === configured) return [];
 		configured = key;
 		return [
-			languageSlot.reconfigure(plain ? [] : coloured(language)),
+			languageSlot.reconfigure(plain ? [] : colored(language)),
 			assistSlot.reconfigure(
 				!plain && language === 'json' ? jsonAssist(address) : []
 			)

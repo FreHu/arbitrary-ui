@@ -4,7 +4,7 @@
  * See paper.theme.css for what a theme can set. This one is ink on paper and nothing more: no
  * tints behind tables and sections, square corners, rules drawn in the ink itself where a thing
  * begins and ends, links blue and underlined as the web first drew them, and one hard shadow under
- * what can be pressed. Colour is kept for what the data means (a status, a chart) and red for
+ * what can be pressed. Color is kept for what the data means (a status, a chart) and red for
  * what's broken.
  */
 
@@ -49,9 +49,9 @@
 	--control-on-border: var(--color-ink);
 	--control-on-background: var(--color-ink);
 	--control-on-color: var(--color-canvas);
-	/* Tiles' icons (a folder's files, the home page) in the ink, not a colour each kind. */
+	/* Tiles' icons (a folder's files, the home page) in the ink, not a color each kind. */
 	--tile-all: var(--color-ink);
-	/* Scrollbars: a square bar on a faint track, no arrows, grey until the pointer takes it (layout.css). */
+	/* Scrollbars: a square bar on a faint track, no arrows, gray until the pointer takes it (layout.css). */
 	--scrollbar-thumb: var(--color-muted);
 	--scrollbar-thumb-hover: var(--color-ink);
 	--scrollbar-track: var(--color-line-faint);
@@ -64,7 +64,7 @@
 	--color-subtle: #141413;
 	--color-tint: #24241f;
 	/* Light on dark glares where dark on light doesn't: the text a softer white, and the rules,
-	   frames and shadows a grey under it rather than the text's own white. */
+	   frames and shadows a gray under it rather than the text's own white. */
 	--color-ink: #e4e4de;
 	--color-ink-soft: #d2d2cb;
 	--color-muted: #a2a29a;

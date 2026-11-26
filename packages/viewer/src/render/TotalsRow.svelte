@@ -6,7 +6,7 @@
 	import { countFormatter } from './context';
 	import type { PinOffsets } from './pins.svelte';
 
-	/** Shows the footer row: each column's total, labelled, sticking to the bottom while rows scroll. */
+	/** Shows the footer row: each column's total, labeled, sticking to the bottom while rows scroll. */
 	let {
 		strip,
 		totals,

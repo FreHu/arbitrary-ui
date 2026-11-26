@@ -316,7 +316,7 @@ function withTrackCount(out: SoundTags, tracks: string | undefined) {
 		out.track = `${out.track}/${tracks}`;
 }
 
-/** Turns a FLAC picture block (type, MIME, description, size, colours, then the image) into a data: URI. */
+/** Turns a FLAC picture block (type, MIME, description, size, colors, then the image) into a data: URI. */
 function flacPicture(block: Uint8Array): string {
 	let p = 4;
 	const mimeLength = u32be(block, p);

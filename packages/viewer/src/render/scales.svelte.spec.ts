@@ -3,7 +3,7 @@ import numbers from '@arbitrary-ui/examples/blocks/values-that-read-themselves/n
 import numbersHints from '@arbitrary-ui/examples/blocks/values-that-read-themselves/numbers.hints.json?raw';
 import { hintsOf, show } from './table-testing';
 
-/** Lists each cell's colour layer in a column, by row, in whichever table has that heading. */
+/** Lists each cell's color layer in a column, by row, in whichever table has that heading. */
 function layers(column: string): string[] {
 	const th = [...document.querySelectorAll('thead th')].find((t) =>
 		t.textContent?.trim().startsWith(column)
@@ -19,7 +19,7 @@ function layers(column: string): string[] {
 	);
 }
 
-describe('a colour scale’s range', () => {
+describe('a color scale’s range', () => {
 	// Ratings out of 5 that all came in high: by their own spread, 3.8 would read as the worst.
 	const ratings = [
 		{ shop: 'Brno', rating: 3.8 },
@@ -43,10 +43,10 @@ describe('a colour scale’s range', () => {
 	});
 });
 
-describe('colour scales', () => {
+describe('color scales', () => {
 	it('profit diverges red below zero and blue above; visits get bars', async () => {
 		await show(numbers, hintsOf(numbersHints));
-		// Every cell, whole: the colours each side of zero, the bars, and their shares.
+		// Every cell, whole: the colors each side of zero, the bars, and their shares.
 		expect({
 			profit: layers('Profit'),
 			visits: layers('Visits')

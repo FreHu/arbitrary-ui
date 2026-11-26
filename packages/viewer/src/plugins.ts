@@ -26,7 +26,7 @@ export interface ValueProps {
 	open: boolean;
 }
 
-/** Describes what a plugin view's component is given: what the view recognised, and where. */
+/** Describes what a plugin view's component is given: what the view recognized, and where. */
 export interface ViewProps<Model = unknown> {
 	/** Holds what PluginView.detect or .hinted returned. */
 	model: Model;

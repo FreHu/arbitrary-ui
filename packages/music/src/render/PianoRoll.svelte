@@ -69,7 +69,7 @@
 	let at = $state<number>();
 	let hover = $state<Note>();
 
-	const colour = (track: string) => {
+	const color = (track: string) => {
 		const i = trackIndex.get(track) ?? 0;
 		return `var(--cat-${(i % 8) + 1})`;
 	};
@@ -113,9 +113,9 @@
 		const w = c.width;
 		const h = c.height;
 		const css = getComputedStyle(figure);
-		const colours: Record<string, string> = {};
+		const colors: Record<string, string> = {};
 		const resolve = (v: string) =>
-			(colours[v] ??= css.getPropertyValue(v.slice(4, -1)).trim() || '#888');
+			(colors[v] ??= css.getPropertyValue(v.slice(4, -1)).trim() || '#888');
 		g.clearRect(0, 0, w, h);
 		// Octave lines at each C, so a pitch can be read off the left edge.
 		g.fillStyle = css.getPropertyValue('--grid').trim();
@@ -132,7 +132,7 @@
 			// Stopped: all notes alike; playing: the sounding ones stand out.
 			g.globalAlpha = 0.85;
 			if (now !== undefined) g.globalAlpha = sounding ? 1 : 0.45;
-			g.fillStyle = resolve(colour(n.track));
+			g.fillStyle = resolve(color(n.track));
 			const x = (n.time / end) * w;
 			const nw = Math.max(dpr * 2, (n.duration / end) * w - dpr);
 			const nh = sounding ? row * 1.6 : row;
@@ -256,7 +256,7 @@
 					<li class="legend-item">
 						<span
 							class="swatch"
-							style:background={colour(t)}
+							style:background={color(t)}
 						></span>
 						<span class="track">{t}</span>
 					</li>
@@ -307,7 +307,7 @@
 		>
 			{#each ticks as s (s)}
 				<span
-					class={['tick', s > 0 && 'centred']}
+					class={['tick', s > 0 && 'centered']}
 					style:left="{(s / end) * 100}%"
 				>
 					{tickLabel(s)}
@@ -412,7 +412,7 @@
 			position: absolute;
 			top: 0;
 			white-space: nowrap;
-			&.centred {
+			&.centered {
 				translate: -50% 0;
 			}
 		}

@@ -241,7 +241,7 @@
 	}
 
 	/* An icon in a line of text, inline or in a row aligned by baseline: it rests on the text's
-	   baseline, then moves down to centre on the capitals. Moved rather than vertical-align'ed, as
+	   baseline, then moves down to center on the capitals. Moved rather than vertical-align'ed, as
 	   a flex item ignores vertical-align. --line-icon-size sets its size, in em. */
 	.line-icon {
 		display: inline-block;
@@ -255,7 +255,7 @@
 
 	/* A short tag in a line of text: a count, a kind, a state, and a value as a chip (.au-chip).
 	   A pill of --inline-height, whatever the font: its text trimmed to the capitals and the
-	   baseline, centred in it, and the pill shifted so those capitals centre on the text's around
+	   baseline, centered in it, and the pill shifted so those capitals center on the text's around
 	   it (--line-cap, the parent's). Shifted rather than vertical-align'ed, as a flex item ignores
 	   vertical-align; the text keeps the line's baseline, so the line never grows. */
 	:has(> .badge, > .au-chip) {

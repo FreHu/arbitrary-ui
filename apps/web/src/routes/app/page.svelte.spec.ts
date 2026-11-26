@@ -980,7 +980,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.poll(() => document.querySelector('.au-toast')?.textContent ?? '')
 			.toContain("isn't where it was");
-		// In a warning's colours, as a banner of it was.
+		// In a warning's colors, as a banner of it was.
 		expect(
 			document.querySelector('.au-toast')?.classList.contains('warn')
 		).toBe(true);

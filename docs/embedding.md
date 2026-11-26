@@ -49,7 +49,7 @@ Attributes hold small settings in the markup. Changing one updates the view.
 
 | Attribute                         | Values                                                                           |
 | --------------------------------- | -------------------------------------------------------------------------------- |
-| `theme`                           | `colour-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look |
+| `theme`                           | `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look  |
 | `mode`                            | `light`, `dark`. Unset: the reader's                                             |
 | `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's |
 | `locale`                          | Numbers and dates in this locale. Unset: the reader's                            |
@@ -70,7 +70,7 @@ The tag draws in a **shadow root**: a private part of the page. The page's style
 
 - A page's `table { … }` rule or CSS reset can't break the view.
 - The viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
-- Properties that inherit, such as font, colour and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
+- Properties that inherit, such as font, color and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
 - Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A page that declares its own `Inter Variable` font shares the name.
 - Light or dark is set on the tag's own element inside the shadow root. The page's `<html>` keeps its own `data-theme`.
 - The page can style the tag's box (`arbitrary-ui { border: … }`) and the line under the document (`arbitrary-ui::part(brand)`), but nothing inside. The tag is a block unless the page says otherwise.
@@ -100,7 +100,7 @@ A page that bundles the viewer packages itself calls `mountViewer(element, doc, 
 
 The host brings the stylesheet (`@arbitrary-ui/shipped/layout.css`).
 
-Given an element inside a shadow root, the viewer sets the colour scheme on that element and writes its styles inside the root. The stylesheet's `:root` then has to become that element, as `apps/element/src/styles.ts` does for the tag.
+Given an element inside a shadow root, the viewer sets the color scheme on that element and writes its styles inside the root. The stylesheet's `:root` then has to become that element, as `apps/element/src/styles.ts` does for the tag.
 
 ## The line under the document
 

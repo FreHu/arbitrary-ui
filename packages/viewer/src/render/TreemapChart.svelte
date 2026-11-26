@@ -25,7 +25,7 @@
 	/**
 	 * Draws each cell as a rectangle sized by its share of the whole, the biggest first (squarified, so
 	 * they stay near square): every cell however many, where a pie would fold the tail into "Other".
-	 * The biggest take the palette's colours, the rest its neutral one. Cells with cells of their own
+	 * The biggest take the palette's colors, the rest its neutral one. Cells with cells of their own
 	 * (a tree's groups) show those inside them, under a strip with their name, and open on a click
 	 * (Enter), a path above going back up. Right-click to take it along as a picture or its values as
 	 * CSV; `menu` adds the caller's own lines above those.
@@ -80,7 +80,7 @@
 
 	type Box = {
 		cell: TreemapNode;
-		/** Holds the index of the cell, or of the group it is inside, among those on show: its colour. */
+		/** Holds the index of the cell, or of the group it is inside, among those on show: its color. */
 		slot: number;
 		inner: boolean;
 		x: number;
@@ -91,7 +91,7 @@
 	const boxes = $derived.by((): Box[] => {
 		if (!width) return [];
 		type Node = { cell?: TreemapNode; children?: Node[] };
-		// Two levels: the cells on show, and inside each its own, drawn but not labelled.
+		// Two levels: the cells on show, and inside each its own, drawn but not labeled.
 		const root = hierarchy<Node>({
 			children: shown.map((cell) => ({
 				cell,
@@ -131,7 +131,7 @@
 		]);
 	});
 
-	/** Gives the biggest cells a colour of their own each; the tail shares the neutral one. */
+	/** Gives the biggest cells a color of their own each; the tail shares the neutral one. */
 	const fill = (slot: number) =>
 		`var(${seriesVar(slot, tailStart(shown.length))})`;
 
@@ -371,7 +371,7 @@
 			&.group {
 				cursor: pointer;
 			}
-			/* A group is a light frame of its colour around its cells, which take the full colour, a
+			/* A group is a light frame of its color around its cells, which take the full color, a
 			   thin line of the page between them. */
 			&.group rect {
 				fill-opacity: 0.3;
@@ -385,7 +385,7 @@
 				stroke-width: 2px;
 			}
 		}
-		/* White on the palette's colours, a faint dark edge so it reads on the light ones too. */
+		/* White on the palette's colors, a faint dark edge so it reads on the light ones too. */
 		.name,
 		.amount {
 			fill: #fff;

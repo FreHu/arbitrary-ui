@@ -35,7 +35,7 @@ describe('date buckets', () => {
 		expect(pickBucket(span(3000))).toBe('quarter');
 		expect(pickBucket(span(6000))).toBe('year');
 	});
-	it('grouping by period: time order, labelled, no date last', () => {
+	it('grouping by period: time order, labeled, no date last', () => {
 		const rows = rowsOf(
 			['2026-03-02', '2026-01-09', null, '2026-03-20'].map((createdAt) => ({
 				createdAt

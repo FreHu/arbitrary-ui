@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`colour scales > profit diverges red below zero and blue above; visits get bars 1`] = `
+exports[`color scales > profit diverges red below zero and blue above; visits get bars 1`] = `
 {
   "profit": [
     "linear-gradient(color-mix(in oklab, var(--scale-pos) 28.7%, transparent), color-mix(in oklab, var(--scale-pos) 28.7%, transparent))",

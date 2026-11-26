@@ -19,8 +19,8 @@
 				discrete: boolean;
 		  };
 
-	/** Returns a chip tone's colour: the one its chip is tinted with (hooks.css), at full strength. */
-	export const toneColour = (tone: Tone) =>
+	/** Returns a chip tone's color: the one its chip is tinted with (hooks.css), at full strength. */
+	export const toneColor = (tone: Tone) =>
 		typeof tone === 'number'
 			? `oklch(0.6 0.14 ${tone})`
 			: {
@@ -98,14 +98,14 @@
 			: t('table.stripDropped', { value: label, n: count(n) });
 
 	/**
-	 * Colours each value as its chip in the cells: "cancelled" red in both. In a column of chips, a
+	 * Colors each value as its chip in the cells: "cancelled" red in both. In a column of chips, a
 	 * value shown as none (an empty cell) is neutral; a column with no chips takes the palette.
 	 */
-	const colours = $derived.by(() => {
+	const colors = $derived.by(() => {
 		if (strip.kind !== 'shares') return [];
 		const tones = strip.shares.map((v) => toneOf?.(v));
 		return tones.some((t) => t !== undefined)
-			? tones.map((t) => toneColour(t ?? 'neutral'))
+			? tones.map((t) => toneColor(t ?? 'neutral'))
 			: strip.shares.map((_, i) => `var(${seriesVar(i)})`);
 	});
 
@@ -201,7 +201,7 @@
 				class="segment"
 				class:dropped={!v.kept}
 				style:flex-grow={v.count}
-				style:background-color={colours[i]}
+				style:background-color={colors[i]}
 				aria-label={label}
 				use:tooltip={label}
 				onclick={() => onpick({ kind: 'share', key: v.key })}

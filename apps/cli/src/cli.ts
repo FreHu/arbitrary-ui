@@ -81,7 +81,7 @@ Export options:
   --hints <file|-|json>  Hints laid over the ones beside the data; - reads stdin
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
   --css <file|->         CSS after the data's own
-  --theme <name|file>    colour-blind-safe, paper, nord, raw, terminal, or a .theme.css
+  --theme <name|file>    color-blind-safe, paper, nord, raw, terminal, or a .theme.css
   --no-sidecars          Ignore the hints, CSS, labels and schema beside the data
   --root <folder>        Read labels.json from the data's folder up to this one (default: its own folder only)
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)

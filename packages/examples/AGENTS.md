@@ -45,7 +45,7 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
 
 ## Rules here
 
-- **no data from other projects or people**, whatever its licence: generate an example of its shape ([../../AGENTS.md](../../AGENTS.md)).
+- **no data from other projects or people**, whatever its license: generate an example of its shape ([../../AGENTS.md](../../AGENTS.md)).
 - **core's + viewer's own code never import this package**, plugins neither; their specs may (`eslint.config.js`). only dependency is core.
 - **shared labels word every field in Czech, Slovak, Ukrainian**, in English only where humanized key falls short (`labels.spec.ts`).
 - **`labels.json` + schema files that aren't examples never listed** (`labels.spec.ts`, `examples.spec.ts`).

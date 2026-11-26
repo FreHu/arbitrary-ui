@@ -49,7 +49,7 @@ export const componentPlugins = (): PluginOption[] => [
 ];
 
 /**
- * Gives the plugins of a build that ships: the licence check first (so no build skips it), then
+ * Gives the plugins of a build that ships: the license check first (so no build skips it), then
  * the patched packages' sources, `before`, the icons unless `icons` is false, and Svelte, or
  * `framework` (SvelteKit) in its place.
  * `server` is for a Node bundle, whose packages ship too.

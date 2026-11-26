@@ -304,7 +304,7 @@ app:
   # file, the schema, a file its $refs reach. {file} is its name, e.g. orders.cs.labels.json;
   # {error} is what's wrong, in English.
   fileProblem: '{file}: {error}'
-  # Example column title shown as grey sample text in the empty Labels editor, next to the property
+  # Example column title shown as gray sample text in the empty Labels editor, next to the property
   # name "amount".
   labelsSampleLabel: 'Amount'
   # Heading of the read-only list in the Labels tab: fields of the document that a folder's shared
@@ -414,7 +414,7 @@ app:
   tabLabelsAll: 'Labels (all languages)'
   # Editor tab label. The tab holds the JSON Schema the data is checked against.
   tabSchema: 'Schema'
-  # Label above the dropdown in the display settings that chooses light or dark colours (not the
+  # Label above the dropdown in the display settings that chooses light or dark colors (not the
   # named theme, which the Theme dropdown below it picks).
   theme: 'Light or dark'
   # Name of the default theme in the theme list: the preview with no theme applied. A name, like the other themes' (Paper, Nord, Terminal), which stay in English: keep it as it is.
@@ -436,7 +436,7 @@ cell:
   # below the cell.
   openText: 'Show all of it below'
   # Tooltip on a button beside an image in a table cell, where the image is one field of an object
-  # (its address, beside its size or colour). A verb: shows the object's other fields in a row below.
+  # (its address, beside its size or color). A verb: shows the object's other fields in a row below.
   openImageFields: 'Show the rest below'
 
 # Charts: bar, pie, line, scatter, histogram, heatmap, box plot and graph views, with their
@@ -456,11 +456,11 @@ chart:
   # Screen-reader name of a chart's close button. {title} is the chart's heading, e.g. Distribution
   # of amount.
   close: 'Close “{title}”'
-  # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the colour
+  # Screen-reader name of a drop-down on a scatter chart that picks the column deciding the color
   # of the dots.
-  colourBy: 'Colour the dots by'
-  # Option in the scatter chart's colour drop-down. {column} is a column name, e.g. Country.
-  colouredBy: 'By {column}'
+  colorBy: 'Color the dots by'
+  # Option in the scatter chart's color drop-down. {column} is a column name, e.g. Country.
+  coloredBy: 'By {column}'
   # Tooltip line for a node of a graph: how many links it has to other nodes. {count} is the number,
   # {n} is the same number formatted.
   connections: |-
@@ -472,9 +472,9 @@ chart:
   correlation: 'correlation {r}'
   # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
   # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
-  # (then they are called links, otherwise edges). {coloured} is yes when nodes are coloured by a
-  # column named {group}. Example: 24 nodes · 31 links · coloured by Team.
-  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {weighted, select, yes {{edgeCount, plural, one {{edges} link} other {{edges} links}}} no {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}} other {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}}}{coloured, select, yes { · coloured by {group}} no {} other {}}'
+  # (then they are called links, otherwise edges). {colored} is yes when nodes are colored by a
+  # column named {group}. Example: 24 nodes · 31 links · colored by Team.
+  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {weighted, select, yes {{edgeCount, plural, one {{edges} link} other {{edges} links}}} no {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}} other {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}}}{colored, select, yes { · colored by {group}} no {} other {}}'
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
   graphTooLarge: 'No positions in the data, and more than {n} nodes to lay out here.'
@@ -493,8 +493,8 @@ chart:
   negativeLeftOut: "Negative amounts can't stack and are left out."
   # Note under a stacked bar chart: values of the measure that aren't numbers ("n/a", empty) are not drawn.
   notAmountsLeftOut: "Values that aren't numbers are left out."
-  # Option in the scatter chart's colour drop-down: all dots get the same colour.
-  noColour: 'One colour'
+  # Option in the scatter chart's color drop-down: all dots get the same color.
+  noColor: 'One color'
   # Part of a box plot tooltip: how many values lie far outside the typical range.
   outliers: |-
     {count, plural,
@@ -640,10 +640,10 @@ diff:
   byPosition: 'position'
   # Status label of a row present in both files whose values differ.
   changed: 'changed'
-  # Column heading for a column only the second file has. {column} is the heading, e.g. Colour
+  # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (added)'
-  # Column heading for a column only the first file has. {column} is the heading, e.g. Colour
+  # Column heading for a column only the first file has. {column} is the heading, e.g. Color
   # (removed).
   columnRemoved: '{column} (removed)'
   # Caption of a comparison: {before} is the first file's name and {after} the second's, e.g.
@@ -821,7 +821,7 @@ files:
   # File type description in the browser's open-file dialog. Labels are translated column titles.
   pickerLabels: 'Labels'
 
-# Filter popup opened from a column heading, and the chips that summarise active filters.
+# Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'all but {count, plural, one {# value} other {# values}}'
@@ -997,7 +997,7 @@ group:
   # Button label that shows the grouped table as a box plot (how values are spread out within each
   # group).
   spread: 'Spread'
-  # Name of a drop-down that picks the column whose values split each bar into coloured parts.
+  # Name of a drop-down that picks the column whose values split each bar into colored parts.
   stackBy: 'Stack by'
   stackByTitle: "Stack each bar by this column's values"
   # Option in the stack drop-down, whose name says Stack by. {column} is a column name, e.g. by Status.
@@ -1050,23 +1050,23 @@ menu:
   collapse: 'Collapse'
   # Tooltip of the Collapse item in a column's menu.
   collapseTitle: 'Close this column on every row'
-  # Submenu in a column's menu: choose how numbers in the column are coloured. 'Colour' is a noun,
-  # as in colour scale.
-  colour: 'Colour'
-  # Option in the Colour submenu: a bar behind each number.
-  colourBar: 'Bar'
-  # Tooltip of the Bar option in the Colour submenu.
-  colourBarTitle: 'A bar behind each value, its length by value'
-  # Option in the Colour submenu: colours below and above zero differ; ± means plus or minus.
-  colourDiverge: '± around 0'
-  # Tooltip of the ± around 0 option in the Colour submenu.
-  colourDivergeTitle: 'One colour below zero, another above, stronger further out'
-  # Option in the Colour submenu: no colouring.
-  colourOff: 'Off'
-  # Option in the Colour submenu: cell background shaded by value.
-  colourShade: 'Shade'
-  # Tooltip of the Shade option in the Colour submenu.
-  colourShadeTitle: 'Light to dark blue, low to high'
+  # Submenu in a column's menu: choose how numbers in the column are colored. 'Color' is a noun,
+  # as in color scale.
+  color: 'Color'
+  # Option in the Color submenu: a bar behind each number.
+  colorBar: 'Bar'
+  # Tooltip of the Bar option in the Color submenu.
+  colorBarTitle: 'A bar behind each value, its length by value'
+  # Option in the Color submenu: colors below and above zero differ; ± means plus or minus.
+  colorDiverge: '± around 0'
+  # Tooltip of the ± around 0 option in the Color submenu.
+  colorDivergeTitle: 'One color below zero, another above, stronger further out'
+  # Option in the Color submenu: no coloring.
+  colorOff: 'Off'
+  # Option in the Color submenu: cell background shaded by value.
+  colorShade: 'Shade'
+  # Tooltip of the Shade option in the Color submenu.
+  colorShadeTitle: 'Light to dark blue, low to high'
   # Submenu in a column's menu grouping actions for the column (filter, group, expand, histogram).
   # 'Column' is a noun.
   column: 'Column'
@@ -1534,7 +1534,7 @@ structure:
   formNotInDataTitle: 'The schema offers this form here; no value takes it'
   # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
   chipUnused: 'The schema allows this value; the data doesn’t hold it'
-  # Tooltip on a chip ringed in warning colour: a value the data holds that the schema doesn't allow.
+  # Tooltip on a chip ringed in warning color: a value the data holds that the schema doesn't allow.
   chipStray: 'The data holds this value; the schema doesn’t allow it'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
@@ -2097,7 +2097,7 @@ value:
       link {Link}
       id {Identifier}
       code {Code}
-      colour {Colour}
+      color {Color}
       picture {Picture}
       object {Object}
       list {List}

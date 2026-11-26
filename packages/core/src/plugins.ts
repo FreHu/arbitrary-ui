@@ -15,7 +15,7 @@ export interface ValueContext {
 }
 
 /**
- * Describes a kind of value a plugin recognises. What it returns may be a kind of its own, which the
+ * Describes a kind of value a plugin recognizes. What it returns may be a kind of its own, which the
  * viewer shows with the component the plugin gives for it, or a built-in one ('plain', 'number'…).
  */
 export interface ValueKind {
@@ -43,14 +43,14 @@ export interface PluginViewContext {
 
 /**
  * Describes a way to draw a structure (a list, an object): a piano roll of notes, a playlist of rows.
- * What it recognises (its model) goes to the component the plugin gives under `name`.
+ * What it recognizes (its model) goes to the component the plugin gives under `name`.
  */
 export interface PluginView<Model = unknown> {
 	/** Names its component's key, and what a `view` hint asks for it by (with `hinted`). */
 	name: string;
-	/** Recognises a structure in data whose hints ask for no view. */
+	/** Recognizes a structure in data whose hints ask for no view. */
 	detect?(value: unknown, c: PluginViewContext): Model | undefined;
-	/** Recognises a structure under `"view": name`; undefined shows the structure as detected. */
+	/** Recognizes a structure under `"view": name`; undefined shows the structure as detected. */
 	hinted?(value: unknown, c: PluginViewContext): Model | undefined;
 	/** Says, for the hints editor, what `"view": name` does. */
 	description?: string;
@@ -60,7 +60,7 @@ export interface PluginView<Model = unknown> {
 
 /**
  * Describes a kind of file the app opens. A text one opens as its text, unparsed, for the plugin's own
- * value kinds to recognise; one with `document` opens as what its bytes say about it.
+ * value kinds to recognize; one with `document` opens as what its bytes say about it.
  */
 export interface FileType {
 	/** Lists the extensions, lowercase, with the dot: `.lrc`. */
@@ -298,7 +298,7 @@ export function acceptedFiles(): Record<string, string[]> {
 
 /**
  * Finds the installed views that draw the structure, in the order they were installed: the one its
- * `view` hint names, or, with no hint asking for a view, each that recognises it. `viewsOf` puts them
+ * `view` hint names, or, with no hint asking for a view, each that recognizes it. `viewsOf` puts them
  * among the viewer's own.
  */
 export function pluginViewsOf(

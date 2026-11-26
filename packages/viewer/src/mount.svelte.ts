@@ -8,7 +8,7 @@ import type { ViewerDoc, ViewerHost } from './types';
 /**
  * Puts a viewer in the page and returns its handle: for a host that isn't a Svelte app, such as
  * a webview, where messages from the editor arrive as calls. A target inside a shadow root keeps
- * the viewer's colour scheme and styles inside it (see render/shadow.ts).
+ * the viewer's color scheme and styles inside it (see render/shadow.ts).
  */
 export function mountViewer(
 	target: HTMLElement,

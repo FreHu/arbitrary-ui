@@ -324,7 +324,7 @@ export function itemCount(v: unknown): number | undefined {
 	return Array.isArray(v) && !v.every(isPrimitive) ? v.length : undefined;
 }
 
-/** Reads the number a cell's colour scale goes by: its amount, or how many objects its list holds. */
+/** Reads the number a cell's color scale goes by: its amount, or how many objects its list holds. */
 export const scaledAmount = (v: unknown) => amountOf(v) ?? itemCount(v);
 
 /**
@@ -675,7 +675,7 @@ export interface Histogram {
 	/** Holds the bin edges; bin i covers [edges[i], edges[i + 1]), the last bin includes its upper edge. */
 	edges: number[];
 	counts: number[];
-	/** Marks integer data in bins one unit wide: each bin is a single value, labelled under its bar. */
+	/** Marks integer data in bins one unit wide: each bin is a single value, labeled under its bar. */
 	discrete: boolean;
 }
 

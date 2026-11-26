@@ -96,7 +96,7 @@ describe('editing the data and its hints', () => {
 		vs.run('hints-schema', async ({ page, step, replaceText }) => {
 			await step('open crew.hints.json, write an option that does not exist');
 			await openFile(page, 'crew.hints.json');
-			await replaceText('{ "name": { "colour": "red" } }');
+			await replaceText('{ "name": { "color": "red" } }');
 
 			await step('VS Code marks it');
 			await page

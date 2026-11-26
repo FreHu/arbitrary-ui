@@ -4,7 +4,7 @@ Data rarely says what its values are. A number may be a date, a size or a price;
 
 ## A record
 
-One user's profile. The avatar shows, the home page and e-mail are links, the address opens on a map, `lastLoginAt` is a moment though it is a plain number, and the colour is a swatch.
+One user's profile. The avatar shows, the home page and e-mail are links, the address opens on a map, `lastLoginAt` is a moment though it is a plain number, and the color is a swatch.
 
 ```json #profile
 {
@@ -148,7 +148,7 @@ Milliseconds since 1970 under a key that says so, durations, sizes, IDs, a pair 
 
 ## Strings that hold something else
 
-A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, a picture in base64 or a data address shows, and CSS, SQL and HTML are coloured as code.
+A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, a picture in base64 or a data address shows, and CSS, SQL and HTML are colored as code.
 
 ```json #strings
 {
