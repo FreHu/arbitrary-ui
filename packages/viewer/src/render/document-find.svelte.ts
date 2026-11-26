@@ -7,6 +7,10 @@ import type {
 	ValueHit,
 	ValuePlace
 } from '@arbitrary-ui/core/infer/value-search';
+import {
+	MarkdownDoc,
+	markdownSearchShape
+} from '@arbitrary-ui/core/infer/markdown';
 import { untrack } from 'svelte';
 import type { DocSource } from './doc-source';
 import { wrapIndex } from './clamp';
@@ -47,6 +51,10 @@ export interface Found {
 	hits: readonly ValueHit[];
 	paths: Path[];
 	total: number;
+	/** Counts every occurrence in every match: the steps a find makes, "3 of 17". */
+	occurrences: number;
+	/** Counts, per hit, the occurrences in the hits before it: where its first is among all. */
+	before: number[];
 	/** Counts every match by its place in the document's shape. */
 	places: ReadonlyMap<number, ValuePlace>;
 }
@@ -56,8 +64,13 @@ export class DocumentFind {
 	regex = $state(false);
 	/** Holds the match in view, by its place in `found.paths`. */
 	at = $state<number>();
-	/** Holds the match last gone to, numbered so going to the same one again moves the views again. */
-	current = $state<{ path: Path; seq: number }>();
+	/** Holds which occurrence in that match is in view, from 0: a value can hold the words several times. */
+	occurrence = $state(0);
+	/**
+	 * Holds the match last gone to and the occurrence in it, numbered so going to the same one again
+	 * moves the views again.
+	 */
+	current = $state<{ path: Path; occurrence: number; seq: number }>();
 
 	readonly #search: ValueSearch;
 	/** Holds the query the search was last given: its hits are the last query's until typing pauses. */
@@ -70,10 +83,13 @@ export class DocumentFind {
 		const q = this.query.trim();
 		if (!q || this.#searched !== `${this.regex} ${q}`) return undefined;
 		const s = this.#search;
+		let n = 0;
 		return {
 			hits: s.hits,
 			paths: s.hits.map((h) => h.path),
 			total: s.total,
+			occurrences: s.occurrences,
+			before: s.hits.map((h) => (n += h.times) - h.times),
 			places: s.places
 		};
 	});
@@ -97,6 +113,7 @@ export class DocumentFind {
 			const q = this.query.trim();
 			const re = this.regex;
 			this.at = undefined;
+			this.occurrence = 0;
 			this.stopped = false;
 			const timer = setTimeout(
 				() =>
@@ -121,22 +138,40 @@ export class DocumentFind {
 		});
 	}
 
-	/** Sets the document to search: `source` is text that parses to `value`, cheaper to hand over (see DocSource). */
+	/**
+	 * Sets the document to search: `source` is text that parses to `value`, cheaper to hand over (see
+	 * DocSource). A markdown file is searched element by element (markdownSearchShape), so a match
+	 * names the paragraph or list it is in, not the run of text between two tables.
+	 */
 	setDocument(value: unknown, source?: DocSource) {
 		this.document = value;
-		this.#search.setDocument(value, source);
+		if (value instanceof MarkdownDoc)
+			this.#search.setDocument(markdownSearchShape(value));
+		else this.#search.setDocument(value, source);
 	}
 
 	/** Holds the document searched, for naming where its matches are. */
 	document = $state.raw<unknown>();
 
-	/** Goes to the `i`th match, past the last back to the first. */
-	go(i: number) {
+	/**
+	 * Goes to the `i`th match, past the last back to the first: to its first occurrence, or with `last` to
+	 * its last, as stepping back into it arrives.
+	 */
+	go(i: number, last = false) {
 		const n = this.found?.paths.length;
 		if (!n) return;
 		this.at = wrapIndex(i, n);
+		this.#goTo(last ? this.found.hits[this.at].times - 1 : 0);
+	}
+
+	/** Goes to occurrence `k` of the match in view. */
+	#goTo(k: number) {
+		const found = this.found;
+		if (!found || this.at === undefined) return;
+		this.occurrence = k;
 		this.current = {
-			path: this.found.paths[this.at],
+			path: found.paths[this.at],
+			occurrence: k,
 			seq: (this.current?.seq ?? 0) + 1
 		};
 	}
@@ -148,20 +183,35 @@ export class DocumentFind {
 		this.stopped = true;
 	}
 
-	/** Steps on Enter or Shift+Enter: from no match yet, Enter goes to the first, Shift+Enter the last. */
+	/**
+	 * Steps on Enter or Shift+Enter, an occurrence at a time: through the match in view, then on to the
+	 * next match's first or the one before's last. From no match yet, Enter goes to the first,
+	 * Shift+Enter the last.
+	 */
 	step(by: 1 | -1) {
-		this.go((this.at ?? (by > 0 ? -1 : 0)) + by);
+		const found = this.found;
+		if (!found?.hits.length) return;
+		if (this.at === undefined) {
+			this.go(by > 0 ? 0 : -1, by < 0);
+			return;
+		}
+		const k = this.occurrence + by;
+		if (k >= 0 && k < found.hits[this.at].times) this.#goTo(k);
+		else this.go(this.at + by, by < 0);
 	}
 
-	/** Words what was found so far, as every box says it: "3 of 12", "No matches". */
+	/** Words what was found so far, as every box says it: "3 of 17", "No matches", counting occurrences. */
 	status(format: (n: number) => string = String): string {
 		const found = this.found;
 		if (!found) return '';
 		return findStatus({
 			searching: this.searching,
 			stopped: this.stopped,
-			total: found.total,
-			at: this.at,
+			total: found.occurrences,
+			at:
+				this.at === undefined
+					? undefined
+					: (found.before[this.at] ?? 0) + this.occurrence,
 			format
 		});
 	}

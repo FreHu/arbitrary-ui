@@ -25,8 +25,9 @@ const NO_PLACES: ReadonlyMap<number, ValuePlace> = new Map();
 export class ValueSearch {
 	/** Holds the hits so far, in document order, the first KEEP. */
 	hits = $state.raw<ValueHit[]>([]);
-	/** Counts every match so far. */
+	/** Counts every match so far, and every occurrence in them: the steps a find makes. */
 	total = $state(0);
+	occurrences = $state(0);
 	/** Counts every match so far by its place in the document's shape (see ValuePlace). */
 	places = $state.raw<ReadonlyMap<number, ValuePlace>>(NO_PLACES);
 	/** The scan is still going: more hits may come. */
@@ -74,6 +75,7 @@ export class ValueSearch {
 		const id = ++this.#id;
 		this.hits = [];
 		this.total = 0;
+		this.occurrences = 0;
 		this.places = NO_PLACES;
 		this.problem = undefined;
 		this.searching = true;
@@ -140,6 +142,7 @@ export class ValueSearch {
 		if (r.id !== this.#id) return;
 		if (r.hits.length) this.hits = [...this.hits, ...r.hits];
 		this.total = r.total;
+		this.occurrences = r.occurrences;
 		if (r.places.length)
 			// Replaced whole with each reply, never changed in place: not state of its own.
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity

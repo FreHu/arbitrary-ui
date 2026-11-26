@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMarkdown } from './markdown';
+import { markdownSearchShape, parseMarkdown } from './markdown';
 import {
 	searchValues,
 	ValueList,
@@ -296,6 +296,38 @@ describe('field names', () => {
 		expect(plain.total).toBe(0);
 		expect(searchValues(rows, { text: 'brno', keys: true }).hits).toEqual([
 			expect.objectContaining({ path: ['orders', 0, 'city'], text: 'Brno' })
+		]);
+	});
+});
+
+describe('occurrences', () => {
+	it('counts each time a word occurs: the steps a find makes, past the values kept too', () => {
+		const found = searchValues(
+			{ a: 'brno, then Brno again', b: 'Brno', c: 'Praha' },
+			{ text: 'brno' },
+			1
+		);
+		expect(found.hits.map((h) => h.times)).toEqual([2]);
+		expect(found.total).toBe(2);
+		expect(found.occurrences).toBe(3);
+	});
+
+	it('counts a value once for a query of several words, found anywhere in it', () => {
+		const found = searchValues(
+			{ a: 'Ana in Brno, Brno and Ana' },
+			{ text: 'brno ana' }
+		);
+		expect(found.hits[0].times).toBe(1);
+		expect(found.hits[0].ranges).toHaveLength(4);
+		expect(found.occurrences).toBe(1);
+	});
+
+	it('finds a markdown file element by element, at the path each renders with', () => {
+		const md = parseMarkdown('# Rules\n\nNever sign.\n\n- never count\n');
+		const found = searchValues(markdownSearchShape(md), { text: 'never' });
+		expect(found.hits.map((h) => h.path)).toEqual([
+			['blocks', 0, 'text', 1],
+			['blocks', 0, 'text', 2]
 		]);
 	});
 });

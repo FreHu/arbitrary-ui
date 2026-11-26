@@ -27,8 +27,14 @@ const hits = () =>
 	);
 const status = () =>
 	document.querySelector('.au-find [aria-live]')?.textContent?.trim();
-const flashed = () =>
-	document.querySelector<HTMLElement>('.au-flash')?.dataset.path;
+
+/** Finds the path of the value the find's current occurrence is marked in. */
+const marked = () => {
+	const r = [...(CSS.highlights.get('au-find-current') ?? [])][0] as
+		Range | undefined;
+	return r?.startContainer.parentElement?.closest<HTMLElement>('[data-path]')
+		?.dataset.path;
+};
 
 async function typeQuery(text: string) {
 	await userEvent.fill(box()!, text);
@@ -103,15 +109,15 @@ describe('searching the whole document', () => {
 		await expect.poll(() => hits().length).toBe(3);
 
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[2]);
-		await expect.poll(flashed).toBe(JSON.stringify(['orders', 47, 'customer']));
+		await expect.poll(marked).toBe(JSON.stringify(['orders', 47, 'customer']));
 		expect(document.body.textContent).toContain('26–50 of 60');
 		expect(status()).toBe('3 of 3');
 
 		await userEvent.click(box()!);
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(flashed).toBe(JSON.stringify(['orders', 7, 'customer']));
+		await expect.poll(marked).toBe(JSON.stringify(['orders', 7, 'customer']));
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
-		await expect.poll(flashed).toBe(JSON.stringify(['orders', 47, 'customer']));
+		await expect.poll(marked).toBe(JSON.stringify(['orders', 47, 'customer']));
 		expect(status()).toBe('3 of 3');
 
 		await userEvent.keyboard('{Escape}');
@@ -137,15 +143,61 @@ describe('searching the whole document', () => {
 			'refunds'
 		]);
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[2]);
-		await expect.poll(flashed).toBe(JSON.stringify(['blocks', 4, 'text']));
+		// The paragraph it is in, the second part of that text block (its heading the first).
+		await expect.poll(marked).toBe(JSON.stringify(['blocks', 4, 'text', 1]));
 
 		await typeQuery('invoices_log');
 		await expect.poll(() => hits().length).toBe(1);
 		expect(hits()).toEqual(['invoices › #1 › Table | invoices_log']);
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
 		await expect
-			.poll(flashed)
+			.poll(marked)
 			.toBe(JSON.stringify(['blocks', 3, 'rows', 0, 'Table']));
+	});
+
+	it('marks every occurrence in markdown, counts them, and steps through each, two in one paragraph', async () => {
+		await page.viewport(1200, 800);
+		await render(Preview, {
+			value: parseMarkdown(
+				'# Rules\n\nNever sign. **Never** count twice.\n\n> Never guess.\n'
+			)
+		});
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.poll(() => document.activeElement === box()).toBe(true);
+		await typeQuery('never');
+		await expect.poll(status).toBe('1 of 3');
+		// Each marked where it shows, the bold one too.
+		await expect
+			.poll(() =>
+				[...(CSS.highlights.get('au-find') ?? [])].map((r) =>
+					(r as Range).toString()
+				)
+			)
+			.toEqual(['Never', 'Never', 'Never']);
+		const paragraph = JSON.stringify(['blocks', 0, 'text', 1]);
+		const current = () =>
+			[...(CSS.highlights.get('au-find-current') ?? [])].map((r) => {
+				const range = r as Range;
+				return `${range.toString()}@${range.startOffset}`;
+			})[0];
+		expect(marked()).toBe(paragraph);
+		expect(current()).toBe('Never@0');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe('2 of 3');
+		// The second, in the same paragraph, inside the bold.
+		expect(marked()).toBe(paragraph);
+		await expect.poll(current).toBe('Never@0');
+		expect(
+			([...CSS.highlights.get('au-find-current')!][0] as Range).startContainer
+				.parentElement?.tagName
+		).toBe('STRONG');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe('3 of 3');
+		await expect.poll(marked).toBe(JSON.stringify(['blocks', 0, 'text', 2]));
+		// Back across the paragraph's last.
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(status).toBe('2 of 3');
+		await expect.poll(marked).toBe(paragraph);
 	});
 
 	it('moves through the matches with the arrows, back to the box from the first', async () => {
@@ -167,7 +219,7 @@ describe('searching the whole document', () => {
 		await userEvent.keyboard('{ArrowUp}');
 		expect(document.activeElement).toBe(box());
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
-		await expect.poll(flashed).toBe(JSON.stringify(['orders', 27, 'customer']));
+		await expect.poll(marked).toBe(JSON.stringify(['orders', 27, 'customer']));
 	});
 
 	it('reads a regular expression when asked, and says when the pattern is none', async () => {

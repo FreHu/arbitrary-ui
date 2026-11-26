@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Search marks every occurrence of the words where they show and steps through them one at a time; in markdown, it goes to the words, not the whole block of text.
+
 ## [0.1.0] - 2026-11-26
 
 - The first version: open a data file and read it as a page, in the web app, in VS Code, in Chrome, from the command line, or in your own page with the `<arbitrary-ui>` tag.

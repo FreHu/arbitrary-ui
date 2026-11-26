@@ -39,6 +39,8 @@ export interface ValueHit {
 	count?: number;
 	/** Holds the value's text, or the part of a long one around its first match. */
 	text: string;
+	/** Counts the matches in the whole value: the steps a find makes through it. */
+	times: number;
 	/** Locates the matches in `text`, as [start, end). */
 	ranges: [number, number][];
 	/** `text` starts after the value's start, or ends before its end. */
@@ -253,6 +255,8 @@ export interface ValueMatcher {
 	/** Decides whether a field's name matches; asked only when `keys`. */
 	name(text: string): boolean;
 	keys: boolean;
+	/** Says a value is one step however often its words occur: a query of several words, found anywhere in it. */
+	oneStep: boolean;
 	/** Finds the matches in `text`, the first `max` of them. */
 	ranges(text: string, max: number): [number, number][];
 }
@@ -271,6 +275,7 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 			test: (list, i) => re.test(list.texts[i]),
 			name: (text) => re.test(text),
 			keys: !!q.keys,
+			oneStep: false,
 			ranges(text, max) {
 				const out: [number, number][] = [];
 				all.lastIndex = 0;
@@ -296,6 +301,7 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 				: (list, i) => hasEveryWord(list.folded(i), words),
 		name: (text) => hasEveryWord(fold(text), words),
 		keys: !!q.keys,
+		oneStep: words.length > 1,
 		ranges: (text, max) => foldedRanges(text, words, max)
 	};
 }
@@ -351,6 +357,25 @@ const LEAD = 40;
 /** Limits the matches marked in one value. */
 const MAX_RANGES = 20;
 
+/**
+ * Counts the matches in `text`, from the first `found` when they are all of them; a value with more
+ * than MAX_RANGES is matched through again. At least one: the value matched; one for a query of several
+ * words (oneStep).
+ */
+const timesIn = (
+	text: string,
+	found: readonly unknown[],
+	matcher: ValueMatcher
+) =>
+	matcher.oneStep
+		? 1
+		: Math.max(
+				1,
+				found.length < MAX_RANGES
+					? found.length
+					: matcher.ranges(text, Infinity).length
+			);
+
 /** Builds the hit for the value at `i`: its path, and its text cut down to the part around the first match. */
 export function valueHit(
 	list: ValueList,
@@ -359,10 +384,12 @@ export function valueHit(
 ): ValueHit {
 	const whole = list.texts[i];
 	const all = matcher.ranges(whole, MAX_RANGES);
+	const times = timesIn(whole, all, matcher);
 	if (whole.length <= SNIPPET)
 		return {
 			path: list.path(i),
 			text: whole,
+			times,
 			ranges: all,
 			cutStart: false,
 			cutEnd: false
@@ -376,6 +403,7 @@ export function valueHit(
 	return {
 		path: list.path(i),
 		text: whole.slice(start, stop),
+		times,
 		ranges: all
 			.filter(([a, b]) => b > start && a < stop)
 			.map(([a, b]) => [Math.max(a, start) - start, Math.min(b, stop) - start]),
@@ -392,6 +420,8 @@ export class ValueScan {
 	readonly hits: ValueHit[] = [];
 	/** Counts every match so far, the ones past `keep` included. */
 	total = 0;
+	/** Counts every occurrence in every match so far: the steps a find makes, the ones past `keep` included. */
+	occurrences = 0;
 	readonly #list: ValueList;
 	readonly #matcher: ValueMatcher;
 	readonly #keep: number;
@@ -452,11 +482,13 @@ export class ValueScan {
 		for (const f of this.#list.fields) {
 			if (!m.name(f.name)) continue;
 			this.#tally(f.place, () => this.#list.pathOf(f.entry));
+			this.occurrences++;
 			if (this.total++ < this.#keep)
 				this.hits.push({
 					path: this.#list.pathOf(f.entry),
 					key: true,
 					count: f.count,
+					times: 1,
 					text: f.name,
 					ranges: m.ranges(f.name, MAX_RANGES),
 					cutStart: false,
@@ -468,8 +500,15 @@ export class ValueScan {
 	/** Records that the value at `i` matches: kept while there's room, and counted at its place. */
 	#found(i: number) {
 		const list = this.#list;
-		if (this.total++ < this.#keep)
-			this.hits.push(valueHit(list, i, this.#matcher));
+		const m = this.#matcher;
+		if (this.total++ < this.#keep) {
+			const hit = valueHit(list, i, m);
+			this.hits.push(hit);
+			this.occurrences += hit.times;
+		} else {
+			const text = list.texts[i];
+			this.occurrences += timesIn(text, m.ranges(text, MAX_RANGES), m);
+		}
 		const place = list.placeOf(i);
 		if (place !== undefined) this.#tally(place, () => list.path(i));
 	}
@@ -501,15 +540,15 @@ export class ValueScan {
 	}
 }
 
-/** Finds every value of `doc` matching `query`, at once: the first `keep` hits and how many there are. */
+/** Finds every value of `doc` matching `query`, at once: the first `keep` hits, how many there are, and how many times they match. */
 export function searchValues(
 	doc: unknown,
 	query: ValueQuery,
 	keep = 1000
-): { hits: ValueHit[]; total: number } {
+): { hits: ValueHit[]; total: number; occurrences: number } {
 	const m = valueMatcher(query);
-	if (!m) return { hits: [], total: 0 };
+	if (!m) return { hits: [], total: 0, occurrences: 0 };
 	const scan = new ValueScan(new ValueList(doc, query.keys), m, keep);
 	scan.step();
-	return { hits: scan.hits, total: scan.total };
+	return { hits: scan.hits, total: scan.total, occurrences: scan.occurrences };
 }

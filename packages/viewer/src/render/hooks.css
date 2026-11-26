@@ -4,6 +4,15 @@
 
 /* In the components layer, so a file's own CSS still wins. */
 @layer components {
+	/* What a find looks for, wherever it shows (find-highlights.ts): every occurrence, and the one gone to
+	   more strongly, underlined too, so it reads without colour. */
+	::highlight(au-find) {
+		background-color: var(--color-accent-soft);
+	}
+	::highlight(au-find-current) {
+		background-color: var(--color-accent-line);
+		text-decoration: underline 2px var(--color-accent-solid);
+	}
 	/* A popup in the top layer (see floating.ts): placed and padded by its own classes, not the
 	   browser's centred, padded, CanvasText default. */
 	[popover] {

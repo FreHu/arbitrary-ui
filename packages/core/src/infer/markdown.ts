@@ -451,6 +451,30 @@ export function parseMarkdown(
  * Holds where a markdown file's parts sit in its text, by the paths `MarkdownDoc` gives them: for
  * finding a value in the text (Alt+click) and the value at a place in it (a cursor).
  */
+/**
+ * Lays a markdown file out for the search: each text block's text as a list of its top-level elements'
+ * text (a heading, a paragraph, a list, a quote), so a match names the element it is in, at the path
+ * that element carries when rendered (`['blocks', 2, 'text', 1]`). Tables and the front matter stay as
+ * they are.
+ */
+export function markdownSearchShape(doc: MarkdownDoc): {
+	frontMatter: unknown;
+	blocks: unknown[];
+} {
+	const parts = markdownParts(doc);
+	return {
+		frontMatter: doc.frontMatter,
+		blocks: doc.blocks.map((b, i) =>
+			b.kind === 'text' && parts[i]?.length
+				? {
+						kind: 'text',
+						text: parts[i].map((p) => b.text.slice(p.start, p.end))
+					}
+				: b
+		)
+	};
+}
+
 export interface MarkdownLayout {
 	/** Holds the front matter's YAML, without its `---` lines. */
 	frontMatter?: TextRange;

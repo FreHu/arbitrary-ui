@@ -895,8 +895,8 @@
 	/** Holds what the preview should bring into view: the value at the editor's cursor, or the match found. */
 	let reveal = $state<Reveal>();
 	/** Brings `path` into view in the preview, again if it is already the one shown. */
-	const revealPath = (path: Path) => {
-		reveal = { path, seq: untrack(() => reveal?.seq ?? 0) + 1 };
+	const revealPath = (path: Path, occurrence?: number) => {
+		reveal = { path, occurrence, seq: untrack(() => reveal?.seq ?? 0) + 1 };
 		pointStructureAt(path);
 	};
 	/**
@@ -920,7 +920,7 @@
 	});
 	$effect(() => {
 		const c = find.current;
-		if (c) untrack(() => revealPath(c.path));
+		if (c) untrack(() => revealPath(c.path, c.occurrence));
 	});
 	/** Says the Files pane shows: the folder being browsed. */
 	const filesShown = $derived(arranged.includes('files'));
@@ -960,7 +960,12 @@
 		const c = filesFind.current;
 		if (c)
 			untrack(
-				() => (filesReveal = { path: c.path, seq: (filesReveal?.seq ?? 0) + 1 })
+				() =>
+					(filesReveal = {
+						path: c.path,
+						occurrence: c.occurrence,
+						seq: (filesReveal?.seq ?? 0) + 1
+					})
 			);
 	});
 	/** Holds the find the status bar's box drives: the folder's while the reader is at Files, else the document's. */
@@ -1730,6 +1735,7 @@
 						markPaths
 						log={parsed.format === 'log'}
 						ownSearch={false}
+						{find}
 						{webMedia}
 						localFile={async (path) =>
 							shown.opened.find((f) => f.name === path)?.file
@@ -1968,6 +1974,7 @@
 							{folders}
 							{settings}
 							reveal={filesReveal}
+							find={filesFind}
 							ownPath={documentOpen && !folders.settingsOpen}
 							onkeydown={upAFolder}
 						/>

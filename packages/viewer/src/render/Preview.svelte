@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import {
 		selectQuery,
 		type Hints,
@@ -68,6 +68,8 @@
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
+	import { FindHighlights } from './find-highlights';
+	import type { DocumentFind } from './document-find.svelte';
 	import type { SchemaErrors } from './schema-index';
 	import type { DocSource } from './doc-source';
 	import { QuerySelect } from './query-select.svelte';
@@ -91,6 +93,7 @@
 		markPaths = false,
 		log = false,
 		ownSearch = true,
+		find,
 		maximizable = true,
 		searchOpener = true,
 		openSearch,
@@ -140,6 +143,8 @@
 		log?: boolean;
 		/** Shows the preview's own search box; off where its host finds across several views. */
 		ownSearch?: boolean;
+		/** Holds the find its host runs across several views (ownSearch off): the preview marks its words. */
+		find?: DocumentFind;
 		/**
 		 * A button (and Shift+F11) fills the window with the document; off where the preview is all the
 		 * window shows, or the host fills it its own way (the web app's status bar fills a pane).
@@ -267,9 +272,9 @@
 	 * from then on, so it can be found, scrolled to and flashed.
 	 */
 	let searched = $state(false);
-	function revealFound(path: Path) {
+	function revealFound(path: Path, occurrence?: number) {
 		searched = true;
-		revealed = { path, seq: (revealed?.seq ?? 0) + 1 };
+		revealed = { path, occurrence, seq: (revealed?.seq ?? 0) + 1 };
 	}
 	/** The source text describes the shown value only where masking and unwrapping changed nothing. */
 	const searchSource = $derived(doc.value === value ? source : undefined);
@@ -526,6 +531,54 @@
 		return best;
 	}
 
+	/** Holds the find this preview's own search box runs, once the box has made it. */
+	let ownFind = $state.raw<DocumentFind>();
+	/** Holds the find whose words this preview marks: the host's, else its own search box's. */
+	const marking = $derived(find ?? ownFind);
+	const highlights = new FindHighlights();
+	/** Holds the occurrence gone to last, marked more strongly, while the find it is in stays. */
+	let markedCurrent: { path: Path; occurrence: number } | undefined;
+	/** Marks the find's words in the values it matched, `current` (or the last gone to) more strongly; returns that occurrence. */
+	function markFound(current = markedCurrent) {
+		markedCurrent = current;
+		const f = marking;
+		const text = f?.query.trim();
+		return highlights.mark(
+			root,
+			text ? { text, regex: f!.regex } : undefined,
+			f?.found?.paths ?? [],
+			current
+		);
+	}
+	// Marks them again as what shows changes: rows scrolled to or a page turned, a section opened,
+	// the matches growing as the search goes on. Once a frame at most.
+	$effect(() => {
+		const f = marking;
+		void f?.query;
+		void f?.regex;
+		void f?.found;
+		if (!f?.query.trim()) markedCurrent = undefined;
+		untrack(() => markFound());
+		let frame = 0;
+		const again = new MutationObserver(() => {
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				markFound();
+			});
+		});
+		again.observe(root, {
+			childList: true,
+			subtree: true,
+			characterData: true
+		});
+		return () => {
+			again.disconnect();
+			cancelAnimationFrame(frame);
+		};
+	});
+	$effect(() => () => highlights.clear());
+
 	// Sections open and tables page level by level as each renders, so wait until the whole
 	// path shows or a few frames pass, then scroll to the deepest part of it and flash it.
 	$effect(() => {
@@ -540,9 +593,21 @@
 				return;
 			}
 			if (!el) return;
-			el.scrollIntoView({ block: 'center' });
 			for (const old of root.querySelectorAll('.au-flash'))
 				old.classList.remove('au-flash');
+			// A find's step goes to the occurrence itself, marked; a value showing it only in its raw
+			// form (a date shown formatted) is flashed whole.
+			const at =
+				whole && revealed!.occurrence !== undefined
+					? markFound({ path, occurrence: revealed!.occurrence })
+					: undefined;
+			if (at) {
+				(at.startContainer.parentElement ?? el).scrollIntoView({
+					block: 'center'
+				});
+				return;
+			}
+			el.scrollIntoView({ block: 'center' });
 			// Restarts the animation when the same element flashes again.
 			void el.offsetWidth;
 			el.classList.add('au-flash');
@@ -621,6 +686,7 @@
 			value={doc.value}
 			source={searchSource}
 			onreveal={revealFound}
+			onfind={(f) => (ownFind = f)}
 			tools={maximizable || outlined ? docTools : undefined}
 			opener={searchOpener}
 			opens={openSearch}

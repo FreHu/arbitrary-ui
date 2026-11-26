@@ -21,6 +21,7 @@
 		value,
 		source,
 		onreveal,
+		onfind,
 		stallMs,
 		tools,
 		opener: hasOpener = true,
@@ -35,7 +36,9 @@
 		value: unknown;
 		/** Holds text that parses to `value`, cheaper to hand to the worker (see DocSource). */
 		source?: DocSource;
-		onreveal: (path: Path) => void;
+		onreveal: (path: Path, occurrence: number) => void;
+		/** Hands over the find it runs, for the preview to mark its words. */
+		onfind?: (find: DocumentFind) => void;
 		/** Sets how long a regular expression may hold the worker (see ValueSearch); for specs. */
 		stallMs?: number;
 	} = $props();
@@ -43,13 +46,14 @@
 	const fmt = countFormatter();
 	// svelte-ignore state_referenced_locally
 	const find = new DocumentFind(stallMs);
+	$effect(() => onfind?.(find));
 	$effect(() => {
 		const [v, src] = [value, source];
 		untrack(() => find.setDocument(v, src));
 	});
 	$effect(() => {
 		const c = find.current;
-		if (c) untrack(() => onreveal(c.path));
+		if (c) untrack(() => onreveal(c.path, c.occurrence));
 	});
 
 	let open = $state(false);

@@ -9,6 +9,7 @@
 	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
+	import type { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import Banner from './Banner.svelte';
 	import FolderTools from './FolderTools.svelte';
@@ -21,6 +22,7 @@
 		folders,
 		settings,
 		reveal,
+		find,
 		ownPath,
 		onkeydown
 	}: {
@@ -31,6 +33,8 @@
 		settings: ViewerSettings;
 		/** Holds what to bring into view: the match the status bar's find went to. */
 		reveal?: Reveal;
+		/** Holds the status bar's find over the folder: the table marks its words. */
+		find?: DocumentFind;
 		/** Takes the keys the table leaves: Backspace goes up a folder. */
 		onkeydown: (e: KeyboardEvent) => void;
 	} = $props();
@@ -91,6 +95,7 @@
 			paging={settings.paging}
 			theme={settings.theme}
 			{reveal}
+			{find}
 			ownSearch={false}
 			localFile={(path) => folders.inShownFolder(onShow, path)}
 			class="preview-fill"

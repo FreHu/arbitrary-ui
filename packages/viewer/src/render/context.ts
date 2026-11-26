@@ -140,6 +140,11 @@ export interface Reveal {
 	path: Path;
 	/** Counts requests, so asking for the same path again reveals it again. */
 	seq: number;
+	/**
+	 * Holds which occurrence of the find's words in the value to bring into view and mark, for a find's
+	 * step. Unset, the value itself is flashed.
+	 */
+	occurrence?: number;
 }
 
 /**

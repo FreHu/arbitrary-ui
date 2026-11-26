@@ -27,6 +27,8 @@ export type SearchReply =
 			/** Holds what was found since the last reply for this search. */
 			hits: ValueHit[];
 			total: number;
+			/** Counts every occurrence in the matches so far: the steps a find makes. */
+			occurrences: number;
 			/** Lists the places in the shape whose count changed since the last reply (see ValuePlace). */
 			places: ValuePlace[];
 			done: boolean;
@@ -65,6 +67,7 @@ export function searcher(
 			id,
 			hits: scan.take(),
 			total: scan.total,
+			occurrences: scan.occurrences,
 			places: scan.takePlaces(),
 			done
 		});
@@ -79,6 +82,7 @@ export function searcher(
 			id,
 			hits: [],
 			total: 0,
+			occurrences: 0,
 			places: [],
 			done: true,
 			invalid
