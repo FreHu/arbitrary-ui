@@ -329,10 +329,11 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 
 describe('adversarial CSV stays within a time budget', () => {
 	const repeat = (s: string, n: number) => s.repeat(n);
-	// The slow cases are held to how their work grows, not to a time: twice the input may take at
-	// most three times as long. Work that grows with the size takes about twice, with its square
-	// four times, on any machine. A fixed budget can't tell them apart when CI runs several times
-	// slower than a laptop (one run took 2.6 s for what takes 0.36 s here).
+	// The slow cases are held to how their work grows, not to a time: four times the input may take
+	// at most eight times as long. Work that grows with the size takes about four times, with its
+	// square sixteen, on any machine; the gap leaves room for a busy machine's noise either way. A
+	// fixed budget can't tell them apart when CI runs several times slower than a laptop (one run
+	// took 2.6 s for what takes 0.36 s here).
 	/** Writes a file of `rows` rows with a quote never closed on every other one. */
 	const strays = (rows: number) =>
 		file(
@@ -355,38 +356,38 @@ describe('adversarial CSV stays within a time budget', () => {
 				return performance.now() - t0;
 			})
 		);
-	// Each case at half its size and at its size; the smaller still takes tens of milliseconds,
-	// enough for the ratio to mean something.
+	// Each case at a quarter of its size and at its size; the smaller still takes over ten
+	// milliseconds, enough for the ratio to mean something.
 	it.each([
 		[
-			'where each row sits, with a quote never closed every other row of 50k',
+			'where each row sits, with a quote never closed every other row of 20k',
 			rowRanges,
 			strays
 		],
-		['a quote never closed every other row of 50k', opened, strays],
+		['a quote never closed every other row of 20k', opened, strays],
 		[
-			'4 MB of escaped quotes in one cell',
+			'1.6 MB of escaped quotes in one cell',
 			opened,
 			(n: number) => `a,b\n1,"${repeat('""', n * 40)}"\n`
 		],
 		[
-			'a million blank lines',
+			'400k blank lines',
 			opened,
 			(n: number) => `a,b\n1,2\n${repeat('\n', n * 20)}3,4\n`
 		],
-		['100k columns', opened, (n: number) => columns(n * 2)],
+		['40k columns', opened, (n: number) => columns(n * 2)],
 		[
-			'a 5 MB line of commas',
+			'a 2 MB line of commas',
 			opened,
 			(n: number) => `a,b\n${repeat(',', n * 100)}\n`
 		]
 	] as const)(
-		'%s: twice the input takes at most three times as long',
+		'%s: four times the input takes at most eight times as long',
 		{ timeout: 60_000 },
 		(_, run, make) => {
-			const small = best(run, make(25_000));
-			const large = best(run, make(50_000));
-			expect(large / small).toBeLessThan(3);
+			const small = best(run, make(5_000));
+			const large = best(run, make(20_000));
+			expect(large / small).toBeLessThan(8);
 		}
 	);
 	it.each([
