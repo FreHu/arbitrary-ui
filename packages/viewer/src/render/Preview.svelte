@@ -262,16 +262,16 @@
 
 	/** Holds the latest of the host's reveals and the document search's. */
 	let revealed = $state.raw<Reveal>();
-	$effect.pre(() => {
-		if (!reveal) return;
-		revealed = reveal;
-		searched = true;
-	});
 	/**
 	 * Marks that a value was revealed, one the search found or the host named: values carry their paths
 	 * from then on, so it can be found, scrolled to and flashed.
 	 */
 	let searched = $state(false);
+	$effect.pre(() => {
+		if (!reveal) return;
+		revealed = reveal;
+		searched = true;
+	});
 	function revealFound(path: Path, occurrence?: number) {
 		searched = true;
 		revealed = { path, occurrence, seq: (revealed?.seq ?? 0) + 1 };
