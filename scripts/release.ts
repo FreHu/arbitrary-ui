@@ -5,7 +5,7 @@
  * See "Releasing" in docs/development.md.
  *
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
- *   node scripts/release.ts tag             # runs the suite, then tags the committed version (npm run tag)
+ *   node scripts/release.ts tag             # runs check, lint and the suite, then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
  *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
@@ -166,7 +166,7 @@ function git(...args: string[]) {
 }
 
 /**
- * Tags the committed version once the suite passes, as `npm run tag`. Pushing the tag and
+ * Tags the committed version once types, lint and the suite pass, as `npm run tag`. Pushing the tag and
  * dispatching the release stay separate steps: they are what publish.
  */
 function tag() {
@@ -183,6 +183,9 @@ function tag() {
 		);
 	if (problems.length) fail(problems);
 
+	// What CI checks, so a tag doesn't fail there on what a minute here would have found.
+	run('npm', ['run', 'check']);
+	run('npm', ['run', 'lint']);
 	run('node', ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm', 'test']);
 	if (!git('tag', name).ok) fail([`git couldn't create ${name}`]);
 	console.log(

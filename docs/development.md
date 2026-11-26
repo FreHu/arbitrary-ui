@@ -106,12 +106,12 @@ The site, the VS Code extension, the browser extension and the command line ship
 ```sh
 node scripts/release.ts version 0.2.0   # writes 0.2.0 into each manifest and into CHANGELOG.md
 git commit -am "Release 0.2.0"
-npm run tag                             # runs the suite, then tags v0.2.0
+npm run tag                             # runs check, lint and the suite, then tags v0.2.0
 git push origin main v0.2.0             # runs the checks on the tag
 gh workflow run release.yml --ref v0.2.0
 ```
 
-1. **`npm run tag`** runs `npm test` through the browser lock, then tags the committed version. It refuses when the release's files aren't committed, when the tag exists, or when CHANGELOG.md has no lines for the version.
+1. **`npm run tag`** runs `npm run check`, `npm run lint` and `npm test` (through the browser lock), then tags the committed version. It refuses when the release's files aren't committed, when the tag exists, or when CHANGELOG.md has no lines for the version.
 2. **Pushing the tag** runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
 3. **Running the workflow from the tag** is the decision to release. It runs the checks again, then one job builds every artifact, attaches them to a GitHub Release of this repository, and moves `production` to the tag, which puts the site live. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
 
