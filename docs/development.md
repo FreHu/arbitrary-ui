@@ -284,6 +284,28 @@ The first run downloads a pinned VS Code into `.vscode-test/`. Every session is 
 
 [plugins.md](plugins.md) covers why plugins exist, what a plugin may and may not do, the hooks, how to add or leave one out, and the backlog. Music (`packages/music`) is the worked example of each hook.
 
+## Pictures for the store pages and docs
+
+`npm run screenshots` records the pictures and GIFs that the Marketplace page, the Web Store listing and the docs show. Each one is a scene in `scripts/screenshots/scenes/`, so you can record it again after the UI changes.
+
+- **VS Code scenes** run in the same pinned VS Code as the UI tests, in its dark theme, on copies of the examples.
+- **Chrome scenes** load `build/extension` on a made-up shop: `apps/chrome/test-site/`, served by `scripts/lib/test-site.ts` with no server and no network.
+- **Callouts** come from the annotation library in `scripts/screenshots/lib/`, copied from FreHu/annotated-screenshots (MIT).
+
+```sh
+npm run build:vscode && npm run build:extension
+npm run screenshots                        # every scene, into screenshots/media/ to look at
+npm run screenshots -- open-preview        # one scene
+npm run screenshots -- --publish           # each where its scene says, in the repository
+```
+
+A GIF's frames also land in `screenshots/media-frames/<scene>/`, since image viewers often show only a GIF's first frame.
+
+Where a scene publishes:
+
+- **The extension's pictures** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, and `npm run package:vscode` keeps those paths as written (`--no-rewrite-relative-links`). Without that flag, vsce would rewrite them to the repository on GitHub, which is private.
+- **The Web Store's screenshots** go to `apps/chrome/store/`, for uploading with the listing. The extension doesn't carry them.
+
 ## Checks against the running app
 
 `scripts/` holds Playwright probes against the dev server and the built extension. They expect the dev server on port 5317.

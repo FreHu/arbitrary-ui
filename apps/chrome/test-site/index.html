@@ -1,0 +1,89 @@
+<!doctype html>
+<!--
+	A made-up shop's admin page for trying the extension on, served by scripts/lib/test-site.ts:
+	it loads its orders and the signed-in user as JSON, as a real admin page does, and shows
+	only a few of their fields.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Orders · Orbit Shop admin</title>
+		<style>
+			body {
+				margin: 0;
+				font:
+					14px/1.5 system-ui,
+					sans-serif;
+				color: #1f2328;
+				background: #f6f8fa;
+			}
+			header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 12px 24px;
+				color: #fff;
+				background: #24292f;
+			}
+			header b {
+				font-size: 16px;
+			}
+			main {
+				padding: 24px;
+			}
+			h1 {
+				margin: 0 0 16px;
+				font-size: 20px;
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+				background: #fff;
+				border: 1px solid #d0d7de;
+			}
+			th,
+			td {
+				padding: 8px 12px;
+				border-bottom: 1px solid #d0d7de;
+				text-align: left;
+			}
+			th {
+				background: #f6f8fa;
+				font-weight: 600;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<b>Orbit Shop admin</b>
+			<span id="user">…</span>
+		</header>
+		<main>
+			<h1>Orders</h1>
+			<table>
+				<thead>
+					<tr>
+						<th>Order</th>
+						<th>Customer</th>
+						<th>Status</th>
+					</tr>
+				</thead>
+				<tbody id="orders"></tbody>
+			</table>
+		</main>
+		<script>
+			fetch('/api/me')
+				.then((r) => r.json())
+				.then((me) => (user.textContent = me.name));
+			fetch('/api/orders')
+				.then((r) => r.json())
+				.then((list) => {
+					for (const o of list) {
+						const row = orders.insertRow();
+						for (const v of [o.orderNumber, o.customer, o.status])
+							row.insertCell().textContent = v;
+					}
+				});
+		</script>
+	</body>
+</html>

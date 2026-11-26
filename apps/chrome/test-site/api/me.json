@@ -1,0 +1,7 @@
+{
+	"id": 7,
+	"name": "Mira Svoboda",
+	"email": "mira@orbit-shop.test",
+	"roles": ["orders", "refunds"],
+	"lastSignIn": "2026-11-26T08:14:00Z"
+}
