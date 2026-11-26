@@ -65,9 +65,10 @@ jobs:
           # This job can write to the repository: no dependency cache, which another run could
           # have written.
           package-manager-cache: false
+      # After the install: release.ts imports fflate.
+      - run: npm ci
       - name: Tag matches every artifact's version and the changelog
         run: node scripts/release.ts check "$GITHUB_REF_NAME"
-      - run: npm ci
       # Built once, here: the files on the release are the ones this job checked.
       - run: node scripts/release.ts pack
       - name: Create or update the release
