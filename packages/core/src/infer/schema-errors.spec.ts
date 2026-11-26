@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { useLanguage } from '../i18n/language.svelte';
+import { listOf, t, useLanguage } from '../i18n/language.svelte';
 import { schemaErrorText } from './schema-errors';
 import { validate } from './validate';
 
@@ -31,12 +31,26 @@ describe('schemaErrorText', () => {
 				}
 			)
 		).toEqual([
-			'Missing: the schema requires it.',
-			'The schema expects a whole number or nothing (null) here, not text.',
-			'The schema allows only “P” or “S” here.',
-			'The schema expects at least 1.',
-			'The schema expects at least 1 character.',
-			'The schema expects every item to be different.'
+			t('schemaError.required'),
+			t('schemaError.type', {
+				expected: listOf(
+					[t('schemaError.typeInteger'), t('schemaError.typeNull')],
+					'disjunction'
+				),
+				actual: t('schemaError.typeString')
+			}),
+			t('schemaError.enum', {
+				allowed: listOf(
+					[
+						t('schemaError.quoted', { value: 'P' }),
+						t('schemaError.quoted', { value: 'S' })
+					],
+					'disjunction'
+				)
+			}),
+			t('schemaError.minimum', { limit: 1 }),
+			t('schemaError.minLength', { count: 1 }),
+			t('schemaError.uniqueItems')
 		]);
 	});
 
@@ -47,13 +61,17 @@ describe('schemaErrorText', () => {
 				maximum: 5,
 				exclusiveMaximum: true
 			})
-		).toEqual(['The schema expects less than 5.']);
+		).toEqual([t('schemaError.exclusiveMaximum', { limit: 5 })]);
 	});
 
 	it('names at most eight allowed values', () => {
 		const values = Array.from({ length: 12 }, (_, i) => `v${i}`);
+		const named = [
+			...values.slice(0, 8).map((value) => t('schemaError.quoted', { value })),
+			'…'
+		];
 		expect(textsOf('x', { enum: values })[0]).toBe(
-			'The schema allows only “v0”, “v1”, “v2”, “v3”, “v4”, “v5”, “v6”, “v7”, or … here.'
+			t('schemaError.enum', { allowed: listOf(named, 'disjunction') })
 		);
 	});
 
@@ -69,7 +87,7 @@ describe('schemaErrorText', () => {
 
 	it('a rule it has no words for is named', () => {
 		expect(textsOf({ a: 1 }, { dependentRequired: { a: ['b'] } })).toEqual([
-			'Breaks the schema’s “dependentRequired” rule.'
+			t('schemaError.other', { keyword: 'dependentRequired' })
 		]);
 	});
 });

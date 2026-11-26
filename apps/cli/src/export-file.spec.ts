@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { REDACTED } from '@arbitrary-ui/core/infer/mask';
 import { exportFile, type ExportOptions } from './export-file';
@@ -250,8 +251,8 @@ describe('exportFile', () => {
 		});
 		const { doc, warnings } = await exportFile(path, o());
 		expect(warnings).toEqual([
-			'$[1].id: The schema expects a whole number here, not text.',
-			'$[2].id: Missing: the schema requires it.'
+			`$[1].id: ${t('schemaError.type', { expected: t('schemaError.typeInteger'), actual: t('schemaError.typeString') })}`,
+			`$[2].id: ${t('schemaError.required')}`
 		]);
 		expect(doc.schema).toContain('"required"');
 	});

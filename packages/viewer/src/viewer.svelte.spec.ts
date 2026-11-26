@@ -1,6 +1,7 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
@@ -117,15 +118,15 @@ describe('a viewer', () => {
 		// No corner, so no gutter: the host's padding on the right, as on the left.
 		const root = target.querySelector<HTMLElement>('.au-root')!;
 		expect(root.querySelector('.corner-tools')).toBeNull();
-		expect(
-			page.getByRole('button', { name: 'Search the document' }).all()
-		).toEqual([]);
+		expect(page.getByRole('button', { name: t('find.open') }).all()).toEqual(
+			[]
+		);
 		expect(getComputedStyle(root).paddingRight).toBe(
 			getComputedStyle(root).paddingLeft
 		);
 
 		const box = page.getByRole('searchbox', {
-			name: 'Search keys and values…'
+			name: t('find.placeholder')
 		});
 		before.focus();
 		v.search();
@@ -298,7 +299,7 @@ describe('a viewer', () => {
 			target.remove();
 		});
 		await expect
-			.element(page.getByRole('tree', { name: 'Outline' }))
+			.element(page.getByRole('tree', { name: t('app.paneOutline') }))
 			.toBeVisible();
 		await expect.element(page.getByText('deep value')).not.toBeInTheDocument();
 		v.revealAt(json.indexOf('deep value'));
@@ -320,7 +321,7 @@ describe('a viewer', () => {
 
 		v.update({ view: 'structure' });
 		await expect
-			.element(page.getByRole('tree', { name: 'Outline' }))
+			.element(page.getByRole('tree', { name: t('app.paneOutline') }))
 			.not.toBeInTheDocument();
 		await expect.element(page.getByText('found').first()).toBeVisible();
 		v.update({ view: 'preview' });
@@ -335,7 +336,7 @@ describe('a viewer', () => {
 		});
 		onTestFinished(stop);
 		await expect
-			.element(page.getByRole('tree', { name: 'Outline' }))
+			.element(page.getByRole('tree', { name: t('app.paneOutline') }))
 			.toBeVisible();
 		view = 'preview';
 		await expect.poll(rows).toBe(3);
@@ -365,13 +366,15 @@ describe('a viewer', () => {
 		);
 		await expect.element(page.getByText('last')).toBeVisible();
 		expect(warningLines()).toEqual([
-			'A key is written more than once in the same object; only its last value is shown:',
-			'$.name (2 times)'
+			t('document.duplicateKeys', { count: 1, n: '1' }),
+			t('document.duplicateKey', { path: '$.name', count: 2, n: '2' })
 		]);
 		expect(page.getByText('first').elements()).toHaveLength(0);
 
 		await userEvent.click(
-			page.getByRole('button', { name: '$.name (2 times)' })
+			page.getByRole('button', {
+				name: t('document.duplicateKey', { path: '$.name', count: 2, n: '2' })
+			})
 		);
 		expect(shown()).toEqual(['"name": "last"']);
 	});
@@ -382,11 +385,13 @@ describe('a viewer', () => {
 		);
 		await expect.poll(rows).toBe(4);
 		expect(warningLines('stray-quotes')).toEqual([
-			'A quote opened in a cell is never closed; its row is shown as written:',
-			'line 3'
+			t('document.strayQuotes', { count: 1, n: '1' }),
+			t('document.quoteLine', { line: '3' })
 		]);
 
-		await userEvent.click(page.getByRole('button', { name: 'line 3' }));
+		await userEvent.click(
+			page.getByRole('button', { name: t('document.quoteLine', { line: '3' }) })
+		);
 		expect(shown()).toEqual(['2,"oops']);
 	});
 
@@ -395,11 +400,13 @@ describe('a viewer', () => {
 		const shown = await renderShowingSource(text, 'people.csv');
 		await expect.poll(rows).toBe(3);
 		expect(warningLines('long-rows')).toEqual([
-			"A row has more fields than the header; those past the last column aren't shown, and the rest may be in the wrong columns:",
-			'line 3 (3 fields)'
+			t('document.longRows', { count: 1, n: '1' }),
+			t('document.longRow', { line: '3', count: 3, n: '3' })
 		]);
 		await userEvent.click(
-			page.getByRole('button', { name: 'line 3 (3 fields)' })
+			page.getByRole('button', {
+				name: t('document.longRow', { line: '3', count: 3, n: '3' })
+			})
 		);
 		expect(shown()).toEqual(['2,Smith, John']);
 	});
@@ -409,10 +416,12 @@ describe('a viewer', () => {
 		const shown = await renderShowingSource(text, 'joined.csv');
 		await expect.poll(rows).toBe(4);
 		expect(warningLines('repeated-headers')).toEqual([
-			'The header appears again further down, as when two files are joined. The rows after it are part of this table, from:',
-			'line 5'
+			t('document.repeatedHeaders', { count: 1, n: '1' }),
+			t('document.quoteLine', { line: '5' })
 		]);
-		await userEvent.click(page.getByRole('button', { name: 'line 5' }));
+		await userEvent.click(
+			page.getByRole('button', { name: t('document.quoteLine', { line: '5' }) })
+		);
 		expect(shown()).toEqual(['3,30']);
 	});
 
@@ -424,10 +433,12 @@ describe('a viewer', () => {
 			.toBeVisible();
 		expect(rows()).toBe(0);
 		expect(warningLines('csv-as-text')).toEqual([
-			"Shown as text, not as a table: the header has 3 fields, and too few rows have as many. The first that doesn't:",
-			'line 5'
+			t('document.csvAsText', { count: 3, n: '3' }),
+			t('document.quoteLine', { line: '5' })
 		]);
-		await userEvent.click(page.getByRole('button', { name: 'line 5' }));
+		await userEvent.click(
+			page.getByRole('button', { name: t('document.quoteLine', { line: '5' }) })
+		);
 		expect(shown()).toEqual(['4;d;4']);
 	});
 
@@ -461,8 +472,8 @@ describe('a viewer', () => {
 		await renderShowingSource('id,fact\n1,ok\n2,"{\n  ""a"": 1,\n  ""b');
 		await expect.poll(rows).toBe(2);
 		expect(warningLines('unclosed-quote')).toEqual([
-			'A quote opened in a cell is never closed; everything after it in the file is in that one cell:',
-			'line 3'
+			t('document.unclosedQuote'),
+			t('document.quoteLine', { line: '3' })
 		]);
 		expect(warningLines('stray-quotes')).toEqual([]);
 	});
@@ -625,7 +636,15 @@ describe('a viewer', () => {
 			);
 		const closed = widths();
 		// The count is the data's, not what's open.
-		const count = page.getByText('4 items · 2 groups', { exact: true });
+		const count = page.getByText(
+			t('table.itemsInGroups', {
+				count: 4,
+				n: '4',
+				groupCount: 2,
+				groups: '2'
+			}),
+			{ exact: true }
+		);
 		await expect.element(count).toBeVisible();
 		await page.getByRole('button', { name: /^long/ }).click();
 		await expect.poll(rows).toBe(4);
@@ -742,7 +761,7 @@ describe('a viewer', () => {
 		expect(detail.previousElementSibling?.classList).toContain('au-has-detail');
 
 		// Search still reads it: the row and its detail line are what's left.
-		await page.getByRole('button', { name: 'Search items' }).click();
+		await page.getByRole('button', { name: t('table.searchItems') }).click();
 		await userEvent.keyboard('spins');
 		await expect.poll(rows).toBe(2);
 		await userEvent.keyboard('{Escape}');
@@ -752,7 +771,7 @@ describe('a viewer', () => {
 		const line = detail.querySelector('[data-key="body"]')!;
 		rightClick(line);
 		await page
-			.getByRole('menuitemcheckbox', { name: 'Show below the row' })
+			.getByRole('menuitemcheckbox', { name: t('menu.detail') })
 			.click();
 		await expect.poll(headings).toEqual(['ID', 'Title', 'Body']);
 		expect(document.querySelector('.au-detail')).toBeNull();
@@ -811,7 +830,7 @@ orders:
 		await render(Viewer, { doc: doc(CSV, { saveView }) });
 		await expect.poll(rows).toBe(3);
 		await userEvent.click(heading('Price').querySelector('button')!);
-		await page.getByRole('button', { name: 'Always save' }).click();
+		await page.getByRole('button', { name: t('app.saveViewAlways') }).click();
 		expect(saveView).toHaveBeenCalledOnce();
 		expect(saveView.mock.calls[0][0]).not.toEqual([]);
 		expect(saveView.mock.calls[0][1]).toBe(true);

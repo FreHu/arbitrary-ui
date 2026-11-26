@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { diffFiles } from './diff-files';
 import { TempFolder } from './files-testing';
 
@@ -9,6 +10,19 @@ const EXAMPLE = join(
 	'../../../packages/examples/src/comparisons/api-responses-with-comparison-rules'
 );
 const example = (...names: string[]) => names.map((n) => join(EXAMPLE, n));
+
+/** Writes the Markdown a diff of one changed value gives: heading, then its line. */
+const changeText = (
+	before: string,
+	after: string,
+	path: string,
+	from: string,
+	to: string
+) =>
+	`**${t('patch.heading', { before, after })}**
+
+- ${t('patch.changed', { path: `\`${path}\``, before: `\`${from}\``, after: `\`${to}\`` })}
+`;
 
 const folder = new TempFolder();
 const write = (files: Record<string, string>) => folder.writeAll(files);
@@ -22,7 +36,13 @@ describe('diffFiles', () => {
 	it('two API responses under the hints file among them: the one real difference', async () => {
 		const paths = [...calls, ...example('get-order.hints.json')];
 		expect(await diffFiles(paths, { format: 'markdown' })).toEqual({
-			text: '**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n',
+			text: changeText(
+				'first',
+				'second',
+				'order.shipping.estimatedDelivery',
+				'2026-11-12',
+				'2026-11-14'
+			),
 			warnings: []
 		});
 		const patch = await diffFiles(paths, { format: 'patch' });
@@ -69,7 +89,7 @@ describe('diffFiles', () => {
 			'prices.2026-09.csv': 'sku,price\nA,1\nB,2\n'
 		});
 		expect((await diffFiles(paths, { format: 'markdown' })).text).toBe(
-			'**Differences from prices.2026-09 to prices.2026-10**\n\n- `sku B.price`: `2` → `3`\n'
+			changeText('prices.2026-09', 'prices.2026-10', 'sku B.price', '2', '3')
 		);
 	});
 
@@ -82,7 +102,13 @@ describe('diffFiles', () => {
 		writeFileSync(a, utf16('sku,city\nA,Žilina\n'));
 		writeFileSync(b, utf16('sku,city\nA,Košice\n'));
 		expect((await diffFiles([a, b], { format: 'markdown' })).text).toBe(
-			'**Differences from prices.2026-09 to prices.2026-10**\n\n- `sku A.city`: `Žilina` → `Košice`\n'
+			changeText(
+				'prices.2026-09',
+				'prices.2026-10',
+				'sku A.city',
+				'Žilina',
+				'Košice'
+			)
 		);
 	});
 

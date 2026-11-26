@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { listOf, t } from '../i18n/language.svelte';
 import { isPlainJson, parseResponse } from './wire';
 
 describe('parseResponse', () => {
@@ -12,7 +13,7 @@ describe('parseResponse', () => {
 		const json = `{"next_batch":"${'s'.repeat(400)}","note":"žluťoučký"}`;
 		const r = parseResponse(chunk(json));
 		expect(r.value).toMatchObject({ note: 'žluťoučký' });
-		expect(r.framing).toBe('in HTTP chunks');
+		expect(r.framing).toBe(t('wire.httpChunks'));
 	});
 	it('a value split across chunks, sizes with hex letters, a final 0', () => {
 		const json = `{"items":[${'1,'.repeat(300)}2]}`;
@@ -25,14 +26,19 @@ describe('parseResponse', () => {
 	it('a size line that does not match its chunk: the size is dropped', () => {
 		const r = parseResponse('375\n{"next_batch":"s1","rooms":{}}\n');
 		expect(r.value).toEqual({ next_batch: 's1', rooms: {} });
-		expect(r.framing).toBe('size-prefixed chunks');
+		expect(r.framing).toBe(t('wire.sizePrefixed'));
 	});
 	it('guarded and chunked (Google batchexecute)', () => {
 		const r = parseResponse(
 			`)]}'\n\n24\n[["wrb.fr","x",null]]\n8\n[["di",9]]\n`
 		);
 		expect(r.value).toEqual([[['wrb.fr', 'x', null]], [['di', 9]]]);
-		expect(r.framing).toBe(`after )]}', size-prefixed chunks`);
+		expect(r.framing).toBe(
+			listOf(
+				[t('wire.afterGuard', { guard: ")]}'" }), t('wire.sizePrefixed')],
+				'unit'
+			)
+		);
 	});
 	it('guards alone', () => {
 		expect(parseResponse(`)]}'\n{"a":1}`).value).toEqual({ a: 1 });
@@ -42,7 +48,7 @@ describe('parseResponse', () => {
 	it('one value per line', () => {
 		const r = parseResponse('{"n":1}\n{"n":2}\n');
 		expect(r.value).toEqual([{ n: 1 }, { n: 2 }]);
-		expect(r.framing).toBe('one value per line');
+		expect(r.framing).toBe(t('wire.valuePerLine'));
 	});
 	it('still rejects what is not JSON', () => {
 		expect(() => parseResponse('<html>\n<body>')).toThrow();
@@ -68,7 +74,7 @@ describe('logs', () => {
 			'{"level":30,"msg":"up"}\n{"level":50,"msg":"down"}\n'
 		);
 		expect(r).toMatchObject({
-			framing: 'one value per line',
+			framing: t('wire.valuePerLine'),
 			log: 'json',
 			value: [
 				{ level: 'info', msg: 'up' },

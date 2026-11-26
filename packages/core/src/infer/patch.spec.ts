@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../i18n/language.svelte';
 import { compareRules } from './compare';
 import { pointerOf as pointer } from './guards';
 import { parseHints, type Hints } from './hints';
@@ -153,7 +154,10 @@ describe('the comparison a document is', () => {
 			hints({ $: { view: 'pivot' }, requestId: { compare: false } })
 		)!;
 		expect(markdownOf(c.changes, c)).toBe(
-			'**Differences from first-call to second-call**\n\n- `order.status`: `new` → `paid`\n'
+			`**${t('patch.heading', { before: 'first-call', after: 'second-call' })}**
+
+- ${t('patch.changed', { path: '`order.status`', before: '`new`', after: '`paid`' })}
+`
 		);
 	});
 
@@ -192,12 +196,12 @@ describe('the comparison a document is', () => {
 		expect(sorted(apply(before, ops))).toEqual(sorted(after));
 		expect(markdownOf(c.changes, c, c.columns)).toBe(
 			[
-				'**Differences from old to new**',
+				`**${t('patch.heading', { before: 'old', after: 'new' })}**`,
 				'',
-				'- Column `stock` added',
-				'- `sku C.price`: `3` → `30`',
-				'- `sku B` removed, was `{"sku":"B","price":2}`',
-				'- `sku D` added: `{"sku":"D","price":5,"stock":1}`',
+				`- ${t('patch.columnAdded', { column: '`stock`' })}`,
+				`- ${t('patch.changed', { path: '`sku C.price`', before: '`3`', after: '`30`' })}`,
+				`- ${t('patch.removed', { path: '`sku B`', value: '`{"sku":"B","price":2}`' })}`,
+				`- ${t('patch.added', { path: '`sku D`', value: '`{"sku":"D","price":5,"stock":1}`' })}`,
 				''
 			].join('\n')
 		);

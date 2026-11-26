@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '../i18n/language.svelte';
 import { bytes, u16le, u32le } from './binary-testing';
 import {
 	carriedImageOf,
@@ -41,8 +42,10 @@ describe('compact cells', () => {
 		);
 	});
 	it('tokens summarize by what they are, not their text', () => {
-		expect(summarize(token)).toBe('JWT');
-		expect(summarize(utf8('[1,2]').toBase64())).toBe('base64 JSON');
+		expect(summarize(token)).toBe(t('value.encodedJwt'));
+		expect(summarize(utf8('[1,2]').toBase64())).toBe(
+			t('value.encodedBase64Json')
+		);
 	});
 });
 
@@ -85,7 +88,7 @@ describe('inline images', () => {
 		expect(imageOf(pngText)).toBeUndefined();
 		expect(carriedImageOf(pngText)).toEqual({ damaged: 'PNG' });
 		expect(formatValue('screenshot', pngText)).toMatchObject({
-			text: 'PNG image, damaged in export',
+			text: t('value.damagedImage', { format: 'PNG' }),
 			tone: 'bad'
 		});
 		const jpeg = new Uint8Array([
@@ -253,7 +256,7 @@ describe('encoded strings', () => {
 		const stub = `${utf8('[{"note":"just a few words').toBase64().slice(0, 32)}…`;
 		expect(formatValue('b', stub)).toMatchObject({
 			kind: 'plain',
-			warning: expect.stringContaining('base64 JSON')
+			warning: t('value.base64CutShort')
 		});
 		// Not without the ellipsis, nor when the start isn't JSON: most IDs decode too.
 		expect(cutShortBase64Json(wrapped.slice(0, 200))).toBeUndefined();

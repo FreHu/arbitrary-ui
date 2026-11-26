@@ -352,7 +352,7 @@ describe('parseHints', () => {
 		expect(hints.title).toEqual({ label: 'Name' });
 		expect(hints.orders).toEqual({});
 		expect(errors).toEqual([
-			'"orders".heading: only on "$", the whole document.'
+			t('hints.errorRootOnly', { pattern: 'orders', hint: 'heading' })
 		]);
 	});
 	it('select takes a JSONPath query on "$" only, and says where one that isn’t goes wrong', () => {
@@ -361,10 +361,10 @@ describe('parseHints', () => {
 		);
 		expect(hints.$).toEqual({ select: '$.data.products' });
 		expect(errors).toEqual([
-			'"orders".select: only on "$", the whole document.'
+			t('hints.errorRootOnly', { pattern: 'orders', hint: 'select' })
 		]);
 		expect(parseHints('{"$": {"select": "$.data["}}').errors).toEqual([
-			'"$".select: not a JSONPath query: unexpected end of query (character 8).'
+			t('hints.errorSelect', { message: 'unexpected end of query', at: 8 })
 		]);
 	});
 	it('text styles as markdown names them, one or several, one heading level at most', () => {

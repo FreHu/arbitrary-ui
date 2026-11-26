@@ -2,6 +2,7 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import './render/layout.css';
 import DisplaySettingsMenu from './render/DisplaySettingsMenu.svelte';
 import { DisplaySettings, type SettingsStore } from './settings.svelte';
@@ -66,10 +67,10 @@ describe('display settings kept by the host', () => {
 			settings: new DisplaySettings(hostStore().store),
 			omit: ['theme', 'look', 'fonts', 'language', 'webMedia']
 		});
-		await page.getByRole('button', { name: 'Display settings' }).click();
-		const menu = page.getByRole('dialog', { name: 'Display settings' });
+		await page.getByRole('button', { name: t('app.displaySettings') }).click();
+		const menu = page.getByRole('dialog', { name: t('app.displaySettings') });
 		await expect
-			.element(menu.getByRole('combobox', { name: 'Items per page' }))
+			.element(menu.getByRole('combobox', { name: t('settings.pageSize') }))
 			.toBeVisible();
 		expect(menu.getByRole('combobox').elements()).toHaveLength(7);
 		expect(menu.getByRole('checkbox').elements()).toHaveLength(0);
