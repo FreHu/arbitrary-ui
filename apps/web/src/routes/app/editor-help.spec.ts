@@ -76,6 +76,22 @@ describe('explainAt', () => {
 	it('says nothing about text, which reads as written', () => {
 		expect(explain('Ada')).toBeNull();
 	});
+
+	it("explains a CSV's cell, as the table reads it", () => {
+		const csv =
+			'name,paid\nAda,2024-11-25T14:00:00Z\nBob,2024-11-26T09:00:00Z\n';
+		const offset = csv.indexOf('2024-11-26');
+		const said = explainAt(
+			csv,
+			'csv',
+			readText(csv, 'a.csv').value,
+			{},
+			{ locale: 'en', timeZone: 'UTC' },
+			offset
+		);
+		expect(said?.text).toMatch(/^Date and time · .*2024/);
+		expect(covered(csv, said!)).toBe('2024-11-26T09:00:00Z');
+	});
 });
 
 describe('keySuggester', () => {

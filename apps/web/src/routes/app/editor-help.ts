@@ -170,7 +170,7 @@ function lineStarts(text: string): number[] {
 }
 
 /** Lists the formats whose paths at a cursor reach a single value. */
-const EXPLAINED: readonly TextFormat[] = ['json', 'yaml', 'xml'];
+const EXPLAINED: readonly TextFormat[] = ['json', 'yaml', 'xml', 'csv'];
 
 /**
  * Says what the value at an offset reads as in the preview, with how it shows there: "Date and

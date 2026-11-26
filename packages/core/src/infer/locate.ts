@@ -169,15 +169,39 @@ function locateDelimited(text: string, path: Path): TextRange | undefined {
  * row under the table's field.
  */
 function delimitedPathAt(text: string, offset: number): Path {
-	const { rows, details, table } = delimitedLayout(text, { offset });
+	const layout = delimitedLayout(text, { offset });
+	const { rows, details, table } = layout;
 	const detail = details?.find((d) => offset >= d.start && offset <= d.end);
 	if (detail) return [detail.name];
 	const row = rows.findIndex((r) => offset <= r.end);
 	if (row < 0 || (table !== undefined && offset < rows[0].start)) return [];
-	return table === undefined ? [row] : [table, row];
+	const path = [...(table === undefined ? [] : [table]), row];
+	const name = fieldNameAt(text, layout, rows[row], offset);
+	return name === undefined ? path : [...path, name];
 }
 
-/** Finds the path of the value at `offset` in the text: the field whose key or value it's on; a CSV's row. */
+/**
+ * Finds the header's name for the field of `row` that `offset` is in, its delimiter after it
+ * counting as its own. None before the row starts (the header, a blank line) or past the header's
+ * last column.
+ */
+function fieldNameAt(
+	text: string,
+	{ names, delimiter }: { names: string[]; delimiter: string },
+	row: TextRange,
+	offset: number
+): string | undefined {
+	if (offset < row.start) return undefined;
+	const field = fieldRanges(text, row, delimiter).findIndex(
+		(f) => offset >= f.start && offset <= f.end
+	);
+	return field < 0 ? undefined : names[field];
+}
+
+/**
+ * Finds the path of the value at `offset` in the text: the field whose key or value it's on; a
+ * CSV's cell, or its row between cells.
+ */
 export function pathAt(
 	text: string,
 	offset: number,

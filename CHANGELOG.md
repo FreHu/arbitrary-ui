@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Alt+click in a CSV's text shows that cell in the preview, and hovering a cell says what it reads as.
 - In the Copy as menu, a number picks its format, and menus show their keys as key caps.
 - The editor colours each column of a CSV in its own colour.
 - Typing in a file of many megabytes on one line keeps up with the keys.

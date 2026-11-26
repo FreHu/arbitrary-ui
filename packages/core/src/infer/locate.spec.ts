@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delimitedLayout } from './csv';
+import { delimitedLayout, fieldRanges } from './csv';
 import { locate, pathAt, sourceOf, type TextFormat } from './locate';
 
 const at = (
@@ -52,8 +52,11 @@ describe('locate', () => {
 		expect(at(csv, [1, 'total'], 'csv')).toBe('2,plain,4');
 		const tsv = 'a\tb\n1\t2\n';
 		expect(at(tsv, [0, 'b'], 'csv')).toBe('2');
-		expect(pathAt(csv, csv.indexOf('plain'), 'csv')).toEqual([1]);
-		expect(pathAt(csv, csv.indexOf('lines'), 'csv')).toEqual([0]);
+		expect(pathAt(csv, csv.indexOf('plain'), 'csv')).toEqual([1, 'note']);
+		expect(pathAt(csv, csv.indexOf('lines'), 'csv')).toEqual([0, 'note']);
+		expect(pathAt(csv, csv.indexOf('4'), 'csv')).toEqual([1, 'n']);
+		// Past the header's last column: the row.
+		expect(pathAt('a,b\n1,2,3\n', 8, 'csv')).toEqual([0]);
 	});
 	it('CSV read only up to the cursor or the row finds what reading it all does', () => {
 		const texts = [
@@ -62,10 +65,22 @@ describe('locate', () => {
 			'a;b\n"x\ny";2\n'
 		];
 		for (const text of texts) {
-			const all = delimitedLayout(text).rows;
+			const layout = delimitedLayout(text);
+			const all = layout.rows;
+			/** Finds the path at an offset from the whole text's layout: the row, and the field it's in. */
+			const expected = (offset: number) => {
+				const i = all.findIndex((r) => offset <= r.end);
+				if (i < 0) return [];
+				if (offset < all[i].start) return [i];
+				const field = fieldRanges(text, all[i], layout.delimiter).findIndex(
+					(f) => offset >= f.start && offset <= f.end
+				);
+				const name = layout.names[field];
+				return field < 0 || name === undefined ? [i] : [i, name];
+			};
 			for (let offset = 0; offset <= text.length + 1; offset++)
 				expect(pathAt(text, offset, 'csv'), `${text} @${offset}`).toEqual(
-					((i) => (i < 0 ? [] : [i]))(all.findIndex((r) => offset <= r.end))
+					expected(offset)
 				);
 			for (let row = 0; row <= all.length; row++)
 				expect(locate(text, [row], 'csv'), `${text} row ${row}`).toEqual(

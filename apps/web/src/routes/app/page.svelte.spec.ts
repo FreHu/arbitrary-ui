@@ -180,6 +180,34 @@ describe('the data editor', { timeout: 60_000 }, () => {
 		return el && EditorView.findFromDOM(el);
 	};
 
+	it('Alt+click in a CSV shows that cell in the preview, not only its row', async () => {
+		await openApp({
+			example: 'csv-export',
+			layout: 'stacked',
+			panes: 'preview,editor'
+		});
+		await expect
+			.poll(() => shownEditor()?.state.doc.length ?? 0)
+			.toBeGreaterThan(0);
+		const view = shownEditor()!;
+		const box = view.coordsAtPos(
+			view.state.doc.toString().indexOf('Cleo') + 1
+		)!;
+		view.contentDOM.dispatchEvent(
+			new MouseEvent('mousedown', {
+				clientX: box.left,
+				clientY: box.top + 2,
+				altKey: true,
+				bubbles: true
+			})
+		);
+		await expect
+			.poll(
+				() => document.querySelector<HTMLElement>('.au-flash')?.dataset.path
+			)
+			.toBe('[1,"Customer"]');
+	});
+
 	it('marks a key written twice where it is written, and explains a value on hover', async () => {
 		await openApp({
 			example: 'repeated-keys',
