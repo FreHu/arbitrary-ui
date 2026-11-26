@@ -214,6 +214,7 @@
 	import { ColumnModel } from './column-model.svelte';
 	import { hiddenColumnsTitle } from './table-columns';
 	import { RowView, type TreeSource } from './row-view.svelte';
+	import { RowWindow } from './row-window.svelte';
 	import { tableViewEdits } from './view-edits';
 	import { offerViewEdits } from './view-edits-offer.svelte';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
@@ -920,8 +921,8 @@
 	const sel = new RowSelection({
 		rows: () => navRows,
 		lineOf: (key) => lineIndex.get(key),
-		pageSize: () => rv.pageSize,
-		goToPage: (p) => (rv.page = p),
+		pageSize: () => (windowed ? win.perScreen : rv.pageSize),
+		showLine,
 		box: () => grid,
 		columns: () => cm.columns,
 		revealColumn: (c) => inBackground(revealColumn(c))
@@ -1076,12 +1077,14 @@
 	let searchOpen = $state(false);
 	/**
 	 * Holds where the page controls go: where the table's `pager` hint says, else where the reader
-	 * wants them. Without a toolbar (a small table) or with the
-	 * search covering it, the controls sit below whatever the pick, so no table is left unpageable.
+	 * wants them. Without a toolbar (a small table) or with the search covering it, the controls sit
+	 * below whatever the pick, so no table is left unpageable. An unpaged table (`pager: none`) has none.
 	 */
 	const pagerAt = $derived(hint?.pager ?? s.paging?.controls ?? 'both');
-	const pagerAbove = $derived(pagerAt !== 'bottom');
-	const pagerBelow = $derived(pagerAt !== 'top' || !toolbar || searchOpen);
+	const pagerAbove = $derived(pagerAt !== 'bottom' && !rv.unpaged);
+	const pagerBelow = $derived(
+		!rv.unpaged && (pagerAt !== 'top' || !toolbar || searchOpen)
+	);
 	/** Below-only shows the rows and the page size of a one-page table too, where above-and-below needn't. */
 	const pagerAlways = $derived(pagerAt === 'bottom' && toolbar);
 	let searchInput = $state<HTMLInputElement>();
@@ -1636,6 +1639,32 @@
 		return w === undefined ? undefined : `${w}px`;
 	};
 
+	/** Holds the table's body: an unpaged table's window measures where it sits. */
+	let body = $state<HTMLTableSectionElement>();
+	/** Holds which lines an unpaged table draws: those on screen (`pager: none`). */
+	const win = new RowWindow(() => rv.visible.length);
+	/** Says the table draws only the lines on screen: unpaged, and not printing, which needs every row. */
+	const windowed = $derived(rv.unpaged && !printing.on);
+	/** Lists the lines drawn: a page, or an unpaged table's window. */
+	const drawn = $derived(windowed ? win.slice(rv.visible) : rv.visible);
+	$effect(() => {
+		if (!windowed || !body) return;
+		return win.attach(body);
+	});
+	// Lines opened, closed, filtered or sorted: the window works out again what is on screen.
+	$effect(() => {
+		void rv.visible;
+		if (windowed) untrack(() => win.update());
+	});
+	/** Names a line for an unpaged table's window: a group by its id, a row by its key. */
+	const lineKey = (line: TreeNode) =>
+		line.kind === 'group' ? `g:${line.id}` : `r:${String(line.row.key)}`;
+	/** Brings line `line` into view: its page, or where an unpaged table's window draws it. */
+	function showLine(line: number) {
+		if (windowed) win.show(line);
+		else rv.page = Math.floor(line / rv.pageSize);
+	}
+
 	/** Lists rows in screen order over all pages; in a pivot tree, the visible leaves. */
 	const navRows = $derived(
 		rv.lines.flatMap((l) => (l.kind === 'leaf' ? [l.row] : []))
@@ -1656,7 +1685,7 @@
 			if (row && !lineIndex.has(row.key)) rv.openTo(row.key);
 			const line = row && lineIndex.get(row.key);
 			if (!row || line === undefined) return;
-			rv.page = Math.floor(line / rv.pageSize);
+			showLine(line);
 			const c = cm.columns.find((c) => String(c) === String(rest[1]));
 			if (c !== undefined && rest.length > 2 && isComplex(row.cells[c], c))
 				expanded.set(row.key, c);
@@ -2240,6 +2269,7 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<table
 					bind:this={grid}
+					class:windowed
 					onfocus={(e) => {
 						if (e.target === grid) browsing = true;
 					}}
@@ -2523,6 +2553,7 @@
 					<!-- The lines move by their toggles and links, whose keys reach it here; picking rows has keys of its own. -->
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 					<tbody
+						bind:this={body}
 						onkeydown={(e) => {
 							if (!sel.on) treeKey(e, e.currentTarget);
 						}}
@@ -2530,8 +2561,13 @@
 						<!-- Keyed by place on the page, not by row: the next page fills the same rows and cells
 						     with its values, which cut the time a page turn takes by about two fifths (2,300 cells)
 						     against building every cell again. What a row keeps for itself (opened values, a
-						     plugin's view, text shown whole) is made again or reset for each row. -->
-						{#each rv.visible as line, slot (slot)}
+						     plugin's view, text shown whole) is made again or reset for each row. An unpaged table's window
+						     keys by line instead: scrolling makes only the rows coming into it, and a row it shows
+						     stays that row while it scrolls, as a reveal's flash needs. -->
+						{#if windowed && win.before}
+							{@render spacer(win.before)}
+						{/if}
+						{#each drawn as line, slot (windowed ? lineKey(line) : slot)}
 							{#if line.kind === 'group'}
 								{@const subtotals = rv.groupTotals(line)}
 								<tr
@@ -2585,6 +2621,9 @@
 								</td>
 							</tr>
 						{/each}
+						{#if windowed && win.after}
+							{@render spacer(win.after)}
+						{/if}
 					</tbody>
 					{#if rv.totals}
 						<TotalsRow
@@ -2826,6 +2865,19 @@
 		onclick={(e) => sel.clickCheckbox(e, row)}
 		class="checkbox"
 	/>
+{/snippet}
+
+{#snippet spacer(height: number)}
+	<!-- The room lines an unpaged table doesn't draw take, so its scrollbar and scrolling stay true. -->
+	<tr
+		class="au-spacer"
+		aria-hidden="true"
+	>
+		<td
+			colspan={span}
+			style:height="{height}px"
+		></td>
+	</tr>
 {/snippet}
 
 {#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
@@ -3536,6 +3588,19 @@
 		}
 		.group-size {
 			color: var(--color-muted);
+		}
+		/* The browser keeps a row it picked in place as content moves (scroll anchoring); an unpaged table
+		   moves its drawn rows as it scrolls, so it would keep scrolling. */
+		table.windowed {
+			overflow-anchor: none;
+		}
+		/* Room only: no padding or border of a cell, nothing to hover. */
+		.au-spacer td {
+			padding: 0;
+			border: 0;
+		}
+		.au-spacer:hover td {
+			background: none;
 		}
 		.no-matches {
 			padding: 1.5rem 0.75rem;

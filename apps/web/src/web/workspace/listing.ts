@@ -266,8 +266,9 @@ export function fileTableHints(mode: FolderMode): Hints {
 				'ignored',
 				...kinds.map((c) => c.key)
 			].map(columnKey),
-			// Page controls under the files, as a file manager's status bar sits.
-			pager: 'bottom',
+			// No pages in a table of files: it scrolls, as a file manager's list does. Tiles still page,
+			// their controls under them, where a file manager's status bar sits.
+			pager: isOneOf(TILE_SIZES, mode) ? 'bottom' : 'none',
 			// A table even of one file, which would otherwise show as that row's fields.
 			...(!isOneOf(TILE_SIZES, mode) && { view: 'table' }),
 			...(mode === 'tree' && { tree: columnKey('path') }),

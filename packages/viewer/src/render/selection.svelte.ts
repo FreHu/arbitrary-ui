@@ -11,8 +11,10 @@ export interface SelectionHost {
 	rows: () => Row[];
 	/** Finds a row's line among all pages' lines, for paging to it. */
 	lineOf: (key: RowKey) => number | undefined;
+	/** Holds how many rows a page or a screen shows: how far PageDown moves. */
 	pageSize: () => number;
-	goToPage: (page: number) => void;
+	/** Brings the line at index `line` into view: its page, or where an unpaged table draws it. */
+	showLine: (line: number) => void;
 	box: () => HTMLElement | undefined;
 	/** Lists a table's columns as shown, for picking them by key and by dragging; tiles have none. */
 	columns?: () => readonly ColumnKey[];
@@ -229,7 +231,7 @@ export class RowSelection {
 			: (this.#index.get(this.active) ?? -1);
 	}
 
-	/** Makes row `i` active: pages to it, scrolls it into view, extends the range on shift. */
+	/** Makes row `i` active: brings its line into view (its page, or the window of an unpaged table), scrolls to it, extends the range on shift. */
 	#moveTo(i: number, extend: boolean) {
 		const rows = this.#rowsNow();
 		const r = rows[clampIndex(i, rows.length)];
@@ -237,9 +239,7 @@ export class RowSelection {
 		this.active = r.key;
 		if (extend) this.#selectRange(this.#anchor ?? r.key, r.key);
 		else this.#anchor = r.key;
-		this.#host.goToPage(
-			Math.floor((this.#host.lineOf(r.key) ?? 0) / this.#host.pageSize())
-		);
+		this.#host.showLine(this.#host.lineOf(r.key) ?? 0);
 		inBackground(
 			tick().then(() =>
 				this.#host

@@ -351,7 +351,11 @@ const HINT_PROPERTIES = {
 		[
 			['top', 'Above the table'],
 			['bottom', 'Below the table, the row count shown even on one page'],
-			['both', 'Above and below']
+			['both', 'Above and below'],
+			[
+				'none',
+				'No pages: every row in one table, only those on screen drawn, as a file list scrolls. Tables only: tiles still page'
+			]
 		]
 	),
 	collapsed: {

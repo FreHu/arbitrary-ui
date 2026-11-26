@@ -581,15 +581,20 @@ export class RowView {
 			: 0
 	);
 
+	/** Says the table has no pages (`pager: none`): every line in one, the table drawing those on screen. */
+	readonly unpaged = $derived.by(() => this.#host.hint()?.pager === 'none');
+
 	get pageCount() {
-		return this.#paged.count;
+		return this.unpaged ? 1 : this.#paged.count;
 	}
 
 	get current() {
-		return this.#paged.current;
+		return this.unpaged ? 0 : this.#paged.current;
 	}
 
-	readonly visible = $derived.by(() => this.#paged.slice(this.lines));
+	readonly visible = $derived.by(() =>
+		this.unpaged ? this.lines : this.#paged.slice(this.lines)
+	);
 
 	readonly rangeText = $derived.by(() => {
 		const fmt = this.#host.count;

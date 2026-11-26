@@ -32,6 +32,7 @@ Tables:
 - table itself: `TableView.svelte` (large; parts below), shared text + class names `table-view.ts`.
 - columns step by step (data, pulled-up fields, converted money, hints, reader's choices, column's kind from its first rows): `table-columns.ts`, `column-model.svelte.ts`.
   - wide tables render a window of columns: `column-window.ts`, `column-window.svelte.ts`.
+  - an unpaged table (`pager: none`, Files' lists) renders a window of rows, those on screen, spacers holding the rest: `row-window.svelte.ts`. lines keyed by identity there, not by place; a reveal or the keys bring a line in through `showLine`.
   - which columns start hidden (rare, OData's own): `startsHidden` in `column-model.svelte.ts`, from `rareColumns` (`table-columns.ts`) + core's `odataColumns`.
   - pinned columns: `pins.svelte.ts` (offsets, and the classes + style a sticky cell carries: `attrs`).
 - rows (sort, filter, comparison marks): `row-view.svelte.ts`, `filters.svelte.ts`. selection: `selection.svelte.ts` (the tiles' too), what its bar says + does with the picked rows: `SelectionCount.svelte` ("N of M selected"), `SelectionActions.svelte`. paging: `Pager.svelte`, `context.ts` (paging settings). search: `table-search.svelte.ts`.

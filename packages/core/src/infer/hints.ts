@@ -249,8 +249,11 @@ export interface Hint {
 	/** Holds a table column's width in px, as dragging its edge sets it. */
 	width?: number;
 	pageSize?: number;
-	/** Puts a table's page controls above it, below it or both, whatever the reader's display settings say. */
-	pager?: PagerPlace;
+	/**
+	 * Puts a table's page controls above it, below it or both, whatever the reader's display settings say;
+	 * `none`: no pages, every row in one, only those on screen drawn.
+	 */
+	pager?: PagerPlace | 'none';
 	collapsed?: boolean;
 	/** Shows a total of a table column in the footer row. */
 	aggregate?: Aggregate;
@@ -940,7 +943,7 @@ export function parseHints(text: string): ParsedHints {
 					else bad();
 					break;
 				case 'pager':
-					if (isOneOf(PAGER_PLACES, v)) hint.pager = v;
+					if (isOneOf(PAGER_PLACES, v) || v === 'none') hint.pager = v;
 					else bad();
 					break;
 				case 'format':

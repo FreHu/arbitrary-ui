@@ -225,7 +225,8 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - **`cards`**, on the table: `true` shows every column below its row, so each row reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and Save to hints writes it. On a phone only one card fits, so the number isn't shown there.
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25.
-- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the row count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table. Folder tables in the web app set `"bottom"`.
+- **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the row count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
+  - `"none"`: no pages. The table scrolls through every row, and only the rows on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
 - **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by. Give `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - **`filter`**, on a column: what it opens filtered to. You can change or clear it, and once cleared, it stays cleared. The filters are:
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.
@@ -270,7 +271,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - A tile shows a picture it holds, or the icon a column's `icons` hint gives its value: `"type": { "icons": { "folder": "folder", "json": "file-json" } }`.
 - The icons are `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `settings`, `alert` and `lock`.
 - `tileSize` is `small`, `medium` (unset) or `large`.
-- Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` hints. Unset, the reader's **Items per page** applies, else 100.
+- Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` hints. Unset, the reader's **Items per page** applies, else 100. Tiles page even under `"pager": "none"`.
 - `badge` names a field whose value marks its tile, where a row has one. The mark is a small icon in the corner (that field's `icons` hint), with a name on hover (its `values` hint):
 
   ```json

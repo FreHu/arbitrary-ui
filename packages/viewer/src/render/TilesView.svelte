@@ -173,14 +173,18 @@
 	const actions = $derived(
 		items.map((row, i) => ({ row, i })).filter((t) => isAction(t.row))
 	);
-	/** Holds where the page controls go: where the `pager` hint says, else the reader's setting. */
-	const pagerAt = $derived(hint?.pager ?? s.paging?.controls ?? 'both');
+	/** Holds where the page controls go: where the `pager` hint says, else the reader's setting. `none` is a table's: tiles page anyway. */
+	const pagerAt = $derived(
+		(hint?.pager === 'none' ? undefined : hint?.pager)
+			?? s.paging?.controls
+			?? 'both'
+	);
 	let grid = $state<HTMLUListElement>();
 	const sel = new RowSelection({
 		rows: () => itemRows,
 		lineOf: (key) => (typeof key === 'number' ? key : undefined),
 		pageSize: () => paged.size,
-		goToPage: (p) => (paged.page = p),
+		showLine: (line) => (paged.page = Math.floor(line / paged.size)),
 		box: () => grid
 	});
 	/** Shows another page from its first tile. */

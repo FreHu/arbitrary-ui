@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Files lists every file in one scrolling table, without pages; a table of thousands opens at once.
 - Going to a search match in Files scrolls to it and flashes its row, as the preview does.
 - Summarize columns, in a table's … menu, shows one row per column with its counts and how its values spread.
 - The bars under a heading mark the median and quartiles, and hovering them gives the column's median, average, spread and p95.
