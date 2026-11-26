@@ -69,7 +69,9 @@ describe('syncAddress', () => {
 		history.pushState(null, '', '?example=invoices');
 		dispatchEvent(new PopStateEvent('popstate'));
 		expect(show).toHaveBeenCalledWith(
-			expect.objectContaining({ example: 'invoices' })
+			expect.objectContaining({ example: 'invoices' }),
+			// An entry that was no jump holds no place in the panes to go back to.
+			undefined
 		);
 		// While it opens, what still shows doesn't take the address back.
 		state.shown = { example: 'orders', panes: SIDE.panes, stacked: true };

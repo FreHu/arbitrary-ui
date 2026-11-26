@@ -3,6 +3,7 @@ import { t } from '../i18n/language.svelte';
 import { hintsSchema } from './hints-schema';
 import {
 	EACH,
+	patternPath,
 	headingLevel,
 	fieldNamesOf,
 	labelsFor,
@@ -74,11 +75,15 @@ describe('parsePattern', () => {
 		for (const path of paths) {
 			const pattern = pathPattern(path);
 			expect(parsePattern(pattern)).toEqual(path.map(String));
+			// Numbers stay numbers, a key of digits a key.
+			expect(patternPath(pattern)).toEqual(path);
 			expect(resolveHint({ [pattern]: { label: 'L' } }, path)).toEqual({
 				label: 'L'
 			});
 		}
 		expect(pathPattern(['diff', 'count.added'])).toBe('$.diff["count.added"]');
+		expect(patternPath('$.orders[]')).toBeUndefined();
+		expect(patternPath('amount')).toBeUndefined();
 	});
 });
 

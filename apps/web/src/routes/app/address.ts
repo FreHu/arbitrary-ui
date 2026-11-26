@@ -1,9 +1,16 @@
 // The app's address names what shows, so it can be copied and sent: the folder in Files, the file
-// open (an example, or a file in a folder the app remembers), and the layout.
+// open (an example, or a file in a folder the app remembers), the layout, and the value last jumped to
+// (`at`, Alt+click).
 // `?example=orders&layout=stacked&panes=preview,editor`, `?folder=handbook&dir=docs&layout=one&panes=files`,
 // `?folder=handbook&dir=docs&file=docs/setup.md&layout=side&panes=files,preview`.
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import type { FolderMatch } from '@arbitrary-ui/core/input/folder-path';
+import {
+	pathPattern,
+	patternPath,
+	type Path
+} from '@arbitrary-ui/core/infer/hints';
+import type { EditorPlace } from '#web/editor/codemirror.ts';
 import { FOLDER_MODES } from '#web/workspace/listing.ts';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';
 
@@ -33,6 +40,8 @@ export interface Address extends LinkedLayout {
 	inFolder?: FolderFile;
 	/** Holds a folder shown in the preview; a file named too wins. */
 	place?: FolderPlace;
+	/** Holds the value last jumped to (`at`), which the panes showing the document bring into view. */
+	at?: Path;
 	/** Marks that the settings page shows (`?settings`); anything else named loses to it. */
 	settings?: true;
 }
@@ -47,7 +56,8 @@ const PARAMS = [
 	'file',
 	'mode',
 	'layout',
-	'panes'
+	'panes',
+	'at'
 ] as const;
 /** Lists the parameters that say where the reader is, as against how the window is laid out. */
 const PLACE_PARAMS = new Set<string>([
@@ -87,6 +97,7 @@ export function readAddress(search: string): Address {
 		example,
 		inFolder: !example && folder && file ? { folder, file } : undefined,
 		place,
+		at: patternPath(q.get('at') ?? ''),
 		panes: linkedPanes(q.get('panes'), layout === 'one'),
 		stacked: STACKED[layout ?? '']
 	};
@@ -133,11 +144,24 @@ export interface Shown {
 	place?: FolderPlace;
 	panes: [Pane, Pane];
 	stacked: boolean;
+	/** Holds the value last jumped to, while the document shows. */
+	at?: Path;
 }
 
 /**
- * Builds the query naming what shows, the address's other parameters (`from`) kept as they are. Paths
- * and pane lists keep their `/` and `,` as typed, which a query may hold, so the address reads.
+ * Holds where you were in each pane when you jumped from there, kept in the history entry you jumped
+ * from: Back puts the panes, the preview's scroll and the editor's selection back.
+ */
+export interface ViewState {
+	panes: [Pane, Pane];
+	preview?: number;
+	editor?: EditorPlace;
+}
+
+/**
+ * Builds the query naming what shows, the address's other parameters (`from`) kept as they are. Paths,
+ * pane lists and the value jumped to keep their `/`, `,`, `$` and brackets as typed, which a query may
+ * hold, so the address reads.
  */
 export function addressQuery(search: string, shown: Shown): string {
 	const rest = new URLSearchParams(search);
@@ -158,7 +182,8 @@ export function addressQuery(search: string, shown: Shown): string {
 		file: file?.file,
 		mode: place?.mode,
 		layout: one ? 'one' : layoutName(shown.stacked),
-		panes: one ? shown.panes.find((p) => p !== 'none') : shown.panes.join(',')
+		panes: one ? shown.panes.find((p) => p !== 'none') : shown.panes.join(','),
+		at: shown.at && pathPattern(shown.at)
 	};
 	const parts = [
 		rest.toString(),
@@ -175,7 +200,9 @@ export function addressQuery(search: string, shown: Shown): string {
 const layoutName = (stacked: boolean) => (stacked ? 'stacked' : 'side');
 
 const readable = (s: string) =>
-	encodeURIComponent(s).replace(/%2F/gi, '/').replace(/%2C/gi, ',');
+	encodeURIComponent(s).replace(/%(2F|2C|24|5B|5D)/gi, (e) =>
+		decodeURIComponent(e)
+	);
 
 /** Describes a remembered file or folder, as far as finding a link's file in it goes. */
 export interface FolderView {

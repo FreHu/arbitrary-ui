@@ -7,6 +7,7 @@ import {
 	withDocument,
 	withEditorForEmpty,
 	withFiles,
+	withJumpTarget,
 	withPane,
 	type StoredLayout
 } from './pane-layout';
@@ -25,6 +26,36 @@ describe('docked', () => {
 			panes: ['editor', 'preview'],
 			workedIn: 1
 		});
+	});
+});
+
+describe('withJumpTarget', () => {
+	it('keeps the pane jumped from, wherever it sits', () => {
+		expect(withJumpTarget(['files', 'editor'], 'preview', 1, false)).toEqual([
+			'preview',
+			'editor'
+		]);
+		expect(withJumpTarget(['editor', 'files'], 'preview', 0, false)).toEqual([
+			'editor',
+			'preview'
+		]);
+	});
+	it('changes nothing where the target shows already', () => {
+		expect(
+			withJumpTarget(['preview', 'structure'], 'structure', 0, false)
+		).toEqual(['preview', 'structure']);
+	});
+	it('takes the empty pane before the other one', () => {
+		expect(withJumpTarget(['editor', 'none'], 'preview', 0, false)).toEqual([
+			'editor',
+			'preview'
+		]);
+	});
+	it("on a phone, takes the one pane's place", () => {
+		expect(withJumpTarget(['none', 'editor'], 'preview', 1, true)).toEqual([
+			'none',
+			'preview'
+		]);
 	});
 });
 

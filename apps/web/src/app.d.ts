@@ -6,7 +6,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Holds where you were in each pane when you jumped from here (Alt+click), for Back to return to. */
+			view?: import('./routes/app/address').ViewState;
+		}
 		// interface Platform {}
 	}
 }

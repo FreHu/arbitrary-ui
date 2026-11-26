@@ -6,7 +6,8 @@ import {
 	placeOf,
 	readAddress,
 	type Address,
-	type Shown
+	type Shown,
+	type ViewState
 } from './address.ts';
 
 /** Says what the address follows and how it is followed back. */
@@ -15,14 +16,15 @@ export interface AddressHost {
 	ready: () => boolean;
 	/** Says what shows, for the address to name. */
 	shown: () => Shown;
-	/** Shows what an address names, when Back or Forward lands on it. */
-	show: (a: Address) => Promise<void>;
+	/** Shows what an address names, when Back or Forward lands on it, and where you were there when you jumped from it. */
+	show: (a: Address, view?: ViewState) => Promise<void>;
 }
 
 /**
  * Keeps the address naming what shows, so copying it gives a link that shows the same, and shows what
  * Back and Forward land on. Somewhere else is a new history entry, for Back; the layout changes in
- * place. Call while a component starts, as it sets up effects.
+ * place. A jump (Alt+click) is a step too, made by `jump`. Call while a component starts, as it sets
+ * up effects.
  */
 export function syncAddress(host: AddressHost) {
 	/** Holds where the current history entry is: going somewhere else is a step Back undoes. */
@@ -36,6 +38,8 @@ export function syncAddress(host: AddressHost) {
 	 * open beside it) corrects that entry, never a step of its own. A step would cut off Forward.
 	 */
 	let landed = false;
+	/** Names the pane the last jumps came from, while they come in a row: they share one entry. */
+	let jumpingFrom: string | undefined;
 
 	$effect(() => {
 		const went = () => {
@@ -43,8 +47,9 @@ export function syncAddress(host: AddressHost) {
 			goingTo = to;
 			placeNow = to;
 			landed = true;
+			jumpingFrom = undefined;
 			inBackground(
-				host.show(readAddress(location.search)).finally(() => {
+				host.show(readAddress(location.search), page.state.view).finally(() => {
 					goingTo = undefined;
 				})
 			);
@@ -64,16 +69,59 @@ export function syncAddress(host: AddressHost) {
 		// What the visit opened on corrects the address it came with, as does what Back or Forward
 		// landed on; only moving on is a step.
 		const step = place !== placeNow && written && !settling;
+		if (step) jumpingFrom = undefined;
 		written = true;
 		placeNow = place;
+		write(`${location.pathname}${search}`, !step);
+	});
+
+	/** Holds the writes of a jump while they run: writes asked for meanwhile wait for them, in order. */
+	let jumping: Promise<unknown> | undefined;
+	/** Runs `go` once the jump's writes before it are done. */
+	function afterJump(go: () => Promise<void>) {
+		const run = (jumping ?? Promise.resolve()).then(go, go);
+		jumping = run;
 		inBackground(
-			// The page's own address with only its query changed: already resolved, and resolve() takes no query.
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			goto(`${location.pathname}${search}${location.hash}`, {
-				state: page.state,
-				shallow: true,
-				replace: !step
+			run.finally(() => {
+				if (jumping === run) jumping = undefined;
 			})
 		);
-	});
+	}
+	/** Writes `search` into history with `state`, in place or as a new entry; undefined `search`: the address as it is. */
+	const gotoAddress = (
+		search: string | undefined,
+		state: App.PageState,
+		replace: boolean
+	) =>
+		goto(
+			// The page's own address with only its query changed: already resolved, and resolve() takes no query.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			`${search ?? `${location.pathname}${location.search}`}${location.hash}`,
+			{
+				state,
+				shallow: true,
+				replace
+			}
+		);
+	/** Writes `search` as gotoAddress does: at once, or after a jump's writes still running, with the state then. */
+	function write(search: string, replace: boolean) {
+		if (jumping) afterJump(() => gotoAddress(search, page.state, replace));
+		else inBackground(gotoAddress(search, page.state, replace));
+	}
+
+	return {
+		/**
+		 * Keeps `from`, where you are, in the history entry you are in, and starts a new entry for what
+		 * the jump shows: Back returns from it. Jumps in a row from the same pane share that entry, so
+		 * Back returns to where the row began.
+		 */
+		jump(from: ViewState, fromPane: string) {
+			if (jumpingFrom === fromPane) return;
+			jumpingFrom = fromPane;
+			afterJump(() =>
+				gotoAddress(undefined, { ...page.state, view: from }, true)
+			);
+			afterJump(() => gotoAddress(undefined, {}, false));
+		}
+	};
 }

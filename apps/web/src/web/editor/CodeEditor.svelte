@@ -55,7 +55,8 @@
 		coloured,
 		pageHelp,
 		helpChanged,
-		type PageHelp
+		type PageHelp,
+		type EditorPlace
 	} from './codemirror';
 	import { forceLinting } from '@codemirror/lint';
 	import { forget, formatEdits } from './json-service';
@@ -82,8 +83,8 @@
 		uri?: string;
 		/** Editors with the same key edit one text; each keeps its own undo history. */
 		share?: string;
-		/** Is called on Alt+click or Alt+Enter, to show what's at this text offset elsewhere. */
-		onreveal?: (offset: number) => void;
+		/** Is called on Alt+click or Alt+Enter, to show what's at this text offset elsewhere; `from` is the editor, for the pane it sits in. */
+		onreveal?: (offset: number, from: Element) => void;
 		/** Is called with the cursor's text offset, once it has rested after moving. */
 		oncursor?: (offset: number) => void;
 		/** Offers keys where one is being typed, from what the page knows (the data's fields). */
@@ -159,6 +160,27 @@
 			effects: EditorView.scrollIntoView(anchor, { y: 'center' })
 		});
 		view.focus();
+	}
+
+	/** Tells where the editor is: its selection and how far it is scrolled, for Back to return to. */
+	export function place(): EditorPlace | undefined {
+		if (!view) return undefined;
+		const { anchor, head } = view.state.selection.main;
+		return { anchor, head, top: view.scrollDOM.scrollTop };
+	}
+
+	/** Puts the selection and the scroll back where `place` found them, as far as the text still reaches. */
+	export function restore(p: EditorPlace) {
+		if (!view) return;
+		syncText();
+		const length = view.state.doc.length;
+		view.dispatch({
+			selection: {
+				anchor: Math.min(p.anchor, length),
+				head: Math.min(p.head, length)
+			}
+		});
+		view.scrollDOM.scrollTop = p.top;
 	}
 
 	/** Applies transactions, passes edits to the other editors of the text, and reports them. */
@@ -246,7 +268,7 @@
 								mousedown(e, v) {
 									if (!e.altKey) return false;
 									const at = v.posAtCoords(e);
-									if (at !== null) onreveal(at);
+									if (at !== null) onreveal(at, v.dom);
 									return false;
 								}
 							}),
@@ -254,7 +276,7 @@
 								{
 									key: 'Alt-Enter',
 									run: (v) => {
-										onreveal(v.state.selection.main.head);
+										onreveal(v.state.selection.main.head, v.dom);
 										return true;
 									}
 								}

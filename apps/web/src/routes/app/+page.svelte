@@ -131,7 +131,7 @@
 	import { openDrop, takeDrop, type Drop } from '#web/workspace/drop.ts';
 	import {
 		DEFAULT_ROWS,
-		withPane,
+		withJumpTarget,
 		withDocument,
 		withEditorForEmpty,
 		withFiles,
@@ -142,7 +142,12 @@
 		type Pane
 	} from './pane-layout.ts';
 	import { keepLayout } from './keep-layout.svelte.ts';
-	import { type Address, readAddress, type FolderFile } from './address.ts';
+	import {
+		type Address,
+		readAddress,
+		type FolderFile,
+		type ViewState
+	} from './address.ts';
 	import LinkedFileBar from './LinkedFileBar.svelte';
 
 	// Loads the app's examples and the shipped plugins'.
@@ -649,10 +654,27 @@
 	}
 
 	/**
-	 * Shows what an address names: the folder in Files, then the document (an example, a file in a
-	 * folder), which a phone shows in Files' place; the home page where it names neither.
+	 * Shows what Back or Forward lands on: its place, then where you were in its panes when you jumped
+	 * from it (`view`), else the value it was a jump to (`at`).
 	 */
-	async function showAddress(a: Address) {
+	async function showAddress(a: Address, view?: ViewState) {
+		await showPlace(a);
+		at = a.at && { path: a.at, name: shown.shownName };
+		if (!view && !a.at) return;
+		if (view) panes = view.panes;
+		else if (a.panes) panes = a.panes;
+		await tick();
+		// The panes just put back draw their document first.
+		await new Promise(requestAnimationFrame);
+		if (view) restoreView(view);
+		else if (a.at) revealAt(a.at);
+	}
+
+	/**
+	 * Shows the place an address names: the folder in Files, then the document (an example, a file in
+	 * a folder), which a phone shows in Files' place; the home page where it names neither.
+	 */
+	async function showPlace(a: Address) {
 		if (a.settings) return folders.showSettings();
 		const inFiles = !!a.place && (await folders.showPlace(a.place));
 		// The document named open already (Back to it beside Files, Forward to it on a phone) shows again
@@ -749,43 +771,48 @@
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
+		const from = e.currentTarget as Element;
+		jumped(hit.path, from);
 		const fromStructure = !!(e.target as Element).closest('.au-structure');
 		if (fromStructure) revealPath(hit.path);
 		else pointStructureAt(hit.path);
-		// The structure beside the preview or outline: the two answer each other, and the editor
-		// opens only where it shows already, not over the pane that just followed.
-		const followed = fromStructure
-			? shownPanes.includes('preview') || shownPanes.includes('outline')
-			: shownPanes.includes('structure');
-		if (hit.range && (shownPanes.includes('editor') || !followed))
-			await selectInEditor(hit.range, e.currentTarget as Element);
+		// The structure answers the preview or outline where one shows; else, and from anywhere
+		// else, the jump goes to the text.
+		const answered =
+			fromStructure
+			&& (shownPanes.includes('preview') || shownPanes.includes('outline'));
+		if (hit.range && (shownPanes.includes('editor') || !answered))
+			await selectInEditor(hit.range, from);
 	}
+
+	/** Finds the pane an element sits in: 0 or 1, as the panes number them. */
+	const slotOf = (el: Element | undefined): 0 | 1 | undefined => {
+		const slot = el?.closest<HTMLElement>('[data-slot]')?.dataset.slot;
+		return slot === '0' || slot === '1' ? (Number(slot) as 0 | 1) : undefined;
+	};
+
+	/** Finds the editor pane that shows the data: the second when it already does, else the first. */
+	const dataEditors = () =>
+		both
+		&& panes[1] === 'editor'
+		&& editors2.tab === 'data'
+		&& editors.tab !== 'data'
+			? editors2
+			: editors;
 
 	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
 	async function selectInEditor(range: TextRange, from: Element) {
 		if (madeFromFiles) return;
-		const slot = from.closest<HTMLElement>('[data-slot]')?.dataset.slot;
-		panes = withPane(
-			panes,
-			'editor',
-			slot === undefined ? undefined : Number(slot)
-		);
-		// The second editor pane when it already shows the data, else the first.
-		const pane =
-			both
-			&& panes[1] === 'editor'
-			&& editors2.tab === 'data'
-			&& editors.tab !== 'data'
-				? editors2
-				: editors;
+		panes = withJumpTarget(panes, 'editor', slotOf(from), !wide);
+		const pane = dataEditors();
 		pane.tab = 'data';
 		await tick();
 		pane.of.data?.select(range.start, range.end);
 	}
 
 	/**
-	 * Selects the value at `path` in the data editor, as selectInEditor does, where the text has it, found
-	 * as `format` lays the text out.
+	 * Jumps to the value at `path` in the data editor, as selectInEditor shows it, where the text has it,
+	 * found as `format` lays the text out.
 	 */
 	function selectPathInEditor(
 		path: Path,
@@ -793,7 +820,9 @@
 		format: TextFormat = parsed.format
 	) {
 		const range = locate(text, path, format);
-		if (range) inBackground(selectInEditor(range, from));
+		if (!range) return;
+		jumped(path, from);
+		inBackground(selectInEditor(range, from));
 	}
 
 	let outlinePane = $state<HTMLElement>();
@@ -802,8 +831,65 @@
 	 * shows, else selected in the editor.
 	 */
 	function goToHeading(path: Path, from: Element | undefined) {
-		if (shownPanes.includes('preview') || !from) revealPath(path);
-		else selectPathInEditor(path, from);
+		if (shownPanes.includes('preview') || !from) {
+			if (from) jumped(path, from);
+			revealPath(path);
+		} else selectPathInEditor(path, from);
+	}
+
+	/** Holds the value last jumped to, with the document it is in: the address names it while that shows. */
+	let at = $state.raw<{ path: Path; name: string | undefined } | undefined>(
+		address.at && { path: address.at, name: undefined }
+	);
+	/** Holds the value a link named (`at`), until its document shows: then the panes bring it into view. */
+	let linkedAt = address.at;
+	$effect(() => {
+		if (!linkedAt || !parsed.hasValue) return;
+		const path = linkedAt;
+		linkedAt = undefined;
+		untrack(() => {
+			at = { path, name: shown.shownName };
+			revealAt(path);
+		});
+	});
+
+	/**
+	 * Makes a jump to `path` from the pane `from` sits in a step Back returns from: the history entry
+	 * you are in keeps where you are now, and the address names the value.
+	 */
+	function jumped(path: Path, from: Element) {
+		const slot = slotOf(from);
+		jumps.jump(viewNow(), slot === undefined ? 'other' : panes[slot]);
+		at = { path, name: shown.shownName };
+	}
+
+	/** Finds the preview's scrolling box, where one shows. */
+	const previewScroller = () =>
+		[...document.querySelectorAll<HTMLElement>('.preview-scroll')].find((el) =>
+			el.checkVisibility()
+		);
+
+	/** Tells where you are in the panes: their layout, the preview's scroll, the data editor's selection. */
+	const viewNow = (): ViewState => ({
+		// A plain copy: a history entry holds only what the browser can clone.
+		panes: [panes[0], panes[1]],
+		preview: previewScroller()?.scrollTop,
+		editor: dataEditors().of.data?.place()
+	});
+
+	/** Puts the preview's scroll and the data editor's selection back where `viewNow` found them. */
+	function restoreView(view: ViewState) {
+		const scroller = previewScroller();
+		if (scroller && view.preview !== undefined)
+			scroller.scrollTop = view.preview;
+		if (view.editor) dataEditors().of.data?.restore(view.editor);
+	}
+
+	/** Brings the value at `path` into view in every pane that shows the document, opening none. */
+	function revealAt(path: Path) {
+		revealPath(path);
+		const range = dataShown && locate(text, path, parsed.format);
+		if (range) dataEditors().of.data?.select(range.start, range.end);
 	}
 
 	/** Holds what the preview should bring into view: the value at the editor's cursor, or the match found. */
@@ -926,10 +1012,14 @@
 		void shown.shownName;
 		cursorPath = undefined;
 	});
-	function showInPreview(offset: number) {
+	/** Jumps from the data editor `from` to the value at `offset`, in the preview beside it. */
+	function showInPreview(offset: number, from: Element) {
+		const path = pathAt(text, offset, parsed.format);
+		jumped(path, from);
 		// The outline follows the cursor as well as the preview does.
-		if (!panes.includes('outline')) panes = withPane(panes, 'preview');
-		revealPath(pathAt(text, offset, parsed.format));
+		if (!panes.includes('outline'))
+			panes = withJumpTarget(panes, 'preview', slotOf(from), !wide);
+		revealPath(path);
 	}
 
 	/**
@@ -1073,7 +1163,7 @@
 	});
 	// The address names the example, the file in a remembered folder or the folder shown (text
 	// pasted or files opened once have none), and the layout.
-	syncAddress({
+	const jumps = syncAddress({
 		ready: () => !restoring,
 		shown: () => {
 			const e = allExamples.find((x) => x.id === shown.exampleId);
@@ -1088,7 +1178,11 @@
 					: undefined,
 				place: filesShown || folders.togetherOn ? folders.place : undefined,
 				panes,
-				stacked
+				stacked,
+				at:
+					documentShown && at && at.name === shown.shownName
+						? at.path
+						: undefined
 			};
 		},
 		show: showAddress
@@ -1324,6 +1418,7 @@
 	<section
 		class="pane screen-only {cls}"
 		aria-label={t('app.editors')}
+		data-slot={SLOT.indexOf(cls) < 0 ? undefined : SLOT.indexOf(cls)}
 	>
 		<EditorTabs
 			tabs={TABS.filter((tb) => !(madeFromFiles && tb.id === 'data')).map(

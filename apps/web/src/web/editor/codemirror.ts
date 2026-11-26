@@ -390,3 +390,10 @@ export function pageHelp(help: () => PageHelp): Extension {
 		})
 	];
 }
+
+/** Holds where an editor is: its selection and how far it is scrolled. */
+export interface EditorPlace {
+	anchor: number;
+	head: number;
+	top: number;
+}

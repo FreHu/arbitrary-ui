@@ -159,6 +159,22 @@ export function documentInFilesPlace(panes: [Pane, Pane]): [Pane, Pane] {
 	return panes.with(at, 'preview').with(1 - at, other) as [Pane, Pane];
 }
 
+/**
+ * Returns the panes with `kind` shown for a jump to it from the pane at `from` (Alt+click): as they
+ * are where it shows already; on a narrow screen in place of the pane that shows; else in the
+ * empty pane, or in place of the pane other than `from`. The pane jumped from never goes.
+ */
+export function withJumpTarget(
+	panes: [Pane, Pane],
+	kind: Pane,
+	from: 0 | 1 | undefined,
+	narrow: boolean
+): [Pane, Pane] {
+	if (panes.includes(kind)) return panes;
+	if (narrow) return inShownPane(panes, kind);
+	return withPane(panes, kind, from);
+}
+
 /** Puts `kind` in place of the pane that shows, where one alone does: a phone's one pane at a time. */
 function inShownPane(panes: [Pane, Pane], kind: Pane): [Pane, Pane] {
 	const shown = panes.filter((p) => p !== 'none');

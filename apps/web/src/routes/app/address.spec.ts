@@ -66,6 +66,20 @@ describe('addressQuery', () => {
 		stacked: true
 	};
 
+	it('names the value jumped to as hints write a path, and reads it back', () => {
+		const query = addressQuery('', {
+			...layout,
+			example: 'orders',
+			at: ['orders', 1, 'a.b']
+		});
+		expect(query).toBe(
+			'?example=orders&layout=stacked&panes=preview,editor&at=$.orders[1][%22a.b%22]'
+		);
+		expect(readAddress(query).at).toEqual(['orders', 1, 'a.b']);
+		// The same place as without it: a jump is a step of its own, made apart.
+		expect(placeOf(query)).toBe(placeOf('?example=orders'));
+	});
+
 	it('names the example and the layout, slashes and commas as typed', () => {
 		expect(addressQuery('', { ...layout, example: 'orders' })).toBe(
 			'?example=orders&layout=stacked&panes=preview,editor'

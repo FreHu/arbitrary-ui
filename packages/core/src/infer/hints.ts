@@ -419,6 +419,12 @@ interface Rule {
 const SEGMENT =
 	/\[(['"])((?:\\.|(?!\1)[^\\])*)\1\]|\[(\d*|\*)\]|\.?([^.[\]]+)/y;
 
+/** Reads the key a SEGMENT match quotes: JSON's escapes in double quotes, a backslash before any character in single. */
+const quotedKey = (m: RegExpExecArray) =>
+	m[1] === '"'
+		? (JSON.parse(`"${m[2]}"`) as string)
+		: m[2].replace(/\\(.)/g, '$1');
+
 /**
  * Turns `$.orders[].amount`, `orders.*.amount` and `orders[2].id` into segments, and `amount` into a name rule.
  * A key with dots or brackets in it is quoted, as JSONPath (RFC 9535) writes it: `$.diff['count.added']`.
@@ -434,11 +440,7 @@ export function parsePattern(pattern: string): string[] | undefined {
 		i = SEGMENT.lastIndex;
 		if (m[1]) {
 			bracketed = true;
-			segments.push(
-				m[1] === '"'
-					? (JSON.parse(`"${m[2]}"`) as string)
-					: m[2].replace(/\\(.)/g, '$1')
-			);
+			segments.push(quotedKey(m));
 		} else if (m[3] !== undefined) segments.push(m[3] === '' ? '*' : m[3]);
 		else segments.push(m[4]);
 	}
@@ -459,6 +461,27 @@ export function pathPattern(path: Path): string {
 		return plain ? `.${p}` : `[${JSON.stringify(p)}]`;
 	};
 	return `$${path.map(segment).join('')}`;
+}
+
+/**
+ * Reads back a path pathPattern wrote: `$.orders[0]["a.b"]` → `["orders", 0, "a.b"]`. Undefined for
+ * a pattern that matches more than one place (`[]`, `[*]`, a bare name) or isn't one.
+ */
+export function patternPath(pattern: string): Path | undefined {
+	if (!pattern.startsWith('$')) return undefined;
+	const path: (string | number)[] = [];
+	for (let i = 1; i < pattern.length;) {
+		SEGMENT.lastIndex = i;
+		const m = SEGMENT.exec(pattern);
+		if (!m) return undefined;
+		i = SEGMENT.lastIndex;
+		if (m[1]) path.push(quotedKey(m));
+		else if (m[3] !== undefined) {
+			if (!/^\d+$/.test(m[3])) return undefined;
+			path.push(Number(m[3]));
+		} else path.push(m[4]);
+	}
+	return path;
 }
 
 /**

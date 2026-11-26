@@ -1,6 +1,11 @@
 // Stands in for `$app/navigation` in the browser specs, which run without SvelteKit
-// (vitest.config.ts aliases it): `goto` writes a history entry, or replaces the current one.
+// (vitest.config.ts aliases it): `goto` writes a history entry, or replaces the current one. As
+// SvelteKit does, Back and Forward bring back the state their entry was written with.
 import { page } from './state';
+
+addEventListener('popstate', () => {
+	page.state = (history.state as App.PageState | null) ?? {};
+});
 
 export function goto(
 	url: string,

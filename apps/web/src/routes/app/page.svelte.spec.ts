@@ -179,6 +179,91 @@ describe('the data editor', { timeout: 60_000 }, () => {
 		);
 		return el && EditorView.findFromDOM(el);
 	};
+	const param = (p: string) => new URLSearchParams(location.search).get(p);
+	/** Opens the orders example in `panes` and waits for its text in the editor. */
+	const openOrders = async (panes: string) => {
+		await openApp({ example: 'orders', layout: 'side', panes });
+		await expect
+			.poll(() => shownEditor()?.state.doc.toString() ?? '')
+			.toContain('"Ann Berg"');
+		return shownEditor()!;
+	};
+	/** Puts the cursor in `view` on `needle` and presses Alt+Enter there. */
+	const jumpFrom = (view: EditorView, needle: string) => {
+		view.dispatch({
+			selection: { anchor: view.state.doc.toString().indexOf(needle) + 1 }
+		});
+		view.contentDOM.dispatchEvent(
+			new KeyboardEvent('keydown', {
+				key: 'Enter',
+				altKey: true,
+				bubbles: true
+			})
+		);
+	};
+
+	describe('jumps', () => {
+		it('keep the pane they came from; Back puts the panes back, Forward jumps again', async () => {
+			const view = await openOrders('structure,editor');
+			jumpFrom(view, '"Ann Berg"');
+			await expect.poll(() => param('panes')).toBe('preview,editor');
+			expect(param('at')).toBe('$[0].customer');
+			history.back();
+			await expect.poll(() => param('panes')).toBe('structure,editor');
+			expect(param('at')).toBeNull();
+			history.forward();
+			await expect.poll(() => param('panes')).toBe('preview,editor');
+		});
+
+		it("from the preview: Back puts the editor's selection back", async () => {
+			const view = await openOrders('preview,editor');
+			view.dispatch({ selection: { anchor: 5 } });
+			const cell = await expect
+				.poll(() =>
+					document.querySelector('.au-td[data-path="[1,\\"city\\"]"]')
+				)
+				.toBeTruthy();
+			void cell;
+			document
+				.querySelector('.au-td[data-path="[1,\\"city\\"]"]')!
+				.dispatchEvent(
+					new MouseEvent('click', { altKey: true, bubbles: true })
+				);
+			await expect.poll(() => view.state.selection.main.anchor).not.toBe(5);
+			history.back();
+			await expect.poll(() => view.state.selection.main.anchor).toBe(5);
+		});
+
+		it('are named in the address, so a copied link opens at the value', async () => {
+			await openApp({
+				example: 'orders',
+				layout: 'side',
+				panes: 'preview,editor',
+				at: '$[1].city'
+			});
+			await expect
+				.poll(
+					() => document.querySelector<HTMLElement>('.au-flash')?.dataset.path
+				)
+				.toBe('[1,"city"]');
+			const view = shownEditor()!;
+			const { from, to } = view.state.selection.main;
+			expect(view.state.sliceDoc(from, to)).toMatch(/^"city": "/);
+			expect(param('at')).toBe('$[1].city');
+		});
+
+		it('in a row from one pane share one step', async () => {
+			const view = await openOrders('preview,editor');
+			jumpFrom(view, '"Ann Berg"');
+			await expect.poll(() => param('at')).toBe('$[0].customer');
+			jumpFrom(view, '"Vienna"');
+			await expect.poll(() => param('at')).toBe('$[0].city');
+			// One Back returns to where the row of jumps began.
+			history.back();
+			await expect.poll(() => param('at')).toBeNull();
+			expect(param('example')).toBe('orders');
+		});
+	});
 
 	it('Alt+click in a CSV shows that cell in the preview, not only its row', async () => {
 		await openApp({
