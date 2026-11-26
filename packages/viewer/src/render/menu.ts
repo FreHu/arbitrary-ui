@@ -56,6 +56,11 @@ export type MenuItem =
 			checked?: boolean;
 			/** Names the key that does the same, shown beside the label: 'F2', 'Shift+Enter'. */
 			shortcut?: string;
+			/**
+			 * Holds a character that picks the item while the menu is open, shown where a shortcut shows:
+			 * '1'. See numbered.
+			 */
+			key?: string;
 			/** Keep the menu open after clicking, for toggles. */
 			keepOpen?: boolean;
 			/** Adds a button at the end of the line, e.g. pulling a field up below the rows instead. */
@@ -93,6 +98,19 @@ export type MenuItem =
 			key: string;
 			items: MenuItem[];
 	  };
+
+/**
+ * Gives the items that have no shortcut of their own the keys 1 to 9, in order: in the open menu,
+ * pressing one picks its item. A menu of choices of one kind (formats to copy in) reads quickest so.
+ */
+export function numbered(items: MenuItem[]): MenuItem[] {
+	let n = 0;
+	return items.map((item) =>
+		'onclick' in item && !item.shortcut && !item.key && n < 9
+			? { ...item, key: String(++n) }
+			: item
+	);
+}
 
 /** Returns a right-click's place, for PointerMenu: the browser's own menu doesn't open. */
 export function openAt(e: MouseEvent): { x: number; y: number } {

@@ -451,7 +451,14 @@ describe('selecting rows', () => {
 
 			const copies = watchCopies();
 			await userEvent.keyboard('{Control>}{Shift>}c{/Shift}{/Control}');
-			await page.getByRole('menuitem', { name: 'Markdown table' }).click();
+			// Its formats are numbered after the table, which has Ctrl+C: 3 picks Markdown.
+			const markdown = page.getByRole('menuitem', { name: 'Markdown' });
+			await expect.element(markdown).toHaveAttribute('aria-keyshortcuts', '3');
+			expect(
+				markdown.element().querySelector('kbd.key-cap')?.textContent?.trim()
+			).toBe('3');
+			await userEvent.keyboard('3');
+			await expect.element(markdown).not.toBeInTheDocument();
 			await expect
 				.poll(copies.lastText)
 				.toBe(

@@ -1605,8 +1605,6 @@ table:
   copyAs: 'Kopírovat jako'
   # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
   copyTable: 'Tabulka'
-  # Item in the Copy as menu: a table in Markdown text.
-  markdownTable: 'Tabulka v Markdownu'
   # Name of a calculated column in a column's menu: how many items the list in each cell holds.
   countOfItems: 'Počet položek'
   # Short text of the selection bar's Copy and Download buttons, beside their icons; CSV is the file format.

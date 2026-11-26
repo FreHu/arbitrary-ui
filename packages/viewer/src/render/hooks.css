@@ -807,8 +807,10 @@
 	.au-markdown code[data-drawn] {
 		display: none;
 	}
-	/* The text's own HTML. GitHub's images for one colour scheme name it in their address. */
-	.au-markdown kbd {
+	/* The text's own HTML. GitHub's images for one colour scheme name it in their address.
+   A key to press, as a key cap: in markdown, and beside a menu item (.key-cap). */
+	.au-markdown kbd,
+	kbd.key-cap {
 		padding: 0 0.3em;
 		border: 1px solid var(--color-line-strong);
 		border-bottom-width: 2px;

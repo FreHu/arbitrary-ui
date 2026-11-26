@@ -52,9 +52,31 @@
 		);
 	}
 
-	/** Arrows walk every item, a row of choices included; Esc and Tab close. */
+	/** Runs an item, then closes the menu unless the item keeps it open. */
+	function pick(item: LabelItem) {
+		item.onclick();
+		if (!item.keepOpen) onclose();
+	}
+
+	/**
+	 * Arrows walk every item, a row of choices included; an item's own key picks it (see numbered); Esc
+	 * and Tab close.
+	 */
 	function onkeydown(e: KeyboardEvent & { currentTarget: HTMLElement }) {
 		if (menuKey(e, ITEM, true)) return;
+		if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1) {
+			const keyed = lines(items).find(
+				({ item }) =>
+					'onclick' in item
+					&& !item.disabled
+					&& item.key?.toLowerCase() === e.key.toLowerCase()
+			)?.item as LabelItem | undefined;
+			if (keyed) {
+				e.preventDefault();
+				pick(keyed);
+				return;
+			}
+		}
 		if (e.key !== 'Escape' && e.key !== 'Tab') return;
 		onclose();
 		e.preventDefault();
@@ -82,12 +104,9 @@
 		<button
 			role={item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
 			aria-checked={item.checked}
-			aria-keyshortcuts={item.shortcut}
+			aria-keyshortcuts={item.shortcut ?? item.key}
 			disabled={item.disabled}
-			onclick={() => {
-				item.onclick();
-				if (!item.keepOpen) onclose();
-			}}
+			onclick={() => pick(item)}
 			class="menu-item item"
 			style:--depth={depth}
 		>
@@ -118,13 +137,13 @@
 				/>
 			{/if}
 			<span class="item-label">{item.label}</span>
-			{#if item.shortcut}
+			{#if item.shortcut ?? item.key}
 				<!-- aria-keyshortcuts names the key to a screen reader: not again in the label. -->
 				<kbd
-					class="item-shortcut"
+					class="item-shortcut key-cap"
 					aria-hidden="true"
 				>
-					{item.shortcut}
+					{item.shortcut ?? item.key}
 				</kbd>
 			{/if}
 		</button>
@@ -436,13 +455,16 @@
 			text-overflow: ellipsis;
 			white-space: nowrap;
 		}
-		/* The key that does the same, at the line's end. */
+		/* The key that does the same, as a key cap (.key-cap) at the line's end, apart from the label. */
 		.item-shortcut {
+			align-self: center;
 			margin-inline-start: auto;
-			padding-inline-start: 1rem;
-			font: inherit;
 			font-size: var(--text-xs);
+			line-height: 1.4;
 			color: var(--color-muted);
+		}
+		.item-label:has(+ .item-shortcut) {
+			padding-inline-end: 1rem;
 		}
 	}
 </style>

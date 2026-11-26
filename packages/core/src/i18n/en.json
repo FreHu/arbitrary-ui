@@ -686,7 +686,6 @@
 	"table.copyAsTitle": "Copy in a format you pick: CSV, Markdown, JSON… (Ctrl+Shift+C)",
 	"table.copyAs": "Copy as",
 	"table.copyTable": "Table",
-	"table.markdownTable": "Markdown table",
 	"table.countOfItems": "Count of items",
 	"table.csv": "CSV",
 	"table.differencesOnly": "Differences only ({n})",

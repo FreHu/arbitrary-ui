@@ -686,7 +686,6 @@
 	"table.copyAsTitle": "Zkopíruje ve formátu, který vyberete: CSV, Markdown, JSON… (Ctrl+Shift+C)",
 	"table.copyAs": "Kopírovat jako",
 	"table.copyTable": "Tabulka",
-	"table.markdownTable": "Tabulka v Markdownu",
 	"table.countOfItems": "Počet položek",
 	"table.csv": "CSV",
 	"table.differencesOnly": "Jen rozdíly ({n})",

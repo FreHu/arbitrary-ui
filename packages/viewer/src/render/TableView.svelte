@@ -141,7 +141,7 @@
 		totalItems
 	} from './table-menu';
 	import ContextMenu from './ContextMenu.svelte';
-	import type { MenuItem } from './menu';
+	import { numbered, type MenuItem } from './menu';
 	import {
 		commandItems,
 		commandsOn as hostCommandsOn,
@@ -1346,7 +1346,7 @@
 		const copy = (text: () => string) => () => {
 			copyText(text(), box);
 		};
-		return [
+		return numbered([
 			{ heading: t('table.copyAs') },
 			{
 				label: t('table.copyTable'),
@@ -1359,7 +1359,7 @@
 			{ label: 'CSV', onclick: copy(() => toCsv(columns, headers, of)) },
 			{ label: 'TSV', onclick: copy(() => toTsv(columns, headers, of)) },
 			{
-				label: t('table.markdownTable'),
+				label: 'Markdown',
 				onclick: copy(() => toMarkdownTable(headers, shownCells(of)))
 			},
 			{
@@ -1377,7 +1377,7 @@
 				label: 'HTML',
 				onclick: copy(() => toHtmlTable(headers, shownCells(of)))
 			}
-		];
+		]);
 	}
 
 	/** Opens Copy as… at the keyboard's cell, else at the top of the table: Ctrl+Shift+C. */

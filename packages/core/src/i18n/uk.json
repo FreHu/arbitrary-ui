@@ -686,7 +686,6 @@
 	"table.copyAsTitle": "Копіює у вибраному форматі: CSV, Markdown, JSON… (Ctrl+Shift+C)",
 	"table.copyAs": "Копіювати як",
 	"table.copyTable": "Таблиця",
-	"table.markdownTable": "Таблиця Markdown",
 	"table.countOfItems": "Кількість елементів",
 	"table.csv": "CSV",
 	"table.differencesOnly": "Лише відмінності ({n})",

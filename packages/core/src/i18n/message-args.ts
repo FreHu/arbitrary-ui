@@ -764,7 +764,6 @@ export interface MessageArgs {
 	'table.itemsPerPage': never;
 	'table.key': never;
 	'table.lastPage': never;
-	'table.markdownTable': never;
 	'table.missingCell': never;
 	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };
