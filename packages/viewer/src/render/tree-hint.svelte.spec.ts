@@ -317,5 +317,11 @@ describe('the keyboard in a table with nothing to focus in its rows', () => {
 			.element(page.getByRole('link', { name: 'setup.md' }))
 			.toBeVisible();
 		expect(groups()).toEqual(['docs', 'guide']);
+		// The value itself, scrolled to and flashed: the host named it, so values carry their paths.
+		await expect
+			.poll(
+				() => document.querySelector<HTMLElement>('.au-flash')?.dataset.path
+			)
+			.toBe('[0,"path"]');
 	});
 });

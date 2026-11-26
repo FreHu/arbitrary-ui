@@ -746,6 +746,29 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(table()).not.toContain('node_modules');
 	});
 
+	it('as a tree, going to a match in the status bar opens the folders above it', async () => {
+		await rememberFolder({
+			...FILES,
+			'notes/later.json': '[]',
+			'notes/deep/deep-test.json': '{}',
+			'notes/deep/other.json': '{}'
+		});
+		await openFolderApp({ folder: 'page-spec' });
+		await page.getByRole('button', { name: 'Tree', exact: true }).click();
+		await expect.poll(() => document.querySelector('tr.au-group')).toBeTruthy();
+		const box = page.getByPlaceholder('Search page-spec…');
+		await box.fill('deep-test');
+		await userEvent.keyboard('{Enter}');
+		await expect
+			.element(page.getByRole('link', { name: 'deep-test.json' }))
+			.toBeVisible();
+		await expect
+			.poll(
+				() => document.querySelector('.au-flash')?.closest('tr')?.textContent
+			)
+			.toContain('deep-test.json');
+	});
+
 	/**
 	 * Opens the folder as a tree, `notes` holding two files (plan.json, 15 bytes, and later.json, 2):
 	 * a folder of one shows as one line with its file, no group. Returns how to find a folder's line.

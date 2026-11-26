@@ -2839,6 +2839,7 @@
 		class:au-selected={sel.selected.has(row.key)}
 		class:au-active={cursorOn && sel.active === row.key}
 		data-row={row.key}
+		data-path={pivot || placeOf ? undefined : pathAttr(s, [...path, row.key])}
 		id={cursorOn ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
 		onclickcapture={(e) => runClick(e, commandsOn(row.key), editOn(row.key))}
