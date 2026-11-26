@@ -48,7 +48,8 @@
 					url: r.request.url,
 					status: r.response.status,
 					text,
-					at: Date.parse(r.startedDateTime) || Date.now()
+					at: Date.parse(r.startedDateTime) || Date.now(),
+					type: r.response.content.mimeType
 				},
 				() => next++
 			);

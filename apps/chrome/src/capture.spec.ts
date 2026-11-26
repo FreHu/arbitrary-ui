@@ -1109,7 +1109,7 @@ describe('relay.js, with blocks picked on the page', () => {
 		expect(panel.filter((c) => c.picked)).toHaveLength(1);
 	});
 
-	it('shows a picked block that is no data as its text; a response that is none stays an error', () => {
+	it('shows a picked block or a response that is no data as its text', () => {
 		const prose =
 			'Our current prices, updated weekly.\nAsk us about bulk orders.';
 		const base = {
@@ -1131,15 +1131,31 @@ describe('relay.js, with blocks picked on the page', () => {
 		expect(summarize({ ...base, picked: true, code: true }).hints).toEqual({
 			$: { format: 'code' }
 		});
-		expect(summarize({ ...base, id: 0, method: 'GET' }).error).toBeTruthy();
+		expect(summarize({ ...base, id: 0, method: 'GET' })).toMatchObject({
+			value: prose,
+			hints: { $: { format: 'text' } }
+		});
 		// Text that is data stays data, picked or not.
 		expect(
 			summarize({
 				...base,
 				picked: true,
-				text: 'status: shipped\namount: 12.5'
+				text: 'status,amount\nshipped,12.5\nopen,3'
 			})
-		).toMatchObject({ value: { status: 'shipped', amount: 12.5 } });
+		).toMatchObject({ value: [{ status: 'shipped', amount: 12.5 }, {}] });
+		// YAML only by its name or content type: a block with neither that reads as YAML is still text.
+		const yaml = 'status: shipped\namount: 12.5';
+		expect(summarize({ ...base, picked: true, text: yaml }).value).toBe(yaml);
+		expect(
+			summarize({
+				...base,
+				id: 0,
+				method: 'GET',
+				url: 'https://shop.test/api/order',
+				text: yaml,
+				type: 'application/yaml; charset=utf-8'
+			}).value
+		).toEqual({ status: 'shipped', amount: 12.5 });
 	});
 
 	it('has the panel open the block picked last, over any list the page loaded', () => {

@@ -34,8 +34,10 @@ describe('each reader keeps the digits beside the number', () => {
 	});
 
 	it('YAML', () => {
-		const doc = parseResponse(`items:\n  - price: ${LONG}\n    plain: 1.5\n`)
-			.value as { items: Record<string, number>[] };
+		const doc = parseResponse(
+			`items:\n  - price: ${LONG}\n    plain: 1.5\n`,
+			'a.yaml'
+		).value as { items: Record<string, number>[] };
 		expect(writtenAt(doc.items[0], 'price')).toBe(LONG);
 		expect(writtenAt(doc.items[0], 'plain')).toBeUndefined();
 	});

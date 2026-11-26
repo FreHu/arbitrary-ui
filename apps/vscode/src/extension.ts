@@ -286,6 +286,38 @@ const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
 /** Tells whether a URI is a new editor's text, in no file yet (Ctrl+N). */
 const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
 
+/**
+ * Finds the extension a language's files take (`.md` for `markdown`): the first one the extension
+ * that adds the language lists. Plain text is VS Code's own, added by no extension.
+ */
+function languageExtension(id: string): string | undefined {
+	if (id === 'plaintext') return '.txt';
+	for (const ext of vscode.extensions.all) {
+		const languages = (
+			ext.packageJSON as {
+				contributes?: { languages?: { id: string; extensions?: string[] }[] };
+			}
+		).contributes?.languages;
+		const found = languages?.find((l) => l.id === id && l.extensions?.length);
+		if (found) return found.extensions![0];
+	}
+	return undefined;
+}
+
+/**
+ * Names the text the preview reads. An untitled editor's name says nothing (`Untitled-1`), so it
+ * gets its language's extension (`Untitled-1.md`): Change Language Mode picks how it reads.
+ */
+function readName(uri: vscode.Uri): string {
+	const name = fileName(uri);
+	if (!isUntitled(uri)) return name;
+	const id = vscode.workspace.textDocuments.find((d) =>
+		same(d.uri, uri)
+	)?.languageId;
+	const ext = id && languageExtension(id);
+	return ext && !name.endsWith(ext) ? name + ext : name;
+}
+
 /** Gives the built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
 const themeSetting = () =>
 	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', '');
@@ -699,6 +731,10 @@ class Following extends Panel {
 			vscode.workspace.onDidChangeTextDocument((e) => {
 				if (isUntitled(e.document.uri) && same(e.document.uri, this.uri))
 					this.sendSoon();
+			}),
+			// Change Language Mode closes the document and opens it again in the new language.
+			vscode.workspace.onDidOpenTextDocument((d) => {
+				if (isUntitled(d.uri) && same(d.uri, this.uri)) this.sendSoon();
 			})
 		);
 	}
@@ -865,7 +901,7 @@ class Following extends Panel {
 		return {
 			type: 'doc',
 			text,
-			name: fileName(uri),
+			name: readName(uri),
 			hints: beside.hints,
 			css: beside.css,
 			schema: beside.schema,

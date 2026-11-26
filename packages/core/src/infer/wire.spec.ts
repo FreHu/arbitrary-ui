@@ -135,7 +135,7 @@ describe('JSON', () => {
 describe('YAML', () => {
 	it('an object or list reads as YAML', () => {
 		expect(
-			parseResponse('# app\nname: web\nports:\n  - 80\n  - 443\n')
+			parseResponse('# app\nname: web\nports:\n  - 80\n  - 443\n', 'app.yaml')
 		).toEqual({
 			value: { name: 'web', ports: [80, 443] },
 			yaml: true,
@@ -146,7 +146,8 @@ describe('YAML', () => {
 	it('core schema: dates and yes stay strings, 01234 is 1234; big integers stay exact', () => {
 		expect(
 			parseResponse(
-				'when: 2024-05-01\nok: yes\nzip: 01234\nid: 12345678901234567890\nn: 42\n'
+				'when: 2024-05-01\nok: yes\nzip: 01234\nid: 12345678901234567890\nn: 42\n',
+				'a.yaml'
 			).value
 		).toEqual({
 			when: '2024-05-01',
@@ -157,7 +158,7 @@ describe('YAML', () => {
 		});
 	});
 	it('several documents become a list', () => {
-		expect(parseResponse('kind: A\n---\nkind: B\n').value).toEqual([
+		expect(parseResponse('kind: A\n---\nkind: B\n', 'a.yml').value).toEqual([
 			{ kind: 'A' },
 			{ kind: 'B' }
 		]);
@@ -167,12 +168,44 @@ describe('YAML', () => {
 		expect(() => parseResponse('[1, 2')).toThrow(/JSON/);
 	});
 	it('broken YAML reports where', () => {
-		expect(() => parseResponse('a: 1\n  b: 2\n')).toThrow(
+		expect(() => parseResponse('a: 1\n  b: 2\n', 'a.yaml')).toThrow(
 			/at line 1, column 4/
 		);
 	});
-	it('a lone word is neither', () => {
-		expect(() => parseResponse('hello')).toThrow(/JSON/);
+	it('a directive says text with no name is YAML', () => {
+		expect(parseResponse('%YAML 1.2\n---\nname: web\n')).toMatchObject({
+			value: { name: 'web' },
+			yaml: true
+		});
+	});
+	it('a file named as YAML that holds one scalar shows as its text', () => {
+		expect(parseResponse('hello', 'a.yaml')).toEqual({
+			value: 'hello',
+			comments: { $: { format: 'text' } }
+		});
+	});
+});
+
+describe('text with no name to say what it is', () => {
+	const asText = (text: string) => ({
+		value: text,
+		comments: { $: { format: 'text' } }
+	});
+	it('is never guessed to be YAML', () => {
+		const yaml = 'name: web\nports:\n  - 80\n';
+		expect(parseResponse(yaml)).toEqual(asText(yaml));
+		expect(parseResponse(yaml, 'Untitled-1')).toEqual(asText(yaml));
+	});
+	it('prose with colons shows as text, not as broken YAML', () => {
+		const notes =
+			'Repository: d:\\work\\app (a viewer with several hosts: web, CLI).\n\n- hints: `orders.hints.json`\n';
+		expect(parseResponse(notes)).toEqual(asText(notes));
+	});
+	it('a lone word is text', () => {
+		expect(parseResponse('hello')).toEqual(asText('hello'));
+	});
+	it('named as JSON, it is JSON’s error', () => {
+		expect(() => parseResponse('name: web\n', 'orders.json')).toThrow(/JSON/);
 	});
 });
 

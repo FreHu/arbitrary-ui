@@ -362,7 +362,8 @@ function combineData(
 	if (allObjects) view = 'pivot';
 	else if (twoTables) view = 'diff';
 	return {
-		text: asYaml ? `${body}\n` : `{\n${body}\n}\n`,
+		// The directive says it is YAML: the combined text has no file name to say so.
+		text: asYaml ? `%YAML 1.2\n---\n${body}\n` : `{\n${body}\n}\n`,
 		hints: view
 			? `${JSON.stringify({ $: { view } }, null, '\t')}\n`
 			: undefined,

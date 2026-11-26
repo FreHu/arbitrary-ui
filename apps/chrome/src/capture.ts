@@ -7,6 +7,7 @@ import type { ReadOptions } from '@arbitrary-ui/core/infer/csv';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 
 export interface Capture {
@@ -20,6 +21,8 @@ export interface Capture {
 	count: number;
 	/** Holds the file's name, for the page's own document, to read it as its kind where only a name tells (`.md`). */
 	name?: string;
+	/** Holds a response's content type: YAML is read as YAML only when its name or this says so. */
+	type?: string;
 	/** Holds what the list calls it, where the URL wouldn't tell entries apart: a query's key. */
 	label?: string;
 	/** Holds the list's tooltip in place of the URL: a query's whole key. */
@@ -216,8 +219,19 @@ export function documentCapture(d: PageDocument): Capture | undefined {
 		text: d.text,
 		at: d.at,
 		count: 1,
-		name: name || undefined
+		name: name || undefined,
+		type: d.contentType
 	};
+}
+
+/**
+ * Names the text the viewer reads: the capture's own name, or with `.yaml` after it when its content
+ * type says YAML (`application/yaml`), which is read as YAML only by its name.
+ */
+function readName(c: Capture): string | undefined {
+	if (!c.type || !/yaml/i.test(c.type)) return c.name;
+	const name = c.name ?? fileName(c.url);
+	return readerKindOf(name) === 'yaml' ? name : `${name || 'response'}.yaml`;
 }
 
 /**
@@ -463,7 +477,7 @@ export type PageMessage =
 /** Describes what hook.js tells of a response it read; relay.js checks each field (CAPTURE_FIELDS). */
 export type CapturedResponse = Pick<
 	Capture,
-	'method' | 'url' | 'status' | 'text' | 'at'
+	'method' | 'url' | 'status' | 'text' | 'at' | 'type'
 >;
 
 /** Describes what hook.js tells of a response it didn't read; relay.js checks each field (MISSED_FIELDS). */
@@ -543,13 +557,25 @@ export interface Summary {
 	error?: string;
 }
 
+/**
+ * Shows a picked block that isn't data: the person picked it, so it was text on the page. From a
+ * code block or text box as code, its spacing kept; else with its lines as written.
+ */
+const pickedText = (c: Capture): Summary => ({
+	value: c.text,
+	rows: 0,
+	text: true,
+	...(c.code && { hints: { $: { format: 'code' } } })
+});
+
 export function summarize(c: Capture, options: ReadOptions = {}): Summary {
 	try {
 		const { value, framing, log, comments } = parseResponse(
 			c.text,
-			c.name,
+			readName(c),
 			options
 		);
+		if (c.picked && typeof value === 'string') return pickedText(c);
 		if (Array.isArray(value) && isPositional(value))
 			return {
 				value,
@@ -565,15 +591,7 @@ export function summarize(c: Capture, options: ReadOptions = {}): Summary {
 			hints: comments
 		};
 	} catch (e) {
-		// The person picked it, so it was text on the page: shown as that, not as a failed reading.
-		// From a code block or text box as code, its spacing kept; else with its lines as written.
-		if (c.picked)
-			return {
-				value: c.text,
-				rows: 0,
-				text: true,
-				...(c.code && { hints: { $: { format: 'code' } } })
-			};
+		if (c.picked) return pickedText(c);
 		return {
 			value: undefined,
 			rows: 0,

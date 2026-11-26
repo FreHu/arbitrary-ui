@@ -69,6 +69,8 @@ export const isPlainJson = (r: Parsed) =>
 	&& r.value !== null;
 
 const JSON_START = /^\s*[[{]/;
+/** Matches a YAML directive (`%YAML 1.2`): text that says it is YAML, as `<?xml` says XML. */
+const YAML_DIRECTIVE = /^\s*%YAML[ \t]/;
 
 /** Matches source code: shown as its text, never read as data (YAML would take `a: b` in it for a field). */
 const CODE_NAME =
@@ -107,19 +109,25 @@ function readText(text: string, options: ReadOptions): Parsed {
 			// Not well-formed: text.
 		}
 	if (looksDelimited(text)) return readDelimited(text, options);
-	return { value: text, comments: { $: { format: 'text' } } };
+	return asText(text);
 }
 
+/** Shows text as the text it is. */
+const asText = (text: string): Parsed => ({
+	value: text,
+	comments: { $: { format: 'text' } }
+});
+
 /**
- * Reads text as JSON, framed as `parseFramed` reads it, else a log (see parseLog), else CSV or TSV, else YAML
- * that holds an object or list. Text that opens like JSON stays JSON: read as YAML, a half-typed
- * `{"a": }` would pass as `a: null`. Logs and CSV go before YAML, which takes a syslog line or a
- * row like `1,Ann: CEO` for a mapping.
+ * Reads text as JSON, framed as `parseFramed` reads it, else a log (see parseLog), else CSV or TSV,
+ * else its text. Text that opens like JSON or like XML and doesn't parse gets the parser's error:
+ * it is being typed. So does a file named as JSON (`orders.json`) that isn't.
  *
- * Markdown only by its file's name (`.md`): text is never guessed to be markdown. XML by its
- * file's name (isXmlName) or its declaration (`<?xml`), and otherwise text that opens with a tag
- * when it is well-formed: an HTML page, or a syslog line's `<34>`, isn't. A file named as text
- * (`notes.txt`, `LICENSE`) is its text unless it plainly is data (readText).
+ * YAML by its file's name (`.yaml`) or its directive (`%YAML 1.2`), never guessed: YAML takes any
+ * line with a colon for a field, so that text reads as YAML proves nothing. Markdown only by its
+ * file's name (`.md`). XML by its file's name, its declaration
+ * (`<?xml`), or text that opens with a tag. A file named as text (`notes.txt`, `LICENSE`) is its
+ * text unless it plainly is data (readText).
  *
  * A file too complex to read (an alias bomb, nesting deeper than the parser follows) throws a
  * TooComplexError, whatever the parser's own error was.
@@ -173,6 +181,7 @@ function parseAny(
 			}
 		};
 	if (hasXmlDeclaration(text)) return readXml(text);
+	if (kind === 'yaml' || YAML_DIRECTIVE.test(text)) return readYamlFile(text);
 	if (name && isTextName(name)) return readText(text, options);
 	try {
 		return parseFramed(text);
@@ -181,27 +190,32 @@ function parseAny(
 		// has most of its lines whole JSON objects.
 		const log = parseLog(text);
 		if (log) return { value: log.rows, log: log.format };
-		if (JSON_START.test(text)) throw e;
-		let xmlError: unknown;
-		if (looksXml(text))
-			try {
-				return readXml(text);
-			} catch (x) {
-				xmlError = x;
-			}
+		if (JSON_START.test(text) || kind === 'json') throw e;
+		if (looksXml(text)) return readXml(text);
 		if (looksDelimited(text)) return readDelimited(text, options);
-		const { value, duplicates } = readYaml(text);
-		if (typeof value === 'object' && value !== null) {
-			return noting(
-				withHints(
-					{ value, yaml: true },
-					text.includes('#') ? yamlComments(text) : {}
-				),
-				duplicates
-			);
-		}
-		throw xmlError ?? e;
+		return asText(text);
 	}
+}
+
+/**
+ * Reads a file named as YAML: as JSON when it is (YAML's superset reading would round big integers),
+ * else as YAML, its errors YAML's own. A document that is one scalar shows as its text.
+ */
+function readYamlFile(text: string): Parsed {
+	try {
+		return parseFramed(text);
+	} catch {
+		// Not JSON: YAML, which says what's wrong in its own terms.
+	}
+	const { value, duplicates } = readYaml(text);
+	if (typeof value !== 'object' || value === null) return asText(text);
+	return noting(
+		withHints(
+			{ value, yaml: true },
+			text.includes('#') ? yamlComments(text) : {}
+		),
+		duplicates
+	);
 }
 
 /**

@@ -5,7 +5,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 ## What it reads
 
 - **JSON**, including comments and trailing commas.
-- **YAML**. Its comments show as notes on their keys.
+- **YAML**. Its comments show as notes on their keys. Text is read as YAML only when its file is named `.yaml` or `.yml`, or it starts with a `%YAML` line. YAML takes almost any line with a colon for a field, so text without a name shows as text, not as broken YAML.
 - **XML**. It is read into the same kind of document as JSON, so everything below works on it ([customizing.md](customizing.md#xml)).
 - **CSV and TSV**. Numbers and dates are recognized, but ZIP codes, IDs and other codes stay exactly as written. Details written before the table, as bank statements write the account and its balances, show as fields above it. An empty cell is a missing value, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false. A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text. The words are a display setting, **Words for no value**. In a file that also writes `""`, as PostgreSQL's export does, `""` is an empty text, and copying or downloading the table as CSV writes the two apart the same way.
 - **Logs**, one row per entry.

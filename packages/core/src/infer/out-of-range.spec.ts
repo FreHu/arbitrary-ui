@@ -31,7 +31,7 @@ describe('numbers past a double’s range', () => {
 
 	it('YAML keeps them as written', () => {
 		expect(
-			parseResponse('big: 1e400\ntiny: 1e-400\nfine: 2.5\n').value
+			parseResponse('big: 1e400\ntiny: 1e-400\nfine: 2.5\n', 'a.yaml').value
 		).toEqual({
 			big: '1e400',
 			tiny: '1e-400',
@@ -51,7 +51,8 @@ describe('numbers past a double’s range', () => {
 describe('YAML’s own types', () => {
 	it('a timestamp shows as the date it names', () => {
 		const { value } = parseResponse(
-			'at: !!timestamp 2026-11-22\nplain: 2026-11-22\n'
+			'at: !!timestamp 2026-11-22\nplain: 2026-11-22\n',
+			'a.yaml'
 		);
 		expect(value).toEqual({ at: '2026-11-22', plain: '2026-11-22' });
 	});

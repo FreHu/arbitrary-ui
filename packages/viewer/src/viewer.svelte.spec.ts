@@ -495,7 +495,9 @@ describe('a viewer', () => {
 
 	it('lists a few repeated keys and counts the rest', async () => {
 		await render(Viewer, {
-			doc: doc('a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\nc: 2\nd: 1\nd: 2\n')
+			doc: doc('a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\nc: 2\nd: 1\nd: 2\n', {
+				name: 'keys.yaml'
+			})
 		});
 		await expect
 			.poll(() => warningLines())
@@ -518,12 +520,12 @@ describe('a viewer', () => {
 			{ id: 2, name: 'b' },
 			{ id: 3, name: 'c' }
 		];
-		const props = $state({ doc: doc('read from bytes, not data', { value }) });
+		const props = $state({ doc: doc('{"read from bytes', { value }) });
 		await render(Viewer, props);
 		await expect.poll(rows).toBe(3);
 		expect(document.querySelector('[role=alert]')).toBeNull();
 
-		props.doc = doc('read from bytes, not data');
+		props.doc = doc('{"read from bytes');
 		await expect.element(page.getByRole('alert')).toBeVisible();
 	});
 
@@ -790,7 +792,10 @@ orders:
   - id: 2
     amount: 7
 `;
-		await render(Viewer, { doc: doc(yaml), host: {} });
+		await render(Viewer, {
+			doc: doc(yaml, { name: 'shop.yaml' }),
+			host: {}
+		});
 		await expect.poll(rows).toBe(2);
 		expect(tooltipOf('Name')).toBe('Shown on invoices');
 		expect(tooltipOf('Currency')).toBe('ISO 4217');

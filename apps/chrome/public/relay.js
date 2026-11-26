@@ -127,7 +127,7 @@
 	};
 
 	/** @param {CapturedResponse} r */
-	function addCapture({ method, url, status, text, at }) {
+	function addCapture({ method, url, status, text, at, type }) {
 		// Pages refetch the same thing (polling, animations); one entry counts the repeats.
 		const same = captures.findIndex(
 			(c) => c.method === method && c.url === url && c.text === text
@@ -142,7 +142,8 @@
 				status,
 				text,
 				at,
-				count: 1
+				count: 1,
+				...(type && { type })
 			};
 		else {
 			const [old] = captures.splice(same, 1);
@@ -244,7 +245,8 @@
 		url: isText,
 		status: isNumber,
 		text: isText,
-		at: isNumber
+		at: isNumber,
+		type: (v) => v === undefined || isText(v)
 	};
 	/** @type {{ [K in keyof MissedResponse]-?: (v: unknown) => boolean }} */
 	const MISSED_FIELDS = {

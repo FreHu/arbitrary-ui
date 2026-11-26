@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Text without a file name shows as text instead of a YAML error. YAML is read by a `.yaml` name or a `%YAML` line.
+- In VS Code, an unsaved new file reads as its language mode says.
 - A record is called an item, whether the table shows rows or cards.
 - Messages that are full sentences end with a period.
 - A network chart counts its links the same way, whether or not they carry a weight.

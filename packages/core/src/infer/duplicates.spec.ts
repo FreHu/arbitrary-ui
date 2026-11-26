@@ -119,7 +119,7 @@ describe('repeated keys', () => {
 		]);
 	});
 	it('YAML keeps the last value, as JSON does, instead of failing', () => {
-		const r = parseResponse('a: 1\nb:\n  c: 1\n  c: 2\na: 3\n');
+		const r = parseResponse('a: 1\nb:\n  c: 1\n  c: 2\na: 3\n', 'a.yaml');
 		expect(r.value).toEqual({ a: 3, b: { c: 2 } });
 		expect(r.yaml).toBe(true);
 		expect(r.duplicates).toEqual([
@@ -136,7 +136,10 @@ describe('repeated keys', () => {
 		]);
 	});
 	it('YAML: in lists, three times, numbers as keys', () => {
-		const r = parseResponse('- id: 1\n  id: 2\n  id: 3\n- 1: a\n  1: b\n');
+		const r = parseResponse(
+			'- id: 1\n  id: 2\n  id: 3\n- 1: a\n  1: b\n',
+			'a.yaml'
+		);
 		expect(r.value).toEqual([{ id: 3 }, { 1: 'b' }]);
 		expect(r.duplicates).toEqual([
 			{
@@ -152,7 +155,7 @@ describe('repeated keys', () => {
 		]);
 	});
 	it('YAML of several documents: paths start at the document', () => {
-		const r = parseResponse('kind: A\n---\nkind: B\nkind: C\n');
+		const r = parseResponse('kind: A\n---\nkind: B\nkind: C\n', 'a.yaml');
 		expect(r.value).toEqual([{ kind: 'A' }, { kind: 'C' }]);
 		expect(r.duplicates).toEqual([
 			{

@@ -136,5 +136,18 @@ describe('editing the data and its hints', () => {
 				.click();
 			await replaceText(JSON.stringify([{ sku: 'C-3', price: 30 }]));
 			await previewShows(view, 'C-3');
+
+			// Its name says nothing: its language mode says how it reads.
+			await step('YAML typed in, then Change Language Mode to YAML');
+			await replaceText('shop: Northwind\nopened: 2021\n');
+			// As plain text, YAML is never guessed: it shows as written.
+			await previewShows(view, 'opened: 2021');
+			await runCommand(page, 'Change Language Mode');
+			await page.keyboard.type('YAML');
+			await page
+				.locator('.quick-input-list .monaco-list-row', { hasText: /^YAML/ })
+				.first()
+				.click();
+			await previewShows(view, 'Opened');
 		}));
 });

@@ -333,7 +333,9 @@ describe('parseMarkdown', () => {
 		expect(() =>
 			parseResponse('# Title\n\nSome *text*', 'notes.json')
 		).toThrow();
-		expect(() => parseResponse('# Title\n\nSome *text*')).toThrow();
+		expect(parseResponse('# Title\n\nSome *text*').value).toBe(
+			'# Title\n\nSome *text*'
+		);
 	});
 
 	it('opens alone, and stays out of a comparison', () => {

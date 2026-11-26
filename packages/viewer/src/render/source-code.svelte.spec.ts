@@ -146,9 +146,11 @@ describe('a table shown as code', () => {
 	});
 
 	it('view json writes a YAML file’s list out as JSON, colored, with Copy and no way to a table', async () => {
-		await showText('orders:\n  - id: 1 # first\n', {
-			'$.orders': { view: 'json' }
-		});
+		await showText(
+			'orders:\n  - id: 1 # first\n',
+			{ '$.orders': { view: 'json' } },
+			'orders.yaml'
+		);
 		await expect.poll(code).toBe('[{"id":1}]');
 		const pre = document.querySelector('.au-code-view pre')!;
 		expect(pre.classList).toContain('au-json');

@@ -43,8 +43,9 @@
 	 * @param {string | URL} url
 	 * @param {number} status
 	 * @param {string | undefined} text
+	 * @param {string | null} type its content type
 	 */
-	function post(method, url, status, text) {
+	function post(method, url, status, text, type) {
 		// Listed as missed, with why, rather than dropped unseen.
 		if (text === undefined)
 			return postMissed(method, url, status, undefined, 'notText');
@@ -57,7 +58,8 @@
 			url: String(url),
 			status,
 			text,
-			at: Date.now()
+			at: Date.now(),
+			...(type && { type })
 		});
 	}
 
@@ -90,7 +92,8 @@
 		/** @type {Response} */
 		const res = await Reflect.apply(fetch, this, arguments);
 		try {
-			if (isCaptured(res.headers.get('content-type'))) {
+			const type = res.headers.get('content-type');
+			if (isCaptured(type)) {
 				const method =
 					init?.method ?? (input instanceof Request ? input.method : 'GET');
 				if (!reading())
@@ -105,7 +108,7 @@
 					res
 						.clone()
 						.text()
-						.then((t) => post(method, res.url, res.status, t))
+						.then((t) => post(method, res.url, res.status, t, type))
 						.catch(() => {});
 			}
 		} catch {
@@ -123,7 +126,8 @@
 	XMLHttpRequest.prototype.open = function (method, url) {
 		this.addEventListener('load', () => {
 			try {
-				if (!isCaptured(this.getResponseHeader('content-type'))) return;
+				const type = this.getResponseHeader('content-type');
+				if (!isCaptured(type)) return;
 				const t = this.responseType;
 				const asText = t === '' || t === 'text';
 				if (!reading()) {
@@ -142,7 +146,7 @@
 				else if (t === 'json') text = JSON.stringify(this.response);
 				else if (t === 'document' && this.responseXML)
 					text = new XMLSerializer().serializeToString(this.responseXML);
-				post(method, this.responseURL || url, this.status, text);
+				post(method, this.responseURL || url, this.status, text, type);
 			} catch {
 				// Never break the page over a capture.
 			}
