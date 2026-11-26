@@ -109,7 +109,8 @@ export const hasScheme = (s: string) => /^[a-z][a-z0-9+.-]*:/i.test(s);
 /**
  * Reads a path to a file beside the data or below it: `clips/a.mp3`, `./img/logo.png`. A URL
  * (`https:`, `data:`), an absolute path, or one climbing out with `..` isn't: the page reads
- * only from the folder the reader opened, and fetches nothing.
+ * only from the folder the reader opened, and fetches nothing. Nor is a pattern of names
+ * (`*.mp3`, `src/**`): no file is called that, and Windows allows no `*` in a name.
  */
 export function localPath(s: string): string | undefined {
 	const p = s.trim().replace(/^\.\//, '');
@@ -117,7 +118,7 @@ export function localPath(s: string): string | undefined {
 		!p
 		|| p.length > 1024
 		|| hasScheme(p)
-		|| /^[/\\]|(^|\/)\.\.(\/|$)|[\n\\]/.test(p)
+		|| /^[/\\]|(^|\/)\.\.(\/|$)|[\n\\*]/.test(p)
 	)
 		return undefined;
 	return p;

@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - The command line answers to `aui` too, short for `arbitrary-ui`.
+- A pattern of file names, such as `*.mp3` in an extension's manifest, reads as text, not as a sound or picture to open.
 
 ## [0.1.0] - 2026-11-26
 

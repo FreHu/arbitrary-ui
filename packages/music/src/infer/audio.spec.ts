@@ -146,6 +146,11 @@ describe('audioOf', () => {
 		});
 		expect(formatValue('logo', '../logo.png').kind).not.toBe('image');
 	});
+	it('a pattern of names, as a manifest lists the files it opens, is no file to play or show', () => {
+		for (const pattern of ['*.mp3', 'clips/*.wav', '**/*.ogg'])
+			expect(audioOf(pattern), pattern).toBeUndefined();
+		expect(formatValue('filenamePattern', '*.jpg').kind).not.toBe('image');
+	});
 	it('formats as audio, with format and size', () => {
 		const f = formatValue('audioContent', file('ID3\x04'));
 		expect(f.kind).toBe('audio');
