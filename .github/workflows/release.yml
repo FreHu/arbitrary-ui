@@ -26,10 +26,8 @@ jobs:
   checks:
     if: ${{ !inputs.skip-checks }}
     uses: ./.github/workflows/ci.yml
-    # ci.yml's deploy job asks for write, and a called workflow may ask for no more than this
-    # grants, even for a job that skips. Its checks job still gets read, from ci.yml's own default.
     permissions:
-      contents: write
+      contents: read
 
   # Builds beside the checks, not after them; nothing leaves the run until both pass.
   package:

@@ -89,11 +89,10 @@ Most are written by `npm run examples` (`scripts/generate-examples.ts`). Edit th
 
 ## Deploying
 
-A push to `main` that passes CI is a release. Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/, with the landing page at `/` and the app at `/app`.
+A push to `main` is a release. Cloudflare Pages builds the site from that commit and serves it at https://arbitrary-ui.idempotent.space/, with the landing page at `/` and the app at `/app`.
 
-- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`.
-- **When all pass**, CI's deploy job moves the `deploy` branch to that commit. A commit that fails never reaches the site. The next commit that passes carries it along.
-- **Pages builds `deploy`**, its production branch, never `main`. The Pages project's settings have production branch `deploy`, and no preview deployments of `main`.
+- **Pages builds `main`**, its production branch, on every push. It doesn't wait for CI: a commit that fails CI still goes live.
+- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main` too. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. It gates the extension and CLI releases (below), not the site.
 - **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
 - **Nothing uploads a build from this machine.** A local build would carry whatever sits in the examples folder, gitignored or not.
 - **Error-reporting headers:** Pages adds Cloudflare's `NEL` and `Report-To` headers to every response. A Response Header Transform Rule on the `idempotent.space` zone removes them. `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.

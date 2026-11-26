@@ -191,6 +191,6 @@ The changelog:
 - heading = a release: web app shows its date as version + its lines under **What's new**.
 - `changelog.spec.ts` holds file to newest first, one heading per date, bullets only.
 
-Push to main releases once CI passes: `.github/workflows/ci.yml` runs check, lint, tests, audit, then moves `deploy` branch, which Cloudflare Pages builds ([docs/development.md](docs/development.md), "Deploying").
+Push to main releases the site: Cloudflare Pages builds `main` on every push, without waiting for CI. `.github/workflows/ci.yml` runs check, lint, tests, audit on the same push and only reports ([docs/development.md](docs/development.md), "Deploying").
 
 Pushed `v*` tag releases the extensions + CLI: `.github/workflows/release.yml` attaches the VSIX, the Chrome zips and the CLI tarball to a GitHub Release once the same checks pass. version set by `node scripts/release.ts version <1.2.3>` ([docs/development.md](docs/development.md), "Releasing").
