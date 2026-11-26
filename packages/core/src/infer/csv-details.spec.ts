@@ -61,7 +61,12 @@ describe('a CSV with details before its table', () => {
 			'26001000102;03.07.2024;20000,00;CZK;Faktura 2024015'
 		);
 		expect(pathAt(FIO, at('12894'), 'csv')).toEqual(['openingBalance']);
-		expect(pathAt(FIO, at('Faktura'), 'csv')).toEqual(['rows', 1]);
+		// The row's cell, by its column's name, under the table's field.
+		expect(pathAt(FIO, at('Faktura'), 'csv')).toEqual([
+			'rows',
+			1,
+			'Zpráva pro příjemce'
+		]);
 	});
 
 	it('names a problem’s row under the table’s field, by its line in the whole file', () => {
