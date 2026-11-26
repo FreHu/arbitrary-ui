@@ -305,7 +305,7 @@
 		{/if}
 	</figcaption>
 	{#if !placed}
-		<p class="note">
+		<p class="note small-note">
 			{t('chart.graphTooLarge', { n: count(LAYOUT_MAX_NODES) })}
 		</p>
 	{:else}
@@ -390,11 +390,6 @@
 		}
 		.caption {
 			margin-bottom: 0.25rem;
-		}
-		.note {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		canvas {
 			position: absolute;

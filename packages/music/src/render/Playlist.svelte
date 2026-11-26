@@ -210,7 +210,7 @@
 						onnext={() => (page.mine ? player.next() : play(at + 1))}
 					/>
 				</div>
-				<p class="count">
+				<p class="count small-note">
 					<span aria-hidden="true">{caption.shown}</span>
 					<span class="sr-only">{caption.said}</span>
 				</p>
@@ -253,7 +253,7 @@
 									{titleOf(row)}
 								</span>
 								{#if byline}
-									<span class="byline">{byline}</span>
+									<span class="byline small-note">{byline}</span>
 								{/if}
 								{#if album.results[i]}
 									{@const q = album.results[i]}
@@ -392,11 +392,6 @@
 			display: flex;
 			gap: 0.125rem;
 		}
-		.count {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
-		}
 		/* Stacked over the song, a long album scrolls in its own box, so the player stays near;
 		   beside it, the whole column scrolls instead. */
 		.tracks {
@@ -475,11 +470,6 @@
 			.current & {
 				color: var(--color-accent);
 			}
-		}
-		.byline {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.length {
 			flex-shrink: 0;

@@ -84,7 +84,7 @@
 								>
 									<IconFileText aria-hidden="true" />
 									<span class="attachment-name">{c.email.attachment.name}</span>
-									<span class="attachment-size">
+									<span class="attachment-size small-note">
 										Markdown · {c.email.attachment.size}
 									</span>
 								</a>
@@ -277,11 +277,6 @@
 			font-family: var(--font-mono);
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
-		}
-		.attachment-size {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		/* The file as it reads at this circle: plain, the way a text editor would show it. */
 		.file {

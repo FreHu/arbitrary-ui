@@ -2069,12 +2069,16 @@
 			display: flex;
 			gap: 0.25rem;
 		}
-		.zoom-button {
-			padding: 0.375rem;
+		/* The buttons over the diagram, and the tag among them, in one frame. */
+		.zoom-button,
+		.read-in-part {
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-md);
 			background-color: var(--color-surface);
 			color: var(--color-ink-soft);
+		}
+		.zoom-button {
+			padding: 0.375rem;
 			@media (hover: hover) {
 				&:hover {
 					background-color: var(--color-subtle);
@@ -2090,10 +2094,6 @@
 			align-self: center;
 			margin-right: 0.25rem;
 			padding: 0.125rem 0.5rem;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-md);
-			background-color: var(--color-surface);
-			color: var(--color-ink-soft);
 			font-size: 0.75rem;
 		}
 		/* The arrow of "refers to" and "used by": the size of the text, before it. */

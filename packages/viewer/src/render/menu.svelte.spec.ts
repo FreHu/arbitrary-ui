@@ -157,9 +157,7 @@ describe('the orders table', () => {
 			]);
 			// The value is named once, in the tooltips.
 			expect(titleOf('Only this')).toBe('Keep only items with “Vienna”');
-			expect(titleOf('Except this')).toBe(
-				'Leave out items with “Vienna”'
-			);
+			expect(titleOf('Except this')).toBe('Leave out items with “Vienna”');
 			await choose('Only this');
 			await expect
 				.poll(() => column('city'))

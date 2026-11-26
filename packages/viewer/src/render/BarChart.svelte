@@ -560,7 +560,7 @@
 	</div>
 
 	{#if more > 0 || stack.clipped || stack.notAmounts}
-		<p class="note">
+		<p class="note small-note">
 			{#if more > 0}{t('chart.barsFirst', {
 					shown: bars.length,
 					total: stack.bars.length
@@ -651,11 +651,6 @@
 		.baseline {
 			stroke: var(--color-line-strong);
 			stroke-width: 1;
-		}
-		.note {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.seg {
 			transition: opacity 120ms;

@@ -212,7 +212,7 @@
 		{/if}
 	</div>
 	{#if more > 0}
-		<p class="note">
+		<p class="note small-note">
 			{t('chart.barsFirst', { shown: shown.length, total: groups.length })}
 		</p>
 	{/if}
@@ -291,11 +291,6 @@
 		}
 		.hit {
 			fill: transparent;
-		}
-		.note {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 	}
 </style>

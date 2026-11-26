@@ -144,7 +144,7 @@
 
 <div class="au-music music">
 	{#if skipped.length}
-		<p class="skipped">
+		<p class="skipped small-note">
 			{t('music.fence.skipped', {
 				lines: formatList(s.format.locale, 'conjunction', skipped)
 			})}
@@ -197,11 +197,6 @@
 			flex-direction: column;
 			gap: 0.5rem;
 			margin-block: 0.5rem;
-		}
-		.skipped {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		/* Centres the cover and one column in the text: the player, its picture and the lyrics all
 		   as wide as it, so they line up. Shrunk to fit instead, the picture would shrink too. */

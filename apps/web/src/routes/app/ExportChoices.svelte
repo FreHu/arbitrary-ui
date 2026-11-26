@@ -94,7 +94,7 @@
 				onclick={() => choose(c.id)}
 			>
 				<span class="name">{c.label}</span>
-				<span class="hint">{c.hint}</span>
+				<span class="hint small-note">{c.hint}</span>
 			</button>
 		{/each}
 	</div>
@@ -142,11 +142,6 @@
 			line-height: var(--text-sm--line-height);
 			font-weight: 500;
 			color: var(--color-ink);
-		}
-		.hint {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 	}
 </style>

@@ -146,7 +146,7 @@
 
 <section class="au-gallery gallery">
 	<div class="heading">
-		<p class="count">{caption}</p>
+		<p class="count small-note">{caption}</p>
 		<div
 			class="order"
 			role="group"
@@ -154,7 +154,7 @@
 		>
 			<span
 				id={sortLabel}
-				class="sort-label"
+				class="sort-label small-note"
 			>
 				{t('pictures.gallery.sortBy')}
 			</span>
@@ -290,22 +290,12 @@
 			justify-content: space-between;
 			gap: 0.5rem;
 		}
-		.count {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
-		}
 		.order {
 			display: flex;
 			align-items: center;
 			gap: 0.375rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
-		}
-		.sort-label {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.grid {
 			display: grid;

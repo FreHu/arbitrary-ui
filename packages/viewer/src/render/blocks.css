@@ -315,6 +315,13 @@
 		font-weight: 500;
 	}
 
+	/* Small, muted words about what they sit beside: a count, a byline, a note under a chart. */
+	.small-note {
+		font-size: var(--text-xs);
+		line-height: var(--text-xs--line-height);
+		color: var(--color-muted);
+	}
+
 	/* A short line saying what went wrong, under what it is about. */
 	.error-note {
 		font-size: var(--text-xs);

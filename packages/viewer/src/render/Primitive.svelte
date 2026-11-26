@@ -515,7 +515,7 @@
 				>
 					{@render label(f.code.caption)}
 					{#if !showFull}
-						<span class="peek mono">
+						<span class="peek small-note mono">
 							{f.text.slice(0, 200)}
 						</span>
 					{/if}
@@ -563,7 +563,7 @@
 				>
 					{@render label(f.aria.caption)}
 					{#if !showFull}
-						<span class="peek">
+						<span class="peek small-note">
 							{f.aria.glimpse}
 						</span>
 					{/if}
@@ -870,11 +870,6 @@
 		}
 		.opener-box {
 			min-width: 0;
-		}
-		.peek {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.opened {
 			position: relative;

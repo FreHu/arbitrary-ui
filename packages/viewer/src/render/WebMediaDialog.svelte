@@ -63,7 +63,7 @@
 			>
 				{t('webMedia.always')}
 			</button>
-			<p class="always-note">{t('webMedia.alwaysNote')}</p>
+			<p class="always-note small-note">{t('webMedia.alwaysNote')}</p>
 		{/if}
 		<button
 			class="cancel"
@@ -88,11 +88,6 @@
 					opacity: 0.9;
 				}
 			}
-		}
-		.always-note {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.cancel {
 			align-self: flex-end;

@@ -117,7 +117,7 @@
 					onclick={() => find.go(i)}
 					{onkeydown}
 				>
-					<span class="where">
+					<span class="where small-note">
 						{where(hit)}
 					</span>
 					<span class="text">
@@ -131,7 +131,7 @@
 			</li>
 		{/each}
 		{#if found.total > found.hits.length}
-			<li class="more">
+			<li class="more small-note">
 				{t('find.listed', {
 					listed: fmt(found.hits.length),
 					n: fmt(found.total)
@@ -171,12 +171,6 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
-		}
-		.where,
-		.more {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.match {
 			background-color: transparent;

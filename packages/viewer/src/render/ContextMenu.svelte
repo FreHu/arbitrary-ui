@@ -166,7 +166,7 @@
 						{item.title}
 					</span>
 					{#if item.subtitle}
-						<span class="subtitle">{item.subtitle}</span>
+						<span class="subtitle small-note">{item.subtitle}</span>
 					{/if}
 				</span>
 				<!-- Icons only: the tooltip and the accessible name say what each does. -->
@@ -200,7 +200,7 @@
 				role="group"
 				aria-label={item.label}
 			>
-				<span class="options-label">{item.label}</span>
+				<span class="options-label small-note">{item.label}</span>
 				<div class="choices">
 					{#each item.options as o (o.label)}
 						<button
@@ -227,7 +227,7 @@
 						</button>
 					{/each}
 					{#if item.note}
-						<span class="au-menu-note note">
+						<span class="au-menu-note note small-note">
 							{item.note}
 						</span>
 					{/if}
@@ -326,11 +326,6 @@
 			font-weight: 600;
 			color: var(--color-ink);
 		}
-		.subtitle {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
-		}
 		/* The shared class named too: the compact button's padding would tie with this one's. */
 		.action.tool-button {
 			display: grid;
@@ -367,12 +362,6 @@
 			align-items: baseline;
 			column-gap: 0.5rem;
 			padding: 0.25rem 0.75rem;
-		}
-		.options-label,
-		.note {
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			color: var(--color-muted);
 		}
 		.choices {
 			display: flex;
