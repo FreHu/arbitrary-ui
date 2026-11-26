@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- The editor colours each column of a CSV in its own colour.
 - Typing in a file of many megabytes on one line keeps up with the keys.
 - Copied cells paste as a table into email and documents, and Ctrl+Shift+C copies them as CSV, Markdown, JSON or HTML.
 - A grouped table has no Count column: a bar behind each group's items compares their sizes.

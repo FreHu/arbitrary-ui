@@ -87,7 +87,7 @@ const withoutBom = (text: string) =>
  * then read a window at a time, too little for Papa's own guess. Patched, Papa reads only those
  * rows to guess (`patches/papaparse+*.patch`).
  */
-const delimiterOf = (text: string): string =>
+export const delimiterOf = (text: string): string =>
 	Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', preview: 11 }).meta
 		.delimiter;
 

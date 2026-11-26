@@ -690,6 +690,7 @@
 			|| parsed.format === 'yaml'
 			|| parsed.format === 'xml'
 			|| parsed.format === 'markdown'
+			|| parsed.format === 'csv'
 			? parsed.format
 			: 'plaintext';
 	});

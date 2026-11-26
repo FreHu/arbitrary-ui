@@ -53,6 +53,33 @@ it('a selection within the cursor’s line shows through its highlight', async (
 	);
 });
 
+it('colours a CSV by column, a quoted delimiter or line break inside its field', async () => {
+	const { container } = await render(CodeEditor, {
+		value: 'name;amount\n"Smith; John";5\n"two\nlines";7',
+		language: 'csv'
+	});
+	for (const [role, color] of [
+		['ink', 'rgb(1, 1, 1)'],
+		['key', 'rgb(2, 2, 2)'],
+		['muted', 'rgb(3, 3, 3)']
+	])
+		container.style.setProperty(`--color-${role}`, color);
+	/** Finds the colour of the token that reads `text`. */
+	const colourOf = (text: string) => {
+		const el = [...container.querySelectorAll('.cm-line span')].find(
+			(s) => s.textContent === text
+		);
+		return el && getComputedStyle(el).color;
+	};
+	await expect.poll(() => colourOf('amount')).toBe('rgb(2, 2, 2)');
+	expect(colourOf('name')).toBe('rgb(1, 1, 1)');
+	expect(colourOf('"Smith; John"')).toBe('rgb(1, 1, 1)');
+	expect(colourOf('5')).toBe('rgb(2, 2, 2)');
+	expect(colourOf('lines"')).toBe('rgb(1, 1, 1)');
+	expect(colourOf('7')).toBe('rgb(2, 2, 2)');
+	expect(colourOf(';')).toBe('rgb(3, 3, 3)');
+});
+
 it('text set after a big document without line breaks is the text given', async () => {
 	const { container, rerender } = await render(CodeEditor, { value: '{}' });
 	const big = `[${'1,'.repeat(1_100_000)}1]`;

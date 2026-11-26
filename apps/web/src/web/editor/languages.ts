@@ -5,6 +5,7 @@ export const EDITOR_LANGUAGES = [
 	'xml',
 	'css',
 	'markdown',
+	'csv',
 	// SQL files, shown as their text.
 	'sql'
 ] as const;

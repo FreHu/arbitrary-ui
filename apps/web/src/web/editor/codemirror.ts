@@ -27,7 +27,7 @@ import {
 	indentUnit,
 	LanguageDescription,
 	syntaxHighlighting,
-	type LanguageSupport
+	LanguageSupport
 } from '@codemirror/language';
 import { linter, lintKeymap } from '@codemirror/lint';
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
@@ -45,6 +45,7 @@ import {
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import type { EditorLanguage } from './languages';
+import { COLUMN_TAGS, csvLanguage } from './csv-language';
 import { ASSIST_LIMIT, complete, hover, problems } from './json-service';
 
 /** Lists the languages a markdown file's fenced blocks are coloured in. */
@@ -61,7 +62,12 @@ const FENCED = [
 		support: xml()
 	}),
 	LanguageDescription.of({ name: 'CSS', support: css() }),
-	LanguageDescription.of({ name: 'SQL', support: sql() })
+	LanguageDescription.of({ name: 'SQL', support: sql() }),
+	LanguageDescription.of({
+		name: 'CSV',
+		alias: ['tsv'],
+		support: new LanguageSupport(csvLanguage)
+	})
 ];
 
 /**
@@ -85,6 +91,8 @@ function languageOf(language: EditorLanguage): LanguageSupport | [] {
 			return xml();
 		case 'css':
 			return css();
+		case 'csv':
+			return new LanguageSupport(csvLanguage);
 		case 'sql':
 			return sql();
 		case 'markdown':
@@ -135,7 +143,16 @@ const highlight = HighlightStyle.define([
 	{ tag: tags.emphasis, fontStyle: 'italic' },
 	{ tag: tags.strong, fontWeight: '600' },
 	{ tag: tags.monospace, color: 'var(--color-ink-soft)' },
-	{ tag: tags.invalid, color: 'var(--color-bad)' }
+	{ tag: tags.invalid, color: 'var(--color-bad)' },
+	{ tag: tags.separator, color: 'var(--color-muted)' },
+	// A CSV's columns, each in a colour meant for text, so values stay readable on the surface.
+	...[
+		'var(--color-ink)',
+		'var(--color-key)',
+		'var(--color-good-ink)',
+		'var(--color-info-ink)',
+		'var(--color-warn-ink)'
+	].map((color, i) => ({ tag: COLUMN_TAGS[i], color }))
 ]);
 
 /** Paints the editor in the page's colours and fonts, read live from its custom properties. */
