@@ -1687,8 +1687,20 @@ table:
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
   convertedHere: 'Converted here from {source}, not in the data as a column'
-  # Button in the selection bar: copies the selected rows to the clipboard as CSV text.
-  copyCsv: 'Copy as CSV'
+  # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
+  copy: 'Copy'
+  # Tooltip of the Copy button in the selection bar.
+  copyTableTitle: 'Copy as a table: email and documents paste it as one, spreadsheets and plain text get the values (Ctrl+C)'
+  # Button in the selection bar: opens the Copy as menu.
+  copyAsButton: 'Copy as…'
+  # Tooltip of the Copy as… button.
+  copyAsTitle: 'Copy in a format you pick: CSV, Markdown, JSON… (Ctrl+Shift+C)'
+  # Heading of the menu listing the formats to copy the picked cells in.
+  copyAs: 'Copy as'
+  # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
+  copyTable: 'Table'
+  # Item in the Copy as menu: a table in Markdown text.
+  markdownTable: 'Markdown table'
   # Name of a calculated column in a column's menu: how many items the list in each cell holds.
   countOfItems: 'Count of items'
   # Short text of the selection bar's Copy and Download buttons, beside their icons; CSV is the file format.
@@ -1866,7 +1878,7 @@ table:
   pickColumn: 'Pick the “{column}” column'
   # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
-  selectionKeys: '↑↓←→ move · Space selects · Shift extends · drag picks cells · Ctrl+A all · Ctrl+C copies · Enter opens'
+  selectionKeys: '↑↓←→ move · Space selects · Shift extends · drag picks cells · Ctrl+A all · Ctrl+C copies · Enter opens · Ctrl+Shift+C copies as…'
   # Screen-reader name of an item's checkbox.
   selectItem: 'Select item'
   # Tooltip of the grip at the edge of a column's heading.

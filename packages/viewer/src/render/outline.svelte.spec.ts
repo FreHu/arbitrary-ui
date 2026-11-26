@@ -1,3 +1,4 @@
+import { watchCopies } from './clipboard-testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
@@ -249,13 +250,11 @@ describe('Outline', () => {
 		});
 
 		it('copies a line’s path from its menu', async () => {
-			const write = vi
-				.spyOn(navigator.clipboard, 'writeText')
-				.mockResolvedValue(undefined);
+			const copies = watchCopies();
 			rightClick(['orders', 3]);
 			await page.getByRole('menuitem', { name: 'Copy path' }).click();
-			await expect.poll(() => write.mock.calls[0]?.[0]).toBe('$.orders[3]');
-			write.mockRestore();
+			await expect.poll(copies.lastText).toBe('$.orders[3]');
+			copies.restore();
 		});
 
 		it('expands and collapses everything below a line from its menu', async () => {

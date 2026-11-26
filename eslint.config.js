@@ -157,7 +157,7 @@ export default defineConfig(
 						{
 							from: 'file',
 							path: 'packages/viewer/src/render/clipboard.ts',
-							name: ['copyText', 'copyImage']
+							name: ['copyText', 'copyFormats', 'copyImage']
 						}
 					]
 				}

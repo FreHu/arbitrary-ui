@@ -1596,8 +1596,20 @@ table:
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
   convertedHere: 'Конвертовано тут зі стовпця {source}, у даних такого стовпця немає'
-  # Button in the selection bar: copies the selected rows to the clipboard as CSV text.
-  copyCsv: 'Копіювати як CSV'
+  # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
+  copy: 'Копіювати'
+  # Tooltip of the Copy button in the selection bar.
+  copyTableTitle: 'Копіює як таблицю: пошта й документи вставлять її таблицею, електронні таблиці та звичайний текст отримають значення (Ctrl+C)'
+  # Button in the selection bar: opens the Copy as menu.
+  copyAsButton: 'Копіювати як…'
+  # Tooltip of the Copy as… button.
+  copyAsTitle: 'Копіює у вибраному форматі: CSV, Markdown, JSON… (Ctrl+Shift+C)'
+  # Heading of the menu listing the formats to copy the picked cells in.
+  copyAs: 'Копіювати як'
+  # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
+  copyTable: 'Таблиця'
+  # Item in the Copy as menu: a table in Markdown text.
+  markdownTable: 'Таблиця Markdown'
   # Name of a calculated column in a column's menu: how many items the list in each cell holds.
   countOfItems: 'Кількість елементів'
   # Short text of the selection bar's Copy and Download buttons, beside their icons; CSV is the file format.
@@ -1760,7 +1772,7 @@ table:
   pickColumn: 'Вибрати стовпець «{column}»'
   # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
-  selectionKeys: '↑↓←→ переміщення · Space вибирає · Shift розширює · перетягування вибирає клітинки · Ctrl+A усе · Ctrl+C копіює · Enter відкриває'
+  selectionKeys: '↑↓←→ переміщення · Space вибирає · Shift розширює · перетягування вибирає клітинки · Ctrl+A усе · Ctrl+C копіює · Enter відкриває · Ctrl+Shift+C копіює як…'
   # Screen-reader name of an item's checkbox.
   selectItem: 'Вибрати елемент'
   # Tooltip of the grip at the edge of a column's heading.

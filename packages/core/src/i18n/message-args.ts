@@ -734,7 +734,12 @@ export interface MessageArgs {
 	'table.convertedColumn': { column: string | number; currency: string | number };
 	'table.convertedColumnNoCurrency': { column: string | number };
 	'table.convertedHere': { source: string | number };
-	'table.copyCsv': never;
+	'table.copy': never;
+	'table.copyAs': never;
+	'table.copyAsButton': never;
+	'table.copyAsTitle': never;
+	'table.copyTable': never;
+	'table.copyTableTitle': never;
 	'table.countOfItems': never;
 	'table.csv': never;
 	'table.differencesOnly': { n: string | number };
@@ -759,6 +764,7 @@ export interface MessageArgs {
 	'table.itemsPerPage': never;
 	'table.key': never;
 	'table.lastPage': never;
+	'table.markdownTable': never;
 	'table.missingCell': never;
 	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };

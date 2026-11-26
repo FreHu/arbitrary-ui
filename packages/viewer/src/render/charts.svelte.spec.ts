@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { watchCopies } from './clipboard-testing';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
@@ -227,13 +228,11 @@ describe('scatter plot', () => {
 	});
 });
 
-/** Reads what the next copy puts on the clipboard. */
+/** Reads what the next copy puts on the clipboard; the watch ends with the test. */
 const copied = () => {
-	let text = '';
-	navigator.clipboard.writeText = async (t: string) => {
-		text = t;
-	};
-	return () => text;
+	const copies = watchCopies();
+	onTestFinished(() => copies.restore());
+	return () => copies.lastText() ?? '';
 };
 const copyCsv = async (chart: Element) => {
 	rightClick(chart);

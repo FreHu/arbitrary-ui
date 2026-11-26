@@ -12,6 +12,7 @@ import { decks } from '#web/workspace/test-plugin.ts';
 import { EditorView } from '@codemirror/view';
 import Page from './+page.svelte';
 import { deleteAsk } from './ask-delete.svelte';
+import { watchCopies } from '@arbitrary-ui/viewer/render/clipboard-testing';
 import {
 	fromMore,
 	menuLines,
@@ -676,13 +677,11 @@ describe('a folder', { timeout: 60_000 }, () => {
 			'Expand all',
 			'Collapse all'
 		]);
-		const copied = vi
-			.spyOn(navigator.clipboard, 'writeText')
-			.mockResolvedValue();
+		const copied = watchCopies();
 		const asked = vi.spyOn(window, 'prompt');
 		try {
 			await page.getByRole('menuitem', { name: 'Copy path' }).click();
-			expect(copied).toHaveBeenCalledWith('notes');
+			await expect.poll(copied.lastText).toBe('notes');
 
 			asked.mockReturnValueOnce('drafts');
 			rightClick(line('notes')!);
@@ -710,7 +709,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			await page.getByRole('menuitem', { name: 'Open' }).click();
 			await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'plans']);
 		} finally {
-			copied.mockRestore();
+			copied.restore();
 			asked.mockRestore();
 		}
 	});

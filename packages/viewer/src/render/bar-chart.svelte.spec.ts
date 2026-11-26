@@ -1,3 +1,4 @@
+import { watchCopies } from './clipboard-testing';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import type { ComponentProps } from 'svelte';
@@ -102,17 +103,15 @@ describe('bar chart', () => {
 		});
 
 		it('takes the lines along as CSV, a column each after the bars', async () => {
-			let text = '';
-			navigator.clipboard.writeText = async (t: string) => {
-				text = t;
-			};
+			const copies = watchCopies();
 			rightClick(chart());
 			await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
 			await expect
-				.poll(() => text)
+				.poll(copies.lastText)
 				.toBe(
 					'Group,Orders,Target\r\nJul,100,300\r\nAug,200,400\r\nSep,300,100\r\n'
 				);
+			copies.restore();
 		});
 	});
 

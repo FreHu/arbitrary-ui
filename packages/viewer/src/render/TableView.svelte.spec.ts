@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { watchCopies } from './clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
 import { render } from 'vitest-browser-svelte';
@@ -358,15 +359,15 @@ describe('selecting rows', () => {
 		}));
 		const cell = (row: number, key: string) =>
 			bodyRows()[row].querySelector<HTMLElement>(`td[data-key="${key}"]`)!;
-		const copiedOnCtrlC = async () => {
-			const write = vi
-				.spyOn(navigator.clipboard, 'writeText')
-				.mockResolvedValue(undefined);
+		/** Presses Ctrl+C and gives the text it copied. */
+		const copiedOnCtrlC = async () => (await copiesOnCtrlC()).text;
+		/** Presses Ctrl+C and gives what it copied: text, and HTML beside it. */
+		const copiesOnCtrlC = async () => {
+			const copies = watchCopies();
 			await userEvent.keyboard('{Control>}c{/Control}');
-			await expect.poll(() => write.mock.calls.length).toBe(1);
-			const [[text]] = write.mock.calls;
-			write.mockRestore();
-			return text;
+			await expect.poll(() => copies.copies.length).toBe(1);
+			copies.restore();
+			return copies.copies[0];
 		};
 
 		const at = (el: Element, type: string) =>
@@ -421,6 +422,42 @@ describe('selecting rows', () => {
 			at(cell(6, 'status'), 'click');
 			await expect.poll(selectedCount).toBe(1);
 			expect(bodyRows()[6].classList).toContain('au-selected');
+		});
+
+		it('Ctrl+C puts an HTML table of the cells as shown beside the TSV; Ctrl+Shift+C asks for a format', async () => {
+			await show([
+				{ city: 'Brno', price: { amount: 1830.91, currency: 'EUR' } },
+				{ city: 'Wien', price: { amount: 2, currency: 'EUR' } }
+			]);
+			table().focus();
+			at(cell(0, 'city'), 'mousedown');
+			at(cell(1, 'price'), 'mouseover');
+			at(cell(1, 'price'), 'mouseup');
+			await expect.poll(blockCells).toBe(4);
+			const { text, html } = await copiesOnCtrlC();
+			// The TSV keeps the data's values, an object as JSON; the HTML, what the cells show.
+			expect(text.split('\n')[1]).toMatch(/^Brno\t\{/);
+			const pasted = new DOMParser().parseFromString(html!, 'text/html');
+			expect(
+				[...pasted.querySelectorAll('tr')].map((r) =>
+					[...r.cells].map((c) => c.textContent)
+				)
+			).toEqual([
+				['City', 'Price'],
+				['Brno', cell(0, 'price').textContent?.trim()],
+				['Wien', cell(1, 'price').textContent?.trim()]
+			]);
+			expect(cell(0, 'price').textContent).toContain('1,830.91');
+
+			const copies = watchCopies();
+			await userEvent.keyboard('{Control>}{Shift>}c{/Shift}{/Control}');
+			await page.getByRole('menuitem', { name: 'Markdown table' }).click();
+			await expect
+				.poll(copies.lastText)
+				.toBe(
+					`| City | Price |\n| --- | ---: |\n| Brno | ${cell(0, 'price').textContent?.trim()} |\n| Wien | ${cell(1, 'price').textContent?.trim()} |\n`
+				);
+			copies.restore();
 		});
 
 		it('a click starts the keyboard’s cell; Shift with the arrows grows the block', async () => {
@@ -486,14 +523,12 @@ describe('selecting rows', () => {
 			amount: (i + 1) * 10
 		}));
 		await show(data);
-		const write = vi
-			.spyOn(navigator.clipboard, 'writeText')
-			.mockResolvedValue(undefined);
+		const copies = watchCopies();
 		const copied = async () => {
-			write.mockClear();
-			await page.getByRole('button', { name: 'Copy as CSV' }).click();
-			await expect.poll(() => write.mock.calls.length).toBe(1);
-			return write.mock.calls[0][0];
+			await page.getByRole('button', { name: 'Copy as…' }).click();
+			await page.getByRole('menuitem', { name: 'CSV' }).click();
+			await expect.poll(() => copies.copies.length).toBe(1);
+			return copies.copies.pop()!.text;
 		};
 		const pick = (column: string, shift = false) =>
 			userEvent.click(
@@ -524,13 +559,11 @@ describe('selecting rows', () => {
 			.toBeChecked();
 		await userEvent.click(bodyRows()[1]);
 		await userEvent.keyboard('{Control>}c{/Control}');
-		await expect
-			.poll(() => write.mock.calls.at(-1)?.[0])
-			.toBe('City\tStatus\nPraha\tshipped\n');
+		await expect.poll(copies.lastText).toBe('City\tStatus\nPraha\tshipped\n');
 
 		await userEvent.keyboard('{Escape}');
 		expect(table().querySelectorAll('.au-picked-column')).toHaveLength(0);
-		write.mockRestore();
+		copies.restore();
 	});
 });
 

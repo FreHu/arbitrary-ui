@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Copied cells paste as a table into email and documents, and Ctrl+Shift+C copies them as CSV, Markdown, JSON or HTML.
 - A grouped table has no Count column: a bar behind each group's items compares their sizes.
 - A column of lists of objects filters by how many items each holds, from one number to another.
 - A column of lists of objects has no strip of shares under its heading.

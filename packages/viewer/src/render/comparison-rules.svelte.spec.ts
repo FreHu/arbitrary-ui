@@ -1,6 +1,7 @@
 // A comparison's rules (the `compare` hints and the Ignore… menu): what always differs leaves the
 // differences that matter.
-import { describe, expect, it, vi } from 'vitest';
+import { watchCopies } from './clipboard-testing';
+import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import first from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.first-call.json?raw';
 import second from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.second-call.json?raw';
@@ -29,17 +30,14 @@ const differing = () =>
 
 /** Opens Copy differences… and picks `item`; what went to the clipboard. */
 async function copied(item: string) {
-	const write = vi
-		.spyOn(navigator.clipboard, 'writeText')
-		.mockResolvedValue(undefined);
+	const copies = watchCopies();
 	await userEvent.click(
 		page.getByRole('button', { name: 'Copy differences…' })
 	);
 	await userEvent.click(page.getByRole('menuitem', { name: item }));
-	await expect.poll(() => write.mock.calls.length).toBe(1);
-	const [[text]] = write.mock.calls;
-	write.mockRestore();
-	return text;
+	await expect.poll(() => copies.copies.length).toBe(1);
+	copies.restore();
+	return copies.lastText()!;
 }
 
 const menu = () => document.querySelector('[role=menu]');

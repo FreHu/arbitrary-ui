@@ -87,7 +87,12 @@
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import type { FieldKind } from './field-kinds';
-	import { copyText } from './clipboard';
+	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
+	import {
+		toHtmlTable,
+		toMarkdownTable,
+		type ShownCell
+	} from '@arbitrary-ui/core/infer/copy-formats';
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
@@ -467,6 +472,8 @@
 		group?: TreeGroup;
 		/** Marks a menu opened from the toolbar's … button: `all` its tools, `code` only the way to code (a small table's). */
 		more?: 'all' | 'code';
+		/** Marks the Copy as… menu: the formats to copy the picked block in. */
+		copyAs?: true;
 	}>();
 	/**
 	 * Lists the … button's menu: what the toolbar has no room for. Picking items, showing the table as
@@ -536,6 +543,7 @@
 		if (menu.group) return groupItems(menu.group);
 		if (menu.columns) return columnList();
 		if (menu.more) return moreItems(menu.more);
+		if (menu.copyAs) return copyAsItems();
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
 		const host = hostRowItems(menu.row);
 		return host.length ? host : buildMenu(menu.column, menu.cell, menu.cells);
@@ -1295,6 +1303,94 @@
 	const pickedCsv = () =>
 		toCsv(pickedColumns.columns, pickedColumns.headers, pickedRows);
 
+	/** Lists the rows a copy takes: the picked ones, else the keyboard's row. */
+	const copyRows = () =>
+		pickedRows.length
+			? pickedRows
+			: [sel.activeRow].filter((r): r is Row => !!r);
+
+	/** Lists the picked rows' cells in the picked columns as they show, for an HTML or Markdown table. */
+	function shownCells(of: Row[]): ShownCell[][] {
+		const { columns } = pickedColumns;
+		const numeric = columns.map((c) => cm.numeric[cm.columns.indexOf(c)]);
+		return of.map((r) =>
+			columns.map((c, i) => ({
+				text: isEmpty(r.cells[c])
+					? ''
+					: cm.formatted(c, r.cells[c], r.cells).text,
+				numeric: !!numeric[i]
+			}))
+		);
+	}
+
+	/**
+	 * Gives what a plain copy of `of` holds: an HTML table of the cells as they show, for apps that
+	 * paste tables, and TSV of the raw values, which spreadsheets and plain text take.
+	 */
+	const copied = (of: Row[]): Copied => ({
+		text: toTsv(pickedColumns.columns, pickedColumns.headers, of),
+		html: toHtmlTable(pickedColumns.headers, shownCells(of))
+	});
+
+	/** Copies the picked block (or the keyboard's row) on Ctrl+C; text selected with the mouse copies as usual. */
+	function onTableCopy(e: ClipboardEvent) {
+		if (getSelection()?.toString()) return;
+		const of = copyRows();
+		if (of.length) fillCopy(e, copied(of));
+	}
+
+	/** Lists the Copy as… menu: the formats to copy the picked block in, each as plain text. */
+	function copyAsItems(): MenuItem[] {
+		const of = copyRows();
+		const { columns, headers } = pickedColumns;
+		const copy = (text: () => string) => () => {
+			copyText(text(), box);
+		};
+		return [
+			{ heading: t('table.copyAs') },
+			{
+				label: t('table.copyTable'),
+				shortcut: 'Ctrl+C',
+				onclick: () => {
+					copyFormats(copied(of), box);
+				}
+			},
+			{ separator: true },
+			{ label: 'CSV', onclick: copy(() => toCsv(columns, headers, of)) },
+			{ label: 'TSV', onclick: copy(() => toTsv(columns, headers, of)) },
+			{
+				label: t('table.markdownTable'),
+				onclick: copy(() => toMarkdownTable(headers, shownCells(of)))
+			},
+			{
+				label: 'JSON',
+				onclick: copy(() =>
+					stringify(
+						of.map((r) =>
+							Object.fromEntries(columns.map((c) => [c, r.cells[c] ?? null]))
+						),
+						2
+					)
+				)
+			},
+			{
+				label: 'HTML',
+				onclick: copy(() => toHtmlTable(headers, shownCells(of)))
+			}
+		];
+	}
+
+	/** Opens Copy as… at the keyboard's cell, else at the top of the table: Ctrl+Shift+C. */
+	function openCopyAs(at?: Element) {
+		const anchor =
+			at
+			?? grid?.querySelector('.au-active-cell')
+			?? grid?.querySelector('.au-active')
+			?? grid;
+		const r = anchor?.getBoundingClientRect();
+		if (r) menu = { x: r.left, y: r.bottom, copyAs: true };
+	}
+
 	const pins = new PinOffsets(
 		() => {
 			void cm.columns;
@@ -1554,15 +1650,13 @@
 				if (c) toggle(row, c);
 				break;
 			}
-			case 'c': {
-				if (!(e.ctrlKey || e.metaKey)) return;
-				// Text picked out with the mouse copies as usual.
-				if (getSelection()?.toString()) return;
-				const of = pickedRows.length ? pickedRows : [row].filter((r) => !!r);
-				if (!of.length) return;
-				copyText(toTsv(pickedColumns.columns, pickedColumns.headers, of), box);
+			case 'c':
+			case 'C':
+				// Ctrl+C itself copies through the copy event (onTableCopy); with Shift, it asks how.
+				if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || !copyRows().length)
+					return;
+				openCopyAs();
 				break;
-			}
 			case 'f':
 				if (e.ctrlKey || e.metaKey || e.altKey) return;
 				searchOpen = true;
@@ -1996,18 +2090,25 @@
 							})}
 						</span>
 					{/if}
-					<!-- The icon says what it does, CSV the format: short enough for a phone's line. -->
+					<!-- Copy as Ctrl+C does; Copy as… for a format of its own. -->
 					<button
 						class="{ICON_BUTTON} csv"
 						disabled={!pickedRows.length}
-						aria-label={t('table.copyCsv')}
-						use:tooltip={t('table.copyCsv')}
+						use:tooltip={t('table.copyTableTitle')}
 						onclick={() => {
-							copyText(pickedCsv(), box);
+							copyFormats(copied(pickedRows), box);
 						}}
 					>
 						<IconCopy aria-hidden="true" />
-						<span>{t('table.csv')}</span>
+						<span>{t('table.copy')}</span>
+					</button>
+					<button
+						class="{ICON_BUTTON} csv"
+						disabled={!pickedRows.length}
+						use:tooltip={t('table.copyAsTitle')}
+						onclick={(e) => openCopyAs(e.currentTarget)}
+					>
+						<span>{t('table.copyAsButton')}</span>
 					</button>
 					<button
 						class="{ICON_BUTTON} csv"
@@ -2063,6 +2164,7 @@
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					tabindex={0}
 					onkeydown={onBoxKey}
+					oncopy={onTableCopy}
 					onmousedown={(e) => sel.startDrag(e)}
 					onmouseover={(e) => sel.dragOver(e)}
 					role={cursorOn ? 'grid' : undefined}

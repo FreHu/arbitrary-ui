@@ -76,7 +76,7 @@ Web media + links:
 Shared UI plumbing:
 
 - popups + menus: `floating.ts` (top layer, sheet on narrow screens, Esc listener), `menu.ts`, `ContextMenu.svelte`, `tooltip.ts`, `toast.ts`, `tab-keys.ts`, `Splitter.svelte`, `drag.ts`.
-- clipboard + files out: `clipboard.ts`, `download.ts`.
+- clipboard + files out: `clipboard.ts` (`copyFormats`: text + HTML in one copy, through the copy command, else the clipboard API; `fillCopy` for a Ctrl+C), `download.ts`. specs watch copies with `clipboard-testing.ts`.
 - icons: `sprite.ts`, `IconSprite.svelte`, `SpriteIcon.svelte`, `FieldIcon.svelte`, `field-kinds.ts`.
 - failure shown in place: `RenderFailed.svelte`.
 - clock for "3 days ago": `clock.svelte.ts`.
@@ -90,7 +90,7 @@ Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styli
 ## Rules here
 
 - viewer imports `core` alone, names no plugin (`eslint.config.js`, `packages/viewer/src/**` block). examples only in specs.
-- `copyText` + `copyImage` from `render/clipboard.ts` = only promise-returning calls lint treats as safe to leave unawaited. other work nobody waits on starts with `render/in-background.ts`, not `void`.
+- `copyText`, `copyFormats` + `copyImage` from `render/clipboard.ts` = only promise-returning calls lint treats as safe to leave unawaited. other work nobody waits on starts with `render/in-background.ts`, not `void`.
 - search, select, schema-check workers run inline -> every host's single-file bundle carries them. `select-work.ts` imports no UI to keep that bundle small.
 - anything added to the page goes through `render/shadow.ts` (viewer may sit in a shadow root). popups use top layer (`floating.ts`).
 - links from user's data never go to app routes - those components disable `svelte/no-navigation-without-resolve` with a comment saying so.

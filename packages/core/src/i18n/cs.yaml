@@ -1593,8 +1593,20 @@ table:
   # Tooltip on a converted column's heading. {source} is the heading of the column it was converted
   # from, e.g. Price.
   convertedHere: 'Převedeno zde ze sloupce {source}, v datech jako sloupec není'
-  # Button in the selection bar: copies the selected rows to the clipboard as CSV text.
-  copyCsv: 'Kopírovat jako CSV'
+  # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
+  copy: 'Kopírovat'
+  # Tooltip of the Copy button in the selection bar.
+  copyTableTitle: 'Zkopíruje jako tabulku: e-mail a dokumenty ji vloží jako tabulku, tabulkové procesory a prostý text dostanou hodnoty (Ctrl+C)'
+  # Button in the selection bar: opens the Copy as menu.
+  copyAsButton: 'Kopírovat jako…'
+  # Tooltip of the Copy as… button.
+  copyAsTitle: 'Zkopíruje ve formátu, který vyberete: CSV, Markdown, JSON… (Ctrl+Shift+C)'
+  # Heading of the menu listing the formats to copy the picked cells in.
+  copyAs: 'Kopírovat jako'
+  # Item in the Copy as menu: a table for email, documents and spreadsheets, as Ctrl+C copies.
+  copyTable: 'Tabulka'
+  # Item in the Copy as menu: a table in Markdown text.
+  markdownTable: 'Tabulka v Markdownu'
   # Name of a calculated column in a column's menu: how many items the list in each cell holds.
   countOfItems: 'Počet položek'
   # Short text of the selection bar's Copy and Download buttons, beside their icons; CSV is the file format.
@@ -1754,7 +1766,7 @@ table:
   pickColumn: 'Vybrat sloupec „{column}“'
   # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
-  selectionKeys: '↑↓←→ pohyb · Mezerník vybere · Shift rozšíří · tažením vyberete buňky · Ctrl+A vše · Ctrl+C zkopíruje · Enter otevře'
+  selectionKeys: '↑↓←→ pohyb · Mezerník vybere · Shift rozšíří · tažením vyberete buňky · Ctrl+A vše · Ctrl+C zkopíruje · Enter otevře · Ctrl+Shift+C kopíruje jako…'
   # Screen-reader name of an item's checkbox.
   selectItem: 'Vybrat položku'
   # Tooltip of the grip at the edge of a column's heading.
