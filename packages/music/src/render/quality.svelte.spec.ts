@@ -90,7 +90,7 @@ describe('the quality check', () => {
 		expect(check.failure).toEqual({ why: 'read', reason: 'NotFoundError' });
 		expect(
 			notCheckedText({ phase: 'failed', failure: check.failure }, 'en')
-		).toBe("Couldn't read it, so it can't be checked: NotFoundError");
+		).toBe("Couldn't read it, so it can't be checked: NotFoundError.");
 		await check.run(
 			() => Promise.resolve(new Uint8Array([1, 2, 3]).buffer),
 			320

@@ -213,7 +213,7 @@ describe('combineFiles', () => {
 			folders: ['{ "status": { "sk": "Stav" } }']
 		});
 	});
-	it('in a comparison, a file’s own labels word its part: paths under its key, field names where it has them', () => {
+	it('in a comparison, a file’s own labels label its part: paths under its key, field names where it has them', () => {
 		const files = [
 			{ name: 'labels.json', text: '{ "status": { "en": "Status" } }' },
 			{ name: 'orders.json', text: '[{ "status": "paid", "id": 1 }]' },

@@ -128,7 +128,7 @@ export function apiResponsesCompared() {
 /**
  * Generates a shop's orders and the invoices made from them, sharing their fields' names, worded in English,
  * Czech and Slovak by one labels.json for the folder, over the examples' shared one (customer,
- * status, amount…); orders.labels.json words the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
+ * status, amount…); orders.labels.json labels the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
  */
 export function ordersAndInvoices() {
 	const r = random(66);

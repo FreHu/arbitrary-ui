@@ -9,10 +9,10 @@ common:
   copy: 'Copy'
   # A toast when something the reader did failed and nothing else said so. {reason} is the
   # browser's message, in English.
-  failed: "That didn't work: {reason}. The browser's console has the details"
+  failed: "That didn't work: {reason}. The browser's console has the details."
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
-  copyFailed: "Couldn't copy: the browser blocked the clipboard. Click into the page and try again"
+  copyFailed: "Couldn't copy: the browser blocked the clipboard. Click into the page and try again."
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(empty)'
@@ -96,11 +96,11 @@ app:
   # Link at the end of that strip, a few seconds in: shows the page without waiting further.
   restoringSkip: 'Skip'
   # Tooltip of restoringSkip.
-  restoringSkipTitle: 'Show the page now; what is still being listed joins it when it’s ready'
+  restoringSkipTitle: 'Show the page now; what is still being listed joins it when it’s ready.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; in the Hints tab it names this value.
   cursorPathTitle: 'Where the cursor is in the data. Click to copy; the Hints tab uses it to name this value.'
-  # Tooltip on the same place in a markdown document, where it names the heading the cursor is
+  # Tooltip on the same place in a Markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
   cursorSectionTitle: 'Where the cursor is in the document: {path}. Click to copy; the Hints tab uses it to name this part.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
@@ -111,50 +111,50 @@ app:
   # Warning banner: the open file was deleted, moved or rotated away while open. {name} is its name.
   goneFromDisk: '“{name}” is no longer on disk: what shows is its text as last read.'
   # Warning banner: reading the open file again failed, and keeps failing. {reason} is the browser's own words.
-  rereadFailed: "Couldn't read “{name}” again: {reason}"
+  rereadFailed: "Couldn't read “{name}” again: {reason}."
   # Warning banner after a click on a file or folder opened here before, whose disk isn't there:
   # an unplugged drive, or it was moved or deleted. {kind} is folder or file.
   openedGone: "{kind, select, folder {The folder “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} file {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} other {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.}}"
   # The same, when reading it failed another way. {reason} is the browser's own words.
-  openedUnreadable: "{kind, select, folder {Couldn't open the folder “{name}”: {reason}} file {Couldn't open the file “{name}”: {reason}} other {Couldn't open the file “{name}”: {reason}}}"
+  openedUnreadable: "{kind, select, folder {Couldn't open the folder “{name}”: {reason}.} file {Couldn't open the file “{name}”: {reason}.} other {Couldn't open the file “{name}”: {reason}.}}"
   # The same, when the reader didn't let the browser read it. Clicking it asks again.
   openedNotAllowed: '{kind, select, folder {The browser may not read the folder “{name}”: click it again to be asked.} file {The browser may not read the file “{name}”: click it again to be asked.} other {The browser may not read the file “{name}”: click it again to be asked.}}'
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
-  linkReconnect: 'The link opens {file} in “{folder}”: the browser asks before the page reads that folder again'
+  linkReconnect: 'The link opens {file} in “{folder}”: the browser asks before the page reads that folder again.'
   # Button in the linkReconnect banner: asks the browser for permission to read the folder.
   linkReconnectButton: 'Reconnect'
   # Warning banner: a link names a file in a folder this browser hasn't opened. Followed by the
   # button linkOpenFolder.
-  linkUnknownFolder: "The link opens {file} in a folder called “{folder}”, which isn't open here. Open that folder to show the file"
+  linkUnknownFolder: "The link opens {file} in a folder called “{folder}”, which isn't open here. Open that folder to show the file."
   # Button in the linkUnknownFolder banner: opens a folder picker.
   linkOpenFolder: 'Open folder…'
   # Warning banner: a link names a file the folder doesn't hold (moved, renamed or deleted).
-  linkMissing: 'The link opens {file} in “{folder}”, which has no such file'
+  linkMissing: 'The link opens {file} in “{folder}”, which has no such file.'
   # Warning banner: a link names a file in a folder, in a browser that can't open folders.
-  linkUnsupported: 'The link opens {file} in the folder “{folder}”: opening a folder needs Chrome or Edge on a computer'
+  linkUnsupported: 'The link opens {file} in the folder “{folder}”: opening a folder needs Chrome or Edge on a computer.'
   # Brief message after folders were dropped in a browser that can only read them: their files
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
-  droppedFolderOnce: '{names}: opened once. Keeping a folder listed and saving to its files need Chrome or Edge on a computer'
+  droppedFolderOnce: '{names}: opened once. Keeping a folder listed and saving to its files need Chrome or Edge on a computer.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.
   dateStyle: 'Date style'
   # Tooltip on the date style dropdown.
-  dateStyleTitle: 'Columns with their own date style keep it'
+  dateStyleTitle: 'Columns with their own date style keep it.'
   # Button that closes the freeze warning banner.
   dismiss: 'Dismiss'
   # Strip above the preview when the reader sorted, filtered, added totals or hid columns in a way
   # the hints don't say yet.
-  viewNotInHints: "What you changed in the tables isn't in the hints yet"
+  viewNotInHints: "What you changed in the tables isn't in the hints yet."
   # Button in that strip: writes them into the hints.
   saveView: 'Save to hints'
   # Tooltip of saveView.
-  saveViewTitle: 'Writes them into the hints, so the file opens this way here, after a reload and in exports'
+  saveViewTitle: 'Writes them into the hints, so the file opens this way here, after a reload and in exports.'
   # Tooltip of saveView while the hints text isn't valid JSON, so nothing can be written into it.
-  saveViewInvalid: "The hints aren't valid JSON; fix them first"
+  saveViewInvalid: "The hints aren't valid JSON; fix them first."
   # Button in that strip: undoes them. 'Discard' is a verb.
   discardView: 'Discard'
   # Tooltip of discardView.
@@ -162,25 +162,25 @@ app:
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Tooltip of saveViewAlways.
-  saveViewAlwaysTitle: 'From now on what you change in a table goes into the hints at once, for every file; the settings turn this off'
+  saveViewAlwaysTitle: 'From now on what you change in a table goes into the hints at once, for every file; the settings turn this off.'
   # Checkbox in the settings: the same choice, to turn on or off.
   saveViewSetting: 'Auto-save layout changes to hints'
   # Tooltip on that checkbox.
-  saveViewSettingTitle: "What you change in a table goes into its file's hints at once; off, it waits for “Save to hints”"
+  saveViewSettingTitle: "What you change in a table goes into its file's hints at once; off, it waits for “Save to hints”."
   # Strip above an example whose hints were changed in this browser: by clicks in its tables or in
   # the Hints tab. The changes are kept and come back when the example is opened again.
   exampleChanged: 'This example is modified'
   # Button in that strip: puts the example's own hints back.
   resetExample: 'Reset to original'
   # Tooltip of resetExample: what is lost.
-  resetExampleTitle: "Puts back the example's own hints; what you changed goes"
+  resetExampleTitle: "Puts back the example's own hints; what you changed goes."
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
   # language, time zone, date style, headings).
   displaySettingsTitle: 'Light or dark, theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
-  dropFiles: 'Drop files or folders to open them · several files are combined for comparison'
+  dropFiles: 'Drop files or folders to open them · several files are combined for comparison.'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Editors'
   # Placeholder in the empty preview. An example is one of the sample documents on the home page.
@@ -191,7 +191,7 @@ app:
   # document as a standalone page.
   exportPage: 'Export'
   # Tooltip on the Export button.
-  exportPageTitle: 'Save as one HTML page that shows this document as it looks here: it sorts, filters and opens items without the app, offline'
+  exportPageTitle: 'Save as one HTML page that shows this document as it looks here: it sorts, filters and opens items without the app, offline.'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Export as…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -243,7 +243,7 @@ app:
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Show it in the editor'
   # When the data couldn't be checked against the new schema; the reason is the validator's, in English.
-  schemaUnchecked: "Couldn't check the data against it: {reason}"
+  schemaUnchecked: "Couldn't check the data against it: {reason}."
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
@@ -255,11 +255,11 @@ app:
   # Option in the fonts dropdown: the fonts installed on the reader's device.
   fontsSystem: 'System fonts'
   # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
-  fontsTitle: 'System fonts use the fonts on your device; exported pages then carry no fonts, so they are smaller'
+  fontsTitle: 'System fonts use the fonts on your device; exported pages then carry no fonts, so they are smaller.'
   # Label above the dropdown in the display settings that picks how large the text is.
   textSize: 'Text size'
   # Tooltip on that dropdown.
-  textSizeTitle: 'Everything in the preview grows or shrinks with it, the tables and charts too'
+  textSizeTitle: 'Everything in the preview grows or shrinks with it, the tables and charts too.'
   # Options in that dropdown, smallest to largest.
   textSizeSmall: 'Small'
   textSizeDefault: 'Default'
@@ -269,8 +269,12 @@ app:
   format: 'Format'
   # Tooltip on the Format button.
   formatTitle: "Tidy the indentation and spacing of the current tab's text"
+  # Toggle button above the Hints tab's editor: shows or hides the reference of every hint option
+  # beside it. A noun.
   hintReference: 'Reference'
+  # Tooltip of that button: what the reference shows.
   hintReferenceTitle: 'What the option under the cursor does, and each of its values; elsewhere, every option'
+  # Screen-reader name of the pane the Reference button opens.
   hintReferencePane: 'Hints reference'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
@@ -293,7 +297,7 @@ app:
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Keep mine'
   # Tooltip on the Keep mine button.
-  keepMineTitle: 'Saving overwrites the version on the disk'
+  keepMineTitle: 'Saving overwrites the version on the disk.'
   # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
   # message, in English.
   labelsError: 'Labels ({lang}): {error}'
@@ -308,14 +312,14 @@ app:
   # name "amount".
   labelsSampleLabel: 'Amount'
   # Heading of the read-only list in the Labels tab: fields of the document that a folder's shared
-  # labels.json words. {count} is the number, {n} the same number formatted.
+  # labels.json labels. {count} is the number, {n} the same number formatted.
   sharedLabels: |-
     {count, plural,
-      one {{n} field worded by a shared labels file}
-      other {{n} fields worded by shared labels files}}
+      one {{n} field labeled by a shared labels file}
+      other {{n} fields labeled by shared labels files}}
   # Under that heading: where shared labels come from and how they relate to the file in the editor.
-  sharedLabelsNote: "A folder's labels.json words every file in it and below it. It is edited outside the app; a label in the file being edited wins over it."
-  # In the shared labels list, for a field whose shared file words only its values, not its name.
+  sharedLabelsNote: "A folder's labels.json labels the fields of every file in it and its subfolders. It is edited outside the app; a label in the file being edited wins over it."
+  # In the shared labels list, for a field whose shared file labels only its values, not its name.
   sharedLabelsValues: 'its values'
   # Screen-reader name of the header controls that choose what the two panes show and how they
   # are arranged.
@@ -370,12 +374,13 @@ app:
   resizeResults: 'Resize the list of matches'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: 'Resize editor and preview'
-  # Tooltip on the draggable dividers between panes.
+  # Screen-reader name of the draggable divider between the Hints tab's editor and its reference.
   resizeReference: 'Resize the hints reference'
+  # Tooltip on the draggable dividers between panes.
   resizeSplitTitle: 'Drag to resize, double-click to reset'
   # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
   # a side (left, right, top or bottom), from one above the other to side by side and back.
-  dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side'
+  dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Save'
   # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
@@ -390,20 +395,20 @@ app:
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Saved'
   # Tooltip on the disabled Saved button.
-  savedTitle: 'The data matches its file'
+  savedTitle: 'The data matches its file.'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Write the data to its file (Ctrl+S)'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
-  skippedFile: "Skipped {name}: couldn't read it ({error})"
+  skippedFile: "Skipped {name}: couldn't read it ({error})."
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
-  exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again"
+  exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again."
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open raw" names the extension's button.
-  handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here"
+  handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here."
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # picture): they open as what their bytes are. {names} is the file names, listed.
-  misnamed: "{names}: not what the name says. Opened as what the file's contents are; renaming it fixes the name"
+  misnamed: "{names}: not what the name says. Opened as what the file's contents are; renaming it fixes the name."
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -471,13 +476,12 @@ chart:
   # -1 and 1 with two decimals, e.g. 0.87.
   correlation: 'correlation {r}'
   # Caption above a graph of nodes joined by links. {nodeCount} and {edgeCount} are raw numbers for
-  # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
-  # (then they are called links, otherwise edges). {colored} is yes when nodes are colored by a
+  # plurals, {nodes} and {edges} the same formatted. {colored} is yes when nodes are colored by a
   # column named {group}. Example: 24 nodes · 31 links · colored by Team.
-  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {weighted, select, yes {{edgeCount, plural, one {{edges} link} other {{edges} links}}} no {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}} other {{edgeCount, plural, one {{edges} edge} other {{edges} edges}}}}{colored, select, yes { · colored by {group}} no {} other {}}'
+  graphSummary: '{nodeCount, plural, one {{nodes} node} other {{nodes} nodes}} · {edgeCount, plural, one {{edges} link} other {{edges} links}}{colored, select, yes { · colored by {group}} no {} other {}}'
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
-  graphTooLarge: 'No positions in the data, and more than {n} nodes to lay out here.'
+  graphTooLarge: "Too many nodes to arrange here (over {n}), and the data doesn't say where they go."
   # Screen-reader description of a heatmap. {title} is its heading, {rows} and {columns} are numbers
   # of cells along each side, {rowLabel} and {columnLabel} name what the rows and columns stand for,
   # e.g. Orders: 7 Weekday by 24 Hour.
@@ -536,12 +540,12 @@ chart:
   csvTo: 'To'
   csvTotal: 'Total'
   csvUpperQuartile: 'Upper quartile'
-  # Line in a network chart's right-click menu: where its dots go (chart.layoutOf).
+  # Line in a network chart's right-click menu: where its nodes go (chart.layoutOf).
   graphLayout: 'Layout'
   # Line in a chart's right-click menu: the chart as a picture, copied or downloaded.
   image: 'Image'
-  # A choice on a network chart's Layout line. {layout} is data (where the data puts each dot), tree,
-  # force (linked dots pulled together) or layered (each link pointing down a layer).
+  # A choice on a network chart's Layout line. {layout} is data (where the data puts each node), tree,
+  # force (linked nodes pulled together) or layered (each link pointing down a layer).
   layoutOf: |-
     {layout, select,
       data {As placed}
@@ -552,11 +556,11 @@ chart:
   # Tooltip on a choice on the Layout line (chart.layoutOf): what that layout does.
   layoutTitle: |-
     {layout, select,
-      data {Where the data puts each dot}
+      data {Where the data puts each node}
       tree {Each child below its parent}
       layered {Each link pointing down, from what comes first to what follows}
-      force {Linked dots pulled together, all pushed apart}
-      other {Linked dots pulled together, all pushed apart}}
+      force {Linked nodes pulled together, all pushed apart}
+      other {Linked nodes pulled together, all pushed apart}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
   scatterAgainst: 'Vertical axis'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
@@ -606,7 +610,7 @@ compare:
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Ignore…'
   # Tooltip on the 'Ignore…' button.
-  ignoreTitle: "Differences that don't count, such as letter case or the order of lists; Save to hints keeps them for these files"
+  ignoreTitle: "Differences that don't count, such as letter case or the order of lists; Save to hints keeps them for these files."
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Differences to ignore'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -665,11 +669,11 @@ diff:
     {count, plural,
       one {{n} removed}
       other {{n} removed}}
-  # Summary count of rows identical in both files. {n} is the formatted number, e.g. 85 the same.
+  # Summary count of rows identical in both files. {n} is the formatted number, e.g. 85 unchanged.
   count.same: |-
     {count, plural,
-      one {{n} the same}
-      other {{n} the same}}
+      one {{n} unchanged}
+      other {{n} unchanged}}
   # Label of a drop-down: the column used to pair items from the two files.
   matchedBy: 'Items matched by'
   # Message shown when the two files have no differing rows.
@@ -677,7 +681,7 @@ diff:
   # Status label of a row that exists only in the first file.
   removed: 'removed'
   # Status label of a row identical in both files.
-  same: 'same'
+  same: 'unchanged'
   # Checkbox label: also list rows that did not change.
   showSame: 'Show unchanged items'
   # Column heading of the column holding each row's status (added, removed, changed, same).
@@ -691,17 +695,17 @@ diff:
 editor:
   # Problem marked on a key written more than once in one object. {key} is the key, quoted; {count}
   # is how many times it is written (2 or more), {n} the same number formatted.
-  duplicateKey: '{key} is written {count, plural, one {{n} time} other {{n} times}} in this object; only this last one is shown'
+  duplicateKey: '{key} is written {count, plural, one {{n} time} other {{n} times}} in this object; only this last one is shown.'
   # Problem marked on a line of a CSV file: a quote opened in a cell there is never closed, and the
   # row is shown as written.
-  strayQuote: 'A quote opened in a cell on this line is never closed; the row is shown as written'
+  strayQuote: 'A quote opened in a cell on this line is never closed; the row is shown as written.'
   # The same, where everything after the quote ends up in that one cell.
-  unclosedQuote: 'A quote opened in a cell on this line is never closed; everything after it in the file is in that one cell'
+  unclosedQuote: 'A quote opened in a cell on this line is never closed; everything after it in the file is in that one cell.'
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
-  longRow: "This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header; those past the last column aren't shown, and the rest may be in the wrong columns"
+  longRow: "This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header; those past the last column aren't shown, and the rest may be in the wrong columns."
   # Marked on the first row after the header row written again, as when two exports are joined.
-  repeatedHeader: 'The header is written again before this row, as when two files are joined; the rows from here are part of the same table'
+  repeatedHeader: 'The header is written again before this row, as when two files are joined; the rows from here are part of the same table.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
   # {kind} is the kind, e.g. "Date and time"; {value} the value as shown, e.g. 25 Nov 2024, 14:00.
   readAs: '{kind} · {value}'
@@ -727,7 +731,7 @@ encoding:
   likely: 'Likely'
   # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
   # as Ã© instead of é.
-  sampleTitle: "The first line with letters beyond ASCII, as read: if it's garbled, pick another encoding"
+  sampleTitle: "The first line with letters beyond ASCII, as read: if it's garbled, pick another encoding."
   # Shown after saving a file that was not UTF-8, when the edited text has a character its encoding
   # cannot hold. {file} is a file name, e.g. orders.csv; {encoding} an encoding name, e.g.
   # windows-1250; {char} the character, {code} its Unicode code point, e.g. U+0159. UTF-8 stays.
@@ -753,8 +757,8 @@ extension:
   # read. {n} is the count, formatted.
   missed: |-
     {count, plural,
-      one {Loaded {n} JSON response before this panel opened}
-      other {Loaded {n} JSON responses before this panel opened}}
+      one {Loaded {n} JSON response before this panel opened.}
+      other {Loaded {n} JSON responses before this panel opened.}}
   # Side panel note in place of that one when some responses weren't captured while it watched:
   # too large, or read by the page as bytes. {n} is the count, formatted.
   notCaptured: |-
@@ -767,7 +771,7 @@ extension:
   missedNotText: 'read by the page as bytes'
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Reload to capture'
-  reloadToCaptureTitle: 'Reload the page: the panel reads what it loads from the start'
+  reloadToCaptureTitle: 'Reload the page: the panel reads what it loads from the start.'
   # Empty state of the side panel: the current page has loaded no JSON yet.
   noCaptures: 'No JSON responses on this page yet.'
   # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
@@ -871,7 +875,7 @@ filter:
   # null or "").
   emptyOnly: 'Empty only'
   # Tooltip of the "" entry under "Empty only": cells whose field holds a text with nothing in it.
-  emptyStringTitle: 'The field holds a text with nothing in it'
+  emptyStringTitle: 'The field holds a text with nothing in it.'
   # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
   exactMatch: 'Exact match'
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
@@ -895,7 +899,7 @@ filter:
   # — in the table).
   missing: 'missing'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'The item has no such field; the table shows —'
+  missingTitle: 'The item has no such field; the table shows —.'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: '{count, plural, other {{n} more; search to find them.}}'
@@ -908,7 +912,7 @@ filter:
   # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
   notEmptyOnly: 'Not empty only'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
-  nullTitle: 'The field is there, set to null'
+  nullTitle: 'The field is there, set to null.'
   # Link beside a value in the filter popup's list: unticks every other value, keeping only this one.
   # Lower case: it reads after the value, as "paid · only".
   only: 'only'
@@ -976,6 +980,7 @@ group:
   groupDatesBy: 'Group dates by'
   # Label before a drop-down that picks the column the table is grouped by.
   groupedBy: 'Grouped by'
+  # Choice in the chart picker of a table grouped by date: a line chart over time.
   line: 'Line'
   # Measure name in a chart picker for a money column whose amounts are in several currencies.
   # {measure} is the column name, e.g. Revenue (mixed currencies).
@@ -989,6 +994,7 @@ group:
   # Legend entry or pie slice that merges all remaining groups of a chart. {count} is the number of
   # groups merged, e.g. Other (7).
   other: 'Other ({count})'
+  # Choice in the chart picker of a grouped table: a pie chart, each group a slice.
   pie: 'Pie'
   # Chart choice beside Pie: each group as a rectangle sized by its share, every group shown.
   treemap: 'Treemap'
@@ -1012,36 +1018,36 @@ group:
 hints:
   # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
   # "label" and "values" are keys users type and stay untranslated.
-  errorBadLabel: '"{pattern}": expected a label, or ''{'' "label", "values" ''}'' with text values'
+  errorBadLabel: '"{pattern}": expected a label, or ''{'' "label", "values" ''}'' with text values.'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
-  errorEntryNotObject: '"{pattern}": expected an object'
+  errorEntryNotObject: '"{pattern}": expected an object.'
   # Hints error: labels must be a JSON object whose keys are field names or paths.
-  errorLabelsNotObject: 'Labels must be an object keyed by field name or path'
+  errorLabelsNotObject: 'Labels must be an object keyed by field name or path.'
   # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
   # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
-  errorLabelsByLanguage: '"{pattern}": expected its wording by language, as ''{'' "en": "…", "cs": "…" ''}'''
+  errorLabelsByLanguage: '"{pattern}": expected its wording by language, as ''{'' "en": "…", "cs": "…" ''}''.'
   # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
   # literal; "label" and "values" are keys users type and stay untranslated.
-  errorBadLabelIn: '"{pattern}" in "{lang}": expected a label, or ''{'' "label", "values" ''}'' with text values'
-  # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
+  errorBadLabelIn: '"{pattern}" in "{lang}": expected a label, or ''{'' "label", "values" ''}'' with text values.'
+  # Labels error, in a folder's labels.json, which labels every file in the folder: its keys are field
   # names. {pattern} is a path. labels.json is a file name; keep it.
-  errorLabelsFieldName: '"{pattern}": a folder''s labels.json is keyed by field name, not by path'
+  errorLabelsFieldName: '"{pattern}": a folder''s labels.json is keyed by field name, not by path.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
-  errorNotObject: 'Hints must be an object keyed by field name or path'
+  errorNotObject: 'Hints must be an object keyed by field name or path.'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
   # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
-  errorRootOnly: '"{pattern}".{hint}: only on "$", the whole document'
+  errorRootOnly: '"{pattern}".{hint}: only on "$", the whole document.'
   # Hints error: the select hint on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
-  errorSelect: '"$".select: not a JSONPath query: {message} (character {at})'
+  errorSelect: '"$".select: not a JSONPath query: {message} (character {at}).'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
   # user typed. Option names stay untranslated.
-  errorUnknownHint: '"{pattern}": unknown hint "{hint}"'
+  errorUnknownHint: '"{pattern}": unknown hint "{hint}".'
   # Hints error. {pattern} is a field name or path, {hint} an option name such as currency, {value}
   # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
-  errorUnsupportedValue: '"{pattern}".{hint}: unsupported value {value}'
+  errorUnsupportedValue: '"{pattern}".{hint}: unsupported value {value}.'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
@@ -1187,6 +1193,7 @@ menu:
   selectTitle: 'Checkboxes, and arrow keys to move between items'
   # Item in the column menu: shows every hidden column again. Disabled when none is hidden.
   showAllColumns: 'Show all columns'
+  # Item in a table toolbar's … menu: shows the table's items as the file's text instead of a table.
   showAsCode: 'Show as code'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Sort'
@@ -1241,68 +1248,68 @@ schemaUnchecked:
 # it may hold). Each says what the schema expects there. {limit} and {step} are numbers.
 schemaError:
   # The value matches none of the alternatives the schema lists for it.
-  anyOf: 'Matches none of the forms the schema allows here'
+  anyOf: 'Matches none of the forms the schema allows here.'
   # {allowed} lists the allowed values, e.g. “P” or “S”.
-  enum: 'The schema allows only {allowed} here'
-  exclusiveMaximum: 'The schema expects less than {limit, number}'
-  exclusiveMinimum: 'The schema expects more than {limit, number}'
+  enum: 'The schema allows only {allowed} here.'
+  exclusiveMaximum: 'The schema expects less than {limit, number}.'
+  exclusiveMinimum: 'The schema expects more than {limit, number}.'
   # {format} is the format's name in the schema, e.g. date-time or email.
-  format: 'The schema expects “{format}” here'
+  format: 'The schema expects “{format}” here.'
   maxItems: |-
     The schema allows at most {count, plural,
       one {# item}
-      other {# items}}
+      other {# items}}.
   maxLength: |-
     The schema allows at most {count, plural,
       one {# character}
-      other {# characters}}
+      other {# characters}}.
   maxProperties: |-
     The schema allows at most {count, plural,
       one {# field}
-      other {# fields}}
-  maximum: 'The schema expects at most {limit, number}'
+      other {# fields}}.
+  maximum: 'The schema expects at most {limit, number}.'
   minItems: |-
     The schema expects at least {count, plural,
       one {# item}
-      other {# items}}
+      other {# items}}.
   minLength: |-
     The schema expects at least {count, plural,
       one {# character}
-      other {# characters}}
+      other {# characters}}.
   minProperties: |-
     The schema expects at least {count, plural,
       one {# field}
-      other {# fields}}
-  minimum: 'The schema expects at least {limit, number}'
+      other {# fields}}.
+  minimum: 'The schema expects at least {limit, number}.'
   # One line of the tooltip on a table's header: a column the schema requires that rows leave
   # out, so it has no cells to flag. {column} is its name, quoted, e.g. “id”.
   missingColumn: |-
     {column} is missing from {count, plural,
       one {# item}
-      other {# items}}: the schema requires it
+      other {# items}}: the schema requires it.
   # Tooltip on an object's title, or a line above its fields, when it leaves out fields the
   # schema requires. {fields} lists them, quoted, e.g. “id” and “status”.
   missingFields: |-
     Missing {fields}: the schema requires {count, plural,
       one {it}
-      other {them}}
-  multipleOf: 'The schema expects a multiple of {step, number}'
+      other {them}}.
+  multipleOf: 'The schema expects a multiple of {step, number}.'
   # A field the schema doesn't list, where it allows no others.
-  noField: 'The schema has no field by this name here'
+  noField: 'The schema has no field by this name here.'
   # The schema's "not": the value matches what the schema rules out.
-  not: 'The schema rules this value out'
+  not: 'The schema rules this value out.'
   # The value matches none, or more than one, of alternatives of which it must match exactly one.
-  oneOf: 'Should match exactly one of the forms the schema allows here'
+  oneOf: 'Should match exactly one of the forms the schema allows here.'
   # Any other rule. {keyword} is the rule's name in the schema, e.g. dependentRequired.
-  other: 'Breaks the schema’s “{keyword}” rule'
+  other: 'Breaks the schema’s “{keyword}” rule.'
   # {pattern} is a regular expression, shown as written.
-  pattern: 'Doesn’t match the pattern the schema gives: {pattern}'
+  pattern: 'Doesn’t match the pattern the schema gives: {pattern}.'
   # One allowed value in the list of {allowed}, quoted.
   quoted: '“{value}”'
   # A field the data leaves out though the schema requires it; shown where it would be.
-  required: 'Missing: the schema requires it'
+  required: 'Missing: the schema requires it.'
   # {expected} and {actual} are kinds of value, e.g. The schema expects a number here, not text.
-  type: 'The schema expects {expected} here, not {actual}'
+  type: 'The schema expects {expected} here, not {actual}.'
   # Kinds of value, as {expected} and {actual} name them.
   typeArray: 'a list'
   typeBoolean: 'true or false'
@@ -1311,7 +1318,7 @@ schemaError:
   typeNumber: 'a number'
   typeObject: 'an object'
   typeString: 'text'
-  uniqueItems: 'The schema expects every item to be different'
+  uniqueItems: 'The schema expects every item to be different.'
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
 outline:
@@ -1354,7 +1361,7 @@ find:
   # Button beside the search box while it is still searching.
   stop: 'Stop'
   # Tooltip of stop.
-  stopTitle: 'Stops the search; the matches found so far stay'
+  stopTitle: 'Stops the search; the matches found so far stay.'
   # Beside the search box once the reader stopped it: the matches found until then.
   stopped: '{count, plural, one {{n} match} other {{n} matches}} · stopped'
   # Beside the search box when nothing matches.
@@ -1362,13 +1369,13 @@ find:
   # Beside the search box: how many values and field names match, e.g. 120 matches.
   count: '{count, plural, one {{n} match} other {{n} matches}}'
   # Under the list of matches when there are more than it holds: the first {listed} of {n}.
-  listed: 'The first {listed} of {n} are listed'
+  listed: 'The first {listed} of {n} are listed.'
   # Beside the search box: the match in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} of {n}'
   # Below the search box when the regular expression doesn't parse.
-  invalid: 'Not a regular expression: check its brackets and backslashes'
+  invalid: 'Not a regular expression: check its brackets and backslashes.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
-  slow: 'Stopped: the pattern took too long on one value. Make it narrower, e.g. without a repeat inside a repeat like (a+)+'
+  slow: 'Stopped: the pattern took too long on one value. Make it narrower, e.g. without a repeat inside a repeat like (a+)+.'
   # A position in a list, in the path above a value found: #3 is the third item.
   item: '#{n}'
   # The path above a value found when the document is that one value.
@@ -1441,7 +1448,7 @@ structure:
   # The list when no name matches what was typed.
   goToNone: 'No name matches'
   # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
-  goToMore: '{count, plural, one {{n} more; type to narrow the list} other {{n} more; type to narrow the list}}'
+  goToMore: '{count, plural, one {{n} more; type to narrow the list.} other {{n} more; type to narrow the list.}}'
   # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
   modes: 'Diagram'
   # Button: draws the structure, one box per kind of object.
@@ -1451,25 +1458,25 @@ structure:
   # Button: draws the data itself, one box per object; references lead where they point.
   modeData: 'Data'
   # Tooltip on it.
-  modeDataTitle: 'One box for each object, opened one at a time; a reference leads to what it points to'
+  modeDataTitle: 'One box for each object, opened one at a time; a reference leads to what it points to.'
   # Beside the diagram's buttons when a long list was read only in part: its figures come from its first {n} items
   readInPart: '{count, plural, one {From the first item} other {From the first {n} items}}'
   # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
-  readInPartTitle: '{count, plural, one {Lists are read only to their first item: ranges, unique values and how often a field is filled may leave the rest out} other {Lists longer than {n} items are read only that far: ranges, unique values and how often a field is filled may leave the rest out}}'
+  readInPartTitle: '{count, plural, one {Lists are read only to their first item: ranges, unique values and how often a field is filled may leave the rest out.} other {Lists longer than {n} items are read only that far: ranges, unique values and how often a field is filled may leave the rest out.}}'
   # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
   # draws. Its screen-reader name and tooltip; a click lists those places.
-  usedByTitle: '{count, plural, one {{n} place refers to this; pick it to draw it beside this} other {{n} places refer to this; pick one to draw it beside this}}'
+  usedByTitle: '{count, plural, one {{n} place refers to this; pick it to draw it beside this.} other {{n} places refer to this; pick one to draw it beside this.}}'
   # Heading of the menu it opens, listing those places; also the screen-reader name of the count beside each name in Go to…
   usedByHeading: '{count, plural, one {{n} place refers to this} other {{n} places refer to this}}'
   # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
   # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.
   refersTo: '{count, plural, =0 {refers to “{name}”} other {refers to “{name}” and {n} more}}'
   # Tooltip on it: {names} lists every box they point to, comma-separated.
-  refersToTitle: 'Points to {names}; Right goes there, Left comes back'
+  refersToTitle: 'Points to {names}; Right goes there, Left comes back.'
   # The same row where none of its references points into this file.
   refersOutside: 'refers to other files'
   # Tooltip addition: how many of its references point to another file or to a place that is missing.
-  refersOutsideTitle: "{count, plural, one {{n} points to another file or to a place this file doesn't have} other {{n} point to other files or to places this file doesn't have}}"
+  refersOutsideTitle: "{count, plural, one {{n} points to another file or to a place this file doesn't have.} other {{n} point to other files or to places this file doesn't have.}}"
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Search fields and values…'
@@ -1503,39 +1510,39 @@ structure:
   # A row the overlay adds: a field the schema names that no object here has.
   notInData: 'not in the data'
   # Tooltip on that row.
-  notInDataTitle: 'The schema names this field; no object here has it'
+  notInDataTitle: 'The schema names this field; no object here has it.'
   # Beside a field the data has that the schema doesn't name, where the schema names the others.
   unnamed: 'not in the schema'
   # Tooltip on it.
-  unnamedTitle: "The schema doesn't name this field"
+  unnamedTitle: "The schema doesn't name this field."
   # Beside a field whose schema lists the values it may hold: {used} of the {n} allowed appear in the data.
   allowedUsed: '{count, plural, one {{used} of {n} allowed} other {{used} of {n} allowed}}'
   # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
-  allowedTitle: 'Allowed: {allowed}. Not in the data: {unused}'
+  allowedTitle: 'Allowed: {allowed}. Not in the data: {unused}.'
   # The same, where the data holds every allowed value.
-  allowedAllTitle: 'Allowed: {allowed}. The data holds every one'
+  allowedAllTitle: 'Allowed: {allowed}. The data holds every one.'
   # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
   allowedRange: 'of {min} to {max}'
   # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
-  rangeTitle: 'The schema allows {min} to {max}; the data holds {from} to {to}'
+  rangeTitle: 'The schema allows {min} to {max}; the data holds {from} to {to}.'
   # Tooltip on a required field's share of objects, where some lack it.
-  requiredMissing: '{count, plural, one {Required, but {n} object lacks it} other {Required, but {n} objects lack it}}'
+  requiredMissing: '{count, plural, one {Required, but {n} object lacks it.} other {Required, but {n} objects lack it.}}'
   # Tooltip on the count of values at a row or box that break the schema.
-  breaks: '{count, plural, one {{n} value here breaks the schema} other {{n} values here break the schema}}'
+  breaks: '{count, plural, one {{n} value here breaks the schema.} other {{n} values here break the schema.}}'
   # In a box heading, where the schema offers several forms (oneOf): how many of the {n} the data takes.
   kinds: '{count, plural, one {{used} of {n} kind} other {{used} of {n} kinds}}'
   # Tooltip on it: {used} names the forms the data takes, {unused} the others.
-  kindsTitle: 'In the data: {used}. Not in the data: {unused}'
+  kindsTitle: 'In the data: {used}. Not in the data: {unused}.'
   # The same, where the data takes every form.
-  kindsAllTitle: 'In the data: {used}'
+  kindsAllTitle: 'In the data: {used}.'
   # Heading of a faded box beside a box of one form of a oneOf: another form the schema offers there, which no value takes. {name} names it.
   formNotInData: '{name} · not in the data'
   # Tooltip on it.
-  formNotInDataTitle: 'The schema offers this form here; no value takes it'
+  formNotInDataTitle: 'The schema offers this form here; no value takes it.'
   # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
-  chipUnused: 'The schema allows this value; the data doesn’t hold it'
+  chipUnused: 'The schema allows this value; the data doesn’t hold it.'
   # Tooltip on a chip ringed in warning color: a value the data holds that the schema doesn't allow.
-  chipStray: 'The data holds this value; the schema doesn’t allow it'
+  chipStray: 'The data holds this value; the schema doesn’t allow it.'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Zoom in'
   # Screen-reader name of an icon button: makes the drawing smaller.
@@ -1603,7 +1610,7 @@ folders:
   ignoredColumn: 'Ignored'
   # Banner over a folder's table when the browser refused a rename, new file or delete. {reason} is
   # the browser's own message.
-  changeFailed: "Couldn't change the folder on disk: {reason}"
+  changeFailed: "Couldn't change the folder on disk: {reason}."
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Delete…'
   # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
@@ -1618,7 +1625,7 @@ folders:
   # can't have.
   nameInvalid: 'Pick a name without / \ : * ? " < > |'
   # Under the field a name is typed into: a file or folder of that name is already in the folder.
-  nameTaken: '“{name}” is already here: pick another name'
+  nameTaken: '“{name}” is already here: pick another name.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Rename…'
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
@@ -1637,11 +1644,11 @@ folders:
   # more there are, 0 when {names} has them all.
   unlisted: |-
     {count, plural,
-      =0 {Couldn't list {names}: left out}
-      one {Couldn't list {names} and {n} more folder: left out}
-      other {Couldn't list {names} and {n} more folders: left out}}
-  # Banner over a folder's table shown as a tree while the app is still listing every file below
-  # it, what .gitignore names left out. {n} is how many files it has listed so far.
+      =0 {Couldn't list {names}: left out.}
+      one {Couldn't list {names} and {n} more folder: left out.}
+      other {Couldn't list {names} and {n} more folders: left out.}}
+  # Banner over a folder's table shown as a tree while the app is still listing the files in all its
+  # subfolders, leaving out what .gitignore names. {n} is how many files it has listed so far.
   walking: '{count, plural, =0 {Listing the files in every folder below…} other {Listing the files in every folder below: {n} so far…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'New file…'
@@ -1664,7 +1671,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in} failed {Can't be read} reconnect {Click to let the page read it again} other {Click to let the page read it again}}"
+  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in.} failed {Can't be read.} reconnect {Click to let the page read it again.} other {Click to let the page read it again.}}"
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Delete from disk?'
   # Button in that dialog: deletes them. A verb.
@@ -1709,7 +1716,7 @@ table:
   # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
   copy: 'Copy'
   # Tooltip of the Copy button in the selection bar.
-  copyTableTitle: 'Copy as a table: email and documents paste it as one, spreadsheets and plain text get the values (Ctrl+C)'
+  copyTableTitle: 'Copy as a table: email and documents paste it as one, spreadsheets and plain text get the values (Ctrl+C).'
   # Button in the selection bar: opens the Copy as menu.
   copyAsButton: 'Copy as…'
   # Tooltip of the Copy as… button.
@@ -1732,6 +1739,8 @@ table:
   distributionMixed: 'Distribution of {column} (mixed currencies)'
   # Button in the selection bar: leaves selection mode.
   doneSelecting: 'Done'
+  # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
+  # as a CSV file. CSV is the file format.
   downloadCsv: 'Download CSV'
   # Name of a calculated column in a column's menu: the span (first to last) of a field across the
   # list in each cell. {field} is a field name, e.g. date.
@@ -1742,6 +1751,7 @@ table:
   # Tooltip of the funnel icon in a column heading while it is filtered. {filter} is a short
   # description, e.g. Prague or Brno.
   filteredBy: 'Filtered: {filter}'
+  # Screen-reader name and tooltip of the pager button that shows the table's first page.
   firstPage: 'First page'
   # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
   flat: 'Flat'
@@ -1766,12 +1776,13 @@ table:
   groupMissing: '{n} missing'
   # Column heading for the names (keys) of an object's entries, next to the Value column.
   key: 'Key'
+  # Screen-reader name and tooltip of the pager button that shows the table's last page.
   lastPage: 'Last page'
   # Name, for screen readers, of the icon in a cell of a translation table where a value does not
   # exist (the cell is tinted).
   missingCell: 'missing'
   # Tooltip of that icon: why the cell is tinted.
-  missingCellTitle: 'The others have this entry; this one doesn’t'
+  missingCellTitle: 'The others have this entry; this one doesn’t.'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Missing only ({n})'
@@ -1786,12 +1797,13 @@ table:
       other {{n} values aren't numbers and are left out.}}
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
-  totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}'
+  totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}.'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'mixed'
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
   # currencies.
-  sortedByCurrency: "Sorted by currency, then by amount: amounts in different currencies don't compare"
+  sortedByCurrency: "Sorted by currency, then by amount: amounts in different currencies don't compare."
+  # Screen-reader name and tooltip of the pager button that shows the next page.
   nextPage: 'Next page'
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.
@@ -1803,7 +1815,7 @@ table:
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Clear filters'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
-  sortsTies: 'Orders the rows that the columns sorted before it leave tied'
+  sortsTies: 'Orders the rows that the columns sorted before it leave tied.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nothing missing'
   # Column heading in a translation table, after the key: what explains each key, taken from the
@@ -1812,6 +1824,7 @@ table:
   # Tooltip of a pager button while keyboard selection is on. {action} is the button's name, {key} a
   # key name, e.g. First page (Home).
   pageButtonKey: '{action} ({key})'
+  # Screen-reader name and tooltip of the pager button that shows the previous page.
   previousPage: 'Previous page'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
@@ -1853,7 +1866,7 @@ table:
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Cards per row'
-  cardsPerRowTitle: 'Cards side by side; a narrow pane fits fewer'
+  cardsPerRowTitle: 'Cards side by side; a narrow pane fits fewer.'
   # Item in the menu a right-click on a group line of a table shown as a tree opens: opens that
   # group and every group below it.
   expandAll: 'Expand all'
@@ -1869,7 +1882,7 @@ table:
   collapseAllTitle: 'Close every group of the tree'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
-  printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page"
+  printedColumns: "Columns on paper: {shown} of {total}; the rest don't fit across the page."
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} of {total}'
   # Search result count while a big table is still being searched: {matched} rows found so far
@@ -1998,12 +2011,23 @@ value:
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'No unit given: seconds, milliseconds, minutes? A "sourceUnit" hint shows it as a duration'
-  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? A "sourceUnit" hint of fraction or percent says which'
-  zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" hint names the zone it was written in'
-  clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written'
-  bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" hint of bps, kbps or Mbps says which'
-  dateUnitUnclear: 'Not a moment the date hint can read: seconds or milliseconds since 1970 (1973 to 2096). A "sourceUnit" hint, or a key ending in micros or nanos, names the unit'
+  durationUnitUnclear: 'No unit given: seconds, milliseconds, minutes? A "sourceUnit" hint shows it as a duration.'
+  # Tooltip on a number under a key that names a percentage, and on the mark on its column's heading:
+  # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the hint's name, and fraction
+  # and percent its values: they stay as is.
+  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? A "sourceUnit" hint of fraction or percent says which.'
+  # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
+  # "sourceZone" is the hint's name and stays as is.
+  zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" hint names the zone it was written in.'
+  # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
+  # heading: it could be hours and minutes or minutes and seconds.
+  clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written.'
+  # Tooltip on a number under a key that names a bitrate, and on the mark on its column's heading:
+  # the data doesn't say its unit. "sourceUnit" is the hint's name; bps, kbps and Mbps its values.
+  bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" hint of bps, kbps or Mbps says which.'
+  # Tooltip on a number a date hint can't read as a moment, and on the mark on its column's heading.
+  # "sourceUnit" is the hint's name; micros and nanos are key endings, all stay as is.
+  dateUnitUnclear: 'Not a moment the date hint can read: seconds or milliseconds since 1970 (1973 to 2096). A "sourceUnit" hint, or a key ending in micros or nanos, names the unit.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
@@ -2015,22 +2039,22 @@ value:
   # The same summary, when the JSON was encoded as base64. base64 and JSON stay as is.
   cutBase64JsonBadge: 'base64 JSON, cut short'
   # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
-  cutValue: 'The JSON was cut here: this value may be incomplete'
+  cutValue: 'The JSON was cut here: this value may be incomplete.'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
-  base64CutShort: 'Only the start of this base64 JSON is here: whatever produced the value cut off the rest'
+  base64CutShort: 'Only the start of this base64 JSON is here: whatever produced the value cut off the rest.'
   # Tooltip on a "base64 JSON" badge, in code or over a value shown decoded; a click shows the base64. base64 stays as is.
-  decodedInCode: 'Decoded so you can read it: the file has it as base64. Click to show it as written'
+  decodedInCode: 'Decoded so you can read it: the file has it as base64. Click to show it as written.'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
   encodedJwt: 'JWT'
   # Tooltip of a toggle that removes the item numbers from a list. A verb.
   hidePositions: 'Hide positions'
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
-  imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. Opens in your browser: {url}'
+  imageNotLoaded: 'An image online, not loaded: opening a file fetches nothing from the internet. A click opens {url} in your browser.'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'An image on the web, not loaded. To show such images here, turn on “Load media from URLs in opened files” in the settings. Opens in your browser: {url}'
+  imageNotLoadedSetting: 'An image on the web, not loaded. To show such images here, turn on “Load media from URLs in opened files” in the settings. A click opens {url} in your browser.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'A JSON string, shown as written'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
@@ -2043,17 +2067,17 @@ value:
   keyColumn: 'Key: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
-  localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it"
+  localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it."
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
-  localUnreadable: "Couldn't read {path}: {reason}"
+  localUnreadable: "Couldn't read {path}: {reason}."
   # In place of an image a markdown text names by a path that isn't in the opened folder.
   # {name} is its alt text, else its path.
   markdownImageMissing: 'Missing image: {name}'
   # The same for an image that is there but couldn't be read.
   markdownImageUnreadable: "Couldn't read image: {name}"
   # Title of a callout box in Markdown text (`> [!WARNING]`, GitHub's alerts and Obsidian's
-  # callouts) when its author gave none. {kind} is its type; each line words one.
+  # callouts) when its author gave none. {kind} is its type; each line names one.
   markdownCallout: |-
     {kind, select,
       abstract {Abstract}
@@ -2151,16 +2175,16 @@ value:
   # "invoice_fdp.exe".
   hiddenDirection: '{name} ({code}): invisible, it reverses the text after it, so elsewhere what shows may not be what is written. Here the text shows as written.'
   # A character that takes no space, such as a zero-width space.
-  hiddenInvisible: '{name} ({code}): an invisible character'
+  hiddenInvisible: '{name} ({code}): an invisible character.'
   # A space other than the ordinary one, such as a no-break space.
-  hiddenSpace: "{name} ({code}): a space that isn't the ordinary one"
+  hiddenSpace: "{name} ({code}): a space that isn't the ordinary one."
   # A control character, such as escape or null.
-  hiddenControl: "{name} ({code}): a control character, which text doesn't normally hold"
+  hiddenControl: "{name} ({code}): a control character, which text doesn't normally hold."
   # Characters from Unicode's tag block, which spell ASCII text nothing shows. {text} is that text.
-  hiddenTag: 'Text hidden in invisible tag characters: “{text}”'
+  hiddenTag: 'Text hidden in invisible tag characters: “{text}”.'
   # A letter from another script inside a word, which looks like one of the word's own letters (a
   # Cyrillic "а" in "paypal"). {script} is the letter's script, {among} the word's.
-  lookalike: "{script, select, cyrillic {Cyrillic} greek {Greek} latin {Latin} other {Latin}} letter {code} among {among, select, cyrillic {Cyrillic} greek {Greek} latin {Latin} other {Latin}} letters: it looks the same but isn't"
+  lookalike: "{script, select, cyrillic {Cyrillic} greek {Greek} latin {Latin} other {Latin}} letter {code} among {among, select, cyrillic {Cyrillic} greek {Greek} latin {Latin} other {Latin}} letters: it looks the same but isn't."
   # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
   # Lowercase on purpose.
   moreChars: |-
@@ -2170,16 +2194,16 @@ value:
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… {n} more'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
-  allFieldsHidden: '{count, plural, one {Its only field is hidden} other {All {n} of its fields are hidden}}'
+  allFieldsHidden: '{count, plural, one {Its only field is hidden.} other {All {n} of its fields are hidden.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Nested {depth}+ levels deep · show'
   # Tooltip on a value shown as it is in the data because showing it properly failed. {reason} is the
   # error, in English as the browser gives it.
-  renderFailed: "Couldn't show this value, so it's as the data has it: {reason}"
+  renderFailed: "Couldn't show this value, so it's as the data has it: {reason}."
   'no': 'No'
-  # Summary line of a collapsible section listing a graph's raw data: nodes (points) and edges
-  # (links between them).
-  nodesAndEdges: 'Nodes and edges'
+  # Summary line of a collapsible section listing a graph's raw data: nodes (points) and links
+  # between them.
+  nodesAndLinks: 'Nodes and links'
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · open on a map'
@@ -2222,10 +2246,12 @@ value:
   # {last}, {min}, {max} are formatted values, e.g. $12.50.
   sparkline: '{count, plural, one {# value} other {# values}} from {first} to {last}, between {min} and {max}'
   'yes': 'Yes'
+  # Tooltip on an ETag, a value a server sends to tell versions of a record apart. ETag stays as is.
+  versionTag: 'Version tag (ETag): it changes whenever this record does, so the server can tell whether a copy is still current.'
+  # The same for a weak ETag (W/"…"), which changes only when the content's meaning does.
+  versionTagWeak: 'Weak version tag (ETag): it changes when the content of this record does, not on every byte, so the server can tell whether a copy is still current.'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
-  versionTag: 'Version tag (ETag): it changes whenever this record does, so the server can tell whether a copy is still current'
-  versionTagWeak: 'Weak version tag (ETag): it changes when the content of this record does, not on every byte, so the server can tell whether a copy is still current'
   zoneNow: '{offset} · {time} there now'
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: 'Week {week}, {year}'
@@ -2238,15 +2264,15 @@ variants:
   # Name of a form the schema gives no name to. {n} is its position, e.g. Form 2.
   form: 'Form {n, number}'
   # Tooltip on a tab the value doesn't take, when the schema lists no fields for it.
-  otherForm: 'Another form the schema allows here; this value doesn’t take it'
+  otherForm: 'Another form the schema allows here; this value doesn’t take it.'
   # Tooltip on a tab the value doesn't take. {fields} lists the fields that form has, e.g. IBAN and
   # account holder.
-  otherFormFields: 'Another form the schema allows here, with {fields}; this value doesn’t take it'
+  otherFormFields: 'Another form the schema allows here, with {fields}; this value doesn’t take it.'
   # Shown under the tabs when the value takes none of the forms.
-  none: 'Matches none of these forms, so none is open'
+  none: 'Matches none of these forms, so none is open.'
   # Shown under the tabs when the value fits several forms. {forms} lists them, each quoted, e.g.
   # “Card” and “PayPal”.
-  several: 'Fits {forms} at once, so none is open: the schema allows exactly one'
+  several: 'Fits {forms} at once, so none is open: the schema allows exactly one.'
 
 # Short descriptions of how a response or file was wrapped, and why a file can't be combined or
 # shown as a table.
@@ -2257,7 +2283,7 @@ wire:
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'in HTTP chunks'
   # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'markdown opens on its own, not in a comparison'
+  markdownAlone: 'Markdown opens on its own, not in a comparison.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'size-prefixed chunks'
@@ -2299,7 +2325,7 @@ changelog:
   # The same, when changes came since the reader last looked.
   openNew: "What's new in version {version}: changes since your last visit"
   # Tooltip on that button.
-  openTitle: 'Version {version}. See what changed'
+  openTitle: 'Version {version}. See what changed.'
   # Title of the dialog that lists the changes.
   title: "What's new"
   # Badge on a change that came since the reader last looked.
@@ -2329,7 +2355,7 @@ document:
   # In that list when no heading holds the words typed.
   noHeadingMatches: 'No heading matches'
   # In the outline pane for a markdown document without headings.
-  noHeadings: 'This document has no headings'
+  noHeadings: 'This document has no headings.'
   # Warning above the document: the file writes the same key more than once in one object (JSON or
   # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
   # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
@@ -2392,7 +2418,7 @@ document:
   csvAsTextNoRows: 'Shown as text, not as a table: there are no rows under a header of two fields or more.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
-  markdownAsText: 'Shown as text: laying out this markdown takes too long, and would freeze the page.'
+  markdownAsText: 'Shown as text: laying out this Markdown takes too long, and would freeze the page.'
   # Warning above a file shown as its plain text: the parser gave up on it, as an alias bomb or
   # nesting thousands of levels deep makes it do.
   tooComplex: 'Shown as text: this file is too complex to show as data.'
@@ -2407,24 +2433,24 @@ document:
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
   # opened. {file} is the path as the link writes it (`nowhere.md`, `../docs/setup.md`).
-  missing: "“{file}” isn't in the opened folder"
+  missing: "“{file}” isn't in the opened folder."
   # The same, when the folder holds no file of that name in the link's letter case and several in
   # others (`README.md` and `readme.md`): a button follows for each, which opens it.
   several: "“{file}” isn't in the opened folder; these are, in other letter case:"
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Create it'
   # In place of that message when making the file failed.
-  createFailed: "Couldn't create the file"
+  createFailed: "Couldn't create the file."
   # Under a link whose path climbs out of the opened folder with `..`.
-  outside: '“{file}” lies outside the opened folder, and only what is in it opens'
+  outside: '“{file}” lies outside the opened folder, and only what is in it opens.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
-  noFolder: '“{file}” opens from a folder: open the folder this file is in'
+  noFolder: '“{file}” opens from a folder: open the folder this file is in.'
   # Under a link to a folder, where folders don't open (the web app).
-  folder: "“{file}” is a folder, and folders don't open here"
+  folder: "“{file}” is a folder, and folders don't open here."
   # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
-  notShown: "“{file}” isn't data or markdown, so it doesn't open here"
+  notShown: "“{file}” isn't data or Markdown, so it doesn't open here."
   # Under a link to a file that is there but couldn't be opened.
-  failed: "Couldn't open “{file}”"
+  failed: "Couldn't open “{file}”."
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part
   # of the link after # (`install`).
-  noHeading: 'No heading “{heading}” in this file'
+  noHeading: 'No heading “{heading}” in this file.'

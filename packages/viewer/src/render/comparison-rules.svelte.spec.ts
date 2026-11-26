@@ -179,7 +179,7 @@ describe('comparison rules', () => {
 				})
 			)
 		);
-		await expect.poll(() => text()).toContain('1 changed · 1 the same');
+		await expect.poll(() => text()).toContain('1 changed · 1 unchanged');
 		expect(text()).toContain('Synced At (not compared)');
 	});
 });

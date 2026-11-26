@@ -250,8 +250,8 @@ describe('exportFile', () => {
 		});
 		const { doc, warnings } = await exportFile(path, o());
 		expect(warnings).toEqual([
-			'$[1].id: The schema expects a whole number here, not text',
-			'$[2].id: Missing: the schema requires it'
+			'$[1].id: The schema expects a whole number here, not text.',
+			'$[2].id: Missing: the schema requires it.'
 		]);
 		expect(doc.schema).toContain('"required"');
 	});

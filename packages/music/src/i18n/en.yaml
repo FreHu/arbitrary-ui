@@ -17,7 +17,7 @@ music:
   # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'Full screen'
-  fullScreenTitle: 'Fill the screen with the picture, the lyrics sung over it; Esc restores it'
+  fullScreenTitle: 'Fill the screen with the picture, the lyrics sung over it; Esc restores it.'
   exitFullScreen: 'Exit full screen'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
@@ -40,10 +40,10 @@ music:
   # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: "{caption} · couldn't play"
   # Tooltip on that caption. {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
-  couldNotPlayTitle: "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format"
+  couldNotPlayTitle: "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format."
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform'
+  linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform.'
   # Name of the play button while audio plays. A verb.
   pause: 'Pause'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
@@ -54,7 +54,7 @@ music:
   # Name of an icon-only button. A verb: plays the notes of a piano roll.
   playNotes: 'Play the notes'
   # Tooltip on the Play the notes button. A synth is a simple software instrument.
-  playNotesTitle: 'Plays the notes on a simple synth'
+  playNotesTitle: 'Plays the notes on a simple synth.'
   # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
   seek: 'Seek'
   # Label of a chart that shows which frequencies sound over time. A noun.
@@ -90,7 +90,7 @@ music:
     previousTitle: 'Back to the start of the song; at its start, to the one before'
     next: 'Next song'
     stop: 'Stop'
-    stopTitle: 'Stops the songs and closes the player'
+    stopTitle: 'Stops the songs and closes the player.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Position in the song'
     # After the song's title when its file couldn't be read or played.
@@ -99,14 +99,14 @@ music:
   fence:
     # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
     # as a list, e.g. https://example.com/a.mp3 and notes.txt.
-    skipped: 'Not played: {lines}. A music block plays only sound files in the opened folder, by their path'
+    skipped: 'Not played: {lines}. A music block plays only sound files in the opened folder, by their path.'
   # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
   # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:
     # Over the picture, followed by the graphics driver's error message (stays in English).
     compile: "{name} didn't compile:"
-    lost: '{name} stopped: the graphics card gave up on it, as it took too long to draw. Pick another picture'
-    unavailable: "{name} can't be drawn: the browser has no graphics card to draw it with"
+    lost: '{name} stopped: the graphics card gave up on it, as it took too long to draw. Pick another picture.'
+    unavailable: "{name} can't be drawn: the browser has no graphics card to draw it with."
     # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
     # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} fps · {width} × {height}'
@@ -124,11 +124,11 @@ music:
     # Button under a song's player. A verb.
     check: 'Check quality'
     # Its tooltip.
-    checkTitle: 'Tells whether the file is the quality it claims: where its sound stops, and whether it was made from a lossy copy. Reads and decodes the whole file, which takes a few seconds'
+    checkTitle: 'Tells whether the file is the quality it claims: where its sound stops, and whether it was made from a lossy copy. Reads and decodes the whole file, which takes a few seconds.'
     # Button over a list of songs.
     checkAll: "Check the songs' quality"
     # Its tooltip.
-    checkAllTitle: 'Checks the songs one after another, and lists what each turned out to be'
+    checkAllTitle: 'Checks the songs one after another, and lists what each turned out to be.'
     # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
     checking: 'Checking {n} of {total}…'
     # Shown while the check reads the file.
@@ -141,15 +141,15 @@ music:
     cancel: 'Cancel'
     # The check can't run: the file decoded would need more memory than the device can spare.
     # {size} is that much, e.g. 1.4 GB.
-    tooLong: 'Too long to check here: decoding it would take {size} of memory'
-    failed: "Couldn't decode it here, so it can't be checked"
+    tooLong: 'Too long to check here: decoding it would take {size} of memory.'
+    failed: "Couldn't decode it here, so it can't be checked."
     # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
     # browser's, in English.
-    readFailed: "Couldn't read it, so it can't be checked: {reason}"
+    readFailed: "Couldn't read it, so it can't be checked: {reason}."
     # The analysis stopped before it was through (its worker was lost).
-    stopped: 'The check stopped before it was through: check it again'
+    stopped: 'The check stopped before it was through: check it again.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
-    link: "A sound on the web isn't checked: only one in the data or the opened folder is"
+    link: "A sound on the web isn't checked: only one in the data or the opened folder is."
     # The verdict, as a badge before the findings.
     good: 'As claimed'
     doubtful: 'Doubtful'

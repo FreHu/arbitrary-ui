@@ -178,7 +178,7 @@ function withViewOf(text: string, generated: string | undefined): string {
 
 /**
  * Builds the labels the files opened together give their document: a folder's `labels.json` among them,
- * and one data file's own, as they are. In a comparison each file's own labels word its part:
+ * and one data file's own, as they are. In a comparison each file's own labels label its part:
  * a path moves under the file's key, a field name becomes the paths it has in that file.
  */
 export function labelsAmong(

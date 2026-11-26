@@ -42,7 +42,7 @@ export interface LoadedExample {
  * language, `name.schema.json` describes
  * it, and the category's other `*.schema.json` files (not examples themselves) are what its `$ref`s
  * may point to. A folder of `.json` files inside a category is one example: they load as if
- * opened together, e.g. side by side, worded by the labels files among them (`labels.json`).
+ * opened together, e.g. side by side, labeled by the labels files among them (`labels.json`).
  * A category's `labels.json` words every example in it, the one beside this file every example,
  * as a folder's words the files below it: the nearest wins, an example's own labels over both.
  * `order.ts` says in what order categories and examples show. `scripts/generate-examples.ts` writes

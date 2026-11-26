@@ -17,7 +17,7 @@ music:
   # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'Celá obrazovka'
-  fullScreenTitle: 'Roztiahnuť obraz na celú obrazovku, s textom piesne; Esc ho vráti'
+  fullScreenTitle: 'Roztiahnuť obraz na celú obrazovku, s textom piesne; Esc ho vráti.'
   exitFullScreen: 'Ukončiť celú obrazovku'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
@@ -37,10 +37,10 @@ music:
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · nie je v otvorenom priečinku'
   couldNotPlay: '{caption} · nepodarilo sa prehrať'
-  couldNotPlayTitle: 'Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať'
+  couldNotPlayTitle: 'Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí'
+  linkTitle: 'Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí.'
   # Name of the play button while audio plays. A verb.
   pause: 'Pozastaviť'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
@@ -51,7 +51,7 @@ music:
   # Name of an icon-only button. A verb: plays the notes of a piano roll.
   playNotes: 'Prehrať noty'
   # Tooltip on the Play the notes button. A synth is a simple software instrument.
-  playNotesTitle: 'Prehrá noty na jednoduchom syntetizátore'
+  playNotesTitle: 'Prehrá noty na jednoduchom syntetizátore.'
   # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
   seek: 'Pretočiť'
   # Label of a chart that shows which frequencies sound over time. A noun.
@@ -83,15 +83,15 @@ music:
     previousTitle: 'Na začiatok skladby; na jej začiatku na predchádzajúcu'
     next: 'Ďalšia skladba'
     stop: 'Zastaviť'
-    stopTitle: 'Zastaví skladby a zavrie prehrávač'
+    stopTitle: 'Zastaví skladby a zavrie prehrávač.'
     position: 'Miesto v skladbe'
     couldNotPlay: 'nedá sa prehrať'
   fence:
-    skipped: 'Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty'
+    skipped: 'Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty.'
   shader:
     compile: '{name} sa nedá preložiť:'
-    lost: '{name} sa zastavil: grafická karta ho vzdala, kreslenie trvalo príliš dlho. Vyberte iný obrázok'
-    unavailable: '{name} sa nedá nakresliť: prehliadač nemá grafickú kartu, ktorou by ho kreslil'
+    lost: '{name} sa zastavil: grafická karta ho vzdala, kreslenie trvalo príliš dlho. Vyberte iný obrázok.'
+    unavailable: '{name} sa nedá nakresliť: prehliadač nemá grafickú kartu, ktorou by ho kreslil.'
     fps: '{fps} sn./s · {width} × {height}'
   folder:
     mode: 'Playlist'
@@ -106,11 +106,11 @@ music:
     # Button under a song's player. A verb.
     check: 'Skontrolovať kvalitu'
     # Its tooltip.
-    checkTitle: 'Zistí, či má súbor kvalitu, ktorú sľubuje: kde končí jeho zvuk a či nevznikol zo stratovej kópie. Načíta a dekóduje celý súbor, čo trvá pár sekúnd'
+    checkTitle: 'Zistí, či má súbor kvalitu, ktorú sľubuje: kde končí jeho zvuk a či nevznikol zo stratovej kópie. Načíta a dekóduje celý súbor, čo trvá pár sekúnd.'
     # Button over a list of songs.
     checkAll: 'Skontrolovať kvalitu skladieb'
     # Its tooltip.
-    checkAllTitle: 'Skontroluje skladby jednu po druhej a vypíše, čím sa ktorá ukázala byť'
+    checkAllTitle: 'Skontroluje skladby jednu po druhej a vypíše, čím sa ktorá ukázala byť.'
     # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
     checking: 'Kontroluje sa {n} z {total}…'
     # Shown while the check reads the file.
@@ -123,11 +123,11 @@ music:
     cancel: 'Zrušiť'
     # The check can't run: the file decoded would need more memory than the device can spare.
     # {size} is that much, e.g. 1.4 GB.
-    tooLong: 'Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte'
-    failed: 'Tu sa nedá dekódovať, takže sa nedá skontrolovať'
-    readFailed: 'Nepodarilo sa ju prečítať, takže ju nemožno skontrolovať: {reason}'
-    stopped: 'Kontrola skončila predčasne: spustite ju znova'
-    link: 'Zvuk na webe sa nekontroluje: iba ten v dátach alebo v otvorenom priečinku'
+    tooLong: 'Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte.'
+    failed: 'Tu sa nedá dekódovať, takže sa nedá skontrolovať.'
+    readFailed: 'Nepodarilo sa ju prečítať, takže ju nemožno skontrolovať: {reason}.'
+    stopped: 'Kontrola skončila predčasne: spustite ju znova.'
+    link: 'Zvuk na webe sa nekontroluje: iba ten v dátach alebo v otvorenom priečinku.'
     # The verdict, as a badge before the findings.
     good: 'Ako sľubuje'
     doubtful: 'Pochybné'

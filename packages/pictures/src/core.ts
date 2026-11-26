@@ -60,7 +60,7 @@ export const picturesCore = {
 			/** Finds the key each row's picture is under. */
 			hinted: (v): string | undefined => pictureColumn(v),
 			description:
-				'thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them',
+				'Thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them',
 			placement: 'instead'
 		}
 	]

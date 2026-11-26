@@ -4,7 +4,7 @@
 	import type { SharedLabel } from '@arbitrary-ui/core/infer/hints';
 
 	/**
-	 * Lists the fields a folder's shared labels.json words, read only, with the file each comes from: the
+	 * Lists the fields a folder's shared labels.json labels, read only, with the file each comes from: the
 	 * Labels tab's editor holds only the data's own file, and these would otherwise show nowhere.
 	 */
 	let {

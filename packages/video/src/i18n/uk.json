@@ -1,11 +1,11 @@
 {
-	"video.player.unreadable": "Не вдалося прочитати це відео з відкритої папки",
-	"video.player.cantPlay": "Браузер не може відтворити це відео",
-	"video.player.cantPlayPicture": "Браузер не може відтворити це відео: зображення у форматі {codec}, який він не декодує",
-	"video.player.noPicture": "Браузер відтворює лише звук цього відео: зображення на цьому комп’ютері він декодувати не може",
+	"video.player.unreadable": "Не вдалося прочитати це відео з відкритої папки.",
+	"video.player.cantPlay": "Браузер не може відтворити це відео.",
+	"video.player.cantPlayPicture": "Браузер не може відтворити це відео: зображення у форматі {codec}, який він не декодує.",
+	"video.player.noPicture": "Браузер відтворює лише звук цього відео: зображення на цьому комп’ютері він декодувати не може.",
 	"video.player.subtitlesLoading": "Завантажуються субтитри…",
 	"video.player.subtitlesReading": "Субтитри шукаються в усьому файлі: {done}",
-	"video.player.subtitlesFailed": "Не вдалося прочитати субтитри в цьому файлі",
+	"video.player.subtitlesFailed": "Не вдалося прочитати субтитри в цьому файлі.",
 	"video.player.subtitleTrack": "Субтитри {n}",
 	"video.player.subtitleTrackNumbered": "{name} ({n})"
 }

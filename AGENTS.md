@@ -171,6 +171,7 @@ Copy, the words themselves:
 - **Name the object only where nothing else does**: icon-only button that can appear several times on a page, named by what makes it unique, title quoted: "Close “Area against price”". Elsewhere generic verb.
 - **Errors say what went wrong + what to do next**: "Skipped orders.csv: couldn't read it". No "please", no exclamation marks, no "successfully".
 - **American spelling** in UI text, docs, comments and names ("color", "center", "analyze"). Third-party names keep theirs (`AnalyserNode`, chardet's `analyse`). Matching keys in other people's data takes both spellings (`colour` and `color`).
+- **Final period** on a full sentence or several: banners, toasts, notes, errors, empty states, a tooltip that explains, the hints schema's descriptions. None on labels, buttons, menu items, headings, chips, placeholders, counts, screen-reader names, a one-phrase tooltip ("Hide this column") or a caption's facet. A translation ends as the English does.
 - **Typography:** sentence case; straight apostrophes; quotation marks as each language prints them (“Other”, „Ostatní“); `…` (one character) ends a label that opens a picker or asks for more; `·` separates facets of a caption ("Piano roll · 12 notes · 0:30").
 - **Each language reads as written in it**, not translated word for word. When Czech says it better, English follows.
 

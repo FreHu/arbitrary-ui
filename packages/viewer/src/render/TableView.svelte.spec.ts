@@ -686,7 +686,7 @@ describe('filters', () => {
 		await page
 			.elementLocator(
 				document.querySelector(
-					'[role=dialog] [data-tooltip="The field holds a text with nothing in it"] input'
+					'[role=dialog] [data-tooltip="The field holds a text with nothing in it."] input'
 				)!
 			)
 			.click();

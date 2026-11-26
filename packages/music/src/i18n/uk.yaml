@@ -17,7 +17,7 @@ music:
   # The icon button over a playing sound's picture that fills the screen with it, and its tooltip;
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'На весь екран'
-  fullScreenTitle: 'Розгорнути зображення на весь екран, із текстом пісні поверх нього; Esc повертає назад'
+  fullScreenTitle: 'Розгорнути зображення на весь екран, із текстом пісні поверх нього; Esc повертає назад.'
   exitFullScreen: 'Вийти з повноекранного режиму'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
@@ -37,10 +37,10 @@ music:
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · немає у відкритій папці'
   couldNotPlay: '{caption} · не вдалося відтворити'
-  couldNotPlayTitle: 'Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку'
+  couldNotPlayTitle: 'Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
-  linkTitle: 'Посилання відтворюється звідти, де розміщене; нічого не завантажується, щоб намалювати форму хвилі'
+  linkTitle: 'Посилання відтворюється звідти, де розміщене; нічого не завантажується, щоб намалювати форму хвилі.'
   # Name of the play button while audio plays. A verb.
   pause: 'Призупинити'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
@@ -51,7 +51,7 @@ music:
   # Name of an icon-only button. A verb: plays the notes of a piano roll.
   playNotes: 'Відтворити ноти'
   # Tooltip on the Play the notes button. A synth is a simple software instrument.
-  playNotesTitle: 'Грає ноти на простому синтезаторі'
+  playNotesTitle: 'Грає ноти на простому синтезаторі.'
   # Screen-reader name of the waveform: clicking it jumps to that moment of the audio. A verb.
   seek: 'Перемотати'
   # Label of a chart that shows which frequencies sound over time. A noun.
@@ -83,15 +83,15 @@ music:
     previousTitle: 'На початок пісні; на її початку — до попередньої'
     next: 'Наступна пісня'
     stop: 'Зупинити'
-    stopTitle: 'Зупиняє пісні й закриває плеєр'
+    stopTitle: 'Зупиняє пісні й закриває плеєр.'
     position: 'Місце в пісні'
     couldNotPlay: 'не вдалося відтворити'
   fence:
-    skipped: 'Не відтворено: {lines}. Музичний блок відтворює лише звукові файли у відкритій папці, за їхнім шляхом'
+    skipped: 'Не відтворено: {lines}. Музичний блок відтворює лише звукові файли у відкритій папці, за їхнім шляхом.'
   shader:
     compile: '{name} не компілюється:'
-    lost: '{name} зупинився: відеокарта відмовилася від нього, бо малювання тривало задовго. Виберіть інше зображення'
-    unavailable: '{name} неможливо намалювати: браузер не має відеокарти, якою б його малював'
+    lost: '{name} зупинився: відеокарта відмовилася від нього, бо малювання тривало задовго. Виберіть інше зображення.'
+    unavailable: '{name} неможливо намалювати: браузер не має відеокарти, якою б його малював.'
     fps: '{fps} кадр./с · {width} × {height}'
   folder:
     mode: 'Playlist'
@@ -106,11 +106,11 @@ music:
     # Button under a song's player. A verb.
     check: 'Перевірити якість'
     # Its tooltip.
-    checkTitle: 'Показує, чи файл має обіцяну якість: де закінчується його звук і чи не зроблений він із копії з втратами. Читає й декодує весь файл, це займає кілька секунд'
+    checkTitle: 'Показує, чи файл має обіцяну якість: де закінчується його звук і чи не зроблений він із копії з втратами. Читає й декодує весь файл, це займає кілька секунд.'
     # Button over a list of songs.
     checkAll: 'Перевірити якість пісень'
     # Its tooltip.
-    checkAllTitle: 'Перевіряє пісні одну за одною, потім показує, чим виявилася кожна'
+    checkAllTitle: 'Перевіряє пісні одну за одною, потім показує, чим виявилася кожна.'
     # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
     checking: 'Перевірка {n} з {total}…'
     # Shown while the check reads the file.
@@ -123,11 +123,11 @@ music:
     cancel: 'Скасувати'
     # The check can't run: the file decoded would need more memory than the device can spare.
     # {size} is that much, e.g. 1.4 GB.
-    tooLong: 'Задовгий, щоб перевірити тут: декодування зайняло б {size} пам’яті'
-    failed: 'Тут його не вдається декодувати, тож перевірити не можна'
-    readFailed: 'Не вдалося прочитати, тож перевірити неможливо: {reason}'
-    stopped: 'Перевірка зупинилася передчасно: запустіть її ще раз'
-    link: 'Звук в інтернеті не перевіряється: лише той, що в даних або у відкритій теці'
+    tooLong: 'Задовгий, щоб перевірити тут: декодування зайняло б {size} пам’яті.'
+    failed: 'Тут його не вдається декодувати, тож перевірити не можна.'
+    readFailed: 'Не вдалося прочитати, тож перевірити неможливо: {reason}.'
+    stopped: 'Перевірка зупинилася передчасно: запустіть її ще раз.'
+    link: 'Звук в інтернеті не перевіряється: лише той, що в даних або у відкритій теці.'
     # The verdict, as a badge before the findings.
     good: 'Як заявлено'
     doubtful: 'Сумнівно'

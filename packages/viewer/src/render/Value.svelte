@@ -196,7 +196,7 @@
 				bind:open={graphData}
 			>
 				<summary class="data-toggle">
-					{t('value.nodesAndEdges')}
+					{t('value.nodesAndLinks')}
 				</summary>
 				{#if graphData}
 					<div class="data">{@render body()}</div>

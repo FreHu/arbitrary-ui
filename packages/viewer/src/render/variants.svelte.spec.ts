@@ -69,7 +69,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			'Charged to a payment card'
 		);
 		expect(bank.getAttribute('aria-description')).toBe(
-			'Another form the schema allows here, with Type, IBAN, and Account holder; this value doesn’t take it'
+			'Another form the schema allows here, with Type, IBAN, and Account holder; this value doesn’t take it.'
 		);
 		// The open tab names the fields below it; a click on another opens nothing.
 		const panel = document.querySelector('[role="tabpanel"]')!;
@@ -111,7 +111,7 @@ describe('the forms a schema’s oneOf allows', () => {
 			.poll(() =>
 				document.querySelector('.au-variant-none')?.textContent?.trim()
 			)
-			.toBe('Matches none of these forms, so none is open');
+			.toBe('Matches none of these forms, so none is open.');
 		expect(tabState().every(([, selected]) => selected === 'false')).toBe(true);
 		expect(document.querySelector('[role="tabpanel"]')).toBeNull();
 
@@ -133,7 +133,7 @@ describe('the forms a schema’s oneOf allows', () => {
 				document.querySelector('.au-variant-none')?.textContent?.trim()
 			)
 			.toBe(
-				'Fits “Has A” and “Has B” at once, so none is open: the schema allows exactly one'
+				'Fits “Has A” and “Has B” at once, so none is open: the schema allows exactly one.'
 			);
 	});
 
@@ -165,7 +165,7 @@ describe('the forms a schema’s oneOf allows', () => {
 					el.textContent?.trim()
 				)
 			)
-			.toEqual(['Matches none of these forms, so none is open']);
+			.toEqual(['Matches none of these forms, so none is open.']);
 	});
 
 	it('in a table, a cell names the form its object takes, unless its summary already does; the tabs show when it opens', async () => {

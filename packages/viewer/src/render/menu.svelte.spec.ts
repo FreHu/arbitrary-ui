@@ -494,7 +494,7 @@ describe('how a column’s values spread', () => {
 		await expect.poll(() => footer()?.dataset.aggregate).toBe('p99');
 		expect(footer()?.textContent?.trim()).toMatch(/—$/);
 		expect(footer()?.dataset.tooltip).toBe(
-			`p99 needs 100 values; there are ${orders.length} here`
+			`p99 needs 100 values; there are ${orders.length} here.`
 		);
 	});
 

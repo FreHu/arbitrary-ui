@@ -5,10 +5,10 @@
 common:
   # Button or submenu that copies something: a value, a captured response, rows. A verb.
   copy: 'Копіювати'
-  failed: 'Не вдалося: {reason}. Подробиці — в консолі браузера'
+  failed: 'Не вдалося: {reason}. Подробиці — в консолі браузера.'
   # Brief message at the bottom of the window when the browser refused a copy to the clipboard:
   # usually because the page wasn't focused (another window or the developer tools were).
-  copyFailed: 'Не вдалося скопіювати: браузер заблокував буфер обміну. Клацніть на сторінці й спробуйте ще раз'
+  copyFailed: 'Не вдалося скопіювати: браузер заблокував буфер обміну. Клацніть на сторінці й спробуйте ще раз.'
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(порожньо)'
@@ -79,7 +79,7 @@ app:
   # Link at the end of that strip, a few seconds in: shows the page without waiting further.
   restoringSkip: 'Пропустити'
   # Tooltip of restoringSkip.
-  restoringSkipTitle: 'Показати сторінку зараз; те, що ще переглядається, додасться, коли буде готове'
+  restoringSkipTitle: 'Показати сторінку зараз; те, що ще переглядається, додасться, коли буде готове.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
   cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; вкладка «Підказки» використає це, щоб назвати це значення.'
@@ -92,45 +92,45 @@ app:
   # Warning banner. Followed by the buttons "Load from disk" and "Keep mine".
   conflict: 'Файл на диску змінився, поки у вас були незбережені зміни.'
   goneFromDisk: '«{name}» більше немає на диску: показано текст, яким він був востаннє прочитаний.'
-  rereadFailed: 'Не вдалося знову прочитати «{name}»: {reason}'
+  rereadFailed: 'Не вдалося знову прочитати «{name}»: {reason}.'
   openedGone: '{kind, select, folder {Папки «{name}» немає там, де вона була: підключіть диск, на якому вона є, або забудьте її з її меню.} file {Файлу «{name}» немає там, де він був: підключіть диск, на якому він є, або забудьте його з його меню.} other {Файлу «{name}» немає там, де він був: підключіть диск, на якому він є, або забудьте його з його меню.}}'
-  openedUnreadable: '{kind, select, folder {Не вдалося відкрити папку «{name}»: {reason}} file {Не вдалося відкрити файл «{name}»: {reason}} other {Не вдалося відкрити файл «{name}»: {reason}}}'
+  openedUnreadable: '{kind, select, folder {Не вдалося відкрити папку «{name}»: {reason}.} file {Не вдалося відкрити файл «{name}»: {reason}.} other {Не вдалося відкрити файл «{name}»: {reason}.}}'
   openedNotAllowed: '{kind, select, folder {Браузер не може читати папку «{name}»: клацніть її ще раз, і він запитає.} file {Браузер не може читати файл «{name}»: клацніть його ще раз, і він запитає.} other {Браузер не може читати файл «{name}»: клацніть його ще раз, і він запитає.}}'
-  linkReconnect: 'Посилання відкриває {file} у теці «{folder}»: браузер питає дозволу, перш ніж сторінка знову прочитає теку'
+  linkReconnect: 'Посилання відкриває {file} у теці «{folder}»: браузер питає дозволу, перш ніж сторінка знову прочитає теку.'
   linkReconnectButton: 'Підключити знову'
-  linkUnknownFolder: 'Посилання відкриває {file} у теці «{folder}», яку тут не відкрито. Відкрийте цю теку, щоб показати файл'
+  linkUnknownFolder: 'Посилання відкриває {file} у теці «{folder}», яку тут не відкрито. Відкрийте цю теку, щоб показати файл.'
   linkOpenFolder: 'Відкрити теку…'
-  linkMissing: 'Посилання відкриває {file} у теці «{folder}», але такого файлу в ній немає'
-  linkUnsupported: 'Посилання відкриває {file} у теці «{folder}»: відкрити теку можна в Chrome або Edge на комп’ютері'
-  droppedFolderOnce: '{names}: відкрито одноразово. Залишати теку в списку й зберігати в її файли можна в Chrome або Edge на комп’ютері'
+  linkMissing: 'Посилання відкриває {file} у теці «{folder}», але такого файлу в ній немає.'
+  linkUnsupported: 'Посилання відкриває {file} у теці «{folder}»: відкрити теку можна в Chrome або Edge на комп’ютері.'
+  droppedFolderOnce: '{names}: відкрито одноразово. Залишати теку в списку й зберігати в її файли можна в Chrome або Edge на комп’ютері.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Копіювати звіт'
   # Label above the dropdown that chooses between exact and relative dates.
   dateStyle: 'Вигляд дат'
   # Tooltip on the date style dropdown.
-  dateStyleTitle: 'Стовпці з власним виглядом дат зберігають його'
+  dateStyleTitle: 'Стовпці з власним виглядом дат зберігають його.'
   # Button that closes the freeze warning banner.
   dismiss: 'Закрити'
-  viewNotInHints: 'Ваших змін у таблицях ще немає в підказках'
+  viewNotInHints: 'Ваших змін у таблицях ще немає в підказках.'
   saveView: 'Зберегти в підказки'
-  saveViewTitle: 'Записує їх у підказки, тож файл відкриватиметься так тут, після перезавантаження і в експортах'
-  saveViewInvalid: 'Підказки не є коректним JSON; спершу виправте їх'
+  saveViewTitle: 'Записує їх у підказки, тож файл відкриватиметься так тут, після перезавантаження і в експортах.'
+  saveViewInvalid: 'Підказки не є коректним JSON; спершу виправте їх.'
   discardView: 'Скасувати'
   discardViewTitle: 'Назад до вигляду, який задають підказки'
   saveViewAlways: 'Зберігати завжди'
-  saveViewAlwaysTitle: 'Відтепер зміни в таблицях одразу записуються в підказки, для всіх файлів; вимкнути це можна в налаштуваннях'
+  saveViewAlwaysTitle: 'Відтепер зміни в таблицях одразу записуються в підказки, для всіх файлів; вимкнути це можна в налаштуваннях.'
   saveViewSetting: 'Автоматично зберігати зміни макета в підказки'
-  saveViewSettingTitle: 'Зміни в таблиці одразу записуються в підказки її файлу; вимкнено — чекають на «Зберегти в підказки»'
+  saveViewSettingTitle: 'Зміни в таблиці одразу записуються в підказки її файлу; вимкнено — чекають на «Зберегти в підказки».'
   exampleChanged: 'Цей приклад змінено'
   resetExample: 'Повернути початковий'
-  resetExampleTitle: 'Повертає прикладу його власні підказки; ваші зміни зникнуть'
+  resetExampleTitle: 'Повертає прикладу його власні підказки; ваші зміни зникнуть.'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
   # language, time zone, date style, headings).
   displaySettingsTitle: 'Режим, тема, шрифт, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
-  dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння'
+  dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння.'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
   editors: 'Редактори'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
@@ -141,7 +141,7 @@ app:
   # document as a standalone page.
   exportPage: 'Експортувати'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут: вона сортує, фільтрує й відкриває елементи без застосунку, офлайн'
+  exportPageTitle: 'Зберегти як одну HTML-сторінку, що показує цей документ таким, яким він виглядає тут: вона сортує, фільтрує й відкриває елементи без застосунку, офлайн.'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Експортувати як…'
   # Export choice: the document as one HTML page that sorts and filters.
@@ -180,7 +180,7 @@ app:
   schemaBreaks: '{count, plural, one {{n} значення схоже на помилку й лишилося поза схемою:} few {{n} значення схожі на помилки й лишилися поза схемою:} many {{n} значень схожі на помилки й лишилися поза схемою:} other {{n} значення схожі на помилки й лишилися поза схемою:}}'
   schemaBreaksMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   schemaBreakTitle: 'Показати в редакторі'
-  schemaUnchecked: 'Не вдалося перевірити дані за нею: {reason}'
+  schemaUnchecked: 'Не вдалося перевірити дані за нею: {reason}.'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   look: 'Тема'
@@ -191,9 +191,9 @@ app:
   # Option in the fonts dropdown: the fonts installed on the reader's device.
   fontsSystem: 'Системний шрифт'
   # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
-  fontsTitle: 'Системний шрифт бере шрифти вашого пристрою; експортовані сторінки тоді не містять шрифтів і тому менші'
+  fontsTitle: 'Системний шрифт бере шрифти вашого пристрою; експортовані сторінки тоді не містять шрифтів і тому менші.'
   textSize: 'Розмір тексту'
-  textSizeTitle: 'З ним більшає чи меншає все в перегляді, і таблиці, і графіки'
+  textSizeTitle: 'З ним більшає чи меншає все в перегляді, і таблиці, і графіки.'
   textSizeSmall: 'Малий'
   textSizeDefault: 'Типовий'
   textSizeLarge: 'Великий'
@@ -226,7 +226,7 @@ app:
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Залишити мою версію'
   # Tooltip on the Keep mine button.
-  keepMineTitle: 'Збереження перезапише версію на диску'
+  keepMineTitle: 'Збереження перезапише версію на диску.'
   # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
   # message, in English.
   labelsError: 'Підписи ({lang}): {error}'
@@ -303,7 +303,7 @@ app:
   # Tooltip on the draggable dividers between panes.
   resizeReference: 'Змінити розмір довідника'
   resizeSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути'
-  dockSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути. Alt+R, а потім стрілки: змінити розмір або перемістити панель убік'
+  dockSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути. Alt+R, а потім стрілки: змінити розмір або перемістити панель убік.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Зберегти'
   # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
@@ -316,20 +316,20 @@ app:
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Збережено'
   # Tooltip on the disabled Saved button.
-  savedTitle: 'Дані збігаються з файлом'
+  savedTitle: 'Дані збігаються з файлом.'
   # Tooltip on the Save button. Ctrl+S is the keyboard shortcut.
   saveTitle: 'Записати дані у файл (Ctrl+S)'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
-  skippedFile: 'Пропущено {name}: не вдалося прочитати ({error})'
+  skippedFile: 'Пропущено {name}: не вдалося прочитати ({error}).'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
-  exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку'
+  exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
   # an older or newer extension. "Open raw" names the extension's button.
-  handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди'
+  handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # picture): they open as what their bytes are. {names} is the file names, listed.
-  misnamed: '{names}: це не те, що каже назва. Відкрито за справжнім вмістом файлу; перейменування виправить назву'
+  misnamed: '{names}: це не те, що каже назва. Відкрито за справжнім вмістом файлу; перейменування виправить назву.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -402,7 +402,7 @@ chart:
   # plurals, {nodes} and {edges} the same formatted. {weighted} is yes when links carry a weight
   # (then they are called links, otherwise edges). {colored} is yes when nodes are colored by a
   # column named {group}. Example: 24 nodes · 31 links · colored by Team.
-  graphSummary: "{nodeCount, plural, one {{nodes} вузол} few {{nodes} вузли} many {{nodes} вузлів} other {{nodes} вузла}} · {weighted, select, yes {{edgeCount, plural, one {{edges} зв'язок} few {{edges} зв'язки} many {{edges} зв'язків} other {{edges} зв'язку}}} no {{edgeCount, plural, one {{edges} ребро} few {{edges} ребра} many {{edges} ребер} other {{edges} ребра}}} other {{edgeCount, plural, one {{edges} ребро} few {{edges} ребра} many {{edges} ребер} other {{edges} ребра}}}}{colored, select, yes { · колір за {group}} no {} other {}}"
+  graphSummary: "{nodeCount, plural, one {{nodes} вузол} few {{nodes} вузли} many {{nodes} вузлів} other {{nodes} вузла}} · {edgeCount, plural, one {{edges} зв'язок} few {{edges} зв'язки} many {{edges} зв'язків} other {{edges} зв'язку}}{colored, select, yes { · колір за {group}} no {} other {}}"
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
   graphTooLarge: 'У даних немає позицій, а вузлів більше ніж {n}, щоб розташувати їх тут.'
@@ -520,7 +520,7 @@ compare:
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Не зважати на…'
   # Tooltip on the 'Ignore…' button.
-  ignoreTitle: 'Відмінності, які не враховуються, як-от регістр літер чи порядок у списках; «Зберегти в підказки» залишить їх для цих файлів'
+  ignoreTitle: 'Відмінності, які не враховуються, як-от регістр літер чи порядок у списках; «Зберегти в підказки» залишить їх для цих файлів.'
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Відмінності, на які не зважати'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -615,17 +615,17 @@ diff:
 editor:
   # Problem marked on a key written more than once in one object. {key} is the key, quoted; {count}
   # is how many times it is written (2 or more), {n} the same number formatted.
-  duplicateKey: '{key} записано в цьому об’єкті {count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}}; показано лише цей, останній'
+  duplicateKey: '{key} записано в цьому об’єкті {count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}}; показано лише цей, останній.'
   # Problem marked on a line of a CSV file: a quote opened in a cell there is never closed, and the
   # row is shown as written.
-  strayQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; рядок показано так, як його записано'
+  strayQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; рядок показано так, як його записано.'
   # The same, where everything after the quote ends up in that one cell.
-  unclosedQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; усе, що далі є у файлі, потрапило в цю одну клітинку'
+  unclosedQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; усе, що далі є у файлі, потрапило в цю одну клітинку.'
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
-  longRow: 'У цьому рядку {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, більше, ніж у заголовку; поля після останнього стовпця не показано, а решта може стояти не в тих стовпцях'
+  longRow: 'У цьому рядку {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, більше, ніж у заголовку; поля після останнього стовпця не показано, а решта може стояти не в тих стовпцях.'
   # Marked on the first row after the header row written again, as when two exports are joined.
-  repeatedHeader: 'Перед цим рядком заголовок записано знову, як буває, коли два файли об’єднано; рядки звідси належать до тієї самої таблиці'
+  repeatedHeader: 'Перед цим рядком заголовок записано знову, як буває, коли два файли об’єднано; рядки звідси належать до тієї самої таблиці.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
   # {kind} is the kind, e.g. "Date and time"; {value} the value as shown, e.g. 25 Nov 2024, 14:00.
   readAs: '{kind} · {value}'
@@ -651,7 +651,7 @@ encoding:
   likely: 'Найвідповідніші'
   # Tooltip on a line of text from the file, shown as decoded. Garbled means wrong characters, such
   # as Ã© instead of é.
-  sampleTitle: 'Перший рядок із літерами поза ASCII, як його прочитано: якщо він спотворений, виберіть інше кодування'
+  sampleTitle: 'Перший рядок із літерами поза ASCII, як його прочитано: якщо він спотворений, виберіть інше кодування.'
   # Shown after saving a file that was not UTF-8, when the edited text has a character its encoding
   # cannot hold. {file} is a file name, e.g. orders.csv; {encoding} an encoding name, e.g.
   # windows-1250; {char} the character, {code} its Unicode code point, e.g. U+0159. UTF-8 stays.
@@ -677,10 +677,10 @@ extension:
   # read. {n} is the count, formatted.
   missed: |-
     {count, plural,
-      one {До відкриття панелі сторінка завантажила {n} відповідь JSON}
-      few {До відкриття панелі сторінка завантажила {n} відповіді JSON}
-      many {До відкриття панелі сторінка завантажила {n} відповідей JSON}
-      other {До відкриття панелі сторінка завантажила {n} відповіді JSON}}
+      one {До відкриття панелі сторінка завантажила {n} відповідь JSON.}
+      few {До відкриття панелі сторінка завантажила {n} відповіді JSON.}
+      many {До відкриття панелі сторінка завантажила {n} відповідей JSON.}
+      other {До відкриття панелі сторінка завантажила {n} відповіді JSON.}}
   notCaptured: |-
     {count, plural,
       one {{n} відповідь JSON не перехоплено}
@@ -692,7 +692,7 @@ extension:
   missedNotText: 'сторінка читає її як байти'
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Перезавантажити й захопити'
-  reloadToCaptureTitle: 'Перезавантажує сторінку: панель захопить усе, що вона завантажить, від початку'
+  reloadToCaptureTitle: 'Перезавантажує сторінку: панель захопить усе, що вона завантажить, від початку.'
   # Empty state of the side panel: the current page has loaded no JSON yet.
   noCaptures: 'На цій сторінці ще немає відповідей JSON.'
   # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
@@ -801,7 +801,7 @@ filter:
   # null or "").
   emptyOnly: 'Лише порожні'
   # Tooltip of the "" entry under "Empty only": cells whose field holds a text with nothing in it.
-  emptyStringTitle: 'Поле містить текст, у якому нічого немає'
+  emptyStringTitle: 'Поле містить текст, у якому нічого немає.'
   # Checkbox in the filter popup: the typed text must equal the whole cell, not just be part of it.
   exactMatch: 'Точний збіг'
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
@@ -824,7 +824,7 @@ filter:
   # — in the table).
   missing: 'бракує'
   # Tooltip of the "missing" entry under "Empty only".
-  missingTitle: 'Елемент не має такого поля; таблиця показує —'
+  missingTitle: 'Елемент не має такого поля; таблиця показує —.'
   # Note under the value list: {n} further values are not listed; the user must search to reach
   # them, e.g. 250 more.
   moreValues: |-
@@ -842,7 +842,7 @@ filter:
   # Checkbox in the filter popup: keep only rows whose cell in this column holds something.
   notEmptyOnly: 'Лише непорожні'
   # Tooltip of the null entry under "Empty only". null stays as written: the table shows it so.
-  nullTitle: 'Поле є, зі значенням null'
+  nullTitle: 'Поле є, зі значенням null.'
   # Link beside a value in the filter popup's list: unticks every other value, keeping only this one.
   # Lower case: it reads after the value, as "paid · only".
   only: 'лише'
@@ -949,36 +949,36 @@ group:
 hints:
   # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
   # "label" and "values" are keys users type and stay untranslated.
-  errorBadLabel: '"{pattern}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями'
+  errorBadLabel: '"{pattern}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями.'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
-  errorEntryNotObject: '"{pattern}": очікується об''єкт'
+  errorEntryNotObject: '"{pattern}": очікується об''єкт.'
   # Hints error: labels must be a JSON object whose keys are field names or paths.
-  errorLabelsNotObject: "Підписи мають бути об'єктом, ключі якого — назви полів або шляхи"
+  errorLabelsNotObject: "Підписи мають бути об'єктом, ключі якого — назви полів або шляхи."
   # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
   # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
-  errorLabelsByLanguage: '"{pattern}": очікується текст за мовами, як ''{'' "en": "…", "cs": "…" ''}'''
+  errorLabelsByLanguage: '"{pattern}": очікується текст за мовами, як ''{'' "en": "…", "cs": "…" ''}''.'
   # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
   # literal; "label" and "values" are keys users type and stay untranslated.
-  errorBadLabelIn: '"{pattern}" для "{lang}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями'
+  errorBadLabelIn: '"{pattern}" для "{lang}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями.'
   # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
   # names. {pattern} is a path. labels.json is a file name; keep it.
-  errorLabelsFieldName: '"{pattern}": ключі labels.json теки — назви полів, а не шляхи'
+  errorLabelsFieldName: '"{pattern}": ключі labels.json теки — назви полів, а не шляхи.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
-  errorNotObject: "Підказки мають бути об'єктом, ключі якого — назви полів або шляхи"
+  errorNotObject: "Підказки мають бути об'єктом, ключі якого — назви полів або шляхи."
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
   # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
-  errorRootOnly: '"{pattern}".{hint}: лише в "$", для всього документа'
+  errorRootOnly: '"{pattern}".{hint}: лише в "$", для всього документа.'
   # Hints error: the select hint on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
-  errorSelect: '"$".select: це не запит JSONPath: {message} (символ {at})'
+  errorSelect: '"$".select: це не запит JSONPath: {message} (символ {at}).'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
   # user typed. Option names stay untranslated.
-  errorUnknownHint: '"{pattern}": невідома підказка "{hint}"'
+  errorUnknownHint: '"{pattern}": невідома підказка "{hint}".'
   # Hints error. {pattern} is a field name or path, {hint} an option name such as currency, {value}
   # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
-  errorUnsupportedValue: '"{pattern}".{hint}: непідтримуване значення {value}'
+  errorUnsupportedValue: '"{pattern}".{hint}: непідтримуване значення {value}.'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
@@ -1158,68 +1158,68 @@ schemaUnchecked:
   lost: 'Не перевірено за схемою: перевірка тут не змогла виконатися. Значення, що її порушують, не позначено.'
 
 schemaError:
-  anyOf: 'Не відповідає жодному з варіантів, які тут дозволяє схема'
-  enum: 'Схема дозволяє тут лише {allowed}'
-  exclusiveMaximum: 'Схема очікує менше ніж {limit, number}'
-  exclusiveMinimum: 'Схема очікує більше ніж {limit, number}'
-  format: 'Схема очікує тут формат «{format}»'
+  anyOf: 'Не відповідає жодному з варіантів, які тут дозволяє схема.'
+  enum: 'Схема дозволяє тут лише {allowed}.'
+  exclusiveMaximum: 'Схема очікує менше ніж {limit, number}.'
+  exclusiveMinimum: 'Схема очікує більше ніж {limit, number}.'
+  format: 'Схема очікує тут формат «{format}».'
   maxItems: |-
     Схема дозволяє щонайбільше {count, plural,
       one {# елемент}
       few {# елементи}
       many {# елементів}
-      other {# елемента}}
+      other {# елемента}}.
   maxLength: |-
     Схема дозволяє щонайбільше {count, plural,
       one {# символ}
       few {# символи}
       many {# символів}
-      other {# символу}}
+      other {# символу}}.
   maxProperties: |-
     Схема дозволяє щонайбільше {count, plural,
       one {# поле}
       few {# поля}
       many {# полів}
-      other {# поля}}
-  maximum: 'Схема очікує щонайбільше {limit, number}'
+      other {# поля}}.
+  maximum: 'Схема очікує щонайбільше {limit, number}.'
   minItems: |-
     Схема очікує щонайменше {count, plural,
       one {# елемент}
       few {# елементи}
       many {# елементів}
-      other {# елемента}}
+      other {# елемента}}.
   minLength: |-
     Схема очікує щонайменше {count, plural,
       one {# символ}
       few {# символи}
       many {# символів}
-      other {# символу}}
+      other {# символу}}.
   minProperties: |-
     Схема очікує щонайменше {count, plural,
       one {# поле}
       few {# поля}
       many {# полів}
-      other {# поля}}
-  minimum: 'Схема очікує щонайменше {limit, number}'
+      other {# поля}}.
+  minimum: 'Схема очікує щонайменше {limit, number}.'
   missingColumn: |-
     {column} бракує в {count, plural,
       one {# елементі}
       few {# елементах}
       many {# елементах}
-      other {# елемента}}: схема його вимагає
+      other {# елемента}}: схема його вимагає.
   missingFields: |-
     Бракує {fields}: схема {count, plural,
       one {його}
-      other {їх}} вимагає
-  multipleOf: 'Схема очікує кратне {step, number}'
-  noField: 'Схема не знає тут поля з такою назвою'
-  not: 'Схема виключає це значення'
-  oneOf: 'Має відповідати рівно одному з варіантів, які тут дозволяє схема'
-  other: 'Порушує правило схеми «{keyword}»'
-  pattern: 'Не відповідає шаблону зі схеми: {pattern}'
+      other {їх}} вимагає.
+  multipleOf: 'Схема очікує кратне {step, number}.'
+  noField: 'Схема не знає тут поля з такою назвою.'
+  not: 'Схема виключає це значення.'
+  oneOf: 'Має відповідати рівно одному з варіантів, які тут дозволяє схема.'
+  other: 'Порушує правило схеми «{keyword}».'
+  pattern: 'Не відповідає шаблону зі схеми: {pattern}.'
   quoted: '«{value}»'
-  required: 'Бракує: схема його вимагає'
-  type: 'Схема очікує тут {expected}, а не {actual}'
+  required: 'Бракує: схема його вимагає.'
+  type: 'Схема очікує тут {expected}, а не {actual}.'
   typeArray: 'список'
   typeBoolean: 'логічне значення'
   typeInteger: 'ціле число'
@@ -1227,7 +1227,7 @@ schemaError:
   typeNumber: 'число'
   typeObject: 'об’єкт'
   typeString: 'текст'
-  uniqueItems: 'Схема очікує, що жоден елемент не повторюється'
+  uniqueItems: 'Схема очікує, що жоден елемент не повторюється.'
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
 outline:
@@ -1268,20 +1268,20 @@ find:
   # Beside the search box while it is still searching: {n} values found so far.
   searching: 'поки що {n}…'
   stop: 'Зупинити'
-  stopTitle: 'Зупиняє пошук; знайдені досі збіги залишаються'
+  stopTitle: 'Зупиняє пошук; знайдені досі збіги залишаються.'
   stopped: '{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}} · зупинено'
   # Beside the search box when no value matches.
   noMatches: 'Нічого не знайдено'
   # Beside the search box: how many values match, e.g. 120 values.
   count: '{count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}'
   # Under the list of matches when there are more than it holds: the first {listed} of {n}.
-  listed: 'У списку перші {listed} з {n}'
+  listed: 'У списку перші {listed} з {n}.'
   # Beside the search box: the value in view is the {at}th of {n}, e.g. 3 of 120.
   matchAt: '{at} з {n}'
   # Below the search box when the regular expression doesn't parse.
-  invalid: 'Це не регулярний вираз: перевірте дужки та зворотні скісні риски'
+  invalid: 'Це не регулярний вираз: перевірте дужки та зворотні скісні риски.'
   # Below the search box when the regular expression ran so long on one value that it was stopped.
-  slow: 'Зупинено: вираз надто довго перевіряв одне значення. Звузьте його, наприклад без повторення всередині повторення, як (a+)+'
+  slow: 'Зупинено: вираз надто довго перевіряв одне значення. Звузьте його, наприклад без повторення всередині повторення, як (a+)+.'
   # A position in a list, in the path above a value found: #3 is the third item.
   item: '№{n}'
   # The path above a value found when the document is that one value.
@@ -1354,7 +1354,7 @@ structure:
   # The list when no name matches what was typed.
   goToNone: 'Жодна назва не підходить'
   # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
-  goToMore: '{count, plural, one {Ще {n}; друкуйте, щоб звузити список} few {Ще {n}; друкуйте, щоб звузити список} other {Ще {n}; друкуйте, щоб звузити список}}'
+  goToMore: '{count, plural, one {Ще {n}; друкуйте, щоб звузити список.} few {Ще {n}; друкуйте, щоб звузити список.} other {Ще {n}; друкуйте, щоб звузити список.}}'
   # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
   modes: 'Діаграма'
   # Button: draws the structure, one box per kind of object.
@@ -1364,25 +1364,25 @@ structure:
   # Button: draws the data itself, one box per object; references lead where they point.
   modeData: 'Дані'
   # Tooltip on it.
-  modeDataTitle: 'Одна рамка для кожного об’єкта, відкривається по одній; посилання веде туди, куди вказує'
+  modeDataTitle: 'Одна рамка для кожного об’єкта, відкривається по одній; посилання веде туди, куди вказує.'
   # Beside the diagram's buttons when a long list was read only in part: its figures come from its first {n} items
   readInPart: '{count, plural, one {З першого елемента} other {З перших {n} елементів}}'
   # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
-  readInPartTitle: '{count, plural, one {Списки читаються лише до першого елемента: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту} other {Списки, довші за {n} елементів, читаються лише до цієї межі: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту}}'
+  readInPartTitle: '{count, plural, one {Списки читаються лише до першого елемента: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту.} other {Списки, довші за {n} елементів, читаються лише до цієї межі: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту.}}'
   # On a box of the data, an arrow and a count: how many places ({n}) refer to the object the box
   # draws. Its screen-reader name and tooltip; a click lists those places.
-  usedByTitle: '{count, plural, one {Сюди посилається {n} місце; вибране з’явиться поруч} few {Сюди посилаються {n} місця; вибране з’явиться поруч} other {Сюди посилаються {n} місць; вибране з’явиться поруч}}'
+  usedByTitle: '{count, plural, one {Сюди посилається {n} місце; вибране з’явиться поруч.} few {Сюди посилаються {n} місця; вибране з’явиться поруч.} other {Сюди посилаються {n} місць; вибране з’явиться поруч.}}'
   # Heading of the menu it opens, listing those places; also the screen-reader name of the count beside each name in Go to…
   usedByHeading: '{count, plural, one {Сюди посилається {n} місце} few {Сюди посилаються {n} місця} other {Сюди посилаються {n} місць}}'
   # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
   # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.
   refersTo: '{count, plural, =0 {посилається на «{name}»} other {посилається на «{name}» і ще {n}}}'
   # Tooltip on it: {names} lists every box they point to, comma-separated.
-  refersToTitle: 'Посилається на {names}; стрілка праворуч переходить туди, ліворуч — назад'
+  refersToTitle: 'Посилається на {names}; стрілка праворуч переходить туди, ліворуч — назад.'
   # The same row where none of its references points into this file.
   refersOutside: 'посилається на інші файли'
   # Tooltip addition: how many of its references point to another file or to a place that is missing.
-  refersOutsideTitle: '{count, plural, one {{n} посилання веде в інший файл або в місце, якого в цьому файлі немає} few {{n} посилання ведуть в інші файли або в місця, яких у цьому файлі немає} other {{n} посилань ведуть в інші файли або в місця, яких у цьому файлі немає}}'
+  refersOutsideTitle: '{count, plural, one {{n} посилання веде в інший файл або в місце, якого в цьому файлі немає.} few {{n} посилання ведуть в інші файли або в місця, яких у цьому файлі немає.} other {{n} посилань ведуть в інші файли або в місця, яких у цьому файлі немає.}}'
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Шукати поля й значення…'
@@ -1413,39 +1413,39 @@ structure:
   # A row the overlay adds: a field the schema names that no object here has.
   notInData: 'немає в даних'
   # Tooltip on that row.
-  notInDataTitle: 'Схема називає це поле, але жоден об’єкт тут його не має'
+  notInDataTitle: 'Схема називає це поле, але жоден об’єкт тут його не має.'
   # Beside a field the data has that the schema doesn't name, where the schema names the others.
   unnamed: 'немає в схемі'
   # Tooltip on it.
-  unnamedTitle: 'Схема не називає цього поля'
+  unnamedTitle: 'Схема не називає цього поля.'
   # Beside a field whose schema lists the values it may hold: {used} of the {n} allowed appear in the data.
   allowedUsed: '{count, plural, one {{used} з {n} дозволеного} few {{used} з {n} дозволених} many {{used} з {n} дозволених} other {{used} з {n} дозволених}}'
   # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
-  allowedTitle: 'Дозволено: {allowed}. Немає в даних: {unused}'
+  allowedTitle: 'Дозволено: {allowed}. Немає в даних: {unused}.'
   # The same, where the data holds every allowed value.
-  allowedAllTitle: 'Дозволено: {allowed}. Дані містять усі'
+  allowedAllTitle: 'Дозволено: {allowed}. Дані містять усі.'
   # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
   allowedRange: 'з {min} до {max}'
   # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
-  rangeTitle: 'Схема дозволяє від {min} до {max}; дані містять від {from} до {to}'
+  rangeTitle: 'Схема дозволяє від {min} до {max}; дані містять від {from} до {to}.'
   # Tooltip on a required field's share of objects, where some lack it.
-  requiredMissing: '{count, plural, one {Обов’язкове, але {n} об’єкт його не має} few {Обов’язкове, але {n} об’єкти його не мають} many {Обов’язкове, але {n} об’єктів його не мають} other {Обов’язкове, але {n} об’єкта його не мають}}'
+  requiredMissing: '{count, plural, one {Обов’язкове, але {n} об’єкт його не має.} few {Обов’язкове, але {n} об’єкти його не мають.} many {Обов’язкове, але {n} об’єктів його не мають.} other {Обов’язкове, але {n} об’єкта його не мають.}}'
   # Tooltip on the count of values at a row or box that break the schema.
-  breaks: '{count, plural, one {{n} значення тут порушує схему} few {{n} значення тут порушують схему} many {{n} значень тут порушують схему} other {{n} значення тут порушують схему}}'
+  breaks: '{count, plural, one {{n} значення тут порушує схему.} few {{n} значення тут порушують схему.} many {{n} значень тут порушують схему.} other {{n} значення тут порушують схему.}}'
   # In a box heading, where the schema offers several forms (oneOf): how many of the {n} the data takes.
   kinds: '{count, plural, one {{used} з {n} виду} few {{used} з {n} видів} many {{used} з {n} видів} other {{used} з {n} видів}}'
   # Tooltip on it: {used} names the forms the data takes, {unused} the others.
-  kindsTitle: 'У даних: {used}. Немає в даних: {unused}'
+  kindsTitle: 'У даних: {used}. Немає в даних: {unused}.'
   # The same, where the data takes every form.
-  kindsAllTitle: 'У даних: {used}'
+  kindsAllTitle: 'У даних: {used}.'
   # Heading of a faded box beside a box of one form of a oneOf: another form the schema offers there, which no value takes. {name} names it.
   formNotInData: '{name} · немає в даних'
   # Tooltip on it.
-  formNotInDataTitle: 'Схема пропонує тут цю форму, але жодне значення її не має'
+  formNotInDataTitle: 'Схема пропонує тут цю форму, але жодне значення її не має.'
   # Tooltip on a faded chip, with the schema over the structure: a value the schema allows that no object holds.
-  chipUnused: 'Схема дозволяє це значення, але в даних його немає'
+  chipUnused: 'Схема дозволяє це значення, але в даних його немає.'
   # Tooltip on a chip ringed in warning color: a value the data holds that the schema doesn't allow.
-  chipStray: 'Дані містять це значення, але схема його не дозволяє'
+  chipStray: 'Дані містять це значення, але схема його не дозволяє.'
   # Screen-reader name of an icon button: makes the drawing bigger.
   zoomIn: 'Збільшити'
   # Screen-reader name of an icon button: makes the drawing smaller.
@@ -1508,7 +1508,7 @@ folders:
   ignoredColumn: 'Ігнорується'
   # Banner over a folder's table when the browser refused a rename, new file or delete. {reason} is
   # the browser's own message.
-  changeFailed: 'Не вдалося змінити папку на диску: {reason}'
+  changeFailed: 'Не вдалося змінити папку на диску: {reason}.'
   # Context menu item on a file or folder in an opened folder: deletes it from disk after asking.
   delete: 'Видалити…'
   # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
@@ -1523,7 +1523,7 @@ folders:
   # can't have.
   nameInvalid: 'Виберіть назву без / \ : * ? " < > |'
   # Under the field a name is typed into: a file or folder of that name is already in the folder.
-  nameTaken: '«{name}» уже існує: виберіть іншу назву'
+  nameTaken: '«{name}» уже існує: виберіть іншу назву.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Перейменувати…'
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
@@ -1541,11 +1541,11 @@ folders:
   # listed. {names} are the subfolders' paths, comma-separated.
   unlisted: |-
     {count, plural,
-      =0 {Не вдалося показати вміст {names}: пропущено}
-      one {Не вдалося показати вміст {names} та ще {n} папки: пропущено}
-      few {Не вдалося показати вміст {names} та ще {n} папок: пропущено}
-      many {Не вдалося показати вміст {names} та ще {n} папок: пропущено}
-      other {Не вдалося показати вміст {names} та ще {n} папки: пропущено}}
+      =0 {Не вдалося показати вміст {names}: пропущено.}
+      one {Не вдалося показати вміст {names} та ще {n} папки: пропущено.}
+      few {Не вдалося показати вміст {names} та ще {n} папок: пропущено.}
+      many {Не вдалося показати вміст {names} та ще {n} папок: пропущено.}
+      other {Не вдалося показати вміст {names} та ще {n} папки: пропущено.}}
   # Banner over a folder's table shown as a tree while the app is still listing every file below
   # it, what .gitignore names left out. {n} is how many files it has listed so far.
   walking: '{count, plural, =0 {Показуємо файли з усіх тек нижче…} other {Показуємо файли з усіх тек нижче: поки що {n}…}}'
@@ -1568,7 +1568,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску} failed {Не вдається прочитати} reconnect {Клацніть, щоб сторінка знову могла читати} other {Клацніть, щоб сторінка знову могла читати}}'
+  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску.} failed {Не вдається прочитати.} reconnect {Клацніть, щоб сторінка знову могла читати.} other {Клацніть, щоб сторінка знову могла читати.}}'
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Видалити з диска?'
   # Button in that dialog: deletes them. A verb.
@@ -1618,7 +1618,7 @@ table:
   # Button in the selection bar: copies the picked cells as a table, as Ctrl+C does.
   copy: 'Копіювати'
   # Tooltip of the Copy button in the selection bar.
-  copyTableTitle: 'Копіює як таблицю: пошта й документи вставлять її таблицею, електронні таблиці та звичайний текст отримають значення (Ctrl+C)'
+  copyTableTitle: 'Копіює як таблицю: пошта й документи вставлять її таблицею, електронні таблиці та звичайний текст отримають значення (Ctrl+C).'
   # Button in the selection bar: opens the Copy as menu.
   copyAsButton: 'Копіювати як…'
   # Tooltip of the Copy as… button.
@@ -1682,7 +1682,7 @@ table:
   # exist (the cell is tinted).
   missingCell: 'бракує'
   # Tooltip of that icon: why the cell is tinted.
-  missingCellTitle: 'В інших цей запис є, тут його немає'
+  missingCellTitle: 'В інших цей запис є, тут його немає.'
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Лише неповні ({n})'
@@ -1697,11 +1697,11 @@ table:
       other {{n} значення не є числами і пропущені.}}
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
-  totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}'
+  totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}.'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'змішано'
   # Tooltip line on the heading of a sorted money column whose rows use different currencies.
-  sortedByCurrency: 'Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються'
+  sortedByCurrency: 'Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються.'
   nextPage: 'Наступна сторінка'
   # Label of the differences-only toggle when nothing differs between the compared environments or
   # files.
@@ -1713,7 +1713,7 @@ table:
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Скинути фільтри'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
-  sortsTies: 'Впорядковує рядки, однакові за стовпцями, відсортованими перед ним'
+  sortsTies: 'Впорядковує рядки, однакові за стовпцями, відсортованими перед ним.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Нічого не бракує'
   # Column heading in a translation table, after the key: what explains each key, taken from the
@@ -1756,7 +1756,7 @@ table:
   modeCode: 'Код'
   modeCodeTitle: 'Елементи так, як їх записано у файлі'
   cardsPerRow: 'Карток поруч'
-  cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше'
+  cardsPerRowTitle: 'Скільки карток стоїть поруч; у вузькій панелі вміщується менше.'
   expandAll: 'Розгорнути все'
   collapseAll: 'Згорнути все'
   treemap: 'Деревоподібна карта'
@@ -1765,7 +1765,7 @@ table:
   collapseAllTitle: 'Згорнути всі групи дерева'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
   # from the left, already formatted.
-  printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки'
+  printedColumns: 'Стовпці на папері: {shown} з {total}; решта не вміщається по ширині сторінки.'
   # Search result count: {matched} rows match out of {total} rows, e.g. 12 of 1,200.
   searchMatches: '{matched} з {total}'
   searchingMatches: '{matched} з {total} · шукаю {percent, number, percent}'
@@ -1893,12 +1893,12 @@ value:
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість'
-  percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Підказка «sourceUnit» зі значенням fraction або percent це визначить'
-  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Підказка «sourceZone» визначить пояс, у якому час записано'
-  clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано'
-  bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Підказка «sourceUnit» зі значенням bps, kbps або Mbps це визначить'
-  dateUnitUnclear: 'Мить, яку підказка дати не прочитає: секунди або мілісекунди від 1970 року (1973–2096). Одиницю визначить підказка «sourceUnit» або ключ, що закінчується на micros чи nanos'
+  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість.'
+  percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Підказка «sourceUnit» зі значенням fraction або percent це визначить.'
+  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Підказка «sourceZone» визначить пояс, у якому час записано.'
+  clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано.'
+  bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Підказка «sourceUnit» зі значенням bps, kbps або Mbps це визначить.'
+  dateUnitUnclear: 'Мить, яку підказка дати не прочитає: секунди або мілісекунди від 1970 року (1973–2096). Одиницю визначить підказка «sourceUnit» або ключ, що закінчується на micros чи nanos.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.
@@ -1910,22 +1910,22 @@ value:
   # The same summary, when the JSON was encoded as base64. base64 and JSON stay as is.
   cutBase64JsonBadge: 'base64 JSON, обрізаний'
   # Tooltip on the warning mark beside the one value in cut-short JSON that the cut fell inside.
-  cutValue: 'Тут JSON обрізано: це значення може бути неповним'
+  cutValue: 'Тут JSON обрізано: це значення може бути неповним.'
   # Tooltip on the warning mark beside the decoded start of base64 JSON that arrived cut short
   # (it ended in …). base64 and JSON stay as is.
-  base64CutShort: 'Тут лише початок цього base64 JSON: решту обрізало те, що створило це значення'
+  base64CutShort: 'Тут лише початок цього base64 JSON: решту обрізало те, що створило це значення.'
   # Tooltip on the "base64 JSON" badge in code: a string literal shown decoded. base64 stays as is.
-  decodedInCode: 'Розкодовано, щоб можна було прочитати: у файлі це base64. Клацніть, щоб показати як записано'
+  decodedInCode: 'Розкодовано, щоб можна було прочитати: у файлі це base64. Клацніть, щоб показати як записано.'
   # Name of an encoding in a column description. JWT (JSON Web Token) stays as is.
   encodedJwt: 'JWT'
   # Tooltip of a toggle that removes the item numbers from a list. A verb.
   hidePositions: 'Сховати позиції'
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
-  imageNotLoaded: 'Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}'
+  imageNotLoaded: 'Зображення в інтернеті, не завантажене: відкриття файлу нічого не завантажує з інтернету. Відкривається у браузері: {url}.'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}'
+  imageNotLoadedSetting: 'Зображення в інтернеті, не завантажене. Щоб такі зображення показувалися тут, увімкніть «Завантажувати медіа з URL-адрес у відкритих файлах» у налаштуваннях. Відкривається у браузері: {url}.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Рядок JSON, показаний так, як записаний'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
@@ -1938,8 +1938,8 @@ value:
   keyColumn: 'Ключ: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
   # {path} is the path as the data writes it, e.g. clips/intro.mp3.
-  localMissing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його'
-  localUnreadable: 'Не вдалося прочитати {path}: {reason}'
+  localMissing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку з даними, щоб побачити його.'
+  localUnreadable: 'Не вдалося прочитати {path}: {reason}.'
   markdownImageMissing: 'Бракує зображення: {name}'
   markdownImageUnreadable: 'Не вдалося прочитати зображення: {name}'
   markdownCallout: |-
@@ -2029,16 +2029,16 @@ value:
   # "invoice_fdp.exe".
   hiddenDirection: '{name} ({code}): невидимий символ, що обертає текст після нього, тож деінде показане може відрізнятися від записаного. Тут текст показано так, як його записано.'
   # A character that takes no space, such as a zero-width space.
-  hiddenInvisible: '{name} ({code}): невидимий символ'
+  hiddenInvisible: '{name} ({code}): невидимий символ.'
   # A space other than the ordinary one, such as a no-break space.
-  hiddenSpace: '{name} ({code}): незвичайний пробіл'
+  hiddenSpace: '{name} ({code}): незвичайний пробіл.'
   # A control character, such as escape or null.
-  hiddenControl: '{name} ({code}): керівний символ, якого в тексті зазвичай немає'
+  hiddenControl: '{name} ({code}): керівний символ, якого в тексті зазвичай немає.'
   # Characters from Unicode's tag block, which spell ASCII text nothing shows. {text} is that text.
-  hiddenTag: 'Текст, прихований у невидимих символах-тегах: «{text}»'
+  hiddenTag: 'Текст, прихований у невидимих символах-тегах: «{text}».'
   # A letter from another script inside a word, which looks like one of the word's own letters (a
   # Cyrillic "а" in "paypal"). {script} is the letter's script, {among} the word's.
-  lookalike: '{script, select, cyrillic {Кирилична літера} greek {Грецька літера} latin {Латинська літера} other {Латинська літера}} {code} серед {among, select, cyrillic {кириличних літер} greek {грецьких літер} latin {латинських літер} other {латинських літер}}: виглядає так само, але це інший символ'
+  lookalike: '{script, select, cyrillic {Кирилична літера} greek {Грецька літера} latin {Латинська літера} other {Латинська літера}} {code} серед {among, select, cyrillic {кириличних літер} greek {грецьких літер} latin {латинських літер} other {латинських літер}}: виглядає так само, але це інший символ.'
   # Small link after a shortened text, expanding it. {n} is how many characters are hidden.
   # Lowercase on purpose.
   moreChars: |-
@@ -2050,14 +2050,14 @@ value:
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… ще {n}'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
-  allFieldsHidden: '{count, plural, one {Його єдине поле приховане} few {Усі {n} його поля приховані} many {Усі {n} його полів приховано} other {Усі {n} його поля приховані}}'
+  allFieldsHidden: '{count, plural, one {Його єдине поле приховане.} few {Усі {n} його поля приховані.} many {Усі {n} його полів приховано.} other {Усі {n} його поля приховані.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Вкладено на {depth}+ рівнів · показати'
-  renderFailed: 'Не вдалося показати це значення, тому воно таке, як у даних: {reason}'
+  renderFailed: 'Не вдалося показати це значення, тому воно таке, як у даних: {reason}.'
   'no': 'Ні'
   # Summary line of a collapsible section listing a graph's raw data: nodes (points) and edges
   # (links between them).
-  nodesAndEdges: 'Вузли й ребра'
+  nodesAndLinks: "Вузли й зв'язки"
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · відкрити на мапі'
@@ -2101,8 +2101,8 @@ value:
   'yes': 'Так'
   # Tooltip on a time zone name. {offset} is the UTC offset, e.g. GMT+01:00; {time} the current
   # local time there, e.g. 14:05.
-  versionTag: 'Мітка версії (ETag): змінюється з кожною зміною цього запису, тож сервер знає, чи копія ще актуальна'
-  versionTagWeak: 'Слабка мітка версії (ETag): змінюється, коли змінюється зміст цього запису, а не кожен байт, тож сервер знає, чи копія ще актуальна'
+  versionTag: 'Мітка версії (ETag): змінюється з кожною зміною цього запису, тож сервер знає, чи копія ще актуальна.'
+  versionTagWeak: 'Слабка мітка версії (ETag): змінюється, коли змінюється зміст цього запису, а не кожен байт, тож сервер знає, чи копія ще актуальна.'
   zoneNow: '{offset} · там зараз {time}'
   # A calendar week. {week} is its number and {year} the year, e.g. Week 14, 2025.
   week: 'Тиждень {week}, {year}'
@@ -2112,10 +2112,10 @@ value:
 variants:
   label: 'Варіанти, які тут дозволяє схема'
   form: 'Варіант {n, number}'
-  otherForm: 'Інший варіант, який тут дозволяє схема; це значення не таке'
-  otherFormFields: 'Інший варіант, який тут дозволяє схема, з полями {fields}; це значення не таке'
-  none: 'Не відповідає жодному з цих варіантів, тому жоден не відкритий'
-  several: 'Відповідає одразу варіантам {forms}, тому жоден не відкритий: схема дозволяє рівно один'
+  otherForm: 'Інший варіант, який тут дозволяє схема; це значення не таке.'
+  otherFormFields: 'Інший варіант, який тут дозволяє схема, з полями {fields}; це значення не таке.'
+  none: 'Не відповідає жодному з цих варіантів, тому жоден не відкритий.'
+  several: 'Відповідає одразу варіантам {forms}, тому жоден не відкритий: схема дозволяє рівно один.'
 
 # Short descriptions of how a response or file was wrapped, and why a file can't be combined or
 # shown as a table.
@@ -2126,7 +2126,7 @@ wire:
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'у блоках HTTP'
   # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'markdown відкривається окремо, не в порівнянні'
+  markdownAlone: 'markdown відкривається окремо, не в порівнянні.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'блоки з префіксом розміру'
@@ -2168,7 +2168,7 @@ changelog:
   # The same, when changes came since the reader last looked.
   openNew: 'Що нового у версії {version}: зміни від вашого останнього візиту'
   # Tooltip on that button.
-  openTitle: 'Версія {version}. Показати, що змінилося'
+  openTitle: 'Версія {version}. Показати, що змінилося.'
   # Title of the dialog that lists the changes.
   title: 'Що нового'
   # Badge on a change that came since the reader last looked.
@@ -2198,7 +2198,7 @@ document:
   # In that list when no heading holds the words typed.
   noHeadingMatches: 'Жоден заголовок не підходить'
   # In the outline pane for a markdown document without headings.
-  noHeadings: 'У документі немає заголовків'
+  noHeadings: 'У документі немає заголовків.'
   # Warning above the document: the file writes the same key more than once in one object (JSON or
   # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
   # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
@@ -2273,24 +2273,24 @@ document:
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
   # opened. {file} is the path as the link writes it (`nowhere.md`, `../docs/setup.md`).
-  missing: '«{file}» немає у відкритій теці'
+  missing: '«{file}» немає у відкритій теці.'
   # The same, when the folder holds no file of that name in the link's letter case and several in
   # others (`README.md` and `readme.md`): a button follows for each, which opens it.
   several: '«{file}» немає у відкритій теці; є ці, з іншим регістром літер:'
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Створити'
   # In place of that message when making the file failed.
-  createFailed: 'Не вдалося створити файл'
+  createFailed: 'Не вдалося створити файл.'
   # Under a link whose path climbs out of the opened folder with `..`.
-  outside: '«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній'
+  outside: '«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
-  noFolder: '«{file}» відкривається з теки: відкрийте теку, у якій лежить цей файл'
+  noFolder: '«{file}» відкривається з теки: відкрийте теку, у якій лежить цей файл.'
   # Under a link to a folder, where folders don't open (the web app).
-  folder: '«{file}» — це тека, а теки тут не відкриваються'
+  folder: '«{file}» — це тека, а теки тут не відкриваються.'
   # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
-  notShown: '«{file}» — не дані й не markdown, тож тут не відкривається'
+  notShown: '«{file}» — не дані й не markdown, тож тут не відкривається.'
   # Under a link to a file that is there but couldn't be opened.
-  failed: 'Не вдалося відкрити «{file}»'
+  failed: 'Не вдалося відкрити «{file}».'
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part
   # of the link after # (`install`).
-  noHeading: 'У цьому файлі немає заголовка «{heading}»'
+  noHeading: 'У цьому файлі немає заголовка «{heading}».'

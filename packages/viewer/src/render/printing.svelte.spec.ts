@@ -29,7 +29,7 @@ describe('printing', () => {
 		expect(printed).toBeGreaterThan(5);
 		expect(printed).toBeLessThan(120);
 		expect(note()).toBe(
-			`Columns on paper: ${printed} of 120; the rest don't fit across the page`
+			`Columns on paper: ${printed} of 120; the rest don't fit across the page.`
 		);
 		expect(document.head.textContent).toContain('size: landscape');
 

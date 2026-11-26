@@ -97,7 +97,7 @@ describe('images', () => {
 		});
 		await expect
 			.poll(() => tooltipOf('logo.png'))
-			.toBe("Couldn't read logo.png: Permission was taken back");
+			.toBe("Couldn't read logo.png: Permission was taken back.");
 		await expect
 			.poll(() => tooltipOf('gone.png'))
 			.toMatch(/isn't in the opened folder/);

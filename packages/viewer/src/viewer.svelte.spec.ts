@@ -440,7 +440,7 @@ describe('a viewer', () => {
 		await expect
 			.poll(() => warningLines('markdown-as-text'), { timeout: 8000 })
 			.toEqual([
-				'Shown as text: laying out this markdown takes too long, and would freeze the page.'
+				'Shown as text: laying out this Markdown takes too long, and would freeze the page.'
 			]);
 		clearInterval(ticking);
 		// The check ran in a worker: the page's own timer kept firing throughout.
@@ -553,8 +553,8 @@ describe('a viewer', () => {
 		await expect
 			.poll(titles)
 			.toEqual([
-				'The schema expects a whole number here, not text',
-				'The schema expects at most 100'
+				'The schema expects a whole number here, not text.',
+				'The schema expects at most 100.'
 			]);
 	});
 

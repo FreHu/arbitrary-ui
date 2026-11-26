@@ -293,7 +293,6 @@
 			nodes: count(graph.nodes.length),
 			edgeCount: graph.edges.length,
 			edges: count(graph.edges.length),
-			weighted: graph.weights ? 'yes' : 'no',
 			colored: groupLabel ? 'yes' : 'no',
 			group: groupLabel || ''
 		})}

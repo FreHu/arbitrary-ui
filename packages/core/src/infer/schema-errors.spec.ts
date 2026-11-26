@@ -31,12 +31,12 @@ describe('schemaErrorText', () => {
 				}
 			)
 		).toEqual([
-			'Missing: the schema requires it',
-			'The schema expects a whole number or nothing (null) here, not text',
-			'The schema allows only “P” or “S” here',
-			'The schema expects at least 1',
-			'The schema expects at least 1 character',
-			'The schema expects every item to be different'
+			'Missing: the schema requires it.',
+			'The schema expects a whole number or nothing (null) here, not text.',
+			'The schema allows only “P” or “S” here.',
+			'The schema expects at least 1.',
+			'The schema expects at least 1 character.',
+			'The schema expects every item to be different.'
 		]);
 	});
 
@@ -47,13 +47,13 @@ describe('schemaErrorText', () => {
 				maximum: 5,
 				exclusiveMaximum: true
 			})
-		).toEqual(['The schema expects less than 5']);
+		).toEqual(['The schema expects less than 5.']);
 	});
 
 	it('names at most eight allowed values', () => {
 		const values = Array.from({ length: 12 }, (_, i) => `v${i}`);
 		expect(textsOf('x', { enum: values })[0]).toBe(
-			'The schema allows only “v0”, “v1”, “v2”, “v3”, “v4”, “v5”, “v6”, “v7”, or … here'
+			'The schema allows only “v0”, “v1”, “v2”, “v3”, “v4”, “v5”, “v6”, “v7”, or … here.'
 		);
 	});
 
@@ -64,12 +64,12 @@ describe('schemaErrorText', () => {
 				{ name: 'ab', s: 'X' },
 				{ properties: { name: { minLength: 3 }, s: { enum: ['P'] } } }
 			)
-		).toEqual(['Schéma čeká aspoň 3 znaky', 'Schéma tu povoluje jen „P“']);
+		).toEqual(['Schéma čeká aspoň 3 znaky.', 'Schéma tu povoluje jen „P“.']);
 	});
 
 	it('a rule it has no words for is named', () => {
 		expect(textsOf({ a: 1 }, { dependentRequired: { a: ['b'] } })).toEqual([
-			'Breaks the schema’s “dependentRequired” rule'
+			'Breaks the schema’s “dependentRequired” rule.'
 		]);
 	});
 });

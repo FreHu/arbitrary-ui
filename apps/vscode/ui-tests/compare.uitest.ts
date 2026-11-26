@@ -80,13 +80,13 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'Plzeň');
 		}));
 
-	test("a compared folder's labels.json words all its files, each file's own labels its part", () =>
+	test("a compared folder's labels.json labels all its files, each file's own labels its part", () =>
 		vs.run('compare-labels', async ({ page, step }) => {
 			await step('right-click shop → Compare Folder in Arbitrary UI');
 			await explorerMenu(page, 'shop', 'Compare Folder in Arbitrary UI');
 
 			await step(
-				"the orders' status as orders.labels.json words it, the invoices' as labels.json does"
+				"the orders' status as orders.labels.json labels it, the invoices' as labels.json does"
 			);
 			const view = preview(page);
 			await previewShows(view, 'Order state');

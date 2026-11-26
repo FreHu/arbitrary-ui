@@ -209,7 +209,7 @@ export interface MessageArgs {
 	'chart.csvTotal': never;
 	'chart.csvUpperQuartile': never;
 	'chart.graphLayout': never;
-	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number; weighted: 'no' | 'yes' };
+	'chart.graphSummary': { colored: 'no' | 'yes'; edgeCount: number; edges: string | number; group: string | number; nodeCount: number; nodes: string | number };
 	'chart.graphTooLarge': { n: string | number };
 	'chart.heatmapLabel': { columnLabel: string | number; columns: string | number; rowLabel: string | number; rows: string | number; title: string | number };
 	'chart.histogramLabel': { bins: number; from: string | number; title: string | number; to: string | number };
@@ -897,7 +897,7 @@ export interface MessageArgs {
 	'value.moreItems': { n: string | number };
 	'value.nestedDeep': { depth: string | number };
 	'value.no': never;
-	'value.nodesAndEdges': never;
+	'value.nodesAndLinks': never;
 	'value.openFile': { file: string | number };
 	'value.openLink': { host: string | number };
 	'value.openOnMap': { lat: string | number; lng: string | number };

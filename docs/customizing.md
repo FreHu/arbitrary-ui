@@ -623,7 +623,7 @@ The same wording can come in every language at once, with each entry holding its
   3. the data file's own `orders.labels.json`
   4. its file in that one language, `orders.cs.labels.json`
 - **Hints stay the same** for every language.
-- **Files opened or dropped together** are compared as one document. A `labels.json` among them words them all, and each file's own labels word its part. A single file opened or dropped on its own has no folder, so it has no `labels.json`.
+- **Files opened or dropped together** are compared as one document. A `labels.json` among them labels them all, and each file's own labels label its part. A single file opened or dropped on its own has no folder, so it has no `labels.json`.
 - **The Labels tab** edits the data file's own `orders.labels.json` when it has one. Otherwise it edits the file in your language, and starts one when there's none. A folder's `labels.json` is edited outside the app. What's wrong in it shows under the preview.
 - **A data file named like a language** (`report.en.json`) reads `report.en.labels.json` as its own. For `report.json` beside it, that same file is its English one.
 

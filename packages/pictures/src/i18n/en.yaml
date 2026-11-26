@@ -19,19 +19,19 @@ pictures:
     byName: 'Name'
     byTaken: 'Date taken'
     # Tooltip on the Date taken button.
-    byTakenTitle: 'Earliest first; pictures without a date come last'
+    byTakenTitle: 'Earliest first; pictures without a date come last.'
     # Tooltip on a thumbnail whose file couldn't be read from the opened folder.
-    unreadable: "Couldn't read this picture from the opened folder"
+    unreadable: "Couldn't read this picture from the opened folder."
     # Under the large picture: where it is among them. {at} is its number, e.g. 3; {total} how many
     # there are.
     position: '{at} of {total}'
     # Icon buttons beside the large picture, and their tooltips: the arrow keys and Esc do the same.
     previous: 'Previous picture'
-    previousTitle: 'The left arrow key does the same'
+    previousTitle: 'The left arrow key does the same.'
     next: 'Next picture'
-    nextTitle: 'The right arrow key does the same'
+    nextTitle: 'The right arrow key does the same.'
     close: 'Close'
-    closeTitle: 'Esc does the same'
+    closeTitle: 'Esc does the same.'
     # The table of the pictures' details under the thumbnails: its column headings.
     name: 'Name'
     taken: 'Taken'

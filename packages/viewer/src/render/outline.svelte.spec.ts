@@ -408,7 +408,7 @@ describe('Outline of a markdown file', () => {
 	it('says when there are none', async () => {
 		await render(Outline, { value: parseMarkdown('Just text.\n') });
 		await expect
-			.element(page.getByText('This document has no headings'))
+			.element(page.getByText('This document has no headings.'))
 			.toBeVisible();
 	});
 });

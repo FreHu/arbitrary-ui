@@ -36,7 +36,7 @@ describe('a value that throws while it shows', () => {
 		const failed = document.querySelector<HTMLElement>('.au-render-failed');
 		expect(failed?.textContent?.trim()).toBe('{"explode":true}');
 		expect(failed?.dataset.tooltip).toMatch(
-			/^Couldn't show this value.*this view always fails on object$/
+			/^Couldn't show this value.*this view always fails on object.$/
 		);
 	});
 

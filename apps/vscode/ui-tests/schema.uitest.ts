@@ -40,7 +40,7 @@ describe('schemas and labels beside the data', () => {
 				'{ "properties": { "rows": { "items": { "properties": { "total": { "$ref": "money.json" } } } } } }',
 			'schemas/money.json':
 				'{ "title": "Amount due", "description": "In euros" }',
-			// folder-labels: in a folder of their own, as labels.json words every file below it
+			// folder-labels: in a folder of their own, as labels.json labels every file below it
 			'labeled/labels.json':
 				'{ "id": { "en": "Number" }, "city": { "en": "Town" }, "amount": { "en": "Sum" } }',
 			'labeled/2026/labels.json': '{ "id": { "en": "Order" } }',
@@ -88,7 +88,7 @@ describe('schemas and labels beside the data', () => {
 			await previewShows(preview(page), 'Amount due');
 		}));
 
-	test("a folder's labels.json words the files below it, the nearest winning, under the file's own labels", () =>
+	test("a folder's labels.json labels the files below it, the nearest winning, under the file's own labels", () =>
 		vs.run('folder-labels', async ({ page, step, replaceText }) => {
 			await step('open labeled/2026/sales.json and its preview');
 			await openFile(page, 'sales.json');

@@ -1,11 +1,11 @@
 {
-	"video.player.unreadable": "Toto video se nepodařilo načíst z otevřené složky",
-	"video.player.cantPlay": "Prohlížeč toto video neumí přehrát",
-	"video.player.cantPlayPicture": "Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje",
-	"video.player.noPicture": "Prohlížeč přehrává jen zvuk tohoto videa: jeho obraz na tomto počítači dekódovat neumí",
+	"video.player.unreadable": "Toto video se nepodařilo načíst z otevřené složky.",
+	"video.player.cantPlay": "Prohlížeč toto video neumí přehrát.",
+	"video.player.cantPlayPicture": "Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje.",
+	"video.player.noPicture": "Prohlížeč přehrává jen zvuk tohoto videa: jeho obraz na tomto počítači dekódovat neumí.",
 	"video.player.subtitlesLoading": "Načítají se titulky…",
 	"video.player.subtitlesReading": "Titulky se hledají v celém souboru: {done}",
-	"video.player.subtitlesFailed": "Titulky v tomto souboru se nepodařilo načíst",
+	"video.player.subtitlesFailed": "Titulky v tomto souboru se nepodařilo načíst.",
 	"video.player.subtitleTrack": "Titulky {n}",
 	"video.player.subtitleTrackNumbered": "{name} ({n})"
 }

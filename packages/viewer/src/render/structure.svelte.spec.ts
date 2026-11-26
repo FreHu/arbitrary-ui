@@ -383,7 +383,7 @@ describe('DocumentDiagram', () => {
 			const usedBy = headEl('Order')!.querySelector<HTMLElement>('.used-by')!;
 			expect(usedBy.textContent?.trim()).toBe('2');
 			expect(usedBy.getAttribute('aria-label')).toBe(
-				'2 places refer to this; pick one to draw it beside this'
+				'2 places refer to this; pick one to draw it beside this.'
 			);
 			usedBy.click();
 			await expect.element(page.getByRole('menu')).toBeVisible();
@@ -457,7 +457,7 @@ describe('DocumentDiagram', () => {
 				headEl('Customer')!
 					.querySelector('.used-by')!
 					.getAttribute('aria-label')
-			).toBe('1 place refers to this; pick it to draw it beside this');
+			).toBe('1 place refers to this; pick it to draw it beside this.');
 
 			goTo().click();
 			await expect.element(page.getByRole('dialog')).toBeVisible();

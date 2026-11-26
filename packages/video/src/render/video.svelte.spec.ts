@@ -79,7 +79,7 @@ describe('an opened video file', () => {
 		await expect
 			.poll(note)
 			.toBe(
-				"The browser can't play this video: its picture is MPEG-2, which it doesn't decode"
+				"The browser can't play this video: its picture is MPEG-2, which it doesn't decode."
 			);
 	});
 
@@ -102,7 +102,7 @@ describe('an opened video file', () => {
 		await show({ video: 'gone.mp4' }, {});
 		await expect
 			.poll(note)
-			.toBe("Couldn't read this video from the opened folder");
+			.toBe("Couldn't read this video from the opened folder.");
 	});
 });
 

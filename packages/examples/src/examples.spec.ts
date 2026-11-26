@@ -13,7 +13,7 @@ describe('examples', () => {
 		expect((await loadExample(orders)).labels.cs).toContain('"Počet položek"');
 	});
 
-	it('a folder of files is worded by its labels.json, and a file’s own labels word its part', async () => {
+	it('a folder of files is labeled by its labels.json, and a file’s own labels label its part', async () => {
 		const e = examples().find(
 			(x) => x.id === 'orders-and-invoices-in-three-languages'
 		)!;

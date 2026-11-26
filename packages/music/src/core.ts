@@ -112,7 +112,7 @@ export const musicCore = {
 						)
 					: undefined,
 			description:
-				'a player for a data:audio URI, base64 sound or http(s) link; a link asks before it plays unless the reader turned on web media'
+				'A player for a data:audio URI, base64 sound or http(s) link; a link asks before it plays unless the reader turned on web media'
 		},
 		{
 			kind: 'lyrics',
@@ -217,7 +217,7 @@ export const musicCore = {
 			name: 'playlist',
 			/** Finds the key each row's sound is under. */
 			hinted: (v): string | undefined => soundColumn(v),
-			description: 'plays rows that each hold a sound one after another',
+			description: 'Plays rows that each hold a sound one after another',
 			placement: 'instead'
 		}
 	]

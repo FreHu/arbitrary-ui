@@ -2,4 +2,4 @@
 math:
   # Tooltip on a formula's TeX shown as written because it couldn't be drawn (a brace left open,
   # a command it doesn't know).
-  unreadable: "Couldn't draw this formula: its TeX shows as written"
+  unreadable: "Couldn't draw this formula: its TeX shows as written."

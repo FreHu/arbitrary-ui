@@ -62,7 +62,7 @@ describe('links to other files', () => {
 			create: () => Promise.resolve(++created > 0)
 		}));
 		await page.getByRole('link', { name: 'missing' }).click();
-		await expect.poll(note).toMatch("“nowhere.md” isn't in the opened folder");
+		await expect.poll(note).toMatch("“nowhere.md” isn't in the opened folder.");
 		expect(created).toBe(0);
 		expect(seen).toEqual([false]);
 		await page.getByRole('button', { name: 'Create it' }).click();
@@ -140,6 +140,6 @@ describe('the heading a link names, in the file it opened', () => {
 		});
 		await expect
 			.poll(() => document.querySelector('.au-toast')?.textContent)
-			.toBe('No heading “no-such-heading” in this file');
+			.toBe('No heading “no-such-heading” in this file.');
 	});
 });
