@@ -41,6 +41,14 @@ import {
 import { MIN_COLUMN_WIDTH } from './column-window';
 import { reportOf } from '../report';
 
+/** Holds enough rows for a toolbar, few enough for one page. */
+const twelveOrders = Array.from({ length: 12 }, (_, i) => ({
+	id: i + 1,
+	city: ['Brno', 'Praha', 'Wien'][i % 3],
+	status: i % 2 ? 'shipped' : 'open',
+	amount: (i + 1) * 10
+}));
+
 describe('opening cells', () => {
 	it('cells in different rows stay open together; another cell of the same row takes its place', async () => {
 		await show(nested);
@@ -350,13 +358,7 @@ describe('selecting rows', () => {
 	});
 
 	describe('a block of cells', () => {
-		// Enough rows for a toolbar, few enough for one page.
-		const data = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			city: ['Brno', 'Praha', 'Wien'][i % 3],
-			status: i % 2 ? 'shipped' : 'open',
-			amount: (i + 1) * 10
-		}));
+		const data = twelveOrders;
 		const cell = (row: number, key: string) =>
 			bodyRows()[row].querySelector<HTMLElement>(`td[data-key="${key}"]`)!;
 		/** Presses Ctrl+C and gives the text it copied. */
@@ -550,13 +552,7 @@ describe('selecting rows', () => {
 	});
 
 	it('a heading’s checkbox picks its column: copying takes the picked rows’ cells in it, with headings', async () => {
-		// Enough rows for a toolbar, few enough for one page.
-		const data = Array.from({ length: 12 }, (_, i) => ({
-			id: i + 1,
-			city: ['Brno', 'Praha', 'Wien'][i % 3],
-			status: i % 2 ? 'shipped' : 'open',
-			amount: (i + 1) * 10
-		}));
+		const data = twelveOrders;
 		await show(data);
 		const copies = watchCopies();
 		const copied = async () => {

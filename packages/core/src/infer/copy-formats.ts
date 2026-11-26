@@ -153,6 +153,16 @@ const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
 const cellStyle = (numeric: boolean) =>
 	`border:1px solid #c8c8c8;padding:4px 8px;text-align:${numeric ? 'right' : 'left'};vertical-align:top`;
 
+/** Says, per column, whether it holds numbers only, empty cells aside: such a column lines up right. */
+function numericColumns(
+	headers: readonly string[],
+	rows: readonly (readonly ShownCell[])[]
+): boolean[] {
+	return headers.map(
+		(_, i) => rows.length > 0 && rows.every((r) => r[i]?.numeric || !r[i]?.text)
+	);
+}
+
 /**
  * Writes an HTML table with inline styles only: a pasted table takes no stylesheet along, and no
  * theme colour either, so it reads on whatever page it lands on. Line breaks in a cell stay breaks.
@@ -165,9 +175,7 @@ export function toHtmlTable(
 	headers: readonly string[],
 	rows: readonly (readonly ShownCell[])[]
 ): string {
-	const numericColumn = headers.map(
-		(_, i) => rows.length > 0 && rows.every((r) => r[i]?.numeric || !r[i]?.text)
-	);
+	const numericColumn = numericColumns(headers, rows);
 	const text = (s: string) => escapeHtml(s).replace(/\r?\n/g, '<br>');
 	const head = headers
 		.map(
@@ -198,9 +206,7 @@ export function toMarkdownTable(
 	headers: readonly string[],
 	rows: readonly (readonly ShownCell[])[]
 ): string {
-	const numericColumn = headers.map(
-		(_, i) => rows.length > 0 && rows.every((r) => r[i]?.numeric || !r[i]?.text)
-	);
+	const numericColumn = numericColumns(headers, rows);
 	const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
 	return [
 		line(headers.map(markdownCell)),
