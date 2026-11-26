@@ -26,10 +26,13 @@ const node = (name: string, root: string, specs = 'src') => ({
 /** Runs every package's rendering specs in one Chromium, which takes one port. */
 const browser = {
 	plugins: plugins(),
-	// Imported only from the schema check's worker, or the first time a formula is drawn (temml), so
-	// Vite finds them mid-run and reloads every spec's page: on a cold cache (CI) a spec file then
-	// never starts.
-	optimizeDeps: { include: ['@cfworker/json-schema', 'temml'] },
+	// Imported only from the schema check's worker, the first time a formula is drawn (temml), or
+	// through a path a plugin resolves to (PapaParse's patched file, vite-common.ts), so Vite's
+	// scan misses them, finds them mid-run and reloads every spec's page: on a cold cache (CI) a spec
+	// file then never starts.
+	optimizeDeps: {
+		include: ['@cfworker/json-schema', 'temml', 'papaparse/papaparse.js']
+	},
 	// SvelteKit's modules, for the app page's spec: stand-ins that use the browser's history.
 	resolve: {
 		alias: Object.fromEntries(
