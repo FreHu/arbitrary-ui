@@ -1,13 +1,13 @@
 {
-	"description": "Ukáže soubor JSON, JSONC, YAML, CSV, log nebo markdown vedle jeho textu jako čitelnou stránku: tabulky, grafy, sítě vazeb, porovnání.",
-	"command.openPreview": "Otevřít náhled Arbitrary UI vedle",
+	"description": "Libovolný vstup -> rozumný výstup. Udělá z jakéhokoli datového souboru – JSON, JSONC, YAML, CSV, XML, log, samostatně i uvnitř markdownu – interaktivní náhled s tabulkami, grafy a porovnáními.",
+	"command.openPreview": "Otevřít Arbitrary UI vedle",
 	"command.compare": "Porovnat v Arbitrary UI",
 	"command.previewFolder": "Porovnat složku v Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
-	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál, navrch.",
+	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál.",
 	"config.theme.plain": "Slate",
-	"config.followCursor.description": "Náhled ukazuje hodnotu, na které stojí kurzor v editoru. Dokud má soubor neuložené změny, nedělá to: náhled ukazuje, co je uložené.",
-	"config.saveViewAutomatically.description": "Co v tabulkách náhledu změníte, se hned zapíše do pokynů souboru (name.hints.json vedle něj). Vypnuto to čeká na „Uložit do pokynů“.",
-	"config.loadWebMedia.description": "Načítat obrázky a zvuky z webu v náhledu bez ptaní. Když se některý načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Vypnuto se každý nejdřív zeptá a markdown nabídne, že své obrázky zobrazí.",
+	"config.followCursor.description": "Synchronizovat pozici kurzoru v editoru s náhledem. Dokud má soubor neuložené změny, je to pozastavené: náhled ukazuje, co je uložené.",
+	"config.saveViewAutomatically.description": "Co v rozvržení náhledu změníte, se uloží do samostatného souboru (name.hints.json vedle něj). Vypnuto lze pokyny uložit jen ručně.",
+	"config.loadWebMedia.description": "Načítat média z webu v náhledu automaticky. Když se některé načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Je-li vypnuto, tak se vás nejdřív zeptá.",
 	"command.inferSchema": "Vytvořit JSON Schema z dat pomocí Arbitrary UI"
 }

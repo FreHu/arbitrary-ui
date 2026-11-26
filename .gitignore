@@ -11,8 +11,9 @@ node_modules
 /apps/web/.svelte-kit
 /apps/*/build
 /apps/vscode/vsix
-# Copied from the root's at packaging, for the Marketplace's changelog tab
+# Copied from the root's at packaging: the Marketplace's changelog tab, and the licence vsce looks for
 /apps/vscode/CHANGELOG.md
+/apps/vscode/LICENSE.md
 
 # Screenshots and recordings that scripts and UI tests write for looking at (scripts/lib/screenshot-dir.ts)
 /screenshots

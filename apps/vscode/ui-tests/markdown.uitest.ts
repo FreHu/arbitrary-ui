@@ -88,14 +88,8 @@ describe('markdown files', () => {
 
 	test('a markdown file opens from the Explorer: front matter as fields, its table as a table', () =>
 		vs.run('markdown', async ({ page, step }) => {
-			await step(
-				'right-click notes.md → Open Arbitrary UI Preview to the Side'
-			);
-			await explorerMenu(
-				page,
-				'notes.md',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await step('right-click notes.md → Open Arbitrary UI to the Side');
+			await explorerMenu(page, 'notes.md', 'Open Arbitrary UI to the Side');
 
 			await step('the front matter, the heading, and the table');
 			const view = preview(page);
@@ -117,15 +111,9 @@ describe('markdown files', () => {
 
 	test("a markdown file's images in the workspace folder show: beside it, up with .., from the root with /", () =>
 		vs.run('markdown-images', async ({ page, step }) => {
-			await step(
-				'right-click guide.md → Open Arbitrary UI Preview to the Side'
-			);
+			await step('right-click guide.md → Open Arbitrary UI to the Side');
 			await explorerRow(page, 'docs').click();
-			await explorerMenu(
-				page,
-				'guide.md',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await explorerMenu(page, 'guide.md', 'Open Arbitrary UI to the Side');
 
 			await step('three images read from the folder; the missing one says so');
 			const view = preview(page);

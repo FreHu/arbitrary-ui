@@ -76,29 +76,21 @@ describe('sound and lyrics files', () => {
 
 	test('a lyrics file opens from the Explorer; a sound file is not offered', () =>
 		vs.run('lyrics', async ({ page, step }) => {
-			await step(
-				'right-click song.wav: no Open Arbitrary UI Preview to the Side'
-			);
+			await step('right-click song.wav: no Open Arbitrary UI to the Side');
 			await explorerRow(page, 'song.wav').click({ button: 'right' });
 			await page.locator('.context-view .monaco-menu').waitFor();
 			assert.equal(
 				await page
 					.locator('.context-view .action-label', {
-						hasText: 'Open Arbitrary UI Preview to the Side'
+						hasText: 'Open Arbitrary UI to the Side'
 					})
 					.count(),
 				0
 			);
 			await page.keyboard.press('Escape');
 
-			await step(
-				'right-click song.lrc → Open Arbitrary UI Preview to the Side'
-			);
-			await explorerMenu(
-				page,
-				'song.lrc',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await step('right-click song.lrc → Open Arbitrary UI to the Side');
+			await explorerMenu(page, 'song.lrc', 'Open Arbitrary UI to the Side');
 
 			await step('the lyrics, line by line');
 			const view = preview(page);
@@ -108,14 +100,8 @@ describe('sound and lyrics files', () => {
 
 	test('a sound file beside the data plays in the preview: the host reads it', () =>
 		vs.run('sound-beside', async ({ page, step }) => {
-			await step(
-				'right-click take.json → Open Arbitrary UI Preview to the Side'
-			);
-			await explorerMenu(
-				page,
-				'take.json',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await step('right-click take.json → Open Arbitrary UI to the Side');
+			await explorerMenu(page, 'take.json', 'Open Arbitrary UI to the Side');
 
 			await step('the clip, read from beside it, drawn as a waveform');
 			const view = preview(page);

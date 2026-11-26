@@ -53,14 +53,10 @@ describe('images from the web', () => {
 		vs.run('web-media', async ({ page, step, userDataDir }) => {
 			mkdirSync(shots, { recursive: true });
 			await step(
-				'right-click markdown-folder/README.md → Open Arbitrary UI Preview to the Side'
+				'right-click markdown-folder/README.md → Open Arbitrary UI to the Side'
 			);
 			await explorerRow(page, 'markdown-folder').click();
-			await explorerMenu(
-				page,
-				'README.md',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await explorerMenu(page, 'README.md', 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 
 			await step('its badges are not loaded: the preview offers to show them');
@@ -84,11 +80,7 @@ describe('images from the web', () => {
 			await step(
 				'notes.md: Show them stayed with the README, so its image is offered; Always load from the web'
 			);
-			await explorerMenu(
-				page,
-				'notes.md',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await explorerMenu(page, 'notes.md', 'Open Arbitrary UI to the Side');
 			await previewShows(view, "image from the web isn't shown");
 			await view
 				.getByRole('button', { name: 'Always load from the web' })
@@ -109,14 +101,8 @@ describe('images from the web', () => {
 	// and later.md a file no preview has shown yet.
 	test('with arbitraryUi.loadWebMedia on, a fresh preview loads web images without asking', () =>
 		vs.run('web-media-setting', async ({ page, step }) => {
-			await step(
-				'right-click later.md → Open Arbitrary UI Preview to the Side'
-			);
-			await explorerMenu(
-				page,
-				'later.md',
-				'Open Arbitrary UI Preview to the Side'
-			);
+			await step('right-click later.md → Open Arbitrary UI to the Side');
+			await explorerMenu(page, 'later.md', 'Open Arbitrary UI to the Side');
 			const view = preview(page);
 
 			await step('the image loads, and nothing offers it');

@@ -347,10 +347,14 @@ describe('build output', () => {
 	it('activates on the panels and the editor the extension opens', () => {
 		const viewType = /const VIEW_TYPE = '([^']+)'/.exec(host)?.[1];
 		const editorType = /const EDITOR_TYPE = '([^']+)'/.exec(host)?.[1];
-		expect(manifest.activationEvents).toEqual([
-			`onWebviewPanel:${viewType}`,
-			`onCustomEditor:${editorType}`
-		]);
+		// A panel restored after a restart needs its event listed; VS Code (1.74 on) makes the
+		// editor's own from contributes.customEditors.
+		expect(manifest.activationEvents).toEqual([`onWebviewPanel:${viewType}`]);
+		expect(
+			manifest.contributes.customEditors.map(
+				(e: { viewType: string }) => e.viewType
+			)
+		).toContain(editorType);
 	});
 
 	it("ships the words: package.nls files and the host's message bundles", () => {

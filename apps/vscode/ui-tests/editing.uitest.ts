@@ -119,10 +119,8 @@ describe('editing the data and its hints', () => {
 				])
 			);
 
-			await step(
-				'Open Arbitrary UI Preview to the Side from the Command Palette'
-			);
-			await runCommand(page, 'Open Arbitrary UI Preview to the Side');
+			await step('Open Arbitrary UI to the Side from the Command Palette');
+			await runCommand(page, 'Open Arbitrary UI to the Side');
 
 			await step('a table of the pasted rows');
 			const view = preview(page);

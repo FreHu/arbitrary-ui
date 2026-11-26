@@ -77,9 +77,7 @@ describe('the preview of a data file', () => {
 			await step('open orders.json');
 			await openFile(page, 'orders.json');
 
-			await step(
-				'click Open Arbitrary UI Preview to the Side in the editor title'
-			);
+			await step('click Open Arbitrary UI to the Side in the editor title');
 			await clickOpenPreview(page);
 
 			await step('the preview shows the orders as a table');
@@ -200,7 +198,7 @@ describe('the preview of a data file', () => {
 			await step('a markdown file and its preview');
 			await openFile(page, 'commonmark-and-tables.md');
 			// Markdown's editor title has VS Code's own preview button, not this one.
-			await runCommand(page, 'Open Arbitrary UI Preview to the Side');
+			await runCommand(page, 'Open Arbitrary UI to the Side');
 			let view = preview(page);
 			await previewShows(view, 'Receiving');
 			await shootTop(page, 'markdown');
@@ -313,12 +311,12 @@ describe('the preview of a data file', () => {
 				.click();
 
 			await step(
-				'right-click kubernetes-manifests.yaml → Open Arbitrary UI Preview to the Side'
+				'right-click kubernetes-manifests.yaml → Open Arbitrary UI to the Side'
 			);
 			await explorerMenu(
 				page,
 				'kubernetes-manifests.yaml',
-				'Open Arbitrary UI Preview to the Side'
+				'Open Arbitrary UI to the Side'
 			);
 
 			await step('the preview shows the manifests');

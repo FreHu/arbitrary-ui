@@ -1,13 +1,13 @@
 {
-	"description": "Shows a JSON, JSONC, YAML, CSV, log or markdown file as a readable page beside its text: tables, charts, graphs, comparisons.",
-	"command.openPreview": "Open Arbitrary UI Preview to the Side",
+	"description": "Arbitrary input -> Reasonable output. Turns any data file you throw at it - JSON, JSONC, YAML, CSV, XML, log - standalone or inside markdown - into an interactive preview with tables, charts, diagrams and comparisons.",
+	"command.openPreview": "Open Arbitrary UI to the Side",
 	"command.compare": "Compare in Arbitrary UI",
 	"command.previewFolder": "Compare Folder in Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
 	"config.theme.plain": "Slate",
-	"config.followCursor.description": "Bring the value under the editor's cursor into view in the preview. Paused while the file has unsaved changes: the preview shows what's saved.",
-	"config.saveViewAutomatically.description": "What you change in the preview's tables goes into the file's hints (name.hints.json beside it) at once. Off, it waits for Save to hints.",
-	"config.loadWebMedia.description": "Load images and sounds from the web in the preview without asking. Loading one tells its site your IP address and that you opened the file. Off, each asks first, and markdown offers to show its images.",
+	"config.followCursor.description": "Synchronize editor cursor position with the preview. Paused while the file has unsaved changes: the preview shows what's saved.",
+	"config.saveViewAutomatically.description": "What you change in the preview's layout persists in a separate file (name.hints.json beside it). When off, hints can be saved only manually.",
+	"config.loadWebMedia.description": "Load media from the web in the preview automatically. Loading one tells its site your IP address and that you opened the file. When off, you will be asked first.",
 	"command.inferSchema": "Make JSON Schema from the Data with Arbitrary UI"
 }

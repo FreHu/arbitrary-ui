@@ -258,7 +258,7 @@ npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitr
 code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
-`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README, the root's changelog (copied in by `npm run package`) and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
+`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the pictures in `media/`, the root's changelog and licence (copied in by `npm run package`, so vsce finds the licence its `license` field names) and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
 
 ### UI tests
 
