@@ -18,6 +18,7 @@ import {
 	leftOutOf,
 	commonFields,
 	sortRows,
+	valuesNeeded,
 	type Aggregate,
 	type SortDir
 } from '@arbitrary-ui/core/infer/table';
@@ -28,6 +29,7 @@ import {
 	type TreeNode
 } from '@arbitrary-ui/core/infer/tree';
 import { currencyOf } from '@arbitrary-ui/core/infer/money';
+import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnModel } from './column-model.svelte';
 import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 import { flaggedCount, notCompared, pivotDiffs } from './comparison';
@@ -350,7 +352,19 @@ export class RowView {
 			const fn = cm.aggregateOf(c);
 			if (!fn) return undefined;
 			const v = aggregate(sides?.after ?? filtered, c, fn);
-			if (v === undefined) return { fn, text: '—' };
+			if (v === undefined) {
+				// A percentile over too few values says how many it needs.
+				const needed = valuesNeeded(fn);
+				const count = (sides?.after ?? filtered).filter(
+					(r) => amountOf(r.cells[c]) !== undefined
+				).length;
+				return {
+					fn,
+					text: '—',
+					...(needed !== undefined
+						&& count < needed && { needs: { needed, count } })
+				};
+			}
 			const old = sides && aggregate(sides.before, c, fn);
 			const { text, mixed = false } = totalText(
 				c,

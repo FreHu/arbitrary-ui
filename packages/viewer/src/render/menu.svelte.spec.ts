@@ -469,6 +469,45 @@ describe('the column menu', () => {
 	});
 });
 
+describe('how a column’s values spread', () => {
+	it('a row of its own under Total; a percentile without enough values says how many it needs', async () => {
+		await show(orders);
+		const lines = await openMenu('Amount');
+		const spread = lines.indexOf('Spread:');
+		expect(spread).toBeGreaterThan(lines.indexOf('Total:'));
+		expect(lines.slice(spread + 1, spread + 7)).toEqual([
+			'  Median',
+			'  Std dev (sample)',
+			'  Range',
+			'  p90',
+			'  p95',
+			'  p99'
+		]);
+		await choose('Median');
+		const footer = () =>
+			document.querySelector<HTMLElement>('td.au-tf[data-key="amount"]');
+		await expect.poll(() => footer()?.dataset.aggregate).toBe('median');
+		expect(footer()?.textContent).toMatch(/\d/);
+
+		await openMenu('Amount');
+		await choose('p99');
+		await expect.poll(() => footer()?.dataset.aggregate).toBe('p99');
+		expect(footer()?.textContent?.trim()).toMatch(/—$/);
+		expect(footer()?.dataset.tooltip).toBe(
+			`p99 needs 100 values; there are ${orders.length} here`
+		);
+	});
+
+	it('dates offer their median alone under Spread, where a number column’s median is', async () => {
+		await show(orders);
+		const lines = await openMenu('Created At');
+		const spread = lines.indexOf('Spread:');
+		expect(lines[spread + 1]).toBe('  Median');
+		expect(lines).not.toContain('  p99');
+		await closeMenu();
+	});
+});
+
 describe('on a phone', () => {
 	it('the menu is a sheet along the bottom edge, inside the screen', async () => {
 		await show(orders);

@@ -49,6 +49,18 @@ aggregate:
   # How many rows each group has: a calculation in menus, and the name of that column and
   # measure in a grouped table.
   count: 'Count'
+  # Calculation name in a menu, for number and date columns: the middle value, half the rows below it.
+  median: 'Median'
+  # Calculation name in a menu, for number columns: the sample standard deviation (n − 1).
+  stdev: 'Std dev (sample)'
+  # Calculation name in a menu, for number columns: the largest value less the smallest.
+  range: 'Range'
+  # Calculation name in a menu: the 90th percentile. Statistics' notation, the same in every language.
+  p90: 'p90'
+  # Calculation name in a menu: the 95th percentile.
+  p95: 'p95'
+  # Calculation name in a menu: the 99th percentile.
+  p99: 'p99'
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
@@ -1194,6 +1206,9 @@ menu:
   total: 'Total'
   # Option in the Total submenu: no total in the footer.
   totalNone: 'None'
+  # Label of the second row of a column's Total choices: median, standard deviation, range and
+  # percentiles, which say how the values spread.
+  statistics: 'Spread'
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Unpin'
 
@@ -1765,6 +1780,9 @@ table:
     {count, plural,
       one {{n} value isn't a number and is left out.}
       other {{n} values aren't numbers and are left out.}}
+  # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
+  # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
+  totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'mixed'
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different

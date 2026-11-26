@@ -32,7 +32,11 @@ import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { RawText } from '@arbitrary-ui/core/infer/table';
-import type { Aggregate, SortDir } from '@arbitrary-ui/core/infer/table';
+import {
+	STATISTICS,
+	type Aggregate,
+	type SortDir
+} from '@arbitrary-ui/core/infer/table';
 import type { DateFormat } from '@arbitrary-ui/core/infer/values';
 import type { MenuItem, MenuOption } from './menu';
 import type { PinSide } from './table-columns';
@@ -543,6 +547,13 @@ export function totalItems(o: {
 			: o.allowed;
 	const options = listed.filter((a) => !redundant(a));
 	if (!options.length && !o.current) return [];
+	const option = (a: Aggregate) => ({
+		label: o.label(a),
+		checked: o.current === a,
+		onclick: () => o.set(a)
+	});
+	// How the values spread gets a row of its own: one row of thirteen choices reads as a wall.
+	const spread = options.filter((a) => STATISTICS.includes(a));
 	return [
 		{ separator: true },
 		{
@@ -553,13 +564,12 @@ export function totalItems(o: {
 					checked: !o.current,
 					onclick: () => o.set(null)
 				},
-				...options.map((a) => ({
-					label: o.label(a),
-					checked: o.current === a,
-					onclick: () => o.set(a)
-				}))
+				...options.filter((a) => !STATISTICS.includes(a)).map(option)
 			]
-		}
+		},
+		...(spread.length
+			? [{ label: t('menu.statistics'), options: spread.map(option) }]
+			: [])
 	];
 }
 

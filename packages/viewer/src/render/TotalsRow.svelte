@@ -35,8 +35,18 @@
 	/** Numbers, and counts of anything, line up right. */
 	const alignRight = (i: number, t: Total | undefined) =>
 		numeric[i] || t?.fn === 'count' || t?.fn === 'distinct';
-	/** Says why a total isn't the plain sum of what shows above it: mixed currencies, cells left out. */
-	function totalTitle(t: Total | undefined) {
+	/**
+	 * Says why a total isn't the plain sum of what shows above it: mixed currencies, cells left out; or
+	 * why a percentile shows none.
+	 */
+	function totalTitle(t: Total | undefined, c: ColumnKey) {
+		if (t?.needs)
+			return tr('table.totalNeedsValues', {
+				figure: aggLabel(t.fn, c),
+				needed: count(t.needs.needed),
+				n: count(t.needs.count),
+				count: t.needs.count
+			});
 		if (t?.mixed) return tr('table.mixedCurrenciesTotal');
 		if (t?.leftOut)
 			return tr('table.totalLeftOut', {
@@ -57,7 +67,7 @@
 		class="au-tf total {pa.class}"
 		style={pa.style}
 		class:right={alignRight(i, t)}
-		use:tooltip={totalTitle(t)}
+		use:tooltip={totalTitle(t, c)}
 	>
 		{#if t}
 			<!-- Flex, so the formatter's line breaks add no spaces. -->

@@ -43,6 +43,18 @@ aggregate:
   # How many rows each group has: a calculation in menus, and the name of that column and
   # measure in a grouped table.
   count: 'Кількість'
+  # Calculation name in a menu, for number and date columns: the middle value, half the rows below it.
+  median: 'Медіана'
+  # Calculation name in a menu, for number columns: the sample standard deviation (n − 1).
+  stdev: 'Ст. відхилення (вибіркове)'
+  # Calculation name in a menu, for number columns: the largest value less the smallest.
+  range: 'Розмах'
+  # Calculation name in a menu: the 90th percentile. Statistics' notation, the same in every language.
+  p90: 'p90'
+  # Calculation name in a menu: the 95th percentile.
+  p95: 'p95'
+  # Calculation name in a menu: the 99th percentile.
+  p99: 'p99'
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
@@ -1118,6 +1130,9 @@ menu:
   total: 'Підсумок'
   # Option in the Total submenu: no total in the footer.
   totalNone: 'Немає'
+  # Label of the second row of a column's Total choices: median, standard deviation, range and
+  # percentiles, which say how the values spread.
+  statistics: 'Розкид'
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Відкріпити'
 
@@ -1676,6 +1691,9 @@ table:
       few {{n} значення не є числами і пропущені.}
       many {{n} значень не є числами і пропущені.}
       other {{n} значення не є числами і пропущені.}}
+  # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
+  # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
+  totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}'
   # Small label beside a footer total whose rows use different currencies.
   mixedTotal: 'змішано'
   # Tooltip line on the heading of a sorted money column whose rows use different currencies.

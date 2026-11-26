@@ -94,6 +94,8 @@ exports[`the orders table > the column menu > a date column: date styles, time s
   "  None [x]",
   "  Earliest",
   "  Latest",
+  "Spread:",
+  "  Median",
   "—",
   "Copy:",
   "  One per line",

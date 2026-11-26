@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { aggregatesFor, columnKind, columnText, toTsv } from './table';
+import {
+	aggregate,
+	aggregatesFor,
+	columnKind,
+	columnText,
+	leftOutOf,
+	toTsv,
+	valuesNeeded,
+	type Aggregate
+} from './table';
 import { cols, EN_UTC, labels, rowsOf } from './testing';
 import { columnKey } from './shape';
 import { formatValue } from './values';
@@ -8,14 +17,66 @@ const kindFor = (key: string, value: unknown) =>
 	columnKind(formatValue(key, value, undefined, EN_UTC).kind);
 
 describe('aggregates by column kind', () => {
-	it('measures get every total; dates earliest and latest; the rest only counts', () => {
+	it('measures get every total; dates earliest, median and latest; the rest only counts', () => {
 		expect(kindFor('amount', 12.5)).toBe('measure');
 		expect(kindFor('createdAt', '2026-03-01T10:00:00Z')).toBe('date');
 		expect(kindFor('status', 'paid')).toBe('other');
 		expect(kindFor('id', 100075)).toBe('other');
 		expect(aggregatesFor('measure')).toContain('sum');
-		expect(aggregatesFor('date')).toEqual(['count', 'distinct', 'min', 'max']);
+		expect(aggregatesFor('measure')).toContain('p99');
+		expect(aggregatesFor('date')).toEqual([
+			'count',
+			'distinct',
+			'min',
+			'median',
+			'max'
+		]);
 		expect(aggregatesFor('other')).toEqual(['count', 'distinct']);
+	});
+});
+
+describe('how values spread', () => {
+	// 1 to 20, and one cell that isn't a number.
+	const rows = rowsOf([
+		...Array.from({ length: 20 }, (_, i) => ({ ms: i + 1 })),
+		{ ms: 'n/a' }
+	]);
+	const of = (fn: Aggregate) => aggregate(rows, 'ms', fn);
+
+	it('gives the median, the sample standard deviation, the range and the percentiles of the amounts', () => {
+		expect(of('median')).toBe(10.5);
+		// Sample (n − 1), as Excel's STDEV.S: √35 for 1 to 20.
+		expect(of('stdev')).toBeCloseTo(Math.sqrt(35), 10);
+		expect(of('range')).toBe(19);
+		// PERCENTILE.INC: rank 0.9 × 19 = 17.1 from the bottom, between 18 and 19.
+		expect(of('p90')).toBeCloseTo(18.1, 10);
+		expect(of('p95')).toBeCloseTo(19.05, 10);
+		expect(leftOutOf(rows, 'ms', 'stdev')).toBe(1);
+	});
+
+	it('gives no percentile with too few values for it, and says how many it needs', () => {
+		expect(of('p99')).toBeUndefined();
+		expect(valuesNeeded('p99')).toBe(100);
+		expect(valuesNeeded('median')).toBeUndefined();
+	});
+
+	it('gives the median of dates as a date, a day alone as a day', () => {
+		const days = rowsOf(
+			['2026-01-01', '2026-01-03', '2026-01-10'].map((d) => ({ d }))
+		);
+		expect(aggregate(days, 'd', 'median')).toBe('2026-01-03');
+		const moments = rowsOf(
+			['2026-01-01T10:00:00Z', '2026-01-02T10:00:00Z'].map((d) => ({ d }))
+		);
+		expect(aggregate(moments, 'd', 'median')).toBe('2026-01-01T22:00:00.000Z');
+	});
+
+	it('reads money objects by their amount', () => {
+		const money = rowsOf(
+			[10, 20, 60].map((amount) => ({ price: { amount, currency: 'EUR' } }))
+		);
+		expect(aggregate(money, 'price', 'median')).toBe(20);
+		expect(aggregate(money, 'price', 'range')).toBe(50);
 	});
 });
 

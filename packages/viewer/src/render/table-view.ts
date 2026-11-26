@@ -57,6 +57,8 @@ export interface Total {
 	mixed?: boolean;
 	/** Counts a sum's or average's filled cells it left out: they aren't amounts ("n/a", "TBD"). */
 	leftOut?: number;
+	/** Says a percentile has too few values to mean more than the extreme one: how many it needs, how many there are. */
+	needs?: { needed: number; count: number };
 	/** Holds, in a diff, how the total moved from the rows before. */
 	delta?: Delta;
 }
@@ -89,7 +91,13 @@ const AGG_LABELS: Record<Aggregate, PlainKey> = {
 	sum: 'aggregate.sum',
 	avg: 'aggregate.average',
 	min: 'aggregate.min',
-	max: 'aggregate.max'
+	max: 'aggregate.max',
+	median: 'aggregate.median',
+	stdev: 'aggregate.stdev',
+	range: 'aggregate.range',
+	p90: 'aggregate.p90',
+	p95: 'aggregate.p95',
+	p99: 'aggregate.p99'
 };
 /** Labels min and max of dates as earliest and latest. */
 const DATE_AGG_LABELS: Partial<Record<Aggregate, PlainKey>> = {

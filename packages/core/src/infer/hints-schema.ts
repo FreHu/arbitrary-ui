@@ -386,7 +386,22 @@ const HINT_PROPERTIES = {
 		['sum', 'The sum'],
 		['avg', 'The average'],
 		['min', 'The lowest, in the order the column sorts in: dates and text too'],
-		['max', 'The highest, in the order the column sorts in: dates and text too']
+		[
+			'max',
+			'The highest, in the order the column sorts in: dates and text too'
+		],
+		['median', 'The middle value: half the rows lie below it. Dates too'],
+		[
+			'stdev',
+			'The sample standard deviation (n − 1), as Excel’s STDEV.S: how far values lie from the average, in the column’s unit'
+		],
+		['range', 'The highest less the lowest'],
+		[
+			'p90',
+			'The value 90 % of the rows lie at or below (Excel’s PERCENTILE.INC); needs 10 values'
+		],
+		['p95', 'The value 95 % of the rows lie at or below; needs 20 values'],
+		['p99', 'The value 99 % of the rows lie at or below; needs 100 values']
 	] satisfies [Aggregate, string][]),
 	mask: choices(
 		'Hide the value itself, in the data and not only on screen: search, copies, charts and exported pages get only the mask. A list or object is redacted whole',

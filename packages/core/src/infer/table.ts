@@ -26,9 +26,14 @@ import {
 import type { Hint } from './hints';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
-import { isoMoment } from './dates';
+import { isoMoment, toDate } from './dates';
 import { msDateMoment } from './date-text';
 import { moneyOf } from './money';
+import {
+	summarize as summarizeNumbers,
+	valuesFor,
+	type Percentile
+} from './summary';
 
 export type SortDir = 'asc' | 'desc';
 
@@ -353,21 +358,82 @@ export const AGGREGATES = [
 	'sum',
 	'avg',
 	'min',
-	'max'
+	'max',
+	'median',
+	'stdev',
+	'range',
+	'p90',
+	'p95',
+	'p99'
 ] as const;
 export type Aggregate = (typeof AGGREGATES)[number];
+
+/** Lists the totals that describe how a column's values spread, beside the plain totals: a menu's second row. */
+export const STATISTICS: readonly Aggregate[] = [
+	'median',
+	'stdev',
+	'range',
+	'p90',
+	'p95',
+	'p99'
+];
+
+/** Gives the percentile a total names, for `p90` 90. */
+const PERCENTILE_OF: Partial<Record<Aggregate, Percentile>> = {
+	p90: 90,
+	p95: 95,
+	p99: 99
+};
+
+/**
+ * Says how many values a percentile total needs to mean more than the extreme value (valuesFor), and
+ * undefined for any other total.
+ */
+export function valuesNeeded(fn: Aggregate): number | undefined {
+	const p = PERCENTILE_OF[fn];
+	return p === undefined ? undefined : valuesFor(p);
+}
 
 /** Tells what a column holds, as far as totals go. */
 export type ColumnKind = 'measure' | 'date' | 'other';
 
 /**
- * Lists the totals that mean something for a column: sums and averages for measures, earliest and latest
- * for dates; for IDs, text and flags only counting. Min of a status is just alphabetical order.
+ * Lists the totals that mean something for a column: sums, averages and how they spread for measures;
+ * earliest, median and latest for dates; for IDs, text and flags only counting. Min of a status is
+ * just alphabetical order.
  */
 export function aggregatesFor(kind: ColumnKind): Aggregate[] {
 	if (kind === 'measure') return [...AGGREGATES];
-	if (kind === 'date') return ['count', 'distinct', 'min', 'max'];
+	if (kind === 'date') return ['count', 'distinct', 'min', 'median', 'max'];
 	return ['count', 'distinct'];
+}
+
+/**
+ * Computes a total that describes how a column's values spread, from summarize: the median, the sample
+ * standard deviation, the range, a percentile. Dates give the median moment, written as the column
+ * writes its days (a day alone, or an ISO date-time). Undefined with too few values (one for a
+ * standard deviation, valuesFor for a percentile) or none.
+ */
+function statistic(values: unknown[], fn: Aggregate): unknown {
+	const amounts = summarizeNumbers(
+		values,
+		(v) => moneyOf(v)?.amount ?? amountOf(v)
+	);
+	if (amounts) {
+		if (fn === 'median') return amounts.median;
+		if (fn === 'stdev') return amounts.stdev;
+		if (fn === 'range') return amounts.max - amounts.min;
+		const p = PERCENTILE_OF[fn];
+		return p === undefined ? undefined : amounts.percentiles[p];
+	}
+	if (fn !== 'median') return undefined;
+	const moments = summarizeNumbers(values, (v) => toDate(v)?.getTime());
+	if (!moments) return undefined;
+	const iso = new Date(Math.round(moments.median)).toISOString();
+	const daysOnly = values.every(
+		(v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.trim())
+	);
+	return daysOnly ? iso.slice(0, 10) : iso;
 }
 
 /** Decides a column's kind from how its values format: `number`, `money` → measure; `plain` IDs aren't. */
@@ -428,6 +494,8 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			}
 			return comparable[best];
 		}
+		default:
+			return statistic(values, fn);
 	}
 }
 
@@ -453,12 +521,24 @@ function writtenTexts(rows: Row[], column: string): string[] | undefined {
 	return any ? texts : undefined;
 }
 
+/** Lists the totals that read amounts only: what else a cell holds is left out of them. */
+const AMOUNT_TOTALS = new Set<Aggregate>([
+	'sum',
+	'avg',
+	'stdev',
+	'range',
+	'p90',
+	'p95',
+	'p99'
+]);
+
 /**
- * Counts the column's filled cells `fn` leaves out (see aggregate): a sum or average those that
- * aren't amounts; a count and the earliest or latest none, since they take text and dates too.
+ * Counts the column's filled cells `fn` leaves out (see aggregate): a sum, an average or a figure of
+ * how they spread those that aren't amounts; a count, the earliest, the latest and a median none, since
+ * they take dates too.
  */
 export function leftOutOf(rows: Row[], column: string, fn: Aggregate): number {
-	if (fn !== 'sum' && fn !== 'avg') return 0;
+	if (!AMOUNT_TOTALS.has(fn)) return 0;
 	let n = 0;
 	for (const r of rows) {
 		const v = r.cells[column];

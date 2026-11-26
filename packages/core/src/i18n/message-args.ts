@@ -6,7 +6,13 @@ export interface MessageArgs {
 	'aggregate.earliest': never;
 	'aggregate.latest': never;
 	'aggregate.max': never;
+	'aggregate.median': never;
 	'aggregate.min': never;
+	'aggregate.p90': never;
+	'aggregate.p95': never;
+	'aggregate.p99': never;
+	'aggregate.range': never;
+	'aggregate.stdev': never;
 	'aggregate.sum': never;
 	'app.builtInThemes': never;
 	'app.conflict': never;
@@ -574,6 +580,7 @@ export interface MessageArgs {
 	'menu.sortThenByTitle': { column: string | number };
 	'menu.split': never;
 	'menu.splitTitle': never;
+	'menu.statistics': never;
 	'menu.stopSelecting': never;
 	'menu.total': never;
 	'menu.totalNone': never;
@@ -819,6 +826,7 @@ export interface MessageArgs {
 	'table.timeSincePrevious': never;
 	'table.timeUntil': { field: string | number };
 	'table.totalLeftOut': { count: number; n: string | number };
+	'table.totalNeedsValues': { count: number; figure: string | number; n: string | number; needed: string | number };
 	'table.tree': never;
 	'table.treeModeTitle': never;
 	'table.treeTitle': { from: string | number; to: string | number };
