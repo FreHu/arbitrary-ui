@@ -10,9 +10,15 @@ type SvelteCompilerOptions = NonNullable<
 	NonNullable<Parameters<typeof svelte>[0]>['compilerOptions']
 >;
 
-/** Compiles `.svelte` files in runes mode, `compilerOptions` added. */
+/**
+ * Compiles `.svelte` files in runes mode, `compilerOptions` added. The options are all here: no
+ * `svelte.config.js` is looked for, which each vitest project would otherwise log the lack of.
+ */
 export const svelteRunes = (compilerOptions: SvelteCompilerOptions = {}) =>
-	svelte({ compilerOptions: { runes: true, ...compilerOptions } });
+	svelte({
+		configFile: false,
+		compilerOptions: { runes: true, ...compilerOptions }
+	});
 
 /** Turns `import X from '~icons/lucide/<name>'` into one Svelte component per Lucide icon used. */
 export const svelteIcons = (): PluginOption => Icons({ compiler: 'svelte' });
