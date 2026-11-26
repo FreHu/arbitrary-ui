@@ -57,19 +57,6 @@ export const builtInThemes: Theme[] = Object.entries(files)
 export const builtInName = (t: Theme): string | undefined =>
 	t.id.startsWith(BUILT_IN) ? t.id.slice(BUILT_IN.length) : undefined;
 
-/** Maps a built-in theme's earlier short name, still in settings saved by 0.1.0, to its current one. */
-const RENAMED: Record<string, string> = {
-	'colour-blind-safe': 'color-blind-safe'
-};
-
-/** Finds the built-in theme by its short name (`paper`), or by a name it had before. */
-export const builtInTheme = (name: string): Theme | undefined => {
-	const current = RENAMED[name] ?? name;
-	return builtInThemes.find((t) => t.id === `${BUILT_IN}${current}`);
-};
-
-/** Gives a saved theme id (`builtin:paper`) as it is now, for one saved under a name since changed. */
-export const currentThemeId = (id: string): string =>
-	id.startsWith(BUILT_IN) && RENAMED[id.slice(BUILT_IN.length)]
-		? `${BUILT_IN}${RENAMED[id.slice(BUILT_IN.length)]}`
-		: id;
+/** Finds the built-in theme by its short name (`paper`). */
+export const builtInTheme = (name: string): Theme | undefined =>
+	builtInThemes.find((t) => t.id === `${BUILT_IN}${name}`);

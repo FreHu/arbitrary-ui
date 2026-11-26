@@ -10,7 +10,7 @@ import {
 	type Paging,
 	type WebMedia
 } from './render/context';
-import { builtInThemes, currentThemeId, type Theme } from './themes/index';
+import { builtInThemes, type Theme } from './themes/index';
 import { pageVariables } from './themes/page';
 import { cssForPage } from './render/web-css';
 import { TEXT_SIZES, type Fonts, type TextSize } from './types';
@@ -179,7 +179,7 @@ export class DisplaySettings {
 	load() {
 		const read = (key: string) => this.#store.load(key);
 		this.theme = oneOf(read(STORE.theme), THEME_CHOICES, 'system');
-		this.look = currentThemeId(read(STORE.look) ?? '');
+		this.look = read(STORE.look) ?? '';
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
 		this.locale = read(STORE.locale) ?? '';

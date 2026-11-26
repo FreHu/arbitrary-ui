@@ -1,17 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { builtInTheme, currentThemeId, swatch, themeOf } from './index';
+import { swatch, themeOf } from './index';
 
 describe('themes', () => {
-	it('answer to the name they had in 0.1.0, by name and by saved id', () => {
-		expect(builtInTheme('colour-blind-safe')).toBe(
-			builtInTheme('color-blind-safe')
-		);
-		expect(builtInTheme('color-blind-safe')).toBeDefined();
-		expect(currentThemeId('builtin:colour-blind-safe')).toBe(
-			'builtin:color-blind-safe'
-		);
-		expect(currentThemeId('builtin:paper')).toBe('builtin:paper');
-	});
 	it('are named by their first comment, or else by their file', () => {
 		expect(
 			themeOf('x', 'paper.theme.css', '/* Paper: warm paper and ink. */\n& {}')
