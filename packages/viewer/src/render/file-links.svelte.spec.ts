@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
@@ -62,10 +63,12 @@ describe('links to other files', () => {
 			create: () => Promise.resolve(++created > 0)
 		}));
 		await page.getByRole('link', { name: 'missing' }).click();
-		await expect.poll(note).toMatch("“nowhere.md” isn't in the opened folder.");
+		await expect
+			.poll(note)
+			.toContain(t('link.missing', { file: 'nowhere.md' }));
 		expect(created).toBe(0);
 		expect(seen).toEqual([false]);
-		await page.getByRole('button', { name: 'Create it' }).click();
+		await page.getByRole('button', { name: t('link.create') }).click();
 		expect(created).toBe(1);
 		await expect.poll(note).toBeNull();
 	});
@@ -80,11 +83,7 @@ describe('links to other files', () => {
 			asked
 		);
 		await page.getByRole('link', { name: 'setup' }).click();
-		await expect
-			.poll(note)
-			.toMatch(
-				"“setup.md” isn't in the opened folder; these are, in other letter case:"
-			);
+		await expect.poll(note).toMatch(t('link.several', { file: 'setup.md' }));
 		expect(document.querySelector('.au-link-note button')).not.toBeNull();
 		await page.getByRole('button', { name: 'docs/my notes.md' }).click();
 		expect(asked).toEqual(['setup.md#install', '/docs/my%20notes.md#install']);
@@ -100,7 +99,7 @@ describe('links to other files', () => {
 		};
 		await showDoc((href) => answers[href]);
 		await page.getByRole('link', { name: 'missing' }).click();
-		await page.getByRole('button', { name: 'Create it' }).click();
+		await page.getByRole('button', { name: t('link.create') }).click();
 		await expect.poll(note).toMatch(/Couldn't create/);
 
 		await page.getByRole('link', { name: 'up' }).click();
@@ -140,6 +139,6 @@ describe('the heading a link names, in the file it opened', () => {
 		});
 		await expect
 			.poll(() => document.querySelector('.au-toast')?.textContent)
-			.toBe('No heading “no-such-heading” in this file.');
+			.toBe(t('link.noHeading', { heading: 'no-such-heading' }));
 	});
 });

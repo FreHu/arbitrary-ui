@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
@@ -62,7 +63,7 @@ describe('markdown', () => {
 			.element(page.getByText('Ann Novak', { exact: true }))
 			.toBeVisible();
 		await expect
-			.element(page.getByText('CSV, decoded from base64'))
+			.element(page.getByText(t('value.markdownDataDecoded', { lang: 'csv' })))
 			.toBeVisible();
 		expect(document.querySelector('pre')).toBeNull();
 		// In the table's toolbar, once, not on a line of its own above it.
@@ -75,7 +76,7 @@ describe('markdown', () => {
 		expect(notes()).toHaveLength(1);
 		expect(notes()[0].closest('.au-table-toolbar')).toBeTruthy();
 		// Shown as code, the code's toolbar has it.
-		await fromMore('Show as code');
+		await fromMore(t('menu.showAsCode'));
 		await expect.poll(() => document.querySelector('pre')).toBeTruthy();
 		await expect.poll(() => notes().length).toBe(1);
 		expect(notes()[0].closest('.au-code-view')).toBeTruthy();
@@ -100,7 +101,9 @@ describe('markdown', () => {
 				`\`\`\`sql\nset @g = from_base64('${literal}');\n\`\`\`\n`
 			)
 		});
-		const badge = page.getByRole('button', { name: 'base64 JSON' });
+		const badge = page.getByRole('button', {
+			name: t('value.encodedBase64Json')
+		});
 		await expect.element(badge).toHaveAttribute('data-tooltip');
 		const decoded = page.getByText('"ClientId"');
 		const asWritten = page.getByText(`'${literal}'`);
@@ -127,7 +130,7 @@ describe('markdown', () => {
 			value: parseMarkdown(`| B |\n|---|\n| ${cell} |\n`)
 		});
 		await expect
-			.element(page.getByText('base64 JSON, cut short'))
+			.element(page.getByText(t('value.cutBase64JsonBadge')))
 			.toBeVisible();
 		expect(document.body.textContent).not.toContain(b64.slice(0, 40));
 	});
@@ -186,7 +189,7 @@ describe('markdown', () => {
 			document
 				.querySelector('.au-kind[data-kind="json"]')
 				?.getAttribute('data-tooltip')
-		).toBe('JSON written as text');
+		).toBe(t('value.fieldKind', { kind: 'json' }));
 		expect(document.querySelector('.badge.encoding')).toBeNull();
 	});
 

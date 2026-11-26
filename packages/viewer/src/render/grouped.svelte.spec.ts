@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import stacked from '@arbitrary-ui/examples/blocks/more-charts/stacked.json';
 import stackedHints from '@arbitrary-ui/examples/blocks/more-charts/stacked.hints.json?raw';
@@ -27,8 +28,10 @@ import {
 } from './table-testing';
 const overTime = csvRows(overTimeCsv);
 
-const groupedBy = () => page.getByRole('combobox', { name: 'Grouped by' });
-const byPeriod = () => page.getByRole('combobox', { name: 'Group dates by' });
+const groupedBy = () =>
+	page.getByRole('combobox', { name: t('group.groupedBy') });
+const byPeriod = () =>
+	page.getByRole('combobox', { name: t('group.groupDatesBy') });
 /** Reads the groups: one row each, holding the grouped column. */
 const groups = (column: string) =>
 	document.querySelectorAll(`.au-grouped ~ * tbody td[data-key="${column}"]`)
@@ -57,7 +60,7 @@ describe('grouped tables', () => {
 		const headings = [...document.querySelectorAll('thead th')].map((th) =>
 			th.textContent?.trim()
 		);
-		expect(headings).not.toContain('Count');
+		expect(headings).not.toContain(t('aggregate.count'));
 		const cells = [...document.querySelectorAll('.au-expand')].map((b) =>
 			b.closest('td')!
 		);
@@ -71,10 +74,14 @@ describe('grouped tables', () => {
 			(city) => ({ city })
 		);
 		await show(rows, hintsOf(JSON.stringify({ $: { groupBy: 'city' } })));
-		await page.getByRole('button', { name: 'Filter Items' }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Items' }) })
+			.click();
 		const dialog = page.getByRole('dialog');
 		await expect.element(dialog.getByRole('checkbox')).not.toBeInTheDocument();
-		await dialog.getByRole('spinbutton', { name: 'At least' }).fill('2');
+		await dialog
+			.getByRole('spinbutton', { name: t('filter.atLeast') })
+			.fill('2');
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => groups('city')).toBe(2);
 	});
@@ -86,11 +93,11 @@ describe('grouped tables', () => {
 		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(3);
 		await userEvent.hover(document.querySelector('figure.au-bars .seg')!);
 		expect(tooltip('.au-bars')).toBe(
-			'Wireless Headphones Online · €10,497.12 · 52% Total €20,024.07'
+			`Wireless Headphones Online · €10,497.12 · 52% ${t('chart.total', { total: '€20,024.07' })}`
 		);
 		await page
-			.getByRole('combobox', { name: 'Stack by' })
-			.selectOptions('No stacking');
+			.getByRole('combobox', { name: t('group.stackBy') })
+			.selectOptions(t('group.noStacking'));
 		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(0);
 	});
 
@@ -109,7 +116,7 @@ describe('grouped tables', () => {
 		expect(groups('date')).toBe(6);
 		await byPeriod().selectOptions('year');
 		await expect.poll(() => groups('date')).toBe(2);
-		await page.getByRole('button', { name: 'Ungroup' }).click();
+		await page.getByRole('button', { name: t('group.ungroup') }).click();
 		expect(document.querySelectorAll('.au-grouped')).toHaveLength(0);
 	});
 	it('labels under columns thin out to fit a narrow chart, never overlapping', async () => {
@@ -162,7 +169,7 @@ describe('grouped tables', () => {
 			.poll(() => document.querySelectorAll('figure.au-bars').length)
 			.toBe(1);
 		const kinds = page
-			.getByRole('combobox', { name: 'Chart', exact: true })
+			.getByRole('combobox', { name: t('group.chartKind'), exact: true })
 			.element() as HTMLSelectElement;
 		expect([...kinds.options].map((o) => o.value)).not.toContain('line');
 	});
@@ -214,8 +221,9 @@ describe('the pie chart example', () => {
 		await expect
 			.poll(
 				() =>
-					page.getByRole('menuitemradio', { name: 'Download' }).elements()
-						.length
+					page
+						.getByRole('menuitemradio', { name: t('menu.download') })
+						.elements().length
 			)
 			.toBe(3);
 		await closeMenu();
@@ -282,13 +290,18 @@ describe('the pie chart example', () => {
 
 		// Sums are the group's own calculation: marked, as Σ. The count is in the items cell, not a column.
 		const calculated = [...document.querySelectorAll('thead th')]
-			.filter((th) => th.querySelector('.au-derived[aria-label="Calculated"]'))
+			.filter((th) =>
+				th.querySelector(`.au-derived[aria-label="${t('table.calculated')}"]`)
+			)
 			.map((th) => th.textContent?.trim());
-		expect(calculated).toEqual(['Σ Units', 'Σ Revenue']);
+		expect(calculated).toEqual([
+			t('table.sumOf', { column: 'Units' }),
+			t('table.sumOf', { column: 'Revenue' })
+		]);
 
 		await page
-			.getByRole('combobox', { name: 'Chart', exact: true })
-			.selectOptions('Bar');
+			.getByRole('combobox', { name: t('group.chartKind'), exact: true })
+			.selectOptions(t('group.bars'));
 		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
 		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
 
@@ -369,8 +382,9 @@ describe('the treemap example', () => {
 		await expect
 			.poll(
 				() =>
-					page.getByRole('menuitemradio', { name: 'Download' }).elements()
-						.length
+					page
+						.getByRole('menuitemradio', { name: t('menu.download') })
+						.elements().length
 			)
 			.toBe(3);
 		await userEvent.keyboard('{Escape}');
@@ -401,12 +415,14 @@ describe('a pie with too many groups', () => {
 				})
 			)
 		);
-		await page.getByRole('button', { name: 'Show as treemap' }).click();
+		await page.getByRole('button', { name: t('chart.pieShowTreemap') }).click();
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-treemap .cell').length)
 			.toBe(30);
 		await expect
-			.element(page.getByRole('combobox', { name: 'Chart', exact: true }))
+			.element(
+				page.getByRole('combobox', { name: t('group.chartKind'), exact: true })
+			)
 			.toHaveValue('treemap');
 	});
 });

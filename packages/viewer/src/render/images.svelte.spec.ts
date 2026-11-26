@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
@@ -71,7 +72,7 @@ describe('images', () => {
 		// Not summed up by the one short value beside it.
 		expect(table().innerText).not.toContain('#F6F6F6');
 		const open = cells()[0].querySelector<HTMLButtonElement>('.au-expand')!;
-		expect(open.dataset.tooltip).toBe('Show the rest below');
+		expect(open.dataset.tooltip).toBe(t('cell.openImageFields'));
 		open.click();
 		await expect.poll(() => table().innerText).toContain('#F6F6F6');
 	});
@@ -97,7 +98,12 @@ describe('images', () => {
 		});
 		await expect
 			.poll(() => tooltipOf('logo.png'))
-			.toBe("Couldn't read logo.png: Permission was taken back.");
+			.toBe(
+				t('value.localUnreadable', {
+					path: 'logo.png',
+					reason: 'Permission was taken back'
+				})
+			);
 		await expect
 			.poll(() => tooltipOf('gone.png'))
 			.toMatch(/isn't in the opened folder/);

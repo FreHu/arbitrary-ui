@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import september from '@arbitrary-ui/examples/comparisons/price-list-changes/price-list.2026-09.csv?raw';
@@ -64,12 +65,12 @@ describe('two exports of a table', () => {
 
 		expect(
 			[...document.querySelectorAll('thead th')].some((th) =>
-				th.textContent?.includes('Discount (added)')
+				th.textContent?.includes(t('diff.columnAdded', { column: 'Discount' }))
 			)
 		).toBe(true);
 
 		await userEvent.click(
-			page.getByRole('checkbox', { name: 'Show unchanged items' })
+			page.getByRole('checkbox', { name: t('diff.showSame') })
 		);
 		await expect.poll(() => statuses().length).toBe(21);
 
@@ -82,7 +83,7 @@ describe('two exports of a table', () => {
 			footer('price')?.querySelector('.au-delta')?.textContent?.trim()
 		).toBe(`${moved > 0 ? '+' : '−'}${amount(Math.abs(moved))}`);
 
-		await userEvent.click(page.getByRole('button', { name: 'Swap' }));
+		await userEvent.click(page.getByRole('button', { name: t('diff.swap') }));
 		await expect
 			.poll(() => document.querySelector('.au-diff-view')?.textContent)
 			.toMatch(
@@ -92,7 +93,9 @@ describe('two exports of a table', () => {
 		expect(deskPrice().querySelector('.au-delta')?.textContent).toBe('+50.00');
 		expect(
 			[...document.querySelectorAll('thead th')].some((th) =>
-				th.textContent?.includes('Discount (removed)')
+				th.textContent?.includes(
+					t('diff.columnRemoved', { column: 'Discount' })
+				)
 			)
 		).toBe(true);
 	});

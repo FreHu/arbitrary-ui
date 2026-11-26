@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from './clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
@@ -91,7 +92,7 @@ describe('opening cells', () => {
 		)!;
 		rightClick(th);
 		await page
-			.getByRole('menuitemcheckbox', { name: 'Hide', exact: true })
+			.getByRole('menuitemcheckbox', { name: t('menu.hide'), exact: true })
 			.click();
 		await expect.poll(innerHeadings).not.toContain('Unit Price');
 
@@ -120,7 +121,7 @@ describe('opening cells', () => {
 			.poll(() => table().querySelector('td[colspan]')?.textContent)
 			.toMatch(/Minimum\s*0/);
 		expect(ref[0].closest('td')?.textContent?.trim()).toBe('money');
-		expect(text()).toContain('not found');
+		expect(text()).toContain(t('value.refNotFound'));
 	});
 
 	it('what opens as one section and nothing else opens that section too, level after level', async () => {
@@ -170,8 +171,19 @@ describe('opening cells', () => {
 	});
 });
 
-/** Reads the pager's range, "1–25 of 2,000". */
+/** Reads the pager's range, as the pager words it. */
 const range = () => text().match(/\d[\d,.]*–\d[\d,.]* of [\d,.]+/)?.[0];
+
+/** Words a figure the way a summary line does, e.g. "Sum 90". */
+const figure = (
+	name:
+		'count' | 'min' | 'median' | 'average' | 'max' | 'stdev' | 'p95' | 'sum',
+	value: string
+) => t('table.figure', { figure: t(`aggregate.${name}`), value });
+
+/** Words a pager range the way the pager does, from numbers already formatted. */
+const rangeOf = (first: string, last: string, total: string) =>
+	t('table.range', { first, last, total });
 
 /** Reads a column's cells on the page shown, as their text. */
 const cells = (key: string) =>
@@ -188,7 +200,7 @@ describe('paging', () => {
 		// Taller than the window, so there is a bottom to be at.
 		expect(box.scrollTop).toBeGreaterThan(0);
 		const page1 = first();
-		const next = page.getByRole('button', { name: 'Next page' }).last();
+		const next = page.getByRole('button', { name: t('table.nextPage') }).last();
 		await next.click();
 		await expect.poll(first).not.toBe(page1);
 		expect(box.scrollTop).toBe(0);
@@ -244,7 +256,11 @@ describe('sorting', () => {
 		await userEvent.click(heading('Items').querySelector('button')!);
 		expect(heading('Items').getAttribute('aria-sort')).toBe(null);
 		expect(cells('items').map(Number)).not.toEqual(items);
-		await page.getByRole('button', { name: 'Remove the City filter' }).click();
+		await page
+			.getByRole('button', {
+				name: t('table.removeFilter', { column: 'City' })
+			})
+			.click();
 		await expect.poll(() => cells('city')).toHaveLength(8);
 	});
 
@@ -283,7 +299,7 @@ describe('sorting', () => {
 			heading('Amount')
 				.querySelector('.au-sorted-by-currency')
 				?.getAttribute('aria-label')
-		).toContain('Sorted by currency, then by amount');
+		).toContain(t('table.sortedByCurrency'));
 		expect(table().querySelectorAll('.au-sorted-by-currency')).toHaveLength(1);
 	});
 
@@ -329,7 +345,7 @@ describe('sorting', () => {
 		await closeMenu();
 		await userEvent.click(heading('City').querySelector('button')!);
 		expect(await openMenu('Items')).toContain('  Then by this column');
-		await page.getByText('Then by this column').click();
+		await page.getByText(t('menu.sortThenBy')).click();
 		await expect
 			.poll(() => heading('Items').querySelector('.au-sort-place')?.textContent)
 			.toBe('2');
@@ -339,7 +355,7 @@ describe('sorting', () => {
 describe('selecting rows', () => {
 	it('clicks and shift-clicks select; Ctrl+A all; Escape clears, then leaves', async () => {
 		await show(orders);
-		await fromMore('Select items');
+		await fromMore(t('table.selectItems'));
 		await userEvent.click(bodyRows()[0]);
 		await userEvent.click(bodyRows()[3], { modifiers: ['Shift'] });
 		expect(selectedCount()).toBe(4);
@@ -407,7 +423,7 @@ describe('selecting rows', () => {
 
 		it('a drag from one cell to another picks the rows and columns between them', async () => {
 			await show(data);
-			await fromMore('Select items');
+			await fromMore(t('table.selectItems'));
 			at(cell(1, 'city'), 'mousedown');
 			at(cell(2, 'status'), 'mouseover');
 			at(cell(3, 'amount'), 'mouseover');
@@ -491,7 +507,15 @@ describe('selecting rows', () => {
 			// Three rows by city, status and amount; the one column of amounts gives the figures.
 			await expect
 				.poll(figures)
-				.toBe('9 cells · Sum 90 · Average 30 · Min 20 · Max 40');
+				.toBe(
+					[
+						t('table.pickedCells', { count: 9, n: '9' }),
+						figure('sum', '90'),
+						figure('average', '30'),
+						figure('min', '20'),
+						figure('max', '40')
+					].join(' · ')
+				);
 			table().focus();
 			await userEvent.keyboard('{Escape}');
 			await expect.poll(figures).toBeUndefined();
@@ -499,7 +523,7 @@ describe('selecting rows', () => {
 
 		it('a click starts the keyboard’s cell; Shift with the arrows grows the block', async () => {
 			await show(data);
-			await fromMore('Select items');
+			await fromMore(t('table.selectItems'));
 			await userEvent.click(cell(1, 'city'));
 			expect(cell(1, 'city').classList).toContain('au-active-cell');
 			await userEvent.keyboard(
@@ -518,7 +542,7 @@ describe('selecting rows', () => {
 
 	it('Shift on a row’s checkbox picks the run, its own box ticked with the rest', async () => {
 		await show(orders);
-		await fromMore('Select items');
+		await fromMore(t('table.selectItems'));
 		const box = (i: number) =>
 			bodyRows()[i].querySelector<HTMLInputElement>('input[type=checkbox]')!;
 		await userEvent.click(box(0));
@@ -534,7 +558,7 @@ describe('selecting rows', () => {
 
 	it('arrows move the active row, Space ticks it, Shift+arrow extends; the table is the grid that has focus, and names the row the arrows reached', async () => {
 		await show(orders);
-		await fromMore('Select items');
+		await fromMore(t('table.selectItems'));
 		await expect.poll(() => document.activeElement).toBe(table());
 		expect(table().getAttribute('role')).toBe('grid');
 		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
@@ -556,19 +580,19 @@ describe('selecting rows', () => {
 		await show(data);
 		const copies = watchCopies();
 		const copied = async () => {
-			await page.getByRole('button', { name: 'Copy as…' }).click();
-			await page.getByRole('menuitem', { name: 'CSV' }).click();
+			await page.getByRole('button', { name: t('table.copyAsButton') }).click();
+			await page.getByRole('menuitem', { name: t('menu.copyCsv') }).click();
 			await expect.poll(() => copies.copies.length).toBe(1);
 			return copies.copies.pop()!.text;
 		};
 		const pick = (column: string, shift = false) =>
 			userEvent.click(
-				page.getByRole('checkbox', { name: `Pick the “${column}” column` }),
+				page.getByRole('checkbox', { name: t('table.pickColumn', { column }) }),
 				{
 					modifiers: shift ? ['Shift'] : []
 				}
 			);
-		await fromMore('Select items');
+		await fromMore(t('table.selectItems'));
 
 		// Columns alone: every row, in those columns, the cells washed.
 		await pick('City');
@@ -586,7 +610,11 @@ describe('selecting rows', () => {
 		await pick('Status', true);
 		// The box Shift reached shows as picked too, not flipped back by its own click.
 		await expect
-			.element(page.getByRole('checkbox', { name: 'Pick the “Status” column' }))
+			.element(
+				page.getByRole('checkbox', {
+					name: t('table.pickColumn', { column: 'Status' })
+				})
+			)
 			.toBeChecked();
 		await userEvent.click(bodyRows()[1]);
 		await userEvent.keyboard('{Control>}c{/Control}');
@@ -601,31 +629,39 @@ describe('selecting rows', () => {
 describe('paging', () => {
 	it('pages, picks a page size, and while selecting jumps the active row', async () => {
 		await show(large);
-		expect(range()).toBe('1–25 of 2,000');
-		await page.getByRole('button', { name: 'Next page' }).first().click();
-		expect(range()).toBe('26–50 of 2,000');
-		await page.getByRole('button', { name: 'Previous page' }).first().click();
-		expect(range()).toBe('1–25 of 2,000');
+		expect(range()).toBe(rangeOf('1', '25', '2,000'));
 		await page
-			.getByRole('combobox', { name: 'Items per page' })
+			.getByRole('button', { name: t('table.nextPage') })
+			.first()
+			.click();
+		expect(range()).toBe(rangeOf('26', '50', '2,000'));
+		await page
+			.getByRole('button', { name: t('table.previousPage') })
+			.first()
+			.click();
+		expect(range()).toBe(rangeOf('1', '25', '2,000'));
+		await page
+			.getByRole('combobox', { name: t('table.itemsPerPage') })
 			.first()
 			.selectOptions('100');
-		expect(range()).toBe('1–100 of 2,000');
+		expect(range()).toBe(rangeOf('1', '100', '2,000'));
 
-		await fromMore('Select items');
-		const down = page.getByRole('button', { name: 'Next page' }).first();
+		await fromMore(t('table.selectItems'));
+		const down = page
+			.getByRole('button', { name: t('table.nextPage') })
+			.first();
 		await expect.element(down).toHaveTextContent('PgDn');
 		// As the key: to the page's last row, then a page on.
 		await down.click();
-		expect(range()).toBe('1–100 of 2,000');
+		expect(range()).toBe(rangeOf('1', '100', '2,000'));
 		await down.click();
-		expect(range()).toBe('101–200 of 2,000');
+		expect(range()).toBe(rangeOf('101', '200', '2,000'));
 		expect(table().querySelectorAll('tbody tr.au-active')).toHaveLength(1);
 	});
 
 	it('counts in the locale picked, not the browser’s', async () => {
 		await show(large, {}, { locale: 'de-DE', timeZone: 'UTC' });
-		expect(range()).toBe('1–25 of 2.000');
+		expect(range()).toBe(rangeOf('1', '25', '2.000'));
 	});
 });
 
@@ -633,7 +669,9 @@ describe('filters', () => {
 	it('a checklist drops rows; its chip names what’s kept and removes it', async () => {
 		await show(orders);
 		const before = bodyRows().length;
-		await page.getByRole('button', { name: 'Filter Status' }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Status' }) })
+			.click();
 		const boxes = page.getByRole('dialog').getByRole('checkbox');
 		await boxes.nth(1).click();
 		// The table takes the filter when the menu closes, once for every box ticked.
@@ -643,7 +681,9 @@ describe('filters', () => {
 		const chip = page.getByRole('button', { name: /^Status:/ });
 		await expect.element(chip).toBeVisible();
 		await page
-			.getByRole('button', { name: 'Remove the Status filter' })
+			.getByRole('button', {
+				name: t('table.removeFilter', { column: 'Status' })
+			})
 			.click();
 		expect(bodyRows()).toHaveLength(before);
 		await expect.element(chip).not.toBeInTheDocument();
@@ -657,14 +697,22 @@ describe('filters', () => {
 				(r) => r.querySelector('td[data-key="status"]')?.textContent
 			);
 		const shown = status()[0]!.trim();
-		await page.getByRole('button', { name: 'Filter Status' }).click();
-		await page.getByRole('button', { name: `Only “${shown}”` }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Status' }) })
+			.click();
+		await page
+			.getByRole('button', { name: t('filter.onlyValue', { value: shown }) })
+			.click();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
 		expect(bodyRows()).toHaveLength(before);
 
-		await page.getByRole('button', { name: 'Filter Status' }).click();
-		await page.getByRole('button', { name: `Only “${shown}”` }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Status' }) })
+			.click();
+		await page
+			.getByRole('button', { name: t('filter.onlyValue', { value: shown }) })
+			.click();
 		await userEvent.click(document.body, { position: { x: 5, y: 995 } });
 		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
 		await expect
@@ -675,18 +723,26 @@ describe('filters', () => {
 	it('empty only tells no field, null and "" apart; not empty keeps the rest', async () => {
 		// 80 customers: 9 without a phone field, 9 with null, 8 with "".
 		await show(customers);
-		await page.getByRole('button', { name: 'Filter Phone' }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Phone' }) })
+			.click();
 		const dialog = page.getByRole('dialog');
-		await dialog.getByRole('checkbox', { name: /^Empty only/ }).click();
+		await dialog
+			.getByRole('checkbox', { name: new RegExp(`^${t('filter.emptyOnly')}`) })
+			.click();
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(range).toBe('1–25 of 26');
-		await page.getByRole('button', { name: 'Filter Phone' }).click();
+		await expect.poll(range).toBe(rangeOf('1', '25', '26'));
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Phone' }) })
+			.click();
 		// The kinds show once the filter is on, each with its count.
-		await dialog.getByRole('checkbox', { name: /^missing/ }).click();
+		await dialog
+			.getByRole('checkbox', { name: new RegExp(`^${t('filter.missing')}`) })
+			.click();
 		await page
 			.elementLocator(
 				document.querySelector(
-					'[role=dialog] [data-tooltip="The field holds a text with nothing in it."] input'
+					`[role=dialog] [data-tooltip="${t('filter.emptyStringTitle')}"] input`
 				)!
 			)
 			.click();
@@ -696,12 +752,25 @@ describe('filters', () => {
 			.toBeDisabled();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => bodyRows().length).toBe(9);
-		await page.getByRole('button', { name: 'Filter Phone' }).click();
-		await dialog.getByRole('checkbox', { name: /^Not empty only/ }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Phone' }) })
+			.click();
+		await dialog
+			.getByRole('checkbox', {
+				name: new RegExp(`^${t('filter.notEmptyOnly')}`)
+			})
+			.click();
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(range).toBe('1–25 of 54');
+		await expect.poll(range).toBe(rangeOf('1', '25', '54'));
 		await expect
-			.element(page.getByRole('button', { name: 'Phone: not empty' }))
+			.element(
+				page.getByRole('button', {
+					name: t('table.filterChip', {
+						column: 'Phone',
+						filter: t('filter.notEmpty')
+					})
+				})
+			)
 			.toBeVisible();
 	});
 
@@ -711,10 +780,12 @@ describe('filters', () => {
 			amount: i % 3 ? i * 10 : null
 		}));
 		await show(rows);
-		await page.getByRole('button', { name: 'Filter Amount' }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Amount' }) })
+			.click();
 		await page
 			.getByRole('dialog')
-			.getByRole('checkbox', { name: /^Empty only/ })
+			.getByRole('checkbox', { name: new RegExp(`^${t('filter.emptyOnly')}`) })
 			.click();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => bodyRows().length).toBe(10);
@@ -731,18 +802,22 @@ describe('the date filter', () => {
 	it('reads days in the locale’s order, says what it read, Up steps a day', async () => {
 		// Slovak dates: day first, whatever language the browser runs in.
 		await show(large, {}, { locale: 'sk-SK', timeZone: 'UTC' });
-		await page.getByRole('button', { name: 'Filter Created At' }).click();
-		await field('From').fill('31.2.2026');
+		await page
+			.getByRole('button', {
+				name: t('filter.title', { column: 'Created At' })
+			})
+			.click();
+		await field(t('filter.from')).fill('31.2.2026');
 		await expect
 			.poll(() => document.querySelector('.au-filter')?.textContent)
-			.toContain('Not a date');
-		await field('From').fill('1. 3. 2026');
+			.toContain(t('filter.notADate'));
+		await field(t('filter.from')).fill('1. 3. 2026');
 		// No year: this one.
-		await field('To').fill('30.3.');
+		await field(t('filter.to')).fill('30.3.');
 		await userEvent.keyboard('{ArrowUp}');
-		await expect.element(field('To')).toHaveValue('31. 3. 2026');
+		await expect.element(field(t('filter.to'))).toHaveValue('31. 3. 2026');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(range).toBe('1–25 of 207');
+		await expect.poll(range).toBe(rangeOf('1', '25', '207'));
 	});
 
 	/** Drags across the filter's bars from one share of their width to another. */
@@ -768,28 +843,34 @@ describe('the date filter', () => {
 	it('a span of days dragged keeps the bars dragged, no more', async () => {
 		// Far from UTC: a day there starts at no round hour in UTC.
 		await show(large, {}, { locale: 'en-US', timeZone: 'Pacific/Auckland' });
-		await page.getByRole('button', { name: 'Filter Created At' }).click();
+		await page
+			.getByRole('button', {
+				name: t('filter.title', { column: 'Created At' })
+			})
+			.click();
 		const n = document.querySelectorAll('.au-filter .range-bars .bar').length;
 		// The second bar to the fourth.
 		drag(1.5 / n, 3.5 / n);
 		await expect.poll(lit).toBe(3);
-		await expect.element(field('From')).not.toHaveValue('');
+		await expect.element(field(t('filter.from'))).not.toHaveValue('');
 	});
 
 	it('a drag across the bars fills in the span', async () => {
 		await show(large);
-		await page.getByRole('button', { name: 'Filter Items' }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Items' }) })
+			.click();
 		// Items run 1 to 9, a bar each: the first three bars are 1 to 3.
 		drag(0.05, 0.3);
 		await expect.poll(lit).toBe(3);
 		await expect
-			.element(dialog().getByRole('spinbutton', { name: 'At least' }))
+			.element(dialog().getByRole('spinbutton', { name: t('filter.atLeast') }))
 			.toHaveValue(1);
 		await expect
-			.element(dialog().getByRole('spinbutton', { name: 'At most' }))
+			.element(dialog().getByRole('spinbutton', { name: t('filter.atMost') }))
 			.toHaveValue(3);
 		await userEvent.keyboard('{Escape}');
-		expect(range()).toBe('1–25 of 2,000');
+		expect(range()).toBe(rangeOf('1', '25', '2,000'));
 	});
 });
 
@@ -820,7 +901,7 @@ describe('value strips', () => {
 			)?.style.backgroundColor;
 		for (const t of ['md', 'json', 'yaml'])
 			expect(segment(t)).toBe(`oklch(0.6 0.14 ${chipHue(t)})`);
-		expect(segment('(empty)')).toBe('var(--color-muted)');
+		expect(segment(t('common.empty'))).toBe('var(--color-muted)');
 	});
 
 	it('a small table has none: you read its rows', async () => {
@@ -837,11 +918,16 @@ describe('value strips', () => {
 		);
 		const tip = strip('score', '.bin')[0].dataset.tooltip!;
 		const [bar, ...figures] = tip.split('\n');
-		expect(bar).toMatch(/^0 – 4 · 4$/);
+		expect(bar).toBe(t('table.stripBin', { from: '0', to: '4', n: '4' }));
 		expect(figures).toEqual([
-			'Count 20',
-			'Min 1 · Median 10.5 · Average 10.5 · Max 20',
-			'Std dev (sample) 5.9 · p95 19.1'
+			figure('count', '20'),
+			[
+				figure('min', '1'),
+				figure('median', '10.5'),
+				figure('average', '10.5'),
+				figure('max', '20')
+			].join(' · '),
+			[figure('stdev', '5.9'), figure('p95', '19.1')].join(' · ')
 		]);
 		const ticks = [
 			...document.querySelectorAll<HTMLElement>(
@@ -852,7 +938,7 @@ describe('value strips', () => {
 		expect(ticks.filter((t) => t.classList.contains('median'))).toHaveLength(1);
 
 		const dates = strip('day', '.bin')[0].dataset.tooltip!.split('\n').slice(1);
-		expect(dates[0]).toBe('Count 20');
+		expect(dates[0]).toBe(figure('count', '20'));
 		expect(dates[1]).toMatch(/^Earliest .+ · Median .+ · Latest .+$/);
 		expect(dates).toHaveLength(2);
 	});
@@ -863,7 +949,9 @@ describe('value strips', () => {
 		expect(strip('items', '.bin').length).toBeGreaterThan(1);
 		// Euros, crowns and dollars: no bars that would set them side by side.
 		expect(strip('amount', '*')).toHaveLength(0);
-		await page.getByRole('button', { name: 'Filter Amount' }).click();
+		await page
+			.getByRole('button', { name: t('filter.title', { column: 'Amount' }) })
+			.click();
 		expect(document.querySelector('.au-filter .range-bars')).toBeNull();
 		await userEvent.keyboard('{Escape}');
 		// Each status in its chip's color, not a palette slot.
@@ -876,7 +964,7 @@ describe('value strips', () => {
 		const first = labels('status')[0]!;
 		const value = first.split(' · ')[0];
 		strip('status', '.segment')[0].click();
-		await expect.poll(range).toBe(`1–25 of ${first.split(' · ')[1]}`);
+		await expect.poll(range).toBe(rangeOf('1', '25', first.split(' · ')[1]));
 		expect(
 			labels('status').filter((l) => !l?.endsWith('filtered out'))
 		).toEqual([first]);
@@ -889,7 +977,7 @@ describe('value strips', () => {
 		expect(strip('orderNumber', '*')).toHaveLength(0);
 		strip('city', '.segment')[0].click();
 		strip('status', '.segment')[0].click();
-		await expect.poll(range).toBe('1–25 of 2,000');
+		await expect.poll(range).toBe(rangeOf('1', '25', '2,000'));
 	});
 
 	it('a bar of whole numbers keeps its one value', async () => {
@@ -897,7 +985,7 @@ describe('value strips', () => {
 		const bar = strip('items', '.bin')[0];
 		const [value, n] = bar.getAttribute('aria-label')!.split(' · ');
 		bar.click();
-		await expect.poll(range).toBe(`1–25 of ${n}`);
+		await expect.poll(range).toBe(rangeOf('1', '25', n));
 		expect(new Set(cells('items'))).toEqual(new Set([value]));
 	});
 });
@@ -911,9 +999,18 @@ describe('the summary of every column', () => {
 				note: i % 4 ? 'ok' : null
 			}))
 		);
-		await fromMore('Summarize columns');
+		await fromMore(t('table.summarizeColumns'));
 		await expect
-			.element(page.getByText('3 columns over 12 rows'))
+			.element(
+				page.getByText(
+					t('table.summaryOf', {
+						columns: '3',
+						columnCount: 3,
+						rows: '12',
+						rowCount: 12
+					})
+				)
+			)
 			.toBeVisible();
 		const row = (name: string) => {
 			const tr = bodyRows().find(
@@ -934,13 +1031,17 @@ describe('the summary of every column', () => {
 		expect(row('Note')('empty')).toBe('3');
 
 		// It's a table: it sorts, here by how many are empty.
-		await userEvent.click(heading('Empty').querySelector('button')!);
-		await userEvent.click(heading('Empty').querySelector('button')!);
+		await userEvent.click(
+			heading(t('table.emptyCount')).querySelector('button')!
+		);
+		await userEvent.click(
+			heading(t('table.emptyCount')).querySelector('button')!
+		);
 		expect(
 			bodyRows()[0].querySelector('td[data-key="column"]')?.textContent?.trim()
 		).toBe('Note');
 
-		await page.getByRole('button', { name: 'Show the rows' }).click();
+		await page.getByRole('button', { name: t('table.showRows') }).click();
 		await expect.poll(() => bodyRows().length).toBe(12);
 	});
 });
@@ -949,7 +1050,7 @@ describe('search', () => {
 	it('searches once typing pauses; Enter and an emptied box don’t wait', async () => {
 		await show(orders);
 		const before = bodyRows().length;
-		await page.getByRole('button', { name: 'Search items' }).click();
+		await page.getByRole('button', { name: t('table.searchItems') }).click();
 		await userEvent.keyboard('Vienna');
 		await expect.poll(() => cells('city')).not.toContain('Brno');
 
@@ -970,22 +1071,28 @@ describe('search', () => {
 			hintsOf('{ "city": { "filter": { "except": ["Vienna"] } } }')
 		);
 		const before = bodyRows().length;
-		await page.getByRole('button', { name: 'Search items' }).click();
+		await page.getByRole('button', { name: t('table.searchItems') }).click();
 		await userEvent.keyboard('Vienna{Enter}');
 		await expect
 			.element(page.getByRole('cell', { name: /^No matches/ }))
 			.toBeVisible();
 
-		await page.getByRole('button', { name: 'Clear filters' }).click();
+		await page
+			.getByRole('button', { name: t('table.clearFiltersButton') })
+			.click();
 		await expect
 			.poll(() => new Set(cells('city')))
 			.toEqual(new Set(['Vienna']));
 		await page.getByRole('searchbox').fill('nowhere at all');
 		await userEvent.keyboard('{Enter}');
 		await expect
-			.element(page.getByRole('button', { name: 'Clear filters' }))
+			.element(
+				page.getByRole('button', { name: t('table.clearFiltersButton') })
+			)
 			.not.toBeInTheDocument();
-		await page.getByRole('button', { name: 'Clear search' }).click();
+		await page
+			.getByRole('button', { name: t('table.clearSearchButton') })
+			.click();
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(before);
 	});
 });
@@ -1002,7 +1109,7 @@ describe('cells', () => {
 		const empties = [...table().querySelectorAll('td .au-empty')];
 		expect(empties).toHaveLength(16);
 		expect(new Set(empties.map((e) => e.getAttribute('data-tooltip')))).toEqual(
-			new Set(['Empty object', 'Empty list'])
+			new Set([t('value.emptyObject'), t('value.emptyList')])
 		);
 		expect(table().querySelectorAll('.au-expand')).toHaveLength(0);
 	});
@@ -1056,7 +1163,7 @@ describe('pinned columns', () => {
 		};
 		await expect.poll(drift).toEqual([0, 0]);
 
-		await fromMore('Select items');
+		await fromMore(t('table.selectItems'));
 		await expect.poll(drift).toEqual([0, 0, 0]);
 	});
 });
@@ -1151,7 +1258,7 @@ describe('labels files', () => {
 describe('a CSV export', () => {
 	it('reads as a table: typed columns, packed tags as chips, JSON cells to open, ZIP codes as written', async () => {
 		await show(parseResponse(shopCsv).value);
-		expect(range()).toBe('1–25 of 60');
+		expect(range()).toBe(rangeOf('1', '25', '60'));
 		const tags = [...table().querySelectorAll('td[data-key="Tags"]')].find(
 			(td) => td.querySelectorAll('.au-chip').length === 2
 		);
@@ -1242,10 +1349,10 @@ describe('orders with exchange rates', () => {
 	it('a converted column is marked as calculated, its source named on hover', () => {
 		const th = heading('Amount (EUR)');
 		expect(th.querySelector('.au-derived')?.getAttribute('aria-label')).toBe(
-			'Calculated'
+			t('table.calculated')
 		);
 		expect(th.querySelector('button')?.dataset.tooltip).toContain(
-			'Converted here from Amount'
+			t('table.convertedHere', { source: 'Amount' })
 		);
 		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
 	});
@@ -1257,7 +1364,9 @@ describe('orders with exchange rates', () => {
 		expect(
 			cells.map((td) => td.textContent?.replace(/\s+/g, ' ').trim())
 		).toEqual(['Σ €39,974.37']);
-		expect(cells[0].querySelector('abbr')?.dataset.tooltip).toBe('Sum');
+		expect(cells[0].querySelector('abbr')?.dataset.tooltip).toBe(
+			t('aggregate.sum')
+		);
 		const style = getComputedStyle(cells[0]);
 		expect([style.position, style.bottom, style.textAlign]).toEqual([
 			'sticky',

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import {
 	currentHeading,
@@ -21,7 +22,8 @@ const LONG = [
 	)
 ].join('\n\n');
 
-const nav = () => page.getByRole('navigation', { name: 'On this page' });
+const nav = () =>
+	page.getByRole('navigation', { name: t('document.onThisPage') });
 const entries = headingEntries;
 const current = currentHeading;
 const headingTop = (text: string) =>
@@ -96,18 +98,23 @@ describe("a markdown document's outline", () => {
 				.toEqual(['Fixed in 1', 'Fixed in 10', 'Fixed in 11', 'Fixed in 12']);
 			await userEvent.fill(search, 'nothing like it');
 			await expect.poll(entries).toEqual([]);
-			await expect.element(page.getByText('No heading matches')).toBeVisible();
+			await expect
+				.element(page.getByText(t('document.noHeadingMatches')))
+				.toBeVisible();
 			await userEvent.fill(search, '');
 		});
 
 		it('shows the headings alone beside the text, with no caption over them', () => {
 			const nav = document.querySelector('nav.au-contents')!;
 			expect(nav.querySelector('[aria-expanded]')).toBeNull();
-			expect(nav.textContent).not.toContain('On this page');
+			expect(nav.textContent).not.toContain(t('document.onThisPage'));
 		});
 
 		it('hides and shows again from the button in the document’s corner', async () => {
-			const button = page.getByRole('button', { name: 'Outline', exact: true });
+			const button = page.getByRole('button', {
+				name: t('document.outline'),
+				exact: true
+			});
 			await expect.element(button).toHaveAttribute('aria-pressed', 'true');
 			await button.click();
 			await expect

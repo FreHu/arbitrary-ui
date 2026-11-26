@@ -1,5 +1,6 @@
 import { watchCopies } from './clipboard-testing';
 import { describe, expect, it, onTestFinished } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
@@ -48,14 +49,18 @@ describe('pie chart', () => {
 			[...pie().querySelectorAll('.name')].map((n) => n.textContent?.trim());
 		await expect.poll(names).toEqual(['Small', 'Big', 'Middle']);
 		rightClick(pie());
-		await page.getByRole('menuitemradio', { name: 'Largest first' }).click();
+		await page
+			.getByRole('menuitemradio', { name: t('chart.pieLargestFirst') })
+			.click();
 		await expect.poll(names).toEqual(['Big', 'Middle', 'Small']);
 		rightClick(pie());
 		await expect
-			.element(page.getByRole('menuitemradio', { name: 'As written' }))
+			.element(page.getByRole('menuitemradio', { name: t('chart.pieWritten') }))
 			.toBeVisible();
 		await expect
-			.element(page.getByRole('menuitemradio', { name: 'Copy' }).last())
+			.element(
+				page.getByRole('menuitemradio', { name: t('common.copy') }).last()
+			)
 			.toBeVisible();
 	});
 
@@ -80,7 +85,7 @@ describe('pie chart', () => {
 		);
 		await expect
 			.poll(() => document.querySelector('figure.au-pie')?.textContent)
-			.toContain('Other (5)');
+			.toContain(t('group.other', { count: 5 }));
 	});
 
 	it('sums the measured column without a total on it, and offers every number column', async () => {
@@ -115,7 +120,12 @@ describe('pie chart', () => {
 		);
 		await expect
 			.poll(() => document.querySelector('figure.au-pie')?.textContent)
-			.toContain('Σ Items by city');
+			.toContain(
+				t('group.chartTitle', {
+					measure: t('table.sumOf', { column: 'Items' }),
+					group: 'city'
+				})
+			);
 		const slices = [...document.querySelectorAll('figure.au-pie .slice')];
 		pointer(slices[0], 'pointermove', 'mouse');
 		await expect.poll(tooltip).toContain('7');
@@ -123,7 +133,11 @@ describe('pie chart', () => {
 			o.textContent?.trim()
 		);
 		expect(options).toEqual(
-			expect.arrayContaining(['Count', 'Σ Items', 'Σ Amount'])
+			expect.arrayContaining([
+				t('aggregate.count'),
+				t('table.sumOf', { column: 'Items' }),
+				t('table.sumOf', { column: 'Amount' })
+			])
 		);
 	});
 
@@ -146,7 +160,12 @@ describe('pie chart', () => {
 		);
 		await expect
 			.poll(() => document.querySelector('figure.au-pie')?.textContent)
-			.toContain('Σ Items by city');
+			.toContain(
+				t('group.chartTitle', {
+					measure: t('table.sumOf', { column: 'Items' }),
+					group: 'city'
+				})
+			);
 	});
 });
 
@@ -237,7 +256,10 @@ const copied = () => {
 const copyCsv = async (chart: Element) => {
 	rightClick(chart);
 	// CSV is the last line.
-	await page.getByRole('menuitemradio', { name: 'Copy' }).last().click();
+	await page
+		.getByRole('menuitemradio', { name: t('common.copy') })
+		.last()
+		.click();
 };
 
 describe('the quadrant chart example', () => {
@@ -294,12 +316,16 @@ describe('a number column’s menu, on a table of flats', () => {
 	it('opens a scatter plot against the next number column', async () => {
 		const th = heading('Area');
 		rightClick(th);
-		await page.getByRole('menuitemradio', { name: 'Scatter' }).click();
+		await page.getByRole('menuitemradio', { name: t('menu.scatter') }).click();
 		await expect.poll(caption).toMatch(/^Area against price/);
 
 		// Named by its title: several charts can be open, and a screen reader lists their buttons.
 		await page
-			.getByRole('button', { name: 'Close “Area against price”' })
+			.getByRole('button', {
+				name: t('chart.close', {
+					title: t('chart.scatterTitle', { x: 'Area', y: 'price' })
+				})
+			})
 			.click();
 		await expect
 			.poll(() => document.querySelector('figure.au-scatter'))
@@ -309,10 +335,12 @@ describe('a number column’s menu, on a table of flats', () => {
 	it('opens a histogram over the rows the table shows', async () => {
 		const th = heading('Price');
 		rightClick(th);
-		await page.getByRole('menuitemradio', { name: 'Histogram' }).click();
+		await page
+			.getByRole('menuitemradio', { name: t('menu.histogram') })
+			.click();
 		await expect
 			.poll(() => document.querySelector('figure.au-histogram')?.textContent)
-			.toContain('Distribution of price');
+			.toContain(t('table.distribution', { column: 'price' }));
 	});
 
 	// The histogram the test before opened.
@@ -320,7 +348,11 @@ describe('a number column’s menu, on a table of flats', () => {
 		const figure = document.querySelector('figure.au-histogram')!;
 		const text = copied();
 		await copyCsv(figure);
-		await expect.poll(() => text().split('\r\n')[0]).toBe('From,To,Count');
+		await expect
+			.poll(() => text().split('\r\n')[0])
+			.toBe(
+				[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')].join(',')
+			);
 		const counts = text()
 			.split('\r\n')
 			.slice(1, -1)
@@ -342,14 +374,14 @@ describe('a scatter from the menu, on a table with an ID', () => {
 
 	it('plots an amount against the next amount, not the ID', async () => {
 		rightClick(heading('Amount'));
-		await page.getByRole('menuitemradio', { name: 'Scatter' }).click();
+		await page.getByRole('menuitemradio', { name: t('menu.scatter') }).click();
 		await expect.poll(caption).toMatch(/^Amount against items/);
 	});
 
 	it('offers no scatter or histogram of an ID, its numbers names rather than amounts', async () => {
 		rightClick(heading('ID'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
-		for (const name of ['Scatter', 'Histogram'])
+		for (const name of [t('menu.scatter'), t('menu.histogram')])
 			expect(page.getByRole('menuitemradio', { name }).query()).toBeNull();
 		await userEvent.keyboard('{Escape}');
 	});
@@ -398,7 +430,7 @@ describe('a bar chart’s values as CSV', () => {
 		try {
 			rightClick(chart());
 			await page
-				.getByRole('menuitemradio', { name: 'Download' })
+				.getByRole('menuitemradio', { name: t('menu.download') })
 				.last()
 				.click();
 			await expect.poll(() => saved).toBeTruthy();
@@ -437,8 +469,9 @@ describe('graph', () => {
 		await expect
 			.poll(
 				() =>
-					page.getByRole('menuitemradio', { name: 'Download' }).elements()
-						.length
+					page
+						.getByRole('menuitemradio', { name: t('menu.download') })
+						.elements().length
 			)
 			.toBe(2);
 	});

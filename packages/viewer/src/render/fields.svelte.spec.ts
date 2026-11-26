@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
@@ -138,7 +139,9 @@ describe('a field list', () => {
 			},
 			hints: { tags: { collapsed: true } }
 		});
-		await expect.element(page.getByText('2 items')).toBeVisible();
+		await expect
+			.element(page.getByText(t('count.items', { count: 2, n: '2' })))
+			.toBeVisible();
 		const title = document.querySelector(
 			'.au-section[data-key="tags"] summary'
 		)!;
@@ -158,7 +161,7 @@ describe('an object whose every field the hints hide', () => {
 			}
 		});
 		await expect
-			.element(page.getByText('All 2 of its fields are hidden.'))
+			.element(page.getByText(t('value.allFieldsHidden', { count: 2, n: '2' })))
 			.toBeVisible();
 	});
 });

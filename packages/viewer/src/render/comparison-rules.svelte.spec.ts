@@ -2,6 +2,7 @@
 // differences that matter.
 import { watchCopies } from './clipboard-testing';
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import first from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.first-call.json?raw';
 import second from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.second-call.json?raw';
@@ -31,9 +32,7 @@ const differing = () =>
 /** Opens Copy differences… and picks `item`; what went to the clipboard. */
 async function copied(item: string) {
 	const copies = watchCopies();
-	await userEvent.click(
-		page.getByRole('button', { name: 'Copy differences…' })
-	);
+	await userEvent.click(page.getByRole('button', { name: t('patch.copy') }));
 	await userEvent.click(page.getByRole('menuitem', { name: item }));
 	await expect.poll(() => copies.copies.length).toBe(1);
 	copies.restore();
@@ -49,21 +48,23 @@ describe('comparison rules, with the example’s hints', () => {
 	});
 
 	it('the example’s hints leave the one real difference, the rest shown as not compared', async () => {
-		await expect.poll(() => text()).toContain('Differences only (1)');
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '1' }));
 		expect(differing()).toEqual([expect.stringContaining('estimatedDelivery')]);
 		const requestId = [...document.querySelectorAll('.au-table tbody tr')].find(
 			(tr) => tr.textContent?.includes('requestId')
 		)!;
 		expect(requestId.querySelector('.au-not-compared')?.textContent).toContain(
-			'not compared'
+			t('compare.notCompared')
 		);
 	});
 
 	it('copies the one difference as a list for a ticket, and as a JSON Patch', async () => {
-		expect(await copied('Markdown, a list for a ticket')).toBe(
-			'**Differences from first to second**\n\n- `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`\n'
+		expect(await copied(t('patch.asMarkdown'))).toBe(
+			`**${t('patch.heading', { before: 'first', after: 'second' })}**\n\n- ${t('patch.changed', { path: '`order.shipping.estimatedDelivery`', before: '`2026-11-12`', after: '`2026-11-14`' })}\n`
 		);
-		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
+		expect(JSON.parse(await copied(t('patch.asJsonPatch')))).toEqual([
 			{
 				op: 'replace',
 				path: '/order/shipping/estimatedDelivery',
@@ -82,7 +83,9 @@ describe('comparison rules, without the hints', () => {
 
 	it('every one of those differences counts', async () => {
 		// requestId, timestamp, status, note, warehouses, the mug's price, total, estimatedDelivery.
-		await expect.poll(() => text()).toContain('Differences only (8)');
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '8' }));
 		expect(document.querySelector('.au-not-compared')).toBeNull();
 	});
 
@@ -91,7 +94,7 @@ describe('comparison rules, without the hints', () => {
 			document.querySelector<HTMLButtonElement>('.au-compare-menu');
 		await tabTo(button);
 		await userEvent.keyboard('{Enter}');
-		const dialog = page.getByRole('dialog', { name: 'Differences to ignore' });
+		const dialog = page.getByRole('dialog', { name: t('compare.ignoreMenu') });
 		await expect.element(dialog).toBeVisible();
 		await expect.poll(focused).toBe(dialog.element().querySelector('input'));
 		await userEvent.keyboard('{Escape}');
@@ -101,7 +104,7 @@ describe('comparison rules, without the hints', () => {
 
 	it('Copy differences… from the keyboard: Enter opens it on its first choice, arrows move, Esc closes it, focus back on its button', async () => {
 		const button = () =>
-			page.getByRole('button', { name: 'Copy differences…' }).element();
+			page.getByRole('button', { name: t('patch.copy') }).element();
 		await tabTo(button);
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(menu).toBeTruthy();
@@ -117,17 +120,22 @@ describe('comparison rules, without the hints', () => {
 
 	// Turns rules on: last.
 	it('the Ignore… menu turns a rule on, and Save to hints would write it on the comparison', async () => {
-		await userEvent.click(page.getByRole('button', { name: 'Ignore…' }));
-		await userEvent.click(page.getByLabelText('Letter case'));
-		await expect.poll(() => text()).toContain('Differences only (7)');
-		await userEvent.click(page.getByLabelText('The order of lists'));
-		await expect.poll(() => text()).toContain('Differences only (6)');
-		await userEvent.fill(
-			page.getByLabelText('Differences in numbers up to'),
-			'0.01'
+		await userEvent.click(
+			page.getByRole('button', { name: t('compare.ignore') })
 		);
+		await userEvent.click(page.getByLabelText(t('compare.ignoreCase')));
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '7' }));
+		await userEvent.click(page.getByLabelText(t('compare.unordered')));
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '6' }));
+		await userEvent.fill(page.getByLabelText(t('compare.tolerance')), '0.01');
 		await userEvent.keyboard('{Tab}');
-		await expect.poll(() => text()).toContain('Differences only (4)');
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '4' }));
 		expect(edits).toEqual([
 			{
 				pattern: '$',
@@ -179,8 +187,17 @@ describe('comparison rules', () => {
 				})
 			)
 		);
-		await expect.poll(() => text()).toContain('1 changed · 1 unchanged');
-		expect(text()).toContain('Synced At (not compared)');
+		await expect
+			.poll(() => text())
+			.toContain(
+				[
+					t('diff.count.changed', { count: 1, n: '1' }),
+					t('diff.count.same', { count: 1, n: '1' })
+				].join(' · ')
+			);
+		expect(text()).toContain(
+			t('compare.columnNotCompared', { column: 'Synced At' })
+		);
 	});
 });
 
@@ -196,7 +213,7 @@ describe('copying the differences', () => {
 			},
 			hintsOf('{"$": {"view": "diff"}}')
 		);
-		expect(JSON.parse(await copied('JSON Patch (RFC 6902)'))).toEqual([
+		expect(JSON.parse(await copied(t('patch.asJsonPatch')))).toEqual([
 			{
 				op: 'replace',
 				path: '/0/price',

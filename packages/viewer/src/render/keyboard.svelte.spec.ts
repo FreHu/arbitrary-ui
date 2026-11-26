@@ -1,6 +1,7 @@
 // The main flows from the keyboard alone (WCAG 2.1.1, 2.4.3): what a mouse opens, keys open too, and
 // closing anything puts focus back where it was, not at the top of the page.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
@@ -98,7 +99,7 @@ describe('a table from the keyboard', () => {
 			await tabTo(() => sortButton('City'));
 			await menuByKeyboard();
 
-			await arrowTo('Descending');
+			await arrowTo(t('menu.sortDescending'));
 			await userEvent.keyboard('{Enter}');
 			await expect.poll(menu).toBeNull();
 			expect(heading('City').getAttribute('aria-sort')).toBe('descending');
@@ -112,7 +113,9 @@ describe('a table from the keyboard', () => {
 			heading('City').querySelector<HTMLButtonElement>('.au-th-filter');
 		await tabTo(funnel);
 		await userEvent.keyboard('{Enter}');
-		const dialog = page.getByRole('dialog', { name: 'Filter City' });
+		const dialog = page.getByRole('dialog', {
+			name: t('filter.title', { column: 'City' })
+		});
 		await expect.element(dialog).toBeVisible();
 		expect(focused()?.tagName).toBe('INPUT');
 
@@ -120,7 +123,7 @@ describe('a table from the keyboard', () => {
 		await userEvent.keyboard('Vienna');
 		// To "Clear shown": the values found are filtered out.
 		await userEvent.keyboard('{Tab}{Tab}');
-		expect(focused()?.textContent?.trim()).toBe('Clear shown');
+		expect(focused()?.textContent?.trim()).toBe(t('filter.clearShown'));
 		await userEvent.keyboard('{Enter}');
 		// Esc: the table as it was.
 		await userEvent.keyboard('{Escape}');
@@ -154,10 +157,10 @@ describe('the display settings from the keyboard', () => {
 			document.querySelector<HTMLButtonElement>('button[aria-expanded]');
 		await tabTo(button);
 		await userEvent.keyboard('{Enter}');
-		const dialog = page.getByRole('dialog', { name: 'Display settings' });
+		const dialog = page.getByRole('dialog', { name: t('app.displaySettings') });
 		await expect.element(dialog).toBeVisible();
 		await expect
-			.element(page.getByRole('combobox', { name: 'Theme' }))
+			.element(page.getByRole('combobox', { name: t('app.look') }))
 			.toHaveFocus();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => dialog.query()).toBeNull();

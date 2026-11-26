@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Hints } from '@arbitrary-ui/core/infer/hints';
@@ -7,6 +8,9 @@ import Preview from './Preview.svelte';
 import { renderOnce, renderView } from './table-testing';
 import { ValueSearch } from './value-search.svelte';
 import './layout.css';
+
+/** Words the find's position, e.g. "2 of 4". */
+const matchAt = (at: string, n: string) => t('find.matchAt', { at, n });
 
 const doc = {
 	shop: 'Novák & syn',
@@ -60,7 +64,7 @@ describe('searching the whole document', () => {
 		it('opens with Ctrl+F, lists each value found with where it is, in labels, and the match marked', async () => {
 			await typeQuery('novak');
 			// The first match comes into view as it is found.
-			await expect.poll(status).toBe('1 of 4');
+			await expect.poll(status).toBe(matchAt('1', '4'));
 			expect(document.querySelector('.au-find-current')?.textContent).toContain(
 				'Novák & syn'
 			);
@@ -79,7 +83,7 @@ describe('searching the whole document', () => {
 
 		it('leaves an input method’s Enter to the input method', async () => {
 			await typeQuery('novak');
-			await expect.poll(status).toBe('1 of 4');
+			await expect.poll(status).toBe(matchAt('1', '4'));
 
 			// The Enter that commits a Chinese candidate belongs to the input method.
 			const composing = new KeyboardEvent('keydown', {
@@ -90,11 +94,11 @@ describe('searching the whole document', () => {
 			});
 			box()!.dispatchEvent(composing);
 			expect(composing.defaultPrevented).toBe(false);
-			await expect.poll(status).toBe('1 of 4');
+			await expect.poll(status).toBe(matchAt('1', '4'));
 
 			// A plain Enter still steps to the next match.
 			await userEvent.keyboard('{Enter}');
-			await expect.poll(status).toBe('2 of 4');
+			await expect.poll(status).toBe(matchAt('2', '4'));
 		});
 	});
 
@@ -102,23 +106,23 @@ describe('searching the whole document', () => {
 		await page.viewport(1200, 800);
 		await render(Preview, { value: doc });
 		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
-		await userEvent.click(
-			page.getByRole('button', { name: 'Search the document' })
-		);
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
 		await typeQuery('zofie');
 		await expect.poll(() => hits().length).toBe(3);
 
 		await userEvent.click(document.querySelectorAll('.au-find-hit')[2]);
 		await expect.poll(marked).toBe(JSON.stringify(['orders', 47, 'customer']));
-		expect(document.body.textContent).toContain('26–50 of 60');
-		expect(status()).toBe('3 of 3');
+		expect(document.body.textContent).toContain(
+			t('table.range', { first: '26', last: '50', total: '60' })
+		);
+		expect(status()).toBe(matchAt('3', '3'));
 
 		await userEvent.click(box()!);
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(marked).toBe(JSON.stringify(['orders', 7, 'customer']));
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
 		await expect.poll(marked).toBe(JSON.stringify(['orders', 47, 'customer']));
-		expect(status()).toBe('3 of 3');
+		expect(status()).toBe(matchAt('3', '3'));
 
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(box).toBeNull();
@@ -165,7 +169,7 @@ describe('searching the whole document', () => {
 		await userEvent.keyboard('{Control>}f{/Control}');
 		await expect.poll(() => document.activeElement === box()).toBe(true);
 		await typeQuery('never');
-		await expect.poll(status).toBe('1 of 3');
+		await expect.poll(status).toBe(matchAt('1', '3'));
 		// Each marked where it shows, the bold one too.
 		await expect
 			.poll(() =>
@@ -183,7 +187,7 @@ describe('searching the whole document', () => {
 		expect(marked()).toBe(paragraph);
 		expect(current()).toBe('Never@0');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(status).toBe('2 of 3');
+		await expect.poll(status).toBe(matchAt('2', '3'));
 		// The second, in the same paragraph, inside the bold.
 		expect(marked()).toBe(paragraph);
 		await expect.poll(current).toBe('Never@0');
@@ -192,11 +196,11 @@ describe('searching the whole document', () => {
 				.parentElement?.tagName
 		).toBe('STRONG');
 		await userEvent.keyboard('{Enter}');
-		await expect.poll(status).toBe('3 of 3');
+		await expect.poll(status).toBe(matchAt('3', '3'));
 		await expect.poll(marked).toBe(JSON.stringify(['blocks', 0, 'text', 2]));
 		// Back across the paragraph's last.
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
-		await expect.poll(status).toBe('2 of 3');
+		await expect.poll(status).toBe(matchAt('2', '3'));
 		await expect.poll(marked).toBe(paragraph);
 	});
 
@@ -224,14 +228,10 @@ describe('searching the whole document', () => {
 
 	it('reads a regular expression when asked, and says when the pattern is none', async () => {
 		await render(Preview, { value: doc });
-		await userEvent.click(
-			page.getByRole('button', { name: 'Search the document' })
-		);
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
 		await typeQuery('ORD-10[0-2]5');
-		await expect.poll(status).toBe('No matches');
-		await userEvent.click(
-			page.getByRole('button', { name: 'Regular expression' })
-		);
+		await expect.poll(status).toBe(t('find.noMatches'));
+		await userEvent.click(page.getByRole('button', { name: t('find.regex') }));
 		await expect
 			.poll(hits)
 			.toEqual([
@@ -242,7 +242,7 @@ describe('searching the whole document', () => {
 		await typeQuery('ORD-(');
 		await expect
 			.poll(() => document.querySelector('.au-find [role=alert]')?.textContent)
-			.toContain('Not a regular expression');
+			.toContain(t('find.invalid'));
 	});
 
 	it('lists the first thousand and counts the rest', async () => {
@@ -250,11 +250,9 @@ describe('searching the whole document', () => {
 			name: `item ${i}`
 		}));
 		await render(Preview, { value: many });
-		await userEvent.click(
-			page.getByRole('button', { name: 'Search the document' })
-		);
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
 		await typeQuery('item');
-		await expect.poll(status).toBe('1 of 2,500');
+		await expect.poll(status).toBe(matchAt('1', '2,500'));
 		expect(hits()).toHaveLength(1000);
 		expect(document.querySelector('.au-find-results')?.textContent).toContain(
 			'The first 1,000 of 2,500 are listed'

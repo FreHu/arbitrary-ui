@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
@@ -90,7 +91,11 @@ describe('markdown images by a path in the folder', () => {
 			'![Beside](beside.png) ![Flow](img/flow.png) <img src="/assets/logo.png" alt="Root"> ![Gone](gone.png)\n'
 		);
 		await imagesShown('Beside', 'Flow', 'Root');
-		await expect.element(page.getByText('Missing image: Gone')).toBeVisible();
+		await expect
+			.element(
+				page.getByText(t('value.markdownImageMissing', { name: 'Gone' }))
+			)
+			.toBeVisible();
 		for (const img of document.querySelectorAll('.au-markdown img'))
 			expect(img.getAttribute('src')).toMatch(/^blob:/);
 		expect(requested(paths)).toEqual([]);
@@ -100,7 +105,9 @@ describe('markdown images by a path in the folder', () => {
 		await showFile('Logo: ![Acme logo](assets/none.png)\n', {
 			file: 'README.md'
 		});
-		const missing = page.getByText('Missing image: Acme logo');
+		const missing = page.getByText(
+			t('value.markdownImageMissing', { name: 'Acme logo' })
+		);
 		await expect.element(missing).toBeVisible();
 		await expect
 			.element(missing)
@@ -113,15 +120,25 @@ describe('markdown images by a path in the folder', () => {
 
 	it('refuse a path above the opened folder', async () => {
 		await showFile('![Above](../../outside.png) ![Root up](/../outside.png)\n');
-		await expect.element(page.getByText('Missing image: Above')).toBeVisible();
 		await expect
-			.element(page.getByText('Missing image: Root up'))
+			.element(
+				page.getByText(t('value.markdownImageMissing', { name: 'Above' }))
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				page.getByText(t('value.markdownImageMissing', { name: 'Root up' }))
+			)
 			.toBeVisible();
 	});
 
 	it('say missing where the host has no folder (pasted text)', async () => {
 		await render(Preview, { value: parseMarkdown('![Logo](logo.png)\n') });
-		await expect.element(page.getByText('Missing image: Logo')).toBeVisible();
+		await expect
+			.element(
+				page.getByText(t('value.markdownImageMissing', { name: 'Logo' }))
+			)
+			.toBeVisible();
 	});
 });
 
@@ -157,9 +174,7 @@ describe('markdown images from the web, with web media off', () => {
 		});
 
 		it('turn web media on for every file through the host', async () => {
-			await page
-				.getByRole('button', { name: 'Always load from the web' })
-				.click();
+			await page.getByRole('button', { name: t('webMedia.always') }).click();
 			expect(media.turned).toBe(1);
 		});
 
