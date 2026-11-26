@@ -921,14 +921,15 @@ describe('computed columns', () => {
 		expect(names).toEqual(
 			copy.slice(0, names.length).map((r) => r['customer.name'])
 		);
-		// A column of prices shows each total as the number the row states: no currency is named.
+		// A column of prices takes the row's currency (`payment.currency` in this example).
 		const totals = column('Line Items · Σ Total');
 		expect(totals).toEqual(
-			copy
-				.slice(0, totals.length)
-				.map((r) =>
-					(r['lineItems[].total:sum'] as number).toLocaleString('en-US')
-				)
+			copy.slice(0, totals.length).map((r) =>
+				(r['lineItems[].total:sum'] as number).toLocaleString('en-US', {
+					style: 'currency',
+					currency: (r.payment as { currency: string }).currency
+				})
+			)
 		);
 	});
 });

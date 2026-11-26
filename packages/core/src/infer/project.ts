@@ -3,6 +3,7 @@ import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
 import { amountOf, extent, isEmpty, isPlainObject, valueAt } from './guards';
 import { sumOfAmounts } from './exact-sum';
 import { toDate } from './dates';
+import { CURRENCY_KEYS, currencyOf } from './money';
 
 /**
  * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,
@@ -183,6 +184,52 @@ export function listLabel(
 /** Separates a list projection's values so they read as a list and split back on ", ". */
 const LIST_SEPARATOR = ', ';
 
+/** Finds a single unambiguous currency on the row itself or one of its direct object fields (`payment.currency`). */
+function rowCurrency(cells: Record<string, unknown>): string | undefined {
+	const direct = currencyOf(cells);
+	if (direct) return direct;
+	const found = new Set<string>();
+	for (const v of Object.values(cells)) {
+		if (!isPlainObject(v)) continue;
+		const c = currencyOf(v);
+		if (c) found.add(c);
+		if (found.size > 1) return undefined;
+	}
+	return found.size === 1 ? [...found][0] : undefined;
+}
+
+/**
+ * Picks the parent object for a list projection's formatting: the items' own currency when they share
+ * one, none when items mix currencies, else the row's own currency (`currency` or `payment.currency`).
+ */
+function listParent(
+	cells: Record<string, unknown>,
+	items: unknown[],
+	fieldParent: string[]
+): unknown {
+	const itemParents = items
+		.filter(isPlainObject)
+		.map((it) => valueAt(it, fieldParent))
+		.filter(isPlainObject);
+	const first = itemParents[0];
+	const itemCurrencies = new Set(
+		itemParents.map((p) => currencyOf(p)).filter((c): c is string => !!c)
+	);
+	if (itemCurrencies.size > 1) {
+		if (!first) return undefined;
+		const copy = { ...first };
+		for (const k of CURRENCY_KEYS) delete copy[k];
+		return copy;
+	}
+	if (itemCurrencies.size === 1) {
+		const [c] = itemCurrencies;
+		return first && currencyOf(first) === c ? first : { ...first, currency: c };
+	}
+	const fallback = rowCurrency(cells);
+	if (!fallback) return first;
+	return first ? { ...first, currency: fallback } : { currency: fallback };
+}
+
 function projectList(
 	cells: Record<string, unknown>,
 	p: ListProjection
@@ -191,9 +238,7 @@ function projectList(
 	if (!Array.isArray(items)) return { value: undefined, parent: undefined };
 	if (p.of === 'count') return { value: items.length, parent: undefined };
 	const values = items.map((it) => valueAt(it, p.field));
-	// The first item's object holds the field's siblings, e.g. the currency of a summed price.
-	const first = items.find(isPlainObject);
-	const parent = first ? valueAt(first, p.field.slice(0, -1)) : undefined;
+	const parent = listParent(cells, items, p.field.slice(0, -1));
 	if (p.of === 'span') {
 		const times = values.map(ms).filter((t) => t !== undefined);
 		if (times.length < 2) return { value: undefined, parent: undefined };

@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- A summed list column takes the currency of its items, or of the row.
 - Tables sort by several columns: Shift+click a second heading.
 - A table the search or filters leave empty offers to clear them.
 - The editor offers the data's field names and values as you write hints, labels and CSS.

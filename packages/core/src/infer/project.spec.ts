@@ -182,6 +182,44 @@ describe('list projections', () => {
 		);
 		expect(sum.kind).toBe('money');
 		expect(sum.text).toContain('€');
+
+		// When items carry no currency, a sum takes the row's (direct or nested like payment.currency),
+		// and mixed currencies across items stay a bare number.
+		const rowCurrencyRows = [
+			{
+				key: 0,
+				cells: {
+					payment: { currency: 'EUR' },
+					lineItems: [{ total: 10 }, { total: 20 }]
+				}
+			},
+			{
+				key: 1,
+				cells: {
+					payment: { currency: 'EUR' },
+					lineItems: [
+						{ total: 10, currency: 'USD' },
+						{ total: 20, currency: 'EUR' }
+					]
+				}
+			}
+		];
+		const withRowCurrency = addProjectedColumns(rowCurrencyRows, [
+			'lineItems[].total:sum'
+		]);
+		const fromRow = formatValue(
+			'lineItems[].total:sum',
+			30,
+			withRowCurrency.parents.get(0)!.get('lineItems[].total:sum')
+		);
+		expect(fromRow.kind).toBe('money');
+		expect(fromRow.text).toContain('€');
+		const mixedItems = formatValue(
+			'lineItems[].total:sum',
+			30,
+			withRowCurrency.parents.get(1)!.get('lineItems[].total:sum')
+		);
+		expect(mixedItems.kind).toBe('number');
 	});
 	it('offers text fields as lists, numbers also as sums, and a count', () => {
 		expect(listPaths(orders, 'lineItems')).toEqual([
