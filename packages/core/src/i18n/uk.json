@@ -752,7 +752,7 @@
 	"table.selectedOf": "Вибрано {selected} з {total}",
 	"table.columnsPicked": "{count, plural, one {· {n} стовпець} few {· {n} стовпці} many {· {n} стовпців} other {· {n} стовпця}}",
 	"table.pickColumn": "Вибрати стовпець «{column}»",
-	"table.selectionKeys": "↑↓ переміщення · Space вибирає · Shift розширює · Ctrl+A усе · Ctrl+C копіює · Enter відкриває",
+	"table.selectionKeys": "↑↓←→ переміщення · Space вибирає · Shift розширює · перетягування вибирає клітинки · Ctrl+A усе · Ctrl+C копіює · Enter відкриває",
 	"table.selectItem": "Вибрати елемент",
 	"table.resizeTitle": "Перетягніть, щоб змінити ширину; двічі клацніть, щоб підігнати під вміст",
 	"table.selectItems": "Вибрати елементи",

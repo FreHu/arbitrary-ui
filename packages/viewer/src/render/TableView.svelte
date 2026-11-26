@@ -894,7 +894,9 @@
 		lineOf: (key) => lineIndex.get(key),
 		pageSize: () => rv.pageSize,
 		goToPage: (p) => (rv.page = p),
-		box: () => grid
+		box: () => grid,
+		columns: () => cm.columns,
+		revealColumn: (c) => inBackground(revealColumn(c))
 	});
 	/** Holds a row's id while selecting, for the grid to name its active row to a screen reader. */
 	const gridId = $props.id();
@@ -1278,10 +1280,9 @@
 
 	/** Lists the columns copying takes while picking: the picked ones as shown, else every one shown. */
 	const pickedColumns = $derived.by(() => {
-		const columns =
-			sel.on && sel.columns.size
-				? cm.columns.filter((c) => sel.columns.has(c))
-				: cm.columns;
+		const columns = sel.columns.size
+			? cm.columns.filter((c) => sel.columns.has(c))
+			: cm.columns;
 		return {
 			columns,
 			headers: columns.map((c) => cm.headers[cm.columns.indexOf(c)])
@@ -1542,6 +1543,11 @@
 		const onControl = e.target !== grid;
 		const row = sel.activeRow;
 		switch (e.key) {
+			case 'Escape':
+				// A block a drag picked, outside selection mode; in it, Escape is the selection's.
+				if (!sel.selected.size && !sel.columns.size) return;
+				sel.clear();
+				break;
 			case 'Enter': {
 				if (onControl || !row) return;
 				const c = cm.columns.find((c) => isComplex(row.cells[c], c));
@@ -1665,12 +1671,14 @@
 		};
 	}
 
-	/** Opens the column's menu under its heading as a right-click there would. */
-	async function headerMenu(column: ColumnKey) {
+	/**
+	 * Scrolls the column's heading into view and returns it. A wide table renders a window of its
+	 * columns: one outside it is scrolled to first, then found once it renders.
+	 */
+	async function revealColumn(column: ColumnKey) {
 		const find = () =>
 			box?.querySelector(`th[data-key="${CSS.escape(column)}"]`);
 		let th = find();
-		// Outside a wide table's window: scroll to where it starts, let it render, then open.
 		if (!th && strip.windowed && box) {
 			const i = cm.columns.indexOf(column);
 			let x = 0;
@@ -1680,8 +1688,14 @@
 			await tick();
 			th = find();
 		}
+		th?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		return th ?? undefined;
+	}
+
+	/** Opens the column's menu under its heading as a right-click there would. */
+	async function headerMenu(column: ColumnKey) {
+		const th = await revealColumn(column);
 		if (!th) return;
-		th.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		const r = th.getBoundingClientRect();
 		menu = {
 			x: r.left,
@@ -2043,10 +2057,14 @@
 					class:au-fixed={fixedWidths}
 					class:au-cards={cm.cards}
 					class:au-cards-grid={cardsPerRow > 1}
+					class:au-cell-block={!sel.on}
+					class:au-picking-cells={sel.dragging}
 					style:--cards-per-row={cardsPerRow > 1 ? cardsPerRow : undefined}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
 					tabindex={0}
 					onkeydown={onBoxKey}
+					onmousedown={(e) => sel.startDrag(e)}
+					onmouseover={(e) => sel.dragOver(e)}
 					role={cursorOn ? 'grid' : undefined}
 					aria-multiselectable={sel.on || undefined}
 					aria-activedescendant={cursorOn && sel.activeRow
@@ -2116,7 +2134,7 @@
 									class:au-sized={!!widthOf(c)}
 									oncontextmenu={(e) => columnMenu(e, c)}
 									class="au-th head-cell {pa.class}"
-									class:au-picked-column={sel.on && sel.columns.has(c)}
+									class:au-picked-column={sel.columns.has(c)}
 									class:au-th-num={cm.numeric[i]}
 									dir={cm.numeric[i] ? undefined : 'auto'}
 									aria-sort={rv.activeSort?.column === c
@@ -2135,7 +2153,7 @@
 													column: labelOf(c)
 												})}
 												checked={sel.columns.has(c)}
-												onclick={(e) => sel.pickColumn(e, c, cm.columns)}
+												onclick={(e) => sel.pickColumn(e, c)}
 											/>
 										{/if}
 										<!-- Required columns no row holds have no cells: the header names them. -->
@@ -2604,7 +2622,7 @@
 		data-depth={line.depth}
 		class:au-has-detail={detailed.length > 0}
 		class:au-differs={rv.diffs && differs(row)}
-		class:au-selected={sel.on && sel.selected.has(row.key)}
+		class:au-selected={sel.selected.has(row.key)}
 		class:au-active={cursorOn && sel.active === row.key}
 		data-row={row.key}
 		id={cursorOn ? rowId(row.key) : undefined}
@@ -2659,7 +2677,10 @@
 				class:au-diff={f.diff}
 				style={f.pins.style}
 				class="au-td {f.layout} {f.pins.class}"
-				class:au-picked-column={sel.on && sel.columns.has(c)}
+				class:au-picked-column={sel.columns.has(c)}
+				class:au-active-cell={sel.on
+					&& sel.active === row.key
+					&& sel.activeColumn === c}
 				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
 				class:au-sized={!!widthOf(c)}
 			>

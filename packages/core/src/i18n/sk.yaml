@@ -1752,9 +1752,9 @@ table:
   columnsPicked: '{count, plural, one {· {n} stĺpec} few {· {n} stĺpce} many {· {n} stĺpca} other {· {n} stĺpcov}}'
   # Screen-reader name of the checkbox in a heading while selecting: picks the column for copying.
   pickColumn: 'Vybrať stĺpec „{column}“'
-  # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
+  # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
-  selectionKeys: '↑↓ pohyb · Medzerník vyberie · Shift rozšíri · Ctrl+A všetko · Ctrl+C skopíruje · Enter otvorí'
+  selectionKeys: '↑↓←→ pohyb · Medzerník vyberie · Shift rozšíri · ťahaním vyberiete bunky · Ctrl+A všetko · Ctrl+C skopíruje · Enter otvorí'
   # Screen-reader name of an item's checkbox.
   selectItem: 'Vybrať položku'
   # Tooltip of the grip at the edge of a column's heading.

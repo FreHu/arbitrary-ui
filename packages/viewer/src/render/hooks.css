@@ -1046,6 +1046,16 @@
 	.au-selected > .au-picked-column {
 		--wash: color-mix(in oklab, var(--color-accent) 24%, transparent);
 	}
+	/* A block of cells dragged across outside selection mode: only the block shows, no whole rows or
+   columns around it. */
+	.au-cell-block .au-selected > td:not(.au-picked-column),
+	.au-cell-block .au-row:not(.au-selected) > .au-picked-column {
+		--wash: transparent;
+	}
+	/* While a drag picks cells, the table selects no text. */
+	.au-picking-cells {
+		user-select: none;
+	}
 	.au-active > td {
 		box-shadow:
 			inset 0 1px 0 var(--color-accent-solid),
@@ -1056,6 +1066,10 @@
 			inset 2px 0 0 var(--color-accent-solid),
 			inset 0 1px 0 var(--color-accent-solid),
 			inset 0 -1px 0 var(--color-accent-solid);
+	}
+	/* The keyboard's cell, which Left and Right move: Shift with them picks columns from it. */
+	.au-active > .au-active-cell {
+		box-shadow: inset 0 0 0 2px var(--color-accent-solid);
 	}
 	.au-selected,
 	.au-active {

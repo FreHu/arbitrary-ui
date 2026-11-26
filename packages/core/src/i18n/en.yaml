@@ -1864,9 +1864,9 @@ table:
   columnsPicked: '{count, plural, one {· {n} column} other {· {n} columns}}'
   # Screen-reader name of the checkbox in a heading while selecting: picks the column for copying.
   pickColumn: 'Pick the “{column}” column'
-  # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
+  # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
-  selectionKeys: '↑↓ move · Space selects · Shift extends · Ctrl+A all · Ctrl+C copies · Enter opens'
+  selectionKeys: '↑↓←→ move · Space selects · Shift extends · drag picks cells · Ctrl+A all · Ctrl+C copies · Enter opens'
   # Screen-reader name of an item's checkbox.
   selectItem: 'Select item'
   # Tooltip of the grip at the edge of a column's heading.

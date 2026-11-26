@@ -348,6 +348,100 @@ describe('selecting rows', () => {
 		);
 	});
 
+	describe('a block of cells', () => {
+		// Enough rows for a toolbar, few enough for one page.
+		const data = Array.from({ length: 12 }, (_, i) => ({
+			id: i + 1,
+			city: ['Brno', 'Praha', 'Wien'][i % 3],
+			status: i % 2 ? 'shipped' : 'open',
+			amount: (i + 1) * 10
+		}));
+		const cell = (row: number, key: string) =>
+			bodyRows()[row].querySelector<HTMLElement>(`td[data-key="${key}"]`)!;
+		const copiedOnCtrlC = async () => {
+			const write = vi
+				.spyOn(navigator.clipboard, 'writeText')
+				.mockResolvedValue(undefined);
+			await userEvent.keyboard('{Control>}c{/Control}');
+			await expect.poll(() => write.mock.calls.length).toBe(1);
+			const [[text]] = write.mock.calls;
+			write.mockRestore();
+			return text;
+		};
+
+		const at = (el: Element, type: string) =>
+			el.dispatchEvent(
+				new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 })
+			);
+		/** Counts the cells in the block: picked rows' cells in picked columns. */
+		const blockCells = () =>
+			table().querySelectorAll('.au-selected > .au-picked-column').length;
+
+		it('without selecting items, a drag that leaves its cell picks a block; Ctrl+C copies it, Escape lets go', async () => {
+			await show(data);
+			// The press lets the text in the cell be selected, as anywhere else.
+			expect(at(cell(1, 'city'), 'mousedown')).toBe(true);
+			at(cell(1, 'city'), 'mouseover');
+			expect(blockCells()).toBe(0);
+			at(cell(2, 'status'), 'mouseover');
+			await expect
+				.poll(() => table().classList.contains('au-picking-cells'))
+				.toBe(true);
+			at(cell(2, 'status'), 'mouseup');
+			await expect.poll(blockCells).toBe(4);
+			expect(table().classList).not.toContain('au-picking-cells');
+			// No checkbox column comes in under the pointer.
+			expect(
+				table().querySelectorAll('tbody input[type=checkbox]')
+			).toHaveLength(0);
+			table().focus();
+			expect(await copiedOnCtrlC()).toBe(
+				'City\tStatus\nPraha\tshipped\nWien\topen\n'
+			);
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(blockCells).toBe(0);
+		});
+
+		it('a drag from one cell to another picks the rows and columns between them', async () => {
+			await show(data);
+			await fromMore('Select items');
+			at(cell(1, 'city'), 'mousedown');
+			at(cell(2, 'status'), 'mouseover');
+			at(cell(3, 'amount'), 'mouseover');
+			at(cell(3, 'amount'), 'mouseup');
+			await expect.poll(selectedCount).toBe(3);
+			expect(await copiedOnCtrlC()).toBe(
+				'City\tStatus\tAmount\nPraha\tshipped\t20\nWien\topen\t30\nBrno\tshipped\t40\n'
+			);
+
+			// Along one row, the click its release makes lands on that row: it picks nothing more.
+			at(cell(6, 'city'), 'mousedown');
+			at(cell(6, 'status'), 'mouseover');
+			at(cell(6, 'status'), 'mouseup');
+			at(cell(6, 'status'), 'click');
+			await expect.poll(selectedCount).toBe(1);
+			expect(bodyRows()[6].classList).toContain('au-selected');
+		});
+
+		it('a click starts the keyboard’s cell; Shift with the arrows grows the block', async () => {
+			await show(data);
+			await fromMore('Select items');
+			await userEvent.click(cell(1, 'city'));
+			expect(cell(1, 'city').classList).toContain('au-active-cell');
+			await userEvent.keyboard(
+				'{Shift>}{ArrowRight}{ArrowRight}{ArrowDown}{/Shift}'
+			);
+			expect(cell(2, 'amount').classList).toContain('au-active-cell');
+			expect(await copiedOnCtrlC()).toBe(
+				'City\tStatus\tAmount\nPraha\tshipped\t20\nWien\topen\t30\n'
+			);
+			// Without Shift the cell moves and the picks stay.
+			await userEvent.keyboard('{ArrowLeft}');
+			expect(cell(2, 'status').classList).toContain('au-active-cell');
+			expect(table().querySelectorAll('th.au-picked-column')).toHaveLength(3);
+		});
+	});
+
 	it('Shift on a row’s checkbox picks the run, its own box ticked with the rest', async () => {
 		await show(orders);
 		await fromMore('Select items');

@@ -752,7 +752,7 @@
 	"table.selectedOf": "{selected} of {total} selected",
 	"table.columnsPicked": "{count, plural, one {· {n} column} other {· {n} columns}}",
 	"table.pickColumn": "Pick the “{column}” column",
-	"table.selectionKeys": "↑↓ move · Space selects · Shift extends · Ctrl+A all · Ctrl+C copies · Enter opens",
+	"table.selectionKeys": "↑↓←→ move · Space selects · Shift extends · drag picks cells · Ctrl+A all · Ctrl+C copies · Enter opens",
 	"table.selectItem": "Select item",
 	"table.resizeTitle": "Drag to resize; double-click fits the content",
 	"table.selectItems": "Select items",

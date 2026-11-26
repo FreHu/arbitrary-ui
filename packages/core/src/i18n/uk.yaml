@@ -1758,9 +1758,9 @@ table:
   columnsPicked: '{count, plural, one {· {n} стовпець} few {· {n} стовпці} many {· {n} стовпців} other {· {n} стовпця}}'
   # Screen-reader name of the checkbox in a heading while selecting: picks the column for copying.
   pickColumn: 'Вибрати стовпець «{column}»'
-  # Keyboard help line shown in selection mode, listing keys and what each does; keep the key names
+  # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
-  selectionKeys: '↑↓ переміщення · Space вибирає · Shift розширює · Ctrl+A усе · Ctrl+C копіює · Enter відкриває'
+  selectionKeys: '↑↓←→ переміщення · Space вибирає · Shift розширює · перетягування вибирає клітинки · Ctrl+A усе · Ctrl+C копіює · Enter відкриває'
   # Screen-reader name of an item's checkbox.
   selectItem: 'Вибрати елемент'
   # Tooltip of the grip at the edge of a column's heading.
