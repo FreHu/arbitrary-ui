@@ -337,6 +337,11 @@ describe('an empty file', { timeout: 60_000 }, () => {
 		openFiles({ 'a.json': '{"x":1}' });
 		await expect.poll(printedName).toBe('a');
 		await expect.poll(document_).toEqual(['Preview']);
+		// The address names the layout only once the remembered folders have listed; until then it
+		// holds the one the visit came with, though Files shows already.
+		const onScreen = () =>
+			`${shown().includes('Files') ? 'files' : 'none'},preview`;
+		await expect.poll(() => panes() === onScreen()).toBe(true);
 		const kept = panes();
 		openFiles({ 'empty.csv': '' });
 		await expect.poll(printedName).toBe('empty');
