@@ -11,17 +11,14 @@ import { join } from 'node:path';
 const root = join(import.meta.dirname, '..');
 const vsixDir = join(root, 'apps', 'vscode', 'vsix');
 
-function run(command: string, args: string[]) {
-	// `npm` and `code` are .cmd files on Windows, which only a shell runs.
-	const done = spawnSync(command, args, {
-		cwd: root,
-		stdio: 'inherit',
-		shell: process.platform === 'win32'
-	});
+function run(commandLine: string) {
+	// Runs through a shell because `npm` and `code` are .cmd files on Windows. One string, because
+	// Node deprecates passing an args array together with `shell`.
+	const done = spawnSync(commandLine, { cwd: root, stdio: 'inherit', shell: true });
 	if (done.status !== 0) process.exit(done.status ?? 1);
 }
 
-run('npm', ['run', 'package:vscode']);
+run('npm run package:vscode');
 
 const newest = readdirSync(vsixDir)
 	.filter((f) => f.endsWith('.vsix'))
@@ -32,7 +29,7 @@ if (!newest) {
 	process.exit(1);
 }
 
-run('code', ['--install-extension', `"${newest}"`, '--force']);
+run(`code --install-extension "${newest}" --force`);
 console.log(
 	`Installed ${newest}. Run "Developer: Reload Window" in open VS Code windows to use it.`
 );
