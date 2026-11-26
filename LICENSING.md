@@ -14,6 +14,7 @@ These add to both free licenses:
 
 - **Trying it out:** any company may evaluate Arbitrary UI for 30 days before buying.
 - **Growing out of the free license:** a company that grows past the small-company limits may keep using it for 128 days before buying.
+- **Independent contractors:** a freelancer or independent contractor using Arbitrary UI as their own tool on their own machine counts their own company's size, not their client's. If the client provides or deploys it for them, they count toward the client's headcount.
 - **Always for sale:** commercial licenses are always for sale. Once prices are listed, they sell at the listed prices. Until then, they sell at a price agreed case by case.
 
 ## What a commercial license covers
