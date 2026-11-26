@@ -475,6 +475,26 @@ describe('selecting rows', () => {
 			copies.restore();
 		});
 
+		it('under the table, says what the picked cells sum up to; letting go of them ends it', async () => {
+			await show(data);
+			const figures = () =>
+				document
+					.querySelector('.pick-figures')
+					?.textContent?.replace(/\s+/g, ' ')
+					.trim();
+			expect(figures()).toBeUndefined();
+			at(cell(1, 'city'), 'mousedown');
+			at(cell(3, 'amount'), 'mouseover');
+			at(cell(3, 'amount'), 'mouseup');
+			// Three rows by city, status and amount; the one column of amounts gives the figures.
+			await expect
+				.poll(figures)
+				.toBe('9 cells · Sum 90 · Average 30 · Min 20 · Max 40');
+			table().focus();
+			await userEvent.keyboard('{Escape}');
+			await expect.poll(figures).toBeUndefined();
+		});
+
 		it('a click starts the keyboard’s cell; Shift with the arrows grows the block', async () => {
 			await show(data);
 			await fromMore('Select items');

@@ -765,6 +765,8 @@
 	"table.selectedOf": "Vybráno {selected} z {total}",
 	"table.columnsPicked": "{count, plural, one {· {n} sloupec} few {· {n} sloupce} many {· {n} sloupce} other {· {n} sloupců}}",
 	"table.pickColumn": "Vybrat sloupec „{column}“",
+	"table.pickedCells": "{count, plural, one {# buňka} few {{n} buňky} many {{n} buňky} other {{n} buněk}}",
+	"table.pickedFigure": "{figure} {value}",
 	"table.selectionKeys": "↑↓←→ pohyb · Mezerník vybere · Shift rozšíří · tažením vyberete buňky · Ctrl+A vše · Ctrl+C zkopíruje · Enter otevře · Ctrl+Shift+C kopíruje jako…",
 	"table.selectItem": "Vybrat položku",
 	"table.resizeTitle": "Tažením změníte šířku, dvojklikem ji přizpůsobíte obsahu",

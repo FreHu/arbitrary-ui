@@ -790,6 +790,8 @@ export interface MessageArgs {
 	'table.nothingMissing': never;
 	'table.pageButtonKey': { action: string | number; key: string | number };
 	'table.pickColumn': { column: string | number };
+	'table.pickedCells': { count: number; n: string | number };
+	'table.pickedFigure': { figure: string | number; value: string | number };
 	'table.previousPage': never;
 	'table.printedColumns': { shown: string | number; total: string | number };
 	'table.pulledUpHere': never;

@@ -53,7 +53,7 @@ A table's toolbar keeps search, the columns, and rows or cards in view. Its **â€
 
 While you select items, each heading has a checkbox too, and Shift picks a run of columns. Copying then takes the picked rows' cells in the picked columns, with their headings. With columns picked and no rows, it takes every row the table shows.
 
-To copy a block of cells, drag from one corner to the other, then press Ctrl+C. A drag within one cell still selects its text.
+To copy a block of cells, drag from one corner to the other, then press Ctrl+C. A line under the table counts the cells in the block. When the block holds one column of amounts, the line adds their sum, average, lowest and highest. A drag within one cell still selects its text.
 
 Ctrl+C copies the block once, in two forms. Email and documents paste it as a table, with the values as the cells show them. Excel and Google Sheets paste it as cells holding numbers, dates and true or false, so they sum and sort there. A number keeps the decimals and the currency it shows. Plain text gets the data's own values, tab-separated. Ctrl+Shift+C, or **Copy asâ€¦** in the selection bar, copies it in a format you pick: CSV, TSV, a Markdown table, JSON or HTML. In that menu, the number beside a format picks it. Esc or a click elsewhere lets go of the block. While you select items, you can also grow a block from the keyboard: click a cell or move to it with the arrows, then hold Shift and use the arrows.
 

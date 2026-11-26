@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Picked cells are summed up under the table: how many, and for one column of amounts their sum, average, lowest and highest.
 - A column's footer shows the median, standard deviation, range or a percentile, and dates their median.
 - Back returns to where you were after Alt+click, which no longer closes the pane you clicked in, and a copied link opens at the value.
 - Cells copied into Excel or Google Sheets land as numbers, dates and true or false, with the decimals and currency they show here.

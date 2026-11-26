@@ -39,7 +39,9 @@
 	import {
 		GROUP_COUNT,
 		GROUP_ROWS,
+		aggregate,
 		aggregatesFor,
+		commonFields,
 		columnText,
 		toCsv,
 		toTsv,
@@ -89,6 +91,7 @@
 	import FieldIcon from './FieldIcon.svelte';
 	import type { FieldKind } from './field-kinds';
 	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
+	import { totalText } from './table-figures';
 	import {
 		toHtmlTable,
 		numberFormatOf,
@@ -1304,6 +1307,42 @@
 	);
 	const pickedCsv = () =>
 		toCsv(pickedColumns.columns, pickedColumns.headers, pickedRows);
+
+	/**
+	 * Sums up the picked cells, as a spreadsheet's status bar does: how many hold a value, and, when the
+	 * block holds one column of amounts, their sum, average, lowest and highest, written as that column
+	 * writes its totals. Amounts of several columns don't add up to anything, so they get the count
+	 * alone. Undefined while nothing is picked.
+	 */
+	const pickFigures = $derived.by(() => {
+		if (!sel.rows.length && !sel.columns.size) return undefined;
+		const rows = pickedRows;
+		const { columns } = pickedColumns;
+		let cells = 0;
+		for (const r of rows)
+			for (const c of columns) if (!isEmpty(r.cells[c])) cells++;
+		const measures = columns.filter((c) => kindOf(c) === 'measure');
+		if (measures.length !== 1 || !cells) return { cells, figures: [] };
+		const [c] = measures;
+		const shared = commonFields(rows);
+		let mixed = false;
+		const figures = (['sum', 'avg', 'min', 'max'] as const).flatMap((fn) => {
+			const v = aggregate(rows, c, fn);
+			if (v === undefined) return [];
+			const total = totalText(
+				c,
+				fn,
+				v,
+				rows,
+				shared,
+				s.format,
+				cm.columnHints.get(c)
+			);
+			mixed ||= !!total.mixed;
+			return [{ label: aggLabel(fn, c), text: total.text }];
+		});
+		return { cells, figures, mixed };
+	});
 
 	/** Lists the rows a copy takes: the picked ones, else the keyboard's row. */
 	const copyRows = () =>
@@ -2543,11 +2582,33 @@
 				</p>
 			{/if}
 
-			{#if pagerBelow && (rv.pageCount > 1 || pagerAlways)}<div
+			{#if (pagerBelow && (rv.pageCount > 1 || pagerAlways)) || pickFigures}<div
 					class="screen-only pager-row"
 					bind:offsetHeight={pagerRowHeight}
 				>
-					{@render pager()}
+					{#if pickFigures}
+						<!-- What the picked cells sum up to, as a spreadsheet's status bar says it. -->
+						<p
+							class="pick-figures"
+							aria-live="polite"
+							use:tooltip={pickFigures.mixed
+								? t('table.mixedCurrenciesTotal')
+								: undefined}
+						>
+							{[
+								t('table.pickedCells', {
+									n: fmtCount(pickFigures.cells),
+									count: pickFigures.cells
+								}),
+								...pickFigures.figures.map((f) =>
+									t('table.pickedFigure', { figure: f.label, value: f.text })
+								)
+							].join(' · ')}
+						</p>
+					{/if}
+					{#if pagerBelow && (rv.pageCount > 1 || pagerAlways)}
+						{@render pager()}
+					{/if}
 				</div>{/if}
 		</div>
 	{/if}
@@ -3481,6 +3542,15 @@
 			border-bottom: 1px solid var(--color-line-faint);
 			text-align: right;
 			font-family: var(--font-mono);
+		}
+		/* What the picked cells sum up to, before the pager in the row under the table; wraps on a phone. */
+		.pick-figures {
+			margin: 0;
+			margin-inline-end: auto;
+			padding: 0.375rem 0.25rem;
+			font-size: var(--text-xs);
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
 		}
 		.was {
 			margin-inline-end: 0.375rem;
