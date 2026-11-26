@@ -1,5 +1,5 @@
 /**
- * Picks "The files, to keep working on" under Export for an example, saves the zip, unpacks it
+ * Picks "Data and settings, zipped" under Export for an example, saves the zip, unpacks it
  * with the system's own tool (tar on Windows and macOS, unzip elsewhere), and fails unless it
  * holds the example's files, no more and no fewer, each byte for byte as the example has it,
  * and its folders' labels.json laid together as one.
@@ -39,7 +39,7 @@ await withBrowser(async (browser) => {
 	const [download] = await Promise.all([
 		page.waitForEvent('download'),
 		page
-			.getByRole('menuitemradio', { name: /^The files, to keep working on/ })
+			.getByRole('menuitemradio', { name: /^Data and settings, zipped/ })
 			.click()
 	]);
 	const file = join(dir, download.suggestedFilename());

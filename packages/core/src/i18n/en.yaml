@@ -118,7 +118,7 @@ app:
   # The same, when reading it failed another way. {reason} is the browser's own words.
   openedUnreadable: "{kind, select, folder {Couldn't open the folder “{name}”: {reason}.} file {Couldn't open the file “{name}”: {reason}.} other {Couldn't open the file “{name}”: {reason}.}}"
   # The same, when the reader didn't let the browser read it. Clicking it asks again.
-  openedNotAllowed: '{kind, select, folder {The browser may not read the folder “{name}”: click it again to be asked.} file {The browser may not read the file “{name}”: click it again to be asked.} other {The browser may not read the file “{name}”: click it again to be asked.}}'
+  openedNotAllowed: "{kind, select, folder {The browser isn't allowed to read the folder “{name}”: click it to give permission.} file {The browser isn't allowed to read the file “{name}”: click it to give permission.} other {The browser isn't allowed to read the file “{name}”: click it to give permission.}}"
   # Warning banner: a link to the app names a file in a folder opened here before, and the browser
   # wants permission again before the page reads it. {file} is the path in the folder
   # (docs/setup.md), {folder} the folder's name. Followed by the button linkReconnectButton.
@@ -137,7 +137,7 @@ app:
   # Brief message after folders were dropped in a browser that can only read them: their files
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
-  droppedFolderOnce: '{names}: opened once. Keeping a folder listed and saving to its files need Chrome or Edge on a computer.'
+  droppedFolderOnce: "{names}: the files opened, but the folder won't stay in the list and changes can't be saved to it. That needs Chrome or Edge on a computer."
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -173,7 +173,7 @@ app:
   # Button in that strip: puts the example's own hints back.
   resetExample: 'Reset to original'
   # Tooltip of resetExample: what is lost.
-  resetExampleTitle: "Puts back the example's own hints; what you changed goes."
+  resetExampleTitle: 'Resets the example to its original state.'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Display settings'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
@@ -203,7 +203,7 @@ app:
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the items and totals shown.'
   # Export choice: the data and its hints, labels and CSS as separate files, zipped.
-  exportAsFiles: 'The files, to keep working on'
+  exportAsFiles: 'Data and settings, zipped'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'The data with the files that customize it, zipped. Masked values stay masked.'
   # The Export button’s label once the files are picked.
@@ -408,7 +408,7 @@ app:
   handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here."
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # picture): they open as what their bytes are. {names} is the file names, listed.
-  misnamed: "{names}: not what the name says. Opened as what the file's contents are; renaming it fixes the name."
+  misnamed: '{names}: the file name says one type, the contents another. Opened by its contents.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -510,7 +510,7 @@ chart:
   # Button beside that message: shows the groups as a treemap instead of the pie.
   pieShowTreemap: 'Show as treemap'
   # Screen-reader name of the path above a tree's treemap: the top, then each group opened in it.
-  treemapPath: 'Where the treemap is'
+  treemapPath: 'Position in the treemap'
   # First step of that path: the whole tree.
   treemapTop: 'All'
   # Screen-reader name of a group's rectangle in a tree's treemap: a click opens it. {name} is its name.
@@ -813,7 +813,7 @@ extension:
   alwaysOnFor: 'On for {site}'
   # Button beside that status: undoes it for the site.
   turnOff: 'Turn off'
-  turnOffTitle: 'Stop reading {site} until you click the button'
+  turnOffTitle: 'Stop reading {site} until you click the Arbitrary UI button again'
   # Checkbox in the side panel: the extension reads every web site from the start of each page.
   everySite: 'On for every site'
   everySiteTitle: 'Show what any site loads, without asking for each. The browser asks once.'
@@ -1185,7 +1185,7 @@ menu:
   # Column menu item, on a column of lists of objects: makes a row of each object, beside the row it sat in.
   split: 'Split into rows'
   # Tooltip on that item.
-  splitTitle: 'A row for each item it holds, beside what it sat in'
+  splitTitle: 'A row for each item in the list, next to the row it came from'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Select…'
@@ -1472,7 +1472,7 @@ structure:
   # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.
   refersTo: '{count, plural, =0 {refers to “{name}”} other {refers to “{name}” and {n} more}}'
   # Tooltip on it: {names} lists every box they point to, comma-separated.
-  refersToTitle: 'Points to {names}; Right goes there, Left comes back.'
+  refersToTitle: 'Points to {names}; the Right arrow key goes there, Left comes back.'
   # The same row where none of its references points into this file.
   refersOutside: 'refers to other files'
   # Tooltip addition: how many of its references point to another file or to a place that is missing.
@@ -1649,7 +1649,7 @@ folders:
       other {Couldn't list {names} and {n} more folders: left out.}}
   # Banner over a folder's table shown as a tree while the app is still listing the files in all its
   # subfolders, leaving out what .gitignore names. {n} is how many files it has listed so far.
-  walking: '{count, plural, =0 {Listing the files in every folder below…} other {Listing the files in every folder below: {n} so far…}}'
+  walking: '{count, plural, =0 {Listing the files in all subfolders…} other {Listing the files in all subfolders: {n} so far…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'New file…'
   # Question in the browser dialog that asks for the new file's name.
@@ -1815,7 +1815,7 @@ table:
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Clear filters'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
-  sortsTies: 'Orders the rows that the columns sorted before it leave tied.'
+  sortsTies: 'Sorts rows that are equal in the columns before it.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nothing missing'
   # Column heading in a translation table, after the key: what explains each key, taken from the
@@ -2027,7 +2027,7 @@ value:
   bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" hint of bps, kbps or Mbps says which.'
   # Tooltip on a number a date hint can't read as a moment, and on the mark on its column's heading.
   # "sourceUnit" is the hint's name; micros and nanos are key endings, all stay as is.
-  dateUnitUnclear: 'Not a moment the date hint can read: seconds or milliseconds since 1970 (1973 to 2096). A "sourceUnit" hint, or a key ending in micros or nanos, names the unit.'
+  dateUnitUnclear: 'Can''t read this as a date: as seconds or milliseconds since 1970 it lands outside 1973–2096. A "sourceUnit" hint, or a key ending in micros or nanos, sets the unit.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
@@ -2213,7 +2213,7 @@ value:
   # Tooltip on a value that links to a file in the opened folder. {file} is its path, e.g. docs/setup.md.
   openFile: 'Open {file}'
   # Caption above data whose rows are arrays without field names.
-  positional: 'positional arrays · no field names'
+  positional: 'lists without field names'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
   positionalTitle: "Fields are identified by position, like serialized protobuf; their names aren't in the data."
   # Tooltip on a link to another part of the document that is currently expanded in place. {ref} is
@@ -2309,7 +2309,7 @@ webMedia:
   # Checkbox in the display settings.
   setting: 'Load media from URLs in opened files'
   # Tooltip on that checkbox.
-  settingTitle: 'Off, each one asks first.'
+  settingTitle: 'When off, each image or sound asks first.'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,
