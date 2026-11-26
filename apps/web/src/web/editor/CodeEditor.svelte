@@ -52,7 +52,7 @@
 	import {
 		basics,
 		jsonAssist,
-		languageOf,
+		coloured,
 		pageHelp,
 		helpChanged,
 		type PageHelp
@@ -127,7 +127,7 @@
 		if (key === configured) return [];
 		configured = key;
 		return [
-			languageSlot.reconfigure(plain ? [] : languageOf(language)),
+			languageSlot.reconfigure(plain ? [] : coloured(language)),
 			assistSlot.reconfigure(
 				!plain && language === 'json' ? jsonAssist(address) : []
 			)

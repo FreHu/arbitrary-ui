@@ -4,6 +4,7 @@ What changed in the app, newest first, shown to readers under **What's new** in 
 
 ## 2026-11-26
 
+- Typing in a file of many megabytes on one line keeps up with the keys.
 - Copied cells paste as a table into email and documents, and Ctrl+Shift+C copies them as CSV, Markdown, JSON or HTML.
 - A grouped table has no Count column: a bar behind each group's items compares their sizes.
 - A column of lists of objects filters by how many items each holds, from one number to another.

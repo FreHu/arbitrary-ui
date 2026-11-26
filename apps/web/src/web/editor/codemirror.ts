@@ -64,8 +64,18 @@ const FENCED = [
 	LanguageDescription.of({ name: 'SQL', support: sql() })
 ];
 
+/**
+ * Lists what only a text light enough gets: its language's colours and bracket matching. Matching
+ * scans the text around the cursor, which on a 20 MB line is the whole line: 118 ms a keystroke
+ * (measured).
+ */
+export const coloured = (language: EditorLanguage): Extension => [
+	languageOf(language),
+	bracketMatching()
+];
+
 /** Gives each language the editor colours its support; plain text gets none. */
-export function languageOf(language: EditorLanguage): LanguageSupport | [] {
+function languageOf(language: EditorLanguage): LanguageSupport | [] {
 	switch (language) {
 		case 'json':
 			return json();
@@ -229,7 +239,6 @@ export function basics(): Extension {
 		EditorState.allowMultipleSelections.of(true),
 		indentOnInput(),
 		syntaxHighlighting(highlight),
-		bracketMatching(),
 		closeBrackets(),
 		autocompletion(),
 		highlightActiveLine(),

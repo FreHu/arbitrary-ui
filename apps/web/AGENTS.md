@@ -53,7 +53,7 @@ running + building: [docs/development.md](../../docs/development.md).
 - CodeMirror 6. component: `CodeEditor.svelte` (editors with one `share` key edit one text, each with its own undo).
   - what every editor has, languages, colours from the page's roles: `codemirror.ts`. languages it colours: `languages.ts`.
   - JSON problems, hints-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
-  - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks - colouring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s).
+  - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks, no bracket matching - colouring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s), matching scans a long line whole on each keystroke (20 MB: 118 ms).
   - formats JSON only: the CSS tab has no Format button.
   - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in Hints, Labels + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
 
