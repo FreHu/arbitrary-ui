@@ -755,6 +755,8 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Vybrať v kalendári'
+  # Quiet button in the filter popup's footer: draws a histogram of this column's values.
+  chart: 'Graf'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Zrušiť'
   # Button in the filter popup: unticks every value in the list.

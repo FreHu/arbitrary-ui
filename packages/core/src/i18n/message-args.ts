@@ -360,6 +360,7 @@ export interface MessageArgs {
 	'filter.atLeast': never;
 	'filter.atMost': never;
 	'filter.calendar': never;
+	'filter.chart': never;
 	'filter.clear': never;
 	'filter.clearAll': never;
 	'filter.clearShown': never;

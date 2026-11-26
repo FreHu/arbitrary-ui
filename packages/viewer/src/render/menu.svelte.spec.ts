@@ -522,3 +522,47 @@ describe('menus', () => {
 		).toBeNull();
 	});
 });
+
+describe('the filter popup footer', () => {
+	it('offers Group, Total, Chart where they apply, and More opens the column menu', async () => {
+		await show(orders);
+		const filterButton = (name: string) =>
+			[...document.querySelectorAll('th')]
+				.find((t) => t.textContent?.includes(name))!
+				.querySelector<HTMLButtonElement>('.au-th-filter')!;
+
+		await filterButton('Status').click();
+		const dialog = page.getByRole('dialog', { name: 'Filter Status' });
+		await expect.element(dialog).toBeVisible();
+		await expect
+			.element(dialog.getByRole('button', { name: 'Group' }))
+			.toBeVisible();
+		await expect
+			.element(dialog.getByRole('button', { name: 'Total' }))
+			.toBeVisible();
+		expect(dialog.getByRole('button', { name: 'Chart' }).query()).toBeNull();
+
+		await dialog.getByRole('button', { name: /^More/ }).click();
+		await expect.element(dialog).not.toBeInTheDocument();
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		expect(menuLines()[0]).toContain('Status');
+		await closeMenu();
+
+		await filterButton('Amount').click();
+		const numDialog = page.getByRole('dialog', { name: 'Filter Amount' });
+		await expect.element(numDialog).toBeVisible();
+		await expect
+			.element(numDialog.getByRole('button', { name: 'Chart' }))
+			.toBeVisible();
+		await numDialog.getByRole('button', { name: 'Total' }).click();
+		await expect.element(numDialog).not.toBeInTheDocument();
+		await expect
+			.poll(
+				() =>
+					document.querySelector(
+						'td.au-tf[data-key="amount"][data-aggregate="sum"]'
+					)?.textContent
+			)
+			.toBeTruthy();
+	});
+});

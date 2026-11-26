@@ -324,6 +324,7 @@
 	"filter.atLeast": "At least",
 	"filter.atMost": "At most",
 	"filter.calendar": "Pick from a calendar",
+	"filter.chart": "Chart",
 	"filter.clear": "Clear",
 	"filter.clearAll": "Clear all",
 	"filter.clearShown": "Clear shown",

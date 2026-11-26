@@ -1615,6 +1615,38 @@
 		rv.page = 0;
 	}
 
+	function filterFooter(column: ColumnKey) {
+		const kind = cm.fieldKindOf(column);
+		const unique = uniqueAmong(cm.rows, column) === 'all';
+		const uniqueId = unique && kind === 'id';
+		const isNumber = cm.numeric[cm.columns.indexOf(column)];
+		const chart =
+			isNumber && !uniqueId ? charts.histogramMenu(column) : undefined;
+		const aggCurrent = aggregateOf(column);
+		const aggOptions = aggregatesFor(kindOf(column)).filter(
+			(a) => !(unique && (a === 'count' || a === 'distinct'))
+		);
+		const defaultAgg = aggOptions.includes('sum') ? 'sum' : aggOptions[0];
+		return {
+			ongroup:
+				groupable && (!unique || isDateColumn(column))
+					? () => groupOn(column)
+					: undefined,
+			ontotal:
+				aggCurrent || defaultAgg
+					? {
+							on: !!aggCurrent,
+							toggle: () =>
+								userAggregates.set(column, aggCurrent ? null : defaultAgg)
+						}
+					: undefined,
+			onchart: chart && { on: chart.shown, toggle: chart.toggle },
+			onmore: (mx: number, my: number) => {
+				menu = { x: mx, y: my, column };
+			}
+		};
+	}
+
 	/** Opens the column's menu under its heading as a right-click there would. */
 	async function headerMenu(column: ColumnKey) {
 		const find = () =>
@@ -2376,6 +2408,7 @@
 				filters.close();
 				refocus();
 			}}
+			{...filterFooter(c)}
 		/>
 	{/if}
 </div>

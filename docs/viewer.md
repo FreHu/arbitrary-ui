@@ -41,7 +41,7 @@ Click a heading to sort by it. To order the rows it leaves tied, Shift+click ano
 
 When the search or the filters leave no rows, the table says so and offers to clear them.
 
-A column's filter takes effect when you close it: click outside it or press Enter. Esc closes it and leaves the table as it was. So you can untick several values and the table redraws once. **only** beside a value unticks all the others.
+A column's filter takes effect when you close it: click outside it or press Enter. Esc closes it and leaves the table as it was. So you can untick several values and the table redraws once. **only** beside a value unticks all the others. At its foot, the filter offers what you often do next with the column: group by it, total it or chart it. **More** opens the column's whole menu.
 
 A number or date column's filter shows how its values spread. Drag across the bars to keep that span; the fields below fill in. You type dates in the order your date format writes them (`25. 11. 2026`, or `11/25/2026` in American English), with or without the year, and the line under each field says which day it read. Up and Down move a day. The calendar button opens your browser's calendar.
 

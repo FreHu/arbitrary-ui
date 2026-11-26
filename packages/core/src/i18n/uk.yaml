@@ -759,6 +759,8 @@ filter:
   # Button beside a date field in the filter popup, and its tooltip: opens a calendar to
   # pick the day from.
   calendar: 'Вибрати в календарі'
+  # Quiet button in the filter popup's footer: draws a histogram of this column's values.
+  chart: 'Діаграма'
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Очистити'
   # Button in the filter popup: unticks every value in the list.

@@ -42,7 +42,11 @@
 		edgeText,
 		current: applied,
 		onchange: apply,
-		onclose
+		onclose,
+		ongroup,
+		ontotal,
+		onchart,
+		onmore
 	}: {
 		/** Holds how a number or date column spreads, for picking a span by dragging across it. */
 		bins?: Extract<ValueStrip, { kind: 'bins' }>;
@@ -71,6 +75,10 @@
 		/** Sets the filter once the menu closes; `undefined` removes it. */
 		onchange: (f: ColumnFilter | undefined) => void;
 		onclose: () => void;
+		ongroup?: () => void;
+		ontotal?: { on: boolean; toggle: () => void };
+		onchart?: { on: boolean; toggle: () => void };
+		onmore?: (x: number, y: number) => void;
 	} = $props();
 
 	/**
@@ -83,6 +91,17 @@
 	function close() {
 		if (!cancelled && current !== applied) apply(current);
 		onclose();
+	}
+	function act(fn: () => void) {
+		close();
+		fn();
+	}
+	function openMore() {
+		const mx = x;
+		const my = y;
+		const fn = onmore;
+		close();
+		fn?.(mx, my);
 	}
 	function keys(e: KeyboardEvent) {
 		if (e.key === 'Escape') cancelled = true;
@@ -508,6 +527,48 @@
 
 	<!-- The table changes only once the menu closes, which nothing else on the page says. -->
 	<p class="hint applies">{t('filter.appliesOnClose')}</p>
+	{#if ongroup || ontotal || onchart || onmore}
+		<div class="actions">
+			{#if ongroup}
+				<button
+					type="button"
+					class="link small"
+					onclick={() => act(ongroup)}
+				>
+					{t('menu.group')}
+				</button>
+			{/if}
+			{#if ontotal}
+				<button
+					type="button"
+					class="link small"
+					aria-pressed={ontotal.on}
+					onclick={() => act(ontotal.toggle)}
+				>
+					{t('menu.total')}
+				</button>
+			{/if}
+			{#if onchart}
+				<button
+					type="button"
+					class="link small"
+					aria-pressed={onchart.on}
+					onclick={() => act(onchart.toggle)}
+				>
+					{t('filter.chart')}
+				</button>
+			{/if}
+			{#if onmore}
+				<button
+					type="button"
+					class="link small more"
+					onclick={openMore}
+				>
+					{t('table.more')} ▸
+				</button>
+			{/if}
+		</div>
+	{/if}
 </div>
 
 <style>
@@ -638,6 +699,20 @@
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
+		}
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.75rem;
+			padding-top: 0.5rem;
+			border-top: 1px solid var(--color-line-faint);
+		}
+		.actions [aria-pressed='true'] {
+			font-weight: 600;
+		}
+		.actions .more {
+			margin-inline-start: auto;
 		}
 		.empties {
 			display: flex;
