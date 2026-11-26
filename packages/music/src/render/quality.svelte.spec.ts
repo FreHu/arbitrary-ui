@@ -8,6 +8,7 @@ import '@arbitrary-ui/viewer/render/layout.css';
 import { wavUri } from './wav-for-specs';
 import { QualityCheck } from './quality-check.svelte';
 import { notCheckedText } from './quality-words';
+import { t } from '../i18n/index';
 
 install(music);
 
@@ -38,10 +39,10 @@ describe('the quality check', () => {
 	it("tells a lossless file made from a lossy one, and draws the whole track up to the file's top", async () => {
 		await page.viewport(1200, 1000);
 		await render(Preview, { value: wav(16000) });
-		const button = page.getByRole('button', { name: 'Check quality' });
+		const button = page.getByRole('button', { name: t('music.quality.check') });
 		await expect.element(button).toBeVisible();
 		await button.click();
-		await expect.element(page.getByText('Not as claimed')).toBeVisible();
+		await expect.element(page.getByText(t('music.quality.bad'))).toBeVisible();
 		await expect
 			.element(
 				page.getByText(
@@ -50,12 +51,14 @@ describe('the quality check', () => {
 			)
 			.toBeVisible();
 		await expect
-			.element(page.getByText('WAV · 44.1 kHz · 16-bit'))
+			.element(
+				page.getByText(`WAV · 44.1 kHz · ${t('music.quality.bits', { n: 16 })}`)
+			)
 			.toBeVisible();
 		await expect
 			.element(
 				page.getByRole('img', {
-					name: 'Spectrogram of the whole track, from 0 to 22.1 kHz'
+					name: t('music.quality.picture', { top: '22.1 kHz' })
 				})
 			)
 			.toBeVisible();
@@ -76,8 +79,8 @@ describe('the quality check', () => {
 
 	it('takes a file whose content runs to the top as lossless', async () => {
 		await render(Preview, { value: wav(21900) });
-		await page.getByRole('button', { name: 'Check quality' }).click();
-		await expect.element(page.getByText('As claimed')).toBeVisible();
+		await page.getByRole('button', { name: t('music.quality.check') }).click();
+		await expect.element(page.getByText(t('music.quality.good'))).toBeVisible();
 		await expect
 			.element(page.getByText(/^Lossless, sound up to 2[12]\.\d kHz$/))
 			.toBeVisible();
@@ -90,7 +93,7 @@ describe('the quality check', () => {
 		expect(check.failure).toEqual({ why: 'read', reason: 'NotFoundError' });
 		expect(
 			notCheckedText({ phase: 'failed', failure: check.failure }, 'en')
-		).toBe("Couldn't read it, so it can't be checked: NotFoundError.");
+		).toBe(t('music.quality.readFailed', { reason: 'NotFoundError' }));
 		await check.run(
 			() => Promise.resolve(new Uint8Array([1, 2, 3]).buffer),
 			320

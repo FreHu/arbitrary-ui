@@ -7,6 +7,8 @@ import axe from 'axe-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { t as musicT } from '@arbitrary-ui/music/i18n/index';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
@@ -246,7 +248,9 @@ describe('what a reader opens', () => {
 			'the filter menu',
 			'state-filter-menu',
 			async () => {
-				await page.getByRole('button', { name: 'Filter City' }).click();
+				await page
+					.getByRole('button', { name: t('filter.title', { column: 'City' }) })
+					.click();
 				await expect.element(page.getByRole('dialog')).toBeVisible();
 			},
 			() => escape('[role=dialog]')
@@ -269,7 +273,7 @@ describe('what a reader opens', () => {
 			'rows selectable, two selected, the table maximized',
 			'state-selecting-maximized',
 			async () => {
-				await fromMore('Select items');
+				await fromMore(t('table.selectItems'));
 				await userEvent.keyboard('{ArrowDown}{Shift>}{ArrowDown}{/Shift}');
 				await fromMore('Maximize', document.querySelector('.au-table-block')!);
 			}
@@ -283,7 +287,11 @@ describe('what a reader opens', () => {
 			'the column chooser',
 			'state-column-chooser',
 			async () => {
-				await page.getByRole('button', { name: /^Choose columns/ }).click();
+				await page
+					.getByRole('button', {
+						name: new RegExp(`^${t('table.chooseColumns')}`)
+					})
+					.click();
 				await expect.element(page.getByRole('menu')).toBeVisible();
 			},
 			() => escape('[role=menu]')
@@ -296,7 +304,9 @@ describe('what a reader opens', () => {
 				document
 					.querySelector<HTMLButtonElement>('.au-table .au-expand')!
 					.click();
-				await page.getByRole('button', { name: 'Search items' }).click();
+				await page
+					.getByRole('button', { name: t('table.searchItems') })
+					.click();
 				await userEvent.keyboard('a');
 			}
 		);
@@ -315,7 +325,7 @@ describe('what a reader opens', () => {
 			'state-two-searches',
 			async () => {
 				for (const b of document.querySelectorAll<HTMLButtonElement>(
-					'.au-find-opener button[aria-label="Search the document"]'
+					`.au-find-opener button[aria-label="${t('find.open')}"]`
 				))
 					b.click();
 				await expect
@@ -336,7 +346,7 @@ describe('what a reader opens', () => {
 			'the dialog before a sound loads from the web',
 			'state-web-media-dialog',
 			async () => {
-				await page.getByRole('button', { name: 'Play' }).click();
+				await page.getByRole('button', { name: musicT('music.play') }).click();
 				await expect.element(page.getByRole('dialog')).toBeVisible();
 			},
 			// Mounted on its own, so it outlives the page that asked.
@@ -379,9 +389,11 @@ describe('what a reader opens', () => {
 			'a comparison’s Ignore… menu',
 			'state-compare-ignore',
 			async () => {
-				await page.getByRole('button', { name: /^Ignore…/ }).click();
+				await page
+					.getByRole('button', { name: new RegExp(`^${t('compare.ignore')}`) })
+					.click();
 				await expect
-					.element(page.getByRole('dialog', { name: 'Differences to ignore' }))
+					.element(page.getByRole('dialog', { name: t('compare.ignoreMenu') }))
 					.toBeVisible();
 			},
 			() => escape('[role=dialog]')
@@ -391,7 +403,7 @@ describe('what a reader opens', () => {
 			'a comparison’s Copy differences… menu',
 			'state-compare-copy',
 			async () => {
-				await page.getByRole('button', { name: 'Copy differences…' }).click();
+				await page.getByRole('button', { name: t('patch.copy') }).click();
 				await expect.element(page.getByRole('menu')).toBeVisible();
 			}
 		);

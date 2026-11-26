@@ -6,6 +6,8 @@ import { withPlugin } from '@arbitrary-ui/viewer/render/table-testing';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { pictures } from '../viewer';
 import { withExif, type ExifFacts } from '../infer/exif-testing';
+import { t } from '../i18n/index';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 withPlugin(pictures);
 
@@ -102,7 +104,9 @@ describe('a gallery of the folder', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => dialog().open).toBe(true);
 		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
-		expect(dialog().textContent).toContain('2 of 3');
+		expect(dialog().textContent).toContain(
+			t('pictures.gallery.position', { at: 2, total: 3 })
+		);
 		expect(dialog().textContent).toContain('Pixel 8');
 		await expect
 			.poll(() => dialog().querySelector<HTMLImageElement>('img')?.src)
@@ -114,7 +118,9 @@ describe('a gallery of the folder', () => {
 		expect(dialog().getAttribute('aria-label')).toBe('IMG_1.jpg');
 		await userEvent.keyboard('{ArrowLeft}');
 		expect(dialog().getAttribute('aria-label')).toBe('IMG_10.jpg');
-		await page.getByRole('button', { name: 'Previous picture' }).click();
+		await page
+			.getByRole('button', { name: t('pictures.gallery.previous') })
+			.click();
 		expect(dialog().getAttribute('aria-label')).toBe('IMG_2.jpg');
 
 		await userEvent.keyboard('{Escape}');
@@ -139,13 +145,17 @@ describe('a gallery of the folder', () => {
 			)
 			.toBe(3);
 		expect(document.querySelector('.au-gallery')?.textContent).toContain(
-			'3 pictures'
+			t('pictures.gallery.count', { count: 3, n: '3' })
 		);
 
-		await page.getByRole('button', { name: 'Date taken' }).click();
+		await page
+			.getByRole('button', { name: t('pictures.gallery.byTaken') })
+			.click();
 		expect(names()).toEqual(['IMG_10.jpg', 'IMG_1.jpg', 'IMG_2.jpg']);
 		await expect
-			.element(page.getByRole('button', { name: 'Date taken' }))
+			.element(
+				page.getByRole('button', { name: t('pictures.gallery.byTaken') })
+			)
 			.toHaveAttribute('aria-pressed', 'true');
 
 		// The details below, a row per picture, the location as text.
@@ -169,11 +179,11 @@ describe('a gallery', () => {
 				() => document.querySelectorAll('.au-gallery-thumb .unreadable').length
 			)
 			.toBe(3);
-		await page.getByRole('button', { name: 'Search items' }).click();
+		await page.getByRole('button', { name: appT('table.searchItems') }).click();
 		await userEvent.keyboard('Fujifilm');
 		await expect.poll(names).toEqual(['IMG_1.jpg', 'IMG_10.jpg']);
 		expect(document.querySelector('.au-gallery')?.textContent).toContain(
-			'2 of 6 pictures'
+			t('pictures.gallery.countOf', { n: '2', total: '6' })
 		);
 	});
 });

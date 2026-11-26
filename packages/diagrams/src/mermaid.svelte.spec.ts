@@ -8,8 +8,12 @@ import {
 } from '@arbitrary-ui/viewer/render/table-testing';
 import { svgFile } from '@arbitrary-ui/viewer/render/svg-file';
 import { diagrams } from './viewer';
+import { t } from './i18n/index';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 withPlugin(diagrams);
+
+const series1 = t('diagrams.series', { n: 1 });
 
 const fence = (code: string) => `\`\`\`mermaid\n${code}\n\`\`\`\n`;
 
@@ -24,7 +28,9 @@ async function showCodeFrom(
 	const menu = page.getByRole('menu').first();
 	await expect.element(menu).toBeVisible();
 	look(menu.element());
-	await page.getByRole('menuitemcheckbox', { name: 'Show the code' }).click();
+	await page
+		.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
+		.click();
 	const pre = figure.closest('figure.au-fence')!.querySelector('pre')!;
 	await expect.poll(() => pre.checkVisibility()).toBe(true);
 	await closeMenu();
@@ -73,7 +79,9 @@ describe('Mermaid diagrams', () => {
 	);
 
 	it('draw: each node’s text in its shape, edges with their labels, none overlapping', async () => {
-		const chart = page.getByRole('img', { name: 'Flowchart · 5 steps' });
+		const chart = page.getByRole('img', {
+			name: t('diagrams.flowchart', { count: 5, n: '5' })
+		});
 		await expect.element(chart).toBeVisible();
 		const svg = chart.element() as SVGSVGElement;
 		const nodes = [...svg.querySelectorAll<SVGGElement>('.node')];
@@ -107,7 +115,9 @@ describe('Mermaid diagrams', () => {
 	});
 
 	it('draw a state diagram: start and end dots, a fork’s bar, a composite state framed', async () => {
-		const chart = page.getByRole('img', { name: 'State diagram · 4 states' });
+		const chart = page.getByRole('img', {
+			name: t('diagrams.states', { count: 4, n: '4' })
+		});
 		await expect.element(chart).toBeVisible();
 		const svg = chart.element() as SVGSVGElement;
 		expect(svg.querySelectorAll('.node.start')).toHaveLength(2);
@@ -125,7 +135,7 @@ describe('Mermaid diagrams', () => {
 
 	it('draw a horizontal XY chart’s bars across, several side by side, a line down them', async () => {
 		const chart = page.getByRole('figure', {
-			name: 'Chart: North: Web 3, Phone 2, Target 4; South: Web 5, Phone 4, Target 4'
+			name: `${t('diagrams.xyChart')}: North: Web 3, Phone 2, Target 4; South: Web 5, Phone 4, Target 4`
 		});
 		await expect.element(chart).toBeVisible();
 		const [northWeb, northPhone, southWeb] = [
@@ -144,13 +154,15 @@ describe('Mermaid diagrams', () => {
 		const code = page.getByText(/classDiagram/);
 		await expect.element(code).toBeVisible();
 		const figure = code.element().closest('figure')!;
-		expect(figure.textContent).toContain('Mermaid diagram');
+		expect(figure.textContent).toContain(
+			appT('value.markdownFence', { lang: 'mermaid' })
+		);
 		expect(figure.hasAttribute('data-drawn')).toBe(false);
 	});
 
 	it('draw a sequence diagram: lifelines, messages in order, a note, a block, numbers on request', async () => {
 		const chart = page.getByRole('img', {
-			name: 'Sequence diagram · 2 participants'
+			name: t('diagrams.sequence', { count: 2, n: '2' })
 		});
 		await expect.element(chart).toBeVisible();
 		const svg = chart.element() as SVGSVGElement;
@@ -173,7 +185,7 @@ describe('Mermaid diagrams', () => {
 			new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
 		);
 		await page
-			.getByRole('menuitemcheckbox', { name: 'Number the messages' })
+			.getByRole('menuitemcheckbox', { name: t('diagrams.numbered') })
 			.click();
 		await expect
 			.poll(() =>
@@ -184,7 +196,9 @@ describe('Mermaid diagrams', () => {
 	});
 
 	it('lay out again from the right-click menu: the other way, without labels, with the code', async () => {
-		const chart = page.getByRole('img', { name: 'Flowchart · 3 steps' });
+		const chart = page.getByRole('img', {
+			name: t('diagrams.flowchart', { count: 3, n: '3' })
+		});
 		await expect.element(chart).toBeVisible();
 		const svg = chart.element() as SVGSVGElement;
 		const size = () => [svg.width.baseVal.value, svg.height.baseVal.value];
@@ -203,15 +217,21 @@ describe('Mermaid diagrams', () => {
 			await expect.element(page.getByRole('menu')).toBeVisible();
 		};
 		await menu();
-		await page.getByRole('menuitemradio', { name: 'Right' }).click();
+		await page
+			.getByRole('menuitemradio', {
+				name: t('diagrams.towards', { direction: 'LR' })
+			})
+			.click();
 		await expect.poll(() => size()[0] > size()[1]).toBe(true);
 
 		await menu();
 		await page
-			.getByRole('menuitemcheckbox', { name: 'Labels on lines' })
+			.getByRole('menuitemcheckbox', { name: t('diagrams.lineLabels') })
 			.click();
 		await expect.poll(() => svg.querySelectorAll('.edge-label').length).toBe(0);
-		await page.getByRole('menuitemcheckbox', { name: 'Show the code' }).click();
+		await page
+			.getByRole('menuitemcheckbox', { name: t('diagrams.showCode') })
+			.click();
 		const pre = svg.closest('figure')!.querySelector('pre')!;
 		await expect.poll(() => pre.checkVisibility()).toBe(true);
 		await closeMenu();
@@ -310,7 +330,7 @@ describe('Mermaid diagrams', () => {
 
 	it('draw an XY chart as one of the viewer’s bar charts: its bars as columns, its lines over them', async () => {
 		const chart = page.getByRole('figure', {
-			name: 'Orders per month: Jul: Series 1 740, Web 500, Phone 240; Aug: Series 1 810, Web 520, Phone 290; Sep: Series 1 905, Web 610, Phone 295'
+			name: `Orders per month: Jul: ${series1} 740, Web 500, Phone 240; Aug: ${series1} 810, Web 520, Phone 290; Sep: ${series1} 905, Web 610, Phone 295`
 		});
 		await expect.element(chart).toBeVisible();
 		const figure = chart.element() as HTMLElement;
@@ -332,7 +352,7 @@ describe('Mermaid diagrams', () => {
 			[...figure.querySelectorAll('.legend-item')].map((l) =>
 				l.textContent?.trim()
 			)
-		).toEqual(['Series 1', 'Web', 'Phone']);
+		).toEqual([series1, 'Web', 'Phone']);
 		expect(
 			[...figure.querySelectorAll('text.axis-title')].map((t) => t.textContent)
 		).toEqual(['Orders', 'Month']);

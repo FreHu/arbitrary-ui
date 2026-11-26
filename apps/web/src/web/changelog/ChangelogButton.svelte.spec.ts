@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import ChangelogButton from './ChangelogButton.svelte';
 import { parseChangelog } from './changelog';
 import '@arbitrary-ui/viewer/render/layout.css';
@@ -19,8 +20,12 @@ const entries = parseChangelog(`
 const SEEN = 'arbitrary-ui:changelog-seen';
 
 const button = () =>
-	page.getByRole('button', { name: /What's new in version/ });
-const dialog = () => page.getByRole('dialog', { name: "What's new" });
+	page.getByRole('button', {
+		name: new RegExp(
+			t('changelog.open', { version: '0.10.0' }).replaceAll('.', '\\.')
+		)
+	});
+const dialog = () => page.getByRole('dialog', { name: t('changelog.title') });
 
 beforeEach(() => localStorage.clear());
 
@@ -29,7 +34,7 @@ describe('the version in the status bar', () => {
 		await render(ChangelogButton, { entries });
 		await expect
 			.element(button())
-			.toHaveAccessibleName("What's new in version 0.10.0");
+			.toHaveAccessibleName(t('changelog.open', { version: '0.10.0' }));
 		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
 	});
 
@@ -38,20 +43,18 @@ describe('the version in the status bar', () => {
 		await render(ChangelogButton, { entries });
 		await expect
 			.element(button())
-			.toHaveAccessibleName(
-				"What's new in version 0.10.0: changes since your last visit"
-			);
+			.toHaveAccessibleName(t('changelog.openNew', { version: '0.10.0' }));
 
 		await button().click();
 		await expect.element(dialog()).toBeVisible();
 		// The two entries since the last look are marked; the one before is not.
 		await expect
-			.element(page.getByText('New', { exact: true }))
+			.element(page.getByText(t('changelog.newBadge'), { exact: true }))
 			.toHaveLength(2);
 		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
 		await expect
 			.element(button())
-			.toHaveAccessibleName("What's new in version 0.10.0");
+			.toHaveAccessibleName(t('changelog.open', { version: '0.10.0' }));
 	});
 
 	it('lists every change in the dialog, links out, and closes from its button', async () => {
@@ -63,13 +66,13 @@ describe('the version in the status bar', () => {
 			.toBeVisible();
 		await expect.element(page.getByText('Formulas draw.')).toBeVisible();
 		await expect
-			.element(page.getByText('New', { exact: true }))
+			.element(page.getByText(t('changelog.newBadge'), { exact: true }))
 			.not.toBeInTheDocument();
 		const link = page.getByRole('link', { name: 'callouts' });
 		await expect.element(link).toHaveAttribute('target', '_blank');
 		await expect.element(link).toHaveAttribute('rel', 'noreferrer noopener');
 
-		await page.getByRole('button', { name: 'Close' }).click();
+		await page.getByRole('button', { name: t('changelog.close') }).click();
 		await expect.element(dialog()).not.toBeInTheDocument();
 	});
 
@@ -78,7 +81,7 @@ describe('the version in the status bar', () => {
 		await render(ChangelogButton, { entries });
 		await expect
 			.element(button())
-			.toHaveAccessibleName("What's new in version 0.10.0");
+			.toHaveAccessibleName(t('changelog.open', { version: '0.10.0' }));
 		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
 	});
 

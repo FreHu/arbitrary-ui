@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { install, uninstall } from '@arbitrary-ui/core/plugins';
 import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
 import {
@@ -98,7 +99,7 @@ async function rememberFolder(
 async function deleteDialog() {
 	await expect
 		.poll(() => document.querySelector('dialog h2')?.textContent)
-		.toBe('Delete from disk?');
+		.toBe(t('folders.deleteTitle'));
 	const dialog = document.querySelector('dialog')!;
 	return {
 		text: () => dialog.textContent,
@@ -320,7 +321,12 @@ describe('the data editor', { timeout: 60_000 }, () => {
 			.poll(
 				() => document.querySelector('.cm-tooltip-hover')?.textContent ?? ''
 			)
-			.toMatch(/^Duration · /);
+			.toContain(
+				t('editor.readAs', {
+					kind: t('value.fieldKind', { kind: 'duration' }),
+					value: ''
+				})
+			);
 	});
 });
 
@@ -333,10 +339,10 @@ describe('an empty file', { timeout: 60_000 }, () => {
 				.filter((s) => s.checkVisibility())
 				.map((s) => s.getAttribute('aria-label'));
 		// Files, where the first visit opens, may show beside the document: the document's pane is the point.
-		const document_ = () => shown().filter((s) => s !== 'Files');
+		const document_ = () => shown().filter((s) => s !== t('app.paneFiles'));
 		openFiles({ 'a.json': '{"x":1}' });
 		await expect.poll(printedName).toBe('a');
-		await expect.poll(document_).toEqual(['Preview']);
+		await expect.poll(document_).toEqual([t('app.preview')]);
 		// The address names the layout only once the remembered folders have listed; until then it
 		// holds the one the visit came with, though Files shows already.
 		const onScreen = () =>
@@ -345,12 +351,12 @@ describe('an empty file', { timeout: 60_000 }, () => {
 		const kept = panes();
 		openFiles({ 'empty.csv': '' });
 		await expect.poll(printedName).toBe('empty');
-		await expect.poll(document_).toEqual(['Editors']);
+		await expect.poll(document_).toEqual([t('app.editors')]);
 		// The reader's layout is theirs still: only what shows changed.
 		expect(panes()).toBe(kept);
 		openFiles({ 'b.json': '{"x":2}' });
 		await expect.poll(printedName).toBe('b');
-		await expect.poll(document_).toEqual(['Preview']);
+		await expect.poll(document_).toEqual([t('app.preview')]);
 	});
 });
 
@@ -473,7 +479,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.element(page.getByRole('link', { name: 'cities.json' }))
 			.toBeVisible();
-		await expect.poll(trailNames).toEqual(['Home', 'page-spec']);
+		await expect.poll(trailNames).toEqual([t('app.home'), 'page-spec']);
 		await expect.poll(() => location.search).toContain('folder=page-spec');
 	});
 
@@ -484,7 +490,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await city.click();
 		await expect.element(page.getByText('Brno')).toBeVisible();
 		await expect.poll(printedName).toBe('cities.json');
-		await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'cities.json']);
+		await expect
+			.poll(trailNames)
+			.toEqual([t('app.home'), 'page-spec', 'cities.json']);
 		// Both named by the address: the folder in Files, and its file open.
 		await expect
 			.poll(() => location.search)
@@ -533,7 +541,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.element(page.getByRole('link', { name: 'plan.json' }))
 			.toBeVisible();
-		await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'notes']);
+		await expect
+			.poll(trailNames)
+			.toEqual([t('app.home'), 'page-spec', 'notes']);
 		await page.getByRole('button', { name: 'page-spec' }).click();
 		await expect
 			.element(page.getByRole('link', { name: 'cities.json' }))
@@ -548,17 +558,17 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.spyOn(window, 'prompt')
 			.mockImplementation(() => answers.shift() ?? null);
 		try {
-			await page.getByRole('button', { name: 'New file…' }).click();
+			await page.getByRole('button', { name: t('folders.newFile') }).click();
 			await expect
 				.element(page.getByRole('link', { name: 'made.json' }))
 				.toBeVisible();
-			await page.getByRole('button', { name: 'New folder…' }).click();
+			await page.getByRole('button', { name: t('folders.newFolder') }).click();
 			await expect
 				.element(page.getByRole('link', { name: 'drafts' }))
 				.toBeVisible();
 			expect(asked.mock.calls.map(([q]) => q)).toEqual([
-				'Name of the new file',
-				'Name of the new folder'
+				t('folders.newFileName'),
+				t('folders.newFolderName')
 			]);
 		} finally {
 			asked.mockRestore();
@@ -576,9 +586,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.dispatchEvent(
 				new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
 			);
-		await page.getByRole('menuitem', { name: 'Rename…' }).click();
+		await page.getByRole('menuitem', { name: t('folders.rename') }).click();
 		const field = page.getByRole('textbox', {
-			name: 'New name for “plan.json”'
+			name: t('folders.renameTo', { name: 'plan.json' })
 		});
 		await expect.element(field).toHaveFocus();
 		// The name without its extension is picked: typing keeps .json.
@@ -602,7 +612,11 @@ describe('a folder', { timeout: 60_000 }, () => {
 		link.element().focus();
 		await userEvent.keyboard('{F2}old{Enter}');
 		await expect
-			.element(page.getByText('“old.json” is already here', { exact: false }))
+			.element(
+				page.getByText(t('folders.nameTaken', { name: 'old.json' }), {
+					exact: false
+				})
+			)
 			.toBeVisible();
 		await userEvent.keyboard('{Escape}');
 		await expect
@@ -626,27 +640,31 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await focusOn('old.json');
 		await userEvent.keyboard('{Delete}');
 		const dialog = await deleteDialog();
-		expect(dialog.text()).toContain('Delete “old.json”?');
+		expect(dialog.text()).toContain(
+			t('folders.deleteConfirm', { name: 'old.json', kind: 'file' })
+		);
 		// Cancel has the focus: Enter alone deletes nothing.
-		await expect.poll(dialog.focused).toBe('Cancel');
-		await dialog.button('Delete').click();
+		await expect.poll(dialog.focused).toBe(t('folders.keep'));
+		await dialog.button(t('folders.deleteNow')).click();
 		await expect
 			.element(page.getByRole('link', { name: 'old.json' }))
 			.not.toBeInTheDocument();
 		await focusOn('steps.json');
 		await userEvent.keyboard('{Backspace}');
-		await expect.poll(trailNames).toEqual(['Home', 'page-spec']);
+		await expect.poll(trailNames).toEqual([t('app.home'), 'page-spec']);
 	});
 
 	it('deletes the files picked together, asking once', async () => {
 		await rememberFolder({ ...FILES, 'notes/old.json': '[]' });
 		await openFolderApp({ folder: 'page-spec', dir: 'notes' });
-		await fromMore('Select items');
+		await fromMore(t('table.selectItems'));
 		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
-		await page.getByRole('button', { name: 'Delete…' }).click();
+		await page.getByRole('button', { name: t('folders.delete') }).click();
 		const dialog = await deleteDialog();
-		expect(dialog.text()).toContain('2 picked');
-		await dialog.button('Delete').click();
+		expect(dialog.text()).toContain(
+			t('folders.deleteConfirmPicked', { count: 2, n: '2' })
+		);
+		await dialog.button(t('folders.deleteNow')).click();
 		await expect
 			.element(page.getByRole('link', { name: 'plan.json' }))
 			.not.toBeInTheDocument();
@@ -659,7 +677,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
 		// The File heading's sort button; "Files" is the subfolders' count.
-		const sortByFile = page.getByRole('button', { name: 'File', exact: true });
+		const sortByFile = page.getByRole('button', {
+			name: t('folders.fileColumn'),
+			exact: true
+		});
 		const sorted = () =>
 			sortByFile.query()?.closest('th')?.getAttribute('aria-sort');
 		await sortByFile.click();
@@ -667,7 +688,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.poll(() => localStorage.getItem('arbitrary-ui:folder-hints:f:'))
 			.toContain('sort');
-		await page.getByRole('button', { name: 'Home' }).click();
+		await page.getByRole('button', { name: t('app.home') }).click();
 		await page.getByRole('link', { name: 'page-spec' }).click();
 		await expect.poll(sorted).toBe('ascending');
 		expect(localStorage.getItem('arbitrary-ui:text') ?? '').not.toContain(
@@ -690,7 +711,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		).toHaveLength(0);
 		await brno.click();
 		const header = () => document.querySelector<HTMLElement>('header.header')!;
-		await page.getByRole('button', { name: 'Fill the window' }).click();
+		await page.getByRole('button', { name: t('app.fillPane') }).click();
 		await expect.poll(() => header().hidden).toBe(true);
 		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();
 		await expect.element(brno).toBeVisible();
@@ -712,7 +733,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			);
 		await expect.element(select('pane-1')).toHaveValue('files');
 		expect(options('pane-1')).toEqual(options('pane-2'));
-		expect(options('pane-2')).toContain('Files');
+		expect(options('pane-2')).toContain(t('app.paneFiles'));
 		await select('pane-1').selectOptions('outline');
 		await expect.poll(() => document.querySelector('.files-pane')).toBeNull();
 		await select('pane-2').selectOptions('files');
@@ -727,7 +748,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 	it('shows the way picked under it, kept in the address', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
-		const tree = page.getByRole('button', { name: 'Tree', exact: true });
+		const tree = page.getByRole('button', {
+			name: t('table.tree'),
+			exact: true
+		});
 		await tree.click();
 		await expect.poll(() => location.search).toContain('mode=tree');
 		await expect.element(tree).toHaveAttribute('aria-pressed', 'true');
@@ -744,10 +768,16 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.element(page.getByRole('link', { name: 'node_modules' }))
 			.toBeVisible();
-		await page.getByRole('button', { name: 'Tree', exact: true }).click();
+		await page
+			.getByRole('button', { name: t('table.tree'), exact: true })
+			.click();
 		const table = () => document.querySelector('.au-table')?.textContent ?? '';
 		// `notes` holds plan.json and, a folder further down, later.json.
-		await expect.poll(table).toMatch(/notes\s*2 items/);
+		await expect
+			.poll(table)
+			.toMatch(
+				new RegExp(`notes\\s*${t('count.items', { count: 2, n: '2' })}`)
+			);
 		expect(table()).not.toContain('node_modules');
 	});
 
@@ -759,7 +789,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 			'notes/deep/other.json': '{}'
 		});
 		await openFolderApp({ folder: 'page-spec' });
-		await page.getByRole('button', { name: 'Tree', exact: true }).click();
+		await page
+			.getByRole('button', { name: t('table.tree'), exact: true })
+			.click();
 		await expect.poll(() => document.querySelector('tr.au-group')).toBeTruthy();
 		const box = page.getByPlaceholder('Search page-spec…');
 		await box.fill('deep-test');
@@ -781,7 +813,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 	async function openTree() {
 		await rememberFolder({ ...FILES, 'notes/later.json': '[]' });
 		await openFolderApp({ folder: 'page-spec' });
-		await page.getByRole('button', { name: 'Tree', exact: true }).click();
+		await page
+			.getByRole('button', { name: t('table.tree'), exact: true })
+			.click();
 		return (name: string) =>
 			[...document.querySelectorAll('tr.au-group')].find(
 				(tr) => tr.querySelector('.group-label')?.textContent?.trim() === name
@@ -808,25 +842,27 @@ describe('a folder', { timeout: 60_000 }, () => {
 		rightClick(line('notes')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(menuLines()).toEqual([
-			'Open',
-			'New file…',
-			'New folder…',
-			'Rename…',
-			'Delete…',
-			'Copy path',
+			t('folders.open'),
+			t('folders.newFile'),
+			t('folders.newFolder'),
+			t('folders.rename'),
+			t('folders.delete'),
+			t('folders.copyPath'),
 			'—',
-			'Expand all',
-			'Collapse all'
+			t('table.expandAll'),
+			t('table.collapseAll')
 		]);
 		const copied = watchCopies();
 		const asked = vi.spyOn(window, 'prompt');
 		try {
-			await page.getByRole('menuitem', { name: 'Copy path' }).click();
+			await page.getByRole('menuitem', { name: t('folders.copyPath') }).click();
 			await expect.poll(copied.lastText).toBe('notes');
 
 			asked.mockReturnValueOnce('drafts');
 			rightClick(line('notes')!);
-			await page.getByRole('menuitem', { name: 'New folder…' }).click();
+			await page
+				.getByRole('menuitem', { name: t('folders.newFolder') })
+				.click();
 			const top = await (
 				await navigator.storage.getDirectory()
 			).getDirectoryHandle('page-spec');
@@ -842,13 +878,17 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 			asked.mockReturnValueOnce('plans');
 			rightClick(line('notes')!);
-			await page.getByRole('menuitem', { name: 'Rename…' }).click();
-			expect(asked.mock.calls.at(-1)?.[0]).toBe('New name for “notes”');
+			await page.getByRole('menuitem', { name: t('folders.rename') }).click();
+			expect(asked.mock.calls.at(-1)?.[0]).toBe(
+				t('folders.renameTo', { name: 'notes' })
+			);
 			await expect.poll(() => line('plans')).toBeTruthy();
 
 			rightClick(line('plans')!);
-			await page.getByRole('menuitem', { name: 'Open' }).click();
-			await expect.poll(trailNames).toEqual(['Home', 'page-spec', 'plans']);
+			await page.getByRole('menuitem', { name: t('folders.open') }).click();
+			await expect
+				.poll(trailNames)
+				.toEqual([t('app.home'), 'page-spec', 'plans']);
 		} finally {
 			copied.restore();
 			asked.mockRestore();
@@ -866,21 +906,21 @@ describe('a folder', { timeout: 60_000 }, () => {
 		rightClick(row('notes'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		const lines = menuLines();
-		expect(lines).toContain('New file…');
-		expect(lines).toContain('New folder…');
-		expect(lines).toContain('Copy path');
+		expect(lines).toContain(t('folders.newFile'));
+		expect(lines).toContain(t('folders.newFolder'));
+		expect(lines).toContain(t('folders.copyPath'));
 		await userEvent.keyboard('{Escape}');
 		rightClick(row('cities.json'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		// The file's own commands, each with its icon, and nothing of the column's menu.
 		expect(menuLines()).toEqual([
 			// A click opens it beside Files, as Enter does; a Shift-click in Files' place.
-			'Open Enter',
-			'Open here Shift+Enter',
-			'Rename… F2',
-			'Duplicate',
-			'Delete… Delete',
-			'Copy path'
+			`${t('folders.open')} Enter`,
+			`${t('folders.openHere')} Shift+Enter`,
+			`${t('folders.rename')} F2`,
+			t('folders.duplicate'),
+			`${t('folders.delete')} Delete`,
+			t('folders.copyPath')
 		]);
 		expect(
 			document.querySelectorAll('[role=menu] [role^=menuitem] .item-icon')
@@ -909,9 +949,11 @@ describe('a folder', { timeout: 60_000 }, () => {
 				[...document.querySelectorAll('.au-table tbody tr')].find((tr) =>
 					tr.textContent?.includes(name)
 				)?.textContent ?? '';
-			await expect.poll(() => row('talk.deck')).toMatch(/No\s*5/);
-			await expect.poll(() => row('debug.log')).toContain('Yes');
-			expect(row('build')).toContain('Yes');
+			await expect
+				.poll(() => row('talk.deck'))
+				.toMatch(new RegExp(`${t('value.no')}\\s*5`));
+			await expect.poll(() => row('debug.log')).toContain(t('value.yes'));
+			expect(row('build')).toContain(t('value.yes'));
 		} finally {
 			uninstall('decks');
 		}
@@ -960,10 +1002,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await expect
 			.element(page.getByRole('link', { name: 'two.json' }))
 			.toBeVisible();
-		await page.getByRole('button', { name: 'Home' }).click();
+		await page.getByRole('button', { name: t('app.home') }).click();
 		// The folder comes first, the app's own tiles on their line after it.
 		await page
-			.getByRole('link', { name: 'Examples', exact: true })
+			.getByRole('link', { name: t('folders.examples'), exact: true })
 			.first()
 			.click();
 		await expect
@@ -979,7 +1021,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await page.getByRole('link', { name: 'page-spec' }).click();
 		await expect
 			.poll(() => document.querySelector('.au-toast')?.textContent ?? '')
-			.toContain("isn't where it was");
+			.toContain(t('app.openedGone', { kind: 'folder', name: 'page-spec' }));
 		// In a warning's colors, as a banner of it was.
 		expect(
 			document.querySelector('.au-toast')?.classList.contains('warn')
@@ -994,12 +1036,16 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.element(page.getByRole('link', { name: 'page-spec' }))
 			.toBeInTheDocument();
 		expect(
-			page.getByRole('button', { name: 'Select items' }).query()
+			page.getByRole('button', { name: t('table.selectItems') }).query()
 		).toBeNull();
 		await page.getByRole('link', { name: 'page-spec' }).click({
 			button: 'right'
 		});
-		await page.getByRole('menuitem', { name: /Forget/ }).click();
+		await page
+			.getByRole('menuitem', {
+				name: t('folders.forget', { name: 'page-spec' })
+			})
+			.click();
 		await expect
 			.element(page.getByRole('link', { name: 'page-spec' }))
 			.not.toBeInTheDocument();
@@ -1008,8 +1054,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 
 	it('the examples open from the home page as a folder too', async () => {
 		await openFolderApp();
-		await page.getByRole('link', { name: 'Examples' }).click();
-		await expect.poll(trailNames).toEqual(['Home', 'Examples']);
+		await page.getByRole('link', { name: t('folders.examples') }).click();
+		await expect
+			.poll(trailNames)
+			.toEqual([t('app.home'), t('folders.examples')]);
 	});
 });
 

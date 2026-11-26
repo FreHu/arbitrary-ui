@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import EncodingNotice from './EncodingNotice.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
@@ -36,9 +37,7 @@ describe('a file that is not UTF-8', () => {
 		await expect
 			.element(page.getByText('2026-09-01;Žluťoučký kůň s.r.o.;-1250,00'))
 			.toBeVisible();
-		await expect
-			.element(page.getByText('Saving keeps this encoding.'))
-			.toBeVisible();
+		await expect.element(page.getByText(t('encoding.savesAs'))).toBeVisible();
 
 		await select.selectOptions('iso-8859-2');
 		expect(picked).toEqual(['vypis.csv iso-8859-2']);

@@ -5,6 +5,7 @@ import { viewsOf } from '@arbitrary-ui/core/infer/views';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { picturesCore } from '../core';
 import { detailRows, galleryOrder, pictureColumn } from './gallery';
+import { t } from '../i18n/index';
 
 install(picturesCore);
 afterAll(() => uninstall('pictures'));
@@ -30,7 +31,7 @@ describe('a folder of pictures', () => {
 		expect(paths('')).toEqual(['a.webp', 'b.heic']);
 		const [group] = togetherIn(files, 'trip');
 		expect(group.type.together?.label('trip')).toBe(
-			'Show the pictures in “trip”'
+			t('pictures.folder.showFolder', { name: 'trip' })
 		);
 	});
 

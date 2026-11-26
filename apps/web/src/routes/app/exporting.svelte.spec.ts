@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { Exporting, type ExportedDoc } from './exporting.svelte.ts';
@@ -58,9 +59,7 @@ describe('Exporting', () => {
 				saved
 			);
 			had.makeSchemaInTab();
-			expect(ask).toHaveBeenCalledWith(
-				'Replace the schema in this tab with one made from the data?'
-			);
+			expect(ask).toHaveBeenCalledWith(t('app.schemaReplaceTab'));
 			expect(saved).toHaveBeenCalledTimes(1);
 			expect(had.schemaMade).toBeUndefined();
 		} finally {

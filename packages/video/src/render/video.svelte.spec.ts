@@ -9,6 +9,7 @@ import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { video } from '../viewer';
 import { videoDocument } from '../infer/video';
 import { matroskaWithLines } from '../infer/video-testing';
+import { t } from '../i18n/index';
 
 withPlugin(video);
 
@@ -78,9 +79,7 @@ describe('an opened video file', () => {
 		);
 		await expect
 			.poll(note)
-			.toBe(
-				"The browser can't play this video: its picture is MPEG-2, which it doesn't decode."
-			);
+			.toBe(t('video.player.cantPlayPicture', { codec: 'MPEG-2' }));
 	});
 
 	// Some browsers decode Dolby sound through Windows, which only playing it tells.
@@ -100,9 +99,7 @@ describe('an opened video file', () => {
 
 	it('says so when the folder doesn’t have it', async () => {
 		await show({ video: 'gone.mp4' }, {});
-		await expect
-			.poll(note)
-			.toBe("Couldn't read this video from the opened folder.");
+		await expect.poll(note).toBe(t('video.player.unreadable'));
 	});
 });
 
@@ -188,12 +185,20 @@ describe('the subtitles inside a video file', () => {
 	it('are the player’s subtitle tracks by name or language, a forced one shown and read at once', async () => {
 		await show({ video: 'episode.mkv' }, { 'episode.mkv': file() });
 		await expect.poll(() => tracks().length).toBe(4);
-		expect(tracks().map((t) => [t.label, t.language, t.mode])).toEqual([
+		expect(tracks().map((x) => [x.label, x.language, x.mode])).toEqual([
 			['Signs', 'en', 'showing'],
 			// Two named Czech: numbered.
-			['Czech (1)', 'cs', 'disabled'],
-			['Czech (2)', 'cze', 'disabled'],
-			['Subtitles 4', '', 'disabled']
+			[
+				t('video.player.subtitleTrackNumbered', { name: 'Czech', n: 1 }),
+				'cs',
+				'disabled'
+			],
+			[
+				t('video.player.subtitleTrackNumbered', { name: 'Czech', n: 2 }),
+				'cze',
+				'disabled'
+			],
+			[t('video.player.subtitleTrack', { n: 4 }), '', 'disabled']
 		]);
 		await expect.poll(() => tracks()[0].cues?.length).toBe(1);
 		expect(tracks()[0].cues![0]).toMatchObject({

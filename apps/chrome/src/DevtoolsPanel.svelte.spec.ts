@@ -11,6 +11,7 @@ import {
 import { page, userEvent } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import DevtoolsPanel from './DevtoolsPanel.svelte';
 import './panel.css';
 
@@ -78,7 +79,7 @@ function devtools(log: Entry[]) {
 
 const entries = () => [
 	...document.querySelectorAll<HTMLElement>(
-		'[aria-label="Captured responses"] button'
+		`[aria-label="${t('extension.captured')}"] button`
 	)
 ];
 /** Lists the captured responses, a line each, as read: the URL's last part is set apart from the rest. */
@@ -121,7 +122,9 @@ describe('the DevTools panel', () => {
 		await render(DevtoolsPanel);
 		await expect.poll(list).toHaveLength(1);
 		// The inspected page's own site goes without saying.
-		expect(list()[0]).toBe('GET /api/orders 12 items · 255 B');
+		expect(list()[0]).toBe(
+			`GET /api/orders ${t('count.items', { count: 12, n: '12' })} · 255 B`
+		);
 	});
 
 	it('shows the response in the theme picked in the display settings, and keeps it for the next panel', async () => {
@@ -129,10 +132,10 @@ describe('the DevTools panel', () => {
 		const panel = await render(DevtoolsPanel);
 		await expect.poll(() => document.querySelector('.au-root')).toBeTruthy();
 		await userEvent.click(
-			page.getByRole('button', { name: 'Display settings' })
+			page.getByRole('button', { name: t('app.displaySettings') })
 		);
 		await page
-			.getByRole('combobox', { name: 'Theme' })
+			.getByRole('combobox', { name: t('app.look') })
 			.selectOptions('Color-blind safe');
 		// The theme's CSS reaches the page re-serialized (cssForPage), so its comments are gone:
 		// look for a color only Color-blind safe uses.
@@ -191,7 +194,7 @@ describe('the DevTools panel with a response from another site', () => {
 
 	// After the test above, which adds the other site's response.
 	it('filters by URL words, and says when nothing matches', async () => {
-		const filter = page.getByRole('searchbox', { name: 'Filter by URL' });
+		const filter = page.getByRole('searchbox', { name: t('extension.filter') });
 		await filter.fill('post other');
 		await expect.poll(list).toHaveLength(1);
 		expect(list()[0]).toContain('api.other.test/me');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import SharedLabels from './SharedLabels.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
@@ -17,7 +18,7 @@ describe('the shared labels list', () => {
 			],
 			locale: 'en'
 		});
-		const summary = page.getByText('2 fields labeled by shared labels files');
+		const summary = page.getByText(t('app.sharedLabels', { count: 2, n: '2' }));
 		await expect.element(summary).toBeVisible();
 		await expect
 			.element(page.getByText('tables/labels.json'))
@@ -30,7 +31,11 @@ describe('the shared labels list', () => {
 			.toBeVisible();
 		await expect
 			.element(
-				page.getByRole('row', { name: /status its values labels\.json/ })
+				page.getByRole('row', {
+					name: new RegExp(
+						`status ${t('app.sharedLabelsValues')} labels\\.json`
+					)
+				})
 			)
 			.toBeVisible();
 	});

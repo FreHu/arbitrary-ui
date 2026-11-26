@@ -9,6 +9,7 @@ import { music } from '../viewer';
 import NowPlaying from './NowPlaying.svelte';
 import { player } from './player.svelte';
 import { toneFile } from './wav-for-specs';
+import { t } from '../i18n/index';
 
 install(music);
 afterEach(() => player.stop());
@@ -102,7 +103,7 @@ describe('a music block in markdown', () => {
 			value: doc('First draft'),
 			localFile
 		});
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect.poll(() => player.playback.time).toBeGreaterThan(0.3);
 		const before = player.playback.time;
 
@@ -119,7 +120,7 @@ describe('a music block in markdown', () => {
 					.querySelector('.au-music .au-audio button')
 					?.getAttribute('aria-label')
 			)
-			.toBe('Pause');
+			.toBe(t('music.pause'));
 	});
 
 	it('plays one song in the text, named by its file, its lyrics from the .lrc beside it sung under it', async () => {
@@ -128,7 +129,7 @@ describe('a music block in markdown', () => {
 			.poll(() => document.querySelector('.au-music .title')?.textContent)
 			.toBe('02 Afternoon');
 		expect(document.querySelector('.au-playlist')).toBeNull();
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect
 			.poll(() => document.querySelector('.au-music .au-sung')?.textContent)
 			.toMatch(/The sun is high|over the harbour/);
@@ -178,19 +179,19 @@ describe('a music block in markdown', () => {
 
 	it('plays, pauses and steps through the songs from over their list', async () => {
 		await show(block('songs/01 Morning.wav', 'songs/03 Evening.wav'));
-		const controls = page.getByRole('group', { name: 'Song playing' });
+		const controls = page.getByRole('group', { name: t('music.bar.label') });
 		const current = () =>
 			document
 				.querySelector('.au-music .au-track[aria-current] .title')
 				?.textContent?.trim();
 		await expect.poll(current).toBe('01 Morning');
-		await controls.getByRole('button', { name: 'Next song' }).click();
+		await controls.getByRole('button', { name: t('music.bar.next') }).click();
 		await expect.poll(current).toBe('03 Evening');
 		await expect.poll(() => !player.el.paused || null).toBeTruthy();
 		await expect
-			.element(controls.getByRole('button', { name: 'Next song' }))
+			.element(controls.getByRole('button', { name: t('music.bar.next') }))
 			.toBeDisabled();
-		await controls.getByRole('button', { name: 'Pause' }).click();
+		await controls.getByRole('button', { name: t('music.pause') }).click();
 		await expect.poll(() => player.el.paused).toBe(true);
 	});
 
@@ -226,7 +227,9 @@ describe('a music block in markdown', () => {
 		await show(block('songs/01 Morning.wav', 'https://example.com/song.mp3'));
 		await expect
 			.poll(() => document.querySelector('.au-music .skipped')?.textContent)
-			.toContain('https://example.com/song.mp3');
+			.toContain(
+				t('music.fence.skipped', { lines: 'https://example.com/song.mp3' })
+			);
 		expect(asked.some((p) => p.includes('example.com'))).toBe(false);
 	});
 
@@ -244,7 +247,7 @@ describe("a music block's visualizer", () => {
 
 	/** Plays the block's song and picks its visualizer, named by its file, over the picture. */
 	async function pickShader(name: string) {
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect
 			.poll(() => document.querySelector('.au-music .au-sound-picture'))
 			.toBeTruthy();
@@ -288,7 +291,7 @@ describe("a music block's visualizer", () => {
 		await pickShader('broken');
 		await expect
 			.poll(() => document.querySelector('.au-shader .problem')?.textContent)
-			.toContain("broken didn't compile:");
+			.toContain(t('music.shader.compile', { name: 'broken' }));
 		expect(
 			document.querySelector('.au-shader .problem pre')?.textContent
 		).toMatch(/\b0?:?3:.*notDeclared/);
@@ -303,8 +306,8 @@ describe("a music block's visualizer", () => {
 			.toBe(2);
 		// The play over the list of songs, not the track's own.
 		await page
-			.getByRole('group', { name: 'Song playing' })
-			.getByRole('button', { name: 'Play' })
+			.getByRole('group', { name: t('music.bar.label') })
+			.getByRole('button', { name: t('music.play') })
 			.click();
 		await expect
 			.poll(() => document.querySelector('.au-music .au-sound-picture'))

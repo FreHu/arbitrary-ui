@@ -19,6 +19,8 @@ import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 import { toneFile, toneUri } from './wav-for-specs';
 import { player } from './player.svelte';
+import { t } from '../i18n/index';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 install(music);
 
@@ -53,11 +55,13 @@ describe("a playing sound's picture", () => {
 		localStorage.clear();
 		await page.viewport(1400, 1000);
 		const { unmount } = await render(Preview, { value: toneWav() });
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect
 			.poll(() => document.querySelector('.au-spectrogram'))
 			.toBeTruthy();
-		await page.getByRole('button', { name: 'Tunnel', exact: true }).click();
+		await page
+			.getByRole('button', { name: t('music.pictureTunnel'), exact: true })
+			.click();
 		await expect
 			.poll(
 				() =>
@@ -68,7 +72,7 @@ describe("a playing sound's picture", () => {
 		await unmount();
 
 		await render(Preview, { value: toneWav() });
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect
 			.poll(
 				() =>
@@ -90,8 +94,8 @@ describe('a full-screen picture', () => {
 				lyrics: '[00:00.00]First line\n[00:00.10]Second line'
 			}
 		});
-		await page.getByRole('button', { name: 'Play' }).click();
-		await page.getByRole('button', { name: 'Full screen' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
+		await page.getByRole('button', { name: t('music.fullScreen') }).click();
 		await expect
 			.poll(() =>
 				document.fullscreenElement?.classList.contains('au-sound-picture')
@@ -102,7 +106,7 @@ describe('a full-screen picture', () => {
 		await expect
 			.poll(() => picture.querySelector('.au-sung-full')?.textContent)
 			.toMatch(/Second line|First line/);
-		await page.getByRole('button', { name: 'Exit full screen' }).click();
+		await page.getByRole('button', { name: t('music.exitFullScreen') }).click();
 		await expect.poll(() => document.fullscreenElement).toBeNull();
 	});
 });
@@ -138,7 +142,7 @@ describe('a playlist', () => {
 			}));
 		await expect.poll(() => tracks().length).toBe(3);
 		expect(document.querySelector('.au-playlist')?.textContent).toContain(
-			'3 songs · 0:00'
+			t('music.songsLength', { count: 3, n: '3', length: '0:00' })
 		);
 		expect(
 			document.querySelector('.au-audio')!.getBoundingClientRect().width
@@ -191,9 +195,9 @@ describe('paths to files beside the data', () => {
 		const gone = captions.find((c) => c.textContent?.includes('missing.mp3'))!;
 		await expect
 			.poll(() => gone.textContent)
-			.toContain('not in the opened folder');
-		expect(gone.dataset.tooltip).toMatch(
-			/^clips\/missing\.mp3 isn't in the opened folder/
+			.toContain(t('music.notInFolder', { caption: 'missing.mp3' }));
+		expect(gone.dataset.tooltip).toBe(
+			appT('value.localMissing', { path: 'clips/missing.mp3' })
 		);
 	});
 
@@ -205,7 +209,7 @@ describe('paths to files beside the data', () => {
 					document.querySelector<HTMLElement>('.au-image-local')?.dataset
 						.tooltip
 			)
-			.toMatch(/^img\/dot\.png isn't in the opened folder/);
+			.toBe(appT('value.localMissing', { path: 'img/dot.png' }));
 		expect(document.querySelector('.au-image img')).toBeNull();
 	});
 });
@@ -243,7 +247,7 @@ describe('synchronized lyrics', () => {
 			(_, i) => `[00:00.${String(i * 5).padStart(3, '0')}]Line ${i + 1}`
 		).join('\n');
 		await render(Preview, { value: { sound: toneWav(), lyrics: many } });
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		const list = document.querySelector<HTMLElement>('.au-lyrics')!;
 		await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
 		await new Promise((r) => setTimeout(r, 500));
@@ -263,7 +267,7 @@ describe('synchronized lyrics', () => {
 			.toBeTruthy();
 		await rerender({ value: { sound: toneWav(), title: 'Next' } });
 		await expect.poll(() => document.querySelector('.au-lyrics')).toBeNull();
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect
 			.poll(() => document.querySelector('audio')!.currentTime)
 			.toBeGreaterThan(0.12);
@@ -274,7 +278,7 @@ describe('synchronized lyrics', () => {
 		const { rerender } = await render(Preview, {
 			value: { sound: toneWav() }
 		});
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		await expect.poll(() => document.querySelector('audio')!.ended).toBe(true);
 		const first = document.querySelector('audio');
 		// A different sound: the same tone a sample shorter.
@@ -309,7 +313,7 @@ describe('synchronized lyrics', () => {
 		});
 		await expect
 			.poll(() => document.querySelector('.au-table')?.textContent)
-			.toContain('Lyrics · 12 lines');
+			.toContain(t('music.value.lyrics', { count: 12, n: '12' }));
 		expect(document.querySelector('.au-lyrics')).toBeNull();
 	});
 });
@@ -322,7 +326,7 @@ describe('a sound that will not play', () => {
 				sound: `data:audio/wav;base64,${btoa('RIFF not a wave '.repeat(30))}`
 			}
 		});
-		await page.getByRole('button', { name: 'Play' }).click();
+		await page.getByRole('button', { name: t('music.play') }).click();
 		const caption = page.getByText(/couldn't play$/);
 		await expect.element(caption).toBeVisible();
 		expect(caption.element().getAttribute('data-tooltip')).toMatch(
@@ -341,7 +345,8 @@ describe('an audio link', () => {
 		document.querySelector<HTMLElement>(
 			'.au-audio span[data-tooltip], .au-audio .caption'
 		);
-	const play = page.getByRole('button', { name: 'Play' });
+	const noWaveform = t('music.noWaveform', { caption: '' });
+	const play = page.getByRole('button', { name: t('music.play') });
 	let captionBefore: string | undefined;
 	let done = () => {};
 	beforeAll(async () => {
@@ -377,32 +382,32 @@ describe('an audio link', () => {
 
 		await play.click();
 		const dialog = page.getByRole('dialog', {
-			name: 'Load from cdn.example.com?'
+			name: appT('webMedia.title', { host: 'cdn.example.com' })
 		});
 		await expect.element(dialog).toBeVisible();
 		expect(dialog.element().textContent).toContain(
-			'This sound is on cdn.example.com, not in your file'
+			appT('webMedia.body', { kind: 'sound', host: 'cdn.example.com' })
 		);
 		// No host keeps the choice here, so there's no "Always".
 		expect(
-			dialog.getByRole('button', { name: 'Always load from the web' }).query()
+			dialog.getByRole('button', { name: appT('webMedia.always') }).query()
 		).toBeNull();
-		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await dialog.getByRole('button', { name: appT('webMedia.cancel') }).click();
 		await expect.poll(() => document.querySelector('dialog')).toBeNull();
 		expect(src()).toBeNull();
 
 		await play.click();
-		await page.getByRole('button', { name: 'Play this one' }).click();
+		await page
+			.getByRole('button', { name: appT('webMedia.once', { kind: 'sound' }) })
+			.click();
 		await expect.poll(src).toBe('https://cdn.example.com/intro.mp3');
 	});
 
 	// After the test above, which agreed to play it.
 	it('plays from where it lives: nothing is downloaded, and the caption says why nothing is drawn', async () => {
-		expect(captionBefore).not.toContain('no waveform');
-		await expect.poll(() => caption()?.textContent).toContain('no waveform');
-		expect(caption()?.dataset.tooltip).toMatch(
-			/^A link plays from where it lives/
-		);
+		expect(captionBefore).not.toContain(noWaveform);
+		await expect.poll(() => caption()?.textContent).toContain(noWaveform);
+		expect(caption()?.dataset.tooltip).toBe(t('music.linkTitle'));
 		expect(fetch).not.toHaveBeenCalled();
 	});
 });
@@ -429,11 +434,11 @@ describe('an audio link with web media on', () => {
 			},
 			webMedia
 		});
-		const [first, second] = page.getByRole('button', { name: 'Play' }).all();
+		const [first, second] = page
+			.getByRole('button', { name: t('music.play') })
+			.all();
 		await first.click();
-		await page
-			.getByRole('button', { name: 'Always load from the web' })
-			.click();
+		await page.getByRole('button', { name: appT('webMedia.always') }).click();
 		expect(on).toBe(true);
 		await expect
 			.poll(() => src()[0].getAttribute('src'))
