@@ -14,7 +14,11 @@ const vsixDir = join(root, 'apps', 'vscode', 'vsix');
 function run(commandLine: string) {
 	// Runs through a shell because `npm` and `code` are .cmd files on Windows. One string, because
 	// Node deprecates passing an args array together with `shell`.
-	const done = spawnSync(commandLine, { cwd: root, stdio: 'inherit', shell: true });
+	const done = spawnSync(commandLine, {
+		cwd: root,
+		stdio: 'inherit',
+		shell: true
+	});
 	if (done.status !== 0) process.exit(done.status ?? 1);
 }
 
