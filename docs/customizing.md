@@ -547,7 +547,7 @@ An XML file is read into the same kind of document as JSON, so hints name its pa
 - **Lists and objects are decided for the whole file.**
   - An element that repeats among its siblings anywhere is a list at every place with that path. So a test suite with one test case still has a list of them.
   - An element with attributes or child elements anywhere is an object everywhere. Its text then goes under `#text`, and an empty one is `{}`.
-  - Rows of a table come out with the same columns.
+  - Items of a table come out with the same columns.
   - In common formats, the elements the format always holds as lists are lists even when the file has one: a feed's items, a sitemap's addresses, a test report's tests, a POM's dependencies, a translation file's strings. The formats are RSS, Atom, sitemaps, JUnit, TRX, NUnit 3, JMeter results, DMARC reports, Maven POMs, XLIFF, Android resources and .NET `.resx`, each known by its root element and namespace.
   - Elsewhere, an element that never repeats in the file reads as one object. Nothing in the file says it could be more.
 - **Text becomes numbers and yes/no a path at a time**, the way a CSV column does. `time="0.4"` is a number when every test case's `time` is one. `0123`, numbers past 15 digits and anything named `version` stay text.
@@ -765,7 +765,7 @@ A theme restyles the preview. Its colors carry to the page around it too, such a
 **Color-blind safe** is the theme to point to for accessibility.
 
 - All text meets WCAG 2.2 AA contrast (4.5:1, 3:1 for large text).
-- So do the marks that carry meaning: icons, an invalid value's flag, a differing row's mark, the focus ring and chart colors.
+- So do the marks that carry meaning: icons, an invalid value's flag, a differing item's mark, the focus ring and chart colors.
 - Its hues are Okabe and Ito's color-blind-safe set. Good is blue, and bad is vermillion. So good and bad, added and removed, and a warning and a note stay apart for readers with protanopia, deuteranopia or tritanopia.
 
 A spec (`themes/accessible.svelte.spec.ts`) holds it there:
@@ -810,7 +810,7 @@ Every other color is a role mixed from these, so a theme gets them for free. Whe
 | `--color-good-ink`, `-bad-ink`, `-warn-ink`, `-info-ink`                  | the meaning at 65% with the ink                               | Text on a strip, a chip or a badge                  |
 | `--color-bad-soft`, `--color-warn-soft`; `--color-bad-line`, `-warn-line` | the meaning at 7% and 40% over the surface                    | Error and warning strips; their border              |
 | `--color-bad-solid`                                                       | bad                                                           | An invalid value's flag                             |
-| `--color-changed`, and its `-soft`, `-tint`, `-ink`, `-line`              | warn, lighter; warn's                                         | A row that differs, the cells that do, the badges   |
+| `--color-changed`, and its `-soft`, `-tint`, `-ink`, `-line`              | warn, lighter; warn's                                         | An item that differs, the cells that do, the badges |
 | `--color-added`, `--color-removed`                                        | good, bad                                                     | A number that went up or down; a value struck out   |
 | `--color-syntax-string`, `-number`, `-boolean`                            | good, warn, info                                              | The outline's values by type, and colored code      |
 | `--color-syntax-keyword`, `-function`, `-type`, `-variable`               | the accent, info, the accent and warn deepened toward the ink | Colored code                                        |

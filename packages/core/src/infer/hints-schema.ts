@@ -542,7 +542,7 @@ const HINT_PROPERTIES = {
 	groupBy: {
 		type: 'string',
 		description:
-			'On the table: the column it opens grouped by, one row per value. "chart", "measure" and "split" need it.'
+			'On the table: the column it opens grouped by, one group per value. "chart", "measure" and "split" need it.'
 	},
 	tree: {
 		type: 'string',
