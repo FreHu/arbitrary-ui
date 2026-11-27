@@ -1,4 +1,4 @@
-// Defines the JSON Schema of hints files, which the Hints tab and VS Code validate and complete against.
+// Defines the JSON Schema of aui files, which the Hints tab and VS Code validate and complete against.
 import type { ClockReading } from './durations';
 import { isPlainObject } from './guards';
 import {
@@ -12,14 +12,14 @@ import {
 	type EMPTY_KINDS,
 	type Ellipsis,
 	type GroupPeriod,
-	type Hint,
+	type FieldOptions,
 	type Mask,
 	type NamedTone,
 	TILE_ICONS,
 	type TileIcon,
 	type TileSize,
 	type SourceUnit
-} from './hints';
+} from './aui';
 import { MAX_DECIMALS } from './number-format';
 import type { Aggregate } from './table';
 import type { DateFormat } from './values';
@@ -82,8 +82,8 @@ const TEXT_STYLE_CHOICES: Choice[] = [
 ];
 const textStyles = () => choices('A style.', TEXT_STYLE_CHOICES);
 
-/** Describes each option of Hint for the schema: a missing or extra one is a type error. */
-const HINT_PROPERTIES = {
+/** Describes each option of FieldOptions for the schema: a missing or extra one is a type error. */
+const OPTION_PROPERTIES = {
 	label: {
 		type: 'string',
 		description:
@@ -176,7 +176,7 @@ const HINT_PROPERTIES = {
 					'In the code font; CSS, HTML, XML, SQL and other known languages as a laid-out block'
 				],
 				...valueKinds()
-					.filter((k) => k.hinted)
+					.filter((k) => k.fromOptions)
 					.map((k): Choice => [k.kind, k.description ?? ''])
 			]
 		);
@@ -296,7 +296,7 @@ const HINT_PROPERTIES = {
 					'On an object of exactly two lists of items (`{ "before": […], "after": […] }`): one table of what was added, removed and changed, items matched by a key column'
 				],
 				...pluginViews()
-					.filter((v) => v.hinted)
+					.filter((v) => v.fromOptions)
 					.map((v): Choice => [v.name, v.description ?? ''])
 			] satisfies Choice[]
 		);
@@ -731,13 +731,13 @@ const HINT_PROPERTIES = {
 			}
 		]
 	}
-} satisfies Record<keyof Hint, object>;
+} satisfies Record<keyof FieldOptions, object>;
 
 /**
- * Builds the JSON Schema for the hints editor, so it can check hints and offer them as you type.
+ * Builds the JSON Schema for the options editor, so it can check options and offer them as you type.
  * It names what the plugins installed when it is made offer: make it after installing them.
  */
-export const hintsSchema = () =>
+export const auiSchema = () =>
 	withMarkdown({
 		type: 'object',
 		description:
@@ -747,6 +747,6 @@ export const hintsSchema = () =>
 			description:
 				'How to show what the key matches: a value, a field, a table or its columns.',
 			additionalProperties: false,
-			properties: HINT_PROPERTIES
+			properties: OPTION_PROPERTIES
 		}
 	});

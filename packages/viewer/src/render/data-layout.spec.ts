@@ -11,7 +11,7 @@ import {
 } from './data-layout';
 import type { Box, MergedShape } from './structure-layout';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
-import { EACH } from '@arbitrary-ui/core/infer/hints';
+import { EACH } from '@arbitrary-ui/core/infer/aui';
 
 // An API description: schemas named once, operations that refer to them.
 const api = {

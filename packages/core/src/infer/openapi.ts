@@ -1,5 +1,5 @@
 import { isPlainObject } from './guards';
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 
 /**
  * Decides whether a value is an OpenAPI 3.x or Swagger 2.0 document, by the version field its root must have. Its
@@ -11,12 +11,12 @@ export const isOpenApi = (v: unknown): boolean =>
 	&& ((typeof v.openapi === 'string' && /^3\./.test(v.openapi))
 		|| v.swagger === '2.0');
 
-/** Gives a field's hint inside an OpenAPI document: its descriptions as markdown, unless a hint says otherwise. */
-export function openApiHint(
+/** Gives a field's option inside an OpenAPI document: its descriptions as markdown, unless an option says otherwise. */
+export function openApiOptions(
 	key: string | undefined,
-	hint: Hint | undefined
-): Hint | undefined {
-	return key === 'description' && !hint?.format
-		? { ...hint, format: 'markdown' }
-		: hint;
+	fieldOptions: FieldOptions | undefined
+): FieldOptions | undefined {
+	return key === 'description' && !fieldOptions?.format
+		? { ...fieldOptions, format: 'markdown' }
+		: fieldOptions;
 }

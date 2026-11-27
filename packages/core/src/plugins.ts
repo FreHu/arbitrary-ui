@@ -1,7 +1,7 @@
 import type { Extension, HtmlExtension } from 'micromark-util-types';
 import { addMessages } from './i18n/index';
 import { folderPrefix } from './infer/guards';
-import type { Hint, Hints } from './infer/hints';
+import type { FieldOptions, AuiOptions } from './infer/aui';
 import type { Formatted, FormatOptions } from './infer/values';
 
 /** Says where a value sits, for a plugin deciding what it is. */
@@ -11,7 +11,7 @@ export interface ValueContext {
 	/** Points to the object holding the value. */
 	parent: unknown;
 	o: FormatOptions;
-	hint: Hint | undefined;
+	fieldOptions: FieldOptions | undefined;
 }
 
 /**
@@ -19,15 +19,15 @@ export interface ValueContext {
  * viewer shows with the component the plugin gives for it, or a built-in one ('plain', 'number'…).
  */
 export interface ValueKind {
-	/** Names the kind: what a `format` hint asks for it by (with `hinted`), and its component's key. */
+	/** Names the kind: what a `format` option asks for it by (with `fromOptions`), and its component's key. */
 	kind: string;
 	/** Claims a non-empty string, after markdown and images, before dates, durations and links. */
 	string?(s: string, c: ValueContext): Formatted | undefined;
 	/** Claims a finite number, after money, units, bitrates, counts and percentages. */
 	number?(n: number, c: ValueContext): Formatted | undefined;
 	/** Formats the value under `"format": kind`; undefined shows it as guessed. */
-	hinted?(value: unknown, c: ValueContext): Formatted | undefined;
-	/** Says, for the hints schema, what `"format": kind` does. */
+	fromOptions?(value: unknown, c: ValueContext): Formatted | undefined;
+	/** Says, for the options schema, what `"format": kind` does. */
 	description?: string;
 	/** Marks a value too big for a table's column: a glimpse in the cell, all of it in the row below. */
 	opensBelow?: boolean;
@@ -38,7 +38,7 @@ export interface PluginViewContext {
 	key: string | undefined;
 	/** Points to the object or list holding it. */
 	parent: unknown;
-	hint: Hint | undefined;
+	fieldOptions: FieldOptions | undefined;
 }
 
 /**
@@ -46,13 +46,13 @@ export interface PluginViewContext {
  * What it recognizes (its model) goes to the component the plugin gives under `name`.
  */
 export interface PluginView<Model = unknown> {
-	/** Names its component's key, and what a `view` hint asks for it by (with `hinted`). */
+	/** Names its component's key, and what a `view` option asks for it by (with `fromOptions`). */
 	name: string;
-	/** Recognizes a structure in data whose hints ask for no view. */
+	/** Recognizes a structure in data whose options ask for no view. */
 	detect?(value: unknown, c: PluginViewContext): Model | undefined;
 	/** Recognizes a structure under `"view": name`; undefined shows the structure as detected. */
-	hinted?(value: unknown, c: PluginViewContext): Model | undefined;
-	/** Says, for the hints editor, what `"view": name` does. */
+	fromOptions?(value: unknown, c: PluginViewContext): Model | undefined;
+	/** Says, for the options editor, what `"view": name` does. */
 	description?: string;
 	/** Says whether it is drawn above the data, which stays below it, or in place of it. */
 	placement: 'above' | 'instead';
@@ -99,8 +99,8 @@ export interface FileType {
 	 * folder holding two or more offers to open them so, with their companions.
 	 */
 	together?: {
-		/** Holds the hints at the list's root. */
-		hints: Hint;
+		/** Holds the options at the list's root. */
+		rootOptions: FieldOptions;
 		/** Gives the folder's button, for screen readers: 'Play the songs in “{folder}”'. */
 		label(folder: string): string;
 		/** Gives its tooltip. */
@@ -117,31 +117,34 @@ export interface FileType {
 	columns?: FileColumns;
 }
 
-const HINTED = Symbol('document with hints');
+const WITH_OPTIONS = Symbol('document with options');
 
-/** Holds a document read from a file's bytes, with the hints its file states (withHints). */
-export interface HintedDocument {
-	readonly [HINTED]: { document: Record<string, unknown>; hints: Hints };
+/** Holds a document read from a file's bytes, with the options its file states (withOptions). */
+export interface DocumentWithOptions {
+	readonly [WITH_OPTIONS]: {
+		document: Record<string, unknown>;
+		auiOptions: AuiOptions;
+	};
 }
 
-/** Holds what FileType.document returns: the document, or the document with its file's hints. */
-export type OpenedDocument = Record<string, unknown> | HintedDocument;
+/** Holds what FileType.document returns: the document, or the document with its file's options. */
+export type OpenedDocument = Record<string, unknown> | DocumentWithOptions;
 
 /**
- * Gives a document the hints its file states about it: a workbook's number formats. They sit under
- * the reader's own hints and the schema's, which win; they're never written to the hints file.
+ * Gives a document the options its file states about it: a workbook's number formats. They sit under
+ * the reader's own options and the schema's, which win; they're never written to the aui file.
  */
-export const withHints = (
+export const withOptions = (
 	document: Record<string, unknown>,
-	hints: Hints
-): HintedDocument => ({ [HINTED]: { document, hints } });
+	auiOptions: AuiOptions
+): DocumentWithOptions => ({ [WITH_OPTIONS]: { document, auiOptions } });
 
-/** Splits what FileType.document returned into the document and the hints that came with it. */
+/** Splits what FileType.document returned into the document and the options that came with it. */
 export function openedParts(opened: OpenedDocument): {
 	document: Record<string, unknown>;
-	hints?: Hints;
+	auiOptions?: AuiOptions;
 } {
-	return HINTED in opened ? opened[HINTED] : { document: opened };
+	return WITH_OPTIONS in opened ? opened[WITH_OPTIONS] : { document: opened };
 }
 
 /** Describes columns a kind of file adds to a folder's table, and how they're read from the file. */
@@ -161,7 +164,7 @@ export interface FileColumn {
 	/** Gives its heading, in the reader's language. */
 	label(): string;
 	/** Holds how its values show: `{ "format": "duration", "sourceUnit": "s" }`. */
-	hint?: Hint;
+	fieldOptions?: FieldOptions;
 }
 
 /** Describes what a build adds to the app: kinds of value, ways to draw structures, kinds of file. */
@@ -298,19 +301,19 @@ export function acceptedFiles(): Record<string, string[]> {
 
 /**
  * Finds the installed views that draw the structure, in the order they were installed: the one its
- * `view` hint names, or, with no hint asking for a view, each that recognizes it. `viewsOf` puts them
+ * `view` option names, or, with no option asking for a view, each that recognizes it. `viewsOf` puts them
  * among the viewer's own.
  */
 export function pluginViewsOf(
 	value: unknown,
 	c: PluginViewContext
 ): { view: PluginView; model: unknown }[] {
-	const asked = c.hint?.view;
+	const asked = c.fieldOptions?.view;
 	const asIs = !asked || asked === 'auto';
 	const out: { view: PluginView; model: unknown }[] = [];
 	for (const view of pluginViews()) {
 		if (!asIs && asked !== view.name) continue;
-		const model = asIs ? view.detect?.(value, c) : view.hinted?.(value, c);
+		const model = asIs ? view.detect?.(value, c) : view.fromOptions?.(value, c);
 		if (model !== undefined) out.push({ view, model });
 	}
 	return out;

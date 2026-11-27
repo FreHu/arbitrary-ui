@@ -1,6 +1,6 @@
 // Works out color scales on number columns: how much of which color a value gets, then that as CSS.
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
-import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
+import type { ColorScale } from '@arbitrary-ui/core/infer/aui';
 
 export interface ScaleFill {
 	/** Sets blue for positive (and every value of a one-hue scale), red below zero. */

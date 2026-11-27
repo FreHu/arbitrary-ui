@@ -149,7 +149,7 @@ export interface Loaded {
 	text: string;
 	/** Holds the data file as read, its bytes kept for reading again in another encoding. */
 	file?: ReadFile;
-	hints?: string;
+	auiOptions?: string;
 	css?: string;
 	/** Holds the labels files' text, by language. */
 	labels?: Record<string, string>;
@@ -207,7 +207,7 @@ export const supported = () =>
 interface OpenFile {
 	entry: Entry;
 	data: FileSystemFileHandle;
-	/** Marks a folder's file: its hints and CSS are written beside it without asking. */
+	/** Marks a folder's file: its options and CSS are written beside it without asking. */
 	dir?: FileSystemDirectoryHandle;
 	/** Records when it was last read or written, as versionOf says: a change on disk is a new one. */
 	version: string;
@@ -570,7 +570,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Renames the file or folder at `path` in the folder `id`; a data file's hints, CSS, schema and
+	 * Renames the file or folder at `path` in the folder `id`; a data file's options, CSS, schema and
 	 * labels follow it. The open file, or one inside the folder, stays open under its new path.
 	 */
 	async rename(
@@ -601,7 +601,7 @@ export class Workspace {
 		return to;
 	}
 
-	/** Copies the file at `path` beside it, `orders copy.json`, its hints and CSS copied too. */
+	/** Copies the file at `path` beside it, `orders copy.json`, its options and CSS copied too. */
 	async duplicate(id: string, path: string): Promise<string | undefined> {
 		const [dir, was] = splitPath(path);
 		const at = await this.#folder(id, dir, true);
@@ -614,7 +614,7 @@ export class Workspace {
 		return joinPath(dir, name);
 	}
 
-	/** Lists the names of what deleting `path` takes with it: a data file's hints, CSS, schema and labels. */
+	/** Lists the names of what deleting `path` takes with it: a data file's options, CSS, schema and labels. */
 	async goesWith(id: string, path: string): Promise<string[]> {
 		const [dir, name] = splitPath(path);
 		const at = await this.#folder(id, dir);
@@ -927,7 +927,7 @@ export class Workspace {
 			const disk = {
 				text: read.decoded.text,
 				file: read,
-				hints: h,
+				auiOptions: h,
 				css: c,
 				schema: sc,
 				labels: Object.fromEntries(
@@ -1099,7 +1099,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Writes hints, CSS, a schema or a labels file beside the open file: in a folder without asking, for a
+	 * Writes options, CSS, a schema or a labels file beside the open file: in a folder without asking, for a
 	 * single file to the file picked or saved for it. `needs-pick` when a single file has none
 	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle.
 	 */
@@ -1130,7 +1130,7 @@ export class Workspace {
 		return 'saved';
 	}
 
-	/** Picks where a single file's hints, CSS, schema or labels go, beside it by default, and writes there. */
+	/** Picks where a single file's options, CSS, schema or labels go, beside it by default, and writes there. */
 	async pickSidecar(kind: Sidecar, text: string): Promise<boolean> {
 		const open = this.#open;
 		if (!open) return false;
@@ -1179,7 +1179,7 @@ export class Workspace {
 }
 
 /**
- * Names what can sit beside a data file: its hints, its CSS, its JSON Schema, its own labels in every
+ * Names what can sit beside a data file: its options, its CSS, its JSON Schema, its own labels in every
  * language (`ownLabels`), or its labels in one language.
  */
 export type Sidecar =
@@ -1195,7 +1195,7 @@ function pickerType(kind: Sidecar): FilePickerAcceptType {
 			accept: { 'application/schema+json': ['.json'] }
 		};
 	return {
-		description: t(kind === 'hints' ? 'common.hints' : 'files.pickerLabels'),
+		description: t(kind === 'hints' ? 'common.aui' : 'files.pickerLabels'),
 		accept: { 'application/json': ['.json'] }
 	};
 }

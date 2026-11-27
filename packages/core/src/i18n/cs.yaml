@@ -14,7 +14,7 @@ common:
   empty: '(prázdné)'
   # Settings that tell the app how to show the data: the editor tab's label, and the file type
   # in the browser's open-file dialog.
-  hints: 'Pokyny'
+  aui: 'Pokyny'
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Názvy vlastností'
@@ -111,7 +111,7 @@ app:
   dateStyleTitle: 'Sloupce s vlastním stylem data si ho ponechají.'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavřít'
-  viewNotInHints: 'Co jste v tabulkách změnili, zatím není v pokynech.'
+  viewNotInOptions: 'Co jste v tabulkách změnili, zatím není v pokynech.'
   saveView: 'Uložit do pokynů'
   saveViewTitle: 'Zapíše je do pokynů, takže se soubor takto otevře i po obnovení stránky a v exportech.'
   saveViewInvalid: 'Pokyny nejsou platný JSON; nejdřív je opravte.'
@@ -202,9 +202,9 @@ app:
   format: 'Formátovat'
   # Tooltip on the Format button.
   formatTitle: 'Upravit odsazení a mezery v textu aktuální karty'
-  hintReference: 'Příručka'
-  hintReferenceTitle: 'Co dělá volba pod kurzorem a každá její hodnota; jinde všechny volby'
-  hintReferencePane: 'Příručka k pokynům'
+  optionReference: 'Příručka'
+  optionReferenceTitle: 'Co dělá volba pod kurzorem a každá její hodnota; jinde všechny volby'
+  optionReferencePane: 'Příručka k pokynům'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'Stránka minule zamrzla ({time} UTC, už se nevzpamatovala). Poslední akce: {action}.'
@@ -222,7 +222,7 @@ app:
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Záhlaví jako čitelné popisky, nebo názvy vlastností jako v datech'
   # Error line under the editor. {error} is a validation message, in English.
-  hintsError: 'Pokyny: {error}'
+  auiError: 'Pokyny: {error}'
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Ponechat moji'
   # Tooltip on the Keep mine button.
@@ -939,7 +939,7 @@ group:
   chartTitle: '{measure} podle {group}'
 
 # Error messages in the hints editor's error list, shown when the hints JSON is malformed.
-hints:
+aui:
   # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
   # "label" and "values" are keys users type and stay untranslated.
   errorBadLabel: '"{pattern}": očekáván popisek, nebo ''{'' "label", "values" ''}'' s textovými hodnotami.'
@@ -960,18 +960,18 @@ hints:
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Pokyny musí být objekt s klíči podle názvu nebo cesty pole.'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
-  # field name or path it was set on, e.g. orders; {hint} the option name, e.g. heading. "$" is how
+  # field name or path it was set on, e.g. orders; {option} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
-  errorRootOnly: '"{pattern}".{hint}: jen u "$", celého dokumentu.'
+  errorRootOnly: '"{pattern}".{option}: jen u "$", celého dokumentu.'
   # Hints error: the select hint on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
   errorSelect: '"$".select: není dotaz JSONPath: {message} (znak {at}).'
-  # Hints error. {pattern} is a field name or path, e.g. orders.total; {hint} is the option name the
+  # Hints error. {pattern} is a field name or path, e.g. orders.total; {option} is the option name the
   # user typed. Option names stay untranslated.
-  errorUnknownHint: '"{pattern}": neznámý pokyn "{hint}".'
-  # Hints error. {pattern} is a field name or path, {hint} an option name such as currency, {value}
+  errorUnknownOption: '"{pattern}": neznámý pokyn "{option}".'
+  # Hints error. {pattern} is a field name or path, {option} an option name such as currency, {value}
   # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
-  errorUnsupportedValue: '"{pattern}".{hint}: nepodporovaná hodnota {value}.'
+  errorUnsupportedValue: '"{pattern}".{option}: nepodporovaná hodnota {value}.'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
@@ -1006,7 +1006,7 @@ menu:
   convert: 'Převést'
   # Disabled, ticked item in a money column's menu: the conversion is set by the data's hints
   # (settings beside the file), not chosen here.
-  convertedByHint: 'Převedeno podle pokynů'
+  convertedByOptions: 'Převedeno podle pokynů'
   # Section heading in a money column's menu. {currency} is a currency code, e.g. Convert to EUR.
   convertTo: 'Převést na {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.

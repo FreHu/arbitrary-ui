@@ -1,6 +1,6 @@
 /**
  * Names every JavaScript object already has (`constructor`, `toString`, `valueOf`, `__proto__`), met in
- * data, hints or a file's own words. A lookup that reads them from a plain object gets what the object
+ * data, options or a file's own words. A lookup that reads them from a plain object gets what the object
  * inherits, not what the data says: a column headed `function Object() { [native code] }`, a cell
  * showing it, a unit or a language that isn't one.
  */

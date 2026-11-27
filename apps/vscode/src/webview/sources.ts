@@ -1,6 +1,6 @@
 // Finds where an Alt+clicked value of a comparison sits: in which of the files, and where in its text.
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import {
 	locate,
 	type TextFormat,

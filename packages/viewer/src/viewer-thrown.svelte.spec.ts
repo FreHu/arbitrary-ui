@@ -16,7 +16,7 @@ it('says what a reading that threw something other than an Error said', async ()
 	await render(Viewer, {
 		doc: {
 			text: '{',
-			hints: {},
+			auiOptions: {},
 			format: { locale: 'en-US', timeZone: 'UTC' },
 			theme: '',
 			css: '',

@@ -3,7 +3,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { SPLIT_SAMPLE, splitCandidates } from '@arbitrary-ui/core/infer/bars';
 import { edgeTable, pairedColumns } from '@arbitrary-ui/core/infer/graph';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
-import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 import {
 	summarize,
@@ -25,7 +25,7 @@ import { scatterPoints } from './scatter-points';
 
 /** Describes what a table hands its charts: its rows and columns, and how it names and shows them. */
 export interface ChartsHost {
-	hint: () => Hint | undefined;
+	fieldOptions: () => FieldOptions | undefined;
 	/** Gives the rows as the table was given them, before projections and conversions. */
 	input: () => Row[];
 	rows: () => Row[];
@@ -35,38 +35,42 @@ export interface ChartsHost {
 	numberColumns: () => ColumnKey[];
 	kindOf: (c: ColumnKey) => ColumnKind;
 	labelOf: (c: ColumnKey) => Label;
-	columnHint: (c: ColumnKey) => Hint | undefined;
+	optionsForColumn: (c: ColumnKey) => FieldOptions | undefined;
 	format: () => FormatOptions;
 	/** Tells whether the column's amounts are in more than one currency. */
 	mixedMoney: (c: ColumnKey) => boolean;
 }
 
 type Ends = [ColumnKey, ColumnKey];
-type Scatter = NonNullable<Hint['scatter']>;
+type Scatter = NonNullable<FieldOptions['scatter']>;
 
 /** Holds the charts a table opens above itself: a histogram, a scatter plot, a graph of its rows. */
 export class TableChartState {
 	#host: ChartsHost;
 
 	histColumn = $state<ColumnKey>();
-	/** Holds the rows as dots, one number column against another; the hint can open it. */
+	/** Holds the rows as dots, one number column against another; the option can open it. */
 	scatterOf = $state<Scatter>();
-	/** Holds the two columns each row joins when the rows show as a graph; a hint can open it. */
+	/** Holds the two columns each row joins when the rows show as a graph; an option can open it. */
 	graphEnds = $derived.by((): Ends | undefined => {
-		const hint = this.#host.hint();
-		return hint?.view === 'graph' && hint.from && hint.to
-			? [hint.from, hint.to]
+		const fieldOptions = this.#host.fieldOptions();
+		return fieldOptions?.view === 'graph'
+			&& fieldOptions.from
+			&& fieldOptions.to
+			? [fieldOptions.from, fieldOptions.to]
 			: undefined;
 	});
 
 	constructor(host: ChartsHost) {
 		this.#host = host;
-		this.scatterOf = untrack(() => host.hint()?.scatter);
-		// The hint arrives after the table is made (an example's hints load beside it) and changes as
+		this.scatterOf = untrack(() => host.fieldOptions()?.scatter);
+		// The option arrives after the table is made (an example's options load beside it) and changes as
 		// it's edited; re-parsed but the same, it leaves the reader's choice alone.
-		const scatterHint = $derived(JSON.stringify(host.hint()?.scatter ?? null));
+		const scatterOptions = $derived(
+			JSON.stringify(host.fieldOptions()?.scatter ?? null)
+		);
 		$effect(() => {
-			const sc = JSON.parse(scatterHint) as Scatter | null;
+			const sc = JSON.parse(scatterOptions) as Scatter | null;
 			untrack(() => (this.scatterOf = sc ?? undefined));
 		});
 	}
@@ -79,7 +83,7 @@ export class TableChartState {
 				this.#host.filtered(),
 				this.graphEnds[0],
 				this.graphEnds[1],
-				this.#host.hint()?.title
+				this.#host.fieldOptions()?.title
 			)
 	);
 
@@ -165,7 +169,7 @@ export class TableChartState {
 		const data = histogram(filtered.flatMap((r) => amountOf(r.cells[c]) ?? []));
 		if (!data) return undefined;
 		const shared = commonFields(filtered);
-		const hint = h.columnHint(c);
+		const fieldOptions = h.optionsForColumn(c);
 		return {
 			data,
 			title: t(
@@ -173,8 +177,14 @@ export class TableChartState {
 				{ column: inSentence(h.labelOf(c)) }
 			),
 			format: (n: number) =>
-				formatDerived(c, n, sampleOf(filtered, c), shared, h.format(), hint)
-					.text
+				formatDerived(
+					c,
+					n,
+					sampleOf(filtered, c),
+					shared,
+					h.format(),
+					fieldOptions
+				).text
 		};
 	});
 
@@ -204,7 +214,7 @@ export class TableChartState {
 		const filtered = h.filtered();
 		const shared = commonFields(filtered);
 		const { points, series } = scatterPoints(filtered, sc.x, sc.y, {
-			labelOf: (r) => summarize(r.cells, h.hint()?.title),
+			labelOf: (r) => summarize(r.cells, h.fieldOptions()?.title),
 			colorOf: color
 				? (r) =>
 						formatValue(
@@ -212,7 +222,7 @@ export class TableChartState {
 							r.cells[color],
 							r.cells,
 							h.format(),
-							h.columnHint(color)
+							h.optionsForColumn(color)
 						).text
 				: undefined,
 			other: t('chart.other')
@@ -224,7 +234,7 @@ export class TableChartState {
 				sampleOf(filtered, c),
 				shared,
 				h.format(),
-				h.columnHint(c)
+				h.optionsForColumn(c)
 			).text;
 		return {
 			points,

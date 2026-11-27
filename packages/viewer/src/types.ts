@@ -1,6 +1,6 @@
 import type { Catalog } from '@arbitrary-ui/core/i18n/index';
-import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import type { LocalFile, Paging, WebMedia } from './render/context';
@@ -9,9 +9,9 @@ import type { DocumentView } from './render/views';
 
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
-	hints: Hints;
-	/** Holds what the document's JSON Schema says, under `hints`. */
-	schemaHints?: Hints;
+	auiOptions: AuiOptions;
+	/** Holds what the document's JSON Schema says, under `options`. */
+	schemaOptions?: AuiOptions;
 	/** Holds the JSON Schema's text, which values are checked against and flagged where they break it. */
 	schema?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (schemaFiles). */
@@ -38,7 +38,7 @@ export interface ViewerSettings {
 	textSize?: TextSize;
 	/**
 	 * Sets the small line under the document: unset, the product's name linking to the web app; `false`,
-	 * none. The host's to set, never the document's: a hint lives beside the data, where anyone can
+	 * none. The host's to set, never the document's: an option lives beside the data, where anyone can
 	 * change it.
 	 */
 	brand?: Brand | false;
@@ -67,11 +67,11 @@ export interface ViewerDoc extends ViewerSettings {
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**
-	 * Writes what the reader changed in the tables into this document's hints file, for a host
-	 * that can (Save to hints); unset where there is no one file to write (a comparison). `always`:
+	 * Writes what the reader changed in the tables into this document's aui file, for a host
+	 * that can (Save to options); unset where there is no one file to write (a comparison). `always`:
 	 * the reader also chose to save such changes at once from now on, for every file.
 	 */
-	saveView?: (edits: HintEdit[], always?: boolean) => void;
+	saveView?: (edits: AuiEdit[], always?: boolean) => void;
 	/** The reader chose to save table changes at once: `saveView` is called without asking. */
 	savesView?: boolean;
 	/**

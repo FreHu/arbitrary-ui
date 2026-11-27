@@ -1,4 +1,4 @@
-// Writes a data file's text again, with the fields the hints add to its tables written in (see
+// Writes a data file's text again, with the fields the options add to its tables written in (see
 // added-fields.ts), in the file's own format where that can be written: JSON, YAML, CSV and TSV,
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
@@ -6,7 +6,7 @@ import { withAddedFields, withFields, type AddedFields } from './added-fields';
 import { delimitedCells, headerNames } from './csv';
 import { delimitedField } from './csv-field';
 import { isPlainObject } from './guards';
-import type { Hints } from './hints';
+import type { AuiOptions } from './aui';
 import { parseJson, stringify } from './json';
 import { isMarkdownName } from './markdown';
 import { rawText } from './table';
@@ -37,19 +37,19 @@ export const canCopyWithAddedFields = (name: string) =>
 	!isMarkdownName(name) && !fileTypeOf(name);
 
 /**
- * Reads `text` as the app reads a file named `name` and returns it again as text with the columns `hints` add
+ * Reads `text` as the app reads a file named `name` and returns it again as text with the columns `options` add
  * written into the rows as real fields (see withAddedFields). Undefined for a file it can't copy
  * (canCopyWithAddedFields). Throws as parseResponse does on text it can't read.
  */
 export function copyWithAddedFields(
 	text: string,
 	name: string,
-	hints: Hints,
-	under?: Hints
+	auiOptions: AuiOptions,
+	under?: AuiOptions
 ): DataCopy | undefined {
 	if (!canCopyWithAddedFields(name)) return undefined;
 	const parsed = parseResponse(text, name);
-	const { value, added } = withAddedFields(parsed.value, hints, under);
+	const { value, added } = withAddedFields(parsed.value, auiOptions, under);
 	const ext = /\.[^.]+$/.exec(name)?.[0] ?? '';
 	const stem = ext ? name.slice(0, -ext.length) : name;
 	const copy = (

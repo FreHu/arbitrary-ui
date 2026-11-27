@@ -1,6 +1,6 @@
 // Finds the kind of value a field holds, as the small icon before its label shows it (a card's lines,
 // an object's fields): one icon per kind, wherever the field appears.
-import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isPrimitive, shapeFor } from '@arbitrary-ui/core/infer/shape';
@@ -78,9 +78,9 @@ function primitiveKind(
 	value: unknown,
 	parent: unknown,
 	format: Omit<FormatOptions, 'now'>,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): FieldKind | undefined {
-	const f = formatValue(key, value, parent, format, hint);
+	const f = formatValue(key, value, parent, format, fieldOptions);
 	switch (f.kind) {
 		case 'null':
 			return undefined;
@@ -156,12 +156,12 @@ export function fieldKind(
 	value: unknown,
 	parent: unknown,
 	format: Omit<FormatOptions, 'now'>,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): FieldKind | undefined {
 	if (isEmpty(value)) return undefined;
 	if (isPrimitive(value))
-		return primitiveKind(key, value, parent, format, hint);
-	const shape = shapeFor(value, key, hint?.view);
+		return primitiveKind(key, value, parent, format, fieldOptions);
+	const shape = shapeFor(value, key, fieldOptions?.view);
 	switch (shape.kind) {
 		case 'object':
 			return 'object';

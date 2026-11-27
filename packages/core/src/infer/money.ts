@@ -1,6 +1,6 @@
 // Formats money: an amount's currency (its key, a field beside it, the row's), its stated scale, money
 // objects and token amounts, and the amount in its currency's digits.
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 import type { Formatted, FormatOptions } from './values';
 import { isFiniteNumber, isPlainObject, NUMERIC_STRING } from './guards';
 import { keyWords } from './keys';
@@ -113,10 +113,13 @@ export const CENTS_LAST = new Set(['cents', 'pence']);
 export const MICROS_LAST = new Set(['micros']);
 /** Decides whether a key names a rate (VAT, interest): a currency beside it is the row's, not this number's. */
 export const namesRate = (last: string) => last === 'rate';
-/** Decides whether a number is an amount by its key (`total`, not `taxRate`) or a hint's currency. */
-export const namesAmount = (words: readonly string[], hint?: Hint): boolean =>
+/** Decides whether a number is an amount by its key (`total`, not `taxRate`) or an option's currency. */
+export const namesAmount = (
+	words: readonly string[],
+	fieldOptions?: FieldOptions
+): boolean =>
 	(words.some((w) => MONEY_ANY.has(w)) && !namesRate(words.at(-1) ?? ''))
-	|| !!hint?.currency;
+	|| !!fieldOptions?.currency;
 
 /**
  * Lists Stripe's objects, by their `object` field: Stripe documents every amount on them as an
@@ -306,7 +309,7 @@ export function tokenAmount(
 }
 
 /**
- * Formats an amount as money, when a currency is stated for it (a hint, the key's suffix, a sibling field,
+ * Formats an amount as money, when a currency is stated for it (an option, the key's suffix, a sibling field,
  * a money object) or `stated` says the reader asked for money. Nothing stating one, it is a number:
  * a paginator's `total: 194` is not $194.00, and a stated scale (`price_cents`) still applies.
  */
@@ -316,12 +319,13 @@ export function formatMoney(
 	parent: unknown,
 	o: FormatOptions,
 	raw: string,
-	hint?: Hint,
+	fieldOptions?: FieldOptions,
 	stated = false,
 	/** Holds the digits the amount was written with, where its double holds fewer (written-digits.ts). */
 	written?: DecimalText
 ): Formatted {
-	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	const currency =
+		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
 	const scale = amountScale(words, parent, currency);
 	if (scale) {
 		n /= scale.by;
@@ -334,18 +338,19 @@ export function formatMoney(
 	if (!currency && !stated)
 		return {
 			kind: 'number',
-			text: formatNumber(exact, o, hint),
+			text: formatNumber(exact, o, fieldOptions),
 			title: raw,
 			align: 'right'
 		};
-	// Hinted decimals win; else the currency's own, or cents, but never fewer than the amount has:
+	// Decimals the options set win; else the currency's own, or cents, but never fewer than the amount has:
 	// an LLM call's $0.000135 isn't $0.00.
 	const usual = currency && isCurrency(currency) ? minorDigits(currency) : 2;
 	let digits: Intl.NumberFormatOptions = {
 		minimumFractionDigits: Math.min(usual, 2),
 		maximumFractionDigits: Math.min(Math.max(usual, own), 100)
 	};
-	if (hint?.decimals !== undefined) digits = decimalsOf(hint, 2);
+	if (fieldOptions?.decimals !== undefined)
+		digits = decimalsOf(fieldOptions, 2);
 	let text: string;
 	try {
 		if (currency && isCurrency(currency))
@@ -353,17 +358,17 @@ export function formatMoney(
 				style: 'currency',
 				currency,
 				...digits,
-				minimumFractionDigits: hint?.decimals ?? usual
+				minimumFractionDigits: fieldOptions?.decimals ?? usual
 			}).format(exact);
 		// A code the browser has no currency for (BTC): the amount as precise as it is, the code after it.
 		else if (currency && /^[A-Z]{3,5}$/.test(currency))
 			text = `${numberFormat(o.locale, { maximumFractionDigits: Math.min(own, 100) }).format(exact)} ${currency}`;
 		else text = numberFormat(o.locale, digits).format(exact);
 	} catch {
-		// An invalid currency code from a hint throws; show the number rather than nothing.
+		// An invalid currency code from an option throws; show the number rather than nothing.
 		text = numberFormat(
 			o.locale,
-			decimalsOf({ decimals: hint?.decimals ?? 2 }, 2)
+			decimalsOf({ decimals: fieldOptions?.decimals ?? 2 }, 2)
 		).format(n);
 	}
 	return {

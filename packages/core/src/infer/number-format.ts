@@ -1,5 +1,5 @@
-// Formats numbers as a cell shows them: grouped decimals, hinted digits, percentages, and as written.
-import type { Hint, PercentScale } from './hints';
+// Formats numbers as a cell shows them: grouped decimals, digits the options set, percentages, and as written.
+import type { FieldOptions, PercentScale } from './aui';
 import type { Formatted, FormatOptions } from './values';
 import { amountOf } from './guards';
 import { numberFormat } from '../i18n/intl';
@@ -26,27 +26,34 @@ export function ownDecimals(n: number): number {
 export function formatNumber(
 	n: number | DecimalText,
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): string {
 	const abs = Math.abs(Number(n));
-	if (hint?.decimals === undefined && (abs >= 1e21 || (abs > 0 && abs < 1e-6)))
+	if (
+		fieldOptions?.decimals === undefined
+		&& (abs >= 1e21 || (abs > 0 && abs < 1e-6))
+	)
 		return numberFormat(o.locale, {
 			notation: 'scientific',
 			maximumFractionDigits: 4
 		}).format(n);
-	return numberFormat(o.locale, decimalsOf(hint, 6)).format(n);
+	return numberFormat(o.locale, decimalsOf(fieldOptions, 6)).format(n);
 }
 
 /** Holds the most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
 export const MAX_DECIMALS = 100;
 
 export function decimalsOf(
-	hint: Hint | undefined,
+	fieldOptions: FieldOptions | undefined,
 	max: number
 ): Intl.NumberFormatOptions {
-	if (hint?.decimals === undefined) return { maximumFractionDigits: max };
-	// Hosts and sidecars hand hints over without parseHints: held to the range here too.
-	const d = Math.min(Math.max(Math.trunc(hint.decimals) || 0, 0), MAX_DECIMALS);
+	if (fieldOptions?.decimals === undefined)
+		return { maximumFractionDigits: max };
+	// Hosts and sidecars hand options over without parseAui: held to the range here too.
+	const d = Math.min(
+		Math.max(Math.trunc(fieldOptions.decimals) || 0, 0),
+		MAX_DECIMALS
+	);
 	return { minimumFractionDigits: d, maximumFractionDigits: d };
 }
 

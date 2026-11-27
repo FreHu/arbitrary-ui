@@ -1,15 +1,15 @@
-// Lets hints reach a markdown file's data by a name rather than by its place among the blocks:
+// Lets options reach a markdown file's data by a name rather than by its place among the blocks:
 // ` ```csv #sales ` is `$.blocks.sales`, the first table or data block under `## Over time` is
 // `$.blocks["#over-time"]`. A place (`$.blocks[3].value`) moves whenever the text above it
 // gains a paragraph; a name doesn't. The viewer still walks the blocks by place, so names are
-// turned into places when the hints are read, and places back into names when the view is saved.
+// turned into places when the options are read, and places back into names when the view is saved.
 import {
 	EACH,
 	parsePattern,
 	pathPattern,
-	type Hints,
+	type AuiOptions,
 	type Path
-} from './hints';
+} from './aui';
 import { markdownHeadings, type MarkdownDoc } from './markdown';
 
 /**
@@ -27,7 +27,7 @@ export function headingAnchor(text: string): string {
 interface BlockNames {
 	/** Finds a block's place by its fence's name or `#` and its heading's anchor. */
 	places: Map<string, number>;
-	/** Gives the name Save to hints writes for the block at a place: its own, else its heading's. */
+	/** Gives the name Save to options writes for the block at a place: its own, else its heading's. */
 	names: Map<number, string>;
 }
 
@@ -80,28 +80,34 @@ const patternOf = (segments: readonly (string | number)[]): string =>
 		.join('')}`;
 
 /**
- * Returns the hints with each key that names a block (`$.blocks.sales`, `$.blocks["#over-time"].city`)
- * turned into the block's place (`$.blocks[3].value`, `$.blocks[5].rows.city`); the hints themselves
+ * Returns the options with each key that names a block (`$.blocks.sales`, `$.blocks["#over-time"].city`)
+ * turned into the block's place (`$.blocks[3].value`, `$.blocks[5].rows.city`); the options themselves
  * where none does. A name no block has stays as it was, reaching nothing.
  */
-export function placeBlockHints(hints: Hints, doc: MarkdownDoc): Hints {
-	const placed = namedKeys(hints, doc);
-	if (!placed.size) return hints;
-	const out = { ...hints };
+export function placeBlockOptions(
+	auiOptions: AuiOptions,
+	doc: MarkdownDoc
+): AuiOptions {
+	const placed = namedKeys(auiOptions, doc);
+	if (!placed.size) return auiOptions;
+	const out = { ...auiOptions };
 	for (const [key, at] of placed) {
 		delete out[key];
-		out[at] = { ...out[at], ...hints[key] };
+		out[at] = { ...out[at], ...auiOptions[key] };
 	}
 	return out;
 }
 
 /**
- * Maps each key of the hints that names a block to the key at its place: `$.blocks.sales` →
+ * Maps each key of the options that names a block to the key at its place: `$.blocks.sales` →
  * `$.blocks[3].value`. The keys that name no block, or one the file doesn't have, aren't in it.
  */
-function namedKeys(hints: Hints, doc: MarkdownDoc): Map<string, string> {
+function namedKeys(
+	auiOptions: AuiOptions,
+	doc: MarkdownDoc
+): Map<string, string> {
 	const out = new Map<string, string>();
-	for (const key of Object.keys(hints)) {
+	for (const key of Object.keys(auiOptions)) {
 		const segments = parsePattern(key);
 		const name = segments?.[0] === 'blocks' ? segments[1] : undefined;
 		if (!segments || !name || name === '*' || /^\d+$/.test(name)) continue;
@@ -117,21 +123,22 @@ function namedKeys(hints: Hints, doc: MarkdownDoc): Map<string, string> {
 
 /**
  * Finds the pattern to write an edit at, for an edit the viewer made at a block's place: the key the
- * hints already give it under (a name, or the place itself) when there is one, so a hint taken off
+ * options already give it under (a name, or the place itself) when there is one, so an option taken off
  * leaves that key; else the block's name, which editing the text can't move.
  */
 export function blockEditPattern(
 	pattern: string,
-	hints: Hints,
+	auiOptions: AuiOptions,
 	doc: MarkdownDoc
 ): string {
-	for (const [key, at] of namedKeys(hints, doc)) if (at === pattern) return key;
-	return pattern in hints ? pattern : nameBlockPattern(pattern, doc);
+	for (const [key, at] of namedKeys(auiOptions, doc))
+		if (at === pattern) return key;
+	return pattern in auiOptions ? pattern : nameBlockPattern(pattern, doc);
 }
 
 /**
  * Turns a pattern at a block's place (`$.blocks[3].value[].city`) into one by the block's name
- * (`$.blocks.sales[].city`), for writing to the hints; the pattern as it was when the block has none.
+ * (`$.blocks.sales[].city`), for writing to the options; the pattern as it was when the block has none.
  */
 export function nameBlockPattern(pattern: string, doc: MarkdownDoc): string {
 	const segments = parsePattern(pattern);

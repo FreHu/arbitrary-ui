@@ -55,12 +55,12 @@ describe('what shows, totals and writes them uses the digits written', () => {
 		`[{"amount": ${LONG}}, {"amount": 0.000000000000000002}, {"amount": 1}]`
 	) as Record<string, number>[];
 
-	it('a cell’s tooltip, and its text with as many decimals as a hint asks', () => {
+	it('a cell’s tooltip, and its text with as many decimals as an option asks', () => {
 		const plain = formatValue('amount', doc[0].amount, doc[0]);
 		// An amount keeps its own decimals, up to 12.
 		expect(plain.text).toBe('0.123456789012');
 		expect(plain.title).toBe(LONG);
-		const hinted = formatValue(
+		const fromOptions = formatValue(
 			'amount',
 			doc[0].amount,
 			doc[0],
@@ -69,7 +69,7 @@ describe('what shows, totals and writes them uses the digits written', () => {
 				decimals: 18
 			}
 		);
-		expect(hinted.text).toBe(LONG);
+		expect(fromOptions.text).toBe(LONG);
 	});
 
 	it('the column’s total, digit for digit', () => {

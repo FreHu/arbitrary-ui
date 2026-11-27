@@ -12,7 +12,7 @@ const show = (text: string, name: string) =>
 		doc: {
 			text,
 			name,
-			hints: {},
+			auiOptions: {},
 			format: { locale: 'en-US', timeZone: 'UTC' },
 			theme: '',
 			css: '',

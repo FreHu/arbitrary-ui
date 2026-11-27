@@ -182,7 +182,7 @@ describe("the document's corner buttons", () => {
 			await render(ValueViewer, {
 				value: orders,
 				settings: {
-					hints: {},
+					auiOptions: {},
 					format: { locale: 'en-US', timeZone: 'UTC' },
 					theme: '',
 					css: '',

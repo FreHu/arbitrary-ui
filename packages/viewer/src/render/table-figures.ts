@@ -1,5 +1,5 @@
 /*
- * Works out what a table counts: the filters its hints open it with, its totals and its groups. Plain
+ * Works out what a table counts: the filters its options open it with, its totals and its groups. Plain
  * functions that the table (RowView, GroupedTable) and the agents' report (report.ts) both call,
  * so the report quotes what the page shows.
  */
@@ -12,10 +12,10 @@ import {
 import { toDate } from '@arbitrary-ui/core/infer/dates';
 import {
 	columnValueKeys,
-	filterFromHint,
+	filterFromOption,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
-import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	groupRows,
@@ -29,17 +29,18 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 
-/** Builds the filters the column hints open the table with. */
-export function hintedFilters(
+/** Builds the filters the column options open the table with. */
+export function filtersFromOptions(
 	columns: readonly ColumnKey[],
 	rows: Row[],
-	hintOf: (c: ColumnKey) => Hint | undefined,
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
 	kindOf: (c: ColumnKey) => ColumnKind
 ): Map<ColumnKey, ColumnFilter> {
 	const out = new Map<ColumnKey, ColumnFilter>();
 	for (const c of columns) {
-		const h = hintOf(c)?.filter;
-		const f = h && filterFromHint(h, kindOf(c), () => columnValueKeys(rows, c));
+		const h = optionsOf(c)?.filter;
+		const f =
+			h && filterFromOption(h, kindOf(c), () => columnValueKeys(rows, c));
 		if (f) out.set(c, f);
 	}
 	return out;
@@ -66,18 +67,19 @@ export function totalText(
 	rows: Row[],
 	shared: Record<string, unknown>,
 	format: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): { text: string; mixed?: boolean } {
 	if (fn === 'count' || fn === 'distinct')
 		return { text: formatValue('count', v, undefined, format).text };
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
 	const f =
 		typeof v === 'number'
-			? formatDerived(c, v, sampleOf(rows, c), shared, format, hint)
-			: formatValue(c, v, shared, format, hint);
+			? formatDerived(c, v, sampleOf(rows, c), shared, format, fieldOptions)
+			: formatValue(c, v, shared, format, fieldOptions);
 	// A money total formats differently with the first row's currency than with the shared
 	// fields only when rows disagree on currency.
-	const first = rows[0] && formatValue(c, v, rows[0].cells, format, hint);
+	const first =
+		rows[0] && formatValue(c, v, rows[0].cells, format, fieldOptions);
 	return { text: f.text, mixed: f.kind === 'money' && first?.text !== f.text };
 }
 

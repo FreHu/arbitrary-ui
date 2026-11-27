@@ -10,7 +10,7 @@ import IconPencil from '~icons/lucide/pencil';
 import IconTrash from '~icons/lucide/trash-2';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isInFolder, joinPath } from '@arbitrary-ui/core/input/folder-path';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import type {

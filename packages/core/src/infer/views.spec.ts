@@ -1,10 +1,14 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { install, uninstall } from '../plugins';
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 import { HEATMAP_MAX_CELLS, shapeView, viewsOf } from './views';
 
-const views = (value: unknown, hint?: Hint, key?: string, parent?: unknown) =>
-	viewsOf(value, { key, parent, hint });
+const views = (
+	value: unknown,
+	fieldOptions?: FieldOptions,
+	key?: string,
+	parent?: unknown
+) => viewsOf(value, { key, parent, fieldOptions });
 const kinds = (...args: Parameters<typeof views>) =>
 	views(...args).map((v) => v.kind);
 
@@ -36,12 +40,12 @@ describe('viewsOf', () => {
 		expect(shapeView(rows).shape.kind).toBe('table');
 	});
 
-	it('draws a network with its rows folded below, unless a view hint asks for another view', () => {
+	it('draws a network with its rows folded below, unless a view option asks for another view', () => {
 		expect(views(network)[0]).toMatchObject({ kind: 'graph', data: 'folded' });
 		expect(kinds(network, { view: 'table' })).toEqual(['shape']);
 	});
 
-	it('compares two lists of rows only when the hints ask for it', () => {
+	it('compares two lists of rows only when the options ask for it', () => {
 		const pair = { before: [{ id: 1 }], after: [{ id: 2 }] };
 		expect(kinds(pair, { view: 'diff' })).toEqual(['diff', 'shape']);
 		expect(kinds(pair)).toEqual(['shape']);
@@ -71,7 +75,7 @@ describe('viewsOf', () => {
 					name: 'tally',
 					detect: (v) =>
 						Array.isArray(v) && v.includes('tally') ? 'marks' : undefined,
-					hinted: (v) => (Array.isArray(v) ? 'asked' : undefined),
+					fromOptions: (v) => (Array.isArray(v) ? 'asked' : undefined),
 					placement: 'instead'
 				}
 			]
@@ -86,7 +90,7 @@ describe('viewsOf', () => {
 			});
 		});
 
-		it('asks the plugin by name under its view hint, and not at all for code', () => {
+		it('asks the plugin by name under its view option, and not at all for code', () => {
 			expect(views(['a'], { view: 'tally' })[0]).toMatchObject({
 				kind: 'plugin',
 				model: 'asked'

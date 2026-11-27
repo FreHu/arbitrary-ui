@@ -1,7 +1,7 @@
 // Describes what the extension host and the preview webview say to each other.
 import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-hints';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
@@ -47,7 +47,7 @@ export interface DocMessage {
 	/** Holds the file's name: a `.md` file reads as markdown by it. */
 	name: string;
 	/** Holds the `.hints.json` beside the data, if there is one. */
-	hints?: string;
+	auiOptions?: string;
 	/** Holds the `.css` beside the data, if there is one. */
 	css?: string;
 	/** Holds its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
@@ -66,7 +66,7 @@ export interface DocMessage {
 	theme: string;
 	/** Holds VS Code's display language: `en`, `cs`, `pt-br`. */
 	language: string;
-	/** Tells whether table changes go into the hints at once (the setting), for a file the hints can go beside. */
+	/** Tells whether table changes go into the options at once (the setting), for a file the options can go beside. */
 	savesView: boolean;
 	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
 	webMedia: boolean;
@@ -147,13 +147,13 @@ export type ToHost =
 	| { type: 'showInSource'; start: number; end: number; file?: number }
 	/** Files a comparison left out, and why. */
 	| { type: 'skipped'; files: SkippedFile[] }
-	/** What the files beside the shown data say wrong (core's sidecarHints), none included. */
+	/** What the files beside the shown data say wrong (core's sidecarOptions), none included. */
 	| { type: 'problems'; files: FileProblem[] }
 	/**
 	 * Save to hints: what the reader changed in the tables, for the shown file's `.hints.json`;
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
-	| { type: 'saveView'; edits: HintEdit[]; always?: boolean }
+	| { type: 'saveView'; edits: AuiEdit[]; always?: boolean }
 	/** The reader chose to always load images and sounds from the web: the setting goes on. */
 	| { type: 'loadWebMedia' }
 	/**

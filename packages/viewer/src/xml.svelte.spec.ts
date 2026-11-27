@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import rss from '@arbitrary-ui/examples/xml/rss-feed.xml?raw';
 import junit from '@arbitrary-ui/examples/xml/junit-report.xml?raw';
@@ -16,7 +16,7 @@ import Viewer from './Viewer.svelte';
 const doc = (text: string, name: string): ViewerDoc => ({
 	text,
 	name,
-	hints: {},
+	auiOptions: {},
 	format: { locale: 'en-US', timeZone: 'UTC' },
 	theme: '',
 	css: '',

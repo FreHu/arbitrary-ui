@@ -5,7 +5,7 @@ import {
 	pathPattern,
 	selectQuery,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import { locate } from '@arbitrary-ui/core/infer/locate';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
@@ -53,14 +53,14 @@ export interface Found {
 }
 
 export interface SearchOptions extends ReadOptions {
-	/** Limits the search to what this JSONPath query finds; unset, what the `select` hint on `$` does. */
+	/** Limits the search to what this JSONPath query finds; unset, what the `select` option on `$` does. */
 	select?: string;
 	/** Caps the matches listed; past these only counted. */
 	max: number;
 }
 
 /**
- * Reads the file as export reads it, masked by its hints as the page carries it. A markdown file is
+ * Reads the file as export reads it, masked by its options as the page carries it. A markdown file is
  * its parts as the app walks them (`$.blocks[2].rows[0].day`), a plain object a query can reach.
  */
 async function readValue(path: string, o: ReadOptions) {
@@ -69,9 +69,9 @@ async function readValue(path: string, o: ReadOptions) {
 	const markdown = value instanceof MarkdownDoc;
 	return {
 		name: read.name,
-		hints: read.hints,
+		auiOptions: read.auiOptions,
 		markdown,
-		value: maskValue(markdown ? { ...value } : value, read.hints),
+		value: maskValue(markdown ? { ...value } : value, read.auiOptions),
 		lineOf: lines(read.text, read.parsed, read.name),
 		sectionOf: (path: Path, hit?: ValueHit) => {
 			if (!markdown) return undefined;
@@ -147,7 +147,7 @@ export async function searchFile(
 	o: SearchOptions
 ): Promise<{ found: Found[]; total: number }> {
 	const read = await readValue(path, o);
-	const select = o.select ?? selectQuery(read.hints, read.markdown);
+	const select = o.select ?? selectQuery(read.auiOptions, read.markdown);
 	const parts = select
 		? queryMatches(
 				read.value,

@@ -59,7 +59,7 @@ describe('selectFile', () => {
 		]);
 	});
 
-	it('keeps masked what the hints mask, as the page carries it', async () => {
+	it('keeps masked what the options mask, as the page carries it', async () => {
 		const path = write({
 			'shop.json': SHOP,
 			'shop.hints.json': '{ "email": { "mask": "redact" } }'

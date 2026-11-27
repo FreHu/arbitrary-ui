@@ -363,16 +363,21 @@ export function addProjectedColumns(
 }
 
 /**
- * Lists the fields a table's hint pulls up as columns (`columns` and `add`), with `extra` ones (the
+ * Lists the fields a table's option pulls up as columns (`columns` and `add`), with `extra` ones (the
  * reader's), each once: those the data lacks and can be read from one of its columns.
  */
-export function hintedProjections(
-	hint: { columns?: readonly string[]; add?: readonly string[] } | undefined,
+export function projectionsFromOptions(
+	fieldOptions:
+		{ columns?: readonly string[]; add?: readonly string[] } | undefined,
 	base: readonly ColumnKey[],
 	extra: readonly string[] = []
 ): ColumnKey[] {
 	return [
-		...new Set([...(hint?.columns ?? []), ...(hint?.add ?? []), ...extra])
+		...new Set([
+			...(fieldOptions?.columns ?? []),
+			...(fieldOptions?.add ?? []),
+			...extra
+		])
 	]
 		.map(columnKey)
 		.filter((p) => !base.includes(p) && projectionRoot(p, base));

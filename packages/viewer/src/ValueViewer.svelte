@@ -16,8 +16,8 @@
 	import BrandLine from './render/BrandLine.svelte';
 	import { followColorScheme, useFonts, useTextSize } from './colorScheme';
 	import type { ViewerSettings } from './types';
-	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 
 	/**
 	 * Shows a document already read, as the app shows it. Without the text there is nothing to
@@ -48,7 +48,7 @@
 	}: {
 		/**
 		 * Picks the preview, or the document as the web app's outline or structure pane shows it: those
-		 * read neither hints nor theme, and `reveal` and `markPaths` reach only the outline.
+		 * read neither options nor theme, and `reveal` and `markPaths` reach only the outline.
 		 */
 		view?: DocumentView;
 		/** Opens a file a link names (see ViewerHost.openLink). */
@@ -87,8 +87,8 @@
 		printedName?: string;
 		/** Points to the element carrying the color scheme and fonts (`data-theme`); unset, the page's html. */
 		scheme?: HTMLElement;
-		/** Receives what the reader changed in the tables against the hints, each time it changes (see Preview). */
-		onviewedits?: (edits: HintEdit[]) => void;
+		/** Receives what the reader changed in the tables against the options, each time it changes (see Preview). */
+		onviewedits?: (edits: AuiEdit[]) => void;
 	} = $props();
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
@@ -129,8 +129,8 @@
 {:else}<Preview
 		{value}
 		{path}
-		hints={settings.hints}
-		schemaHints={settings.schemaHints}
+		auiOptions={settings.auiOptions}
+		schemaOptions={settings.schemaOptions}
 		schema={settings.schema}
 		schemaFiles={settings.schemaFiles}
 		{source}

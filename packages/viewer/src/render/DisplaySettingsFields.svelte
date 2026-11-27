@@ -26,7 +26,7 @@
 		settings: DisplaySettings;
 		/** Lists languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
 		addedLanguages?: string[];
-		/** The host writes table changes into hints, so it offers to do so at once. */
+		/** The host writes table changes into options, so it offers to do so at once. */
 		savesView?: boolean;
 		/**
 		 * Lists settings the host keeps in a place of its own, not offered here: VS Code's color theme,

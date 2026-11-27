@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { isShortNumberList } from '@arbitrary-ui/core/infer/shape';
 	import { untrack } from 'svelte';
 	import {
 		objectInvalidTitle,
-		hintAt,
+		optionsAt,
 		pathAttr,
 		revealBelow,
 		settings
@@ -50,9 +50,9 @@
 		items.some((v) => typeof v === 'boolean')
 			&& items.some((v) => typeof v !== 'boolean')
 	);
-	const itemHint = (item: unknown, at: Path) =>
+	const itemOptions = (item: unknown, at: Path) =>
 		mixed && typeof item === 'boolean'
-			? { ...hintAt(s, at), format: 'text' as const }
+			? { ...optionsAt(s, at), format: 'text' as const }
 			: undefined;
 	/** A list of plain text reads as bullet points; a position only means something in data. */
 	const prose = $derived(items.every((item) => typeof item === 'string'));
@@ -104,7 +104,7 @@
 					<Value
 						value={item}
 						{key}
-						hint={itemHint(item, [...path, i])}
+						fieldOptions={itemOptions(item, [...path, i])}
 						path={[...path, i]}
 						depth={depth + 1}
 					/>

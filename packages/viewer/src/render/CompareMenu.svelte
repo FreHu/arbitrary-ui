@@ -6,7 +6,7 @@
 
 	/**
 	 * Offers a comparison's "Ignore…" button and its menu: letter case, spaces at the ends of text, the
-	 * order of lists, small differences in numbers. Fields not compared go in the hints.
+	 * order of lists, small differences in numbers. Fields not compared go in the options.
 	 */
 	let { rules }: { rules: ComparisonRules } = $props();
 

@@ -3,7 +3,7 @@
 // for as long as it likes: where a page runs a query, it runs in a worker it can stop.
 import { compile, DetailedJSONPathError, type JSONValue } from 'json-p3';
 import { messageOf } from './guards';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { setOwn } from './record';
 
 /** Holds one part of the document a query found, and where it is. */

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { KEY_COLUMN, columnKey } from '@arbitrary-ui/core/infer/shape';
 import { cols, rowsOf } from '@arbitrary-ui/core/infer/testing';
 import { withConversions } from '@arbitrary-ui/core/infer/convert';
 import { withProjections } from '@arbitrary-ui/core/infer/project';
 import {
-	columnHint,
-	hintedOrder,
+	optionsForColumn,
+	orderFromOptions,
 	mixedChipColumns,
 	pinnedToEdges,
 	rareColumns,
-	type HintContext,
+	type OptionsContext,
 	type PinSide
 } from './table-columns';
 
@@ -28,7 +28,7 @@ describe('rare columns', () => {
 	});
 });
 
-const context = (o: Partial<HintContext> = {}): HintContext => ({
+const context = (o: Partial<OptionsContext> = {}): OptionsContext => ({
 	pivot: undefined,
 	format: { locale: 'en-US' },
 	base: () => undefined,
@@ -60,14 +60,13 @@ describe('column order', () => {
 		);
 	});
 
-	it('a columns hint orders and limits them, key column first, conversions kept', () => {
+	it('a columns option orders and limits them, key column first, conversions kept', () => {
 		const all = [KEY_COLUMN, ...cols('a', 'b', 'amount', 'amount_EUR')];
 		const converted = new Map([['amount', columnKey('amount_EUR')]]);
-		expect(hintedOrder(all, cols('amount', 'a', 'nope'), converted)).toEqual([
-			KEY_COLUMN,
-			...cols('amount', 'amount_EUR', 'a')
-		]);
-		expect(hintedOrder(all, undefined, converted)).toBe(all);
+		expect(
+			orderFromOptions(all, cols('amount', 'a', 'nope'), converted)
+		).toEqual([KEY_COLUMN, ...cols('amount', 'amount_EUR', 'a')]);
+		expect(orderFromOptions(all, undefined, converted)).toBe(all);
 	});
 
 	it('columns pinned at the start lead and those pinned at the end trail, in their own order', () => {
@@ -97,35 +96,39 @@ describe('mixed chips', () => {
 	});
 });
 
-describe('column hints', () => {
-	const base: Record<string, Hint> = { status: { label: 'State' } };
+describe('column options', () => {
+	const base: Record<string, FieldOptions> = { status: { label: 'State' } };
 
-	it('a mixed chip column gets the text format unless a hint picked one; date styles apply', () => {
+	it('a mixed chip column gets the text format unless an option picked one; date styles apply', () => {
 		const o = context({
 			base: (c) => base[c],
 			mixedChips: new Set(['status', 'created']),
 			dateStyle: (c) => (c === 'created' ? 'relative' : undefined)
 		});
-		expect(columnHint(columnKey('status'), o)).toEqual({
+		expect(optionsForColumn(columnKey('status'), o)).toEqual({
 			label: 'State',
 			format: 'text'
 		});
-		expect(columnHint(columnKey('created'), o)).toEqual({
+		expect(optionsForColumn(columnKey('created'), o)).toEqual({
 			format: 'text',
 			dateFormat: 'relative'
 		});
 	});
 
 	it('in a pivot the key column is plain, translations are languages, other columns names', () => {
-		expect(columnHint(KEY_COLUMN, context({ pivot: 'missing' }))).toEqual({
-			format: 'plain',
-			label: 'Key'
-		});
-		expect(columnHint(columnKey('fr'), context({ pivot: 'missing' }))).toEqual({
+		expect(optionsForColumn(KEY_COLUMN, context({ pivot: 'missing' }))).toEqual(
+			{
+				format: 'plain',
+				label: 'Key'
+			}
+		);
+		expect(
+			optionsForColumn(columnKey('fr'), context({ pivot: 'missing' }))
+		).toEqual({
 			label: 'French (fr)'
 		});
 		expect(
-			columnHint(columnKey('prod'), context({ pivot: 'differs' }))
+			optionsForColumn(columnKey('prod'), context({ pivot: 'differs' }))
 		).toEqual({
 			label: 'prod'
 		});
@@ -138,7 +141,7 @@ describe('column hints', () => {
 			convertedFrom: new Map([['amount_EUR', 'amount']]),
 			conversions: new Map([['amount', { to: 'eur', rate: 'fx' }]])
 		});
-		expect(columnHint(columnKey('amount_EUR'), o)).toEqual({
+		expect(optionsForColumn(columnKey('amount_EUR'), o)).toEqual({
 			label: 'Amount (EUR)',
 			format: 'money',
 			currency: 'EUR',

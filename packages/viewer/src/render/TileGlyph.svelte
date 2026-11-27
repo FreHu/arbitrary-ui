@@ -2,7 +2,7 @@
 	lang="ts"
 	module
 >
-	import type { TileIcon } from '@arbitrary-ui/core/infer/hints';
+	import type { TileIcon } from '@arbitrary-ui/core/infer/aui';
 
 	/**
 	 * Gives each kind its color: a variable a theme can set, one kind's (--tile-folder) or every

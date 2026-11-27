@@ -38,7 +38,7 @@ export const picturesCore = {
 					{
 						key: 'taken',
 						label: () => t('pictures.column.taken'),
-						hint: { format: 'date' }
+						fieldOptions: { format: 'date' }
 					},
 					{ key: 'camera', label: () => t('pictures.column.camera') }
 				],
@@ -46,7 +46,7 @@ export const picturesCore = {
 			},
 			// Makes pictures opened together a gallery, in the order their names give.
 			together: {
-				hints: { view: 'gallery' },
+				rootOptions: { view: 'gallery' },
 				label: (name) => t('pictures.folder.showFolder', { name }),
 				title: () => t('pictures.folder.showFolderTitle'),
 				name: () => t('pictures.folder.mode'),
@@ -58,7 +58,7 @@ export const picturesCore = {
 		{
 			name: 'gallery',
 			/** Finds the key each row's picture is under. */
-			hinted: (v): string | undefined => pictureColumn(v),
+			fromOptions: (v): string | undefined => pictureColumn(v),
 			description:
 				'Thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them',
 			placement: 'instead'

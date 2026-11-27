@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import type { ValueHit } from '@arbitrary-ui/core/infer/value-search';
 	import { inBackground } from './in-background';
 	import { rootOf } from './shadow';
-	import { hintAt, settings, type RenderSettings } from './context';
+	import { optionsAt, settings, type RenderSettings } from './context';
 	import type { DocumentFind } from './document-find.svelte';
 	import { markdownHitName } from './markdown-names';
 
@@ -25,7 +25,7 @@
 		/** Fills the box's `aria-controls`. */
 		id: string;
 		/** Sets how fields are named: their labels and the reader's format. A host outside the preview passes its own. */
-		words?: Pick<RenderSettings, 'hints' | 'schemaHints' | 'format'>;
+		words?: Pick<RenderSettings, 'auiOptions' | 'schemaOptions' | 'format'>;
 		/** Puts a match on a line, where it is beside its text: for a list as wide as the window. */
 		rows?: boolean;
 	} = $props();
@@ -58,7 +58,7 @@
 	const segment = (p: string | number, at: Path) =>
 		typeof p === 'number'
 			? t('find.item', { n: fmt(p + 1) })
-			: keyLabel(p, words.format, hintAt(words, at)?.label);
+			: keyLabel(p, words.format, optionsAt(words, at)?.label);
 
 	/**
 	 * Arrows move between the matches as in a menu, Home and End to the first and last; up from

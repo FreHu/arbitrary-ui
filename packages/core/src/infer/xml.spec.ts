@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchingKeys } from './hints';
+import { matchingKeys } from './aui';
 import { locate, pathAt } from './locate';
 import { parseResponse } from './wire';
 import { parseXml } from './xml';
@@ -222,14 +222,14 @@ describe('parseXml', () => {
 		expect(Object.getPrototypeOf(r)).toBe(Object.prototype);
 	});
 
-	it('hints name attributes and prefixed elements by path, as written in the docs', () => {
-		const hints = {
+	it('options name attributes and prefixed elements by path, as written in the docs', () => {
+		const auiOptions = {
 			'$.testsuites.testsuite[].testcase[].@time': { label: 'Seconds' },
 			'$.rss.channel.atom:link': { hidden: true },
 			'$.rss.channel.item[].guid["#text"]': { format: 'url' }
 		};
 		expect(
-			matchingKeys(hints, [
+			matchingKeys(auiOptions, [
 				'testsuites',
 				'testsuite',
 				0,
@@ -238,11 +238,11 @@ describe('parseXml', () => {
 				'@time'
 			])
 		).toEqual(['$.testsuites.testsuite[].testcase[].@time']);
-		expect(matchingKeys(hints, ['rss', 'channel', 'atom:link'])).toEqual([
+		expect(matchingKeys(auiOptions, ['rss', 'channel', 'atom:link'])).toEqual([
 			'$.rss.channel.atom:link'
 		]);
 		expect(
-			matchingKeys(hints, ['rss', 'channel', 'item', 1, 'guid', '#text'])
+			matchingKeys(auiOptions, ['rss', 'channel', 'item', 1, 'guid', '#text'])
 		).toEqual(['$.rss.channel.item[].guid["#text"]']);
 	});
 

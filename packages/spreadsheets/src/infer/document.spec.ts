@@ -116,10 +116,10 @@ describe('a workbook file', () => {
 		expect(isWorkbook(new TextEncoder().encode('{"xl/": 1}'))).toBe(false);
 	});
 
-	it('comes with its number formats as hints', async () => {
+	it('comes with its number formats as options', async () => {
 		install(spreadsheetsCore);
 		const read = await readFile(new File([xlsx], 'payments.xlsx'));
-		expect(read.hints).toEqual({
+		expect(read.auiOptions).toEqual({
 			'$.Payments[]["Paid on"]': { dateFormat: 'date' },
 			'$.Payments[].Amount': { format: 'number', decimals: 2 }
 		});

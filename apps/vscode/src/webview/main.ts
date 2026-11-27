@@ -1,7 +1,7 @@
 // Runs the preview webview: shows what the host sends with the viewer, in VS Code's light or dark.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
-import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { withComments } from '@arbitrary-ui/viewer/source';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
@@ -14,7 +14,7 @@ import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { sourceAt } from './sources';
-import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
+import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
 import { oneOf } from '@arbitrary-ui/core/input/storage';
@@ -198,7 +198,7 @@ async function textOf(
 	name: string,
 	bytes: Uint8Array<ArrayBuffer>,
 	companion?: string
-): Promise<{ text: string; hints?: Hints }> {
+): Promise<{ text: string; auiOptions?: AuiOptions }> {
 	if (!fileTypeOf(name)?.document)
 		return { text: decodeBytes(bytes, navigator.language).text };
 	const read = await readFile(
@@ -206,7 +206,7 @@ async function textOf(
 		companion,
 		navigator.language
 	);
-	return { text: read.decoded.text, hints: read.hints };
+	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 
 let docs = 0;
@@ -251,16 +251,16 @@ async function receive(m: ToWebview) {
 		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const { text, hints: fileHints } =
+		const { text, auiOptions: fileOptions } =
 			typeof m.text === 'string'
-				? { text: m.text, hints: undefined }
+				? { text: m.text, auiOptions: undefined }
 				: await textOf(m.name, m.text, m.companion);
 		// A newer one came while this was read.
 		if (doc !== docs) return;
 		showInSource = (range) => {
 			if (range) host.postMessage({ type: 'showInSource', ...range });
 		};
-		const { problems, ...fromSidecars } = sidecarHints({
+		const { problems, ...fromSidecars } = sidecarOptions({
 			...m,
 			names: { data: m.name }
 		});
@@ -269,10 +269,10 @@ async function receive(m: ToWebview) {
 			{
 				...settings(m),
 				...fromSidecars,
-				schemaHints: withComments(
+				schemaOptions: withComments(
 					undefined,
-					fromSidecars.schemaHints,
-					fileHints
+					fromSidecars.schemaOptions,
+					fileOptions
 				),
 				schema: m.schema,
 				schemaFiles: m.schemaFiles,
@@ -302,8 +302,8 @@ async function receive(m: ToWebview) {
 					...hit.range
 				});
 		};
-		const { problems, ...fromSidecars } = sidecarHints({
-			hints: combined.hints,
+		const { problems, ...fromSidecars } = sidecarOptions({
+			auiOptions: combined.auiOptions,
 			labels: combined.labels.byLanguage ?? {},
 			ownLabels: combined.labels.own,
 			folderLabels: m.folderLabels,
@@ -322,7 +322,7 @@ async function receive(m: ToWebview) {
 				text: combined.text,
 				...fromSidecars,
 				css: '',
-				// Combined from several files' hints: none of them is the one to write.
+				// Combined from several files' options: none of them is the one to write.
 				saveView: undefined,
 				savesView: false
 			},

@@ -1,6 +1,6 @@
 // Indexes the schema errors a check found for the views: by the path of the value each is at,
 // and missing required fields by their object's. The forms values under a `oneOf` take, by path.
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { SchemaError } from '@arbitrary-ui/core/infer/validate';
 import type { Branch, Variants } from '@arbitrary-ui/core/infer/variants';
 

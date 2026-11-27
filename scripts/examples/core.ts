@@ -1,4 +1,4 @@
-// Core's schema inference and hint formatting, for the generator: they run on Svelte's runes, so
+// Core's schema inference and option formatting, for the generator: they run on Svelte's runes, so
 // they load through Vite.
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { runnerImport } from 'vite';
@@ -14,11 +14,11 @@ export const { schemaFromData } = (
 	})
 ).module;
 
-// A hint per line, as the app writes them (hints-edit.ts).
-export const { formatHints } = (
+// An option per line, as the app writes them (aui-edit.ts).
+export const { formatAui } = (
 	await runnerImport<
-		typeof import('../../packages/core/src/infer/hints-edit.ts')
-	>('./packages/core/src/infer/hints-edit.ts', {
+		typeof import('../../packages/core/src/infer/aui-edit.ts')
+	>('./packages/core/src/infer/aui-edit.ts', {
 		configFile: false,
 		logLevel: 'silent'
 	})

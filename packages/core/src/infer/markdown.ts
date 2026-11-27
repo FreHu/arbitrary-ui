@@ -30,7 +30,7 @@ import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
 // A cycle: wire reads a markdown file through this module. Each only calls the other, never at load.
 import { parseResponse } from './wire';
-import type { Hints } from './hints';
+import type { AuiOptions } from './aui';
 
 /**
  * Reads a markdown file for its data: the front matter's fields, and its text in order, with
@@ -73,16 +73,16 @@ export type MarkdownBlock =
 			lang: string;
 			/** Tells that the block's text is base64, decoded to the data. */
 			decoded?: 'base64';
-			/** Holds the name its fence gives it (` ```csv #sales `), which hints reach it by: `$.blocks.sales`. */
+			/** Holds the name its fence gives it (` ```csv #sales `), which options reach it by: `$.blocks.sales`. */
 			name?: string;
 			value: unknown;
 			/** Marks rows read from a CSV or TSV, which stay a table at any size, as a markdown table does. */
 			table?: true;
 			/**
-			 * Holds the hints the block's text states, as its file's would (a YAML comment, a CSV
+			 * Holds the options the block's text states, as its file's would (a YAML comment, a CSV
 			 * heading as written), rooted at the block itself: `$[].Price`.
 			 */
-			comments?: Hints;
+			comments?: AuiOptions;
 	  };
 
 /**

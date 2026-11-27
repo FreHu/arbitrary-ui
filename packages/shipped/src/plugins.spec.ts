@@ -46,10 +46,10 @@ describe('the shipped plugins', () => {
 	});
 });
 
-describe('the hints schema with the shipped plugins', () => {
+describe('the options schema with the shipped plugins', () => {
 	it('explains every format and view it offers, each on its own', async () => {
-		const { hintsSchema } = await import('./hints-schema');
-		const { format, view } = hintsSchema().additionalProperties.properties;
+		const { auiSchema } = await import('./aui-schema');
+		const { format, view } = auiSchema().additionalProperties.properties;
 		for (const option of [format, view])
 			option.enum.forEach((v, i) =>
 				expect(option.markdownEnumDescriptions[i], String(v)).toBeTruthy()

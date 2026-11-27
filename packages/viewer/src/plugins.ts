@@ -5,7 +5,7 @@ import {
 	type Plugin
 } from '@arbitrary-ui/core/plugins';
 import { own } from '@arbitrary-ui/core/infer/record';
-import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { Formatted } from '@arbitrary-ui/core/infer/values';
 
 /** Describes what a plugin's component for a kind of value is given: the value, formatted, and where it sits. */
@@ -16,7 +16,7 @@ export interface ValueProps {
 	/** Points to the object or list holding the value. */
 	parent?: unknown;
 	path?: Path;
-	hint?: Hint;
+	fieldOptions?: FieldOptions;
 	depth: number;
 	/** Marks a value in a table cell, kept short. */
 	clamp: boolean;
@@ -28,13 +28,13 @@ export interface ValueProps {
 
 /** Describes what a plugin view's component is given: what the view recognized, and where. */
 export interface ViewProps<Model = unknown> {
-	/** Holds what PluginView.detect or .hinted returned. */
+	/** Holds what PluginView.detect or .fromOptions returned. */
 	model: Model;
 	value: unknown;
 	key?: string;
 	parent?: unknown;
 	path: Path;
-	hint?: Hint;
+	fieldOptions?: FieldOptions;
 	depth: number;
 }
 

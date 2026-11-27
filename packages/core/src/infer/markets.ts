@@ -1,6 +1,6 @@
 // Formats markets: prices keep the instrument's digits, changes are signed, volumes and market caps
 // are scanned compactly, a leverage is a multiplier.
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 import type { Formatted, FormatOptions } from './values';
 import { isPlainObject } from './guards';
 import {
@@ -74,18 +74,18 @@ function tickDecimals(parent: unknown): number | undefined {
  * an amount in a named currency keeps that currency's, or more where it is written with more.
  */
 export function digitsFor(
-	hint: Hint | undefined,
+	fieldOptions: FieldOptions | undefined,
 	words: readonly string[],
 	parent: unknown,
 	value: unknown
 ): number | undefined {
-	if (hint?.decimals !== undefined) return undefined;
+	if (fieldOptions?.decimals !== undefined) return undefined;
 	const n = numericOf(value);
 	if (n === undefined) return undefined;
 	// A key that states its own scale decides its digits: cost_micros, price_cents.
 	if (words.some((w) => CENTS_LAST.has(w) || MICROS_LAST.has(w)))
 		return undefined;
-	const written = writtenDigits(hint);
+	const written = writtenDigits(fieldOptions);
 	// Or its unit: pricePerKg, volumeL.
 	if (unitOf(words)) return written;
 	const price = words.some((w) => PRICE_WORDS.has(w));
@@ -97,7 +97,8 @@ export function digitsFor(
 	}
 	// An amount in a named currency uses that currency's minor units; one without is as precise as
 	// the data.
-	const currency = hint?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	const currency =
+		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
 	if (!currency) return written ?? ownDecimals(n);
 	const usual = isCurrency(currency) ? minorDigits(currency) : 2;
 	return written !== undefined && written > usual ? written : undefined;
@@ -107,10 +108,13 @@ export function digitsFor(
  * Returns the digits the numbers are written with, where they say what is shown: not a percentage's (0.125
  * is 12.5%) and not under a multiplier.
  */
-function writtenDigits(hint: Hint | undefined): number | undefined {
-	const d = hint?.sourceDecimals;
-	if (d === undefined || hint?.format === 'percent') return undefined;
-	if (hint?.multiplier !== undefined && hint.multiplier !== 1) return undefined;
+function writtenDigits(
+	fieldOptions: FieldOptions | undefined
+): number | undefined {
+	const d = fieldOptions?.sourceDecimals;
+	if (d === undefined || fieldOptions?.format === 'percent') return undefined;
+	if (fieldOptions?.multiplier !== undefined && fieldOptions.multiplier !== 1)
+		return undefined;
 	return d;
 }
 
@@ -127,13 +131,13 @@ export function marketNumber(
 	raw: string,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
 	// A leverage is a multiplier: 4×, 10×.
 	if (words.includes('leverage')) {
 		return {
 			kind: 'number',
-			text: `${numberFormat(o.locale, decimalsOf(hint, 2)).format(n)}×`,
+			text: `${numberFormat(o.locale, decimalsOf(fieldOptions, 2)).format(n)}×`,
 			title: raw,
 			align: 'right'
 		};

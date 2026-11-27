@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
-import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 import { objectsUnder } from '@arbitrary-ui/core/infer/unnest';
 import {
 	BOX_WIDTH,
@@ -362,13 +362,13 @@ describe('where a row stands in the document', () => {
 	const root = structureOf(doc);
 	const boxes = layOut(root, firstShapes(root));
 	const box = (key: string | undefined) => boxes.find((b) => b.key === key)!;
-	/** Gives a row's pattern as a hint writes it, and the first place it matches. */
+	/** Gives a row's pattern as an option writes it, and the first place it matches. */
 	const row = (key: string | undefined, field?: string) => {
 		const pattern = rowPattern(boxes, box(key), field);
 		return [pathPattern(pattern), firstPlace(doc, pattern)];
 	};
 
-	it('writes the pattern a hint would, a list or map stepping through every item', () => {
+	it('writes the pattern an option would, a list or map stepping through every item', () => {
 		expect(row(undefined, 'customer')).toEqual(['$.customer', ['customer']]);
 		expect(row('customer', 'name')).toEqual([
 			'$.customer.name',

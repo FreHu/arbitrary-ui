@@ -30,7 +30,7 @@
 		settings: DisplaySettings;
 		/** Lists languages the host has beyond the bundled ones (the reader's own `xx.ui.json` files). */
 		addedLanguages?: string[];
-		/** The host writes table changes into hints, so it offers to do so at once. */
+		/** The host writes table changes into options, so it offers to do so at once. */
 		savesView?: boolean;
 		/** Sets the button's classes, to match the host's other buttons. */
 		class?: string;

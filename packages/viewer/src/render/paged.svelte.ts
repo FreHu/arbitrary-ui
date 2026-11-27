@@ -1,12 +1,12 @@
 import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { pageSizeOf, type Hint } from '@arbitrary-ui/core/infer/hints';
+import { pageSizeOf, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { PAGE_SIZES } from './table-view';
 
-/** Describes what a paged view hands its pages: its hints, its own default size, how many items. */
+/** Describes what a paged view hands its pages: its options, its own default size, how many items. */
 export interface PagedHost {
-	hint: () => Hint | undefined;
-	/** Returns the size a page has when the hints don't say: the reader's pick, else the view's own. */
+	fieldOptions: () => FieldOptions | undefined;
+	/** Returns the size a page has when the options don't say: the reader's pick, else the view's own. */
 	defaultSize: () => number;
 	/** Counts the items being paged. */
 	count: () => number;
@@ -15,7 +15,7 @@ export interface PagedHost {
 }
 
 /**
- * Holds a view's pages: how many items a page holds (the `pageSize` hint's, else the reader's or the
+ * Holds a view's pages: how many items a page holds (the `pageSize` option's, else the reader's or the
  * view's default, else what the reader picked), which one shows, and the range it covers. A table
  * and the tiles page the same way, so no view draws every item of a big list at once.
  */
@@ -26,14 +26,14 @@ export class Paged {
 
 	constructor(host: PagedHost) {
 		this.#host = host;
-		let hinted = untrack(() => pageSizeOf(host.hint()));
-		this.size = untrack(() => hinted ?? host.defaultSize());
-		// A hint that changes its size, or drops it, wins over the reader's pick; other hint edits
+		let fromOptions = untrack(() => pageSizeOf(host.fieldOptions()));
+		this.size = untrack(() => fromOptions ?? host.defaultSize());
+		// An option that changes its size, or drops it, wins over the reader's pick; other option edits
 		// leave the pick alone.
 		$effect(() => {
-			const size = pageSizeOf(host.hint());
-			if (size === hinted) return;
-			hinted = size;
+			const size = pageSizeOf(host.fieldOptions());
+			if (size === fromOptions) return;
+			fromOptions = size;
 			this.size = size ?? untrack(() => host.defaultSize());
 		});
 		// The reader's default changing moves the views that still have the default, not the ones
@@ -42,7 +42,8 @@ export class Paged {
 		$effect(() => {
 			const next = host.defaultSize();
 			untrack(() => {
-				if (hinted === undefined && this.size === defaulted) this.size = next;
+				if (fromOptions === undefined && this.size === defaulted)
+					this.size = next;
 				defaulted = next;
 			});
 		});

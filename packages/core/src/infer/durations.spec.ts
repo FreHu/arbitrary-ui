@@ -74,12 +74,12 @@ describe('formatting them', () => {
 			expect(f.text, key).toBe('2:15');
 			expect(f.unclear, key).toBeTruthy();
 		}
-		const hinted = formatValue('x', '7:30', undefined, o, {
+		const fromOptions = formatValue('x', '7:30', undefined, o, {
 			format: 'duration'
 		});
-		expect([hinted.text, !!hinted.unclear]).toEqual(['7:30', true]);
+		expect([fromOptions.text, !!fromOptions.unclear]).toEqual(['7:30', true]);
 	});
-	it('a sourceClock hint says what a two-part clock counts', () => {
+	it('a sourceClock option says what a two-part clock counts', () => {
 		const as = (sourceClock: 'h:mm' | 'm:ss') =>
 			formatValue('flightDuration', '2:15', undefined, o, { sourceClock });
 		expect(as('h:mm').text).toBe('2.3 h');
@@ -89,11 +89,11 @@ describe('formatting them', () => {
 	it('one clock with hours settles its column on m:ss: "45:00" beside "1:00:00"', () => {
 		const len = columnKey('length');
 		const rows = rowsOf([{ length: '45:00' }, { length: '1:00:00' }]);
-		const hint = clockReadingOf(rows, len);
-		expect(hint).toEqual({ sourceClock: 'm:ss' });
-		expect(formatValue('length', '45:00', undefined, o, hint).text).toBe(
-			'45 min'
-		);
+		const fieldOptions = clockReadingOf(rows, len);
+		expect(fieldOptions).toEqual({ sourceClock: 'm:ss' });
+		expect(
+			formatValue('length', '45:00', undefined, o, fieldOptions).text
+		).toBe('45 min');
 		// Two-part clocks alone stay unsettled.
 		expect(clockReadingOf(rows.slice(0, 1), len)).toBeUndefined();
 		// A stated reading stands.
@@ -108,7 +108,7 @@ describe('formatting them', () => {
 	it('a time of day under another key stays text', () => {
 		expect(formatValue('opens', '12:30', undefined, o).kind).toBe('text');
 	});
-	it('a duration hint reads text durations too', () => {
+	it('a duration option reads text durations too', () => {
 		expect(
 			formatValue('x', '01:30:00', undefined, o, { format: 'duration' }).text
 		).toBe('1.5 h');

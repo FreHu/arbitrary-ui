@@ -1,14 +1,14 @@
 // Names the forms a schema's `oneOf` offers a value, for the reader (variants.ts in core finds them).
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import type { Branch } from '@arbitrary-ui/core/infer/variants';
-import { hintAt, type RenderSettings } from './context';
+import { optionsAt, type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
 
 /**
  * Names each branch by what says most about it: its title; the value its tag field holds there
- * (`type: "card"`, named as hints name that field's values); the definition it refers to
+ * (`type: "card"`, named as options name that field's values); the definition it refers to
  * (`BankTransfer`); a field no other branch has; else its position.
  */
 export function branchNames(
@@ -17,12 +17,12 @@ export function branchNames(
 	branches: Branch[]
 ): string[] {
 	const label = (key: string) =>
-		keyLabel(key, s.format, hintAt(s, [...path, key])?.label);
+		keyLabel(key, s.format, optionsAt(s, [...path, key])?.label);
 	return branches.map((b, i) => {
 		if (b.title) return b.title;
 		if (b.tag)
 			return (
-				hintAt(s, [...path, b.tag.key])?.values?.[b.tag.value]
+				optionsAt(s, [...path, b.tag.key])?.values?.[b.tag.value]
 				?? keyLabel(b.tag.value, s.format)
 			);
 		if (b.ref) return keyLabel(b.ref, s.format);

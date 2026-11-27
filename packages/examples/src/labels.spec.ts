@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelsFor, parseAllLanguages } from '@arbitrary-ui/core/infer/hints';
+import { labelsFor, parseAllLanguages } from '@arbitrary-ui/core/infer/aui';
 import { humanizeKey } from '@arbitrary-ui/core/infer/keys';
 import { examples, loadExample } from './index';
 

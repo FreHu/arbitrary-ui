@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import numbers from '@arbitrary-ui/examples/blocks/values-that-read-themselves/numbers.json';
-import numbersHints from '@arbitrary-ui/examples/blocks/values-that-read-themselves/numbers.hints.json?raw';
-import { hintsOf, show } from './table-testing';
+import numbersOptions from '@arbitrary-ui/examples/blocks/values-that-read-themselves/numbers.hints.json?raw';
+import { auiOf, show } from './table-testing';
 
 /** Lists each cell's color layer in a column, by row, in whichever table has that heading. */
 function layers(column: string): string[] {
@@ -31,7 +31,7 @@ describe('a color scale’s range', () => {
 			(td as HTMLElement).style.getPropertyValue('--t')
 		);
 
-	it('runs over the hint’s range, a value past it held at the end', async () => {
+	it('runs over the option’s range, a value past it held at the end', async () => {
 		await show(ratings, { rating: { scale: 'shade', range: [1, 5] } });
 		expect(ts()).toEqual(['0.7000', '0.9750', '1.0000']);
 		expect(layers('Rating')[0]).toContain('38.5%');
@@ -45,7 +45,7 @@ describe('a color scale’s range', () => {
 
 describe('color scales', () => {
 	it('profit diverges red below zero and blue above; visits get bars', async () => {
-		await show(numbers, hintsOf(numbersHints));
+		await show(numbers, auiOf(numbersOptions));
 		// Every cell, whole: the colors each side of zero, the bars, and their shares.
 		expect({
 			profit: layers('Profit'),

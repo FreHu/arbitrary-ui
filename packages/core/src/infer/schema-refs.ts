@@ -1,4 +1,4 @@
-// Resolves a schema's `$ref`s: the files they reach, and what each points to. No hints or translations,
+// Resolves a schema's `$ref`s: the files they reach, and what each points to. No options or translations,
 // so a worker that validates can import it without the UI along.
 import { setOwn } from './record';
 import {

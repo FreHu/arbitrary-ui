@@ -24,7 +24,7 @@ import {
 const doc = (value: unknown): ExportedDoc => ({
 	title: 'orders </title><b>',
 	value,
-	hints: { $: { title: '</script><script>alert(1)</script>' } },
+	auiOptions: { $: { title: '</script><script>alert(1)</script>' } },
 	format: { locale: 'en' },
 	theme: '',
 	css: '',
@@ -78,7 +78,7 @@ describe('exportHtml', () => {
 		expect(await readBack(plain)).toEqual(d);
 	});
 
-	it('carries no value a mask hint covers, anywhere in the page', async () => {
+	it('carries no value a mask option covers, anywhere in the page', async () => {
 		const secret = 'sk_live_51Hx9ZqA7b';
 		const html = await exportHtml(
 			{ js: '', css: '' },
@@ -87,7 +87,7 @@ describe('exportHtml', () => {
 					{ name: 'Ann', key: secret },
 					{ name: 'Bob', key: `${secret}2` }
 				]),
-				hints: { key: { mask: 'redact' } }
+				auiOptions: { key: { mask: 'redact' } }
 			}
 		);
 		expect(await docOf(html)).not.toContain('sk_live');
@@ -123,7 +123,7 @@ describe('exportHtml', () => {
 		}
 	});
 
-	it('takes its title from the heading hint, else the document’s name', () => {
+	it('takes its title from the heading option, else the document’s name', () => {
 		expect(pageTitle({ $: { heading: ' Q3 returns ' } }, 'orders')).toBe(
 			'Q3 returns'
 		);

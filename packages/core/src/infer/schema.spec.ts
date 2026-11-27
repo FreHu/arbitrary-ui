@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { resolveHint } from './hints';
+import { resolveOptions } from './aui';
 import { formatValue } from './values';
 import { schemaFiles } from './schema-refs';
-import { schemaHints, schemaHintsOf } from './schema';
+import { schemaOptions, schemaOptionsOf } from './schema';
 
 describe('references to other files', () => {
 	// orders.schema.json beside the data, its definitions split as generated schemas split them.
@@ -37,7 +37,7 @@ describe('references to other files', () => {
 
 	it('resolves a pointer inside another file against that file, not the schema', async () => {
 		const text = JSON.stringify(main);
-		const h = schemaHintsOf(text, await schemaFiles(text, read))!;
+		const h = schemaOptionsOf(text, await schemaFiles(text, read))!;
 		expect(h['$[].total']).toEqual({ label: 'Total', description: 'In euros' });
 		expect(h['$[].placed']).toEqual({ label: 'Placed', format: 'date' });
 		expect(h['$[].owner']).toEqual({ label: 'Owner' });
@@ -58,7 +58,7 @@ describe('references to other files', () => {
 			return Promise.resolve(undefined);
 		});
 		expect(asked).toEqual(['missing.json']);
-		const h = schemaHintsOf(text, reached)!;
+		const h = schemaOptionsOf(text, reached)!;
 		expect(h['$.a']).toEqual({ label: 'A' });
 		expect(h['$.c']).toEqual({ label: 'C' });
 	});
@@ -71,7 +71,7 @@ describe('references to other files', () => {
 		const text = '{ "$ref": "a.json" }';
 		const reached = await schemaFiles(text, (p) => Promise.resolve(loop[p]));
 		expect(Object.keys(reached).sort()).toEqual(['a.json', 'b.json']);
-		expect(schemaHintsOf(text, reached)!['$.b']).toEqual({ label: 'B' });
+		expect(schemaOptionsOf(text, reached)!['$.b']).toEqual({ label: 'B' });
 	});
 });
 
@@ -111,18 +111,20 @@ const orders = {
 	}
 };
 
-describe('schemaHintsOf', () => {
+describe('schemaOptionsOf', () => {
 	it('reads a schema file, and gives nothing for blank or broken text', () => {
-		expect(schemaHintsOf(JSON.stringify(orders))).toEqual(schemaHints(orders));
-		expect(schemaHintsOf(undefined)).toBeUndefined();
-		expect(schemaHintsOf('  \n')).toBeUndefined();
-		expect(schemaHintsOf('{"properties": ')).toBeUndefined();
+		expect(schemaOptionsOf(JSON.stringify(orders))).toEqual(
+			schemaOptions(orders)
+		);
+		expect(schemaOptionsOf(undefined)).toBeUndefined();
+		expect(schemaOptionsOf('  \n')).toBeUndefined();
+		expect(schemaOptionsOf('{"properties": ')).toBeUndefined();
 	});
 });
 
 describe('what a schema fixes about a value', () => {
 	const of = (field: Record<string, unknown>) =>
-		schemaHints({ properties: { f: field } })['$.f'];
+		schemaOptions({ properties: { f: field } })['$.f'];
 
 	it('decimals: none for an integer, as many as multipleOf has', () => {
 		expect(of({ type: 'integer' })).toEqual({ decimals: 0 });
@@ -180,19 +182,21 @@ describe('what a schema fixes about a value', () => {
 	});
 
 	it('an integer stays what its values are: an epoch time still reads as a date', () => {
-		const hint = of({ type: 'integer' });
+		const fieldOptions = of({ type: 'integer' });
 		const parent = { createdAt: 1700000000 };
-		expect(formatValue('createdAt', 1700000000, parent, {}, hint).kind).toBe(
-			'date'
+		expect(
+			formatValue('createdAt', 1700000000, parent, {}, fieldOptions).kind
+		).toBe('date');
+		expect(formatValue('items', 3.0, { items: 3 }, {}, fieldOptions).text).toBe(
+			'3'
 		);
-		expect(formatValue('items', 3.0, { items: 3 }, {}, hint).text).toBe('3');
 	});
 });
 
-describe('schemaHints', () => {
-	const hints = schemaHints(orders);
+describe('schemaOptions', () => {
+	const auiOptions = schemaOptions(orders);
 	const at = (...path: (string | number)[]) =>
-		resolveHint(hints, ['*', ...path]);
+		resolveOptions(auiOptions, ['*', ...path]);
 
 	it('titles name fields, descriptions explain them', () => {
 		expect(at('id')).toEqual({ label: 'Order ID' });
@@ -212,8 +216,8 @@ describe('schemaHints', () => {
 		expect(at('customer')).toEqual({ label: 'Customer' });
 		expect(at('customer', 'email')).toEqual({ format: 'email' });
 	});
-	it('orders a table’s columns by its properties, without keys a hint path can’t name', () => {
-		expect(hints['$'].order).toEqual([
+	it('orders a table’s columns by its properties, without keys an option path can’t name', () => {
+		expect(auiOptions['$'].order).toEqual([
 			'id',
 			'status',
 			'placedAt',
@@ -224,7 +228,7 @@ describe('schemaHints', () => {
 		]);
 	});
 	it('reads the fields of each form a oneOf allows, without naming the value by a form’s title', () => {
-		const h = schemaHints({
+		const h = schemaOptions({
 			properties: {
 				method: {
 					title: 'Payment method',
@@ -246,7 +250,7 @@ describe('schemaHints', () => {
 		expect(h['$.method.iban']).toEqual({ label: 'IBAN' });
 	});
 	it('a field the forms describe differently takes what they agree on, not one form’s word for it', () => {
-		const h = schemaHints({
+		const h = schemaOptions({
 			oneOf: [
 				{
 					properties: {
@@ -278,7 +282,7 @@ describe('schemaHints', () => {
 				}
 			}
 		};
-		const h = schemaHints(tree);
+		const h = schemaOptions(tree);
 		expect(h['$.name']).toEqual({ label: 'Name' });
 		expect(Object.keys(h).length).toBeLessThan(20);
 	});

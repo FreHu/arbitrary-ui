@@ -5,12 +5,12 @@ import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import large from '@arbitrary-ui/examples/tables/large-table.json';
 import overTimeCsv from '@arbitrary-ui/examples/blocks/charts/by-quarter.csv?raw';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import {
 	bodyRows,
 	heading,
-	hintsOf,
+	auiOf,
 	rightClick,
 	show,
 	showReporting,
@@ -36,7 +36,7 @@ async function chooseColumn(name: string) {
 	await page.getByRole('menuitemcheckbox', { name, exact: true }).click();
 }
 
-describe('the view as edits to the hints', () => {
+describe('the view as edits to the options', () => {
 	it('a sort and a filter clicked are written on the table and the column', async () => {
 		const edits = await showReporting(orders);
 		expect(edits()).toEqual([]);
@@ -56,7 +56,7 @@ describe('the view as edits to the hints', () => {
 		]);
 	});
 
-	it('a markdown file’s block is written by the name on its fence, and its named hints apply', async () => {
+	it('a markdown file’s block is written by the name on its fence, and its named options apply', async () => {
 		const md = parseMarkdown(
 			[
 				'Intro.',
@@ -85,13 +85,13 @@ describe('the view as edits to the hints', () => {
 	});
 
 	it('a column hidden or shown is written as far as it differs from the rare-column rule', async () => {
-		// 60 rows, one with a note: rare, so hidden without a word from the hints.
+		// 60 rows, one with a note: rare, so hidden without a word from the options.
 		const rows = Array.from({ length: 60 }, (_, i) => ({
 			id: i,
 			city: 'Brno',
 			...(i === 0 && { note: 'fragile' })
 		}));
-		let edits: HintEdit[] = [];
+		let edits: AuiEdit[] = [];
 		await show(rows, {}, undefined, { onviewedits: (e) => (edits = e) });
 		await chooseColumn('City');
 		await chooseColumn('Note');
@@ -122,12 +122,12 @@ describe('the view as edits to the hints', () => {
 			]);
 	});
 
-	/** Shows the dates example, reporting its edits grouped by date by the hints. */
+	/** Shows the dates example, reporting its edits grouped by date by the options. */
 	async function showDates(period?: string) {
-		let edits: HintEdit[] = [];
+		let edits: AuiEdit[] = [];
 		await show(
 			overTime,
-			hintsOf(JSON.stringify({ $: { groupBy: 'date', period } })),
+			auiOf(JSON.stringify({ $: { groupBy: 'date', period } })),
 			undefined,
 			{ onviewedits: (e) => (edits = e) }
 		);
@@ -150,7 +150,7 @@ describe('the view as edits to the hints', () => {
 		]);
 	});
 
-	it('a hinted period is taken off once the table is grouped by another column', async () => {
+	it('a period the options set is taken off once the table is grouped by another column', async () => {
 		const edits = await showDates('quarter');
 		await expect.element(byPeriod()).toHaveValue('quarter');
 		expect(edits()).toEqual([]);
@@ -196,7 +196,7 @@ describe('the view as edits to the hints', () => {
 	});
 
 	it('a table opened in a row is written for every row’s, as they share one layout', async () => {
-		let edits: HintEdit[] = [];
+		let edits: AuiEdit[] = [];
 		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
 		// An order with several line items, which show as a table (one shows as an object).
 		const at = nested.findIndex((o) => o.lineItems.length > 1);
@@ -222,7 +222,7 @@ describe('the view as edits to the hints', () => {
 	});
 
 	it('a field pulled up and a width dragged to are written too', async () => {
-		let edits: HintEdit[] = [];
+		let edits: AuiEdit[] = [];
 		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
 		const th = heading('Customer');
 		rightClick(th);
@@ -257,8 +257,8 @@ describe('the view as edits to the hints', () => {
 			]);
 	});
 
-	it('a page size picked is written; the default is no hint', async () => {
-		let edits: HintEdit[] = [];
+	it('a page size picked is written; the default is no option', async () => {
+		let edits: AuiEdit[] = [];
 		await show(large, {}, undefined, { onviewedits: (e) => (edits = e) });
 		await userEvent.selectOptions(
 			document.querySelector<HTMLSelectElement>('select')!,
@@ -280,13 +280,13 @@ describe('the view as edits to the hints', () => {
 		await expect.poll(() => edits).toEqual([]);
 	});
 
-	it('what the hints already say is no edit; turning a hinted option off takes it off its key', async () => {
+	it('what the options already say is no edit; turning an option off takes it off its key', async () => {
 		const edits = await showReporting(
 			orders,
 			'{ "$": { "sort": "items" }, "city": { "filter": ["Vienna"] } }'
 		);
 		expect(edits()).toEqual([]);
-		// Ascending, the hinted sort: one click makes it descending.
+		// Ascending, the sort the options set: one click makes it descending.
 		await userEvent.click(heading('Items').querySelector('button')!);
 		await page
 			.getByRole('button', {

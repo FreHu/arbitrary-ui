@@ -5,7 +5,7 @@ import {
 	looksDelimited,
 	parseDelimited,
 	readsAsProse,
-	tableHints,
+	tableOptions,
 	typedRows
 } from './csv';
 
@@ -264,16 +264,16 @@ describe('headings', () => {
 			expect(readsAsProse(h), h).toBe(false);
 	});
 
-	it('hints a table’s rows with the headings written for readers and the decimals written', () => {
+	it('options a table’s rows with the headings written for readers and the decimals written', () => {
 		const read = parseDelimited(
 			'Value (CZK),unit_price,Date,,note\n1004.40,2.5,2024-01-01,1,x\n148.00,3.25,2024-01-02,2,y\n'
 		);
-		expect(tableHints([], read, readsAsProse)).toEqual({
+		expect(tableOptions([], read, readsAsProse)).toEqual({
 			'$[]["Value (CZK)"]': { label: 'Value (CZK)', sourceDecimals: 2 }
 		});
 		// Every heading a markdown table writes is for readers; one a key would read the same
 		// needs no label, nor one no one wrote.
-		expect(tableHints(['blocks', 1, 'rows'], read, () => true)).toEqual({
+		expect(tableOptions(['blocks', 1, 'rows'], read, () => true)).toEqual({
 			'$.blocks[1].rows[]["Value (CZK)"]': {
 				label: 'Value (CZK)',
 				sourceDecimals: 2

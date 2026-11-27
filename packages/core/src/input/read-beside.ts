@@ -19,7 +19,7 @@ export interface FolderReader {
 }
 
 export interface Beside {
-	hints?: string;
+	auiOptions?: string;
 	css?: string;
 	schema?: string;
 	/** Holds where the schema was read, by path from the data's folder. */
@@ -53,7 +53,7 @@ export async function readBeside(
 ): Promise<Beside> {
 	const names = sidecarNames(dataName);
 	const named = localSchemaPath(dataText);
-	const [hints, css, ownLabels, [schemaPath, schema], labels] =
+	const [auiOptions, css, ownLabels, [schemaPath, schema], labels] =
 		await Promise.all([
 			folder.read(names.hints),
 			folder.read(names.css),
@@ -73,7 +73,7 @@ export async function readBeside(
 		return text;
 	});
 	return {
-		hints,
+		auiOptions,
 		css,
 		schema,
 		schemaPath,

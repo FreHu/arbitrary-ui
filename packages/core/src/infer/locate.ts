@@ -5,7 +5,7 @@ import { parseLog } from './logs';
 import { markdownLayout } from './markdown';
 import { memoLong } from './memo';
 import { yamlKeyName } from './yaml-keys';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { locateXml, xmlPathAt } from './xml';
 
 /** Holds offsets into the document's text, end exclusive. */

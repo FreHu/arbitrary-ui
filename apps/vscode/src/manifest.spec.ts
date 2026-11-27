@@ -337,7 +337,7 @@ describe('build output', () => {
 		);
 	});
 
-	it('holds the hints schema *.hints.json files are checked against', () => {
+	it('holds the options schema *.hints.json files are checked against', () => {
 		const emitted = /fileName: '([^']+\.schema\.json)'/.exec(hostBuild)?.[1];
 		expect(manifest.contributes.jsonValidation).toEqual([
 			{ fileMatch: '*.hints.json', url: `./build/${emitted}` }

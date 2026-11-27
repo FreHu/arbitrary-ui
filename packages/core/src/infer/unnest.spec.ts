@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EACH, type Path } from './hints';
+import { EACH, type Path } from './aui';
 import { objectsUnder, placeOfCell, unnestPattern } from './unnest';
 
 const rows = (
@@ -131,7 +131,7 @@ describe('objectsUnder', () => {
 		expect(found[1]).toBe(orders[1]);
 	});
 
-	it('names a parent without a title by its first short text, or the field its title hint names', () => {
+	it('names a parent without a title by its first short text, or the field its title option names', () => {
 		const commits = [
 			{
 				sha: '5326299',

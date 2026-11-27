@@ -66,7 +66,7 @@ describe('addressQuery', () => {
 		stacked: true
 	};
 
-	it('names the value jumped to as hints write a path, and reads it back', () => {
+	it('names the value jumped to as options write a path, and reads it back', () => {
 		const query = addressQuery('', {
 			...layout,
 			example: 'orders',

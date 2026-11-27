@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * Says what the hints, the labels file being edited and the other files beside the data say wrong,
+	 * Says what the options, the labels file being edited and the other files beside the data say wrong,
 	 * the first few of each.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -11,11 +11,11 @@
 	const FIRST = 5;
 
 	let {
-		hintErrors,
+		auiErrors,
 		labels,
 		problems
 	}: {
-		hintErrors: readonly string[];
+		auiErrors: readonly string[];
 		/** Holds the edited labels file's errors, and its language unless it is the data's own. */
 		labels: { errors: readonly string[]; lang?: string };
 		/** Lists what the other files beside the data say wrong, by file. */
@@ -23,16 +23,16 @@
 	} = $props();
 </script>
 
-{#if hintErrors.length}
+{#if auiErrors.length}
 	<Banner
 		tone="warn"
 		mono
 	>
-		{#each hintErrors.slice(0, FIRST) as e, i (i)}<div>
-				{t('app.hintsError', { error: e })}
+		{#each auiErrors.slice(0, FIRST) as e, i (i)}<div>
+				{t('app.auiError', { error: e })}
 			</div>{/each}
-		{#if hintErrors.length > FIRST}<div>
-				{t('app.moreErrors', { count: hintErrors.length - FIRST })}
+		{#if auiErrors.length > FIRST}<div>
+				{t('app.moreErrors', { count: auiErrors.length - FIRST })}
 			</div>{/if}
 	</Banner>
 {/if}

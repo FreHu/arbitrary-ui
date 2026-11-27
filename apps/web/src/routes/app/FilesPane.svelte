@@ -5,8 +5,8 @@
 	 * over it. A file opened from it becomes the document, in the preview; the folder stays here.
 	 * What the reader changes in its table (a sort, a group) is kept for that folder in this browser.
 	 */
-	import { parseHints } from '@arbitrary-ui/core/infer/hints';
-	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import { parseAui } from '@arbitrary-ui/core/infer/aui';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
@@ -41,10 +41,10 @@
 
 	const listing = $derived(folders.listing);
 	const onShow = $derived(folders.onShow);
-	const hints = $derived(parseHints(listing?.hints ?? '{}').hints);
+	const auiOptions = $derived(parseAui(listing?.auiOptions ?? '{}').auiOptions);
 
 	/** Holds what the reader changed in the table, kept once they stop for a moment. */
-	let edits = $state.raw<HintEdit[]>([]);
+	let edits = $state.raw<AuiEdit[]>([]);
 	$effect(() => {
 		const now = edits;
 		if (!now.length) return;
@@ -83,7 +83,7 @@
 		<Preview
 			value={listing.rows}
 			maximizable={false}
-			{hints}
+			{auiOptions}
 			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}
 			tableTools={onShow.id === HOME_FOLDER ? undefined : folderTools}
 			onviewedits={(e) => (edits = e)}

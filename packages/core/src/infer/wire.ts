@@ -6,7 +6,7 @@ import {
 	parseDelimited,
 	readsAsDelimitedFile,
 	readsAsProse,
-	tableHints,
+	tableOptions,
 	type CsvProblems,
 	type ReadOptions
 } from './csv';
@@ -14,7 +14,7 @@ import { isPlainObject } from './guards';
 import { clefEvents, parseLog, pinoLevels, type LogFormat } from './logs';
 import { readYaml, yamlComments } from './yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
-import { rootPattern, type Hints } from './hints';
+import { rootPattern, type AuiOptions } from './aui';
 import { parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
@@ -35,11 +35,11 @@ export interface Parsed {
 	/** Marks text read as YAML. */
 	yaml?: boolean;
 	/**
-	 * Holds the hints the text states itself, under the schema's and the reader's: a YAML or XML file's
+	 * Holds the options the text states itself, under the schema's and the reader's: a YAML or XML file's
 	 * comments as descriptions of the keys they sit above (see yamlComments); a CSV's or markdown
-	 * table's headings and decimals as written (tableHints).
+	 * table's headings and decimals as written (tableOptions).
 	 */
-	comments?: Hints;
+	comments?: AuiOptions;
 	/** Marks text read as CSV or TSV, split by this. */
 	csv?: string;
 	/** Marks text read as a log, in this format. */
@@ -210,7 +210,7 @@ function readYamlFile(text: string): Parsed {
 	const { value, duplicates } = readYaml(text);
 	if (typeof value !== 'object' || value === null) return asText(text);
 	return noting(
-		withHints(
+		withOptions(
 			{ value, yaml: true },
 			text.includes('#') ? yamlComments(text) : {}
 		),
@@ -224,30 +224,33 @@ function readYamlFile(text: string): Parsed {
  */
 function readMarkdown(text: string, options: ReadOptions): Parsed {
 	const doc = parseMarkdown(text, options);
-	const hints = doc.blocks.map((b, i) => {
+	const auiOptions = doc.blocks.map((b, i) => {
 		if (b.kind === 'table')
-			return tableHints(['blocks', i, 'rows'], b, () => true);
-		// A block of data states its hints as its file would; they move under the block.
+			return tableOptions(['blocks', i, 'rows'], b, () => true);
+		// A block of data states its options as its file would; they move under the block.
 		if (b.kind === 'data' && b.comments) {
 			const under = ['blocks', i, 'value'];
-			const out: Hints = {};
-			for (const [pattern, hint] of Object.entries(b.comments))
+			const out: AuiOptions = {};
+			for (const [pattern, fieldOptions] of Object.entries(b.comments))
 				for (const p of rootPattern(pattern, under, () => b.value))
-					out[p] = hint;
+					out[p] = fieldOptions;
 			return out;
 		}
 		return {};
 	});
-	return withHints({ value: doc, markdown: true }, Object.assign({}, ...hints));
+	return withOptions(
+		{ value: doc, markdown: true },
+		Object.assign({}, ...auiOptions)
+	);
 }
 
-/** Adds to `r` the hints its text states, when it states any. */
-const withHints = (r: Parsed, hints: Hints): Parsed =>
-	Object.keys(hints).length ? { ...r, comments: hints } : r;
+/** Adds to `r` the options its text states, when it states any. */
+const withOptions = (r: Parsed, auiOptions: AuiOptions): Parsed =>
+	Object.keys(auiOptions).length ? { ...r, comments: auiOptions } : r;
 
 function readXml(text: string): Parsed {
 	const { value, comments } = parseXml(text);
-	return withHints({ value, xml: true }, comments);
+	return withOptions({ value, xml: true }, comments);
 }
 
 /**
@@ -330,20 +333,20 @@ function json(text: string): Parsed {
 }
 
 /**
- * Reads CSV or TSV text: its rows, with the hints its header and decimals state and what is out of
+ * Reads CSV or TSV text: its rows, with the options its header and decimals state and what is out of
  * place. Details written before the table (a bank statement's account and balances) make it a record
  * of them, the rows under one field of it.
  */
 function readDelimited(text: string, options: ReadOptions): Parsed {
 	const read = parseDelimited(text, options);
 	const { details, table } = read;
-	return withHints(
+	return withOptions(
 		{
 			value: details && table ? { ...details, [table]: read.rows } : read.rows,
 			csv: read.delimiter,
 			...(read.problems ? { csvProblems: read.problems } : {})
 		},
-		tableHints(table ? [table] : [], read, readsAsProse)
+		tableOptions(table ? [table] : [], read, readsAsProse)
 	);
 }
 

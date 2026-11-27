@@ -2,7 +2,7 @@
 	import { tooltip } from './tooltip';
 	import IconArrowRight from '~icons/lucide/arrow-right';
 	import IconChevronRight from '~icons/lucide/chevron-right';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { idLabel, resolveRef } from '@arbitrary-ui/core/infer/refs';
 	import { summarize } from '@arbitrary-ui/core/infer/shape';
 	import { settings } from './context';

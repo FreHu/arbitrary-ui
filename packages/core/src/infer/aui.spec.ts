@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
-import { hintsSchema } from './hints-schema';
+import { auiSchema } from './aui-schema';
 import {
 	EACH,
 	patternPath,
@@ -9,34 +9,34 @@ import {
 	labelsFor,
 	sharedLabels,
 	parseAllLanguages,
-	parseHints,
+	parseAui,
 	parseLabels,
 	parsePattern,
 	pathPattern,
 	pageSizeOf,
-	resolveHint,
-	sameHints,
+	resolveOptions,
+	sameAui,
 	withLabels
-} from './hints';
+} from './aui';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './testing';
 import { formatValue } from './values';
 
-describe('sameHints', () => {
+describe('sameAui', () => {
 	it('reads the texts: nothing and an empty object, keys in another order, spacing', () => {
-		expect(sameHints('', '{\n}\n')).toBe(true);
+		expect(sameAui('', '{\n}\n')).toBe(true);
 		expect(
-			sameHints(
+			sameAui(
 				'{ "$.orders": { "pageSize": 50, "sort": "amount" } }',
 				'{"$.orders":{"sort":"amount","pageSize":50}}'
 			)
 		).toBe(true);
-		expect(sameHints('', '{ "$.orders": { "pageSize": 50 } }')).toBe(false);
+		expect(sameAui('', '{ "$.orders": { "pageSize": 50 } }')).toBe(false);
 	});
 
 	it('takes text that doesn’t read as the same only as itself', () => {
-		expect(sameHints('{', '{')).toBe(true);
-		expect(sameHints('{', '')).toBe(false);
+		expect(sameAui('{', '{')).toBe(true);
+		expect(sameAui('{', '')).toBe(false);
 	});
 });
 
@@ -77,7 +77,7 @@ describe('parsePattern', () => {
 			expect(parsePattern(pattern)).toEqual(path.map(String));
 			// Numbers stay numbers, a key of digits a key.
 			expect(patternPath(pattern)).toEqual(path);
-			expect(resolveHint({ [pattern]: { label: 'L' } }, path)).toEqual({
+			expect(resolveOptions({ [pattern]: { label: 'L' } }, path)).toEqual({
 				label: 'L'
 			});
 		}
@@ -87,43 +87,47 @@ describe('parsePattern', () => {
 	});
 });
 
-describe('resolveHint', () => {
-	const hints = {
+describe('resolveOptions', () => {
+	const auiOptions = {
 		amount: { format: 'money' as const, decimals: 2 },
 		'orders[].amount': { currency: 'EUR' },
 		'orders[0].amount': { label: 'First' },
 		'$.amount': { hidden: true }
 	};
 	it('name rule applies at any depth', () => {
-		expect(resolveHint(hints, ['x', 'y', 'amount'])).toEqual({
+		expect(resolveOptions(auiOptions, ['x', 'y', 'amount'])).toEqual({
 			format: 'money',
 			decimals: 2
 		});
 	});
 	it('path rules merge over name rules, most specific last', () => {
-		expect(resolveHint(hints, ['orders', 3, 'amount'])).toEqual({
+		expect(resolveOptions(auiOptions, ['orders', 3, 'amount'])).toEqual({
 			format: 'money',
 			decimals: 2,
 			currency: 'EUR'
 		});
-		expect(resolveHint(hints, ['orders', 0, 'amount'])?.label).toBe('First');
+		expect(resolveOptions(auiOptions, ['orders', 0, 'amount'])?.label).toBe(
+			'First'
+		);
 	});
 	it('root-anchored path does not leak into nested fields', () => {
-		expect(resolveHint(hints, ['amount'])?.hidden).toBe(true);
-		expect(resolveHint(hints, ['orders', 1, 'amount'])?.hidden).toBeUndefined();
+		expect(resolveOptions(auiOptions, ['amount'])?.hidden).toBe(true);
+		expect(
+			resolveOptions(auiOptions, ['orders', 1, 'amount'])?.hidden
+		).toBeUndefined();
 	});
 	it('column lookups match wildcards only, never a specific index', () => {
-		const h = resolveHint(hints, ['orders', EACH, 'amount']);
+		const h = resolveOptions(auiOptions, ['orders', EACH, 'amount']);
 		expect(h?.currency).toBe('EUR');
 		expect(h?.label).toBeUndefined();
 	});
 	it('no match', () => {
-		expect(resolveHint(hints, ['other'])).toBeUndefined();
-		expect(resolveHint(undefined, ['amount'])).toBeUndefined();
+		expect(resolveOptions(auiOptions, ['other'])).toBeUndefined();
+		expect(resolveOptions(undefined, ['amount'])).toBeUndefined();
 	});
 });
 
-describe('formatValue with hints', () => {
+describe('formatValue with options', () => {
 	it('format overrides the guess', () => {
 		expect(
 			formatValue('id', 1234567, undefined, EN_UTC, { format: 'number' }).text
@@ -165,41 +169,41 @@ describe('formatValue with hints', () => {
 		).toBe('text');
 	});
 	it('sourceZone takes a zone the browser knows', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"sourceZone": "Europe/Prague"}, "b": {"sourceZone": "Mars/Olympus"}}'
 		);
-		expect(hints.a?.sourceZone).toBe('Europe/Prague');
-		expect(hints.b?.sourceZone).toBeUndefined();
+		expect(auiOptions.a?.sourceZone).toBe('Europe/Prague');
+		expect(auiOptions.b?.sourceZone).toBeUndefined();
 		expect(errors).toHaveLength(1);
 	});
-	it('pageSize takes 1 to 1000, in the schema as in parseHints', () => {
-		const { hints, errors } = parseHints(
+	it('pageSize takes 1 to 1000, in the schema as in parseAui', () => {
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"pageSize": 1}, "b": {"pageSize": 1000}, "c": {"pageSize": 0}, "d": {"pageSize": 1001}}'
 		);
-		expect([hints.a?.pageSize, hints.b?.pageSize]).toEqual([1, 1000]);
-		expect([hints.c?.pageSize, hints.d?.pageSize]).toEqual([
+		expect([auiOptions.a?.pageSize, auiOptions.b?.pageSize]).toEqual([1, 1000]);
+		expect([auiOptions.c?.pageSize, auiOptions.d?.pageSize]).toEqual([
 			undefined,
 			undefined
 		]);
 		expect(errors).toHaveLength(2);
 		const schema = (
-			hintsSchema().additionalProperties.properties as Record<
+			auiSchema().additionalProperties.properties as Record<
 				string,
 				{ minimum?: number; maximum?: number }
 			>
 		).pageSize;
 		expect([schema.minimum, schema.maximum]).toEqual([1, 1000]);
-		// Hints a host hands over unparsed: held to the range.
+		// Options a host hands over unparsed: held to the range.
 		expect([0, 5000, 2.5].map((n) => pageSizeOf({ pageSize: n }))).toEqual([
 			1, 1000, 2
 		]);
 	});
 	it('takes every option the schema offers', () => {
-		const unknown = (hint: string) =>
-			t('hints.errorUnknownHint', { pattern: 'x', hint });
-		const offered = Object.keys(hintsSchema().additionalProperties.properties);
+		const unknown = (option: string) =>
+			t('aui.errorUnknownOption', { pattern: 'x', option });
+		const offered = Object.keys(auiSchema().additionalProperties.properties);
 		// A value no option takes: each may be refused as a bad value, never as unknown.
-		const { errors } = parseHints(
+		const { errors } = parseAui(
 			JSON.stringify({
 				x: Object.fromEntries([...offered, 'bogus'].map((k) => [k, {}]))
 			})
@@ -208,19 +212,17 @@ describe('formatValue with hints', () => {
 		for (const k of offered) expect(errors, k).not.toContain(unknown(k));
 	});
 	it('a range is two numbers, low to high', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"range": [1, 5]}, "b": {"range": [5, 1]}, "c": {"range": [1]}, "d": {"range": [0, "9"]}}'
 		);
-		expect(hints.a?.range).toEqual([1, 5]);
-		expect([hints.b, hints.c, hints.d].map((h) => h?.range)).toEqual([
-			undefined,
-			undefined,
-			undefined
-		]);
+		expect(auiOptions.a?.range).toEqual([1, 5]);
+		expect(
+			[auiOptions.b, auiOptions.c, auiOptions.d].map((h) => h?.range)
+		).toEqual([undefined, undefined, undefined]);
 		expect(errors).toHaveLength(3);
 	});
 	it('a link template names {value} in an http(s) URL', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			JSON.stringify({
 				a: { linkTemplate: 'https://example.com/{value}' },
 				b: { linkTemplate: 'https://example.com/no-token' },
@@ -230,40 +232,51 @@ describe('formatValue with hints', () => {
 				f: { linkTemplate: '{value}://example.com' }
 			})
 		);
-		expect(hints.a?.linkTemplate).toBe('https://example.com/{value}');
+		expect(auiOptions.a?.linkTemplate).toBe('https://example.com/{value}');
 		expect(
-			[hints.b, hints.c, hints.d, hints.e, hints.f].map((h) => h?.linkTemplate)
+			[
+				auiOptions.b,
+				auiOptions.c,
+				auiOptions.d,
+				auiOptions.e,
+				auiOptions.f
+			].map((h) => h?.linkTemplate)
 		).toEqual([undefined, undefined, undefined, undefined, undefined]);
 		expect(errors).toHaveLength(5);
 	});
 	it('a sourceUnit is one the number formatter knows, bp included', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"sourceUnit": "bp"}, "b": {"sourceUnit": "Mbps"}, "c": {"sourceUnit": "bit"}}'
 		);
-		expect([hints.a?.sourceUnit, hints.b?.sourceUnit]).toEqual(['bp', 'Mbps']);
-		expect(hints.c?.sourceUnit).toBeUndefined();
+		expect([auiOptions.a?.sourceUnit, auiOptions.b?.sourceUnit]).toEqual([
+			'bp',
+			'Mbps'
+		]);
+		expect(auiOptions.c?.sourceUnit).toBeUndefined();
 		expect(errors).toHaveLength(1);
 	});
 	it('a multiplier is a finite number that isn’t zero', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"multiplier": 10000}, "b": {"multiplier": 0}, "c": {"multiplier": "x"}, "d": {"multiplier": 0.01}}'
 		);
-		expect([hints.a?.multiplier, hints.d?.multiplier]).toEqual([10000, 0.01]);
-		expect([hints.b, hints.c].map((h) => h?.multiplier)).toEqual([
+		expect([auiOptions.a?.multiplier, auiOptions.d?.multiplier]).toEqual([
+			10000, 0.01
+		]);
+		expect([auiOptions.b, auiOptions.c].map((h) => h?.multiplier)).toEqual([
 			undefined,
 			undefined
 		]);
 		expect(errors).toHaveLength(2);
 	});
 	it('decimals stop at the 100 a number format takes', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"decimals": 100}, "b": {"decimals": 101}}'
 		);
-		expect(hints.a?.decimals).toBe(100);
-		expect(hints.b?.decimals).toBeUndefined();
+		expect(auiOptions.a?.decimals).toBe(100);
+		expect(auiOptions.b?.decimals).toBeUndefined();
 		expect(errors).toHaveLength(1);
-		// Hints a host hands over unparsed: held to the range, not thrown on.
-		for (const hint of [
+		// Options a host hands over unparsed: held to the range, not thrown on.
+		for (const fieldOptions of [
 			{ decimals: 150 },
 			{ decimals: 150, format: 'number' as const },
 			{ decimals: 150, format: 'percent' as const },
@@ -271,8 +284,8 @@ describe('formatValue with hints', () => {
 			{ decimals: -3 }
 		])
 			expect(
-				formatValue('price', 1.25, undefined, EN_UTC, hint).text,
-				JSON.stringify(hint)
+				formatValue('price', 1.25, undefined, EN_UTC, fieldOptions).text,
+				JSON.stringify(fieldOptions)
 			).toMatch(/^\D*1/);
 		expect(
 			formatValue('weight', 1.5, undefined, EN_UTC, { decimals: 150 }).text
@@ -326,72 +339,72 @@ describe('shapeFor', () => {
 	});
 });
 
-describe('parseHints', () => {
-	it('keeps valid hints and reports bad ones', () => {
-		const { hints, errors } = parseHints(
+describe('parseAui', () => {
+	it('keeps valid options and reports bad ones', () => {
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"format": "money", "decimals": 1, "color": "red"}, "b": {"view": "grid"}, "c": 5}'
 		);
-		expect(hints.a).toEqual({ format: 'money', decimals: 1 });
-		expect(hints.b).toEqual({});
+		expect(auiOptions.a).toEqual({ format: 'money', decimals: 1 });
+		expect(auiOptions.b).toEqual({});
 		expect(errors).toHaveLength(3);
 	});
 	it('tones and fixed rates are objects; lists of them are rejected', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"s": {"tones": ["good"]}, "a": {"convert": {"to": "EUR", "rates": [1, 2]}}}'
 		);
-		expect(hints.s).toEqual({});
-		expect(hints.a?.convert).toBeUndefined();
+		expect(auiOptions.s).toEqual({});
+		expect(auiOptions.a?.convert).toBeUndefined();
 		expect(errors).toHaveLength(2);
 	});
 	it('a heading names the whole document, so it goes on "$" only', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"$": {"heading": "Q3 returns", "title": "name"}, "title": {"label": "Name"}, "orders": {"heading": "Orders"}}'
 		);
 		// Beside the title option, and a field called "title", without touching either.
-		expect(hints.$).toEqual({ heading: 'Q3 returns', title: 'name' });
-		expect(hints.title).toEqual({ label: 'Name' });
-		expect(hints.orders).toEqual({});
+		expect(auiOptions.$).toEqual({ heading: 'Q3 returns', title: 'name' });
+		expect(auiOptions.title).toEqual({ label: 'Name' });
+		expect(auiOptions.orders).toEqual({});
 		expect(errors).toEqual([
-			t('hints.errorRootOnly', { pattern: 'orders', hint: 'heading' })
+			t('aui.errorRootOnly', { pattern: 'orders', option: 'heading' })
 		]);
 	});
 	it('select takes a JSONPath query on "$" only, and says where one that isn’t goes wrong', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"$": {"select": " $.data.products "}, "orders": {"select": "$.orders"}}'
 		);
-		expect(hints.$).toEqual({ select: '$.data.products' });
+		expect(auiOptions.$).toEqual({ select: '$.data.products' });
 		expect(errors).toEqual([
-			t('hints.errorRootOnly', { pattern: 'orders', hint: 'select' })
+			t('aui.errorRootOnly', { pattern: 'orders', option: 'select' })
 		]);
-		expect(parseHints('{"$": {"select": "$.data["}}').errors).toEqual([
-			t('hints.errorSelect', { message: 'unexpected end of query', at: 8 })
+		expect(parseAui('{"$": {"select": "$.data["}}').errors).toEqual([
+			t('aui.errorSelect', { message: 'unexpected end of query', at: 8 })
 		]);
 	});
 	it('text styles as markdown names them, one or several, one heading level at most', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{"a": {"text": "h2"}, "b": {"text": ["h3", "bold", "italic"]}, "c": {"text": ["h1", "h2"]}, "d": {"text": "strike"}, "e": {"text": []}}'
 		);
-		expect(hints.a?.text).toEqual(['h2']);
-		expect(hints.b?.text).toEqual(['h3', 'bold', 'italic']);
-		expect(headingLevel(hints.b)).toBe(3);
+		expect(auiOptions.a?.text).toEqual(['h2']);
+		expect(auiOptions.b?.text).toEqual(['h3', 'bold', 'italic']);
+		expect(headingLevel(auiOptions.b)).toBe(3);
 		expect(headingLevel({ text: ['bold'] })).toBe(undefined);
-		expect([hints.c?.text, hints.d?.text, hints.e?.text]).toEqual([
-			undefined,
-			undefined,
-			undefined
-		]);
+		expect([
+			auiOptions.c?.text,
+			auiOptions.d?.text,
+			auiOptions.e?.text
+		]).toEqual([undefined, undefined, undefined]);
 		expect(errors).toHaveLength(3);
 	});
 	it('reports syntax errors and empty text is fine', () => {
-		expect(parseHints('{').errors).toHaveLength(1);
-		expect(parseHints('  ')).toEqual({ hints: {}, errors: [] });
-		expect(parseHints('[]').errors).toHaveLength(1);
+		expect(parseAui('{').errors).toHaveLength(1);
+		expect(parseAui('  ')).toEqual({ auiOptions: {}, errors: [] });
+		expect(parseAui('[]').errors).toHaveLength(1);
 	});
-	it('chart hints', () => {
-		const { hints, errors } = parseHints(
+	it('chart options', () => {
+		const { auiOptions, errors } = parseAui(
 			'{"$": {"groupBy": "region", "period": "week", "chart": "bars", "measure": "revenue", "split": "channel"}, "x": {"chart": "donut", "period": "fortnight"}}'
 		);
-		expect(hints.$).toEqual({
+		expect(auiOptions.$).toEqual({
 			groupBy: 'region',
 			period: 'week',
 			chart: 'bars',
@@ -400,7 +413,7 @@ describe('parseHints', () => {
 		});
 		expect(errors).toHaveLength(2);
 		const props = Object.keys(
-			(hintsSchema() as { additionalProperties: { properties: object } })
+			(auiSchema() as { additionalProperties: { properties: object } })
 				.additionalProperties.properties
 		);
 		expect(props).toEqual(
@@ -409,13 +422,13 @@ describe('parseHints', () => {
 	});
 });
 
-describe('add and width hints', () => {
+describe('add and width options', () => {
 	it('add names fields to pull up; width is whole pixels', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{ "$": { "add": ["customer.name"] }, "status": { "width": 120 } }'
 		);
 		expect(errors).toEqual([]);
-		expect(hints).toEqual({
+		expect(auiOptions).toEqual({
 			$: { add: ['customer.name'] },
 			status: { width: 120 }
 		});
@@ -424,20 +437,22 @@ describe('add and width hints', () => {
 			'{ "a": { "width": 12.5 } }',
 			'{ "a": { "add": "x" } }'
 		])
-			expect(parseHints(bad).errors, bad).toHaveLength(1);
+			expect(parseAui(bad).errors, bad).toHaveLength(1);
 	});
 });
 
-describe('sort and filter hints', () => {
-	const one = (hint: string, value: unknown) =>
-		parseHints(JSON.stringify({ x: { [hint]: value } }));
+describe('sort and filter options', () => {
+	const one = (fieldOptions: string, value: unknown) =>
+		parseAui(JSON.stringify({ x: { [fieldOptions]: value } }));
 
 	it('a sort names a column, ascending unless "desc"', () => {
-		expect(one('sort', 'amount').hints.x.sort).toEqual({
+		expect(one('sort', 'amount').auiOptions.x.sort).toEqual({
 			by: 'amount',
 			dir: 'asc'
 		});
-		expect(one('sort', { by: 'amount', dir: 'desc' }).hints.x.sort).toEqual({
+		expect(
+			one('sort', { by: 'amount', dir: 'desc' }).auiOptions.x.sort
+		).toEqual({
 			by: 'amount',
 			dir: 'desc'
 		});
@@ -468,7 +483,7 @@ describe('sort and filter hints', () => {
 			{ empty: ['null', 'emptyString'] }
 		])
 			expect(one('filter', good), JSON.stringify(good)).toEqual({
-				hints: { x: { filter: good } },
+				auiOptions: { x: { filter: good } },
 				errors: []
 			});
 		for (const bad of [
@@ -494,17 +509,17 @@ describe('sort and filter hints', () => {
 
 describe('values and labels files', () => {
 	it('a value reads as its name, the raw value on hover; tones still key on the raw value', () => {
-		const { hints, errors } = parseHints(
+		const { auiOptions, errors } = parseAui(
 			'{ "status": { "values": { "P": "Paid" }, "tones": { "P": "good" }, "format": "chip" } }'
 		);
 		expect(errors).toEqual([]);
-		const f = formatValue('status', 'P', undefined, EN_UTC, hints.status);
+		const f = formatValue('status', 'P', undefined, EN_UTC, auiOptions.status);
 		expect([f.text, f.title, f.tone]).toEqual(['Paid', 'P', 'good']);
 		expect(
-			formatValue('status', 'X', undefined, EN_UTC, hints.status).text
+			formatValue('status', 'X', undefined, EN_UTC, auiOptions.status).text
 		).toBe('X');
 	});
-	it('a labels file names fields and values, over the hints', () => {
+	it('a labels file names fields and values, over the options', () => {
 		const labels = parseLabels(`{
 			"amount": "Částka",
 			"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } },
@@ -513,7 +528,7 @@ describe('values and labels files', () => {
 		expect(labels.errors).toHaveLength(1);
 		const merged = withLabels(
 			{ status: { format: 'chip', values: { open: 'Open' } } },
-			labels.hints
+			labels.auiOptions
 		);
 		expect(merged).toEqual({
 			amount: { label: 'Částka' },
@@ -542,8 +557,8 @@ describe('labels in every language', () => {
 			}
 		});
 		expect(errors).toEqual([
-			t('hints.errorLabelsByLanguage', { pattern: 'bad' }),
-			t('hints.errorBadLabelIn', { pattern: 'worse', lang: 'cs' })
+			t('aui.errorLabelsByLanguage', { pattern: 'bad' }),
+			t('aui.errorBadLabelIn', { pattern: 'worse', lang: 'cs' })
 		]);
 	});
 	it('a folder’s are keyed by field name: a path among them is reported', () => {
@@ -553,7 +568,7 @@ describe('labels in every language', () => {
 		);
 		expect(byLanguage).toEqual({ en: { amount: { label: 'Amount' } } });
 		expect(errors).toEqual([
-			t('hints.errorLabelsFieldName', { pattern: '$.orders[].id' })
+			t('aui.errorLabelsFieldName', { pattern: '$.orders[].id' })
 		]);
 	});
 	it('the closest language wins, then the narrower file', () => {

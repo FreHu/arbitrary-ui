@@ -2,12 +2,12 @@
 // the file held is still there.
 import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from '@arbitrary-ui/core/infer/data-copy';
-import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { cols } from '@arbitrary-ui/core/infer/testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
 import arranged from './blocks/shaping-a-table/arranged.json?raw';
-import arrangedHints from './blocks/shaping-a-table/arranged.hints.json?raw';
+import arrangedOptions from './blocks/shaping-a-table/arranged.hints.json?raw';
 import { examples, loadExample } from './index';
 
 type Rec = Record<string, unknown>;
@@ -16,11 +16,13 @@ async function example(id: string) {
 	const e = examples().find((x) => x.id === id);
 	if (!e) throw new Error(`no example ${id}`);
 	const loaded = await loadExample(e);
-	const hints: Hints = loaded.hints ? parseHints(loaded.hints).hints : {};
+	const auiOptions: AuiOptions = loaded.auiOptions
+		? parseAui(loaded.auiOptions).auiOptions
+		: {};
 	return {
 		name: e.file!,
 		text: loaded.text,
-		hints
+		auiOptions
 	};
 }
 
@@ -38,9 +40,9 @@ function expectOriginalKept(before: Rec[], after: Rec[], fields: string[]) {
 describe('a copy with the added fields, of the examples', () => {
 	it("nested orders: the customer's name and the order's line total", async () => {
 		// Shaping a table's arranged orders, without its mask: a masked field is written masked.
-		const { $ } = JSON.parse(arrangedHints) as Hints;
-		const hints: Hints = { $ };
-		const copy = copyWithAddedFields(arranged, 'arranged.json', hints)!;
+		const { $ } = JSON.parse(arrangedOptions) as AuiOptions;
+		const auiOptions: AuiOptions = { $ };
+		const copy = copyWithAddedFields(arranged, 'arranged.json', auiOptions)!;
 		expect(copy.name).toBe('arranged.with-fields.json');
 		const text = arranged;
 		const before = JSON.parse(text) as Rec[];
@@ -65,10 +67,12 @@ describe('a copy with the added fields, of the examples', () => {
 	});
 
 	it('orders in several currencies: the amount converted to euros', async () => {
-		const { name, text, hints } = await example('orders-with-exchange-rates');
+		const { name, text, auiOptions } = await example(
+			'orders-with-exchange-rates'
+		);
 		const before = JSON.parse(text) as Rec[];
 		const after = JSON.parse(
-			copyWithAddedFields(text, name, hints)!.text
+			copyWithAddedFields(text, name, auiOptions)!.text
 		) as Rec[];
 		expectOriginalKept(before, after, ['amount_EUR']);
 		after.forEach((row) => {
@@ -112,7 +116,7 @@ describe('a copy with the added fields, of the examples', () => {
 		});
 	});
 
-	it('Kubernetes manifests without hints: the same documents, comments lost', async () => {
+	it('Kubernetes manifests without options: the same documents, comments lost', async () => {
 		const { name, text } = await example('kubernetes-manifests');
 		const copy = copyWithAddedFields(text, name, {})!;
 		expect(parseYaml(copy.text)).toEqual(parseYaml(text));

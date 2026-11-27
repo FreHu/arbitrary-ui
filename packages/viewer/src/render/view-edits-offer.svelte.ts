@@ -1,4 +1,4 @@
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { RenderSettings } from './context';
 
 /**
@@ -7,7 +7,7 @@ import type { RenderSettings } from './context';
  */
 export function offerViewEdits(
 	settings: Pick<RenderSettings, 'viewEdits'>,
-	edits: () => readonly HintEdit[]
+	edits: () => readonly AuiEdit[]
 ) {
 	const key = {};
 	$effect(() => {

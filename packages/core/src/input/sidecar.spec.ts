@@ -25,7 +25,7 @@ describe('files beside the data', () => {
 		expect(sidecarNames('api.v2.JSON').hints).toBe('api.v2.hints.json');
 		expect(sidecarNames('settings.jsonc').hints).toBe('settings.hints.json');
 	});
-	it('a hints file is not data', () => {
+	it('an aui file is not data', () => {
 		expect(isDataFile('orders.json')).toBe(true);
 		expect(isDataFile('settings.jsonc')).toBe(true);
 		expect(isDataFile('orders.cs.labels.json')).toBe(false);

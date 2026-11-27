@@ -1121,19 +1121,21 @@ describe('relay.js, with blocks picked on the page', () => {
 			at: 1,
 			count: 1
 		};
-		// Its lines as written: no format hint, which would join them into one.
+		// Its lines as written: no format option, which would join them into one.
 		expect(summarize({ ...base, picked: true })).toEqual({
 			value: prose,
 			rows: 0,
 			text: true
 		});
 		// From a code block or text box: as code, its spacing kept.
-		expect(summarize({ ...base, picked: true, code: true }).hints).toEqual({
-			$: { format: 'code' }
-		});
+		expect(summarize({ ...base, picked: true, code: true }).auiOptions).toEqual(
+			{
+				$: { format: 'code' }
+			}
+		);
 		expect(summarize({ ...base, id: 0, method: 'GET' })).toMatchObject({
 			value: prose,
-			hints: { $: { format: 'text' } }
+			auiOptions: { $: { format: 'text' } }
 		});
 		// Text that is data stays data, picked or not.
 		expect(

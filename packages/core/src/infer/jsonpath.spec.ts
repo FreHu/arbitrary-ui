@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pathPattern } from './hints';
+import { pathPattern } from './aui';
 import { parseMarkdown } from './markdown';
 import {
 	pointAt,

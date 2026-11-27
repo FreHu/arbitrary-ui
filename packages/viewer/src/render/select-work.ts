@@ -1,4 +1,4 @@
-// Runs the select hint's JSONPath query, the same in its worker (select.worker.ts) and on the page
+// Runs the select option's JSONPath query, the same in its worker (select.worker.ts) and on the page
 // when there is none. Imports no UI, so the inline bundle stays small.
 import { runQuery, type QueryResult } from '@arbitrary-ui/core/infer/jsonpath';
 import { documentOf, type DocSource } from './doc-source';

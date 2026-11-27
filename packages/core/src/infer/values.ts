@@ -5,7 +5,7 @@ import {
 	type AriaNode
 } from './aria';
 import { valueKinds, type ValueContext } from '../plugins';
-import type { FormatKind, Hint, PercentScale } from './hints';
+import type { FormatKind, FieldOptions, PercentScale } from './aui';
 import {
 	basisPointsOf,
 	bitrateOf,
@@ -15,7 +15,7 @@ import {
 import { codeAs, codeIn, type CodeLang } from './code';
 import { repairCutJson } from './cut-json';
 import {
-	hintedDuration,
+	durationFromOptions,
 	numberAsDuration,
 	SPAN_ANY,
 	stringAsDuration
@@ -51,7 +51,12 @@ import {
 	siteLink,
 	telLink
 } from './links';
-import { hintedDate, numberAsMoment, stringAsDate, zoneNow } from './dates';
+import {
+	dateFromOptions,
+	numberAsMoment,
+	stringAsDate,
+	zoneNow
+} from './dates';
 import { httpStatusOf } from './http-status';
 import {
 	formatMoney,
@@ -118,7 +123,7 @@ export interface Formatted {
 	/** Holds an image's path beside the data file (`img/logo.png`), read from its folder when the host can. */
 	local?: string;
 	/**
-	 * Holds code as a block (`kind: 'code'`): the language it lays out (CSS, SQL…), the language its file or hints name
+	 * Holds code as a block (`kind: 'code'`): the language it lays out (CSS, SQL…), the language its file or options name
 	 * (`ts`), which colors it where a grammar has it, and "CSS · 6 KB" to label it.
 	 */
 	code?: { lang?: CodeLang; language?: string; caption: string };
@@ -163,7 +168,7 @@ export type DateFormat = (typeof DATE_FORMATS)[number];
 export interface FormatOptions {
 	locale?: string;
 	timeZone?: string;
-	/** Sets the style for date columns without their own `dateFormat` hint. */
+	/** Sets the style for date columns without their own `dateFormat` option. */
 	dates?: 'absolute' | 'relative';
 	/** Sets "now" for relative dates, in ms; fixed in tests, else the moment of formatting. */
 	now?: number;
@@ -433,7 +438,7 @@ export const opensBelow = (f: Formatted) =>
 			|| f.text.split('\n', LONG_LINES + 1).length > LONG_LINES));
 
 /**
- * Multiplies a number by a hint's multiplier; an integer past 2^53 stays exact under a whole one.
+ * Multiplies a number by an option's multiplier; an integer past 2^53 stays exact under a whole one.
  * Returns anything else as it is.
  */
 function scaledBy(value: unknown, multiplier: number): unknown {
@@ -447,14 +452,14 @@ function scaledBy(value: unknown, multiplier: number): unknown {
 
 /**
  * Classifies and formats a primitive value. The key name and sibling fields drive the guess;
- * an explicit hint overrides it.
+ * an explicit option overrides it.
  */
 export function formatValue(
 	key: string | undefined,
 	value: unknown,
 	parent?: unknown,
 	o: FormatOptions = {},
-	hint?: Hint
+	fieldOptions?: FieldOptions
 ): Formatted {
 	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total. Most
 	// keys have no colon: no new string per value for them (a search formats every cell).
@@ -463,8 +468,9 @@ export function formatValue(
 		: [];
 	// A price or amount keeps the data's digits; a change is signed and colored; -0 is 0.
 	const zeroed = value === 0 ? 0 : value;
-	const digits = digitsFor(hint, words, parent, zeroed);
-	const shown = digits === undefined ? hint : { ...hint, decimals: digits };
+	const digits = digitsFor(fieldOptions, words, parent, zeroed);
+	const shown =
+		digits === undefined ? fieldOptions : { ...fieldOptions, decimals: digits };
 	// A column written in thousands or 万元: scale it before it is read as a number.
 	const multiplier = shown?.multiplier;
 	const scaled =
@@ -474,7 +480,7 @@ export function formatValue(
 	// The digits the file wrote, where a double holds fewer, unless a multiplier changed the value.
 	const written =
 		key !== undefined && scaled === value ? writtenAt(parent, key) : undefined;
-	// Nothing to format: an empty string reads `""` whatever its hint (an OpenAPI description's markdown).
+	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
 	const f =
 		(shown?.format && scaled !== null && scaled !== undefined && scaled !== ''
 			? formatAs(shown.format, scaled, words, parent, o, shown, written)
@@ -486,9 +492,10 @@ export function formatValue(
 		|| typeof zeroed === 'boolean'
 			? String(zeroed)
 			: undefined;
-	const named = raw !== undefined ? hint?.values?.[raw] : undefined;
+	const named = raw !== undefined ? fieldOptions?.values?.[raw] : undefined;
 	const tone =
-		(raw !== undefined && hint?.tones?.[raw]) || hint?.tones?.[f.text];
+		(raw !== undefined && fieldOptions?.tones?.[raw])
+		|| fieldOptions?.tones?.[f.text];
 	let text = named ?? f.text;
 	// A change says which way it went; a price level never does.
 	const numeric = numericOf(zeroed);
@@ -502,17 +509,17 @@ export function formatValue(
 		if (numeric > 0) direction = 'good';
 		else if (numeric < 0) direction = 'bad';
 	}
-	// A "linkTemplate" hint makes the cell a link wherever the value is simple enough. An image's
+	// A "linkTemplate" option makes the cell a link wherever the value is simple enough. An image's
 	// href is its source, so a link would replace the picture.
 	const link =
-		hint?.linkTemplate
+		fieldOptions?.linkTemplate
 		&& f.kind !== 'image'
 		&& !(
-			hint.linkUnless
+			fieldOptions.linkUnless
 			&& isPlainObject(parent)
-			&& parent[hint.linkUnless] === true
+			&& parent[fieldOptions.linkUnless] === true
 		)
-			? linkFor(hint.linkTemplate, zeroed, named)
+			? linkFor(fieldOptions.linkTemplate, zeroed, named)
 			: undefined;
 	// A tooltip repeating what the cell already shows is noise; a named value shows the raw one.
 	let title = named !== undefined ? f.text : f.title;
@@ -522,7 +529,7 @@ export function formatValue(
 	// A link's tooltip says where it goes, instead.
 	let tooltip = link ? link.title : title;
 	if (!link && title === text) tooltip = undefined;
-	// A masked value (`mask` hint, bulleted in mask.ts) links nowhere: `mailto:j•••@example.com` or
+	// A masked value (`mask` option, bulleted in mask.ts) links nowhere: `mailto:j•••@example.com` or
 	// a link template filled with bullets would only lead to a wrong address.
 	const masked = raw?.includes('•') && f.kind !== 'image';
 	return {
@@ -590,13 +597,16 @@ const boolText = (b: boolean): Formatted => ({
 });
 
 /**
- * Finds the scale a percentage's number is on: the hint's, a stated range's, or 0-100 above 1. At 1 or
+ * Finds the scale a percentage's number is on: the option's, a stated range's, or 0-100 above 1. At 1 or
  * below it may be either, 0.5 being half or half a percent: undefined.
  */
-function percentScale(n: number, hint?: Hint): PercentScale | undefined {
-	const stated = hint?.sourceUnit;
+function percentScale(
+	n: number,
+	fieldOptions?: FieldOptions
+): PercentScale | undefined {
+	const stated = fieldOptions?.sourceUnit;
 	if (stated === 'fraction' || stated === 'percent') return stated;
-	const top = hint?.range?.[1];
+	const top = fieldOptions?.range?.[1];
 	if (top !== undefined) return top <= 1 ? 'fraction' : 'percent';
 	return Math.abs(n) > 1 ? 'percent' : undefined;
 }
@@ -606,10 +616,10 @@ function percentOf(
 	n: number,
 	raw: string,
 	o: FormatOptions,
-	hint?: Hint,
+	fieldOptions?: FieldOptions,
 	digits?: Intl.NumberFormatOptions
 ): Formatted {
-	const scale = percentScale(n, hint);
+	const scale = percentScale(n, fieldOptions);
 	if (scale) return percentText(n, scale, raw, o, digits);
 	if (n === 0)
 		return { ...percentText(0, 'fraction', raw, o, digits), scale: undefined };
@@ -628,19 +638,19 @@ export function formatDerived(
 	sample: { value: unknown; parent: unknown } | undefined,
 	parent: unknown,
 	o: FormatOptions = {},
-	hint?: Hint
+	fieldOptions?: FieldOptions
 ): Formatted {
 	const raw = String(n);
 	const words = keyWords(key.replace(/:(sum|count)$/, ''));
 	const settled =
 		sample && typeof sample.value === 'number'
-			? formatValue(key, sample.value, sample.parent, o, hint)
+			? formatValue(key, sample.value, sample.parent, o, fieldOptions)
 			: undefined;
 	// The total and the ticks keep the column's digits, not their own size's.
 	const digits = sample
-		? digitsFor(hint, words, sample.parent, sample.value)
+		? digitsFor(fieldOptions, words, sample.parent, sample.value)
 		: undefined;
-	const decimals = hint?.decimals ?? digits;
+	const decimals = fieldOptions?.decimals ?? digits;
 	switch (settled?.kind) {
 		case 'number':
 			return {
@@ -650,7 +660,7 @@ export function formatDerived(
 						? numberFormat(o.locale, {}).format(n)
 						: numberFormat(
 								o.locale,
-								decimalsOf({ ...hint, decimals }, 6)
+								decimalsOf({ ...fieldOptions, decimals }, 6)
 							).format(n),
 				title: settled.unclear,
 				unclear: settled.unclear,
@@ -661,7 +671,7 @@ export function formatDerived(
 		case 'percent':
 			return settled.scale
 				? percentText(n, settled.scale, raw, o)
-				: formatValue(key, n, parent, o, hint);
+				: formatValue(key, n, parent, o, fieldOptions);
 		default:
 			// A total of a money column stays money when the rows share no currency to name:
 			// formatMoney takes the column's kind, which the marker already told the reader.
@@ -672,10 +682,10 @@ export function formatDerived(
 						parent,
 						o,
 						raw,
-						hint,
+						fieldOptions,
 						true
 					)
-				: formatValue(key, n, parent, o, hint);
+				: formatValue(key, n, parent, o, fieldOptions);
 	}
 }
 
@@ -689,14 +699,14 @@ function emailText(s: string): Formatted {
 	};
 }
 
-/** Formats as the hinted kind, or returns undefined when the value can't be shown that way. */
+/** Formats as the kind the options ask for, or returns undefined when the value can't be shown that way. */
 function formatAs(
 	kind: FormatKind,
 	value: unknown,
 	words: readonly string[],
 	parent: unknown,
 	o: FormatOptions,
-	hint: Hint,
+	fieldOptions: FieldOptions,
 	written?: DecimalText
 ): Formatted | undefined {
 	const raw = written ?? String(value);
@@ -716,10 +726,10 @@ function formatAs(
 		case 'plain':
 			return { kind: 'plain', text: raw };
 		case 'code':
-			// The language the hints name, as said; else one it knows (CSS, SQL…) as a block, and
+			// The language the options name, as said; else one it knows (CSS, SQL…) as a block, and
 			// anything else, a shell command or an expression, as it is in the code font.
-			if (typeof value === 'string' && hint?.language)
-				return codeAs(value, hint.language, o);
+			if (typeof value === 'string' && fieldOptions?.language)
+				return codeAs(value, fieldOptions.language, o);
 			return (
 				(typeof value === 'string' && codeIn(value, o)) || {
 					kind: 'code',
@@ -729,22 +739,24 @@ function formatAs(
 		case 'number':
 			return num(() => ({
 				kind: 'number',
-				text: formatNumber(exact ?? n!, o, hint),
+				text: formatNumber(exact ?? n!, o, fieldOptions),
 				title: raw,
 				align: 'right'
 			}));
 		case 'money':
 			return num(() =>
-				formatMoney(n!, words, parent, o, raw, hint, true, exact)
+				formatMoney(n!, words, parent, o, raw, fieldOptions, true, exact)
 			);
 		case 'percent':
-			return num(() => percentOf(n!, raw, o, hint, decimalsOf(hint, 2)));
+			return num(() =>
+				percentOf(n!, raw, o, fieldOptions, decimalsOf(fieldOptions, 2))
+			);
 		case 'bytes':
 			return num(() => bytesText(n!, raw, o));
 		case 'duration':
-			return hintedDuration(value, n, raw, o, hint);
+			return durationFromOptions(value, n, raw, o, fieldOptions);
 		case 'date':
-			return hintedDate(value, n, raw, words, o, hint);
+			return dateFromOptions(value, n, raw, words, o, fieldOptions);
 		case 'chip': {
 			const http = n === undefined ? undefined : httpStatusOf(words, n);
 			return {
@@ -791,11 +803,11 @@ function formatAs(
 		default:
 			return valueKinds()
 				.find((k) => k.kind === kind)
-				?.hinted?.(value, {
+				?.fromOptions?.(value, {
 					words,
 					parent,
 					o,
-					hint
+					fieldOptions
 				});
 	}
 }
@@ -829,7 +841,7 @@ function guess(
 	value: unknown,
 	parent: unknown,
 	o: FormatOptions,
-	hint: Hint | undefined,
+	fieldOptions: FieldOptions | undefined,
 	/** Holds the digits a number was written with where its double holds fewer (written-digits.ts). */
 	written?: DecimalText
 ): Formatted {
@@ -881,16 +893,16 @@ function guess(
 		// (`timeUnixNano`, a Go duration in nanoseconds, an amount in wei); else shown digit for digit.
 		if (typeof value === 'bigint') {
 			const reading =
-				numberAsMoment(n, raw, words, o, hint)
-				?? numberAsDuration(n, words, o, hint)
-				?? (namesAmount(words, hint)
+				numberAsMoment(n, raw, words, o, fieldOptions)
+				?? numberAsDuration(n, words, o, fieldOptions)
+				?? (namesAmount(words, fieldOptions)
 					? formatMoney(
 							n,
 							words,
 							parent,
 							o,
 							raw,
-							hint,
+							fieldOptions,
 							false,
 							`${value}` as DecimalText
 						)
@@ -909,25 +921,27 @@ function guess(
 				kind: 'number',
 				text: numberFormat(
 					o.locale,
-					hint?.decimals === undefined ? {} : decimalsOf(hint, 6)
+					fieldOptions?.decimals === undefined
+						? {}
+						: decimalsOf(fieldOptions, 6)
 				).format(n),
 				align: 'right'
 			};
 		}
-		const market = marketNumber(n, raw, words, o, hint);
+		const market = marketNumber(n, raw, words, o, fieldOptions);
 		if (market) return market;
-		const moment = numberAsMoment(n, raw, words, o, hint);
+		const moment = numberAsMoment(n, raw, words, o, fieldOptions);
 		if (moment) return moment;
 		const rate =
-			bitrateOf(n, raw, words, o, hint)
-			?? basisPointsOf(n, raw, words, o, hint);
+			bitrateOf(n, raw, words, o, fieldOptions)
+			?? basisPointsOf(n, raw, words, o, fieldOptions);
 		if (rate) return rate;
-		if (any(PERCENT_ANY)) return percentOf(n, raw, o, hint);
+		if (any(PERCENT_ANY)) return percentOf(n, raw, o, fieldOptions);
 		const claimed = claim('number', n, {
 			words,
 			parent,
 			o,
-			hint
+			fieldOptions
 		});
 		if (claimed) return claimed;
 		if (
@@ -936,10 +950,19 @@ function guess(
 		)
 			return percentText(n, 'fraction', raw, o);
 		if (namesBytes(words)) return bytesText(n, raw, o);
-		const duration = numberAsDuration(n, words, o, hint);
+		const duration = numberAsDuration(n, words, o, fieldOptions);
 		if (duration) return duration;
-		if (namesAmount(words, hint))
-			return formatMoney(n, words, parent, o, raw, hint, false, written);
+		if (namesAmount(words, fieldOptions))
+			return formatMoney(
+				n,
+				words,
+				parent,
+				o,
+				raw,
+				fieldOptions,
+				false,
+				written
+			);
 		const unit = any(SPAN_ANY) ? undefined : unitOf(words);
 		if (unit)
 			return {
@@ -949,15 +972,15 @@ function guess(
 						? numberFormat(o.locale, {
 								style: 'unit',
 								unit: unit.intl,
-								...decimalsOf(hint, 2)
+								...decimalsOf(fieldOptions, 2)
 							}).format(n)
-						: `${formatNumber(written ?? n, o, hint)} ${unit.label}`,
+						: `${formatNumber(written ?? n, o, fieldOptions)} ${unit.label}`,
 				title: raw,
 				align: 'right'
 			};
 		return {
 			kind: 'number',
-			text: formatNumber(written ?? n, o, hint),
+			text: formatNumber(written ?? n, o, fieldOptions),
 			title: raw,
 			align: 'right'
 		};
@@ -984,16 +1007,16 @@ function guess(
 			words,
 			parent,
 			o,
-			hint
+			fieldOptions
 		});
 		if (claimed) return claimed;
 		// Binance writes prices, volumes, leverages and changes as numeric strings.
 		if (NUMERIC_STRING.test(s)) {
 			const n = Number(s);
-			const bp = basisPointsOf(n, s, words, o, hint);
+			const bp = basisPointsOf(n, s, words, o, fieldOptions);
 			if (bp) return bp;
-			if (any(PERCENT_ANY)) return percentOf(n, s, o, hint);
-			const market = marketNumber(n, s, words, o, hint);
+			if (any(PERCENT_ANY)) return percentOf(n, s, o, fieldOptions);
+			const market = marketNumber(n, s, words, o, fieldOptions);
 			if (market) return market;
 			const code = codeChip(words, n, s);
 			if (code) return code;
@@ -1020,15 +1043,15 @@ function guess(
 			};
 		const percent = PERCENT_STRING.exec(s);
 		if (percent) return percentText(Number(percent[1]), 'percent', s, o);
-		const date = stringAsDate(s, o, hint);
+		const date = stringAsDate(s, o, fieldOptions);
 		if (date) return date;
 		// A moment as digits, as protobuf JSON writes its int64 fields (OpenTelemetry's
 		// startTimeUnixNano, a gRPC gateway's timestamp).
 		if (s.length <= 21 && NUMERIC_STRING.test(s)) {
-			const moment = numberAsMoment(Number(s), s, words, o, hint);
+			const moment = numberAsMoment(Number(s), s, words, o, fieldOptions);
 			if (moment) return moment;
 		}
-		const duration = stringAsDuration(s, words, o, hint);
+		const duration = stringAsDuration(s, words, o, fieldOptions);
 		if (duration) return duration;
 		if (HTTP_URL.test(s)) {
 			return {
@@ -1054,11 +1077,11 @@ function guess(
 		if (!PLAIN_LAST.has(last) && GROUPED_NUMBER.test(s)) {
 			const [n] = localNumbers([s]) ?? [];
 			if (n !== undefined) {
-				if (namesAmount(words, hint))
-					return formatMoney(n, words, parent, o, s, hint);
+				if (namesAmount(words, fieldOptions))
+					return formatMoney(n, words, parent, o, s, fieldOptions);
 				return {
 					kind: 'number',
-					text: formatNumber(n, o, hint),
+					text: formatNumber(n, o, fieldOptions),
 					title: s,
 					align: 'right'
 				};
@@ -1077,30 +1100,30 @@ function guess(
 				parent,
 				o,
 				s,
-				hint,
+				fieldOptions,
 				false,
 				s as DecimalText
 			);
 		// OData v2 and v3 write decimals as text, typed only in a $metadata seldom saved beside them:
 		// read as the number they are, an amount as money, as the same value written as a number is.
 		if (isODataRecord(parent) && !PLAIN_LAST.has(last) && ODATA_DECIMAL.test(s))
-			return namesAmount(words, hint)
+			return namesAmount(words, fieldOptions)
 				? formatMoney(
 						Number(s),
 						words,
 						parent,
 						o,
 						s,
-						hint,
+						fieldOptions,
 						false,
 						s as DecimalText
 					)
 				: {
 						kind: 'number',
-						// Its decimals as written: SAP writes a field's scale (`12.000`), a hint's own count wins.
+						// Its decimals as written: SAP writes a field's scale (`12.000`), an option's own count wins.
 						text: formatNumber(s as DecimalText, o, {
-							...hint,
-							decimals: hint?.decimals ?? decimalPlacesIn(s)
+							...fieldOptions,
+							decimals: fieldOptions?.decimals ?? decimalPlacesIn(s)
 						}),
 						title: s,
 						align: 'right'
@@ -1232,7 +1255,10 @@ function guess(
 		if (token) return token;
 	}
 	// An object or list as text, for a chart label or a copied column: what a table cell shows.
-	return { kind: 'text', text: summarize(value, hint?.title, o.locale) };
+	return {
+		kind: 'text',
+		text: summarize(value, fieldOptions?.title, o.locale)
+	};
 }
 
 /** Returns the first installed plugin's reading of the value, in the order they were installed. */

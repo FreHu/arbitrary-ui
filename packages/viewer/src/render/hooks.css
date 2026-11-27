@@ -92,7 +92,7 @@
 		background-color: var(--color-canvas);
 		color: var(--color-ink);
 	}
-	/* The `heading` hint: the document's title, above everything. */
+	/* The `heading` option: the document's title, above everything. */
 	.au-heading {
 		margin-bottom: 1rem;
 		font-size: var(--text-3xl);
@@ -102,7 +102,7 @@
 		text-wrap: balance;
 		color: var(--color-ink);
 	}
-	/* The `text` hint: a value as markdown would set it. Sized as a document's headings step down. */
+	/* The `text` option: a value as markdown would set it. Sized as a document's headings step down. */
 	.au-h1 {
 		font-size: var(--text-3xl);
 		line-height: var(--text-3xl--line-height);
@@ -1087,7 +1087,7 @@
 		cursor: default;
 	}
 	/*
- * The { } and [ ] around an expandable cell's label: a hint of its shape, quiet by its hue
+ * The { } and [ ] around an expandable cell's label: an option of its shape, quiet by its hue
  * rather than faint, as faint text falls under WCAG's 4.5:1. Deeper toward the text when open.
  */
 	.au-bracket {

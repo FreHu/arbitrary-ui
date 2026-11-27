@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { EditorView } from '@codemirror/view';
 import { currentCompletions, startCompletion } from '@codemirror/autocomplete';
 import CodeEditor from './CodeEditor.svelte';
-import { HINTS_URI } from './uris';
+import { AUI_URI } from './uris';
 
 /** Finds the editor view rendered in a container. */
 const viewIn = (container: HTMLElement) => {
@@ -114,10 +114,10 @@ it('formatting keeps numbers JSON.parse would round', async () => {
 	);
 });
 
-it('the hints tab offers what the hints schema allows', async () => {
+it('the options tab offers what the options schema allows', async () => {
 	const { container } = await render(CodeEditor, {
 		value: '{ "amount": {  } }',
-		uri: HINTS_URI
+		uri: AUI_URI
 	});
 	const view = viewIn(container)!;
 	view.focus();
@@ -131,7 +131,7 @@ it('the hints tab offers what the hints schema allows', async () => {
 it("offers the page's keys beside the schema's", async () => {
 	const { container } = await render(CodeEditor, {
 		value: '{ "" }',
-		uri: HINTS_URI,
+		uri: AUI_URI,
 		suggest: (_text: string, offset: number) => ({
 			from: offset,
 			to: offset,
@@ -175,10 +175,10 @@ it('marks what the page found, only in the text it was found in', async () => {
 		.toBeNull();
 });
 
-it('reports schema problems in the hints tab', async () => {
+it('reports schema problems in the options tab', async () => {
 	const { container } = await render(CodeEditor, {
 		value: '{ "amount": { "format": 5 } }',
-		uri: HINTS_URI
+		uri: AUI_URI
 	});
 	await expect
 		.poll(

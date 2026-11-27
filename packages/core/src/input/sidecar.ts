@@ -1,4 +1,4 @@
-// Hints, CSS and labels live beside their data, by name: `orders.json` → `orders.hints.json`,
+// Options, CSS and labels live beside their data, by name: `orders.json` → `orders.hints.json`,
 // `orders.css`, `orders.cs.labels.json`. The examples, the web app's folders and the VS Code
 // extension share this.
 import { LANGUAGE_TAG, localPath } from '../infer/guards';
@@ -6,7 +6,7 @@ import { isDataName } from '../infer/file-names';
 import { fileTypeOf } from '../plugins';
 import { fileStem } from './file-name';
 
-const HINTS = /\.hints\.json$/i;
+const AUI_FILE = /\.hints\.json$/i;
 
 /** Matches one language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
 const LABELS = new RegExp(String.raw`\.(${LANGUAGE_TAG})\.labels\.json$`, 'i');
@@ -24,17 +24,17 @@ const BINARY =
 export const isBinaryFile = (name: string) =>
 	BINARY.test(name) && !fileTypeOf(name);
 
-/** Tells whether a file is a data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's hints or labels. */
+/** Tells whether a file is a data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's options or labels. */
 export const isDataFile = (name: string) =>
 	(isDataName(name) || !!fileTypeOf(name))
-	&& !HINTS.test(name)
+	&& !AUI_FILE.test(name)
 	&& !ANY_LABELS.test(name)
 	&& !UI_CATALOG.test(name);
 
 export const isLabelsFile = (name: string) => ANY_LABELS.test(name);
 
-/** Tells whether a file is a hints file: beside one data file its own, among files opened together the comparison's. */
-export const isHintsFile = (name: string) => HINTS.test(name);
+/** Tells whether a file is an aui file: beside one data file its own, among files opened together the comparison's. */
+export const isAuiFile = (name: string) => AUI_FILE.test(name);
 
 /**
  * Returns the language of a labels file beside `dataName`, if `name` is one. Not when it's the data's own
@@ -92,7 +92,7 @@ export const THEME_SUFFIX = /\.theme\.css$/i;
 /** Tells whether a file is a theme of the reader's own: `name.theme.css`. */
 export const isThemeFile = (name: string) => THEME_SUFFIX.test(name);
 
-/** Gives the names of a data file's hints, CSS and labels files. */
+/** Gives the names of a data file's options, CSS and labels files. */
 export function sidecarNames(dataName: string): {
 	hints: string;
 	css: string;

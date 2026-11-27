@@ -137,7 +137,7 @@ describe('a field list', () => {
 				tags: [{ name: 'Groups' }, { name: 'Tasks' }],
 				openapi: '3.1.0'
 			},
-			hints: { tags: { collapsed: true } }
+			auiOptions: { tags: { collapsed: true } }
 		});
 		await expect
 			.element(page.getByText(t('count.items', { count: 2, n: '2' })))
@@ -150,11 +150,11 @@ describe('a field list', () => {
 	});
 });
 
-describe('an object whose every field the hints hide', () => {
+describe('an object whose every field the options hide', () => {
 	it('says so instead of opening empty', async () => {
 		await render(Preview, {
 			value: { meta: { enum: ['a', 'b'], enumDescriptions: ['A', 'B'] } },
-			hints: {
+			auiOptions: {
 				enum: { hidden: true },
 				enumDescriptions: { hidden: true },
 				meta: { collapsed: false }

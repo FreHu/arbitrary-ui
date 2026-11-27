@@ -47,7 +47,7 @@ describe('the clock for relative dates', () => {
 		expect(vi.getTimerCount()).toBe(0);
 	});
 
-	it('runs for one column whose hint asks for relative dates', async () => {
+	it('runs for one column whose option asks for relative dates', async () => {
 		await show(
 			rows,
 			{ createdAt: { dateFormat: 'relative' } },

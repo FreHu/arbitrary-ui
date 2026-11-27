@@ -5,7 +5,7 @@
 	import FindResults from './FindResults.svelte';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import IconSearch from '~icons/lucide/search';
 	import { countFormatter } from './context';
 	import type { DocSource } from './doc-source';

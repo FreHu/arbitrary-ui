@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from './data-copy';
-import type { Hints } from './hints';
+import type { AuiOptions } from './aui';
 import { cols } from './testing';
 
-const add: Hints = { $: { add: cols('customer.name') } };
+const add: AuiOptions = { $: { add: cols('customer.name') } };
 
 describe('a copy of a data file with the added fields', () => {
 	it('JSON keeps its indent and its final line break', () => {

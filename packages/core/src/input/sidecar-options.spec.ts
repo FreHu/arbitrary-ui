@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { sidecarHints } from './sidecar-hints';
+import { sidecarOptions } from './sidecar-options';
 
-describe('sidecarHints', () => {
-	const hints = '{ "status": { "label": "Status" } }';
+describe('sidecarOptions', () => {
+	const auiOptions = '{ "status": { "label": "Status" } }';
 	const labels = { cs: '{ "status": "Stav" }', de: '{ "status": "Zustand" }' };
 
-	it('lays the labels in the reader’s language, the nearest there is, over the hints', () => {
+	it('lays the labels in the reader’s language, the nearest there is, over the options', () => {
 		expect(
-			sidecarHints({
-				hints,
+			sidecarOptions({
+				auiOptions,
 				labels,
 				language: 'cs-CZ'
-			}).hints.status.label
+			}).auiOptions.status.label
 		).toBe('Stav');
 		expect(
-			sidecarHints({
-				hints,
+			sidecarOptions({
+				auiOptions,
 				labels,
 				language: 'en'
-			}).hints.status.label
+			}).auiOptions.status.label
 		).toBe('Status');
 	});
 
@@ -27,25 +27,25 @@ describe('sidecarHints', () => {
 			type: 'object',
 			properties: { total: { type: 'number', title: 'Order total' } }
 		});
-		const read = sidecarHints({
+		const read = sidecarOptions({
 			labels: {},
 			schema,
 			language: 'en'
 		});
-		expect(Object.values(read.schemaHints ?? {})).toContainEqual(
+		expect(Object.values(read.schemaOptions ?? {})).toContainEqual(
 			expect.objectContaining({ label: 'Order total' })
 		);
 		expect(
-			sidecarHints({
+			sidecarOptions({
 				labels: {},
 				schema: '{ nope',
 				language: 'en'
-			}).schemaHints
+			}).schemaOptions
 		).toBeUndefined();
 	});
-	it('lays the folder’s labels and the data’s own in every language over the hints too', () => {
-		const read = sidecarHints({
-			hints: '{ "status": { "format": "chip" } }',
+	it('lays the folder’s labels and the data’s own in every language over the options too', () => {
+		const read = sidecarOptions({
+			auiOptions: '{ "status": { "format": "chip" } }',
 			labels: {},
 			ownLabels: '{ "status": { "sk": "Stav objednávky" } }',
 			folderLabels: [
@@ -53,15 +53,15 @@ describe('sidecarHints', () => {
 			],
 			language: 'sk'
 		});
-		expect(read.hints).toEqual({
+		expect(read.auiOptions).toEqual({
 			status: { format: 'chip', label: 'Stav objednávky' },
 			amount: { label: 'Suma' }
 		});
 	});
 
 	it('names each file beside the data that says something wrong, the rest still read', () => {
-		const read = sidecarHints({
-			hints: '{ "status": { "format": "nope" } }',
+		const read = sidecarOptions({
+			auiOptions: '{ "status": { "format": "nope" } }',
 			labels: { cs: '{ "status": "Stav", ' },
 			ownLabels: '[1]',
 			folderLabels: ['{ "id": { "sk": "Kód" } }', '{ broken'],
@@ -88,8 +88,8 @@ describe('sidecarHints', () => {
 
 	it('says nothing of files that read cleanly', () => {
 		expect(
-			sidecarHints({
-				hints,
+			sidecarOptions({
+				auiOptions,
 				labels,
 				language: 'cs',
 				names: { data: 'orders.json' }

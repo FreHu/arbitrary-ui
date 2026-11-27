@@ -7,7 +7,7 @@
 		type RowStatus
 	} from '@arbitrary-ui/core/infer/diff';
 	import { internalKey } from '@arbitrary-ui/core/infer/guards';
-	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import {
 		columnKey,
@@ -31,7 +31,7 @@
 	let {
 		lists,
 		path = [],
-		hint,
+		fieldOptions,
 		depth = 0
 	}: {
 		/** Holds the two lists by name, before first: as two files opened together are keyed. */
@@ -42,8 +42,8 @@
 			Record<string, unknown>[]
 		];
 		path?: Path;
-		/** Holds the comparison's own hint: its `compare` rules. */
-		hint?: Hint;
+		/** Holds the comparison's own option: its `compare` rules. */
+		fieldOptions?: FieldOptions;
 		depth?: number;
 	} = $props();
 
@@ -58,11 +58,11 @@
 	const rules = new ComparisonRules({
 		settings: s,
 		path: () => path,
-		hint: () => hint,
+		fieldOptions: () => fieldOptions,
 		sides: 2
 	});
 	const candidates = $derived(keyCandidates(before, after));
-	/** Holds the reader's key: a column, `null` for by position, unset for the hints' or the best. */
+	/** Holds the reader's key: a column, `null` for by position, unset for the options' or the best. */
 	let chosen = $state<string | null>();
 	const diff = $derived(
 		diffRows(
@@ -112,7 +112,7 @@
 	);
 
 	const STATUSES: RowStatus[] = ['added', 'removed', 'changed', 'same'];
-	const statusHint = $derived<Hint>({
+	const statusOptions = $derived<FieldOptions>({
 		format: 'chip',
 		tones: {
 			added: 'good',
@@ -210,7 +210,7 @@
 			{labels}
 			{previous}
 			{onlyIn}
-			columnOverrides={{ [STATUS]: statusHint }}
+			columnOverrides={{ [STATUS]: statusOptions }}
 		/>
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>

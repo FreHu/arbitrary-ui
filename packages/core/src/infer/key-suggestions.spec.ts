@@ -17,7 +17,7 @@ const doc = structureOf({
 
 describe('keySuggestions', () => {
 	const keys = keySuggestions(doc);
-	it('lists each field name once, then each path as hints write it', () => {
+	it('lists each field name once, then each path as options write it', () => {
 		expect(keys.filter((k) => k.kind === 'name').map((k) => k.key)).toEqual([
 			'orders',
 			'id',

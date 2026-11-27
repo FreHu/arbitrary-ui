@@ -3,35 +3,35 @@ import orders from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.jso
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { bodyRows, renderOnce, renderView, show } from './table-testing';
 
-describe('a page size hint', () => {
+describe('a page size option', () => {
 	describe('changed on the table shown', () => {
-		let rerender: (props: { hints: Hints }) => Promise<void>;
+		let rerender: (props: { auiOptions: AuiOptions }) => Promise<void>;
 		renderOnce(async () => {
 			({ rerender } = await renderView(Preview, {
 				value: orders,
-				hints: { $: { pageSize: 50 } }
+				auiOptions: { $: { pageSize: 50 } }
 			}));
 		});
 
-		it('goes back to the default when the hint drops its size, as Reset to original does', async () => {
-			// The hint there from the start pages the table.
+		it('goes back to the default when the option drops its size, as Reset to original does', async () => {
+			// The option there from the start pages the table.
 			await expect.poll(() => bodyRows().length).toBe(50);
-			await rerender({ hints: {} });
+			await rerender({ auiOptions: {} });
 			await expect.poll(() => bodyRows().length).toBe(25);
 		});
 
 		// On the default size the test before left.
-		it('follows a hint that arrives after the table, as an example’s hints do', async () => {
+		it('follows an option that arrives after the table, as an example’s options do', async () => {
 			await expect.poll(() => bodyRows().length).toBe(25);
-			await rerender({ hints: { $: { pageSize: 50 } } });
+			await rerender({ auiOptions: { $: { pageSize: 50 } } });
 			await expect.poll(() => bodyRows().length).toBe(50);
 		});
 	});
 
-	it('keeps the reader’s pick when other hints change', async () => {
+	it('keeps the reader’s pick when other options change', async () => {
 		const { rerender } = await render(Preview, { value: orders });
 		await expect.poll(() => bodyRows().length).toBe(25);
 		const pager = document.querySelector<HTMLSelectElement>('select')!;
@@ -39,7 +39,7 @@ describe('a page size hint', () => {
 		pager.dispatchEvent(new Event('change', { bubbles: true }));
 		await expect.poll(() => bodyRows().length).toBe(50);
 		await rerender({
-			hints: { $: { sort: { by: columnKey('orderNumber'), dir: 'desc' } } }
+			auiOptions: { $: { sort: { by: columnKey('orderNumber'), dir: 'desc' } } }
 		});
 		await new Promise((r) => setTimeout(r, 100));
 		expect(bodyRows()).toHaveLength(50);

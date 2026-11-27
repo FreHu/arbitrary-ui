@@ -1,4 +1,4 @@
-import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
+import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
 import { placesMatching } from '@arbitrary-ui/core/infer/unnest';
 import {
 	pointerSegments,
@@ -581,7 +581,7 @@ export function shapesUnder(shape: MergedShape): MergedShape[] {
 }
 
 /**
- * Builds the pattern a box's row stands for, as a hint writes it (`$.orders[].status`): the keys from the
+ * Builds the pattern a box's row stands for, as an option writes it (`$.orders[].status`): the keys from the
  * top, with EACH for a list's items or a map's values. A row with no key (a list of plain values)
  * stands for its box's items; undefined `row` for the box's own place.
  */

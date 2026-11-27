@@ -41,7 +41,7 @@ describe('characters a reader cannot see', () => {
 	it('are marked in an object’s keys', async () => {
 		await renderView(Preview, {
 			value: { [`to${ZWSP}tal`]: 1, note: `a${ZWSP}b` },
-			hints: {},
+			auiOptions: {},
 			format: { locale: 'en-US', timeZone: 'UTC' }
 		});
 		await expect.poll(badges).toEqual(['ZWSP', 'ZWSP']);
@@ -114,7 +114,7 @@ describe('characters a reader cannot see, in markdown and code', () => {
 	it('are marked in a value shown as code', async () => {
 		await renderView(Preview, {
 			value: { orders: [{ file: spoofed }, { file: 'b.pdf' }] },
-			hints: { '$.orders': { view: 'code' } },
+			auiOptions: { '$.orders': { view: 'code' } },
 			format: { locale: 'en-US', timeZone: 'UTC' }
 		});
 		await expect

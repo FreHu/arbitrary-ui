@@ -21,14 +21,14 @@ const orders = JSON.stringify([
 ]);
 
 describe('addFieldsFile', () => {
-	it('adds the columns the hints beside the data add, and the caller’s', async () => {
+	it('adds the columns the options beside the data add, and the caller’s', async () => {
 		const path = write({
 			'orders.json': orders,
 			'orders.hints.json': '{ "$": { "add": ["customer.name"] } }'
 		});
 		const { copy, warnings } = await addFieldsFile(
 			path,
-			o({ hints: '{ "$": { "columns": ["id", "lines[].total:sum"] } }' })
+			o({ auiOptions: '{ "$": { "columns": ["id", "lines[].total:sum"] } }' })
 		);
 		expect(warnings).toEqual([]);
 		expect(copy.name).toBe('orders.with-fields.json');
@@ -51,7 +51,7 @@ describe('addFieldsFile', () => {
 		expect(addedLines(copy)).toEqual(['$: customer.name, lines[].total:sum']);
 	});
 
-	it('says what the copy leaves out, and when no hint adds anything', async () => {
+	it('says what the copy leaves out, and when no option adds anything', async () => {
 		const path = write({ 'orders.yaml': `# orders\n${orders}` });
 		const { warnings } = await addFieldsFile(path, o());
 		expect(warnings).toEqual([
@@ -70,7 +70,7 @@ describe('addFieldsFile', () => {
 		});
 		const { copy } = await addFieldsFile(
 			path,
-			o({ hints: '{ "$.orders[].lines": { "add": ["at:since"] } }' })
+			o({ auiOptions: '{ "$.orders[].lines": { "add": ["at:since"] } }' })
 		);
 		expect(addedLines(copy)).toEqual(['$.orders[].lines: at:since']);
 	});

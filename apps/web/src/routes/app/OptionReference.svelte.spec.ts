@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import HintReference from './HintReference.svelte';
+import OptionReference from './OptionReference.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
 const text = '{\n\t"$": { "view": "code", "label": "Orders" }\n}';
 const show = (offset: number | undefined) =>
-	render(HintReference, {
+	render(OptionReference, {
 		text,
 		offset,
 		format: { locale: 'en-US', timeZone: 'UTC' },
 		theme: ''
 	});
-const reference = () => document.querySelector('.hint-reference')!;
+const reference = () => document.querySelector('.option-reference')!;
 
-describe('the hints reference', () => {
+describe('the options reference', () => {
 	it('shows the option under the cursor, the value it is on in bold', async () => {
 		await show(text.indexOf('"code"') + 2);
 		await expect

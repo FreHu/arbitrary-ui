@@ -1,7 +1,7 @@
 import { createScanner, type JSONScanner, type SyntaxKind } from 'jsonc-parser';
 import { Token } from './json-tokens';
 import { isMap, isScalar, isSeq } from 'yaml';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { yamlNodeAt } from './locate';
 import { yamlKeyName } from './yaml-keys';
 

@@ -6,9 +6,9 @@ import '@arbitrary-ui/viewer/render/layout.css';
 const shown = () => document.body.textContent ?? '';
 
 describe('the problems in the files beside the data', () => {
-	it('lists the first five hint errors and counts the rest', async () => {
+	it('lists the first five option errors and counts the rest', async () => {
 		await render(SidecarProblems, {
-			hintErrors: Array.from({ length: 7 }, (_, i) => `error ${i + 1}`),
+			auiErrors: Array.from({ length: 7 }, (_, i) => `error ${i + 1}`),
 			labels: { errors: [] },
 			problems: []
 		});
@@ -19,7 +19,7 @@ describe('the problems in the files beside the data', () => {
 
 	it("names the edited labels file's language, and each other file", async () => {
 		await render(SidecarProblems, {
-			hintErrors: [],
+			auiErrors: [],
 			labels: { errors: ['bad key'], lang: 'cs' },
 			problems: [{ name: 'orders.schema.json', error: 'not JSON' }]
 		});

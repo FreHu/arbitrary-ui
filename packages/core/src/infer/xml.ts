@@ -17,9 +17,9 @@ import {
 	everyPattern,
 	pathPattern,
 	type EverySegment,
-	type Hints,
+	type AuiOptions,
 	type Path
-} from './hints';
+} from './aui';
 import type { TextRange } from './locate';
 import { edmTimeOfDay } from './odata';
 import { knownLists } from './xml-formats';
@@ -258,10 +258,10 @@ function valueOf(el: Element, key: string, shape: Shape): unknown {
 export interface XmlRead {
 	value: Record<string, unknown>;
 	/**
-	 * Holds the hints the file gives itself: its comments, as descriptions of the elements below them
+	 * Holds the options the file gives itself: its comments, as descriptions of the elements below them
 	 * (see xmlComments), and its third level's sections open (see openBelowRoot).
 	 */
-	comments: Hints;
+	comments: AuiOptions;
 }
 
 /** Reads XML text as the document model (see the file's head). Throws on text that isn't well-formed. */
@@ -298,10 +298,10 @@ function openBelowRoot(root: Element, shape: Shape): string[] {
 /**
  * Turns comments into descriptions of the element right below them, the way YAML's describe the key below:
  * above one item of a list, that item; inside list items, that element in every item, so a
- * table's column heading shows it. Keyed by path, as hints.
+ * table's column heading shows it. Keyed by path, as options.
  */
-function xmlComments(root: Element, shape: Shape): Hints {
-	const out: Hints = {};
+function xmlComments(root: Element, shape: Shape): AuiOptions {
+	const out: AuiOptions = {};
 	const add = (path: EverySegment[], comments: string[]) => {
 		if (!comments.length) return;
 		const at = everyPattern(path);

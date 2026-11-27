@@ -1,52 +1,52 @@
 import { describe, expect, it } from 'vitest';
-import { currencyOf, formatHints, hintOf } from './format-hints';
+import { currencyOf, optionsFromFormats, optionsOf } from './format-options';
 
-describe('hintOf', () => {
+describe('optionsOf', () => {
 	it('reads numbers, percentages and text as Excel shows them', () => {
-		expect(hintOf('0')).toEqual({ format: 'number', decimals: 0 });
-		expect(hintOf('#,##0.00')).toEqual({ format: 'number', decimals: 2 });
-		expect(hintOf('0%')).toEqual({
+		expect(optionsOf('0')).toEqual({ format: 'number', decimals: 0 });
+		expect(optionsOf('#,##0.00')).toEqual({ format: 'number', decimals: 2 });
+		expect(optionsOf('0%')).toEqual({
 			format: 'percent',
 			sourceUnit: 'fraction',
 			decimals: 0
 		});
-		expect(hintOf('0.0%')).toMatchObject({ format: 'percent', decimals: 1 });
-		expect(hintOf('@')).toEqual({ format: 'text' });
+		expect(optionsOf('0.0%')).toMatchObject({ format: 'percent', decimals: 1 });
+		expect(optionsOf('@')).toEqual({ format: 'text' });
 	});
 
 	it('reads money from the currency the code shows, its negative section aside', () => {
-		expect(hintOf('[$€-407] #,##0.00')).toEqual({
+		expect(optionsOf('[$€-407] #,##0.00')).toEqual({
 			format: 'money',
 			currency: 'EUR',
 			decimals: 2
 		});
-		expect(hintOf('#,##0.00 "Kč";[Red]-#,##0.00 "Kč"')).toEqual({
+		expect(optionsOf('#,##0.00 "Kč";[Red]-#,##0.00 "Kč"')).toEqual({
 			format: 'money',
 			currency: 'CZK',
 			decimals: 2
 		});
 		// Excel's Accounting format: padding (`_`) and fill (`*`) around the number.
 		expect(
-			hintOf(
+			optionsOf(
 				'_-* #,##0.00 [$£-809]_-;-* #,##0.00 [$£-809]_-;_-* "-"?? [$£-809]_-;_-@_-'
 			)
 		).toMatchObject({ format: 'money', currency: 'GBP' });
 	});
 
 	it('reads which parts of a date show', () => {
-		expect(hintOf('dd.mm.yyyy')).toEqual({ dateFormat: 'date' });
-		expect(hintOf('mmmm yyyy')).toEqual({ dateFormat: 'month' });
-		expect(hintOf('mmm-yy')).toEqual({ dateFormat: 'month' });
-		expect(hintOf('d-mmm')).toEqual({ dateFormat: 'date' });
-		expect(hintOf('yyyy-mm-dd hh:mm')).toEqual({ dateFormat: 'datetime' });
-		expect(hintOf('[$-409]m/d/yy h:mm AM/PM')).toEqual({
+		expect(optionsOf('dd.mm.yyyy')).toEqual({ dateFormat: 'date' });
+		expect(optionsOf('mmmm yyyy')).toEqual({ dateFormat: 'month' });
+		expect(optionsOf('mmm-yy')).toEqual({ dateFormat: 'month' });
+		expect(optionsOf('d-mmm')).toEqual({ dateFormat: 'date' });
+		expect(optionsOf('yyyy-mm-dd hh:mm')).toEqual({ dateFormat: 'datetime' });
+		expect(optionsOf('[$-409]m/d/yy h:mm AM/PM')).toEqual({
 			dateFormat: 'datetime'
 		});
 	});
 
-	it('says nothing where a hint would guess: General, a time alone, fractions, scientific', () => {
+	it('says nothing where an option would guess: General, a time alone, fractions, scientific', () => {
 		for (const code of ['General', 'h:mm', '[h]:mm:ss', '# ?/?', '0.00E+00'])
-			expect(hintOf(code), code).toBeUndefined();
+			expect(optionsOf(code), code).toBeUndefined();
 	});
 });
 
@@ -62,9 +62,9 @@ describe('currencyOf', () => {
 	});
 });
 
-describe('formatHints', () => {
+describe('optionsFromFormats', () => {
 	it('gives each column the format most of its cells with a value have, and its heading as written', () => {
-		const hints = formatHints([
+		const auiOptions = optionsFromFormats([
 			{
 				name: 'Monthly totals',
 				columns: ['Month', 'Revenue', 'Customer no.', 'Note'],
@@ -87,7 +87,7 @@ describe('formatHints', () => {
 				}
 			}
 		]);
-		expect(hints).toEqual({
+		expect(auiOptions).toEqual({
 			'$["Monthly totals"]': { label: 'Monthly totals' },
 			'$["Monthly totals"][].Month': { dateFormat: 'month' },
 			'$["Monthly totals"][].Revenue': { format: 'number', decimals: 2 },

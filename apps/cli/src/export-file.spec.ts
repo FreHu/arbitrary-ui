@@ -23,11 +23,11 @@ describe('exportFile', () => {
 		expect((await exportFile(path, o({ brand: false }))).doc.brand).toBe(false);
 	});
 
-	it("lays a workbook's number formats under the hints beside it", async () => {
-		const hintsPath = write({
+	it("lays a workbook's number formats under the options beside it", async () => {
+		const auiPath = write({
 			'shop.hints.json': '{ "$.Orders[].Amount": { "label": "Total" } }'
 		});
-		const path = join(dirname(hintsPath), 'shop.xlsx');
+		const path = join(dirname(auiPath), 'shop.xlsx');
 		writeFileSync(
 			path,
 			readFileSync(
@@ -38,15 +38,15 @@ describe('exportFile', () => {
 			)
 		);
 		const { doc } = await exportFile(path, o());
-		expect(doc.schemaHints?.['$.Orders[].Amount']).toEqual({
+		expect(doc.schemaOptions?.['$.Orders[].Amount']).toEqual({
 			format: 'money',
 			currency: 'EUR',
 			decimals: 2
 		});
-		expect(doc.hints['$.Orders[].Amount']).toEqual({ label: 'Total' });
+		expect(doc.auiOptions['$.Orders[].Amount']).toEqual({ label: 'Total' });
 	});
 
-	it('reads the hints, CSS, labels and schema beside the data, as the app does', async () => {
+	it('reads the options, CSS, labels and schema beside the data, as the app does', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid", "amount": 3 }]',
 			'orders.hints.json': '{ "status": { "label": "State", "hidden": true } }',
@@ -57,9 +57,9 @@ describe('exportFile', () => {
 		});
 		const { doc, warnings } = await exportFile(path, o({ language: 'cs' }));
 		expect(warnings).toEqual([]);
-		expect(doc.hints.status).toEqual({ label: 'Stav', hidden: true });
+		expect(doc.auiOptions.status).toEqual({ label: 'Stav', hidden: true });
 		expect(doc.css).toBe('td { color: red }');
-		expect(Object.values(doc.schemaHints ?? {})).toContainEqual(
+		expect(Object.values(doc.schemaOptions ?? {})).toContainEqual(
 			expect.objectContaining({ description: 'In euros' })
 		);
 		expect(doc.title).toBe('orders');
@@ -67,7 +67,7 @@ describe('exportFile', () => {
 		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
 	});
 
-	it('hints beside the data that aren’t JSON stop it, as --hints does, not a page made without them', async () => {
+	it('options beside the data that aren’t JSON stop it, as --hints does, not a page made without them', async () => {
 		const path = write({
 			'orders.json': '[{ "id": 1 }]',
 			'orders.hints.json': '{ "id": '
@@ -103,13 +103,13 @@ describe('exportFile', () => {
 		});
 		const path = join(folder.dir, '2026', 'orders.json');
 		const own = await exportFile(path, o({ language: 'sk' }));
-		expect(own.doc.hints).toEqual({ amount: { label: 'Suma na úhradu' } });
+		expect(own.doc.auiOptions).toEqual({ amount: { label: 'Suma na úhradu' } });
 
 		const { doc, warnings } = await exportFile(
 			path,
 			o({ language: 'sk', root: folder.dir })
 		);
-		expect(doc.hints).toEqual({
+		expect(doc.auiOptions).toEqual({
 			id: { label: 'Číslo' },
 			city: { label: 'Mesto' },
 			amount: { label: 'Suma na úhradu' }
@@ -123,11 +123,11 @@ describe('exportFile', () => {
 			o({ language: 'sk', root: join(top, 'elsewhere') })
 		);
 		expect(outside.warnings[0]).toMatch(/^--root: /);
-		expect(outside.doc.hints.amount).toEqual({ label: 'Suma na úhradu' });
-		expect(outside.doc.hints.id).toBeUndefined();
+		expect(outside.doc.auiOptions.amount).toEqual({ label: 'Suma na úhradu' });
+		expect(outside.doc.auiOptions.id).toBeUndefined();
 	});
 
-	describe('with hints and CSS beside the data', () => {
+	describe('with options and CSS beside the data', () => {
 		let path = '';
 		beforeAll(() => {
 			// One folder for both: nothing here writes to it.
@@ -142,40 +142,40 @@ describe('exportFile', () => {
 
 		it('leaves them out with sidecars off', async () => {
 			const { doc } = await exportFile(path, o({ sidecars: false }));
-			expect(doc.hints).toEqual({});
+			expect(doc.auiOptions).toEqual({});
 			expect(doc.css).toBe('');
 		});
 
-		it('lays the given hints over the sidecar ones, option by option, and its CSS after', async () => {
+		it('lays the given options over the sidecar ones, option by option, and its CSS after', async () => {
 			const { doc } = await exportFile(
 				path,
 				o({
-					hints:
+					auiOptions:
 						'{ "status": { "label": "Status" }, "$": { "heading": "Q3 orders" } }',
 					css: 'td { color: blue }'
 				})
 			);
-			expect(doc.hints.status).toEqual({ label: 'Status', hidden: true });
+			expect(doc.auiOptions.status).toEqual({ label: 'Status', hidden: true });
 			expect(doc.title).toBe('Q3 orders');
 			expect(doc.css).toBe('td { color: red }\ntd { color: blue }');
 		});
 	});
 
-	it('warns about hints it ignores, and refuses hints that are not JSON', async () => {
+	it('warns about options it ignores, and refuses options that are not JSON', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid" }]',
 			'orders.hints.json': '{ "status": { "color": "red" } }'
 		});
 		const { warnings } = await exportFile(
 			path,
-			o({ hints: '{ "status": { "bogus": 1 } }' })
+			o({ auiOptions: '{ "status": { "bogus": 1 } }' })
 		);
 		expect(warnings).toHaveLength(2);
 		expect(warnings[0]).toMatch(/^orders\.hints\.json: /);
 		expect(warnings[1]).toMatch(/^--hints: /);
-		await expect(exportFile(path, o({ hints: '{ status' }))).rejects.toThrow(
-			/--hints: not JSON/
-		);
+		await expect(
+			exportFile(path, o({ auiOptions: '{ status' }))
+		).rejects.toThrow(/--hints: not JSON/);
 	});
 
 	it('takes a theme by its built-in name or from beside the data, and warns about one it can’t find', async () => {
@@ -198,7 +198,7 @@ describe('exportFile', () => {
 	it('describes YAML values by their comments, under the schema', async () => {
 		const path = write({ 'config.yaml': '# How many at once\nworkers: 4\n' });
 		const { doc } = await exportFile(path, o());
-		expect(doc.schemaHints?.['$.workers']?.description).toBe(
+		expect(doc.schemaOptions?.['$.workers']?.description).toBe(
 			'How many at once'
 		);
 	});
@@ -214,7 +214,7 @@ describe('exportFile', () => {
 		});
 		const { doc, warnings } = await exportFile(path, o());
 		expect(warnings).toEqual([]);
-		expect(doc.schemaHints?.['$.rows[].total']).toEqual({
+		expect(doc.schemaOptions?.['$.rows[].total']).toEqual({
 			label: 'Total',
 			description: 'In euros'
 		});
@@ -237,7 +237,7 @@ describe('exportFile', () => {
 				}
 			})
 		);
-		expect(doc.schemaHints?.['$[].total']).toEqual({ label: 'Given' });
+		expect(doc.schemaOptions?.['$[].total']).toEqual({ label: 'Given' });
 		expect(warnings).toEqual([
 			'Schema: gone.json not found, its $refs left out.'
 		]);
@@ -295,7 +295,7 @@ describe('exportFile', () => {
 		);
 	});
 
-	it('selects by the select hint as by --select, and the page doesn’t select again', async () => {
+	it('selects by the select option as by --select, and the page doesn’t select again', async () => {
 		const path = write({
 			'shop.json':
 				'{ "users": [{ "name": "Ann", "email": "ann@example.com" }, { "name": "Bo", "email": "bo@example.com" }] }',
@@ -308,23 +308,23 @@ describe('exportFile', () => {
 			{ name: 'Ann', email: REDACTED },
 			{ name: 'Bo', email: REDACTED }
 		]);
-		expect(doc.hints.$).toEqual({ heading: 'Users' });
+		expect(doc.auiOptions.$).toEqual({ heading: 'Users' });
 		await expect(
-			exportFile(path, o({ hints: '{ "$": { "select": "$.orders" } }' }))
+			exportFile(path, o({ auiOptions: '{ "$": { "select": "$.orders" } }' }))
 		).rejects.toThrow('"$".select: nothing in shop.json matches $.orders.');
 	});
 
-	it('reads the select hint as the app does: blank is none, and markdown shows whole', async () => {
+	it('reads the select option as the app does: blank is none, and markdown shows whole', async () => {
 		const shop = write({ 'shop.json': '{ "users": [{ "name": "Ann" }] }' });
 		const blank = await exportFile(
 			shop,
-			o({ hints: '{ "$": { "select": " " } }' })
+			o({ auiOptions: '{ "$": { "select": " " } }' })
 		);
 		expect(blank.doc.value).toEqual({ users: [{ name: 'Ann' }] });
 		const notes = write({ 'notes.md': '# Notes\n\nText.\n' });
 		const { doc } = await exportFile(
 			notes,
-			o({ hints: '{ "$": { "select": "$.users" } }' })
+			o({ auiOptions: '{ "$": { "select": "$.users" } }' })
 		);
 		expect(doc.value).toBeInstanceOf(MarkdownDoc);
 	});

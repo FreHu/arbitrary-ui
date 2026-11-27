@@ -9,7 +9,7 @@ const folder = (files: Record<string, string>): FolderReader => ({
 });
 
 describe('readBeside', () => {
-	it('reads the hints, CSS, own labels and each language’s labels by the data’s name, nothing of another file’s', async () => {
+	it('reads the options, CSS, own labels and each language’s labels by the data’s name, nothing of another file’s', async () => {
 		const read = await readBeside(
 			folder({
 				'orders.json': '[]',
@@ -22,7 +22,7 @@ describe('readBeside', () => {
 			'orders.json'
 		);
 		expect(read).toEqual({
-			hints: '{}',
+			auiOptions: '{}',
 			css: 'td {}',
 			ownLabels: '{"a":{"cs":"A"}}',
 			labels: { cs: '{"a":"A"}' },

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
-	import { hintAt, setSettings, settings, withOwnDocument } from './context';
+	import { optionsAt, setSettings, settings, withOwnDocument } from './context';
 	import { markToolbarNote, ToolbarNote } from './toolbar-note.svelte';
 	import Value from './Value.svelte';
 
@@ -31,9 +31,9 @@
 		block.decoded ? t('value.markdownDataDecoded', { lang: decodedAs }) : ''
 	);
 	markToolbarNote(note);
-	/** Keeps a CSV a table at any size, one row included, as a markdown table stays one; a hint's `view` still wins. */
-	const hint = $derived.by(() => {
-		const given = hintAt(s, path);
+	/** Keeps a CSV a table at any size, one row included, as a markdown table stays one; an option's `view` still wins. */
+	const fieldOptions = $derived.by(() => {
+		const given = optionsAt(s, path);
 		if (!block.table || (given?.view && given.view !== 'auto')) return given;
 		return { ...given, view: 'table' as const };
 	});
@@ -48,7 +48,7 @@
 	<Value
 		value={doc.value}
 		{path}
-		{hint}
+		{fieldOptions}
 	/>
 </div>
 

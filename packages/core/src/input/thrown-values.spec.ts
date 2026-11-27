@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseHints } from '../infer/hints';
+import { parseAui } from '../infer/aui';
 import { combineFiles } from './combine';
 
 const THROWS = '{"throws": "a string"}';
@@ -17,8 +17,8 @@ vi.mock(import('../infer/json'), async (original) => {
 });
 
 describe('a thrown value that is no Error', () => {
-	it("a hints file's error says what was thrown", () => {
-		expect(parseHints(THROWS).errors).toEqual(['stopped reading']);
+	it("an aui file's error says what was thrown", () => {
+		expect(parseAui(THROWS).errors).toEqual(['stopped reading']);
 	});
 	it("a skipped file's error says what was thrown", () => {
 		const c = combineFiles([

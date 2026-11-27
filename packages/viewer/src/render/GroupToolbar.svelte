@@ -2,7 +2,7 @@
 	import { tooltip } from './tooltip';
 	import type { Snippet } from 'svelte';
 	import IconX from '~icons/lucide/x';
-	import type { ChartKind } from '@arbitrary-ui/core/infer/hints';
+	import type { ChartKind } from '@arbitrary-ui/core/infer/aui';
 	import {
 		DATE_BUCKETS,
 		type DateBucket

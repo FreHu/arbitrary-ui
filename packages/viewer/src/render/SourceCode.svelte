@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
 	import { compactJson } from '@arbitrary-ui/core/infer/json';

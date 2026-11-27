@@ -5,7 +5,7 @@
 	import IconBraces from '~icons/lucide/braces';
 	import IconLayoutGrid from '~icons/lucide/layout-grid';
 	import IconTable from '~icons/lucide/table';
-	import { MAX_CARDS_PER_ROW } from '@arbitrary-ui/core/infer/hints';
+	import { MAX_CARDS_PER_ROW } from '@arbitrary-ui/core/infer/aui';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { PlainKey } from '@arbitrary-ui/core/i18n/index';
 	import { ICON_BUTTON, type TableMode } from './table-view';

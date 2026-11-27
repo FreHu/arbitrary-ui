@@ -48,7 +48,7 @@ describe('combineFiles', () => {
 	};
 	const test = { name: 'config.test.json', text: '{ "pool": 5 }' };
 
-	it('one file loads as is, no hint', () => {
+	it('one file loads as is, no option', () => {
 		expect(combineFiles([prod])).toEqual({
 			labels: {},
 			text: prod.text,
@@ -57,12 +57,12 @@ describe('combineFiles', () => {
 			sources: [{ index: 0 }]
 		});
 	});
-	it('several files become one document keyed by name, with a pivot hint', () => {
+	it('several files become one document keyed by name, with a pivot option', () => {
 		const c = combineFiles([prod, test]);
 		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
 		expect(Object.keys(doc)).toEqual(['prod', 'test']);
 		expect(doc.prod.id).toBe(12345678901234567890n);
-		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'pivot' } });
+		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'pivot' } });
 		expect(shapeFor(doc, undefined, 'pivot')).toMatchObject({
 			pivot: 'differs'
 		});
@@ -87,7 +87,7 @@ describe('combineFiles', () => {
 			{ index: 2, key: 'appsettings.Development' }
 		]);
 	});
-	it('non-JSON files are skipped and reported; arrays get no pivot hint', () => {
+	it('non-JSON files are skipped and reported; arrays get no pivot option', () => {
 		const c = combineFiles([prod, { name: 'notes.txt', text: 'hello' }]);
 		expect(c.skipped.map((s) => s.name)).toEqual(['notes.txt']);
 		expect(c.text).toBe(prod.text);
@@ -96,7 +96,7 @@ describe('combineFiles', () => {
 			{ name: 'a.json', text: '[1]' },
 			{ name: 'b.json', text: '[2]' }
 		]);
-		expect(lists.hints).toBeUndefined();
+		expect(lists.auiOptions).toBeUndefined();
 	});
 	it('two files of rows are compared row by row', () => {
 		// Picked newest first: the earlier name is still before.
@@ -104,7 +104,7 @@ describe('combineFiles', () => {
 			{ name: 'prices.2026-10.csv', text: 'sku,price\nA,1\nB,3\n' },
 			{ name: 'prices.2026-09.csv', text: 'sku,price\nA,1\nB,2\n' }
 		]);
-		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'diff' } });
+		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'diff' } });
 		// `09` and `10` would be the parts that differ, but `10` would sort first as an integer key.
 		expect(Object.keys(JSON.parse(c.text))).toEqual([
 			'prices.2026-09',
@@ -119,7 +119,7 @@ describe('combineFiles', () => {
 		expect(c.skipped).toEqual([]);
 		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
 		expect(doc.test).toEqual({ pool: 5, id: 12345678901234567890n });
-		expect(c.hints).toBeDefined();
+		expect(c.auiOptions).toBeDefined();
 	});
 	it('XML files beside JSON ones are written into the document as JSON', () => {
 		const c = combineFiles([
@@ -162,7 +162,7 @@ describe('combineFiles', () => {
 		expect(r.comments).toEqual({
 			'$.en.app.save': { description: 'Tooltip on Save' }
 		});
-		expect(c.hints).toContain('pivot');
+		expect(c.auiOptions).toContain('pivot');
 	});
 	it("a key's notes from the files compared: once when they agree, each named when not", () => {
 		const en = columnKey('en');

@@ -3,10 +3,10 @@
 // viewer's reset and theme don't reach the page.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
-	parseHints,
-	type Hints,
+	parseAui,
+	type AuiOptions,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
@@ -20,7 +20,7 @@ export const TAG = 'arbitrary-ui';
 
 /** Tells the page what an Alt+click on a value means: where it sits in `text`, and its path. */
 export interface ShowInSourceDetail {
-	/** Marks a value the text doesn't have (a column the hints add). */
+	/** Marks a value the text doesn't have (a column the options add). */
 	range?: TextRange;
 	path: Path;
 }
@@ -56,7 +56,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	#text = '';
 	#value: unknown;
 	#name: string | undefined;
-	#hints: Hints = {};
+	#auiOptions: AuiOptions = {};
 	#css = '';
 	#brand: Brand | false | undefined;
 	#page: HTMLDivElement;
@@ -110,17 +110,17 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** Holds hints, as a hints file holds them: an object, or its JSON text. */
-	get hints(): Hints {
-		return this.#hints;
+	/** Holds options, as an aui file holds them: an object, or its JSON text. Named after the file the tag's users know. */
+	get hints(): AuiOptions {
+		return this.#auiOptions;
 	}
 
-	set hints(hints: Hints | string) {
-		const parsed = parseHints(
-			typeof hints === 'string' ? hints : JSON.stringify(hints)
+	set hints(auiOptions: AuiOptions | string) {
+		const parsed = parseAui(
+			typeof auiOptions === 'string' ? auiOptions : JSON.stringify(auiOptions)
 		);
 		for (const e of parsed.errors) console.warn(`<${TAG}> hints: ${e}`);
-		this.#hints = parsed.hints;
+		this.#auiOptions = parsed.auiOptions;
 		this.#changed();
 	}
 
@@ -206,7 +206,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			text: this.#text,
 			value: this.#value,
 			name: this.#name,
-			hints: this.#hints,
+			auiOptions: this.#auiOptions,
 			format: { locale: attr('locale'), timeZone: attr('time-zone') },
 			theme: scoped(builtInTheme(attr('theme') ?? '')?.css ?? ''),
 			css: scoped(this.#css),

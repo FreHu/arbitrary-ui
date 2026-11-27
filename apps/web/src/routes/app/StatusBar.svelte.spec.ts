@@ -26,7 +26,7 @@ async function showBar() {
 	await render(StatusBar, {
 		find,
 		name: 'team.json',
-		words: { hints: {}, format: {} },
+		words: { auiOptions: {}, format: {} },
 		disabled: false,
 		filled: false,
 		onfill: () => {}

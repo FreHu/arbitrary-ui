@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	labelsFor,
-	parseHints,
-	withLabels
-} from '@arbitrary-ui/core/infer/hints';
+import { labelsFor, parseAui, withLabels } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import { heading, show, text } from './table-testing';
@@ -22,7 +18,7 @@ describe('an example opened in Czech', () => {
 		);
 		await show(
 			parseResponse(l.text, e.file).value,
-			withLabels(parseHints(l.hints || '{}').hints, labels),
+			withLabels(parseAui(l.auiOptions || '{}').auiOptions, labels),
 			{ locale: 'cs-CZ', timeZone: 'UTC' }
 		);
 		expect(heading('Číslo objednávky')).toBeTruthy();

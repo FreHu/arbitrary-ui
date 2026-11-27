@@ -52,14 +52,14 @@
 		type TreeGroup,
 		type TreeNode
 	} from '@arbitrary-ui/core/infer/tree';
-	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
 		type ChartKind,
 		type GroupPeriod,
-		type Hint,
+		type FieldOptions,
 		type Path
-	} from '@arbitrary-ui/core/infer/hints';
+	} from '@arbitrary-ui/core/infer/aui';
 	import {
 		amountOf,
 		isEmpty,
@@ -227,7 +227,7 @@
 		columns: columnsProp,
 		rows: rowsProp,
 		path = [],
-		hint,
+		fieldOptions,
 		depth = 0,
 		labels,
 		groupable = true,
@@ -251,19 +251,19 @@
 		columns: ColumnKey[];
 		rows: Row[];
 		path?: Path;
-		hint?: Hint;
+		fieldOptions?: FieldOptions;
 		depth?: number;
 		/** Sets header names for synthetic columns, e.g. a grouped view's counts. */
 		labels?: Record<string, string>;
 		/** Is false for a grouped view's own table, which shouldn't be grouped again. */
 		groupable?: boolean;
-		/** Layers hints over the resolved ones, e.g. a grouped view's already-converted sums. */
-		columnOverrides?: Record<string, Hint>;
+		/** Layers options over the resolved ones, e.g. a grouped view's already-converted sums. */
+		columnOverrides?: Record<string, FieldOptions>;
 		/** Rows are key paths and columns e.g. languages: absent cells are "missing", the footer counts coverage. */
 		pivot?: PivotKind | false;
 		/** Pivot only: holds each row key's path segments, for showing keys as a tree. */
 		segments?: Map<string, string[]>;
-		/** Pivot only: holds what the comparison lets pass as the same (the `compare` hints). */
+		/** Pivot only: holds what the comparison lets pass as the same (the `compare` options). */
 		compareRules?: CompareRules;
 		/** Pivot only: adds the comparison's own controls, beside its differences toggle. */
 		comparisonMenu?: Snippet;
@@ -318,7 +318,7 @@
 	const cm = new ColumnModel({
 		rows: () => inputRows,
 		columns: () => baseColumns,
-		hint: () => hint,
+		fieldOptions: () => fieldOptions,
 		path: () => path,
 		overrides: () => columnOverrides,
 		pivot: () => pivot,
@@ -338,7 +338,7 @@
 		})
 	);
 	const hiddenTitle = $derived(hiddenColumnsTitle(cm.hiddenLabels, fmtCount));
-	/** Builds a pivot's keys as a tree, else the column a `tree` hint names, split at its slashes. */
+	/** Builds a pivot's keys as a tree, else the column a `tree` option names, split at its slashes. */
 	const treeSource = $derived.by((): TreeSource | undefined => {
 		if (pivot)
 			return segments
@@ -347,7 +347,7 @@
 						segments: (r) => segments.get(String(r.key)) ?? [String(r.key)]
 					}
 				: undefined;
-		const column = hint?.tree;
+		const column = fieldOptions?.tree;
 		return column
 			? {
 					column,
@@ -364,7 +364,7 @@
 	});
 	const rv = new RowView({
 		columns: cm,
-		hint: () => hint,
+		fieldOptions: () => fieldOptions,
 		pivot: () => pivot,
 		segments: () => segments,
 		tree: () => treeSource,
@@ -432,38 +432,38 @@
 	} = cm;
 
 	/**
-	 * Holds grouping and chart as the hint sets them, until the user picks; a changed hint (edited, or
-	 * another document with the same columns) applies again. Primitives, so a new hint object
+	 * Holds grouping and chart as the option sets them, until the user picks; a changed option (edited, or
+	 * another document with the same columns) applies again. Primitives, so a new option object
 	 * with the same values leaves the user's choice alone.
 	 */
-	const hintedGroup = $derived(hint?.groupBy);
-	const hintedChart = $derived(hint?.chart);
-	const hintedSplit = $derived(hint?.split);
-	const hintedMeasure = $derived(hint?.measure);
-	let groupBy = $derived<ColumnKey | undefined>(hintedGroup);
+	const groupFromOptions = $derived(fieldOptions?.groupBy);
+	const chartFromOptions = $derived(fieldOptions?.chart);
+	const splitFromOptions = $derived(fieldOptions?.split);
+	const measureFromOptions = $derived(fieldOptions?.measure);
+	let groupBy = $derived<ColumnKey | undefined>(groupFromOptions);
 	const activeGroup = $derived(
 		groupBy && cm.available.includes(groupBy) ? groupBy : undefined
 	);
-	/** Holds the period a date column groups by, as hinted or picked; unset picks one from the dates' span. */
-	let dateBucket = $derived<GroupPeriod | undefined>(hint?.period);
+	/** Holds the period a date column groups by, as the options set it or as picked; unset picks one from the dates' span. */
+	let dateBucket = $derived<GroupPeriod | undefined>(fieldOptions?.period);
 
 	/**
-	 * The grouped table can't resolve a converted column's hints by path, so hand them over; its
+	 * The grouped table can't resolve a converted column's options by path, so hand them over; its
 	 * group rows carry per-currency rate fields, so their sources must not be converted again.
 	 */
 	const groupOverrides = $derived(
 		Object.fromEntries([
 			...[...cm.convertedFrom.keys()].map((key) => [
 				key,
-				cm.columnHints.get(key) ?? {}
+				cm.columnOptions.get(key) ?? {}
 			]),
 			...[...cm.conversions.keys()].map((src) => [src, { convert: undefined }])
 		])
 	);
 
-	let chart = $derived<ChartKind | undefined>(hintedChart);
-	let split = $derived<ColumnKey | undefined>(hintedSplit);
-	let pieMeasure = $derived(hintedMeasure ?? GROUP_COUNT);
+	let chart = $derived<ChartKind | undefined>(chartFromOptions);
+	let split = $derived<ColumnKey | undefined>(splitFromOptions);
+	let pieMeasure = $derived(measureFromOptions ?? GROUP_COUNT);
 	/** Shows the summary of every column in the rows' place (ColumnSummary): the … menu's Summarize columns. */
 	let summarizing = $state(false);
 
@@ -624,7 +624,7 @@
 			const filterHere = line && filterItem(line);
 			const kind = cm.fieldKindOf(column);
 			// Read up to SAMPLE_SIZE rows as the menu opens, never more: all of a smaller table,
-			// certain; a bigger table's first rows, only a hint.
+			// certain; a bigger table's first rows, only an option.
 			const found = uniqueAmong(cm.rows, column);
 			const unique = found === 'all';
 			const uniqueNote = found && uniqueSaid(found);
@@ -791,7 +791,7 @@
 			);
 		if (isDateColumn(column))
 			items.push(
-				datesItem(cm.columnHints.get(column)?.dateFormat ?? 'auto', (style) =>
+				datesItem(cm.columnOptions.get(column)?.dateFormat ?? 'auto', (style) =>
 					userDateFormats.set(column, style)
 				)
 			);
@@ -834,9 +834,9 @@
 	const showIndex = $derived(
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
-	/** Counts the cards side by side, as the `cardsPerRow` hint says: one unless cards are on. */
+	/** Counts the cards side by side, as the `cardsPerRow` option says: one unless cards are on. */
 	const cardsPerRow = $derived(
-		cm.cards ? (cm.userCardsPerRow ?? hint?.cardsPerRow ?? 1) : 1
+		cm.cards ? (cm.userCardsPerRow ?? fieldOptions?.cardsPerRow ?? 1) : 1
 	);
 	// Picked above its code: back in that mode.
 	untrack(() => {
@@ -846,12 +846,12 @@
 	});
 	/**
 	 * Tells whether a card's field shows a structure, which goes under its label: an object or list, or
-	 * a string that reads as one (JSON, JSON cut short, base64 JSON, a token), unless hinted as text.
+	 * a string that reads as one (JSON, JSON cut short, base64 JSON, a token), unless the options ask for text.
 	 */
 	const isStructure = (v: unknown, c: ColumnKey) =>
 		!isPrimitive(v)
 		|| (typeof v === 'string'
-			&& cm.columnHints.get(c)?.format !== 'text'
+			&& cm.columnOptions.get(c)?.format !== 'text'
 			&& (nestedJson(v) !== undefined || !!encodedKind(v)));
 	/** Holds a note the block around offers this table's toolbar (see toolbar-note): a document-level one's only. */
 	const note = untrack(() =>
@@ -864,21 +864,21 @@
 
 	/**
 	 * Finds the column a tree's treemap sizes its rectangles by: one the table sums, the `measure`
-	 * hint's if it names one, else the first. None for a comparison, nor a table that sums nothing.
+	 * option's if it names one, else the first. None for a comparison, nor a table that sums nothing.
 	 */
 	const treeMeasure = $derived.by(() => {
 		if (!rv.tree || pivot) return undefined;
 		const summed = cm.columns.filter((c) => cm.aggregateOf(c) === 'sum');
-		const hinted = summed.find((c) => c === hint?.measure);
-		return hinted ?? summed[0];
+		const fromOptions = summed.find((c) => c === fieldOptions?.measure);
+		return fromOptions ?? summed[0];
 	});
 	/** Shows the tree as a treemap above the table: from the toolbar, or opened by `chart: "treemap"`. */
-	let treemapOn = $state(untrack(() => hint?.chart === 'treemap'));
+	let treemapOn = $state(untrack(() => fieldOptions?.chart === 'treemap'));
 	/** Turns the tree into the treemap's cells: a row by its amount, a group by its rows' sum. */
 	const treeCells = $derived.by((): TreemapNode[] | undefined => {
 		const c = treeMeasure;
 		if (!treemapOn || !rv.tree || !c) return undefined;
-		const own = cm.columnHints.get(c);
+		const own = cm.columnOptions.get(c);
 		const text = (n: number, cells?: Record<string, unknown>) =>
 			formatValue(c, n, cells, s.format, own).text;
 		/** Names a cell by its segments; a group's own row has none, and goes by its tree column's value. */
@@ -984,13 +984,13 @@
 	);
 
 	/**
-	 * Collects what the reader changed here against the hints, as edits to them. Not a pivot's or a
+	 * Collects what the reader changed here against the options, as edits to them. Not a pivot's or a
 	 * group's table, which are made from the data rather than read from it.
 	 */
-	const viewEdits = $derived.by((): HintEdit[] =>
+	const viewEdits = $derived.by((): AuiEdit[] =>
 		!s.viewEdits || pivot || !groupable
 			? []
-			: tableViewEdits(s.hints, path, hint, cm, {
+			: tableViewEdits(s.auiOptions, path, fieldOptions, cm, {
 					sort: rv.sort,
 					groupBy,
 					period: dateBucket,
@@ -1024,7 +1024,7 @@
 	const anyOpen = $derived(cm.rows.some((r) => openColumn(r) !== undefined));
 	const numberColumns = $derived(cm.columns.filter((_, i) => cm.numeric[i]));
 	const charts = new TableChartState({
-		hint: () => hint,
+		fieldOptions: () => fieldOptions,
 		input: () => rowsProp,
 		rows: () => cm.rows,
 		filtered: () => rv.filtered,
@@ -1032,7 +1032,7 @@
 		numberColumns: () => numberColumns,
 		kindOf: (c) => kindOf(c),
 		labelOf: (c) => labelOf(c),
-		columnHint: (c) => cm.columnHints.get(c),
+		optionsForColumn: (c) => cm.columnOptions.get(c),
 		format: () => s.format,
 		mixedMoney: (c) => mixedMoney(c)
 	});
@@ -1076,11 +1076,11 @@
 
 	let searchOpen = $state(false);
 	/**
-	 * Holds where the page controls go: where the table's `pager` hint says, else where the reader
+	 * Holds where the page controls go: where the table's `pager` option says, else where the reader
 	 * wants them. Without a toolbar (a small table) or with the search covering it, the controls sit
 	 * below whatever the pick, so no table is left unpageable. An unpaged table (`pager: none`) has none.
 	 */
-	const pagerAt = $derived(hint?.pager ?? s.paging?.controls ?? 'both');
+	const pagerAt = $derived(fieldOptions?.pager ?? s.paging?.controls ?? 'both');
 	const pagerAbove = $derived(pagerAt !== 'bottom' && !rv.unpaged);
 	const pagerBelow = $derived(
 		!rv.unpaged && (pagerAt !== 'top' || !toolbar || searchOpen)
@@ -1254,7 +1254,7 @@
 
 	/**
 	 * Works out what a data cell shows and how, in one pass. One derived per cell reads each signal the
-	 * table shares (the column hints, the strip, the document, the path) once: a derived per attribute
+	 * table shares (the column options, the strip, the document, the path) once: a derived per attribute
 	 * subscribed every cell to each several times, and a page turn removed each subscription with a
 	 * scan of every cell's (see `Strip`'s note on measuring).
 	 */
@@ -1287,7 +1287,7 @@
 			key: primitiveKey(row, c),
 			parent: parentOf(row, c),
 			path: [...path, row.key, c],
-			hint: cm.columnHints.get(c),
+			fieldOptions: cm.columnOptions.get(c),
 			delta: deltaOf(row, c),
 			shows: cellShows(line, c)
 		};
@@ -1354,7 +1354,7 @@
 				rows,
 				shared,
 				s.format,
-				cm.columnHints.get(c)
+				cm.columnOptions.get(c)
 			);
 			mixed ||= !!total.mixed;
 			return [{ label: aggLabel(fn, c), text: total.text }];
@@ -1490,11 +1490,11 @@
 	const pinStart = (k: ColumnKey) => pins.start(k);
 	const pinEnd = (k: ColumnKey) => pins.end(k);
 
-	/** Gives a column's width in px: dragged to, else as the hints set it; unset sizes to the content. */
+	/** Gives a column's width in px: dragged to, else as the options set it; unset sizes to the content. */
 	const sizedWidth = (c: ColumnKey) =>
 		userWidths.has(c)
 			? (userWidths.get(c) ?? undefined)
-			: cm.columnHints.get(c)?.width;
+			: cm.columnOptions.get(c)?.width;
 	const widthOf = (c: ColumnKey) => {
 		const w = sizedWidth(c);
 		return w === undefined ? undefined : `${w}px`;
@@ -1948,10 +1948,10 @@
 			{aggLabel}
 			{labelOf}
 			{isDateColumn}
-			hintOf={(c) => cm.columnHints.get(c)}
+			optionsOf={(c) => cm.columnOptions.get(c)}
 			{mixedMoney}
 			overrides={groupOverrides}
-			pageSize={hint?.pageSize}
+			pageSize={fieldOptions?.pageSize}
 			{path}
 			{depth}
 			{nested}
@@ -1981,7 +1981,7 @@
 			columns={cm.columns}
 			{labelOf}
 			{kindOf}
-			hintOf={(c) => cm.columnHints.get(c)}
+			optionsOf={(c) => cm.columnOptions.get(c)}
 			{path}
 			{depth}
 			{nested}
@@ -1993,7 +1993,7 @@
 				{candles}
 				format={s.format}
 				labelOf={(c) => labelOf(c as ColumnKey)}
-				hintOf={(c) => cm.columnHints.get(c as ColumnKey)}
+				optionsOf={(c) => cm.columnOptions.get(c as ColumnKey)}
 				onclose={() => (candlesClosed = true)}
 			/>
 		{/if}
@@ -2392,7 +2392,7 @@
 											onclick={(e) =>
 												e.shiftKey ? rv.addSort(c) : toggleSort(c)}
 											use:tooltip={[
-												cm.columnHints.get(c)?.description,
+												cm.columnOptions.get(c)?.description,
 												keyTooltip(c, cm.headers[i]),
 												derivedNote(c)
 											]
@@ -3038,7 +3038,7 @@
 							key={f.key}
 							value={v}
 							parent={f.parent}
-							hint={f.hint}
+							fieldOptions={f.fieldOptions}
 							summary
 						/>
 					</button>
@@ -3072,7 +3072,7 @@
 					{@const summary =
 						c === GROUP_ROWS && Array.isArray(v)
 							? t('count.items', { count: v.length, n: fmtCount(v.length) })
-							: summarize(v, cm.columnHints.get(c)?.title, s.format.locale)}
+							: summarize(v, cm.columnOptions.get(c)?.title, s.format.locale)}
 					{@const form = list ? undefined : formOf(row, c, summary)}
 					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->
 					<button
@@ -3095,7 +3095,7 @@
 					<!-- A joined list: each item as its field shows it (a date in the reader's format). -->
 					<Primitive
 						value={shows.list}
-						hint={{ ...f.hint, format: 'text' }}
+						fieldOptions={{ ...f.fieldOptions, format: 'text' }}
 						{depth}
 						clamp
 					/>
@@ -3106,7 +3106,7 @@
 						text={f.treeText}
 						parent={f.parent}
 						path={f.path}
-						hint={f.hint}
+						fieldOptions={f.fieldOptions}
 						{depth}
 						clamp
 					/>
@@ -3120,7 +3120,7 @@
 							key={pivot && isComparedColumn(c) ? String(row.key) : c}
 							parent={row.cells}
 							path={f.path}
-							hint={f.hint}
+							fieldOptions={f.fieldOptions}
 							{depth}
 						/>
 					{/key}
@@ -3236,7 +3236,7 @@
 											value={row.cells[c]}
 											parent={parentOf(row, c)}
 											path={cellPath(row, c)}
-											hint={cm.columnHints.get(c)}
+											fieldOptions={cm.columnOptions.get(c)}
 											open
 										/>
 									{:else}
@@ -3245,7 +3245,7 @@
 											key={c}
 											parent={row.cells}
 											path={cellPath(row, c)}
-											hint={cm.columnHints.get(c)}
+											fieldOptions={cm.columnOptions.get(c)}
 											depth={depth + 1}
 										/>
 									{/if}
@@ -3278,7 +3278,7 @@
 								value={unwrap(v)}
 								key={String(row.key)}
 								path={[...path, row.key, c]}
-								hint={cm.columnHints.get(c)}
+								fieldOptions={cm.columnOptions.get(c)}
 								depth={depth + 1}
 							/>
 						{:else if c !== KEY_COLUMN && v !== undefined}
@@ -3287,7 +3287,7 @@
 								key={String(row.key)}
 								parent={row.cells}
 								path={[...path, row.key, c]}
-								hint={cm.columnHints.get(c)}
+								fieldOptions={cm.columnOptions.get(c)}
 								depth={depth + 1}
 							/>
 						{/if}
@@ -3334,7 +3334,7 @@
 								value={row.cells[openCol]}
 								parent={parentOf(row, openCol)}
 								path={openPath}
-								hint={cm.columnHints.get(openCol)}
+								fieldOptions={cm.columnOptions.get(openCol)}
 								open
 							/>
 						{:else if !ref && unwrap(row.cells[openCol]) !== row.cells[openCol]}
@@ -3342,7 +3342,7 @@
 								value={unwrap(row.cells[openCol])}
 								key={openCol}
 								path={openPath}
-								hint={cm.columnHints.get(openCol)}
+								fieldOptions={cm.columnOptions.get(openCol)}
 								depth={depth + 1}
 							/>
 						{:else}
@@ -3351,7 +3351,7 @@
 								key={openCol}
 								parent={row.cells}
 								path={openPath}
-								hint={cm.columnHints.get(openCol)}
+								fieldOptions={cm.columnOptions.get(openCol)}
 								depth={depth + 1}
 							/>
 						{/if}

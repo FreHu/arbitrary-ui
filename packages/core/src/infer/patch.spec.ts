@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
 import { compareRules } from './compare';
 import { pointerOf as pointer } from './guards';
-import { parseHints, type Hints } from './hints';
+import { parseAui, type AuiOptions } from './aui';
 import {
 	comparisonOf,
 	jsonPatch,
@@ -36,7 +36,8 @@ function apply(doc: unknown, ops: PatchOperation[]): unknown {
 	return root.doc;
 }
 
-const hints = (h: unknown): Hints => parseHints(JSON.stringify(h)).hints;
+const auiOptions = (h: unknown): AuiOptions =>
+	parseAui(JSON.stringify(h)).auiOptions;
 
 describe('JSON Patch', () => {
 	it('escapes ~ and / in a pointer', () => {
@@ -105,7 +106,7 @@ describe('JSON Patch', () => {
 	});
 
 	it('leaves out what the rules say doesn’t count', () => {
-		const h = hints({
+		const h = auiOptions({
 			$: { compare: { tolerance: 0.01 } },
 			requestId: { compare: false },
 			tags: { compare: { unordered: true } }
@@ -151,7 +152,7 @@ describe('the comparison a document is', () => {
 					order: { status: 'paid', note: 'a`b' }
 				}
 			},
-			hints({ $: { view: 'pivot' }, requestId: { compare: false } })
+			auiOptions({ $: { view: 'pivot' }, requestId: { compare: false } })
 		)!;
 		expect(markdownOf(c.changes, c)).toBe(
 			`**${t('patch.heading', { before: 'first-call', after: 'second-call' })}**
@@ -186,7 +187,7 @@ describe('the comparison a document is', () => {
 		];
 		const c = comparisonOf(
 			{ old: before, new: after },
-			hints({ $: { view: 'diff' } })
+			auiOptions({ $: { view: 'diff' } })
 		)!;
 		const ops = jsonPatch(c.changes);
 		const sorted = (rows: unknown) =>
@@ -215,7 +216,7 @@ describe('the comparison a document is', () => {
 					b: {},
 					c: {}
 				},
-				hints({ $: { view: 'pivot' } })
+				auiOptions({ $: { view: 'pivot' } })
 			)
 		).toBeUndefined();
 	});

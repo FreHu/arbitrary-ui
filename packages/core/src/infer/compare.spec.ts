@@ -1,29 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { compareRules, sameUnder } from './compare';
 import { diffRows } from './diff';
-import { parseHints, type Hints } from './hints';
+import { parseAui, type AuiOptions } from './aui';
 import { pivotShape } from './shape';
 import { differingCells } from './table';
 import { combineFiles } from '../input/combine';
 
-const hints = (h: unknown): Hints => {
-	const parsed = parseHints(JSON.stringify(h));
+const auiOptions = (h: unknown): AuiOptions => {
+	const parsed = parseAui(JSON.stringify(h));
 	expect(parsed.errors).toEqual([]);
-	return parsed.hints;
+	return parsed.auiOptions;
 };
 /** Builds the rules of a comparison on `$` whose sides are one level down, as files opened together. */
 const rulesOf = (h: unknown, sides: 1 | 2 = 1) => {
-	const hs = hints(h);
+	const hs = auiOptions(h);
 	return compareRules(hs, [], hs.$, sides)!;
 };
 
-describe('compare hints', () => {
+describe('compare options', () => {
 	it('parse false and each option of its type, and refuse anything else', () => {
-		expect(parseHints('{"a": {"compare": false}}').hints.a.compare).toBe(false);
+		expect(parseAui('{"a": {"compare": false}}').auiOptions.a.compare).toBe(
+			false
+		);
 		expect(
-			parseHints(
+			parseAui(
 				'{"$": {"compare": {"tolerance": 0.01, "relative": 0.1, "ignoreCase": true, "trim": true, "unordered": true, "by": "sku"}}}'
-			).hints.$.compare
+			).auiOptions.$.compare
 		).toEqual({
 			tolerance: 0.01,
 			relative: 0.1,
@@ -39,13 +41,16 @@ describe('compare hints', () => {
 			'{"by": ""}',
 			'{"sloppy": true}'
 		])
-			expect(parseHints(`{"$": {"compare": ${bad}}}`).errors, bad).toHaveLength(
+			expect(parseAui(`{"$": {"compare": ${bad}}}`).errors, bad).toHaveLength(
 				1
 			);
 	});
 
 	it('without any, there are no rules: comparisons keep their plain path', () => {
-		const hs = hints({ $: { view: 'pivot' }, amount: { label: 'Amount' } });
+		const hs = auiOptions({
+			$: { view: 'pivot' },
+			amount: { label: 'Amount' }
+		});
 		expect(compareRules(hs, [], hs.$, 1)).toBeUndefined();
 		expect(sameUnder({ a: 1, b: 2 }, { b: 2, a: 1 }, undefined)).toBe(false);
 	});
@@ -265,7 +270,7 @@ describe('every kind of comparison follows the rules', () => {
 		]);
 	});
 
-	it('a hints file opened with the files is the comparison’s, the view added', () => {
+	it('an aui file opened with the files is the comparison’s, the view added', () => {
 		const c = combineFiles([
 			{ name: 'r.before.json', text: JSON.stringify(before) },
 			{ name: 'r.after.json', text: JSON.stringify(after) },
@@ -275,8 +280,8 @@ describe('every kind of comparison follows the rules', () => {
 			}
 		]);
 		expect(c.sources).toHaveLength(2);
-		expect(c.hints).toContain('// leave out');
-		expect(parseHints(c.hints!).hints).toEqual({
+		expect(c.auiOptions).toContain('// leave out');
+		expect(parseAui(c.auiOptions!).auiOptions).toEqual({
 			requestId: { compare: false },
 			$: { view: 'pivot' }
 		});

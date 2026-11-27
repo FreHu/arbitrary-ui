@@ -1,14 +1,14 @@
 <script lang="ts">
 	// Shows the landing page's last circle as the app reads it: the Markdown note that holds the five
-	// circles above, in the real viewer, its tables of records as cards by the note's hints; the bar
+	// circles above, in the real viewer, its tables of records as cards by the note's options; the bar
 	// over it shows the note as written instead, colored, the two cross-fading as the demo's do.
-	import { parseHints } from '@arbitrary-ui/core/infer/hints';
+	import { parseAui } from '@arbitrary-ui/core/infer/aui';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import { onMount } from 'svelte';
 	import CodeText from './CodeText.svelte';
 	import CrossFade from './CrossFade.svelte';
-	import { NOTE, NOTE_HINTS, NOTE_NAME } from './descent';
+	import { NOTE, NOTE_OPTIONS, NOTE_NAME } from './descent';
 	import FileBar from './FileBar.svelte';
 
 	/** Holds the page's light or dark, read before the viewer sets its own on the html element. */
@@ -24,7 +24,7 @@
 	const doc = $derived<ViewerDoc>({
 		text: NOTE,
 		name: NOTE_NAME,
-		hints: parseHints(NOTE_HINTS).hints,
+		auiOptions: parseAui(NOTE_OPTIONS).auiOptions,
 		css: '',
 		format: {},
 		theme: '',

@@ -1,6 +1,6 @@
 import { analyse } from 'chardet';
 import { fileTypeOfBytes, openedParts, SNIFF_BYTES } from '../plugins';
-import type { Hints } from '../infer/hints';
+import type { AuiOptions } from '../infer/aui';
 import type { SkippedFile } from './combine';
 import { settleAll } from './settle';
 import { companionName } from './sidecar';
@@ -167,8 +167,8 @@ export interface ReadFile {
 	file?: File;
 	/** Holds the document of a file read from its bytes, to show as it is. `decoded.text` is that document as JSON, for the editor. */
 	value?: Record<string, unknown>;
-	/** Holds what that file states about how its document shows (a workbook's number formats), under the reader's hints. */
-	hints?: Hints;
+	/** Holds what that file states about how its document shows (a workbook's number formats), under the reader's options. */
+	auiOptions?: AuiOptions;
 	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
 }
@@ -200,7 +200,7 @@ export async function readFile(
 					}
 				)
 			: await type.document(file.name, await bytesOf(file));
-		const { document, hints } = openedParts(opened);
+		const { document, auiOptions } = openedParts(opened);
 		const doc =
 			companion && type.companion
 				? type.companion.join(document, companion)
@@ -210,7 +210,7 @@ export async function readFile(
 			bytes: new Uint8Array(0),
 			file,
 			value: doc,
-			...(hints && { hints }),
+			...(auiOptions && { auiOptions }),
 			...(misnamed && { misnamed }),
 			decoded: {
 				text: `${stringify(doc, '\t')}\n`,

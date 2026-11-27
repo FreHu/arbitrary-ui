@@ -9,7 +9,7 @@ import { gridAxes, type GridAxes } from './axes';
 import { rowLists } from './diff';
 import { graphOf, type Graph } from './graph';
 import { isBranch } from './find';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { shapeFor, type ViewShape } from './shape';
 import { splitTable, type Unnested } from './unnest';
 
@@ -37,31 +37,31 @@ export type ValueView =
 			shape: ViewShape;
 			/** Holds the grid's labeled axes, which its table pins as a first column. */
 			axes?: GridAxes;
-			/** Holds the rows an `unnest` hint split the table into, with where each came from. */
+			/** Holds the rows an `unnest` option split the table into, with where each came from. */
 			split?: Unnested;
 	  };
 
 export type ShapeView = Extract<ValueView, { kind: 'shape' }>;
 
-/** Says where a value sits, beside what a plugin is told: what an `unnest` hint's rows are named by. */
+/** Says where a value sits, beside what a plugin is told: what an `unnest` option's rows are named by. */
 export interface ViewContext extends PluginViewContext {
 	/** Holds where the value sits in the document. */
 	at?: Path;
-	/** Gives the field a `title` hint names for a list's items, by the list's pattern. */
+	/** Gives the field a `title` option names for a list's items, by the list's pattern. */
 	titleAt?: (list: Path) => string | undefined;
 }
 
 /**
  * Lists every way to show the value, most specific first: the plugins' views that recognize it, a
- * network, a comparison the hints ask for, a heatmap of a labeled grid, and last its shape. A
- * `view` hint narrows the list to what it asks for; `"view": "code"` leaves out the plugins. An
- * `unnest` hint asks for the table of its lists' objects alone.
+ * network, a comparison the options ask for, a heatmap of a labeled grid, and last its shape. A
+ * `view` option narrows the list to what it asks for; `"view": "code"` leaves out the plugins. An
+ * `unnest` option asks for the table of its lists' objects alone.
  */
 export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
-	const { key, parent, hint } = c;
-	if (hint?.unnest && hint.view !== 'code' && isBranch(value)) {
-		const split = splitTable(value, hint.unnest, c.at ?? [], c.titleAt);
-		const shape = shapeFor(split.rows, key, hint.view);
+	const { key, parent, fieldOptions } = c;
+	if (fieldOptions?.unnest && fieldOptions.view !== 'code' && isBranch(value)) {
+		const split = splitTable(value, fieldOptions.unnest, c.at ?? [], c.titleAt);
+		const shape = shapeFor(split.rows, key, fieldOptions.view);
 		return [
 			{
 				kind: 'shape',
@@ -73,7 +73,7 @@ export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
 			}
 		];
 	}
-	const asked = hint?.view;
+	const asked = fieldOptions?.view;
 	const asIs = !asked || asked === 'auto';
 	const out: ValueView[] = [];
 	if (asked !== 'code')

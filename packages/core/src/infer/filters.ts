@@ -6,9 +6,9 @@ import { isPrimitive, summarize, type Row } from './shape';
 import {
 	EMPTY_KINDS,
 	type EmptyKind,
-	type FilterHint,
+	type FilterOption,
 	type FilterValue
-} from './hints';
+} from './aui';
 import {
 	compareTextIn,
 	rawText,
@@ -79,16 +79,16 @@ export function asChecklist(
 	return f;
 }
 
-/** Keys a hinted value as the filter does: its raw text, `''` for an empty cell. */
+/** Keys a value a filter option names as the filter does: its raw text, `''` for an empty cell. */
 const keyOf = (v: FilterValue) => (v === null ? '' : rawText(v)) as RawText;
 
 /**
- * Reads a hints file's filter for a column. `except` alone goes by what the column holds: numbers
+ * Reads an aui file's filter for a column. `except` alone goes by what the column holds: numbers
  * and days left out of a range filter, any other value out of the checklist, which then keeps
  * the column's other values (`all`, asked for only then).
  */
-export function filterFromHint(
-	h: FilterHint,
+export function filterFromOption(
+	h: FilterOption,
 	kind: ColumnKind,
 	all: () => readonly RawText[]
 ): ColumnFilter | undefined {
@@ -133,13 +133,13 @@ export function filterFromHint(
 }
 
 /**
- * Writes a filter as a hints file does, what filterFromHint reads back. A checklist is written as
+ * Writes a filter as an aui file does, what filterFromOption reads back. A checklist is written as
  * the values it keeps, or as `except` when that names fewer of the column's values (`all`).
  */
-export function hintFromFilter(
+export function optionFromFilter(
 	f: ColumnFilter,
 	all: readonly RawText[]
-): FilterHint | undefined {
+): FilterOption | undefined {
 	const value = (k: RawText): FilterValue => (k === '' ? null : k);
 	switch (f.kind) {
 		case 'values': {

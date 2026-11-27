@@ -1,15 +1,15 @@
 <!--
-	Shows the hints schema beside the Hints tab, drawn by the viewer as the Hints schema example draws it:
+	Shows the options schema beside the Hints tab, drawn by the viewer as the Hints schema example draws it:
 	the option under the cursor, its value's line marked; elsewhere, every option.
 -->
 <script lang="ts">
-	import { parseHints } from '@arbitrary-ui/core/infer/hints';
-	import { optionAt } from '@arbitrary-ui/core/infer/hints-edit';
-	import { hintsSchema } from '@arbitrary-ui/core/infer/hints-schema';
+	import { parseAui } from '@arbitrary-ui/core/infer/aui';
+	import { optionAt } from '@arbitrary-ui/core/infer/aui-edit';
+	import { auiSchema } from '@arbitrary-ui/core/infer/aui-schema';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import readingHints from '@arbitrary-ui/examples/hints-schema.hints.json?raw';
+	import readingOptions from '@arbitrary-ui/examples/hints-schema.hints.json?raw';
 
 	let {
 		text,
@@ -17,7 +17,7 @@
 		format,
 		theme
 	}: {
-		/** Holds the hints file's text. */
+		/** Holds the aui file's text. */
 		text: string;
 		/** Holds the cursor's offset in it; unset before the cursor first rests. */
 		offset: number | undefined;
@@ -30,12 +30,12 @@
 	}
 
 	// Made once the plugins are installed (the page's layout installs them), with their formats and views.
-	const schema = hintsSchema();
+	const schema = auiSchema();
 	const options = schema.additionalProperties.properties as Record<
 		string,
 		Entry
 	>;
-	const hints = parseHints(readingHints).hints;
+	const auiOptions = parseAui(readingOptions).auiOptions;
 
 	const at = $derived(
 		offset === undefined ? undefined : optionAt(text, offset)
@@ -62,19 +62,19 @@
 		entry && at
 			? {
 					value: marked(entry, at.value),
-					hints: { ...hints, $: { heading: at.option } }
+					auiOptions: { ...auiOptions, $: { heading: at.option } }
 				}
-			: { value: schema, hints }
+			: { value: schema, auiOptions }
 	);
 </script>
 
 <aside
-	class="hint-reference"
-	aria-label={t('app.hintReferencePane')}
+	class="option-reference"
+	aria-label={t('app.optionReferencePane')}
 >
 	<Preview
 		value={shown.value}
-		hints={shown.hints}
+		auiOptions={shown.auiOptions}
 		{format}
 		{theme}
 		maximizable={false}
@@ -85,13 +85,13 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.hint-reference {
+		.option-reference {
 			min-width: 0;
 			min-height: 0;
 			overflow: auto;
 		}
 		/* Padded as the hosts pad the preview, so the text keeps off the box's edges. */
-		.hint-reference :global(.au-root) {
+		.option-reference :global(.au-root) {
 			min-height: 100%;
 			padding: 0.75rem 1rem;
 		}

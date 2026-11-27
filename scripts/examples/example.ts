@@ -6,7 +6,7 @@ export interface Example {
 	data?: unknown;
 	/** Holds raw JSON, for content a JS value can't hold (duplicate keys, exact big integers). */
 	text?: string;
-	hints?: unknown;
+	auiOptions?: unknown;
 	css?: string;
 	/** Holds a JSON Schema written beside the data as `name.schema.json`. */
 	schema?: unknown;

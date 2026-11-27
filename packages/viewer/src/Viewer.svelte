@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import CsvWarnings from './render/CsvWarnings.svelte';
@@ -23,7 +23,7 @@
 	import type { DocSource } from './render/doc-source';
 	import ValueViewer from './ValueViewer.svelte';
 	import SaveViewBar from './render/SaveViewBar.svelte';
-	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 
 	/**
 	 * Renders a document for any host: reads the text, shows it as the app does, and says where
@@ -113,7 +113,7 @@
 
 	const settings = $derived(
 		comments
-			? { ...doc, schemaHints: withComments(comments, doc.schemaHints) }
+			? { ...doc, schemaOptions: withComments(comments, doc.schemaOptions) }
 			: doc
 	);
 
@@ -134,8 +134,8 @@
 	});
 
 	/** Holds what the reader changed in the tables, for a document whose host can save it. */
-	let viewEdits = $state.raw<HintEdit[]>([]);
-	/** Counts Discards: each makes the rendering anew, as the hints describe it. */
+	let viewEdits = $state.raw<AuiEdit[]>([]);
+	/** Counts Discards: each makes the rendering anew, as the options describe it. */
 	let run = $state(0);
 	// Saves at once if the reader chose so; a short wait gathers a drag or several clicks.
 	debounced(

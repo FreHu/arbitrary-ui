@@ -29,7 +29,7 @@ import {
 import { isTimeZone } from './dates';
 
 export type FormatKind = Exclude<Kind, 'null' | 'multiline'>;
-/** Lists the formats a hint can name, before plugins add theirs. */
+/** Lists the formats an option can name, before plugins add theirs. */
 const FORMATS = [
 	'text',
 	'plain',
@@ -49,11 +49,11 @@ const FORMATS = [
 	'markdown',
 	'code'
 ] as const satisfies readonly FormatKind[];
-/** Lists the formats a hint can name: the built-in ones and those installed plugins format on request. */
+/** Lists the formats an option can name: the built-in ones and those installed plugins format on request. */
 export const formats = (): FormatKind[] => [
 	...FORMATS,
 	...valueKinds()
-		.filter((k) => k.hinted)
+		.filter((k) => k.fromOptions)
 		.map((k) => k.kind)
 ];
 /** Names the text styles as markdown does: a heading level, and emphasis (markdown writes underline as `<u>`). */
@@ -70,9 +70,11 @@ export const TEXT_STYLES = [
 ] as const;
 export type TextStyle = (typeof TEXT_STYLES)[number];
 
-/** Returns the heading level a field's `text` hint gives it, 1–6. */
-export function headingLevel(hint: Hint | undefined): number | undefined {
-	const h = hint?.text?.find((s) => s.startsWith('h'));
+/** Returns the heading level a field's `text` option gives it, 1–6. */
+export function headingLevel(
+	fieldOptions: FieldOptions | undefined
+): number | undefined {
+	const h = fieldOptions?.text?.find((s) => s.startsWith('h'));
 	return h && Number(h.slice(1));
 }
 
@@ -92,7 +94,7 @@ export const BASIS_POINT_UNITS = ['bp'] as const;
 export type BasisPointUnit = (typeof BASIS_POINT_UNITS)[number];
 export type SourceUnit =
 	DurationUnit | PercentScale | BitrateUnit | BasisPointUnit;
-/** Lists the views a hint can name, before plugins add theirs. */
+/** Lists the views an option can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',
 	'table',
@@ -106,7 +108,7 @@ const VIEWS = [
 	'diff',
 	'tiles'
 ] as const;
-/** Lists the icons a tile can show for a value (see Hint.icons): a folder, files by what they hold, a book, adding a file or folder, settings, and for a badge (Hint.badge) a warning and a lock. */
+/** Lists the icons a tile can show for a value (see FieldOptions.icons): a folder, files by what they hold, a book, adding a file or folder, settings, and for a badge (FieldOptions.badge) a warning and a lock. */
 export const TILE_ICONS = [
 	'folder',
 	'file',
@@ -126,19 +128,19 @@ export const TILE_ICONS = [
 	'lock'
 ] as const;
 export type TileIcon = (typeof TILE_ICONS)[number];
-/** Lists how big a tiles view's tiles can be (see Hint.tileSize). */
+/** Lists how big a tiles view's tiles can be (see FieldOptions.tileSize). */
 export const TILE_SIZES = ['small', 'medium', 'large'] as const;
 export type TileSize = (typeof TILE_SIZES)[number];
-/** Says where a table puts its page controls: above it, below it, or both (see Hint.pager). */
+/** Says where a table puts its page controls: above it, below it, or both (see FieldOptions.pager). */
 export const PAGER_PLACES = ['top', 'bottom', 'both'] as const;
 export type PagerPlace = (typeof PAGER_PLACES)[number];
 /** Names a built-in view, or one a plugin adds (see plugins.ts). */
 export type View = (typeof VIEWS)[number] | (string & {});
-/** Lists the views a hint can name: the built-in ones and those installed plugins draw on request. */
+/** Lists the views an option can name: the built-in ones and those installed plugins draw on request. */
 export const views = (): View[] => [
 	...VIEWS,
 	...pluginViews()
-		.filter((v) => v.hinted)
+		.filter((v) => v.fromOptions)
 		.map((v) => v.name)
 ];
 const SCALES = ['shade', 'bar', 'diverge'] as const;
@@ -153,22 +155,24 @@ export const PERIODS = [...DATE_BUCKETS, 'exact'] as const;
 export type GroupPeriod = DateBucket | 'exact';
 export type NamedTone = Exclude<Tone, number>;
 
-/** Sets the rows a table page may hold, by the `pageSize` hint: parseHints and the schema take this. */
+/** Sets the rows a table page may hold, by the `pageSize` option: parseAui and the schema take this. */
 export const PAGE_SIZES = { min: 1, max: 1000 } as const;
 
 /**
- * Returns the hinted page size, if it's one a table can use. Hosts and sidecars hand hints over without
- * parseHints: 0 would make every page empty.
+ * Returns the page size the options set, if it's one a table can use. Hosts and sidecars hand options over without
+ * parseAui: 0 would make every page empty.
  */
-export function pageSizeOf(hint: Hint | undefined): number | undefined {
-	const n = hint?.pageSize;
+export function pageSizeOf(
+	fieldOptions: FieldOptions | undefined
+): number | undefined {
+	const n = fieldOptions?.pageSize;
 	return typeof n === 'number' && Number.isFinite(n)
 		? Math.min(Math.max(Math.trunc(n), PAGE_SIZES.min), PAGE_SIZES.max)
 		: undefined;
 }
 
-/** Holds rendering hints for one field, keyed in {@link Hints} by field name or path pattern. */
-export interface Hint {
+/** Holds rendering options for one field, keyed in {@link AuiOptions} by field name or path pattern. */
+export interface FieldOptions {
 	label?: string;
 	/**
 	 * Sets the document's heading, big above everything, whatever the data holds; an exported page's
@@ -287,7 +291,7 @@ export interface Hint {
 	icons?: Record<string, TileIcon>;
 	/** With `view: "tiles"`: sets how big the tiles are; unset, medium. */
 	tileSize?: TileSize;
-	/** With `view: "tiles"`: names the field whose value, where a row has one, marks its tile with that value's icon (its `icons` hint) and name (its `values` hint) on hover: a folder that isn't there. */
+	/** With `view: "tiles"`: names the field whose value, where a row has one, marks its tile with that value's icon (its `icons` option) and name (its `values` option) on hover: a folder that isn't there. */
 	badge?: string;
 	/** Gives what a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover. */
 	values?: Record<string, string>;
@@ -309,18 +313,18 @@ export interface Hint {
 		split?: { x?: number; y?: number };
 	};
 	/** Sorts the table when it opens. */
-	sort?: SortHint;
-	/** Filters the column when the table opens (filterFromHint reads it against the column). */
-	filter?: FilterHint;
+	sort?: SortOption;
+	/** Filters the column when the table opens (filterFromOption reads it against the column). */
+	filter?: FilterOption;
 	/**
 	 * Sets how a comparison (`view: "pivot"` or `"diff"`, files opened together) compares this and
 	 * everything inside it; `false`: not compared, still shown. On the comparison itself, every value.
 	 */
-	compare?: false | CompareHint;
+	compare?: false | CompareOption;
 }
 
-/** Lists what a comparison lets pass as the same; see {@link Hint.compare}. */
-export interface CompareHint {
+/** Lists what a comparison lets pass as the same; see {@link FieldOptions.compare}. */
+export interface CompareOption {
 	/** Compares a list as a set: the same items in any order. */
 	unordered?: boolean;
 	/** Matches a list's items by this field, in any order; on the list itself, not inherited. */
@@ -338,11 +342,11 @@ export interface CompareHint {
 const COMPARE_FLAGS = ['unordered', 'ignoreCase', 'trim'] as const;
 const COMPARE_NUMBERS = ['tolerance', 'relative'] as const;
 
-/** Holds `false`, or an object of {@link CompareHint}'s options, each of its type. */
-export function parseCompare(v: unknown): false | CompareHint | undefined {
+/** Holds `false`, or an object of {@link CompareOption}'s options, each of its type. */
+export function parseCompare(v: unknown): false | CompareOption | undefined {
 	if (v === false) return false;
 	if (!isPlainObject(v)) return undefined;
-	const out: CompareHint = {};
+	const out: CompareOption = {};
 	for (const [k, x] of Object.entries(v)) {
 		if (isOneOf(COMPARE_FLAGS, k) && typeof x === 'boolean') out[k] = x;
 		else if (
@@ -358,7 +362,7 @@ export function parseCompare(v: unknown): false | CompareHint | undefined {
 	return out;
 }
 
-export interface SortHint {
+export interface SortOption {
 	by: ColumnKey;
 	dir: SortDir;
 }
@@ -378,13 +382,13 @@ export const EMPTY_KINDS: readonly EmptyKind[] = [
 export type FilterValue = string | number | boolean | null;
 
 /**
- * Describes a column's filter as a hints file writes it: the values to keep (`["paid", "shipped"]`),
+ * Describes a column's filter as an aui file writes it: the values to keep (`["paid", "shipped"]`),
  * `"duplicates"`, or one object: a number range (`min`, `max`), a day range (`from`, `to`, as
  * `yyyy-mm-dd`), either with values left out (`except`), or `except` alone, or terms the value
  * contains (`contains`) or equals (`equals`), or `"empty"`, `"notEmpty"`, or `empty` with the kinds
  * of empty cell to keep (`{ "empty": ["null"] }`).
  */
-export type FilterHint =
+export type FilterOption =
 	| FilterValue[]
 	| 'duplicates'
 	| 'empty'
@@ -400,22 +404,22 @@ export type FilterHint =
 			equals?: string[];
 	  };
 
-export type Hints = Record<string, Hint>;
+export type AuiOptions = Record<string, FieldOptions>;
 export type Path = readonly (string | number)[];
 
-/** Caps the width a column's `width` hint may set, in px. */
+/** Caps the width a column's `width` option may set, in px. */
 export const MAX_WIDTH = 4000;
-/** Caps the `cardsPerRow` hint: past this a card is narrower than its labels on any screen. */
+/** Caps the `cardsPerRow` option: past this a card is narrower than its labels on any screen. */
 export const MAX_CARDS_PER_ROW = 12;
 
-/** Marks "every row" as a path segment when resolving a table column's hint. Matches only `*`. */
+/** Marks "every row" as a path segment when resolving a table column's option. Matches only `*`. */
 export const EACH = internalKey('*');
 
 interface Rule {
 	/** Stays undefined for a bare field name, which matches at any depth. */
 	segments?: string[];
 	specificity: number;
-	hint: Hint;
+	fieldOptions: FieldOptions;
 }
 
 /** Matches a JSONPath segment: `['a.b']` or `["a.b"]` (a key with dots), `[2]`, `[*]`, `[]`, or `.name`. */
@@ -517,37 +521,37 @@ export function rootPattern(
 	return [...found];
 }
 
-/** Stands for every item of a list as a path segment, `[*]` in a hint key. */
+/** Stands for every item of a list as a path segment, `[*]` in an option key. */
 export const EVERY = Symbol('every item');
 export type EverySegment = string | number | typeof EVERY;
 
-/** Builds the hint key of a path that may say every item of a list: `$.orders[*].amount`. */
+/** Builds the option key of a path that may say every item of a list: `$.orders[*].amount`. */
 export const everyPattern = (path: EverySegment[]): string =>
 	`$${path.map((s) => (s === EVERY ? '[*]' : pathPattern([s]).slice(1))).join('')}`;
 
 const compiled = new WeakMap<
-	Hints,
-	{ names: Map<string, Hint>; paths: Rule[] }
+	AuiOptions,
+	{ names: Map<string, FieldOptions>; paths: Rule[] }
 >();
 
-function compile(hints: Hints) {
-	let c = compiled.get(hints);
+function compile(auiOptions: AuiOptions) {
+	let c = compiled.get(auiOptions);
 	if (c) return c;
-	const names = new Map<string, Hint>();
+	const names = new Map<string, FieldOptions>();
 	const paths: Rule[] = [];
-	for (const [pattern, hint] of Object.entries(hints)) {
+	for (const [pattern, fieldOptions] of Object.entries(auiOptions)) {
 		const segments = parsePattern(pattern);
-		if (segments === undefined) names.set(pattern.trim(), hint);
+		if (segments === undefined) names.set(pattern.trim(), fieldOptions);
 		else
 			paths.push({
 				segments,
-				hint,
+				fieldOptions,
 				specificity: segments.filter((s) => s !== '*').length
 			});
 	}
 	paths.sort((a, b) => a.specificity - b.specificity);
 	c = { names, paths };
-	compiled.set(hints, c);
+	compiled.set(auiOptions, c);
 	return c;
 }
 
@@ -566,23 +570,26 @@ function fieldName(path: Path): string | undefined {
 	return typeof last === 'string' && last !== EACH ? last : undefined;
 }
 
-/** Merges every hint that applies to `path`: name rules first, then path rules, most specific last. */
-export function resolveHint(
-	hints: Hints | undefined,
+/** Merges every option that applies to `path`: name rules first, then path rules, most specific last. */
+export function resolveOptions(
+	auiOptions: AuiOptions | undefined,
 	path: Path
-): Hint | undefined {
-	if (!hints || path.length === 0) return undefined;
-	const { names, paths } = compile(hints);
+): FieldOptions | undefined {
+	if (!auiOptions || path.length === 0) return undefined;
+	const { names, paths } = compile(auiOptions);
 	const name = fieldName(path);
 	const byName = name === undefined ? undefined : names.get(name);
-	let out: Hint | undefined = byName ? { ...byName } : undefined;
+	let out: FieldOptions | undefined = byName ? { ...byName } : undefined;
 	for (const r of paths)
-		if (matches(r.segments!, path)) out = { ...out, ...r.hint };
+		if (matches(r.segments!, path)) out = { ...out, ...r.fieldOptions };
 	return out;
 }
 
-/** Lays one hint over another, option by option: the reader's over a schema's. `values` merge. */
-export function layered(under: Hint | undefined, over: Hint | undefined) {
+/** Lays one option over another, option by option: the reader's over a schema's. `values` merge. */
+export function layered(
+	under: FieldOptions | undefined,
+	over: FieldOptions | undefined
+) {
 	if (!under) return over;
 	if (!over) return under;
 	return {
@@ -594,21 +601,21 @@ export function layered(under: Hint | undefined, over: Hint | undefined) {
 	};
 }
 
-/** Lists the keys whose hints apply to `path`, as resolveHint finds them; `"$"` for the root. */
-export function matchingKeys(hints: Hints, path: Path): string[] {
-	if (path.length === 0) return '$' in hints ? ['$'] : [];
+/** Lists the keys whose options apply to `path`, as resolveOptions finds them; `"$"` for the root. */
+export function matchingKeys(auiOptions: AuiOptions, path: Path): string[] {
+	if (path.length === 0) return '$' in auiOptions ? ['$'] : [];
 	const name = fieldName(path);
-	return Object.keys(hints).filter((pattern) => {
+	return Object.keys(auiOptions).filter((pattern) => {
 		const segments = parsePattern(pattern);
 		if (segments) return matches(segments, path);
 		return name !== undefined && pattern.trim() === name;
 	});
 }
 
-export interface ParsedHints {
-	hints: Hints;
+export interface ParsedAui {
+	auiOptions: AuiOptions;
 	errors: string[];
-	/** The text isn't JSON at all, so callers can keep the last good hints while it's being typed. */
+	/** The text isn't JSON at all, so callers can keep the last good options while it's being typed. */
 	invalid?: boolean;
 }
 
@@ -632,7 +639,7 @@ function parseConversion(o: unknown): Conversion | undefined {
  * Parses `{ "x": "useful", "y": "cool" }`, with `"color"`, and for a quadrant chart `"quadrants"`
  * (`true`, or four names) and `"split": { "x": 3 }`.
  */
-function parseScatter(v: unknown): Hint['scatter'] {
+function parseScatter(v: unknown): FieldOptions['scatter'] {
 	if (!isPlainObject(v)) return undefined;
 	const { x, y, color, quadrants, split } = v;
 	const known = ['x', 'y', 'color', 'quadrants', 'split'];
@@ -678,7 +685,7 @@ function parseScatter(v: unknown): Hint['scatter'] {
 }
 
 /** Parses `"amount"` (ascending) or `{ "by": "amount", "dir": "desc" }`. */
-function parseSort(v: unknown): SortHint | undefined {
+function parseSort(v: unknown): SortOption | undefined {
 	if (typeof v === 'string' && v) return { by: columnKey(v), dir: 'asc' };
 	if (
 		!isPlainObject(v)
@@ -707,7 +714,7 @@ const isFilterValue = (x: unknown): x is FilterValue =>
 	x === null || ['string', 'number', 'boolean'].includes(typeof x);
 /**
  * Reads a filter's list of values; an integer past 2^53 as its digits, the text a column's checklist
- * knows it by, so the hints stay JSON. Undefined when one isn't a value.
+ * knows it by, so the options stay JSON. Undefined when one isn't a value.
  */
 const filterValues = (list: unknown[]): FilterValue[] | undefined => {
 	const values = list.map((x) => (typeof x === 'bigint' ? String(x) : x));
@@ -716,8 +723,8 @@ const filterValues = (list: unknown[]): FilterValue[] | undefined => {
 const isTextList = (x: unknown): x is string[] =>
 	Array.isArray(x) && x.length > 0 && x.every((s) => typeof s === 'string');
 
-/** Parses a filter hint as FilterHint describes it; one kind of filter per object, never two mixed. */
-function parseFilter(v: unknown): FilterHint | undefined {
+/** Parses a filter option as FilterOption describes it; one kind of filter per object, never two mixed. */
+function parseFilter(v: unknown): FilterOption | undefined {
 	if (v === 'duplicates' || v === 'empty' || v === 'notEmpty') return v;
 	if (Array.isArray(v)) return filterValues(v);
 	if (!isPlainObject(v)) return undefined;
@@ -758,18 +765,18 @@ function parseFilter(v: unknown): FilterHint | undefined {
 }
 
 /**
- * Decides whether two hints texts say the same: the same text, or both read to the same hints however
+ * Decides whether two options texts say the same: the same text, or both read to the same options however
  * written (`{}` and nothing, keys in another order, other spacing). Text that doesn't read is
  * the same only as itself.
  */
-export function sameHints(a: string, b: string): boolean {
+export function sameAui(a: string, b: string): boolean {
 	if (a === b) return true;
-	const [x, y] = [parseHints(a), parseHints(b)];
+	const [x, y] = [parseAui(a), parseAui(b)];
 	if (x.invalid || y.invalid) return false;
-	return canonical(x.hints) === canonical(y.hints);
+	return canonical(x.auiOptions) === canonical(y.auiOptions);
 }
 
-/** Writes JSON with every object's keys sorted; a bigint (hints are read as data is) as its digits. */
+/** Writes JSON with every object's keys sorted; a bigint (options are read as data is) as its digits. */
 function canonical(value: unknown): string {
 	return JSON.stringify(value, (_, v: unknown) => {
 		if (typeof v === 'bigint') return String(v);
@@ -780,7 +787,7 @@ function canonical(value: unknown): string {
 }
 
 /**
- * Reads a hints or labels file's text as the object it has to hold, or says what's wrong with it: empty
+ * Reads an aui or labels file's text as the object it has to hold, or says what's wrong with it: empty
  * text is nothing wrong, text that isn't JSON is `invalid` (the last good parse stays).
  */
 function objectIn(
@@ -800,46 +807,55 @@ function objectIn(
 	return isPlainObject(raw) ? { object: raw } : { errors: [t(notObject)] };
 }
 
-/** Returns the `select` hint's query on `$`: trimmed, blank as none, none for markdown, which shows whole. */
-export const selectQuery = (hints: Hints, markdown: boolean) =>
-	markdown ? undefined : hints.$?.select?.trim() || undefined;
+/** Reads the object an aui or labels file holds, or gives the parse of a file that holds none. */
+function objectOrParsed(
+	text: string,
+	notObject: PlainKey
+): { object: Record<string, unknown> } | ParsedAui {
+	const read = objectIn(text, notObject);
+	return 'object' in read ? read : { auiOptions: {}, ...read };
+}
 
-/** Parses the hints editor text. Bad entries are dropped and reported, the rest still apply. */
-export function parseHints(text: string): ParsedHints {
-	const read = objectIn(text, 'hints.errorNotObject');
-	if (!('object' in read)) return { hints: {}, ...read };
+/** Returns the `select` option's query on `$`: trimmed, blank as none, none for markdown, which shows whole. */
+export const selectQuery = (auiOptions: AuiOptions, markdown: boolean) =>
+	markdown ? undefined : auiOptions.$?.select?.trim() || undefined;
+
+/** Parses the options editor text. Bad entries are dropped and reported, the rest still apply. */
+export function parseAui(text: string): ParsedAui {
+	const read = objectOrParsed(text, 'aui.errorNotObject');
+	if (!('object' in read)) return read;
 	const raw = read.object;
 
-	const hints: Hints = {};
+	const auiOptions: AuiOptions = {};
 	const errors: string[] = [];
 	for (const [pattern, h] of Object.entries(raw)) {
 		if (!isPlainObject(h)) {
-			errors.push(t('hints.errorEntryNotObject', { pattern }));
+			errors.push(t('aui.errorEntryNotObject', { pattern }));
 			continue;
 		}
-		const hint: Hint = {};
+		const fieldOptions: FieldOptions = {};
 		for (const [name, v] of Object.entries(h)) {
-			// Every option of Hint has its case: one without fails to compile at `default`, where
+			// Every option of FieldOptions has its case: one without fails to compile at `default`, where
 			// any other name lands.
-			const k = name as keyof Hint;
+			const k = name as keyof FieldOptions;
 			const bad = () =>
 				errors.push(
-					t('hints.errorUnsupportedValue', {
+					t('aui.errorUnsupportedValue', {
 						pattern,
-						hint: k,
+						option: k,
 						value: stringify(v)
 					})
 				);
 			switch (k) {
 				case 'heading':
 					if (pattern !== '$')
-						errors.push(t('hints.errorRootOnly', { pattern, hint: k }));
-					else if (typeof v === 'string') hint.heading = v;
+						errors.push(t('aui.errorRootOnly', { pattern, option: k }));
+					else if (typeof v === 'string') fieldOptions.heading = v;
 					else bad();
 					break;
 				case 'select': {
 					if (pattern !== '$') {
-						errors.push(t('hints.errorRootOnly', { pattern, hint: k }));
+						errors.push(t('aui.errorRootOnly', { pattern, option: k }));
 						break;
 					}
 					if (typeof v !== 'string' || !v.trim()) {
@@ -849,12 +865,12 @@ export function parseHints(text: string): ParsedHints {
 					const e = queryError(v.trim());
 					if (e)
 						errors.push(
-							t('hints.errorSelect', {
+							t('aui.errorSelect', {
 								message: e.message,
 								at: e.position === undefined ? '?' : String(e.position + 1)
 							})
 						);
-					else hint.select = v.trim();
+					else fieldOptions.select = v.trim();
 					break;
 				}
 				case 'label':
@@ -863,10 +879,10 @@ export function parseHints(text: string): ParsedHints {
 				case 'currency':
 				case 'description':
 				case 'language':
-					if (typeof v === 'string') hint[k] = v;
+					if (typeof v === 'string') fieldOptions[k] = v;
 					else bad();
 					break;
-				// Hints name columns by their keys.
+				// Options name columns by their keys.
 				case 'groupBy':
 				case 'tree':
 				case 'linkUnless':
@@ -874,26 +890,26 @@ export function parseHints(text: string): ParsedHints {
 				case 'split':
 				case 'from':
 				case 'to':
-					if (typeof v === 'string') hint[k] = columnKey(v);
+					if (typeof v === 'string') fieldOptions[k] = columnKey(v);
 					else bad();
 					break;
 				case 'chart':
-					if (isOneOf(CHARTS, v)) hint.chart = v;
+					if (isOneOf(CHARTS, v)) fieldOptions.chart = v;
 					else bad();
 					break;
 				case 'period':
-					if (isOneOf(PERIODS, v)) hint.period = v;
+					if (isOneOf(PERIODS, v)) fieldOptions.period = v;
 					else bad();
 					break;
 				case 'pinned':
-					if (v === 'start' || v === 'end') hint.pinned = v;
+					if (v === 'start' || v === 'end') fieldOptions.pinned = v;
 					else bad();
 					break;
 				case 'hidden':
 				case 'detail':
 				case 'cards':
 				case 'collapsed':
-					if (typeof v === 'boolean') hint[k] = v;
+					if (typeof v === 'boolean') fieldOptions[k] = v;
 					else bad();
 					break;
 				case 'decimals':
@@ -904,12 +920,12 @@ export function parseHints(text: string): ParsedHints {
 						&& v >= 0
 						&& v <= MAX_DECIMALS
 					)
-						hint[k] = v;
+						fieldOptions[k] = v;
 					else bad();
 					break;
 				case 'multiplier':
 					if (typeof v === 'number' && Number.isFinite(v) && v !== 0)
-						hint.multiplier = v;
+						fieldOptions.multiplier = v;
 					else bad();
 					break;
 				case 'width':
@@ -919,7 +935,7 @@ export function parseHints(text: string): ParsedHints {
 						&& v >= 1
 						&& v <= MAX_WIDTH
 					)
-						hint[k] = v;
+						fieldOptions[k] = v;
 					else bad();
 					break;
 				case 'pageSize':
@@ -929,7 +945,7 @@ export function parseHints(text: string): ParsedHints {
 						&& v >= PAGE_SIZES.min
 						&& v <= PAGE_SIZES.max
 					)
-						hint[k] = v;
+						fieldOptions[k] = v;
 					else bad();
 					break;
 				case 'cardsPerRow':
@@ -939,19 +955,20 @@ export function parseHints(text: string): ParsedHints {
 						&& v >= 1
 						&& v <= MAX_CARDS_PER_ROW
 					)
-						hint[k] = v;
+						fieldOptions[k] = v;
 					else bad();
 					break;
 				case 'pager':
-					if (isOneOf(PAGER_PLACES, v) || v === 'none') hint.pager = v;
+					if (isOneOf(PAGER_PLACES, v) || v === 'none') fieldOptions.pager = v;
 					else bad();
 					break;
 				case 'format':
-					if (typeof v === 'string' && formats().includes(v)) hint.format = v;
+					if (typeof v === 'string' && formats().includes(v))
+						fieldOptions.format = v;
 					else bad();
 					break;
 				case 'linkTemplate':
-					if (isLinkTemplate(v)) hint.linkTemplate = v;
+					if (isLinkTemplate(v)) fieldOptions.linkTemplate = v;
 					else bad();
 					break;
 				case 'text': {
@@ -961,12 +978,12 @@ export function parseHints(text: string): ParsedHints {
 						&& list.every((s): s is TextStyle => isOneOf(TEXT_STYLES, s))
 						&& list.filter((s) => s.startsWith('h')).length <= 1
 					)
-						hint.text = list;
+						fieldOptions.text = list;
 					else bad();
 					break;
 				}
 				case 'ellipsis':
-					if (isOneOf(ELLIPSES, v)) hint.ellipsis = v;
+					if (isOneOf(ELLIPSES, v)) fieldOptions.ellipsis = v;
 					else bad();
 					break;
 				case 'sourceUnit':
@@ -976,23 +993,24 @@ export function parseHints(text: string): ParsedHints {
 						|| isOneOf(BITRATE_UNITS, v)
 						|| isOneOf(BASIS_POINT_UNITS, v)
 					)
-						hint.sourceUnit = v;
+						fieldOptions.sourceUnit = v;
 					else bad();
 					break;
 				case 'view':
-					if (typeof v === 'string' && views().includes(v)) hint.view = v;
+					if (typeof v === 'string' && views().includes(v))
+						fieldOptions.view = v;
 					else bad();
 					break;
 				case 'aggregate':
-					if (isOneOf(AGGREGATES, v)) hint.aggregate = v;
+					if (isOneOf(AGGREGATES, v)) fieldOptions.aggregate = v;
 					else bad();
 					break;
 				case 'scale':
-					if (isOneOf(SCALES, v)) hint.scale = v;
+					if (isOneOf(SCALES, v)) fieldOptions.scale = v;
 					else bad();
 					break;
 				case 'mask':
-					if (isOneOf(MASKS, v)) hint.mask = v;
+					if (isOneOf(MASKS, v)) fieldOptions.mask = v;
 					else bad();
 					break;
 				case 'range':
@@ -1002,24 +1020,24 @@ export function parseHints(text: string): ParsedHints {
 						&& v.every((x) => typeof x === 'number' && Number.isFinite(x))
 						&& (v[0] as number) < (v[1] as number)
 					)
-						hint.range = [v[0] as number, v[1] as number];
+						fieldOptions.range = [v[0] as number, v[1] as number];
 					else bad();
 					break;
 				case 'dateFormat':
-					if (isOneOf(DATE_FORMATS, v)) hint.dateFormat = v;
+					if (isOneOf(DATE_FORMATS, v)) fieldOptions.dateFormat = v;
 					else bad();
 					break;
 				case 'sourceZone':
-					if (isTimeZone(v)) hint.sourceZone = v;
+					if (isTimeZone(v)) fieldOptions.sourceZone = v;
 					else bad();
 					break;
 				case 'sourceClock':
-					if (isOneOf(CLOCK_READINGS, v)) hint.sourceClock = v;
+					if (isOneOf(CLOCK_READINGS, v)) fieldOptions.sourceClock = v;
 					else bad();
 					break;
 				case 'convert': {
 					const c = parseConversion(v);
-					if (c) hint.convert = c;
+					if (c) fieldOptions.convert = c;
 					else bad();
 					break;
 				}
@@ -1027,7 +1045,7 @@ export function parseHints(text: string): ParsedHints {
 				case 'order':
 				case 'add':
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
-						hint[k] = v.map(columnKey);
+						fieldOptions[k] = v.map(columnKey);
 					else bad();
 					break;
 				case 'unnest':
@@ -1036,11 +1054,11 @@ export function parseHints(text: string): ParsedHints {
 						&& v.length > 0
 						&& v.every((c) => typeof c === 'string' && c !== '')
 					)
-						hint.unnest = v;
+						fieldOptions.unnest = v;
 					else bad();
 					break;
 				case 'tileSize':
-					if (isOneOf(TILE_SIZES, v)) hint.tileSize = v;
+					if (isOneOf(TILE_SIZES, v)) fieldOptions.tileSize = v;
 					else bad();
 					break;
 				case 'icons':
@@ -1048,7 +1066,7 @@ export function parseHints(text: string): ParsedHints {
 						isPlainObject(v)
 						&& Object.values(v).every((i) => isOneOf(TILE_ICONS, i))
 					)
-						hint.icons = v as Record<string, TileIcon>;
+						fieldOptions.icons = v as Record<string, TileIcon>;
 					else bad();
 					break;
 				case 'tones':
@@ -1056,71 +1074,71 @@ export function parseHints(text: string): ParsedHints {
 						isPlainObject(v)
 						&& Object.values(v).every((t) => isOneOf(NAMED_TONES, t))
 					)
-						hint.tones = v as Record<string, NamedTone>;
+						fieldOptions.tones = v as Record<string, NamedTone>;
 					else bad();
 					break;
 				case 'values':
-					if (isTextMap(v)) hint.values = v;
+					if (isTextMap(v)) fieldOptions.values = v;
 					else bad();
 					break;
 				case 'scatter': {
 					const s = parseScatter(v);
-					if (s) hint.scatter = s;
+					if (s) fieldOptions.scatter = s;
 					else bad();
 					break;
 				}
 				case 'sort': {
 					const s = parseSort(v);
-					if (s) hint.sort = s;
+					if (s) fieldOptions.sort = s;
 					else bad();
 					break;
 				}
 				case 'compare': {
 					const c = parseCompare(v);
-					if (c !== undefined) hint.compare = c;
+					if (c !== undefined) fieldOptions.compare = c;
 					else bad();
 					break;
 				}
 				case 'filter': {
 					const f = parseFilter(v);
-					if (f) hint.filter = f;
+					if (f) fieldOptions.filter = f;
 					else bad();
 					break;
 				}
 				default:
 					k satisfies never;
-					errors.push(t('hints.errorUnknownHint', { pattern, hint: name }));
+					errors.push(t('aui.errorUnknownOption', { pattern, option: name }));
 			}
 		}
-		setOwn(hints, pattern, hint);
+		setOwn(auiOptions, pattern, fieldOptions);
 	}
-	return { hints, errors };
+	return { auiOptions, errors };
 }
 
 const isTextMap = (v: unknown): v is Record<string, string> =>
 	isPlainObject(v) && Object.values(v).every((t) => typeof t === 'string');
 
 /**
- * Holds a labels file: one language's wording for the data, keyed like hints. A field's label alone
+ * Holds a labels file: one language's wording for the data, keyed like options. A field's label alone
  * (`"amount": "Částka"`), or with what its values read as
  * (`"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } }`).
  */
-export function parseLabels(text: string): ParsedHints {
-	const read = objectIn(text, 'hints.errorLabelsNotObject');
-	if (!('object' in read)) return { hints: {}, ...read };
+export function parseLabels(text: string): ParsedAui {
+	const read = objectOrParsed(text, 'aui.errorLabelsNotObject');
+	if (!('object' in read)) return read;
 	const raw = read.object;
-	const hints: Hints = {};
+	const auiOptions: AuiOptions = {};
 	const errors: string[] = [];
 	for (const [pattern, v] of Object.entries(raw)) {
-		const hint = labelHint(v);
-		if (hint) setOwn(hints, pattern, hint);
-		else errors.push(t('hints.errorBadLabel', { pattern }));
+		const fieldOptions = labelOptions(v);
+		if (fieldOptions) setOwn(auiOptions, pattern, fieldOptions);
+		else errors.push(t('aui.errorBadLabel', { pattern }));
 	}
-	return { hints, errors };
+	return { auiOptions, errors };
 }
 
 /** Holds one field's wording in one language: its label, or `{ "label", "values" }`. */
-function labelHint(v: unknown): Hint | undefined {
+function labelOptions(v: unknown): FieldOptions | undefined {
 	if (typeof v === 'string') return { label: v };
 	if (
 		isPlainObject(v)
@@ -1136,7 +1154,7 @@ const LANGUAGE_ONLY = new RegExp(`^${LANGUAGE_TAG}$`, 'i');
 
 export interface ParsedAllLanguages {
 	/** Holds each language's wording, as one language's labels file would give it. */
-	byLanguage: Record<string, Hints>;
+	byLanguage: Record<string, AuiOptions>;
 	errors: string[];
 	invalid?: boolean;
 }
@@ -1144,34 +1162,34 @@ export interface ParsedAllLanguages {
 /**
  * Holds labels in every language: each key's wording by language, as one language's file words it
  * (`"status": { "en": "Status", "cs": { "label": "Stav", "values": { "paid": "zaplaceno" } } }`).
- * A data file's own (`orders.labels.json`) is keyed like hints; a folder's (`labels.json`) by
+ * A data file's own (`orders.labels.json`) is keyed like options; a folder's (`labels.json`) by
  * field name, as it words every file in the folder: `keys: 'name'` reports a path among them.
  */
 export function parseAllLanguages(
 	text: string,
 	keys: 'pattern' | 'name' = 'pattern'
 ): ParsedAllLanguages {
-	const byLanguage: Record<string, Hints> = {};
-	const read = objectIn(text, 'hints.errorLabelsNotObject');
+	const byLanguage: Record<string, AuiOptions> = {};
+	const read = objectIn(text, 'aui.errorLabelsNotObject');
 	if (!('object' in read)) return { byLanguage, ...read };
 	const raw = read.object;
 	const errors: string[] = [];
 	for (const [pattern, entry] of Object.entries(raw)) {
 		if (keys === 'name' && parsePattern(pattern) !== undefined) {
-			errors.push(t('hints.errorLabelsFieldName', { pattern }));
+			errors.push(t('aui.errorLabelsFieldName', { pattern }));
 			continue;
 		}
 		if (
 			!isPlainObject(entry)
 			|| !Object.keys(entry).every((l) => LANGUAGE_ONLY.test(l))
 		) {
-			errors.push(t('hints.errorLabelsByLanguage', { pattern }));
+			errors.push(t('aui.errorLabelsByLanguage', { pattern }));
 			continue;
 		}
 		for (const [lang, v] of Object.entries(entry)) {
-			const hint = labelHint(v);
-			if (hint) (byLanguage[lang] ??= {})[pattern] = hint;
-			else errors.push(t('hints.errorBadLabelIn', { pattern, lang }));
+			const fieldOptions = labelOptions(v);
+			if (fieldOptions) (byLanguage[lang] ??= {})[pattern] = fieldOptions;
+			else errors.push(t('aui.errorBadLabelIn', { pattern, lang }));
 		}
 	}
 	return { byLanguage, errors };
@@ -1193,8 +1211,8 @@ export interface LabelTexts {
  * `labels.json` under one nearer to the data, under the data's own file in every language, under
  * its file in that one language.
  */
-export function labelsFor(files: LabelTexts, language: string): Hints {
-	const layers: Record<string, Hints>[] = [
+export function labelsFor(files: LabelTexts, language: string): AuiOptions {
+	const layers: Record<string, AuiOptions>[] = [
 		...[...(files.folders ?? [])]
 			.reverse()
 			.map((f) => parseAllLanguages(f, 'name').byLanguage),
@@ -1204,16 +1222,16 @@ export function labelsFor(files: LabelTexts, language: string): Hints {
 		Object.fromEntries(
 			Object.entries(files.byLanguage ?? {}).map(([l, text]) => [
 				l,
-				parseLabels(text).hints
+				parseLabels(text).auiOptions
 			])
 		)
 	];
-	let out: Hints = {};
+	let out: AuiOptions = {};
 	for (const lang of [...fallbackChain(language)].reverse())
 		for (const layer of layers)
-			for (const [l, hints] of Object.entries(layer))
+			for (const [l, auiOptions] of Object.entries(layer))
 				if (l.toLowerCase() === lang.toLowerCase())
-					out = withLabels(out, hints);
+					out = withLabels(out, auiOptions);
 	return out;
 }
 
@@ -1235,20 +1253,20 @@ export function sharedLabels(
 	folders: { name: string; text: string }[],
 	language: string,
 	fields: Iterable<string>,
-	own: Hints
+	own: AuiOptions
 ): SharedLabel[] {
 	const files = folders.map((f) => ({
 		from: f.name,
-		hints: labelsFor({ folders: [f.text] }, language)
+		auiOptions: labelsFor({ folders: [f.text] }, language)
 	}));
 	const out: SharedLabel[] = [];
 	for (const field of fields) {
 		if (Object.hasOwn(own, field)) continue;
-		const file = files.find((f) => Object.hasOwn(f.hints, field));
+		const file = files.find((f) => Object.hasOwn(f.auiOptions, field));
 		if (file)
 			out.push({
 				field,
-				label: file.hints[field].label,
+				label: file.auiOptions[field].label,
 				from: file.from
 			});
 	}
@@ -1277,7 +1295,7 @@ export function fieldNamesOf(value: unknown): Set<string> {
 export function labelsIn(
 	texts: Record<string, string>,
 	language: string
-): (ParsedHints & { lang: string }) | undefined {
+): (ParsedAui & { lang: string }) | undefined {
 	const keys = Object.keys(texts);
 	const lang = fallbackChain(language)
 		.map((l) => keys.find((k) => k.toLowerCase() === l.toLowerCase()))
@@ -1285,9 +1303,12 @@ export function labelsIn(
 	return lang === undefined ? undefined : { lang, ...parseLabels(texts[lang]) };
 }
 
-/** Lays a labels file's wording over hints; a value's own words merge with the hints'. */
-export function withLabels(hints: Hints, labels: Hints): Hints {
-	const out: Hints = { ...hints };
+/** Lays a labels file's wording over options; a value's own words merge with the options'. */
+export function withLabels(
+	auiOptions: AuiOptions,
+	labels: AuiOptions
+): AuiOptions {
+	const out: AuiOptions = { ...auiOptions };
 	for (const [pattern, l] of Object.entries(labels)) {
 		const h = out[pattern];
 		setOwn(out, pattern, {

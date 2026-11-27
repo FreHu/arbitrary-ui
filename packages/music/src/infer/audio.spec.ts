@@ -5,7 +5,7 @@ import { musicCore } from '../core';
 import { audioOf, midiOf, notesOf, peaksOf } from './audio';
 import { imageOf } from '@arbitrary-ui/core/infer/encoded';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
-import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 
 /** Builds the base64 of a file that opens with `head`, padded out past the length checks. */
@@ -42,22 +42,22 @@ describe('music views', () => {
 		const [first] = viewsOf(value, {
 			key,
 			parent: undefined,
-			hint: { view }
+			fieldOptions: { view }
 		});
 		return first.kind === 'plugin' ? first.view.name : undefined;
 	};
-	it('draw peaks, and a playlist where the hints ask for one', () => {
+	it('draw peaks, and a playlist where the options ask for one', () => {
 		expect(viewOf(peaks.peaks, 'peaks')).toBe('peaks');
 		expect(viewOf(peaks.peaks, 'peaks', 'table')).toBeUndefined();
 		const tracks = [{ file: 'a.mp3' }, { file: 'b.mp3' }];
 		expect(viewOf(tracks, undefined, 'playlist')).toBe('playlist');
-		expect(parseHints('{ "$": { "view": "playlist" } }').errors).toEqual([]);
+		expect(parseAui('{ "$": { "view": "playlist" } }').errors).toEqual([]);
 	});
-	it('are a plugin: without it, no view draws them and no hint names one', () => {
+	it('are a plugin: without it, no view draws them and no option names one', () => {
 		uninstall('music');
 		try {
 			expect(viewOf(peaks.peaks, 'peaks')).toBeUndefined();
-			expect(parseHints('{ "$": { "view": "playlist" } }').errors).toHaveLength(
+			expect(parseAui('{ "$": { "view": "playlist" } }').errors).toHaveLength(
 				1
 			);
 		} finally {

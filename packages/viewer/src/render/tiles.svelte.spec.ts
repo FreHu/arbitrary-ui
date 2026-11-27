@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import Preview from './Preview.svelte';
 import './layout.css';
 
@@ -10,7 +10,7 @@ const files = [
 	{ path: 'orders.json', type: 'json' },
 	{ path: 'logo.png', type: 'png' }
 ];
-const hints = {
+const auiOptions = {
 	$: { view: 'tiles' as const, title: 'path' },
 	path: { format: 'text' as const, linkTemplate: '{value}' },
 	type: { icons: { folder: 'folder' as const, json: 'file-json' as const } }
@@ -21,7 +21,7 @@ describe('the tiles view', () => {
 		const asked: string[] = [];
 		await render(Preview, {
 			value: files,
-			hints,
+			auiOptions,
 			openLink: (href: string) => {
 				asked.push(href);
 				return { opened: true };
@@ -53,21 +53,21 @@ describe('the tiles view', () => {
 		});
 		await render(Preview, {
 			value: files,
-			hints,
+			auiOptions,
 			localFile: (path: string) =>
 				Promise.resolve(path === 'logo.png' ? png : undefined)
 		});
 		await expect
 			.poll(() => document.querySelectorAll('.au-tile img').length)
 			.toBe(1);
-		// The others show the icon their type's hint gives, or a file's.
+		// The others show the icon their type's option gives, or a file's.
 		expect(document.querySelectorAll('.au-tile svg').length).toBe(2);
 	});
 
 	it("offers the host's commands on a tile's row", async () => {
 		await render(Preview, {
 			value: files,
-			hints,
+			auiOptions,
 			rowCommands: (path: Path) => [
 				{ label: `Rename ${String(path[0])}`, run: () => {} }
 			]
@@ -95,7 +95,7 @@ describe('the tiles view', () => {
 		const opened: string[] = [];
 		await render(Preview, {
 			value: files,
-			hints,
+			auiOptions,
 			openLink: (href: string) => {
 				opened.push(href);
 				return { opened: true };
@@ -141,9 +141,9 @@ describe('the tiles view', () => {
 				},
 				{ path: 'orders.json', type: 'json' }
 			],
-			hints: {
-				...hints,
-				$: { ...hints.$, badge: 'state' },
+			auiOptions: {
+				...auiOptions,
+				$: { ...auiOptions.$, badge: 'state' },
 				state: {
 					hidden: true,
 					icons: { gone: 'alert' as const },
@@ -170,7 +170,7 @@ describe('the tiles view', () => {
 		const saved: string[] = [];
 		await render(Preview, {
 			value: files,
-			hints,
+			auiOptions,
 			rowCommands: (path: Path) => [
 				{
 					label: 'Rename…',
@@ -199,7 +199,7 @@ describe('the tiles view', () => {
 	});
 
 	it('offers no picking where the host can do nothing with picked tiles', async () => {
-		await render(Preview, { value: files, hints });
+		await render(Preview, { value: files, auiOptions });
 		await expect
 			.poll(() => document.querySelectorAll('.au-tile').length)
 			.toBe(3);
@@ -209,7 +209,7 @@ describe('the tiles view', () => {
 	});
 
 	// Drawing every tile of a big list froze the page for 40 s at 100,000 rows.
-	it('draws one page of a big list, as a table does, the pager where the hints put it', async () => {
+	it('draws one page of a big list, as a table does, the pager where the options put it', async () => {
 		const many = Array.from({ length: 250 }, (_, i) => ({
 			path: `file-${i + 1}.json`,
 			type: 'json'
@@ -220,14 +220,17 @@ describe('the tiles view', () => {
 			);
 		await render(Preview, {
 			value: many,
-			hints: { ...hints, $: { ...hints.$, pager: 'bottom' as const } }
+			auiOptions: {
+				...auiOptions,
+				$: { ...auiOptions.$, pager: 'bottom' as const }
+			}
 		});
 		await expect.poll(() => shown().length).toBe(100);
 		expect(shown()[0]).toBe('file-1.json');
 		await expect
 			.element(page.getByText('1–100 of 250', { exact: true }))
 			.toBeVisible();
-		// Below the tiles only, as the hint says.
+		// Below the tiles only, as the option says.
 		expect(document.querySelectorAll('.au-tiles .pager')).toHaveLength(1);
 		const grid = document.querySelector('.au-tiles .grid')!;
 		expect(
@@ -241,13 +244,13 @@ describe('the tiles view', () => {
 		expect(shown().at(-1)).toBe('file-250.json');
 	});
 
-	it('pages by the pageSize hint', async () => {
+	it('pages by the pageSize option', async () => {
 		const many = Array.from({ length: 30 }, (_, i) => ({
 			path: `file-${i + 1}.json`
 		}));
 		await render(Preview, {
 			value: many,
-			hints: { $: { ...hints.$, pageSize: 10 } }
+			auiOptions: { $: { ...auiOptions.$, pageSize: 10 } }
 		});
 		await expect
 			.poll(() => document.querySelectorAll('.au-tile').length)
@@ -260,7 +263,7 @@ describe('the tiles view', () => {
 	it('counts the picked tiles in the locale picked, not the browser’s', async () => {
 		await render(Preview, {
 			value: Array.from({ length: 1200 }, (_, i) => ({ path: `f${i}` })),
-			hints,
+			auiOptions,
 			format: { locale: 'de-DE', timeZone: 'UTC' },
 			pickedCommands: () => [{ label: 'Delete…', run: () => {} }]
 		});
@@ -278,7 +281,7 @@ describe('the tiles view', () => {
 
 describe('the keyboard among tiles', () => {
 	it('the arrows move from tile to tile, Home and End to the ends', async () => {
-		await render(Preview, { value: files, hints });
+		await render(Preview, { value: files, auiOptions });
 		const link = (name: string) => page.getByRole('link', { name });
 		await expect.element(link('docs')).toBeVisible();
 		(link('docs').element() as HTMLElement).focus();

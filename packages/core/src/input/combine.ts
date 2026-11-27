@@ -5,7 +5,7 @@ import { isYamlName, parseYaml } from '../infer/yaml';
 import { isDelimitedName, numberRepeats, parseDelimited } from '../infer/csv';
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/logs';
-import { editHints } from '../infer/hints-edit';
+import { editAui } from '../infer/aui-edit';
 import { parseResponse } from '../infer/wire';
 import { parseXml } from '../infer/xml';
 import { readerKindOf } from '../infer/file-names';
@@ -13,7 +13,7 @@ import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
 	FOLDER_LABELS,
-	isHintsFile,
+	isAuiFile,
 	isLabelsFile,
 	isOwnLabels,
 	labelsLanguage,
@@ -22,13 +22,13 @@ import {
 } from './sidecar';
 import {
 	parseAllLanguages,
-	parseHints,
+	parseAui,
 	parseLabels,
 	rootPattern,
 	withLabels,
-	type Hints,
+	type AuiOptions,
 	type LabelTexts
-} from '../infer/hints';
+} from '../infer/aui';
 
 export interface InputFile {
 	name: string;
@@ -38,8 +38,8 @@ export interface InputFile {
 export interface Combined {
 	/** Holds the data editor's text. */
 	text: string;
-	/** Holds the hints text to apply, or undefined to leave the Hints tab alone. */
-	hints?: string;
+	/** Holds the options text to apply, or undefined to leave the Hints tab alone. */
+	auiOptions?: string;
 	/** Holds the labels files opened with the data, as they word the document. */
 	labels: LabelTexts;
 	skipped: SkippedFile[];
@@ -128,21 +128,23 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 
 /**
  * One file loads as is. Several become one document keyed by what tells their names apart,
- * pasting each file's text verbatim (so exact big integers survive), with a pivot hint when
+ * pasting each file's text verbatim (so exact big integers survive), with a pivot option when
  * they're all objects: opening files together means "compare these". Labels files among them
- * aren't data: they word it (see labelsAmong). Nor is a hints file: it is the document's hints,
+ * aren't data: they word it (see labelsAmong). Nor is an aui file: it is the document's options,
  * how the files compare among them, given the view it doesn't name.
  */
 export function combineFiles(files: InputFile[]): Combined {
 	const data = files.flatMap((f, index) =>
-		isLabelsFile(f.name) || isHintsFile(f.name) ? [] : [{ ...f, index }]
+		isLabelsFile(f.name) || isAuiFile(f.name) ? [] : [{ ...f, index }]
 	);
 	const c = combineData(data);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
-	const hints = files.find((f) => isHintsFile(f.name))?.text;
+	const auiOptions = files.find((f) => isAuiFile(f.name))?.text;
 	return {
 		...c,
-		...(hints !== undefined && { hints: withViewOf(hints, c.hints) }),
+		...(auiOptions !== undefined && {
+			auiOptions: withViewOf(auiOptions, c.auiOptions)
+		}),
 		sources,
 		labels: labelsAmong(files, sources),
 		problems: labelProblems(files)
@@ -163,11 +165,13 @@ function labelProblems(files: InputFile[]): SkippedFile[] {
 	});
 }
 
-/** Returns the hints file's text, with the view the files' combining asks for where its `$` names none. */
+/** Returns the aui file's text, with the view the files' combining asks for where its `$` names none. */
 function withViewOf(text: string, generated: string | undefined): string {
-	const view = generated ? (JSON.parse(generated) as Hints).$?.view : undefined;
-	if (!view || parseHints(text).hints.$?.view) return text;
-	return editHints(text, [
+	const view = generated
+		? (JSON.parse(generated) as AuiOptions).$?.view
+		: undefined;
+	if (!view || parseAui(text).auiOptions.$?.view) return text;
+	return editAui(text, [
 		{
 			pattern: '$',
 			option: 'view',
@@ -205,16 +209,20 @@ export function labelsAmong(
 			...(folders.length && { folders })
 		};
 	}
-	const rooted: Record<string, Record<string, Hints[string]>> = {};
+	const rooted: Record<string, Record<string, AuiOptions[string]>> = {};
 	for (const { index, key } of sources) {
 		if (key === undefined) continue;
 		const file = files[index];
 		const { own, byLanguage } = ownOf(file.name);
-		const langs: Record<string, Hints> = own
+		const langs: Record<string, AuiOptions> = own
 			? parseAllLanguages(own).byLanguage
 			: {};
 		for (const [l, text] of Object.entries(byLanguage))
-			setOwn(langs, l, withLabels(langs[l] ?? {}, parseLabels(text).hints));
+			setOwn(
+				langs,
+				l,
+				withLabels(langs[l] ?? {}, parseLabels(text).auiOptions)
+			);
 		if (!Object.keys(langs).length) continue;
 		let value: unknown;
 		const valueOf = () => {
@@ -225,10 +233,10 @@ export function labelsAmong(
 			}
 			return value;
 		};
-		for (const [l, hints] of Object.entries(langs))
-			for (const [pattern, hint] of Object.entries(hints))
+		for (const [l, auiOptions] of Object.entries(langs))
+			for (const [pattern, fieldOptions] of Object.entries(auiOptions))
 				for (const p of rootPattern(pattern, [key], valueOf))
-					(rooted[p] ??= {})[l] = hint;
+					(rooted[p] ??= {})[l] = fieldOptions;
 	}
 	return {
 		...(Object.keys(rooted).length && { own: stringify(rooted) }),
@@ -311,7 +319,7 @@ function combineData(
 		);
 		return {
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
-			hints: `${JSON.stringify({ $: type.together.hints }, null, '\t')}\n`,
+			auiOptions: `${JSON.stringify({ $: type.together.rootOptions }, null, '\t')}\n`,
 			skipped,
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};
@@ -364,7 +372,7 @@ function combineData(
 	return {
 		// The directive says it is YAML: the combined text has no file name to say so.
 		text: asYaml ? `%YAML 1.2\n---\n${body}\n` : `{\n${body}\n}\n`,
-		hints: view
+		auiOptions: view
 			? `${JSON.stringify({ $: { view } }, null, '\t')}\n`
 			: undefined,
 		skipped,

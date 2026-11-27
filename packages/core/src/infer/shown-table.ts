@@ -1,5 +1,5 @@
 // Reads a value as the page's table shows it: whether it shows as a table at all, and the columns its
-// hints add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
+// options add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
 // document the way the page does (the report, the data copy with added fields) starts here.
 import {
 	addConvertedColumns,
@@ -10,18 +10,18 @@ import { isPlainObject } from './guards';
 import {
 	EACH,
 	layered,
-	resolveHint,
-	type Hint,
-	type Hints,
+	resolveOptions,
+	type FieldOptions,
+	type AuiOptions,
 	type Path
-} from './hints';
+} from './aui';
 import { maskValue } from './mask';
 import { MarkdownDoc } from './markdown';
-import { placeBlockHints } from './markdown-hints';
+import { placeBlockOptions } from './markdown-options';
 import { normalize } from './normalize';
 import {
 	addProjectedColumns,
-	hintedProjections,
+	projectionsFromOptions,
 	withProjections
 } from './project';
 import { normalizeRefs } from './refs';
@@ -31,8 +31,8 @@ import { shapeView, viewsOf } from './views';
 /** Limits how deep nesting is searched for tables: none sits this deep. */
 const MAX_TABLE_DEPTH = 500;
 
-/** Gives each place's hint, the page's over `under`'s. */
-export type HintAt = (path: Path) => Hint | undefined;
+/** Gives each place's option, the page's over `under`'s. */
+export type OptionsAt = (path: Path) => FieldOptions | undefined;
 
 /** Describes where a value sits, as a walk looking for the page's tables meets it. */
 export interface TablePlace {
@@ -85,31 +85,32 @@ export function innerPlaces(
 }
 
 /**
- * Reads `value` as the viewer does (masks applied, wrappers unwrapped), and gives the hint at each
- * place. `under` is a schema's hints and a YAML file's comments, which `hints` override.
+ * Reads `value` as the viewer does (masks applied, wrappers unwrapped), and gives the option at each
+ * place. `under` is a schema's options and a YAML file's comments, which `options` override.
  */
 export function readAsShown(
 	value: unknown,
-	hints: Hints,
-	under?: Hints
-): { doc: unknown; hintAt: HintAt } {
-	// A markdown file's blocks named in the hints (`$.blocks.sales`) are read at their places.
-	if (value instanceof MarkdownDoc) hints = placeBlockHints(hints, value);
+	auiOptions: AuiOptions,
+	under?: AuiOptions
+): { doc: unknown; optionsAt: OptionsAt } {
+	// A markdown file's blocks named in the options (`$.blocks.sales`) are read at their places.
+	if (value instanceof MarkdownDoc)
+		auiOptions = placeBlockOptions(auiOptions, value);
 	return {
-		doc: normalizeRefs(normalize(maskValue(value, hints))).value,
-		hintAt: (path) =>
+		doc: normalizeRefs(normalize(maskValue(value, auiOptions))).value,
+		optionsAt: (path) =>
 			path.length === 0
-				? layered(under?.['$'], hints['$'])
-				: layered(resolveHint(under, path), resolveHint(hints, path))
+				? layered(under?.['$'], auiOptions['$'])
+				: layered(resolveOptions(under, path), resolveOptions(auiOptions, path))
 	};
 }
 
 export interface ShownTable {
 	shape: Extract<Shape, { kind: 'table' }>;
-	hint: Hint | undefined;
+	fieldOptions: FieldOptions | undefined;
 	/** Lists the data's columns with the pulled-up fields among them, before any conversion. */
 	ordered: ColumnKey[];
-	/** Holds the columns hinted to convert, by column. */
+	/** Holds the columns the options convert, by column. */
 	conversions: Map<string, Conversion>;
 	/** Holds every row with the fields pulled up and converted. */
 	rows: Row[];
@@ -128,33 +129,33 @@ export function shownTable(
 	key: string | undefined,
 	parent: unknown,
 	path: Path,
-	hintAt: HintAt
+	optionsAt: OptionsAt
 ): ShownTable | undefined {
-	const hint = hintAt(path);
+	const fieldOptions = optionsAt(path);
 	const views = viewsOf(value, {
 		key,
 		parent,
-		hint,
+		fieldOptions,
 		at: path,
-		titleAt: (list) => hintAt(list)?.title
+		titleAt: (list) => optionsAt(list)?.title
 	});
 	// A plugin's view or a comparison drawn in its place hides the data.
 	if (views[0].kind !== 'shape' && views[0].data === 'none') return undefined;
 	const { shape } = shapeView(views);
 	if (shape.kind !== 'table' || shape.pivot) return undefined;
 
-	const projections = hintedProjections(hint, shape.columns);
+	const projections = projectionsFromOptions(fieldOptions, shape.columns);
 	const projected = addProjectedColumns(shape.rows, projections);
 	const ordered = withProjections(shape.columns, projections);
 	const conversions = new Map<string, Conversion>();
 	for (const c of ordered) {
-		const convert = hintAt([...path, EACH, c])?.convert;
+		const convert = optionsAt([...path, EACH, c])?.convert;
 		if (convert) conversions.set(c, convert);
 	}
 	const converted = addConvertedColumns(projected.rows, conversions);
 	return {
 		shape,
-		hint,
+		fieldOptions,
 		ordered,
 		conversions,
 		rows: converted.rows,

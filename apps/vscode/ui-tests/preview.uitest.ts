@@ -1,6 +1,6 @@
 // The preview of a data file, on the examples: opening it, what it follows, the editor and the
 // preview pointing at each other, its top line (Show as, the search, the display settings), the
-// hints, CSS and schema beside the data, and the theme setting. Read-only checks first: what the
+// options, CSS and schema beside the data, and the theme setting. Read-only checks first: what the
 // reader picks in a preview (the view, rows per page) is kept for every later one.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -423,7 +423,7 @@ describe('the preview of a data file', () => {
 			await shoot(page, 'settings-3-reopened');
 		}));
 
-	test("a file's hints and CSS apply to its preview, and an edit to them shows on save", () =>
+	test("a file's options and CSS apply to its preview, and an edit to them shows on save", () =>
 		vs.run('hints-and-css', async ({ page, step, replaceText }) => {
 			await step('open orders-with-hints-and-css.json and its preview');
 			await openWithPreview(page, 'orders-with-hints-and-css.json');

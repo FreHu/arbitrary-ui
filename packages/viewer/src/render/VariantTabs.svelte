@@ -6,9 +6,9 @@
 <script lang="ts">
 	import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tabAfterKey } from './tab-keys';
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-	import { hintAt, settings } from './context';
+	import { optionsAt, settings } from './context';
 	import type { VariantAt } from './schema-index';
 	import { tooltip } from './tooltip';
 	import { branchNames, openBranch } from './variants';
@@ -43,7 +43,7 @@
 		const lines = [b.description];
 		if (i !== open) {
 			const fields = b.fields.map((f) =>
-				keyLabel(f, s.format, hintAt(s, [...path, f])?.label)
+				keyLabel(f, s.format, optionsAt(s, [...path, f])?.label)
 			);
 			lines.push(
 				fields.length

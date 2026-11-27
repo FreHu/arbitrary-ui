@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
 		shapeFor,
@@ -35,9 +35,9 @@
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import {
 		gridNumberFormat,
-		hintAt,
+		optionsAt,
 		keyNoteAt,
-		rootHintOf,
+		rootOptionsOf,
 		settings
 	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -55,7 +55,7 @@
 		key,
 		parent,
 		path = [],
-		hint: given,
+		fieldOptions: given,
 		depth = 0,
 		indexes = false,
 		from
@@ -64,8 +64,8 @@
 		key?: string;
 		parent?: unknown;
 		path?: Path;
-		/** Holds the hint, already resolved by the parent; resolved here when absent. */
-		hint?: Hint;
+		/** Holds the option, already resolved by the parent; resolved here when absent. */
+		fieldOptions?: FieldOptions;
 		depth?: number;
 		/** Shows, for a list, each item's position beside it. */
 		indexes?: boolean;
@@ -74,18 +74,21 @@
 	} = $props();
 
 	const s = settings();
-	const hinted = $derived(
-		given ?? (path.length === 0 ? rootHintOf(s) : hintAt(s, path))
+	const fromOptions = $derived(
+		given ?? (path.length === 0 ? rootOptionsOf(s) : optionsAt(s, path))
 	);
-	/** Holds the reader's switch to code or back, over what the hints say. */
+	/** Holds the reader's switch to code or back, over what the options say. */
 	const chosen = $derived(s.codeViews?.get(pathKey(path))?.code);
-	/** Holds the lists the reader split it along, over the `unnest` hint: none takes the hint off. */
+	/** Holds the lists the reader split it along, over the `unnest` option: none takes the option off. */
 	const chosenSplit = $derived(s.splits?.get(pathKey(path))?.lists);
-	const hint = $derived.by(() => {
+	const fieldOptions = $derived.by(() => {
 		const viewed =
-			chosen === undefined || chosen === (hinted?.view === 'code')
-				? hinted
-				: { ...hinted, view: chosen ? ('code' as const) : ('table' as const) };
+			chosen === undefined || chosen === (fromOptions?.view === 'code')
+				? fromOptions
+				: {
+						...fromOptions,
+						view: chosen ? ('code' as const) : ('table' as const)
+					};
 		if (chosenSplit === undefined) return viewed;
 		return {
 			...viewed,
@@ -107,9 +110,9 @@
 		viewsOf(value, {
 			key,
 			parent,
-			hint,
+			fieldOptions,
 			at: path,
-			titleAt: (list) => hintAt(s, list)?.title
+			titleAt: (list) => optionsAt(s, list)?.title
 		})
 	);
 	/** Holds the rows a split made, with where each came from; drawn in place of the value. */
@@ -183,7 +186,7 @@
 				{key}
 				{parent}
 				{path}
-				{hint}
+				{fieldOptions}
 				{depth}
 			/>
 		{/snippet}
@@ -207,7 +210,7 @@
 		<DiffView
 			lists={shown.lists}
 			{path}
-			{hint}
+			{fieldOptions}
 			{depth}
 		/>
 	{:else if shown.kind === 'heatmap'}
@@ -239,7 +242,7 @@
 			{key}
 			{parent}
 			{path}
-			{hint}
+			{fieldOptions}
 			depth={0}
 		/>
 	{:else if shape.kind === 'primitive'}
@@ -248,7 +251,7 @@
 			{key}
 			{parent}
 			{path}
-			{hint}
+			{fieldOptions}
 			{depth}
 		/>
 	{:else if shape.kind === 'json'}
@@ -281,7 +284,7 @@
 			<Sparkline
 				values={list}
 				last={false}
-				format={(n) => formatValue(key, n, parent, s.format, hint).text}
+				format={(n) => formatValue(key, n, parent, s.format, fieldOptions).text}
 			/>
 		{/if}
 		<!-- A few stay on one line; a long list wraps between numbers, the first thousand shown. -->
@@ -329,7 +332,7 @@
 				{@const text = String(item)}
 				<Chip
 					{text}
-					tone={hint?.tones?.[text]
+					tone={fieldOptions?.tones?.[text]
 						?? (isChipListKey(key) ? toneOf(text) : 'neutral')}
 				/>
 			{/each}
@@ -344,7 +347,7 @@
 			labels={t.labels}
 			columnOverrides={{ [axes.rows.key]: { pinned: 'start' } }}
 			{path}
-			{hint}
+			{fieldOptions}
 			{depth}
 		/>
 	{:else if shape.kind === 'table'}
@@ -355,15 +358,15 @@
 					{value}
 					{shape}
 					{path}
-					{hint}
+					{fieldOptions}
 					{depth}
 				/>
 			{:else}
-				{#if split && hint?.unnest}
+				{#if split && fieldOptions?.unnest}
 					<SplitLine
 						top={splitTop}
-						lists={hint.unnest}
-						onback={(kept) => splitAlong(hint.unnest!.slice(0, kept))}
+						lists={fieldOptions.unnest}
+						onback={(kept) => splitAlong(fieldOptions.unnest!.slice(0, kept))}
 					/>
 				{/if}
 				<TableView
@@ -373,7 +376,7 @@
 					segments={shape.segments}
 					labels={shape.labels}
 					{path}
-					{hint}
+					{fieldOptions}
 					{depth}
 					oncode={s.codeViews && !shape.pivot
 						? () => showAsCode(true)
@@ -382,7 +385,7 @@
 					onstarted={() => showAsCode(false)}
 					{placeOf}
 					onsplit={s.splits && !from && !shape.pivot
-						? (c) => splitAlong([...(hint?.unnest ?? []), c])
+						? (c) => splitAlong([...(fieldOptions?.unnest ?? []), c])
 						: undefined}
 				/>
 			{/if}
@@ -391,7 +394,7 @@
 		<TilesView
 			items={data as Record<string, unknown>[]}
 			{path}
-			{hint}
+			{fieldOptions}
 		/>
 	{:else if shape.kind === 'list'}
 		<ListView

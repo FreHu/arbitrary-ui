@@ -6,7 +6,7 @@
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import Preview from '../render/Preview.svelte';
@@ -182,7 +182,7 @@ describe('the color-blind-safe theme', () => {
 			const { rerender, unmount } = await render(Preview, {
 				value: parsed.value,
 				// The example's own CSS is the file's choice, over any theme: left out.
-				hints: parseHints(l.hints || '{}').hints,
+				auiOptions: parseAui(l.auiOptions || '{}').auiOptions,
 				schema: l.schema || undefined,
 				schemaFiles: l.schemaFiles,
 				format: { locale: 'en-US', timeZone: 'UTC' }

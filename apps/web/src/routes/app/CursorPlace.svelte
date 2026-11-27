@@ -5,7 +5,7 @@
 	 */
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
 	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';

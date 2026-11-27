@@ -29,7 +29,7 @@ export interface Example {
 	bytes?: () => Promise<Blob>;
 	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
-	hints?: Loader;
+	auiOptions?: Loader;
 	css?: Loader;
 	/** Holds the labels files by language: `name.cs.labels.json`. */
 	labels?: Record<string, Loader>;
@@ -59,7 +59,7 @@ export const exampleFromLink = <E extends Pick<Example, 'id'>>(
 	link: string
 ): E | undefined => list.find((e) => e.id === link);
 
-/** Turns `orders-with-hints` into "Orders with hints"; a name without separators (`1MB`) stays as written. */
+/** Turns `orders-with-hints` into "Orders with options"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
 	// One word: as a heading spells it (`xml` → "XML").
 	if (/^[a-z]+$/.test(id)) return humanizeKey(id);
@@ -132,7 +132,7 @@ export function sortExamples<E extends Example>(
 export function examplesFrom(
 	globs: {
 		data: Record<string, Loader>;
-		hints?: Record<string, Loader>;
+		auiOptions?: Record<string, Loader>;
 		css?: Record<string, Loader>;
 		labels?: Record<string, Loader>;
 		schemas?: Record<string, Loader>;
@@ -147,7 +147,7 @@ export function examplesFrom(
 	order: ExampleOrder = {}
 ): Example[] {
 	const {
-		hints = {},
+		auiOptions = {},
 		css = {},
 		labels = {},
 		schemas = {},
@@ -196,7 +196,7 @@ export function examplesFrom(
 					name: displayName(id),
 					category,
 					load,
-					hints: hints[`${base}.hints.json`],
+					auiOptions: auiOptions[`${base}.hints.json`],
 					css: css[`${base}.css`],
 					schema: schemas[`${base}.schema.json`],
 					schemaFiles: Object.fromEntries(

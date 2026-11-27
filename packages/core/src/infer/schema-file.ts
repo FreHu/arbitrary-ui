@@ -1,7 +1,7 @@
 // Builds a data file's JSON Schema as a file to write: the schema the data shows (schemaFromData), its
 // `$comment`s kept, listed apart or left out, and the values that break it, each by its path. The
 // command line's `infer-schema`, the web app's Export and VS Code's command all write this.
-import { pathPattern, type Path } from './hints';
+import { pathPattern, type Path } from './aui';
 import { schemaErrorText } from './schema-errors';
 import { schemaFromData, type JsonSchema } from './schema-from-data';
 import { validate } from './validate';
@@ -17,7 +17,7 @@ export const MAX_SCHEMA_BREAKS = 20;
 export interface SchemaBreak {
 	/** Locates the value, to find it in the text. */
 	at: Path;
-	/** Names the value's path as hints do: `$[211].status`. */
+	/** Names the value's path as options do: `$[211].status`. */
 	path: string;
 	/** Says what the schema expects there, in the reader's language. */
 	text: string;

@@ -9,8 +9,8 @@ const doc = (over: Partial<WorkDoc> = {}): WorkDoc => ({
 	name: 'orders.csv',
 	text: csv,
 	value: parseDelimited(csv).rows,
-	hints: {},
-	hintsText: '',
+	auiOptions: {},
+	auiText: '',
 	css: '',
 	schema: '',
 	schemaFiles: {},
@@ -25,7 +25,7 @@ describe('workFiles', () => {
 		expect(
 			names(
 				doc({
-					hintsText: '{ "card": { "label": "Card" } }',
+					auiText: '{ "card": { "label": "Card" } }',
 					css: '.au-root { color: red }',
 					schema: '{ "$ref": "common.schema.json" }',
 					schemaFiles: { 'common.schema.json': '{}' },
@@ -63,10 +63,10 @@ describe('workFiles', () => {
 		});
 	});
 
-	it('masked data goes masked, as JSON, the hints beside it renamed to match', () => {
-		const hintsText = '{ "card": { "mask": "ends" } }';
+	it('masked data goes masked, as JSON, the options beside it renamed to match', () => {
+		const auiText = '{ "card": { "mask": "ends" } }';
 		const files = workFiles(
-			doc({ hints: { card: { mask: 'ends' } }, hintsText })
+			doc({ auiOptions: { card: { mask: 'ends' } }, auiText })
 		);
 		expect(files.map((f) => f.name)).toEqual([
 			'orders.json',
@@ -96,14 +96,14 @@ describe('comparisonFiles', () => {
 	const comparison = {
 		files,
 		text: combined.text,
-		hints: combined.hints!
+		auiOptions: combined.auiOptions!
 	};
 	const shown = (over: Partial<WorkDoc> = {}) =>
 		doc({
 			name: 'config.v1 + config.v2.json',
 			text: combined.text,
 			value: parseJson(combined.text),
-			hintsText: combined.hints,
+			auiText: combined.auiOptions,
 			...over
 		});
 
@@ -111,12 +111,12 @@ describe('comparisonFiles', () => {
 		expect(comparisonFiles(comparison, shown())).toEqual(files);
 	});
 
-	it('the combined document once the data, hints or CSS changed, or a mask hides something', () => {
+	it('the combined document once the data, options or CSS changed, or a mask hides something', () => {
 		for (const over of [
 			{ text: `${combined.text} ` },
-			{ hintsText: '{}' },
+			{ auiText: '{}' },
 			{ css: 'td { color: red }' },
-			{ hints: { '$.v1.a': { mask: 'redact' as const } } }
+			{ auiOptions: { '$.v1.a': { mask: 'redact' as const } } }
 		]) {
 			const got = comparisonFiles(comparison, shown(over));
 			expect(got).toEqual(workFiles(shown(over)));
@@ -134,7 +134,7 @@ describe('comparisonFiles', () => {
 				{
 					files: same,
 					text: 'x',
-					hints: ''
+					auiOptions: ''
 				},
 				doc({ text: 'x', value: 'x' })
 			).map((f) => f.name)

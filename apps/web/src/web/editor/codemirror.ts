@@ -278,7 +278,7 @@ export function basics(): Extension {
 
 /**
  * Adds JSON's checks under an address: problems as you type, and the schema's completion and
- * hovers where one applies (the hints tab's, or a JSON Schema's own drafts). Long texts get
+ * hovers where one applies (the options tab's, or a JSON Schema's own drafts). Long texts get
  * problems only: completion and hovers parse the whole text on each use.
  */
 export function jsonAssist(uri: string): Extension {

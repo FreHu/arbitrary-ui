@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
 import webhooks from '@arbitrary-ui/examples/objects/webhook-deliveries.json';
 import webhooksSchema from '@arbitrary-ui/examples/objects/webhook-deliveries.schema.json?raw';
 import Preview from './Preview.svelte';
@@ -58,7 +58,7 @@ describe('the forms a schema’s oneOf allows', () => {
 		await render(Preview, {
 			value: { id: 'PAY-1', method: { type: 'card', last4: '4242' } },
 			schema,
-			schemaHints: schemaHintsOf(schema)
+			schemaOptions: schemaOptionsOf(schema)
 		});
 		await expect.poll(tabState).toEqual([
 			['Card', 'true', 'false'],
@@ -152,7 +152,7 @@ describe('the forms a schema’s oneOf allows', () => {
 		await render(Preview, {
 			value: webhooks,
 			schema: webhooksSchema,
-			schemaHints: schemaHintsOf(webhooksSchema)
+			schemaOptions: schemaOptionsOf(webhooksSchema)
 		});
 		await expect
 			.poll(() => tabState().find(([, selected]) => selected === 'true'))

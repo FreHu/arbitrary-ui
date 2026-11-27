@@ -1,22 +1,22 @@
 /*
- * Works out what the reader changed in a table against the hints, as edits to the hints file: what Save to
- * hints writes. Plain functions over what the table holds; the table calls them in one derived
+ * Works out what the reader changed in a table against the options, as edits to the aui file: what Save to
+ * options writes. Plain functions over what the table holds; the table calls them in one derived
  * value, so they re-run when any of it changes.
  */
 import {
 	columnValueKeys,
-	hintFromFilter,
+	optionFromFilter,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import {
 	EACH,
 	matchingKeys,
 	pathPattern,
-	type Hint,
-	type Hints,
+	type FieldOptions,
+	type AuiOptions,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+} from '@arbitrary-ui/core/infer/aui';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	KEY_COLUMN,
 	VALUE_COLUMN,
@@ -27,7 +27,7 @@ import type { ColumnModel } from './column-model.svelte';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 
 /**
- * Turns a path into a hint's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. A markdown
+ * Turns a path into an option's pattern, a row's index as every row's (`*`): `$.orders[*].lines`. A markdown
  * file's block keeps its place (`$.blocks[3].value`): the blocks are the file's parts, not rows of one table.
  */
 export const everyRowPattern = (path: Path) =>
@@ -45,19 +45,19 @@ const isBlockPath = (path: Path) =>
 
 /**
  * Compares one option as the reader set it (`undefined` untouched, `null` turned off) against the
- * hints': setting it writes it on this exact path, which outranks the file's other keys;
+ * options': setting it writes it on this exact path, which outranks the file's other keys;
  * turning it off takes it off every key that gives it here.
  */
-export function hintEdit(
-	hints: Hints,
+export function auiEdit(
+	auiOptions: AuiOptions,
 	at: Path,
-	option: keyof Hint,
+	option: keyof FieldOptions,
 	mine: unknown,
-	hinted: unknown
-): HintEdit[] {
+	fromOptions: unknown
+): AuiEdit[] {
 	if (mine === undefined) return [];
 	const value = mine ?? undefined;
-	if (stringify(value) === stringify(hinted)) return [];
+	if (stringify(value) === stringify(fromOptions)) return [];
 	// A row's index as every row's (`[]`): the tables opened in a list's rows share one layout.
 	if (value !== undefined)
 		return [
@@ -67,8 +67,8 @@ export function hintEdit(
 				value
 			}
 		];
-	return matchingKeys(hints, at)
-		.filter((k) => hints[k]?.[option] !== undefined)
+	return matchingKeys(auiOptions, at)
+		.filter((k) => auiOptions[k]?.[option] !== undefined)
 		.map((pattern) => ({
 			pattern,
 			option,
@@ -77,16 +77,16 @@ export function hintEdit(
 }
 
 /**
- * Compares a value the reader switched to code or back against the hints' view there. Writes it on its
+ * Compares a value the reader switched to code or back against the options' view there. Writes it on its
  * exact path, not every row's: a table opened in one row shows as code alone.
  */
 export function codeViewEdits(
-	hints: Hints,
+	auiOptions: AuiOptions,
 	path: Path,
 	code: boolean,
-	hinted: Hint['view']
-): HintEdit[] {
-	if (code === (hinted === 'code')) return [];
+	fromOptions: FieldOptions['view']
+): AuiEdit[] {
+	if (code === (fromOptions === 'code')) return [];
 	return code
 		? [
 				{
@@ -95,7 +95,7 @@ export function codeViewEdits(
 					value: 'code'
 				}
 			]
-		: hintEdit(hints, path, 'view', null, 'code');
+		: auiEdit(auiOptions, path, 'view', null, 'code');
 }
 
 /** Holds what a table's reader set: each `undefined` where they haven't touched it. */
@@ -103,79 +103,93 @@ export interface TableChoices {
 	sort: { column: ColumnKey; dir: SortDir } | null | undefined;
 	groupBy: ColumnKey | undefined;
 	/** Holds the period; unset while it is picked from the dates' span. */
-	period: Hint['period'];
-	chart: Hint['chart'];
+	period: FieldOptions['period'];
+	chart: FieldOptions['chart'];
 	split: ColumnKey | undefined;
 	measure: string;
-	scatter: Hint['scatter'];
+	scatter: FieldOptions['scatter'];
 	/** Holds the page size; `null` when it is the table's default. */
 	pageSize: number | null;
 	/** Holds the cards side by side the reader set; `null` for one, the default. */
 	cardsPerRow?: number | null;
-	/** Holds the column filters as the reader left them; `null` where they cleared a hinted one. */
+	/** Holds the column filters as the reader left them; `null` where they cleared one the options set. */
 	filters: ReadonlyMap<ColumnKey, ColumnFilter | null>;
 }
 
-/** Lists every edit that would make the hints say what the table now shows. */
+/** Lists every edit that would make the options say what the table now shows. */
 export function tableViewEdits(
-	hints: Hints,
+	auiOptions: AuiOptions,
 	path: Path,
-	hint: Hint | undefined,
+	fieldOptions: FieldOptions | undefined,
 	cm: ColumnModel,
 	choices: TableChoices
-): HintEdit[] {
-	const edit = (at: Path, option: keyof Hint, mine: unknown, hinted: unknown) =>
-		hintEdit(hints, at, option, mine, hinted);
+): AuiEdit[] {
+	const edit = (
+		at: Path,
+		option: keyof FieldOptions,
+		mine: unknown,
+		fromOptions: unknown
+	) => auiEdit(auiOptions, at, option, mine, fromOptions);
 	const own = cm.available.filter(
 		(c) => c !== KEY_COLUMN && c !== VALUE_COLUMN
 	);
 	const filterOf = (c: ColumnKey) => {
 		const f = choices.filters.get(c);
 		if (!f) return f;
-		return hintFromFilter(f, columnValueKeys(cm.rows, c)) ?? null;
+		return optionFromFilter(f, columnValueKeys(cm.rows, c)) ?? null;
 	};
 	const { sort } = choices;
 	const touched = cm.userDetails.size > 0;
-	/** Cards are one hint on the table; otherwise each column says, the hinted cards' too. */
+	/** Cards are one option on the table; otherwise each column says, the cards the options set too. */
 	const detailOf = (c: ColumnKey) =>
 		cm.cards
 			? undefined
 			: (cm.userDetails.get(c)
-				?? (hint?.cards && touched ? cm.isDetail(c) : undefined));
+				?? (fieldOptions?.cards && touched ? cm.isDetail(c) : undefined));
 	return [
-		...edit(path, 'cards', touched ? cm.cards || null : undefined, hint?.cards),
+		...edit(
+			path,
+			'cards',
+			touched ? cm.cards || null : undefined,
+			fieldOptions?.cards
+		),
 		...edit(
 			path,
 			'sort',
 			sort && { by: sort.column, dir: sort.dir },
-			hint?.sort
+			fieldOptions?.sort
 		),
-		// Derived from the hint until the reader picks: as the hint has it, no edit.
-		...edit(path, 'groupBy', choices.groupBy ?? null, hint?.groupBy),
-		...edit(path, 'period', choices.period ?? null, hint?.period),
-		...edit(path, 'chart', choices.chart ?? null, hint?.chart),
-		...edit(path, 'split', choices.split ?? null, hint?.split),
+		// Derived from the option until the reader picks: as the option has it, no edit.
+		...edit(path, 'groupBy', choices.groupBy ?? null, fieldOptions?.groupBy),
+		...edit(path, 'period', choices.period ?? null, fieldOptions?.period),
+		...edit(path, 'chart', choices.chart ?? null, fieldOptions?.chart),
+		...edit(path, 'split', choices.split ?? null, fieldOptions?.split),
 		...edit(
 			path,
 			'measure',
 			choices.measure === GROUP_COUNT ? null : choices.measure,
-			hint?.measure
+			fieldOptions?.measure
 		),
-		...edit(path, 'scatter', choices.scatter ?? null, hint?.scatter),
-		...edit(path, 'pageSize', choices.pageSize, hint?.pageSize),
-		...edit(path, 'cardsPerRow', choices.cardsPerRow, hint?.cardsPerRow),
-		// Fields pulled up from the menu, beside what the hints already add.
+		...edit(path, 'scatter', choices.scatter ?? null, fieldOptions?.scatter),
+		...edit(path, 'pageSize', choices.pageSize, fieldOptions?.pageSize),
+		...edit(
+			path,
+			'cardsPerRow',
+			choices.cardsPerRow,
+			fieldOptions?.cardsPerRow
+		),
+		// Fields pulled up from the menu, beside what the options already add.
 		...edit(
 			path,
 			'add',
-			cm.userProjections.some((p) => !cm.hintedProjections.includes(p))
-				? [...new Set([...(hint?.add ?? []), ...cm.userProjections])]
+			cm.userProjections.some((p) => !cm.projectionsFromOptions.includes(p))
+				? [...new Set([...(fieldOptions?.add ?? []), ...cm.userProjections])]
 				: undefined,
-			hint?.add
+			fieldOptions?.add
 		),
 		...own.flatMap((c) => {
 			const at = [...path, EACH, c];
-			const h = cm.columnHints.get(c);
+			const h = cm.columnOptions.get(c);
 			const date = cm.userDateFormats.get(c);
 			const pin = cm.userPins.get(c);
 			const detail = detailOf(c);
@@ -187,12 +201,12 @@ export function tableViewEdits(
 				...edit(at, 'dateFormat', date === 'auto' ? null : date, h?.dateFormat),
 				...edit(at, 'convert', cm.userConversions.get(c), h?.convert),
 				...edit(at, 'width', cm.userWidths.get(c), h?.width),
-				// Off is no hint at all: unpinned, back in its column.
+				// Off is no option at all: unpinned, back in its column.
 				...edit(at, 'pinned', pin === false ? null : pin, h?.pinned),
 				...edit(
 					at,
 					'detail',
-					// Among cards, a column kept out of them by its hint joins them.
+					// Among cards, a column kept out of them by its option joins them.
 					detail === false || (cm.cards && h?.detail === false) ? null : detail,
 					cm.cards ? h?.detail : h?.detail || undefined
 				),

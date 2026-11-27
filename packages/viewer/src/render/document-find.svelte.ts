@@ -2,7 +2,7 @@
 // the match in view. A view makes its own; a host showing several views of one document makes one
 // and hands it to each, so they mark the same matches and follow the same one.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type {
 	ValueHit,
 	ValuePlace

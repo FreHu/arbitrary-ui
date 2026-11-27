@@ -1,4 +1,4 @@
-import { headingAnchor } from '@arbitrary-ui/core/infer/markdown-hints';
+import { headingAnchor } from '@arbitrary-ui/core/infer/markdown-options';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { shadowOf } from './shadow';
 

@@ -3,7 +3,7 @@
 // every object of a kind; these stand for one each, so a reference has one place to go.
 import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
-import { EACH, type Path } from '@arbitrary-ui/core/infer/hints';
+import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
 import { refOf } from '@arbitrary-ui/core/infer/refs';
 import {
 	pointerSegments,
@@ -157,7 +157,7 @@ export function valueAtPlace(root: unknown, place: Place): unknown {
 
 /**
  * Writes a place, or a pattern of places, as a reader reads it: its keys joined by ›, as the
- * preview's breadcrumbs, `…` where a pattern takes any key or index. Not as a hint writes it.
+ * preview's breadcrumbs, `…` where a pattern takes any key or index. Not as an option writes it.
  */
 export function placeLabel(place: Path): string {
 	return place.map((s) => (s === EACH ? '…' : String(s))).join(' › ');

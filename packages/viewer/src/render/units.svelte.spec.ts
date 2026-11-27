@@ -35,7 +35,7 @@ describe("a column of numbers that doesn't say its unit", () => {
 		expect(footer()).not.toMatch(/KB/);
 	});
 
-	it('shows durations once a sourceUnit hint names the unit, and drops the mark', async () => {
+	it('shows durations once a sourceUnit option names the unit, and drops the mark', async () => {
 		await show(rows, { '$[].duration': { sourceUnit: 's' } });
 		await expect
 			.element(page.getByRole('cell', { name: '3 min', exact: true }))

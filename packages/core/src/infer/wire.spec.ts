@@ -96,7 +96,7 @@ describe('CSV and TSV', () => {
 		expect(parseResponse('a\tb\n1\t2').csv).toBe('\t');
 	});
 
-	it('states the headings written for readers and the decimals written, under the reader’s hints', () => {
+	it('states the headings written for readers and the decimals written, under the reader’s options', () => {
 		expect(
 			parseResponse('Value (CZK),qty\n1004.40,3\n148.00,12\n').comments
 		).toEqual({

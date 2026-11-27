@@ -53,7 +53,7 @@ describe('a drop in a browser that keeps what is dropped', () => {
 		).toBe('[2]');
 		await ws.saveData('[3]');
 		expect(await readText(await root.getFileHandle('b.json'))).toBe('[3]');
-		// A folder writes its hints beside the file without asking.
+		// A folder writes its options beside the file without asking.
 		expect(await ws.saveSidecar('hints', '{}')).toBe('saved');
 	});
 

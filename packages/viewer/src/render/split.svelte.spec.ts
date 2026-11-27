@@ -4,7 +4,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import Preview from './Preview.svelte';
 import {
 	heading,
-	hintsOf,
+	auiOf,
 	renderView,
 	rightClick,
 	show,
@@ -82,7 +82,7 @@ describe('a table split into rows', () => {
 			'departments',
 			'projects'
 		]);
-		// Save to hints keeps it, as the lists to split along.
+		// Save to options keeps it, as the lists to split along.
 		expect(edits()).toContainEqual({
 			pattern: '$',
 			option: 'unnest',
@@ -101,8 +101,8 @@ describe('a table split into rows', () => {
 		expect(document.querySelector('.au-split-line')).toBeNull();
 	});
 
-	it('opens split where the hints say, and offers no split of a column of plain values', async () => {
-		await show(companies, hintsOf('{ "$": { "unnest": ["departments"] } }'));
+	it('opens split where the options say, and offers no split of a column of plain values', async () => {
+		await show(companies, auiOf('{ "$": { "unnest": ["departments"] } }'));
 		await expect
 			.poll(headings)
 			.toEqual([t('structure.topLevel'), 'Name', 'Projects']);
@@ -117,7 +117,7 @@ describe('a table split into rows', () => {
 		await page.viewport(1400, 1000);
 		await renderView(Preview, {
 			value: { companies },
-			hints: hintsOf('{ "$.companies": { "unnest": ["departments"] } }'),
+			auiOptions: auiOf('{ "$.companies": { "unnest": ["departments"] } }'),
 			markPaths: true
 		});
 		const pathOf = (key: string, row: number) =>

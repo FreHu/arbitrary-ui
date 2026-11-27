@@ -12,7 +12,7 @@ import {
 import { displayName, formatCount } from '../i18n/intl';
 import { refLabel, refOf } from './refs';
 import { isVersionSpec } from './semver';
-import type { View } from './hints';
+import type { View } from './aui';
 import type { CompareRules } from './compare';
 import { stringify } from './json';
 import { keyWords } from './keys';
@@ -75,7 +75,7 @@ export interface Row {
  * of ours (internalKey). Not its heading, which is a Label.
  */
 export type ColumnKey = Brand<string, 'ColumnKey'>;
-/** Marks a string as naming a column: field names from the data or the hints, derived keys. */
+/** Marks a string as naming a column: field names from the data or the options, derived keys. */
 export const columnKey = (key: string) => key as ColumnKey;
 
 export const KEY_COLUMN = columnKey(internalKey('key'));
@@ -342,7 +342,7 @@ function shapeOf(value: unknown, key?: string): Shape {
 
 export type ViewShape = Shape;
 
-/** Gives the shape for an explicit `view` hint; falls back to detection when the value can't take that view. */
+/** Gives the shape for an explicit `view` option; falls back to detection when the value can't take that view. */
 export function shapeFor(
 	value: unknown,
 	key: string | undefined,
@@ -968,7 +968,7 @@ export function imageField(o: unknown, key?: string): string | undefined {
 
 /**
  * Finds the field a person would use to name this object, if it has a short one.
- * `field` (the `title` hint) wins when it holds a usable value; ties go to the earlier key.
+ * `field` (the `title` option) wins when it holds a usable value; ties go to the earlier key.
  */
 export function titleOf(
 	o: Record<string, unknown>,

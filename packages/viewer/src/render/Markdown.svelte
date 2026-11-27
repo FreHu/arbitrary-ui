@@ -64,7 +64,7 @@
 </script>
 
 <script lang="ts">
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 	import { getAllContexts, mount, unmount } from 'svelte';
 	import { urlPath } from '@arbitrary-ui/core/input/folder-path';

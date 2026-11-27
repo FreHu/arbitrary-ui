@@ -1,8 +1,8 @@
-// Writes the columns hints add to a table (fields pulled up from nested objects and lists, time spans,
+// Writes the columns options add to a table (fields pulled up from nested objects and lists, time spans,
 // converted money) into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';
-import type { Hints, Path } from './hints';
+import type { AuiOptions, Path } from './aui';
 import { setOwn } from './record';
 import type { ColumnKey, RowKey } from './shape';
 import {
@@ -11,7 +11,7 @@ import {
 	readAsShown,
 	shownTable,
 	topPlace,
-	type HintAt,
+	type OptionsAt,
 	type TablePlace
 } from './shown-table';
 
@@ -34,22 +34,22 @@ export interface WithAddedFields {
 
 /**
  * Reads `value` as the viewer reads it (masks applied, wrappers unwrapped) and writes each column the
- * hints add to a table into that table's rows, right after the field it comes from. The
+ * options add to a table into that table's rows, right after the field it comes from. The
  * rows' own fields stay. A cell the table shows empty is `null`, so every row has every field.
- * `under` is a schema's hints and a YAML file's comments, which `hints` override.
+ * `under` is a schema's options and a YAML file's comments, which `options` override.
  */
 export function withAddedFields(
 	value: unknown,
-	hints: Hints,
-	under?: Hints
+	auiOptions: AuiOptions,
+	under?: AuiOptions
 ): WithAddedFields {
-	const { doc, hintAt } = readAsShown(value, hints, under);
+	const { doc, optionsAt } = readAsShown(value, auiOptions, under);
 	const added: AddedFields[] = [];
 
 	const walk = (v: unknown, place: TablePlace): unknown => {
 		// Past this, nesting is copied as it is.
 		if (!mayHoldTables(v, place)) return v;
-		const table = tableFields(v, place, hintAt);
+		const table = tableFields(v, place, optionsAt);
 		let changed = false;
 		const inner = innerPlaces(v, place).map(([k, x, at]) => {
 			const y = walk(x, at);
@@ -85,11 +85,11 @@ export function withAddedFields(
 function tableFields(
 	value: unknown,
 	{ path, key, parent }: TablePlace,
-	hintAt: HintAt
+	optionsAt: OptionsAt
 ):
 	| { fields: AddedFields; rows: Map<RowKey, Record<string, unknown>> }
 	| undefined {
-	const table = shownTable(value, key, parent, path, hintAt);
+	const table = shownTable(value, key, parent, path, optionsAt);
 	if (!table) return undefined;
 	const base = table.shape.columns;
 	const columns = table.columns;

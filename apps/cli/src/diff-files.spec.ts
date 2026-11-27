@@ -33,7 +33,7 @@ describe('diffFiles', () => {
 		'get-order.second-call.json'
 	);
 
-	it('two API responses under the hints file among them: the one real difference', async () => {
+	it('two API responses under the aui file among them: the one real difference', async () => {
 		const paths = [...calls, ...example('get-order.hints.json')];
 		expect(await diffFiles(paths, { format: 'markdown' })).toEqual({
 			text: changeText(
@@ -65,7 +65,7 @@ describe('diffFiles', () => {
 		);
 	});
 
-	it('without the hints file every difference counts; --hints lays rules over', async () => {
+	it('without the aui file every difference counts; --hints lays rules over', async () => {
 		const paths = calls;
 		const all = JSON.parse(
 			(await diffFiles(paths, { format: 'patch' })).text
@@ -75,7 +75,7 @@ describe('diffFiles', () => {
 			(
 				await diffFiles(paths, {
 					format: 'patch',
-					hints:
+					auiOptions:
 						'{ "requestId": { "compare": false }, "timestamp": { "compare": false } }'
 				})
 			).text
@@ -123,7 +123,7 @@ describe('diffFiles', () => {
 		);
 	});
 
-	it('stops on a hints file among them that isn’t JSON, as export does', async () => {
+	it('stops on an aui file among them that isn’t JSON, as export does', async () => {
 		const paths = write({
 			'a.json': '{"x": 1}',
 			'b.json': '{"x": 2}',

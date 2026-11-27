@@ -6,13 +6,13 @@ import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
 import flatsCsv from '@arbitrary-ui/examples/blocks/charts/flats.csv?raw';
 import watch from '@arbitrary-ui/examples/blocks/values-that-read-themselves/series.json';
-import watchHints from '@arbitrary-ui/examples/blocks/values-that-read-themselves/series.hints.json?raw';
-import flatsHints from '@arbitrary-ui/examples/blocks/charts/flats.hints.json?raw';
+import watchOptions from '@arbitrary-ui/examples/blocks/values-that-read-themselves/series.hints.json?raw';
+import flatsOptions from '@arbitrary-ui/examples/blocks/charts/flats.hints.json?raw';
 import ideas from '@arbitrary-ui/examples/blocks/more-charts/quadrants.json';
-import ideasHints from '@arbitrary-ui/examples/blocks/more-charts/quadrants.hints.json?raw';
+import ideasOptions from '@arbitrary-ui/examples/blocks/more-charts/quadrants.hints.json?raw';
 import {
 	heading,
-	hintsOf,
+	auiOf,
 	pointer,
 	renderOnce,
 	rightClick,
@@ -33,7 +33,7 @@ describe('pie chart', () => {
 		];
 		await show(
 			rows,
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					hours: { aggregate: 'sum' },
 					$: {
@@ -72,7 +72,7 @@ describe('pie chart', () => {
 		}));
 		await show(
 			rows,
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					hours: { aggregate: 'sum' },
 					$: {
@@ -108,7 +108,7 @@ describe('pie chart', () => {
 		];
 		await show(
 			rows,
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					$: {
 						groupBy: 'city',
@@ -148,7 +148,7 @@ describe('pie chart', () => {
 		];
 		await show(
 			{ orders },
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					'$.orders': {
 						groupBy: 'city',
@@ -171,7 +171,7 @@ describe('pie chart', () => {
 
 describe('sparklines', () => {
 	it('a series in a cell draws its line and where it ended', async () => {
-		await show(watch, hintsOf(watchHints));
+		await show(watch, auiOf(watchOptions));
 		await expect
 			.poll(() => document.querySelectorAll('td .au-sparkline').length)
 			.toBe(8);
@@ -201,8 +201,8 @@ const caption = () =>
 		.trim();
 
 describe('scatter plot', () => {
-	it('a hint plots one column against another, colored, with how closely they follow', async () => {
-		await show(flats, hintsOf(flatsHints));
+	it('an option plots one column against another, colored, with how closely they follow', async () => {
+		await show(flats, auiOf(flatsOptions));
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)
 			.toBe(80);
@@ -231,18 +231,18 @@ describe('scatter plot', () => {
 			x: i,
 			y: i % 1000
 		}));
-		await show(rows, hintsOf('{"$": {"scatter": {"x": "x", "y": "y"}}}'));
+		await show(rows, auiOf('{"$": {"scatter": {"x": "x", "y": "y"}}}'));
 		await expect.poll(caption).toMatch(/^X against Y · 300,000 items/);
 		expect(
 			document.querySelectorAll('figure.au-scatter circle').length
 		).toBeGreaterThan(0);
 	});
 
-	it('follows a hint that arrives after the table, as an example’s hints do', async () => {
+	it('follows an option that arrives after the table, as an example’s options do', async () => {
 		const { rerender } = await render(Preview, { value: flats });
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
 		expect(document.querySelector('figure.au-scatter')).toBe(null);
-		await rerender({ hints: hintsOf(flatsHints) });
+		await rerender({ auiOptions: auiOf(flatsOptions) });
 		await expect.poll(caption).toMatch(/^Area \(m²\) against price/);
 	});
 });
@@ -264,7 +264,7 @@ const copyCsv = async (chart: Element) => {
 
 describe('the quadrant chart example', () => {
 	renderOnce(async () => {
-		await show(ideas, hintsOf(ideasHints));
+		await show(ideas, auiOf(ideasOptions));
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-scatter circle').length)
 			.toBe(ideas.length);
@@ -396,7 +396,7 @@ describe('a bar chart’s values as CSV', () => {
 		];
 		await show(
 			rows,
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					hours: { aggregate: 'sum' },
 					$: {
@@ -476,7 +476,7 @@ describe('graph', () => {
 			.toBe(2);
 	});
 
-	it('a hint shows the rows as links between two columns', async () => {
+	it('an option shows the rows as links between two columns', async () => {
 		const rows = [
 			{ from: 'Prague', to: 'Brno' },
 			{ from: 'Brno', to: 'Ostrava' },
@@ -484,7 +484,7 @@ describe('graph', () => {
 		];
 		await show(
 			rows,
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					$: {
 						view: 'graph',

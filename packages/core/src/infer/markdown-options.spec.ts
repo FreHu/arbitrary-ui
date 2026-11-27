@@ -4,9 +4,9 @@ import {
 	blockEditPattern,
 	headingAnchor,
 	nameBlockPattern,
-	placeBlockHints
-} from './markdown-hints';
-import { parseHints } from './hints';
+	placeBlockOptions
+} from './markdown-options';
+import { parseAui } from './aui';
 import { maskValue, REDACTED } from './mask';
 
 const doc = parseMarkdown(
@@ -38,7 +38,7 @@ const doc = parseMarkdown(
 		''
 	].join('\n')
 );
-const hints = (text: string) => parseHints(text).hints;
+const auiOptions = (text: string) => parseAui(text).auiOptions;
 
 describe('markdown block names', () => {
 	it('reads a name after the fence’s language, as `#name` or `{#name}`, and the data still reads', () => {
@@ -56,9 +56,9 @@ describe('markdown block names', () => {
 		expect(headingAnchor('Přehled tržeb')).toBe('přehled-tržeb');
 	});
 
-	it('places hints named by a block’s name or its heading', () => {
-		const placed = placeBlockHints(
-			hints(
+	it('places options named by a block’s name or its heading', () => {
+		const placed = placeBlockOptions(
+			auiOptions(
 				JSON.stringify({
 					'$.blocks.sales': { groupBy: 'region' },
 					'$.blocks.orders[].email': { mask: 'redact' },
@@ -96,8 +96,8 @@ describe('markdown block names', () => {
 		expect(nameBlockPattern('$.orders', doc)).toBe('$.orders');
 	});
 
-	it('writes an edit under the key the hints already use, else under the block’s name', () => {
-		const given = hints(
+	it('writes an edit under the key the options already use, else under the block’s name', () => {
+		const given = auiOptions(
 			JSON.stringify({
 				'$.blocks.sales': { view: 'code' },
 				'$.blocks[5].rows': { view: 'code' }
@@ -114,10 +114,10 @@ describe('markdown block names', () => {
 		);
 	});
 
-	it('masks a block named in the hints', () => {
+	it('masks a block named in the options', () => {
 		const masked = maskValue(
 			doc,
-			hints('{"$.blocks.orders[].email": {"mask": "redact"}}')
+			auiOptions('{"$.blocks.orders[].email": {"mask": "redact"}}')
 		) as typeof doc;
 		expect(masked.blocks[3]).toMatchObject({ value: [{ email: REDACTED }] });
 	});

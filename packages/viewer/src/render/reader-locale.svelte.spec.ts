@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
-import { hintsOf, show } from './table-testing';
+import { auiOf, show } from './table-testing';
 import ValueViewer from '../ValueViewer.svelte';
 import './layout.css';
 
 /** Holds the reader's display settings, numbers written as in German: 1.200, not 1,200. */
 const german = {
-	hints: {},
+	auiOptions: {},
 	format: { locale: 'de-DE', timeZone: 'UTC' },
 	theme: '',
 	css: '',
@@ -22,7 +22,7 @@ describe("counts in the reader's number format", () => {
 	it('a total says how many values it left out', async () => {
 		await show(
 			rows,
-			hintsOf(JSON.stringify({ hours: { aggregate: 'sum' } })),
+			auiOf(JSON.stringify({ hours: { aggregate: 'sum' } })),
 			german.format
 		);
 		const total = () =>

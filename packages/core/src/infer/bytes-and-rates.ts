@@ -1,5 +1,5 @@
 // Formats sizes and rates: bytes in decimal units, bits per second, basis points.
-import type { BitrateUnit, Hint, SourceUnit } from './hints';
+import type { BitrateUnit, FieldOptions, SourceUnit } from './aui';
 import type { Formatted, FormatOptions } from './values';
 import { asWritten, decimalsOf, percentText } from './number-format';
 import { numberFormat } from '../i18n/intl';
@@ -80,7 +80,7 @@ export const namesBytes = (words: readonly string[]): boolean => {
 };
 
 const BIT_ANY = new Set(['bit', 'bits']);
-/** Holds the bits per second in each unit a key or hint can state. */
+/** Holds the bits per second in each unit a key or option can state. */
 const BIT_SCALE: Record<BitrateUnit, number> = {
 	bps: 1,
 	kbps: 1e3,
@@ -106,14 +106,19 @@ function statedBitrate(words: readonly string[]): BitrateUnit | undefined {
 	return undefined;
 }
 
-/** Decides whether a key may be basis points: `basisPoints` (unambiguous), a hint, or a bare `bp` (base pairs too). */
-const isBasisPoint = (words: readonly string[], hint?: Hint): boolean =>
-	convertsBasisPoints(words, hint) || words.at(-1) === 'bp';
+/** Decides whether a key may be basis points: `basisPoints` (unambiguous), an option, or a bare `bp` (base pairs too). */
+const isBasisPoint = (
+	words: readonly string[],
+	fieldOptions?: FieldOptions
+): boolean => convertsBasisPoints(words, fieldOptions) || words.at(-1) === 'bp';
 
 /** Decides whether the value is known to be basis points, not just written with the `bp` unit. */
-function convertsBasisPoints(words: readonly string[], hint?: Hint): boolean {
+function convertsBasisPoints(
+	words: readonly string[],
+	fieldOptions?: FieldOptions
+): boolean {
 	return (
-		hint?.sourceUnit === 'bp'
+		fieldOptions?.sourceUnit === 'bp'
 		|| (words.includes('basis') && words.includes('points'))
 	);
 }
@@ -136,17 +141,17 @@ function formatBitrate(n: number, locale?: string): string {
 	}).format(n / scale);
 }
 
-/** Writes `30 bp`, with the percent it means on hover when the key or hint says basis points. */
+/** Writes `30 bp`, with the percent it means on hover when the key or option says basis points. */
 function basisPointText(
 	n: number,
 	raw: string,
 	o: FormatOptions,
-	hint: Hint | undefined,
+	fieldOptions: FieldOptions | undefined,
 	convert: boolean
 ): Formatted {
 	return {
 		kind: 'number',
-		text: `${numberFormat(o.locale, decimalsOf(hint, 6)).format(n)} bp`,
+		text: `${numberFormat(o.locale, decimalsOf(fieldOptions, 6)).format(n)} bp`,
 		title: convert
 			? percentText(n / 100, 'percent', raw, o, {
 					minimumFractionDigits: 2,
@@ -157,17 +162,17 @@ function basisPointText(
 	};
 }
 
-/** Reads a bitrate in the unit its key or hint states; a bare `bitrate` may be bps or kbps. */
+/** Reads a bitrate in the unit its key or option states; a bare `bitrate` may be bps or kbps. */
 export function bitrateOf(
 	n: number,
 	raw: string,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
 	const last = words.at(-1) ?? '';
-	const bitUnit = isBitrateUnit(hint?.sourceUnit)
-		? hint.sourceUnit
+	const bitUnit = isBitrateUnit(fieldOptions?.sourceUnit)
+		? fieldOptions.sourceUnit
 		: statedBitrate(words);
 	if (bitUnit)
 		return {
@@ -185,15 +190,21 @@ export function bitrateOf(
 	return undefined;
 }
 
-/** Reads basis points, when the key or hint may mean them. */
+/** Reads basis points, when the key or option may mean them. */
 export function basisPointsOf(
 	n: number,
 	raw: string,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
-	return isBasisPoint(words, hint)
-		? basisPointText(n, raw, o, hint, convertsBasisPoints(words, hint))
+	return isBasisPoint(words, fieldOptions)
+		? basisPointText(
+				n,
+				raw,
+				o,
+				fieldOptions,
+				convertsBasisPoints(words, fieldOptions)
+			)
 		: undefined;
 }

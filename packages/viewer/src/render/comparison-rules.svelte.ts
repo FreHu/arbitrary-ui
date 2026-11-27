@@ -4,11 +4,11 @@ import {
 } from '@arbitrary-ui/core/infer/compare';
 import {
 	pathPattern,
-	type CompareHint,
-	type Hint,
+	type CompareOption,
+	type FieldOptions,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+} from '@arbitrary-ui/core/infer/aui';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { RenderSettings } from './context';
 import { offerViewEdits } from './view-edits-offer.svelte';
 
@@ -18,36 +18,36 @@ export const TOGGLES: readonly Toggle[] = ['ignoreCase', 'trim', 'unordered'];
 
 export interface ComparisonHost {
 	settings: RenderSettings;
-	/** Holds where the comparison is, and its hint. */
+	/** Holds where the comparison is, and its option. */
 	path: () => Path;
-	hint: () => Hint | undefined;
+	fieldOptions: () => FieldOptions | undefined;
 	/** Holds how far below the comparison each compared side's values sit (see compareRules). */
 	sides: 1 | 2;
 }
 
 /**
- * Holds a comparison's rules: the hints' `compare` on it, with what the reader changed from its menu
- * over them until Save to hints writes it there.
+ * Holds a comparison's rules: the options' `compare` on it, with what the reader changed from its menu
+ * over them until Save to options writes it there.
  */
 export class ComparisonRules {
 	#o: ComparisonHost;
-	/** Holds what the reader changed, over the hints' options; `undefined` or `false` takes one out. */
-	changed = $state<Partial<Record<keyof CompareHint, unknown>>>({});
+	/** Holds what the reader changed, over the aui file's; `undefined` or `false` takes one out. */
+	changed = $state<Partial<Record<keyof CompareOption, unknown>>>({});
 
 	constructor(o: ComparisonHost) {
 		this.#o = o;
 		offerViewEdits(o.settings, () => this.edits);
 	}
 
-	/** Holds the hints' options on the comparison itself. */
-	readonly hinted = $derived.by((): CompareHint => {
-		const c = this.#o.hint()?.compare;
+	/** Holds the aui file's options on the comparison itself. */
+	readonly fromOptions = $derived.by((): CompareOption => {
+		const c = this.#o.fieldOptions()?.compare;
 		return c ? c : {};
 	});
 
-	/** Works out the options in force: the hints', with the reader's over them. */
-	readonly current = $derived.by((): CompareHint => {
-		const out: Record<string, unknown> = { ...this.hinted };
+	/** Works out the options in force: the options', with the reader's over them. */
+	readonly current = $derived.by((): CompareOption => {
+		const out: Record<string, unknown> = { ...this.fromOptions };
 		for (const [k, v] of Object.entries(this.changed))
 			if (v === undefined || v === false) delete out[k];
 			else out[k] = v;
@@ -55,11 +55,14 @@ export class ComparisonRules {
 	});
 
 	readonly rules: CompareRules | undefined = $derived.by(() => {
-		const hint = this.#o.hint();
+		const fieldOptions = this.#o.fieldOptions();
 		return compareRules(
-			this.#o.settings.hints,
+			this.#o.settings.auiOptions,
 			this.#o.path(),
-			{ ...hint, compare: hint?.compare === false ? false : this.current },
+			{
+				...fieldOptions,
+				compare: fieldOptions?.compare === false ? false : this.current
+			},
 			this.#o.sides
 		);
 	});
@@ -74,10 +77,10 @@ export class ComparisonRules {
 		this.changed = { ...this.changed, [option]: value };
 	}
 
-	/** Turns the reader's changes into an edit to the hints: the comparison's `compare`, whole. */
-	readonly edits = $derived.by((): HintEdit[] => {
-		if (this.#o.hint()?.compare === false) return [];
-		const was = JSON.stringify(sorted(this.hinted));
+	/** Turns the reader's changes into an edit to the options: the comparison's `compare`, whole. */
+	readonly edits = $derived.by((): AuiEdit[] => {
+		if (this.#o.fieldOptions()?.compare === false) return [];
+		const was = JSON.stringify(sorted(this.fromOptions));
 		const now = sorted(this.current);
 		if (JSON.stringify(now) === was) return [];
 		const path = this.#o.path();
@@ -91,7 +94,7 @@ export class ComparisonRules {
 	});
 }
 
-const sorted = (o: CompareHint) =>
+const sorted = (o: CompareOption) =>
 	Object.fromEntries(
 		Object.entries(o).sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
 	);

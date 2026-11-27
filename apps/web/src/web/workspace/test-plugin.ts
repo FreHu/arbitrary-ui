@@ -17,7 +17,7 @@ export const decks: Plugin = {
 				join: (doc, notes) => ({ ...doc, notes })
 			},
 			together: {
-				hints: { view: 'list' },
+				rootOptions: { view: 'list' },
 				label: (folder) => `Open the decks in “${folder}”`,
 				title: () => 'Open them as one list'
 			},

@@ -18,7 +18,7 @@ List of plugins every build ships, in the forms hosts need.
 - **host with viewer installs**: `src/install.ts`.
 - **host with no viewer installs** (command line, VS Code extension's Node side): `src/install-core.ts`. `src/core.ts` holds the list itself.
 - **every host's stylesheet**: `src/layout.css`.
-- **hints schema with plugins' formats + views**: `src/hints-schema.ts`. `scripts/hints-schema.ts` imports it to write the VS Code schema.
+- **options schema with plugins' formats + views**: `src/aui-schema.ts`. `scripts/aui-schema.ts` imports it to write the VS Code schema.
 
 ## Rules here
 
@@ -31,7 +31,7 @@ List of plugins every build ships, in the forms hosts need.
 
 ## Testing
 
-- `plugins.spec.ts` (node): two lists, views + icons, examples' keys, hints schema explains every format + view it offers.
+- `plugins.spec.ts` (node): two lists, views + icons, examples' keys, options schema explains every format + view it offers.
 - `accessibility.svelte.spec.ts` (browser): axe over every example (app's + plugins'), rendered as a host renders them, in light + dark, then states a reader's action opens (menus, dialogs, search, outline).
   - lives here: needs plugins installed.
   - `KNOWN` lists violations left open on purpose. spec fails when one stops happening.

@@ -11,11 +11,11 @@ import {
 	splitTerms,
 	isMostlyUnique,
 	leaveOut,
-	filterFromHint,
-	hintFromFilter,
+	filterFromOption,
+	optionFromFilter,
 	type ColumnFilter
 } from './filters';
-import { parseHints, type FilterHint } from './hints';
+import { parseAui, type FilterOption } from './aui';
 import { useLanguage } from '../i18n/language.svelte';
 import { keysOf as keys, raws, rowsOf } from './testing';
 import type { ColumnKind, RawText } from './table';
@@ -101,10 +101,10 @@ describe('column filters', () => {
 			)
 		).toEqual({ kind: 'dates', except: ['2026-03-01'] });
 	});
-	it('a hinted filter reads as the filter it names, `except` alone by what the column holds', () => {
+	it('a filter the options set reads as the filter it names, `except` alone by what the column holds', () => {
 		const all = () => raws('Prague', 'Brno', '');
-		const of = (h: FilterHint, kind: ColumnKind = 'other') =>
-			filterFromHint(h, kind, all);
+		const of = (h: FilterOption, kind: ColumnKind = 'other') =>
+			filterFromOption(h, kind, all);
 		expect(of(['Prague', null])).toEqual({
 			kind: 'values',
 			keep: new Set(raws('Prague', ''))
@@ -134,7 +134,7 @@ describe('column filters', () => {
 		});
 		expect(of('duplicates')).toEqual({ kind: 'duplicates' });
 	});
-	it('a filter written as a hint reads back as the same filter', () => {
+	it('a filter written as an option reads back as the same filter', () => {
 		const all = raws('Prague', 'Brno', 'Vienna', '');
 		const filters: [ColumnFilter, ColumnKind][] = [
 			[{ kind: 'values', keep: new Set(raws('Prague')) }, 'other'],
@@ -179,11 +179,9 @@ describe('column filters', () => {
 			[{ kind: 'notEmpty' }, 'date']
 		];
 		for (const [f, kind] of filters) {
-			const h = hintFromFilter(f, all)!;
-			expect(parseHints(JSON.stringify({ c: { filter: h } })).errors).toEqual(
-				[]
-			);
-			const back = filterFromHint(h, kind, () => all);
+			const h = optionFromFilter(f, all)!;
+			expect(parseAui(JSON.stringify({ c: { filter: h } })).errors).toEqual([]);
+			const back = filterFromOption(h, kind, () => all);
 			const defined = (x: object) =>
 				Object.fromEntries(
 					Object.entries(x).filter(([, v]) => v !== undefined)
@@ -192,7 +190,7 @@ describe('column filters', () => {
 		}
 		// The shorter list: three kept of four is written as the one left out.
 		expect(
-			hintFromFilter(
+			optionFromFilter(
 				{ kind: 'values', keep: new Set(raws('Prague', 'Brno', '')) },
 				all
 			)

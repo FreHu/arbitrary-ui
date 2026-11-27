@@ -1,5 +1,5 @@
 import { mount, unmount, untrack } from 'svelte';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { Reveal } from './render/context';
 import Viewer from './Viewer.svelte';
 import { shadowOf } from './render/shadow';
@@ -47,7 +47,7 @@ export function mountViewer(
 	// Each method reads untracked: called from a host's effect, it would make that effect depend
 	// on what it writes, and run again for ever.
 	return {
-		/** Shows other text, hints, settings…: whatever of the document changed. */
+		/** Shows other text, options, settings…: whatever of the document changed. */
 		update(changes: Partial<ViewerDoc>) {
 			current = { ...untrack(() => current), ...changes };
 		},

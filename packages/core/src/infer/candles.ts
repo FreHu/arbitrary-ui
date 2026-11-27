@@ -66,7 +66,7 @@ function volumeColumn(columns: string[]): string | undefined {
 
 /**
  * Reads a table of OHLC bars, when every price column is there and its rows are numbers. Positional
- * candle arrays are venue-specific and are left to a hint. Two bars are the minimum for a chart.
+ * candle arrays are venue-specific and are left to an option. Two bars are the minimum for a chart.
  */
 export function candlesOf(rows: Row[], columns: string[]): Candles | undefined {
 	const open = priceColumn(columns, 'open');

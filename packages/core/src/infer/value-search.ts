@@ -5,7 +5,7 @@
 // a time, so the first hits show while the rest of a large document is still being read.
 import { isBranch, leafText } from './find';
 import { fold, hasEveryWord, queryWords } from './fold';
-import type { Path } from './hints';
+import type { Path } from './aui';
 
 /** Names the field of each markdown block that holds what the reader sees; a text block's is `text`. */
 const MARKDOWN_BLOCK_VALUE: Record<string, string> = {

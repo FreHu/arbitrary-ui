@@ -1,6 +1,6 @@
 import { visit } from 'jsonc-parser';
 import { isMap, isScalar, isSeq, type Document } from 'yaml';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { yamlKeyName } from './yaml-keys';
 
 /**

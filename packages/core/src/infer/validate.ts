@@ -17,7 +17,7 @@ import {
 	valueAtPointer
 } from './guards';
 import { setOwn } from './record';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { schemaDocs, withoutDeadRefs } from './schema-refs';
 
 export interface SchemaError {

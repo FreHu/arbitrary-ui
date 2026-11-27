@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import schema from '@arbitrary-ui/examples/blocks/reading-an-api-response/openapi.json';
 import Preview from './Preview.svelte';
-import { hintsOf } from './table-testing';
+import { auiOf } from './table-testing';
 import './layout.css';
 
 /** Tells whether a section's own chevron is turned, as an open one's is. */
@@ -31,11 +31,11 @@ describe('nested sections', () => {
 	});
 });
 
-describe('the heading hint', () => {
+describe('the heading option', () => {
 	it('heads the page, above whatever the data is titled', async () => {
 		const screen = await render(Preview, {
 			value: { title: 'Internal title', orders: [{ id: 1 }, { id: 2 }] },
-			hints: { $: { heading: 'Q3 returns' } }
+			auiOptions: { $: { heading: 'Q3 returns' } }
 		});
 		const h1 = screen.getByRole('heading', { level: 1 });
 		await expect.element(h1).toHaveTextContent('Q3 returns');
@@ -51,7 +51,7 @@ describe('the heading hint', () => {
 	});
 });
 
-describe('the text hint', () => {
+describe('the text option', () => {
 	it('sets a field as a heading in place of its name, and others bold, italic, underlined', async () => {
 		const screen = await render(Preview, {
 			value: {
@@ -63,7 +63,7 @@ describe('the text hint', () => {
 					{ id: 2, status: 'open' }
 				]
 			},
-			hints: hintsOf(
+			auiOptions: auiOf(
 				'{"summary": {"text": ["h2", "italic"]}, "owner": {"text": "bold"}, "note": {"text": "underline"}, "status": {"text": "h3"}}'
 			)
 		});

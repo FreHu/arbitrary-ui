@@ -1,5 +1,5 @@
 // Links values that conventionally lead somewhere: coordinates to a map, a bare domain to its site,
-// phone numbers to a call, a value to the page a `linkTemplate` hint names; addresses shortened
+// phone numbers to a call, a value to the page a `linkTemplate` option names; addresses shortened
 // for a cell.
 import {
 	finiteNumber,
@@ -119,7 +119,7 @@ export function telLink(
 	return { href: `tel:${s.trim().startsWith('+') ? '+' : ''}${digits}` };
 }
 
-/** Marks the token a `linkTemplate` hint replaces with the value. */
+/** Marks the token a `linkTemplate` option replaces with the value. */
 const LINK_VALUE = '{value}';
 /** Matches a template's own scheme, before the value goes in, so a value can't choose one. */
 const LINK_SCHEME = /^https?:\/\//i;
@@ -133,7 +133,7 @@ const isPathTemplate = (template: string) =>
 
 /**
  * Decides whether a template can make a link of a value: an http(s) address or a path beside the data,
- * naming `{value}`, that parses. Hints reach the viewer from hosts that skip parseHints, so
+ * naming `{value}`, that parses. Options reach the viewer from hosts that skip parseAui, so
  * formatValue asks too.
  */
 export function isLinkTemplate(template: unknown): template is string {
@@ -151,9 +151,9 @@ export function isLinkTemplate(template: unknown): template is string {
 }
 
 /**
- * Builds the link a `linkTemplate` hint makes of a value: `{value}` is the value as written, encoded. In
+ * Builds the link a `linkTemplate` option makes of a value: `{value}` is the value as written, encoded. In
  * an address it stays one path segment; in a path its slashes stay folders, and one that climbs
- * out with `..` gets no link. `shown` is what the value reads as (a `values` hint's name), which a
+ * out with `..` gets no link. `shown` is what the value reads as (a `values` option's name), which a
  * path's tooltip names instead. Undefined for an empty value, a number that isn't finite, a
  * structure or a template that isn't one.
  */

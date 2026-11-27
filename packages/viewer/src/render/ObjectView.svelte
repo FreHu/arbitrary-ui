@@ -5,9 +5,9 @@
 	import IconHash from '~icons/lucide/hash';
 	import {
 		headingLevel,
-		type Hint,
+		type FieldOptions,
 		type Path
-	} from '@arbitrary-ui/core/infer/hints';
+	} from '@arbitrary-ui/core/infer/aui';
 	import { detectCode } from '@arbitrary-ui/core/infer/code';
 	import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
 	import {
@@ -22,7 +22,7 @@
 	import { keyTooltip, nestedJson } from '@arbitrary-ui/core/infer/values';
 	import { untrack } from 'svelte';
 	import {
-		hintAt,
+		optionsAt,
 		invalidTitle,
 		missingTitle,
 		objectInvalidTitle,
@@ -59,24 +59,28 @@
 	const layouts = objectLayouts();
 
 	/** Fields that render on one line go in the grid; structures get their own section. */
-	function isInline(v: unknown, key: string, hint: Hint | undefined): boolean {
+	function isInline(
+		v: unknown,
+		key: string,
+		fieldOptions: FieldOptions | undefined
+	): boolean {
 		if (
 			typeof v === 'string'
 			&& nestedJson(v) !== undefined
-			&& hint?.format !== 'text'
+			&& fieldOptions?.format !== 'text'
 		)
 			return false;
 		if (isPrimitive(v)) return true;
-		const shape = shapeFor(v, key, hint?.view);
+		const shape = shapeFor(v, key, fieldOptions?.view);
 		return ['empty', 'chips', 'numbers', 'tuples', 'ref', 'money'].includes(
 			shape.kind
 		);
 	}
 
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
-	/** Builds the tooltip on hover over a field's name: what it means, when hints or a schema say, then its key. */
+	/** Builds the tooltip on hover over a field's name: what it means, when options or a schema say, then its key. */
 	const fieldTip = (f: Field, key: string | undefined) =>
-		[f.hint?.description, key].filter(Boolean).join('\n') || undefined;
+		[f.fieldOptions?.description, key].filter(Boolean).join('\n') || undefined;
 
 	interface Field {
 		/** Holds this object's own key for the field; identifies it here. */
@@ -84,7 +88,7 @@
 		/** Holds the key of what renders: the last one when single-key levels were folded. */
 		key: string;
 		value: unknown;
-		hint: Hint | undefined;
+		fieldOptions: FieldOptions | undefined;
 		label: string;
 		/** Lists folded levels, outermost first: `Analytics › Actions › On view`. */
 		labels: string[];
@@ -105,21 +109,21 @@
 			const v = unwrap(f.value);
 			if (
 				!isPlainObject(v)
-				|| shapeFor(v, f.key, f.hint?.view).kind !== 'object'
+				|| shapeFor(v, f.key, f.fieldOptions?.view).kind !== 'object'
 			)
 				return f;
 			const keys = Object.keys(v);
 			if (keys.length !== 1) return f;
 			const [k] = keys;
 			const childPath = [...f.path, k];
-			const hint = hintAt(s, childPath);
-			if (hint?.hidden || isInline(v[k], k, hint)) return f;
-			const label = keyLabel(k, s.format, hint?.label);
+			const fieldOptions = optionsAt(s, childPath);
+			if (fieldOptions?.hidden || isInline(v[k], k, fieldOptions)) return f;
+			const label = keyLabel(k, s.format, fieldOptions?.label);
 			f = {
 				...f,
 				key: k,
 				value: v[k],
-				hint,
+				fieldOptions,
 				label,
 				labels: [...f.labels, label],
 				path: childPath
@@ -135,16 +139,21 @@
 	const fields = $derived.by(() => {
 		const out: Field[] = [];
 		for (const [k, v] of Object.entries(value)) {
-			const hint = hintAt(s, [...path, k]);
-			if (hint?.hidden) continue;
+			const fieldOptions = optionsAt(s, [...path, k]);
+			if (fieldOptions?.hidden) continue;
 			// A .NET `$id` only exists for `$ref`s to find; links name it as `#1`.
 			if (k === '$id' && s.ids.has(String(v))) continue;
-			const label = keyLabel(k, s.format, hint?.label, keepPrefix.has(k));
+			const label = keyLabel(
+				k,
+				s.format,
+				fieldOptions?.label,
+				keepPrefix.has(k)
+			);
 			out.push({
 				id: k,
 				key: k,
 				value: v,
-				hint,
+				fieldOptions,
 				label,
 				labels: [label],
 				path: [...path, k]
@@ -152,15 +161,16 @@
 		}
 		return out;
 	});
-	/** Counts how many fields the hints hide when nothing is left to show, so the object doesn't open empty. */
+	/** Counts how many fields the options hide when nothing is left to show, so the object doesn't open empty. */
 	const hiddenCount = $derived(
 		fields.length
 			? 0
-			: Object.keys(value).filter((k) => hintAt(s, [...path, k])?.hidden).length
+			: Object.keys(value).filter((k) => optionsAt(s, [...path, k])?.hidden)
+					.length
 	);
 	const shown = $derived(fields.slice(0, limit));
 	const inlineAll = $derived(
-		shown.filter((f) => isInline(f.value, f.key, f.hint))
+		shown.filter((f) => isInline(f.value, f.key, f.fieldOptions))
 	);
 	/** Holds how the plugins lay out the one-line fields: rows of their own, a column beside them. */
 	const layout = $derived.by(() => {
@@ -186,7 +196,7 @@
 	);
 	const inline = $derived(inlineAll.filter((f) => f !== aside));
 	const nested = $derived(
-		shown.filter((f) => !isInline(f.value, f.key, f.hint)).map(fold)
+		shown.filter((f) => !isInline(f.value, f.key, f.fieldOptions)).map(fold)
 	);
 
 	/**
@@ -202,9 +212,9 @@
 	const toggled = $state<Record<string, boolean>>({});
 	const isOpen = (f: Field) =>
 		toggled[f.id]
-		?? (f.hint?.collapsed === undefined
+		?? (f.fieldOptions?.collapsed === undefined
 			? depth < 2 || onlySection
-			: !f.hint.collapsed);
+			: !f.fieldOptions.collapsed);
 
 	// A path to reveal through one of these fields: show it, and open its section.
 	$effect(() => {
@@ -215,7 +225,7 @@
 			if (i < 0) return;
 			if (i >= limit) limit = Math.ceil((i + 1) / STEP) * STEP;
 			const f = fields[i];
-			if (!isInline(f.value, f.key, f.hint)) toggled[f.id] = true;
+			if (!isInline(f.value, f.key, f.fieldOptions)) toggled[f.id] = true;
 		});
 	});
 
@@ -228,7 +238,7 @@
 			Array.isArray(v)
 			&& v.length > 1
 			&& !v.every((item) => typeof item === 'string')
-			&& shapeFor(v, f.key, f.hint?.view).kind === 'list'
+			&& shapeFor(v, f.key, f.fieldOptions?.view).kind === 'list'
 		);
 	}
 </script>
@@ -281,7 +291,7 @@
 					key={aside.key}
 					parent={value}
 					path={[...path, aside.key]}
-					hint={aside.hint}
+					fieldOptions={aside.fieldOptions}
 					{depth}
 				/>
 			</section>
@@ -299,9 +309,9 @@
 			<dl class="au-fields">
 				{#each inline as f (f.key)}
 					{@const whole = layout.wholeRow.includes(f.key)}
-					{@const heading = !!headingLevel(f.hint)}
+					{@const heading = !!headingLevel(f.fieldOptions)}
 					{@const invalid = invalidTitle(s, [...path, f.key])}
-					<!-- A value the `text` hint makes a heading is its own label: it takes the row. -->
+					<!-- A value the `text` option makes a heading is its own label: it takes the row. -->
 					<div
 						class="au-field"
 						class:au-field-block={isCode(f.value) || whole || heading}
@@ -314,7 +324,13 @@
 							use:tooltip={fieldTip(f, keyTooltip(f.key, f.label))}
 						>
 							<FieldIcon
-								kind={fieldKind(f.key, f.value, value, s.format, f.hint)}
+								kind={fieldKind(
+									f.key,
+									f.value,
+									value,
+									s.format,
+									f.fieldOptions
+								)}
 							/>{@render hiddenText(f.label)}
 						</dt>
 						<dd
@@ -328,7 +344,7 @@
 								key={f.key}
 								parent={value}
 								path={[...path, f.key]}
-								hint={f.hint}
+								fieldOptions={f.fieldOptions}
 								{depth}
 							/>
 						</dd>
@@ -343,7 +359,7 @@
 		<!-- A section over text that holds JSON says so by the icon a field of it would have. -->
 		{@const asText =
 			typeof f.value === 'string'
-			&& fieldKind(f.key, f.value, value, s.format, f.hint)}
+			&& fieldKind(f.key, f.value, value, s.format, f.fieldOptions)}
 		<details
 			open={isOpen(f)}
 			ontoggle={(e) => (toggled[f.id] = e.currentTarget.open)}
@@ -382,11 +398,15 @@
 				</span>
 				<!-- An open section shows its content; the summary only helps while it's collapsed. -->
 				{#if !isOpen(f)}
-					{@const summary = summarize(f.value, f.hint?.title, s.format.locale)}
+					{@const summary = summarize(
+						f.value,
+						f.fieldOptions?.title,
+						s.format.locale
+					)}
 					{#if summary !== UNSUMMARIZED}
 						<!-- Keys with their values read as the object they are: `{type: string}`. -->
 						<span class="gist">
-							{summary === fieldsSummary(unwrap(f.value), f.hint?.title)
+							{summary === fieldsSummary(unwrap(f.value), f.fieldOptions?.title)
 								? `{${summary}}`
 								: summary}
 						</span>
@@ -423,7 +443,7 @@
 							value={unwrap(f.value)}
 							key={f.key}
 							path={f.path}
-							hint={f.hint}
+							fieldOptions={f.fieldOptions}
 							depth={depth + 1}
 							indexes={!!indexed[f.id]}
 						/>
@@ -433,7 +453,7 @@
 							key={f.key}
 							parent={value}
 							path={f.path}
-							hint={f.hint}
+							fieldOptions={f.fieldOptions}
 							depth={depth + 1}
 							indexes={!!indexed[f.id]}
 						/>

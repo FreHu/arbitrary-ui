@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { editHints, formatHints, optionAt } from './hints-edit';
-import { parseHints } from './hints';
+import { editAui, formatAui, optionAt } from './aui-edit';
+import { parseAui } from './aui';
 
-describe('formatHints', () => {
+describe('formatAui', () => {
 	it('writes a property per line, a list of plain values on one', () => {
 		expect(
-			formatHints({
+			formatAui({
 				$: { columns: ['id', 'city'], sort: { by: 'id', dir: 'asc' } },
 				city: { label: 'City' }
 			})
@@ -26,11 +26,11 @@ describe('formatHints', () => {
 				''
 			].join('\n')
 		);
-		expect(formatHints({})).toBe('{}\n');
+		expect(formatAui({})).toBe('{}\n');
 	});
 });
 
-describe('editHints', () => {
+describe('editAui', () => {
 	it('lays out each key it edits a property per line, in the file’s indentation, and leaves the others and the comments as written', () => {
 		const text = [
 			'{',
@@ -40,7 +40,7 @@ describe('editHints', () => {
 			'}',
 			''
 		].join('\n');
-		const out = editHints(text, [
+		const out = editAui(text, [
 			{
 				pattern: '$',
 				option: 'sort',
@@ -75,7 +75,7 @@ describe('editHints', () => {
 
 	it('keeps a key with a comment inside as written, so the comment stays', () => {
 		const text = '{\n\t"$": {\n\t\t// first\n\t\t"pageSize": 15\n\t}\n}\n';
-		const out = editHints(text, [
+		const out = editAui(text, [
 			{
 				pattern: '$',
 				option: 'sort',
@@ -88,15 +88,15 @@ describe('editHints', () => {
 	});
 
 	it('starts a file from nothing', () => {
-		const out = editHints('', [
+		const out = editAui('', [
 			{
 				pattern: '$',
 				option: 'sort',
 				value: { by: 'id', dir: 'asc' }
 			}
 		]);
-		expect(parseHints(out)).toEqual({
-			hints: { $: { sort: { by: 'id', dir: 'asc' } } },
+		expect(parseAui(out)).toEqual({
+			auiOptions: { $: { sort: { by: 'id', dir: 'asc' } } },
 			errors: []
 		});
 	});
@@ -104,7 +104,7 @@ describe('editHints', () => {
 	it('removes an option, and a key left with none', () => {
 		const text =
 			'{ "$": { "sort": "id", "pageSize": 10 }, "$[].city": { "filter": ["Brno"] } }';
-		const out = editHints(text, [
+		const out = editAui(text, [
 			{
 				pattern: '$',
 				option: 'sort',
@@ -116,13 +116,13 @@ describe('editHints', () => {
 				value: undefined
 			}
 		]);
-		expect(parseHints(out).hints).toEqual({ $: { pageSize: 10 } });
+		expect(parseAui(out).auiOptions).toEqual({ $: { pageSize: 10 } });
 	});
 
 	it('leaves text that is not a JSON object as it is', () => {
 		for (const text of ['[1, 2]', '{ "a": '])
 			expect(
-				editHints(text, [
+				editAui(text, [
 					{
 						pattern: '$',
 						option: 'hidden',

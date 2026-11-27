@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import {

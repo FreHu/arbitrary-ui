@@ -2,7 +2,7 @@
 // matched, each occurrence, and the one gone to more strongly. Through the CSS Custom Highlight API
 // (`::highlight(au-find)` in hooks.css), which colors ranges of text without touching the elements,
 // so the views render, select and copy as they would without it.
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import {
 	valueMatcher,
 	type ValueMatcher,

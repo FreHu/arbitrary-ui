@@ -1,6 +1,6 @@
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import type { CsvProblems, ReadOptions } from '@arbitrary-ui/core/infer/csv';
-import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
@@ -21,7 +21,7 @@ export interface FromBytes {
 export class ParsedText {
 	// Raw: the document is never mutated, and deep proxies made walking 100k rows ~100x slower.
 	value = $state.raw<unknown>(undefined);
-	comments = $state.raw<Hints>();
+	comments = $state.raw<AuiOptions>();
 	/** Holds the text itself, when `value` is just that text read as JSON: the schema check copies it instead. */
 	source = $state.raw<{ text: string }>();
 	/** Holds the text last read into `value`, which places found in it (duplicate keys, rows) are offsets into. */

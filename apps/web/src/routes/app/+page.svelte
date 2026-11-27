@@ -15,7 +15,7 @@
 	import FilesPane from './FilesPane.svelte';
 	import HeaderName from './HeaderName.svelte';
 	import CursorPlace from './CursorPlace.svelte';
-	import HintsPane from './HintsPane.svelte';
+	import AuiPane from './AuiPane.svelte';
 	import EditorPlaceholder from './EditorPlaceholder.svelte';
 	import RestoringBanner from './RestoringBanner.svelte';
 	import DiskNotices from './DiskNotices.svelte';
@@ -54,14 +54,11 @@
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
 	import {
 		fieldNamesOf,
-		parseHints,
-		sameHints,
+		parseAui,
+		sameAui,
 		type Path
-	} from '@arbitrary-ui/core/infer/hints';
-	import {
-		editHints,
-		type HintEdit
-	} from '@arbitrary-ui/core/infer/hints-edit';
+	} from '@arbitrary-ui/core/infer/aui';
+	import { editAui, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
@@ -69,7 +66,7 @@
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-	import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
+	import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -170,14 +167,14 @@
 
 	const STORE = {
 		text: 'arbitrary-ui:text',
-		hints: 'arbitrary-ui:hints',
+		auiOptions: 'arbitrary-ui:hints',
 		css: 'arbitrary-ui:css',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
-		hintReference: 'arbitrary-ui:hint-reference'
+		optionReference: 'arbitrary-ui:hint-reference'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -193,7 +190,7 @@
 		allExamples
 	);
 	let text = $state(start.text ?? '');
-	let hintsText = $state(load(STORE.hints) ?? '');
+	let auiText = $state(load(STORE.auiOptions) ?? '');
 	let css = $state(load(STORE.css) ?? '');
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
@@ -325,16 +322,16 @@
 			editors.tab === 'data' ? 'hints' : 'data'
 		)
 	);
-	/** Holds the picked example's own hints, to tell the reader's changes from them and to reset to. */
-	let exampleHints = $state<string>();
-	/** Names where an example's hints, as this browser changed them, are kept: they come back with it. */
-	const exampleHintsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
+	/** Holds the picked example's own options, to tell the reader's changes from them and to reset to. */
+	let exampleOptions = $state<string>();
+	/** Names where an example's options, as this browser changed them, are kept: they come back with it. */
+	const exampleOptionsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
 
 	/** Remembers the last text put in the editor whole, by opening an example or a file rather than typing. */
 	let arrived: string | undefined;
-	/** Holds the hints that came with it: they apply as it shows, not after the typing pause. */
-	let arrivedHints: string | undefined;
-	/** Holds the data's JSON Schema, from beside it (see schemaHints). */
+	/** Holds the options that came with it: they apply as it shows, not after the typing pause. */
+	let arrivedOptions: string | undefined;
+	/** Holds the data's JSON Schema, from beside it (see schemaOptions). */
 	let schemaText = $state('');
 	/** Holds the files its `$ref`s reach, by path from its folder. */
 	let schemaRefFiles = $state.raw<Record<string, string>>({});
@@ -355,8 +352,8 @@
 	function showContent(c: Content) {
 		arrived = c.text;
 		text = c.text;
-		hintsText = c.hints ?? '';
-		arrivedHints = hintsText;
+		auiText = c.auiOptions ?? '';
+		arrivedOptions = auiText;
 		css = c.css ?? '';
 		labels.show(c);
 		schemaText = c.schema ?? '';
@@ -378,17 +375,18 @@
 		shown.comparison = l.files && {
 			files: l.files,
 			text: l.text,
-			hints: l.hints
+			auiOptions: l.auiOptions
 		};
 		shown.guessed = [];
 		const body = editorText(l.text);
 		shown.loadedText = body;
 		showContent({ ...l, text: body });
-		exampleHints = l.hints;
-		hintsText =
-			(shown.exampleId && load(exampleHintsKey(shown.exampleId))) || l.hints;
-		arrivedHints = hintsText;
-		shown.documentHints = l.documentHints;
+		exampleOptions = l.auiOptions;
+		auiText =
+			(shown.exampleId && load(exampleOptionsKey(shown.exampleId)))
+			|| l.auiOptions;
+		arrivedOptions = auiText;
+		shown.documentOptions = l.documentOptions;
 	}
 
 	if (start.example && start.loadsExample) {
@@ -399,14 +397,14 @@
 				if (start.text === null) apply(l);
 				else {
 					shown.loadedText = editorText(l.text);
-					exampleHints = l.hints;
+					exampleOptions = l.auiOptions;
 				}
 			},
 			() => toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' })
 		);
 	}
 
-	/** Shows a file from disk, with the hints and CSS beside it. */
+	/** Shows a file from disk, with the options and CSS beside it. */
 	async function openDoc(at: Current) {
 		const d = await ws.load(at);
 		if (!d) return;
@@ -1007,11 +1005,11 @@
 	let findInput = $state<HTMLInputElement>();
 	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
-	/** Holds whether the hints reference beside the Hints tab is shown, as the reader last left it. */
-	let hintReference = $state(load(STORE.hintReference) === 'on');
+	/** Holds whether the options reference beside the Hints tab is shown, as the reader last left it. */
+	let optionReference = $state(load(STORE.optionReference) === 'on');
 	$effect(() => {
-		if (hintReference) save(STORE.hintReference, 'on');
-		else remove(STORE.hintReference);
+		if (optionReference) save(STORE.optionReference, 'on');
+		else remove(STORE.optionReference);
 	});
 	$effect(() => {
 		void shown.shownName;
@@ -1028,16 +1026,16 @@
 	}
 
 	/**
-	 * Parses `src` with its own hints when it arrived with them, so it is drawn once and never with
+	 * Parses `src` with its own options when it arrived with them, so it is drawn once and never with
 	 * the last document's: a big table under the home page's `tiles` view built every row as a tile.
 	 */
-	function parseWithOwnHints(src: string) {
+	function parseWithOwnOptions(src: string) {
 		if (
 			src === arrived
-			&& arrivedHints !== undefined
-			&& arrivedHints === hintsText
+			&& arrivedOptions !== undefined
+			&& arrivedOptions === auiText
 		)
-			applyHints(arrivedHints);
+			applyOptions(arrivedOptions);
 		parse(src);
 	}
 	parse(untrack(() => text));
@@ -1047,7 +1045,7 @@
 		// Text that arrived whole, from an example or a file, isn't being typed: no wait.
 		(src) => (src === arrived ? 0 : 150 + Math.min(1000, src.length / 20_000)),
 		(src) => {
-			parseWithOwnHints(src);
+			parseWithOwnOptions(src);
 			if (shown.loadedText !== undefined && src !== shown.loadedText)
 				shown.exampleId = '';
 			// Not kept (too big, storage full, or about files the next visit won't have): the older
@@ -1069,41 +1067,41 @@
 		const name = shown.dataName;
 		if (name === parsedName) return;
 		parsedName = name;
-		untrack(() => parseWithOwnHints(text));
+		untrack(() => parseWithOwnOptions(text));
 	});
 
-	/** Holds what the reader changed in the preview's tables against the hints: Save to hints writes it. */
-	let viewEdits = $state.raw<HintEdit[]>([]);
-	/** Counts Discards: each makes the preview anew, as the hints describe it. */
+	/** Holds what the reader changed in the preview's tables against the options: Save to options writes it. */
+	let viewEdits = $state.raw<AuiEdit[]>([]);
+	/** Counts Discards: each makes the preview anew, as the options describe it. */
 	let previewRun = $state(0);
 
-	// Hints and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
-	let hints = $state(parseHints(untrack(() => hintsText)));
-	/** Remembers the hints text `hints` was read from: the same text again is read once. */
-	let hintsFrom = untrack(() => hintsText);
-	/** Applies hints text as the preview reads it; half-typed JSON keeps the last that parsed. */
-	function applyHints(src: string) {
-		if (src === hintsFrom) return;
-		hintsFrom = src;
-		const next = parseHints(src);
-		hints = next.invalid
-			? { ...next, hints: untrack(() => hints.hints) }
+	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
+	let auiOptions = $state(parseAui(untrack(() => auiText)));
+	/** Remembers the options text `options` was read from: the same text again is read once. */
+	let auiFrom = untrack(() => auiText);
+	/** Applies options text as the preview reads it; half-typed JSON keeps the last that parsed. */
+	function applyOptions(src: string) {
+		if (src === auiFrom) return;
+		auiFrom = src;
+		const next = parseAui(src);
+		auiOptions = next.invalid
+			? { ...next, auiOptions: untrack(() => auiOptions.auiOptions) }
 			: next;
 	}
 	let appliedCss = $state(untrack(() => css));
 	debounced(
-		() => hintsText,
+		() => auiText,
 		200,
 		(src) => {
-			applyHints(src);
-			save(STORE.hints, src);
+			applyOptions(src);
+			save(STORE.auiOptions, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!hints.invalid) inBackground(onDisk.saveBeside('hints', src));
+			if (!auiOptions.invalid) inBackground(onDisk.saveBeside('hints', src));
 			const id = untrack(() => shown.exampleId);
-			const own = untrack(() => exampleHints);
+			const own = untrack(() => exampleOptions);
 			if (id && own !== undefined) {
-				if (sameHints(src, own)) remove(exampleHintsKey(id));
-				else save(exampleHintsKey(id), src);
+				if (sameAui(src, own)) remove(exampleOptionsKey(id));
+				else save(exampleOptionsKey(id), src);
 			}
 		}
 	);
@@ -1116,7 +1114,7 @@
 			inBackground(onDisk.saveBeside('css', src));
 		}
 	);
-	// Beside an open file only once it parses, as the hints: half-typed JSON there would break its reader.
+	// Beside an open file only once it parses, as the options: half-typed JSON there would break its reader.
 	debounced(
 		() => schemaText,
 		200,
@@ -1127,17 +1125,17 @@
 	);
 
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
-	// its own hints are a click away (ExampleChangedBar). A file waits for Save to hints, unless the
+	// its own options are a click away (ExampleChangedBar). A file waits for Save to options, unless the
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
 	const keepsView = $derived(
-		(!!shown.exampleId || display.savesView) && !hints.invalid
+		(!!shown.exampleId || display.savesView) && !auiOptions.invalid
 	);
 	$effect(() => {
 		const edits = viewEdits;
 		if (!keepsView || !edits.length) return;
 		const id = setTimeout(() => {
-			hintsText = editHints(
-				untrack(() => hintsText),
+			auiText = editAui(
+				untrack(() => auiText),
 				edits
 			);
 		}, 300);
@@ -1145,13 +1143,13 @@
 	});
 	const exampleChanged = $derived(
 		!!shown.exampleId
-			&& exampleHints !== undefined
-			&& !sameHints(hintsText, exampleHints)
+			&& exampleOptions !== undefined
+			&& !sameAui(auiText, exampleOptions)
 	);
 	function resetExample() {
-		if (exampleHints === undefined) return;
-		hintsText = exampleHints;
-		remove(exampleHintsKey(shown.exampleId));
+		if (exampleOptions === undefined) return;
+		auiText = exampleOptions;
+		remove(exampleOptionsKey(shown.exampleId));
 		previewRun++;
 	}
 
@@ -1210,10 +1208,10 @@
 	const format = $derived(display.format);
 	/** Holds the reader's language: the picked locale, else the browser's. */
 	const language = $derived(display.language);
-	/** Combines the hints with every labels file's wording in the reader's language, and the schema's beneath. */
+	/** Combines the options with every labels file's wording in the reader's language, and the schema's beneath. */
 	const fromSidecars = $derived(
-		sidecarHints({
-			hints: hints.hints,
+		sidecarOptions({
+			auiOptions: auiOptions.auiOptions,
 			labels: labels.byLanguage,
 			ownLabels: labels.ownText,
 			folderLabels: labels.folderTexts,
@@ -1237,15 +1235,19 @@
 			...fromSidecars.problems.filter((p) => p.name !== edited)
 		];
 	});
-	const shownHints = $derived(fromSidecars.hints);
-	/** Holds what goes under the reader's hints: the schema's, and a YAML file's comments as descriptions. */
-	const underHints = $derived(
-		withComments(parsed.comments, fromSidecars.schemaHints, shown.documentHints)
+	const shownOptions = $derived(fromSidecars.auiOptions);
+	/** Holds what goes under the reader's options: the schema's, and a YAML file's comments as descriptions. */
+	const underOptions = $derived(
+		withComments(
+			parsed.comments,
+			fromSidecars.schemaOptions,
+			shown.documentOptions
+		)
 	);
 	/** Holds how the preview shows the document, and so how an export of it shows it too. */
 	const settings: ViewerSettings = $derived({
-		hints: shownHints,
-		schemaHints: underHints,
+		auiOptions: shownOptions,
+		schemaOptions: underOptions,
 		schema: schemaText || undefined,
 		schemaFiles: schemaRefFiles,
 		format,
@@ -1283,7 +1285,7 @@
 					text,
 					parsed.format,
 					parsed.value,
-					{ under: underHints, over: shownHints },
+					{ under: underOptions, over: shownOptions },
 					format,
 					offset
 				)
@@ -1306,8 +1308,8 @@
 				name: exportName,
 				text,
 				value: parsed.value,
-				hints: shownHints,
-				hintsText,
+				auiOptions: shownOptions,
+				auiText,
 				css,
 				schema: schemaText,
 				schemaFiles: schemaRefFiles,
@@ -1315,12 +1317,12 @@
 				ownLabels: labels.ownText,
 				folderLabels: labels.folderTexts
 			},
-			title: pageTitle(shownHints, shown.docName),
+			title: pageTitle(shownOptions, shown.docName),
 			printedName: shown.printedName,
 			settings,
 			format: parsed.format,
 			error: parsed.error,
-			underHints,
+			underOptions,
 			comparison: shown.comparison
 		}),
 		(schema) => {
@@ -1368,7 +1370,7 @@
 
 	const TABS: { id: Tab; label: PlainKey | 'app.tabLabels' }[] = [
 		{ id: 'data', label: 'app.tabData' },
-		{ id: 'hints', label: 'common.hints' },
+		{ id: 'hints', label: 'common.aui' },
 		{ id: 'css', label: 'app.tabCss' },
 		{ id: 'labels', label: 'app.tabLabels' },
 		{ id: 'schema', label: 'app.tabSchema' }
@@ -1392,19 +1394,19 @@
 			? t('app.tabLabelsAll')
 			: t('app.tabLabels', { lang: labels.lang })
 	);
-	/** Counts how many hints apply; nothing when there are none. */
-	function hintCount(of: object | undefined) {
+	/** Counts how many options apply; nothing when there are none. */
+	function optionCount(of: object | undefined) {
 		const n = of ? Object.keys(of).length : 0;
 		return n ? String(n) : undefined;
 	}
 	const tabBadge = $derived<Record<Tab, string | undefined>>({
 		data: parsed.error ? '!' : undefined,
-		hints: hints.errors.length ? '!' : hintCount(hints.hints),
+		hints: auiOptions.errors.length ? '!' : optionCount(auiOptions.auiOptions),
 		css: appliedCss.trim() ? '•' : undefined,
 		labels:
 			labels.edited.errors.length || labels.edited.invalid
 				? '!'
-				: hintCount({
+				: optionCount({
 						...labels.own,
 						...Object.fromEntries(labels.shared.map((s) => [s.field, s]))
 					}),
@@ -1447,7 +1449,7 @@
 							const side = tab;
 							const kind = sidecarOf(side);
 							const src = {
-								hints: hintsText,
+								hints: auiText,
 								css,
 								labels: labels.text,
 								schema: schemaText
@@ -1473,11 +1475,11 @@
 				{#if tab === 'hints'}
 					<button
 						class="icon-button reference"
-						aria-pressed={hintReference}
-						use:tooltip={t('app.hintReferenceTitle')}
-						onclick={() => (hintReference = !hintReference)}
+						aria-pressed={optionReference}
+						use:tooltip={t('app.optionReferenceTitle')}
+						onclick={() => (optionReference = !optionReference)}
 					>
-						{t('app.hintReference')}
+						{t('app.optionReference')}
 					</button>
 				{/if}
 				<!-- Empty, the tab offers the same in its own middle. -->
@@ -1518,14 +1520,14 @@
 							(cursorPath = pathAt(text, offset, parsed.format))}
 					/>
 				{:else if id === 'hints'}
-					<HintsPane
-						bind:text={hintsText}
+					<AuiPane
+						bind:text={auiText}
 						bind:editor={pane.of.hints}
 						suggest={suggestKeys}
 						bind:dragging
 						{dark}
 						look="{display.look} {fonts}"
-						reference={hintReference}
+						reference={optionReference}
 						format={settings.format}
 						theme={settings.theme}
 					/>
@@ -1690,14 +1692,14 @@
 			{/if}
 			{#if viewEdits.length && !keepsView}
 				<SaveViewBar
-					invalid={hints.invalid}
-					onsave={() => (hintsText = editHints(hintsText, viewEdits))}
+					invalid={auiOptions.invalid}
+					onsave={() => (auiText = editAui(auiText, viewEdits))}
 					onalways={() => (display.savesView = true)}
 					ondiscard={() => previewRun++}
 				/>
 			{/if}
 			<SidecarProblems
-				hintErrors={hints.errors}
+				auiErrors={auiOptions.errors}
 				labels={labels.edited}
 				problems={sidecarProblems}
 			/>
@@ -1721,13 +1723,13 @@
 						onschemaerrors={(e) => (schemaErrors = e)}
 						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}
-						hints={settings.hints}
+						auiOptions={settings.auiOptions}
 						format={settings.format}
 						paging={settings.paging}
 						theme={settings.theme}
 						css={settings.css}
 						{reveal}
-						schemaHints={settings.schemaHints}
+						schemaOptions={settings.schemaOptions}
 						schema={settings.schema}
 						schemaFiles={settings.schemaFiles}
 						source={parsed.source}
@@ -2033,7 +2035,7 @@
 		name={findingName}
 		words={finding === filesFind
 			? {
-					hints: parseHints(folders.listing?.hints ?? '{}').hints,
+					auiOptions: parseAui(folders.listing?.auiOptions ?? '{}').auiOptions,
 					format: settings.format
 				}
 			: settings}

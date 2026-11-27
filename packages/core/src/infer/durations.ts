@@ -1,6 +1,6 @@
 // Reads durations: written as text (ISO 8601 `PT1H30M`, Go `1h30m`, clocks `01:23:45`) or as a number
-// in the unit its key or hint states, and formats them.
-import type { DurationUnit, Hint, SourceUnit } from './hints';
+// in the unit its key or option states, and formats them.
+import type { DurationUnit, FieldOptions, SourceUnit } from './aui';
 import type { Formatted, FormatOptions } from './values';
 import { NUMERIC_STRING } from './guards';
 import { own } from './record';
@@ -127,7 +127,7 @@ export const SPAN_ANY = new Set([
 	'interval'
 ]);
 /** Lists durations that don't say their unit: 180 is 3 minutes in one API and 0.18 s in another, and a
- * fraction may be hours. Shown as written unless a hint names the unit. */
+ * fraction may be hours. Shown as written unless an option names the unit. */
 const UNITLESS_DURATION = new Set([...SPAN_ANY, 'delay']);
 /** Holds the milliseconds in each unit word a key ends in: `durationMs`, `retentionInDays`, `elapsedMicros`. */
 const UNIT_MS_LAST: Record<string, number> = {
@@ -164,11 +164,11 @@ function statedUnitMs(words: readonly string[]): number | undefined {
 		return undefined;
 	return ms;
 }
-/** Decides whether a hint names a unit of time. */
+/** Decides whether an option names a unit of time. */
 export const isDurationUnit = (u: SourceUnit | undefined): u is DurationUnit =>
 	u !== undefined && Object.hasOwn(UNIT_MS, u);
 
-/** Holds the milliseconds in each unit a hint can name. */
+/** Holds the milliseconds in each unit an option can name. */
 export const UNIT_MS: Record<DurationUnit, number> = {
 	ms: 1,
 	s: 1000,
@@ -285,18 +285,18 @@ export const durationText = (
 	align: 'right'
 });
 
-/** Reads a number as a duration in the unit a hint or its key states; one whose key leaves it unsaid, marked. */
+/** Reads a number as a duration in the unit an option or its key states; one whose key leaves it unsaid, marked. */
 export function numberAsDuration(
 	n: number,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
-	if (isDurationUnit(hint?.sourceUnit))
+	if (isDurationUnit(fieldOptions?.sourceUnit))
 		return durationText(
-			n * UNIT_MS[hint.sourceUnit],
+			n * UNIT_MS[fieldOptions.sourceUnit],
 			o,
-			UNIT_MS[hint.sourceUnit]
+			UNIT_MS[fieldOptions.sourceUnit]
 		);
 	const unitMs = statedUnitMs(words);
 	if (unitMs !== undefined) return durationText(n * unitMs, o, unitMs);
@@ -311,7 +311,7 @@ export function stringAsDuration(
 	s: string,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
 	// A duration as digits, in the unit its key states: durationNanos, elapsedMicros.
 	const statedMs = statedUnitMs(words);
@@ -320,31 +320,35 @@ export function stringAsDuration(
 	const keyed = words.some((w) => DURATION_TEXT_ANY.has(w));
 	const span = parseDuration(s, keyed, {
 		go: words.some((w) => GO_TEXT_ANY.has(w)),
-		twoPart: hint?.sourceClock
+		twoPart: fieldOptions?.sourceClock
 	});
 	if (span) return textDuration(span, s, o);
 	if (keyed && isTwoPartClock(s)) return clockAsWritten(s);
 	return undefined;
 }
 
-/** Reads a value under a duration hint; returns undefined when it is neither a duration's text nor a number. */
-export function hintedDuration(
+/** Reads a value under a duration option; returns undefined when it is neither a duration's text nor a number. */
+export function durationFromOptions(
 	value: unknown,
 	n: number | undefined,
 	raw: string,
 	o: FormatOptions,
-	hint: Hint
+	fieldOptions: FieldOptions
 ): Formatted | undefined {
 	const span =
 		n === undefined && typeof value === 'string'
-			? parseDuration(value, true, { twoPart: hint.sourceClock })
+			? parseDuration(value, true, { twoPart: fieldOptions.sourceClock })
 			: undefined;
 	if (!span && typeof value === 'string' && isTwoPartClock(value))
 		return clockAsWritten(value);
 	if (span) return textDuration(span, raw, o);
 	if (n === undefined || !Number.isFinite(n)) return undefined;
-	// The hint says duration, not in what: as written until sourceUnit says.
-	return isDurationUnit(hint.sourceUnit)
-		? durationText(n * UNIT_MS[hint.sourceUnit], o, UNIT_MS[hint.sourceUnit])
+	// The option says duration, not in what: as written until sourceUnit says.
+	return isDurationUnit(fieldOptions.sourceUnit)
+		? durationText(
+				n * UNIT_MS[fieldOptions.sourceUnit],
+				o,
+				UNIT_MS[fieldOptions.sourceUnit]
+			)
 		: asWritten(n, t('value.durationUnitUnclear'), o);
 }

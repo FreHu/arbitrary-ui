@@ -2,7 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import type { Candles } from '@arbitrary-ui/core/infer/candles';
-	import type { Hint } from '@arbitrary-ui/core/infer/hints';
+	import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import { rawText } from '@arbitrary-ui/core/infer/table';
 	import {
@@ -21,14 +21,14 @@
 		candles,
 		format,
 		labelOf,
-		hintOf,
+		optionsOf,
 		onclose
 	}: {
 		candles: Candles;
 		format: FormatOptions;
 		labelOf: (column: string) => string;
-		/** Gives a column's hints, so prices read as the table shows them: `€46.20`. */
-		hintOf: (column: string) => Hint | undefined;
+		/** Gives a column's options, so prices read as the table shows them: `€46.20`. */
+		optionsOf: (column: string) => FieldOptions | undefined;
 		onclose: () => void;
 	} = $props();
 
@@ -64,13 +64,16 @@
 	const vy = (v: number) => volumeTop + VOL_H - (v / volMax) * VOL_H;
 	const height = $derived(volumeTop + (hasVolume ? VOL_H : 0) + AXIS_H);
 
-	const valueText = (column: string, v: unknown, hint = hintOf(column)) =>
-		formatValue(column, v, undefined, format, hint).text;
+	const valueText = (
+		column: string,
+		v: unknown,
+		fieldOptions = optionsOf(column)
+	) => formatValue(column, v, undefined, format, fieldOptions).text;
 	const priceText = (v: number) => valueText(candles.columns.close, v);
 	/** Writes an axis price with as many decimals as its step needs: €46, not €46.00. */
 	const tickText = (v: number) =>
 		valueText(candles.columns.close, v, {
-			...hintOf(candles.columns.close),
+			...optionsOf(candles.columns.close),
 			decimals: prices.digits
 		});
 	const volumeText = (v: number) =>

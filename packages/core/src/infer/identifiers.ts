@@ -84,7 +84,7 @@ const TOKEN = /^(?=.*\d)[\w.:+=~-]+$/;
  * Tells how many characters to keep at the end of a value that's cut in the middle to fit: a path
  * keeps its file name, an ID (a GUID, a token) its last characters, where two of them differ as
  * often as at the start. Undefined for anything else, which is cut at the
- * end, or not at all: words, sentences, short values. `always` (a hint asks for it): any value
+ * end, or not at all: words, sentences, short values. `always` (an option asks for it): any value
  * longer than what it keeps.
  */
 export function middleTail(s: string, always = false): number | undefined {

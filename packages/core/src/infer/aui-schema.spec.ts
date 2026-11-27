@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { hintsSchema } from './hints-schema';
+import { auiSchema } from './aui-schema';
 
 /**
  * Lists every property and definition in a JSON Schema without a description, by its path: the
- * descriptions are what an editor's tooltips and an agent writing hints read.
+ * descriptions are what an editor's tooltips and an agent writing options read.
  */
 function undescribed(schema: unknown, at = '#'): string[] {
 	if (!schema || typeof schema !== 'object') return [];
@@ -39,9 +39,9 @@ function undescribed(schema: unknown, at = '#'): string[] {
 	return out;
 }
 
-describe('the hints schema', () => {
+describe('the options schema', () => {
 	it('describes every property, at any depth', () => {
-		expect(undescribed(hintsSchema())).toEqual([]);
+		expect(undescribed(auiSchema())).toEqual([]);
 	});
 	it('explains each value of every option with fixed values on its own, in markdown too', () => {
 		const unexplained: string[] = [];
@@ -58,11 +58,11 @@ describe('the hints schema', () => {
 			for (const [k, v] of Object.entries(o))
 				if (k !== 'enum' && !k.endsWith('escriptions')) walk(v, `${at}/${k}`);
 		};
-		walk(hintsSchema(), '');
+		walk(auiSchema(), '');
 		expect(unexplained).toEqual([]);
 	});
 	it('writes quoted names and JSON in a description as code, in its markdown', () => {
-		const { order, tones } = hintsSchema().additionalProperties
+		const { order, tones } = auiSchema().additionalProperties
 			.properties as Record<string, { markdownDescription?: string }>;
 		expect(order.markdownDescription).toContain('unlike `"columns"`');
 		expect(tones.markdownDescription).toContain('`{ "on hold": "warn" }`');

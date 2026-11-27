@@ -110,7 +110,7 @@ describe('cards', () => {
 		await expect
 			.element(modeButton(t('table.modeCards')))
 			.toHaveAttribute('aria-pressed', 'true');
-		// Saved as one hint on the table, not as each column's detail.
+		// Saved as one option on the table, not as each column's detail.
 		await expect.poll(edits).toEqual([
 			{
 				pattern: '$',
@@ -126,7 +126,7 @@ describe('cards', () => {
 		await expect.poll(edits).toEqual([]);
 	});
 
-	it('a cards hint opens it as cards but for a column that says otherwise; turned on, that column joins them', async () => {
+	it('a cards option opens it as cards but for a column that says otherwise; turned on, that column joins them', async () => {
 		const edits = await showReporting(
 			orders,
 			'{ "$": { "cards": true }, "status": { "detail": false } }'
@@ -137,7 +137,7 @@ describe('cards', () => {
 
 		await modeButton(t('table.modeCards')).click();
 		await expect.poll(headings).toEqual([]);
-		// The hint that kept it out comes off the key it is written on.
+		// The option that kept it out comes off the key it is written on.
 		await expect.poll(edits).toEqual([
 			{
 				pattern: 'status',
@@ -145,13 +145,13 @@ describe('cards', () => {
 				value: undefined
 			}
 		]);
-		// Off again: back to how the hints opened it.
+		// Off again: back to how the options opened it.
 		await modeButton(t('table.modeRows')).click();
 		await expect.poll(headings).toEqual(['status']);
 		await expect.poll(edits).toEqual([]);
 	});
 
-	it('cards a hint made, turned off, come off the table', async () => {
+	it('cards an option made, turned off, come off the table', async () => {
 		const edits = await showReporting(orders, '{ "$": { "cards": true } }');
 		await expect.poll(headings).toEqual([]);
 		await modeButton(t('table.modeRows')).click();
@@ -312,7 +312,7 @@ describe('cards', () => {
 			await page.viewport(1400, 1000);
 		});
 
-		it('the reader’s count from the toolbar wins over the hint and is written to it', async () => {
+		it('the reader’s count from the toolbar wins over the option and is written to it', async () => {
 			const edits = await showReporting(orders, perRow(3));
 			await expect.poll(() => cards().length).toBeGreaterThan(3);
 			const box = page.getByRole('spinbutton', {

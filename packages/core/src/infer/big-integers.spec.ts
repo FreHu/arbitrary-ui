@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { keyCandidates } from './diff';
-import { filterFromHint } from './filters';
-import { parseHints } from './hints';
+import { filterFromOption } from './filters';
+import { parseAui } from './aui';
 import { parseJson, parseJsonStringFresh, stringify } from './json';
 import { runQuery } from './jsonpath';
 import { tokenAmount } from './money';
@@ -91,7 +91,7 @@ describe('integers past 2^53', () => {
 		expect(money.text).toBe('$12,345,678,901,234,567,890.00');
 	});
 
-	it('a hint’s format, names and multiplier apply to one, exactly', () => {
+	it('an option’s format, names and multiplier apply to one, exactly', () => {
 		expect(formatValue('id', ID, {}, EN_UTC, { format: 'number' }).text).toBe(
 			'12,345,678,901,234,567,890'
 		);
@@ -106,10 +106,14 @@ describe('integers past 2^53', () => {
 		).toBe('123,456,789,012,345,678,900');
 	});
 
-	it('a filter hint may name one', () => {
-		const { hints, errors } = parseHints(`{"$[].id": {"filter": [${ID}]}}`);
+	it('a filter option may name one', () => {
+		const { auiOptions, errors } = parseAui(`{"$[].id": {"filter": [${ID}]}}`);
 		expect(errors).toEqual([]);
-		const filter = filterFromHint(hints['$[].id'].filter!, 'other', () => []);
+		const filter = filterFromOption(
+			auiOptions['$[].id'].filter!,
+			'other',
+			() => []
+		);
 		expect(filter).toEqual({ kind: 'values', keep: new Set([rawText(ID)]) });
 	});
 

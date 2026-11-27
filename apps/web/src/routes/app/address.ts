@@ -9,7 +9,7 @@ import {
 	pathPattern,
 	patternPath,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import type { EditorPlace } from '#web/editor/codemirror.ts';
 import { FOLDER_MODES } from '#web/workspace/listing.ts';
 import { PANES, type LinkedLayout, type Pane } from './pane-layout.ts';

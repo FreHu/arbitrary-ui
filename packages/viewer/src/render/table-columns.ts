@@ -1,11 +1,11 @@
 /*
  * Builds a table's columns step by step: the data's columns, pulled-up fields after
- * their root column, converted money after its source, then what the hints and the reader show.
+ * their root column, converted money after its source, then what the options and the reader show.
  * Plain functions over plain values; TableView keeps one derived value per step, so each step
  * reruns only when what it reads changes.
  */
 import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import {
 	betweenKey,
@@ -43,11 +43,11 @@ export function kindFromFirst(
 	rows: Row[],
 	c: ColumnKey,
 	format: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): ColumnKind {
 	const r = firstFilled(rows, c);
 	return columnKind(
-		r && formatValue(c, r.cells[c], r.cells, format, hint).kind
+		r && formatValue(c, r.cells[c], r.cells, format, fieldOptions).kind
 	);
 }
 
@@ -56,13 +56,14 @@ export function isDateColumn(
 	rows: Row[],
 	c: ColumnKey,
 	format: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): boolean {
 	let seen = 0;
 	for (const r of rows) {
 		const v = r.cells[c];
 		if (isEmpty(v)) continue;
-		if (formatValue(c, v, r.cells, format, hint).kind !== 'date') return false;
+		if (formatValue(c, v, r.cells, format, fieldOptions).kind !== 'date')
+			return false;
 		if (++seen >= 5) break;
 	}
 	return seen > 0;
@@ -101,7 +102,7 @@ export function addablePaths(
 export function mixedChipColumns(
 	sample: Row[],
 	columns: ColumnKey[],
-	hintOf: (c: ColumnKey) => Hint | undefined,
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined,
 	format: FormatOptions
 ): Set<string> {
 	const out = new Set<string>();
@@ -111,7 +112,7 @@ export function mixedChipColumns(
 		for (const r of sample) {
 			const v = r.cells[c];
 			if (typeof v !== 'string' || v === '') continue;
-			const kind = formatValue(c, v, r.cells, format, hintOf(c)).kind;
+			const kind = formatValue(c, v, r.cells, format, optionsOf(c)).kind;
 			if (kind === 'chip') chip = true;
 			else if (kind === 'text' || kind === 'multiline') text = true;
 			if (chip && text) {
@@ -123,14 +124,14 @@ export function mixedChipColumns(
 	return out;
 }
 
-/** Describes what a column's hint becomes once the table's own knowledge is layered on. */
-export interface HintContext {
+/** Describes what a column's option becomes once the table's own knowledge is layered on. */
+export interface OptionsContext {
 	pivot: PivotKind | false | undefined;
 	format: FormatOptions;
-	/** Gives hints by path, before the table's own additions. */
-	base: (c: string) => Hint | undefined;
-	/** Works as `base`, for a column the hints name directly (a converted column's own hint). */
-	resolve: (c: ColumnKey) => Hint | undefined;
+	/** Gives options by path, before the table's own additions. */
+	base: (c: string) => FieldOptions | undefined;
+	/** Works as `base`, for a column the options name directly (a converted column's own option). */
+	resolve: (c: ColumnKey) => FieldOptions | undefined;
 	mixedChips: ReadonlySet<string>;
 	dateStyle: (c: string) => DateFormat | undefined;
 	/** Maps a converted column to its source. */
@@ -138,9 +139,12 @@ export interface HintContext {
 	conversions: ReadonlyMap<string, Conversion>;
 }
 
-export function columnHint(c: ColumnKey, o: HintContext): Hint | undefined {
+export function optionsForColumn(
+	c: ColumnKey,
+	o: OptionsContext
+): FieldOptions | undefined {
 	const src = o.convertedFrom.get(c);
-	if (src) return convertedHint(c, src, o);
+	if (src) return convertedOptions(c, src, o);
 	const base = o.base(c);
 	if (o.pivot && c === KEY_COLUMN)
 		return {
@@ -161,20 +165,24 @@ export function columnHint(c: ColumnKey, o: HintContext): Hint | undefined {
 		return { label: languageLabel(c, o.format.locale), ...base };
 	if (o.pivot) return { label: c, ...base };
 	// A column that would mix chips and text reads as text throughout.
-	const hinted =
+	const fromOptions =
 		!base?.format && o.mixedChips.has(c)
 			? { ...base, format: 'text' as const }
 			: base;
 	const style = o.dateStyle(c);
-	return style ? { ...hinted, dateFormat: style } : hinted;
+	return style ? { ...fromOptions, dateFormat: style } : fromOptions;
 }
 
 /** A converted column reads as money in the target currency, named after its source. */
-function convertedHint(c: ColumnKey, src: string, o: HintContext): Hint {
+function convertedOptions(
+	c: ColumnKey,
+	src: string,
+	o: OptionsContext
+): FieldOptions {
 	const to = o.conversions.get(src)?.to?.toUpperCase();
-	const srcHint = o.base(src);
+	const srcOptions = o.base(src);
 	const own = o.resolve(c);
-	const column = keyLabel(src, o.format, srcHint?.label);
+	const column = keyLabel(src, o.format, srcOptions?.label);
 	return {
 		...own,
 		label: to
@@ -182,24 +190,24 @@ function convertedHint(c: ColumnKey, src: string, o: HintContext): Hint {
 			: t('table.convertedColumnNoCurrency', { column }),
 		format: 'money',
 		currency: to,
-		decimals: srcHint?.decimals,
+		decimals: srcOptions?.decimals,
 		// A total belongs on the converted column; on the mixed source it means nothing.
-		aggregate: own?.aggregate ?? srcHint?.aggregate
+		aggregate: own?.aggregate ?? srcOptions?.aggregate
 	};
 }
 
 /**
- * Lists the columns a `columns` hint allows, in its order (the key column first; a converted column
- * after its source even when the hint lists only the source), or all of them.
+ * Lists the columns a `columns` option allows, in its order (the key column first; a converted column
+ * after its source even when the option lists only the source), or all of them.
  */
-export function hintedOrder(
+export function orderFromOptions(
 	all: ColumnKey[],
-	hinted: ColumnKey[] | undefined,
+	fromOptions: ColumnKey[] | undefined,
 	converted: ReadonlyMap<string, ColumnKey>,
 	/** Names columns to lead with, the rest following rather than hidden. */
 	order?: ColumnKey[]
 ): ColumnKey[] {
-	if (!hinted && order?.length) {
+	if (!fromOptions && order?.length) {
 		const first = order.filter((c) => all.includes(c) && c !== KEY_COLUMN);
 		return [
 			...all.filter((c) => c === KEY_COLUMN),
@@ -207,14 +215,14 @@ export function hintedOrder(
 			...all.filter((c) => c !== KEY_COLUMN && !first.includes(c))
 		];
 	}
-	if (!hinted) return all;
+	if (!fromOptions) return all;
 	return [
 		...all.filter((c) => c === KEY_COLUMN),
-		...hinted
+		...fromOptions
 			.filter((c) => all.includes(c))
 			.flatMap((c) => {
 				const key = converted.get(c);
-				return key && !hinted.includes(key) ? [c, key] : [c];
+				return key && !fromOptions.includes(key) ? [c, key] : [c];
 			})
 	];
 }

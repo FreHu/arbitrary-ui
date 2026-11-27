@@ -1,4 +1,4 @@
-import type { Hints } from '../infer/hints';
+import type { AuiOptions } from '../infer/aui';
 import { isPlainObject } from '../infer/guards';
 import { parseJson, stringify } from '../infer/json';
 import { maskValue } from '../infer/mask';
@@ -13,10 +13,10 @@ export interface WorkDoc {
 	text: string;
 	/** Holds the data as read, for masking. */
 	value: unknown;
-	/** Holds the hints that apply, the schema's included: they say what is masked. */
-	hints: Hints;
+	/** Holds the options that apply, the schema's included: they say what is masked. */
+	auiOptions: AuiOptions;
 	/** Holds the Hints, CSS and schema tabs' text, as written. */
-	hintsText: string;
+	auiText: string;
 	css: string;
 	schema: string;
 	/** Holds the files the schema's `$ref`s reach, by path from the data's folder. */
@@ -48,12 +48,12 @@ function oneFolderLabels(texts: string[]): string {
 }
 
 /**
- * Builds the files to hand over for someone to keep working on: the data and its hints, CSS, labels
- * and schema, under the names the app finds them by. Data a `mask` hint covers goes masked,
+ * Builds the files to hand over for someone to keep working on: the data and its options, CSS, labels
+ * and schema, under the names the app finds them by. Data a `mask` option covers goes masked,
  * as JSON (a CSV or YAML file can't be masked as itself); otherwise as written.
  */
 export function workFiles(doc: WorkDoc): ZipFile[] {
-	const masked = maskValue(doc.value, doc.hints);
+	const masked = maskValue(doc.value, doc.auiOptions);
 	const name = masked === doc.value ? doc.name : `${dataStem(doc.name)}.json`;
 	const side = sidecarNames(name);
 	const files: ZipFile[] = [
@@ -61,7 +61,7 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 			name,
 			data: masked === doc.value ? doc.text : `${stringify(masked, 2)}\n`
 		},
-		{ name: side.hints, data: doc.hintsText },
+		{ name: side.hints, data: doc.auiText },
 		{ name: side.css, data: doc.css },
 		{ name: side.schema, data: doc.schema },
 		...Object.entries(doc.labels).map(([lang, data]) => ({
@@ -84,26 +84,26 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 	);
 }
 
-/** Holds several files opened as one comparison: the files, and the text and hints combining them made. */
+/** Holds several files opened as one comparison: the files, and the text and options combining them made. */
 export interface Comparison {
 	/** Holds every file opened together, sidecars included, as read. */
 	files: ZipFile[];
 	text: string;
-	hints: string;
+	auiOptions: string;
 }
 
 /**
  * Builds what to hand over of a comparison: the files compared, each with the sidecars opened beside
- * it, for someone to open together again. Once the data, hints or CSS were changed, or a `mask`
+ * it, for someone to open together again. Once the data, options or CSS were changed, or a `mask`
  * hides something, the files no longer say what is shown: then the combined document, as
  * {@link workFiles} writes it.
  */
 export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
 	const asOpened =
 		doc.text === c.text
-		&& doc.hintsText === c.hints
+		&& doc.auiText === c.auiOptions
 		&& !doc.css.trim()
-		&& maskValue(doc.value, doc.hints) === doc.value;
+		&& maskValue(doc.value, doc.auiOptions) === doc.value;
 	if (!asOpened) return workFiles(doc);
 	// Two files of one name from different folders: the second becomes `name (2).json`.
 	const seen = new Map<string, number>();

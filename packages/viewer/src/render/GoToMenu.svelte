@@ -2,7 +2,7 @@
 <script lang="ts">
 	import { floating } from './floating';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { pathPattern } from '@arbitrary-ui/core/infer/hints';
+	import { pathPattern } from '@arbitrary-ui/core/infer/aui';
 	import { placeLabel, type Place, type RefTargetPlace } from './data-layout';
 	import IconUsedBy from '~icons/lucide/arrow-left';
 

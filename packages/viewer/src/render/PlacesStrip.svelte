@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Path } from '@arbitrary-ui/core/infer/hints';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { tooltip } from './tooltip';
 
 	/**

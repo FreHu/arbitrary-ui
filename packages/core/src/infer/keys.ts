@@ -147,7 +147,7 @@ export type Label = Brand<string, 'Label'>;
 export const asLabel = (text: string) => text as Label;
 
 /**
- * Gives a field's heading: its hint's label or a readable one, or with `names` the property name as
+ * Gives a field's heading: its option's label or a readable one, or with `names` the property name as
  * is. `keepPrefix` keeps a namespace prefix a sibling needs (prefixNeeded).
  */
 export function keyLabel(

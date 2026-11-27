@@ -183,10 +183,10 @@ const KB = new Intl.NumberFormat('en', {
 });
 
 /**
- * Holds the note's hints, as a file beside it would: each table of records as cards, every field under
+ * Holds the note's options, as a file beside it would: each table of records as cards, every field under
  * its row. Its blocks: the text, then a fence's data after each heading (1, 3, 5, 7, 9).
  */
-export const NOTE_HINTS = JSON.stringify({
+export const NOTE_OPTIONS = JSON.stringify({
 	'$.blocks[3].value': { cards: true },
 	'$.blocks[5].value': { cards: true },
 	'$.blocks[7].value': { cards: true },

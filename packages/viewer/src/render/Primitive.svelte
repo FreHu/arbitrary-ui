@@ -10,9 +10,9 @@
 	import { codeBlockTools } from './code-blocks';
 	import {
 		headingLevel,
-		type Hint,
+		type FieldOptions,
 		type Path
-	} from '@arbitrary-ui/core/infer/hints';
+	} from '@arbitrary-ui/core/infer/aui';
 	import { formatValue, type Tone } from '@arbitrary-ui/core/infer/values';
 	import { middleTail } from '@arbitrary-ui/core/infer/identifiers';
 	import { ellipsis } from './ellipsis';
@@ -37,7 +37,7 @@
 		shownLarge
 	} from './context';
 	import { markdownGlimpse } from '@arbitrary-ui/core/infer/markdown';
-	import { openApiHint } from '@arbitrary-ui/core/infer/openapi';
+	import { openApiOptions } from '@arbitrary-ui/core/infer/openapi';
 	import JsonDocument from './JsonDocument.svelte';
 	import Markdown from './Markdown.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -52,7 +52,7 @@
 		value,
 		parent,
 		path,
-		hint,
+		fieldOptions,
 		depth = 0,
 		clamp = false,
 		summary = false,
@@ -63,7 +63,7 @@
 		value: unknown;
 		parent?: unknown;
 		path?: Path;
-		hint?: Hint;
+		fieldOptions?: FieldOptions;
 		depth?: number;
 		/** In a table cell: long text shows two lines until clicked, a link one line cut short. */
 		clamp?: boolean;
@@ -89,7 +89,7 @@
 			value,
 			parent,
 			s.format,
-			openApi() ? openApiHint(key, hint) : hint
+			openApi() ? openApiOptions(key, fieldOptions) : fieldOptions
 		);
 		if (formatted.live) everyMinute();
 		return text === undefined
@@ -169,7 +169,7 @@
 	);
 	/**
 	 * Counts, in a table cell, the characters a value too wide for its column keeps after the "…": a path's,
-	 * an address's or an ID's end unless the `ellipsis` hint says otherwise, none for `end`; undefined
+	 * an address's or an ID's end unless the `ellipsis` option says otherwise, none for `end`; undefined
 	 * where the value wraps instead. An address's end is the record's own part (`…/Orders(10248)`),
 	 * where a column of them all start the same.
 	 */
@@ -178,9 +178,9 @@
 			f.kind === 'url'
 			|| (!f.href && (f.kind === 'plain' || f.kind === 'text'));
 		if (!clamp || open || !cuts) return undefined;
-		if (hint?.ellipsis === 'none') return undefined;
-		if (hint?.ellipsis === 'end') return 0;
-		return middleTail(f.text, hint?.ellipsis === 'middle');
+		if (fieldOptions?.ellipsis === 'none') return undefined;
+		if (fieldOptions?.ellipsis === 'end') return 0;
+		return middleTail(f.text, fieldOptions?.ellipsis === 'middle');
 	});
 	/** Holds code in the string, laid out and colored: escaped HTML, built only once it's shown. */
 	const codeHtml = $derived.by(() => {
@@ -209,8 +209,10 @@
 			&& (f.text === value || value.includes(f.text))
 			&& !!markHidden(f.text)
 	);
-	const level = $derived(headingLevel(hint));
-	const textClass = $derived(hint?.text?.map((s) => `au-${s}`).join(' '));
+	const level = $derived(headingLevel(fieldOptions));
+	const textClass = $derived(
+		fieldOptions?.text?.map((s) => `au-${s}`).join(' ')
+	);
 	const LONG = 280;
 
 	/** Finds cut-short JSON above this value: the path of the value its cut fell inside. */
@@ -382,7 +384,7 @@
 				{value}
 				{parent}
 				{path}
-				{hint}
+				{fieldOptions}
 				{depth}
 				{clamp}
 				{summary}
@@ -498,7 +500,7 @@
 				value={f.parsed}
 				{key}
 				{path}
-				hint={{ ...hint, format: undefined }}
+				fieldOptions={{ ...fieldOptions, format: undefined }}
 				depth={depth + 1}
 			/>
 		</div>
@@ -654,7 +656,7 @@
 				f.kind === 'plain' && f.text.length > 32 && 'long-id',
 				f.tone === 'bad' && 'bad-value',
 				f.tone === 'good' && 'good-value',
-				// Code the hints asked for, in no language it knows: as written, in the code font.
+				// Code the options asked for, in no language it knows: as written, in the code font.
 				f.kind === 'code' && 'code-text'
 			]}
 			use:tooltip={f.title}
@@ -664,7 +666,7 @@
 	{/if}
 {/snippet}
 
-<!-- The `text` hint: a heading or emphasis, as hook classes (hooks.css). A heading in a table cell
+<!-- The `text` option: a heading or emphasis, as hook classes (hooks.css). A heading in a table cell
      only looks like one: a heading per row would flood a screen reader's list of them. -->
 {#if textClass}
 	<svelte:element

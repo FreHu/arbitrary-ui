@@ -121,7 +121,7 @@ It is a setting of the host, the page or app that shows the view. It is never a 
 ```ts
 mountViewer(element, {
 	text,
-	hints: {},
+	auiOptions: {},
 	format: {},
 	theme: '',
 	css: '',

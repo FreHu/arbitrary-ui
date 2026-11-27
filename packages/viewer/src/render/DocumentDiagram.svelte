@@ -22,13 +22,13 @@
 	} from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
-	import { hintAt, settings, type Reveal } from './context';
+	import { optionsAt, settings, type Reveal } from './context';
 	import ContextMenu from './ContextMenu.svelte';
 	import GoToMenu from './GoToMenu.svelte';
 	import BoxTable from './BoxTable.svelte';
 	import type { MenuItem } from './menu';
 	import { copyText } from './clipboard';
-	import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/hints';
+	import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
 	import { objectsUnder, type Unnested } from '@arbitrary-ui/core/infer/unnest';
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
@@ -891,9 +891,9 @@
 			name: box.key ?? '',
 			found: objectsUnder(value, pattern, {
 				top: t('structure.topLevel'),
-				titleAt: (list) => hintAt(s, list)?.title
+				titleAt: (list) => optionsAt(s, list)?.title
 			}),
-			// The list they are the items of, so a hint on `$.orders[].status` reaches its column.
+			// The list they are the items of, so an option on `$.orders[].status` reaches its column.
 			path: pattern.at(-1) === EACH ? pattern.slice(0, -1) : pattern
 		};
 	}
@@ -901,7 +901,7 @@
 	/** Says where one reference of the data points: the box it leads to, by name. */
 	const refersTo = (name: string) =>
 		t('structure.refersTo', { name, count: 0, n: n(0) });
-	/** Says where a reference of the data leads, as a hint writes the place, or that it leads outside the file. */
+	/** Says where a reference of the data leads, as an option writes the place, or that it leads outside the file. */
 	function targetTip(target: NonNullable<Row['target']>): string {
 		return target.place
 			? placeLabel(target.place)

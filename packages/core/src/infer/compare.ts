@@ -1,45 +1,48 @@
-// Decides what a comparison lets pass as the same (the `compare` hint): fields not compared, lists in any
+// Decides what a comparison lets pass as the same (the `compare` option): fields not compared, lists in any
 // order, numbers within a tolerance, text whatever its case or the spaces at its ends. Every kind
 // of comparison asks here: files opened together and pivots (differingCells), diffs of two lists
 // (diffRows), and the differences handed on (patch.ts).
 import { isPlainObject } from './guards';
 import {
 	EACH,
-	resolveHint,
-	type CompareHint,
-	type Hint,
-	type Hints,
+	resolveOptions,
+	type CompareOption,
+	type FieldOptions,
+	type AuiOptions,
 	type Path
-} from './hints';
+} from './aui';
 import { stringify } from './json';
 
-/** Holds the rules at one place in a compared value, the hints above it laid together. */
-export interface CompareRule extends CompareHint {
-	/** Tells whether the value is compared: `false` when the hints leave it out of the comparison. */
+/** Holds the rules at one place in a compared value, the options above it laid together. */
+export interface CompareRule extends CompareOption {
+	/** Tells whether the value is compared: `false` when the options leave it out of the comparison. */
 	compared: boolean;
 }
 
 /** Gives the rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it. */
 export type CompareRules = (path: Path) => CompareRule;
 
-/** Decides whether any hint has a `compare`: without one, comparisons take their plain, faster path. */
-export const hasCompareHints = (hints: Hints, comparison?: Hint) =>
+/** Decides whether any option has a `compare`: without one, comparisons take their plain, faster path. */
+export const hasCompareOptions = (
+	auiOptions: AuiOptions,
+	comparison?: FieldOptions
+) =>
 	comparison?.compare !== undefined
-	|| Object.values(hints).some((h) => h.compare !== undefined);
+	|| Object.values(auiOptions).some((h) => h.compare !== undefined);
 
 /**
- * Builds the rules of the comparison at `at` (hint `comparison`), each side `sides` levels below it:
+ * Builds the rules of the comparison at `at` (option `comparison`), each side `sides` levels below it:
  * 1 for files opened together and pivots (`$.<file>.…`), 2 for a diff's rows (`$.<file>[].…`).
- * Hints on a path apply to what it holds too; `by` only to the list it names. Undefined when no
- * hint says anything about comparing.
+ * Options on a path apply to what it holds too; `by` only to the list it names. Undefined when no
+ * option says anything about comparing.
  */
 export function compareRules(
-	hints: Hints,
+	auiOptions: AuiOptions,
 	at: Path,
-	comparison: Hint | undefined,
+	comparison: FieldOptions | undefined,
 	sides: 1 | 2
 ): CompareRules | undefined {
-	if (!hasCompareHints(hints, comparison)) return undefined;
+	if (!hasCompareOptions(auiOptions, comparison)) return undefined;
 	const memo = new Map<string, CompareRule>();
 	const base = [...at, ...Array<string>(sides).fill(EACH)];
 	const top: CompareRule = layer({ compared: true }, comparison?.compare);
@@ -51,7 +54,7 @@ export function compareRules(
 		const above = rule(path.slice(0, -1));
 		r = layer(
 			{ ...above, by: undefined },
-			resolveHint(hints, [...base, ...path])?.compare
+			resolveOptions(auiOptions, [...base, ...path])?.compare
 		);
 		memo.set(key, r);
 		return r;
@@ -61,7 +64,7 @@ export function compareRules(
 
 function layer(
 	under: CompareRule,
-	over: false | CompareHint | undefined
+	over: false | CompareOption | undefined
 ): CompareRule {
 	if (over === undefined) return under;
 	if (over === false || !under.compared) return { ...under, compared: false };
@@ -74,12 +77,12 @@ const plainSame = (a: unknown, b: unknown) =>
 	|| (a !== undefined && b !== undefined && stringify(a) === stringify(b));
 
 /** Returns text as the rule reads it: trimmed, its case folded (ß and SS alike). */
-function textOf(s: string, r: CompareHint): string {
+function textOf(s: string, r: CompareOption): string {
 	const t = r.trim ? s.trim() : s;
 	return r.ignoreCase ? t.toUpperCase().toLowerCase() : t;
 }
 
-function closeEnough(a: number, b: number, r: CompareHint): boolean {
+function closeEnough(a: number, b: number, r: CompareOption): boolean {
 	const d = Math.abs(a - b);
 	if (d === 0) return true;
 	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes.

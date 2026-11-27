@@ -1,16 +1,16 @@
-// Masks a document's values as its `mask` hints say, in the value itself rather than in how
+// Masks a document's values as its `mask` options say, in the value itself rather than in how
 // it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
 // exported pages, which carry the document as JSON.
 import { mapChildren } from './children';
 import { MarkdownDoc, type MarkdownBlock } from './markdown';
-import { placeBlockHints } from './markdown-hints';
+import { placeBlockOptions } from './markdown-options';
 import {
 	parsePattern,
-	resolveHint,
-	type Hints,
+	resolveOptions,
+	type AuiOptions,
 	type Mask,
 	type Path
-} from './hints';
+} from './aui';
 
 /**
  * Holds what a redacted value becomes: always the same length, so the mask says nothing of the
@@ -72,23 +72,24 @@ function maskOne(v: unknown, mask: Mask): string {
 }
 
 /**
- * Returns `value` with every value a `mask` hint covers replaced, a list or object whole; an empty value
+ * Returns `value` with every value a `mask` option covers replaced, a list or object whole; an empty value
  * (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
  * `value` itself, untouched, where nothing is. `path`: where `value` sits in the document the
- * hints name, when it is a part selected from one.
+ * options name, when it is a part selected from one.
  */
 export function maskValue(
 	value: unknown,
-	hints: Hints | undefined,
+	auiOptions: AuiOptions | undefined,
 	path: Path = []
 ): unknown {
-	if (!hints) return value;
-	// A markdown file's blocks named in the hints (`$.blocks.sales`) are masked at their places.
-	if (value instanceof MarkdownDoc) hints = placeBlockHints(hints, value);
+	if (!auiOptions) return value;
+	// A markdown file's blocks named in the options (`$.blocks.sales`) are masked at their places.
+	if (value instanceof MarkdownDoc)
+		auiOptions = placeBlockOptions(auiOptions, value);
 	const names = new Set<string>();
 	let byPath = false;
-	for (const [pattern, hint] of Object.entries(hints)) {
-		if (!hint.mask) continue;
+	for (const [pattern, fieldOptions] of Object.entries(auiOptions)) {
+		if (!fieldOptions.mask) continue;
 		const segments = parsePattern(pattern);
 		if (segments?.length === 1 && segments[0] !== '$') names.add(segments[0]);
 		else byPath = true;
@@ -99,7 +100,7 @@ export function maskValue(
 		const last = path[path.length - 1];
 		if (!byPath && !(typeof last === 'string' && names.has(last)))
 			return undefined;
-		return resolveHint(hints, path)?.mask;
+		return resolveOptions(auiOptions, path)?.mask;
 	};
 	const walk = (
 		v: unknown,
@@ -111,7 +112,7 @@ export function maskValue(
 		return mapChildren(v, (x, k) => visit(x, [...path, k], depth));
 	};
 	/**
-	 * Masks a markdown file's data where the hints name it: its front matter, a data block's value,
+	 * Masks a markdown file's data where the options name it: its front matter, a data block's value,
 	 * a table's rows (`$.blocks[3].value[].email`). The text around them has no paths to mask.
 	 */
 	const markdown = (

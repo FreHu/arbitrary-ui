@@ -1,7 +1,7 @@
 // Names a markdown file's places by the headings they sit under ("Install › Windows"), for
 // where a path alone (`$.blocks[108].text[2]`) tells a reader nothing. The paths stay as they
-// are: hints and queries name places by them.
-import type { Path } from './hints';
+// are: options and queries name places by them.
+import type { Path } from './aui';
 import {
 	markdownHeadings,
 	markdownParts,

@@ -3,9 +3,9 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/**
-	 * Shows a strip above the preview while what the reader changed in its tables isn't in the hints:
-	 * Save to hints writes it there, Always save does so and turns on saving at once for every
-	 * file, Discard goes back to what the hints say.
+	 * Shows a strip above the preview while what the reader changed in its tables isn't in the options:
+	 * Save to options writes it there, Always save does so and turns on saving at once for every
+	 * file, Discard goes back to what the options say.
 	 */
 	let {
 		invalid = false,
@@ -13,7 +13,7 @@
 		onalways,
 		ondiscard
 	}: {
-		/** The hints aren't JSON, so nothing can be written into them. */
+		/** The options aren't JSON, so nothing can be written into them. */
 		invalid?: boolean;
 		onsave: () => void;
 		/** Is left unset where the host keeps no such setting. */
@@ -26,7 +26,7 @@
 	class="au-save-view banner note screen-only bar"
 	role="status"
 >
-	<div class="message">{t('app.viewNotInHints')}</div>
+	<div class="message">{t('app.viewNotInOptions')}</div>
 	<button
 		class="link action save"
 		disabled={invalid}

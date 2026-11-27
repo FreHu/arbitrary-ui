@@ -16,7 +16,7 @@ import {
 	bodyRows,
 	closeMenu,
 	heading,
-	hintsOf,
+	auiOf,
 	menuLines,
 	openHeadingMenu as openMenu,
 	renderOnce,
@@ -238,8 +238,8 @@ describe('the orders table', () => {
 
 // Snapshots each menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
 describe('the column menu', () => {
-	it('a column the hints hide is listed, off, and comes back with a click', async () => {
-		await show(orders, hintsOf('{ "status": { "hidden": true } }'));
+	it('a column the options hide is listed, off, and comes back with a click', async () => {
+		await show(orders, auiOf('{ "status": { "hidden": true } }'));
 		expect(document.querySelector('th[data-key="status"]')).toBe(null);
 		await page
 			.getByRole('button', { name: t('table.chooseColumns'), exact: false })
@@ -255,7 +255,7 @@ describe('the column menu', () => {
 			.not.toBe(null);
 	});
 
-	it('a column few rows fill starts hidden, unless the hints show it', async () => {
+	it('a column few rows fill starts hidden, unless the options show it', async () => {
 		// 60 rows, one with a note: rarer than the 1 in 20 that hides a column.
 		const rows = Array.from({ length: 60 }, (_, i) => ({
 			id: i,
@@ -264,7 +264,7 @@ describe('the column menu', () => {
 		await show(rows);
 		expect(document.querySelector('th[data-key="note"]')).toBe(null);
 		document.body.replaceChildren();
-		await show(rows, hintsOf('{ "note": { "hidden": false } }'));
+		await show(rows, auiOf('{ "note": { "hidden": false } }'));
 		expect(document.querySelector('th[data-key="note"]')).not.toBe(null);
 	});
 
@@ -310,7 +310,7 @@ describe('the column menu', () => {
 				t('table.chooseColumnsWithHidden', { count: 1, n: '1' })
 			);
 		document.body.replaceChildren();
-		await show(contacts, hintsOf('{ "city": { "hidden": true } }'));
+		await show(contacts, auiOf('{ "city": { "hidden": true } }'));
 		await expect.element(button).toHaveAttribute(
 			'data-tooltip',
 			t('table.chooseColumnsHidden', {
@@ -319,7 +319,7 @@ describe('the column menu', () => {
 		);
 		document.body.replaceChildren();
 		// Nothing hidden: the tooltip would only repeat the button's name.
-		await show(contacts, hintsOf('{ "fax": { "hidden": false } }'));
+		await show(contacts, auiOf('{ "fax": { "hidden": false } }'));
 		await expect.element(button).not.toHaveAttribute('data-tooltip');
 	});
 
@@ -329,7 +329,7 @@ describe('the column menu', () => {
 		);
 		await show(
 			Array.from({ length: 30 }, (_, id) => ({ id, ...row })),
-			hintsOf(
+			auiOf(
 				JSON.stringify(
 					Object.fromEntries(Object.keys(row).map((k) => [k, { hidden: true }]))
 				)
@@ -460,10 +460,7 @@ describe('the column menu', () => {
 
 	it('right-clicking again replaces the menu; none is left behind', async () => {
 		// Two API versions compared, as opening both files does: a tree of keys.
-		await show(
-			{ v1: apiV1, v2: apiV2 },
-			hintsOf('{ "$": { "view": "pivot" } }')
-		);
+		await show({ v1: apiV1, v2: apiV2 }, auiOf('{ "$": { "view": "pivot" } }'));
 		const pressThenMenu = (text: string) => {
 			const th = heading(text);
 			const r = th.getBoundingClientRect();

@@ -121,14 +121,14 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 
 `packages/core/src/plugins.ts` holds the registry and the hooks that need no components, on `Plugin`. `install()` turns plugins on for the whole page, in order. The first plugin to claim a value gets it.
 
-- **`ValueKind`**: detectors for strings and numbers, a `hinted` formatter, and `opensBelow`. A detector returns a `Formatted` whose `kind` is the plugin's own, with its payload in `data`.
-- **`PluginView`**: `detect` for data whose hints ask for no view, and `hinted` for `"view": name`. Its `description` goes into the hints schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
+- **`ValueKind`**: detectors for strings and numbers, a `fromOptions` formatter, and `opensBelow`. A detector returns a `Formatted` whose `kind` is the plugin's own, with its payload in `data`.
+- **`PluginView`**: `detect` for data whose hints ask for no view, and `fromOptions` for `"view": name`. Its `description` goes into the hints schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
 - **`FileType`**: extensions, and the MIME type the open dialog offers them under.
   - A text type opens as its text, for the plugin's value kinds to recognize (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back.
-  - `document` may return `withHints(document, hints)`: hints its file states (a workbook's number formats). They reach `ReadFile.hints`, and every host lays them under the rest (`withComments` in `packages/viewer/src/source.ts`).
+  - `document` may return `withOptions(document, auiOptions)`: options its file states (a workbook's number formats). They reach `ReadFile.auiOptions`, and every host lays them under the rest (`withComments` in `packages/viewer/src/source.ts`).
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
-  - `together` gives the hints for several files opened at once (a playlist).
+  - `together` gives the options (`rootOptions`) for several files opened at once (a playlist).
 - **`messages`**: its words.
 
 ### viewer
@@ -152,7 +152,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 - Every host's entry imports `install.ts`.
 - Every host's stylesheet imports `layout.css`.
 - The VS Code extension's Node side imports `core.ts`, because it needs file types, not components.
-- The step that writes the VS Code hints schema imports `hints-schema.ts`.
+- The step that writes the VS Code hints schema imports `aui-schema.ts`.
 
 ### Translations
 

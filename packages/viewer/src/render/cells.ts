@@ -1,5 +1,5 @@
 // Finds what a table cell points at, where it sits in the document, and the key its value formats by.
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
 import {
 	columnKey,

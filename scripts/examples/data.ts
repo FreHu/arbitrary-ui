@@ -20,9 +20,9 @@ import {
 	xmlElement,
 	xmlText
 } from '../lib/text-formats.ts';
-import { formatHints } from './core.ts';
+import { formatAui } from './core.ts';
 
-export type Hints = Parameters<typeof formatHints>[0];
+export type AuiOptions = Parameters<typeof formatAui>[0];
 
 /**
  * Words `name` for a thing (a product, a file). The tables' `labels.json` words it for a person,
@@ -67,7 +67,7 @@ export function orders(count: number) {
 /**
  * Generates the same order fetched twice from an API, as a regression check compares the calls: the request
  * id and the time always differ, the warehouses and the lines come back in another order, a price
- * picks up a rounding error, the status its capitals and a note a trailing space. The hints file
+ * picks up a rounding error, the status its capitals and a note a trailing space. The aui file
  * beside them says each of those doesn't count; what's left is the delivery date that moved.
  */
 export function apiResponsesCompared() {
@@ -1644,7 +1644,7 @@ export function priceLists(): { september: string; october: string } {
 	};
 }
 
-export const SALES_HINTS = {
+export const SALES_OPTIONS = {
 	revenue: {
 		format: 'money',
 		currency: 'EUR',

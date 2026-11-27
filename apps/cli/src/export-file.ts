@@ -1,5 +1,5 @@
 // Turns a data file on disk, with what lies beside it, into the page the web app's Export button saves:
-// the same parsing, the same sidecars, laid together the same way. An agent's own hints and CSS
+// the same parsing, the same sidecars, laid together the same way. An agent's own options and CSS
 // go over the sidecars'.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
@@ -7,10 +7,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
-	parseHints,
+	parseAui,
 	selectQuery,
-	type Hints
-} from '@arbitrary-ui/core/infer/hints';
+	type AuiOptions
+} from '@arbitrary-ui/core/infer/aui';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
 import {
@@ -36,7 +36,7 @@ import {
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import { sidecarNames, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
-import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
+import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { pageTitle, type ExportedDoc } from '@arbitrary-ui/viewer/export/page';
 import { withComments } from '@arbitrary-ui/viewer/source';
 import {
@@ -47,11 +47,11 @@ import {
 import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
-	/** Holds the agent's hints, as text: laid over the sidecar hints, pattern by pattern. */
-	hints?: string;
+	/** Holds the agent's options, as text: laid over the sidecar options, pattern by pattern. */
+	auiOptions?: string;
 	/** Replaces the one beside the data with a JSON Schema of the data; `$ref`s resolve from `dir`. */
 	schema?: { text: string; dir: string };
-	/** Read the hints, CSS, labels and schema beside the data. */
+	/** Read the options, CSS, labels and schema beside the data. */
 	sidecars: boolean;
 	/**
 	 * Names the folder whose `labels.json`, and its subfolders' down to the data's, word the data, as an
@@ -84,36 +84,36 @@ export interface ExportOptions extends ReadOptions {
 
 export interface Exported {
 	doc: ExportedDoc;
-	/** Lists what the reader would see flagged in the app: hint errors, a theme not found. */
+	/** Lists what the reader would see flagged in the app: option errors, a theme not found. */
 	warnings: string[];
 }
 
 const textOf = (path: string) =>
 	existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 
-/** Lets `over`'s hints win, option by option, where both have a pattern. */
-export function overHints(base: Hints, over: Hints): Hints {
-	const out: Hints = { ...base };
+/** Lets `over`'s options win, option by option, where both have a pattern. */
+export function overOptions(base: AuiOptions, over: AuiOptions): AuiOptions {
+	const out: AuiOptions = { ...base };
 	for (const [pattern, h] of Object.entries(over))
 		setOwn(out, pattern, { ...out[pattern], ...h });
 	return out;
 }
 
 /**
- * Lays the --hints flag's hints over `hints` (overHints), adding its mistakes to `warnings`;
- * refuses hints that aren't JSON.
+ * Lays the --hints flag's options over `options` (overOptions), adding its mistakes to `warnings`;
+ * refuses options that aren't JSON.
  */
-export function overFlagHints(
-	hints: Hints,
+export function overFlagOptions(
+	auiOptions: AuiOptions,
 	flag: string | undefined,
 	warnings: string[]
-): Hints {
-	if (flag === undefined) return hints;
-	const agent = parseHints(flag);
+): AuiOptions {
+	if (flag === undefined) return auiOptions;
+	const agent = parseAui(flag);
 	if (agent.invalid)
 		throw new Error(`--hints: not JSON. ${agent.errors.join(' ')}`);
 	for (const e of agent.errors) warnings.push(`--hints: ${e}`);
-	return overHints(hints, agent.hints);
+	return overOptions(auiOptions, agent.auiOptions);
 }
 
 /**
@@ -144,12 +144,12 @@ export function breaksText(found: SchemaBreaks): string[] {
 export async function readDataFile(
 	path: string,
 	locale?: string
-): Promise<{ text: string; hints?: Hints }> {
+): Promise<{ text: string; auiOptions?: AuiOptions }> {
 	const file = new File([readFileSync(path)], basename(path));
 	const beside = async (name: string) =>
 		textOf(join(dirname(path), name)) || undefined;
 	const read = await readWithCompanion(file, beside, locale);
-	return { text: read.decoded.text, hints: read.hints };
+	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 
 /** Reads the data file's text with readWithCompanion. */
@@ -164,7 +164,7 @@ function selectPart(
 	value: unknown,
 	query: string,
 	name: string,
-	hints: Hints,
+	auiOptions: AuiOptions,
 	from: string
 ) {
 	if (value instanceof MarkdownDoc)
@@ -172,7 +172,7 @@ function selectPart(
 			`${from}: ${name} is markdown, which has no parts to select.`
 		);
 	return selectedValue(queryMatches(value, query, name, from), (m) =>
-		maskValue(m.value, hints, m.path)
+		maskValue(m.value, auiOptions, m.path)
 	);
 }
 
@@ -197,13 +197,13 @@ export function queryMatches(
 	return r.matches;
 }
 
-/** Removes `select` on `$` from the hints: the page shows what was selected, and mustn't select again. */
-function withoutSelect(hints: Hints): Hints {
-	const root = hints.$;
-	if (root?.select === undefined) return hints;
+/** Removes `select` on `$` from the options: the page shows what was selected, and mustn't select again. */
+function withoutSelect(auiOptions: AuiOptions): AuiOptions {
+	const root = auiOptions.$;
+	if (root?.select === undefined) return auiOptions;
 	const rest = { ...root };
 	delete rest.select;
-	return { ...hints, $: rest };
+	return { ...auiOptions, $: rest };
 }
 
 function themeCss(
@@ -225,20 +225,20 @@ function themeCss(
 	return '';
 }
 
-/** Holds a data file read as the app reads it, with its hints laid together as the app lays them. */
+/** Holds a data file read as the app reads it, with its options laid together as the app lays them. */
 export interface ReadDocument {
 	name: string;
 	dir: string;
 	text: string;
 	parsed: Parsed;
-	hints: Hints;
-	/** Holds a schema's hints and a YAML file's comments, beneath `hints`. */
-	schemaHints?: Hints;
+	auiOptions: AuiOptions;
+	/** Holds a schema's options and a YAML file's comments, beneath `options`. */
+	schemaOptions?: AuiOptions;
 	schema?: { text: string; dir: string };
 	schemaRefs: Record<string, string>;
 	/** Holds the CSS beside the data. */
 	css?: string;
-	/** Lists hint errors and schema files not found. */
+	/** Lists option errors and schema files not found. */
 	warnings: string[];
 }
 
@@ -280,7 +280,7 @@ export async function readDocument(
 	const name = basename(path);
 	const dir = dirname(path);
 	const warnings: string[] = [];
-	const { text, hints: fileHints } = await readDataFile(path, locale);
+	const { text, auiOptions: fileOptions } = await readDataFile(path, locale);
 	let parsed: Parsed;
 	try {
 		parsed = parseResponse(text, name);
@@ -297,10 +297,10 @@ export async function readDocument(
 				missingRef
 			})
 		: { schemaFiles: {}, labels: {} };
-	const { hints: hintsText, labels, ownLabels, schemaPath } = beside;
-	// As --hints: hints that aren't JSON stop it, rather than a page or report made without them.
-	if (hintsText !== undefined) {
-		const own = parseHints(hintsText);
+	const { auiOptions: auiText, labels, ownLabels, schemaPath } = beside;
+	// As --hints: options that aren't JSON stop it, rather than a page or report made without them.
+	if (auiText !== undefined) {
+		const own = parseAui(auiText);
 		if (own.invalid)
 			throw new Error(
 				`${sidecarNames(name).hints}: not JSON. ${own.errors.join(' ')}`
@@ -321,8 +321,8 @@ export async function readDocument(
 	const folderLabels = o.sidecars
 		? await folderLabelsOf(path, o.root ?? dir, warnings)
 		: [];
-	const fromSidecars = sidecarHints({
-		hints: hintsText,
+	const fromSidecars = sidecarOptions({
+		auiOptions: auiText,
 		labels,
 		ownLabels,
 		folderLabels: folderLabels.map((f) => f.text),
@@ -336,19 +336,23 @@ export async function readDocument(
 		}
 	});
 	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
-	const hints = overFlagHints(fromSidecars.hints, o.hints, warnings);
-	const schemaHints = withComments(
+	const auiOptions = overFlagOptions(
+		fromSidecars.auiOptions,
+		o.auiOptions,
+		warnings
+	);
+	const schemaOptions = withComments(
 		parsed.comments,
-		fromSidecars.schemaHints,
-		fileHints
+		fromSidecars.schemaOptions,
+		fileOptions
 	);
 	return {
 		name,
 		dir,
 		text,
 		parsed,
-		hints,
-		schemaHints,
+		auiOptions,
+		schemaOptions,
 		schema,
 		schemaRefs,
 		css: beside.css,
@@ -361,7 +365,8 @@ export async function exportFile(
 	o: ExportOptions
 ): Promise<Exported> {
 	const read = await readDocument(path, o, o.locale ?? o.language);
-	const { name, dir, parsed, hints, schemaHints, schema, schemaRefs } = read;
+	const { name, dir, parsed, auiOptions, schemaOptions, schema, schemaRefs } =
+		read;
 	const warnings = [...read.warnings];
 	const css = [read.css, o.css].filter((c) => c?.trim()).join('\n');
 
@@ -379,9 +384,9 @@ export async function exportFile(
 			);
 	}
 
-	// Takes --select, else the select hint: the page carries only what it finds.
+	// Takes --select, else the select option: the page carries only what it finds.
 	const query =
-		o.select ?? selectQuery(hints, parsed.value instanceof MarkdownDoc);
+		o.select ?? selectQuery(auiOptions, parsed.value instanceof MarkdownDoc);
 	const part =
 		query === undefined
 			? { value: parsed.value }
@@ -389,18 +394,18 @@ export async function exportFile(
 					parsed.value,
 					query,
 					name,
-					hints,
+					auiOptions,
 					o.select === undefined ? '"$".select' : '--select'
 				);
 
 	return {
 		doc: {
-			title: o.title ?? pageTitle(hints, fileStem(name)),
+			title: o.title ?? pageTitle(auiOptions, fileStem(name)),
 			fileName: name,
 			...part,
 			log: !!parsed.log,
-			hints: withoutSelect(hints),
-			schemaHints,
+			auiOptions: withoutSelect(auiOptions),
+			schemaOptions,
 			// The schema describes the whole file: the page would flag the part against it.
 			schema: query === undefined ? schema?.text : undefined,
 			schemaFiles: query === undefined ? schemaRefs : undefined,

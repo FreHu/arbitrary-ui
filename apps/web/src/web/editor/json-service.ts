@@ -8,8 +8,8 @@ import { TextDocument } from 'vscode-languageserver-textdocument';
 import type { Text } from '@codemirror/state';
 import type { Completion, CompletionResult } from '@codemirror/autocomplete';
 import type { Diagnostic } from '@codemirror/lint';
-import { hintsSchema } from '@arbitrary-ui/core/infer/hints-schema';
-import { HINTS_URI } from './uris';
+import { auiSchema } from '@arbitrary-ui/core/infer/aui-schema';
+import { AUI_URI } from './uris';
 
 /**
  * Holds JSON's validation, completion, hovers and formatting, run on the page. It is given no way
@@ -23,8 +23,8 @@ service.configure({
 	schemas: [
 		{
 			uri: 'inmemory://arbitrary-ui/hints.schema.json',
-			fileMatch: [HINTS_URI],
-			schema: hintsSchema()
+			fileMatch: [AUI_URI],
+			schema: auiSchema()
 		}
 	]
 });

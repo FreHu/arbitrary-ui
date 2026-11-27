@@ -100,8 +100,8 @@ export const musicCore = {
 		{
 			kind: 'audio',
 			string: (s, c) => audioFormatted(audioOf(s, c.words, c.parent), c.o),
-			// Plays any link when hinted as sound, as well as what's recognized anyway.
-			hinted: (value, c) =>
+			// Plays any link when the options ask for sound, as well as what's recognized anyway.
+			fromOptions: (value, c) =>
 				typeof value === 'string'
 					? audioFormatted(
 							audioOf(value, ['audio'], c.parent)
@@ -177,7 +177,7 @@ export const musicCore = {
 					{
 						key: 'length',
 						label: () => t('music.column.length'),
-						hint: { format: 'duration', sourceUnit: 's' }
+						fieldOptions: { format: 'duration', sourceUnit: 's' }
 					}
 				],
 				read: soundColumns
@@ -189,7 +189,7 @@ export const musicCore = {
 			},
 			// Makes songs opened together a playlist, in the order their names give (`01 Intro`, `02 …`).
 			together: {
-				hints: { view: 'playlist' },
+				rootOptions: { view: 'playlist' },
 				label: (name) => t('music.folder.playFolder', { name }),
 				title: () => t('music.folder.playFolderTitle'),
 				name: () => t('music.folder.mode'),
@@ -216,7 +216,7 @@ export const musicCore = {
 		{
 			name: 'playlist',
 			/** Finds the key each row's sound is under. */
-			hinted: (v): string | undefined => soundColumn(v),
+			fromOptions: (v): string | undefined => soundColumn(v),
 			description: 'Plays rows that each hold a sound one after another',
 			placement: 'instead'
 		}

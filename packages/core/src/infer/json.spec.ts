@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHints } from './hints';
+import { parseAui } from './aui';
 import { hasLongNumber, parseJson, stripJsonc } from './json';
 
 /**
@@ -83,9 +83,9 @@ describe('JSONC', () => {
 		expect(() => parseJson('[1,,]')).toThrow();
 	});
 
-	it('hints may carry comments', () => {
+	it('options may carry comments', () => {
 		expect(
-			parseHints('{\n// money\n"amount": { "currency": "EUR" },\n}').errors
+			parseAui('{\n// money\n"amount": { "currency": "EUR" },\n}').errors
 		).toEqual([]);
 	});
 });

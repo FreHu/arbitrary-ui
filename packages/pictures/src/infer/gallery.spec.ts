@@ -50,7 +50,7 @@ describe('a folder of pictures', () => {
 			{ picture: 'IMG_2.jpg' },
 			{ picture: 'IMG_10.jpg' }
 		]);
-		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'gallery' } });
+		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'gallery' } });
 	});
 });
 
@@ -70,7 +70,7 @@ describe('the gallery view', () => {
 		const [view] = viewsOf([{ picture: 'a.jpg' }], {
 			key: undefined,
 			parent: undefined,
-			hint: { view: 'gallery' }
+			fieldOptions: { view: 'gallery' }
 		});
 		expect(view.kind === 'plugin' && view.view.name).toBe('gallery');
 		expect(view.kind === 'plugin' && view.model).toBe('picture');

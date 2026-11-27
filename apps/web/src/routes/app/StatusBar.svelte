@@ -40,7 +40,7 @@
 		/** Names what it searches, for the box's placeholder. */
 		name?: string;
 		/** Sets how the matches name their fields. */
-		words: Pick<RenderSettings, 'hints' | 'schemaHints' | 'format'>;
+		words: Pick<RenderSettings, 'auiOptions' | 'schemaOptions' | 'format'>;
 		locale?: string;
 		/** No pane shows the data: there is nothing to find in. */
 		disabled: boolean;

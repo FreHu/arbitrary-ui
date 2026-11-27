@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EACH } from './hints';
+import { EACH } from './aui';
 import {
 	allowedRange,
 	allowedValues,

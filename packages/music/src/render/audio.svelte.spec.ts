@@ -133,7 +133,7 @@ describe('a playlist', () => {
 					duration: 0.25
 				}
 			],
-			hints: { $: { view: 'playlist' } }
+			auiOptions: { $: { view: 'playlist' } }
 		});
 		const tracks = () =>
 			[...document.querySelectorAll('.au-track')].map((b) => ({

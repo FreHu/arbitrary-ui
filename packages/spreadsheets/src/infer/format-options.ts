@@ -1,21 +1,21 @@
-// Turns what a workbook's author set into hints: its columns show as Excel showed them, under the
+// Turns what a workbook's author set into options: its columns show as Excel showed them, under the
 // headings as written.
 import {
 	EACH,
 	pathPattern,
-	type Hint,
-	type Hints
-} from '@arbitrary-ui/core/infer/hints';
+	type FieldOptions,
+	type AuiOptions
+} from '@arbitrary-ui/core/infer/aui';
 import { humanizeKey } from '@arbitrary-ui/core/infer/keys';
 import { dateParts, type SheetTable } from './document';
 
 /**
- * Builds the hints for each sheet's columns: the format most of a column's cells with a value have
+ * Builds the options for each sheet's columns: the format most of a column's cells with a value have
  * (`$.Orders[].Amount` gets `{ format: 'money', currency: 'EUR', decimals: 2 }`), and its heading
  * as the sheet writes it where the viewer would spell a field's name otherwise (`Customer no.`).
  */
-export function formatHints(tables: readonly SheetTable[]): Hints {
-	const out: Hints = {};
+export function optionsFromFormats(tables: readonly SheetTable[]): AuiOptions {
+	const out: AuiOptions = {};
 	// A heading as written: the viewer spells a field's name as a heading (`Monthly Totals`).
 	const written = (name: string) =>
 		humanizeKey(name) === name ? {} : { label: name };
@@ -23,12 +23,12 @@ export function formatHints(tables: readonly SheetTable[]): Hints {
 		if (written(t.name).label) out[pathPattern([t.name])] = written(t.name);
 		for (const column of t.columns) {
 			const code = commonFormat(t, column);
-			const hint = {
-				...(code !== undefined && hintOf(code)),
+			const fieldOptions = {
+				...(code !== undefined && optionsOf(code)),
 				...written(column)
 			};
-			if (Object.keys(hint).length)
-				out[pathPattern([t.name, EACH, column])] = hint;
+			if (Object.keys(fieldOptions).length)
+				out[pathPattern([t.name, EACH, column])] = fieldOptions;
 		}
 	}
 	return out;
@@ -52,14 +52,14 @@ function commonFormat(t: SheetTable, column: string): string | undefined {
  * currency, a number's decimals, or which parts of a date show. Undefined for what it doesn't
  * know (fractions, scientific notation) or what says nothing (General).
  */
-export function hintOf(code: string): Hint | undefined {
+export function optionsOf(code: string): FieldOptions | undefined {
 	// A positive;negative;zero;text code: the first section speaks for the number.
 	const section = sections(code)[0];
 	if (section.trim() === '@') return { format: 'text' };
 	const bare = section.replace(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*./g, '');
 	if (isDateCode(bare)) {
 		const { date, time } = dateParts(code);
-		// A time of day alone shows as written: it's text with no date for a date hint to read.
+		// A time of day alone shows as written: it's text with no date for a date option to read.
 		if (!date) return undefined;
 		if (time) return { dateFormat: 'datetime' };
 		// A month and year with no day (`mmm yyyy`, `mmmm yy`): a month's figure, as a report heads it.

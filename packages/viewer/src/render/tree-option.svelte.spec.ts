@@ -26,7 +26,7 @@ const groups = () =>
 		g.textContent?.trim()
 	);
 
-describe('a tree hint', () => {
+describe('a tree option', () => {
 	it('nests the rows by their paths, each folder shut until opened', async () => {
 		await show(files, tree, undefined, {
 			openLink: (href) => {

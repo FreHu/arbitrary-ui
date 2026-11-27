@@ -23,7 +23,7 @@ export interface FileOnDiskHost {
 export class FileOnDisk {
 	/** Holds the open file's data as on disk, to tell whether the editor holds unsaved edits. */
 	text = $state<string>();
-	/** Marks a single file's hints or CSS with nowhere to go until the reader picks a file for them. */
+	/** Marks a single file's options or CSS with nowhere to go until the reader picks a file for them. */
 	needsPick = $state<Partial<Record<Sidecar, boolean>>>({});
 	/** Holds the open file as changed on disk while the editor held unsaved edits. */
 	conflict = $state<Loaded>();
@@ -85,7 +85,7 @@ export class FileOnDisk {
 		};
 	}
 
-	/** Writes the open file's hints, CSS or labels beside it, or marks them waiting for a file picked. */
+	/** Writes the open file's options, CSS or labels beside it, or marks them waiting for a file picked. */
 	async saveBeside(kind: Sidecar, src: string) {
 		if (!this.ws.current) return;
 		this.needsPick[kind] =

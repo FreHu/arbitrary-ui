@@ -24,7 +24,7 @@ export interface FolderFile {
 	path: string;
 	name: string;
 	handle: FileSystemFileHandle;
-	/** Holds the folder it sits in, where its hints and CSS go. */
+	/** Holds the folder it sits in, where its options and CSS go. */
 	dir: FileSystemDirectoryHandle;
 }
 
@@ -207,7 +207,7 @@ function reader(dir: FileSystemDirectoryHandle): FolderReader {
 	};
 }
 
-/** Reads what lies beside a data file: its hints, CSS, schema and labels. */
+/** Reads what lies beside a data file: its options, CSS, schema and labels. */
 export async function readSidecars(
 	dir: FileSystemDirectoryHandle,
 	dataName: string,
@@ -277,7 +277,7 @@ export async function holdsName(dir: FileSystemDirectoryHandle, name: string) {
 }
 
 /**
- * Finds a data file's own files beside it, its hints, CSS, schema and labels, each with the name it
+ * Finds a data file's own files beside it, its options, CSS, schema and labels, each with the name it
  * takes for the data file called `to`. None when another data file shares its stem
  * (`orders.json` and `orders.csv`): their files are both of theirs.
  */

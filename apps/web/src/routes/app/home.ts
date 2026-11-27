@@ -1,16 +1,16 @@
 // Lists the home page as a folder table's rows: each folder and file the reader opened, then the
 // app's own tiles (the examples, Open folder, Open files…). A tile is keyed by what it opens, an
 // opened entry by its id, so two folders of the same name are two tiles; the names it shows come
-// from the path column's `values` hint. Its kind (homeKind) is what its tiles do.
+// from the path column's `values` option. Its kind (homeKind) is what its tiles do.
 import IconFolderOpen from '~icons/lucide/folder-open';
 import IconX from '~icons/lucide/x';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
 import type { RowCommand } from '@arbitrary-ui/viewer/render/row-commands';
-import { fileTableHints, type FileRow } from '#web/workspace/listing.ts';
+import { fileTableOptions, type FileRow } from '#web/workspace/listing.ts';
 import { supported, type Opened } from '#web/workspace/workspace.svelte.ts';
 import { whyClosed, type FolderKind, type KindHost } from './folder-kinds';
 import { EXAMPLES_FOLDER, HOME_FOLDER, rowAt } from './folder-view';
@@ -59,7 +59,7 @@ export function homeRows(
 	];
 }
 
-/** Lists why the page can't read an entry yet, each a badge on its tile (see homeHints). */
+/** Lists why the page can't read an entry yet, each a badge on its tile (see homeOptions). */
 const TILE_STATES = ['gone', 'failed', 'reconnect'] as const;
 
 /** Says why the page can't read an entry yet, where it can't: gone, unreadable, or waiting for a click. */
@@ -108,7 +108,7 @@ export function homeKind(h: KindHost): FolderKind {
 		name: () => t('app.home'),
 		listed: () => ({ files: [] }),
 		rows: () => homeRows(h.ws.opened, supported()),
-		baseHints: () => homeHints(h.ws.opened),
+		baseOptions: () => homeOptions(h.ws.opened),
 		commands: (rows) => (rowPath) => {
 			const key = rowKey(rows(), rowPath);
 			if (key === undefined) return [];
@@ -136,14 +136,14 @@ export function homeKind(h: KindHost): FolderKind {
 }
 
 /** Sets how the home page shows: big icons, each named as the reader knows it. */
-export function homeHints(opened: readonly Opened[]): Hints {
-	const hints = fileTableHints('large');
+export function homeOptions(opened: readonly Opened[]): AuiOptions {
+	const auiOptions = fileTableOptions('large');
 	return {
-		...hints,
+		...auiOptions,
 		// Why an entry can't be read yet marks its tile, its name left as it is.
-		$: { ...hints.$, badge: 'state' },
+		$: { ...auiOptions.$, badge: 'state' },
 		path: {
-			...hints.path,
+			...auiOptions.path,
 			values: {
 				[HOME_TILES.examples]: t('folders.examples'),
 				[HOME_TILES.openFolder]: t('folders.openFolder'),

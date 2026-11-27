@@ -1,6 +1,6 @@
 import { base64ToBytes, bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
 import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
-import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { maskValue } from '@arbitrary-ui/core/infer/mask';
@@ -96,9 +96,9 @@ export function exportedValue(
 	return new MarkdownDoc(frontMatter, blocks);
 }
 
-/** Gives an exported page's title, and its file's name: the `heading` hint, else the document's name. */
-export const pageTitle = (hints: Hints, name: string) =>
-	hints.$?.heading?.trim() || name;
+/** Gives an exported page's title, and its file's name: the `heading` option, else the document's name. */
+export const pageTitle = (auiOptions: AuiOptions, name: string) =>
+	auiOptions.$?.heading?.trim() || name;
 
 /** Names the element the page's document sits in, as JSON. */
 export const DOC_ID = 'au-doc';
@@ -168,10 +168,10 @@ export async function exportHtml(
 	doc: ExportedDoc,
 	{ readable = false }: { readable?: boolean } = {}
 ): Promise<string> {
-	// Masked here, so no host can export a value its hints mask: the page carries the document.
+	// Masked here, so no host can export a value its options mask: the page carries the document.
 	const masked = {
 		...doc,
-		value: maskValue(doc.value, doc.hints, doc.path),
+		value: maskValue(doc.value, doc.auiOptions, doc.path),
 		...(doc.value instanceof MarkdownDoc && { markdown: true })
 	};
 	const nonFinite = nonFiniteOf(masked.value);

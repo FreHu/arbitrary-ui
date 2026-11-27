@@ -2,19 +2,19 @@
 	import { untrack, type Snippet } from 'svelte';
 	import {
 		selectQuery,
-		type Hints,
+		type AuiOptions,
 		type Path
-	} from '@arbitrary-ui/core/infer/hints';
-	import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+	} from '@arbitrary-ui/core/infer/aui';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { codeViewEdits, hintEdit } from './view-edits';
+	import { codeViewEdits, auiEdit } from './view-edits';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
 	import {
 		blockEditPattern,
-		placeBlockHints
-	} from '@arbitrary-ui/core/infer/markdown-hints';
+		placeBlockOptions
+	} from '@arbitrary-ui/core/infer/markdown-options';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import {
@@ -30,7 +30,7 @@
 		markOpenApi,
 		newLayouts,
 		pathStartsWith,
-		hintAt,
+		optionsAt,
 		setSettings,
 		type CodeView,
 		type SplitChoice,
@@ -80,12 +80,12 @@
 	let {
 		value,
 		path = [],
-		hints: givenHints = {},
+		auiOptions: givenOptions = {},
 		format = {},
 		theme = '',
 		css = '',
 		reveal,
-		schemaHints,
+		schemaOptions,
 		schema,
 		schemaFiles,
 		source,
@@ -113,19 +113,19 @@
 	}: {
 		value: unknown;
 		/**
-		 * Says where `value` sits in the document it was selected from: hints, paths and `reveal` name it
+		 * Says where `value` sits in the document it was selected from: options, paths and `reveal` name it
 		 * from there.
 		 */
 		path?: Path;
-		hints?: Hints;
+		auiOptions?: AuiOptions;
 		format?: FormatOptions;
 		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
 		css?: string;
 		/** Gives a path to bring into view and flash. */
 		reveal?: Reveal;
-		/** Holds what the document's JSON Schema says, under `hints`. */
-		schemaHints?: Hints;
+		/** Holds what the document's JSON Schema says, under `options`. */
+		schemaOptions?: AuiOptions;
 		/** Holds the JSON Schema's text: values that break it are flagged, once a worker has checked them. */
 		schema?: string;
 		/** Holds the files the schema's `$ref`s reach, by path from its folder. */
@@ -165,10 +165,10 @@
 		/** Tells which tiles are the host's actions rather than items: a line of their own, never picked. */
 		actionTiles?: (row: Record<string, unknown>) => boolean;
 		/**
-		 * Reports what the reader changed in the tables (sort, filters, totals, grouping, columns…) against the hints, as edits
-		 * to them, each time it changes: for a host that can write the hints to save the view.
+		 * Reports what the reader changed in the tables (sort, filters, totals, grouping, columns…) against the options, as edits
+		 * to them, each time it changes: for a host that can write the options to save the view.
 		 */
-		onviewedits?: (edits: HintEdit[]) => void;
+		onviewedits?: (edits: AuiEdit[]) => void;
 		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
 		/**
@@ -189,18 +189,18 @@
 		class?: string;
 	} = $props();
 
-	/** Holds the hints with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places. */
-	const hints = $derived(
+	/** Holds the options with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places. */
+	const auiOptions = $derived(
 		value instanceof MarkdownDoc
-			? placeBlockHints(givenHints, value)
-			: givenHints
+			? placeBlockOptions(givenOptions, value)
+			: givenOptions
 	);
 
 	/** Holds the reader's heading for the whole document, whatever the data holds. */
-	const heading = $derived(hints.$?.heading?.trim());
+	const heading = $derived(auiOptions.$?.heading?.trim());
 
-	/** Holds the select hint's JSONPath query: only what it finds shows. */
-	const query = $derived(selectQuery(hints, value instanceof MarkdownDoc));
+	/** Holds the select option's JSONPath query: only what it finds shows. */
+	const query = $derived(selectQuery(auiOptions, value instanceof MarkdownDoc));
 	const querySelect = new QuerySelect();
 	$effect(() => querySelect.run(value, query, source));
 	$effect(() => () => querySelect.stop());
@@ -224,7 +224,7 @@
 			const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
 			// Each of several masked by its path in the document, which the list no longer knows.
 			const one = selectedValue(within, (m) =>
-				maskValue(m.value, hints, m.path)
+				maskValue(m.value, auiOptions, m.path)
 			);
 			return { ...one, count: matches.length };
 		}
@@ -239,10 +239,10 @@
 	const doc = $derived(
 		shownValue instanceof MarkdownDoc
 			? {
-					value: maskValue(shownValue, hints, shownPath),
+					value: maskValue(shownValue, auiOptions, shownPath),
 					ids: new Map<string, unknown>()
 				}
-			: normalizeRefs(normalize(maskValue(shownValue, hints, shownPath)))
+			: normalizeRefs(normalize(maskValue(shownValue, auiOptions, shownPath)))
 	);
 	/** Tells whether the document is a markdown page with an outline, which the corner shows or hides. */
 	const outlined = $derived(
@@ -293,8 +293,8 @@
 		get layouts() {
 			return layouts;
 		},
-		get hints() {
-			return hints;
+		get auiOptions() {
+			return auiOptions;
 		},
 		get format() {
 			return format;
@@ -308,8 +308,8 @@
 		get reveal() {
 			return listed ? undefined : revealed;
 		},
-		get schemaHints() {
-			return schemaHints;
+		get schemaOptions() {
+			return schemaOptions;
 		},
 		get schemaErrors() {
 			return listed ? undefined : check.result;
@@ -365,7 +365,7 @@
 	$effect(showScrollbarsOnHover);
 
 	/** Holds each table's edits, for Save view; a document's own, so another starts with none. */
-	const viewEdits = new SvelteMap<object, readonly HintEdit[]>();
+	const viewEdits = new SvelteMap<object, readonly AuiEdit[]>();
 	/** Like layouts, the switches belong to one document. */
 	const codeViews = $derived.by(() => {
 		void doc;
@@ -373,7 +373,7 @@
 	});
 	const codeEdits = $derived(
 		[...codeViews.values()].flatMap(({ path, code }) =>
-			codeViewEdits(hints, path, code, hintAt(rendering, path)?.view)
+			codeViewEdits(auiOptions, path, code, optionsAt(rendering, path)?.view)
 		)
 	);
 	/** Holds the lists each table was split along, a document's own as the switches are. */
@@ -383,16 +383,16 @@
 	});
 	const splitEdits = $derived(
 		[...splits.values()].flatMap(({ path, lists }) =>
-			hintEdit(
-				hints,
+			auiEdit(
+				auiOptions,
 				path,
 				'unnest',
 				lists.length ? [...lists] : null,
-				hintAt(rendering, path)?.unnest
+				optionsAt(rendering, path)?.unnest
 			)
 		)
 	);
-	// A markdown file's block is saved under the key its hints already use, else by its name, which editing
+	// A markdown file's block is saved under the key its options already use, else by its name, which editing
 	// the text can't move.
 	$effect(() => {
 		const edits = [...viewEdits.values(), codeEdits, splitEdits].flat();
@@ -400,7 +400,7 @@
 			value instanceof MarkdownDoc
 				? edits.map((e) => ({
 						...e,
-						pattern: blockEditPattern(e.pattern, givenHints, value)
+						pattern: blockEditPattern(e.pattern, givenOptions, value)
 					}))
 				: edits
 		);

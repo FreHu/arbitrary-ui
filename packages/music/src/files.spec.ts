@@ -13,7 +13,7 @@ install(musicCore);
 afterAll(() => uninstall('music'));
 
 describe('sound and lyrics files', () => {
-	it('a sound file opens like data, its hints named after it', () => {
+	it('a sound file opens like data, its options named after it', () => {
 		expect(isDataFile('intro.mp3')).toBe(true);
 		expect(isDataFile('take-2.WAV')).toBe(true);
 		expect(sidecarNames('intro.mp3').hints).toBe('intro.hints.json');
@@ -109,6 +109,6 @@ describe('sound and lyrics files', () => {
 			{ sound: '2 Middle.mp3', lyrics: '[00:01.00]One\n[00:02.00]Two' },
 			{ sound: '10 Outro.flac' }
 		]);
-		expect(JSON.parse(c.hints!)).toEqual({ $: { view: 'playlist' } });
+		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'playlist' } });
 	});
 });

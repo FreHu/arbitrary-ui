@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 	import {
@@ -21,7 +21,7 @@
 		columns,
 		labelOf,
 		kindOf,
-		hintOf,
+		optionsOf,
 		path,
 		depth,
 		nested,
@@ -31,7 +31,7 @@
 		columns: ColumnKey[];
 		labelOf: (c: ColumnKey) => string;
 		kindOf: (c: ColumnKey) => ColumnKind;
-		hintOf: (c: ColumnKey) => Hint | undefined;
+		optionsOf: (c: ColumnKey) => FieldOptions | undefined;
 		path: Path;
 		depth: number;
 		nested: boolean;
@@ -51,7 +51,7 @@
 			kindOf,
 			// Written as the column writes its totals: a price with its currency, a duration in its unit.
 			text: (c, v) =>
-				totalText(c, 'avg', v, rows, shared, s.format, hintOf(c)).text
+				totalText(c, 'avg', v, rows, shared, s.format, optionsOf(c)).text
 		});
 	});
 

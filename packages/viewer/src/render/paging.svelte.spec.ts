@@ -44,10 +44,10 @@ describe('the reader’s default page size', () => {
 		expect(bodyRows()).toHaveLength(50);
 	});
 
-	it('yields to a table’s own pageSize hint', async () => {
+	it('yields to a table’s own pageSize option', async () => {
 		await render(Preview, {
 			value: orders,
-			hints: { $: { pageSize: 15 } },
+			auiOptions: { $: { pageSize: 15 } },
 			paging: paging({ pageSize: 50 })
 		});
 		await expect.poll(() => bodyRows().length).toBe(15);
@@ -70,10 +70,10 @@ describe('where the page controls sit', () => {
 		expect(above()).toBe(0);
 	});
 
-	it('where the table’s pager hint says, over the reader’s pick', async () => {
+	it('where the table’s pager option says, over the reader’s pick', async () => {
 		await render(Preview, {
 			value: orders,
-			hints: { $: { pager: 'bottom' } },
+			auiOptions: { $: { pager: 'bottom' } },
 			paging: paging({ controls: 'top' })
 		});
 		await expect.poll(below).toBe(1);

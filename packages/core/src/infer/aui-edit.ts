@@ -13,12 +13,12 @@ import {
 } from 'jsonc-parser';
 import { isPlainObject } from './guards';
 import { stringify } from './json';
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 
-/** Sets one option of one hints key to a value, or removes it with `undefined`. */
-export interface HintEdit {
+/** Sets one option of one options key to a value, or removes it with `undefined`. */
+export interface AuiEdit {
 	pattern: string;
-	option: keyof Hint;
+	option: keyof FieldOptions;
 	value: unknown;
 }
 
@@ -39,12 +39,12 @@ function formattingOf(text: string): FormattingOptions {
 }
 
 /**
- * Makes the edits in the hints text and returns it, the rest of it (comments, order, layout) as it was. A key
- * left with no options goes; a key edited is laid out a property per line, as hints files are,
+ * Makes the edits in the options text and returns it, the rest of it (comments, order, layout) as it was. A key
+ * left with no options goes; a key edited is laid out a property per line, as aui files are,
  * unless a comment inside it would be lost. Text that isn't a JSON object is left as it is, as
  * nothing could be written into it without losing it.
  */
-export function editHints(text: string, edits: readonly HintEdit[]): string {
+export function editAui(text: string, edits: readonly AuiEdit[]): string {
 	let out = text.trim() ? text : '{}\n';
 	const errors: ParseError[] = [];
 	const root: unknown = parse(out, errors, { allowTrailingComma: true });
@@ -90,13 +90,15 @@ function hasComment(text: string): boolean {
 	return found;
 }
 
-/** Writes hints as a file does, a property per line (see layOut). */
-export function formatHints(hints: Readonly<Record<string, unknown>>): string {
-	return `${layOut(hints, '\t', 0)}\n`;
+/** Writes options as a file does, a property per line (see layOut). */
+export function formatAui(
+	auiOptions: Readonly<Record<string, unknown>>
+): string {
+	return `${layOut(auiOptions, '\t', 0)}\n`;
 }
 
 /**
- * Writes JSON as hints files do: an object a property per line, a list of plain values on one
+ * Writes JSON as aui files do: an object a property per line, a list of plain values on one
  * (`["id", "city"]`), as Prettier leaves them. `depth`: the indentation the value starts at.
  */
 function layOut(value: unknown, unit: string, depth: number): string {
@@ -118,7 +120,7 @@ function layOut(value: unknown, unit: string, depth: number): string {
 }
 
 /**
- * Finds what the cursor at `offset` in a hints file's text is on: an option of a key (`"view"` in
+ * Finds what the cursor at `offset` in an aui file's text is on: an option of a key (`"view"` in
  * `"$": { "view": "code" }`) and, on the option's own value, that value. Undefined between keys or
  * on a key itself (`"$"`).
  */

@@ -4,7 +4,7 @@ import {
 	canCopyWithAddedFields,
 	copyWithAddedFields
 } from '@arbitrary-ui/core/infer/data-copy';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import {
 	schemaFile,
@@ -36,12 +36,12 @@ export interface Compared {
 	/** Lists every file opened together, sidecars and those left out included. */
 	files: (ReadFile | InputFile)[];
 	text: string;
-	hints: string;
+	auiOptions: string;
 }
 
 /** Holds what an export takes from the page, as it is when the export starts. */
 export interface ExportedDoc {
-	/** Holds the data and what lies beside it; `name` is the data's file name, `hints` those shown. */
+	/** Holds the data and what lies beside it; `name` is the data's file name, `options` those shown. */
 	work: WorkDoc;
 	/** Holds the page's title, for an exported page and a zip's name. */
 	title: string;
@@ -52,8 +52,8 @@ export interface ExportedDoc {
 	format: TextFormat;
 	/** Holds why the text doesn't read, while it is half typed. */
 	error?: string;
-	/** Holds what goes under the reader's hints: the schema's, a YAML file's comments. */
-	underHints?: Hints;
+	/** Holds what goes under the reader's options: the schema's, a YAML file's comments. */
+	underOptions?: AuiOptions;
 	comparison?: Compared;
 }
 
@@ -157,14 +157,14 @@ export class Exporting {
 		);
 	}
 
-	/** Exports the data again, in its format, with the columns its hints add as real fields. */
+	/** Exports the data again, in its format, with the columns its options add as real fields. */
 	#addedFields() {
-		const { work, underHints } = this.#doc();
+		const { work, underOptions } = this.#doc();
 		const copy = copyWithAddedFields(
 			work.text,
 			work.name,
-			work.hints,
-			underHints
+			work.auiOptions,
+			underOptions
 		);
 		if (copy) downloadDataCopy(copy);
 	}

@@ -1,5 +1,5 @@
-// Writes a data file back to disk with the columns its hints add as real fields (see
-// core's data-copy.ts), using the same hints the export would, and nothing beside the copy.
+// Writes a data file back to disk with the columns its options add as real fields (see
+// core's data-copy.ts), using the same options the export would, and nothing beside the copy.
 import {
 	copyWithAddedFields,
 	type DataCopy
@@ -9,7 +9,7 @@ import { readDocument, type ReadOptions } from './export-file';
 
 export interface AddedFieldsFile {
 	copy: DataCopy;
-	/** Holds hint errors, and what the copy leaves out of the file. */
+	/** Holds option errors, and what the copy leaves out of the file. */
 	warnings: string[];
 }
 
@@ -21,8 +21,8 @@ export async function addFieldsFile(
 	const copy = copyWithAddedFields(
 		read.text,
 		read.name,
-		read.hints,
-		read.schemaHints
+		read.auiOptions,
+		read.schemaOptions
 	);
 	if (!copy)
 		throw new Error(

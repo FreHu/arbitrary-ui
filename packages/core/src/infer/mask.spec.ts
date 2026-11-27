@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { parseHints } from './hints';
+import { parseAui } from './aui';
 import { maskValue, REDACTED } from './mask';
 import { MarkdownDoc, parseMarkdown } from './markdown';
 
-const hints = (text: string) => parseHints(text).hints;
+const auiOptions = (text: string) => parseAui(text).auiOptions;
 
 describe('maskValue', () => {
 	it('masks a field by its name, at any depth, and nothing beside it', () => {
@@ -14,7 +14,7 @@ describe('maskValue', () => {
 				{ card: '4000 0566 5566 5556', amount: 7 }
 			]
 		};
-		expect(maskValue(doc, hints('{"card": {"mask": "redact"}}'))).toEqual({
+		expect(maskValue(doc, auiOptions('{"card": {"mask": "redact"}}'))).toEqual({
 			owner: { name: 'Ann', card: REDACTED },
 			payments: [
 				{ card: REDACTED, amount: 12 },
@@ -41,20 +41,22 @@ describe('maskValue', () => {
 		);
 		const byPath = maskValue(
 			doc,
-			hints('{"$.blocks[1].value[].email": {"mask": "redact"}}')
+			auiOptions('{"$.blocks[1].value[].email": {"mask": "redact"}}')
 		) as MarkdownDoc;
 		expect(byPath).toBeInstanceOf(MarkdownDoc);
 		expect(byPath.blocks[1]).toMatchObject({ value: [{ email: REDACTED }] });
 		expect(byPath.blocks[2]).toBe(doc.blocks[2]);
 		const byName = maskValue(
 			doc,
-			hints('{"email": {"mask": "redact"}}')
+			auiOptions('{"email": {"mask": "redact"}}')
 		) as MarkdownDoc;
 		expect(byName.frontMatter).toEqual({ email: REDACTED });
 		expect(byName.blocks[2]).toMatchObject({ rows: [{ email: REDACTED }] });
 		expect(byName.blocks[0]).toBe(doc.blocks[0]);
 		// Nothing masked: the same document, not a copy.
-		expect(maskValue(doc, hints('{"card": {"mask": "redact"}}'))).toBe(doc);
+		expect(maskValue(doc, auiOptions('{"card": {"mask": "redact"}}'))).toBe(
+			doc
+		);
 	});
 
 	it('masks by path only where the path says', () => {
@@ -63,7 +65,7 @@ describe('maskValue', () => {
 			support: { email: 'help@example.com' }
 		};
 		expect(
-			maskValue(doc, hints('{"$.users[].email": {"mask": "redact"}}'))
+			maskValue(doc, auiOptions('{"$.users[].email": {"mask": "redact"}}'))
 		).toEqual({
 			users: [{ email: REDACTED }],
 			support: { email: 'help@example.com' }
@@ -71,7 +73,7 @@ describe('maskValue', () => {
 	});
 
 	it('masks a part selected from a document by the document’s paths, the part itself too', () => {
-		const masks = hints(
+		const masks = auiOptions(
 			'{"$.users[].email": {"mask": "redact"}, "$.token": {"mask": "redact"}}'
 		);
 		expect(maskValue([{ email: 'ann@example.com' }], masks, ['users'])).toEqual(
@@ -92,7 +94,9 @@ describe('maskValue', () => {
 			{ secret: 1234 },
 			{ secret: 'a very long secret indeed, forty characters' }
 		];
-		expect(maskValue(doc, hints('{"secret": {"mask": "redact"}}'))).toEqual([
+		expect(
+			maskValue(doc, auiOptions('{"secret": {"mask": "redact"}}'))
+		).toEqual([
 			{ secret: REDACTED },
 			{ secret: REDACTED },
 			{ secret: null },
@@ -109,10 +113,10 @@ describe('maskValue', () => {
 			c: [{ d: 2 }]
 		};
 		const copy = structuredClone(doc);
-		expect(maskValue(doc, hints('{"a": {"label": "A"}}'))).toBe(doc);
+		expect(maskValue(doc, auiOptions('{"a": {"label": "A"}}'))).toBe(doc);
 		const masked = maskValue(
 			doc,
-			hints('{"card": {"mask": "redact"}}')
+			auiOptions('{"card": {"mask": "redact"}}')
 		) as typeof doc;
 		expect(doc).toEqual(copy);
 		// What no mask reaches is the same object, not a copy.
@@ -121,7 +125,11 @@ describe('maskValue', () => {
 	});
 
 	const one = (mask: string, v: unknown) =>
-		(maskValue({ v }, hints(`{"v": {"mask": "${mask}"}}`)) as { v: unknown }).v;
+		(
+			maskValue({ v }, auiOptions(`{"v": {"mask": "${mask}"}}`)) as {
+				v: unknown;
+			}
+		).v;
 
 	it('ends: the last letters and digits, a quarter of them at most 4, separators kept', () => {
 		expect(one('ends', '4242 4242 4242 4242')).toBe('•••• •••• •••• 4242');
@@ -161,7 +169,7 @@ describe('maskValue', () => {
 	});
 
 	it('takes only masks it knows', () => {
-		const { hints: h, errors } = parseHints('{"card": {"mask": "shuffle"}}');
+		const { auiOptions: h, errors } = parseAui('{"card": {"mask": "shuffle"}}');
 		expect(h.card?.mask).toBeUndefined();
 		expect(errors).toHaveLength(1);
 	});

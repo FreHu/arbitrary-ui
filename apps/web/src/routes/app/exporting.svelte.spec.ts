@@ -12,8 +12,8 @@ function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
 			name: 'orders.json',
 			text: JSON.stringify(value),
 			value,
-			hints: {},
-			hintsText: '',
+			auiOptions: {},
+			auiText: '',
 			css: '',
 			schema: '',
 			schemaFiles: {},
@@ -21,7 +21,7 @@ function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
 		},
 		title: 'orders',
 		printedName: 'orders.json',
-		settings: { hints: {}, language: 'en' } as ViewerSettings,
+		settings: { auiOptions: {}, language: 'en' } as ViewerSettings,
 		format: 'json',
 		...change
 	};
@@ -36,7 +36,9 @@ describe('Exporting', () => {
 			canFields: false,
 			canSchema: false
 		});
-		const compared = doc({ comparison: { files: [], text: '', hints: '' } });
+		const compared = doc({
+			comparison: { files: [], text: '', auiOptions: '' }
+		});
 		expect(over(compared).canSchema).toBe(false);
 	});
 

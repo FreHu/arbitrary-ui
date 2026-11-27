@@ -18,7 +18,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
-import { formatHints, schemaFromData } from './examples/core.ts';
+import { formatAui, schemaFromData } from './examples/core.ts';
 import {
 	accessLog,
 	LOG_LEVEL,
@@ -31,7 +31,7 @@ import {
 	EXPORTED_ORDERS,
 	flights,
 	graphqlShop,
-	type Hints,
+	type AuiOptions,
 	invoices,
 	INVOICES_SCHEMA,
 	jsonLinesLog,
@@ -121,7 +121,7 @@ const examples: Example[] = [
 				} as Record<string, number>
 			)[o.currency]
 		})),
-		hints: {
+		auiOptions: {
 			$: { pageSize: 15 },
 			amount: { aggregate: 'sum', convert: { to: 'EUR', rate: 'exchangeRate' } }
 		}
@@ -129,7 +129,7 @@ const examples: Example[] = [
 	{
 		file: 'tables/orders-with-hints-and-css',
 		data: orders(40),
-		hints: {
+		auiOptions: {
 			$: {
 				columns: [
 					'orderNumber',
@@ -147,7 +147,7 @@ const examples: Example[] = [
 			createdAt: { label: 'Placed', format: 'date' },
 			status: { tones: { refunded: 'warn', delivered: 'neutral' } }
 		},
-		// The hints' shorter headings in every language, over the shared labels' longer ones.
+		// The options' shorter headings in every language, over the shared labels' longer ones.
 		labels: {
 			orderNumber: {
 				cs: 'Objednávka',
@@ -474,7 +474,7 @@ const examples: Example[] = [
 		files: ordersAndInvoices()
 	},
 	{
-		// One request made twice: the hints beside the responses leave out what always differs,
+		// One request made twice: the options beside the responses leave out what always differs,
 		// so only the changed delivery date counts.
 		file: 'comparisons/api-responses-with-comparison-rules',
 		files: apiResponsesCompared()
@@ -691,7 +691,7 @@ const examples: Example[] = [
 			}
 		}
 	},
-	// Measurements pasted as they come, no hints: request timings with a long tail, where the mean,
+	// Measurements pasted as they come, no options: request timings with a long tail, where the mean,
 	// median and p99 tell different stories, and timeouts that leave a duration empty.
 	{
 		file: 'tables/request-timings',
@@ -728,7 +728,7 @@ const examples: Example[] = [
 	{
 		file: 'tables/pinned-columns',
 		data: monthlyUnits(),
-		hints: {
+		auiOptions: {
 			sku: { pinned: 'start' },
 			name: { pinned: 'start' },
 			total: { pinned: 'end' }
@@ -913,12 +913,12 @@ const examples: Example[] = [
 		file: 'objects/kubernetes-manifests',
 		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
 	},
-	// The GraphQL response with only its products shown (`select`); other hints keep the
+	// The GraphQL response with only its products shown (`select`); other options keep the
 	// response's own paths.
 	{
 		file: 'objects/one-part-of-a-response',
 		data: graphqlShop(),
-		hints: {
+		auiOptions: {
 			$: { select: '$.data.search.nodes', heading: 'Products' },
 			'$.data.search.nodes[].id': { hidden: true },
 			'$.data.search.nodes[].__typename': { hidden: true }
@@ -946,10 +946,10 @@ async function writeBlocks(page: string, blocks: Record<string, BlockFile>) {
 		const path = join(dir, name);
 		if (/\.(json|ya?ml)$/.test(name)) await write(path, block.text);
 		else writeFileSync(path, block.text);
-		if (block.hints)
+		if (block.auiOptions)
 			await write(
 				join(dir, name.replace(/\.[^.]+$/, '.hints.json')),
-				formatHints(block.hints)
+				formatAui(block.auiOptions)
 			);
 	}
 }
@@ -963,7 +963,7 @@ for (const e of examples) {
 			// Text (a CSV) as built; Prettier has no formatter for it.
 			if (typeof data === 'string') writeFileSync(join(base, name), data);
 			else if (name.endsWith('.hints.json'))
-				await write(join(base, name), formatHints(data as Hints));
+				await write(join(base, name), formatAui(data as AuiOptions));
 			else await write(join(base, name), JSON.stringify(data));
 		console.log(`wrote ${e.file}/`);
 		continue;
@@ -976,7 +976,8 @@ for (const e of examples) {
 	else if (e.raw?.ext === 'md') await write(`${base}.md`, e.raw.text);
 	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
 	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
-	if (e.hints) await write(`${base}.hints.json`, formatHints(e.hints as Hints));
+	if (e.auiOptions)
+		await write(`${base}.hints.json`, formatAui(e.auiOptions as AuiOptions));
 	if (e.labels) await write(`${base}.labels.json`, JSON.stringify(e.labels));
 	if (e.css) await write(`${base}.css`, e.css);
 	if (e.schema) await write(`${base}.schema.json`, JSON.stringify(e.schema));

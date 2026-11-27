@@ -146,7 +146,7 @@ export function diffRows(
 	};
 }
 
-/** Picks the hints' `by` when it is one of the candidates, else the best of them. */
+/** Picks the options' `by` when it is one of the candidates, else the best of them. */
 export const preferredKey = (candidates: string[], by: string | undefined) =>
 	by !== undefined && candidates.includes(by) ? by : candidates[0];
 

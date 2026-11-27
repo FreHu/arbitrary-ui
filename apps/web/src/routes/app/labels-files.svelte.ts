@@ -4,7 +4,7 @@ import {
 	parseAllLanguages,
 	parseLabels,
 	sharedLabels
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import { FOLDER_LABELS } from '@arbitrary-ui/core/input/sidecar';
 import {
 	arrayOf,

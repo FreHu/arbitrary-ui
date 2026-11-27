@@ -6,7 +6,7 @@ import './install';
 import axe from 'axe-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { sidecarHints } from '@arbitrary-ui/core/input/sidecar-hints';
+import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { t as musicT } from '@arbitrary-ui/music/i18n/index';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
@@ -46,7 +46,7 @@ const KNOWN: { rule: string; pages: RegExp; why: string }[] = [];
 /** Lists rules reported, not held to (see the file's first comment). */
 const REPORTED = new Set(['color-contrast']);
 
-/** Waits until the page stops changing: a select hint, a schema check or a chart may land a frame late. */
+/** Waits until the page stops changing: a select option, a schema check or a chart may land a frame late. */
 function settled(quiet = 150, most = 5000) {
 	return new Promise<void>((done) => {
 		let timer = setTimeout(finish, quiet);
@@ -136,17 +136,20 @@ const all = examples(Object.values(shippedExamples).flat()).filter(
 	(e) => e.id !== 'huge-table'
 );
 
-/** Shows an example as a host shows it: its hints, labels, schema and CSS. */
+/** Shows an example as a host shows it: its options, labels, schema and CSS. */
 async function showExample(e: Example, mode: 'light' | 'dark') {
 	await page.viewport(1400, 1000);
 	const l = await loadExample(e);
-	const { hints, schemaHints } = sidecarHints({ ...l, language: 'en' });
+	const { auiOptions, schemaOptions } = sidecarOptions({
+		...l,
+		language: 'en'
+	});
 	await renderView(Viewer, {
 		doc: {
 			text: l.text,
 			name: e.file,
-			hints,
-			schemaHints,
+			auiOptions,
+			schemaOptions,
 			schema: l.schema,
 			schemaFiles: l.schemaFiles,
 			css: l.css,

@@ -37,7 +37,7 @@ describe('ShownDoc', () => {
 			openedFolder: 'songs',
 			openedName: 'a',
 			aboutOpened: 'about',
-			comparison: { files: [], text: '', hints: '' },
+			comparison: { files: [], text: '', auiOptions: '' },
 			guessed: [file('a.json')],
 			exampleId: 'orders',
 			besideExample: orders,
@@ -46,7 +46,7 @@ describe('ShownDoc', () => {
 			skippedFiles: [{ name: 'b.json', error: 'x' }],
 			comparedProblems: [{ name: 'labels.json', error: 'x' }],
 			fromBytes: { text: '', value: 1 },
-			documentHints: {}
+			documentOptions: {}
 		};
 		expect(Object.keys(filled).sort()).toEqual([...FORGOTTEN].sort());
 		Object.assign(shown, filled);

@@ -33,14 +33,14 @@ describe('the status bar player', () => {
 					lyrics: '[00:00.00]Sung at once\n[00:01.50]Sung later'
 				}
 			],
-			hints: { $: { view: 'playlist' } }
+			auiOptions: { $: { view: 'playlist' } }
 		});
 		expect(bar()).toBeNull();
 		await page.getByRole('button', { name: /Second/ }).click();
 		await expect.poll(() => bar()?.textContent).toContain('Second');
 		expect(bar()!.textContent).toContain('Tone');
 
-		await rerender({ value: { other: 'document' }, hints: undefined });
+		await rerender({ value: { other: 'document' }, auiOptions: undefined });
 		await expect.poll(() => document.querySelector('.au-playlist')).toBeNull();
 		await expect.poll(() => !player.el.paused || null).toBeTruthy();
 		await expect

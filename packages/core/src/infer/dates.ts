@@ -2,7 +2,7 @@
 // date-times with or without a zone, Microsoft's `/Date(ms)/`, calendar dates as digits or in
 // Chinese, months and weeks, time zones, and dates as a cell shows them, relative or absolute.
 import { ISO_DATE, msDateMoment } from './date-text';
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 import type { DateFormat, Formatted, FormatOptions } from './values';
 import { isDurationUnit, SPAN_ANY, UNIT_MS } from './durations';
 import { MONEY_ANY } from './money';
@@ -131,17 +131,17 @@ function epochScale(words: readonly string[]): number | undefined {
 }
 
 /**
- * Returns the moment a number under a date hint names: in the unit sourceUnit or the key states
+ * Returns the moment a number under a date option names: in the unit sourceUnit or the key states
  * (`startMicros`, `time_ns`), else seconds or milliseconds in the epoch window. Undefined
  * otherwise: `20231114` isn't 1970, nor a microsecond epoch the year 55,800.
  */
-function hintedEpoch(
+function epochFromOptions(
 	n: number,
 	words: readonly string[],
-	hint: Hint
+	fieldOptions: FieldOptions
 ): Date | undefined {
-	if (isDurationUnit(hint.sourceUnit))
-		return new Date(n * UNIT_MS[hint.sourceUnit]);
+	if (isDurationUnit(fieldOptions.sourceUnit))
+		return new Date(n * UNIT_MS[fieldOptions.sourceUnit]);
 	const scale = epochScale(words);
 	return scale ? new Date(n / scale) : epochToDate(n);
 }
@@ -377,17 +377,17 @@ function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
 
 /**
  * Returns a date or date-time string's moment, as its cell shows it, with `naive` for a date-time that
- * states no zone: its wall clock, unless a `sourceZone` hint names the zone it was written in.
+ * states no zone: its wall clock, unless a `sourceZone` option names the zone it was written in.
  */
 function isoDateIn(
 	s: string,
-	hint?: Hint
+	fieldOptions?: FieldOptions
 ): { d: Date; naive: boolean } | undefined {
 	const d = isoDate(s);
 	if (isNaN(d.getTime())) return undefined;
 	if (!NAIVE_TIME.test(s)) return { d, naive: false };
-	return hint?.sourceZone
-		? { d: inZone(d, hint.sourceZone), naive: false }
+	return fieldOptions?.sourceZone
+		? { d: inZone(d, fieldOptions.sourceZone), naive: false }
 		: { d, naive: true };
 }
 
@@ -471,13 +471,21 @@ function dateLikeText(
 	raw: string,
 	pattern: RegExp,
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
 	const iso = isoOfDateLike(raw, pattern);
 	if (!iso) return undefined;
-	const at = isoDateIn(iso, hint);
+	const at = isoDateIn(iso, fieldOptions);
 	return (
-		at && dateText(at.d, iso.includes('T'), raw, o, hint?.dateFormat, at.naive)
+		at
+		&& dateText(
+			at.d,
+			iso.includes('T'),
+			raw,
+			o,
+			fieldOptions?.dateFormat,
+			at.naive
+		)
 	);
 }
 
@@ -490,16 +498,16 @@ export function numberAsMoment(
 	raw: string,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
 	if (!namesMoment(words) || words.some((w) => SPAN_ANY.has(w)))
 		return undefined;
 	// A calendar date as digits, before the epoch window can read it as seconds.
-	const digits = dateLikeText(raw, DIGIT_DATE, o, hint);
+	const digits = dateLikeText(raw, DIGIT_DATE, o, fieldOptions);
 	if (digits) return digits;
 	const scale = epochScale(words);
 	const d = epochToDate(scale ? n / scale : n);
-	return d && dateText(d, true, raw, o, hint?.dateFormat);
+	return d && dateText(d, true, raw, o, fieldOptions?.dateFormat);
 }
 
 /**
@@ -509,48 +517,62 @@ export function numberAsMoment(
 export function stringAsDate(
 	s: string,
 	o: FormatOptions,
-	hint: Hint | undefined
+	fieldOptions: FieldOptions | undefined
 ): Formatted | undefined {
-	const ms = msDateText(s, o, hint?.dateFormat);
+	const ms = msDateText(s, o, fieldOptions?.dateFormat);
 	if (ms) return ms;
 	const period = parsePeriod(s);
 	if (period) return periodText(period, s, o);
 	// The date Chinese documents write, with or without its time.
-	const chinese = dateLikeText(s, CHINESE_DATE, o, hint);
+	const chinese = dateLikeText(s, CHINESE_DATE, o, fieldOptions);
 	if (chinese) return chinese;
-	const iso = ISO_DATE.test(s) ? isoDateIn(s, hint) : undefined;
+	const iso = ISO_DATE.test(s) ? isoDateIn(s, fieldOptions) : undefined;
 	if (iso)
-		return dateText(iso.d, s.length > 10, s, o, hint?.dateFormat, iso.naive);
+		return dateText(
+			iso.d,
+			s.length > 10,
+			s,
+			o,
+			fieldOptions?.dateFormat,
+			iso.naive
+		);
 	return undefined;
 }
 
 /**
- * Reads a value under a date hint; returns undefined when it is neither an ISO date, a `/Date(ms)/`
+ * Reads a value under a date option; returns undefined when it is neither an ISO date, a `/Date(ms)/`
  * nor a number.
  */
-export function hintedDate(
+export function dateFromOptions(
 	value: unknown,
 	n: number | undefined,
 	raw: string,
 	words: readonly string[],
 	o: FormatOptions,
-	hint: Hint
+	fieldOptions: FieldOptions
 ): Formatted | undefined {
 	if (typeof value === 'string') {
-		const ms = msDateText(value, o, hint.dateFormat);
+		const ms = msDateText(value, o, fieldOptions.dateFormat);
 		if (ms) return ms;
 	}
 	if (typeof value === 'string' && ISO_DATE.test(value)) {
-		const iso = isoDateIn(value, hint);
+		const iso = isoDateIn(value, fieldOptions);
 		return (
 			iso
-			&& dateText(iso.d, value.length > 10, raw, o, hint.dateFormat, iso.naive)
+			&& dateText(
+				iso.d,
+				value.length > 10,
+				raw,
+				o,
+				fieldOptions.dateFormat,
+				iso.naive
+			)
 		);
 	}
 	// "05/03/2024" is May 3 to Date and March 5 in the UK: not read.
 	if (n === undefined || !Number.isFinite(n)) return undefined;
-	const d = hintedEpoch(n, words, hint);
+	const d = epochFromOptions(n, words, fieldOptions);
 	return d
-		? dateText(d, true, raw, o, hint.dateFormat)
+		? dateText(d, true, raw, o, fieldOptions.dateFormat)
 		: asWritten(n, t('value.dateUnitUnclear'), o);
 }

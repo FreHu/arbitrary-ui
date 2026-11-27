@@ -3,7 +3,7 @@
 // it: a value that matches exactly one branch breaks nothing, so it leaves no error behind.
 import type { Schema } from '@cfworker/json-schema';
 import { isPlainObject } from './guards';
-import type { Path } from './hints';
+import type { Path } from './aui';
 import { validatorFor } from './validate';
 
 /** Describes one branch of a `oneOf`, as much as it says about itself. */

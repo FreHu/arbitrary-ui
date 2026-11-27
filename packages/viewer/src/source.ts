@@ -1,4 +1,4 @@
-import type { Hints, Path } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import {
 	locate,
 	type TextFormat,
@@ -20,8 +20,8 @@ export interface ReadText {
 	/** Holds the parse itself, for what a host asks of it besides (a CSV's separator). */
 	parsed: Parsed;
 	value: unknown;
-	/** Holds the hints the text states itself (see Parsed.comments): comments, a table's headings and decimals. */
-	comments?: Hints;
+	/** Holds the options the text states itself (see Parsed.comments): comments, a table's headings and decimals. */
+	comments?: AuiOptions;
 	textFormat: TextFormat;
 	/** Holds the text itself, when the value is just that text read as JSON: the schema check copies it instead. */
 	source?: DocSource;
@@ -42,7 +42,7 @@ export interface ReadText {
  * (markdownCheck), or, given `complexity`, a file too complex for its parser.
  */
 export function readAsText(text: string, complexity?: Complexity): ReadText {
-	const comments: Hints = { $: { format: 'text' } };
+	const comments: AuiOptions = { $: { format: 'text' } };
 	return {
 		parsed: { value: text, comments },
 		value: text,
@@ -73,18 +73,18 @@ export function readText(
 }
 
 /**
- * Layers what the file states itself under the schema's hints, and the reader's go above them all:
- * at the bottom, what a file read from its bytes says (ReadFile.hints, a workbook's number formats),
- * then what the text's comments say (Parsed.comments). Each key's hint replaces the one below.
+ * Layers what the file states itself under the schema's options, and the reader's go above them all:
+ * at the bottom, what a file read from its bytes says (ReadFile.auiOptions, a workbook's number formats),
+ * then what the text's comments say (Parsed.comments). Each key's option replaces the one below.
  */
 export const withComments = (
-	comments: Hints | undefined,
-	schemaHints: Hints | undefined,
-	fileHints?: Hints
-): Hints | undefined =>
-	comments || fileHints
-		? { ...fileHints, ...comments, ...schemaHints }
-		: schemaHints;
+	comments: AuiOptions | undefined,
+	schemaOptions: AuiOptions | undefined,
+	fileOptions?: AuiOptions
+): AuiOptions | undefined =>
+	comments || fileOptions
+		? { ...fileOptions, ...comments, ...schemaOptions }
+		: schemaOptions;
 
 /** Returns what a parse read the text as: the format `locate` and `pathAt` need to map values to text. */
 export function formatOf(r: Parsed): TextFormat {

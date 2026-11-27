@@ -1,4 +1,4 @@
-// Gives the hints schema as the code has it, with what the shipped plugins add, for a build that writes
+// Gives the options schema as the code has it, with what the shipped plugins add, for a build that writes
 // it out (the command line's assets, the VS Code extension's jsonValidation file).
 import { runnerImport, type Plugin } from 'vite';
 import { componentPlugins } from './vite-common.ts';
@@ -15,12 +15,12 @@ const noStyles: Plugin = {
  * Gives the schema as JSON text. Installing the plugins loads their components: Svelte and its icons
  * compile them, styles left out.
  */
-export async function hintsSchemaJson(): Promise<string> {
+export async function auiSchemaJson(): Promise<string> {
 	const { module } = await runnerImport<
-		typeof import('@arbitrary-ui/shipped/hints-schema')
-	>('@arbitrary-ui/shipped/hints-schema', {
+		typeof import('@arbitrary-ui/shipped/aui-schema')
+	>('@arbitrary-ui/shipped/aui-schema', {
 		configFile: false,
 		plugins: [noStyles, ...componentPlugins()]
 	});
-	return `${JSON.stringify(module.hintsSchema(), null, 2)}\n`;
+	return `${JSON.stringify(module.auiSchema(), null, 2)}\n`;
 }

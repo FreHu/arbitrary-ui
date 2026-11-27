@@ -1,7 +1,7 @@
 // Runs the extension host's side: opens previews, sends them the files they show as those are saved,
 // and selects in the editor what a preview points at (Alt+click). Two kinds:
 // - the preview: like the Markdown preview there is one, and it follows whichever data file is
-//   active, with its sidecars (hints, CSS);
+//   active, with its sidecars (options, CSS);
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
@@ -10,13 +10,13 @@ import {
 	dataStem,
 	folderLabelsPaths,
 	isDataFile,
-	isHintsFile,
+	isAuiFile,
 	labelsLanguage,
 	localSchemaPath,
 	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import { editAui, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	inFolder,
 	linkInFolder,
@@ -177,7 +177,7 @@ export function activate(context: vscode.ExtensionContext) {
 			for (const c of comparisons.values()) c.refresh();
 		}),
 		vscode.window.onDidChangeActiveTextEditor((editor) => {
-			// Editing a hints or CSS file keeps its data in the preview.
+			// Editing an options or CSS file keeps its data in the preview.
 			const uri = editor?.document.uri;
 			if (preview && uri && isDataFile(fileName(uri))) preview.follow(uri);
 		})
@@ -322,7 +322,7 @@ function readName(uri: vscode.Uri): string {
 const themeSetting = () =>
 	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', '');
 
-/** Tells whether what the reader changes in the preview's tables goes into the hints without Save to hints. */
+/** Tells whether what the reader changes in the preview's tables goes into the options without Save to options. */
 const savesViewSetting = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')
@@ -343,10 +343,10 @@ async function existing(uris: string[]): Promise<vscode.Uri[]> {
 
 /**
  * Tells whether a file is data and not the schema of another file among `names` (that one describes it), as the web app
- * has it; or a hints file, which says how they compare (see combineFiles).
+ * has it; or an aui file, which says how they compare (see combineFiles).
  */
 const isComparedFile = (name: string, names: string[]) =>
-	isHintsFile(name) || (isDataFile(name) && !isSchemaOfAnother(name, names));
+	isAuiFile(name) || (isDataFile(name) && !isSchemaOfAnother(name, names));
 
 function compare(
 	context: vscode.ExtensionContext,
@@ -693,12 +693,12 @@ abstract class Panel {
 	}
 }
 
-/** Shows the preview: the active data file, with its hints and CSS. */
+/** Shows the preview: the active data file, with its options and CSS. */
 class Following extends Panel {
 	/** The file it shows; `follow` changes it. */
 	uri!: vscode.Uri;
 	private sidecars!: {
-		hints: vscode.Uri;
+		auiOptions: vscode.Uri;
 		css: vscode.Uri;
 		/** Points to `name.schema.json`, the schema when the data's `"$schema"` names none beside it. */
 		schema: vscode.Uri;
@@ -779,7 +779,7 @@ class Following extends Panel {
 		const name = fileName(uri);
 		const names = sidecarNames(name);
 		this.sidecars = {
-			hints: vscode.Uri.joinPath(dir, names.hints),
+			auiOptions: vscode.Uri.joinPath(dir, names.hints),
 			css: vscode.Uri.joinPath(dir, names.css),
 			schema: vscode.Uri.joinPath(dir, names.schema),
 			ownLabels: vscode.Uri.joinPath(dir, names.ownLabels),
@@ -799,7 +799,7 @@ class Following extends Panel {
 	/** Watches the data, its sidecars, its labels files in every language and its folders'. */
 	private watchSidecars() {
 		const {
-			hints,
+			auiOptions,
 			css,
 			schema,
 			namedSchema,
@@ -811,7 +811,7 @@ class Following extends Panel {
 		this.watch(
 			[
 				this.uri,
-				hints,
+				auiOptions,
 				css,
 				schema,
 				...(namedSchema ? [namedSchema] : []),
@@ -861,9 +861,9 @@ class Following extends Panel {
 					'Arbitrary UI: save the file first; its hints go beside it.'
 				)
 			);
-		// Sent at once: a watcher on a hints file that didn't exist yet took seconds to notice it.
+		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.
 		else
-			void writeHints(this.sidecars.hints, m.edits).then(
+			void writeAui(this.sidecars.auiOptions, m.edits).then(
 				(saved) => saved && this.sendSoon(),
 				// A folder VS Code can't write to: the file can't be made, opened or saved.
 				(e: unknown) =>
@@ -871,7 +871,7 @@ class Following extends Panel {
 						vscode.l10n.t(
 							"Arbitrary UI: couldn't write the view into {name}: {reason}",
 							{
-								name: fileName(this.sidecars.hints),
+								name: fileName(this.sidecars.auiOptions),
 								reason: messageOf(e)
 							}
 						)
@@ -902,7 +902,7 @@ class Following extends Panel {
 			type: 'doc',
 			text,
 			name: readName(uri),
-			hints: beside.hints,
+			auiOptions: beside.auiOptions,
 			css: beside.css,
 			schema: beside.schema,
 			schemaFiles: beside.schemaFiles,
@@ -912,7 +912,7 @@ class Following extends Panel {
 			companion,
 			theme: themeSetting(),
 			language: vscode.env.language,
-			// An untitled file has nowhere for hints yet: it keeps the bar, whose Save says so.
+			// An untitled file has nowhere for options yet: it keeps the bar, whose Save says so.
 			savesView: savesViewSetting() && !isUntitled(uri),
 			webMedia: webMediaSetting(),
 			state: { kind: 'follow', uri: uri.toString() }
@@ -1095,20 +1095,17 @@ const head = (text: string | Uint8Array) =>
 		: new TextDecoder().decode(text.subarray(0, 4 * 4096));
 
 /**
- * Saves to hints: makes the edits to the hints file as an editor edit, so Undo takes them back and
+ * Saves to options: makes the edits to the aui file as an editor edit, so Undo takes them back and
  * an open editor shows them, then saves it. A file with unsaved changes of its own is left unsaved:
  * saving would save those too. Returns true once saved.
  */
-async function writeHints(
-	uri: vscode.Uri,
-	edits: HintEdit[]
-): Promise<boolean> {
+async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 	if (!(await exists(uri)))
 		await vscode.workspace.fs.writeFile(uri, new Uint8Array());
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const dirty = doc.isDirty;
 	const before = doc.getText();
-	const after = editHints(before, edits);
+	const after = editAui(before, edits);
 	const name = fileName(uri);
 	if (after === before) {
 		vscode.window.showWarningMessage(

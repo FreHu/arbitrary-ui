@@ -4,7 +4,7 @@ import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { siteOf } from '@arbitrary-ui/core/infer/links';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import type { ReadOptions } from '@arbitrary-ui/core/infer/csv';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
@@ -552,8 +552,8 @@ export interface Summary {
 	log?: boolean;
 	/** Marks a picked block that isn't data, shown as the text it is. */
 	text?: boolean;
-	/** Holds the hints the text states itself (parseResponse's `comments`): a CSV's headings as written, text shown as text. */
-	hints?: Hints;
+	/** Holds the options the text states itself (parseResponse's `comments`): a CSV's headings as written, text shown as text. */
+	auiOptions?: AuiOptions;
 	error?: string;
 }
 
@@ -565,7 +565,7 @@ const pickedText = (c: Capture): Summary => ({
 	value: c.text,
 	rows: 0,
 	text: true,
-	...(c.code && { hints: { $: { format: 'code' } } })
+	...(c.code && { auiOptions: { $: { format: 'code' } } })
 });
 
 export function summarize(c: Capture, options: ReadOptions = {}): Summary {
@@ -588,7 +588,7 @@ export function summarize(c: Capture, options: ReadOptions = {}): Summary {
 			rows: rowCount(value),
 			framing,
 			log: !!log,
-			hints: comments
+			auiOptions: comments
 		};
 	} catch (e) {
 		if (c.picked) return pickedText(c);

@@ -1,4 +1,4 @@
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	markdownPartAt,

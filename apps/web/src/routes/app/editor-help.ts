@@ -7,10 +7,10 @@ import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
 import {
 	layered,
-	resolveHint,
-	type Hints,
+	resolveOptions,
+	type AuiOptions,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import {
 	keyPlaceAt,
 	keySuggestions,
@@ -36,7 +36,7 @@ import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 import type { Explained, Mark, Suggestions } from '#web/editor/codemirror.ts';
 
 /**
- * Offers the data's field names and paths where a hints or labels file's key goes, and a field's
+ * Offers the data's field names and paths where an aui or labels file's key goes, and a field's
  * values under its `values`, `tones` or `icons`. The data's structure is built on the first ask.
  */
 export function keySuggester(value: () => unknown) {
@@ -180,7 +180,7 @@ export function explainAt(
 	text: string,
 	format: TextFormat,
 	value: unknown,
-	hints: { under?: Hints; over?: Hints },
+	auiOptions: { under?: AuiOptions; over?: AuiOptions },
 	options: Omit<FormatOptions, 'now'>,
 	offset: number
 ): Explained | null {
@@ -197,13 +197,13 @@ export function explainAt(
 	}
 	if (!isPrimitive(v)) return null;
 	const key = path.findLast((s) => typeof s === 'string');
-	const hint = layered(
-		resolveHint(hints.under, path),
-		resolveHint(hints.over, path)
+	const fieldOptions = layered(
+		resolveOptions(auiOptions.under, path),
+		resolveOptions(auiOptions.over, path)
 	);
-	const kind = fieldKind(key, v, parent, options, hint);
+	const kind = fieldKind(key, v, parent, options, fieldOptions);
 	if (!kind || kind === 'text' || kind === 'other') return null;
-	const shown = formatValue(key, v, parent, options, hint).text;
+	const shown = formatValue(key, v, parent, options, fieldOptions).text;
 	const range = locate(text, path, format);
 	if (!range) return null;
 	return {

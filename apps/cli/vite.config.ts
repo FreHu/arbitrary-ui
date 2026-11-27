@@ -1,10 +1,10 @@
 // Builds the command into build/cli.mjs: Node, one file, the workspace packages bundled in (they
 // ship as TypeScript source, and core's runes modules need Svelte's compiler). The export
-// renderer (`npm run build:export`) and the hints schema go in as text, as they are at build.
+// renderer (`npm run build:export`) and the options schema go in as text, as they are at build.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
-import { hintsSchemaJson } from '../../scripts/hints-schema.ts';
+import { auiSchemaJson } from '../../scripts/aui-schema.ts';
 import { appPlugins, nodeBundle } from '../../scripts/vite-common.ts';
 import { RUNTIME_FILES } from '../web/src/export/runtime-files.ts';
 
@@ -12,7 +12,7 @@ const RUNTIME_DIR = join(import.meta.dirname, '..', 'web', 'static', 'export');
 const ID = 'virtual:cli-assets';
 
 /**
- * Provides `virtual:cli-assets`: the renderer an exported page inlines, and the hints schema. The
+ * Provides `virtual:cli-assets`: the renderer an exported page inlines, and the options schema. The
  * renderer's own notices and SBOM go beside the command's, since its packages ship in it too.
  */
 const cliAssets: Plugin = {
@@ -31,7 +31,7 @@ const cliAssets: Plugin = {
 			css: file(RUNTIME_FILES.css)
 		};
 		return `export const runtime = ${JSON.stringify(runtime)};
-export const hintsSchema = ${JSON.stringify(await hintsSchemaJson())};`;
+export const auiSchema = ${JSON.stringify(await auiSchemaJson())};`;
 	},
 	generateBundle() {
 		for (const f of ['THIRD-PARTY-NOTICES.txt', 'sbom.cdx.json'])

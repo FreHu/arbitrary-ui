@@ -4,7 +4,7 @@
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { resolve } from '$app/paths';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
-	import { parseHints } from '@arbitrary-ui/core/infer/hints';
+	import { parseAui } from '@arbitrary-ui/core/infer/aui';
 	import { examples, loadExample } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
@@ -26,10 +26,10 @@
 	] as const;
 	const ALL = examples(Object.values(shippedExamples).flat());
 	/**
-	 * Holds hints that sort newest first, so a new line shows at the top and not on the last page; to the second, as
+	 * Holds options that sort newest first, so a new line shows at the top and not on the last page; to the second, as
 	 * lines arrive seconds apart; without the fields every line shares.
 	 */
-	const LIVE_HINTS = parseHints(
+	const LIVE_OPTIONS = parseAui(
 		JSON.stringify({
 			$: {
 				sort: { by: 'time', dir: 'desc' },
@@ -47,7 +47,7 @@
 			'$[].time': { dateFormat: 'relative' },
 			'$[].responseTime': { format: 'duration' }
 		})
-	).hints;
+	).auiOptions;
 	const LIVE_LINES = 300;
 
 	let current = $state<(typeof DEMOS)[number]['id']>(DEMOS[0].id);
@@ -82,7 +82,7 @@
 	});
 
 	const docOf = (
-		d: Pick<ViewerDoc, 'text' | 'name' | 'hints' | 'css'>
+		d: Pick<ViewerDoc, 'text' | 'name' | 'auiOptions' | 'css'>
 	): ViewerDoc => ({
 		...d,
 		format: {},
@@ -102,7 +102,7 @@
 		(doc = docOf({
 			text: lines.join('\n'),
 			name: 'service.log',
-			hints: LIVE_HINTS,
+			auiOptions: LIVE_OPTIONS,
 			css: ''
 		}));
 
@@ -123,7 +123,7 @@
 				doc = docOf({
 					text: l.text,
 					name: example.file,
-					hints: parseHints(l.hints || '{}').hints,
+					auiOptions: parseAui(l.auiOptions || '{}').auiOptions,
 					css: l.css
 				});
 			})

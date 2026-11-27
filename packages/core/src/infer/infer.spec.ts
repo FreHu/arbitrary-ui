@@ -45,7 +45,7 @@ import {
 	toCsv
 } from './table';
 import { filterRows } from './search';
-import type { DurationUnit, Hint } from './hints';
+import type { DurationUnit, FieldOptions } from './aui';
 
 const fmt = (key: string | undefined, v: unknown, parent?: unknown) =>
 	formatValue(key, v, parent, EN_UTC);
@@ -103,7 +103,7 @@ describe('keys', () => {
 	it('lowercases a label mid-sentence, acronyms kept', () => {
 		expect(inSentence('Order Total (EUR)')).toBe('order total (EUR)');
 	});
-	it('labels, hint labels, or property names as written', () => {
+	it('labels, option labels, or property names as written', () => {
 		expect(keyLabel('orderNumber', {})).toBe('Order Number');
 		expect(keyLabel('orderNumber', {}, 'Order #')).toBe('Order #');
 		expect(keyLabel('orderNumber', { keys: 'names' }, 'Order #')).toBe(
@@ -122,7 +122,7 @@ describe('empty values', () => {
 
 describe('media fields', () => {
 	const en = { locale: 'en-US' };
-	it('bitrates read in the unit the key or a hint states', () => {
+	it('bitrates read in the unit the key or an option states', () => {
 		// A bare bps is bits per second or basis points: not a unit on its own.
 		expect(formatValue('bps', 32368, undefined, en).text).toBe('32,368');
 		expect(formatValue('feeBps', 30, undefined, en)).toMatchObject({
@@ -152,9 +152,9 @@ describe('media fields', () => {
 			formatValue('bitRate', 320, undefined, en, { sourceUnit: 'kbps' }).text
 		).toBe('320 kb/s');
 	});
-	it('basis points read as bp, and say the percent when the key or hint does', () => {
-		const bp = (key: string, value: unknown, hint?: Hint) =>
-			formatValue(key, value, undefined, en, hint);
+	it('basis points read as bp, and say the percent when the key or option does', () => {
+		const bp = (key: string, value: unknown, fieldOptions?: FieldOptions) =>
+			formatValue(key, value, undefined, en, fieldOptions);
 		// A bare bp may be base pairs: the unit as written, no percent.
 		expect(bp('lengthBp', 1200)).toMatchObject({
 			text: '1,200 bp',
@@ -166,7 +166,7 @@ describe('media fields', () => {
 			title: '0.30%'
 		});
 		expect(bp('basis_points', 12.5).title).toBe('0.125%');
-		// A hint resolves feeBps, whose bare bps is ambiguous.
+		// An option resolves feeBps, whose bare bps is ambiguous.
 		expect(bp('feeBps', 30, { sourceUnit: 'bp' })).toMatchObject({
 			text: '30 bp',
 			title: '0.30%'
@@ -262,7 +262,7 @@ describe('formatValue numbers', () => {
 	])('%s: %s reads as %s', (key, value, text) => {
 		expect(fmt(key, value).text).toBe(text);
 	});
-	it('a duration that doesn\'t say its unit shows as written and says why; the "sourceUnit" hint names it', () => {
+	it('a duration that doesn\'t say its unit shows as written and says why; the "sourceUnit" option names it', () => {
 		// 180 is 3 minutes in one API, 0.18 s in another; 1.5 may be hours. Nor do the API
 		// timeouts, TTLs and intervals, whose unit is a convention each API picks.
 		for (const key of [
@@ -287,8 +287,8 @@ describe('formatValue numbers', () => {
 		expect(as('h', 1.5)).toBe('1.5 h');
 		expect(as('ms', 250)).toBe('250 ms');
 		// "format": "duration" says what, not in what: as written; with sourceUnit, that unit.
-		const formatted = (hint: Hint, n: unknown) =>
-			formatValue('took', n, undefined, EN_UTC, hint);
+		const formatted = (fieldOptions: FieldOptions, n: unknown) =>
+			formatValue('took', n, undefined, EN_UTC, fieldOptions);
 		expect(formatted({ format: 'duration' }, 1500)).toMatchObject({
 			text: '1,500',
 			unclear: expect.stringMatching(/sourceUnit/)
@@ -297,7 +297,7 @@ describe('formatValue numbers', () => {
 			'25 min'
 		);
 		expect(formatted({ format: 'duration' }, 'PT25M').text).toBe('25 min');
-		// A key that says its unit needs no hint.
+		// A key that says its unit needs no option.
 		expect(fmt('durationMs', 1500).unclear).toBeUndefined();
 	});
 	it('a duration takes the unit its key ends in: days, hours, minutes, micros, nanos', () => {
@@ -326,15 +326,15 @@ describe('formatValue numbers', () => {
 		// A word that is also a field name of its own states too little: a range's `min`.
 		expect(fmt('min', 5).kind).toBe('number');
 	});
-	it('a percent of 1 or less shows as written and says why; above 1, a hint or a range sets its scale', () => {
+	it('a percent of 1 or less shows as written and says why; above 1, an option or a range sets its scale', () => {
 		// 0.85 is 85% in one API, 0.85% in another.
 		const f = fmt('completionPercent', 0.85);
 		expect(f).toMatchObject({ kind: 'number', text: '0.85' });
 		expect(f.unclear).toMatch(/sourceUnit/);
 		expect(fmt('completionPercent', 85).text).toBe('85%');
 		expect(fmt('completionPercent', 0).text).toBe('0%');
-		const as = (hint: Hint, n: number) =>
-			formatValue('cpu_percent', n, undefined, EN_UTC, hint).text;
+		const as = (fieldOptions: FieldOptions, n: number) =>
+			formatValue('cpu_percent', n, undefined, EN_UTC, fieldOptions).text;
 		expect(as({ sourceUnit: 'fraction' }, 0.85)).toBe('85%');
 		expect(as({ sourceUnit: 'percent' }, 0.4)).toBe('0.4%');
 		expect(as({ range: [0, 1] }, 0.4)).toBe('40%');
@@ -347,7 +347,7 @@ describe('formatValue numbers', () => {
 				.unclear
 		).toMatch(/sourceUnit/);
 	});
-	it('a date-time without a zone shows its wall clock, never "in 5 hours"; a sourceZone hint names its zone', () => {
+	it('a date-time without a zone shows its wall clock, never "in 5 hours"; a sourceZone option names its zone', () => {
 		// Python's utcnow().isoformat(), read in New York just after it was written.
 		const ny: FormatOptions = {
 			locale: 'en-US',
@@ -395,12 +395,12 @@ describe('formatValue numbers', () => {
 		// Sorting and filters read the same wall clock, whatever the reader's zone.
 		expect(isoMoment('2024-03-05T14:30:00')).toBe(Date.UTC(2024, 2, 5, 14, 30));
 	});
-	it("a date hint reads epochs in the unit stated, and leaves what it can't read as written", () => {
-		const date = (key: string, v: unknown, hint: Hint = {}) =>
+	it("a date option reads epochs in the unit stated, and leaves what it can't read as written", () => {
+		const date = (key: string, v: unknown, fieldOptions: FieldOptions = {}) =>
 			formatValue(key, v, undefined, EN_UTC, {
 				format: 'date',
 				dateFormat: 'iso',
-				...hint
+				...fieldOptions
 			});
 		expect(date('at', 1709719200).text).toBe('2024-03-06T10:00:00.000Z');
 		expect(date('startMicros', 1709719200123456).text).toBe(
@@ -425,17 +425,17 @@ describe('formatValue numbers', () => {
 			expect(f.kind, String(n)).toBe('number');
 			expect(f.unclear, String(n)).toBeTruthy();
 		}
-		// "05/03/2024" is May 3 to the browser, March 5 in the UK: the hint doesn't apply.
+		// "05/03/2024" is May 3 to the browser, March 5 in the UK: the option doesn't apply.
 		expect(date('at', '05/03/2024').kind).not.toBe('date');
 	});
 	it('one value above 1 settles a percent column on 0-100', () => {
 		const cpu = columnKey('cpu_percent');
 		const rows = rowsOf([{ cpu_percent: 0.4 }, { cpu_percent: 3 }]);
-		const hint = percentScaleOf(rows, cpu, EN_UTC);
-		expect(hint).toEqual({ sourceUnit: 'percent' });
-		expect(formatValue('cpu_percent', 0.4, undefined, EN_UTC, hint).text).toBe(
-			'0.4%'
-		);
+		const fieldOptions = percentScaleOf(rows, cpu, EN_UTC);
+		expect(fieldOptions).toEqual({ sourceUnit: 'percent' });
+		expect(
+			formatValue('cpu_percent', 0.4, undefined, EN_UTC, fieldOptions).text
+		).toBe('0.4%');
 		// All within 0-1: not settled, each value shows as written.
 		expect(percentScaleOf(rows.slice(0, 1), cpu, EN_UTC)).toBeUndefined();
 		// Not a percent column.
@@ -512,7 +512,7 @@ describe('formatValue numbers', () => {
 			text: '1,999'
 		});
 		expect(fmt('amount_minor', 1999, { currency: 'USD' }).text).toBe('$19.99');
-		// Stated by a sibling field, a key suffix or a hint: money.
+		// Stated by a sibling field, a key suffix or an option: money.
 		expect(fmt('total', 194, { currency: 'USD' })).toMatchObject({
 			kind: 'money',
 			text: '$194.00'
@@ -1102,7 +1102,7 @@ describe('summarize', () => {
 	])('titles %j with %s', (value, expected) => {
 		expect(titleOf(value)).toBe(expected);
 	});
-	it('a title hint field wins when it holds a value', () => {
+	it('a title option field wins when it holds a value', () => {
 		expect(titleOf({ name: 'Cleo', tier: 'gold' }, 'tier')).toBe('gold');
 		expect(titleOf({ name: 'Cleo', tier: null }, 'tier')).toBe('Cleo');
 	});
@@ -1156,7 +1156,7 @@ describe('table ops', () => {
 			{ who: { id: 3, name: 'Bea' } }
 		]);
 		expect(keysOf(sortRows(people, 'who', 'asc'))).toEqual([1, 2, 0]);
-		// The title hint picks the field the cell shows.
+		// The title option picks the field the cell shows.
 		const titled = rowsOf([
 			{ who: { name: 'Ann', city: 'Praha' } },
 			{ who: { name: 'Bea', city: 'Brno' } }
@@ -1336,8 +1336,12 @@ describe('table ops', () => {
 });
 
 describe('values written the way a Chinese document writes them', () => {
-	const show = (key: string, value: unknown, o = EN_UTC, hint?: Hint) =>
-		formatValue(key, value, undefined, o, hint);
+	const show = (
+		key: string,
+		value: unknown,
+		o = EN_UTC,
+		fieldOptions?: FieldOptions
+	) => formatValue(key, value, undefined, o, fieldOptions);
 
 	it('a percentage written into the text', () => {
 		expect(show('x', '12.5%')).toMatchObject({
@@ -1408,8 +1412,12 @@ describe('values written the way a Chinese document writes them', () => {
 });
 
 describe('a trading dashboard', () => {
-	const show = (key: string, value: unknown, parent?: unknown, hint?: Hint) =>
-		formatValue(key, value, parent, EN_UTC, hint);
+	const show = (
+		key: string,
+		value: unknown,
+		parent?: unknown,
+		fieldOptions?: FieldOptions
+	) => formatValue(key, value, parent, EN_UTC, fieldOptions);
 
 	it('keeps a price’s own digits, floored at two', () => {
 		expect(show('lastPrice', '0.00001234').text).toBe('0.00001234');
@@ -1522,8 +1530,12 @@ describe('a trading dashboard', () => {
 });
 
 describe('decimals as written', () => {
-	const show = (key: string, value: unknown, hint?: Hint, parent?: unknown) =>
-		formatValue(key, value, parent, EN_UTC, hint).text;
+	const show = (
+		key: string,
+		value: unknown,
+		fieldOptions?: FieldOptions,
+		parent?: unknown
+	) => formatValue(key, value, parent, EN_UTC, fieldOptions).text;
 	const two = { sourceDecimals: 2 };
 
 	it('a number keeps the decimals it was written with', () => {
@@ -1534,7 +1546,7 @@ describe('decimals as written', () => {
 		expect(show('Value (CZK)', 1004.4)).toBe('1,004.4');
 	});
 
-	it('a decimals hint wins, a count’s too', () => {
+	it('a decimals option wins, a count’s too', () => {
 		expect(show('value', 1004.4, { ...two, decimals: 0 })).toBe('1,004');
 		expect(show('quantity', 12.5, { decimals: 2 })).toBe('12.50');
 		expect(show('quantity', 12.5)).toBe('12.5');

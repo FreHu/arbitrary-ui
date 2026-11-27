@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { SharedLabel } from '@arbitrary-ui/core/infer/hints';
+	import type { SharedLabel } from '@arbitrary-ui/core/infer/aui';
 
 	/**
 	 * Lists the fields a folder's shared labels.json labels, read only, with the file each comes from: the

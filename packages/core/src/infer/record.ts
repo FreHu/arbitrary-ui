@@ -1,6 +1,6 @@
 /**
  * Reads `o[k]` only where `o` has it as its own field: never what every object inherits, which names
- * met in data, hints or files can ask for (`constructor`, `toString`, `__proto__`). For tables looked
+ * met in data, options or files can ask for (`constructor`, `toString`, `__proto__`). For tables looked
  * up by such a name.
  */
 export const own = <T>(

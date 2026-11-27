@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHints } from './hints';
+import { parseAui } from './aui';
 import { at, EN_UTC, keysOf, rowsOf } from './testing';
 import { formatValue } from './values';
 import { relativeTime, toDate } from './dates';
@@ -80,14 +80,14 @@ describe('date styles', () => {
 			}).text
 		).toBe('2 hours ago');
 	});
-	it('the hint is validated', () => {
+	it('the option is validated', () => {
 		expect(
-			parseHints('{"createdAt": {"dateFormat": "relative"}}').hints.createdAt
+			parseAui('{"createdAt": {"dateFormat": "relative"}}').auiOptions.createdAt
 		).toEqual({
 			dateFormat: 'relative'
 		});
 		expect(
-			parseHints('{"createdAt": {"dateFormat": "fuzzy"}}').errors
+			parseAui('{"createdAt": {"dateFormat": "fuzzy"}}').errors
 		).toHaveLength(1);
 	});
 });

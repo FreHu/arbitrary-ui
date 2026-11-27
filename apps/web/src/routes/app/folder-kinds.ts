@@ -1,9 +1,9 @@
 // Names the kinds of folder the preview shows as a table: an opened folder on disk, the examples
 // (their categories as folders), and the home page (made in home.ts). Folders keeps what shows and
-// asks its kind the rest: its name, rows, hints, what its rows do, what opening a file means.
+// asks its kind the rest: its name, rows, options, what its rows do, what opening a file means.
 import type { ExampleGroup } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -14,7 +14,7 @@ import type {
 	RowCommands
 } from '@arbitrary-ui/viewer/render/row-commands';
 import {
-	fileTableHints,
+	fileTableOptions,
 	folderRows,
 	type FileDetails,
 	type FileRow,
@@ -85,8 +85,8 @@ export interface FolderKind {
 	readonly fixedMode?: FolderMode;
 	/** Lists the rows `dir` shows in `mode`. */
 	rows(dir: string, mode: FolderMode): FileRow[];
-	/** Builds the hints its table is made with, under the reader's own. */
-	baseHints(mode: FolderMode): Hints;
+	/** Builds the options its table is made with, under the reader's own. */
+	baseOptions(mode: FolderMode): AuiOptions;
 	/** Builds what a row does: on its menu, its keys, a click on its name. */
 	commands(rows: () => readonly FileRow[], at: ShownFolder): RowCommands;
 	/** Builds what several rows picked at once do; none where picking would offer nothing worth it. */
@@ -157,7 +157,7 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 				mode === 'tree' ? h.ws.treeOf(id, dir)?.tree.skipped : undefined;
 			return folderRows(mode, { ...listed, skipped }, h.details(id), dir);
 		},
-		baseHints: fileTableHints,
+		baseOptions: fileTableOptions,
 		commands: (rows, at) => folderRowCommands(rows, doesFor(h, kind, at, true)),
 		picked: (rows, at) =>
 			folderPickedCommands(rows, doesFor(h, kind, at, true)),
@@ -202,7 +202,7 @@ export function examplesKind(
 		name: () => t('folders.examples'),
 		listed: () => listed,
 		rows: (dir, mode) => folderRows(mode, listed, undefined, dir),
-		baseHints: fileTableHints,
+		baseOptions: fileTableOptions,
 		commands: (rows, at) =>
 			folderRowCommands(rows, doesFor(h, kind, at, false)),
 		groups: (at) => folderGroupCommands(at, doesFor(h, kind, at, false)),

@@ -21,7 +21,7 @@ const turnedOn = (on: boolean) => ({ on, turnOn: () => {} });
 const showDoc = (webMedia?: ReturnType<typeof turnedOn>) =>
 	render(Preview, {
 		value: doc,
-		hints: { about: { format: 'markdown' } },
+		auiOptions: { about: { format: 'markdown' } },
 		webMedia
 	});
 

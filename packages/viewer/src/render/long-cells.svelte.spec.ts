@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import { dragSideways, hintsOf, show, text } from './table-testing';
+import { dragSideways, auiOf, show, text } from './table-testing';
 
 // Holds a page as Playwright's ariaSnapshot() writes it: in a run's steps, one per row.
 const snapshot = `- banner:
@@ -116,7 +116,7 @@ describe('a path or an ID too wide for its column', () => {
 			});
 	});
 
-	it('puts the "…" where the ellipsis hint says, whatever the value looks like', async () => {
+	it('puts the "…" where the ellipsis option says, whatever the value looks like', async () => {
 		await show(
 			[
 				{
@@ -130,7 +130,7 @@ describe('a path or an ID too wide for its column', () => {
 					note: 'Left with a neighbour.'
 				}
 			],
-			hintsOf(
+			auiOf(
 				'{"code": {"ellipsis": "middle"}, "ref": {"ellipsis": "none"}, "note": {"ellipsis": "end"}}'
 			)
 		);

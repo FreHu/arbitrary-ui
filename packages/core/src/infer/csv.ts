@@ -4,7 +4,13 @@ import Papa, { type QuotedRow } from 'papaparse';
 import { isDateText } from './date-text';
 import { readerKindOf } from './file-names';
 import { BOOLEAN, NUMBER } from './guards';
-import { EACH, pathPattern, type Hint, type Hints, type Path } from './hints';
+import {
+	EACH,
+	pathPattern,
+	type FieldOptions,
+	type AuiOptions,
+	type Path
+} from './aui';
 import { humanizeKey, keyWords } from './keys';
 import { numericDates } from './numeric-dates';
 import { MISSING_WORDS } from './missing-words';
@@ -710,22 +716,26 @@ function digitCount(s: string): number {
 export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
 
 /**
- * Builds the hints a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
+ * Builds the options a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
  * each column's written decimals as its `sourceDecimals`.
  */
-export function tableHints(
+export function tableOptions(
 	rows: Path,
 	{ names, decimals }: Pick<TypedRows, 'names' | 'decimals'>,
 	asWritten: (name: string) => boolean
-): Hints {
-	const out: Hints = {};
+): AuiOptions {
+	const out: AuiOptions = {};
 	for (const [i, name] of names.entries()) {
-		const hint: Hint = {};
+		const fieldOptions: FieldOptions = {};
 		if (name !== unnamed(i) && asWritten(name) && humanizeKey(name) !== name)
-			hint.label = name;
-		if (decimals[name] !== undefined) hint.sourceDecimals = decimals[name];
-		if (hint.label !== undefined || hint.sourceDecimals !== undefined)
-			out[pathPattern([...rows, EACH, name])] = hint;
+			fieldOptions.label = name;
+		if (decimals[name] !== undefined)
+			fieldOptions.sourceDecimals = decimals[name];
+		if (
+			fieldOptions.label !== undefined
+			|| fieldOptions.sourceDecimals !== undefined
+		)
+			out[pathPattern([...rows, EACH, name])] = fieldOptions;
 	}
 	return out;
 }

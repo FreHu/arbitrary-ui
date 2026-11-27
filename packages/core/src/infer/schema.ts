@@ -1,46 +1,47 @@
 import { isPlainObject } from './guards';
 import { setOwn } from './record';
-import type { Hint, Hints } from './hints';
+import type { FieldOptions, AuiOptions } from './aui';
 import { parseJson, stringify } from './json';
 import { columnKey } from './shape';
 import { parsedFiles } from './schema-refs';
 import { isEnumLike, schemaResolver } from './schema-walk';
 
 /**
- * Reads a schema file's text with `schemaHints`; gives nothing from blank text or a schema that doesn't parse.
+ * Reads a schema file's text with `schemaOptions`; gives nothing from blank text or a schema that doesn't parse.
  * `files`: the texts of the files its `$ref`s point to (schemaFiles), by path from its folder.
  */
-export function schemaHintsOf(
+export function schemaOptionsOf(
 	text: string | undefined,
 	files: Record<string, string> = {}
-): Hints | undefined {
+): AuiOptions | undefined {
 	if (!text?.trim()) return undefined;
 	try {
-		return schemaHints(parseJson(text), parsedFiles(files));
+		return schemaOptions(parseJson(text), parsedFiles(files));
 	} catch {
 		return undefined;
 	}
 }
 
 /**
- * Reads a JSON Schema as hints: what it says for sure about each field, laid under the reader's
- * own hints. Titles name fields, descriptions explain them, formats and enums settle what
+ * Reads a JSON Schema as options: what it says for sure about each field, laid under the reader's
+ * own options. Titles name fields, descriptions explain them, formats and enums settle what
  * inference guesses, and properties order a table's columns. References resolve within the
  * schema (`#/$defs/…`) and into `files`, the parsed files beside it by path from its folder
  * (schemaFiles reads them): the page fetches nothing.
  */
-export function schemaHints(
+export function schemaOptions(
 	schema: unknown,
 	files: Record<string, unknown> = {}
-): Hints {
-	const out: Hints = {};
+): AuiOptions {
+	const out: AuiOptions = {};
 	if (!isPlainObject(schema)) return out;
 	const { root, resolve } = schemaResolver(schema, files);
 
 	/** Holds where `add` writes: the result, or one branch's own while it's read. */
 	let sink = out;
-	const add = (pattern: string, hint: Hint) => {
-		if (Object.keys(hint).length) sink[pattern] = { ...sink[pattern], ...hint };
+	const add = (pattern: string, fieldOptions: FieldOptions) => {
+		if (Object.keys(fieldOptions).length)
+			sink[pattern] = { ...sink[pattern], ...fieldOptions };
 	};
 
 	/** `own` says whether what the node says names the value at `pattern`; a branch's title names the branch, not it. */
@@ -54,7 +55,7 @@ export function schemaHints(
 		if (depth > 12) return;
 		const s = resolve(raw, seen);
 		if (!s) return;
-		if (pattern !== '$' && own) add(pattern, fieldHint(s));
+		if (pattern !== '$' && own) add(pattern, schemaFieldOptions(s));
 		// The forms a value may take: what each says of its fields holds where the value takes it.
 		for (const alt of [s.oneOf, s.anyOf])
 			if (Array.isArray(alt) && !isEnumLike(alt)) {
@@ -88,15 +89,15 @@ export function schemaHints(
 
 /**
  * Collects what the branches of a `oneOf` say of their fields, where they don't contradict each other: a
- * field one branch titles "Amount" and another "Refunded" gets neither, as hints can't follow
+ * field one branch titles "Amount" and another "Refunded" gets neither, as options can't follow
  * which branch a value takes.
  */
-function agreed(branches: Hints[]): Hints {
-	const out: Hints = {};
+function agreed(branches: AuiOptions[]): AuiOptions {
+	const out: AuiOptions = {};
 	const said = new Map<string, Map<string, string>>();
-	for (const hints of branches)
-		for (const [pattern, hint] of Object.entries(hints))
-			for (const [key, value] of Object.entries(hint)) {
+	for (const auiOptions of branches)
+		for (const [pattern, fieldOptions] of Object.entries(auiOptions))
+			for (const [key, value] of Object.entries(fieldOptions)) {
 				const byKey = said.get(pattern) ?? new Map<string, string>();
 				said.set(pattern, byKey);
 				const json = stringify(value);
@@ -105,7 +106,8 @@ function agreed(branches: Hints[]): Hints {
 					byKey.set(key, json);
 					setOwn(out, pattern, { ...out[pattern], [key]: value });
 				} else if (before !== json && out[pattern]) {
-					const { [key as keyof Hint]: dropped, ...rest } = out[pattern];
+					const { [key as keyof FieldOptions]: dropped, ...rest } =
+						out[pattern];
 					void dropped;
 					setOwn(out, pattern, rest);
 				}
@@ -114,8 +116,8 @@ function agreed(branches: Hints[]): Hints {
 }
 
 /** Reads what one field's schema says about showing it. */
-function fieldHint(s: Record<string, unknown>): Hint {
-	const h: Hint = {};
+function schemaFieldOptions(s: Record<string, unknown>): FieldOptions {
+	const h: FieldOptions = {};
 	if (typeof s.title === 'string' && s.title.trim()) h.label = s.title.trim();
 	if (typeof s.description === 'string' && s.description.trim())
 		h.description = s.description.trim();
@@ -139,7 +141,7 @@ function fieldHint(s: Record<string, unknown>): Hint {
 	return h;
 }
 
-const FORMATS: Record<string, Hint['format']> = {
+const FORMATS: Record<string, FieldOptions['format']> = {
 	'date-time': 'date',
 	date: 'date',
 	email: 'email',
@@ -151,7 +153,7 @@ const FORMATS: Record<string, Hint['format']> = {
 };
 
 /** Reads what a string's `contentMediaType` says it holds: an image (base64 or a data URI), markdown. */
-function mediaFormat(type: unknown): Hint['format'] {
+function mediaFormat(type: unknown): FieldOptions['format'] {
 	if (typeof type !== 'string') return undefined;
 	const t = type.toLowerCase().split(';')[0].trim();
 	if (t.startsWith('image/')) return 'image';
@@ -200,5 +202,5 @@ function enumNames(
 		: {};
 }
 
-/** Tells whether a key can be named by a hint pattern, which splits on dots and brackets. */
+/** Tells whether a key can be named by an option pattern, which splits on dots and brackets. */
 const plainKey = (k: string) => !/[.[\]*$]/.test(k) && k !== '';

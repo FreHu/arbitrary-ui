@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Opened } from '#web/workspace/workspace.svelte.ts';
-import { HOME_TILES, homeHints, homeRows, isHomeTile } from './home';
+import { HOME_TILES, homeOptions, homeRows, isHomeTile } from './home';
 
 /** Builds an opened entry; the home page reads only its id, kind, name and whether it may be read. */
 const opened = (
@@ -58,8 +58,8 @@ describe('the home page', () => {
 	});
 
 	it('names each tile as it is called, and marks one the page may not read yet with why', () => {
-		const hints = homeHints(entries);
-		expect(hints.path?.values).toMatchObject({
+		const auiOptions = homeOptions(entries);
+		expect(auiOptions.path?.values).toMatchObject({
 			[HOME_TILES.examples]: 'Examples',
 			a: 'docs',
 			b: 'docs',
@@ -71,11 +71,11 @@ describe('the home page', () => {
 		expect(rows.find((r) => r.key === 'a')?.state).toBeUndefined();
 		expect(rows.find((r) => r.key === 'd')?.state).toBe('reconnect');
 		expect(rows.find((r) => r.key === 'e')?.state).toBe('gone');
-		expect(hints.$?.badge).toBe('state');
-		expect(hints.state?.icons).toMatchObject({
+		expect(auiOptions.$?.badge).toBe('state');
+		expect(auiOptions.state?.icons).toMatchObject({
 			gone: 'alert',
 			reconnect: 'lock'
 		});
-		expect(hints.state?.values?.gone).toMatch(/^Not there/);
+		expect(auiOptions.state?.values?.gone).toMatch(/^Not there/);
 	});
 });

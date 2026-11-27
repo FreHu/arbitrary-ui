@@ -1,6 +1,6 @@
-import { withHints, type Plugin } from '@arbitrary-ui/core/plugins';
+import { withOptions, type Plugin } from '@arbitrary-ui/core/plugins';
 import { sheetTables, workbookDocument } from './infer/document';
-import { formatHints } from './infer/format-hints';
+import { optionsFromFormats } from './infer/format-options';
 import { readWorkbook } from './infer/workbook';
 
 const ZIP = [0x50, 0x4b, 0x03, 0x04];
@@ -22,10 +22,13 @@ export const spreadsheetsCore = {
 			extensions: ['.xlsx'],
 			mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 			sniff: isWorkbook,
-			// The workbook's number formats come along as hints, under the reader's own.
+			// The workbook's number formats come along as options, under the reader's own.
 			document: async (_name, bytes) => {
 				const tables = sheetTables(await readWorkbook(bytes));
-				return withHints(workbookDocument(tables), formatHints(tables));
+				return withOptions(
+					workbookDocument(tables),
+					optionsFromFormats(tables)
+				);
 			}
 		}
 	]

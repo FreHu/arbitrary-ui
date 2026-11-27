@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import {
 		isComparedColumn,
 		pivotShape,
@@ -15,20 +15,20 @@
 
 	/**
 	 * Compares objects key by key (files opened together, environments, `view: "pivot"`), under
-	 * the comparison's rules: the `compare` hints, and what the reader turns on in its menu.
+	 * the comparison's rules: the `compare` options, and what the reader turns on in its menu.
 	 */
 	let {
 		value,
 		shape: detected,
 		path = [],
-		hint,
+		fieldOptions,
 		depth = 0
 	}: {
 		value: Record<string, unknown>;
 		/** Holds the shape as detected, without the rules. */
 		shape: Extract<Shape, { kind: 'table' }>;
 		path?: Path;
-		hint?: Hint;
+		fieldOptions?: FieldOptions;
 		depth?: number;
 	} = $props();
 
@@ -36,14 +36,14 @@
 	const rules = new ComparisonRules({
 		settings: s,
 		path: () => path,
-		hint: () => hint,
+		fieldOptions: () => fieldOptions,
 		sides: 1
 	});
 	/** Lists line up by the rules (`unordered`, `by`) only when one says how. */
 	const reordered = $derived(
 		!!rules.current.unordered
 			|| !!rules.current.by
-			|| Object.values(s.hints).some(
+			|| Object.values(s.auiOptions).some(
 				(h) => h.compare && (h.compare.unordered || h.compare.by)
 			)
 	);
@@ -74,7 +74,7 @@
 	labels={shape.labels}
 	compareRules={rules.rules}
 	{path}
-	{hint}
+	{fieldOptions}
 	{depth}
 >
 	{#snippet comparisonMenu()}

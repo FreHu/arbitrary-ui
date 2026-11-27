@@ -3,7 +3,7 @@
 // the mechanics; what a command means is the host's (rename the file a row names).
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
-import type { Path } from '@arbitrary-ui/core/infer/hints';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { MenuItem } from './menu';
 
 /** Describes one thing a host can do with a row. */

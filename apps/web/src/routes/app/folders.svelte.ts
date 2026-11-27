@@ -10,8 +10,8 @@ import type { ExampleGroup } from '@arbitrary-ui/examples';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
-import { editHints, type HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { editAui, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf } from '@arbitrary-ui/core/input/folder-path';
 import {
@@ -82,13 +82,13 @@ export function unlistedNotice(
 
 const STORE = {
 	folderMode: 'arbitrary-ui:folder-mode',
-	/** Starts the keys of the reader's hints for each folder, see hintsKey. */
-	folderHints: 'arbitrary-ui:folder-hints:'
+	/** Starts the keys of the reader's options for each folder, see auiKey. */
+	folderOptions: 'arbitrary-ui:folder-hints:'
 };
 
 /** Names where the reader's changes to a folder's table are kept: per opened folder and subfolder. */
-const hintsKey = (id: string, dir: string) =>
-	`${STORE.folderHints}${KEPT_AS[id] ?? id}:${dir}`;
+const auiKey = (id: string, dir: string) =>
+	`${STORE.folderOptions}${KEPT_AS[id] ?? id}:${dir}`;
 
 /** Names the home page and the examples in a storage key, in place of their ids' control character. */
 const KEPT_AS: Record<string, string> = {
@@ -97,10 +97,10 @@ const KEPT_AS: Record<string, string> = {
 };
 
 /**
- * Lays the reader's hints for a folder (`own`, as kept) over the ones its table is made with: an
+ * Lays the reader's options for a folder (`own`, as kept) over the ones its table is made with: an
  * option of theirs wins, and one they set to null takes the table's away.
  */
-function layered(base: Hints, own: string | null): string {
+function layered(base: AuiOptions, own: string | null): string {
 	let mine: unknown;
 	try {
 		mine = JSON.parse(own ?? '{}');
@@ -137,8 +137,8 @@ export class Folders implements KindHost {
 	/** Holds the folder the Files pane shows as a table of its files; a document opening leaves it there. */
 	#shown = $state<ShownFolder>();
 	readonly onShow = $derived(this.#shown);
-	/** Holds what the Files pane shows of the folder on show: its rows, the hints its table is made with, its name. */
-	listing = $state.raw<{ rows: FileRow[]; hints: string; name: string }>();
+	/** Holds what the Files pane shows of the folder on show: its rows, the options its table is made with, its name. */
+	listing = $state.raw<{ rows: FileRow[]; auiOptions: string; name: string }>();
 	/** Marks that the settings page shows over the home page, until anything else is shown. */
 	#settings = $state(false);
 	readonly settingsOpen = $derived(this.#settings);
@@ -185,8 +185,8 @@ export class Folders implements KindHost {
 	#shownRows: FileRow[] = [];
 	/** Remembers the rows last shown, as JSON, to tell when a relist changed them; not state. */
 	#rowsShown: string | undefined;
-	/** Remembers the hints last shown, to tell when the home page's names changed; not state. */
-	#hintsShown: string | undefined;
+	/** Remembers the options last shown, to tell when the home page's names changed; not state. */
+	#auiShown: string | undefined;
 
 	/** Holds the kind of the folder on show: what it is called, holds and does. */
 	readonly #kind = $derived(this.onShow && this.kindOf(this.onShow.id));
@@ -249,7 +249,7 @@ export class Folders implements KindHost {
 		if (!at) return undefined;
 		const view =
 			tg && tg.id === at.id && tg.dir === at.dir
-				? tg.type.together?.hints.view
+				? tg.type.together?.rootOptions.view
 				: undefined;
 		return this.kindOf(at.id).place(at.dir, view ?? this.onShow?.mode);
 	});
@@ -386,14 +386,14 @@ export class Folders implements KindHost {
 				});
 			const json = JSON.stringify(rows);
 			// The home page's names change on their own: a folder reconnected, or found gone.
-			const hints = this.#hintsText(kind, at);
-			if (json === this.#rowsShown && hints === this.#hintsShown) return;
+			const auiOptions = this.#auiText(kind, at);
+			if (json === this.#rowsShown && auiOptions === this.#auiShown) return;
 			this.#rowsShown = json;
 			this.#shownRows = rows;
-			this.#hintsShown = hints;
+			this.#auiShown = auiOptions;
 			this.listing = {
 				rows,
-				hints,
+				auiOptions,
 				name: untrack(() => this.listing?.name) ?? ''
 			};
 		});
@@ -410,17 +410,17 @@ export class Folders implements KindHost {
 	 * Keeps what the reader changed in the folder's table (a column sorted, a group picked) for this
 	 * folder, in this browser, and shows its table with them.
 	 */
-	keepEdits(edits: readonly HintEdit[]) {
+	keepEdits(edits: readonly AuiEdit[]) {
 		const at = this.#shown;
 		const kind = this.#kind;
 		if (!at || !kind || !this.listing) return;
-		const key = hintsKey(at.id, at.dir);
-		const base = kind.baseHints(at.mode) as Record<
+		const key = auiKey(at.id, at.dir);
+		const base = kind.baseOptions(at.mode) as Record<
 			string,
 			Record<string, unknown>
 		>;
 		// An option the table is made with, taken away, is kept as null: else the table's comes back.
-		const own = editHints(
+		const own = editAui(
 			load(key) ?? '{}',
 			edits.map((e) =>
 				e.value === undefined && base[e.pattern]?.[e.option] !== undefined
@@ -431,8 +431,8 @@ export class Folders implements KindHost {
 		save(key, own);
 		// A column read only once shown, shown now, is read.
 		if (kind.onDisk) this.#readShownColumns(kind, at, this.#shownRows);
-		this.#hintsShown = this.#hintsText(kind, at);
-		this.listing = { ...this.listing, hints: this.#hintsShown };
+		this.#auiShown = this.#auiText(kind, at);
+		this.listing = { ...this.listing, auiOptions: this.#auiShown };
 	}
 
 	/** Lists what the folder `id` holds: an opened folder's files, or the examples; the home page holds no files of its own. */
@@ -510,14 +510,14 @@ export class Folders implements KindHost {
 
 	/** Lists the columns read only once shown (readOnShow) that the table at `at` shows. */
 	#shownOnRead(kind: FolderKind, at: ShownFolder): Set<string> {
-		let hints: Record<string, { hidden?: unknown } | undefined> = {};
+		let auiOptions: Record<string, { hidden?: unknown } | undefined> = {};
 		try {
-			hints = JSON.parse(this.#hintsText(kind, at));
+			auiOptions = JSON.parse(this.#auiText(kind, at));
 		} catch {
-			// The kind's own hints are JSON; a broken keep of the reader's falls back to them.
+			// The kind's own options are JSON; a broken keep of the reader's falls back to them.
 		}
 		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a local value built whole, not state
-		return new Set(readOnShow().filter((k) => hints[k]?.hidden !== true));
+		return new Set(readOnShow().filter((k) => auiOptions[k]?.hidden !== true));
 	}
 
 	/**
@@ -593,10 +593,10 @@ export class Folders implements KindHost {
 		const rows = kind.rows(dir, mode);
 		this.#shownRows = rows;
 		this.#rowsShown = JSON.stringify(rows);
-		this.#hintsShown = this.#hintsText(kind, at);
+		this.#auiShown = this.#auiText(kind, at);
 		this.listing = {
 			rows,
-			hints: this.#hintsShown,
+			auiOptions: this.#auiShown,
 			name: baseName(dir) || kind.name()
 		};
 		this.#shown = at;
@@ -621,7 +621,7 @@ export class Folders implements KindHost {
 				)?.entry.id;
 		if (!id || !this.listedOf(id)) return false;
 		const type = this.togetherTypesIn(id, p.dir).find(
-			(t) => t.together?.hints.view === p.mode
+			(t) => t.together?.rootOptions.view === p.mode
 		);
 		this.show(id, p.dir, isOneOf(FOLDER_MODES, p.mode) ? p.mode : this.mode);
 		// What its files make together is the document, beside the folder.
@@ -670,16 +670,16 @@ export class Folders implements KindHost {
 		inBackground(
 			(async () => {
 				for (const o of opened) {
-					removeStarting(hintsKey(o.entry.id, ''));
+					removeStarting(auiKey(o.entry.id, ''));
 					await this.ws.forget(o.entry.id);
 				}
 			})()
 		);
 	}
 
-	/** Writes the hints a folder's table shows with: what its kind makes it with, the reader's own kept over them. */
-	#hintsText = (kind: FolderKind, at: ShownFolder) =>
-		layered(kind.baseHints(at.mode), load(hintsKey(at.id, at.dir)));
+	/** Writes the options a folder's table shows with: what its kind makes it with, the reader's own kept over them. */
+	#auiText = (kind: FolderKind, at: ShownFolder) =>
+		layered(kind.baseOptions(at.mode), load(auiKey(at.id, at.dir)));
 
 	/** Lists the folder `dir` of `id` and those above it, the opened folder first, each one to show. */
 	#foldersTo = (id: string, dir: string) => {

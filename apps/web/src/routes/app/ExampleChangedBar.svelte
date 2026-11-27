@@ -3,7 +3,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Banner from './Banner.svelte';
 
-	/** Shows a strip above an example whose hints this browser changed: Reset puts its own back. */
+	/** Shows a strip above an example whose options this browser changed: Reset puts its own back. */
 	let { onreset }: { onreset: () => void } = $props();
 </script>
 

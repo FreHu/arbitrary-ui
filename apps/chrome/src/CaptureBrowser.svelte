@@ -287,7 +287,7 @@
 				<Preview
 					value={summary.value}
 					log={summary.log}
-					hints={summary.hints}
+					auiOptions={summary.auiOptions}
 					{format}
 					webMedia={settings.webMedia}
 					paging={settings.paging}

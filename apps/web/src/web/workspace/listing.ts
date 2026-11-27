@@ -2,9 +2,9 @@
 // one level at a time (details), or every file below it nested by folder (tree).
 import {
 	TILE_SIZES,
-	type Hints,
+	type AuiOptions,
 	type TileIcon
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -254,7 +254,7 @@ const TYPE_ICONS: Record<string, TileIcon> = {
  * Sets how the rows show: each path a link to its file or subfolder; in the tree, nested by its
  * folders, the folder column there to group by.
  */
-export function fileTableHints(mode: FolderMode): Hints {
+export function fileTableOptions(mode: FolderMode): AuiOptions {
 	const kinds = fileColumns();
 	return {
 		$: {
@@ -307,7 +307,7 @@ export function fileTableHints(mode: FolderMode): Hints {
 			kinds.map((c) => [
 				c.key,
 				{
-					...c.hint,
+					...c.fieldOptions,
 					label: c.label(),
 					hidden: true
 				}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
-	 * Shows the Hints tab: the hints editor and, when asked for, the reference for the hint under the
-	 * cursor, beside the hints where the pane is wide and under them where it isn't.
+	 * Shows the Hints tab: the options editor and, when asked for, the reference for the option under the
+	 * cursor, beside the options where the pane is wide and under them where it isn't.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -9,9 +9,9 @@
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import CodeEditor from '#web/editor/CodeEditor.svelte';
 	import type { PageHelp } from '#web/editor/codemirror.ts';
-	import { HINTS_URI } from '#web/editor/uris.ts';
+	import { AUI_URI } from '#web/editor/uris.ts';
 	import EditorPlaceholder from './EditorPlaceholder.svelte';
-	import HintReference from './HintReference.svelte';
+	import OptionReference from './OptionReference.svelte';
 
 	let {
 		text = $bindable(),
@@ -24,25 +24,25 @@
 		dragging = $bindable(false),
 		suggest
 	}: {
-		/** Holds the hints file's text. */
+		/** Holds the aui file's text. */
 		text: string;
 		/** Holds the editor, for the tab's Format button. */
 		editor?: CodeEditor;
 		dark: boolean;
 		look: string;
-		/** Shows the reference beside the hints. */
+		/** Shows the reference beside the options. */
 		reference: boolean;
 		format: FormatOptions;
 		theme: string;
 		dragging?: boolean;
-		/** Offers the data's keys and values as the hints are typed. */
+		/** Offers the data's keys and values as the options are typed. */
 		suggest?: PageHelp['suggest'];
 	} = $props();
 
 	const KEY = 'arbitrary-ui:reference-share';
-	/** Sets the share below which neither the hints nor the reference gets smaller, in %. */
+	/** Sets the share below which neither the options nor the reference gets smaller, in %. */
 	const MIN = 15;
-	/** Holds where the cursor rests in the hints, for the reference. */
+	/** Holds where the cursor rests in the options, for the reference. */
 	let cursor = $state<number>();
 	/** Holds the reference's share of the tab, in percent. */
 	let share = $state(
@@ -65,19 +65,19 @@
 <div
 	bind:this={split}
 	bind:clientWidth={width}
-	class="hints-split"
+	class="aui-split"
 	class:referenced={reference}
 	class:stacked
 	style:--reference="{share}%"
 >
-	<div class="hints-editor">
+	<div class="aui-editor">
 		<CodeEditor
 			bind:this={editor}
 			share="hints"
 			bind:value={text}
 			{dark}
 			{look}
-			uri={HINTS_URI}
+			uri={AUI_URI}
 			oncursor={(offset) => (cursor = offset)}
 			{suggest}
 		/>
@@ -104,7 +104,7 @@
 			label={t('app.resizeReference')}
 			title={t('app.resizeSplitTitle')}
 		/>
-		<HintReference
+		<OptionReference
 			{text}
 			offset={cursor}
 			{format}
@@ -116,7 +116,7 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.hints-split {
+		.aui-split {
 			display: grid;
 			grid-template-rows: 100%;
 			height: 100%;
@@ -128,7 +128,7 @@
 				grid-template-columns: minmax(0, 1fr);
 			}
 		}
-		.hints-editor {
+		.aui-editor {
 			position: relative;
 			min-width: 0;
 			min-height: 0;

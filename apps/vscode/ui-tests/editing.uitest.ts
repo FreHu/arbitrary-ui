@@ -1,5 +1,5 @@
-// Editing the data and its hints: what the reader sets in the preview's tables saved into the hints
-// file beside the data; the preview following saves, unsaved editors and the hints file's own
+// Editing the data and its options: what the reader sets in the preview's tables saved into the options
+// file beside the data; the preview following saves, unsaved editors and the aui file's own
 // checking.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ import {
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
-describe('editing the data and its hints', () => {
+describe('editing the data and its options', () => {
 	const vs = session('editing', {
 		files: {
 			'people.json': JSON.stringify([
@@ -35,7 +35,7 @@ describe('editing the data and its hints', () => {
 		}
 	});
 
-	test('a sort set in the preview is saved into the hints file, which then opens sorted', () =>
+	test('a sort set in the preview is saved into the aui file, which then opens sorted', () =>
 		vs.run('save-view', async ({ page, folder, step }) => {
 			await step('open people.json and its preview');
 			await openFile(page, 'people.json');
@@ -53,10 +53,10 @@ describe('editing the data and its hints', () => {
 			await step('Save to hints: people.hints.json is written');
 			await view.getByRole('button', { name: 'Save to hints' }).click();
 			await view.locator('.au-save-view').waitFor({ state: 'detached' });
-			const hints = JSON.parse(
+			const auiOptions = JSON.parse(
 				readFileSync(join(folder, 'people.hints.json'), 'utf8')
 			) as unknown;
-			assert.deepEqual(hints, { $: { sort: { by: 'age', dir: 'asc' } } });
+			assert.deepEqual(auiOptions, { $: { sort: { by: 'age', dir: 'asc' } } });
 
 			await step('the preview keeps it sorted, now from the hints');
 			assert.equal(

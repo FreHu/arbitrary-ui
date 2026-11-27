@@ -28,7 +28,7 @@ import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { Conversion } from '@arbitrary-ui/core/infer/convert';
-import type { ColorScale } from '@arbitrary-ui/core/infer/hints';
+import type { ColorScale } from '@arbitrary-ui/core/infer/aui';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { RawText } from '@arbitrary-ui/core/infer/table';
@@ -483,7 +483,7 @@ export function convertItems(o: {
 	];
 	if (o.current && !o.viaRate)
 		items.push({
-			label: t('menu.convertedByHint'),
+			label: t('menu.convertedByOptions'),
 			checked: true,
 			disabled: true,
 			onclick: () => {}
@@ -499,7 +499,7 @@ const uniqueness = new WeakMap<Row[], Map<ColumnKey, Uniqueness>>();
 /**
  * Tells whether the column's rows, up to SAMPLE_SIZE of them, each hold a value and no two the
  * same. `all` where that is every row: certain, so what would only count the rows can go. `first`
- * where there are more, unread: a hint, nothing hidden for it. It stops at the first empty or
+ * where there are more, unread: an option, nothing hidden for it. It stops at the first empty or
  * repeated value.
  */
 export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
@@ -524,11 +524,11 @@ export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
 }
 
 /**
- * Builds the footer total; one set by a hint stays listed, checked, so it can be seen and turned off.
+ * Builds the footer total; one set by an option stays listed, checked, so it can be seen and turned off.
  * Nothing where no total would say anything (a column of unique text: counting it gives the rows).
  */
 export function totalItems(o: {
-	/** Holds the current total; null: turned off from the menu, over a hint. */
+	/** Holds the current total; null: turned off from the menu, over an option. */
 	current: Aggregate | null | undefined;
 	allowed: Aggregate[];
 	label: (fn: Aggregate) => string;

@@ -14,9 +14,9 @@ import {
 	EVERY,
 	everyPattern,
 	type EverySegment,
-	type Hints,
+	type AuiOptions,
 	type Path
-} from './hints';
+} from './aui';
 import { readerKindOf } from './file-names';
 import { yamlDuplicates, type DuplicateKey } from './duplicates';
 import { yamlKeyName } from './yaml-keys';
@@ -155,11 +155,11 @@ const commentText = (c: string | null | undefined) =>
 /**
  * Reads the comments in a YAML file as descriptions of what they describe, the way a JSON Schema's
  * `description`s are: a comment above a key, or after its value on the same line, describes that
- * key; above a list item, that item. Keyed by path, as hints. A key inside list items describes
+ * key; above a list item, that item. Keyed by path, as options. A key inside list items describes
  * that field in every item (`$.orders[*].amount`), so a table's column heading shows it.
  */
-export function yamlComments(text: string): Hints {
-	const out: Hints = {};
+export function yamlComments(text: string): AuiOptions {
+	const out: AuiOptions = {};
 	const docs = parseAllDocuments(text);
 	if (!Array.isArray(docs)) return out;
 	const add = (

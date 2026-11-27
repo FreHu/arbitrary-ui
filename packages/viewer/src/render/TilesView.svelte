@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Shows objects as tiles in a grid, as a file manager shows icons: each a picture it holds, or the
-	// icon a column's `icons` hint gives its value, over its name. The name is the title field's
+	// icon a column's `icons` option gives its value, over its name. The name is the title field's
 	// value as a cell shows it, its link too; a right-click offers the host's actions on the row.
 	import type { Component } from 'svelte';
 	import IconArchive from '~icons/lucide/archive';
@@ -19,11 +19,15 @@
 	import IconImage from '~icons/lucide/image';
 	import IconMusic from '~icons/lucide/music';
 	import IconTable from '~icons/lucide/table';
-	import type { Hint, Path, TileIcon } from '@arbitrary-ui/core/infer/hints';
+	import type {
+		FieldOptions,
+		Path,
+		TileIcon
+	} from '@arbitrary-ui/core/infer/aui';
 	import { titleRank, type Row } from '@arbitrary-ui/core/infer/shape';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import ContextMenu from './ContextMenu.svelte';
-	import { countFormatter, hintAt, settings } from './context';
+	import { countFormatter, optionsAt, settings } from './context';
 	import { Paged } from './paged.svelte';
 	import Pager from './Pager.svelte';
 	import type { MenuItem } from './menu';
@@ -50,11 +54,11 @@
 	let {
 		items,
 		path,
-		hint
+		fieldOptions
 	}: {
 		items: Record<string, unknown>[];
 		path: Path;
-		hint: Hint | undefined;
+		fieldOptions: FieldOptions | undefined;
 	} = $props();
 
 	const s = settings();
@@ -78,23 +82,24 @@
 		lock: IconLock
 	};
 
-	/** Sets how big the tiles are, as the `tileSize` hint says; medium unset. */
-	const size = $derived(hint?.tileSize ?? 'medium');
+	/** Sets how big the tiles are, as the `tileSize` option says; medium unset. */
+	const size = $derived(fieldOptions?.tileSize ?? 'medium');
 
 	/** Lists every field the rows have, in the order they first appear. */
 	const keys = $derived([...new Set(items.flatMap((r) => Object.keys(r)))]);
-	/** Picks the field that names each tile: the `title` hint's, else the one that best reads as a name. */
+	/** Picks the field that names each tile: the `title` option's, else the one that best reads as a name. */
 	const titleKey = $derived.by(() => {
-		if (hint?.title && keys.includes(hint.title)) return hint.title;
+		if (fieldOptions?.title && keys.includes(fieldOptions.title))
+			return fieldOptions.title;
 		let best = keys.find((k) => typeof items[0]?.[k] === 'string');
 		let rank = 0;
 		for (const k of keys)
 			if (titleRank(k) > rank) [best, rank] = [k, titleRank(k)];
 		return best;
 	});
-	/** Holds each field's hints, as a table's column has them. */
-	const columnHints = $derived(
-		new Map(keys.map((k) => [k, hintAt(s, [...path, 0, k])]))
+	/** Holds each field's options, as a table's column has them. */
+	const columnOptions = $derived(
+		new Map(keys.map((k) => [k, optionsAt(s, [...path, 0, k])]))
 	);
 
 	/** Finds the picture a row holds: from the opened folder by its path, or in the data. */
@@ -110,29 +115,29 @@
 		return undefined;
 	}
 
-	/** Names the icon a column's `icons` hint gives one of the row's values; a file's, else. */
+	/** Names the icon a column's `icons` option gives one of the row's values; a file's, else. */
 	function iconOf(row: Record<string, unknown>) {
 		for (const k of keys) {
 			// The badge's icon marks the tile; it doesn't stand for it.
-			if (k === hint?.badge) continue;
-			const name = columnHints.get(k)?.icons?.[String(row[k])];
+			if (k === fieldOptions?.badge) continue;
+			const name = columnOptions.get(k)?.icons?.[String(row[k])];
 			if (name) return name;
 		}
 		return 'file' as const;
 	}
 
 	/**
-	 * Finds the badge a row's tile wears (the `badge` hint's field, where the row has a value there):
-	 * the icon that field's `icons` hint gives the value, and what its `values` hint calls it.
+	 * Finds the badge a row's tile wears (the `badge` option's field, where the row has a value there):
+	 * the icon that field's `icons` option gives the value, and what its `values` option calls it.
 	 */
 	function badgeOf(row: Record<string, unknown>) {
-		const k = hint?.badge;
+		const k = fieldOptions?.badge;
 		const raw = k === undefined ? undefined : row[k];
 		// A word or number marks it; anything else (a structure) is no badge.
 		if ((typeof raw !== 'string' && typeof raw !== 'number') || raw === '')
 			return undefined;
 		const v = String(raw);
-		const own = columnHints.get(k!);
+		const own = columnOptions.get(k!);
 		const name = own?.icons?.[v];
 		return {
 			Icon: name ? ICONS[name] : IconCircleAlert,
@@ -155,7 +160,7 @@
 	const count = countFormatter();
 	/** Holds the pages: a big list draws one page of tiles, as a table draws one page of rows. */
 	const paged = new Paged({
-		hint: () => hint,
+		fieldOptions: () => fieldOptions,
 		defaultSize: () => s.paging?.pageSize ?? 100,
 		count: () => items.length,
 		format: count
@@ -173,9 +178,9 @@
 	const actions = $derived(
 		items.map((row, i) => ({ row, i })).filter((t) => isAction(t.row))
 	);
-	/** Holds where the page controls go: where the `pager` hint says, else the reader's setting. `none` is a table's: tiles page anyway. */
+	/** Holds where the page controls go: where the `pager` option says, else the reader's setting. `none` is a table's: tiles page anyway. */
 	const pagerAt = $derived(
-		(hint?.pager === 'none' ? undefined : hint?.pager)
+		(fieldOptions?.pager === 'none' ? undefined : fieldOptions?.pager)
 			?? s.paging?.controls
 			?? 'both'
 	);
@@ -412,7 +417,7 @@
 						value={row[titleKey]}
 						parent={row}
 						path={[...path, i, titleKey]}
-						hint={columnHints.get(titleKey)}
+						fieldOptions={columnOptions.get(titleKey)}
 						clamp
 					/>
 				{/if}

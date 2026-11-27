@@ -4,7 +4,7 @@ import {
 	applyFilters,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
-import type { Hint } from '@arbitrary-ui/core/infer/hints';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import {
 	isComparedColumn,
 	type ColumnKey,
@@ -36,7 +36,7 @@ import { flaggedCount, notCompared, pivotDiffs } from './comparison';
 import type { RenderSettings } from './context';
 import { ColumnFilters } from './filters.svelte';
 import { TableSearch } from './table-search.svelte';
-import { hintedFilters, totalText } from './table-figures';
+import { filtersFromOptions, totalText } from './table-figures';
 import { Paged } from './paged.svelte';
 import { EXPAND_LEVELS } from './expand-levels';
 import { toggleIn, type Total } from './table-view';
@@ -83,19 +83,19 @@ function sortByTotals(
 		.map((x) => x.n);
 }
 
-/** Describes what a table hands its rows: its columns, its hints, and what a comparison or diff adds. */
+/** Describes what a table hands its rows: its columns, its options, and what a comparison or diff adds. */
 export interface RowViewHost {
 	columns: ColumnModel;
-	hint: () => Hint | undefined;
+	fieldOptions: () => FieldOptions | undefined;
 	pivot: () => PivotKind | false;
 	/** Pivot only: gives each row key's path segments, for showing keys as a tree. */
 	segments: () => Map<string, string[]> | undefined;
 	/**
 	 * Describes rows as a tree: the column that names each row in it, and each row's path segments. A
-	 * pivot's keys, or the column a `tree` hint names.
+	 * pivot's keys, or the column a `tree` option names.
 	 */
 	tree: () => TreeSource | undefined;
-	/** Pivot only: says what the comparison lets pass as the same (the `compare` hints). */
+	/** Pivot only: says what the comparison lets pass as the same (the `compare` options). */
 	compareRules: () => CompareRules | undefined;
 	/** Gives a diff's changed cells, by row: what each held before. */
 	previous: () => Map<RowKey, Record<string, unknown>> | undefined;
@@ -138,7 +138,7 @@ export class RowView {
 		clearTimeout(this.#pause);
 		this.#searchedFor = this.#typed;
 	}
-	/** Holds the reader's sort; unset follows the hints', `null` is none. */
+	/** Holds the reader's sort; unset follows the options', `null` is none. */
 	sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
 	readonly #paged: Paged;
 	get pageSize() {
@@ -176,7 +176,7 @@ export class RowView {
 		this.#host = host;
 		const cm = host.columns;
 		this.#paged = new Paged({
-			hint: host.hint,
+			fieldOptions: host.fieldOptions,
 			defaultSize: () => this.defaultPageSize(),
 			count: () => this.lines.length,
 			format: host.count
@@ -188,7 +188,7 @@ export class RowView {
 			kindOf: (c) => cm.kindOf(c),
 			format: () => host.settings.format,
 			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
-			hinted: () => this.#hintedFilters
+			fromOptions: () => this.#filtersFromOptions
 		});
 	}
 
@@ -279,18 +279,17 @@ export class RowView {
 			: t('table.differencesOnly', { n });
 	});
 
-	/** Holds the filters the column hints open the table with. */
-	readonly #hintedFilters: ReadonlyMap<ColumnKey, ColumnFilter> = $derived.by(
-		() => {
+	/** Holds the filters the column options open the table with. */
+	readonly #filtersFromOptions: ReadonlyMap<ColumnKey, ColumnFilter> =
+		$derived.by(() => {
 			const cm = this.#host.columns;
-			return hintedFilters(
+			return filtersFromOptions(
 				cm.available,
 				cm.rows,
-				(c) => cm.columnHints.get(c),
+				(c) => cm.columnOptions.get(c),
 				(c) => cm.kindOf(c)
 			);
-		}
-	);
+		});
 
 	readonly searched = $derived.by(() =>
 		this.#search.results(
@@ -373,7 +372,7 @@ export class RowView {
 				filtered,
 				shared,
 				format,
-				cm.columnHints.get(c)
+				cm.columnOptions.get(c)
 			);
 			if (fn === 'count' || fn === 'distinct')
 				return {
@@ -427,7 +426,7 @@ export class RowView {
 				rows,
 				shared,
 				this.#host.settings.format,
-				cm.columnHints.get(c)
+				cm.columnOptions.get(c)
 			);
 			return {
 				fn,
@@ -441,11 +440,14 @@ export class RowView {
 
 	// The component outlives its data (switching examples reuses it), so state naming a column
 	// the current data doesn't have is ignored rather than shown as an empty sort or detail row.
-	// `null`: the reader cleared the hinted sort.
+	// `null`: the reader cleared the sort the options set.
 	readonly activeSort = $derived.by(() => {
-		const hint = this.#host.hint();
-		const hinted = hint?.sort && { column: hint.sort.by, dir: hint.sort.dir };
-		const on = this.sort === undefined ? hinted : this.sort;
+		const fieldOptions = this.#host.fieldOptions();
+		const fromOptions = fieldOptions?.sort && {
+			column: fieldOptions.sort.by,
+			dir: fieldOptions.sort.dir
+		};
+		const on = this.sort === undefined ? fromOptions : this.sort;
 		return on && this.#host.columns.columns.includes(on.column)
 			? on
 			: undefined;
@@ -481,7 +483,7 @@ export class RowView {
 						dir,
 						this.mixedMoney(column) ? (r) => currencyOf(r.cells) : undefined,
 						this.#host.settings.format.locale,
-						this.#host.columns.columnHints.get(column)?.title
+						this.#host.columns.columnOptions.get(column)?.title
 					),
 				this.filtered
 			);
@@ -582,7 +584,9 @@ export class RowView {
 	);
 
 	/** Says the table has no pages (`pager: none`): every line in one, the table drawing those on screen. */
-	readonly unpaged = $derived.by(() => this.#host.hint()?.pager === 'none');
+	readonly unpaged = $derived.by(
+		() => this.#host.fieldOptions()?.pager === 'none'
+	);
 
 	get pageCount() {
 		return this.unpaged ? 1 : this.#paged.count;

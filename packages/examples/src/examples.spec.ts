@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { labelsFor } from '@arbitrary-ui/core/infer/hints';
-import { schemaHintsOf } from '@arbitrary-ui/core/infer/schema';
+import { labelsFor } from '@arbitrary-ui/core/infer/aui';
+import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
 import { exampleGroups, examples, loadExample } from './index';
 
@@ -22,9 +22,9 @@ describe('examples', () => {
 			orders: expect.any(Array),
 			invoices: { issued: '2026-10-01' }
 		});
-		const hints = (lang: string) =>
+		const auiOptions = (lang: string) =>
 			labelsFor({ own: loaded.ownLabels, folders: loaded.folderLabels }, lang);
-		const sk = hints('sk');
+		const sk = auiOptions('sk');
 		expect(sk['$.orders[].status']?.label).toBe('Stav objednávky');
 		expect(sk.status).toEqual(
 			expect.objectContaining({
@@ -32,8 +32,8 @@ describe('examples', () => {
 				values: expect.objectContaining({ paid: 'zaplatené' })
 			})
 		);
-		expect(hints('cs').amount?.label).toBe('Částka');
-		expect(hints('en-GB').orderNumber?.label).toBe('Order');
+		expect(auiOptions('cs').amount?.label).toBe('Částka');
+		expect(auiOptions('en-GB').orderNumber?.label).toBe('Order');
 	});
 
 	it('load the schema files their schema refers to, and only those', async () => {
@@ -41,16 +41,16 @@ describe('examples', () => {
 		for (const id of ['invoices-with-shared-schema']) {
 			const loaded = await loadExample(byId(id));
 			expect(Object.keys(loaded.schemaFiles)).toEqual(['common.schema.json']);
-			const hints = schemaHintsOf(loaded.schema, loaded.schemaFiles)!;
-			expect(hints['$[].st']?.values).toMatchObject({ P: 'Paid' });
-			expect(hints['$[].buy.addr.ctry']?.label).toBe('Country');
+			const auiOptions = schemaOptionsOf(loaded.schema, loaded.schemaFiles)!;
+			expect(auiOptions['$[].st']?.values).toMatchObject({ P: 'Paid' });
+			expect(auiOptions['$[].buy.addr.ctry']?.label).toBe('Country');
 		}
 		const api = await loadExample(byId('api-response-with-components'));
 		expect(Object.keys(api.schemaFiles)).toEqual(['shipping-api.schema.json']);
-		const hints = schemaHintsOf(api.schema, api.schemaFiles)!;
-		expect(hints['$.data[].trk']?.label).toBe('Tracking number');
-		expect(hints['$.data[].to.zip']?.label).toBe('Postcode');
-		expect(hints['$.page.total']?.label).toBe('Shipments in all');
+		const auiOptions = schemaOptionsOf(api.schema, api.schemaFiles)!;
+		expect(auiOptions['$.data[].trk']?.label).toBe('Tracking number');
+		expect(auiOptions['$.data[].to.zip']?.label).toBe('Postcode');
+		expect(auiOptions['$.page.total']?.label).toBe('Shipments in all');
 	});
 
 	it('list the XML ones under "XML", each read as XML by its name', async () => {
@@ -83,14 +83,14 @@ describe('examples', () => {
 			{
 				files: loaded.files!.map((f) => ({ name: f.name, data: f.text })),
 				text: loaded.text,
-				hints: loaded.hints
+				auiOptions: loaded.auiOptions
 			},
 			{
 				name: 'orders-api.json',
 				text: loaded.text,
 				value: parseResponse(loaded.text).value,
-				hints: parseHints(loaded.hints).hints,
-				hintsText: loaded.hints,
+				auiOptions: parseAui(loaded.auiOptions).auiOptions,
+				auiText: loaded.auiOptions,
 				css: '',
 				schema: '',
 				schemaFiles: {},
@@ -140,7 +140,7 @@ describe('examples', () => {
 		const loaded = await loadExample(ui);
 		const r = parseResponse(loaded.text);
 		expect(Object.keys(r.value as object)).toEqual(['en', 'cs', 'sk', 'uk']);
-		expect(loaded.hints).toContain('pivot');
+		expect(loaded.auiOptions).toContain('pivot');
 		expect(r.comments?.['$.en.app.saveTitle']?.description).toMatch(/Ctrl\+S/);
 	});
 });

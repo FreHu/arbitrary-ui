@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hintsOf, pointer, show, table } from './table-testing';
+import { auiOf, pointer, show, table } from './table-testing';
 
 const candle = (i: number, up: boolean) => {
 	const open = 65414 + i * 10;
@@ -45,7 +45,7 @@ describe('a candle table', () => {
 	it('hovered, shows the candle under the pointer: its prices and volume, its price column’s format', async () => {
 		await show(
 			[candle(0, true), candle(1, false), candle(2, true)],
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					close: { format: 'money', currency: 'EUR' }
 				})

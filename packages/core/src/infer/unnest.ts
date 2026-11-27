@@ -1,9 +1,9 @@
 // Turns nested lists into one table of their deepest objects, each row saying what it sits under: the
-// `unnest` hint, a table column's "Split into rows", and the diagram's "Open as table".
+// `unnest` option, a table column's "Split into rows", and the diagram's "Open as table".
 import { isDateText } from './date-text';
 import { isBranch } from './find';
 import { isPlainObject } from './guards';
-import { EACH, type Path } from './hints';
+import { EACH, type Path } from './aui';
 import { titleOf } from './shape';
 import { t } from '../i18n/language.svelte';
 
@@ -60,9 +60,9 @@ export interface Unnested {
 export interface UnnestNames {
 	/** Names the column of the list `value` itself is, when it has no key: the table's name, or "Top level". */
 	top: string;
-	/** Gives the field a `title` hint names for a list's items, by the list's place pattern from the top. */
+	/** Gives the field a `title` option names for a list's items, by the list's place pattern from the top. */
 	titleAt?: (list: Path) => string | undefined;
-	/** Holds where `value` sits in the document, so places and hints are the document's. */
+	/** Holds where `value` sits in the document, so places and options are the document's. */
 	at?: Path;
 }
 
@@ -71,7 +71,7 @@ export interface UnnestNames {
  * place it matches that holds an object, and the objects in each list it matches.
  *
  * Objects merged from many lists lose where they hung, so each row starts with a column per list
- * the pattern steps through, naming the parent it sits under there: the field a `title` hint
+ * the pattern steps through, naming the parent it sits under there: the field a `title` option
  * names, its title, its first short text that isn't a date (a commit's `sha`), a map's key, or its
  * position. A column is named by the list's key, and left out where every row has the same parent
  * or an object has a field of that name. Without such columns the rows are the document's own
@@ -144,7 +144,7 @@ export function objectsUnder(
 }
 
 /**
- * Builds the pattern an `unnest` hint's lists lead along from a table of objects: each of its rows,
+ * Builds the pattern an `unnest` option's lists lead along from a table of objects: each of its rows,
  * then each item of each list named in turn (`["departments", "projects"]`).
  */
 export const unnestPattern = (lists: readonly string[]): Path => [
@@ -203,8 +203,8 @@ function parentLabel(
 }
 
 /**
- * Splits a table of objects as an `unnest` hint names its lists: a row per object of the last, each
- * starting with what it sits under. `at` is where the table sits, `titleAt` the `title` hint there.
+ * Splits a table of objects as an `unnest` option names its lists: a row per object of the last, each
+ * starting with what it sits under. `at` is where the table sits, `titleAt` the `title` option there.
  */
 export const splitTable = (
 	value: unknown,

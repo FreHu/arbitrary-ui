@@ -6,7 +6,7 @@ import { inStore } from '#web/idb.ts';
 export interface EntryFields {
 	id?: string;
 	name?: string;
-	/** Holds, for a single file, its hints and CSS, once picked or saved beside it. */
+	/** Holds, for a single file, its options and CSS, once picked or saved beside it. */
 	hints?: FileSystemFileHandle;
 	css?: FileSystemFileHandle;
 	/** Holds, for a single file, its JSON Schema, picked with it. */

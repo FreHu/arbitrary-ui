@@ -30,7 +30,7 @@ import {
 	PAGINATED_RESPONSE,
 	ROWS_WITH_HEADER,
 	sales,
-	SALES_HINTS,
+	SALES_OPTIONS,
 	SCHEMA_REFS,
 	shareholderRegistryCsv,
 	SPREADSHEET_TRAPS,
@@ -42,7 +42,7 @@ import { json, type MarkdownBlock, markdownPage } from './markdown-page.ts';
 
 /**
  * Generates the welcome page: a markdown file that explains the app in its text and shows it
- * on the data in its code blocks, each drawn as a file of it would be. The hints file draws
+ * on the data in its code blocks, each drawn as a file of it would be. The aui file draws
  * the chart and formats its revenue.
  */
 export function welcome(): Example {
@@ -169,7 +169,7 @@ What a spreadsheet copies is CSV, and it reads the same. A few products, as one 
 		file: 'getting-started/welcome',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
-		hints: page.hints
+		auiOptions: page.auiOptions
 	};
 }
 
@@ -218,7 +218,7 @@ Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by
 		{
 			...salesCsv,
 			name: 'by-region',
-			hints: {
+			auiOptions: {
 				groupBy: 'region',
 				chart: 'bars',
 				measure: 'revenue',
@@ -233,7 +233,7 @@ The same sales grouped by their date. A date column groups by a stretch of time,
 		{
 			...salesCsv,
 			name: 'by-quarter',
-			hints: {
+			auiOptions: {
 				groupBy: 'date',
 				period: 'quarter',
 				chart: 'bars',
@@ -249,7 +249,7 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 		{
 			...flatsCsv,
 			name: 'flats',
-			hints: {
+			auiOptions: {
 				scatter: {
 					x: 'area',
 					y: 'price',
@@ -273,7 +273,7 @@ Eighty flats for sale in four cities. Does the price follow the floor area, and 
 		file: 'getting-started/charts',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
-		hints: page.hints,
+		auiOptions: page.auiOptions,
 		labels: {
 			area: { cs: 'Plocha (m²)', sk: 'Plocha (m²)', uk: 'Площа (м²)' }
 		}
@@ -491,7 +491,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 		{
 			...json(nested),
 			name: 'arranged',
-			hints: {
+			auiOptions: {
 				add: ['customer.name', 'customer.email', 'lineItems[].total:sum']
 			},
 			columns: {
@@ -512,7 +512,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 		file: 'getting-started/shaping-a-table',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
-		hints: page.hints
+		auiOptions: page.auiOptions
 	};
 }
 
@@ -628,7 +628,7 @@ Two rows that look the same. In the second, the login ends in a character of no 
 		file: 'getting-started/values-that-read-themselves',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
-		hints: page.hints,
+		auiOptions: page.auiOptions,
 		labels: {
 			Holder: { cs: 'Akcionář', sk: 'Akcionár', uk: 'Акціонер' },
 			Notes: { cs: 'Poznámky', sk: 'Poznámky', uk: 'Примітки' },
@@ -648,7 +648,7 @@ Two rows that look the same. In the second, the login ends in a character of no 
 
 /**
  * Generates the page of charts the Charts page leaves out: stacked bars, a pie, a treemap, lines over
- * time, spreads, quadrants, candlesticks and a heatmap, each a block with the hints that draw it.
+ * time, spreads, quadrants, candlesticks and a heatmap, each a block with the options that draw it.
  */
 export function moreChartsTutorial(): Example {
 	const sold = sales(120);
@@ -663,28 +663,28 @@ The **Charts** page shows how a chart comes from a table: group it, pick what to
 Sales by product, each bar split by the channel that sold it.`,
 		{
 			...json(sold, 'stacked'),
-			hints: {
+			auiOptions: {
 				groupBy: 'product',
 				chart: 'bars',
 				measure: 'revenue',
 				split: 'channel'
 			},
-			columns: SALES_HINTS
+			columns: SALES_OPTIONS
 		},
 		`## A pie
 
 Each channel's share of the revenue. Past a handful of slices the smallest join one slice, Other; a treemap shows every one.`,
 		{
 			...json(sold, 'pie'),
-			hints: { groupBy: 'channel', chart: 'pie', measure: 'revenue' },
-			columns: SALES_HINTS
+			auiOptions: { groupBy: 'channel', chart: 'pie', measure: 'revenue' },
+			columns: SALES_OPTIONS
 		},
 		`## A treemap
 
 A month's cloud bill by service. Two dozen services, a few costing most of it, every one shown as a rectangle as large as its cost.`,
 		{
 			...json(cloudBill(), 'treemap'),
-			hints: { groupBy: 'service', chart: 'treemap', measure: 'cost' },
+			auiOptions: { groupBy: 'service', chart: 'treemap', measure: 'cost' },
 			columns: {
 				cost: { ...money('USD'), aggregate: 'sum' },
 				sku: { label: 'SKU' }
@@ -695,7 +695,7 @@ A month's cloud bill by service. Two dozen services, a few costing most of it, e
 Daily visitors over months, a line per channel, where columns would be too thin to read.`,
 		{
 			...json(dailyTraffic(), 'lines'),
-			hints: {
+			auiOptions: {
 				groupBy: 'date',
 				chart: 'line',
 				measure: 'visitors',
@@ -711,7 +711,7 @@ Daily visitors over months, a line per channel, where columns would be too thin 
 Delivery times per carrier: a box for the middle half, a line at the median, whiskers to the rest, the outliers as dots. Ranked by median, the fastest first.`,
 		{
 			...json(deliveries(200), 'spread'),
-			hints: { groupBy: 'carrier', chart: 'spread', measure: 'hours' },
+			auiOptions: { groupBy: 'carrier', chart: 'spread', measure: 'hours' },
 			columns: {
 				hours: { label: 'Delivery time (h)', aggregate: 'avg' }
 			}
@@ -721,7 +721,7 @@ Delivery times per carrier: a box for the middle half, a line at the median, whi
 Feature ideas scored on how useful and how cool each is: which to build now, which are chores, which are toys, which to drop.`,
 		{
 			...json(featureIdeas(), 'quadrants'),
-			hints: {
+			auiOptions: {
 				title: 'feature',
 				scatter: {
 					x: 'useful',
@@ -753,7 +753,7 @@ A stock's trading days: each day's first, highest, lowest and last price as one 
 		file: 'getting-started/more-charts',
 		raw: { ext: 'md', text: page.text },
 		blocks: page.blocks,
-		hints: page.hints,
+		auiOptions: page.auiOptions,
 		labels: {
 			hours: {
 				cs: 'Doba doručení (h)',

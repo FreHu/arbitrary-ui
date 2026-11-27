@@ -2,7 +2,7 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { parseHints, type Path } from '@arbitrary-ui/core/infer/hints';
+import { parseAui, type Path } from '@arbitrary-ui/core/infer/aui';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import './render/layout.css';
@@ -15,7 +15,7 @@ const CSV = 'sku,price\nA-1,10\nB-2,20\nC-3,30\n';
 
 const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 	text,
-	hints: {},
+	auiOptions: {},
 	format: { locale: 'en-US', timeZone: 'UTC' },
 	theme: '',
 	css: '',
@@ -583,7 +583,9 @@ describe('a viewer', () => {
 			}
 		]);
 		await render(Viewer, {
-			doc: doc(combined.text, { hints: parseHints(combined.hints!).hints }),
+			doc: doc(combined.text, {
+				auiOptions: parseAui(combined.auiOptions!).auiOptions
+			}),
 			host: {}
 		});
 		// A group line for `app`, its two keys, and the note under the one that has one.
@@ -627,7 +629,9 @@ describe('a viewer', () => {
 		});
 		const combined = combineFiles([file('en'), file('cs')]);
 		await render(Viewer, {
-			doc: doc(combined.text, { hints: parseHints(combined.hints!).hints }),
+			doc: doc(combined.text, {
+				auiOptions: parseAui(combined.auiOptions!).auiOptions
+			}),
 			host: {}
 		});
 		// Nothing differs, so both sections start closed.
@@ -667,7 +671,9 @@ describe('a viewer', () => {
 			});
 			const combined = combineFiles(['en', 'cs', 'sk', 'uk'].map(file));
 			await render(Viewer, {
-				doc: doc(combined.text, { hints: parseHints(combined.hints!).hints }),
+				doc: doc(combined.text, {
+					auiOptions: parseAui(combined.auiOptions!).auiOptions
+				}),
 				host: {}
 			});
 			await expect.poll(rows).toBe(1);
@@ -746,7 +752,9 @@ describe('a viewer', () => {
 			}))
 		];
 		await render(Viewer, {
-			doc: doc(JSON.stringify(issues), { hints: { body: { detail: true } } }),
+			doc: doc(JSON.stringify(issues), {
+				auiOptions: { body: { detail: true } }
+			}),
 			host: {}
 		});
 		// Six rows, and the detail line of the one with a body.
@@ -830,7 +838,7 @@ orders:
 		expect(heading('Price').innerText.trim()).toBe('PRICE');
 	});
 
-	it('asks before writing a table change into the hints; Always save writes it and says so for every file', async () => {
+	it('asks before writing a table change into the options; Always save writes it and says so for every file', async () => {
 		const saveView = vi.fn();
 		await render(Viewer, { doc: doc(CSV, { saveView }) });
 		await expect.poll(rows).toBe(3);
@@ -841,7 +849,7 @@ orders:
 		expect(saveView.mock.calls[0][1]).toBe(true);
 	});
 
-	it('writes a table change into the hints without asking once the reader chose so', async () => {
+	it('writes a table change into the options without asking once the reader chose so', async () => {
 		const saveView = vi.fn();
 		await render(Viewer, { doc: doc(CSV, { saveView, savesView: true }) });
 		await expect.poll(rows).toBe(3);

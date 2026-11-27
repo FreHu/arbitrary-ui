@@ -1,22 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { readText } from '../source';
 import Preview from './Preview.svelte';
 import { bodyRows, fromMore, renderView, rightClick } from './table-testing';
 import './layout.css';
 
-/** Reads `text` as a host reads it (`name` says markdown) and shows it with its text; the edits Save to hints would write. */
-async function showText(text: string, hints: Hints = {}, name?: string) {
-	let edits: HintEdit[] = [];
+/** Reads `text` as a host reads it (`name` says markdown) and shows it with its text; the edits Save to options would write. */
+async function showText(
+	text: string,
+	auiOptions: AuiOptions = {},
+	name?: string
+) {
+	let edits: AuiEdit[] = [];
 	const r = readText(text, name);
 	await renderView(Preview, {
 		value: r.value,
 		text: r.text,
-		hints,
+		auiOptions,
 		format: { locale: 'en-US', timeZone: 'UTC' },
-		onviewedits: (e: HintEdit[]) => (edits = e)
+		onviewedits: (e: AuiEdit[]) => (edits = e)
 	});
 	return () => edits;
 }
@@ -33,7 +37,7 @@ const orders = `{
 }`;
 
 describe('a table shown as code', () => {
-	it('the menu switches it to the file’s text and back, each written as a hint', async () => {
+	it('the menu switches it to the file’s text and back, each written as an option', async () => {
 		const edits = await showText(orders);
 		await expect.poll(() => bodyRows().length).toBe(2);
 		rightClick(bodyRows()[0].querySelector('td')!);
@@ -126,7 +130,7 @@ describe('a table shown as code', () => {
 		await expect.poll(() => document.querySelector('.au-maximized')).toBeNull();
 	});
 
-	it('a markdown table hinted as code shows its pipes; back to a table takes the hint off', async () => {
+	it('a markdown table the options show as code shows its pipes; back to a table takes the option off', async () => {
 		const md = '# Prices\n\n| Item | Price |\n|:--|--:|\n| Tea | 3.50 |\n';
 		const edits = await showText(
 			md,

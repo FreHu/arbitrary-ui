@@ -13,7 +13,7 @@ withPlugin({
 	values: [
 		{
 			kind: 'counter',
-			hinted: (v): Formatted => ({ kind: 'counter', text: String(v) })
+			fromOptions: (v): Formatted => ({ kind: 'counter', text: String(v) })
 		}
 	],
 	components: { counter: CounterTesting }
@@ -33,7 +33,7 @@ const rows = Array.from({ length: PAGE * 2 }, (_, i) => ({
 	clicks: i,
 	order: { sku: `S-${i}`, qty: i + 1 }
 }));
-const hints = {
+const auiOptions = {
 	$: { pageSize: PAGE },
 	note: { width: 600 },
 	clicks: { format: 'counter' }
@@ -47,7 +47,7 @@ const noteOf = (row: Element) =>
 
 describe('turning a page', () => {
 	it('a note shown whole on one page starts cut short on the next', async () => {
-		await show(rows, hints);
+		await show(rows, auiOptions);
 		await userEvent.click(noteOf(firstRow()));
 		expect(noteOf(firstRow()).getAttribute('aria-expanded')).toBe('true');
 		await nextPage();
@@ -56,7 +56,7 @@ describe('turning a page', () => {
 	});
 
 	it('a note that fits its two lines offers nothing to open, after one that ran over', async () => {
-		await show(rows, hints);
+		await show(rows, auiOptions);
 		await expect
 			.poll(() => noteOf(firstRow()).getAttribute('aria-disabled'))
 			.toBe('false');
@@ -68,7 +68,7 @@ describe('turning a page', () => {
 	});
 
 	it('a plugin’s view starts afresh for the next page’s row', async () => {
-		await show(rows, hints);
+		await show(rows, auiOptions);
 		const counter = () =>
 			firstRow().querySelector<HTMLButtonElement>('.counter-testing')!;
 		await userEvent.click(counter());
@@ -78,7 +78,7 @@ describe('turning a page', () => {
 	});
 
 	it('an opened row stays with its row', async () => {
-		await show(rows, hints);
+		await show(rows, auiOptions);
 		const open = () =>
 			firstRow().querySelector<HTMLButtonElement>(
 				'td[data-key="order"] button.au-expand'
@@ -100,14 +100,17 @@ describe('scrolling sideways', () => {
 	 * another column then keeps its kind of view, and only its value changes.
 	 */
 	const COLUMNS = 40;
-	function showWide(value: (r: number, c: number) => unknown, hint: object) {
+	function showWide(
+		value: (r: number, c: number) => unknown,
+		fieldOptions: object
+	) {
 		const columns = Array.from({ length: COLUMNS }, (_, c) => `c${c}`);
 		return show(
 			Array.from({ length: 3 }, (_, r) =>
 				Object.fromEntries(columns.map((k, c) => [k, value(r, c)]))
 			),
 			Object.fromEntries([
-				...columns.map((k) => [k, hint]),
+				...columns.map((k) => [k, fieldOptions]),
 				['$', { pageSize: 3 }]
 			])
 		);

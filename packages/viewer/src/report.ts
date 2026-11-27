@@ -1,15 +1,15 @@
-// Reports what the page counts, as data: each table's rows, the rows its hinted filters keep, the totals
-// its hints ask for and its groups with the chart's measure. Computed by the same steps a table
+// Reports what the page counts, as data: each table's rows, the rows the filters its options set keep, the totals
+// its options ask for and its groups with the chart's measure. Computed by the same steps a table
 // takes (see ColumnModel, RowView, GroupedTable) through the same functions (table-columns.ts,
 // table-figures.ts), so an agent that quotes these numbers quotes what the page shows.
 // report.svelte.spec.ts holds the two together.
 import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 import {
 	EACH,
-	type Hint,
-	type Hints,
+	type FieldOptions,
+	type AuiOptions,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { isDurationPath } from '@arbitrary-ui/core/infer/project';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -19,7 +19,7 @@ import {
 	readAsShown,
 	shownTable,
 	topPlace,
-	type HintAt,
+	type OptionsAt,
 	type TablePlace
 } from '@arbitrary-ui/core/infer/shown-table';
 import {
@@ -34,7 +34,7 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import {
-	columnHint,
+	optionsForColumn,
 	isDateColumn,
 	kindFromFirst,
 	mixedChipColumns,
@@ -44,7 +44,7 @@ import {
 	aggregatedColumns,
 	groupBucket,
 	groupedRows,
-	hintedFilters,
+	filtersFromOptions,
 	totalText
 } from './render/table-figures';
 import { everyRowPattern } from './render/view-edits';
@@ -75,15 +75,15 @@ export interface ReportTable {
 	/** Says where the table sits: `$` for the document, `$.orders` for a list inside it. */
 	path: string;
 	rows: number;
-	/** Counts the rows the hinted filters keep; what the totals and groups count. */
+	/** Counts the rows the filters the options set keep; what the totals and groups count. */
 	shown: number;
-	/** Lists the columns the hints filter, and how (as the hints write it). */
+	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
 	totals: ReportTotal[];
 	groups?: {
 		by: string;
 		label: string;
-		/** Names the period a date column groups by: the one hinted, or the one the page picks from the dates' span. */
+		/** Names the period a date column groups by: the one the options set, or the one the page picks from the dates' span. */
 		period?: string;
 		chart?: string;
 		/** Says what each group's `measure` is: `count`, or the column summed. */
@@ -95,22 +95,22 @@ export interface ReportTable {
 /**
  * Lists every table the page shows at the top of the document's nesting (a table inside a table's rows
  * is the reader's to open, one row at a time, and is not reported), with what it counts.
- * `value` is the document as read; `hints` and `schemaHints` as the page has them; `at`, where
- * `value` sits in the document it was selected from (`--select`), so hints by path still apply.
+ * `value` is the document as read; `options` and `schemaOptions` as the page has them; `at`, where
+ * `value` sits in the document it was selected from (`--select`), so options by path still apply.
  */
 export function reportOf(
 	value: unknown,
-	hints: Hints,
+	auiOptions: AuiOptions,
 	format: FormatOptions,
-	schemaHints?: Hints,
+	schemaOptions?: AuiOptions,
 	at: Path = []
 ): ReportTable[] {
-	const { doc, hintAt } = readAsShown(value, hints, schemaHints);
+	const { doc, optionsAt } = readAsShown(value, auiOptions, schemaOptions);
 	const out: ReportTable[] = [];
 	const walk = (v: unknown, place: TablePlace) => {
 		if (!mayHoldTables(v, place)) return;
 		const { key, parent, path } = place;
-		const table = tableReport(v, key, parent, path, hintAt, format);
+		const table = tableReport(v, key, parent, path, optionsAt, format);
 		if (table) return void out.push(table);
 		for (const [, x, inner] of innerPlaces(v, place)) walk(x, inner);
 	};
@@ -123,14 +123,14 @@ function tableReport(
 	key: string | undefined,
 	parent: unknown,
 	path: Path,
-	hintAt: HintAt,
+	optionsAt: OptionsAt,
 	format: FormatOptions
 ): ReportTable | undefined {
-	const drawn = shownTable(value, key, parent, path, hintAt);
+	const drawn = shownTable(value, key, parent, path, optionsAt);
 	if (!drawn) return undefined;
-	const { shape, hint, ordered, conversions, rows, columns } = drawn;
-	const resolve = (c: ColumnKey) => hintAt([...path, EACH, c]);
-	const base = new Map<string, Hint | undefined>(
+	const { shape, fieldOptions, ordered, conversions, rows, columns } = drawn;
+	const resolve = (c: ColumnKey) => optionsAt([...path, EACH, c]);
+	const base = new Map<string, FieldOptions | undefined>(
 		ordered.map((c) => {
 			const h = resolve(c);
 			return [
@@ -154,10 +154,10 @@ function tableReport(
 		(c) => base.get(c),
 		format
 	);
-	const hintOf = new Map(
+	const optionsOf = new Map(
 		columns.map((c) => [
 			c as string,
-			columnHint(c, {
+			optionsForColumn(c, {
 				pivot: false,
 				format,
 				base: (x) => base.get(x),
@@ -169,19 +169,19 @@ function tableReport(
 			})
 		])
 	);
-	const labelOf = (c: string) => keyLabel(c, format, hintOf.get(c)?.label);
+	const labelOf = (c: string) => keyLabel(c, format, optionsOf.get(c)?.label);
 
-	const filters = hintedFilters(
+	const filters = filtersFromOptions(
 		columns,
 		rows,
-		(c) => hintOf.get(c),
-		(c) => kindFromFirst(rows, c, format, hintOf.get(c))
+		(c) => optionsOf.get(c),
+		(c) => kindFromFirst(rows, c, format, optionsOf.get(c))
 	);
 	const shown = applyFilters(rows, filters, format.timeZone);
 
 	// A total moves to the converted column: on the mixed source it means nothing.
 	const aggs = aggregatedColumns(columns, (c) =>
-		drawn.converted.has(c) ? undefined : hintOf.get(c)?.aggregate
+		drawn.converted.has(c) ? undefined : optionsOf.get(c)?.aggregate
 	);
 	const totalsOver = (of: Row[]) => {
 		const shared = commonFields(of);
@@ -195,7 +195,7 @@ function tableReport(
 				of,
 				shared,
 				format,
-				hintOf.get(c)
+				optionsOf.get(c)
 			);
 			return [
 				{
@@ -216,14 +216,14 @@ function tableReport(
 		shown: shown.length,
 		filters: [...filters.keys()].map((c) => ({
 			column: c,
-			filter: hintOf.get(c)?.filter
+			filter: optionsOf.get(c)?.filter
 		})),
 		totals: totalsOver(shown)
 	};
-	const group = hint?.groupBy;
+	const group = fieldOptions?.groupBy;
 	if (group && columns.includes(group))
-		table.groups = groupsOf(group, hint, shown, aggs, {
-			hintOf: (c) => hintOf.get(c),
+		table.groups = groupsOf(group, fieldOptions, shown, aggs, {
+			optionsOf: (c) => optionsOf.get(c),
 			labelOf,
 			totalsOver,
 			format
@@ -234,11 +234,11 @@ function tableReport(
 /** Builds the groups as GroupedTable makes them, with what its chart draws for each. */
 function groupsOf(
 	group: ColumnKey,
-	hint: Hint,
+	fieldOptions: FieldOptions,
 	shown: Row[],
 	aggs: [ColumnKey, Aggregate][],
 	o: {
-		hintOf: (c: string) => Hint | undefined;
+		optionsOf: (c: string) => FieldOptions | undefined;
 		labelOf: (c: string) => string;
 		totalsOver: (of: Row[]) => ReportTotal[];
 		format: FormatOptions;
@@ -248,17 +248,17 @@ function groupsOf(
 	const bucket = groupBucket(
 		shown,
 		group,
-		hint.period,
-		isDateColumn(shown, group, format, o.hintOf(group))
+		fieldOptions.period,
+		isDateColumn(shown, group, format, o.optionsOf(group))
 	);
 	const g = groupedRows(shown, group, aggs, bucket, format);
-	const measure = hint.measure ?? GROUP_COUNT;
+	const measure = fieldOptions.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
 	return {
 		by: group,
 		label: o.labelOf(group),
 		...(bucket && { period: bucket }),
-		...(hint.chart && { chart: hint.chart }),
+		...(fieldOptions.chart && { chart: fieldOptions.chart }),
 		measure: byCount ? 'count' : measure,
 		list: g.rows.map((r) => {
 			const members = (r.cells[GROUP_ROWS] as Record<string, unknown>[]).map(
@@ -269,7 +269,7 @@ function groupsOf(
 			const periodLabel = typeof v === 'string' ? v : '';
 			const label = bucket
 				? periodLabel
-				: formatValue(group, v, r.cells, format, o.hintOf(group)).text;
+				: formatValue(group, v, r.cells, format, o.optionsOf(group)).text;
 			const count = r.cells[GROUP_COUNT] as number;
 			const sum = byCount ? count : aggregate(members, measure, 'sum');
 			return {
@@ -284,7 +284,7 @@ function groupsOf(
 								sum,
 								commonFields(members),
 								format,
-								o.hintOf(measure)
+								o.optionsOf(measure)
 							).text
 				},
 				totals: o.totalsOver(members)

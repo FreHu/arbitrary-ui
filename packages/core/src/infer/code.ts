@@ -172,7 +172,7 @@ export const CODE_NAMES: Record<CodeLang, string> = {
 const isCodeLang = (s: string): s is CodeLang => Object.hasOwn(CODE_NAMES, s);
 
 /**
- * Shows code in a language its file or hints name (`ts`, `css`) as a block labeled by it ("TS · 2 KB"),
+ * Shows code in a language its file or options name (`ts`, `css`) as a block labeled by it ("TS · 2 KB"),
  * colored where the language is one it knows, as written otherwise. Never guessed past.
  */
 export function codeAs(

@@ -1,17 +1,17 @@
-// Works out what the files beside the data make of it, as the web app reads them: the hints, with the labels
+// Works out what the files beside the data make of it, as the web app reads them: the options, with the labels
 // in the reader's language laid over them, and what the data's JSON Schema says beneath. What
 // they say wrong comes with them, by file, for every host to show.
 import {
 	labelsFor,
 	parseAllLanguages,
-	parseHints,
+	parseAui,
 	parseLabels,
 	withLabels,
-	type Hints
-} from '../infer/hints';
+	type AuiOptions
+} from '../infer/aui';
 import { messageOf } from '../infer/guards';
 import { parseJson } from '../infer/json';
-import { schemaHintsOf } from '../infer/schema';
+import { schemaOptionsOf } from '../infer/schema';
 import { sidecarNames } from './sidecar';
 
 /** Describes a file beside the data that says something wrong, or was left out for it. */
@@ -22,9 +22,9 @@ export interface FileProblem {
 	error: string;
 }
 
-export function sidecarHints(beside: {
-	/** Holds the hints file's text, or hints already parsed (the web app keeps the last that parsed). */
-	hints?: string | Hints;
+export function sidecarOptions(beside: {
+	/** Holds the aui file's text, or options already parsed (the web app keeps the last that parsed). */
+	auiOptions?: string | AuiOptions;
 	/** Holds one language's labels files, by language. */
 	labels: Record<string, string>;
 	/** Holds the data's own labels file in every language. */
@@ -37,11 +37,19 @@ export function sidecarHints(beside: {
 	language: string;
 	/** Holds the data file's name, for naming what's beside it; and the folders' labels files' paths. */
 	names?: { data: string; folderLabels?: string[]; schema?: string };
-}): { hints: Hints; schemaHints?: Hints; problems: FileProblem[] } {
+}): {
+	auiOptions: AuiOptions;
+	schemaOptions?: AuiOptions;
+	problems: FileProblem[];
+} {
 	const parsed =
-		typeof beside.hints === 'string' ? parseHints(beside.hints) : undefined;
-	const hints =
-		typeof beside.hints === 'string' ? parsed!.hints : (beside.hints ?? {});
+		typeof beside.auiOptions === 'string'
+			? parseAui(beside.auiOptions)
+			: undefined;
+	const auiOptions =
+		typeof beside.auiOptions === 'string'
+			? parsed!.auiOptions
+			: (beside.auiOptions ?? {});
 	const labels = labelsFor(
 		{
 			byLanguage: beside.labels,
@@ -51,22 +59,22 @@ export function sidecarHints(beside: {
 		beside.language
 	);
 	return {
-		hints: withLabels(hints, labels),
-		schemaHints: schemaHintsOf(beside.schema, beside.schemaFiles),
+		auiOptions: withLabels(auiOptions, labels),
+		schemaOptions: schemaOptionsOf(beside.schema, beside.schemaFiles),
 		problems: problemsOf(beside, parsed?.errors ?? [])
 	};
 }
 
 function problemsOf(
-	beside: Parameters<typeof sidecarHints>[0],
-	hintsErrors: string[]
+	beside: Parameters<typeof sidecarOptions>[0],
+	auiErrors: string[]
 ): FileProblem[] {
 	const names = sidecarNames(beside.names?.data ?? 'data.json');
 	const out: FileProblem[] = [];
 	const add = (name: string, errors: string[]) => {
 		for (const error of errors) out.push({ name, error });
 	};
-	add(names.hints, hintsErrors);
+	add(names.hints, auiErrors);
 	for (const [lang, text] of Object.entries(beside.labels))
 		add(names.labels(lang), parseLabels(text).errors);
 	if (beside.ownLabels !== undefined)

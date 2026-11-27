@@ -3,34 +3,34 @@ import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from './clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
-import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/hints';
+import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/aui';
 import { render } from 'vitest-browser-svelte';
 import legacy from '@arbitrary-ui/examples/tables/orders-with-schema.json';
 import legacySchema from '@arbitrary-ui/examples/tables/orders-with-schema.schema.json?raw';
-import { schemaHints } from '@arbitrary-ui/core/infer/schema';
+import { schemaOptions } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import shopCsv from '@arbitrary-ui/examples/tables/csv-export.csv?raw';
 import Preview from './Preview.svelte';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import addedText from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.json?raw';
-import addedHints from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.hints.json?raw';
+import addedOptions from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.hints.json?raw';
 import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
 import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
 import translations from '@arbitrary-ui/examples/comparisons/translations.json';
 import environments from '@arbitrary-ui/examples/comparisons/environment-config.json';
 import rated from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.json';
-import ratedHints from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.hints.json?raw';
+import ratedOptions from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.hints.json?raw';
 import large from '@arbitrary-ui/examples/tables/large-table.json';
 import customers from '@arbitrary-ui/examples/blocks/values-that-read-themselves/empty.json';
 import pinnedUnits from '@arbitrary-ui/examples/tables/pinned-columns.json';
-import pinnedHints from '@arbitrary-ui/examples/tables/pinned-columns.hints.json?raw';
+import pinnedOptions from '@arbitrary-ui/examples/tables/pinned-columns.hints.json?raw';
 import {
 	fromMore,
 	bodyRows,
 	closeMenu,
 	dragSideways,
 	heading,
-	hintsOf,
+	auiOf,
 	openHeadingMenu as openMenu,
 	renderOnce,
 	rightClick,
@@ -193,7 +193,7 @@ const cells = (key: string) =>
 
 describe('paging', () => {
 	it('the next page starts at its top, clicked from the bottom of the last', async () => {
-		await show(large, hintsOf('{ "$": { "pageSize": 100 } }'));
+		await show(large, auiOf('{ "$": { "pageSize": 100 } }'));
 		const box = document.querySelector<HTMLElement>('.au-table-box')!;
 		const first = () => bodyRows()[0].querySelector('td')?.textContent;
 		box.scrollTop = box.scrollHeight;
@@ -214,7 +214,7 @@ describe('hovering', () => {
 				{ name: 'a', n: 1 },
 				{ name: 'b', n: 5 }
 			],
-			hintsOf('{ "n": { "scale": "shade" } }')
+			auiOf('{ "n": { "scale": "shade" } }')
 		);
 		const cell = bodyRows()[1].querySelector<HTMLElement>('td[data-key="n"]')!;
 		const before = getComputedStyle(cell).backgroundImage;
@@ -239,10 +239,10 @@ describe('sorting', () => {
 		expect(states).toEqual(['ascending', 'descending', null]);
 	});
 
-	it('opens sorted and filtered as the hints say; the reader can turn either off', async () => {
+	it('opens sorted and filtered as the options say; the reader can turn either off', async () => {
 		await show(
 			orders,
-			hintsOf(
+			auiOf(
 				'{ "$": { "sort": { "by": "items", "dir": "desc" } }, "city": { "filter": { "except": ["Vienna"] } } }'
 			)
 		);
@@ -252,7 +252,7 @@ describe('sorting', () => {
 		expect(cells('city')).toHaveLength(5);
 		expect(cells('city')).not.toContain('Vienna');
 
-		// Descending is the cycle's last step: one click turns the hinted sort off, and it stays off.
+		// Descending is the cycle's last step: one click turns the sort the options set off, and it stays off.
 		await userEvent.click(heading('Items').querySelector('button')!);
 		expect(heading('Items').getAttribute('aria-sort')).toBe(null);
 		expect(cells('items').map(Number)).not.toEqual(items);
@@ -774,7 +774,7 @@ describe('filters', () => {
 			.toBeVisible();
 	});
 
-	it('a number column offers empty only, and a hint opens the table with it', async () => {
+	it('a number column offers empty only, and an option opens the table with it', async () => {
 		const rows = Array.from({ length: 30 }, (_, i) => ({
 			id: i,
 			amount: i % 3 ? i * 10 : null
@@ -790,7 +790,7 @@ describe('filters', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => bodyRows().length).toBe(10);
 		document.body.replaceChildren();
-		await show(rows, hintsOf('{ "amount": { "filter": "notEmpty" } }'));
+		await show(rows, auiOf('{ "amount": { "filter": "notEmpty" } }'));
 		await expect.poll(() => bodyRows().length).toBe(20);
 	});
 });
@@ -1068,7 +1068,7 @@ describe('search', () => {
 	it('an emptied table offers to clear what emptied it', async () => {
 		await show(
 			orders,
-			hintsOf('{ "city": { "filter": { "except": ["Vienna"] } } }')
+			auiOf('{ "city": { "filter": { "except": ["Vienna"] } } }')
 		);
 		const before = bodyRows().length;
 		await page.getByRole('button', { name: t('table.searchItems') }).click();
@@ -1116,7 +1116,7 @@ describe('cells', () => {
 });
 
 describe('pinned columns', () => {
-	renderOnce(() => show(pinnedUnits, hintsOf(pinnedHints)));
+	renderOnce(() => show(pinnedUnits, auiOf(pinnedOptions)));
 
 	// The menu whole, so a change to any entry, tick or order shows in the snapshot's diff.
 	it('a pinned column’s menu offers Unpin', async () => {
@@ -1179,8 +1179,8 @@ describe('resizing columns', () => {
 		await new Promise(requestAnimationFrame);
 	}
 
-	it('a column opens as wide as its width hint says', async () => {
-		await show(orders, hintsOf('{ "customer": { "width": 300 } }'));
+	it('a column opens as wide as its width option says', async () => {
+		await show(orders, auiOf('{ "customer": { "width": 300 } }'));
 		expect(width('customer')).toBe(300);
 	});
 
@@ -1201,7 +1201,7 @@ describe('resizing columns', () => {
 		await expect.poll(() => width('customer')).toBe(before);
 	});
 	it('a column pinned right widens as its grip, on its left side, is dragged left', async () => {
-		await show(pinnedUnits, hintsOf(pinnedHints));
+		await show(pinnedUnits, auiOf(pinnedOptions));
 		const before = width('total');
 		await drag('total', -60);
 		expect(width('total')).toBe(before + 60);
@@ -1232,7 +1232,7 @@ describe('comparisons', () => {
 			.poll(() => table().querySelectorAll('.au-diff').length)
 			.toBeGreaterThan(0);
 	});
-	it('the key column starts pinned on the left, with no hint asking for it', async () => {
+	it('the key column starts pinned on the left, with no option asking for it', async () => {
 		await show(environments);
 		const key = [...table().querySelectorAll('th')].find(
 			(th) => th.getAttribute('data-key') === KEY_COLUMN
@@ -1245,7 +1245,7 @@ describe('labels files', () => {
 	it('word the headings and values in the reader’s language; tones stay on the raw value', async () => {
 		const labels = parseLabels(
 			'{ "status": { "label": "Stav", "values": { "paid": "zaplaceno" } } }'
-		).hints;
+		).auiOptions;
 		await show(orders, withLabels({}, labels));
 		expect(heading('Stav')).toBeTruthy();
 		const paid = [...table().querySelectorAll('.au-chip')].find(
@@ -1277,11 +1277,11 @@ describe('a CSV export', () => {
 });
 
 describe('a JSON Schema', () => {
-	it('names columns, explains them on hover, names codes, orders columns; the reader’s hints win', async () => {
+	it('names columns, explains them on hover, names codes, orders columns; the reader’s options win', async () => {
 		await render(Preview, {
 			value: legacy,
-			schemaHints: schemaHints(JSON.parse(legacySchema)),
-			hints: { cust: { label: 'Buyer' } }
+			schemaOptions: schemaOptions(JSON.parse(legacySchema)),
+			auiOptions: { cust: { label: 'Buyer' } }
 		});
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
 		const headings = [...table().querySelectorAll('thead th')].map((th) =>
@@ -1311,12 +1311,12 @@ describe('a JSON Schema', () => {
 describe('computed columns', () => {
 	it('the added columns hold what a copy with the added fields writes', async () => {
 		const value = JSON.parse(addedText) as unknown;
-		const hints = hintsOf(addedHints);
-		const copy = withAddedFields(value, hints).value as Record<
+		const auiOptions = auiOf(addedOptions);
+		const copy = withAddedFields(value, auiOptions).value as Record<
 			string,
 			unknown
 		>[];
-		await show(value, hints);
+		await show(value, auiOptions);
 		const column = (label: string) => {
 			const index = [...table().querySelectorAll('thead th')].indexOf(
 				heading(label)
@@ -1344,7 +1344,7 @@ describe('computed columns', () => {
 });
 
 describe('orders with exchange rates', () => {
-	renderOnce(() => show(rated, hintsOf(ratedHints)));
+	renderOnce(() => show(rated, auiOf(ratedOptions)));
 
 	it('a converted column is marked as calculated, its source named on hover', () => {
 		const th = heading('Amount (EUR)');
@@ -1357,7 +1357,7 @@ describe('orders with exchange rates', () => {
 		expect(heading('Amount').querySelector('.au-derived')).toBe(null);
 	});
 
-	it('a hinted sum shows in a sticky footer, right-aligned', () => {
+	it('a sum the options ask for shows in a sticky footer, right-aligned', () => {
 		const cells = [...table().querySelectorAll('tfoot td')].filter((td) =>
 			td.textContent?.trim()
 		);
@@ -1377,7 +1377,7 @@ describe('orders with exchange rates', () => {
 
 	// The report counts what the page shows: the command line can't drift from what a reader sees.
 	it('the report’s totals, the converted column’s included, as the totals row reads them', async () => {
-		const [report] = reportOf(rated, hintsOf(ratedHints), {
+		const [report] = reportOf(rated, auiOf(ratedOptions), {
 			locale: 'en-US',
 			timeZone: 'UTC'
 		});

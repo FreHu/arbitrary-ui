@@ -1,7 +1,7 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import {
@@ -17,7 +17,7 @@ export type { Example };
 
 export interface LoadedExample {
 	text: string;
-	hints: string;
+	auiOptions: string;
 	css: string;
 	labels: Record<string, string>;
 	/** Holds its own labels file in every language. */
@@ -31,8 +31,8 @@ export interface LoadedExample {
 	schemaFiles: Record<string, string>;
 	/** Holds a multi-file example's files, opened together as a comparison. */
 	files?: InputFile[];
-	/** Holds what an example read from its bytes states about how it shows (ReadFile.hints), under its hints. */
-	documentHints?: Hints;
+	/** Holds what an example read from its bytes states about how it shows (ReadFile.auiOptions), under its options. */
+	documentOptions?: AuiOptions;
 }
 
 /**
@@ -70,7 +70,7 @@ const files = import.meta.glob<string>(
 		import: 'default'
 	}
 );
-const hintFiles = import.meta.glob<string>('./*/*.hints.json', {
+const auiFiles = import.meta.glob<string>('./*/*.hints.json', {
 	query: '?raw',
 	import: 'default'
 });
@@ -121,7 +121,7 @@ const own: Example[] = [
 	...examplesFrom(
 		{
 			data: files,
-			hints: hintFiles,
+			auiOptions: auiFiles,
 			css: cssFiles,
 			labels: labelFiles,
 			schemas: schemaGlob,
@@ -154,7 +154,7 @@ const own: Example[] = [
 		load: async () => (await import('../../../package-lock.json?raw')).default
 	},
 	// Reads the JSON Schema the Hints tab validates against from the code so it can't go stale,
-	// with hints of its own: each option a card, its description as markdown.
+	// with options of its own: each option a card, its description as markdown.
 	{
 		id: 'hints-schema',
 		file: 'hints.schema.json',
@@ -162,11 +162,12 @@ const own: Example[] = [
 		category: 'arbitrary-ui-files',
 		load: async () =>
 			JSON.stringify(
-				(await import('@arbitrary-ui/core/infer/hints-schema')).hintsSchema(),
+				(await import('@arbitrary-ui/core/infer/aui-schema')).auiSchema(),
 				null,
 				2
 			),
-		hints: async () => (await import('./hints-schema.hints.json?raw')).default
+		auiOptions: async () =>
+			(await import('./hints-schema.hints.json?raw')).default
 	}
 ].map((e) => placeExample(e, { examples: EXAMPLES }));
 
@@ -201,7 +202,7 @@ export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
  */
 async function readOpened(name: string, bytes: () => Promise<Blob>) {
 	const read = await readFile(new File([await bytes()], name));
-	return { text: read.decoded.text, hints: read.hints };
+	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 
 export async function loadExample(e: Example): Promise<LoadedExample> {
@@ -217,7 +218,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		const own = c.labels.folders ?? [];
 		return {
 			text: c.text,
-			hints: c.hints ?? '',
+			auiOptions: c.auiOptions ?? '',
 			css: '',
 			labels: c.labels.byLanguage ?? {},
 			ownLabels: c.labels.own,
@@ -231,12 +232,12 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			files
 		};
 	}
-	const [data, hints, css, schema, ownLabels, labels, folderLabels] =
+	const [data, auiOptions, css, schema, ownLabels, labels, folderLabels] =
 		await Promise.all([
 			e.bytes
 				? readOpened(e.file ?? e.id, e.bytes)
-				: { text: (await e.load?.()) ?? '', hints: undefined },
-			e.hints?.() ?? '',
+				: { text: (await e.load?.()) ?? '', auiOptions: undefined },
+			e.auiOptions?.() ?? '',
 			e.css?.() ?? '',
 			e.schema?.() ?? '',
 			e.ownLabels?.(),
@@ -253,7 +254,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 	);
 	return {
 		text: data.text,
-		hints,
+		auiOptions,
 		css,
 		schema,
 		schemaFiles: reached,
@@ -261,6 +262,6 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		ownLabels,
 		folderLabels,
 		folderLabelNames: e.folderLabelNames ?? [],
-		...(data.hints && { documentHints: data.hints })
+		...(data.auiOptions && { documentOptions: data.auiOptions })
 	};
 }

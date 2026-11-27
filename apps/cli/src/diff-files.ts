@@ -1,7 +1,7 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
-// the rules of a hints file among them, and the differences written as Markdown or a JSON Patch.
+// the rules of an aui file among them, and the differences written as Markdown or a JSON Patch.
 import { basename } from 'node:path';
-import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,
 	jsonPatch,
@@ -9,15 +9,15 @@ import {
 } from '@arbitrary-ui/core/infer/patch';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
-import { isHintsFile } from '@arbitrary-ui/core/input/sidecar';
-import { overFlagHints, readData } from './export-file';
+import { isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+import { overFlagOptions, readData } from './export-file';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 
 export const DIFF_FORMATS = ['markdown', 'patch'] as const;
 
 export interface DiffOptions {
-	/** Lays over the hints file among the paths, as `export --hints` does. */
-	hints?: string;
+	/** Lays over the aui file among the paths, as `export --hints` does. */
+	auiOptions?: string;
 	format: (typeof DIFF_FORMATS)[number];
 }
 
@@ -39,13 +39,13 @@ export async function diffFiles(
 		throw new Error(
 			`diff compares two data files; ${c.sources.length} could be read.`
 		);
-	const own = parseHints(c.hints ?? '');
-	const hintsFile = files.find((f) => isHintsFile(f.name))?.name;
+	const own = parseAui(c.auiOptions ?? '');
+	const auiFile = files.find((f) => isAuiFile(f.name))?.name;
 	if (own.invalid)
-		throw new Error(`${hintsFile}: not JSON. ${own.errors.join(' ')}`);
-	for (const e of own.errors) warnings.push(`${hintsFile ?? 'hints'}: ${e}`);
-	const hints = overFlagHints(own.hints, o.hints, warnings);
-	const compared = comparisonOf(parseResponse(c.text).value, hints);
+		throw new Error(`${auiFile}: not JSON. ${own.errors.join(' ')}`);
+	for (const e of own.errors) warnings.push(`${auiFile ?? 'hints'}: ${e}`);
+	const auiOptions = overFlagOptions(own.auiOptions, o.auiOptions, warnings);
+	const compared = comparisonOf(parseResponse(c.text).value, auiOptions);
 	if (!compared)
 		throw new Error(
 			'diff compares two objects, or two lists of rows; these files are neither.'

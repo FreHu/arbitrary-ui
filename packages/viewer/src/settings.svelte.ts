@@ -106,10 +106,10 @@ export class DisplaySettings {
 	keys = $state<'labels' | 'names'>('labels');
 	/** Images and sounds load from the web without asking: off until the reader says so. */
 	webMediaOn = $state(false);
-	/** What the reader changes in a table goes into its file's hints at once, without Save to hints. */
+	/** What the reader changes in a table goes into its file's options at once, without Save to options. */
 	savesView = $state(false);
 
-	/** Holds the rows per page a table starts with when its hints don't say. */
+	/** Holds the rows per page a table starts with when its options don't say. */
 	pageSize = $state<PageSizeChoice>('auto');
 
 	/** Holds where a table puts its page buttons and the rows-per-page pick. */

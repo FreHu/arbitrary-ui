@@ -1,7 +1,7 @@
 // Walks a JSON Schema the way the data is walked: follows its `$ref`s (within it and into the files beside
-// it), lays `allOf` together and reads `anyOf: [X, null]` as X. schemaHints reads a schema as hints
+// it), lays `allOf` together and reads `anyOf: [X, null]` as X. schemaOptions reads a schema as options
 // through it; schemaAt finds what the schema says at a place in the data, for the structure view.
-import { EACH, type Path } from './hints';
+import { EACH, type Path } from './aui';
 import { isPlainObject } from './guards';
 import { schemaDocs } from './schema-refs';
 

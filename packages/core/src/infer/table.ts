@@ -23,7 +23,7 @@ import {
 	type ColumnKey,
 	type Row
 } from './shape';
-import type { Hint } from './hints';
+import type { FieldOptions } from './aui';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
 import { isoMoment, toDate } from './dates';
@@ -250,7 +250,7 @@ function moments(
  * Amounts in different currencies don't compare: money objects, and a column whose currency
  * `currencyOf` reads from each row, sort by currency code (in both directions), then by amount
  * within it. Rows of no currency come after the rest. `locale` orders text (the data locale);
- * objects sort by the text their cells show, read with the column's `title` hint.
+ * objects sort by the text their cells show, read with the column's `title` option.
  */
 export function sortRows(
 	rows: Row[],
@@ -562,15 +562,15 @@ export function sampleOf(
 
 /**
  * Settles a column of clocks on m:ss by one with hours: "45:00" beside "1:00:00" is how players
- * and YouTube write lengths, adding hours only when there are some: a hint for the whole column.
- * The hint as given when it states a reading already or no value tells.
+ * and YouTube write lengths, adding hours only when there are some: an option for the whole column.
+ * The option as given when it states a reading already or no value tells.
  */
 export function clockReadingOf(
 	rows: Row[],
 	column: ColumnKey,
-	hint?: Hint
-): Hint | undefined {
-	if (hint?.sourceClock) return hint;
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined {
+	if (fieldOptions?.sourceClock) return fieldOptions;
 	let twoPart = false;
 	let withHours = false;
 	for (const r of rows) {
@@ -578,35 +578,39 @@ export function clockReadingOf(
 		if (typeof v !== 'string' || !v.includes(':')) continue;
 		twoPart ||= isTwoPartClock(v);
 		withHours ||= parseClock(v) !== undefined;
-		if (twoPart && withHours) return { ...hint, sourceClock: 'm:ss' };
+		if (twoPart && withHours) return { ...fieldOptions, sourceClock: 'm:ss' };
 	}
-	return hint;
+	return fieldOptions;
 }
 
 /**
  * Settles a percentage column on 0-100 by one value above 1, so a CPU percent of 0.4 beside 3
- * reads 0.4%, not 40%: a hint for the whole column. Undefined when the hint states a scale already
+ * reads 0.4%, not 40%: an option for the whole column. Undefined when the option states a scale already
  * or no value tells.
  */
 export function percentScaleOf(
 	rows: Row[],
 	column: ColumnKey,
 	o: FormatOptions,
-	hint?: Hint
-): Hint | undefined {
-	if (hint?.sourceUnit) return hint;
+	fieldOptions?: FieldOptions
+): FieldOptions | undefined {
+	if (fieldOptions?.sourceUnit) return fieldOptions;
 	const r = rows.find((x) => {
 		const v = x.cells[column];
 		return typeof v === 'number' && Math.abs(v) > 1;
 	});
 	const scale =
-		r && formatValue(String(column), r.cells[column], r.cells, o, hint).scale;
-	return scale === 'percent' ? { ...hint, sourceUnit: scale } : hint;
+		r
+		&& formatValue(String(column), r.cells[column], r.cells, o, fieldOptions)
+			.scale;
+	return scale === 'percent'
+		? { ...fieldOptions, sourceUnit: scale }
+		: fieldOptions;
 }
 
 /**
  * Lists the primitive fields whose value is the same in every row, e.g. a shared `currency`.
- * Used as the "parent" when formatting an aggregate, so sibling hints apply only when they hold.
+ * Used as the "parent" when formatting an aggregate, so sibling options apply only when they hold.
  */
 export function commonFields(rows: Row[]): Record<string, unknown> {
 	if (rows.length === 0) return {};

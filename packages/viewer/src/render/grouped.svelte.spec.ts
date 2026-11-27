@@ -2,24 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import stacked from '@arbitrary-ui/examples/blocks/more-charts/stacked.json';
-import stackedHints from '@arbitrary-ui/examples/blocks/more-charts/stacked.hints.json?raw';
+import stackedOptions from '@arbitrary-ui/examples/blocks/more-charts/stacked.hints.json?raw';
 import overTimeCsv from '@arbitrary-ui/examples/blocks/charts/by-quarter.csv?raw';
-import overTimeHints from '@arbitrary-ui/examples/blocks/charts/by-quarter.hints.json?raw';
+import overTimeOptions from '@arbitrary-ui/examples/blocks/charts/by-quarter.hints.json?raw';
 import pie from '@arbitrary-ui/examples/blocks/more-charts/pie.json';
-import pieHints from '@arbitrary-ui/examples/blocks/more-charts/pie.hints.json?raw';
+import pieOptions from '@arbitrary-ui/examples/blocks/more-charts/pie.hints.json?raw';
 import treemap from '@arbitrary-ui/examples/blocks/more-charts/treemap.json';
-import treemapHints from '@arbitrary-ui/examples/blocks/more-charts/treemap.hints.json?raw';
+import treemapOptions from '@arbitrary-ui/examples/blocks/more-charts/treemap.hints.json?raw';
 import line from '@arbitrary-ui/examples/blocks/more-charts/lines.json';
 import deliveries from '@arbitrary-ui/examples/blocks/more-charts/spread.json';
-import deliveryHints from '@arbitrary-ui/examples/blocks/more-charts/spread.hints.json?raw';
-import lineHints from '@arbitrary-ui/examples/blocks/more-charts/lines.hints.json?raw';
+import deliveryOptions from '@arbitrary-ui/examples/blocks/more-charts/spread.hints.json?raw';
+import lineOptions from '@arbitrary-ui/examples/blocks/more-charts/lines.hints.json?raw';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import { chartSvg, svgPng } from './chart-image';
 import { reportOf } from '../report';
 import {
 	closeMenu,
-	hintsOf,
+	auiOf,
 	pointer,
 	renderOnce,
 	rightClick,
@@ -48,7 +48,7 @@ describe('grouped tables', () => {
 			city: i < 1100 ? 'Prague' : 'Brno',
 			items: 1
 		}));
-		await show(rows, hintsOf(JSON.stringify({ $: { groupBy: 'city' } })));
+		await show(rows, auiOf(JSON.stringify({ $: { groupBy: 'city' } })));
 		await expect
 			.poll(() =>
 				[...document.querySelectorAll('.au-expand')].map((b) =>
@@ -73,7 +73,7 @@ describe('grouped tables', () => {
 		const rows = ['Prague', 'Prague', 'Prague', 'Brno', 'Brno', 'Vienna'].map(
 			(city) => ({ city })
 		);
-		await show(rows, hintsOf(JSON.stringify({ $: { groupBy: 'city' } })));
+		await show(rows, auiOf(JSON.stringify({ $: { groupBy: 'city' } })));
 		await page
 			.getByRole('button', { name: t('filter.title', { column: 'Items' }) })
 			.click();
@@ -87,7 +87,7 @@ describe('grouped tables', () => {
 	});
 
 	it('stacked bars: a legend per channel, a tooltip with the share; unstacking', async () => {
-		await show(stacked, hintsOf(stackedHints));
+		await show(stacked, auiOf(stackedOptions));
 		await expect.element(groupedBy()).toHaveDisplayValue('Product');
 		expect(groups('product')).toBe(6);
 		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(3);
@@ -102,16 +102,16 @@ describe('grouped tables', () => {
 	});
 
 	it('dates group by a period picked from their span: months over a year and a half', async () => {
-		const { period, ...unhinted } = JSON.parse(overTimeHints).$;
+		const { period, ...otherOptions } = JSON.parse(overTimeOptions).$;
 		expect(period).toBe('quarter');
-		await show(overTime, hintsOf(JSON.stringify({ $: unhinted })));
+		await show(overTime, auiOf(JSON.stringify({ $: otherOptions })));
 		await expect.element(groupedBy()).toHaveDisplayValue('Date');
 		await expect.element(byPeriod()).toHaveValue('month');
 		expect(groups('date')).toBe(18);
 	});
 
-	it('dates group by the hinted period, then the one chosen; ungrouping', async () => {
-		await show(overTime, hintsOf(overTimeHints));
+	it('dates group by the period the options set, then the one chosen; ungrouping', async () => {
+		await show(overTime, auiOf(overTimeOptions));
 		await expect.element(byPeriod()).toHaveValue('quarter');
 		expect(groups('date')).toBe(6);
 		await byPeriod().selectOptions('year');
@@ -120,7 +120,7 @@ describe('grouped tables', () => {
 		expect(document.querySelectorAll('.au-grouped')).toHaveLength(0);
 	});
 	it('labels under columns thin out to fit a narrow chart, never overlapping', async () => {
-		await show(overTime, hintsOf(overTimeHints), {
+		await show(overTime, auiOf(overTimeOptions), {
 			locale: 'cs-CZ',
 			timeZone: 'UTC'
 		});
@@ -140,7 +140,7 @@ describe('grouped tables', () => {
 	});
 
 	it('a box plot per group of any number column, ranked by median; the median and quartiles on hover', async () => {
-		await show(deliveries, hintsOf(deliveryHints));
+		await show(deliveries, auiOf(deliveryOptions));
 		await expect
 			.poll(
 				() =>
@@ -163,7 +163,7 @@ describe('grouped tables', () => {
 			);
 	});
 
-	it('the line is offered only for dates; a line hint on categories draws bars', async () => {
+	it('the line is offered only for dates; a line option on categories draws bars', async () => {
 		await show(pie, { $: { groupBy: columnKey('channel'), chart: 'line' } });
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-bars').length)
@@ -191,7 +191,7 @@ describe('grouped tables', () => {
 
 describe('the pie chart example', () => {
 	renderOnce(async () => {
-		await show(pie, hintsOf(pieHints));
+		await show(pie, auiOf(pieOptions));
 		await expect
 			.poll(() => document.querySelector('figure.au-pie .slice'))
 			.toBeTruthy();
@@ -200,7 +200,7 @@ describe('the pie chart example', () => {
 	const pieTip = () => tooltip('.au-pie');
 
 	it("the report's groups and their measure, as its legend lists them", async () => {
-		const [table] = reportOf(pie, hintsOf(pieHints), {
+		const [table] = reportOf(pie, auiOf(pieOptions), {
 			locale: 'en-US',
 			timeZone: 'UTC'
 		});
@@ -312,7 +312,7 @@ describe('the pie chart example', () => {
 
 describe('the line chart example', () => {
 	renderOnce(async () => {
-		await show(line, hintsOf(lineHints));
+		await show(line, auiOf(lineOptions));
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-line polyline').length)
 			.toBe(3);
@@ -342,7 +342,7 @@ describe('the line chart example', () => {
 
 describe('the treemap example', () => {
 	renderOnce(async () => {
-		await show(treemap, hintsOf(treemapHints));
+		await show(treemap, auiOf(treemapOptions));
 		await expect
 			.poll(() => document.querySelectorAll('figure.au-treemap .cell').length)
 			.toBeGreaterThan(0);
@@ -404,7 +404,7 @@ describe('a pie with too many groups', () => {
 		}));
 		await show(
 			rows,
-			hintsOf(
+			auiOf(
 				JSON.stringify({
 					sales: { aggregate: 'sum' },
 					$: {

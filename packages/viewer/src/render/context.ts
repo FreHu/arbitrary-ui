@@ -1,13 +1,13 @@
 import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	layered,
-	resolveHint,
-	type Hint,
-	type Hints,
+	resolveOptions,
+	type FieldOptions,
+	type AuiOptions,
 	type Path
-} from '@arbitrary-ui/core/infer/hints';
+} from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { PinSide } from './table-columns';
@@ -29,20 +29,20 @@ import {
 	type VariantAt
 } from './schema-index';
 
-import type { PagerPlace } from '@arbitrary-ui/core/infer/hints';
+import type { PagerPlace } from '@arbitrary-ui/core/infer/aui';
 
-export { PAGER_PLACES, type PagerPlace } from '@arbitrary-ui/core/infer/hints';
+export { PAGER_PLACES, type PagerPlace } from '@arbitrary-ui/core/infer/aui';
 
 /** Holds how the reader wants tables paged: how many rows a page starts with, and where the controls sit. */
 export interface Paging {
-	/** Holds the rows per page for a table whose hints don't say; unset, the table's own default. */
+	/** Holds the rows per page for a table whose options don't say; unset, the table's own default. */
 	readonly pageSize?: number;
 	readonly controls: PagerPlace;
 }
 
 /** Holds the settings every render component reads. Getters, so components react when they change. */
 export interface RenderSettings {
-	readonly hints: Hints;
+	readonly auiOptions: AuiOptions;
 	readonly format: FormatOptions;
 	/** Holds the whole document, for `$ref` pointers to resolve against. */
 	readonly root: unknown;
@@ -55,8 +55,8 @@ export interface RenderSettings {
 	readonly layouts: Map<string, TableLayout>;
 	/** Holds a path to bring into view: sections open, tables page to its row, lists show it. */
 	readonly reveal?: Reveal;
-	/** Holds what the document's JSON Schema says (see schemaHints), under the reader's hints. */
-	readonly schemaHints?: Hints;
+	/** Holds what the document's JSON Schema says (see schemaOptions), under the reader's options. */
+	readonly schemaOptions?: AuiOptions;
 	/** Holds where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */
 	readonly schemaErrors?: SchemaErrors;
 	/** Holds the values under a `oneOf`, with the branches they match, by pathKey; unset like schemaErrors. */
@@ -82,10 +82,10 @@ export interface RenderSettings {
 	 */
 	readonly actionTiles?: (row: Record<string, unknown>) => boolean;
 	/**
-	 * Holds what the reader changed in each table against the hints, as edits to them, by table: for a
-	 * host that can write the hints (Save view). Unset, tables don't work it out.
+	 * Holds what the reader changed in each table against the options, as edits to them, by table: for a
+	 * host that can write the options (Save view). Unset, tables don't work it out.
 	 */
-	readonly viewEdits?: SvelteMap<object, readonly HintEdit[]>;
+	readonly viewEdits?: SvelteMap<object, readonly AuiEdit[]>;
 	/**
 	 * Holds the text the shown document was read from, while it shows the text's values unchanged
 	 * (nothing masked or selected): what `view: "code"` shows of a value.
@@ -110,7 +110,7 @@ export interface CodeView {
 	readonly cards?: boolean;
 }
 
-/** Holds the lists a table was split along, as an `unnest` hint names them: none takes the hint off. */
+/** Holds the lists a table was split along, as an `unnest` option names them: none takes the option off. */
 export interface SplitChoice {
 	readonly path: Path;
 	readonly lists: readonly string[];
@@ -156,7 +156,7 @@ export function invalidTitle(
 	path: Path
 ): string | undefined {
 	// A masked value isn't itself any more: what the schema says of it would only mislead.
-	if (hintAt(s, path)?.mask) return undefined;
+	if (optionsAt(s, path)?.mask) return undefined;
 	const errors = s.schemaErrors?.at.get(pathKey(path));
 	return errors?.map(schemaErrorText).join('\n');
 }
@@ -180,7 +180,7 @@ export function variantAt(
 	s: RenderSettings,
 	path: Path
 ): VariantAt | undefined {
-	if (hintAt(s, path)?.mask) return undefined;
+	if (optionsAt(s, path)?.mask) return undefined;
 	return s.schemaVariants?.get(pathKey(path));
 }
 
@@ -248,7 +248,7 @@ export function revealBelow(
 export interface TableLayout {
 	/** Holds columns added from the menu: nested fields, list joins and sums, time spans. */
 	projections: string[];
-	/** Marks columns hidden (`true`) or shown from the menu, over the hints and the rare-column rule. */
+	/** Marks columns hidden (`true`) or shown from the menu, over the options and the rare-column rule. */
 	hidden: [string, boolean][];
 	pins: [string, PinSide | false][];
 	/** Marks columns shown on a line under each row, or back in their column, from the menu. */
@@ -368,7 +368,7 @@ export const shownLarge = (): ShownLarge =>
 /** Returns the settings, or defaults when a component renders outside the page (e.g. in tests). */
 export const settings = (): RenderSettings =>
 	contextOr(getSettings, hasSettings, () => ({
-		hints: {},
+		auiOptions: {},
 		format: {},
 		root: undefined,
 		ids: new Map(),
@@ -386,23 +386,26 @@ export function countFormatter(): (n: number) => string {
 export const gridNumberFormat = (locale: string | undefined) =>
 	numberFormat(locale, { maximumFractionDigits: 6 });
 
-/** Finds the hint for `path`: the schema's, with the reader's own over it. */
-export function hintAt(
-	s: Pick<RenderSettings, 'hints' | 'schemaHints'>,
+/** Finds the option for `path`: the schema's, with the reader's own over it. */
+export function optionsAt(
+	s: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'>,
 	path: Path
-): Hint | undefined {
-	return layered(resolveHint(s.schemaHints, path), resolveHint(s.hints, path));
+): FieldOptions | undefined {
+	return layered(
+		resolveOptions(s.schemaOptions, path),
+		resolveOptions(s.auiOptions, path)
+	);
 }
 
 /**
- * Makes the lookup for what a pivot at `path` says of a key: the description its hints give in one
+ * Makes the lookup for what a pivot at `path` says of a key: the description its options give in one
  * column compared, under the key's segments. For core's `withNotes` and a group line's tooltip.
  */
 export const keyNoteAt =
-	(s: Pick<RenderSettings, 'hints' | 'schemaHints'>, path: Path) =>
+	(s: Pick<RenderSettings, 'auiOptions' | 'schemaOptions'>, path: Path) =>
 	(column: string, segments: Path) =>
-		hintAt(s, [...path, column, ...segments])?.description;
+		optionsAt(s, [...path, column, ...segments])?.description;
 
-/** Finds the document root's hint, layered the same way. */
-export const rootHintOf = (s: RenderSettings) =>
-	layered(s.schemaHints?.['$'], s.hints['$']);
+/** Finds the document root's option, layered the same way. */
+export const rootOptionsOf = (s: RenderSettings) =>
+	layered(s.schemaOptions?.['$'], s.auiOptions['$']);

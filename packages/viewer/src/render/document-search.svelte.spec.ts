@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
 import { renderOnce, renderView } from './table-testing';
@@ -45,11 +45,11 @@ async function typeQuery(text: string) {
 }
 
 /** Shows the document, with the find box open and focused. */
-async function openSearch(hints: Hints = {}) {
+async function openSearch(auiOptions: AuiOptions = {}) {
 	await page.viewport(1200, 800);
 	await renderView(Preview, {
 		value: doc,
-		hints,
+		auiOptions,
 		format: { locale: 'en-US', timeZone: 'UTC' }
 	});
 	await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();

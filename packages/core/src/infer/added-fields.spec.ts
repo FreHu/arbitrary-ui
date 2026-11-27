@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { withAddedFields } from './added-fields';
-import type { Hints } from './hints';
+import type { AuiOptions } from './aui';
 
 const orders = [
 	{
@@ -27,14 +27,18 @@ const orders = [
 	}
 ];
 
-/** Adds fields from hints as a reader writes them: column keys as plain strings. */
-const addFields = (value: unknown, hints: object, under?: object) =>
-	withAddedFields(value, hints as Hints, under as Hints | undefined);
+/** Adds fields from options as a reader writes them: column keys as plain strings. */
+const addFields = (value: unknown, auiOptions: object, under?: object) =>
+	withAddedFields(
+		value,
+		auiOptions as AuiOptions,
+		under as AuiOptions | undefined
+	);
 
 const keys = (o: unknown) => Object.keys(o as object);
 const rows = (v: unknown) => v as Record<string, unknown>[];
 
-describe('fields the hints add, written into the data', () => {
+describe('fields the options add, written into the data', () => {
 	it('a nested field and a list total follow the field they come from; the rest stays', () => {
 		const { value, added } = addFields(orders, {
 			$: { add: ['customer.name', 'lines[].total:sum', 'lines[]:count'] }
@@ -75,9 +79,9 @@ describe('fields the hints add, written into the data', () => {
 	});
 
 	it('a column the data already has is not written again: a copy of a copy is the same', () => {
-		const hints = { $: { add: ['customer.name'] } };
-		const once = addFields(orders, hints);
-		const twice = addFields(once.value, hints);
+		const auiOptions = { $: { add: ['customer.name'] } };
+		const once = addFields(orders, auiOptions);
+		const twice = addFields(once.value, auiOptions);
 		expect(twice.value).toEqual(once.value);
 		expect(twice.added).toEqual([]);
 	});
@@ -161,7 +165,7 @@ describe('fields the hints add, written into the data', () => {
 		expect(rows(value)[0]['customer.name']).toBe('••••••••');
 	});
 
-	it("a schema's hints apply beneath the reader's", () => {
+	it("a schema's options apply beneath the reader's", () => {
 		const { value } = addFields(
 			orders,
 			{ $: { add: ['customer.city'] } },

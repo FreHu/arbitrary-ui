@@ -6,7 +6,7 @@ import { t } from '../i18n/language.svelte';
 import { compareRules, sameUnder, type CompareRules } from './compare';
 import { diffRows, rowLists, type TableDiff } from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
-import type { Hints, Path } from './hints';
+import type { AuiOptions, Path } from './aui';
 import { stringify } from './json';
 import { identityField, uniqueIn } from './shape';
 
@@ -274,19 +274,19 @@ export interface Compared {
 
 /**
  * Finds the comparison a document is, at its root, as the page shows it: a diff of two lists when the
- * hints' `$` asks for one, else two objects side by side. Undefined for anything else, three
+ * options' `$` asks for one, else two objects side by side. Undefined for anything else, three
  * files among them: a patch goes from one to another.
  */
 export function comparisonOf(
 	value: unknown,
-	hints: Hints
+	auiOptions: AuiOptions
 ): Compared | undefined {
-	const root = hints.$;
+	const root = auiOptions.$;
 	if (root?.view === 'diff') {
 		const lists = rowLists(value);
 		if (!lists) return undefined;
 		const [before, a, after, b] = lists;
-		const rules = compareRules(hints, [], root, 2);
+		const rules = compareRules(auiOptions, [], root, 2);
 		const diff = diffRows(a, b, undefined, rules);
 		return {
 			before,
@@ -300,7 +300,7 @@ export function comparisonOf(
 	if (sides.length !== 2 || !sides.every(([, v]) => isPlainObject(v)))
 		return undefined;
 	const [[before, a], [after, b]] = sides;
-	const rules = compareRules(hints, [], root, 1);
+	const rules = compareRules(auiOptions, [], root, 1);
 	return {
 		before,
 		after,

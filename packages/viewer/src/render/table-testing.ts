@@ -1,8 +1,8 @@
 // Renders a document as the page does, without the editor, for the render specs.
 import { afterAll, expect } from 'vitest';
-import type { HintEdit } from '@arbitrary-ui/core/infer/hints-edit';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { page, userEvent } from 'vitest/browser';
-import { parseHints, type Hints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { uninstall } from '@arbitrary-ui/core/plugins';
@@ -22,10 +22,10 @@ import './layout.css';
 /** Shows `value` in a desktop-sized window: the tables lay out as they do for a reader at a screen. */
 export async function show(
 	value: unknown,
-	hints: Hints = {},
+	auiOptions: AuiOptions = {},
 	format: FormatOptions = { locale: 'en-US', timeZone: 'UTC' },
 	more: {
-		onviewedits?: (edits: HintEdit[]) => void;
+		onviewedits?: (edits: AuiEdit[]) => void;
 		log?: boolean;
 		rowCommands?: RowCommands;
 		pickedCommands?: PickedCommands;
@@ -41,7 +41,7 @@ export async function show(
 	);
 	const shown = await renderView(Preview, {
 		value,
-		hints,
+		auiOptions,
 		format,
 		...more
 	});
@@ -93,17 +93,17 @@ export function withPlugin(plugin: ViewerPlugin) {
 	afterAll(() => uninstall(plugin.name));
 }
 
-/** Parses an example's hints file (imported with `?raw`) as the page parses the hints tab. */
-export function hintsOf(raw: string): Hints {
-	const { hints, errors } = parseHints(raw);
+/** Parses an example's aui file (imported with `?raw`) as the page parses the options tab. */
+export function auiOf(raw: string): AuiOptions {
+	const { auiOptions, errors } = parseAui(raw);
 	if (errors.length) throw new Error(errors.join('\n'));
-	return hints;
+	return auiOptions;
 }
 
-/** Shows `data` with `hints`; the edits Save to hints would write, read when asked. */
-export async function showReporting(data: unknown, hints = '{}') {
-	let edits: HintEdit[] = [];
-	await show(data, hintsOf(hints), undefined, {
+/** Shows `data` with `options`; the edits Save to options would write, read when asked. */
+export async function showReporting(data: unknown, auiOptions = '{}') {
+	let edits: AuiEdit[] = [];
+	await show(data, auiOf(auiOptions), undefined, {
 		onviewedits: (e) => (edits = e)
 	});
 	return () => edits;

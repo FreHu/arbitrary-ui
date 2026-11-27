@@ -17,7 +17,7 @@
 	} = $props();
 </script>
 
-<!-- A label the hints gave the value is the hint writer's text: only the data's own is marked. -->
+<!-- A label the options gave the value is the option writer's text: only the data's own is marked. -->
 {#snippet shown()}
 	{#if text === value}{@render hiddenText(text)}{:else}{text}{/if}
 {/snippet}

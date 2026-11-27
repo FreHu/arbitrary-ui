@@ -9,7 +9,11 @@
 	import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
-	import type { ChartKind, Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import type {
+		ChartKind,
+		FieldOptions,
+		Path
+	} from '@arbitrary-ui/core/infer/aui';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
 	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 	import {
@@ -47,7 +51,7 @@
 		aggLabel,
 		labelOf,
 		isDateColumn,
-		hintOf,
+		optionsOf,
 		mixedMoney,
 		overrides,
 		pageSize,
@@ -72,12 +76,12 @@
 		aggLabel: (fn: Aggregate, c: ColumnKey) => string;
 		labelOf: (c: ColumnKey) => string;
 		isDateColumn: (c: ColumnKey) => boolean;
-		hintOf: (c: string) => Hint | undefined;
+		optionsOf: (c: string) => FieldOptions | undefined;
 		/** Tells whether a money column has rows that don't share one currency. */
 		mixedMoney: (c: ColumnKey) => boolean;
-		/** Holds hints the groups' table takes over as its own (see TableView's columnOverrides). */
-		overrides: Record<string, Hint>;
-		/** Holds the table's hinted page size: the groups page by it too. */
+		/** Holds options the groups' table takes over as its own (see TableView's columnOverrides). */
+		overrides: Record<string, FieldOptions>;
+		/** Holds the page size the table's options set: the groups page by it too. */
 		pageSize: number | undefined;
 		path: Path;
 		depth: number;
@@ -203,13 +207,14 @@
 				measure: spreadColumn.label,
 				group: inSentence(labelOf(group))
 			}),
-			format: (n: number) => formatValue(c, n, common, s.format, hintOf(c)).text
+			format: (n: number) =>
+				formatValue(c, n, common, s.format, optionsOf(c)).text
 		};
 	});
 	/**
 	 * Draws each group's sums as bars in their own cells, so the table reads as its chart, and its
 	 * count as a bar behind its items: "[3 items]" already says the number. Mixed currencies are
-	 * left alone: their bars would compare what can't be compared. A scale the hints or the menu
+	 * left alone: their bars would compare what can't be compared. A scale the options or the menu
 	 * chose wins.
 	 */
 	const barred = $derived({
@@ -233,13 +238,13 @@
 	function measureText(key: string, n: number, cells: unknown): string {
 		return key === GROUP_COUNT
 			? count(n)
-			: formatValue(key, n, cells, s.format, hintOf(key)).text;
+			: formatValue(key, n, cells, s.format, optionsOf(key)).text;
 	}
 	function groupLabel(r: Row): string {
 		const raw = r.cells[group];
 		return isEmpty(raw)
 			? t('common.empty')
-			: formatValue(group, raw, r.cells, s.format, hintOf(group)).text;
+			: formatValue(group, raw, r.cells, s.format, optionsOf(group)).text;
 	}
 
 	/** Lists each group's share of the measure, for a pie or a treemap, with the chart's title. */
@@ -303,7 +308,7 @@
 					})),
 					sp,
 					m.key === GROUP_COUNT ? undefined : m.key,
-					(raw) => formatValue(sp, raw, undefined, s.format, hintOf(sp)).text
+					(raw) => formatValue(sp, raw, undefined, s.format, optionsOf(sp)).text
 				)
 			: {
 					series: [{ key: m.key, label: m.label }],
@@ -402,7 +407,7 @@
 	<TableView
 		columns={grouped.columns}
 		rows={grouped.rows}
-		hint={pageSize ? { pageSize } : undefined}
+		fieldOptions={pageSize ? { pageSize } : undefined}
 		{path}
 		labels={grouped.labels}
 		calculated={grouped.calculated}

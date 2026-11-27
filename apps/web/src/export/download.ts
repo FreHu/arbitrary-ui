@@ -29,7 +29,7 @@ const COPY_TYPES: Record<DataCopy['format'], string> = {
 	ndjson: 'application/x-ndjson'
 };
 
-/** Saves a copy of the data with the columns its hints add (copyWithAddedFields), by its name. */
+/** Saves a copy of the data with the columns its options add (copyWithAddedFields), by its name. */
 export function downloadDataCopy(copy: DataCopy) {
 	downloadFile(
 		copy.name,

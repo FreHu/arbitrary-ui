@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import september from '@arbitrary-ui/examples/comparisons/price-list-changes/price-list.2026-09.csv?raw';
 import october from '@arbitrary-ui/examples/comparisons/price-list-changes/price-list.2026-10.csv?raw';
-import { parseHints } from '@arbitrary-ui/core/infer/hints';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import Preview from './Preview.svelte';
@@ -40,12 +40,12 @@ describe('two exports of a table', () => {
 		]);
 		await render(Preview, {
 			value: parseJson(c.text),
-			hints: parseHints(
+			auiOptions: parseAui(
 				JSON.stringify({
-					...JSON.parse(c.hints!),
+					...JSON.parse(c.auiOptions!),
 					price: { aggregate: 'sum' }
 				})
-			).hints
+			).auiOptions
 		});
 		await expect.poll(() => statuses().length).toBe(10);
 		expect(document.querySelector('.au-diff-view')?.textContent).toMatch(

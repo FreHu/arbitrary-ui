@@ -38,7 +38,7 @@ describe('phone numbers', () => {
 	});
 });
 
-describe('a link template hint', () => {
+describe('a link template option', () => {
 	const apps = { linkTemplate: 'https://store.example.com/app/{value}' };
 
 	it('links a simple value without changing how it reads', () => {
@@ -159,13 +159,21 @@ describe('a link template hint', () => {
 			).toBeUndefined();
 	});
 	it('none in a row its linkUnless column marks', () => {
-		const hint = { linkTemplate: '{value}', linkUnless: columnKey('binary') };
+		const fieldOptions = {
+			linkTemplate: '{value}',
+			linkUnless: columnKey('binary')
+		};
 		expect(
-			formatValue('path', 'a.zip', { path: 'a.zip', binary: true }, {}, hint)
-				.href
+			formatValue(
+				'path',
+				'a.zip',
+				{ path: 'a.zip', binary: true },
+				{},
+				fieldOptions
+			).href
 		).toBeUndefined();
 		expect(
-			formatValue('path', 'a.json', { path: 'a.json' }, {}, hint).href
+			formatValue('path', 'a.json', { path: 'a.json' }, {}, fieldOptions).href
 		).toBe('a.json');
 	});
 	it("leaves an image's own address alone", () => {

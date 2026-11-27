@@ -8,7 +8,7 @@ import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
 import { reportOf } from '@arbitrary-ui/viewer/report';
 import type { Brand } from '@arbitrary-ui/viewer/types';
-import { hintsSchema, runtime } from 'virtual:cli-assets';
+import { auiSchema, runtime } from 'virtual:cli-assets';
 import { addedLines, addFieldsFile } from './add-fields-file';
 import { exportFile, type ExportOptions } from './export-file';
 import { COMMENT_PLACES, dataSchemaFile } from './infer-schema';
@@ -182,7 +182,7 @@ const systemLanguage = () => Intl.DateTimeFormat().resolvedOptions().locale;
 
 const OUT_FLAG = { out: { type: 'string', short: 'o' } } as const;
 
-/** Holds the flags of every command that reads a data file with the hints beside it. */
+/** Holds the flags of every command that reads a data file with the options beside it. */
 const SOURCE_FLAGS = {
 	...OUT_FLAG,
 	hints: { type: 'string' },
@@ -230,7 +230,7 @@ const readOptions = (v: {
 	schema?: string;
 	'no-sidecars'?: boolean;
 }) => ({
-	hints: textArg(v.hints, true),
+	auiOptions: textArg(v.hints, true),
 	schema: schemaArg(v.schema),
 	sidecars: !v['no-sidecars']
 });
@@ -301,9 +301,9 @@ async function reportCommand(args: string[]) {
 	warn(warnings);
 	const tables = reportOf(
 		doc.value,
-		doc.hints,
+		doc.auiOptions,
 		doc.format,
-		doc.schemaHints,
+		doc.schemaOptions,
 		doc.path
 	);
 	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
@@ -355,7 +355,7 @@ async function diffCommand(args: string[]) {
 	const { text, warnings } = await diffFiles(
 		positionals.map((p) => resolve(p)),
 		{
-			hints: textArg(values.hints, true),
+			auiOptions: textArg(values.hints, true),
 			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown'
 		}
 	);
@@ -455,7 +455,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	search: searchCommand,
 	'add-fields': addFieldsCommand,
 	diff: diffCommand,
-	schema: async () => void process.stdout.write(hintsSchema),
+	schema: async () => void process.stdout.write(auiSchema),
 	'infer-schema': inferSchemaCommand,
 	help: printHelp,
 	'--help': printHelp,

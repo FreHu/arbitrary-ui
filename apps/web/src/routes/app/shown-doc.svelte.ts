@@ -1,5 +1,5 @@
 import type { Example } from '@arbitrary-ui/examples';
-import type { Hints } from '@arbitrary-ui/core/infer/hints';
+import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
@@ -49,8 +49,8 @@ const BLANK = {
 	 * folder's rows, with no text at all.
 	 */
 	fromBytes: undefined as FromBytes | undefined,
-	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other hint. */
-	documentHints: undefined as Hints | undefined
+	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other option. */
+	documentOptions: undefined as AuiOptions | undefined
 };
 
 /**
@@ -76,7 +76,7 @@ export class ShownDoc {
 	skippedFiles = $state.raw(BLANK.skippedFiles);
 	comparedProblems = $state.raw(BLANK.comparedProblems);
 	fromBytes = $state.raw(BLANK.fromBytes);
-	documentHints = $state.raw(BLANK.documentHints);
+	documentOptions = $state.raw(BLANK.documentOptions);
 
 	/** Names the open file: in a folder by its path, a single file by its own. */
 	currentName = $derived.by(() => {
@@ -141,7 +141,7 @@ export class ShownDoc {
 	/** Keeps what a file read from its bytes states, and its value while the editor holds its text. */
 	readFromBytes(f: ReadFile | undefined) {
 		if (f?.value) this.fromBytes = { text: f.decoded.text, value: f.value };
-		this.documentHints = f?.hints;
+		this.documentOptions = f?.auiOptions;
 	}
 }
 

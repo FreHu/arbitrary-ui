@@ -77,7 +77,7 @@ export function filesToShow(
 		misnamed,
 		content: {
 			text: c.text,
-			hints: c.hints,
+			auiOptions: c.auiOptions,
 			labels: c.labels.byLanguage,
 			ownLabels: c.labels.own,
 			folderLabels,
@@ -92,7 +92,7 @@ export function filesToShow(
 		// One data file keeps its labels files as they are: their problems come with the rest beside it.
 		comparedProblems: compared ? c.problems : [],
 		comparison: compared
-			? { files: read, text: c.text, hints: c.hints ?? '' }
+			? { files: read, text: c.text, auiOptions: c.auiOptions ?? '' }
 			: undefined,
 		aboutOpened: read.some((f) => f.value) ? c.text : undefined
 	};

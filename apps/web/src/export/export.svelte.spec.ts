@@ -24,7 +24,7 @@ describe('an exported page', () => {
 		await render(ValueViewer, {
 			value: rows,
 			settings: {
-				hints: {},
+				auiOptions: {},
 				format: { locale: 'en' },
 				theme: '',
 				css: '',
@@ -45,7 +45,7 @@ describe('an exported page', () => {
 			value: [{ id: 1 }],
 			printedName: 'orders.csv',
 			settings: {
-				hints: {},
+				auiOptions: {},
 				format: { locale: 'en' },
 				theme: '',
 				css: '',

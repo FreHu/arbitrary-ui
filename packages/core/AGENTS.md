@@ -1,11 +1,11 @@
 # packages/core
 
-Part of viewer that reads + understands a document, no components: parsing, detection, formatting, hints, search, filters, charts' data, comparisons, schemas, graphs, translations.
+Part of viewer that reads + understands a document, no components: parsing, detection, formatting, options, search, filters, charts' data, comparisons, schemas, graphs, translations.
 
 - every other package imports it by file (`@arbitrary-ui/core/infer/shape` = `src/infer/shape.ts`; `package.json` exports every `src/*.ts`).
 - dependencies run one way: imports nothing above it (`eslint.config.js`).
 
-front door: `src/infer/shape.ts` (`detectShape` decides what a document is: table, tree, pivot, text) + `src/infer/values.ts` (`formatValue` decides how each value reads). Hints (`src/infer/hints.ts`) steer both.
+front door: `src/infer/shape.ts` (`detectShape` decides what a document is: table, tree, pivot, text) + `src/infer/values.ts` (`formatValue` decides how each value reads). Options (`src/infer/aui.ts`, read from the aui file) steer both.
 
 ## Where things are
 
@@ -13,7 +13,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### What a document is
 
-- parsing text into a document: `infer/json.ts` (JSON, JSONC, big integers; `cut-json.ts` closes text that stopped partway), `infer/yaml.ts`, `infer/csv.ts` (reading; `csv-field.ts` writes), `infer/xml.ts` (`xml-formats.ts`: the elements common formats always hold as lists), `infer/logs.ts`, `infer/markdown.ts` (`MarkdownDoc`; `markdown-tokens.ts` splits text into micromark's tokens, apart so a worker carries no more; with `markdown-sections.ts`, `callouts.ts`, `callout-containers.ts`; `markdown-hints.ts` lets hints name a block, ` ```csv #sales ` as `$.blocks.sales`), `infer/graphql.ts`, `infer/openapi.ts`, `infer/aria.ts` (accessibility snapshots), `infer/code.ts` + `infer/highlight.ts` (code in strings, syntax tokens).
+- parsing text into a document: `infer/json.ts` (JSON, JSONC, big integers; `cut-json.ts` closes text that stopped partway), `infer/yaml.ts`, `infer/csv.ts` (reading; `csv-field.ts` writes), `infer/xml.ts` (`xml-formats.ts`: the elements common formats always hold as lists), `infer/logs.ts`, `infer/markdown.ts` (`MarkdownDoc`; `markdown-tokens.ts` splits text into micromark's tokens, apart so a worker carries no more; with `markdown-sections.ts`, `callouts.ts`, `callout-containers.ts`; `markdown-options.ts` lets options name a block, ` ```csv #sales ` as `$.blocks.sales`), `infer/graphql.ts`, `infer/openapi.ts`, `infer/aria.ts` (accessibility snapshots), `infer/code.ts` + `infer/highlight.ts` (code in strings, syntax tokens).
 - a key's words + heading: `infer/keys.ts` (`keyWords`, `humanizeKey`, `keyLabel`; a namespace prefix left out unless a sibling needs it, `prefixNeeded`).
 - what OData puts on each record beside its data (`__metadata`, deferred links, `@odata.*` annotations), which a table starts hidden: `infer/odata.ts` (`odataColumns`); with what its v2 records write as text (`isODataRecord`: a decimal, read in `values.ts`; `edmTimeOfDay`, Edm.Time, shared with `xml.ts`'s Atom typing).
 - wrappers replaced by what they wrap before anything shows: `infer/normalize.ts` (calls `typed.ts` for MongoDB, DynamoDB, Firestore, protobuf values; `graphql.ts` for connections), `infer/wire.ts` (guards + chunking before JSON), `infer/encoded.ts` + `infer/base64.ts` (base64, JWT, embedded JSON, images a string carries: one signature list for every way bytes arrive - base64, PostgreSQL hex, a character per byte - and Access's OLE wrapper taken off).
@@ -25,7 +25,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### How a value reads
 
-- kinds, tones, order a value is read in: `infer/values.ts` (`formatValue`, `formatDerived`, hinted formats, `guess` = chain of readings, asks files below for each domain's).
+- kinds, tones, order a value is read in: `infer/values.ts` (`formatValue`, `formatDerived`, formats the options ask for, `guess` = chain of readings, asks files below for each domain's).
 - each domain's reading + formatting, beside it:
   - `infer/money.ts`: amount's currency (its key, paired field, row's), stated scales (`price_cents`, Stripe's minor units), money objects (`moneyOf`), token amounts, `formatMoney`.
   - `infer/markets.ts`: price + change keys, row's tick size, digits a price or amount keeps (`digitsFor`), leverages, compact volumes.
@@ -33,25 +33,25 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
   - `infer/durations.ts`: durations as text (ISO 8601, Go, clocks), keys that name a span or its unit, `durationText`.
   - `infer/bytes-and-rates.ts`: `formatBytes`, bitrates, basis points.
   - `infer/media.ts`: media types, `statedType` + `asFile`, images by link, by path or carried in a string.
-  - `infer/links.ts`: maps, sites, phone links, `linkTemplate` hints, `shortUrl`.
+  - `infer/links.ts`: maps, sites, phone links, `linkTemplate` options, `shortUrl`.
   - `infer/code.ts`: code in strings (`codeIn`), laying it out.
   - `infer/hidden-chars.ts`: characters a reader can't see or tell apart (invisible, direction-turning, unusual spaces, controls, tag text, look-alike letters), `markHidden` splits text into runs to mark.
   - `infer/too-complex.ts`: a parse that gave up because the file is too complex (`TooComplexError`, `complexityOf`: parts repeating others, or nesting or a loop deeper than the parser follows), thrown by `parseResponse` in place of the parser's own error.
   - `infer/http-status.ts`: keys that hold an HTTP status, its class's tone, its reason phrase (from `statuses`). `values.ts` shows it as a chip, as it does a whole number under a key that names an enum (`ENUM_NUMBER_LAST`).
-  - `infer/number-format.ts`: what they share: grouped decimals, hinted digits, percentages, numbers shown as written.
+  - `infer/number-format.ts`: what they share: grouped decimals, digits the options set, percentages, numbers shown as written.
 - what else it uses: `i18n/intl.ts` (cached `Intl` formatters), `infer/numerals.ts`, `infer/numeric-dates.ts`, `infer/typed-date.ts` (a day the reader types, in their locale's order), `infer/periods.ts`, `infer/units.ts` (unit from key's suffix), `infer/convert.ts` (currency conversion), `infer/identifiers.ts` (IBAN, cards, hashes), `infer/semver.ts`, `infer/keys.ts` (field names as labels), `infer/mask.ts`.
 - domain file imports only types from `values.ts`, never a value - `values.ts` imports them.
 - kinds + file types plugins add are asked through `plugins.ts` (`valueKinds`, `fileTypes`, `pluginViews`).
 
-### Hints and labels
+### Options and labels
 
-- hint vocabulary, parsing, layering, labels per language: `infer/hints.ts`.
-  - JSON Schema of hints files (`hintsSchema()`, each value of an option explained on its own): `infer/hints-schema.ts`.
-  - editing a hints file's text: `infer/hints-edit.ts`.
-  - what a hints or labels file can name in the data (field names, paths, a field's values) and where the cursor is typing a key: `infer/key-suggestions.ts`.
-- what a hint becomes in a table: `infer/project.ts` (paths, pulled-up fields, time spans), `infer/added-fields.ts` + `infer/shown-table.ts` (columns the page shows), `infer/data-copy.ts` (file's text again with those columns).
-- a table split into its lists' objects (`unnest` hint, Split into rows, the diagram's Open as table): `infer/unnest.ts` (`objectsUnder`: the rows, each starting with what it sits under, and where each came from; `placesMatching` walks a path pattern).
-- hints taken from a schema: `infer/schema.ts`.
+- option vocabulary, parsing, layering, labels per language: `infer/aui.ts`.
+  - JSON Schema of aui files (`auiSchema()`, each value of an option explained on its own): `infer/aui-schema.ts`.
+  - editing an aui file's text: `infer/aui-edit.ts`.
+  - what an aui or labels file can name in the data (field names, paths, a field's values) and where the cursor is typing a key: `infer/key-suggestions.ts`.
+- what an option becomes in a table: `infer/project.ts` (paths, pulled-up fields, time spans), `infer/added-fields.ts` + `infer/shown-table.ts` (columns the page shows), `infer/data-copy.ts` (file's text again with those columns).
+- a table split into its lists' objects (`unnest` option, Split into rows, the diagram's Open as table): `infer/unnest.ts` (`objectsUnder`: the rows, each starting with what it sits under, and where each came from; `placesMatching` walks a path pattern).
+- options taken from a schema: `infer/schema.ts`.
 
 ### Tables: sort, filter, search, compare
 
@@ -76,7 +76,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - which names are which data: `infer/file-names.ts`, the one table of data file extensions with their reader + picker type (`readerKindOf`, `isDataName`, `pickerTypes`). the name checks (`isYamlName` …), `isDataFile`, `parseResponse`, `combineData`, the web file picker follow it; VS Code's menu patterns list the same extensions.
 - a name's parts: `input/file-name.ts` (`baseName`, `fileStem`, `extensionOf`, `extensionStart`; imports nothing, plain Node scripts load it).
 - bytes to text: `input/decode.ts` (encoding detection); text to bytes: `input/encode.ts`.
-- files beside the data, by name: `input/sidecar.ts` (naming), `input/read-beside.ts` (which are read, order, per host), `input/sidecar-hints.ts` (what they make of the data, errors by file), `input/folder-path.ts`.
+- files beside the data, by name: `input/sidecar.ts` (naming), `input/read-beside.ts` (which are read, order, per host), `input/sidecar-options.ts` (what they make of the data, errors by file), `input/folder-path.ts`.
 - set of files as one document: `input/combine.ts`. web app's document + what lies beside it: `input/work-files.ts`. zip writing: `input/zip.ts`.
 - page-level plumbing: `input/handoff.ts` (extension to web app), `input/storage.ts` (guarded `localStorage`), `input/settle.ts`, `input/debounced.svelte.ts`.
 
@@ -95,7 +95,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ## Rules here
 
-- `infer/guards.ts` imports nothing, `infer/schema-refs.ts` imports no hints or translations - a worker imports them without the UI.
+- `infer/guards.ts` imports nothing, `infer/schema-refs.ts` imports no options or translations - a worker imports them without the UI.
 - `infer/jsonpath.ts` runs user regexes on backtracking engine -> callers run it in stoppable worker.
 - `infer/csv.ts` carries `papaparse.d.ts` by reference comment - `@types/papaparse` would bring Node's globals into every program that includes core.
 - PapaParse is patched (`patches/papaparse+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)):

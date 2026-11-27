@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Hint, Path } from '@arbitrary-ui/core/infer/hints';
+	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/openapi';
 	import { markOpenApi } from './context';
 	import Value from './Value.svelte';
@@ -12,14 +12,14 @@
 		value,
 		key,
 		path,
-		hint,
+		fieldOptions,
 		depth,
 		indexes
 	}: {
 		value: unknown;
 		key?: string;
 		path?: Path;
-		hint?: Hint;
+		fieldOptions?: FieldOptions;
 		depth: number;
 		/** Passes on to Value. */
 		indexes?: boolean;
@@ -32,7 +32,7 @@
 	{value}
 	{key}
 	{path}
-	{hint}
+	{fieldOptions}
 	{depth}
 	{indexes}
 />

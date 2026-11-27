@@ -183,7 +183,7 @@ describe('DocumentDiagram', () => {
 			expect(plain.dataset.path).toBeUndefined();
 		});
 
-		it("offers a row's path as a hint writes it, and opens or puts away what hangs below", async () => {
+		it("offers a row's path as an option writes it, and opens or puts away what hangs below", async () => {
 			await page.viewport(1200, 800);
 			await showInPane({ value: doc, markPaths: true });
 			await expect

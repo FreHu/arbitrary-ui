@@ -272,7 +272,7 @@ describe('list projections', () => {
 		expect(projectionRoot('placedAt→nope', ['placedAt'])).toBeUndefined();
 		expect(isDurationPath('at:since')).toBe(true);
 		expect(isDurationPath('lineItems[].total:sum')).toBe(false);
-		// A duration formats as one once the column is hinted so; the tooltip is exact.
+		// A duration formats as one once the column's options say so; the tooltip is exact.
 		const gap = formatValue(
 			'at:since',
 			36 * hour,

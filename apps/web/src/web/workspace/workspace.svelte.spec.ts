@@ -48,15 +48,15 @@ const folderWorkspace = () =>
 	});
 
 /** Starts a workspace with `a.json` remembered as a single file, `a.hints.json` picked with it. */
-async function fileWithHints() {
+async function fileWithOptions() {
 	const data = await file(root, 'a.json', '{}');
-	const hints = await file(root, 'a.hints.json', '{"x":{}}');
+	const auiOptions = await file(root, 'a.hints.json', '{"x":{}}');
 	return workspaceWith({
 		id: 'a',
 		kind: 'file',
 		name: 'a.json',
 		handle: data,
-		hints
+		hints: auiOptions
 	});
 }
 
@@ -181,13 +181,13 @@ describe('a folder', () => {
 		// Below a folder the tree left out, a tree of its own.
 		expect(ws.treeOf('f', 'node_modules')).toBeUndefined();
 	});
-	it('reads and writes hints and CSS beside a data file, and reads its labels by language', async () => {
+	it('reads and writes options and CSS beside a data file, and reads its labels by language', async () => {
 		await file(root, 'orders.json', '[]');
 		await file(root, 'orders.hints.json', '{"a":{}}');
 		await file(root, 'orders.cs.labels.json', '{"a":"A"}');
 		await file(root, 'other.de.labels.json', '{}');
 		expect(await readSidecars(root, 'orders.json')).toEqual({
-			hints: '{"a":{}}',
+			auiOptions: '{"a":{}}',
 			css: undefined,
 			schemaFiles: {},
 			labels: { cs: '{"a":"A"}' }
@@ -213,7 +213,7 @@ describe('a folder', () => {
 		);
 		expect(read.schemaFiles).toEqual({ 'money.json': '{ "title": "Total" }' });
 	});
-	it('clearing hints that were never saved leaves no empty file', async () => {
+	it('clearing options that were never saved leaves no empty file', async () => {
 		await writeSidecar(root, 'orders.hints.json', '  ');
 		await expect(root.getFileHandle('orders.hints.json')).rejects.toThrow();
 	});
@@ -343,7 +343,7 @@ describe('the workspace', () => {
 			notes: 'Speak slowly'
 		});
 	});
-	it('lists a remembered folder and opens a file in it with its hints and CSS', async () => {
+	it('lists a remembered folder and opens a file in it with its options and CSS', async () => {
 		await file(root, 'orders.json', '[1]');
 		await file(root, 'orders.hints.json', '{"id":{}}');
 		await file(root, 'orders.css', 'td{}');
@@ -364,7 +364,7 @@ describe('the workspace', () => {
 					by: 'utf-8'
 				}
 			}),
-			hints: '{"id":{}}',
+			auiOptions: '{"id":{}}',
 			css: 'td{}',
 			schemaFiles: {},
 			labels: {},
@@ -586,7 +586,7 @@ describe('the workspace', () => {
 		).rejects.toThrow();
 		expect(ws.opened[0].files).toEqual([]);
 	});
-	it('duplicates a file byte for byte beside it, its hints along', async () => {
+	it('duplicates a file byte for byte beside it, its options along', async () => {
 		const bytes = new Uint8Array([0, 255, 10, 13, 128]);
 		await file(root, 'clip.json', bytes);
 		await file(root, 'clip.hints.json', '{"a":{}}');
@@ -606,7 +606,7 @@ describe('the workspace', () => {
 		await ws.refresh('f');
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual(['b.json']);
 	});
-	it('a single file without a hints file needs one picked first', async () => {
+	it('a single file without an aui file needs one picked first', async () => {
 		const { ws } = await openedFile('a.json', '{}');
 		expect(await ws.saveSidecar('schema', '{}')).toBe('needs-pick');
 		expect(await ws.saveSidecar('hints', '{"x":{}}')).toBe('needs-pick');
@@ -650,14 +650,14 @@ describe('the workspace', () => {
 	});
 });
 
-describe('a single file with its hints picked', () => {
+describe('a single file with its options picked', () => {
 	let ws: Workspace;
 	beforeAll(async () => {
 		await fresh();
-		ws = await fileWithHints();
+		ws = await fileWithOptions();
 	});
 
-	it('opens a single file with the hints picked along with it', async () => {
+	it('opens a single file with the options picked along with it', async () => {
 		expect(await ws.load({ id: 'a' })).toEqual({
 			text: '{}',
 			file: expect.objectContaining({
@@ -667,17 +667,17 @@ describe('a single file with its hints picked', () => {
 					by: 'utf-8'
 				}
 			}),
-			hints: '{"x":{}}',
+			auiOptions: '{"x":{}}',
 			css: undefined,
 			labels: {}
 		});
 	});
-	// Last: it deletes the hints.
-	it('opens a single file whose remembered hints are gone without them, naming what was left out', async () => {
+	// Last: it deletes the options.
+	it('opens a single file whose remembered options are gone without them, naming what was left out', async () => {
 		await root.removeEntry('a.hints.json');
 		const loaded = await ws.load({ id: 'a' });
 		expect(loaded?.text).toBe('{}');
-		expect(loaded?.hints).toBeUndefined();
+		expect(loaded?.auiOptions).toBeUndefined();
 		expect(loaded?.unreadable?.map((u) => u.name)).toEqual(['a.hints.json']);
 	});
 });
@@ -691,7 +691,7 @@ describe('a folder file’s sidecars', () => {
 		await ws.load({ id: 'f', path: 'orders.json' });
 	});
 
-	it('writes hints beside a folder file, only when they changed', async () => {
+	it('writes options beside a folder file, only when they changed', async () => {
 		expect(await ws.saveSidecar('hints', '')).toBe('unchanged');
 		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('saved');
 		expect(await readText(await root.getFileHandle('orders.hints.json'))).toBe(
@@ -747,7 +747,7 @@ const cancelled = () =>
 describe('the pickers', () => {
 	beforeEach(fresh);
 
-	it('picking files remembers each data file with the hints, CSS and labels picked along with it', async () => {
+	it('picking files remembers each data file with the options, CSS and labels picked along with it', async () => {
 		const handles = [
 			await file(root, 'orders.json', '[1]'),
 			await file(root, 'orders.hints.json', '{"a":{}}'),
@@ -767,14 +767,14 @@ describe('the pickers', () => {
 			expect(picked).toHaveLength(2);
 			expect(await ws.load(picked[0])).toMatchObject({
 				text: '[1]',
-				hints: '{"a":{}}',
+				auiOptions: '{"a":{}}',
 				css: 'body {}',
 				labels: { de: '{"a":"A"}' }
 			});
-			// Another file's hints don't go with it.
+			// Another file's options don't go with it.
 			expect(await ws.load(picked[1])).toMatchObject({
 				text: '[2]',
-				hints: undefined,
+				auiOptions: undefined,
 				css: undefined,
 				labels: {}
 			});
@@ -795,7 +795,7 @@ describe('the pickers', () => {
 		expect(await listEntries()).toEqual([]);
 	});
 
-	it('saving hints a single file has none of asks where, writes there, and remembers it for the next visit', async () => {
+	it('saving options a single file has none of asks where, writes there, and remembers it for the next visit', async () => {
 		const { ws } = await openedFile('a.json', '{}');
 		let suggested: string | undefined;
 		await withPickers(
@@ -816,7 +816,7 @@ describe('the pickers', () => {
 		// The next visit reads it with the data, unasked.
 		const again = new Workspace();
 		await again.init();
-		expect((await again.load({ id: 'a' }))?.hints).toBe('{"x":{}}');
+		expect((await again.load({ id: 'a' }))?.auiOptions).toBe('{"x":{}}');
 		// And a save from now on writes it in place.
 		expect(await again.saveSidecar('hints', '{"y":{}}')).not.toBe('needs-pick');
 		expect(await readText(await root.getFileHandle('a.hints.json'))).toBe(
@@ -832,7 +832,7 @@ describe('the pickers', () => {
 		await expect(root.getFileHandle('a.css')).rejects.toThrow();
 	});
 
-	it('hints picked with the data but only readable are asked to be written, not picked again', async () => {
+	it('options picked with the data but only readable are asked to be written, not picked again', async () => {
 		const proto = FileSystemHandle.prototype;
 		const query = proto.queryPermission;
 		const request = proto.requestPermission;
@@ -845,25 +845,25 @@ describe('the pickers', () => {
 		};
 		try {
 			const data = await file(root, 'a.json', '{}');
-			const hints = await file(root, 'a.hints.json', '{}');
+			const auiOptions = await file(root, 'a.hints.json', '{}');
 			const ws = await workspaceWith({
 				id: 'a',
 				kind: 'file',
 				name: 'a.json',
 				handle: data,
-				hints
+				hints: auiOptions
 			});
 			await ws.load({ id: 'a' });
 			await withPickers({ showSaveFilePicker: picker }, async () => {
 				expect(await ws.pickSidecar('hints', '{"x":{}}')).toBe(true);
 			});
-			expect(await readText(hints)).toBe('{"x":{}}');
+			expect(await readText(auiOptions)).toBe('{"x":{}}');
 			// Refused: then it asks where after all, and the reader cancels.
 			answer = 'denied';
 			await withPickers({ showSaveFilePicker: cancelled }, async () => {
 				expect(await ws.pickSidecar('hints', '{"y":{}}')).toBe(false);
 			});
-			expect(await readText(hints)).toBe('{"x":{}}');
+			expect(await readText(auiOptions)).toBe('{"x":{}}');
 		} finally {
 			proto.queryPermission = query;
 			proto.requestPermission = request;

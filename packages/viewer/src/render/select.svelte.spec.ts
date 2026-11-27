@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import responseJson from '@arbitrary-ui/examples/objects/one-part-of-a-response.json?raw';
-import responseHints from '@arbitrary-ui/examples/objects/one-part-of-a-response.hints.json?raw';
+import responseOptions from '@arbitrary-ui/examples/objects/one-part-of-a-response.hints.json?raw';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import Preview from './Preview.svelte';
-import { hintsOf, text } from './table-testing';
+import { auiOf, text } from './table-testing';
 import './layout.css';
 
 const format = { locale: 'en-US', timeZone: 'UTC' };
@@ -35,11 +35,11 @@ const shop = {
 };
 
 describe('a part selected from a document', () => {
-	it('shows where it sits in the document: hints, masks and paths name it from there', async () => {
+	it('shows where it sits in the document: options, masks and paths name it from there', async () => {
 		await render(Preview, {
 			value: shop.data.products,
 			path: ['data', 'products'],
-			hints: hintsOf(`{
+			auiOptions: auiOf(`{
 				"$.data.products[].price": { "currency": "EUR" },
 				"$.data.products[].code": { "mask": "redact" }
 			}`),
@@ -53,11 +53,11 @@ describe('a part selected from a document', () => {
 	});
 });
 
-describe('the select hint', () => {
+describe('the select option', () => {
 	it('one match: only it shows, where it sits in the document', async () => {
 		await render(Preview, {
 			value: shop,
-			hints: hintsOf(`{
+			auiOptions: auiOf(`{
 				"$": { "select": "$.data.products" },
 				"$.data.products[].price": { "currency": "EUR" }
 			}`),
@@ -76,7 +76,7 @@ describe('the select hint', () => {
 	it('several: a list of them, each masked by its path in the document', async () => {
 		await render(Preview, {
 			value: shop,
-			hints: hintsOf(`{
+			auiOptions: auiOf(`{
 				"$": { "select": "$..products[?@.price > 1]" },
 				"$.data.products[].code": { "mask": "redact" }
 			}`),
@@ -100,11 +100,11 @@ describe('the select hint', () => {
 	it('says so when nothing matches, and when the query isn’t JSONPath', async () => {
 		const { rerender } = await render(Preview, {
 			value: shop,
-			hints: { $: { select: '$.orders' } },
+			auiOptions: { $: { select: '$.orders' } },
 			format
 		});
 		await expect.poll(text).toContain(t('select.none', { query: '$.orders' }));
-		await rerender({ hints: { $: { select: '$.data[' } } });
+		await rerender({ auiOptions: { $: { select: '$.data[' } } });
 		await expect.poll(text).toContain(
 			t('select.invalid', {
 				query: '$.data[',
@@ -114,10 +114,10 @@ describe('the select hint', () => {
 		);
 	});
 
-	it('the example: a GraphQL response’s products alone, its hints by the response’s paths', async () => {
+	it('the example: a GraphQL response’s products alone, its options by the response’s paths', async () => {
 		await render(Preview, {
 			value: parseJson(responseJson),
-			hints: hintsOf(responseHints),
+			auiOptions: auiOf(responseOptions),
 			format
 		});
 		await expect.poll(() => document.querySelector('td')).toBeTruthy();
@@ -130,10 +130,10 @@ describe('the select hint', () => {
 	it('a new query replaces the one still running', async () => {
 		const { rerender } = await render(Preview, {
 			value: shop,
-			hints: { $: { select: '$.extensions' } },
+			auiOptions: { $: { select: '$.extensions' } },
 			format
 		});
-		await rerender({ hints: { $: { select: '$.data.products[1]' } } });
+		await rerender({ auiOptions: { $: { select: '$.data.products[1]' } } });
 		await expect.poll(text).toContain('Pen');
 		expect(text()).not.toContain('Cost');
 	});

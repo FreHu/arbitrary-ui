@@ -47,8 +47,8 @@ export interface FiltersHost {
 	format: () => FormatOptions;
 	/** Formats a value as its column shows it: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
-	/** Holds the filters the hints open the table with, which the reader's own replace. */
-	hinted: () => ReadonlyMap<ColumnKey, ColumnFilter>;
+	/** Holds the filters the options open the table with, which the reader's own replace. */
+	fromOptions: () => ReadonlyMap<ColumnKey, ColumnFilter>;
 }
 
 /** Describes what the menu's filter line offers: see `filterItem`. */
@@ -73,20 +73,24 @@ function only(
 export class ColumnFilters {
 	/**
 	 * Holds the reader's filters, by column, also ones this data's columns lack; `null` where they
-	 * cleared a hinted one.
+	 * cleared one the options set.
 	 */
 	readonly all = new SvelteMap<ColumnKey, ColumnFilter | null>();
 	/** Holds the popup, at the button or chip that opened it. */
 	popup = $state<{ column: ColumnKey; x: number; y: number }>();
 	#host: FiltersHost;
 
-	/** Holds the filters on columns this data has: the hinted ones, with the reader's over them. */
+	/** Holds the filters on columns this data has: the ones the options set, with the reader's over them. */
 	readonly active = $derived.by(() => {
-		const hinted = [...this.#host.hinted()].filter(([c]) => !this.all.has(c));
+		const fromOptions = [...this.#host.fromOptions()].filter(
+			([c]) => !this.all.has(c)
+		);
 		const own = [...this.all].filter(
 			(e): e is [ColumnKey, ColumnFilter] => e[1] !== null
 		);
-		return only([...hinted, ...own], (c) => this.#host.available().includes(c));
+		return only([...fromOptions, ...own], (c) =>
+			this.#host.available().includes(c)
+		);
 	});
 
 	/** Lists the filters that actually narrow the rows: chips and blue funnels. */
@@ -188,10 +192,10 @@ export class ColumnFilters {
 		};
 	}
 
-	/** Sets a column's filter, or drops it with `undefined`, a hinted one too. */
+	/** Sets a column's filter, or drops it with `undefined`, one the options set too. */
 	set(column: ColumnKey, f: ColumnFilter | undefined) {
 		if (f) this.all.set(column, f);
-		else if (this.#host.hinted().has(column)) this.all.set(column, null);
+		else if (this.#host.fromOptions().has(column)) this.all.set(column, null);
 		else this.all.delete(column);
 	}
 

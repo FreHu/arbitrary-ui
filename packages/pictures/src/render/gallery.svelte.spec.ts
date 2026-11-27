@@ -66,7 +66,7 @@ async function showGallery(more: Record<string, unknown>[] = []) {
 	await page.viewport(1400, 1000);
 	await render(Preview, {
 		value: [...docs, ...more],
-		hints: { $: { view: 'gallery' } },
+		auiOptions: { $: { view: 'gallery' } },
 		localFile: (path: string) => Promise.resolve(files[path])
 	});
 	await expect.poll(names).toHaveLength(docs.length + more.length);
@@ -84,7 +84,7 @@ describe('a gallery of the folder', () => {
 			target,
 			props: {
 				value: docs,
-				hints: { $: { view: 'gallery' } },
+				auiOptions: { $: { view: 'gallery' } },
 				localFile: (path: string) => Promise.resolve(files[path])
 			}
 		});
