@@ -1,6 +1,6 @@
 // Builds the extension host's code into build/extension.cjs: Node, CommonJS, `vscode` left to
 // VS Code, the workspace packages bundled in (they ship as TypeScript source). Also writes
-// build/hints.schema.json, which package.json's jsonValidation points `*.hints.json` at.
+// build/aui.schema.json, which package.json's jsonValidation points aui files (`*.aui.json`, `aui.json`) at.
 import { defineConfig, type Plugin } from 'vite';
 import { auiSchemaJson } from '../../scripts/aui-schema.ts';
 import { appPlugins, nodeBundle } from '../../scripts/vite-common.ts';
@@ -11,7 +11,7 @@ const auiSchema: Plugin = {
 	async generateBundle() {
 		this.emitFile({
 			type: 'asset',
-			fileName: 'hints.schema.json',
+			fileName: 'aui.schema.json',
 			source: await auiSchemaJson()
 		});
 	}

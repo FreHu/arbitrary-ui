@@ -1,5 +1,5 @@
 /**
- * Writes the built-in examples to packages/examples/src/NN-category/ as NN-name.json (+ .hints.json, .labels.json,
+ * Writes the built-in examples to packages/examples/src/NN-category/ as NN-name.json (+ .aui.json,
  * .css). Deterministic: re-running produces identical files. Run with `npm run examples`.
  *
  * The NN- prefixes order the categories and the examples in them, and are stripped from the
@@ -18,7 +18,13 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { format, resolveConfig } from 'prettier';
-import { formatAui, schemaFromData } from './examples/core.ts';
+import { auiFile } from './examples/aui-file.ts';
+import {
+	formatAui,
+	isAuiFile,
+	schemaFromData,
+	sidecarNames
+} from './examples/core.ts';
 import {
 	accessLog,
 	LOG_LEVEL,
@@ -315,7 +321,7 @@ const examples: Example[] = [
 			return {
 				'price-list.2026-09.csv': september,
 				'price-list.2026-10.csv': october,
-				'labels.json': THING_NAME
+				'aui.json': auiFile({}, THING_NAME)
 			};
 		})()
 	},
@@ -469,7 +475,7 @@ const examples: Example[] = [
 		)
 	},
 	{
-		// Two files sharing field names, worded in three languages by their folder's labels.json.
+		// Two files sharing field names, worded in three languages by their folder's aui.json.
 		file: 'comparisons/orders-and-invoices-in-three-languages',
 		files: ordersAndInvoices()
 	},
@@ -948,7 +954,7 @@ async function writeBlocks(page: string, blocks: Record<string, BlockFile>) {
 		else writeFileSync(path, block.text);
 		if (block.auiOptions)
 			await write(
-				join(dir, name.replace(/\.[^.]+$/, '.hints.json')),
+				join(dir, sidecarNames(name).aui),
 				formatAui(block.auiOptions)
 			);
 	}
@@ -962,7 +968,7 @@ for (const e of examples) {
 		for (const [name, data] of Object.entries(e.files))
 			// Text (a CSV) as built; Prettier has no formatter for it.
 			if (typeof data === 'string') writeFileSync(join(base, name), data);
-			else if (name.endsWith('.hints.json'))
+			else if (isAuiFile(name))
 				await write(join(base, name), formatAui(data as AuiOptions));
 			else await write(join(base, name), JSON.stringify(data));
 		console.log(`wrote ${e.file}/`);
@@ -976,11 +982,14 @@ for (const e of examples) {
 	else if (e.raw?.ext === 'md') await write(`${base}.md`, e.raw.text);
 	else if (e.raw) writeFileSync(`${base}.${e.raw.ext}`, e.raw.text);
 	else await write(`${base}.json`, e.text ?? JSON.stringify(e.data));
-	if (e.auiOptions)
-		await write(`${base}.hints.json`, formatAui(e.auiOptions as AuiOptions));
-	if (e.labels) await write(`${base}.labels.json`, JSON.stringify(e.labels));
-	if (e.css) await write(`${base}.css`, e.css);
-	if (e.schema) await write(`${base}.schema.json`, JSON.stringify(e.schema));
+	const side = sidecarNames(`${base}.${e.raw?.ext ?? 'json'}`);
+	if (e.auiOptions || e.labels)
+		await write(
+			side.aui,
+			formatAui(auiFile(e.auiOptions as AuiOptions, e.labels))
+		);
+	if (e.css) await write(side.css, e.css);
+	if (e.schema) await write(side.schema, JSON.stringify(e.schema));
 	for (const [name, s] of Object.entries(e.schemaFiles ?? {}))
 		await write(join(dirname(base), name), JSON.stringify(s));
 	console.log(`wrote ${e.file}`);

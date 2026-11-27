@@ -1,0 +1,226 @@
+{
+	"name": {
+		"label": {
+			"cs": "Název",
+			"sk": "Názov",
+			"uk": "Назва"
+		}
+	},
+	"founded": {
+		"label": {
+			"cs": "Rok založení",
+			"sk": "Rok založenia",
+			"uk": "Рік заснування"
+		}
+	},
+	"departments": {
+		"label": {
+			"cs": "Oddělení",
+			"sk": "Oddelenia",
+			"uk": "Відділи"
+		}
+	},
+	"head": {
+		"label": {
+			"cs": "Vedoucí",
+			"sk": "Vedúci",
+			"uk": "Керівник"
+		}
+	},
+	"headcount": {
+		"label": {
+			"cs": "Počet lidí",
+			"sk": "Počet ľudí",
+			"uk": "Працівників"
+		}
+	},
+	"projects": {
+		"label": {
+			"cs": "Projekty",
+			"sk": "Projekty",
+			"uk": "Проєкти"
+		}
+	},
+	"code": {
+		"label": {
+			"cs": "Kód",
+			"sk": "Kód",
+			"uk": "Код"
+		}
+	},
+	"budget": {
+		"label": {
+			"cs": "Rozpočet",
+			"sk": "Rozpočet",
+			"uk": "Бюджет"
+		}
+	},
+	"epics": {
+		"label": {
+			"cs": "Epiky",
+			"sk": "Epiky",
+			"uk": "Епіки"
+		}
+	},
+	"owner": {
+		"label": {
+			"cs": "Vlastník",
+			"sk": "Vlastník",
+			"uk": "Відповідальний"
+		}
+	},
+	"progress": {
+		"label": {
+			"cs": "Postup",
+			"sk": "Postup",
+			"uk": "Прогрес"
+		}
+	},
+	"sprints": {
+		"label": {
+			"cs": "Sprinty",
+			"sk": "Šprinty",
+			"uk": "Спринти"
+		}
+	},
+	"goal": {
+		"label": {
+			"cs": "Cíl",
+			"sk": "Cieľ",
+			"uk": "Мета"
+		}
+	},
+	"tasks": {
+		"label": {
+			"cs": "Úkoly",
+			"sk": "Úlohy",
+			"uk": "Завдання"
+		}
+	},
+	"key": {
+		"label": {
+			"cs": "Klíč",
+			"sk": "Kľúč",
+			"uk": "Ключ"
+		}
+	},
+	"title": {
+		"label": {
+			"cs": "Název",
+			"sk": "Názov",
+			"uk": "Назва"
+		}
+	},
+	"assignee": {
+		"label": {
+			"cs": "Řešitel",
+			"sk": "Riešiteľ",
+			"uk": "Виконавець"
+		}
+	},
+	"points": {
+		"label": {
+			"cs": "Body",
+			"sk": "Body",
+			"uk": "Бали"
+		}
+	},
+	"subtasks": {
+		"label": {
+			"cs": "Dílčí úkoly",
+			"sk": "Podúlohy",
+			"uk": "Підзавдання"
+		}
+	},
+	"done": {
+		"label": {
+			"cs": "Hotovo",
+			"sk": "Hotové",
+			"uk": "Виконано"
+		}
+	},
+	"commits": {
+		"label": {
+			"cs": "Commity",
+			"sk": "Commity",
+			"uk": "Коміти"
+		}
+	},
+	"author": {
+		"label": {
+			"cs": "Autor",
+			"sk": "Autor",
+			"uk": "Автор"
+		}
+	},
+	"committedAt": {
+		"label": {
+			"cs": "Čas commitu",
+			"sk": "Čas commitu",
+			"uk": "Час коміту"
+		}
+	},
+	"message": {
+		"label": {
+			"cs": "Zpráva",
+			"sk": "Správa",
+			"uk": "Повідомлення"
+		}
+	},
+	"files": {
+		"label": {
+			"cs": "Soubory",
+			"sk": "Súbory",
+			"uk": "Файли"
+		}
+	},
+	"path": {
+		"label": {
+			"cs": "Cesta",
+			"sk": "Cesta",
+			"uk": "Шлях"
+		}
+	},
+	"additions": {
+		"label": {
+			"cs": "Přidáno",
+			"sk": "Pridané",
+			"uk": "Додано"
+		}
+	},
+	"deletions": {
+		"label": {
+			"cs": "Odebráno",
+			"sk": "Odobrané",
+			"uk": "Видалено"
+		}
+	},
+	"lines": {
+		"label": {
+			"cs": "Řádky",
+			"sk": "Riadky",
+			"uk": "Рядки"
+		}
+	},
+	"line": {
+		"label": {
+			"cs": "Řádek",
+			"sk": "Riadok",
+			"uk": "Рядок"
+		}
+	},
+	"op": {
+		"label": {
+			"cs": "Změna",
+			"sk": "Zmena",
+			"uk": "Зміна"
+		}
+	},
+	"text": {
+		"label": {
+			"cs": "Text",
+			"sk": "Text",
+			"uk": "Текст"
+		}
+	}
+}

@@ -9,7 +9,7 @@
 ## Where things are
 
 - **Tag's properties, attributes, event**: `src/element.ts`.
-  - properties: `text`, `value`, `name`, `hints`, `css`, `brand`, `localFile`
+  - properties: `text`, `value`, `name`, `options`, `css`, `brand`, `localFile`
   - attributes: `theme`, `lang`, `mode`, `locale`, `time-zone`, `fonts`, `brand`, `brand-link`, `no-brand`
   - event: `show-in-source`
   - `observedAttributes` lists attributes, `#doc()` turns state into `ViewerDoc`, `#render()` mounts viewer once + updates after.

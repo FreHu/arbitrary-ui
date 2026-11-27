@@ -62,7 +62,7 @@ describe('selectFile', () => {
 	it('keeps masked what the options mask, as the page carries it', async () => {
 		const path = write({
 			'shop.json': SHOP,
-			'shop.hints.json': '{ "email": { "mask": "redact" } }'
+			'shop.aui.json': '{ "email": { "mask": "redact" } }'
 		});
 		const [m] = await selectFile(path, '$.orders[1]', o());
 		expect(m.value).toMatchObject({ email: REDACTED });

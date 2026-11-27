@@ -1,20 +1,17 @@
-// Options, CSS and labels live beside their data, by name: `orders.json` → `orders.hints.json`,
-// `orders.css`, `orders.cs.labels.json`. The examples, the web app's folders and the VS Code
-// extension share this.
+// Options, labels and CSS live beside their data, by name: `orders.json` → `orders.aui.json`,
+// `orders.css`; a folder's `aui.json` applies to every data file below it. The examples, the hosts and
+// the export share this: a name rule written anywhere else checks against these.
 import { LANGUAGE_TAG, localPath } from '../infer/guards';
 import { isDataName } from '../infer/file-names';
 import { fileTypeOf } from '../plugins';
 import { fileStem } from './file-name';
 
-const AUI_FILE = /\.hints\.json$/i;
-
-/** Matches one language's wording for some data: `orders.cs.labels.json`, `orders.pt-BR.labels.json`. */
-const LABELS = new RegExp(String.raw`\.(${LANGUAGE_TAG})\.labels\.json$`, 'i');
-/** Matches any labels file: one language's, a data file's own in every language (`orders.labels.json`), a folder's. */
-const ANY_LABELS = /(?:^|\.)labels\.json$/i;
-
-/** Names the file of a folder's labels: every data file in it and below it, keyed by field name, every language in it. */
-export const FOLDER_LABELS = 'labels.json';
+/** Ends the name of an aui file: a data file's own (`orders.aui.json`). */
+export const AUI_SUFFIX = '.aui.json';
+/** Names a folder's aui file: it applies to every data file in the folder and below it, keyed by field name. */
+export const FOLDER_AUI = 'aui.json';
+/** Matches an aui file, a data file's own or a folder's. */
+export const AUI_FILE = /(?:^|\.)aui\.json$/i;
 
 /** Matches files a folder lists but the app can't show: archives, programs, fonts, office documents, databases, videos. */
 const BINARY =
@@ -24,43 +21,27 @@ const BINARY =
 export const isBinaryFile = (name: string) =>
 	BINARY.test(name) && !fileTypeOf(name);
 
-/** Tells whether a file is a data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's options or labels. */
+/** Tells whether a file is a data file (JSON, YAML, CSV, XML, a log, markdown…), not some data's options. */
 export const isDataFile = (name: string) =>
 	(isDataName(name) || !!fileTypeOf(name))
 	&& !AUI_FILE.test(name)
-	&& !ANY_LABELS.test(name)
 	&& !UI_CATALOG.test(name);
 
-export const isLabelsFile = (name: string) => ANY_LABELS.test(name);
-
-/** Tells whether a file is an aui file: beside one data file its own, among files opened together the comparison's. */
+/** Tells whether a file is an aui file: a data file's own, a folder's `aui.json`, or among files opened together the comparison's. */
 export const isAuiFile = (name: string) => AUI_FILE.test(name);
 
-/**
- * Returns the language of a labels file beside `dataName`, if `name` is one. Not when it's the data's own
- * file in every language: `report.en.labels.json` is `report.en.json`'s.
- */
-export function labelsLanguage(
-	dataName: string,
-	name: string
-): string | undefined {
-	const m = LABELS.exec(name);
-	return m && name.slice(0, m.index) === dataStem(dataName) ? m[1] : undefined;
-}
-
-/** Tells whether `name` is `dataName`'s own labels file in every language: `orders.labels.json`. */
-export const isOwnLabels = (dataName: string, name: string) =>
-	name.toLowerCase() === sidecarNames(dataName).ownLabels.toLowerCase();
+/** Tells whether a file is a folder's `aui.json`. */
+export const isFolderAui = (name: string) => name.toLowerCase() === FOLDER_AUI;
 
 /**
- * Lists where a data file's folder labels can be, nearest first, by path from the opened folder:
- * `2026/q3/orders.json` → `2026/q3/labels.json`, `2026/labels.json`, `labels.json`. Never above it.
+ * Lists where a data file's folder aui files can be, nearest first, by path from the opened folder:
+ * `2026/q3/orders.json` → `2026/q3/aui.json`, `2026/aui.json`, `aui.json`. Never above it.
  */
-export function folderLabelsPaths(dataPath: string): string[] {
+export function folderAuiPaths(dataPath: string): string[] {
 	const dirs = dataPath.split('/').slice(0, -1);
 	return dirs
-		.map((_, i) => [...dirs.slice(0, dirs.length - i), FOLDER_LABELS].join('/'))
-		.concat(FOLDER_LABELS);
+		.map((_, i) => [...dirs.slice(0, dirs.length - i), FOLDER_AUI].join('/'))
+		.concat(FOLDER_AUI);
 }
 
 /** Names the file that joins a data file's document, by its type: `song.lrc` for `song.mp3`. */
@@ -92,24 +73,28 @@ export const THEME_SUFFIX = /\.theme\.css$/i;
 /** Tells whether a file is a theme of the reader's own: `name.theme.css`. */
 export const isThemeFile = (name: string) => THEME_SUFFIX.test(name);
 
-/** Gives the names of a data file's options, CSS and labels files. */
+/** Gives the names of the files beside a data file: its aui file, CSS and schema. */
 export function sidecarNames(dataName: string): {
-	hints: string;
+	aui: string;
 	css: string;
 	schema: string;
-	labels: (lang: string) => string;
-	/** Names its own labels in every language. */
-	ownLabels: string;
 } {
 	const stem = dataStem(dataName);
 	return {
-		hints: `${stem}.hints.json`,
+		aui: `${stem}${AUI_SUFFIX}`,
 		css: `${stem}.css`,
-		schema: `${stem}.schema.json`,
-		labels: (lang) => `${stem}.${lang}.labels.json`,
-		ownLabels: `${stem}.labels.json`
+		schema: `${stem}.schema.json`
 	};
 }
+
+/**
+ * Finds the data file among `dataNames` whose own aui file `name` is: `orders.json` for
+ * `orders.aui.json`.
+ */
+export const auiOwner = (name: string, dataNames: readonly string[]) =>
+	dataNames.find(
+		(d) => sidecarNames(d).aui.toLowerCase() === name.toLowerCase()
+	);
 
 /**
  * Tells whether `name` is the schema of another file among `names` (`orders.schema.json` beside

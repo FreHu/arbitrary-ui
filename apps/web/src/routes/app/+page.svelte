@@ -29,7 +29,6 @@
 	import { visitStart } from './visit-start.ts';
 	import { filesToShow, type Content } from './files-to-show.ts';
 	import { followLink } from './follow-link.ts';
-	import { LabelsFiles } from './labels-files.svelte.ts';
 	import {
 		cssSuggester,
 		explainAt,
@@ -55,6 +54,7 @@
 	import {
 		fieldNamesOf,
 		parseAui,
+		readAui,
 		sameAui,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
@@ -65,7 +65,8 @@
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
-	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+	import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
@@ -115,7 +116,6 @@
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
-	import SharedLabels from './SharedLabels.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import {
 		Workspace,
@@ -153,7 +153,7 @@
 	const groups = exampleGroups(pluginExamples);
 
 	/** Lists the editor's tabs: the data, and the files beside it. */
-	const TAB_IDS = ['data', 'hints', 'css', 'labels', 'schema'] as const;
+	const TAB_IDS = ['data', 'aui', 'css', 'schema'] as const;
 	type Tab = (typeof TAB_IDS)[number];
 	/** Holds an editor pane: the tab it shows and its editors, one per tab. */
 	class Editors {
@@ -167,14 +167,15 @@
 
 	const STORE = {
 		text: 'arbitrary-ui:text',
-		auiOptions: 'arbitrary-ui:hints',
+		auiText: 'arbitrary-ui:aui',
+		auiAround: 'arbitrary-ui:aui-around',
 		css: 'arbitrary-ui:css',
 		tab2: 'arbitrary-ui:tab-2',
 		example: 'arbitrary-ui:example',
 		split: 'arbitrary-ui:split',
 		tab: 'arbitrary-ui:tab',
 		current: 'arbitrary-ui:current',
-		optionReference: 'arbitrary-ui:hint-reference'
+		optionReference: 'arbitrary-ui:option-reference'
 	};
 
 	/** localStorage holds ~5 MB per origin; bigger documents are not persisted. */
@@ -190,7 +191,7 @@
 		allExamples
 	);
 	let text = $state(start.text ?? '');
-	let auiText = $state(load(STORE.auiOptions) ?? '');
+	let auiText = $state(load(STORE.auiText) ?? '');
 	let css = $state(load(STORE.css) ?? '');
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
@@ -319,13 +320,13 @@
 		oneOf<Tab>(
 			load(STORE.tab2),
 			TAB_IDS,
-			editors.tab === 'data' ? 'hints' : 'data'
+			editors.tab === 'data' ? 'aui' : 'data'
 		)
 	);
 	/** Holds the picked example's own options, to tell the reader's changes from them and to reset to. */
 	let exampleOptions = $state<string>();
 	/** Names where an example's options, as this browser changed them, are kept: they come back with it. */
-	const exampleOptionsKey = (id: string) => `arbitrary-ui:example-hints:${id}`;
+	const exampleOptionsKey = (id: string) => `arbitrary-ui:example-aui:${id}`;
 
 	/** Remembers the last text put in the editor whole, by opening an example or a file rather than typing. */
 	let arrived: string | undefined;
@@ -335,12 +336,14 @@
 	let schemaText = $state('');
 	/** Holds the files its `$ref`s reach, by path from its folder. */
 	let schemaRefFiles = $state.raw<Record<string, string>>({});
-	/** Holds the labels files beside what's open, and which one the Labels tab edits. */
-	const labels = new LabelsFiles(
-		() => language,
-		() => fieldNamesOf(parsed.value),
-		(sidecar, src) => inBackground(onDisk.saveBeside(sidecar, src))
+	/**
+	 * Holds the aui files that apply around the data's own, read only here: its folders' `aui.json`, and
+	 * what the own aui files of files opened together say of their parts.
+	 */
+	let auiAround = $state.raw<Pick<Content, 'folderAui' | 'parts'>>(
+		loadJson(STORE.auiAround, isPlainObject, {})
 	);
+	$effect(() => save(STORE.auiAround, JSON.stringify(auiAround)));
 
 	/**
 	 * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
@@ -352,10 +355,13 @@
 	function showContent(c: Content) {
 		arrived = c.text;
 		text = c.text;
-		auiText = c.auiOptions ?? '';
+		auiText = c.auiText ?? '';
 		arrivedOptions = auiText;
 		css = c.css ?? '';
-		labels.show(c);
+		auiAround = {
+			...(c.folderAui && { folderAui: c.folderAui }),
+			...(c.parts && { parts: c.parts })
+		};
 		schemaText = c.schema ?? '';
 		schemaRefFiles = c.schemaFiles ?? {};
 	}
@@ -375,16 +381,16 @@
 		shown.comparison = l.files && {
 			files: l.files,
 			text: l.text,
-			auiOptions: l.auiOptions
+			auiText: l.auiText
 		};
 		shown.guessed = [];
 		const body = editorText(l.text);
 		shown.loadedText = body;
 		showContent({ ...l, text: body });
-		exampleOptions = l.auiOptions;
+		exampleOptions = l.auiText;
 		auiText =
 			(shown.exampleId && load(exampleOptionsKey(shown.exampleId)))
-			|| l.auiOptions;
+			|| l.auiText;
 		arrivedOptions = auiText;
 		shown.documentOptions = l.documentOptions;
 	}
@@ -397,7 +403,7 @@
 				if (start.text === null) apply(l);
 				else {
 					shown.loadedText = editorText(l.text);
-					exampleOptions = l.auiOptions;
+					exampleOptions = l.auiText;
 				}
 			},
 			() => toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' })
@@ -571,9 +577,10 @@
 	function showFiles(
 		read: ReadFile[],
 		unreadable: SkippedFile[] = [],
-		folder?: string
+		folder?: string,
+		folderAui?: FolderAui[]
 	) {
-		const s = filesToShow(read, unreadable, folder);
+		const s = filesToShow(read, unreadable, folder, folderAui);
 		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
 		if (s.misnamed.length)
 			toast(
@@ -717,7 +724,7 @@
 
 	/** A pane on a document made from files shows Hints for Data; its choice comes back after. */
 	const tabOf = (pane: Editors): Tab =>
-		madeFromFiles && pane.tab === 'data' ? 'hints' : pane.tab;
+		madeFromFiles && pane.tab === 'data' ? 'aui' : pane.tab;
 
 	/**
 	 * Holds the reader's display settings: the viewer package keeps them, as it does for the extension's
@@ -1076,16 +1083,16 @@
 	let previewRun = $state(0);
 
 	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
-	let auiOptions = $state(parseAui(untrack(() => auiText)));
+	let auiRead = $state.raw(readAui(untrack(() => auiText)));
 	/** Remembers the options text `options` was read from: the same text again is read once. */
 	let auiFrom = untrack(() => auiText);
 	/** Applies options text as the preview reads it; half-typed JSON keeps the last that parsed. */
 	function applyOptions(src: string) {
 		if (src === auiFrom) return;
 		auiFrom = src;
-		const next = parseAui(src);
-		auiOptions = next.invalid
-			? { ...next, auiOptions: untrack(() => auiOptions.auiOptions) }
+		const next = readAui(src);
+		auiRead = next.invalid
+			? { ...next, file: untrack(() => auiRead.file) }
 			: next;
 	}
 	let appliedCss = $state(untrack(() => css));
@@ -1094,9 +1101,9 @@
 		200,
 		(src) => {
 			applyOptions(src);
-			save(STORE.auiOptions, src);
+			save(STORE.auiText, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!auiOptions.invalid) inBackground(onDisk.saveBeside('hints', src));
+			if (!auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
 			const id = untrack(() => shown.exampleId);
 			const own = untrack(() => exampleOptions);
 			if (id && own !== undefined) {
@@ -1128,7 +1135,7 @@
 	// its own options are a click away (ExampleChangedBar). A file waits for Save to options, unless the
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
 	const keepsView = $derived(
-		(!!shown.exampleId || display.savesView) && !auiOptions.invalid
+		(!!shown.exampleId || display.savesView) && !auiRead.invalid
 	);
 	$effect(() => {
 		const edits = viewEdits;
@@ -1208,33 +1215,23 @@
 	const format = $derived(display.format);
 	/** Holds the reader's language: the picked locale, else the browser's. */
 	const language = $derived(display.language);
-	/** Combines the options with every labels file's wording in the reader's language, and the schema's beneath. */
+	/** Combines the aui file with its folders' and parts', in the reader's language, and the schema's beneath. */
 	const fromSidecars = $derived(
 		sidecarOptions({
-			auiOptions: auiOptions.auiOptions,
-			labels: labels.byLanguage,
-			ownLabels: labels.ownText,
-			folderLabels: labels.folderTexts,
+			aui: auiRead.file,
+			folders: auiAround.folderAui,
+			parts: auiAround.parts,
 			schema: schemaText,
 			schemaFiles: schemaRefFiles,
 			language,
-			names: {
-				data: shown.currentName ?? 'data.json',
-				folderLabels: labels.folderNames
-			}
+			names: { data: shown.currentName ?? 'data.json' }
 		})
 	);
-	/** Lists what the files beside the data say wrong, but the labels file being edited: its errors show apart. */
-	const sidecarProblems = $derived.by(() => {
-		const names = sidecarNames(shown.currentName ?? 'data.json');
-		const edited = labels.editsOwn
-			? names.ownLabels
-			: names.labels(labels.lang);
-		return [
-			...shown.comparedProblems,
-			...fromSidecars.problems.filter((p) => p.name !== edited)
-		];
-	});
+	/** Lists what the files beside the data say wrong; the aui file's own errors show apart. */
+	const sidecarProblems = $derived([
+		...shown.comparedProblems,
+		...fromSidecars.problems
+	]);
 	const shownOptions = $derived(fromSidecars.auiOptions);
 	/** Holds what goes under the reader's options: the schema's, and a YAML file's comments as descriptions. */
 	const underOptions = $derived(
@@ -1290,7 +1287,7 @@
 					offset
 				)
 			: null;
-	/** Offers the data's keys and values in the Hints and Labels tabs, its field names in the CSS tab. */
+	/** Offers the data's keys and values in the Hints tab, its field names in the CSS tab. */
 	const suggestKeys = keySuggester(() =>
 		parsed.hasValue ? parsed.value : undefined
 	);
@@ -1313,9 +1310,7 @@
 				css,
 				schema: schemaText,
 				schemaFiles: schemaRefFiles,
-				labels: labels.byLanguage,
-				ownLabels: labels.ownText,
-				folderLabels: labels.folderTexts
+				folderAui: auiAround.folderAui
 			},
 			title: pageTitle(shownOptions, shown.docName),
 			printedName: shown.printedName,
@@ -1368,11 +1363,10 @@
 			: ((e.clientX - r.left) / r.width) * 100;
 	};
 
-	const TABS: { id: Tab; label: PlainKey | 'app.tabLabels' }[] = [
+	const TABS: { id: Tab; label: PlainKey }[] = [
 		{ id: 'data', label: 'app.tabData' },
-		{ id: 'hints', label: 'common.aui' },
+		{ id: 'aui', label: 'common.aui' },
 		{ id: 'css', label: 'app.tabCss' },
-		{ id: 'labels', label: 'app.tabLabels' },
 		{ id: 'schema', label: 'app.tabSchema' }
 	];
 	/** Tells whether the Schema tab's text reads as JSON: only then is it written beside the data. */
@@ -1386,14 +1380,7 @@
 		}
 	});
 	/** Names the tab's file beside the data. */
-	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar =>
-		tab === 'labels' ? labels.sidecar : tab;
-	/** Names the Labels tab: which file it edits. */
-	const labelsTabName = $derived(
-		labels.editsOwn
-			? t('app.tabLabelsAll')
-			: t('app.tabLabels', { lang: labels.lang })
-	);
+	const sidecarOf = (tab: Exclude<Tab, 'data'>): Sidecar => tab;
 	/** Counts how many options apply; nothing when there are none. */
 	function optionCount(of: object | undefined) {
 		const n = of ? Object.keys(of).length : 0;
@@ -1401,15 +1388,8 @@
 	}
 	const tabBadge = $derived<Record<Tab, string | undefined>>({
 		data: parsed.error ? '!' : undefined,
-		hints: auiOptions.errors.length ? '!' : optionCount(auiOptions.auiOptions),
+		aui: auiRead.errors.length ? '!' : optionCount(auiRead.file),
 		css: appliedCss.trim() ? '•' : undefined,
-		labels:
-			labels.edited.errors.length || labels.edited.invalid
-				? '!'
-				: optionCount({
-						...labels.own,
-						...Object.fromEntries(labels.shared.map((s) => [s.field, s]))
-					}),
 		schema: schemaBadge()
 	});
 	/** Marks the Schema tab: `!` where its text isn't JSON, `•` where it holds a schema. */
@@ -1431,7 +1411,7 @@
 			tabs={TABS.filter((tb) => !(madeFromFiles && tb.id === 'data')).map(
 				(tb) => ({
 					id: tb.id,
-					label: tb.label === 'app.tabLabels' ? labelsTabName : t(tb.label),
+					label: t(tb.label),
 					badge: tabBadge[tb.id]
 				})
 			)}
@@ -1449,9 +1429,8 @@
 							const side = tab;
 							const kind = sidecarOf(side);
 							const src = {
-								hints: auiText,
+								aui: auiText,
 								css,
-								labels: labels.text,
 								schema: schemaText
 							}[side];
 							await onDisk.pickBeside(kind, src);
@@ -1472,7 +1451,7 @@
 						{onDisk.dirty ? t('app.save') : t('app.saved')}
 					</button>
 				{/if}
-				{#if tab === 'hints'}
+				{#if tab === 'aui'}
 					<button
 						class="icon-button reference"
 						aria-pressed={optionReference}
@@ -1519,10 +1498,10 @@
 						oncursor={(offset) =>
 							(cursorPath = pathAt(text, offset, parsed.format))}
 					/>
-				{:else if id === 'hints'}
+				{:else if id === 'aui'}
 					<AuiPane
 						bind:text={auiText}
-						bind:editor={pane.of.hints}
+						bind:editor={pane.of.aui}
 						suggest={suggestKeys}
 						bind:dragging
 						{dark}
@@ -1570,31 +1549,6 @@
 								</button>
 							</div>
 						{/if}
-					</div>
-				{:else}
-					<div class="labels">
-						{#if labels.shared.length}<SharedLabels
-								shared={labels.shared}
-								locale={format.locale}
-							/>{/if}
-						<div class="labels-editor">
-							<CodeEditor
-								bind:this={pane.of.labels}
-								share="labels"
-								bind:value={() => labels.text, (v) => labels.edit(v)}
-								suggest={suggestKeys}
-								{dark}
-								look="{display.look} {fonts}"
-							/>
-							{#if !labels.text.trim()}
-								<EditorPlaceholder>
-									{`{
-  "amount": "${t('app.labelsSampleLabel')}",
-  "status": { "label": "…", "values": { "paid": "…" } }
-}`}
-								</EditorPlaceholder>
-							{/if}
-						</div>
 					</div>
 				{/if}
 			{/snippet}
@@ -1692,15 +1646,14 @@
 			{/if}
 			{#if viewEdits.length && !keepsView}
 				<SaveViewBar
-					invalid={auiOptions.invalid}
+					invalid={auiRead.invalid}
 					onsave={() => (auiText = editAui(auiText, viewEdits))}
 					onalways={() => (display.savesView = true)}
 					ondiscard={() => previewRun++}
 				/>
 			{/if}
 			<SidecarProblems
-				auiErrors={auiOptions.errors}
-				labels={labels.edited}
+				auiErrors={auiRead.errors}
 				problems={sidecarProblems}
 			/>
 		{/if}
@@ -2289,16 +2242,6 @@
 			padding: 0.25rem 0.5rem;
 			font-size: var(--text-xs);
 			line-height: var(--text-xs--line-height);
-		}
-		.labels {
-			display: flex;
-			height: 100%;
-			flex-direction: column;
-		}
-		.labels-editor {
-			position: relative;
-			min-height: 0;
-			flex: 1;
 		}
 		.schema {
 			position: relative;

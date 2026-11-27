@@ -41,7 +41,7 @@ const BLANK = {
 	linkedHeading: undefined as { fragment: string } | undefined,
 	/** Lists the files that couldn't be read on the last open or drop. */
 	skippedFiles: [] as SkippedFile[],
-	/** Lists what the labels files compared along with the data say wrong: their wording in the comparison is gone. */
+	/** Lists what the own aui files of the files compared say wrong: their entries that do are left out. */
 	comparedProblems: [] as SkippedFile[],
 	/**
 	 * Holds a document that shows as a value rather than as the editor's text: a file read from its

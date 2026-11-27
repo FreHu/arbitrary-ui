@@ -86,6 +86,22 @@ describe('<arbitrary-ui> with orders set as its text', () => {
 });
 
 describe('<arbitrary-ui>', () => {
+	it('takes options as an aui file holds them, labels in its language', async () => {
+		const el = tag({ lang: 'cs' });
+		el.options = {
+			sku: { label: { en: 'Code', cs: 'Kód' } },
+			price: { label: 'Price' }
+		};
+		el.text = JSON.stringify(ORDERS);
+		const headings = () =>
+			[...shadow(el).querySelectorAll('.au-table thead th')].map((th) =>
+				th.textContent?.trim()
+			);
+		await expect.poll(headings).toEqual(['Kód', 'Price']);
+		el.lang = 'de';
+		await expect.poll(headings).toEqual(['Code', 'Price']);
+	});
+
 	it("keeps the page's styles out and its own in", async () => {
 		const style = add(document.createElement('style'));
 		style.textContent = HOSTILE;

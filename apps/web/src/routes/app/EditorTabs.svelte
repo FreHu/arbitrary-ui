@@ -1,5 +1,5 @@
 <!--
-	Shows the editor's tabs (data, options, CSS, labels, schema) and their panels. Every panel stays mounted and in
+	Shows the editor's tabs (data, options, CSS, schema) and their panels. Every panel stays mounted and in
 	layout, only invisible, so each editor keeps its undo history and scroll position.
 -->
 <script

@@ -1,0 +1,136 @@
+{
+	"ZIP": {
+		"label": {
+			"en": "ZIP",
+			"cs": "PSČ",
+			"sk": "PSČ",
+			"uk": "Індекс"
+		}
+	},
+	"Order ID": {
+		"label": {
+			"cs": "Číslo objednávky",
+			"sk": "Číslo objednávky",
+			"uk": "Номер замовлення"
+		}
+	},
+	"Card": {
+		"label": {
+			"cs": "Karta",
+			"sk": "Karta",
+			"uk": "Картка"
+		}
+	},
+	"Phone": {
+		"label": {
+			"cs": "Telefon",
+			"sk": "Telefón",
+			"uk": "Телефон"
+		}
+	},
+	"Date": {
+		"label": {
+			"cs": "Datum",
+			"sk": "Dátum",
+			"uk": "Дата"
+		}
+	},
+	"US date": {
+		"label": {
+			"cs": "Datum v USA",
+			"sk": "Dátum v USA",
+			"uk": "Дата в США"
+		}
+	},
+	"Part no.": {
+		"label": {
+			"cs": "Číslo dílu",
+			"sk": "Číslo dielu",
+			"uk": "Номер деталі"
+		}
+	},
+	"Gene": {
+		"label": {
+			"cs": "Gen",
+			"sk": "Gén",
+			"uk": "Ген"
+		}
+	},
+	"Product code": {
+		"label": {
+			"cs": "Kód výrobku",
+			"sk": "Kód výrobku",
+			"uk": "Код товару"
+		}
+	},
+	"Version": {
+		"label": {
+			"cs": "Verze",
+			"sk": "Verzia",
+			"uk": "Версія"
+		}
+	},
+	"Size": {
+		"label": {
+			"cs": "Rozměr",
+			"sk": "Rozmer",
+			"uk": "Розмір"
+		}
+	},
+	"Time": {
+		"label": {
+			"cs": "Čas",
+			"sk": "Čas",
+			"uk": "Час"
+		}
+	},
+	"Discount": {
+		"label": {
+			"cs": "Sleva",
+			"sk": "Zľava",
+			"uk": "Знижка"
+		}
+	},
+	"Active": {
+		"label": {
+			"cs": "Aktivní",
+			"sk": "Aktívny",
+			"uk": "Активний"
+		}
+	},
+	"Comment": {
+		"label": {
+			"cs": "Komentář",
+			"sk": "Komentár",
+			"uk": "Коментар"
+		}
+	},
+	"Country": {
+		"label": {
+			"cs": "Země",
+			"sk": "Krajina",
+			"uk": "Країна"
+		}
+	},
+	"Code": {
+		"label": {
+			"cs": "Kód",
+			"sk": "Kód",
+			"uk": "Код"
+		}
+	},
+	"Population (millions)": {
+		"label": {
+			"cs": "Obyvatel (miliony)",
+			"sk": "Obyvateľov (milióny)",
+			"uk": "Населення (мільйони)"
+		}
+	},
+	"Last census": {
+		"label": {
+			"cs": "Poslední sčítání",
+			"sk": "Posledné sčítanie",
+			"uk": "Останній перепис"
+		}
+	}
+}

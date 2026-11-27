@@ -1,0 +1,24 @@
+{
+	"speakers": {
+		"label": {
+			"cs": "Mluvčí",
+			"sk": "Hovoriaci",
+			"uk": "Носії"
+		}
+	},
+	"rtl": {
+		"label": {
+			"en": "Right to left",
+			"cs": "Zprava doleva",
+			"sk": "Sprava doľava",
+			"uk": "Справа наліво"
+		}
+	},
+	"coverage": {
+		"label": {
+			"cs": "Pokrytí",
+			"sk": "Pokrytie",
+			"uk": "Покриття"
+		}
+	}
+}

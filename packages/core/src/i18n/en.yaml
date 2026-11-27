@@ -181,7 +181,7 @@ app:
   displaySettingsTitle: 'Light or dark, theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Drop files or folders to open them · several files are combined for comparison.'
-  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
+  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Schema).
   editors: 'Editors'
   # Placeholder in the empty preview. An example is one of the sample documents on the home page.
   empty: 'Paste data into the editor, or pick an example.'
@@ -202,7 +202,7 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the items and totals shown.'
-  # Export choice: the data and its hints, labels and CSS as separate files, zipped.
+  # Export choice: the data and its hints and CSS as separate files, zipped.
   exportAsFiles: 'Data and settings, zipped'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'The data with the files that customize it, zipped. Masked values stay masked.'
@@ -298,29 +298,10 @@ app:
   keepMine: 'Keep mine'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Saving overwrites the version on the disk.'
-  # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
-  # message, in English.
-  labelsError: 'Labels ({lang}): {error}'
-  # Error line under the editor, for the data file's own labels file that holds every language.
-  # {error} is a validation message.
-  labelsAllError: 'Labels (all languages): {error}'
-  # Error line under the editor, for a file beside the data that says something wrong: a labels
-  # file, the schema, a file its $refs reach. {file} is its name, e.g. orders.cs.labels.json;
+  # Error line under the editor, for a file beside the data that says something wrong: a folder's
+  # aui.json, the schema, a file its $refs reach. {file} is its name, e.g. shop/aui.json;
   # {error} is what's wrong, in English.
   fileProblem: '{file}: {error}'
-  # Example column title shown as gray sample text in the empty Labels editor, next to the property
-  # name "amount".
-  labelsSampleLabel: 'Amount'
-  # Heading of the read-only list in the Labels tab: fields of the document that a folder's shared
-  # labels.json labels. {count} is the number, {n} the same number formatted.
-  sharedLabels: |-
-    {count, plural,
-      one {{n} field labeled by a shared labels file}
-      other {{n} fields labeled by shared labels files}}
-  # Under that heading: where shared labels come from and how they relate to the file in the editor.
-  sharedLabelsNote: "A folder's labels.json labels the fields of every file in it and its subfolders. It is edited outside the app; a label in the file being edited wins over it."
-  # In the shared labels list, for a field whose shared file labels only its values, not its name.
-  sharedLabelsValues: 'its values'
   # Screen-reader name of the header controls that choose what the two panes show and how they
   # are arranged.
   layout: 'Layout'
@@ -339,7 +320,7 @@ app:
   openFiles: 'Open files…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Bottom pane'
-  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
+  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and schema.
   paneEditor: 'Editor'
   # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
   paneFiles: 'Files'
@@ -383,15 +364,15 @@ app:
   dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Save'
-  # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
+  # Button label above the editor. A verb: asks the user where to store the hints, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Save beside the file…'
-  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
-  # labels, or styles (CSS).
-  saveBesideTitle: 'The browser asks where to save {kind, select, hints {these hints} labels {these labels} css {these styles} schema {this schema} other {these styles}}, starting beside the file. After that {kind, select, schema {it saves} other {they save}} as you type.'
+  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints
+  # (aui), styles (CSS) or the schema.
+  saveBesideTitle: 'The browser asks where to save {kind, select, aui {these hints} css {these styles} schema {this schema} other {these styles}}, starting beside the file. After that {kind, select, schema {it saves} other {they save}} as you type.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
-  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then {kind, select, hints {these hints save} labels {these labels save} css {these styles save} schema {this schema saves} other {these styles save}} beside the file as you type.'
+  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then {kind, select, aui {these hints save} css {these styles save} schema {this schema saves} other {these styles save}} beside the file as you type.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Saved'
   # Tooltip on the disabled Saved button.
@@ -413,10 +394,6 @@ app:
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
   tabData: 'Data'
-  # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
-  tabLabels: 'Labels ({lang})'
-  # Editor tab label, when the data file has its own labels file holding every language at once.
-  tabLabelsAll: 'Labels (all languages)'
   # Editor tab label. The tab holds the JSON Schema the data is checked against.
   tabSchema: 'Schema'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
@@ -822,8 +799,6 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Data files'
-  # File type description in the browser's open-file dialog. Labels are translated column titles.
-  pickerLabels: 'Labels'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -1016,23 +991,12 @@ group:
 
 # Error messages in the hints editor's error list, shown when the hints JSON is malformed.
 aui:
-  # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
-  # "label" and "values" are keys users type and stay untranslated.
-  errorBadLabel: '"{pattern}": expected a label, or ''{'' "label", "values" ''}'' with text values.'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
   errorEntryNotObject: '"{pattern}": expected an object.'
-  # Hints error: labels must be a JSON object whose keys are field names or paths.
-  errorLabelsNotObject: 'Labels must be an object keyed by field name or path.'
-  # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
-  # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
-  errorLabelsByLanguage: '"{pattern}": expected its wording by language, as ''{'' "en": "…", "cs": "…" ''}''.'
-  # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
-  # literal; "label" and "values" are keys users type and stay untranslated.
-  errorBadLabelIn: '"{pattern}" in "{lang}": expected a label, or ''{'' "label", "values" ''}'' with text values.'
-  # Labels error, in a folder's labels.json, which labels every file in the folder: its keys are field
-  # names. {pattern} is a path. labels.json is a file name; keep it.
-  errorLabelsFieldName: '"{pattern}": a folder''s labels.json is keyed by field name, not by path.'
+  # Hints error, in a folder's aui.json, which applies to every file in the folder: its keys are field
+  # names. {pattern} is a path. aui.json is a file name; keep it.
+  errorFolderFieldName: '"{pattern}": a folder''s aui.json is keyed by field name, not by path.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Hints must be an object keyed by field name or path.'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
@@ -1617,7 +1581,7 @@ folders:
   # name; {kind} is folder or file.
   deleteConfirm: "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} file {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}"
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
-  # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
+  # schema). {others} is a list of those file names, e.g. orders.aui.json and orders.css.
   deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplicate'

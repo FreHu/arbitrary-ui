@@ -6,17 +6,16 @@ import {
 	patternPath,
 	headingLevel,
 	fieldNamesOf,
-	labelsFor,
-	sharedLabels,
-	parseAllLanguages,
 	parseAui,
-	parseLabels,
 	parsePattern,
 	pathPattern,
 	pageSizeOf,
 	resolveOptions,
 	sameAui,
-	withLabels
+	readAui,
+	mergeAui,
+	inLanguage,
+	writeAui
 } from './aui';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './testing';
@@ -507,7 +506,7 @@ describe('sort and filter options', () => {
 	});
 });
 
-describe('values and labels files', () => {
+describe('labels and values in an aui file', () => {
 	it('a value reads as its name, the raw value on hover; tones still key on the raw value', () => {
 		const { auiOptions, errors } = parseAui(
 			'{ "status": { "values": { "P": "Paid" }, "tones": { "P": "good" }, "format": "chip" } }'
@@ -519,127 +518,148 @@ describe('values and labels files', () => {
 			formatValue('status', 'X', undefined, EN_UTC, auiOptions.status).text
 		).toBe('X');
 	});
-	it('a labels file names fields and values, over the options', () => {
-		const labels = parseLabels(`{
-			"amount": "Částka",
-			"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } },
-			"bad": { "format": "money" }
-		}`);
-		expect(labels.errors).toHaveLength(1);
-		const merged = withLabels(
-			{ status: { format: 'chip', values: { open: 'Open' } } },
-			labels.auiOptions
-		);
-		expect(merged).toEqual({
-			amount: { label: 'Částka' },
+	it('a label is a text for every language, or one per culture; values likewise', () => {
+		const text = `{
+			"amount": { "currency": "EUR", "label": { "en": "Amount", "cs": "Částka" } },
+			"status": {
+				"format": "chip",
+				"label": { "en": "Status", "cs": "Stav" },
+				"values": { "paid": { "en": "Paid", "cs": "zaplaceno" }, "open": "Open" }
+			},
+			"orderNumber": { "label": "Order no." }
+		}`;
+		expect(parseAui(text, 'cs').auiOptions).toEqual({
+			amount: { currency: 'EUR', label: 'Částka' },
 			status: {
 				format: 'chip',
 				label: 'Stav',
-				values: { open: 'Open', paid: 'Zaplaceno' }
-			}
+				values: { paid: 'zaplaceno', open: 'Open' }
+			},
+			orderNumber: { label: 'Order no.' }
 		});
-	});
-});
-
-describe('labels in every language', () => {
-	it('word each key by language, as one language’s file would', () => {
-		const { byLanguage, errors } = parseAllLanguages(`{
-			"amount": { "en": "Amount", "cs": "Částka" },
-			"status": { "cs": { "label": "Stav", "values": { "paid": "zaplaceno" } } },
-			"bad": { "label": "Status" },
-			"worse": { "cs": { "format": "money" } }
-		}`);
-		expect(byLanguage).toEqual({
-			en: { amount: { label: 'Amount' } },
-			cs: {
-				amount: { label: 'Částka' },
-				status: { label: 'Stav', values: { paid: 'zaplaceno' } }
-			}
+		expect(parseAui(text, 'en').auiOptions.status).toEqual({
+			format: 'chip',
+			label: 'Status',
+			values: { paid: 'Paid', open: 'Open' }
 		});
-		expect(errors).toEqual([
-			t('aui.errorLabelsByLanguage', { pattern: 'bad' }),
-			t('aui.errorBadLabelIn', { pattern: 'worse', lang: 'cs' })
-		]);
+		expect(parseAui(text).errors).toEqual([]);
 	});
-	it('a folder’s are keyed by field name: a path among them is reported', () => {
-		const { byLanguage, errors } = parseAllLanguages(
-			'{ "amount": { "en": "Amount" }, "$.orders[].id": { "en": "Id" } }',
+	it('a wording that isn’t text by language is reported, the rest applies', () => {
+		const { auiOptions, errors } = parseAui(
+			`{
+				"a": { "label": { "english": "A" }, "format": "chip" },
+				"b": { "label": { "en": 1 } },
+				"c": { "values": { "x": { "en": "X" }, "y": ["Y"] } }
+			}`,
+			'en'
+		);
+		expect(auiOptions).toEqual({ a: { format: 'chip' }, b: {}, c: {} });
+		expect(errors).toHaveLength(3);
+	});
+	it('picks the region, then the language, then English; with none of them, no label', () => {
+		const text = JSON.stringify({
+			a: { label: { 'cs-CZ': 'A (CZ)', cs: 'A (cs)', en: 'A' } },
+			b: { label: { cs: 'B (cs)', en: 'B' } },
+			c: { label: { en: 'C' } },
+			d: { label: { de: 'D' }, values: { x: { de: 'X' } } }
+		});
+		const labels = (language: string) =>
+			Object.fromEntries(
+				Object.entries(parseAui(text, language).auiOptions).map(([k, o]) => [
+					k,
+					o.label
+				])
+			);
+		expect(labels('cs-CZ')).toEqual({
+			a: 'A (CZ)',
+			b: 'B (cs)',
+			c: 'C',
+			d: undefined
+		});
+		expect(labels('cs')).toEqual({
+			a: 'A (cs)',
+			b: 'B (cs)',
+			c: 'C',
+			d: undefined
+		});
+		expect(labels('sk')).toEqual({ a: 'A', b: 'B', c: 'C', d: undefined });
+		expect(parseAui(text, 'sk').auiOptions.d).toEqual({});
+		// Cultures match whatever their case.
+		expect(
+			parseAui('{ "a": { "label": { "PT-br": "Valor" } } }', 'pt-BR')
+		).toMatchObject({ auiOptions: { a: { label: 'Valor' } } });
+	});
+	it('a folder’s file is keyed by field name: a path or "$" among them is reported', () => {
+		const { file, errors } = readAui(
+			'{ "amount": { "label": "Amount" }, "$.orders[].id": { "label": "Id" }, "$": { "view": "table" } }',
 			'name'
 		);
-		expect(byLanguage).toEqual({ en: { amount: { label: 'Amount' } } });
+		expect(file).toEqual({ amount: { label: 'Amount' } });
 		expect(errors).toEqual([
-			t('aui.errorLabelsFieldName', { pattern: '$.orders[].id' })
+			t('aui.errorFolderFieldName', { pattern: '$.orders[].id' }),
+			t('aui.errorFolderFieldName', { pattern: '$' })
 		]);
-	});
-	it('the closest language wins, then the narrower file', () => {
-		const files = {
-			folders: [
-				'{ "amount": { "cs": "Částka (složka)" }, "note": { "cs": "Poznámka" } }',
-				'{ "amount": { "en": "Amount" }, "id": { "en": "Id", "cs": "Číslo (nahoře)" }, "city": { "cs": "Město" } }'
-			],
-			own: '{ "id": { "cs": "Číslo" }, "note": { "cs": "Pozn." } }',
-			byLanguage: { cs: '{ "note": "Poznámka k objednávce" }' }
-		};
-		expect(labelsFor(files, 'cs-CZ')).toEqual({
-			amount: { label: 'Částka (složka)' },
-			id: { label: 'Číslo' },
-			note: { label: 'Poznámka k objednávce' },
-			city: { label: 'Město' }
-		});
-		// A field the reader's language leaves out reads in English.
-		expect(labelsFor({ folders: files.folders }, 'de').amount).toEqual({
-			label: 'Amount'
-		});
-		expect(labelsFor({}, 'cs')).toEqual({});
 	});
 });
 
-describe('sharedLabels', () => {
-	const every = JSON.stringify({
-		amount: { cs: 'Částka', en: 'Amount' },
-		status: {
-			cs: { label: 'Stav', values: { paid: 'zaplaceno' } }
-		},
-		sku: { cs: 'Kód' }
-	});
-	const tables = JSON.stringify({ amount: { cs: 'Celkem' } });
-	const folders = [
-		{ name: 'tables/labels.json', text: tables },
-		{ name: 'labels.json', text: every }
-	];
-
-	it('lists only the fields the document has, from the nearest file that words them', () => {
-		expect(
-			sharedLabels(folders, 'cs', ['amount', 'status', 'city'], {})
-		).toEqual([
-			{
-				field: 'amount',
-				label: 'Celkem',
-				from: 'tables/labels.json'
-			},
-			{
-				field: 'status',
-				label: 'Stav',
-				from: 'labels.json'
-			}
+describe('mergeAui', () => {
+	const read = (o: object) => readAui(JSON.stringify(o)).file;
+	it('a nearer file wins option by option', () => {
+		const merged = mergeAui([
+			read({
+				amount: { currency: 'EUR', decimals: 2 },
+				city: { hidden: true }
+			}),
+			read({ amount: { currency: 'CZK' } })
 		]);
+		expect(inLanguage(merged, 'en')).toEqual({
+			amount: { currency: 'CZK', decimals: 2 },
+			city: { hidden: true }
+		});
 	});
-
-	it('leaves out what the data’s own labels word, and falls back to English', () => {
-		expect(
-			sharedLabels(folders, 'de', ['amount', 'status'], {
-				status: { label: 'Status' }
+	it('labels and values merge culture by culture; a text for every language wins whole', () => {
+		const merged = mergeAui([
+			read({
+				amount: { label: { en: 'Amount', cs: 'Částka' } },
+				status: {
+					values: { paid: { en: 'Paid', cs: 'zaplaceno' }, open: 'Open' }
+				},
+				note: { label: { cs: 'Poznámka' } }
+			}),
+			read({
+				amount: { label: { en: 'Total' } },
+				status: {
+					values: { paid: { en: 'Settled' }, open: { cs: 'otevřeno' } }
+				},
+				note: { label: 'Note' }
 			})
-		).toEqual([
-			{
-				field: 'amount',
-				label: 'Amount',
-				from: 'labels.json'
-			}
 		]);
+		expect(inLanguage(merged, 'cs')).toEqual({
+			amount: { label: 'Částka' },
+			status: { values: { paid: 'zaplaceno', open: 'otevřeno' } },
+			note: { label: 'Note' }
+		});
+		expect(inLanguage(merged, 'en')).toEqual({
+			amount: { label: 'Total' },
+			status: { values: { paid: 'Settled', open: 'Open' } },
+			note: { label: 'Note' }
+		});
+		// A farther text for every language stays for the languages the nearer file doesn't give.
+		expect(inLanguage(merged, 'de').status.values).toEqual({
+			paid: 'Settled',
+			open: 'Open'
+		});
+	});
+	it('writes a merge as an aui file that reads the same', () => {
+		const merged = mergeAui([
+			read({ a: { label: 'A', hidden: true } }),
+			read({ a: { label: { cs: 'Á' } } })
+		]);
+		const again = readAui(writeAui(merged)).file;
+		for (const language of ['cs', 'en', 'de'])
+			expect(inLanguage(again, language)).toEqual(inLanguage(merged, language));
 	});
 });
-
 describe('fieldNamesOf', () => {
 	it('names every field, nested ones too, a long list by its first rows', () => {
 		const rows = Array.from({ length: 1000 }, (_, i) =>

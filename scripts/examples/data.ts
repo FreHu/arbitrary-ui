@@ -21,11 +21,12 @@ import {
 	xmlText
 } from '../lib/text-formats.ts';
 import { formatAui } from './core.ts';
+import { auiFile } from './aui-file.ts';
 
 export type AuiOptions = Parameters<typeof formatAui>[0];
 
 /**
- * Words `name` for a thing (a product, a file). The tables' `labels.json` words it for a person,
+ * Words `name` for a thing (a product, a file). The tables' `aui.json` words it for a person,
  * as most of their names are; an example of things says so in its own labels.
  */
 export const THING_NAME = {
@@ -115,7 +116,7 @@ export function apiResponsesCompared() {
 	return {
 		'get-order.first-call.json': response(false),
 		'get-order.second-call.json': response(true),
-		'get-order.hints.json': {
+		'get-order.aui.json': {
 			$: { compare: { tolerance: 0.01, trim: true } },
 			requestId: { compare: false },
 			timestamp: { compare: false },
@@ -127,8 +128,8 @@ export function apiResponsesCompared() {
 
 /**
  * Generates a shop's orders and the invoices made from them, sharing their fields' names, worded in English,
- * Czech and Slovak by one labels.json for the folder, over the examples' shared one (customer,
- * status, amount…); orders.labels.json labels the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
+ * Czech and Slovak by one aui.json for the folder, over the examples' shared one (customer,
+ * status, amount…); orders.aui.json labels the orders' status its own way. The invoices come with the date they were issued, so the two aren't compared row by row.
  */
 export function ordersAndInvoices() {
 	const r = random(66);
@@ -155,40 +156,46 @@ export function ordersAndInvoices() {
 	return {
 		'orders.json': orders,
 		'invoices.json': { issued: '2026-10-01', invoices },
-		'labels.json': {
-			orderNumber: {
-				en: 'Order',
-				cs: 'Objednávka',
-				sk: 'Objednávka'
-			},
-			invoiceNumber: {
-				en: 'Invoice',
-				cs: 'Faktura',
-				sk: 'Faktúra'
-			},
-			placed: {
-				en: 'Placed',
-				cs: 'Objednáno',
-				sk: 'Objednané'
-			},
-			due: {
-				en: 'Due',
-				cs: 'Splatnost',
-				sk: 'Splatnosť'
-			},
-			issued: {
-				en: 'Issued',
-				cs: 'Vystaveno',
-				sk: 'Vystavené'
+		'aui.json': auiFile(
+			{},
+			{
+				orderNumber: {
+					en: 'Order',
+					cs: 'Objednávka',
+					sk: 'Objednávka'
+				},
+				invoiceNumber: {
+					en: 'Invoice',
+					cs: 'Faktura',
+					sk: 'Faktúra'
+				},
+				placed: {
+					en: 'Placed',
+					cs: 'Objednáno',
+					sk: 'Objednané'
+				},
+				due: {
+					en: 'Due',
+					cs: 'Splatnost',
+					sk: 'Splatnosť'
+				},
+				issued: {
+					en: 'Issued',
+					cs: 'Vystaveno',
+					sk: 'Vystavené'
+				}
 			}
-		},
-		'orders.labels.json': {
-			status: {
-				en: 'Order status',
-				cs: 'Stav objednávky',
-				sk: 'Stav objednávky'
+		),
+		'orders.aui.json': auiFile(
+			{},
+			{
+				status: {
+					en: 'Order status',
+					cs: 'Stav objednávky',
+					sk: 'Stav objednávky'
+				}
 			}
-		}
+		)
 	};
 }
 

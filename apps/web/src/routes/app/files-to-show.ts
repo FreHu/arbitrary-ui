@@ -5,11 +5,11 @@ import {
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
-	FOLDER_LABELS,
-	isLabelsFile,
+	isAuiFile,
 	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { Loaded } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
 
@@ -41,34 +41,32 @@ export type FilesShown = {
 
 /**
  * Decides what files opened or dropped together show: one file as itself, several as one document to
- * compare (see combineFiles). Labels files apply to the data rather than being data; a schema
+ * compare (see combineFiles). Aui files apply to the data rather than being data; a schema
  * describes the data dropped with it, and is data to look at alone. `folder` names them when they
- * are a folder's (its songs, played together). Where none reads, what shows stays.
+ * are a folder's (its songs, played together); `folderAui` holds the `aui.json` files above them in
+ * the opened folder, nearest first. Where none reads, what shows stays.
  */
 export function filesToShow(
 	read: ReadFile[],
 	unreadable: SkippedFile[] = [],
-	folder?: string
+	folder?: string,
+	folderAui: FolderAui[] = []
 ): FilesShown {
 	const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
 	if (read.length === 0) return { misnamed, skipped: unreadable };
 	const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
 	const names = all.map((f) => f.name);
 	const files = all.filter(
-		(f) => !isLabelsFile(f.name) && !isSchemaOfAnother(f.name, names)
+		(f) => !isAuiFile(f.name) && !isSchemaOfAnother(f.name, names)
 	);
 	if (files.length === 0)
 		return { misnamed, skipped: unreadable.length ? unreadable : undefined };
-	const c = combineFiles([
-		...files,
-		...all.filter((f) => isLabelsFile(f.name))
-	]);
+	const c = combineFiles([...files, ...all.filter((f) => isAuiFile(f.name))]);
 	const skipped = [...unreadable, ...c.skipped];
 	// One empty file opens as itself, to be written in; several make nothing to show.
 	const oneEmpty = files.length === 1 && files[0].text === '';
 	if (!c.text && !oneEmpty) return { misnamed, skipped };
 	const compared = c.sources.length > 1;
-	const folderLabels = c.labels.folders ?? [];
 	const schema =
 		files.length === 1
 			? all.find((f) => f.name === sidecarNames(files[0].name).schema)?.text
@@ -77,11 +75,9 @@ export function filesToShow(
 		misnamed,
 		content: {
 			text: c.text,
-			auiOptions: c.auiOptions,
-			labels: c.labels.byLanguage,
-			ownLabels: c.labels.own,
-			folderLabels,
-			folderLabelNames: folderLabels.map(() => FOLDER_LABELS),
+			auiText: c.auiText,
+			...(folderAui.length && { folderAui }),
+			...(c.parts && { parts: c.parts }),
 			schema
 		},
 		opened: read,
@@ -89,10 +85,9 @@ export function filesToShow(
 		openedName: folder ?? files.map((f) => fileStem(f.name)).join(' + '),
 		guessed: read.filter((f) => uncertain(f.decoded)),
 		skipped,
-		// One data file keeps its labels files as they are: their problems come with the rest beside it.
-		comparedProblems: compared ? c.problems : [],
+		comparedProblems: c.problems,
 		comparison: compared
-			? { files: read, text: c.text, auiOptions: c.auiOptions ?? '' }
+			? { files: read, text: c.text, auiText: c.auiText ?? '' }
 			: undefined,
 		aboutOpened: read.some((f) => f.value) ? c.text : undefined
 	};

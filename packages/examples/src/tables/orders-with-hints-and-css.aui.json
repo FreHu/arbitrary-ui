@@ -11,16 +11,31 @@
 		"pageSize": 15
 	},
 	"orderNumber": {
-		"label": "Order"
+		"label": {
+			"en": "Order",
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
 	},
 	"items": {
-		"label": "Qty"
+		"label": {
+			"en": "Qty",
+			"cs": "Ks",
+			"sk": "Ks",
+			"uk": "К-сть"
+		}
 	},
 	"amount": {
 		"decimals": 0
 	},
 	"createdAt": {
-		"label": "Placed",
+		"label": {
+			"en": "Placed",
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		},
 		"format": "date"
 	},
 	"status": {

@@ -1,0 +1,16 @@
+{
+	"sku": {
+		"pinned": "start"
+	},
+	"name": {
+		"pinned": "start",
+		"label": {
+			"cs": "Název",
+			"sk": "Názov",
+			"uk": "Назва"
+		}
+	},
+	"total": {
+		"pinned": "end"
+	}
+}

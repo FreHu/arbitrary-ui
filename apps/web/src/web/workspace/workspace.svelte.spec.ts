@@ -47,16 +47,16 @@ const folderWorkspace = () =>
 		handle: root
 	});
 
-/** Starts a workspace with `a.json` remembered as a single file, `a.hints.json` picked with it. */
+/** Starts a workspace with `a.json` remembered as a single file, `a.aui.json` picked with it. */
 async function fileWithOptions() {
 	const data = await file(root, 'a.json', '{}');
-	const auiOptions = await file(root, 'a.hints.json', '{"x":{}}');
+	const auiOptions = await file(root, 'a.aui.json', '{"x":{}}');
 	return workspaceWith({
 		id: 'a',
 		kind: 'file',
 		name: 'a.json',
 		handle: data,
-		hints: auiOptions
+		aui: auiOptions
 	});
 }
 
@@ -181,16 +181,14 @@ describe('a folder', () => {
 		// Below a folder the tree left out, a tree of its own.
 		expect(ws.treeOf('f', 'node_modules')).toBeUndefined();
 	});
-	it('reads and writes options and CSS beside a data file, and reads its labels by language', async () => {
+	it('reads and writes the aui file and CSS beside a data file, nothing of another file’s', async () => {
 		await file(root, 'orders.json', '[]');
-		await file(root, 'orders.hints.json', '{"a":{}}');
-		await file(root, 'orders.cs.labels.json', '{"a":"A"}');
-		await file(root, 'other.de.labels.json', '{}');
+		await file(root, 'orders.aui.json', '{"a":{}}');
+		await file(root, 'other.aui.json', '{}');
 		expect(await readSidecars(root, 'orders.json')).toEqual({
-			auiOptions: '{"a":{}}',
+			auiText: '{"a":{}}',
 			css: undefined,
-			schemaFiles: {},
-			labels: { cs: '{"a":"A"}' }
+			schemaFiles: {}
 		});
 		const { css } = sidecarNames('orders.json');
 		await writeSidecar(root, css, '.au-td { color: red }');
@@ -214,8 +212,8 @@ describe('a folder', () => {
 		expect(read.schemaFiles).toEqual({ 'money.json': '{ "title": "Total" }' });
 	});
 	it('clearing options that were never saved leaves no empty file', async () => {
-		await writeSidecar(root, 'orders.hints.json', '  ');
-		await expect(root.getFileHandle('orders.hints.json')).rejects.toThrow();
+		await writeSidecar(root, 'orders.aui.json', '  ');
+		await expect(root.getFileHandle('orders.aui.json')).rejects.toThrow();
 	});
 });
 
@@ -345,13 +343,13 @@ describe('the workspace', () => {
 	});
 	it('lists a remembered folder and opens a file in it with its options and CSS', async () => {
 		await file(root, 'orders.json', '[1]');
-		await file(root, 'orders.hints.json', '{"id":{}}');
+		await file(root, 'orders.aui.json', '{"id":{}}');
 		await file(root, 'orders.css', 'td{}');
 		const ws = await folderWorkspace();
 		expect(ws.opened[0]).toMatchObject({ access: 'granted' });
 		expect(ws.opened[0].files?.map((f) => f.path)).toEqual([
+			'orders.aui.json',
 			'orders.css',
-			'orders.hints.json',
 			'orders.json'
 		]);
 		expect(await ws.load({ id: 'f', path: 'orders.json' })).toEqual({
@@ -364,12 +362,10 @@ describe('the workspace', () => {
 					by: 'utf-8'
 				}
 			}),
-			auiOptions: '{"id":{}}',
+			auiText: '{"id":{}}',
 			css: 'td{}',
 			schemaFiles: {},
-			labels: {},
-			folderLabels: [],
-			folderLabelNames: []
+			folderAui: []
 		});
 		expect(ws.current).toEqual({ id: 'f', path: 'orders.json' });
 	});
@@ -521,56 +517,42 @@ describe('the workspace', () => {
 			'jméno\nŽofie\nŠárka\n日本\n'
 		);
 	});
-	it('reads a file’s own labels in every language, and the folders’ labels.json up to the opened folder, nearest first', async () => {
+	it('reads a file’s own aui file, and the folders’ aui.json up to the opened folder, nearest first', async () => {
 		const opfs = await navigator.storage.getDirectory();
 		// Above the opened folder: never read.
-		await file(opfs, 'labels.json', '{"id":{"en":"Outside"}}');
-		await file(root, 'labels.json', '{"id":{"en":"Id"}}');
+		await file(opfs, 'aui.json', '{"id":{"label":"Outside"}}');
+		await file(root, 'aui.json', '{"id":{"label":"Id"}}');
 		const year = await root.getDirectoryHandle('2026', { create: true });
 		const q3 = await year.getDirectoryHandle('q3', { create: true });
 		await file(q3, 'orders.json', '[]');
-		await file(q3, 'orders.labels.json', '{"$[].id":{"cs":"Číslo"}}');
-		await file(q3, 'labels.json', '{"id":{"cs":"Kód"}}');
+		await file(q3, 'orders.aui.json', '{"$[].id":{"label":{"cs":"Číslo"}}}');
+		await file(q3, 'aui.json', '{"id":{"label":{"cs":"Kód"}}}');
 		const ws = await folderWorkspace();
-		// The labels open as files of their own, and still word the data.
+		// The aui files open as files of their own, and still apply to the data.
 		await ws.ensureTree('f', '');
 		expect(ws.opened[0].files?.map((f) => f.path).sort()).toEqual([
-			'2026/q3/labels.json',
+			'2026/q3/aui.json',
+			'2026/q3/orders.aui.json',
 			'2026/q3/orders.json',
-			'2026/q3/orders.labels.json',
-			'labels.json'
+			'aui.json'
 		]);
 		const read = await ws.load({ id: 'f', path: '2026/q3/orders.json' });
-		expect(read?.ownLabels).toBe('{"$[].id":{"cs":"Číslo"}}');
-		expect(read?.folderLabels).toEqual([
-			'{"id":{"cs":"Kód"}}',
-			'{"id":{"en":"Id"}}'
+		expect(read?.auiText).toBe('{"$[].id":{"label":{"cs":"Číslo"}}}');
+		expect(read?.folderAui).toEqual([
+			{ path: '2026/q3/aui.json', text: '{"id":{"label":{"cs":"Kód"}}}' },
+			{ path: 'aui.json', text: '{"id":{"label":"Id"}}' }
 		]);
-		expect(read?.folderLabelNames).toEqual([
-			'2026/q3/labels.json',
-			'labels.json'
-		]);
-		expect(await ws.saveSidecar('ownLabels', '{"id":{"sk":"Číslo"}}')).toBe(
-			'saved'
-		);
-		expect(await readText(await q3.getFileHandle('orders.labels.json'))).toBe(
-			'{"id":{"sk":"Číslo"}}'
-		);
-		await opfs.removeEntry('labels.json');
+		await opfs.removeEntry('aui.json');
 	});
-	it('renames a data file’s own labels in every language with it', async () => {
+	it('renames a data file’s own aui file with it, not its folder’s', async () => {
 		await file(root, 'orders.json', '[]');
-		await file(root, 'orders.labels.json', '{}');
-		await file(root, 'labels.json', '{}');
+		await file(root, 'orders.aui.json', '{}');
+		await file(root, 'aui.json', '{}');
 		const ws = await folderWorkspace();
 		await ws.rename('f', 'orders.json', 'sales.json');
 		const names: string[] = [];
 		for await (const n of root.keys()) names.push(n);
-		expect(names.sort()).toEqual([
-			'labels.json',
-			'sales.json',
-			'sales.labels.json'
-		]);
+		expect(names.sort()).toEqual(['aui.json', 'sales.aui.json', 'sales.json']);
 	});
 	it('renaming in a subfolder gone since it was listed fails, and lists the folder again', async () => {
 		const sub = await root.getDirectoryHandle('exports', { create: true });
@@ -589,14 +571,14 @@ describe('the workspace', () => {
 	it('duplicates a file byte for byte beside it, its options along', async () => {
 		const bytes = new Uint8Array([0, 255, 10, 13, 128]);
 		await file(root, 'clip.json', bytes);
-		await file(root, 'clip.hints.json', '{"a":{}}');
+		await file(root, 'clip.aui.json', '{"a":{}}');
 		const ws = await folderWorkspace();
 		expect(await ws.duplicate('f', 'clip.json')).toBe('clip copy.json');
 		const copy = await (await root.getFileHandle('clip copy.json')).getFile();
 		expect(new Uint8Array(await copy.arrayBuffer())).toEqual(bytes);
-		expect(
-			await readText(await root.getFileHandle('clip copy.hints.json'))
-		).toBe('{"a":{}}');
+		expect(await readText(await root.getFileHandle('clip copy.aui.json'))).toBe(
+			'{"a":{}}'
+		);
 	});
 	it('lists a folder again for what changed on disk outside the page', async () => {
 		await file(root, 'a.json', '[]');
@@ -609,9 +591,8 @@ describe('the workspace', () => {
 	it('a single file without an aui file needs one picked first', async () => {
 		const { ws } = await openedFile('a.json', '{}');
 		expect(await ws.saveSidecar('schema', '{}')).toBe('needs-pick');
-		expect(await ws.saveSidecar('hints', '{"x":{}}')).toBe('needs-pick');
+		expect(await ws.saveSidecar('aui', '{"x":{}}')).toBe('needs-pick');
 		expect(await ws.saveSidecar('css', '  ')).toBe('unchanged');
-		expect(await ws.saveSidecar('labels:de', '{"x":"X"}')).toBe('needs-pick');
 	});
 	it('saves the data, and notices a change made on disk by something else', async () => {
 		const { ws, handle: data } = await openedFile('a.json', '{"v":1}');
@@ -667,18 +648,17 @@ describe('a single file with its options picked', () => {
 					by: 'utf-8'
 				}
 			}),
-			auiOptions: '{"x":{}}',
-			css: undefined,
-			labels: {}
+			auiText: '{"x":{}}',
+			css: undefined
 		});
 	});
 	// Last: it deletes the options.
 	it('opens a single file whose remembered options are gone without them, naming what was left out', async () => {
-		await root.removeEntry('a.hints.json');
+		await root.removeEntry('a.aui.json');
 		const loaded = await ws.load({ id: 'a' });
 		expect(loaded?.text).toBe('{}');
-		expect(loaded?.auiOptions).toBeUndefined();
-		expect(loaded?.unreadable?.map((u) => u.name)).toEqual(['a.hints.json']);
+		expect(loaded?.auiText).toBeUndefined();
+		expect(loaded?.unreadable?.map((u) => u.name)).toEqual(['a.aui.json']);
 	});
 });
 
@@ -692,19 +672,12 @@ describe('a folder file’s sidecars', () => {
 	});
 
 	it('writes options beside a folder file, only when they changed', async () => {
-		expect(await ws.saveSidecar('hints', '')).toBe('unchanged');
-		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('saved');
-		expect(await readText(await root.getFileHandle('orders.hints.json'))).toBe(
+		expect(await ws.saveSidecar('aui', '')).toBe('unchanged');
+		expect(await ws.saveSidecar('aui', '{"id":{}}')).toBe('saved');
+		expect(await readText(await root.getFileHandle('orders.aui.json'))).toBe(
 			'{"id":{}}'
 		);
-		expect(await ws.saveSidecar('hints', '{"id":{}}')).toBe('unchanged');
-		expect(await ws.saveSidecar('labels:cs', '{"id":"Číslo"}')).toBe('saved');
-		expect(
-			await readText(await root.getFileHandle('orders.cs.labels.json'))
-		).toBe('{"id":"Číslo"}');
-		expect(await ws.saveSidecar('labels:cs', '{"id":"Číslo"}')).toBe(
-			'unchanged'
-		);
+		expect(await ws.saveSidecar('aui', '{"id":{}}')).toBe('unchanged');
 	});
 	it('writes a schema beside a folder file, where opening it again reads it', async () => {
 		expect(await ws.saveSidecar('schema', '{"type":"array"}')).toBe('saved');
@@ -747,12 +720,11 @@ const cancelled = () =>
 describe('the pickers', () => {
 	beforeEach(fresh);
 
-	it('picking files remembers each data file with the options, CSS and labels picked along with it', async () => {
+	it('picking files remembers each data file with the aui file and CSS picked along with it', async () => {
 		const handles = [
 			await file(root, 'orders.json', '[1]'),
-			await file(root, 'orders.hints.json', '{"a":{}}'),
+			await file(root, 'orders.aui.json', '{"a":{}}'),
 			await file(root, 'orders.css', 'body {}'),
-			await file(root, 'orders.de.labels.json', '{"a":"A"}'),
 			await file(root, 'customers.json', '[2]'),
 			await file(root, 'logo.png', new Uint8Array([137, 80, 78, 71]))
 		];
@@ -767,16 +739,14 @@ describe('the pickers', () => {
 			expect(picked).toHaveLength(2);
 			expect(await ws.load(picked[0])).toMatchObject({
 				text: '[1]',
-				auiOptions: '{"a":{}}',
-				css: 'body {}',
-				labels: { de: '{"a":"A"}' }
+				auiText: '{"a":{}}',
+				css: 'body {}'
 			});
 			// Another file's options don't go with it.
 			expect(await ws.load(picked[1])).toMatchObject({
 				text: '[2]',
-				auiOptions: undefined,
-				css: undefined,
-				labels: {}
+				auiText: undefined,
+				css: undefined
 			});
 		});
 		expect((await listEntries()).map((e) => e.name).sort()).toEqual([
@@ -802,24 +772,24 @@ describe('the pickers', () => {
 			{
 				showSaveFilePicker: async (options) => {
 					suggested = options?.suggestedName;
-					return file(root, 'a.hints.json', '');
+					return file(root, 'a.aui.json', '');
 				}
 			},
 			async () => {
-				expect(await ws.pickSidecar('hints', '{"x":{}}')).toBe(true);
+				expect(await ws.pickSidecar('aui', '{"x":{}}')).toBe(true);
 			}
 		);
-		expect(suggested).toBe('a.hints.json');
-		expect(await readText(await root.getFileHandle('a.hints.json'))).toBe(
+		expect(suggested).toBe('a.aui.json');
+		expect(await readText(await root.getFileHandle('a.aui.json'))).toBe(
 			'{"x":{}}'
 		);
 		// The next visit reads it with the data, unasked.
 		const again = new Workspace();
 		await again.init();
-		expect((await again.load({ id: 'a' }))?.auiOptions).toBe('{"x":{}}');
+		expect((await again.load({ id: 'a' }))?.auiText).toBe('{"x":{}}');
 		// And a save from now on writes it in place.
-		expect(await again.saveSidecar('hints', '{"y":{}}')).not.toBe('needs-pick');
-		expect(await readText(await root.getFileHandle('a.hints.json'))).toBe(
+		expect(await again.saveSidecar('aui', '{"y":{}}')).not.toBe('needs-pick');
+		expect(await readText(await root.getFileHandle('a.aui.json'))).toBe(
 			'{"y":{}}'
 		);
 	});
@@ -845,23 +815,23 @@ describe('the pickers', () => {
 		};
 		try {
 			const data = await file(root, 'a.json', '{}');
-			const auiOptions = await file(root, 'a.hints.json', '{}');
+			const auiOptions = await file(root, 'a.aui.json', '{}');
 			const ws = await workspaceWith({
 				id: 'a',
 				kind: 'file',
 				name: 'a.json',
 				handle: data,
-				hints: auiOptions
+				aui: auiOptions
 			});
 			await ws.load({ id: 'a' });
 			await withPickers({ showSaveFilePicker: picker }, async () => {
-				expect(await ws.pickSidecar('hints', '{"x":{}}')).toBe(true);
+				expect(await ws.pickSidecar('aui', '{"x":{}}')).toBe(true);
 			});
 			expect(await readText(auiOptions)).toBe('{"x":{}}');
 			// Refused: then it asks where after all, and the reader cancels.
 			answer = 'denied';
 			await withPickers({ showSaveFilePicker: cancelled }, async () => {
-				expect(await ws.pickSidecar('hints', '{"y":{}}')).toBe(false);
+				expect(await ws.pickSidecar('aui', '{"y":{}}')).toBe(false);
 			});
 			expect(await readText(auiOptions)).toBe('{"x":{}}');
 		} finally {

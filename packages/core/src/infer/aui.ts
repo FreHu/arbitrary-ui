@@ -14,8 +14,8 @@ import { isLinkTemplate } from './links';
 import { MAX_DECIMALS } from './number-format';
 import { parseJson, stringify } from './json';
 import { queryError } from './jsonpath';
-import { t } from '../i18n/language.svelte';
-import { fallbackChain, type PlainKey } from '../i18n/index';
+import { t, uiLanguage } from '../i18n/language.svelte';
+import { fallbackChain, SOURCE } from '../i18n/index';
 import { pluginViews, valueKinds } from '../plugins';
 import { columnKey, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
@@ -405,6 +405,16 @@ export type FilterOption =
 	  };
 
 export type AuiOptions = Record<string, FieldOptions>;
+
+/** Holds a text for every language, or one text per culture: `{ "en": "Amount", "cs": "Částka" }`. */
+export type Wording = string | Record<string, string>;
+/** Holds one field's options as an aui file writes them: its label and its values' words in every language given. */
+export type WrittenOptions = Omit<FieldOptions, 'label' | 'values'> & {
+	label?: Wording;
+	values?: Record<string, Wording>;
+};
+/** Holds an aui file as written, keyed like {@link AuiOptions}; `inLanguage` picks one language's words. */
+export type AuiFile = Record<string, WrittenOptions>;
 export type Path = readonly (string | number)[];
 
 /** Caps the width a column's `width` option may set, in px. */
@@ -787,12 +797,11 @@ function canonical(value: unknown): string {
 }
 
 /**
- * Reads an aui or labels file's text as the object it has to hold, or says what's wrong with it: empty
+ * Reads an aui file's text as the object it has to hold, or says what's wrong with it: empty
  * text is nothing wrong, text that isn't JSON is `invalid` (the last good parse stays).
  */
 function objectIn(
-	text: string,
-	notObject: PlainKey
+	text: string
 ): { object: Record<string, unknown> } | { errors: string[]; invalid?: true } {
 	if (!text.trim()) return { errors: [] };
 	let raw: unknown;
@@ -804,40 +813,63 @@ function objectIn(
 			invalid: true
 		};
 	}
-	return isPlainObject(raw) ? { object: raw } : { errors: [t(notObject)] };
-}
-
-/** Reads the object an aui or labels file holds, or gives the parse of a file that holds none. */
-function objectOrParsed(
-	text: string,
-	notObject: PlainKey
-): { object: Record<string, unknown> } | ParsedAui {
-	const read = objectIn(text, notObject);
-	return 'object' in read ? read : { auiOptions: {}, ...read };
+	return isPlainObject(raw)
+		? { object: raw }
+		: { errors: [t('aui.errorNotObject')] };
 }
 
 /** Returns the `select` option's query on `$`: trimmed, blank as none, none for markdown, which shows whole. */
 export const selectQuery = (auiOptions: AuiOptions, markdown: boolean) =>
 	markdown ? undefined : auiOptions.$?.select?.trim() || undefined;
 
-/** Parses the options editor text. Bad entries are dropped and reported, the rest still apply. */
-export function parseAui(text: string): ParsedAui {
-	const read = objectOrParsed(text, 'aui.errorNotObject');
-	if (!('object' in read)) return read;
+/**
+ * Parses an aui file's text into the options in `language` (cs-CZ, then cs, then English; the UI's
+ * language unless given). Bad entries are dropped and reported, the rest still apply.
+ */
+export function parseAui(
+	text: string,
+	language: string = uiLanguage()
+): ParsedAui {
+	const { file, ...read } = readAui(text);
+	return { auiOptions: inLanguage(file, language), ...read };
+}
+
+/** Holds an aui file as written: each `label` and value's wording in every language it gives. */
+export interface ReadAui {
+	file: AuiFile;
+	errors: string[];
+	/** The text isn't JSON at all, so callers can keep the last good options while it's being typed. */
+	invalid?: boolean;
+}
+
+/**
+ * Reads an aui file's text as written, its wording in every language. A folder's `aui.json`
+ * (`keys: 'name'`) words every data file below it, so it is keyed by field name: a path is an error.
+ */
+export function readAui(
+	text: string,
+	keys: 'pattern' | 'name' = 'pattern'
+): ReadAui {
+	const read = objectIn(text);
+	if (!('object' in read)) return { file: {}, ...read };
 	const raw = read.object;
 
-	const auiOptions: AuiOptions = {};
+	const file: AuiFile = {};
 	const errors: string[] = [];
 	for (const [pattern, h] of Object.entries(raw)) {
+		if (keys === 'name' && parsePattern(pattern) !== undefined) {
+			errors.push(t('aui.errorFolderFieldName', { pattern }));
+			continue;
+		}
 		if (!isPlainObject(h)) {
 			errors.push(t('aui.errorEntryNotObject', { pattern }));
 			continue;
 		}
-		const fieldOptions: FieldOptions = {};
+		const fieldOptions: WrittenOptions = {};
 		for (const [name, v] of Object.entries(h)) {
 			// Every option of FieldOptions has its case: one without fails to compile at `default`, where
 			// any other name lands.
-			const k = name as keyof FieldOptions;
+			const k = name as keyof WrittenOptions;
 			const bad = () =>
 				errors.push(
 					t('aui.errorUnsupportedValue', {
@@ -873,7 +905,12 @@ export function parseAui(text: string): ParsedAui {
 					else fieldOptions.select = v.trim();
 					break;
 				}
-				case 'label':
+				case 'label': {
+					const w = wordingOf(v);
+					if (w !== undefined) fieldOptions.label = w;
+					else bad();
+					break;
+				}
 				case 'title':
 				case 'badge':
 				case 'currency':
@@ -1077,10 +1114,18 @@ export function parseAui(text: string): ParsedAui {
 						fieldOptions.tones = v as Record<string, NamedTone>;
 					else bad();
 					break;
-				case 'values':
-					if (isTextMap(v)) fieldOptions.values = v;
+				case 'values': {
+					const wordings = isPlainObject(v)
+						? Object.entries(v).map(([value, w]) => [value, wordingOf(w)])
+						: [];
+					if (isPlainObject(v) && wordings.every(([, w]) => w !== undefined))
+						fieldOptions.values = Object.fromEntries(wordings) as Record<
+							string,
+							Wording
+						>;
 					else bad();
 					break;
+				}
 				case 'scatter': {
 					const s = parseScatter(v);
 					if (s) fieldOptions.scatter = s;
@@ -1110,165 +1155,139 @@ export function parseAui(text: string): ParsedAui {
 					errors.push(t('aui.errorUnknownOption', { pattern, option: name }));
 			}
 		}
-		setOwn(auiOptions, pattern, fieldOptions);
+		setOwn(file, pattern, fieldOptions);
 	}
-	return { auiOptions, errors };
-}
-
-const isTextMap = (v: unknown): v is Record<string, string> =>
-	isPlainObject(v) && Object.values(v).every((t) => typeof t === 'string');
-
-/**
- * Holds a labels file: one language's wording for the data, keyed like options. A field's label alone
- * (`"amount": "Částka"`), or with what its values read as
- * (`"status": { "label": "Stav", "values": { "paid": "Zaplaceno" } }`).
- */
-export function parseLabels(text: string): ParsedAui {
-	const read = objectOrParsed(text, 'aui.errorLabelsNotObject');
-	if (!('object' in read)) return read;
-	const raw = read.object;
-	const auiOptions: AuiOptions = {};
-	const errors: string[] = [];
-	for (const [pattern, v] of Object.entries(raw)) {
-		const fieldOptions = labelOptions(v);
-		if (fieldOptions) setOwn(auiOptions, pattern, fieldOptions);
-		else errors.push(t('aui.errorBadLabel', { pattern }));
-	}
-	return { auiOptions, errors };
-}
-
-/** Holds one field's wording in one language: its label, or `{ "label", "values" }`. */
-function labelOptions(v: unknown): FieldOptions | undefined {
-	if (typeof v === 'string') return { label: v };
-	if (
-		isPlainObject(v)
-		&& Object.keys(v).every((k) => k === 'label' || k === 'values')
-		&& (v.label === undefined || typeof v.label === 'string')
-		&& (v.values === undefined || isTextMap(v.values))
-	)
-		return v;
-	return undefined;
+	return { file, errors };
 }
 
 const LANGUAGE_ONLY = new RegExp(`^${LANGUAGE_TAG}$`, 'i');
 
-export interface ParsedAllLanguages {
-	/** Holds each language's wording, as one language's labels file would give it. */
-	byLanguage: Record<string, AuiOptions>;
-	errors: string[];
-	invalid?: boolean;
-}
-
-/**
- * Holds labels in every language: each key's wording by language, as one language's file words it
- * (`"status": { "en": "Status", "cs": { "label": "Stav", "values": { "paid": "zaplaceno" } } }`).
- * A data file's own (`orders.labels.json`) is keyed like options; a folder's (`labels.json`) by
- * field name, as it words every file in the folder: `keys: 'name'` reports a path among them.
- */
-export function parseAllLanguages(
-	text: string,
-	keys: 'pattern' | 'name' = 'pattern'
-): ParsedAllLanguages {
-	const byLanguage: Record<string, AuiOptions> = {};
-	const read = objectIn(text, 'aui.errorLabelsNotObject');
-	if (!('object' in read)) return { byLanguage, ...read };
-	const raw = read.object;
-	const errors: string[] = [];
-	for (const [pattern, entry] of Object.entries(raw)) {
-		if (keys === 'name' && parsePattern(pattern) !== undefined) {
-			errors.push(t('aui.errorLabelsFieldName', { pattern }));
-			continue;
-		}
-		if (
-			!isPlainObject(entry)
-			|| !Object.keys(entry).every((l) => LANGUAGE_ONLY.test(l))
-		) {
-			errors.push(t('aui.errorLabelsByLanguage', { pattern }));
-			continue;
-		}
-		for (const [lang, v] of Object.entries(entry)) {
-			const fieldOptions = labelOptions(v);
-			if (fieldOptions) (byLanguage[lang] ??= {})[pattern] = fieldOptions;
-			else errors.push(t('aui.errorBadLabelIn', { pattern, lang }));
-		}
-	}
-	return { byLanguage, errors };
-}
-
-/** Holds the text of each file a document's labels come from. */
-export interface LabelTexts {
-	/** Holds one language's files beside the data (`orders.cs.labels.json`), by language. */
-	byLanguage?: Record<string, string>;
-	/** Holds the data's own file in every language: `orders.labels.json`. */
-	own?: string;
-	/** Holds the `labels.json` of the data's folder and of those above it, nearest first. */
-	folders?: string[];
-}
-
-/**
- * Picks the wording in the reader's language from every labels file there is. The closest language
- * wins (cs-CZ, then cs, then English); within one language, the narrower file: a folder's
- * `labels.json` under one nearer to the data, under the data's own file in every language, under
- * its file in that one language.
- */
-export function labelsFor(files: LabelTexts, language: string): AuiOptions {
-	const layers: Record<string, AuiOptions>[] = [
-		...[...(files.folders ?? [])]
-			.reverse()
-			.map((f) => parseAllLanguages(f, 'name').byLanguage),
-		...(files.own === undefined
-			? []
-			: [parseAllLanguages(files.own).byLanguage]),
-		Object.fromEntries(
-			Object.entries(files.byLanguage ?? {}).map(([l, text]) => [
-				l,
-				parseLabels(text).auiOptions
-			])
+/** Reads a `label` or a value's wording: a text for every language, or an object of texts by culture. */
+function wordingOf(v: unknown): Wording | undefined {
+	if (typeof v === 'string') return v;
+	if (
+		!isPlainObject(v)
+		|| !Object.entries(v).every(
+			([lang, text]) => LANGUAGE_ONLY.test(lang) && typeof text === 'string'
 		)
-	];
-	let out: AuiOptions = {};
-	for (const lang of [...fallbackChain(language)].reverse())
-		for (const layer of layers)
-			for (const [l, auiOptions] of Object.entries(layer))
-				if (l.toLowerCase() === lang.toLowerCase())
-					out = withLabels(out, auiOptions);
+	)
+		return undefined;
+	const out: Record<string, string> = {};
+	for (const [lang, text] of Object.entries(v))
+		setOwn(out, lang.toLowerCase(), text);
 	return out;
 }
 
-/** Holds one field of the document as a shared `labels.json` words it, and which file that is. */
-export interface SharedLabel {
-	field: string;
-	/** Holds its name in the reader's language; undefined when the file words only its values. */
-	label?: string;
-	/** Holds the file's path, e.g. `tables/labels.json`. */
-	from: string;
+/** Stands, among a wording's cultures, for the text a file gave every language at once. */
+const EVERY_LANGUAGE = '*';
+
+/** Lays a nearer file's wording over a farther one's, culture by culture; a text for every language wins whole. */
+function overWording(
+	far: Wording | undefined,
+	near: Wording | undefined
+): Wording | undefined {
+	if (near === undefined) return far;
+	if (far === undefined || typeof near === 'string') return near;
+	return {
+		...(typeof far === 'string' ? { [EVERY_LANGUAGE]: far } : far),
+		...near
+	};
 }
 
 /**
- * Lists the fields of the document that a folder's `labels.json` words in the reader's language, the
- * nearest file winning, with the file each comes from. Fields `own` already words are left out:
- * the Labels tab shows those in its editor.
+ * Merges aui files, the farthest first: a folder's `aui.json` above the data, then nearer folders', then
+ * the data's own. A nearer file wins option by option; `label` and `values` merge culture by culture.
  */
-export function sharedLabels(
-	folders: { name: string; text: string }[],
-	language: string,
-	fields: Iterable<string>,
-	own: AuiOptions
-): SharedLabel[] {
-	const files = folders.map((f) => ({
-		from: f.name,
-		auiOptions: labelsFor({ folders: [f.text] }, language)
-	}));
-	const out: SharedLabel[] = [];
-	for (const field of fields) {
-		if (Object.hasOwn(own, field)) continue;
-		const file = files.find((f) => Object.hasOwn(f.auiOptions, field));
-		if (file)
-			out.push({
-				field,
-				label: file.auiOptions[field].label,
-				from: file.from
+export function mergeAui(files: readonly AuiFile[]): AuiFile {
+	const out: AuiFile = {};
+	for (const file of files)
+		for (const [pattern, near] of Object.entries(file)) {
+			const far = Object.hasOwn(out, pattern) ? out[pattern] : undefined;
+			if (!far) {
+				setOwn(out, pattern, near);
+				continue;
+			}
+			const label = overWording(far.label, near.label);
+			const values: Record<string, Wording> = { ...far.values };
+			for (const [value, w] of Object.entries(near.values ?? {}))
+				setOwn(values, value, overWording(values[value], w)!);
+			setOwn(out, pattern, {
+				...far,
+				...near,
+				...(label !== undefined && { label }),
+				...((far.values || near.values) && { values })
 			});
+		}
+	return out;
+}
+
+/**
+ * Writes an aui file as text again, as a merge made it. A text for every language under other cultures'
+ * goes in as English where the wording has none, which reads the same for every reader: English is
+ * looked up after it. Where it has English, that text is lost.
+ */
+export function writeAui(file: AuiFile): string {
+	const written = (w: Wording): Wording => {
+		if (typeof w === 'string' || !Object.hasOwn(w, EVERY_LANGUAGE)) return w;
+		const { [EVERY_LANGUAGE]: every, ...rest } = w;
+		return { ...rest, [SOURCE]: rest[SOURCE] ?? every };
+	};
+	const out: AuiFile = {};
+	for (const [pattern, { label, values, ...rest }] of Object.entries(file))
+		setOwn(out, pattern, {
+			...(label !== undefined && { label: written(label) }),
+			...rest,
+			...(values && {
+				values: Object.fromEntries(
+					Object.entries(values).map(([v, w]) => [v, written(w)])
+				)
+			})
+		});
+	return `${stringify(out, '\t')}\n`;
+}
+
+/**
+ * Lists the cultures a wording is looked up in for `language`, first the best: its region, its language,
+ * a text for every language, then English.
+ */
+function cultureOrder(language: string): string[] {
+	const own = fallbackChain(language.toLowerCase()).filter(
+		(l) => l !== SOURCE || language.toLowerCase().split('-')[0] === SOURCE
+	);
+	return [...new Set([...own, EVERY_LANGUAGE, SOURCE])];
+}
+
+/** Picks a wording's text in the first of `cultures` it has; undefined when it has none of them. */
+function wordingIn(
+	w: Wording | undefined,
+	cultures: readonly string[]
+): string | undefined {
+	if (w === undefined || typeof w === 'string') return w;
+	for (const c of cultures) if (Object.hasOwn(w, c)) return w[c];
+	return undefined;
+}
+
+/**
+ * Turns an aui file into the options in `language`: each label and value's wording in cs-CZ, then cs,
+ * then English. A field with none of those has no label, and its key reads as a heading.
+ */
+export function inLanguage(file: AuiFile, language: string): AuiOptions {
+	const cultures = cultureOrder(language);
+	const out: AuiOptions = {};
+	for (const [pattern, written] of Object.entries(file)) {
+		const { label, values, ...rest } = written;
+		const fieldOptions: FieldOptions = rest;
+		const text = wordingIn(label, cultures);
+		if (text !== undefined) fieldOptions.label = text;
+		if (values) {
+			const shown: Record<string, string> = {};
+			for (const [value, w] of Object.entries(values)) {
+				const v = wordingIn(w, cultures);
+				if (v !== undefined) setOwn(shown, value, v);
+			}
+			if (Object.keys(shown).length) fieldOptions.values = shown;
+		}
+		setOwn(out, pattern, fieldOptions);
 	}
 	return out;
 }
@@ -1289,33 +1308,4 @@ export function fieldNamesOf(value: unknown): Set<string> {
 	};
 	walk(value);
 	return names;
-}
-
-/** Reads and parses the labels file in the reader's language, the nearest there is (cs-CZ, then cs). */
-export function labelsIn(
-	texts: Record<string, string>,
-	language: string
-): (ParsedAui & { lang: string }) | undefined {
-	const keys = Object.keys(texts);
-	const lang = fallbackChain(language)
-		.map((l) => keys.find((k) => k.toLowerCase() === l.toLowerCase()))
-		.find((k) => k !== undefined);
-	return lang === undefined ? undefined : { lang, ...parseLabels(texts[lang]) };
-}
-
-/** Lays a labels file's wording over options; a value's own words merge with the options'. */
-export function withLabels(
-	auiOptions: AuiOptions,
-	labels: AuiOptions
-): AuiOptions {
-	const out: AuiOptions = { ...auiOptions };
-	for (const [pattern, l] of Object.entries(labels)) {
-		const h = out[pattern];
-		setOwn(out, pattern, {
-			...h,
-			...(l.label !== undefined && { label: l.label }),
-			...((h?.values || l.values) && { values: { ...h?.values, ...l.values } })
-		});
-	}
-	return out;
 }

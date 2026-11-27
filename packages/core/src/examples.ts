@@ -4,9 +4,9 @@ import { humanizeKey, inSentence } from './infer/keys';
 import { baseName, fileStem } from './input/file-name';
 import {
 	dataStem,
-	folderLabelsPaths,
+	folderAuiPaths,
 	isDataFile,
-	labelsLanguage
+	sidecarNames
 } from './input/sidecar';
 
 type Loader = () => Promise<string>;
@@ -29,16 +29,13 @@ export interface Example {
 	bytes?: () => Promise<Blob>;
 	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
-	auiOptions?: Loader;
+	/** Loads its aui file: `name.aui.json`. */
+	aui?: Loader;
 	css?: Loader;
-	/** Holds the labels files by language: `name.cs.labels.json`. */
-	labels?: Record<string, Loader>;
-	/** Loads its own labels in every language: `name.labels.json`. */
-	ownLabels?: Loader;
-	/** Loads the `labels.json` of its category and of the folder of categories, nearest first. */
-	folderLabels?: Loader[];
-	/** Names where each of `folderLabels` sits, in the same order: `tables/labels.json`. */
-	folderLabelNames?: string[];
+	/** Loads the `aui.json` of its category and of the folder of categories, nearest first. */
+	folderAui?: Loader[];
+	/** Names where each of `folderAui` sits, in the same order: `tables/aui.json`. */
+	folderAuiPaths?: string[];
 	/** Loads its JSON Schema: `name.schema.json`. */
 	schema?: Loader;
 	/** Holds the category's other schema files by name, for its schema's `$ref`s: `common.schema.json`. */
@@ -124,21 +121,20 @@ export function sortExamples<E extends Example>(
 
 /**
  * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./category/…`:
- * every data file is an example, `name.hints.json`, `name.css`, `name.cs.labels.json`, `name.labels.json` and
- * `name.schema.json` beside it its sidecars; a folder of data files inside a category is one
- * example, its files opened together. A `labels.json` in a category words its examples, one beside
- * the categories (`./labels.json`) every example, as a folder's does the files below it.
+ * every data file is an example, `name.aui.json`, `name.css` and `name.schema.json` beside it its
+ * sidecars; a folder of data files inside a category is one example, its files opened together. An
+ * `aui.json` in a category applies to its examples, one beside the categories (`./aui.json`) to every
+ * example, as a folder's does to the files below it.
  */
 export function examplesFrom(
 	globs: {
 		data: Record<string, Loader>;
-		auiOptions?: Record<string, Loader>;
+		aui?: Record<string, Loader>;
 		css?: Record<string, Loader>;
-		labels?: Record<string, Loader>;
 		schemas?: Record<string, Loader>;
 		folders?: Record<string, Loader>;
-		/** Holds `./labels.json` and `./category/labels.json`. */
-		folderLabels?: Record<string, Loader>;
+		/** Holds `./aui.json` and `./category/aui.json`. */
+		folderAui?: Record<string, Loader>;
 		/** Holds the files at `./category/folder/file` that the category's examples name by path, as URLs (`?url`). */
 		beside?: Record<string, Loader>;
 		/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./tables/workbook.xlsx`. */
@@ -146,21 +142,15 @@ export function examplesFrom(
 	},
 	order: ExampleOrder = {}
 ): Example[] {
-	const {
-		auiOptions = {},
-		css = {},
-		labels = {},
-		schemas = {},
-		folderLabels = {}
-	} = globs;
-	// A folder example's own labels.json is among its files; these are the ones above it.
+	const { aui = {}, css = {}, schemas = {}, folderAui = {} } = globs;
+	// A folder example's own aui.json is among its files; these are the ones above it.
 	const foldersAbove = (category: string, name: string) => {
-		const paths = folderLabelsPaths(`${category}/${name}`).filter(
-			(p) => folderLabels[`./${p}`]
+		const paths = folderAuiPaths(`${category}/${name}`).filter(
+			(p) => folderAui[`./${p}`]
 		);
 		return {
-			folderLabels: paths.map((p) => folderLabels[`./${p}`]),
-			folderLabelNames: paths
+			folderAui: paths.map((p) => folderAui[`./${p}`]),
+			folderAuiPaths: paths
 		};
 	};
 	const besideIn = (category: string) => {
@@ -187,8 +177,8 @@ export function examplesFrom(
 	return [
 		...Object.entries(globs.data).flatMap(([path, load]) => {
 			if (!isDataFile(baseName(path))) return [];
-			const base = dataStem(path);
-			const [, category, id] = base.split('/');
+			const [, category, id] = dataStem(path).split('/');
+			const side = sidecarNames(path);
 			return [
 				{
 					id,
@@ -196,22 +186,15 @@ export function examplesFrom(
 					name: displayName(id),
 					category,
 					load,
-					auiOptions: auiOptions[`${base}.hints.json`],
-					css: css[`${base}.css`],
-					schema: schemas[`${base}.schema.json`],
+					aui: aui[side.aui],
+					css: css[side.css],
+					schema: schemas[side.schema],
 					schemaFiles: Object.fromEntries(
 						Object.entries(schemas).flatMap(([p, l]) =>
-							p.startsWith(`./${category}/`) && p !== `${base}.schema.json`
+							p.startsWith(`./${category}/`) && p !== side.schema
 								? [[baseName(p), l]]
 								: []
 						)
-					),
-					ownLabels: labels[`${base}.labels.json`],
-					labels: Object.fromEntries(
-						Object.entries(labels).flatMap(([p, l]) => {
-							const lang = labelsLanguage(baseName(path), baseName(p));
-							return lang && p.startsWith(`./${category}/`) ? [[lang, l]] : [];
-						})
 					),
 					...foldersAbove(category, id),
 					...besideIn(category)

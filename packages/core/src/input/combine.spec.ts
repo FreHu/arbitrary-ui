@@ -50,7 +50,6 @@ describe('combineFiles', () => {
 
 	it('one file loads as is, no option', () => {
 		expect(combineFiles([prod])).toEqual({
-			labels: {},
 			text: prod.text,
 			skipped: [],
 			problems: [],
@@ -62,7 +61,7 @@ describe('combineFiles', () => {
 		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
 		expect(Object.keys(doc)).toEqual(['prod', 'test']);
 		expect(doc.prod.id).toBe(12345678901234567890n);
-		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'pivot' } });
+		expect(JSON.parse(c.auiText!)).toEqual({ $: { view: 'pivot' } });
 		expect(shapeFor(doc, undefined, 'pivot')).toMatchObject({
 			pivot: 'differs'
 		});
@@ -96,7 +95,7 @@ describe('combineFiles', () => {
 			{ name: 'a.json', text: '[1]' },
 			{ name: 'b.json', text: '[2]' }
 		]);
-		expect(lists.auiOptions).toBeUndefined();
+		expect(lists.auiText).toBeUndefined();
 	});
 	it('two files of rows are compared row by row', () => {
 		// Picked newest first: the earlier name is still before.
@@ -104,7 +103,7 @@ describe('combineFiles', () => {
 			{ name: 'prices.2026-10.csv', text: 'sku,price\nA,1\nB,3\n' },
 			{ name: 'prices.2026-09.csv', text: 'sku,price\nA,1\nB,2\n' }
 		]);
-		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'diff' } });
+		expect(JSON.parse(c.auiText!)).toEqual({ $: { view: 'diff' } });
 		// `09` and `10` would be the parts that differ, but `10` would sort first as an integer key.
 		expect(Object.keys(JSON.parse(c.text))).toEqual([
 			'prices.2026-09',
@@ -119,7 +118,7 @@ describe('combineFiles', () => {
 		expect(c.skipped).toEqual([]);
 		const doc = parseJson(c.text) as Record<string, Record<string, unknown>>;
 		expect(doc.test).toEqual({ pool: 5, id: 12345678901234567890n });
-		expect(c.auiOptions).toBeDefined();
+		expect(c.auiText).toBeDefined();
 	});
 	it('XML files beside JSON ones are written into the document as JSON', () => {
 		const c = combineFiles([
@@ -139,7 +138,6 @@ describe('combineFiles', () => {
 			{ name: 'notes.csv', text: 'just a sentence' }
 		])
 			expect(combineFiles([csv])).toEqual({
-				labels: {},
 				text: csv.text,
 				skipped: [],
 				problems: [],
@@ -162,7 +160,7 @@ describe('combineFiles', () => {
 		expect(r.comments).toEqual({
 			'$.en.app.save': { description: 'Tooltip on Save' }
 		});
-		expect(c.auiOptions).toContain('pivot');
+		expect(c.auiText).toContain('pivot');
 	});
 	it("a key's notes from the files compared: once when they agree, each named when not", () => {
 		const en = columnKey('en');
@@ -196,42 +194,33 @@ describe('combineFiles', () => {
 		const one = { name: 'ci.yml', text: 'on: push\n' };
 		expect(combineFiles([one]).text).toBe(one.text);
 	});
-	it('labels files opened with one data file word it, and are no data', () => {
+	it('an aui file opened with one data file is its options, and no data', () => {
 		const c = combineFiles([
 			{ name: 'orders.json', text: '[{ "status": "paid" }]' },
-			{ name: 'orders.cs.labels.json', text: '{ "status": "Stav" }' },
 			{
-				name: 'orders.labels.json',
-				text: '{ "status": { "en": "State" } }'
-			},
-			{ name: 'labels.json', text: '{ "status": { "sk": "Stav" } }' }
+				name: 'orders.aui.json',
+				text: '{ "status": { "label": { "en": "State" } } }'
+			}
 		]);
 		expect(c.sources).toEqual([{ index: 0 }]);
-		expect(c.labels).toEqual({
-			byLanguage: { cs: '{ "status": "Stav" }' },
-			own: '{ "status": { "en": "State" } }',
-			folders: ['{ "status": { "sk": "Stav" } }']
-		});
+		expect(c.auiText).toBe('{ "status": { "label": { "en": "State" } } }');
+		expect(c.parts).toBeUndefined();
 	});
-	it('in a comparison, a file’s own labels label its part: paths under its key, field names where it has them', () => {
+	it('in a comparison, a file’s own aui file applies to its part: paths under its key, field names where it has them', () => {
 		const files = [
-			{ name: 'labels.json', text: '{ "status": { "en": "Status" } }' },
+			{ name: 'shop.aui.json', text: '{ "$": { "heading": "Shop" } }' },
 			{ name: 'orders.json', text: '[{ "status": "paid", "id": 1 }]' },
 			{
 				name: 'invoices.json',
 				text: '{ "issued": "2026-10-01", "rows": [{ "status": "due" }] }'
 			},
 			{
-				name: 'orders.labels.json',
-				text: '{ "status": { "en": "Order status" }, "$[].id": { "cs": "Číslo" } }'
+				name: 'orders.aui.json',
+				text: '{ "status": { "label": { "en": "Order status", "cs": "Stav objednávky" } }, "$[].id": { "format": "text" } }'
 			},
 			{
-				name: 'orders.cs.labels.json',
-				text: '{ "status": "Stav objednávky" }'
-			},
-			{
-				name: 'invoices.labels.json',
-				text: '{ "$.issued": { "en": "Issued on" }, "rows[].status": { "en": "Paid?" } }'
+				name: 'invoices.aui.json',
+				text: '{ "$.issued": { "label": "Issued on" }, "rows[].status": { "values": { "due": { "en": "Due" } } } }'
 			}
 		];
 		const c = combineFiles(files);
@@ -239,30 +228,33 @@ describe('combineFiles', () => {
 			'invoices.json',
 			'orders.json'
 		]);
-		expect(c.labels.folders).toEqual([files[0].text]);
-		expect(JSON.parse(c.labels.own!)).toEqual({
+		expect(JSON.parse(c.auiText!)).toEqual({
+			$: { heading: 'Shop' }
+		});
+		expect(c.parts).toEqual({
 			'$.orders[].status': {
-				en: { label: 'Order status' },
-				cs: { label: 'Stav objednávky' }
+				label: { en: 'Order status', cs: 'Stav objednávky' }
 			},
-			'$.orders[].id': { cs: { label: 'Číslo' } },
-			'$.invoices.issued': { en: { label: 'Issued on' } },
-			'$.invoices.rows[].status': { en: { label: 'Paid?' } }
+			'$.orders[].id': { format: 'text' },
+			'$.invoices.issued': { label: 'Issued on' },
+			'$.invoices.rows[].status': { values: { due: { en: 'Due' } } }
 		});
 		expect(c.problems).toEqual([]);
 	});
 
-	it('names each labels file compared along that says something wrong, read as what it is', () => {
+	it('names each compared file’s aui file that says something wrong', () => {
 		const c = combineFiles([
 			{ name: 'prod.json', text: '{ "a": 1 }' },
 			{ name: 'test.json', text: '{ "a": 2 }' },
-			{ name: 'prod.labels.json', text: '{ "a": "not by language" }' },
-			{ name: 'test.cs.labels.json', text: '{ "a": ' },
-			{ name: 'labels.json', text: '{ "a": { "cs": "A" } }' }
+			{
+				name: 'prod.aui.json',
+				text: '{ "a": { "label": { "english": "A" } } }'
+			},
+			{ name: 'test.aui.json', text: '{ "a": ' }
 		]);
 		expect(c.problems.map((p) => p.name)).toEqual([
-			'prod.labels.json',
-			'test.cs.labels.json'
+			'prod.aui.json',
+			'test.aui.json'
 		]);
 	});
 });

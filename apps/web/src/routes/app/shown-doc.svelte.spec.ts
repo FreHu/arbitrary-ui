@@ -37,14 +37,14 @@ describe('ShownDoc', () => {
 			openedFolder: 'songs',
 			openedName: 'a',
 			aboutOpened: 'about',
-			comparison: { files: [], text: '', auiOptions: '' },
+			comparison: { files: [], text: '', auiText: '' },
 			guessed: [file('a.json')],
 			exampleId: 'orders',
 			besideExample: orders,
 			loadedText: '{}',
 			linkedHeading: { fragment: 'setup' },
 			skippedFiles: [{ name: 'b.json', error: 'x' }],
-			comparedProblems: [{ name: 'labels.json', error: 'x' }],
+			comparedProblems: [{ name: 'orders.aui.json', error: 'x' }],
 			fromBytes: { text: '', value: 1 },
 			documentOptions: {}
 		};

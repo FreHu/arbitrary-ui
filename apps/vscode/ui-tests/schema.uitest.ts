@@ -1,4 +1,4 @@
-// Schemas and labels beside the data: a schema's checks and $refs, a folder's labels.json, and Make
+// Schemas and labels beside the data: a schema's checks and $refs, a folder's aui.json, and Make
 // JSON Schema from the Data (the schema `infer-schema` writes, beside the data file, opened, and
 // read at once as the data's schema by the preview, which flags the value it leaves out).
 import assert from 'node:assert/strict';
@@ -40,13 +40,14 @@ describe('schemas and labels beside the data', () => {
 				'{ "properties": { "rows": { "items": { "properties": { "total": { "$ref": "money.json" } } } } } }',
 			'schemas/money.json':
 				'{ "title": "Amount due", "description": "In euros" }',
-			// folder-labels: in a folder of their own, as labels.json labels every file below it
-			'labeled/labels.json':
-				'{ "id": { "en": "Number" }, "city": { "en": "Town" }, "amount": { "en": "Sum" } }',
-			'labeled/2026/labels.json': '{ "id": { "en": "Order" } }',
+			// folder-aui: in a folder of their own, as aui.json applies to every file below it
+			'labeled/aui.json':
+				'{ "id": { "label": { "en": "Number" } }, "city": { "label": "Town" }, "amount": { "label": { "en": "Sum" } } }',
+			'labeled/2026/aui.json': '{ "id": { "label": { "en": "Order" } } }',
 			'labeled/2026/sales.json':
 				'[{ "id": 1, "city": "Brno", "amount": 3 }, { "id": 2, "city": "Ostrava", "amount": 5 }]',
-			'labeled/2026/sales.labels.json': '{ "amount": { "en": "Amount due" } }',
+			'labeled/2026/sales.aui.json':
+				'{ "amount": { "label": { "en": "Amount due" } } }',
 			// schema-from-data
 			'shipments.json': JSON.stringify(shipments, null, 1)
 		}
@@ -88,25 +89,25 @@ describe('schemas and labels beside the data', () => {
 			await previewShows(preview(page), 'Amount due');
 		}));
 
-	test("a folder's labels.json labels the files below it, the nearest winning, under the file's own labels", () =>
-		vs.run('folder-labels', async ({ page, step, replaceText }) => {
+	test("a folder's aui.json labels the files below it, the nearest winning, under the file's own aui file", () =>
+		vs.run('folder-aui', async ({ page, step, replaceText }) => {
 			await step('open labeled/2026/sales.json and its preview');
 			await openFile(page, 'sales.json');
 			await clickOpenPreview(page);
 			const view = preview(page);
 
 			await step(
-				"its folder's labels.json over labeled/labels.json, its own sales.labels.json over both"
+				"its folder's aui.json over labeled/aui.json, its own sales.aui.json over both"
 			);
 			assert.deepEqual(await headings(view), ['Order', 'Town', 'Amount due']);
 
-			await step('edit labeled/labels.json: City becomes Place, save');
+			await step('edit labeled/aui.json: City becomes Place, save');
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, 'labels.json');
-			await replaceText('{ "city": { "en": "Place" } }');
+			await openFile(page, 'aui.json');
+			await replaceText('{ "city": { "label": { "en": "Place" } } }');
 			await page.keyboard.press('Control+S');
 			await view.locator('thead th', { hasText: 'Place' }).waitFor();
-			// Order still from 2026/labels.json: the edit went to the outer one.
+			// Order still from 2026/aui.json: the edit went to the outer one.
 			assert.deepEqual(await headings(view), ['Order', 'Place', 'Amount due']);
 		}));
 

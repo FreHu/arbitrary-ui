@@ -8,10 +8,9 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	companionName,
 	dataStem,
-	folderLabelsPaths,
+	folderAuiPaths,
 	isDataFile,
 	isAuiFile,
-	labelsLanguage,
 	localSchemaPath,
 	isSchemaOfAnother,
 	sidecarNames
@@ -27,6 +26,8 @@ import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
+	readFolderAui,
+	type FolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 // Which files are data, and their names' stems: the plugins' file types count.
@@ -698,14 +699,14 @@ class Following extends Panel {
 	/** The file it shows; `follow` changes it. */
 	uri!: vscode.Uri;
 	private sidecars!: {
-		auiOptions: vscode.Uri;
+		aui: vscode.Uri;
 		css: vscode.Uri;
 		/** Points to `name.schema.json`, the schema when the data's `"$schema"` names none beside it. */
 		schema: vscode.Uri;
 		/** Holds where the data's own `"$schema"` points, when that's a file beside it. */
 		namedSchema?: vscode.Uri;
-		ownLabels: vscode.Uri;
-		folderLabels: vscode.Uri[];
+		/** Holds where the `aui.json` of its folder and those above it, in its workspace folder, can be. */
+		folderAui: FolderAuiAt;
 		/** Holds the file of its name that its type joins to its document: `song.lrc` beside `song.mp3`. */
 		companion?: vscode.Uri;
 	};
@@ -779,11 +780,10 @@ class Following extends Panel {
 		const name = fileName(uri);
 		const names = sidecarNames(name);
 		this.sidecars = {
-			auiOptions: vscode.Uri.joinPath(dir, names.hints),
+			aui: vscode.Uri.joinPath(dir, names.aui),
 			css: vscode.Uri.joinPath(dir, names.css),
 			schema: vscode.Uri.joinPath(dir, names.schema),
-			ownLabels: vscode.Uri.joinPath(dir, names.ownLabels),
-			folderLabels: folderLabelsOf(uri)
+			folderAui: folderAuiOf([uri])
 		};
 		const companion = companionName(name);
 		if (companion)
@@ -796,36 +796,19 @@ class Following extends Panel {
 		this.sendSoon();
 	}
 
-	/** Watches the data, its sidecars, its labels files in every language and its folders'. */
+	/** Watches the data, its sidecars and its folders' aui files. */
 	private watchSidecars() {
-		const {
-			auiOptions,
+		const { aui, css, schema, namedSchema, folderAui, companion } =
+			this.sidecars;
+		this.watch([
+			this.uri,
+			aui,
 			css,
 			schema,
-			namedSchema,
-			ownLabels,
-			folderLabels,
-			companion
-		} = this.sidecars;
-		const dir = vscode.Uri.joinPath(this.uri, '..');
-		this.watch(
-			[
-				this.uri,
-				auiOptions,
-				css,
-				schema,
-				...(namedSchema ? [namedSchema] : []),
-				ownLabels,
-				...folderLabels,
-				...(companion ? [companion] : [])
-			],
-			[
-				new vscode.RelativePattern(
-					dir,
-					sidecarNames(fileName(this.uri)).labels('*')
-				)
-			]
-		);
+			...(namedSchema ? [namedSchema] : []),
+			...folderAui.uris,
+			...(companion ? [companion] : [])
+		]);
 	}
 
 	/** Watches where the data's own `"$schema"` points, beside `name.schema.json`, as it changes. */
@@ -863,7 +846,7 @@ class Following extends Panel {
 			);
 		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.
 		else
-			void writeAui(this.sidecars.auiOptions, m.edits).then(
+			void writeAui(this.sidecars.aui, m.edits).then(
 				(saved) => saved && this.sendSoon(),
 				// A folder VS Code can't write to: the file can't be made, opened or saved.
 				(e: unknown) =>
@@ -871,7 +854,7 @@ class Following extends Panel {
 						vscode.l10n.t(
 							"Arbitrary UI: couldn't write the view into {name}: {reason}",
 							{
-								name: fileName(this.sidecars.auiOptions),
+								name: fileName(this.sidecars.aui),
 								reason: messageOf(e)
 							}
 						)
@@ -892,9 +875,9 @@ class Following extends Panel {
 		const { text } = read;
 		this.watchNamedSchema(head(text));
 		const { companion: companionUri } = this.sidecars;
-		const [beside, folderLabels, companion] = await Promise.all([
+		const [beside, folderAui, companion] = await Promise.all([
 			readBeside(folderOf(uri), fileName(uri), head(text)),
-			readAll(this.sidecars.folderLabels),
+			readFolderAuiAt(this.sidecars.folderAui),
 			companionUri && readText(companionUri)
 		]);
 		if (!same(uri, this.uri)) return undefined;
@@ -902,13 +885,11 @@ class Following extends Panel {
 			type: 'doc',
 			text,
 			name: readName(uri),
-			auiOptions: beside.auiOptions,
+			auiText: beside.auiText,
 			css: beside.css,
 			schema: beside.schema,
 			schemaFiles: beside.schemaFiles,
-			labels: beside.labels,
-			ownLabels: beside.ownLabels,
-			folderLabels,
+			folderAui,
 			companion,
 			theme: themeSetting(),
 			language: vscode.env.language,
@@ -950,29 +931,15 @@ class Comparison extends Panel {
 		this.files = files;
 		this.title = title;
 		this.key = key;
-		this.folderLabels = folderLabelsOf(
-			vscode.Uri.joinPath(commonFolder(files), '*')
-		);
-		this.watch(
-			[
-				...files,
-				...files.map((u) =>
-					vscode.Uri.joinPath(u, '..', sidecarNames(fileName(u)).ownLabels)
-				),
-				...this.folderLabels
-			],
-			files.map(
-				(u) =>
-					new vscode.RelativePattern(
-						vscode.Uri.joinPath(u, '..'),
-						sidecarNames(fileName(u)).labels('*')
-					)
-			)
-		);
+		this.ownAui = ownAuiOf(files);
+		this.folderAui = folderAuiOf(files);
+		this.watch([...files, ...this.ownAui, ...this.folderAui.uris]);
 	}
 
-	/** Holds the `labels.json` files above the compared ones: of the folder holding them all, and up. */
-	private readonly folderLabels: vscode.Uri[];
+	/** Holds where the compared data files' own aui files can be, those not picked among them. */
+	private readonly ownAui: vscode.Uri[];
+	/** Holds where the `aui.json` files above the compared ones can be, up to their workspace folder. */
+	private readonly folderAui: FolderAuiAt;
 
 	/** Holds the compared files that could be read, in the order sent: an Alt+click's index is into these. */
 	private sent: vscode.Uri[] = [];
@@ -994,10 +961,10 @@ class Comparison extends Panel {
 	}
 
 	protected async message(): Promise<ToWebview> {
-		const [reads, labels, folderLabels] = await Promise.all([
+		const [reads, ownAui, folderAui] = await Promise.all([
 			Promise.all(this.files.map(readDataOrWhy)),
-			Promise.all(this.files.map((u) => labelFilesBeside(u))),
-			readAll(this.folderLabels)
+			readNamed(this.ownAui),
+			readFolderAuiAt(this.folderAui)
 		]);
 		// A file gone from disk, or locked, is left out and said, not compared as empty.
 		const read = this.files.flatMap((uri, i) => {
@@ -1022,9 +989,9 @@ class Comparison extends Panel {
 			type: 'files',
 			files: [
 				...read.map((r) => ({ name: fileName(r.uri), text: r.text })),
-				...labels.flat()
+				...ownAui
 			],
-			folderLabels,
+			folderAui,
 			theme: themeSetting(),
 			language: vscode.env.language,
 			webMedia: webMediaSetting(),
@@ -1160,60 +1127,69 @@ const readDataOrWhy = (uri: vscode.Uri) =>
 		async (u) => decodeBytes(await readBytes(u), vscode.env.language).text
 	);
 
-/** Reads the texts of those of `uris` that exist, in order. */
-async function readAll(uris: vscode.Uri[]): Promise<string[]> {
-	const texts = await Promise.all(uris.map(readText));
-	return texts.filter((t) => t !== undefined);
-}
-
-/** Reads the labels files beside the data file `uri`: by language, and its own in every language. */
-async function labelFilesBeside(
-	uri: vscode.Uri
+/** Reads those of `uris` that exist, each with its name, in order. */
+async function readNamed(
+	uris: vscode.Uri[]
 ): Promise<{ name: string; text: string }[]> {
-	const dir = vscode.Uri.joinPath(uri, '..');
-	const name = fileName(uri);
-	const entries = await vscode.workspace.fs.readDirectory(dir).then(
-		(e) => e,
-		() => []
-	);
-	const found = entries
-		.map(([n]) => n)
-		.filter(
-			(n) => labelsLanguage(name, n) || n === sidecarNames(name).ownLabels
-		);
-	const texts = await Promise.all(
-		found.map((n) => readText(vscode.Uri.joinPath(dir, n)))
-	);
-	return found.flatMap((n, i) =>
-		texts[i] === undefined ? [] : [{ name: n, text: texts[i] }]
+	const texts = await Promise.all(uris.map(readText));
+	return uris.flatMap((u, i) =>
+		texts[i] === undefined ? [] : [{ name: fileName(u), text: texts[i] }]
 	);
 }
 
 /**
- * Lists where the `labels.json` files for a data file at `uri` can be, nearest first: its folder and those
- * above it, up to its workspace folder and never above it, as the web app stops at the opened
- * folder. Outside a workspace folder, none.
+ * Lists where the own aui files of the data files among `uris` can be (`orders.aui.json` beside
+ * `orders.json`), but those picked among them.
  */
-function folderLabelsOf(uri: vscode.Uri): vscode.Uri[] {
-	const root = vscode.workspace.getWorkspaceFolder(uri)?.uri;
-	if (!root) return [];
-	const path = uri.path.slice(root.path.replace(/\/$/, '').length + 1);
-	return folderLabelsPaths(path).map((p) => vscode.Uri.joinPath(root, p));
+function ownAuiOf(uris: vscode.Uri[]): vscode.Uri[] {
+	return uris.flatMap((u) => {
+		const name = fileName(u);
+		if (!isDataFile(name)) return [];
+		const aui = vscode.Uri.joinPath(u, '..', sidecarNames(name).aui);
+		return uris.some((p) => same(p, aui)) ? [] : [aui];
+	});
 }
 
-/** Finds the folder that holds all of `uris`. */
-function commonFolder(uris: vscode.Uri[]): vscode.Uri {
-	const dirs = uris.map((u) => vscode.Uri.joinPath(u, '..'));
-	const parts = dirs.map((d) => d.path.split('/'));
-	let n = 0;
-	while (
-		parts.every(
-			(p) => n < p.length && p[n].toLowerCase() === parts[0][n].toLowerCase()
-		)
-	)
-		n++;
-	return dirs[0].with({ path: parts[0].slice(0, n).join('/') || '/' });
+/** Holds where data files' folder `aui.json` files can be: the workspace folder they're read from, and every place. */
+interface FolderAuiAt {
+	root?: vscode.Uri;
+	/** Holds the data files' paths from `root`. */
+	paths: string[];
+	uris: vscode.Uri[];
 }
+
+/**
+ * Finds where the `aui.json` files for data files at `uris` can be: their folders and those above them,
+ * up to their workspace folder and never above it, as the web app stops at the opened folder. Outside
+ * a workspace folder, none.
+ */
+function folderAuiOf(uris: vscode.Uri[]): FolderAuiAt {
+	const root = vscode.workspace.getWorkspaceFolder(uris[0])?.uri;
+	if (!root) return { paths: [], uris: [] };
+	const base = root.path.replace(/\/$/, '');
+	const paths = uris
+		.filter(
+			(u) =>
+				vscode.workspace.getWorkspaceFolder(u)?.uri.toString()
+				=== root.toString()
+		)
+		.map((u) => u.path.slice(base.length + 1));
+	const places = [...new Set(paths.flatMap(folderAuiPaths))];
+	return {
+		root,
+		paths,
+		uris: places.map((p) => vscode.Uri.joinPath(root, p))
+	};
+}
+
+/** Reads the folder `aui.json` files `at` finds, nearest first (core's readFolderAui). */
+const readFolderAuiAt = async (at: FolderAuiAt): Promise<FolderAui[]> =>
+	at.root
+		? readFolderAui(
+				{ read: (path) => readText(vscode.Uri.joinPath(at.root!, path)) },
+				at.paths
+			)
+		: [];
 
 /**
  * Reads the folder of the data file `data`, as far as its workspace folder goes (outside one, the
@@ -1222,15 +1198,7 @@ function commonFolder(uris: vscode.Uri[]): vscode.Uri {
 function folderOf(data: vscode.Uri): FolderReader {
 	const dir = vscode.Uri.joinPath(data, '..');
 	return {
-		read: (path) => readWithin(data, vscode.Uri.joinPath(dir, path)),
-		names: () =>
-			Promise.resolve(vscode.workspace.fs.readDirectory(dir)).then(
-				(entries) =>
-					entries
-						.filter(([, type]) => type === vscode.FileType.File)
-						.map(([name]) => name),
-				() => []
-			)
+		read: (path) => readWithin(data, vscode.Uri.joinPath(dir, path))
 	};
 }
 

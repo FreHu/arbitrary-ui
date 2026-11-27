@@ -1,9 +1,10 @@
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
-import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import type { AuiFile, AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
 	displayName,
 	examplesFrom,
@@ -17,15 +18,13 @@ export type { Example };
 
 export interface LoadedExample {
 	text: string;
-	auiOptions: string;
+	/** Holds its aui file's text, the Hints tab's. */
+	auiText: string;
 	css: string;
-	labels: Record<string, string>;
-	/** Holds its own labels file in every language. */
-	ownLabels?: string;
-	/** Lists the `labels.json` files that word it, nearest first: a folder example's own, its category's, every example's. */
-	folderLabels: string[];
-	/** Holds where each of `folderLabels` sits, in the same order: `labels.json`, `tables/labels.json`. */
-	folderLabelNames: string[];
+	/** Lists the `aui.json` files that apply to it, nearest first: a folder example's own, its category's, every example's. */
+	folderAui: FolderAui[];
+	/** Holds what the own aui files of a folder example's files say, each under its file's key (Combined.parts). */
+	parts?: AuiFile;
 	schema: string;
 	/** Holds the files its schema's `$ref`s reach, by name (schemaFiles). */
 	schemaFiles: Record<string, string>;
@@ -37,18 +36,17 @@ export interface LoadedExample {
 
 /**
  * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv`, `.tsv`, log, `.xml` or `.md` in it is an
- * example, each in its own lazily loaded chunk. `name.hints.json` and `name.css` beside it load
- * into the Hints and CSS tabs, `name.cs.labels.json` words it in Czech, `name.labels.json` in every
- * language, `name.schema.json` describes
- * it, and the category's other `*.schema.json` files (not examples themselves) are what its `$ref`s
- * may point to. A folder of `.json` files inside a category is one example: they load as if
- * opened together, e.g. side by side, labeled by the labels files among them (`labels.json`).
- * A category's `labels.json` words every example in it, the one beside this file every example,
- * as a folder's words the files below it: the nearest wins, an example's own labels over both.
+ * example, each in its own lazily loaded chunk. `name.aui.json` and `name.css` beside it load into the
+ * Hints and CSS tabs, `name.schema.json` describes it, and the category's other `*.schema.json` files
+ * (not examples themselves) are what its `$ref`s may point to. A folder of `.json` files inside a
+ * category is one example: they load as if opened together, e.g. side by side, each file's own
+ * `.aui.json` among them for its part, any other aui file (`aui.json`) for all of them. A category's
+ * `aui.json` applies to every example in it, the one beside this file to every example, as a folder's
+ * does to the files below it: the nearest wins, an example's own aui file over both.
  * `order.ts` says in what order categories and examples show. `scripts/generate-examples.ts` writes
  * most of them; `markdown/` and `comparisons/dependency-upgrade/` are checked in as they are.
  */
-// Vite requires the glob options as literals.
+// Vite requires the glob options as literals. `globs.spec.ts` holds the patterns to sidecar.ts's names.
 const files = import.meta.glob<string>(
 	[
 		'./*/*.json',
@@ -60,9 +58,8 @@ const files = import.meta.glob<string>(
 		'./*/*.ndjson',
 		'./*/*.xml',
 		'./*/*.md',
-		'!./*/*.hints.json',
-		'!./*/*.labels.json',
-		'!./*/labels.json',
+		'!./*/*.aui.json',
+		'!./*/aui.json',
 		'!./*/*.schema.json'
 	],
 	{
@@ -70,11 +67,7 @@ const files = import.meta.glob<string>(
 		import: 'default'
 	}
 );
-const auiFiles = import.meta.glob<string>('./*/*.hints.json', {
-	query: '?raw',
-	import: 'default'
-});
-const labelFiles = import.meta.glob<string>('./*/*.labels.json', {
+const auiFiles = import.meta.glob<string>('./*/*.aui.json', {
 	query: '?raw',
 	import: 'default'
 });
@@ -86,8 +79,8 @@ const cssFiles = import.meta.glob<string>('./*/*.css', {
 	query: '?raw',
 	import: 'default'
 });
-const folderLabelFiles = import.meta.glob<string>(
-	['./labels.json', './*/labels.json'],
+const folderAuiFiles = import.meta.glob<string>(
+	['./aui.json', './*/aui.json'],
 	{
 		query: '?raw',
 		import: 'default'
@@ -121,12 +114,11 @@ const own: Example[] = [
 	...examplesFrom(
 		{
 			data: files,
-			auiOptions: auiFiles,
+			aui: auiFiles,
 			css: cssFiles,
-			labels: labelFiles,
 			schemas: schemaGlob,
 			folders: folderFiles,
-			folderLabels: folderLabelFiles
+			folderAui: folderAuiFiles
 		},
 		{ examples: EXAMPLES }
 	),
@@ -156,9 +148,9 @@ const own: Example[] = [
 	// Reads the JSON Schema the Hints tab validates against from the code so it can't go stale,
 	// with options of its own: each option a card, its description as markdown.
 	{
-		id: 'hints-schema',
-		file: 'hints.schema.json',
-		name: 'Hints schema',
+		id: 'aui-schema',
+		file: 'aui.schema.json',
+		name: 'Aui schema',
 		category: 'arbitrary-ui-files',
 		load: async () =>
 			JSON.stringify(
@@ -166,8 +158,7 @@ const own: Example[] = [
 				null,
 				2
 			),
-		auiOptions: async () =>
-			(await import('./hints-schema.hints.json?raw')).default
+		aui: async () => (await import('./aui-schema.aui.json?raw')).default
 	}
 ].map((e) => placeExample(e, { examples: EXAMPLES }));
 
@@ -206,7 +197,12 @@ async function readOpened(name: string, bytes: () => Promise<Blob>) {
 }
 
 export async function loadExample(e: Example): Promise<LoadedExample> {
-	const above = Promise.all((e.folderLabels ?? []).map((load) => load()));
+	const above = Promise.all(
+		(e.folderAui ?? []).map(async (load, i) => ({
+			path: e.folderAuiPaths?.[i] ?? 'aui.json',
+			text: await load()
+		}))
+	);
 	if (e.files) {
 		const files = await Promise.all(
 			Object.entries(e.files).map(async ([name, load]) => ({
@@ -215,53 +211,37 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			}))
 		);
 		const c = combineFiles(files);
-		const own = c.labels.folders ?? [];
 		return {
 			text: c.text,
-			auiOptions: c.auiOptions ?? '',
+			auiText: c.auiText ?? '',
 			css: '',
-			labels: c.labels.byLanguage ?? {},
-			ownLabels: c.labels.own,
-			folderLabels: [...own, ...(await above)],
-			folderLabelNames: [
-				...own.map(() => `${e.category}/${e.id}/labels.json`),
-				...(e.folderLabelNames ?? [])
-			],
+			folderAui: await above,
+			...(c.parts && { parts: c.parts }),
 			schema: '',
 			schemaFiles: {},
 			files
 		};
 	}
-	const [data, auiOptions, css, schema, ownLabels, labels, folderLabels] =
-		await Promise.all([
-			e.bytes
-				? readOpened(e.file ?? e.id, e.bytes)
-				: { text: (await e.load?.()) ?? '', auiOptions: undefined },
-			e.auiOptions?.() ?? '',
-			e.css?.() ?? '',
-			e.schema?.() ?? '',
-			e.ownLabels?.(),
-			Promise.all(
-				Object.entries(e.labels ?? {}).map(
-					async ([lang, load]) => [lang, await load()] as const
-				)
-			),
-			above
-		]);
+	const [data, auiText, css, schema, folderAui] = await Promise.all([
+		e.bytes
+			? readOpened(e.file ?? e.id, e.bytes)
+			: { text: (await e.load?.()) ?? '', auiOptions: undefined },
+		e.aui?.() ?? '',
+		e.css?.() ?? '',
+		e.schema?.() ?? '',
+		above
+	]);
 	// Only what the schema refers to loads, each file in its own chunk.
 	const reached = await schemaFiles(schema, async (p) =>
 		e.schemaFiles?.[p]?.()
 	);
 	return {
 		text: data.text,
-		auiOptions,
+		auiText,
 		css,
 		schema,
 		schemaFiles: reached,
-		labels: Object.fromEntries(labels),
-		ownLabels,
-		folderLabels,
-		folderLabelNames: e.folderLabelNames ?? [],
+		folderAui,
 		...(data.auiOptions && { documentOptions: data.auiOptions })
 	};
 }

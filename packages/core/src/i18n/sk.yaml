@@ -131,7 +131,7 @@ app:
   displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, dátumy a hlavičky'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Presuňte sem súbory alebo priečinky a otvoria sa · viac súborov sa zobrazí na porovnanie.'
-  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
+  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Schema).
   editors: 'Editory'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
   empty: 'Vložte dáta do editora alebo vyberte príklad.'
@@ -152,7 +152,7 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'To, čo je teraz na obrazovke, ako PDF alebo na papier. Obsahuje len zobrazené položky a súčty.'
-  # Export choice: the data and its hints, labels and CSS as separate files, zipped.
+  # Export choice: the data and its hints and CSS as separate files, zipped.
   exportAsFiles: 'Súbory na ďalšiu prácu'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'Dáta so súbormi, ktoré ich upravujú, v jednom ZIPe. Maskované hodnoty zostanú maskované.'
@@ -227,26 +227,9 @@ app:
   keepMine: 'Ponechať moju'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Uloženie prepíše verziu na disku tou vašou.'
-  # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
-  # message, in English.
-  labelsError: 'Popisky ({lang}): {error}'
-  # Error line under the editor, for the data file's own labels file that holds every language.
-  # {error} is a validation message.
-  labelsAllError: 'Popisky (všetky jazyky): {error}'
-  # Error line under the editor, for a folder's labels file. {file} is its file name, e.g. labels.json;
+  # Error line under the editor, for a folder's aui file. {file} is its file name, e.g. aui.json;
   # {error} is a validation message.
   fileProblem: '{file}: {error}'
-  # Example column title shown as gray sample text in the empty Labels editor, next to the property
-  # name "amount".
-  labelsSampleLabel: 'Suma'
-  sharedLabels: |-
-    {count, plural,
-      one {{n} pole popisuje zdieľaný súbor popisov}
-      few {{n} polia popisujú zdieľané súbory popisov}
-      many {{n} polí popisujú zdieľané súbory popisov}
-      other {{n} polí popisujú zdieľané súbory popisov}}
-  sharedLabelsNote: 'Súbor labels.json v priečinku popisuje každý súbor v ňom aj pod ním. Upravuje sa mimo aplikácie; popis v upravovanom súbore má prednosť.'
-  sharedLabelsValues: 'jeho hodnoty'
   # Screen-reader name of the header controls that choose what the two panes show and how they
   # are arranged.
   layout: 'Rozloženie'
@@ -269,7 +252,7 @@ app:
   openFiles: 'Otvoriť súbory…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Dolný panel'
-  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
+  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and schema.
   paneEditor: 'Editor'
   # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
   paneFiles: 'Súbory'
@@ -310,13 +293,13 @@ app:
   dockSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom obnovíte. Alt+R a potom šípky: zmeniť veľkosť alebo presunúť panel na stranu.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Uložiť'
-  # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
+  # Button label above the editor. A verb: asks the user where to store the hints, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Uložiť vedľa súboru…'
-  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
-  # labels, or styles (CSS).
-  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, hints {pokyny} labels {popisky} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa {kind, select, schema {ukladá} other {ukladajú}} priebežne pri písaní.'
-  saveInFolderTitle: 'Prehliadač požiada o povolenie meniť súbory v tomto priečinku. Potom sa {kind, select, hints {pokyny ukladajú} labels {popisky ukladajú} css {štýly ukladajú} schema {schéma ukladá} other {štýly ukladajú}} vedľa súboru priebežne pri písaní.'
+  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints
+  # (aui), styles (CSS) or the schema.
+  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, aui {pokyny} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa {kind, select, schema {ukladá} other {ukladajú}} priebežne pri písaní.'
+  saveInFolderTitle: 'Prehliadač požiada o povolenie meniť súbory v tomto priečinku. Potom sa {kind, select, aui {pokyny ukladajú} css {štýly ukladajú} schema {schéma ukladá} other {štýly ukladajú}} vedľa súboru priebežne pri písaní.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Uložené'
   # Tooltip on the disabled Saved button.
@@ -338,10 +321,6 @@ app:
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
   tabData: 'Dáta'
-  # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
-  tabLabels: 'Popisky ({lang})'
-  # Editor tab label, when the data file has its own labels file holding every language at once.
-  tabLabelsAll: 'Popisky (všetky jazyky)'
   # Editor tab label. The tab holds the JSON Schema the data is checked against.
   tabSchema: 'Schéma'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
@@ -743,8 +722,6 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Dátové súbory'
-  # File type description in the browser's open-file dialog. Labels are translated column titles.
-  pickerLabels: 'Popisky'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -940,23 +917,12 @@ group:
 
 # Error messages in the hints editor's error list, shown when the hints JSON is malformed.
 aui:
-  # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
-  # "label" and "values" are keys users type and stay untranslated.
-  errorBadLabel: '"{pattern}": očakáva sa popisok alebo ''{'' "label", "values" ''}'' s textovými hodnotami.'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
   errorEntryNotObject: '"{pattern}": očakáva sa objekt.'
-  # Hints error: labels must be a JSON object whose keys are field names or paths.
-  errorLabelsNotObject: 'Popisky musia byť objekt s kľúčmi podľa názvu alebo cesty poľa.'
-  # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
-  # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
-  errorLabelsByLanguage: '"{pattern}": očakáva sa znenie podľa jazyka, ako ''{'' "en": "…", "cs": "…" ''}''.'
-  # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
-  # literal; "label" and "values" are keys users type and stay untranslated.
-  errorBadLabelIn: '"{pattern}" v "{lang}": očakáva sa popisok alebo ''{'' "label", "values" ''}'' s textovými hodnotami.'
-  # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
-  # names. {pattern} is a path. labels.json is a file name; keep it.
-  errorLabelsFieldName: '"{pattern}": labels.json priečinka má kľúče podľa názvu poľa, nie podľa cesty.'
+  # Hints error, in a folder's aui.json, which applies to every file in the folder: its keys are field
+  # names. {pattern} is a path. aui.json is a file name; keep it.
+  errorFolderFieldName: '"{pattern}": aui.json priečinka má kľúče podľa názvu poľa, nie podľa cesty.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: 'Pokyny musia byť objekt s kľúčmi podľa názvu alebo cesty poľa.'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
@@ -1510,7 +1476,7 @@ folders:
   # name; {kind} is folder or file.
   deleteConfirm: '{kind, select, folder {Odstrániť priečinok „{name}“ so všetkým, čo obsahuje? Odstráni sa z disku, nepresunie sa do koša.} file {Odstrániť „{name}“? Odstráni sa z disku, nepresunie sa do koša.} other {Odstrániť „{name}“? Odstráni sa z disku, nepresunie sa do koša.}}'
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
-  # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
+  # schema). {others} is a list of those file names, e.g. orders.aui.json and orders.css.
   deleteConfirmWith: 'Odstrániť „{name}“ aj {others}? Odstránia sa z disku, nepresunú sa do koša.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplikovať'

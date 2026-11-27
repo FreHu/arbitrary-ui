@@ -22,7 +22,7 @@ service.configure({
 	allowComments: true,
 	schemas: [
 		{
-			uri: 'inmemory://arbitrary-ui/hints.schema.json',
+			uri: 'inmemory://arbitrary-ui/aui.schema.json',
 			fileMatch: [AUI_URI],
 			schema: auiSchema()
 		}

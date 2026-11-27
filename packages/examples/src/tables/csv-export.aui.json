@@ -1,0 +1,72 @@
+{
+	"Order": {
+		"label": {
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
+	},
+	"Placed": {
+		"label": {
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		}
+	},
+	"Customer": {
+		"label": {
+			"cs": "Zákazník",
+			"sk": "Zákazník",
+			"uk": "Клієнт"
+		}
+	},
+	"Email": {
+		"label": {
+			"cs": "E-mail",
+			"sk": "E-mail",
+			"uk": "Ел. пошта"
+		}
+	},
+	"Zip": {
+		"label": {
+			"cs": "PSČ",
+			"sk": "PSČ",
+			"uk": "Індекс"
+		}
+	},
+	"Total": {
+		"label": {
+			"cs": "Celkem",
+			"sk": "Spolu",
+			"uk": "Разом"
+		}
+	},
+	"Currency": {
+		"label": {
+			"cs": "Měna",
+			"sk": "Mena",
+			"uk": "Валюта"
+		}
+	},
+	"Paid": {
+		"label": {
+			"cs": "Zaplaceno",
+			"sk": "Zaplatené",
+			"uk": "Оплачено"
+		}
+	},
+	"Tags": {
+		"label": {
+			"cs": "Štítky",
+			"sk": "Štítky",
+			"uk": "Теги"
+		}
+	},
+	"Metadata": {
+		"label": {
+			"cs": "Metadata",
+			"sk": "Metadáta",
+			"uk": "Метадані"
+		}
+	}
+}

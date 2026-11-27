@@ -584,7 +584,7 @@ describe('a viewer', () => {
 		]);
 		await render(Viewer, {
 			doc: doc(combined.text, {
-				auiOptions: parseAui(combined.auiOptions!).auiOptions
+				auiOptions: parseAui(combined.auiText!).auiOptions
 			}),
 			host: {}
 		});
@@ -630,7 +630,7 @@ describe('a viewer', () => {
 		const combined = combineFiles([file('en'), file('cs')]);
 		await render(Viewer, {
 			doc: doc(combined.text, {
-				auiOptions: parseAui(combined.auiOptions!).auiOptions
+				auiOptions: parseAui(combined.auiText!).auiOptions
 			}),
 			host: {}
 		});
@@ -672,7 +672,7 @@ describe('a viewer', () => {
 			const combined = combineFiles(['en', 'cs', 'sk', 'uk'].map(file));
 			await render(Viewer, {
 				doc: doc(combined.text, {
-					auiOptions: parseAui(combined.auiOptions!).auiOptions
+					auiOptions: parseAui(combined.auiText!).auiOptions
 				}),
 				host: {}
 			});

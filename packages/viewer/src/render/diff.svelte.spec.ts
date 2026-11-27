@@ -42,7 +42,7 @@ describe('two exports of a table', () => {
 			value: parseJson(c.text),
 			auiOptions: parseAui(
 				JSON.stringify({
-					...JSON.parse(c.auiOptions!),
+					...JSON.parse(c.auiText!),
 					price: { aggregate: 'sum' }
 				})
 			).auiOptions

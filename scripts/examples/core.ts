@@ -14,6 +14,18 @@ export const { schemaFromData } = (
 	})
 ).module;
 
+// The names of the files beside a data file, as every host reads them (sidecar.ts).
+export const { sidecarNames, isAuiFile } = (
+	await runnerImport<typeof import('../../packages/core/src/input/sidecar.ts')>(
+		'./packages/core/src/input/sidecar.ts',
+		{
+			configFile: false,
+			logLevel: 'silent',
+			plugins: [svelte({ compilerOptions: { runes: true } })]
+		}
+	)
+).module;
+
 // An option per line, as the app writes them (aui-edit.ts).
 export const { formatAui } = (
 	await runnerImport<

@@ -36,7 +36,7 @@ export interface Compared {
 	/** Lists every file opened together, sidecars and those left out included. */
 	files: (ReadFile | InputFile)[];
 	text: string;
-	auiOptions: string;
+	auiText: string;
 }
 
 /** Holds what an export takes from the page, as it is when the export starts. */

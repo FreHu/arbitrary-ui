@@ -61,13 +61,13 @@ describe('zip', () => {
 		const files = await unzip(
 			await zip([
 				{ name: 'orders.json', data: rows },
-				{ name: 'objednávky.cs.labels.json', data: '{"city":"Město"}' },
+				{ name: 'objednávky.aui.json', data: '{"city":"Město"}' },
 				{ name: 'empty.css', data: '' }
 			])
 		);
 		expect(files.map((f) => [f.name, f.text])).toEqual([
 			['orders.json', rows],
-			['objednávky.cs.labels.json', '{"city":"Město"}'],
+			['objednávky.aui.json', '{"city":"Město"}'],
 			['empty.css', '']
 		]);
 		// Repetitive text is deflated; what deflating wouldn't shrink is stored.

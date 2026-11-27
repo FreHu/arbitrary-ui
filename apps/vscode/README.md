@@ -19,8 +19,8 @@ A JSON file opened beside its text:
   - as the preview
   - as an outline of its keys and values, which also follows the cursor and takes Alt+click
   - as a diagram of its structure or its objects
-- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first. On a folder, use **Compare Folder in Arbitrary UI**. A `.hints.json` among the files says how they compare, for example which fields to leave out, lists in any order, or a tolerance for numbers.
-- **Save to hints** hints are a separate file beside yours, where the layout of the preview is stored (like a column you grouped, hid or made a chart from), named `{file}.hints.json`. Arbitrary UI does not mess with your original file. It renders everything from the data and the hints are there to remember it. The file is created if there is none, and Undo takes the edit back.
+- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first. On a folder, use **Compare Folder in Arbitrary UI**. An `.aui.json` among the files says how they compare, for example which fields to leave out, lists in any order, or a tolerance for numbers.
+- **Save to hints** hints are a separate file beside yours, where the layout of the preview is stored (like a column you grouped, hid or made a chart from), named `{file}.aui.json`. Arbitrary UI does not mess with your original file. It renders everything from the data and the hints are there to remember it. The file is created if there is none, and Undo takes the edit back.
 - **Open With… → Arbitrary UI** opens a file in a tab of its own:
   - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
   - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
@@ -41,13 +41,12 @@ A folder of settings files, compared:
 
 For `orders.json`, the preview also reads these files:
 
-- `orders.hints.json` says how to show each field: columns, formats, labels, chips and charts. VS Code completes and checks these files.
+- `orders.aui.json` says how to show each field: columns, formats, labels, chips and charts. A label can be one text, or one per language (`{ "en": "Amount", "cs": "Částka" }`): you get your VS Code language's, else English. VS Code completes and checks these files.
 - `orders.schema.json` is a JSON Schema.
   - **Make JSON Schema from the Data with Arbitrary UI** writes one from the data and opens it, as `arbitrary-ui infer-schema` does. Find it in the Command Palette or the preview's **…** menu.
   - It asks before replacing an existing schema.
   - It names the values it left out as likely mistakes, and the preview flags them.
-- `orders.cs.labels.json` words the data in one language. It is used when VS Code is in that language. `orders.labels.json` words it in every language at once.
-- `labels.json` words every data file in its folder, by field name, in every language. It can sit in the data's folder or in any folder above it, up to the workspace folder. The nearest one wins. A comparison uses the one in the folder that holds all its files.
+- `aui.json` holds the same for every data file in its folder, by field name. It can sit in the data's folder or in any folder above it, up to the workspace folder. The nearest one wins, and the data's own `orders.aui.json` wins over all. A comparison uses those above any of its files.
 - `orders.css` adds your own styles on top of the theme.
 
 ## Settings

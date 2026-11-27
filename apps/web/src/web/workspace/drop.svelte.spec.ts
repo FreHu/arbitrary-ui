@@ -54,7 +54,7 @@ describe('a drop in a browser that keeps what is dropped', () => {
 		await ws.saveData('[3]');
 		expect(await readText(await root.getFileHandle('b.json'))).toBe('[3]');
 		// A folder writes its options beside the file without asking.
-		expect(await ws.saveSidecar('hints', '{}')).toBe('saved');
+		expect(await ws.saveSidecar('aui', '{}')).toBe('saved');
 	});
 
 	it('opens a dropped file with its handle, so it saves back', async () => {
@@ -127,7 +127,7 @@ describe('a drop in a browser that only reads what is dropped', () => {
 	const handbook = entryOf('handbook', {
 		'setup.md': '# Setup',
 		'orders.json': '[]',
-		'orders.hints.json': '{}',
+		'orders.aui.json': '{}',
 		'photo.raw': 'x',
 		docs: { 'deep.yaml': 'a: 1' },
 		node_modules: { 'package.json': '{}' }
@@ -151,7 +151,7 @@ describe('a drop in a browser that only reads what is dropped', () => {
 		expect(folders).toEqual(['handbook']);
 		expect(once.map((f) => f.name)).toEqual([
 			'docs/deep.yaml',
-			'orders.hints.json',
+			'orders.aui.json',
 			'orders.json',
 			'setup.md'
 		]);

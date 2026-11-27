@@ -76,7 +76,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'arbitrary-ui-translations',
 		'npm-package',
 		'npm-package-lock',
-		'hints-schema'
+		'aui-schema'
 	],
 	logs: ['json-lines', 'access-log'],
 	xml: ['rss-feed', 'junit-report'],

@@ -1,50 +1,99 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
-// the rules of an aui file among them, and the differences written as Markdown or a JSON Patch.
-import { basename } from 'node:path';
-import { parseAui } from '@arbitrary-ui/core/infer/aui';
+// the rules of their aui files, and the differences written as Markdown or a JSON Patch.
+import { basename, dirname } from 'node:path';
+import { inLanguage, readAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,
 	jsonPatch,
 	markdownOf
 } from '@arbitrary-ui/core/infer/patch';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { combineFiles } from '@arbitrary-ui/core/input/combine';
-import { isAuiFile } from '@arbitrary-ui/core/input/sidecar';
-import { overFlagOptions, readData } from './export-file';
+import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
+import {
+	auiOwner,
+	isAuiFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
+import { mergedAui } from '@arbitrary-ui/core/input/sidecar-options';
+import {
+	folderAuiOf,
+	fsReader,
+	overFlagOptions,
+	readData
+} from './export-file';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 
 export const DIFF_FORMATS = ['markdown', 'patch'] as const;
 
 export interface DiffOptions {
-	/** Lays over the aui file among the paths, as `export --hints` does. */
-	auiOptions?: string;
+	/** Lays over the aui files, as `export --options` does. */
+	auiText?: string;
 	format: (typeof DIFF_FORMATS)[number];
+	/** Read each data file's own aui file beside it, and the folders' `aui.json` above them. */
+	sidecars: boolean;
+	/**
+	 * Names the folder whose `aui.json`, and its subfolders' down to the data's, apply to the files.
+	 * Unset, their own folder's, when they share one.
+	 */
+	root?: string;
+	/** Holds the language the aui files' labels are read in. */
+	language: string;
 }
 
 /**
  * Finds the differences between the two data files among `paths`, from the first to the second (in
- * the order the app puts them: by name for two lists of rows, else as given).
+ * the order the app puts them: by name for two lists of rows, else as given). An aui file among the
+ * paths is the comparison's; each data file's own beside it applies to its part.
  */
 export async function diffFiles(
 	paths: string[],
 	o: DiffOptions
 ): Promise<{ text: string; warnings: string[] }> {
 	// Read as export reads data: a UTF-16 or Windows-1250 CSV decoded, not taken as UTF-8.
-	const files = await Promise.all(
+	const files: InputFile[] = await Promise.all(
 		paths.map(async (p) => ({ name: basename(p), text: await readData(p) }))
 	);
+	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
+	const dataNames = dataPaths.map((p) => basename(p));
+	const warnings: string[] = [];
+	if (o.sidecars)
+		for (const p of dataPaths) {
+			const name = sidecarNames(basename(p)).aui;
+			if (files.some((f) => f.name === name)) continue;
+			const text = await fsReader(dirname(p)).read(name);
+			if (text !== undefined) files.push({ name, text });
+		}
 	const c = combineFiles(files);
-	const warnings = c.skipped.map((s) => `${s.name}: ${s.error}`);
+	warnings.push(...c.skipped.map((s) => `${s.name}: ${s.error}`));
 	if (c.sources.length !== 2)
 		throw new Error(
 			`diff compares two data files; ${c.sources.length} could be read.`
 		);
-	const own = parseAui(c.auiOptions ?? '');
-	const auiFile = files.find((f) => isAuiFile(f.name))?.name;
+	for (const p of c.problems) warnings.push(`${p.name}: ${p.error}`);
+	const auiName =
+		paths
+			.map((p) => basename(p))
+			.find((n) => isAuiFile(n) && !auiOwner(n, dataNames)) ?? 'the options';
+	const own = readAui(c.auiText ?? '');
 	if (own.invalid)
-		throw new Error(`${auiFile}: not JSON. ${own.errors.join(' ')}`);
-	for (const e of own.errors) warnings.push(`${auiFile ?? 'hints'}: ${e}`);
-	const auiOptions = overFlagOptions(own.auiOptions, o.auiOptions, warnings);
+		throw new Error(`${auiName}: not JSON. ${own.errors.join(' ')}`);
+	const dirs = new Set(dataPaths.map((p) => dirname(p)));
+	const root = o.root ?? (dirs.size === 1 ? [...dirs][0] : undefined);
+	const folders =
+		o.sidecars && root !== undefined
+			? await folderAuiOf(dataPaths, root, warnings)
+			: [];
+	const merged = mergedAui(
+		{ folders, parts: c.parts, aui: c.auiText ?? '' },
+		auiName
+	);
+	for (const p of merged.problems) warnings.push(`${p.name}: ${p.error}`);
+	const auiOptions = overFlagOptions(
+		inLanguage(merged.file, o.language),
+		o.auiText,
+		warnings,
+		o.language
+	);
 	const compared = comparisonOf(parseResponse(c.text).value, auiOptions);
 	if (!compared)
 		throw new Error(

@@ -131,7 +131,7 @@ app:
   displaySettingsTitle: 'Режим, тема, шрифт, мова, часовий пояс, дати й заголовки'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння.'
-  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Labels).
+  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Schema).
   editors: 'Редактори'
   # Placeholder in the empty preview. An example is one of the sample documents in the sidebar.
   empty: 'Вставте дані в редактор або виберіть приклад.'
@@ -152,7 +152,7 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'Те, що зараз на екрані, як PDF або на папері. Містить лише показані елементи й підсумки.'
-  # Export choice: the data and its hints, labels and CSS as separate files, zipped.
+  # Export choice: the data and its hints and CSS as separate files, zipped.
   exportAsFiles: 'Файли для подальшої роботи'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'Дані з файлами, які їх налаштовують, в одному ZIP. Замасковані значення лишаються замаскованими.'
@@ -227,26 +227,9 @@ app:
   keepMine: 'Залишити мою версію'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Збереження перезапише версію на диску.'
-  # Error line under the editor. {lang} is a language code, e.g. cs; {error} is a validation
-  # message, in English.
-  labelsError: 'Підписи ({lang}): {error}'
-  # Error line under the editor, for the data file's own labels file that holds every language.
-  # {error} is a validation message.
-  labelsAllError: 'Підписи (усі мови): {error}'
-  # Error line under the editor, for a folder's labels file. {file} is its file name, e.g. labels.json;
+  # Error line under the editor, for a folder's aui file. {file} is its file name, e.g. aui.json;
   # {error} is a validation message.
   fileProblem: '{file}: {error}'
-  # Example column title shown as gray sample text in the empty Labels editor, next to the property
-  # name "amount".
-  labelsSampleLabel: 'Сума'
-  sharedLabels: |-
-    {count, plural,
-      one {{n} поле підписує спільний файл підписів}
-      few {{n} поля підписують спільні файли підписів}
-      many {{n} полів підписують спільні файли підписів}
-      other {{n} поля підписують спільні файли підписів}}
-  sharedLabelsNote: 'Файл labels.json у теці підписує кожен файл у ній і нижче. Його змінюють поза застосунком; підпис у файлі, який редагують, має перевагу.'
-  sharedLabelsValues: 'його значення'
   # Screen-reader name of the header controls that choose what the two panes show and how they
   # are arranged.
   layout: 'Макет'
@@ -265,7 +248,7 @@ app:
   openFiles: 'Відкрити файли…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Нижня панель'
-  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and labels.
+  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and schema.
   paneEditor: 'Редактор'
   # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
   paneFiles: 'Файли'
@@ -306,13 +289,13 @@ app:
   dockSplitTitle: 'Перетягніть, щоб змінити розмір; двічі клацніть, щоб скинути. Alt+R, а потім стрілки: змінити розмір або перемістити панель убік.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Зберегти'
-  # Button label above the editor. A verb: asks the user where to store the hints, CSS or labels
+  # Button label above the editor. A verb: asks the user where to store the hints, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Зберегти поруч із файлом…'
-  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints,
-  # labels, or styles (CSS).
-  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, hints {ці підказки} labels {ці підписи} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує місце поруч із файлом. Далі {kind, select, schema {вона зберігатиметься} other {вони зберігатимуться}} під час введення.'
-  saveInFolderTitle: 'Браузер попросить дозволу змінювати файли в цій теці, а тоді {kind, select, hints {ці підказки зберігатимуться} labels {ці підписи зберігатимуться} css {ці стилі зберігатимуться} schema {ця схема зберігатиметься} other {ці стилі зберігатимуться}} поруч із файлом під час введення.'
+  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints
+  # (aui), styles (CSS) or the schema.
+  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, aui {ці підказки} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує місце поруч із файлом. Далі {kind, select, schema {вона зберігатиметься} other {вони зберігатимуться}} під час введення.'
+  saveInFolderTitle: 'Браузер попросить дозволу змінювати файли в цій теці, а тоді {kind, select, aui {ці підказки зберігатимуться} css {ці стилі зберігатимуться} schema {ця схема зберігатиметься} other {ці стилі зберігатимуться}} поруч із файлом під час введення.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Збережено'
   # Tooltip on the disabled Saved button.
@@ -334,10 +317,6 @@ app:
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
   tabData: 'Дані'
-  # Editor tab label. Labels are translated column titles. {lang} is a language code, e.g. cs.
-  tabLabels: 'Підписи ({lang})'
-  # Editor tab label, when the data file has its own labels file holding every language at once.
-  tabLabelsAll: 'Підписи (усі мови)'
   # Editor tab label. The tab holds the JSON Schema the data is checked against.
   tabSchema: 'Схема'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
@@ -746,8 +725,6 @@ extension:
 files:
   # File type description in the browser's open-file dialog.
   pickerData: 'Файли даних'
-  # File type description in the browser's open-file dialog. Labels are translated column titles.
-  pickerLabels: 'Підписи'
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
@@ -947,23 +924,12 @@ group:
 
 # Error messages in the hints editor's error list, shown when the hints JSON is malformed.
 aui:
-  # Hints error. {pattern} is a field name or path, e.g. orders.total. The braces are literal;
-  # "label" and "values" are keys users type and stay untranslated.
-  errorBadLabel: '"{pattern}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями.'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
   errorEntryNotObject: '"{pattern}": очікується об''єкт.'
-  # Hints error: labels must be a JSON object whose keys are field names or paths.
-  errorLabelsNotObject: "Підписи мають бути об'єктом, ключі якого — назви полів або шляхи."
-  # Labels error, in a labels file with every language. {pattern} is a field name or path; its entry must
-  # hold its wording by language code. The braces are literal; "en" and "cs" are codes users type.
-  errorLabelsByLanguage: '"{pattern}": очікується текст за мовами, як ''{'' "en": "…", "cs": "…" ''}''.'
-  # Labels error. {pattern} is a field name or path, {lang} a language code, e.g. cs. The braces are
-  # literal; "label" and "values" are keys users type and stay untranslated.
-  errorBadLabelIn: '"{pattern}" для "{lang}": очікується підпис або ''{'' "label", "values" ''}'' з текстовими значеннями.'
-  # Labels error, in a folder's labels.json, which words every file in the folder: its keys are field
-  # names. {pattern} is a path. labels.json is a file name; keep it.
-  errorLabelsFieldName: '"{pattern}": ключі labels.json теки — назви полів, а не шляхи.'
+  # Hints error, in a folder's aui.json, which applies to every file in the folder: its keys are field
+  # names. {pattern} is a path. aui.json is a file name; keep it.
+  errorFolderFieldName: '"{pattern}": ключі aui.json теки — назви полів, а не шляхи.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
   errorNotObject: "Підказки мають бути об'єктом, ключі якого — назви полів або шляхи."
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
@@ -1515,7 +1481,7 @@ folders:
   # name; {kind} is folder or file.
   deleteConfirm: '{kind, select, folder {Видалити папку «{name}» з усім умістом? Її буде видалено з диска, а не переміщено в кошик.} file {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.} other {Видалити «{name}»? Його буде видалено з диска, а не переміщено в кошик.}}'
   # Question before deleting a data file that has files of its own beside it (its hints, CSS,
-  # labels). {others} is a list of those file names, e.g. orders.hints.json and orders.css.
+  # schema). {others} is a list of those file names, e.g. orders.aui.json and orders.css.
   deleteConfirmWith: 'Видалити «{name}» разом із {others}? Їх буде видалено з диска, а не переміщено в кошик.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Дублювати'

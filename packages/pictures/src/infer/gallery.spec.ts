@@ -50,7 +50,7 @@ describe('a folder of pictures', () => {
 			{ picture: 'IMG_2.jpg' },
 			{ picture: 'IMG_10.jpg' }
 		]);
-		expect(JSON.parse(c.auiOptions!)).toEqual({ $: { view: 'gallery' } });
+		expect(JSON.parse(c.auiText!)).toEqual({ $: { view: 'gallery' } });
 	});
 });
 

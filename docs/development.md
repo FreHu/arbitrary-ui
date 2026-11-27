@@ -83,7 +83,7 @@ No test drives the system's own menu. `page.svelte.spec.ts` hands the page files
 
 ## Examples
 
-The examples in the picker live in category folders of `packages/examples/src/`. Each has its hints, CSS and labels beside it.
+The examples in the picker live in category folders of `packages/examples/src/`. Each has its aui file, CSS and schema beside it.
 
 Most are written by `npm run examples` (`scripts/generate-examples.ts`). Edit the script, not the files, and run it again. [packages/examples/AGENTS.md](../packages/examples/AGENTS.md) says how a file becomes an example, and how to add one.
 

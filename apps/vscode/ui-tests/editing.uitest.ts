@@ -31,7 +31,7 @@ describe('editing the data and its options', () => {
 				{ name: 'Jan Svoboda', city: 'Brno' }
 			]),
 			'crew.json': '[{"name":"Ann"}]',
-			'crew.hints.json': '{}'
+			'crew.aui.json': '{}'
 		}
 	});
 
@@ -50,15 +50,15 @@ describe('editing the data and its options', () => {
 				.click();
 			await view.locator('.au-save-view').waitFor();
 
-			await step('Save to hints: people.hints.json is written');
+			await step('Save to hints: people.aui.json is written');
 			await view.getByRole('button', { name: 'Save to hints' }).click();
 			await view.locator('.au-save-view').waitFor({ state: 'detached' });
 			const auiOptions = JSON.parse(
-				readFileSync(join(folder, 'people.hints.json'), 'utf8')
+				readFileSync(join(folder, 'people.aui.json'), 'utf8')
 			) as unknown;
 			assert.deepEqual(auiOptions, { $: { sort: { by: 'age', dir: 'asc' } } });
 
-			await step('the preview keeps it sorted, now from the hints');
+			await step('the preview keeps it sorted, now from the aui file');
 			assert.equal(
 				await view.locator('th', { hasText: 'Age' }).getAttribute('aria-sort'),
 				'ascending'
@@ -92,10 +92,10 @@ describe('editing the data and its options', () => {
 			await previewShows(view, 'Anna Berg');
 		}));
 
-	test('*.hints.json files get completion and checking', () =>
-		vs.run('hints-schema', async ({ page, step, replaceText }) => {
-			await step('open crew.hints.json, write an option that does not exist');
-			await openFile(page, 'crew.hints.json');
+	test('*.aui.json files get completion and checking', () =>
+		vs.run('aui-schema', async ({ page, step, replaceText }) => {
+			await step('open crew.aui.json, write an option that does not exist');
+			await openFile(page, 'crew.aui.json');
 			await replaceText('{ "name": { "color": "red" } }');
 
 			await step('VS Code marks it');

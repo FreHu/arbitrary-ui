@@ -24,11 +24,11 @@ describe('addFieldsFile', () => {
 	it('adds the columns the options beside the data add, and the caller’s', async () => {
 		const path = write({
 			'orders.json': orders,
-			'orders.hints.json': '{ "$": { "add": ["customer.name"] } }'
+			'orders.aui.json': '{ "$": { "add": ["customer.name"] } }'
 		});
 		const { copy, warnings } = await addFieldsFile(
 			path,
-			o({ auiOptions: '{ "$": { "columns": ["id", "lines[].total:sum"] } }' })
+			o({ auiText: '{ "$": { "columns": ["id", "lines[].total:sum"] } }' })
 		);
 		expect(warnings).toEqual([]);
 		expect(copy.name).toBe('orders.with-fields.json');
@@ -70,7 +70,7 @@ describe('addFieldsFile', () => {
 		});
 		const { copy } = await addFieldsFile(
 			path,
-			o({ auiOptions: '{ "$.orders[].lines": { "add": ["at:since"] } }' })
+			o({ auiText: '{ "$.orders[].lines": { "add": ["at:since"] } }' })
 		);
 		expect(addedLines(copy)).toEqual(['$.orders[].lines: at:since']);
 	});

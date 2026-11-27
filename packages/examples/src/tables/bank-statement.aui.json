@@ -1,0 +1,95 @@
+{
+	"account": {
+		"label": {
+			"cs": "Účet",
+			"sk": "Účet",
+			"uk": "Рахунок"
+		}
+	},
+	"iban": {
+		"label": {
+			"en": "IBAN",
+			"cs": "IBAN",
+			"sk": "IBAN",
+			"uk": "IBAN"
+		}
+	},
+	"currency": {
+		"label": {
+			"cs": "Měna",
+			"sk": "Mena",
+			"uk": "Валюта"
+		}
+	},
+	"openingBalance": {
+		"label": {
+			"cs": "Počáteční zůstatek",
+			"sk": "Počiatočný zostatok",
+			"uk": "Початковий залишок"
+		}
+	},
+	"closingBalance": {
+		"label": {
+			"cs": "Konečný zůstatek",
+			"sk": "Konečný zostatok",
+			"uk": "Кінцевий залишок"
+		}
+	},
+	"periodStart": {
+		"label": {
+			"cs": "Od",
+			"sk": "Od",
+			"uk": "З"
+		}
+	},
+	"periodEnd": {
+		"label": {
+			"cs": "Do",
+			"sk": "Do",
+			"uk": "По"
+		}
+	},
+	"rows": {
+		"label": {
+			"en": "Transactions",
+			"cs": "Pohyby",
+			"sk": "Pohyby",
+			"uk": "Операції"
+		}
+	},
+	"Date": {
+		"label": {
+			"cs": "Datum",
+			"sk": "Dátum",
+			"uk": "Дата"
+		}
+	},
+	"Amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"Counterparty": {
+		"label": {
+			"cs": "Protistrana",
+			"sk": "Protistrana",
+			"uk": "Контрагент"
+		}
+	},
+	"Message": {
+		"label": {
+			"cs": "Zpráva",
+			"sk": "Správa",
+			"uk": "Повідомлення"
+		}
+	},
+	"Type": {
+		"label": {
+			"cs": "Typ",
+			"sk": "Typ",
+			"uk": "Тип"
+		}
+	}
+}

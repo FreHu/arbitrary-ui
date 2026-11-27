@@ -2,10 +2,11 @@
  * Picks "Data and settings, zipped" under Export for an example, saves the zip, unpacks it
  * with the system's own tool (tar on Windows and macOS, unzip elsewhere), and fails unless it
  * holds the example's files, no more and no fewer, each byte for byte as the example has it,
- * and its folders' labels.json laid together as one.
+ * and its folders' aui.json laid together as one, as core's workFiles lays them.
  *
  *   node scripts/check-export-files.ts [example id]
  */
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { execFileSync } from 'node:child_process';
 import {
 	existsSync,
@@ -16,14 +17,24 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+import { runnerImport } from 'vite';
 import { loadExample, newAppPage, withBrowser } from './lib/app.ts';
 
-// Mirrors core's FOLDER_LABELS; sidecar.ts doesn't load in plain node (its imports name no .ts).
-const FOLDER_LABELS = 'labels.json';
-
-/** Describes a folder's labels.json: each field's wording by language. */
-type Labels = Record<string, Record<string, unknown>>;
+// Core's names and export, through Vite: they run on Svelte's runes and import without `.ts`.
+const load = async <T>(path: string) =>
+	(
+		await runnerImport<T>(path, {
+			configFile: false,
+			logLevel: 'silent',
+			plugins: [svelte({ compilerOptions: { runes: true } })]
+		})
+	).module;
+const { FOLDER_AUI } = await load<
+	typeof import('../packages/core/src/input/sidecar.ts')
+>('./packages/core/src/input/sidecar.ts');
+const { workFiles } = await load<
+	typeof import('../packages/core/src/input/work-files.ts')
+>('./packages/core/src/input/work-files.ts');
 
 const example = process.argv[2] ?? 'orders-with-hints-and-css';
 const examples = join(import.meta.dirname, '..', 'packages/examples/src');
@@ -62,21 +73,31 @@ await withBrowser(async (browser) => {
 	const category = readdirSync(examples).find((c) =>
 		readdirSync(join(examples, c)).some((f) => f.startsWith(`${example}.`))
 	)!;
-	// The folders' labels.json, the category's then the examples', go as one: for each field
-	// and language, the nearest folder's.
-	const folderLabels = [join(examples, category), examples]
-		.map((d) => join(d, FOLDER_LABELS))
-		.filter((p) => existsSync(p))
-		.map((p) => JSON.parse(readFileSync(p, 'utf8')) as Labels);
-	const merged: Labels = {};
-	for (const labels of [...folderLabels].reverse())
-		for (const [field, byLang] of Object.entries(labels))
-			merged[field] = { ...merged[field], ...byLang };
+	// The folders' aui.json, the category's then the examples', go as one, laid together as the
+	// app's export lays them.
+	const folderAui = [category, '']
+		.map((d) => (d ? `${d}/${FOLDER_AUI}` : FOLDER_AUI))
+		.filter((p) => existsSync(join(examples, p)))
+		.map((path) => ({
+			path,
+			text: readFileSync(join(examples, path), 'utf8')
+		}));
+	const merged = workFiles({
+		name: 'data.json',
+		text: '',
+		value: undefined,
+		auiOptions: {},
+		auiText: '',
+		css: '',
+		schema: '',
+		schemaFiles: {},
+		folderAui
+	}).find((f) => f.name === FOLDER_AUI)?.data;
 	for (const name of names) {
 		const unpacked = readFileSync(join(out, name), 'utf8');
-		if (name === FOLDER_LABELS) {
-			if (!isDeepStrictEqual(JSON.parse(unpacked), merged))
-				throw new Error(`${name} isn't the folders' labels laid together`);
+		if (name === FOLDER_AUI) {
+			if (unpacked !== merged)
+				throw new Error(`${name} isn't the folders' aui files laid together`);
 			continue;
 		}
 		const original = readFileSync(join(examples, category, name), 'utf8');
@@ -85,7 +106,7 @@ await withBrowser(async (browser) => {
 	}
 	const own = readdirSync(join(examples, category))
 		.filter((f) => f.startsWith(`${example}.`))
-		.concat(folderLabels.length ? [FOLDER_LABELS] : [])
+		.concat(folderAui.length ? [FOLDER_AUI] : [])
 		.sort();
 	if (own.join() !== names.join())
 		throw new Error(`the example has ${own.join(', ')}`);

@@ -82,13 +82,29 @@ const TEXT_STYLE_CHOICES: Choice[] = [
 ];
 const textStyles = () => choices('A style.', TEXT_STYLE_CHOICES);
 
+/**
+ * Describes a text an aui file words for readers: one for every language, or one per culture, the
+ * reader's region first, then their language, then English.
+ */
+const wording = (description: string) => ({
+	description,
+	anyOf: [
+		{ type: 'string', description: 'The text in every language.' },
+		{
+			type: 'object',
+			description:
+				'The text by language, e.g. { "en": "Amount", "cs": "Částka" }: a reader gets their region\'s ("cs-CZ"), else their language\'s ("cs"), else the English one.',
+			propertyNames: { pattern: '^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$' },
+			additionalProperties: { type: 'string' }
+		}
+	]
+});
+
 /** Describes each option of FieldOptions for the schema: a missing or extra one is a type error. */
 const OPTION_PROPERTIES = {
-	label: {
-		type: 'string',
-		description:
-			'The name shown for the field or column instead of its key, which shows humanized otherwise ("orderNumber" as "Order Number").'
-	},
+	label: wording(
+		'The name shown for the field or column instead of its key, which shows humanized otherwise ("orderNumber" as "Order Number").'
+	),
 	heading: {
 		type: 'string',
 		description:
@@ -535,9 +551,9 @@ const OPTION_PROPERTIES = {
 	},
 	values: {
 		type: 'object',
-		additionalProperties: { type: 'string' },
+		additionalProperties: wording('What the value reads as.'),
 		description:
-			'What a value reads as, e.g. { "P": "Paid" }; the value itself shows on hover, and "tones" and CSS still match it.'
+			'What a value reads as, e.g. { "P": "Paid" }, or in each language, { "P": { "en": "Paid", "cs": "Zaplaceno" } }; the value itself shows on hover, and "tones" and CSS still match it.'
 	},
 	groupBy: {
 		type: 'string',

@@ -6,15 +6,11 @@ import { inStore } from '#web/idb.ts';
 export interface EntryFields {
 	id?: string;
 	name?: string;
-	/** Holds, for a single file, its options and CSS, once picked or saved beside it. */
-	hints?: FileSystemFileHandle;
+	/** Holds, for a single file, its aui file and CSS, once picked or saved beside it. */
+	aui?: FileSystemFileHandle;
 	css?: FileSystemFileHandle;
 	/** Holds, for a single file, its JSON Schema, picked with it. */
 	schema?: FileSystemFileHandle;
-	/** Holds, for a single file, its labels files picked with it, by language. */
-	labels?: Record<string, FileSystemFileHandle>;
-	/** Holds, for a single file, its own labels in every language, picked with it or saved beside it. */
-	ownLabels?: FileSystemFileHandle;
 	openedAt?: number;
 }
 

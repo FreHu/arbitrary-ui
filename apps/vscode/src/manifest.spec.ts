@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BUNDLED, SOURCE } from '@arbitrary-ui/core/i18n/index';
 import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
-import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
+import { isAuiFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import { shippedCore } from '@arbitrary-ui/shipped/core';
 import '@arbitrary-ui/shipped/install-core';
@@ -33,7 +33,7 @@ const manifest = JSON.parse(read('../package.json')) as {
 	activationEvents: string[];
 	contributes: {
 		configuration: { properties: Record<string, Setting> };
-		jsonValidation: { fileMatch: string; url: string }[];
+		jsonValidation: { fileMatch: string[]; url: string }[];
 		commands: { command: string; title: string }[];
 		menus: Record<string, MenuItem[]>;
 		customEditors: {
@@ -248,11 +248,10 @@ describe('Open Preview to the Side', () => {
 			return [`orders.${e}`, `Orders.${e.toUpperCase()}`];
 		})
 		.concat([
-			'orders.hints.json',
-			'orders.cs.labels.json',
-			'orders.pt-BR.labels.json',
-			'orders.labels.json',
-			'labels.json',
+			'orders.aui.json',
+			'Orders.AUI.json',
+			'aui.json',
+			'kauai.json',
 			'shipping-labels.json',
 			'orders.schema.json',
 			'orders.theme.css',
@@ -337,11 +336,28 @@ describe('build output', () => {
 		);
 	});
 
-	it('holds the options schema *.hints.json files are checked against', () => {
+	it('holds the options schema aui files are checked against, on the names core reads as aui files', () => {
 		const emitted = /fileName: '([^']+\.schema\.json)'/.exec(hostBuild)?.[1];
-		expect(manifest.contributes.jsonValidation).toEqual([
-			{ fileMatch: '*.hints.json', url: `./build/${emitted}` }
-		]);
+		const [validation] = manifest.contributes.jsonValidation;
+		expect(manifest.contributes.jsonValidation).toHaveLength(1);
+		expect(validation.url).toBe(`./build/${emitted}`);
+		// VS Code matches a fileMatch glob against the file's name, ignoring case.
+		const globs = validation.fileMatch.map(
+			(g) =>
+				new RegExp(`^${g.replaceAll('.', '\\.').replaceAll('*', '.*')}$`, 'i')
+		);
+		const names = [
+			'orders.aui.json',
+			'Orders.AUI.json',
+			'aui.json',
+			'kauai.json',
+			'orders.json',
+			'orders.schema.json',
+			'aui.yaml'
+		];
+		expect(
+			names.filter((n) => globs.some((g) => g.test(n)) !== isAuiFile(n))
+		).toEqual([]);
 	});
 
 	it('activates on the panels and the editor the extension opens', () => {

@@ -85,7 +85,7 @@ export class FileOnDisk {
 		};
 	}
 
-	/** Writes the open file's options, CSS or labels beside it, or marks them waiting for a file picked. */
+	/** Writes the open file's aui file, CSS or schema beside it, or marks them waiting for a file picked. */
 	async saveBeside(kind: Sidecar, src: string) {
 		if (!this.ws.current) return;
 		this.needsPick[kind] =

@@ -123,7 +123,7 @@
 				doc = docOf({
 					text: l.text,
 					name: example.file,
-					auiOptions: parseAui(l.auiOptions || '{}').auiOptions,
+					auiOptions: parseAui(l.auiText || '{}').auiOptions,
 					css: l.css
 				});
 			})

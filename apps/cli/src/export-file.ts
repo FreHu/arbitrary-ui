@@ -3,11 +3,12 @@
 // go over the sidecars'.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
 	parseAui,
+	readAui,
 	selectQuery,
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
@@ -31,8 +32,9 @@ import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import {
 	readBeside,
-	readFolderLabels,
+	readFolderAui,
 	type Beside,
+	type FolderAui,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
 import { sidecarNames, THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
@@ -48,17 +50,17 @@ import type { Brand, Fonts } from '@arbitrary-ui/viewer/types';
 
 export interface ReadOptions {
 	/** Holds the agent's options, as text: laid over the sidecar options, pattern by pattern. */
-	auiOptions?: string;
+	auiText?: string;
 	/** Replaces the one beside the data with a JSON Schema of the data; `$ref`s resolve from `dir`. */
 	schema?: { text: string; dir: string };
-	/** Read the options, CSS, labels and schema beside the data. */
+	/** Read the aui file, CSS and schema beside the data, and the folders' aui.json above it. */
 	sidecars: boolean;
 	/**
-	 * Names the folder whose `labels.json`, and its subfolders' down to the data's, word the data, as an
+	 * Names the folder whose `aui.json`, and its subfolders' down to the data's, apply to the data, as an
 	 * opened folder's do in the app. Unset, the data's own folder only: nothing above it is read.
 	 */
 	root?: string;
-	/** Holds the UI's language, and the labels file read. */
+	/** Holds the UI's language, which the aui files' labels are read in. */
 	language: string;
 }
 
@@ -100,19 +102,20 @@ export function overOptions(base: AuiOptions, over: AuiOptions): AuiOptions {
 }
 
 /**
- * Lays the --hints flag's options over `options` (overOptions), adding its mistakes to `warnings`;
- * refuses options that aren't JSON.
+ * Lays the --options flag's options over `options` (overOptions), adding its mistakes to `warnings`;
+ * refuses options that aren't JSON. Their labels read in `language`.
  */
 export function overFlagOptions(
 	auiOptions: AuiOptions,
 	flag: string | undefined,
-	warnings: string[]
+	warnings: string[],
+	language: string
 ): AuiOptions {
 	if (flag === undefined) return auiOptions;
-	const agent = parseAui(flag);
+	const agent = parseAui(flag, language);
 	if (agent.invalid)
-		throw new Error(`--hints: not JSON. ${agent.errors.join(' ')}`);
-	for (const e of agent.errors) warnings.push(`--hints: ${e}`);
+		throw new Error(`--options: not JSON. ${agent.errors.join(' ')}`);
+	for (const e of agent.errors) warnings.push(`--options: ${e}`);
 	return overOptions(auiOptions, agent.auiOptions);
 }
 
@@ -243,33 +246,35 @@ export interface ReadDocument {
 }
 
 /**
- * Reads the `labels.json` files from the data's folder up to `root`, nearest first, by their paths. A
- * data file outside `root` takes its own folder's only.
+ * Reads the `aui.json` files from the folders of `paths` up to `root`, nearest first, by their paths.
+ * When `root` doesn't hold them all, the data's own folder stands for it: nothing above is read.
  */
-async function folderLabelsOf(
-	path: string,
+export async function folderAuiOf(
+	paths: readonly string[],
 	root: string,
 	warnings: string[]
-): Promise<{ text: string; path: string }[]> {
-	let within = relative(root, path);
-	if (within.startsWith('..') || isAbsolute(within)) {
+): Promise<FolderAui[]> {
+	const outside = (p: string) => {
+		const within = relative(root, p);
+		return within.startsWith('..') || isAbsolute(within);
+	};
+	if (paths.some(outside)) {
 		warnings.push(
-			`--root: ${root} doesn't hold the data, so only the labels.json beside it is read.`
+			`--root: ${root} doesn't hold the data, so only the aui.json beside it is read.`
 		);
-		root = dirname(path);
-		within = basename(path);
+		root = dirname(paths[0]);
+		if (paths.some(outside)) return [];
 	}
-	const files = await readFolderLabels(
+	const files = await readFolderAui(
 		fsReader(root),
-		within.split(sep).join('/')
+		paths.map((p) => relative(root, p).split(sep).join('/'))
 	);
 	return files.map((f) => ({ text: f.text, path: join(root, f.path) }));
 }
 
 /** Reads a folder on disk. A `$ref` may reach anywhere the user can read: the command runs as them. */
-const fsReader = (dir: string): FolderReader => ({
-	read: (p) => Promise.resolve(textOf(join(dir, p))),
-	names: () => Promise.resolve(readdirSync(dir))
+export const fsReader = (dir: string): FolderReader => ({
+	read: (p) => Promise.resolve(textOf(join(dir, p)))
 });
 
 export async function readDocument(
@@ -296,14 +301,14 @@ export async function readDocument(
 				schema: !o.schema,
 				missingRef
 			})
-		: { schemaFiles: {}, labels: {} };
-	const { auiOptions: auiText, labels, ownLabels, schemaPath } = beside;
-	// As --hints: options that aren't JSON stop it, rather than a page or report made without them.
+		: { schemaFiles: {} };
+	const { auiText, schemaPath } = beside;
+	// As --options: options that aren't JSON stop it, rather than a page or report made without them.
 	if (auiText !== undefined) {
-		const own = parseAui(auiText);
+		const own = readAui(auiText);
 		if (own.invalid)
 			throw new Error(
-				`${sidecarNames(name).hints}: not JSON. ${own.errors.join(' ')}`
+				`${sidecarNames(name).aui}: not JSON. ${own.errors.join(' ')}`
 			);
 	}
 	const schema =
@@ -318,28 +323,25 @@ export async function readDocument(
 				return Promise.resolve(t);
 			})
 		: beside.schemaFiles;
-	const folderLabels = o.sidecars
-		? await folderLabelsOf(path, o.root ?? dir, warnings)
-		: [];
 	const fromSidecars = sidecarOptions({
-		auiOptions: auiText,
-		labels,
-		ownLabels,
-		folderLabels: folderLabels.map((f) => f.text),
+		aui: auiText,
+		folders: o.sidecars
+			? await folderAuiOf([path], o.root ?? dir, warnings)
+			: [],
 		schema: schema?.text,
 		schemaFiles: schemaRefs,
 		language: o.language,
 		names: {
 			data: name,
-			folderLabels: folderLabels.map((f) => f.path),
 			schema: o.schema ? '--schema' : schemaPath
 		}
 	});
 	for (const p of fromSidecars.problems) warnings.push(`${p.name}: ${p.error}`);
 	const auiOptions = overFlagOptions(
 		fromSidecars.auiOptions,
-		o.auiOptions,
-		warnings
+		o.auiText,
+		warnings,
+		o.language
 	);
 	const schemaOptions = withComments(
 		parsed.comments,

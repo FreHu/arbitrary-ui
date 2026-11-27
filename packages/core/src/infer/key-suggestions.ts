@@ -1,4 +1,4 @@
-// Finds what an aui or labels file can name in a document: its field names, their paths as options
+// Finds what an aui file can name in a document: its field names, their paths as options
 // write them, and the values a field holds, for an editor to offer as they're typed.
 import { getLocation } from 'jsonc-parser';
 import { EACH, parsePattern, pathPattern, type Path } from './aui';
@@ -80,7 +80,7 @@ export function valueSuggestions(root: Field, key: string): string[] {
 const KEYED_BY_VALUE = new Set(['values', 'tones', 'icons']);
 
 /**
- * Describes where a key is being typed in an aui or labels file: a field's key at the top
+ * Describes where a key is being typed in an aui file: a field's key at the top
  * (`{ "am|` ), or one of a field's values under `values`, `tones` or `icons`. `from`..`to` is
  * the text typed so far, inside its quotes when it has them.
  */
@@ -88,7 +88,7 @@ export type KeyPlace = { from: number; to: number; quoted: boolean } & (
 	{ kind: 'field' } | { kind: 'value'; field: string }
 );
 
-/** Finds whether the cursor at `offset` in an aui or labels file's text is where a key goes, and which. */
+/** Finds whether the cursor at `offset` in an aui file's text is where a key goes, and which. */
 export function keyPlaceAt(text: string, offset: number): KeyPlace | undefined {
 	const at = getLocation(text, offset);
 	if (!at.isAtPropertyKey) return undefined;

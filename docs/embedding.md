@@ -17,7 +17,7 @@ You need one script and one tag. They work in any page, whatever framework it is
 ></arbitrary-ui>
 <script>
 	const view = document.getElementById('view');
-	view.hints = { status: { format: 'chip', tones: { paid: 'good' } } };
+	view.options = { status: { format: 'chip', tones: { paid: 'good' } } };
 	view.text = responseBody;
 </script>
 ```
@@ -28,15 +28,15 @@ The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:elem
 
 Set properties from script. The data never goes in an attribute, because 20 MB of markup is wrong.
 
-| Property    | What it takes                                                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                               |
-| `value`     | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                               |
-| `name`      | The file's name, when there is one. `notes.md` reads as markdown                                                                             |
-| `hints`     | Hints as a hints file holds them, as an object or its JSON text ([customizing.md](customizing.md#hints)). A mistake is logged to the console |
-| `css`       | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                            |
-| `brand`     | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                |
-| `localFile` | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                             |
+| Property    | What it takes                                                                                                                                                                                                    |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                                                                                                   |
+| `value`     | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                   |
+| `name`      | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                 |
+| `options`   | Options as an aui file holds them, as an object or its JSON text ([customizing.md](customizing.md#hints)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console |
+| `css`       | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                                                                                                |
+| `brand`     | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                    |
+| `localFile` | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                 |
 
 `localFile` is for data and markdown that name sounds and images beside them.
 

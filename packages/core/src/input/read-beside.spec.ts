@@ -1,31 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { readBeside, readFolderLabels, type FolderReader } from './read-beside';
+import { readBeside, readFolderAui, type FolderReader } from './read-beside';
 
 /** Builds a folder of the given files, by path; a path with `..` isn't reached. */
 const folder = (files: Record<string, string>): FolderReader => ({
-	read: (p) => Promise.resolve(p.startsWith('..') ? undefined : files[p]),
-	names: () =>
-		Promise.resolve(Object.keys(files).filter((p) => !p.includes('/')))
+	read: (p) => Promise.resolve(p.startsWith('..') ? undefined : files[p])
 });
 
 describe('readBeside', () => {
-	it('reads the options, CSS, own labels and each language’s labels by the data’s name, nothing of another file’s', async () => {
+	it('reads the aui file and CSS by the data’s name, nothing of another file’s', async () => {
 		const read = await readBeside(
 			folder({
 				'orders.json': '[]',
-				'orders.hints.json': '{}',
+				'orders.aui.json': '{}',
 				'orders.css': 'td {}',
-				'orders.labels.json': '{"a":{"cs":"A"}}',
-				'orders.cs.labels.json': '{"a":"A"}',
-				'other.de.labels.json': '{}'
+				'other.aui.json': '{"a":{}}'
 			}),
 			'orders.json'
 		);
 		expect(read).toEqual({
-			auiOptions: '{}',
+			auiText: '{}',
 			css: 'td {}',
-			ownLabels: '{"a":{"cs":"A"}}',
-			labels: { cs: '{"a":"A"}' },
 			schemaFiles: {}
 		});
 	});
@@ -72,18 +66,36 @@ describe('readBeside', () => {
 	});
 });
 
-describe('readFolderLabels', () => {
-	it('reads each labels.json from the data’s folder up, nearest first, skipping folders without one', async () => {
-		const read = await readFolderLabels(
+describe('readFolderAui', () => {
+	it('reads each aui.json from the data’s folder up, nearest first, skipping folders without one', async () => {
+		const read = await readFolderAui(
 			folder({
-				'2026/q3/labels.json': 'q3',
-				'labels.json': 'root'
+				'2026/q3/aui.json': 'q3',
+				'aui.json': 'root'
 			}),
 			'2026/q3/orders.json'
 		);
 		expect(read).toEqual([
-			{ path: '2026/q3/labels.json', text: 'q3' },
-			{ path: 'labels.json', text: 'root' }
+			{ path: '2026/q3/aui.json', text: 'q3' },
+			{ path: 'aui.json', text: 'root' }
+		]);
+	});
+
+	it('for files opened together, reads those above any of them once, the deeper first', async () => {
+		const read = await readFolderAui(
+			folder({
+				'2026/q3/aui.json': 'q3',
+				'2026/aui.json': '2026',
+				'2025/aui.json': '2025',
+				'aui.json': 'root'
+			}),
+			['2026/q3/orders.json', '2025/orders.json', '2026/q3/invoices.json']
+		);
+		expect(read.map((f) => f.path)).toEqual([
+			'2026/q3/aui.json',
+			'2026/aui.json',
+			'2025/aui.json',
+			'aui.json'
 		]);
 	});
 });

@@ -15,6 +15,7 @@ import type { LinkAnswer, PanelState, ToHost, ToWebview } from '../protocol';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import { sourceAt } from './sources';
 import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { auiOwner, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
 import { flushSync, mount } from 'svelte';
 import { oneOf } from '@arbitrary-ui/core/input/storage';
@@ -261,7 +262,11 @@ async function receive(m: ToWebview) {
 			if (range) host.postMessage({ type: 'showInSource', ...range });
 		};
 		const { problems, ...fromSidecars } = sidecarOptions({
-			...m,
+			aui: m.auiText,
+			folders: m.folderAui,
+			schema: m.schema,
+			schemaFiles: m.schemaFiles,
+			language: m.language,
 			names: { data: m.name }
 		});
 		host.postMessage({ type: 'problems', files: problems });
@@ -302,12 +307,17 @@ async function receive(m: ToWebview) {
 					...hit.range
 				});
 		};
+		const data = combined.sources.map((s) => m.files[s.index].name);
+		// The comparison's options: an aui file picked among the files, else the one file's own.
+		const auiName = m.files.find(
+			(f) => isAuiFile(f.name) && (data.length === 1 || !auiOwner(f.name, data))
+		)?.name;
 		const { problems, ...fromSidecars } = sidecarOptions({
-			auiOptions: combined.auiOptions,
-			labels: combined.labels.byLanguage ?? {},
-			ownLabels: combined.labels.own,
-			folderLabels: m.folderLabels,
-			language: m.language
+			aui: combined.auiText,
+			parts: combined.parts,
+			folders: m.folderAui,
+			language: m.language,
+			names: { data: data[0] ?? 'data.json', aui: auiName }
 		});
 		host.postMessage({
 			type: 'problems',

@@ -48,7 +48,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - option vocabulary, parsing, layering, labels per language: `infer/aui.ts`.
   - JSON Schema of aui files (`auiSchema()`, each value of an option explained on its own): `infer/aui-schema.ts`.
   - editing an aui file's text: `infer/aui-edit.ts`.
-  - what an aui or labels file can name in the data (field names, paths, a field's values) and where the cursor is typing a key: `infer/key-suggestions.ts`.
+  - what an aui file can name in the data (field names, paths, a field's values) and where the cursor is typing a key: `infer/key-suggestions.ts`.
 - what an option becomes in a table: `infer/project.ts` (paths, pulled-up fields, time spans), `infer/added-fields.ts` + `infer/shown-table.ts` (columns the page shows), `infer/data-copy.ts` (file's text again with those columns).
 - a table split into its lists' objects (`unnest` option, Split into rows, the diagram's Open as table): `infer/unnest.ts` (`objectsUnder`: the rows, each starting with what it sits under, and where each came from; `placesMatching` walks a path pattern).
 - options taken from a schema: `infer/schema.ts`.

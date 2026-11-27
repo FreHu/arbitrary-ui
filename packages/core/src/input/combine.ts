@@ -12,22 +12,17 @@ import { readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';
 import {
-	FOLDER_LABELS,
+	auiOwner,
 	isAuiFile,
-	isLabelsFile,
-	isOwnLabels,
-	labelsLanguage,
 	companionName,
 	dataStem as stem
 } from './sidecar';
 import {
-	parseAllLanguages,
-	parseAui,
-	parseLabels,
+	mergeAui,
+	readAui,
 	rootPattern,
-	withLabels,
-	type AuiOptions,
-	type LabelTexts
+	type AuiFile,
+	type AuiOptions
 } from '../infer/aui';
 
 export interface InputFile {
@@ -38,12 +33,15 @@ export interface InputFile {
 export interface Combined {
 	/** Holds the data editor's text. */
 	text: string;
-	/** Holds the options text to apply, or undefined to leave the Hints tab alone. */
-	auiOptions?: string;
-	/** Holds the labels files opened with the data, as they word the document. */
-	labels: LabelTexts;
+	/** Holds the aui text to apply, or undefined to leave the Hints tab alone. */
+	auiText?: string;
+	/**
+	 * Holds what the own aui files of the files compared say, each under its file's key: a path moves
+	 * under the key, a field name becomes the paths it has in that file.
+	 */
+	parts?: AuiFile;
 	skipped: SkippedFile[];
-	/** Lists what the labels files opened with the data say wrong, by file; their wording is left out. */
+	/** Lists what the compared files' own aui files say wrong, by file; their entries that do are left out. */
 	problems: SkippedFile[];
 	/**
 	 * Says which input file (its index) is where in `text`: under its `key`, or, keyless, the whole
@@ -51,7 +49,6 @@ export interface Combined {
 	 */
 	sources: { index: number; key?: string }[];
 }
-
 /** Records a file left out of a combined document because it isn't JSON, with the reason. */
 export interface SkippedFile {
 	name: string;
@@ -129,40 +126,37 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
 /**
  * One file loads as is. Several become one document keyed by what tells their names apart,
  * pasting each file's text verbatim (so exact big integers survive), with a pivot option when
- * they're all objects: opening files together means "compare these". Labels files among them
- * aren't data: they word it (see labelsAmong). Nor is an aui file: it is the document's options,
- * how the files compare among them, given the view it doesn't name.
+ * they're all objects: opening files together means "compare these". Aui files among them aren't
+ * data: a data file's own words its part (see partsAui), any other is the document's options, how
+ * the files compare among them, given the view it doesn't name. One data file's own is the
+ * document's options too.
  */
 export function combineFiles(files: InputFile[]): Combined {
 	const data = files.flatMap((f, index) =>
-		isLabelsFile(f.name) || isAuiFile(f.name) ? [] : [{ ...f, index }]
+		isAuiFile(f.name) ? [] : [{ ...f, index }]
 	);
 	const c = combineData(data);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
-	const auiOptions = files.find((f) => isAuiFile(f.name))?.text;
+	const dataNames = data.map((f) => f.name);
+	const alone = sources.length === 1 && sources[0].key === undefined;
+	const auiText = files.find(
+		(f) =>
+			isAuiFile(f.name)
+			&& (alone
+				? auiOwner(f.name, [files[sources[0].index].name])
+					|| !auiOwner(f.name, dataNames)
+				: !auiOwner(f.name, dataNames))
+	)?.text;
+	const parts = alone ? { problems: [] } : partsAui(files, sources);
 	return {
 		...c,
-		...(auiOptions !== undefined && {
-			auiOptions: withViewOf(auiOptions, c.auiOptions)
+		...(auiText !== undefined && {
+			auiText: withViewOf(auiText, c.auiText)
 		}),
 		sources,
-		labels: labelsAmong(files, sources),
-		problems: labelProblems(files)
+		...('file' in parts && { parts: parts.file }),
+		problems: parts.problems
 	};
-}
-
-/** Reads each labels file among `files` as what it is, and returns what it says wrong. */
-function labelProblems(files: InputFile[]): SkippedFile[] {
-	const data = files.filter((f) => !isLabelsFile(f.name));
-	return files.flatMap((f) => {
-		if (!isLabelsFile(f.name)) return [];
-		let { errors } = parseLabels(f.text);
-		if (f.name.toLowerCase() === FOLDER_LABELS)
-			errors = parseAllLanguages(f.text, 'name').errors;
-		else if (data.some((d) => isOwnLabels(d.name, f.name)))
-			errors = parseAllLanguages(f.text).errors;
-		return errors.map((error) => ({ name: f.name, error }));
-	});
 }
 
 /** Returns the aui file's text, with the view the files' combining asks for where its `$` names none. */
@@ -170,7 +164,7 @@ function withViewOf(text: string, generated: string | undefined): string {
 	const view = generated
 		? (JSON.parse(generated) as AuiOptions).$?.view
 		: undefined;
-	if (!view || parseAui(text).auiOptions.$?.view) return text;
+	if (!view || readAui(text).file.$?.view) return text;
 	return editAui(text, [
 		{
 			pattern: '$',
@@ -181,72 +175,45 @@ function withViewOf(text: string, generated: string | undefined): string {
 }
 
 /**
- * Builds the labels the files opened together give their document: a folder's `labels.json` among them,
- * and one data file's own, as they are. In a comparison each file's own labels label its part:
- * a path moves under the file's key, a field name becomes the paths it has in that file.
+ * Builds what the own aui files of the files compared say of the document: each file's options for its
+ * part, a path moved under the file's key, a field name become the paths it has in that file.
  */
-export function labelsAmong(
+export function partsAui(
 	files: InputFile[],
 	sources: { index: number; key?: string }[]
-): LabelTexts {
-	const folders = files
-		.filter((f) => f.name.toLowerCase() === FOLDER_LABELS)
-		.map((f) => f.text);
-	const ownOf = (dataName: string) => ({
-		own: files.find((f) => isOwnLabels(dataName, f.name))?.text,
-		byLanguage: Object.fromEntries(
-			files.flatMap((f) => {
-				const lang = labelsLanguage(dataName, f.name);
-				return lang ? [[lang, f.text]] : [];
-			})
-		)
-	});
-	if (sources.length === 1 && sources[0].key === undefined) {
-		const { own, byLanguage } = ownOf(files[sources[0].index].name);
-		return {
-			...(Object.keys(byLanguage).length && { byLanguage }),
-			...(own !== undefined && { own }),
-			...(folders.length && { folders })
-		};
-	}
-	const rooted: Record<string, Record<string, AuiOptions[string]>> = {};
+): { file?: AuiFile; problems: SkippedFile[] } {
+	const problems: SkippedFile[] = [];
+	const rooted: AuiFile[] = [];
 	for (const { index, key } of sources) {
 		if (key === undefined) continue;
-		const file = files[index];
-		const { own, byLanguage } = ownOf(file.name);
-		const langs: Record<string, AuiOptions> = own
-			? parseAllLanguages(own).byLanguage
-			: {};
-		for (const [l, text] of Object.entries(byLanguage))
-			setOwn(
-				langs,
-				l,
-				withLabels(langs[l] ?? {}, parseLabels(text).auiOptions)
-			);
-		if (!Object.keys(langs).length) continue;
+		const data = files[index];
+		const own = files.find(
+			(f) => isAuiFile(f.name) && auiOwner(f.name, [data.name])
+		);
+		if (!own) continue;
+		const read = readAui(own.text);
+		for (const error of read.errors) problems.push({ name: own.name, error });
 		let value: unknown;
 		const valueOf = () => {
 			try {
-				value ??= parseFile(file).value;
+				value ??= parseFile(data).value;
 			} catch {
 				value = null;
 			}
 			return value;
 		};
-		for (const [l, auiOptions] of Object.entries(langs))
-			for (const [pattern, fieldOptions] of Object.entries(auiOptions))
-				for (const p of rootPattern(pattern, [key], valueOf))
-					(rooted[p] ??= {})[l] = fieldOptions;
+		const part: AuiFile = {};
+		for (const [pattern, options] of Object.entries(read.file))
+			for (const p of rootPattern(pattern, [key], valueOf))
+				setOwn(part, p, options);
+		rooted.push(part);
 	}
 	return {
-		...(Object.keys(rooted).length && { own: stringify(rooted) }),
-		...(folders.length && { folders })
+		...(rooted.length && { file: mergeAui(rooted) }),
+		problems
 	};
 }
-
-function combineData(
-	files: InputFile[]
-): Omit<Combined, 'labels' | 'problems'> {
+function combineData(files: InputFile[]): Omit<Combined, 'parts' | 'problems'> {
 	// A lone CSV goes in as it is and the page parses it once, as a table or, when it doesn't read
 	// as one, as its text with why: a full parse here only to check it doubled the wait on a large file.
 	if (files.length === 1 && isDelimitedName(files[0].name))
@@ -319,7 +286,7 @@ function combineData(
 		);
 		return {
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
-			auiOptions: `${JSON.stringify({ $: type.together.rootOptions }, null, '\t')}\n`,
+			auiText: `${JSON.stringify({ $: type.together.rootOptions }, null, '\t')}\n`,
 			skipped,
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};
@@ -372,7 +339,7 @@ function combineData(
 	return {
 		// The directive says it is YAML: the combined text has no file name to say so.
 		text: asYaml ? `%YAML 1.2\n---\n${body}\n` : `{\n${body}\n}\n`,
-		auiOptions: view
+		auiText: view
 			? `${JSON.stringify({ $: { view } }, null, '\t')}\n`
 			: undefined,
 		skipped,

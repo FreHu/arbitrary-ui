@@ -24,6 +24,8 @@ const changeText = (
 - ${t('patch.changed', { path: `\`${path}\``, before: `\`${from}\``, after: `\`${to}\`` })}
 `;
 
+const o = { sidecars: true, language: 'en' } as const;
+
 const folder = new TempFolder();
 const write = (files: Record<string, string>) => folder.writeAll(files);
 
@@ -34,8 +36,8 @@ describe('diffFiles', () => {
 	);
 
 	it('two API responses under the aui file among them: the one real difference', async () => {
-		const paths = [...calls, ...example('get-order.hints.json')];
-		expect(await diffFiles(paths, { format: 'markdown' })).toEqual({
+		const paths = [...calls, ...example('get-order.aui.json')];
+		expect(await diffFiles(paths, { ...o, format: 'markdown' })).toEqual({
 			text: changeText(
 				'first',
 				'second',
@@ -45,7 +47,7 @@ describe('diffFiles', () => {
 			),
 			warnings: []
 		});
-		const patch = await diffFiles(paths, { format: 'patch' });
+		const patch = await diffFiles(paths, { ...o, format: 'patch' });
 		expect(JSON.parse(patch.text)).toEqual([
 			{
 				op: 'replace',
@@ -60,22 +62,23 @@ describe('diffFiles', () => {
 			'a.json': '{"id": 12345678901234567890}',
 			'b.json': '{"id": 12345678901234567891}'
 		});
-		expect((await diffFiles(paths, { format: 'patch' })).text).toBe(
+		expect((await diffFiles(paths, { ...o, format: 'patch' })).text).toBe(
 			'[\n  {\n    "op": "replace",\n    "path": "/id",\n    "value": 12345678901234567891\n  }\n]\n'
 		);
 	});
 
-	it('without the aui file every difference counts; --hints lays rules over', async () => {
+	it('without the aui file every difference counts; --options lays rules over', async () => {
 		const paths = calls;
 		const all = JSON.parse(
-			(await diffFiles(paths, { format: 'patch' })).text
+			(await diffFiles(paths, { ...o, format: 'patch' })).text
 		) as { path: string }[];
 		expect(all.map((op) => op.path)).toContain('/requestId');
 		const some = JSON.parse(
 			(
 				await diffFiles(paths, {
+					...o,
 					format: 'patch',
-					auiOptions:
+					auiText:
 						'{ "requestId": { "compare": false }, "timestamp": { "compare": false } }'
 				})
 			).text
@@ -88,7 +91,7 @@ describe('diffFiles', () => {
 			'prices.2026-10.csv': 'sku,price\nA,1\nB,3\n',
 			'prices.2026-09.csv': 'sku,price\nA,1\nB,2\n'
 		});
-		expect((await diffFiles(paths, { format: 'markdown' })).text).toBe(
+		expect((await diffFiles(paths, { ...o, format: 'markdown' })).text).toBe(
 			changeText('prices.2026-09', 'prices.2026-10', 'sku B.price', '2', '3')
 		);
 	});
@@ -101,7 +104,7 @@ describe('diffFiles', () => {
 		);
 		writeFileSync(a, utf16('sku,city\nA,Žilina\n'));
 		writeFileSync(b, utf16('sku,city\nA,Košice\n'));
-		expect((await diffFiles([a, b], { format: 'markdown' })).text).toBe(
+		expect((await diffFiles([a, b], { ...o, format: 'markdown' })).text).toBe(
 			changeText(
 				'prices.2026-09',
 				'prices.2026-10',
@@ -114,11 +117,11 @@ describe('diffFiles', () => {
 
 	it('says why when the files aren’t two to compare', async () => {
 		const [one] = write({ 'a.json': '{}' });
-		await expect(diffFiles([one], { format: 'markdown' })).rejects.toThrow(
-			/two data files/
-		);
+		await expect(
+			diffFiles([one], { ...o, format: 'markdown' })
+		).rejects.toThrow(/two data files/);
 		const paths = write({ 'b.json': '{"a": 1}', 'c.json': '[1, 2]' });
-		await expect(diffFiles(paths, { format: 'patch' })).rejects.toThrow(
+		await expect(diffFiles(paths, { ...o, format: 'patch' })).rejects.toThrow(
 			/neither/
 		);
 	});
@@ -127,10 +130,46 @@ describe('diffFiles', () => {
 		const paths = write({
 			'a.json': '{"x": 1}',
 			'b.json': '{"x": 2}',
-			'a.hints.json': '{ "x": '
+			'rules.aui.json': '{ "x": '
 		});
-		await expect(diffFiles(paths, { format: 'markdown' })).rejects.toThrow(
-			/^a\.hints\.json: not JSON\./
-		);
+		await expect(
+			diffFiles(paths, { ...o, format: 'markdown' })
+		).rejects.toThrow(/^rules\.aui\.json: not JSON\./);
+	});
+
+	it('reads the folder’s aui.json up to --root, and none with --no-sidecars', async () => {
+		const [a, b] = write({
+			'a.json': '{"id": 1, "at": "x"}',
+			'b.json': '{"id": 2, "at": "y"}',
+			'aui.json': '{ "at": { "compare": false } }'
+		});
+		const paths = async (sidecars: boolean) =>
+			(
+				JSON.parse(
+					(await diffFiles([a, b], { ...o, sidecars, format: 'patch' })).text
+				) as { path: string }[]
+			).map((op) => op.path);
+		expect(await paths(true)).toEqual(['/id']);
+		expect(await paths(false)).toEqual(['/id', '/at']);
+	});
+
+	it('reads each data file’s own aui file beside it, and names what it says wrong', async () => {
+		const [a, b] = write({
+			'a.json': '{"id": 1}',
+			'b.json': '{"id": 2}',
+			'a.aui.json': '{ "id": { "bogus": 1 } }',
+			'b.aui.json': '{ "id": '
+		});
+		const { warnings } = await diffFiles([a, b], { ...o, format: 'patch' });
+		expect(warnings).toEqual([
+			expect.stringMatching(/^a\.aui\.json: /),
+			expect.stringMatching(/^b\.aui\.json: /)
+		]);
+		const without = await diffFiles([a, b], {
+			...o,
+			sidecars: false,
+			format: 'patch'
+		});
+		expect(without.warnings).toEqual([]);
 	});
 });

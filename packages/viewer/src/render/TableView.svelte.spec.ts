@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from './clipboard-testing';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
-import { parseLabels, withLabels } from '@arbitrary-ui/core/infer/aui';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { render } from 'vitest-browser-svelte';
 import legacy from '@arbitrary-ui/examples/tables/orders-with-schema.json';
 import legacySchema from '@arbitrary-ui/examples/tables/orders-with-schema.schema.json?raw';
@@ -13,17 +13,17 @@ import shopCsv from '@arbitrary-ui/examples/tables/csv-export.csv?raw';
 import Preview from './Preview.svelte';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import addedText from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.json?raw';
-import addedOptions from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.hints.json?raw';
+import addedOptions from '@arbitrary-ui/examples/blocks/shaping-a-table/arranged.aui.json?raw';
 import { withAddedFields } from '@arbitrary-ui/core/infer/added-fields';
 import { KEY_COLUMN } from '@arbitrary-ui/core/infer/shape';
 import translations from '@arbitrary-ui/examples/comparisons/translations.json';
 import environments from '@arbitrary-ui/examples/comparisons/environment-config.json';
 import rated from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.json';
-import ratedOptions from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.hints.json?raw';
+import ratedOptions from '@arbitrary-ui/examples/tables/orders-with-exchange-rates.aui.json?raw';
 import large from '@arbitrary-ui/examples/tables/large-table.json';
 import customers from '@arbitrary-ui/examples/blocks/values-that-read-themselves/empty.json';
 import pinnedUnits from '@arbitrary-ui/examples/tables/pinned-columns.json';
-import pinnedOptions from '@arbitrary-ui/examples/tables/pinned-columns.hints.json?raw';
+import pinnedOptions from '@arbitrary-ui/examples/tables/pinned-columns.aui.json?raw';
 import {
 	fromMore,
 	bodyRows,
@@ -1241,12 +1241,13 @@ describe('comparisons', () => {
 	});
 });
 
-describe('labels files', () => {
+describe('labels in an aui file', () => {
 	it('word the headings and values in the reader’s language; tones stay on the raw value', async () => {
-		const labels = parseLabels(
-			'{ "status": { "label": "Stav", "values": { "paid": "zaplaceno" } } }'
-		).auiOptions;
-		await show(orders, withLabels({}, labels));
+		const { auiOptions } = parseAui(
+			'{ "status": { "label": { "en": "Status", "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }',
+			'cs'
+		);
+		await show(orders, auiOptions);
 		expect(heading('Stav')).toBeTruthy();
 		const paid = [...table().querySelectorAll('.au-chip')].find(
 			(c) => c.textContent?.trim() === 'zaplaceno'

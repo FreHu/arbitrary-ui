@@ -1,11 +1,7 @@
 // Takes in files and folders dropped on the page. Chromium hands them over as handles, which open as
 // Open files… and Open folder do (remembered, saved back to); other browsers only let the page
 // read them, a folder through the older entries API.
-import {
-	isDataFile,
-	isAuiFile,
-	isLabelsFile
-} from '@arbitrary-ui/core/input/sidecar';
+import { isDataFile, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
 import { GIT_DIR, ignored, readIgnore, type IgnoreFile } from './gitignore.ts';
 import type { Current, Workspace } from './workspace.svelte';
 
@@ -99,9 +95,8 @@ const SKIP = /^node_modules$/;
 const MAX_FILES = 200;
 const MAX_DEPTH = 4;
 
-/** Tells whether a name is something a dropped folder holds that opens with its data: data files, their options and labels. */
-const opens = (name: string) =>
-	isDataFile(name) || isAuiFile(name) || isLabelsFile(name);
+/** Tells whether a name is something a dropped folder holds that opens with its data: data files and their aui files. */
+const opens = (name: string) => isDataFile(name) || isAuiFile(name);
 
 /**
  * Reads the files the dropped entries hold, once: a file as it is, a folder's that open (to a

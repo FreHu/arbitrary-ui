@@ -16,8 +16,7 @@ function doc(change: Partial<ExportedDoc> = {}): ExportedDoc {
 			auiText: '',
 			css: '',
 			schema: '',
-			schemaFiles: {},
-			labels: {}
+			schemaFiles: {}
 		},
 		title: 'orders',
 		printedName: 'orders.json',
@@ -37,7 +36,7 @@ describe('Exporting', () => {
 			canSchema: false
 		});
 		const compared = doc({
-			comparison: { files: [], text: '', auiOptions: '' }
+			comparison: { files: [], text: '', auiText: '' }
 		});
 		expect(over(compared).canSchema).toBe(false);
 	});

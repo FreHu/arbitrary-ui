@@ -6,13 +6,13 @@ It is meant for you at a terminal, and for an agent asked to "make a page of thi
 
 ```sh
 arbitrary-ui export orders.json --open
-arbitrary-ui export orders.json --hints view.hints.json --css view.css --theme paper -o q3.html
+arbitrary-ui export orders.json --options view.aui.json --css view.css --theme paper -o q3.html
 arbitrary-ui infer-schema orders.json -o orders.schema.json
 arbitrary-ui export shop.json --select '$.data.products' --open
 arbitrary-ui select shop.json '$.data.products[?@.price > 100].name'
 arbitrary-ui search shop.json "nováková"
 arbitrary-ui diff config.test.json config.prod.json --format patch
-arbitrary-ui schema > hints.schema.json
+arbitrary-ui schema > aui.schema.json
 ```
 
 It prints the path of the page it wrote.
@@ -47,18 +47,16 @@ It is read as the app reads it: JSON, JSONC, YAML, CSV, Excel workbooks, logs, N
 
 It reads the files beside the data, by the same names the app uses:
 
-- `orders.hints.json`
+- `orders.aui.json`, its labels in the page's language
 - `orders.css`
-- `orders.<lang>.labels.json`, in the page's language
-- `orders.labels.json`, in every language
-- the `labels.json` of the data's folder ([customizing.md](customizing.md#labels-in-other-languages))
+- the `aui.json` of the data's folder, which applies to every data file in it
 - the schema: `orders.schema.json`, or the file the data's own `"$schema"` points to within its folder
 
 A YAML file's comments describe its values. `--no-sidecars` leaves all of these out.
 
-A file has no opened folder here, so by default only the `labels.json` beside the data is read. `--root <folder>` stands for the folder the app would have open:
+A file has no opened folder here, so by default only the `aui.json` beside the data is read. `--root <folder>` stands for the folder the app would have open:
 
-- The `labels.json` of every folder from the data's up to the root is read. The nearest one wins.
+- The `aui.json` of every folder from the data's up to the root is read. The nearest one wins, and `orders.aui.json` wins over all of them.
 - Nothing above the root is read.
 - A `--root` that doesn't hold the data is a warning. Then only the folder beside the data counts.
 
@@ -70,11 +68,11 @@ A JSON Schema of the data, used in place of the one beside it. It is read as the
 - Its `$ref`s to other files resolve from its folder. For `-` or JSON written in place, they resolve from the current folder. A `$ref` it can't find is a warning.
 - It takes a file, `-` or JSON in place.
 
-### 4. `--hints`
+### 4. `--options`
 
 These hints are laid over the hints beside the data, pattern by pattern and option by option. For example, `{ "amount": { "label": "Total" } }` relabels `amount` and keeps the format the sidecar gave it.
 
-It takes a file, `-` for stdin, or JSON written in place (`--hints '{"$":{"heading":"Q3"}}'`).
+It takes a file, `-` for stdin, or JSON written in place (`--options '{"$":{"heading":"Q3"}}'`).
 
 ### 5. `--css`
 
@@ -100,7 +98,7 @@ One of:
 
 ### The hints schema
 
-`arbitrary-ui schema` prints the JSON Schema of a hints file. Read it before writing hints. [customizing.md](customizing.md) covers what each hint does, the CSS hooks and how themes work.
+`arbitrary-ui schema` prints the JSON Schema of an aui file. Read it before writing hints. [customizing.md](customizing.md) covers what each hint does, the CSS hooks and how themes work.
 
 ## Inferring a schema from the data
 
@@ -128,7 +126,7 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 | `--tz <zone>`                  | the reader's                                                     |
 | `--dates <absolute\|relative>` | `absolute`                                                       |
 | `--keys <labels\|names>`       | `labels`: headings from the keys' labels                         |
-| `--root <folder>`              | the data's folder: no `labels.json` above it is read             |
+| `--root <folder>`              | the data's folder: no `aui.json` above it is read                |
 | `--mode <light\|dark>`         | the reader's                                                     |
 | `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts       |
 | `--title <text>`               | the `heading` hint on `$`, else the file's name                  |
@@ -151,7 +149,7 @@ Hints can add columns that aren't in the file. The app marks them as calculated.
 
 ```sh
 arbitrary-ui add-fields orders.json                         # writes orders.with-fields.json here
-arbitrary-ui add-fields orders.csv --hints view.hints.json -o flat.csv
+arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
 ```
 
 - **What it adds.** Each column the hints add to a table, worked out by the code that fills the table. So the copy holds what the table shows.
@@ -165,7 +163,7 @@ arbitrary-ui add-fields orders.csv --hints view.hints.json -o flat.csv
   - A converted amount is a number rounded to its currency's cents.
   - A time between dates is in milliseconds.
   - A joined list is text (`Shoes, Coffee`).
-- **The same hints as export.** It reads the hints beside the data, `--hints` over them, `--schema` in place of the schema beside it, and `--no-sidecars` for none. Nothing is written beside the copy: no hints, CSS, labels or schema.
+- **The same hints as export.** It reads the hints beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--no-sidecars` for none. Nothing is written beside the copy: no aui file, CSS or schema.
 - **What it prints.** The path of the copy, and to stderr each table's new fields (`added $: customer.name, lineItems[].total:sum`).
   - When no hint adds a column, the copy holds the data as it is, and a warning says so.
   - It refuses to write over the file it reads.
@@ -198,7 +196,7 @@ Markdown, sound, picture and video files have no tables to add to. For them, it 
 - a JSON Patch (RFC 6902) that turns the first file into the second
 
 ```sh
-arbitrary-ui diff get-order.first-call.json get-order.second-call.json get-order.hints.json
+arbitrary-ui diff get-order.first-call.json get-order.second-call.json get-order.aui.json
 arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o changes.json
 ```
 
@@ -208,7 +206,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
 ```
 
-- **The rules.** A `.hints.json` among the files holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--hints` lays more over it.
+- **The rules.** An `.aui.json` among the files holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part, and the `aui.json` of their folder, up to `--root`, to both. `--no-sidecars` reads none of those.
 - **Which comes first.**
   - Two lists of rows are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
@@ -233,7 +231,7 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 It takes the same options as export, so the numbers are the ones the exported page would show.
 
 ```sh
-arbitrary-ui report sales.json --hints sales.hints.json
+arbitrary-ui report sales.json --options sales.aui.json
 ```
 
 ```json
@@ -341,7 +339,7 @@ It is the app's search, using the same code.
   - The path beside it stays as it is, so a path from `search` goes straight into `select`.
 - **`line`** counts from 1. It is the line of the file the value starts on, or the line of the match inside a long value. A value the file's text doesn't hold has no line. An example is a sound's tags, in a file type a plugin reads.
 - **The values are the page's.** A field with a `mask` hint prints masked.
-- **Options.** `--hints` lays more hints over the ones beside the data. `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
+- **Options.** `--options` lays more hints over the ones beside the data. `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
 - **A file the app can't read**, such as JSON cut short, stops both commands with exit code 1. The message names the file and where it stopped. The app still reads JSON cut short _inside_ a value, such as a log's clipped body, and searches it as its text.
 - **Output is JSON** whether or not stdout is a terminal.
 
@@ -360,5 +358,5 @@ It is the app's search, using the same code.
 - **Name the person's file in the title** with `--title` or a `heading` hint, when the file's name says little.
 - **Asked for a number**, such as a total, the biggest group or how many rows match? Put it in the hints (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
 - **Asked for the page in another language?**
-  1. Write a labels file beside the data, `<name>.<lang>.labels.json`. Word the field names, and the values where they read as words: `{ "amount": "Částka", "status": { "label": "Stav", "values": { "paid": "zaplaceno" } } }`. See [customizing.md](customizing.md).
+  1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [customizing.md](customizing.md).
   2. Export with `--lang <lang>`. The interface's own words come with the language.

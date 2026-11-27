@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import responseJson from '@arbitrary-ui/examples/objects/one-part-of-a-response.json?raw';
-import responseOptions from '@arbitrary-ui/examples/objects/one-part-of-a-response.hints.json?raw';
+import responseOptions from '@arbitrary-ui/examples/objects/one-part-of-a-response.aui.json?raw';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
 import Preview from './Preview.svelte';
 import { auiOf, text } from './table-testing';

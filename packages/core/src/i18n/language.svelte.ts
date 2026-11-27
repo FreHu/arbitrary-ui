@@ -16,6 +16,9 @@ let locale = $state(SOURCE);
 /** Translates the UI's words into the current language. */
 export const t: Translate = (key, ...values) => current(key, ...values);
 
+/** Names the UI's current language, `cs-CZ`. */
+export const uiLanguage = () => locale;
+
 /** Gives `t` for a plugin's own messages, typed by its `message-args.ts`: `translateFor<MessageArgs>()`. */
 export const translateFor = <Args>() => t as unknown as TranslateFor<Args>;
 

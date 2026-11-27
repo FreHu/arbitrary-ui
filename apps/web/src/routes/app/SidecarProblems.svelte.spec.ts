@@ -9,7 +9,6 @@ describe('the problems in the files beside the data', () => {
 	it('lists the first five option errors and counts the rest', async () => {
 		await render(SidecarProblems, {
 			auiErrors: Array.from({ length: 7 }, (_, i) => `error ${i + 1}`),
-			labels: { errors: [] },
 			problems: []
 		});
 		await expect.poll(shown).toContain('error 5');
@@ -17,13 +16,15 @@ describe('the problems in the files beside the data', () => {
 		expect(shown()).toContain('…and 2 more');
 	});
 
-	it("names the edited labels file's language, and each other file", async () => {
+	it('names each file beside the data that says something wrong', async () => {
 		await render(SidecarProblems, {
 			auiErrors: [],
-			labels: { errors: ['bad key'], lang: 'cs' },
-			problems: [{ name: 'orders.schema.json', error: 'not JSON' }]
+			problems: [
+				{ name: 'aui.json', error: 'bad key' },
+				{ name: 'orders.schema.json', error: 'not JSON' }
+			]
 		});
-		await expect.poll(shown).toContain('Labels (cs): bad key');
+		await expect.poll(shown).toContain('aui.json: bad key');
 		expect(shown()).toContain('orders.schema.json: not JSON');
 	});
 });

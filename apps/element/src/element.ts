@@ -3,8 +3,9 @@
 // viewer's reset and theme don't reach the page.
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
-	parseAui,
-	type AuiOptions,
+	inLanguage,
+	readAui,
+	type AuiFile,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
@@ -56,7 +57,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	#text = '';
 	#value: unknown;
 	#name: string | undefined;
-	#auiOptions: AuiOptions = {};
+	#auiFile: AuiFile = {};
 	#css = '';
 	#brand: Brand | false | undefined;
 	#page: HTMLDivElement;
@@ -110,17 +111,20 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
-	/** Holds options, as an aui file holds them: an object, or its JSON text. Named after the file the tag's users know. */
-	get hints(): AuiOptions {
-		return this.#auiOptions;
+	/**
+	 * Holds options, as an aui file holds them: an object, or its JSON text. Labels and values may be
+	 * worded per language (`{ "en": "Amount", "cs": "Částka" }`): the tag's language picks one.
+	 */
+	get options(): AuiFile {
+		return this.#auiFile;
 	}
 
-	set hints(auiOptions: AuiOptions | string) {
-		const parsed = parseAui(
-			typeof auiOptions === 'string' ? auiOptions : JSON.stringify(auiOptions)
+	set options(options: AuiFile | string) {
+		const read = readAui(
+			typeof options === 'string' ? options : JSON.stringify(options)
 		);
-		for (const e of parsed.errors) console.warn(`<${TAG}> hints: ${e}`);
-		this.#auiOptions = parsed.auiOptions;
+		for (const e of read.errors) console.warn(`<${TAG}> options: ${e}`);
+		this.#auiFile = read.file;
 		this.#changed();
 	}
 
@@ -202,16 +206,17 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	#doc(): ViewerDoc {
 		const attr = (name: string) => this.getAttribute(name) ?? undefined;
+		const language =
+			this.lang || document.documentElement.lang || navigator.language;
 		return {
 			text: this.#text,
 			value: this.#value,
 			name: this.#name,
-			auiOptions: this.#auiOptions,
+			auiOptions: inLanguage(this.#auiFile, language),
 			format: { locale: attr('locale'), timeZone: attr('time-zone') },
 			theme: scoped(builtInTheme(attr('theme') ?? '')?.css ?? ''),
 			css: scoped(this.#css),
-			language:
-				this.lang || document.documentElement.lang || navigator.language,
+			language,
 			mode: oneOf(this.getAttribute('mode'), ['light', 'dark']),
 			fonts: oneOf(this.getAttribute('fonts'), ['app', 'system']),
 			brand: this.brand

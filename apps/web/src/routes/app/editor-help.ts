@@ -36,7 +36,7 @@ import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 import type { Explained, Mark, Suggestions } from '#web/editor/codemirror.ts';
 
 /**
- * Offers the data's field names and paths where an aui or labels file's key goes, and a field's
+ * Offers the data's field names and paths where an aui file's key goes, and a field's
  * values under its `values`, `tones` or `icons`. The data's structure is built on the first ask.
  */
 export function keySuggester(value: () => unknown) {

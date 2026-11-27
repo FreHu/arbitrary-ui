@@ -686,7 +686,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await sortByFile.click();
 		await expect.poll(sorted).toBe('ascending');
 		await expect
-			.poll(() => localStorage.getItem('arbitrary-ui:folder-hints:f:'))
+			.poll(() => localStorage.getItem('arbitrary-ui:folder-aui:f:'))
 			.toContain('sort');
 		await page.getByRole('button', { name: t('app.home') }).click();
 		await page.getByRole('link', { name: 'page-spec' }).click();
@@ -939,7 +939,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			await openFolderApp(
 				{ folder: 'page-spec' },
 				{
-					'arbitrary-ui:folder-hints:f:': JSON.stringify({
+					'arbitrary-ui:folder-aui:f:': JSON.stringify({
 						ignored: { hidden: false },
 						slides: { hidden: false }
 					})

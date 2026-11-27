@@ -1,19 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { labelsFor } from '@arbitrary-ui/core/infer/aui';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
+import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
 import { comparisonFiles } from '@arbitrary-ui/core/input/work-files';
 import { exampleGroups, examples, loadExample } from './index';
 
 describe('examples', () => {
-	it('load their labels files by language', async () => {
+	it('load their aui file, its labels by language, and the folders’ above them', async () => {
 		const orders = examples().find((e) => e.id === 'orders')!;
-		expect(Object.keys(orders.labels ?? {})).toEqual(['cs']);
-		expect((await loadExample(orders)).labels.cs).toContain('"Počet položek"');
+		const loaded = await loadExample(orders);
+		expect(loaded.folderAui.map((f) => f.path)).toEqual([
+			'tables/aui.json',
+			'aui.json'
+		]);
+		const options = (language: string) =>
+			sidecarOptions({
+				aui: loaded.auiText,
+				folders: loaded.folderAui,
+				language
+			}).auiOptions;
+		expect(options('cs').items?.label).toBe('Počet položek');
+		expect(options('sk').items?.label).not.toBe('Počet položek');
 	});
 
-	it('a folder of files is labeled by its labels.json, and a file’s own labels label its part', async () => {
+	it('a folder of files is worded by its aui.json, and a file’s own aui file words its part', async () => {
 		const e = examples().find(
 			(x) => x.id === 'orders-and-invoices-in-three-languages'
 		)!;
@@ -22,8 +33,16 @@ describe('examples', () => {
 			orders: expect.any(Array),
 			invoices: { issued: '2026-10-01' }
 		});
-		const auiOptions = (lang: string) =>
-			labelsFor({ own: loaded.ownLabels, folders: loaded.folderLabels }, lang);
+		const auiOptions = (language: string) => {
+			const read = sidecarOptions({
+				aui: loaded.auiText,
+				parts: loaded.parts,
+				folders: loaded.folderAui,
+				language
+			});
+			expect(read.problems).toEqual([]);
+			return read.auiOptions;
+		};
 		const sk = auiOptions('sk');
 		expect(sk['$.orders[].status']?.label).toBe('Stav objednávky');
 		expect(sk.status).toEqual(
@@ -83,18 +102,17 @@ describe('examples', () => {
 			{
 				files: loaded.files!.map((f) => ({ name: f.name, data: f.text })),
 				text: loaded.text,
-				auiOptions: loaded.auiOptions
+				auiText: loaded.auiText
 			},
 			{
 				name: 'orders-api.json',
 				text: loaded.text,
 				value: parseResponse(loaded.text).value,
-				auiOptions: parseAui(loaded.auiOptions).auiOptions,
-				auiText: loaded.auiOptions,
+				auiOptions: parseAui(loaded.auiText).auiOptions,
+				auiText: loaded.auiText,
 				css: '',
 				schema: '',
-				schemaFiles: {},
-				labels: {}
+				schemaFiles: {}
 			}
 		);
 		expect(files.map((f) => f.name).sort()).toEqual([
@@ -117,7 +135,7 @@ describe('examples', () => {
 		expect(own.name).toBe('Arbitrary UI files');
 		expect(own.examples.map((e) => e.id).sort()).toEqual([
 			'arbitrary-ui-translations',
-			'hints-schema',
+			'aui-schema',
 			'npm-package',
 			'npm-package-lock'
 		]);
@@ -140,7 +158,7 @@ describe('examples', () => {
 		const loaded = await loadExample(ui);
 		const r = parseResponse(loaded.text);
 		expect(Object.keys(r.value as object)).toEqual(['en', 'cs', 'sk', 'uk']);
-		expect(loaded.auiOptions).toContain('pivot');
+		expect(loaded.auiText).toContain('pivot');
 		expect(r.comments?.['$.en.app.saveTitle']?.description).toMatch(/Ctrl\+S/);
 	});
 });

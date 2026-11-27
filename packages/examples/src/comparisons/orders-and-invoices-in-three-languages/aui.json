@@ -1,0 +1,37 @@
+{
+	"orderNumber": {
+		"label": {
+			"en": "Order",
+			"cs": "Objednávka",
+			"sk": "Objednávka"
+		}
+	},
+	"invoiceNumber": {
+		"label": {
+			"en": "Invoice",
+			"cs": "Faktura",
+			"sk": "Faktúra"
+		}
+	},
+	"placed": {
+		"label": {
+			"en": "Placed",
+			"cs": "Objednáno",
+			"sk": "Objednané"
+		}
+	},
+	"due": {
+		"label": {
+			"en": "Due",
+			"cs": "Splatnost",
+			"sk": "Splatnosť"
+		}
+	},
+	"issued": {
+		"label": {
+			"en": "Issued",
+			"cs": "Vystaveno",
+			"sk": "Vystavené"
+		}
+	}
+}

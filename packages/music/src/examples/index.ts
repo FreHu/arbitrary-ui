@@ -15,13 +15,10 @@ export const musicExamples = examplesFrom(
 				import: 'default'
 			}
 		),
-		folderLabels: import.meta.glob<string>(
-			['./labels.json', './*/labels.json'],
-			{
-				query: '?raw',
-				import: 'default'
-			}
-		)
+		folderAui: import.meta.glob<string>(['./aui.json', './*/aui.json'], {
+			query: '?raw',
+			import: 'default'
+		})
 	},
 	{
 		examples: {

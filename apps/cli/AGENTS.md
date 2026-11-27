@@ -12,7 +12,7 @@
   - `HELP` = usage text. `COMMANDS` maps each first word to its `*Command` function, which reads flags through `parse` + its one file through `oneFile`.
   - shared flags build on each other:
     - `OUT_FLAG`
-    - `SOURCE_FLAGS` (hints, sidecars)
+    - `SOURCE_FLAGS` (options, sidecars)
     - `READ_FLAGS` (+ schema)
     - `PAGE_FLAGS` (export + report: language, locale, zone, keys, select)
   - each set read by `readOptions` or `pageOptions`. New command takes the set it needs instead of listing flags again.

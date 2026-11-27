@@ -79,7 +79,7 @@ const STILL_CSS = `*, *::before, *::after {
 
 /** Matches a file the examples' lists take as an example; a sidecar beside one is none. */
 const EXAMPLE_FILE = /\.(?:json|yaml|csv|tsv|log|jsonl|ndjson|xml|md)$/;
-const SIDECAR = /(?:\.hints|\.labels|\.schema|^labels)\.json$/;
+const SIDECAR = /(?:(?:^|\.)aui|\.schema)\.json$/;
 
 /**
  * Lists the examples the app offers, read from their folders as packages/examples' and each

@@ -1,4 +1,5 @@
 // The shape of an example the generator writes: its file, its data and what goes beside it.
+import type { WordsByLanguage } from './aui-file.ts';
 import { type BlockFile } from './markdown-page.ts';
 
 export interface Example {
@@ -14,8 +15,8 @@ export interface Example {
 	schemaFiles?: Record<string, unknown>;
 	/** Holds data in another format, written as is with its extension: `name.csv`, `name.log`. */
 	raw?: { ext: string; text: string };
-	/** Holds its own labels in every language, written beside the data as `name.labels.json`. */
-	labels?: unknown;
+	/** Holds its fields' wording by language (`{ status: { cs: "Stav" } }`), merged into its `name.aui.json` (auiFile). */
+	labels?: WordsByLanguage;
 	/** Holds a folder of files by name, loaded together as one comparison. */
 	files?: Record<string, unknown>;
 	/** Holds a markdown page's blocks as files of their own, written to `blocks/<page>/` (markdownPage). */

@@ -26,9 +26,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 		files: {
 			'cities/before.json': '{ "city": "Brno" }',
 			'cities/after.json': utf16('{ "city": "Plzeň" }'),
-			'shop/labels.json': '{ "status": { "en": "State" } }',
+			'shop/aui.json': '{ "status": { "label": { "en": "State" } } }',
 			'shop/orders.json': '[{ "status": "paid" }, { "status": "new" }]',
-			'shop/orders.labels.json': '{ "status": { "en": "Order state" } }',
+			'shop/orders.aui.json':
+				'{ "status": { "label": { "en": "Order state" } } }',
 			'shop/invoices.json':
 				'{ "issued": "2026-10-01", "rows": [{ "status": "due" }, { "status": "paid" }] }',
 			'cities.json': utf16('[{ "city": "Plzeň", "people": 168000 }]')
@@ -80,13 +81,13 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'Plzeň');
 		}));
 
-	test("a compared folder's labels.json labels all its files, each file's own labels its part", () =>
-		vs.run('compare-labels', async ({ page, step }) => {
+	test("a compared folder's aui.json labels all its files, each file's own aui file its part", () =>
+		vs.run('compare-aui', async ({ page, step }) => {
 			await step('right-click shop → Compare Folder in Arbitrary UI');
 			await explorerMenu(page, 'shop', 'Compare Folder in Arbitrary UI');
 
 			await step(
-				"the orders' status as orders.labels.json labels it, the invoices' as labels.json does"
+				"the orders' status as orders.aui.json labels it, the invoices' as aui.json does"
 			);
 			const view = preview(page);
 			await previewShows(view, 'Order state');

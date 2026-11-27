@@ -22,7 +22,7 @@ export interface BlockFile {
 /**
  * Writes a markdown page from its text and its blocks, and the options that reach each block by the
  * name on its fence: `$.blocks.sales`, which editing the text around it can't move. Each block is
- * also a file of its own, `sales.csv` with `sales.hints.json` beside it, so a spec reads the data
+ * also a file of its own, `sales.csv` with `sales.aui.json` beside it, so a spec reads the data
  * by itself and the page with it inside.
  */
 export function markdownPage(parts: (string | MarkdownBlock)[]) {

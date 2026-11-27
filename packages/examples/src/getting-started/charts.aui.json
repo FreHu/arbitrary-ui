@@ -36,5 +36,12 @@
 	},
 	"$.blocks.flats[].area": {
 		"label": "Area (m²)"
+	},
+	"area": {
+		"label": {
+			"cs": "Plocha (m²)",
+			"sk": "Plocha (m²)",
+			"uk": "Площа (м²)"
+		}
 	}
 }

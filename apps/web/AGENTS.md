@@ -15,7 +15,7 @@ running + building: [docs/development.md](../../docs/development.md).
 
 - what the editor's text reads as (value, format, error, duplicate keys, CSV problems): `parsed-text.svelte.ts` (`ParsedText`).
 - following a relative link in the open document (open the file, or say why not, offering to make a missing one): `followLink` in `follow-link.ts`.
-- what files opened or dropped together show (one as itself, several compared, labels + schema applied): `filesToShow` in `files-to-show.ts`.
+- what files opened or dropped together show (one as itself, several compared, aui files + schema applied, the folders' `aui.json` above them too): `filesToShow` in `files-to-show.ts`.
 - what belongs to the document shown (files it came from, its example, what to say about it, its names): `shown-doc.svelte.ts` (`ShownDoc`). `forget()` puts back every field when something else opens: a new field goes into its `BLANK`.
 - open file + its copy on disk (save, re-read on change, conflict with unsaved edits, file gone): `file-on-disk.svelte.ts` (`FileOnDisk`).
 - main area's panes, stacking, sizes: `pane-layout.ts` (types, defaults, what a browser kept). `keep-layout.svelte.ts` saves a change once the reader makes it. header controls: `LayoutMenu.svelte`.
@@ -34,9 +34,8 @@ running + building: [docs/development.md](../../docs/development.md).
   - settings page: `SettingsPage.svelte` (the viewer's `DisplaySettingsFields`), shown over the main area while `Folders.settingsOpen`; anything shown closes it. the address names it `?settings`, so Back leaves it. the top bar's sliders button opens it too.
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
-- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centered`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in hints, labels, files beside the data).
-- editor tabs (data, hints, CSS, labels, schema): `EditorTabs.svelte`. read-only shared labels: `SharedLabels.svelte`. the Hints tab with its reference: `AuiPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
-- labels files beside what's open, which one the Labels tab edits, what they word: `labels-files.svelte.ts` (`LabelsFiles`).
+- strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centered`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in the aui file, its folders' `aui.json`, other files beside the data).
+- editor tabs (data, hints, CSS, schema): `EditorTabs.svelte`. the Hints tab with its reference: `AuiPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
 - export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`, the ways in `export-as.ts`. the exporting itself: `Exporting` in `exporting.svelte.ts`, handed what shows by the page.
 
 **Opened files + folders (`src/web/workspace/`)**
@@ -53,10 +52,10 @@ running + building: [docs/development.md](../../docs/development.md).
 
 - CodeMirror 6. component: `CodeEditor.svelte` (editors with one `share` key edit one text, each with its own undo).
   - what every editor has, languages, colors from the page's roles: `codemirror.ts`. languages it colors: `languages.ts`. a CSV colored by column, delimiter guessed as core's parser guesses it: `csv-language.ts`.
-  - JSON problems, hints-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
+  - JSON problems, aui-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
   - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks, no bracket matching - coloring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s), matching scans a long line whole on each keystroke (20 MB: 118 ms).
   - formats JSON only: the CSS tab has no Format button.
-  - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in Hints, Labels + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
+  - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in Hints + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
 
 **Other app parts**
 

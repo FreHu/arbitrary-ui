@@ -2,6 +2,7 @@
 import type { InputFile, SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { FileProblem } from '@arbitrary-ui/core/input/sidecar-options';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
@@ -46,20 +47,16 @@ export interface DocMessage {
 	text: string | Uint8Array<ArrayBuffer>;
 	/** Holds the file's name: a `.md` file reads as markdown by it. */
 	name: string;
-	/** Holds the `.hints.json` beside the data, if there is one. */
-	auiOptions?: string;
+	/** Holds its aui file beside it, `name.aui.json`, if there is one. */
+	auiText?: string;
 	/** Holds the `.css` beside the data, if there is one. */
 	css?: string;
 	/** Holds its JSON Schema: where its `"$schema"` points beside it, else `name.schema.json`. */
 	schema?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder (core's schemaFiles). */
 	schemaFiles?: Record<string, string>;
-	/** Holds its labels files, by language: `name.cs.labels.json` under `cs`. */
-	labels: Record<string, string>;
-	/** Holds its own labels in every language: `name.labels.json`. */
-	ownLabels?: string;
-	/** Holds the `labels.json` of its folder and those above it in its workspace folder, nearest first. */
-	folderLabels?: string[];
+	/** Holds the `aui.json` of its folder and those above it in its workspace folder, nearest first. */
+	folderAui?: FolderAui[];
 	/** Holds the file of its name that its type joins to its document, as text: `song.lrc` beside `song.mp3`. */
 	companion?: string;
 	/** Holds the built-in theme picked in the settings (`paper`, `nord`…), empty for none. */
@@ -77,10 +74,10 @@ export interface DocMessage {
 /** Carries, host → webview, files to compare, combined there (see combineFiles), whenever one changes. */
 export interface FilesMessage {
 	type: 'files';
-	/** Holds the files compared, then the labels files beside them (combineFiles sets those aside). */
+	/** Holds the files compared, then the data files' own aui files beside them (combineFiles sets those aside). */
 	files: InputFile[];
-	/** Holds the `labels.json` of the folder that holds them all and those above it, nearest first. */
-	folderLabels?: string[];
+	/** Holds the `aui.json` of the folders above them, up to their workspace folder, nearest first. */
+	folderAui?: FolderAui[];
 	theme: string;
 	language: string;
 	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
@@ -150,7 +147,7 @@ export type ToHost =
 	/** What the files beside the shown data say wrong (core's sidecarOptions), none included. */
 	| { type: 'problems'; files: FileProblem[] }
 	/**
-	 * Save to hints: what the reader changed in the tables, for the shown file's `.hints.json`;
+	 * Save to hints: what the reader changed in the tables, for the shown file's `.aui.json`;
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
 	| { type: 'saveView'; edits: AuiEdit[]; always?: boolean }

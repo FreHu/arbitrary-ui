@@ -73,7 +73,7 @@
 	<div class="aui-editor">
 		<CodeEditor
 			bind:this={editor}
-			share="hints"
+			share="aui"
 			bind:value={text}
 			{dark}
 			{look}

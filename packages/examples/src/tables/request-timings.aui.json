@@ -1,0 +1,46 @@
+{
+	"time": {
+		"label": {
+			"cs": "Čas",
+			"sk": "Čas",
+			"uk": "Час"
+		}
+	},
+	"method": {
+		"label": {
+			"cs": "Metoda",
+			"sk": "Metóda",
+			"uk": "Метод"
+		}
+	},
+	"endpoint": {
+		"label": {
+			"cs": "Adresa",
+			"sk": "Adresa",
+			"uk": "Адреса"
+		}
+	},
+	"status": {
+		"label": {
+			"cs": "Stav",
+			"sk": "Stav",
+			"uk": "Статус"
+		}
+	},
+	"duration_ms": {
+		"label": {
+			"en": "Duration",
+			"cs": "Doba odezvy",
+			"sk": "Doba odozvy",
+			"uk": "Час відповіді"
+		}
+	},
+	"response_bytes": {
+		"label": {
+			"en": "Response size",
+			"cs": "Velikost odpovědi",
+			"sk": "Veľkosť odpovede",
+			"uk": "Розмір відповіді"
+		}
+	}
+}

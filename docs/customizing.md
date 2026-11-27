@@ -2,9 +2,8 @@
 
 This doc says how to change what the preview shows and how it looks. Everything here lives in files beside the data, so it travels with the data. For `orders.json`, these are:
 
-- `orders.hints.json`
+- `orders.aui.json`: its options and labels
 - `orders.css`
-- `orders.cs.labels.json`
 - `orders.schema.json`
 
 In the web app, each has its own tab beside the Data tab.
@@ -430,7 +429,7 @@ Where the rules go:
 
 - **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.
 - **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every item: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
-- **Files opened together** read their rules from a `.hints.json` opened with them, by any name. For example, `get-order.hints.json` beside `get-order.first-call.json` and `get-order.second-call.json`. It holds the comparison's hints. When its `"$"` names no view, the view the files ask for is added to it.
+- **Files opened together** read their rules from a `.aui.json` opened with them, by any name. For example, `get-order.aui.json` beside `get-order.first-call.json` and `get-order.second-call.json`. It holds the comparison's hints. When its `"$"` names no view, the view the files ask for is added to it.
 
 The comparison has two buttons:
 
@@ -528,7 +527,7 @@ An Excel workbook's number formats are read as hints, so its columns show the wa
 - dates with or without a time
 - text kept as written, such as codes with leading zeros
 
-The sheet's headings show as written, too. Your hints win over these, and so do the schema's and a labels file's. They're never written into your hints file. Details: [spreadsheets](../packages/spreadsheets/README.md).
+The sheet's headings show as written, too. Your hints win over these, and so does the schema's. They're never written into your hints file. Details: [spreadsheets](../packages/spreadsheets/README.md).
 
 ## XML
 
@@ -583,49 +582,36 @@ Paths in hints, for a JUnit report and an RSS feed:
 
 ## Labels in other languages
 
-A labels file words the data in one language, such as `orders.cs.labels.json` beside `orders.json`. `pt-BR` and other regional tags work too. It's keyed like hints. Each entry holds a field's label, or its label and what its values read as:
+A field's `label`, and what its values read as under `values`, can hold a text for every language or one text per language. They sit in the aui file with the other options. `pt-BR` and other regional tags work too:
 
 ```json
 {
-	"amount": "Částka",
+	"amount": { "currency": "EUR", "label": { "en": "Amount", "cs": "Částka" } },
 	"status": {
-		"label": "Stav",
-		"values": { "paid": "zaplaceno", "cancelled": "zrušeno" }
-	}
+		"format": "chip",
+		"label": { "en": "Status", "cs": "Stav" },
+		"values": { "paid": { "en": "Paid", "cs": "zaplaceno" } }
+	},
+	"orderNumber": { "label": "Order no." }
 }
 ```
 
-The same wording can come in every language at once, with each entry holding its languages. There are two kinds of such file:
+A folder's `aui.json` applies to every data file in its folder and in the folders below it. So a folder of many small files in many languages needs one file.
 
-- **A data file's own**, `orders.labels.json` beside `orders.json`. It is keyed like hints, by field name or path.
-- **A folder's**, `labels.json`, keyed by field name only.
-  - It words every data file in its folder and in the folders below it. So a folder of many small files in many languages needs one file.
-  - Where folders inside each other each have one, the nearest to the data file wins, field by field.
-  - The search stops at the opened folder and never reads above it. In VS Code, that is the file's workspace folder. On the command line, it is `--root` (see [cli.md](cli.md)).
-
-```json
-{
-	"orderNumber": { "en": "Order number", "cs": "Číslo objednávky" },
-	"status": {
-		"en": "Status",
-		"cs": { "label": "Stav", "values": { "paid": "zaplaceno" } }
-	}
-}
-```
+- It is keyed by field name only. A path, or `"$"`, in it is reported as an error.
+- It may hold every option, not only labels.
+- The search stops at the opened folder and never reads above it. In VS Code, that is the file's workspace folder. On the command line, it is `--root` (see [cli.md](cli.md)).
 
 ### Which wording shows
 
-- **The labels apply over the hints in your language.** That is the language picked in the header, else the browser's.
-- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`. So a field your language leaves out reads in English when a file has it.
-- **Within one language, the narrower file wins**, field by field. From widest to narrowest:
-  1. a folder's `labels.json`
-  2. a nearer folder's `labels.json`
-  3. the data file's own `orders.labels.json`
-  4. its file in that one language, `orders.cs.labels.json`
-- **Hints stay the same** for every language.
-- **Files opened or dropped together** are compared as one document. A `labels.json` among them labels them all, and each file's own labels label its part. A single file opened or dropped on its own has no folder, so it has no `labels.json`.
-- **The Labels tab** edits the data file's own `orders.labels.json` when it has one. Otherwise it edits the file in your language, and starts one when there's none. A folder's `labels.json` is edited outside the app. What's wrong in it shows under the preview.
-- **A data file named like a language** (`report.en.json`) reads `report.en.labels.json` as its own. For `report.json` beside it, that same file is its English one.
+- **Your language** is the one picked in the header, else the browser's.
+- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`. So a field your language leaves out reads in English when the file has it. With none of those, the field has no label, and its key reads as a heading.
+- **The nearer file wins**, option by option. From farthest to nearest:
+  1. a folder's `aui.json`
+  2. a nearer folder's `aui.json`
+  3. the data file's own `orders.aui.json`
+- **Labels and values merge language by language.** A nearer `{ "en": "Total" }` keeps a farther file's `cs`.
+- **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` files of the folders above them apply too, up to the opened folder.
 
 ## The UI's language
 

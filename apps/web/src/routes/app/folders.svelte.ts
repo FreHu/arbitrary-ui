@@ -83,7 +83,7 @@ export function unlistedNotice(
 const STORE = {
 	folderMode: 'arbitrary-ui:folder-mode',
 	/** Starts the keys of the reader's options for each folder, see auiKey. */
-	folderOptions: 'arbitrary-ui:folder-hints:'
+	folderOptions: 'arbitrary-ui:folder-aui:'
 };
 
 /** Names where the reader's changes to a folder's table are kept: per opened folder and subfolder. */
@@ -644,10 +644,14 @@ export class Folders implements KindHost {
 
 	/** Opens a folder's files of a type as one document (a playlist, a gallery), the folder staying in Files. */
 	async openTogether(id: string, dir: string, type: FileType) {
-		const { read, unreadable } = await this.ws.togetherIn(id, dir, type);
+		const { read, unreadable, folderAui } = await this.ws.togetherIn(
+			id,
+			dir,
+			type
+		);
 		const folder = baseName(dir) || this.name(id);
 		const name = type.together?.name?.() ?? folder;
-		this.host.showFiles(read, unreadable, folder);
+		this.host.showFiles(read, unreadable, folder, folderAui);
 		this.#together = {
 			id,
 			dir,

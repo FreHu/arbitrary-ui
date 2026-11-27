@@ -8,12 +8,11 @@ import {
 	dataStem,
 	isDataFile,
 	isThemeFile,
-	labelsLanguage,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import {
 	readBeside,
-	readFolderLabels as readFolderLabelsIn,
+	readFolderAui as readFolderAuiIn,
 	type Beside,
 	type FolderReader
 } from '@arbitrary-ui/core/input/read-beside';
@@ -197,17 +196,11 @@ function reader(dir: FileSystemDirectoryHandle): FolderReader {
 		read: async (path) => {
 			const h = await fileAt(dir, path);
 			return h && readText(h);
-		},
-		names: async () => {
-			const out: string[] = [];
-			for await (const h of dir.values())
-				if (h.kind === 'file') out.push(h.name);
-			return out;
 		}
 	};
 }
 
-/** Reads what lies beside a data file: its options, CSS, schema and labels. */
+/** Reads what lies beside a data file: its aui file, CSS and schema. */
 export async function readSidecars(
 	dir: FileSystemDirectoryHandle,
 	dataName: string,
@@ -217,11 +210,14 @@ export async function readSidecars(
 	return readBeside(reader(dir), dataName, dataText);
 }
 
-/** Reads the `labels.json` files from a data file's folder up to the opened one `root`, nearest first. */
-export const readFolderLabels = (
+/**
+ * Reads the `aui.json` files from the folders of data files (by path from the opened folder `root`)
+ * up to it, nearest first.
+ */
+export const readFolderAui = (
 	root: FileSystemDirectoryHandle,
-	dataPath: string
-) => readFolderLabelsIn(reader(root), dataPath);
+	dataPaths: string | readonly string[]
+) => readFolderAuiIn(reader(root), dataPaths);
 
 /** Gets a file by a `/`-separated path below `dir`. */
 export async function fileAt(
@@ -277,7 +273,7 @@ export async function holdsName(dir: FileSystemDirectoryHandle, name: string) {
 }
 
 /**
- * Finds a data file's own files beside it, its options, CSS, schema and labels, each with the name it
+ * Finds a data file's own files beside it, its aui file, CSS and schema, each with the name it
  * takes for the data file called `to`. None when another data file shares its stem
  * (`orders.json` and `orders.csv`): their files are both of theirs.
  */
@@ -296,12 +292,9 @@ export async function companions(
 			&& dataStem(name) === dataStem(dataName)
 		)
 			return [];
-		const lang = labelsLanguage(dataName, name);
-		if (name === was.hints) out.push([name, next.hints]);
+		if (name === was.aui) out.push([name, next.aui]);
 		else if (name === was.css) out.push([name, next.css]);
 		else if (name === was.schema) out.push([name, next.schema]);
-		else if (name === was.ownLabels) out.push([name, next.ownLabels]);
-		else if (lang) out.push([name, next.labels(lang)]);
 	}
 	return out;
 }

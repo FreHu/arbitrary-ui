@@ -19,7 +19,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
     - `Panel` (abstract: watching files, sending them, handling webview's messages)
     - `Following` (the one preview that follows active file; also each custom-editor tab)
     - `Comparison` (several files or a folder as one document)
-  - reading files + sidecars (hints, CSS, labels, schema), writing hints: functions after the classes in same file.
+  - reading files + sidecars (aui file, folders' `aui.json`, CSS, schema), writing the aui file: functions after the classes in same file.
     - data file decoded as other hosts decode it (core's `decodeBytes`: BOM, UTF-8, else likeliest encoding). sidecars as UTF-8.
   - file's name + whether it exists: `src/files.ts` (`fileName`, `exists`), for `extension.ts` + `schema-command.ts`.
   - `arbitraryUi.*` settings read by `themeSetting`, `savesViewSetting`, `webMediaSetting`.
@@ -34,7 +34,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
 - New message between host + webview: `src/protocol.ts` (`ToWebview`, `ToHost`), handled in `Panel.receive` (host) + `main.ts` (webview).
 - Webview's security policy: `src/csp.ts`.
 - What build produces
-  - `vite.host.config.ts` writes `build/extension.cjs` + `build/hints.schema.json` (what `*.hints.json` is validated against).
+  - `vite.host.config.ts` writes `build/extension.cjs` + `build/aui.schema.json` (what `*.aui.json` and a folder's `aui.json` are validated against).
   - `vite.config.ts` writes `build/webview/`.
   - `.vscodeignore` decides what VSIX holds.
 - Words shown by host (`vscode.l10n.t(...)`): `l10n/bundle.l10n*.json`, one bundle per language. Words inside webview come from core's catalogs, as in every host.

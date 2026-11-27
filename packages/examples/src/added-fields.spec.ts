@@ -7,7 +7,7 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { cols } from '@arbitrary-ui/core/infer/testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
 import arranged from './blocks/shaping-a-table/arranged.json?raw';
-import arrangedOptions from './blocks/shaping-a-table/arranged.hints.json?raw';
+import arrangedOptions from './blocks/shaping-a-table/arranged.aui.json?raw';
 import { examples, loadExample } from './index';
 
 type Rec = Record<string, unknown>;
@@ -16,8 +16,8 @@ async function example(id: string) {
 	const e = examples().find((x) => x.id === id);
 	if (!e) throw new Error(`no example ${id}`);
 	const loaded = await loadExample(e);
-	const auiOptions: AuiOptions = loaded.auiOptions
-		? parseAui(loaded.auiOptions).auiOptions
+	const auiOptions: AuiOptions = loaded.auiText
+		? parseAui(loaded.auiText).auiOptions
 		: {};
 	return {
 		name: e.file!,

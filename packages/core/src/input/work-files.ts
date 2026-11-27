@@ -1,8 +1,8 @@
-import type { AuiOptions } from '../infer/aui';
-import { isPlainObject } from '../infer/guards';
-import { parseJson, stringify } from '../infer/json';
+import { mergeAui, readAui, writeAui, type AuiOptions } from '../infer/aui';
+import { stringify } from '../infer/json';
 import { maskValue } from '../infer/mask';
-import { dataStem, FOLDER_LABELS, sidecarNames } from './sidecar';
+import type { FolderAui } from './read-beside';
+import { dataStem, FOLDER_AUI, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
 import type { ZipFile } from './zip';
 
@@ -21,36 +21,23 @@ export interface WorkDoc {
 	schema: string;
 	/** Holds the files the schema's `$ref`s reach, by path from the data's folder. */
 	schemaFiles: Record<string, string>;
-	/** Holds the labels files' text, by language. */
-	labels: Record<string, string>;
-	/** Holds its own labels file in every language. */
-	ownLabels?: string;
-	/** Holds the folders' `labels.json`, nearest first: handed over as one. */
-	folderLabels?: string[];
+	/** Holds the folders' `aui.json`, nearest first: handed over as one. */
+	folderAui?: readonly FolderAui[];
 }
 
-/** Merges folders' labels into one `labels.json`: for each field and language, the nearest folder's. */
-function oneFolderLabels(texts: string[]): string {
-	if (texts.length < 2) return texts[0] ?? '';
-	const out: Record<string, Record<string, unknown>> = {};
-	for (const text of [...texts].reverse()) {
-		let raw: unknown;
-		try {
-			raw = parseJson(text);
-		} catch {
-			continue;
-		}
-		if (!isPlainObject(raw)) continue;
-		for (const [field, byLang] of Object.entries(raw))
-			if (isPlainObject(byLang)) out[field] = { ...out[field], ...byLang };
-	}
-	return `${stringify(out, '\t')}\n`;
+/** Merges folders' `aui.json` into one, the nearest winning option by option, wording culture by culture. */
+function oneFolderAui(folders: readonly FolderAui[]): string {
+	if (folders.length < 2) return folders[0]?.text ?? '';
+	return writeAui(
+		mergeAui([...folders].reverse().map((f) => readAui(f.text, 'name').file))
+	);
 }
 
 /**
- * Builds the files to hand over for someone to keep working on: the data and its options, CSS, labels
- * and schema, under the names the app finds them by. Data a `mask` option covers goes masked,
- * as JSON (a CSV or YAML file can't be masked as itself); otherwise as written.
+ * Builds the files to hand over for someone to keep working on: the data and its aui file, CSS and
+ * schema, under the names the app finds them by, and its folders' `aui.json` as one beside it. Data a
+ * `mask` option covers goes masked, as JSON (a CSV or YAML file can't be masked as itself); otherwise
+ * as written.
  */
 export function workFiles(doc: WorkDoc): ZipFile[] {
 	const masked = maskValue(doc.value, doc.auiOptions);
@@ -61,15 +48,10 @@ export function workFiles(doc: WorkDoc): ZipFile[] {
 			name,
 			data: masked === doc.value ? doc.text : `${stringify(masked, 2)}\n`
 		},
-		{ name: side.hints, data: doc.auiText },
+		{ name: side.aui, data: doc.auiText },
 		{ name: side.css, data: doc.css },
 		{ name: side.schema, data: doc.schema },
-		...Object.entries(doc.labels).map(([lang, data]) => ({
-			name: side.labels(lang),
-			data
-		})),
-		{ name: side.ownLabels, data: doc.ownLabels ?? '' },
-		{ name: FOLDER_LABELS, data: oneFolderLabels(doc.folderLabels ?? []) },
+		{ name: FOLDER_AUI, data: oneFolderAui(doc.folderAui ?? []) },
 		...Object.entries(doc.schemaFiles).map(([path, data]) => ({
 			name: path,
 			data
@@ -89,7 +71,7 @@ export interface Comparison {
 	/** Holds every file opened together, sidecars included, as read. */
 	files: ZipFile[];
 	text: string;
-	auiOptions: string;
+	auiText: string;
 }
 
 /**
@@ -101,7 +83,7 @@ export interface Comparison {
 export function comparisonFiles(c: Comparison, doc: WorkDoc): ZipFile[] {
 	const asOpened =
 		doc.text === c.text
-		&& doc.auiText === c.auiOptions
+		&& doc.auiText === c.auiText
 		&& !doc.css.trim()
 		&& maskValue(doc.value, doc.auiOptions) === doc.value;
 	if (!asOpened) return workFiles(doc);

@@ -9,7 +9,7 @@
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import readingOptions from '@arbitrary-ui/examples/hints-schema.hints.json?raw';
+	import readingOptions from '@arbitrary-ui/examples/aui-schema.aui.json?raw';
 
 	let {
 		text,

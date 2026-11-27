@@ -441,7 +441,7 @@ describe('the preview of a data file', () => {
 
 			await step('edit the hints: rename Qty to Pieces, save');
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, 'orders-with-hints-and-css.hints.json');
+			await openFile(page, 'orders-with-hints-and-css.aui.json');
 			await replaceText(
 				JSON.stringify({
 					$: { columns: ['orderNumber', 'customer', 'items'] },

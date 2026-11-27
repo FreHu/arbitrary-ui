@@ -395,7 +395,7 @@ export async function openFile(page: Page, fileName: string) {
 	const input = page.locator('.quick-input-widget input');
 	await input.waitFor();
 	await input.fill(fileName);
-	// By its exact name: `orders.json` also finds `orders.cs.labels.json`, sometimes first.
+	// By its exact name: `orders.json` also finds `orders.aui.json`, sometimes first.
 	// Arrow keys, not a click: the list re-sorts as results come in, under the pointer.
 	const exact = page.locator('.label-name', {
 		hasText: new RegExp(`^${escape(fileName)}$`)

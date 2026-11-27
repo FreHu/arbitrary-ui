@@ -1,0 +1,936 @@
+{
+	"orderNumber": {
+		"label": {
+			"cs": "Číslo objednávky",
+			"sk": "Číslo objednávky",
+			"uk": "Номер замовлення"
+		}
+	},
+	"orderId": {
+		"label": {
+			"cs": "Číslo objednávky",
+			"sk": "Číslo objednávky",
+			"uk": "Номер замовлення"
+		}
+	},
+	"order": {
+		"label": {
+			"cs": "Objednávka",
+			"sk": "Objednávka",
+			"uk": "Замовлення"
+		}
+	},
+	"customer": {
+		"label": {
+			"cs": "Zákazník",
+			"sk": "Zákazník",
+			"uk": "Клієнт"
+		}
+	},
+	"company": {
+		"label": {
+			"cs": "Firma",
+			"sk": "Firma",
+			"uk": "Компанія"
+		}
+	},
+	"email": {
+		"label": {
+			"cs": "E-mail",
+			"sk": "E-mail",
+			"uk": "Ел. пошта"
+		}
+	},
+	"phone": {
+		"label": {
+			"cs": "Telefon",
+			"sk": "Telefón",
+			"uk": "Телефон"
+		}
+	},
+	"fax": {
+		"label": {
+			"cs": "Fax",
+			"sk": "Fax",
+			"uk": "Факс"
+		}
+	},
+	"address": {
+		"label": {
+			"cs": "Adresa",
+			"sk": "Adresa",
+			"uk": "Адреса"
+		}
+	},
+	"street": {
+		"label": {
+			"cs": "Ulice",
+			"sk": "Ulica",
+			"uk": "Вулиця"
+		}
+	},
+	"city": {
+		"label": {
+			"cs": "Město",
+			"sk": "Mesto",
+			"uk": "Місто"
+		}
+	},
+	"zip": {
+		"label": {
+			"cs": "PSČ",
+			"sk": "PSČ",
+			"uk": "Індекс"
+		}
+	},
+	"country": {
+		"label": {
+			"cs": "Země",
+			"sk": "Krajina",
+			"uk": "Країна"
+		}
+	},
+	"shipTo": {
+		"label": {
+			"cs": "Doručit na",
+			"sk": "Doručiť na",
+			"uk": "Адреса доставки"
+		}
+	},
+	"status": {
+		"label": {
+			"cs": "Stav",
+			"sk": "Stav",
+			"uk": "Статус"
+		},
+		"values": {
+			"pending": {
+				"cs": "čeká",
+				"sk": "čaká",
+				"uk": "очікує"
+			},
+			"paid": {
+				"cs": "zaplaceno",
+				"sk": "zaplatené",
+				"uk": "оплачено"
+			},
+			"captured": {
+				"cs": "strženo",
+				"sk": "zúčtované",
+				"uk": "списано"
+			},
+			"shipped": {
+				"cs": "odesláno",
+				"sk": "odoslané",
+				"uk": "відправлено"
+			},
+			"delivered": {
+				"cs": "doručeno",
+				"sk": "doručené",
+				"uk": "доставлено"
+			},
+			"cancelled": {
+				"cs": "zrušeno",
+				"sk": "zrušené",
+				"uk": "скасовано"
+			},
+			"refunded": {
+				"cs": "peníze vráceny",
+				"sk": "peniaze vrátené",
+				"uk": "кошти повернено"
+			},
+			"due": {
+				"cs": "k úhradě",
+				"sk": "na úhradu",
+				"uk": "до сплати"
+			},
+			"overdue": {
+				"cs": "po splatnosti",
+				"sk": "po splatnosti",
+				"uk": "прострочено"
+			},
+			"active": {
+				"cs": "aktivní",
+				"sk": "aktívny",
+				"uk": "активний"
+			},
+			"todo": {
+				"cs": "k řešení",
+				"sk": "na riešenie",
+				"uk": "до виконання"
+			},
+			"in progress": {
+				"cs": "rozpracováno",
+				"sk": "rozpracované",
+				"uk": "у роботі"
+			},
+			"in review": {
+				"cs": "ke kontrole",
+				"sk": "na kontrolu",
+				"uk": "на перевірці"
+			},
+			"done": {
+				"cs": "hotovo",
+				"sk": "hotové",
+				"uk": "готово"
+			},
+			"success": {
+				"cs": "úspěch",
+				"sk": "úspech",
+				"uk": "успішно"
+			},
+			"failed": {
+				"cs": "selhalo",
+				"sk": "zlyhalo",
+				"uk": "помилка"
+			}
+		}
+	},
+	"items": {
+		"label": {
+			"cs": "Položky",
+			"sk": "Položky",
+			"uk": "Позиції"
+		}
+	},
+	"lineItems": {
+		"label": {
+			"cs": "Položky",
+			"sk": "Položky",
+			"uk": "Позиції"
+		}
+	},
+	"lines": {
+		"label": {
+			"cs": "Položky",
+			"sk": "Položky",
+			"uk": "Позиції"
+		}
+	},
+	"warehouses": {
+		"label": {
+			"cs": "Sklady",
+			"sk": "Sklady",
+			"uk": "Склади"
+		}
+	},
+	"requestId": {
+		"label": {
+			"cs": "ID požadavku",
+			"sk": "ID požiadavky",
+			"uk": "ID запиту"
+		}
+	},
+	"timestamp": {
+		"label": {
+			"cs": "Čas",
+			"sk": "Čas",
+			"uk": "Час"
+		}
+	},
+	"product": {
+		"label": {
+			"cs": "Produkt",
+			"sk": "Produkt",
+			"uk": "Товар"
+		}
+	},
+	"category": {
+		"label": {
+			"cs": "Kategorie",
+			"sk": "Kategória",
+			"uk": "Категорія"
+		}
+	},
+	"sku": {
+		"label": {
+			"cs": "Kód zboží",
+			"sk": "Kód tovaru",
+			"uk": "Артикул"
+		}
+	},
+	"quantity": {
+		"label": {
+			"cs": "Množství",
+			"sk": "Množstvo",
+			"uk": "Кількість"
+		}
+	},
+	"qty": {
+		"label": {
+			"en": "Quantity",
+			"cs": "Množství",
+			"sk": "Množstvo",
+			"uk": "Кількість"
+		}
+	},
+	"stock": {
+		"label": {
+			"cs": "Skladem",
+			"sk": "Na sklade",
+			"uk": "На складі"
+		}
+	},
+	"price": {
+		"label": {
+			"cs": "Cena",
+			"sk": "Cena",
+			"uk": "Ціна"
+		}
+	},
+	"unitPrice": {
+		"label": {
+			"cs": "Cena za kus",
+			"sk": "Cena za kus",
+			"uk": "Ціна за одиницю"
+		}
+	},
+	"discount": {
+		"label": {
+			"cs": "Sleva",
+			"sk": "Zľava",
+			"uk": "Знижка"
+		}
+	},
+	"amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"total": {
+		"label": {
+			"cs": "Celkem",
+			"sk": "Spolu",
+			"uk": "Разом"
+		}
+	},
+	"currency": {
+		"label": {
+			"cs": "Měna",
+			"sk": "Mena",
+			"uk": "Валюта"
+		}
+	},
+	"payment": {
+		"label": {
+			"cs": "Platba",
+			"sk": "Platba",
+			"uk": "Оплата"
+		}
+	},
+	"card": {
+		"label": {
+			"cs": "Karta",
+			"sk": "Karta",
+			"uk": "Картка"
+		}
+	},
+	"last4": {
+		"label": {
+			"en": "Last 4 digits",
+			"cs": "Poslední čtyřčíslí",
+			"sk": "Posledné štyri číslice",
+			"uk": "Останні 4 цифри"
+		}
+	},
+	"expiry": {
+		"label": {
+			"cs": "Platnost do",
+			"sk": "Platnosť do",
+			"uk": "Діє до"
+		}
+	},
+	"holder": {
+		"label": {
+			"cs": "Držitel",
+			"sk": "Držiteľ",
+			"uk": "Власник"
+		}
+	},
+	"createdAt": {
+		"label": {
+			"cs": "Vytvořeno",
+			"sk": "Vytvorené",
+			"uk": "Створено"
+		}
+	},
+	"placedAt": {
+		"label": {
+			"cs": "Objednáno",
+			"sk": "Objednané",
+			"uk": "Замовлено"
+		}
+	},
+	"paidAt": {
+		"label": {
+			"cs": "Zaplaceno",
+			"sk": "Zaplatené",
+			"uk": "Оплачено"
+		}
+	},
+	"shippedAt": {
+		"label": {
+			"cs": "Odesláno",
+			"sk": "Odoslané",
+			"uk": "Відправлено"
+		}
+	},
+	"updatedAt": {
+		"label": {
+			"cs": "Změněno",
+			"sk": "Zmenené",
+			"uk": "Змінено"
+		}
+	},
+	"signedUp": {
+		"label": {
+			"cs": "Registrace",
+			"sk": "Registrácia",
+			"uk": "Реєстрація"
+		}
+	},
+	"date": {
+		"label": {
+			"cs": "Datum",
+			"sk": "Dátum",
+			"uk": "Дата"
+		}
+	},
+	"at": {
+		"label": {
+			"en": "When",
+			"cs": "Kdy",
+			"sk": "Kedy",
+			"uk": "Коли"
+		}
+	},
+	"from": {
+		"label": {
+			"cs": "Od",
+			"sk": "Od",
+			"uk": "Від"
+		}
+	},
+	"to": {
+		"label": {
+			"cs": "Do",
+			"sk": "Do",
+			"uk": "До"
+		}
+	},
+	"history": {
+		"label": {
+			"cs": "Historie",
+			"sk": "História",
+			"uk": "Історія"
+		}
+	},
+	"note": {
+		"label": {
+			"cs": "Poznámka",
+			"sk": "Poznámka",
+			"uk": "Примітка"
+		}
+	},
+	"notes": {
+		"label": {
+			"cs": "Poznámky",
+			"sk": "Poznámky",
+			"uk": "Примітки"
+		}
+	},
+	"tags": {
+		"label": {
+			"cs": "Štítky",
+			"sk": "Štítky",
+			"uk": "Теги"
+		}
+	},
+	"express": {
+		"label": {
+			"cs": "Expres",
+			"sk": "Expres",
+			"uk": "Експрес"
+		}
+	},
+	"coupon": {
+		"label": {
+			"cs": "Kupón",
+			"sk": "Kupón",
+			"uk": "Купон"
+		}
+	},
+	"exchangeRate": {
+		"label": {
+			"cs": "Kurz",
+			"sk": "Kurz",
+			"uk": "Курс"
+		}
+	},
+	"sales": {
+		"label": {
+			"cs": "Prodej",
+			"sk": "Predaj",
+			"uk": "Продажі"
+		}
+	},
+	"website": {
+		"label": {
+			"cs": "Web",
+			"sk": "Web",
+			"uk": "Сайт"
+		}
+	},
+	"brandColor": {
+		"label": {
+			"cs": "Barva značky",
+			"sk": "Farba značky",
+			"uk": "Колір бренду"
+		}
+	},
+	"deliveryTime": {
+		"label": {
+			"cs": "Doba doručení",
+			"sk": "Doba doručenia",
+			"uk": "Час доставки"
+		}
+	},
+	"deliveredOn": {
+		"label": {
+			"cs": "Doručeno",
+			"sk": "Doručené",
+			"uk": "Доставлено"
+		}
+	},
+	"shipping": {
+		"label": {
+			"cs": "Doprava",
+			"sk": "Doprava",
+			"uk": "Доставка"
+		}
+	},
+	"carrier": {
+		"label": {
+			"cs": "Dopravce",
+			"sk": "Prepravca",
+			"uk": "Перевізник"
+		}
+	},
+	"trackingUrl": {
+		"label": {
+			"cs": "Sledování zásilky",
+			"sk": "Sledovanie zásielky",
+			"uk": "Відстеження"
+		}
+	},
+	"trackingNumber": {
+		"label": {
+			"cs": "Číslo zásilky",
+			"sk": "Číslo zásielky",
+			"uk": "Трек-номер"
+		}
+	},
+	"estimatedDelivery": {
+		"label": {
+			"cs": "Předpokládané doručení",
+			"sk": "Predpokladané doručenie",
+			"uk": "Очікувана доставка"
+		}
+	},
+	"weightKg": {
+		"label": {
+			"en": "Weight",
+			"cs": "Hmotnost",
+			"sk": "Hmotnosť",
+			"uk": "Вага"
+		}
+	},
+	"region": {
+		"label": {
+			"cs": "Oblast",
+			"sk": "Oblasť",
+			"uk": "Регіон"
+		},
+		"values": {
+			"Nordics": {
+				"cs": "Severské země",
+				"sk": "Severské krajiny",
+				"uk": "Скандинавія"
+			},
+			"Baltics": {
+				"cs": "Pobaltí",
+				"sk": "Pobaltie",
+				"uk": "Балтія"
+			},
+			"Central Europe": {
+				"cs": "Střední Evropa",
+				"sk": "Stredná Európa",
+				"uk": "Центральна Європа"
+			},
+			"Balkans": {
+				"cs": "Balkán",
+				"sk": "Balkán",
+				"uk": "Балкани"
+			},
+			"Iberia": {
+				"cs": "Pyrenejský poloostrov",
+				"sk": "Pyrenejský polostrov",
+				"uk": "Піренейський півострів"
+			},
+			"EU": {
+				"cs": "EU",
+				"sk": "EÚ",
+				"uk": "ЄС"
+			},
+			"US": {
+				"cs": "USA",
+				"sk": "USA",
+				"uk": "США"
+			},
+			"APAC": {
+				"cs": "Asie a Tichomoří",
+				"sk": "Ázia a Tichomorie",
+				"uk": "АТР"
+			}
+		}
+	},
+	"channel": {
+		"label": {
+			"cs": "Kanál",
+			"sk": "Kanál",
+			"uk": "Канал"
+		},
+		"values": {
+			"Store": {
+				"cs": "Prodejna",
+				"sk": "Predajňa",
+				"uk": "Магазин"
+			},
+			"Online": {
+				"cs": "Online",
+				"sk": "Online",
+				"uk": "Онлайн"
+			},
+			"Partner": {
+				"cs": "Partner",
+				"sk": "Partner",
+				"uk": "Партнер"
+			},
+			"Organic search": {
+				"cs": "Vyhledávače",
+				"sk": "Vyhľadávače",
+				"uk": "Пошук"
+			},
+			"Paid ads": {
+				"cs": "Placená reklama",
+				"sk": "Platená reklama",
+				"uk": "Платна реклама"
+			},
+			"Social": {
+				"cs": "Sociální sítě",
+				"sk": "Sociálne siete",
+				"uk": "Соцмережі"
+			}
+		}
+	},
+	"quarter": {
+		"label": {
+			"cs": "Čtvrtletí",
+			"sk": "Štvrťrok",
+			"uk": "Квартал"
+		}
+	},
+	"growthRate": {
+		"label": {
+			"cs": "Růst",
+			"sk": "Rast",
+			"uk": "Зростання"
+		}
+	},
+	"units": {
+		"label": {
+			"cs": "Kusy",
+			"sk": "Kusy",
+			"uk": "Кількість"
+		}
+	},
+	"revenue": {
+		"label": {
+			"cs": "Tržby",
+			"sk": "Tržby",
+			"uk": "Виручка"
+		}
+	},
+	"visitors": {
+		"label": {
+			"cs": "Návštěvníci",
+			"sk": "Návštevníci",
+			"uk": "Відвідувачі"
+		}
+	},
+	"signups": {
+		"label": {
+			"en": "Sign-ups",
+			"cs": "Registrace",
+			"sk": "Registrácie",
+			"uk": "Реєстрації"
+		}
+	},
+	"rooms": {
+		"label": {
+			"cs": "Pokoje",
+			"sk": "Izby",
+			"uk": "Кімнати"
+		}
+	},
+	"floor": {
+		"label": {
+			"cs": "Patro",
+			"sk": "Poschodie",
+			"uk": "Поверх"
+		}
+	},
+	"symbol": {
+		"label": {
+			"cs": "Symbol",
+			"sk": "Symbol",
+			"uk": "Тікер"
+		}
+	},
+	"change": {
+		"label": {
+			"cs": "Změna",
+			"sk": "Zmena",
+			"uk": "Зміна"
+		}
+	},
+	"last30Days": {
+		"label": {
+			"cs": "Posledních 30 dní",
+			"sk": "Posledných 30 dní",
+			"uk": "Останні 30 днів"
+		}
+	},
+	"delay": {
+		"label": {
+			"cs": "Zpoždění",
+			"sk": "Meškanie",
+			"uk": "Затримка"
+		}
+	},
+	"distance": {
+		"label": {
+			"cs": "Vzdálenost",
+			"sk": "Vzdialenosť",
+			"uk": "Відстань"
+		}
+	},
+	"origin": {
+		"label": {
+			"cs": "Odkud",
+			"sk": "Odkiaľ",
+			"uk": "Звідки"
+		}
+	},
+	"destination": {
+		"label": {
+			"cs": "Kam",
+			"sk": "Kam",
+			"uk": "Куди"
+		}
+	},
+	"username": {
+		"label": {
+			"cs": "Uživatelské jméno",
+			"sk": "Používateľské meno",
+			"uk": "Ім'я користувача"
+		}
+	},
+	"displayName": {
+		"label": {
+			"cs": "Zobrazované jméno",
+			"sk": "Zobrazované meno",
+			"uk": "Відображуване ім'я"
+		}
+	},
+	"avatar": {
+		"label": {
+			"cs": "Avatar",
+			"sk": "Avatar",
+			"uk": "Аватар"
+		}
+	},
+	"homepage": {
+		"label": {
+			"cs": "Web",
+			"sk": "Web",
+			"uk": "Сайт"
+		}
+	},
+	"bio": {
+		"label": {
+			"cs": "O mně",
+			"sk": "O mne",
+			"uk": "Про себе"
+		}
+	},
+	"role": {
+		"label": {
+			"cs": "Role",
+			"sk": "Rola",
+			"uk": "Роль"
+		}
+	},
+	"roles": {
+		"label": {
+			"cs": "Role",
+			"sk": "Roly",
+			"uk": "Ролі"
+		}
+	},
+	"verified": {
+		"label": {
+			"cs": "Ověřeno",
+			"sk": "Overené",
+			"uk": "Підтверджено"
+		}
+	},
+	"active": {
+		"label": {
+			"cs": "Aktivní",
+			"sk": "Aktívny",
+			"uk": "Активний"
+		}
+	},
+	"lastLoginAt": {
+		"label": {
+			"cs": "Poslední přihlášení",
+			"sk": "Posledné prihlásenie",
+			"uk": "Останній вхід"
+		}
+	},
+	"favoriteColor": {
+		"label": {
+			"cs": "Oblíbená barva",
+			"sk": "Obľúbená farba",
+			"uk": "Улюблений колір"
+		}
+	},
+	"lat": {
+		"label": {
+			"en": "Latitude",
+			"cs": "Zeměpisná šířka",
+			"sk": "Zemepisná šírka",
+			"uk": "Широта"
+		}
+	},
+	"lng": {
+		"label": {
+			"en": "Longitude",
+			"cs": "Zeměpisná délka",
+			"sk": "Zemepisná dĺžka",
+			"uk": "Довгота"
+		}
+	},
+	"latitude": {
+		"label": {
+			"cs": "Zeměpisná šířka",
+			"sk": "Zemepisná šírka",
+			"uk": "Широта"
+		}
+	},
+	"longitude": {
+		"label": {
+			"cs": "Zeměpisná délka",
+			"sk": "Zemepisná dĺžka",
+			"uk": "Довгота"
+		}
+	},
+	"settings": {
+		"label": {
+			"cs": "Nastavení",
+			"sk": "Nastavenia",
+			"uk": "Налаштування"
+		}
+	},
+	"theme": {
+		"label": {
+			"cs": "Motiv",
+			"sk": "Motív",
+			"uk": "Тема"
+		}
+	},
+	"language": {
+		"label": {
+			"cs": "Jazyk",
+			"sk": "Jazyk",
+			"uk": "Мова"
+		}
+	},
+	"notifications": {
+		"label": {
+			"cs": "Oznámení",
+			"sk": "Upozornenia",
+			"uk": "Сповіщення"
+		}
+	},
+	"quietHours": {
+		"label": {
+			"cs": "Doba klidu",
+			"sk": "Čas pokoja",
+			"uk": "Тихі години"
+		}
+	},
+	"subscription": {
+		"label": {
+			"cs": "Předplatné",
+			"sk": "Predplatné",
+			"uk": "Підписка"
+		}
+	},
+	"plan": {
+		"label": {
+			"cs": "Tarif",
+			"sk": "Tarifa",
+			"uk": "Тариф"
+		}
+	},
+	"priceMonthly": {
+		"label": {
+			"cs": "Cena za měsíc",
+			"sk": "Cena za mesiac",
+			"uk": "Ціна за місяць"
+		}
+	},
+	"renewsOn": {
+		"label": {
+			"cs": "Obnovení",
+			"sk": "Obnovenie",
+			"uk": "Поновлення"
+		}
+	},
+	"sizeBytes": {
+		"label": {
+			"en": "Size",
+			"cs": "Velikost",
+			"sk": "Veľkosť",
+			"uk": "Розмір"
+		}
+	},
+	"mimeType": {
+		"label": {
+			"cs": "Typ souboru",
+			"sk": "Typ súboru",
+			"uk": "Тип файлу"
+		}
+	},
+	"shared": {
+		"label": {
+			"cs": "Sdíleno",
+			"sk": "Zdieľané",
+			"uk": "Спільний доступ"
+		}
+	}
+}

@@ -83,10 +83,31 @@ describe('filesToShow', () => {
 			misnamed: [],
 			skipped: skippedOne
 		});
-		// Only labels: nothing to apply them to, and nothing new to say.
-		expect(filesToShow([file('labels.json', '{}')])).toEqual({
+		// Only an aui file: nothing to apply it to, and nothing new to say.
+		expect(filesToShow([file('aui.json', '{}')])).toEqual({
 			misnamed: [],
 			skipped: undefined
 		});
+	});
+
+	it('applies the aui.json files above files opened together, and each file’s own to its part', () => {
+		const above = [
+			{ path: '2026/aui.json', text: '{ "id": { "label": "No." } }' },
+			{ path: 'aui.json', text: '{ "id": { "hidden": true } }' }
+		];
+		const s = filesToShow(
+			[
+				file('a.json', '{"id":1}'),
+				file('b.json', '{"id":2}'),
+				file('a.aui.json', '{ "$.id": { "label": "A id" } }')
+			],
+			[],
+			'2026',
+			above
+		);
+		if (!('content' in s)) throw new Error('nothing shown');
+		expect(s.content.folderAui).toEqual(above);
+		expect(s.content.parts).toEqual({ '$.a.id': { label: 'A id' } });
+		expect(s.comparedProblems).toEqual([]);
 	});
 });

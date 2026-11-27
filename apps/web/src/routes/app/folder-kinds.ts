@@ -4,6 +4,7 @@
 import type { ExampleGroup } from '@arbitrary-ui/examples';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
@@ -49,7 +50,12 @@ export interface FoldersHost {
 	showDocumentHere(): void;
 	openDoc(at: Current): Promise<void>;
 	openExample(id: string): Promise<void>;
-	showFiles(read: ReadFile[], unreadable: SkippedFile[], folder?: string): void;
+	showFiles(
+		read: ReadFile[],
+		unreadable: SkippedFile[],
+		folder?: string,
+		folderAui?: FolderAui[]
+	): void;
 	/** Asks for files to open, from a click. */
 	pickFiles(): Promise<void>;
 	/** Returns the locale counts are written in: the reader's number format. */

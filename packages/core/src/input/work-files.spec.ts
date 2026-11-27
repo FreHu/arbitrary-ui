@@ -14,7 +14,6 @@ const doc = (over: Partial<WorkDoc> = {}): WorkDoc => ({
 	css: '',
 	schema: '',
 	schemaFiles: {},
-	labels: {},
 	...over
 });
 const names = (d: WorkDoc) => workFiles(d).map((f) => f.name);
@@ -28,38 +27,41 @@ describe('workFiles', () => {
 					auiText: '{ "card": { "label": "Card" } }',
 					css: '.au-root { color: red }',
 					schema: '{ "$ref": "common.schema.json" }',
-					schemaFiles: { 'common.schema.json': '{}' },
-					labels: { cs: '{ "name": "Jméno" }', sk: '  ' }
+					schemaFiles: { 'common.schema.json': '{}' }
 				})
 			)
 		).toEqual([
 			'orders.csv',
-			'orders.hints.json',
+			'orders.aui.json',
 			'orders.css',
 			'orders.schema.json',
-			'orders.cs.labels.json',
 			'common.schema.json'
 		]);
 	});
 
-	it('its own labels in every language go beside it, its folders’ as one labels.json, the nearest winning', () => {
+	it('its folders’ aui files go beside it as one aui.json, the nearest winning option by option and culture by culture', () => {
 		const files = workFiles(
 			doc({
-				ownLabels: '{ "name": { "cs": "Jméno" } }',
-				folderLabels: [
-					'{ "card": { "cs": "Karta" } }',
-					'{ "card": { "cs": "Platební karta", "en": "Card" }, "name": { "en": "Name" } }'
+				folderAui: [
+					{
+						path: 'tables/aui.json',
+						text: '{ "card": { "label": { "cs": "Karta" }, "mask": "ends" } }'
+					},
+					{
+						path: 'aui.json',
+						text: '{ "card": { "label": { "cs": "Platební karta", "en": "Card" }, "hidden": true }, "name": { "label": "Name" } }'
+					}
 				]
 			})
 		);
-		expect(files.map((f) => f.name)).toEqual([
-			'orders.csv',
-			'orders.labels.json',
-			'labels.json'
-		]);
-		expect(JSON.parse(files[2].data as string)).toEqual({
-			card: { cs: 'Karta', en: 'Card' },
-			name: { en: 'Name' }
+		expect(files.map((f) => f.name)).toEqual(['orders.csv', 'aui.json']);
+		expect(JSON.parse(files[1].data as string)).toEqual({
+			card: {
+				label: { cs: 'Karta', en: 'Card' },
+				hidden: true,
+				mask: 'ends'
+			},
+			name: { label: 'Name' }
 		});
 	});
 
@@ -70,7 +72,7 @@ describe('workFiles', () => {
 		);
 		expect(files.map((f) => f.name)).toEqual([
 			'orders.json',
-			'orders.hints.json'
+			'orders.aui.json'
 		]);
 		const data = files[0].data as string;
 		expect(data).not.toContain('4111111111111111');
@@ -86,7 +88,7 @@ describe('comparisonFiles', () => {
 	const v2 = '{ "a": 2 }';
 	const files = [
 		{ name: 'config.v1.json', data: v1 },
-		{ name: 'config.v1.hints.json', data: '{ "a": { "label": "A" } }' },
+		{ name: 'config.v1.aui.json', data: '{ "a": { "label": "A" } }' },
 		{ name: 'config.v2.json', data: new TextEncoder().encode(v2) }
 	];
 	const combined = combineFiles([
@@ -96,14 +98,14 @@ describe('comparisonFiles', () => {
 	const comparison = {
 		files,
 		text: combined.text,
-		auiOptions: combined.auiOptions!
+		auiText: combined.auiText!
 	};
 	const shown = (over: Partial<WorkDoc> = {}) =>
 		doc({
 			name: 'config.v1 + config.v2.json',
 			text: combined.text,
 			value: parseJson(combined.text),
-			auiText: combined.auiOptions,
+			auiText: combined.auiText,
 			...over
 		});
 
@@ -134,7 +136,7 @@ describe('comparisonFiles', () => {
 				{
 					files: same,
 					text: 'x',
-					auiOptions: ''
+					auiText: ''
 				},
 				doc({ text: 'x', value: 'x' })
 			).map((f) => f.name)

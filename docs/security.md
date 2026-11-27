@@ -178,7 +178,7 @@ It activates only when a preview opens (`onWebviewPanel:arbitraryUi.preview`). T
 ### Reads
 
 - **The data the preview shows:** the active file, or the files or folder picked for a comparison.
-- **The files beside it that describe it:** `orders.hints.json`, `orders.css`, labels, schema, a song's `.lrc`. It reads them only from within the same workspace folder, or the same folder outside a workspace.
+- **The files beside it that describe it:** `orders.aui.json`, the `aui.json` of its folder and the folders above it up to the workspace folder, `orders.css`, schema, a song's `.lrc`. It reads them only from within the same workspace folder, or the same folder outside a workspace.
 - **A file the data names by a path**, when the preview asks for it to show or play it. Examples: `clips/intro.mp3`, `../assets/logo.png`, or `/img/a.png` from the workspace folder's root. Outside a workspace, the path is read in the file's own folder.
 - **A path out of that folder is refused**, such as `..` above it, a path on disk or a URL ([`folder-path.ts`](../packages/core/src/input/folder-path.ts)).
 - **A link in markdown** to a path in the same folder opens that file in a tab of its own when you click it, or selects a folder in the Explorer. The same rule refuses a link out of the folder.
@@ -190,7 +190,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 ### Writes
 
 - **`workbench.editorAssociations`**, your setting, only when you answer **Always** to opening every file of a kind with it.
-- **`orders.hints.json` beside the data.** It writes when you click **Save to hints**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
+- **`orders.aui.json` beside the data.** It writes when you click **Save to hints**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
 - **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`, and **Always load from the web** turns on `arbitraryUi.loadWebMedia`.
 - **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.
 - **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there.
@@ -217,7 +217,7 @@ Web images and sounds follow the web app's rule ([above](#why-images-and-sounds-
 - whether table changes save into the hints without asking (off by default)
 - whether images and sounds load from the web without asking (off by default)
 
-It also supplies the hints schema for `*.hints.json` files, from its own folder.
+It also supplies the aui schema for `*.aui.json` and `aui.json` files, from its own folder.
 
 ### Untrusted workspaces
 

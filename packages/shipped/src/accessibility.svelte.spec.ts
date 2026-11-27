@@ -141,7 +141,11 @@ async function showExample(e: Example, mode: 'light' | 'dark') {
 	await page.viewport(1400, 1000);
 	const l = await loadExample(e);
 	const { auiOptions, schemaOptions } = sidecarOptions({
-		...l,
+		aui: l.auiText,
+		folders: l.folderAui,
+		parts: l.parts,
+		schema: l.schema,
+		schemaFiles: l.schemaFiles,
 		language: 'en'
 	});
 	await renderView(Viewer, {

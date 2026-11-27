@@ -2,23 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { sidecarOptions } from './sidecar-options';
 
 describe('sidecarOptions', () => {
-	const auiOptions = '{ "status": { "label": "Status" } }';
-	const labels = { cs: '{ "status": "Stav" }', de: '{ "status": "Zustand" }' };
+	const aui = '{ "status": { "label": { "en": "Status", "cs": "Stav" } } }';
 
-	it('lays the labels in the reader’s language, the nearest there is, over the options', () => {
+	it('words the options in the reader’s language, the nearest there is', () => {
 		expect(
-			sidecarOptions({
-				auiOptions,
-				labels,
-				language: 'cs-CZ'
-			}).auiOptions.status.label
+			sidecarOptions({ aui, language: 'cs-CZ' }).auiOptions.status.label
 		).toBe('Stav');
 		expect(
-			sidecarOptions({
-				auiOptions,
-				labels,
-				language: 'en'
-			}).auiOptions.status.label
+			sidecarOptions({ aui, language: 'de' }).auiOptions.status.label
 		).toBe('Status');
 	});
 
@@ -27,57 +18,53 @@ describe('sidecarOptions', () => {
 			type: 'object',
 			properties: { total: { type: 'number', title: 'Order total' } }
 		});
-		const read = sidecarOptions({
-			labels: {},
-			schema,
-			language: 'en'
-		});
+		const read = sidecarOptions({ schema, language: 'en' });
 		expect(Object.values(read.schemaOptions ?? {})).toContainEqual(
 			expect.objectContaining({ label: 'Order total' })
 		);
 		expect(
-			sidecarOptions({
-				labels: {},
-				schema: '{ nope',
-				language: 'en'
-			}).schemaOptions
+			sidecarOptions({ schema: '{ nope', language: 'en' }).schemaOptions
 		).toBeUndefined();
 	});
-	it('lays the folder’s labels and the data’s own in every language over the options too', () => {
+
+	it('lays the data’s own file over its folders’, the nearest folder over the farther, option by option and culture by culture', () => {
 		const read = sidecarOptions({
-			auiOptions: '{ "status": { "format": "chip" } }',
-			labels: {},
-			ownLabels: '{ "status": { "sk": "Stav objednávky" } }',
-			folderLabels: [
-				'{ "status": { "sk": "Stav" }, "amount": { "sk": "Suma" } }'
+			aui: '{ "status": { "format": "chip", "label": { "en": "Order status" } } }',
+			folders: [
+				{
+					path: '2026/aui.json',
+					text: '{ "status": { "label": { "sk": "Stav objednávky" } }, "amount": { "currency": "CZK" } }'
+				},
+				{
+					path: 'aui.json',
+					text: '{ "status": { "label": { "sk": "Stav", "en": "Status" }, "hidden": true }, "amount": { "currency": "EUR", "label": { "sk": "Suma" } } }'
+				}
 			],
 			language: 'sk'
 		});
 		expect(read.auiOptions).toEqual({
-			status: { format: 'chip', label: 'Stav objednávky' },
-			amount: { label: 'Suma' }
+			status: { format: 'chip', label: 'Stav objednávky', hidden: true },
+			amount: { currency: 'CZK', label: 'Suma' }
 		});
+		expect(read.problems).toEqual([]);
 	});
 
 	it('names each file beside the data that says something wrong, the rest still read', () => {
 		const read = sidecarOptions({
-			auiOptions: '{ "status": { "format": "nope" } }',
-			labels: { cs: '{ "status": "Stav", ' },
-			ownLabels: '[1]',
-			folderLabels: ['{ "id": { "sk": "Kód" } }', '{ broken'],
+			aui: '{ "status": { "format": "nope" } }',
+			folders: [
+				{ path: 'aui.json', text: '{ "$.id": { "label": "Kód" } }' },
+				{ path: '../aui.json', text: '{ broken' }
+			],
 			schema: '{ "type": ',
 			schemaFiles: { 'defs/money.json': '{ nope' },
 			language: 'cs',
-			names: {
-				data: 'orders.json',
-				folderLabels: ['labels.json', '../labels.json']
-			}
+			names: { data: 'orders.json' }
 		});
 		expect(read.problems.map((p) => p.name)).toEqual([
-			'orders.hints.json',
-			'orders.cs.labels.json',
-			'orders.labels.json',
-			'../labels.json',
+			'../aui.json',
+			'aui.json',
+			'orders.aui.json',
 			'orders.schema.json',
 			'defs/money.json'
 		]);
@@ -88,12 +75,8 @@ describe('sidecarOptions', () => {
 
 	it('says nothing of files that read cleanly', () => {
 		expect(
-			sidecarOptions({
-				auiOptions,
-				labels,
-				language: 'cs',
-				names: { data: 'orders.json' }
-			}).problems
+			sidecarOptions({ aui, language: 'cs', names: { data: 'orders.json' } })
+				.problems
 		).toEqual([]);
 	});
 });

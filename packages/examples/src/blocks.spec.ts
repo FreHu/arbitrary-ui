@@ -6,7 +6,7 @@ import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
 // Pages whose blocks the generator writes as files of their own (`blocks/<page>/<name>.<ext>`),
 // so a spec can read a block by itself and the page with it inside.
 const blockFiles = import.meta.glob<string>(
-	['./blocks/*/*', '!./blocks/*/*.hints.json'],
+	['./blocks/*/*', '!./blocks/*/*.aui.json'],
 	{ query: '?raw', import: 'default', eager: true }
 );
 const pages = import.meta.glob<string>('./*/*.md', {

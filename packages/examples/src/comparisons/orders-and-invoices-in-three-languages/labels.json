@@ -1,7 +1,0 @@
-{
-	"orderNumber": { "en": "Order", "cs": "Objednávka", "sk": "Objednávka" },
-	"invoiceNumber": { "en": "Invoice", "cs": "Faktura", "sk": "Faktúra" },
-	"placed": { "en": "Placed", "cs": "Objednáno", "sk": "Objednané" },
-	"due": { "en": "Due", "cs": "Splatnost", "sk": "Splatnosť" },
-	"issued": { "en": "Issued", "cs": "Vystaveno", "sk": "Vystavené" }
-}

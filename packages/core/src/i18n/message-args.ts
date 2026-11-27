@@ -84,9 +84,6 @@ export interface MessageArgs {
 	'app.iconsSmallTitle': never;
 	'app.keepMine': never;
 	'app.keepMineTitle': never;
-	'app.labelsAllError': { error: string | number };
-	'app.labelsError': { error: string | number; lang: string | number };
-	'app.labelsSampleLabel': never;
 	'app.layout': never;
 	'app.layoutSide': never;
 	'app.layoutStacked': never;
@@ -136,8 +133,8 @@ export interface MessageArgs {
 	'app.restoringSkipTitle': never;
 	'app.save': never;
 	'app.saveBeside': never;
-	'app.saveBesideTitle': { kind: 'css' | 'hints' | 'labels' | 'schema' };
-	'app.saveInFolderTitle': { kind: 'css' | 'hints' | 'labels' | 'schema' };
+	'app.saveBesideTitle': { kind: 'aui' | 'css' | 'schema' };
+	'app.saveInFolderTitle': { kind: 'aui' | 'css' | 'schema' };
 	'app.saveTitle': never;
 	'app.saveView': never;
 	'app.saveViewAlways': never;
@@ -158,14 +155,9 @@ export interface MessageArgs {
 	'app.schemaReplaceTab': never;
 	'app.schemaUnchecked': { reason: string | number };
 	'app.schemaWritten': { name: string | number };
-	'app.sharedLabels': { count: number; n: string | number };
-	'app.sharedLabelsNote': never;
-	'app.sharedLabelsValues': never;
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.tabCss': never;
 	'app.tabData': never;
-	'app.tabLabels': { lang: string | number };
-	'app.tabLabelsAll': never;
 	'app.tabSchema': never;
 	'app.textSize': never;
 	'app.textSizeDefault': never;
@@ -179,12 +171,8 @@ export interface MessageArgs {
 	'app.themeSystem': never;
 	'app.timeZone': never;
 	'app.viewNotInOptions': never;
-	'aui.errorBadLabel': { pattern: string | number };
-	'aui.errorBadLabelIn': { lang: string | number; pattern: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
-	'aui.errorLabelsByLanguage': { pattern: string | number };
-	'aui.errorLabelsFieldName': { pattern: string | number };
-	'aui.errorLabelsNotObject': never;
+	'aui.errorFolderFieldName': { pattern: string | number };
 	'aui.errorNotObject': never;
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };
 	'aui.errorSelect': { at: string | number; message: string | number };
@@ -372,7 +360,6 @@ export interface MessageArgs {
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };
 	'files.pickerData': never;
-	'files.pickerLabels': never;
 	'filter.allBut': { count: number };
 	'filter.allUnique': { count: number; n: string | number };
 	'filter.appliesOnClose': never;

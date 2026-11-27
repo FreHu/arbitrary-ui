@@ -6,7 +6,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import first from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.first-call.json?raw';
 import second from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.second-call.json?raw';
-import rules from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.hints.json?raw';
+import rules from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.aui.json?raw';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
@@ -18,9 +18,9 @@ function opened(withRules: boolean) {
 	const c = combineFiles([
 		{ name: 'get-order.first-call.json', text: first },
 		{ name: 'get-order.second-call.json', text: second },
-		...(withRules ? [{ name: 'get-order.hints.json', text: rules }] : [])
+		...(withRules ? [{ name: 'get-order.aui.json', text: rules }] : [])
 	]);
-	return { value: parseJson(c.text), auiOptions: auiOf(c.auiOptions!) };
+	return { value: parseJson(c.text), auiOptions: auiOf(c.auiText!) };
 }
 
 /** Lists the keys of the rows whose cells are marked as differing. */

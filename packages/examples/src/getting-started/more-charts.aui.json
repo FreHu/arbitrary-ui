@@ -92,5 +92,47 @@
 	"$.blocks.candles[].close": {
 		"format": "money",
 		"currency": "EUR"
+	},
+	"hours": {
+		"label": {
+			"cs": "Doba doručení (h)",
+			"sk": "Doba doručenia (h)",
+			"uk": "Час доставки (год)"
+		}
+	},
+	"open": {
+		"label": {
+			"cs": "Otevírací",
+			"sk": "Otváracia",
+			"uk": "Відкриття"
+		}
+	},
+	"high": {
+		"label": {
+			"cs": "Nejvyšší",
+			"sk": "Najvyššia",
+			"uk": "Максимум"
+		}
+	},
+	"low": {
+		"label": {
+			"cs": "Nejnižší",
+			"sk": "Najnižšia",
+			"uk": "Мінімум"
+		}
+	},
+	"close": {
+		"label": {
+			"cs": "Závěrečná",
+			"sk": "Záverečná",
+			"uk": "Закриття"
+		}
+	},
+	"volume": {
+		"label": {
+			"cs": "Objem",
+			"sk": "Objem",
+			"uk": "Обсяг"
+		}
 	}
 }

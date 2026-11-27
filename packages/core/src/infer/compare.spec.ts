@@ -275,13 +275,13 @@ describe('every kind of comparison follows the rules', () => {
 			{ name: 'r.before.json', text: JSON.stringify(before) },
 			{ name: 'r.after.json', text: JSON.stringify(after) },
 			{
-				name: 'r.hints.json',
+				name: 'r.aui.json',
 				text: '{\n\t// leave out\n\t"requestId": { "compare": false }\n}\n'
 			}
 		]);
 		expect(c.sources).toHaveLength(2);
-		expect(c.auiOptions).toContain('// leave out');
-		expect(parseAui(c.auiOptions!).auiOptions).toEqual({
+		expect(c.auiText).toContain('// leave out');
+		expect(parseAui(c.auiText!).auiOptions).toEqual({
 			requestId: { compare: false },
 			$: { view: 'pivot' }
 		});

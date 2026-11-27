@@ -182,7 +182,7 @@ describe('the color-blind-safe theme', () => {
 			const { rerender, unmount } = await render(Preview, {
 				value: parsed.value,
 				// The example's own CSS is the file's choice, over any theme: left out.
-				auiOptions: parseAui(l.auiOptions || '{}').auiOptions,
+				auiOptions: parseAui(l.auiText || '{}').auiOptions,
 				schema: l.schema || undefined,
 				schemaFiles: l.schemaFiles,
 				format: { locale: 'en-US', timeZone: 'UTC' }

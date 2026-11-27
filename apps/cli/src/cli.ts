@@ -32,11 +32,11 @@ const HELP = `Usage:
                                    Every key and value matching, as the app's search matches
                                    them, as JSON: each match's path, line and text
   arbitrary-ui add-fields <data file> [options]
-                                   A copy of the data with the columns its hints add as real fields
-  arbitrary-ui diff <file> <file> [<name>.hints.json] [options]
+                                   A copy of the data with the columns its options add as real fields
+  arbitrary-ui diff <file> <file> [<name>.aui.json] [options]
                                    The differences between two data files, under the
-                                   comparison rules of a hints file among them
-  arbitrary-ui schema              Print the JSON Schema of a hints file
+                                   comparison rules of their aui files
+  arbitrary-ui schema              Print the JSON Schema of an aui file
   arbitrary-ui infer-schema <data file> [-o <file>] [--comments <schema|stdout|none>]
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
@@ -51,39 +51,41 @@ diff options:
   --format <markdown|patch>  A list for a ticket, or a JSON Patch (RFC 6902) from the first
                          file to the second (default: markdown)
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --hints <file|-|json>  Hints laid over the hints file among the files
+  --options <file|-|json>  Options laid over the aui files
+  --no-sidecars          Ignore the aui files beside the data
+  --root <folder>        Read aui.json from the files' folder up to this one (default: their own folder only)
   --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
 
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --hints, --schema, --no-sidecars, --root, --lang, --locale, --tz, --keys, --select
+  --options, --schema, --no-sidecars, --root, --lang, --locale, --tz, --keys, --select
                          As for export: the numbers are the page's export would write
 
 select options:
   --values               Print the values only, without paths and lines
   --lines                One match a line (JSON Lines), for piping
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --hints, --no-sidecars As for export: values the hints mask stay masked
+  --options, --no-sidecars  As for export: values the options mask stay masked
 
 search options:
   --regex                Read <text> as a regular expression, in which case matters
                          (default: every word, case and accents aside)
   --select <jsonpath>    Search only what this query finds (default: the select hint)
   --max <n>              List the first n matches, count the rest (default: 1000)
-  --lines, -o, --hints, --no-sidecars    As for select
+  --lines, -o, --options, --no-sidecars    As for select
 
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
-  --hints, --schema, --no-sidecars    As for export
+  --options, --schema, --no-sidecars    As for export
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
-  --hints <file|-|json>  Hints laid over the ones beside the data; - reads stdin
+  --options <file|-|json>  Options laid over the ones beside the data; - reads stdin
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
   --css <file|->         CSS after the data's own
   --theme <name|file>    color-blind-safe, paper, nord, raw, terminal, or a .theme.css
-  --no-sidecars          Ignore the hints, CSS, labels and schema beside the data
-  --root <folder>        Read labels.json from the data's folder up to this one (default: its own folder only)
+  --no-sidecars          Ignore the aui file, CSS and schema beside the data
+  --root <folder>        Read aui.json from the data's folder up to this one (default: its own folder only)
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
   --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
   --tz <zone>            Times in this zone (default: the reader's)
@@ -185,7 +187,7 @@ const OUT_FLAG = { out: { type: 'string', short: 'o' } } as const;
 /** Holds the flags of every command that reads a data file with the options beside it. */
 const SOURCE_FLAGS = {
 	...OUT_FLAG,
-	hints: { type: 'string' },
+	options: { type: 'string' },
 	'no-sidecars': { type: 'boolean' }
 } as const;
 
@@ -205,7 +207,7 @@ const PAGE_FLAGS = {
 
 /** Turns PAGE_FLAGS into what they ask of the page. */
 const pageOptions = (v: {
-	hints?: string;
+	options?: string;
 	schema?: string;
 	'no-sidecars'?: boolean;
 	root?: string;
@@ -226,11 +228,11 @@ const pageOptions = (v: {
 
 /** Turns READ_FLAGS into what they ask of reading the file. */
 const readOptions = (v: {
-	hints?: string;
+	options?: string;
 	schema?: string;
 	'no-sidecars'?: boolean;
 }) => ({
-	auiOptions: textArg(v.hints, true),
+	auiText: textArg(v.options, true),
 	schema: schemaArg(v.schema),
 	sidecars: !v['no-sidecars']
 });
@@ -344,19 +346,23 @@ async function addFieldsCommand(args: string[]) {
 
 async function diffCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
-		...OUT_FLAG,
+		...SOURCE_FLAGS,
 		format: { type: 'string' },
-		hints: { type: 'string' },
+		root: { type: 'string' },
 		lang: { type: 'string' }
 	});
 	if (positionals.length < 2)
 		throw new Error(`diff takes two data files.\n\n${HELP}`);
-	useLanguage(values.lang ?? systemLanguage());
+	const language = values.lang ?? systemLanguage();
+	useLanguage(language);
 	const { text, warnings } = await diffFiles(
 		positionals.map((p) => resolve(p)),
 		{
-			auiOptions: textArg(values.hints, true),
-			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown'
+			auiText: textArg(values.options, true),
+			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown',
+			sidecars: !values['no-sidecars'],
+			root: values.root === undefined ? undefined : resolve(values.root),
+			language
 		}
 	);
 	warn(warnings);

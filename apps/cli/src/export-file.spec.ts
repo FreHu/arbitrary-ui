@@ -25,7 +25,7 @@ describe('exportFile', () => {
 
 	it("lays a workbook's number formats under the options beside it", async () => {
 		const auiPath = write({
-			'shop.hints.json': '{ "$.Orders[].Amount": { "label": "Total" } }'
+			'shop.aui.json': '{ "$.Orders[].Amount": { "label": "Total" } }'
 		});
 		const path = join(dirname(auiPath), 'shop.xlsx');
 		writeFileSync(
@@ -46,12 +46,12 @@ describe('exportFile', () => {
 		expect(doc.auiOptions['$.Orders[].Amount']).toEqual({ label: 'Total' });
 	});
 
-	it('reads the options, CSS, labels and schema beside the data, as the app does', async () => {
+	it('reads the aui file, CSS and schema beside the data, its labels in the language asked, as the app does', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid", "amount": 3 }]',
-			'orders.hints.json': '{ "status": { "label": "State", "hidden": true } }',
+			'orders.aui.json':
+				'{ "status": { "label": { "en": "State", "cs": "Stav" }, "hidden": true } }',
 			'orders.css': 'td { color: red }',
-			'orders.cs.labels.json': '{ "status": "Stav" }',
 			'orders.schema.json':
 				'{ "items": { "properties": { "amount": { "description": "In euros" } } } }'
 		});
@@ -67,13 +67,13 @@ describe('exportFile', () => {
 		expect(doc.value).toEqual([{ status: 'paid', amount: 3 }]);
 	});
 
-	it('options beside the data that aren’t JSON stop it, as --hints does, not a page made without them', async () => {
+	it('options beside the data that aren’t JSON stop it, as --options does, not a page made without them', async () => {
 		const path = write({
 			'orders.json': '[{ "id": 1 }]',
-			'orders.hints.json': '{ "id": '
+			'orders.aui.json': '{ "id": '
 		});
 		await expect(exportFile(path, o())).rejects.toThrow(
-			/^orders\.hints\.json: not JSON\./
+			/^orders.aui.json: not JSON\./
 		);
 	});
 
@@ -89,17 +89,22 @@ describe('exportFile', () => {
 		]);
 	});
 
-	it('reads the data’s own labels in every language, and labels.json from its folder up to --root, never above', async () => {
+	it('reads aui.json from the data’s folder up to --root, never above, the data’s own file winning', async () => {
 		const top = folder.dir;
-		writeFileSync(join(top, 'labels.json'), '{ "id": { "sk": "Kód" } }');
+		writeFileSync(
+			join(top, 'aui.json'),
+			'{ "id": { "label": { "sk": "Kód" } } }'
+		);
 		folder.dir = join(top, 'shop');
 		mkdirSync(join(folder.dir, '2026'), { recursive: true });
 		write({
-			'labels.json':
-				'{ "id": { "sk": "Číslo" }, "city": { "sk": "Mesto" }, "$.x": { "sk": "X" } }',
+			'aui.json':
+				'{ "id": { "label": { "sk": "Číslo" } }, "city": { "label": { "sk": "Mesto" }, "hidden": true }, "$.x": { "label": "X" } }',
 			'2026/orders.json': '[{ "id": 1, "city": "Brno", "amount": 3 }]',
-			'2026/labels.json': '{ "amount": { "sk": "Suma" } }',
-			'2026/orders.labels.json': '{ "amount": { "sk": "Suma na úhradu" } }'
+			'2026/aui.json':
+				'{ "amount": { "label": { "sk": "Suma", "en": "Amount" } } }',
+			'2026/orders.aui.json':
+				'{ "amount": { "label": { "sk": "Suma na úhradu" } } }'
 		});
 		const path = join(folder.dir, '2026', 'orders.json');
 		const own = await exportFile(path, o({ language: 'sk' }));
@@ -111,12 +116,18 @@ describe('exportFile', () => {
 		);
 		expect(doc.auiOptions).toEqual({
 			id: { label: 'Číslo' },
-			city: { label: 'Mesto' },
+			city: { label: 'Mesto', hidden: true },
 			amount: { label: 'Suma na úhradu' }
 		});
 		expect(warnings).toEqual([
-			expect.stringMatching(/labels\.json: "\$\.x": .*field name/)
+			expect.stringMatching(/aui\.json: "\$\.x": .*field name/)
 		]);
+		// English is the farther file's: the data's own words Slovak only.
+		const english = await exportFile(
+			path,
+			o({ language: 'en', root: folder.dir })
+		);
+		expect(english.doc.auiOptions.amount).toEqual({ label: 'Amount' });
 
 		const outside = await exportFile(
 			path,
@@ -134,8 +145,7 @@ describe('exportFile', () => {
 			folder.dir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-cli-'));
 			path = write({
 				'orders.json': '[{ "status": "paid" }]',
-				'orders.hints.json':
-					'{ "status": { "label": "State", "hidden": true } }',
+				'orders.aui.json': '{ "status": { "label": "State", "hidden": true } }',
 				'orders.css': 'td { color: red }'
 			});
 		});
@@ -150,7 +160,7 @@ describe('exportFile', () => {
 			const { doc } = await exportFile(
 				path,
 				o({
-					auiOptions:
+					auiText:
 						'{ "status": { "label": "Status" }, "$": { "heading": "Q3 orders" } }',
 					css: 'td { color: blue }'
 				})
@@ -164,18 +174,18 @@ describe('exportFile', () => {
 	it('warns about options it ignores, and refuses options that are not JSON', async () => {
 		const path = write({
 			'orders.json': '[{ "status": "paid" }]',
-			'orders.hints.json': '{ "status": { "color": "red" } }'
+			'orders.aui.json': '{ "status": { "color": "red" } }'
 		});
 		const { warnings } = await exportFile(
 			path,
-			o({ auiOptions: '{ "status": { "bogus": 1 } }' })
+			o({ auiText: '{ "status": { "bogus": 1 } }' })
 		);
 		expect(warnings).toHaveLength(2);
-		expect(warnings[0]).toMatch(/^orders\.hints\.json: /);
-		expect(warnings[1]).toMatch(/^--hints: /);
-		await expect(
-			exportFile(path, o({ auiOptions: '{ status' }))
-		).rejects.toThrow(/--hints: not JSON/);
+		expect(warnings[0]).toMatch(/^orders.aui.json: /);
+		expect(warnings[1]).toMatch(/^--options: /);
+		await expect(exportFile(path, o({ auiText: '{ status' }))).rejects.toThrow(
+			/--options: not JSON/
+		);
 	});
 
 	it('takes a theme by its built-in name or from beside the data, and warns about one it can’t find', async () => {
@@ -299,7 +309,7 @@ describe('exportFile', () => {
 		const path = write({
 			'shop.json':
 				'{ "users": [{ "name": "Ann", "email": "ann@example.com" }, { "name": "Bo", "email": "bo@example.com" }] }',
-			'shop.hints.json':
+			'shop.aui.json':
 				'{ "$": { "select": "$.users[*]", "heading": "Users" }, "$.users[].email": { "mask": "redact" } }'
 		});
 		const { doc } = await exportFile(path, o());
@@ -310,7 +320,7 @@ describe('exportFile', () => {
 		]);
 		expect(doc.auiOptions.$).toEqual({ heading: 'Users' });
 		await expect(
-			exportFile(path, o({ auiOptions: '{ "$": { "select": "$.orders" } }' }))
+			exportFile(path, o({ auiText: '{ "$": { "select": "$.orders" } }' }))
 		).rejects.toThrow('"$".select: nothing in shop.json matches $.orders.');
 	});
 
@@ -318,13 +328,13 @@ describe('exportFile', () => {
 		const shop = write({ 'shop.json': '{ "users": [{ "name": "Ann" }] }' });
 		const blank = await exportFile(
 			shop,
-			o({ auiOptions: '{ "$": { "select": " " } }' })
+			o({ auiText: '{ "$": { "select": " " } }' })
 		);
 		expect(blank.doc.value).toEqual({ users: [{ name: 'Ann' }] });
 		const notes = write({ 'notes.md': '# Notes\n\nText.\n' });
 		const { doc } = await exportFile(
 			notes,
-			o({ auiOptions: '{ "$": { "select": "$.users" } }' })
+			o({ auiText: '{ "$": { "select": "$.users" } }' })
 		);
 		expect(doc.value).toBeInstanceOf(MarkdownDoc);
 	});

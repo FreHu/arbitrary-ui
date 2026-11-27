@@ -48,7 +48,7 @@ import {
 	renameIn,
 	catalogFilesIn,
 	listLevel,
-	readFolderLabels,
+	readFolderAui,
 	readSidecars,
 	readText,
 	themeFilesIn,
@@ -58,11 +58,12 @@ import {
 	type FolderFile,
 	type Level
 } from './folder';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import type { AuiFile } from '@arbitrary-ui/core/infer/aui';
 
 import {
 	catalogLanguage,
 	isDataFile,
-	labelsLanguage,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -149,16 +150,13 @@ export interface Loaded {
 	text: string;
 	/** Holds the data file as read, its bytes kept for reading again in another encoding. */
 	file?: ReadFile;
-	auiOptions?: string;
+	/** Holds its aui file's text. */
+	auiText?: string;
 	css?: string;
-	/** Holds the labels files' text, by language. */
-	labels?: Record<string, string>;
-	/** Holds its own labels file in every language. */
-	ownLabels?: string;
-	/** Holds the `labels.json` of its folder and those above it in the opened folder, nearest first. */
-	folderLabels?: string[];
-	/** Says where each of `folderLabels` sits in the opened folder, in the same order. */
-	folderLabelNames?: string[];
+	/** Holds the `aui.json` of its folder and those above it in the opened folder, nearest first. */
+	folderAui?: FolderAui[];
+	/** Holds what the own aui files of files opened together say, each under its file's key (Combined.parts). */
+	parts?: AuiFile;
 	/** Holds the data's JSON Schema, read beside it or where its `$schema` points. */
 	schema?: string;
 	/** Holds the files the schema's `$ref`s reach, by path from its folder. */
@@ -570,8 +568,8 @@ export class Workspace {
 	}
 
 	/**
-	 * Renames the file or folder at `path` in the folder `id`; a data file's options, CSS, schema and
-	 * labels follow it. The open file, or one inside the folder, stays open under its new path.
+	 * Renames the file or folder at `path` in the folder `id`; a data file's aui file, CSS and schema
+	 * follow it. The open file, or one inside the folder, stays open under its new path.
 	 */
 	async rename(
 		id: string,
@@ -614,7 +612,7 @@ export class Workspace {
 		return joinPath(dir, name);
 	}
 
-	/** Lists the names of what deleting `path` takes with it: a data file's options, CSS, schema and labels. */
+	/** Lists the names of what deleting `path` takes with it: a data file's aui file, CSS and schema. */
 	async goesWith(id: string, path: string): Promise<string[]> {
 		const [dir, name] = splitPath(path);
 		const at = await this.#folder(id, dir);
@@ -787,7 +785,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Picks data files one by one; a `.hints.json` or `.css` picked with its data file is
+	 * Picks data files one by one; a `.aui.json` or `.css` picked with its data file is
 	 * remembered as that file's. Returns each data file picked, to open or compare them.
 	 */
 	async pickFiles(): Promise<Current[]> {
@@ -816,20 +814,12 @@ export class Workspace {
 		for (const h of handles) {
 			if (!isDataFile(h.name)) continue;
 			const names = sidecarNames(h.name);
-			const labels = Object.fromEntries(
-				handles.flatMap((l) => {
-					const lang = labelsLanguage(h.name, l.name);
-					return lang ? [[lang, l]] : [];
-				})
-			);
 			const entry = await this.#remember(
 				{ kind: 'file', handle: h },
 				{
-					hints: named(names.hints),
+					aui: named(names.aui),
 					css: named(names.css),
-					schema: named(names.schema),
-					labels,
-					ownLabels: named(names.ownLabels)
+					schema: named(names.schema)
 				}
 			);
 			picked.push({ id: entry.id });
@@ -897,7 +887,7 @@ export class Workspace {
 		if (!o || o.access !== 'granted') return undefined;
 		if (o.entry.kind === 'file') {
 			const data = o.entry.handle;
-			const { hints, css, schema, labels = {}, ownLabels } = o.entry;
+			const { aui, css, schema } = o.entry;
 			const unreadable: SkippedFile[] = [];
 			// A file remembered beside it and gone since opens the data without it, said.
 			const beside = (h: FileSystemFileHandle | undefined) =>
@@ -910,32 +900,20 @@ export class Workspace {
 					return undefined;
 				});
 			/* eslint-disable no-restricted-syntax -- only the data file itself fails the open */
-			const [file, h, c, sc, own, l] = await Promise.all([
+			const [file, h, c, sc] = await Promise.all([
 				data.getFile(),
-				beside(hints),
+				beside(aui),
 				beside(css),
-				beside(schema),
-				beside(ownLabels),
-				Promise.all(
-					Object.entries(labels).map(
-						async ([lang, handle]) => [lang, await beside(handle)] as const
-					)
-				)
+				beside(schema)
 			]);
 			/* eslint-enable no-restricted-syntax */
 			const read = await readFile(file, undefined, this.textLocale);
 			const disk = {
 				text: read.decoded.text,
 				file: read,
-				auiOptions: h,
+				auiText: h,
 				css: c,
 				schema: sc,
-				labels: Object.fromEntries(
-					l.flatMap(([lang, text]) =>
-						text === undefined ? [] : [[lang, text]]
-					)
-				) as Record<string, string>,
-				ownLabels: own,
 				...(unreadable.length && { unreadable })
 			};
 			return {
@@ -958,14 +936,13 @@ export class Workspace {
 		// eslint-disable-next-line no-restricted-syntax -- an open reads the file and its sidecars as one
 		const [sidecars, folders] = await Promise.all([
 			readSidecars(f.dir, f.name, text),
-			readFolderLabels(o.entry.handle, f.path)
+			readFolderAui(o.entry.handle, f.path)
 		]);
 		const disk = {
 			text,
 			file: read,
 			...sidecars,
-			folderLabels: folders.map((l) => l.text),
-			folderLabelNames: folders.map((l) => l.path)
+			folderAui: folders
 		};
 		return {
 			entry: o.entry,
@@ -1063,17 +1040,31 @@ export class Workspace {
 		};
 	}
 
-	/** Lists a subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their companions (togetherIn). */
+	/**
+	 * Reads a subfolder's (`dir`, '' for the folder itself) files of a type that open together, with their
+	 * companions (togetherIn), and the `aui.json` files above them up to the opened folder, nearest first.
+	 */
 	async togetherIn(id: string, dir: string, type: FileType) {
 		await this.ensureLevel(id, dir);
-		const files = this.openedOf(id)?.files ?? [];
-		const group = togetherIn(files, dir).find((g) => g.type === type);
-		return settleAll(
-			group?.files ?? [],
-			(f) => f.path,
-			async (f) =>
-				readFile(await f.handle.getFile(), undefined, this.textLocale)
-		);
+		const o = this.openedOf(id);
+		const group = togetherIn(o?.files ?? [], dir).find((g) => g.type === type);
+		const files = group?.files ?? [];
+		// eslint-disable-next-line no-restricted-syntax -- the files settle one by one inside; the folders' aui files read beside them
+		const [read, folderAui] = await Promise.all([
+			settleAll(
+				files,
+				(f) => f.path,
+				async (f) =>
+					readFile(await f.handle.getFile(), undefined, this.textLocale)
+			),
+			o?.entry.kind === 'folder' && files.length
+				? readFolderAui(
+						o.entry.handle,
+						files.map((f) => f.path)
+					).catch(() => [])
+				: []
+		]);
+		return { ...read, folderAui };
 	}
 
 	/**
@@ -1099,7 +1090,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Writes options, CSS, a schema or a labels file beside the open file: in a folder without asking, for a
+	 * Writes an aui file, CSS or a schema beside the open file: in a folder without asking, for a
 	 * single file to the file picked or saved for it. `needs-pick` when a single file has none
 	 * yet, or one it may only read, which only a click on {@link pickSidecar} can settle.
 	 */
@@ -1108,7 +1099,7 @@ export class Workspace {
 		text: string
 	): Promise<'saved' | 'unchanged' | 'needs-pick'> {
 		const open = this.#open;
-		if (!open || text === (sidecarSlot(kind).get(open.disk) ?? ''))
+		if (!open || text === (sidecarSlot(kind).text(open.disk) ?? ''))
 			return 'unchanged';
 		if (open.dir) {
 			// The first change asks the browser to write the folder, from the typing; refused, a click asks again.
@@ -1119,7 +1110,7 @@ export class Workspace {
 				text
 			);
 		} else {
-			const h = sidecarSlot(kind).get(open.entry);
+			const h = sidecarSlot(kind).handle(open.entry);
 			if (!h) return text.trim() ? 'needs-pick' : 'unchanged';
 			// Picked with its data file, it may only be read; asking needs a click.
 			if ((await h.queryPermission({ mode: 'readwrite' })) !== 'granted')
@@ -1130,7 +1121,7 @@ export class Workspace {
 		return 'saved';
 	}
 
-	/** Picks where a single file's options, CSS, schema or labels go, beside it by default, and writes there. */
+	/** Picks where a single file's aui file, CSS or schema go, beside it by default, and writes there. */
 	async pickSidecar(kind: Sidecar, text: string): Promise<boolean> {
 		const open = this.#open;
 		if (!open) return false;
@@ -1146,7 +1137,7 @@ export class Workspace {
 			return true;
 		}
 		// Already has one, picked with the data and only readable: asking to write it is enough.
-		const known = sidecarSlot(kind).get(open.entry);
+		const known = sidecarSlot(kind).handle(open.entry);
 		if (known && (await writable(known))) {
 			await writeFile(known, text);
 			this.#wrote(open, kind, text);
@@ -1162,7 +1153,7 @@ export class Workspace {
 		} catch {
 			return false; // cancelled
 		}
-		open.entry = sidecarSlot(kind).set(open.entry, h);
+		open.entry = sidecarSlot(kind).withHandle(open.entry, h);
 		await putEntry($state.snapshot<Entry>(open.entry));
 		this.opened = this.opened.map((o) =>
 			o.entry.id === open.entry.id ? { ...o, entry: open.entry } : o
@@ -1174,16 +1165,12 @@ export class Workspace {
 
 	/** Records `text` as what the sidecar `kind` of `open` holds on disk, after writing it. */
 	#wrote(open: OpenFile, kind: Sidecar, text: string) {
-		open.disk = sidecarSlot(kind).set(open.disk, text);
+		open.disk = sidecarSlot(kind).withText(open.disk, text);
 	}
 }
 
-/**
- * Names what can sit beside a data file: its options, its CSS, its JSON Schema, its own labels in every
- * language (`ownLabels`), or its labels in one language.
- */
-export type Sidecar =
-	'hints' | 'css' | 'schema' | 'ownLabels' | `labels:${string}`;
+/** Names what can sit beside a data file: its aui file, its CSS, its JSON Schema. */
+export type Sidecar = 'aui' | 'css' | 'schema';
 
 /** Names what the save picker offers for a sidecar: its kind of file, by name and extension. */
 function pickerType(kind: Sidecar): FilePickerAcceptType {
@@ -1195,39 +1182,36 @@ function pickerType(kind: Sidecar): FilePickerAcceptType {
 			accept: { 'application/schema+json': ['.json'] }
 		};
 	return {
-		description: t(kind === 'hints' ? 'common.aui' : 'files.pickerLabels'),
+		description: t('common.aui'),
 		accept: { 'application/json': ['.json'] }
 	};
 }
 
-/** Holds a value for each sidecar kind: one per single kind, and one per language of labels. */
-interface SidecarValues<V> {
-	hints?: V;
-	css?: V;
-	schema?: V;
-	ownLabels?: V;
-	labels?: Record<string, V>;
-}
+/** Names where each sidecar's text sits in what a file read holds (Loaded). */
+const TEXT_OF = { aui: 'auiText', css: 'css', schema: 'schema' } as const;
 
-/** Finds where the sidecar `kind` sits in a record by kind (a file's text, a file's handles), and in the names beside a data file. */
+/** Finds where the sidecar `kind` sits: its handle in an entry, its text in what was read, its name beside a data file. */
 function sidecarSlot(kind: Sidecar) {
-	const lang = kind.startsWith('labels:')
-		? kind.slice('labels:'.length)
-		: undefined;
-	const single = kind as Exclude<Sidecar, `labels:${string}`>;
+	const text = TEXT_OF[kind];
 	return {
 		/** Names the file holding it beside the data file `dataName`. */
-		name: (dataName: string) => {
-			const names = sidecarNames(dataName);
-			return lang ? names.labels(lang) : names[single];
-		},
-		/** Reads its value out of `from`. */
-		get: <V>(from: SidecarValues<V>): V | undefined =>
-			lang ? from.labels?.[lang] : from[single],
-		/** Copies `from` with its value replaced. */
-		set: <V, R extends SidecarValues<V>>(from: R, value: V): R =>
-			lang
-				? { ...from, labels: { ...from.labels, [lang]: value } }
-				: { ...from, [single]: value }
+		name: (dataName: string) => sidecarNames(dataName)[kind],
+		/** Reads its handle out of an entry. */
+		handle: (from: EntryFields) => from[kind],
+		/** Copies an entry with its handle replaced. */
+		withHandle: <R extends EntryFields>(
+			from: R,
+			h: FileSystemFileHandle
+		): R => ({
+			...from,
+			[kind]: h
+		}),
+		/** Reads its text out of what was read. */
+		text: (from: Loaded) => from[text],
+		/** Copies what was read with its text replaced. */
+		withText: (from: Loaded, value: string): Loaded => ({
+			...from,
+			[text]: value
+		})
 	};
 }

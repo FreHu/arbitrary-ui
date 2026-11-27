@@ -539,7 +539,7 @@ export class ColumnModel {
 			: asLabel(given);
 	};
 
-	/** Finds a field's heading as its own column would show it, labels files included. */
+	/** Finds a field's heading as its own column would show it, the aui file's labels included. */
 	#fieldLabel = (k: string) =>
 		this.#givenLabel(k)
 		?? keyLabel(

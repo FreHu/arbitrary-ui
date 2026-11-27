@@ -14,7 +14,7 @@ function setup() {
 		tabs: [
 			{ id: 'data', label: 'Data' },
 			{
-				id: 'hints',
+				id: 'aui',
 				label: 'Hints',
 				badge: '2'
 			},
@@ -47,7 +47,7 @@ describe('the editor tabs', () => {
 		tab('Data').element().focus();
 		await userEvent.keyboard('{ArrowRight}');
 		await expect.element(tab('Hints 2')).toHaveFocus();
-		expect(props.value).toBe('hints');
+		expect(props.value).toBe('aui');
 		await userEvent.keyboard('{End}');
 		expect(props.value).toBe('css');
 		await userEvent.keyboard('{ArrowRight}');

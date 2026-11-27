@@ -1,0 +1,77 @@
+{
+	"$.blocks.numbers.cities[].profit": {
+		"scale": "diverge"
+	},
+	"$.blocks.numbers.cities[].visits": {
+		"scale": "bar"
+	},
+	"$.blocks.series[].price": {
+		"format": "money",
+		"currency": "EUR"
+	},
+	"$.blocks.series[].last30Days": {
+		"format": "money",
+		"currency": "EUR",
+		"label": "Last 30 days"
+	},
+	"$.blocks.series[].change": {
+		"format": "percent",
+		"scale": "diverge"
+	},
+	"Holder": {
+		"label": {
+			"cs": "Akcionář",
+			"sk": "Akcionár",
+			"uk": "Акціонер"
+		}
+	},
+	"Notes": {
+		"label": {
+			"cs": "Poznámky",
+			"sk": "Poznámky",
+			"uk": "Примітки"
+		}
+	},
+	"Amount": {
+		"label": {
+			"cs": "Částka",
+			"sk": "Suma",
+			"uk": "Сума"
+		}
+	},
+	"Currency": {
+		"label": {
+			"cs": "Měna",
+			"sk": "Mena",
+			"uk": "Валюта"
+		}
+	},
+	"Metadata": {
+		"label": {
+			"cs": "Metadata",
+			"sk": "Metadáta",
+			"uk": "Метадані"
+		}
+	},
+	"login": {
+		"label": {
+			"cs": "Přihlašovací jméno",
+			"sk": "Prihlasovacie meno",
+			"uk": "Логін"
+		}
+	},
+	"site": {
+		"label": {
+			"cs": "Web",
+			"sk": "Web",
+			"uk": "Сайт"
+		}
+	},
+	"attachment": {
+		"label": {
+			"cs": "Příloha",
+			"sk": "Príloha",
+			"uk": "Вкладення"
+		}
+	}
+}
