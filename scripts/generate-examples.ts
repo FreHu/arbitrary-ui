@@ -133,7 +133,7 @@ const examples: Example[] = [
 		}
 	},
 	{
-		file: 'tables/orders-with-hints-and-css',
+		file: 'tables/orders-with-options-and-css',
 		data: orders(40),
 		auiOptions: {
 			$: {

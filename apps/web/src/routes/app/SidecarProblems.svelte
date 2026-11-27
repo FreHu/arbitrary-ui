@@ -11,9 +11,12 @@
 	const FIRST = 5;
 
 	let {
+		file,
 		auiErrors,
 		problems
 	}: {
+		/** Names the aui file being edited, `orders.aui.json`. */
+		file: string;
 		auiErrors: readonly string[];
 		/** Lists what the other files beside the data say wrong, by file: its folders' aui files, the schema. */
 		problems: readonly SkippedFile[];
@@ -26,7 +29,7 @@
 		mono
 	>
 		{#each auiErrors.slice(0, FIRST) as e, i (i)}<div>
-				{t('app.auiError', { error: e })}
+				{t('app.fileProblem', { file, error: e })}
 			</div>{/each}
 		{#if auiErrors.length > FIRST}<div>
 				{t('app.moreErrors', { count: auiErrors.length - FIRST })}

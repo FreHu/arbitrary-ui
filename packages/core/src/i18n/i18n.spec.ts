@@ -158,9 +158,9 @@ describe('the language the words are actually in', () => {
 describe('argumentKinds', () => {
 	it('takes every option a name is chosen by, where a message chooses by it twice', () => {
 		const message =
-			'Save {kind, select, hints {these hints} css {these styles} other {these}}: {kind, select, schema {it saves} other {they save}}.';
+			'Save {kind, select, aui {these options} css {these styles} other {these}}: {kind, select, schema {it saves} other {they save}}.';
 		expect(argumentKinds(message)).toEqual({
-			kind: { kind: 'select', options: ['css', 'hints', 'schema'] }
+			kind: { kind: 'select', options: ['aui', 'css', 'schema'] }
 		});
 	});
 });

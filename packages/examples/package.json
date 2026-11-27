@@ -3,7 +3,7 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
-	"description": "The built-in example documents, with their hints, CSS, labels and schemas, and the loader that lists them. Also the fixtures the renderer's specs run on.",
+	"description": "The built-in example documents, with their aui files, CSS and schemas, and the loader that lists them. Also the fixtures the renderer's specs run on.",
 	"exports": {
 		".": "./src/index.ts",
 		"./*": "./src/*"

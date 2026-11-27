@@ -3,6 +3,7 @@ import { parseJson } from '../infer/json';
 import { columnKey, detectShape, joinNotes, shapeFor } from '../infer/shape';
 import { parseResponse } from '../infer/wire';
 import { combineFiles, fileKeys } from './combine';
+import { t } from '../i18n/language.svelte';
 
 describe('fileKeys', () => {
 	// The part of the name that differs; whole names when stripping would collide or empty one.
@@ -255,6 +256,24 @@ describe('combineFiles', () => {
 		expect(c.problems.map((p) => p.name)).toEqual([
 			'prod.aui.json',
 			'test.aui.json'
+		]);
+	});
+
+	it('a compared file’s own aui file sets no comparison rule: it says where the rule belongs, and its other options apply', () => {
+		const c = combineFiles([
+			{ name: 'prod.json', text: '{ "a": 1, "at": "x" }' },
+			{ name: 'test.json', text: '{ "a": 2, "at": "y" }' },
+			{
+				name: 'prod.aui.json',
+				text: '{ "at": { "compare": false, "label": "When" } }'
+			}
+		]);
+		expect(c.parts).toEqual({ '$.prod.at': { label: 'When' } });
+		expect(c.problems).toEqual([
+			{
+				name: 'prod.aui.json',
+				error: t('aui.errorCompareInPart', { pattern: 'at' })
+			}
 		]);
 	});
 });

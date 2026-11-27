@@ -3,6 +3,12 @@ import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
+import {
+	auiOwner,
+	FOLDER_AUI,
+	isAuiFile,
+	sidecarNames
+} from '@arbitrary-ui/core/input/sidecar';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
 import type { FromBytes, ParsedText } from './parsed-text.svelte.ts';
@@ -95,6 +101,15 @@ export class ShownDoc {
 			?? this.exampleFileName
 			?? (this.opened.length === 1 ? this.opened[0].name : undefined)
 	);
+	/**
+	 * Names the aui file the options tab edits: the shown file's (`orders.aui.json`), the one opened
+	 * among files compared, else a folder's `aui.json`, as pasted data would keep it.
+	 */
+	auiName = $derived.by(() => {
+		if (this.dataName) return sidecarNames(this.dataName).aui;
+		const names = this.opened.map((f) => f.name);
+		return names.find((n) => isAuiFile(n) && !auiOwner(n, names)) ?? FOLDER_AUI;
+	});
 	/** Gives the name the header shows: the open file, the example, the folder played, or the files dropped or picked. */
 	shownName = $derived.by(() => {
 		const name = this.currentName ?? this.exampleFileName;

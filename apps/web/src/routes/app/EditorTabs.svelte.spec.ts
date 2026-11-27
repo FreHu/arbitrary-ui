@@ -15,7 +15,7 @@ function setup() {
 			{ id: 'data', label: 'Data' },
 			{
 				id: 'aui',
-				label: 'Hints',
+				label: 'orders.aui.json',
 				badge: '2'
 			},
 			{ id: 'css', label: 'CSS' }
@@ -42,11 +42,13 @@ describe('the editor tabs', () => {
 		const tab = (name: string) => page.getByRole('tab', { name });
 		await expect.element(tab('Data')).toHaveAttribute('aria-selected', 'true');
 		await expect.element(tab('Data')).toHaveAttribute('tabindex', '0');
-		await expect.element(tab('Hints 2')).toHaveAttribute('tabindex', '-1');
+		await expect
+			.element(tab('orders.aui.json 2'))
+			.toHaveAttribute('tabindex', '-1');
 
 		tab('Data').element().focus();
 		await userEvent.keyboard('{ArrowRight}');
-		await expect.element(tab('Hints 2')).toHaveFocus();
+		await expect.element(tab('orders.aui.json 2')).toHaveFocus();
 		expect(props.value).toBe('aui');
 		await userEvent.keyboard('{End}');
 		expect(props.value).toBe('css');
@@ -73,9 +75,9 @@ describe('the editor tabs', () => {
 		expect(getComputedStyle(closed).visibility).toBe('hidden');
 		expect(closed.querySelector('textarea')).not.toBeNull();
 
-		await userEvent.click(page.getByRole('tab', { name: 'Hints 2' }));
+		await userEvent.click(page.getByRole('tab', { name: 'orders.aui.json 2' }));
 		await expect
-			.element(page.getByRole('tabpanel', { name: 'Hints 2' }))
+			.element(page.getByRole('tabpanel', { name: 'orders.aui.json 2' }))
 			.toBeVisible();
 		expect(getComputedStyle(panels[0]).visibility).toBe('hidden');
 	});

@@ -34,7 +34,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'orders',
 		'orders-with-nested-objects',
 		'orders-with-exchange-rates',
-		'orders-with-hints-and-css',
+		'orders-with-options-and-css',
 		'large-table',
 		'huge-table',
 		'wide-export',

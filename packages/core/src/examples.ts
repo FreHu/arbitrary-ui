@@ -56,7 +56,7 @@ export const exampleFromLink = <E extends Pick<Example, 'id'>>(
 	link: string
 ): E | undefined => list.find((e) => e.id === link);
 
-/** Turns `orders-with-hints` into "Orders with options"; a name without separators (`1MB`) stays as written. */
+/** Turns `orders-with-options` into "Orders with options"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
 	// One word: as a heading spells it (`xml` → "XML").
 	if (/^[a-z]+$/.test(id)) return humanizeKey(id);

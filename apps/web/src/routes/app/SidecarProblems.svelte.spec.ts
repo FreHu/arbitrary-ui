@@ -6,18 +6,20 @@ import '@arbitrary-ui/viewer/render/layout.css';
 const shown = () => document.body.textContent ?? '';
 
 describe('the problems in the files beside the data', () => {
-	it('lists the first five option errors and counts the rest', async () => {
+	it('lists the first five errors of the aui file, by its name, and counts the rest', async () => {
 		await render(SidecarProblems, {
+			file: 'orders.aui.json',
 			auiErrors: Array.from({ length: 7 }, (_, i) => `error ${i + 1}`),
 			problems: []
 		});
-		await expect.poll(shown).toContain('error 5');
+		await expect.poll(shown).toContain('orders.aui.json: error 5');
 		expect(shown()).not.toContain('error 6');
 		expect(shown()).toContain('…and 2 more');
 	});
 
 	it('names each file beside the data that says something wrong', async () => {
 		await render(SidecarProblems, {
+			file: 'orders.aui.json',
 			auiErrors: [],
 			problems: [
 				{ name: 'aui.json', error: 'bad key' },

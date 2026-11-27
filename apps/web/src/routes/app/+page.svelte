@@ -722,7 +722,7 @@
 			: 'plaintext';
 	});
 
-	/** A pane on a document made from files shows Hints for Data; its choice comes back after. */
+	/** A pane on a document made from files shows the aui file for Data; its choice comes back after. */
 	const tabOf = (pane: Editors): Tab =>
 		madeFromFiles && pane.tab === 'data' ? 'aui' : pane.tab;
 
@@ -1012,7 +1012,7 @@
 	let findInput = $state<HTMLInputElement>();
 	/** Holds where the data editor's cursor rests, as a path into the data, for the header. */
 	let cursorPath = $state<Path>();
-	/** Holds whether the options reference beside the Hints tab is shown, as the reader last left it. */
+	/** Holds whether the options reference beside the aui file's editor is shown, as the reader last left it. */
 	let optionReference = $state(load(STORE.optionReference) === 'on');
 	$effect(() => {
 		if (optionReference) save(STORE.optionReference, 'on');
@@ -1287,7 +1287,7 @@
 					offset
 				)
 			: null;
-	/** Offers the data's keys and values in the Hints tab, its field names in the CSS tab. */
+	/** Offers the data's keys and values in the aui file's tab, its field names in the CSS tab. */
 	const suggestKeys = keySuggester(() =>
 		parsed.hasValue ? parsed.value : undefined
 	);
@@ -1411,7 +1411,8 @@
 			tabs={TABS.filter((tb) => !(madeFromFiles && tb.id === 'data')).map(
 				(tb) => ({
 					id: tb.id,
-					label: t(tb.label),
+					label: tb.id === 'aui' ? shown.auiName : t(tb.label),
+					...(tb.id === 'aui' && { title: t('app.auiTabTitle') }),
 					badge: tabBadge[tb.id]
 				})
 			)}
@@ -1646,6 +1647,7 @@
 			{/if}
 			{#if viewEdits.length && !keepsView}
 				<SaveViewBar
+					file={shown.auiName}
 					invalid={auiRead.invalid}
 					onsave={() => (auiText = editAui(auiText, viewEdits))}
 					onalways={() => (display.savesView = true)}
@@ -1653,6 +1655,7 @@
 				/>
 			{/if}
 			<SidecarProblems
+				file={shown.auiName}
 				auiErrors={auiRead.errors}
 				problems={sidecarProblems}
 			/>

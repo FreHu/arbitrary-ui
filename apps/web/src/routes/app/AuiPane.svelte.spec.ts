@@ -6,7 +6,7 @@ import '@arbitrary-ui/viewer/render/layout.css';
 
 beforeEach(() => localStorage.clear());
 
-/** Shows the Hints tab holding `text`, with the reference or without, `width` px wide. */
+/** Shows the aui file's tab holding `text`, with the reference or without, `width` px wide. */
 async function show(text: string, reference: boolean, width = 900) {
 	await page.viewport(width, 700);
 	return render(AuiPane, {
@@ -21,7 +21,7 @@ async function show(text: string, reference: boolean, width = 900) {
 
 const split = () => document.querySelector<HTMLElement>('.aui-split')!;
 
-describe('the Hints tab', () => {
+describe("the aui file's tab", () => {
 	it('shows a sample over empty options, and none over options written', async () => {
 		const { rerender } = await show('', false);
 		await expect

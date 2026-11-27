@@ -16,7 +16,7 @@ export interface MessageArgs {
 	'aggregate.range': never;
 	'aggregate.stdev': never;
 	'aggregate.sum': never;
-	'app.auiError': { error: string | number };
+	'app.auiTabTitle': never;
 	'app.builtInThemes': never;
 	'app.conflict': never;
 	'app.copyReport': never;
@@ -26,7 +26,7 @@ export interface MessageArgs {
 	'app.dateStyleTitle': never;
 	'app.defaultLook': never;
 	'app.discardView': never;
-	'app.discardViewTitle': never;
+	'app.discardViewTitle': { file: string | number };
 	'app.dismiss': never;
 	'app.displaySettings': never;
 	'app.displaySettingsTitle': never;
@@ -139,10 +139,10 @@ export interface MessageArgs {
 	'app.saveView': never;
 	'app.saveViewAlways': never;
 	'app.saveViewAlwaysTitle': never;
-	'app.saveViewInvalid': never;
+	'app.saveViewInvalid': { file: string | number };
 	'app.saveViewSetting': never;
 	'app.saveViewSettingTitle': never;
-	'app.saveViewTitle': never;
+	'app.saveViewTitle': { file: string | number };
 	'app.saved': never;
 	'app.savedTitle': never;
 	'app.schemaBreakTitle': never;
@@ -171,6 +171,7 @@ export interface MessageArgs {
 	'app.themeSystem': never;
 	'app.timeZone': never;
 	'app.viewNotInOptions': never;
+	'aui.errorCompareInPart': { pattern: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
 	'aui.errorFolderFieldName': { pattern: string | number };
 	'aui.errorNotObject': never;

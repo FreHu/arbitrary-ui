@@ -157,7 +157,7 @@ const orders = [
 describe('the color-blind-safe theme', () => {
 	/** Lists the examples that show the most kinds of text: chips, flags, differences, badges, totals. */
 	const SHOWN = [
-		'Orders with hints and CSS',
+		'Orders with options and CSS',
 		'Orders with schema',
 		'Price list changes',
 		'Translations',

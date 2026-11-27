@@ -18,7 +18,7 @@ export type { Example };
 
 export interface LoadedExample {
 	text: string;
-	/** Holds its aui file's text, the Hints tab's. */
+	/** Holds its aui file's text. */
 	auiText: string;
 	css: string;
 	/** Lists the `aui.json` files that apply to it, nearest first: a folder example's own, its category's, every example's. */
@@ -37,7 +37,7 @@ export interface LoadedExample {
 /**
  * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv`, `.tsv`, log, `.xml` or `.md` in it is an
  * example, each in its own lazily loaded chunk. `name.aui.json` and `name.css` beside it load into the
- * Hints and CSS tabs, `name.schema.json` describes it, and the category's other `*.schema.json` files
+ * aui file's and CSS tabs, `name.schema.json` describes it, and the category's other `*.schema.json` files
  * (not examples themselves) are what its `$ref`s may point to. A folder of `.json` files inside a
  * category is one example: they load as if opened together, e.g. side by side, each file's own
  * `.aui.json` among them for its part, any other aui file (`aui.json`) for all of them. A category's
@@ -145,12 +145,12 @@ const own: Example[] = [
 		category: 'arbitrary-ui-files',
 		load: async () => (await import('../../../package-lock.json?raw')).default
 	},
-	// Reads the JSON Schema the Hints tab validates against from the code so it can't go stale,
+	// Reads the JSON Schema the aui file's tab validates against from the code so it can't go stale,
 	// with options of its own: each option a card, its description as markdown.
 	{
 		id: 'aui-schema',
 		file: 'aui.schema.json',
-		name: 'Aui schema',
+		name: 'Aui file schema',
 		category: 'arbitrary-ui-files',
 		load: async () =>
 			JSON.stringify(

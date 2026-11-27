@@ -147,7 +147,7 @@ export type ToHost =
 	/** What the files beside the shown data say wrong (core's sidecarOptions), none included. */
 	| { type: 'problems'; files: FileProblem[] }
 	/**
-	 * Save to hints: what the reader changed in the tables, for the shown file's `.aui.json`;
+	 * Save view: what the reader changed in the tables, for the shown file's `.aui.json`;
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
 	| { type: 'saveView'; edits: AuiEdit[]; always?: boolean }

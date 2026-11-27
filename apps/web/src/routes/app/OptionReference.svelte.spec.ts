@@ -27,7 +27,7 @@ describe('the options reference', () => {
 		await show(text.indexOf('"$"') + 1);
 		await expect
 			.poll(() => reference().querySelector('h1')?.textContent?.trim())
-			.toBe('Hints schema');
+			.toBe('Aui file schema');
 		expect(reference().textContent).toContain('linkTemplate');
 	});
 });

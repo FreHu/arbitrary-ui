@@ -1,5 +1,5 @@
 <!--
-	Shows the options schema beside the Hints tab, drawn by the viewer as the Hints schema example draws it:
+	Shows the options schema beside the aui file's editor, drawn by the viewer as the Aui file schema example draws it:
 	the option under the cursor, its value's line marked; elsewhere, every option.
 -->
 <script lang="ts">

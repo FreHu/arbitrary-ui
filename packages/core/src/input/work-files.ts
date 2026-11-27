@@ -15,7 +15,7 @@ export interface WorkDoc {
 	value: unknown;
 	/** Holds the options that apply, the schema's included: they say what is masked. */
 	auiOptions: AuiOptions;
-	/** Holds the Hints, CSS and schema tabs' text, as written. */
+	/** Holds the aui file, CSS and schema tabs' text, as written. */
 	auiText: string;
 	css: string;
 	schema: string;

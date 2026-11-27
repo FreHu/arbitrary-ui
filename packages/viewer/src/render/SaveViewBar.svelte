@@ -3,16 +3,19 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 
 	/**
-	 * Shows a strip above the preview while what the reader changed in its tables isn't in the options:
-	 * Save to options writes it there, Always save does so and turns on saving at once for every
-	 * file, Discard goes back to what the options say.
+	 * Shows a strip above the preview while what the reader changed in its tables isn't saved: Save view
+	 * writes it into the aui file, Always save does so and turns on saving at once for every file,
+	 * Discard goes back to what the aui file says.
 	 */
 	let {
+		file,
 		invalid = false,
 		onsave,
 		onalways,
 		ondiscard
 	}: {
+		/** Names the aui file the view is saved into, `orders.aui.json`. */
+		file: string;
 		/** The options aren't JSON, so nothing can be written into them. */
 		invalid?: boolean;
 		onsave: () => void;
@@ -30,7 +33,9 @@
 	<button
 		class="link action save"
 		disabled={invalid}
-		use:tooltip={invalid ? t('app.saveViewInvalid') : t('app.saveViewTitle')}
+		use:tooltip={invalid
+			? t('app.saveViewInvalid', { file })
+			: t('app.saveViewTitle', { file })}
 		onclick={onsave}
 	>
 		{t('app.saveView')}
@@ -40,7 +45,7 @@
 			class="action"
 			disabled={invalid}
 			use:tooltip={invalid
-				? t('app.saveViewInvalid')
+				? t('app.saveViewInvalid', { file })
 				: t('app.saveViewAlwaysTitle')}
 			onclick={onalways}
 		>
@@ -49,7 +54,7 @@
 	{/if}
 	<button
 		class="action"
-		use:tooltip={t('app.discardViewTitle')}
+		use:tooltip={t('app.discardViewTitle', { file })}
 		onclick={ondiscard}
 	>
 		{t('app.discardView')}

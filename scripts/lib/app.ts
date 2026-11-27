@@ -81,7 +81,7 @@ export async function throttleCpu(
 
 /**
  * Turns an example's shown name into the link the app finds it by: "Orders with options and CSS" →
- * `orders-with-hints-and-css`, its id (core's exampleLink).
+ * `orders-with-options-and-css`, its id (core's exampleLink).
  */
 const linkOfLabel = (label: string) =>
 	label

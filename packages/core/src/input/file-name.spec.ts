@@ -12,7 +12,7 @@ describe('baseName', () => {
 describe('fileStem', () => {
 	it('drops the last extension only', () => {
 		expect(fileStem('orders.json')).toBe('orders');
-		expect(fileStem('orders.hints.json')).toBe('orders.hints');
+		expect(fileStem('orders.aui.json')).toBe('orders.aui');
 		expect(fileStem('LICENSE')).toBe('LICENSE');
 		expect(fileStem('orders.')).toBe('orders.');
 	});
@@ -21,7 +21,7 @@ describe('fileStem', () => {
 describe('extensionOf', () => {
 	it('is the last extension in lower case, without the dot', () => {
 		expect(extensionOf('Orders.JSON')).toBe('json');
-		expect(extensionOf('orders.hints.json')).toBe('json');
+		expect(extensionOf('orders.aui.json')).toBe('json');
 		expect(extensionOf('data/2024/orders.csv')).toBe('csv');
 	});
 

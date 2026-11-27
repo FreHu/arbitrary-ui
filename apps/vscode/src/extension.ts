@@ -841,7 +841,7 @@ class Following extends Panel {
 		if (isUntitled(this.uri))
 			vscode.window.showInformationMessage(
 				vscode.l10n.t(
-					'Arbitrary UI: save the file first; its hints go beside it.'
+					'Arbitrary UI: save the file first; its aui file goes beside it.'
 				)
 			);
 		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.

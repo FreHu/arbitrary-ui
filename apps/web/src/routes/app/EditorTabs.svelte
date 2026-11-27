@@ -8,6 +8,7 @@
 >
 	import type { Snippet } from 'svelte';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 
 	let {
 		tabs,
@@ -15,7 +16,8 @@
 		actions,
 		panel
 	}: {
-		tabs: { id: Id; label: string; badge?: string }[];
+		/** Holds each tab; `title` is its tooltip. */
+		tabs: { id: Id; label: string; title?: string; badge?: string }[];
 		value: Id;
 		/** Holds buttons after the tabs, for the open one (save, format). */
 		actions?: Snippet;
@@ -60,6 +62,7 @@
 					onclick={() => (value = tb.id)}
 					{onkeydown}
 					class="tab editor-tab"
+					use:tooltip={tb.title}
 				>
 					{tb.label}
 					{#if tb.badge}

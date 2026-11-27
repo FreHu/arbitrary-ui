@@ -39,7 +39,7 @@ export async function addFieldsFile(
 		);
 	if (!copy.added.length)
 		warnings.push(
-			'No hint adds a column to a table: the copy holds the data as it is.'
+			'No option adds a column to a table: the copy holds the data as it is.'
 		);
 	return { copy, warnings };
 }

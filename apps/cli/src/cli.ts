@@ -70,7 +70,7 @@ select options:
 search options:
   --regex                Read <text> as a regular expression, in which case matters
                          (default: every word, case and accents aside)
-  --select <jsonpath>    Search only what this query finds (default: the select hint)
+  --select <jsonpath>    Search only what this query finds (default: the select option)
   --max <n>              List the first n matches, count the rest (default: 1000)
   --lines, -o, --options, --no-sidecars    As for select
 
@@ -93,7 +93,7 @@ Export options:
   --keys <labels|names>  Headings from the keys' labels or as written
   --mode <light|dark>    Default: the reader's
   --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
-  --title <text>         Default: the heading hint, else the file's name
+  --title <text>         Default: the heading option, else the file's name
   --brand <text>         The line under the page (default: Arbitrary UI, linking to its site)
   --brand-link <url>     Where --brand links: an http or https address (default: no link)
   --no-brand             No line under the page

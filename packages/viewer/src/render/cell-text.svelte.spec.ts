@@ -15,7 +15,7 @@ const cellText = (text: string) =>
 describe("a table cell's long text", () => {
 	it('opens on a click only when its two lines hide some of it', async () => {
 		await show([
-			{ do: 'Write hints', see: fits },
+			{ do: 'Write options', see: fits },
 			{ do: 'Read on', see: cut }
 		]);
 		await expect

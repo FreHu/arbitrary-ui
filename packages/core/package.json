@@ -3,7 +3,7 @@
 	"private": true,
 	"version": "0.0.1",
 	"type": "module",
-	"description": "Reads and understands a document: parsing, detection, formatting, hints, dates, units, graphs, translations. No components.",
+	"description": "Reads and understands a document: parsing, detection, formatting, options, dates, units, graphs, translations. No components.",
 	"exports": {
 		"./*.json": "./src/*.json",
 		"./*": "./src/*.ts"

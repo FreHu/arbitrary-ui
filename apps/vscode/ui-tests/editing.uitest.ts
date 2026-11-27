@@ -50,8 +50,8 @@ describe('editing the data and its options', () => {
 				.click();
 			await view.locator('.au-save-view').waitFor();
 
-			await step('Save to hints: people.aui.json is written');
-			await view.getByRole('button', { name: 'Save to hints' }).click();
+			await step('Save view: people.aui.json is written');
+			await view.getByRole('button', { name: 'Save view' }).click();
 			await view.locator('.au-save-view').waitFor({ state: 'detached' });
 			const auiOptions = JSON.parse(
 				readFileSync(join(folder, 'people.aui.json'), 'utf8')

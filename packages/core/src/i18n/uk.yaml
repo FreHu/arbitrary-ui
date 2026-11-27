@@ -14,7 +14,7 @@ common:
   empty: '(порожньо)'
   # Settings that tell the app how to show the data: the editor tab's label, and the file type
   # in the browser's open-file dialog.
-  aui: 'Підказки'
+  aui: 'Параметри показу даних'
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Назви властивостей'
@@ -82,10 +82,10 @@ app:
   restoringSkipTitle: 'Показати сторінку зараз; те, що ще переглядається, додасться, коли буде готове.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; вкладка «Підказки» використає це, щоб назвати це значення.'
+  cursorPathTitle: 'Де в даних курсор. Клацніть, щоб скопіювати; у файлі aui так можна назвати це значення.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Де в документі курсор: {path}. Клацніть, щоб скопіювати; вкладка «Підказки» використає це, щоб назвати цю частину.'
+  cursorSectionTitle: 'Де в документі курсор: {path}. Клацніть, щоб скопіювати; у файлі aui так можна назвати цю частину.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Вбудовані'
@@ -111,19 +111,19 @@ app:
   dateStyleTitle: 'Стовпці з власним виглядом дат зберігають його.'
   # Button that closes the freeze warning banner.
   dismiss: 'Закрити'
-  viewNotInOptions: 'Ваших змін у таблицях ще немає в підказках.'
-  saveView: 'Зберегти в підказки'
-  saveViewTitle: 'Записує їх у підказки, тож файл відкриватиметься так тут, після перезавантаження і в експортах.'
-  saveViewInvalid: 'Підказки не є коректним JSON; спершу виправте їх.'
+  viewNotInOptions: 'Ваші зміни в таблицях ще не збережено.'
+  saveView: 'Зберегти вигляд'
+  saveViewTitle: 'Записує їх у {file}, тож дані знову відкриватимуться так, тут і в експортах.'
+  saveViewInvalid: '{file} не є коректним JSON; спершу виправте його.'
   discardView: 'Скасувати'
-  discardViewTitle: 'Назад до вигляду, який задають підказки'
+  discardViewTitle: 'Назад до вигляду, який задає {file}'
   saveViewAlways: 'Зберігати завжди'
-  saveViewAlwaysTitle: 'Відтепер зміни в таблицях одразу записуються в підказки, для всіх файлів; вимкнути це можна в налаштуваннях.'
-  saveViewSetting: 'Автоматично зберігати зміни макета в підказки'
-  saveViewSettingTitle: 'Зміни в таблиці одразу записуються в підказки її файлу; вимкнено — чекають на «Зберегти в підказки».'
+  saveViewAlwaysTitle: 'Відтепер зміни в таблицях зберігаються одразу, для всіх файлів; вимкнути це можна в налаштуваннях.'
+  saveViewSetting: 'Зберігати зміни макета одразу'
+  saveViewSettingTitle: 'Зміни в таблиці одразу записуються в її файл aui; вимкнено — чекають на «Зберегти вигляд».'
   exampleChanged: 'Цей приклад змінено'
   resetExample: 'Повернути початковий'
-  resetExampleTitle: 'Повертає прикладу його власні підказки; ваші зміни зникнуть.'
+  resetExampleTitle: 'Повертає приклад до початкового стану.'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Параметри відображення'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
@@ -204,7 +204,7 @@ app:
   formatTitle: 'Упорядкувати відступи й пробіли в тексті поточної вкладки'
   optionReference: 'Довідник'
   optionReferenceTitle: 'Що робить параметр під курсором і кожне його значення; деінде — усі параметри'
-  optionReferencePane: 'Довідник підказок'
+  optionReferencePane: 'Довідник параметрів'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'Минулого разу сторінка зависла ({time} UTC, так і не відновилася). Остання дія: {action}.'
@@ -222,7 +222,7 @@ app:
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Заголовки як зрозумілі підписи або як назви властивостей у даних'
   # Error line under the editor. {error} is a validation message, in English.
-  auiError: 'Підказки: {error}'
+  auiTabTitle: 'Параметри показу даних: назви, формати, стовпці, графіки. Зберігаються в цьому файлі поруч із даними.'
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Залишити мою версію'
   # Tooltip on the Keep mine button.
@@ -294,8 +294,8 @@ app:
   saveBeside: 'Зберегти поруч із файлом…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints
   # (aui), styles (CSS) or the schema.
-  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, aui {ці підказки} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує місце поруч із файлом. Далі {kind, select, schema {вона зберігатиметься} other {вони зберігатимуться}} під час введення.'
-  saveInFolderTitle: 'Браузер попросить дозволу змінювати файли в цій теці, а тоді {kind, select, aui {ці підказки зберігатимуться} css {ці стилі зберігатимуться} schema {ця схема зберігатиметься} other {ці стилі зберігатимуться}} поруч із файлом під час введення.'
+  saveBesideTitle: 'Браузер запитає, де зберегти {kind, select, aui {ці параметри} css {ці стилі} schema {цю схему} other {ці стилі}}, і запропонує місце поруч із файлом. Далі {kind, select, schema {вона зберігатиметься} other {вони зберігатимуться}} під час введення.'
+  saveInFolderTitle: 'Браузер попросить дозволу змінювати файли в цій теці, а тоді {kind, select, aui {ці параметри зберігатимуться} css {ці стилі зберігатимуться} schema {ця схема зберігатиметься} other {ці стилі зберігатимуться}} поруч із файлом під час введення.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Збережено'
   # Tooltip on the disabled Saved button.
@@ -499,7 +499,7 @@ compare:
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Не зважати на…'
   # Tooltip on the 'Ignore…' button.
-  ignoreTitle: 'Відмінності, які не враховуються, як-от регістр літер чи порядок у списках; «Зберегти в підказки» залишить їх для цих файлів.'
+  ignoreTitle: 'Відмінності, які не враховуються, як-от регістр літер чи порядок у списках; «Зберегти вигляд» залишить їх для цих файлів.'
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Відмінності, на які не зважати'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -927,11 +927,12 @@ aui:
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
   errorEntryNotObject: '"{pattern}": очікується об''єкт.'
+  errorCompareInPart: '"{pattern}".compare: коли файли порівнюються, задайте це у файлі aui, відкритому разом із ними, або в aui.json теки, а не у власному файлі одного з них.'
   # Hints error, in a folder's aui.json, which applies to every file in the folder: its keys are field
   # names. {pattern} is a path. aui.json is a file name; keep it.
   errorFolderFieldName: '"{pattern}": ключі aui.json теки — назви полів, а не шляхи.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
-  errorNotObject: "Підказки мають бути об'єктом, ключі якого — назви полів або шляхи."
+  errorNotObject: "Файл aui має бути об'єктом, ключі якого — назви полів або шляхи."
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
   # field name or path it was set on, e.g. orders; {option} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
@@ -941,7 +942,7 @@ aui:
   errorSelect: '"$".select: це не запит JSONPath: {message} (символ {at}).'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; {option} is the option name the
   # user typed. Option names stay untranslated.
-  errorUnknownOption: '"{pattern}": невідома підказка "{option}".'
+  errorUnknownOption: '"{pattern}": невідомий параметр "{option}".'
   # Hints error. {pattern} is a field name or path, {option} an option name such as currency, {value}
   # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
   errorUnsupportedValue: '"{pattern}".{option}: непідтримуване значення {value}.'
@@ -979,7 +980,7 @@ menu:
   convert: 'Конвертувати'
   # Disabled, ticked item in a money column's menu: the conversion is set by the data's hints
   # (settings beside the file), not chosen here.
-  convertedByOptions: 'Конвертовано за підказкою'
+  convertedByOptions: 'Задано у файлі aui'
   # Section heading in a money column's menu. {currency} is a currency code, e.g. Convert to EUR.
   convertTo: 'Конвертувати в {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
@@ -1115,9 +1116,9 @@ select:
   running: 'Вибираю «{query}»…'
   # Shown in place of the document. {message} is the parser's, in English; {at} the character it
   # stopped at, counted from 1.
-  invalid: 'Підказка select «{query}» не є запитом JSONPath: {message} (символ {at}). Виправте її в підказках, під "$".'
+  invalid: 'Параметр select «{query}» не є запитом JSONPath: {message} (символ {at}). Виправте його у файлі aui, під "$".'
   # Shown in place of the document when the query finds nothing.
-  none: 'Підказці select «{query}» у документі нічого не відповідає. Змініть її в підказках, під "$", або видаліть, щоб побачити весь документ.'
+  none: 'Параметру select «{query}» у документі нічого не відповідає. Змініть його у файлі aui, під "$", або видаліть, щоб побачити весь документ.'
 
 schemaUnchecked:
   reason: 'Не перевірено за схемою: {message}. Значення, що її порушують, не позначено.'
@@ -1859,12 +1860,12 @@ value:
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Підказка «sourceUnit» покаже це як тривалість.'
-  percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Підказка «sourceUnit» зі значенням fraction або percent це визначить.'
-  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Підказка «sourceZone» визначить пояс, у якому час записано.'
+  durationUnitUnclear: 'Одиницю не вказано: секунди, мілісекунди, хвилини? Параметр «sourceUnit» покаже це як тривалість.'
+  percentScaleUnclear: 'Шкалу не вказано: 0,5 — це половина чи пів відсотка? Параметр «sourceUnit» зі значенням fraction або percent це визначить.'
+  zoneUnclear: 'Часовий пояс не вказано: показано як записано. Параметр «sourceZone» визначить пояс, у якому час записано.'
   clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано.'
-  bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Підказка «sourceUnit» зі значенням bps, kbps або Mbps це визначить.'
-  dateUnitUnclear: 'Мить, яку підказка дати не прочитає: секунди або мілісекунди від 1970 року (1973–2096). Одиницю визначить підказка «sourceUnit» або ключ, що закінчується на micros чи nanos.'
+  bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Параметр «sourceUnit» зі значенням bps, kbps або Mbps це визначить.'
+  dateUnitUnclear: 'Мить, яку параметр дати не прочитає: секунди або мілісекунди від 1970 року (1973–2096). Одиницю визначить параметр «sourceUnit» або ключ, що закінчується на micros чи nanos.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.
@@ -2027,7 +2028,7 @@ value:
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · відкрити на мапі'
-  # Підказка до значення, яке читач зробив посиланням у підказках. {host} — це сайт, напр.
+  # Підказка до значення, яке читач зробив посиланням у файлі aui. {host} — це сайт, напр.
   # store.steampowered.com.
   openLink: '{host} · відкрити в браузері'
   openFile: 'Відкрити {file}'

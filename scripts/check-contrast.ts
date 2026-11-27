@@ -21,7 +21,7 @@ import {
 import { screenshotDir } from './lib/screenshot-dir.ts';
 
 const EXAMPLES = [
-	'Orders with hints and CSS',
+	'Orders with options and CSS',
 	'Large table',
 	'Translations',
 	'User profile',

@@ -16,9 +16,9 @@ common:
   # Name for a blank value: in a filter's list of values and its chips, and for the group of
   # rows with no value in the grouping column.
   empty: '(empty)'
-  # Settings that tell the app how to show the data: the editor tab's label, and the file type
-  # in the browser's open-file dialog.
-  aui: 'Hints'
+  # The file type of aui files in the browser's open-file dialog: the options beside the data that
+  # say how it shows.
+  aui: 'Options for showing the data'
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Property names'
@@ -98,11 +98,11 @@ app:
   # Tooltip of restoringSkip.
   restoringSkipTitle: 'Show the page now; what is still being listed joins it when it’s ready.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
-  # is in the data. A click copies it; in the Hints tab it names this value.
-  cursorPathTitle: 'Where the cursor is in the data. Click to copy; the Hints tab uses it to name this value.'
+  # is in the data. A click copies it; in the aui file (the options beside the data) it names this value.
+  cursorPathTitle: 'Where the cursor is in the data. Click to copy; the aui file uses it to name this value.'
   # Tooltip on the same place in a Markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Where the cursor is in the document: {path}. Click to copy; the Hints tab uses it to name this part.'
+  cursorSectionTitle: 'Where the cursor is in the document: {path}. Click to copy; the aui file uses it to name this part.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Built in'
@@ -147,30 +147,31 @@ app:
   # Button that closes the freeze warning banner.
   dismiss: 'Dismiss'
   # Strip above the preview when the reader sorted, filtered, added totals or hid columns in a way
-  # the hints don't say yet.
-  viewNotInOptions: "What you changed in the tables isn't in the hints yet."
-  # Button in that strip: writes them into the hints.
-  saveView: 'Save to hints'
-  # Tooltip of saveView.
-  saveViewTitle: 'Writes them into the hints, so the file opens this way here, after a reload and in exports.'
-  # Tooltip of saveView while the hints text isn't valid JSON, so nothing can be written into it.
-  saveViewInvalid: "The hints aren't valid JSON; fix them first."
+  # the aui file (the options beside the data) doesn't say yet.
+  viewNotInOptions: "What you changed in the tables isn't saved yet."
+  # Button in that strip: writes them into the aui file.
+  saveView: 'Save view'
+  # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
+  saveViewTitle: 'Writes them into {file}, so the data opens this way again, here and in exports.'
+  # Tooltip of saveView while the aui file isn't valid JSON, so nothing can be written into it.
+  # {file} is its name, e.g. orders.aui.json.
+  saveViewInvalid: "{file} isn't valid JSON; fix it first."
   # Button in that strip: undoes them. 'Discard' is a verb.
   discardView: 'Discard'
-  # Tooltip of discardView.
-  discardViewTitle: 'Back to the view the hints describe'
+  # Tooltip of discardView. {file} is the aui file's name, e.g. orders.aui.json.
+  discardViewTitle: 'Back to the view {file} describes'
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Tooltip of saveViewAlways.
-  saveViewAlwaysTitle: 'From now on what you change in a table goes into the hints at once, for every file; the settings turn this off.'
+  saveViewAlwaysTitle: 'From now on what you change in a table is saved at once, for every file; the settings turn this off.'
   # Checkbox in the settings: the same choice, to turn on or off.
-  saveViewSetting: 'Auto-save layout changes to hints'
-  # Tooltip on that checkbox.
-  saveViewSettingTitle: "What you change in a table goes into its file's hints at once; off, it waits for “Save to hints”."
-  # Strip above an example whose hints were changed in this browser: by clicks in its tables or in
-  # the Hints tab. The changes are kept and come back when the example is opened again.
+  saveViewSetting: 'Save layout changes at once'
+  # Tooltip on that checkbox. “Save view” is the button above (saveView).
+  saveViewSettingTitle: 'What you change in a table goes into its aui file at once; off, it waits for “Save view”.'
+  # Strip above an example whose aui file was changed in this browser: by clicks in its tables or in
+  # its editor tab. The changes are kept and come back when the example is opened again.
   exampleChanged: 'This example is modified'
-  # Button in that strip: puts the example's own hints back.
+  # Button in that strip: puts the example's own aui file back.
   resetExample: 'Reset to original'
   # Tooltip of resetExample: what is lost.
   resetExampleTitle: 'Resets the example to its original state.'
@@ -181,7 +182,7 @@ app:
   displaySettingsTitle: 'Light or dark, theme, fonts, language, time zone, dates and headings'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Drop files or folders to open them · several files are combined for comparison.'
-  # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Schema).
+  # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Editors'
   # Placeholder in the empty preview. An example is one of the sample documents on the home page.
   empty: 'Paste data into the editor, or pick an example.'
@@ -202,13 +203,13 @@ app:
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'What is on screen now, as a PDF or on paper. It holds only the items and totals shown.'
-  # Export choice: the data and its hints and CSS as separate files, zipped.
+  # Export choice: the data and its aui file and CSS as separate files, zipped.
   exportAsFiles: 'Data and settings, zipped'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'The data with the files that customize it, zipped. Masked values stay masked.'
   # The Export button’s label once the files are picked.
   exportFiles: 'ZIP'
-  # Export choice: a copy of the data file with the columns the hints add written in as fields.
+  # Export choice: a copy of the data file with the columns the aui file adds written in as fields.
   exportAsFields: 'The data with the added columns'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFieldsHint: 'A copy of the data with the added columns written in as real fields, for spreadsheets and other programs. Masked values stay masked.'
@@ -269,13 +270,13 @@ app:
   format: 'Format'
   # Tooltip on the Format button.
   formatTitle: "Tidy the indentation and spacing of the current tab's text"
-  # Toggle button above the Hints tab's editor: shows or hides the reference of every hint option
-  # beside it. A noun.
+  # Toggle button above the aui file's editor: shows or hides the reference of every option beside
+  # it. A noun.
   optionReference: 'Reference'
   # Tooltip of that button: what the reference shows.
   optionReferenceTitle: 'What the option under the cursor does, and each of its values; elsewhere, every option'
   # Screen-reader name of the pane the Reference button opens.
-  optionReferencePane: 'Hints reference'
+  optionReferencePane: 'Options reference'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'The page froze last time ({time} UTC, it never recovered). Last action: {action}.'
@@ -292,8 +293,8 @@ app:
   headingsLabels: 'Labels'
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Headings as readable labels, or the property names as in the data'
-  # Error line under the editor. {error} is a validation message, in English.
-  auiError: 'Hints: {error}'
+  # Tooltip on the editor tab of the aui file, which the tab names (orders.aui.json): what it holds.
+  auiTabTitle: 'Options for how the data shows: labels, formats, columns, charts. Kept in this file beside the data.'
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Keep mine'
   # Tooltip on the Keep mine button.
@@ -320,7 +321,7 @@ app:
   openFiles: 'Open files…'
   # Screen-reader name of the dropdown that picks what the bottom pane shows.
   paneBottom: 'Bottom pane'
-  # Option in each pane's dropdown: the pane shows the editors for the data, hints, CSS and schema.
+  # Option in each pane's dropdown: the pane shows the editors for the data, its aui file, CSS and schema.
   paneEditor: 'Editor'
   # Choice in the pane pickers in the top bar: the pane that browses folders (the home page, the examples, a folder opened) as a table or icons of their files.
   paneFiles: 'Files'
@@ -355,8 +356,8 @@ app:
   resizeResults: 'Resize the list of matches'
   # Screen-reader name of the draggable divider between the editor (left) and the preview (right).
   resizeSplit: 'Resize editor and preview'
-  # Screen-reader name of the draggable divider between the Hints tab's editor and its reference.
-  resizeReference: 'Resize the hints reference'
+  # Screen-reader name of the draggable divider between the aui file's editor and its reference.
+  resizeReference: 'Resize the options reference'
   # Tooltip on the draggable dividers between panes.
   resizeSplitTitle: 'Drag to resize, double-click to reset'
   # Tooltip on the divider between the main area's two panes: its keys also move the second pane to
@@ -364,15 +365,15 @@ app:
   dockSplitTitle: 'Drag to resize, double-click to reset. Alt+R, then the arrow keys: resize, or move a pane to a side.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Save'
-  # Button label above the editor. A verb: asks the user where to store the hints, CSS or schema
+  # Button label above the editor. A verb: asks the user where to store the aui file, CSS or schema
   # file; "beside the file" means in the same folder as the data file.
   saveBeside: 'Save beside the file…'
-  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints
-  # (aui), styles (CSS) or the schema.
-  saveBesideTitle: 'The browser asks where to save {kind, select, aui {these hints} css {these styles} schema {this schema} other {these styles}}, starting beside the file. After that {kind, select, schema {it saves} other {they save}} as you type.'
+  # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: options
+  # (the aui file), styles (CSS) or the schema.
+  saveBesideTitle: 'The browser asks where to save {kind, select, aui {these options} css {these styles} schema {this schema} other {these styles}}, starting beside the file. After that {kind, select, schema {it saves} other {they save}} as you type.'
   # Tooltip on the Save beside the file button for a file in an opened folder, where the browser
   # only asks permission to change its files. {kind} chooses the word for what is saved.
-  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then {kind, select, aui {these hints save} css {these styles save} schema {this schema saves} other {these styles save}} beside the file as you type.'
+  saveInFolderTitle: 'The browser asks to let the app change files in this folder, then {kind, select, aui {these options save} css {these styles save} schema {this schema saves} other {these styles save}} beside the file as you type.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Saved'
   # Tooltip on the disabled Saved button.
@@ -587,7 +588,7 @@ compare:
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Ignore…'
   # Tooltip on the 'Ignore…' button.
-  ignoreTitle: "Differences that don't count, such as letter case or the order of lists; Save to hints keeps them for these files."
+  ignoreTitle: "Differences that don't count, such as letter case or the order of lists; Save view keeps them for these files."
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Differences to ignore'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -598,9 +599,9 @@ compare:
   unordered: 'The order of lists'
   # Number field in the 'Ignore…' menu: numbers at most this far apart count as the same.
   tolerance: 'Differences in numbers up to'
-  # After a compared key whose differences the hints leave out: it shows, but never counts as a difference.
+  # After a compared key whose differences the aui file leaves out: it shows, but never counts as a difference.
   notCompared: 'not compared'
-  # Heading of a diff's column the hints leave out of the comparison.
+  # Heading of a diff's column the aui file leaves out of the comparison.
   columnNotCompared: '{column} (not compared)'
 # Short counts of things shown inside table cells.
 count:
@@ -989,28 +990,30 @@ group:
   # grouping column, e.g. Count by country.
   chartTitle: '{measure} by {group}'
 
-# Error messages in the hints editor's error list, shown when the hints JSON is malformed.
+# Errors in an aui file (the options beside the data), listed above the preview. Option names,
+# file names and "$" (the whole document) stay untranslated.
 aui:
-  # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
-  # JSON object.
+  # {pattern} is a field name or path, e.g. orders.total; its options must be a JSON object.
   errorEntryNotObject: '"{pattern}": expected an object.'
-  # Hints error, in a folder's aui.json, which applies to every file in the folder: its keys are field
-  # names. {pattern} is a path. aui.json is a file name; keep it.
+  # In the aui file of one of several files compared together. Rules for comparing (the compare
+  # option) belong in the comparison's own aui file or a folder's aui.json, so two files can't set
+  # different ones. {pattern} is a field name or path.
+  errorCompareInPart: '"{pattern}".compare: when files are compared, set it in an aui file opened with them or in a folder''s aui.json, not in one file''s own.'
+  # In a folder's aui.json, which applies to every file in the folder: its keys are field names.
+  # {pattern} is a path.
   errorFolderFieldName: '"{pattern}": a folder''s aui.json is keyed by field name, not by path.'
-  # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
-  errorNotObject: 'Hints must be an object keyed by field name or path.'
-  # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
-  # field name or path it was set on, e.g. orders; {option} the option name, e.g. heading. "$" is how
-  # hints name the document root: keep it. Option names stay untranslated.
+  # The whole file must be a JSON object whose keys are field names or paths.
+  errorNotObject: 'An aui file is an object keyed by field name or path.'
+  # An option that applies to the whole document, set on a field. {pattern} is the field name or path
+  # it was set on, e.g. orders; {option} the option name, e.g. heading.
   errorRootOnly: '"{pattern}".{option}: only on "$", the whole document.'
-  # Hints error: the select hint on "$" is not a JSONPath query (RFC 9535). {message} is the
+  # The select option on "$" is not a JSONPath query (RFC 9535). {message} is the
   # parser's message, in English; {at} the character it stopped at, counted from 1.
   errorSelect: '"$".select: not a JSONPath query: {message} (character {at}).'
-  # Hints error. {pattern} is a field name or path, e.g. orders.total; {option} is the option name the
-  # user typed. Option names stay untranslated.
-  errorUnknownOption: '"{pattern}": unknown hint "{option}".'
-  # Hints error. {pattern} is a field name or path, {option} an option name such as currency, {value}
-  # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
+  # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
+  errorUnknownOption: '"{pattern}": unknown option "{option}".'
+  # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
+  # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: unsupported value {value}.'
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
@@ -1044,9 +1047,9 @@ menu:
   columns: 'Columns'
   # Section heading in a money column's menu: converting its amounts to another currency.
   convert: 'Convert'
-  # Disabled, ticked item in a money column's menu: the conversion is set by the data's hints
-  # (settings beside the file), not chosen here.
-  convertedByOptions: 'Converted by hint'
+  # Disabled, ticked item in a money column's menu: the conversion is set by the data's aui file
+  # (the options beside the data), not chosen here.
+  convertedByOptions: 'Set in the aui file'
   # Section heading in a money column's menu. {currency} is a currency code, e.g. Convert to EUR.
   convertTo: 'Convert to {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
@@ -1187,7 +1190,7 @@ menu:
   # Item in a column's menu: releases a pinned column. 'Unpin' is a verb.
   unpin: 'Unpin'
 
-# The select hint on "$": the page shows only what its JSONPath query (RFC 9535) finds. {query} is
+# The select option on "$": the page shows only what its JSONPath query (RFC 9535) finds. {query} is
 # the query as written, e.g. $.data.products: keep it as it is.
 select:
   # Caption above what the query found. {count} is the number of matches, {n} the same formatted.
@@ -1196,9 +1199,9 @@ select:
   running: 'Selecting “{query}”…'
   # Shown in place of the document. {message} is the parser's, in English; {at} the character it
   # stopped at, counted from 1.
-  invalid: 'The select hint “{query}” isn''t a JSONPath query: {message} (character {at}). Correct it in the hints, under "$".'
+  invalid: 'The select option “{query}” isn''t a JSONPath query: {message} (character {at}). Correct it in the aui file, under "$".'
   # Shown in place of the document when the query finds nothing.
-  none: 'Nothing in the document matches the select hint “{query}”. Change it in the hints, under "$", or remove it to see the whole document.'
+  none: 'Nothing in the document matches the select option “{query}”. Change it in the aui file, under "$", or remove it to see the whole document.'
 
 # Above the document when it has a JSON Schema but couldn't be checked against it: no value is
 # marked, which would otherwise read as "nothing breaks it".
@@ -1459,7 +1462,7 @@ structure:
   expandAll: 'Expand all'
   # The same menu: puts every box below it away.
   collapseAll: 'Collapse all'
-  # The same menu: copies the row's path as a hint writes it, `$.orders[].status`: every item of a list as `[]`.
+  # The same menu: copies the row's path as the aui file writes it, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Copy path'
   # The same menu, on a box that stands for several objects: shows them all as a table, with its charts and filters.
   openAsTable: 'Open as table'
@@ -1580,7 +1583,7 @@ folders:
   # Question in the dialog before deleting, with Delete and Cancel. {name} is the file or folder
   # name; {kind} is folder or file.
   deleteConfirm: "{kind, select, folder {Delete the folder “{name}” and everything in it? It's deleted from disk, not moved to the recycle bin.} file {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.} other {Delete “{name}”? It's deleted from disk, not moved to the recycle bin.}}"
-  # Question before deleting a data file that has files of its own beside it (its hints, CSS,
+  # Question before deleting a data file that has files of its own beside it (its aui file, CSS,
   # schema). {others} is a list of those file names, e.g. orders.aui.json and orders.css.
   deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
@@ -1974,24 +1977,24 @@ value:
   damagedImageTitle: "The export wrote the image's bytes as text and lost those that aren't valid text: it can't be shown."
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
-  # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'No unit given: seconds, milliseconds, minutes? A "sourceUnit" hint shows it as a duration.'
+  # "sourceUnit" is the option's name and stays as is.
+  durationUnitUnclear: 'No unit given: seconds, milliseconds, minutes? A "sourceUnit" option shows it as a duration.'
   # Tooltip on a number under a key that names a percentage, and on the mark on its column's heading:
-  # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the hint's name, and fraction
+  # the data doesn't say whether 0.5 means 50 % or 0.5 %. "sourceUnit" is the option's name, and fraction
   # and percent its values: they stay as is.
-  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? A "sourceUnit" hint of fraction or percent says which.'
+  percentScaleUnclear: 'No scale given: is 0.5 half, or half a percent? A "sourceUnit" option of fraction or percent says which.'
   # Tooltip on a date and time written without a time zone, and on the mark on its column's heading.
-  # "sourceZone" is the hint's name and stays as is.
-  zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" hint names the zone it was written in.'
+  # "sourceZone" is the option's name and stays as is.
+  zoneUnclear: 'No time zone stated: shown as written. A "sourceZone" option names the zone it was written in.'
   # Tooltip on a duration written as two numbers with a colon (2:15), and on the mark on its column's
   # heading: it could be hours and minutes or minutes and seconds.
   clockUnclear: 'Hours and minutes, or minutes and seconds? Shown as written.'
   # Tooltip on a number under a key that names a bitrate, and on the mark on its column's heading:
-  # the data doesn't say its unit. "sourceUnit" is the hint's name; bps, kbps and Mbps its values.
-  bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" hint of bps, kbps or Mbps says which.'
-  # Tooltip on a number a date hint can't read as a moment, and on the mark on its column's heading.
-  # "sourceUnit" is the hint's name; micros and nanos are key endings, all stay as is.
-  dateUnitUnclear: 'Can''t read this as a date: as seconds or milliseconds since 1970 it lands outside 1973–2096. A "sourceUnit" hint, or a key ending in micros or nanos, sets the unit.'
+  # the data doesn't say its unit. "sourceUnit" is the option's name; bps, kbps and Mbps its values.
+  bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" option of bps, kbps or Mbps says which.'
+  # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
+  # "sourceUnit" is the option's name; micros and nanos are key endings, all stay as is.
+  dateUnitUnclear: 'Can''t read this as a date: as seconds or milliseconds since 1970 it lands outside 1973–2096. A "sourceUnit" option, or a key ending in micros or nanos, sets the unit.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
@@ -2157,7 +2160,7 @@ value:
       other {+{n} chars}}
   # Marker at the end of a truncated list. {n} is how many items are not shown.
   moreItems: '… {n} more'
-  # An opened object whose every field the hints hide. {n} is how many, formatted.
+  # An opened object whose every field the aui file hides. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Its only field is hidden.} other {All {n} of its fields are hidden.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Nested {depth}+ levels deep · show'
@@ -2171,7 +2174,7 @@ value:
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · open on a map'
-  # Tooltip on a value a "linkTemplate" hint made a link. {host} is the site, e.g.
+  # Tooltip on a value a "linkTemplate" option made a link. {host} is the site, e.g.
   # store.steampowered.com.
   openLink: '{host} · open in your browser'
   # Tooltip on a value that links to a file in the opened folder. {file} is its path, e.g. docs/setup.md.

@@ -1,4 +1,4 @@
-// Defines the JSON Schema of aui files, which the Hints tab and VS Code validate and complete against.
+// Defines the JSON Schema of aui files, which the web app's editor and VS Code validate and complete against.
 import type { ClockReading } from './durations';
 import { isPlainObject } from './guards';
 import {
@@ -113,7 +113,7 @@ const OPTION_PROPERTIES = {
 	select: {
 		type: 'string',
 		description:
-			'On "$" only: a JSONPath query (RFC 9535), and only what it finds shows, e.g. "$.data.products" or "$..orders[?@.total > 100]". One match shows as that value, still at its place in the document: other hints name it by its paths in the document ("$.data.products[].price"). Several show as a list of them, a document of its own, which other hints name from "$" ("$[*].price"); field names apply either way. Nothing found, or a query that isn\'t JSONPath, says so in place of the document. Exports carry the whole document and select again when opened; the command line\'s --select (or this hint, there) carries only the selection.'
+			'On "$" only: a JSONPath query (RFC 9535), and only what it finds shows, e.g. "$.data.products" or "$..orders[?@.total > 100]". One match shows as that value, still at its place in the document: other options name it by its paths in the document ("$.data.products[].price"). Several show as a list of them, a document of its own, which other options name from "$" ("$[*].price"); field names apply either way. Nothing found, or a query that isn\'t JSONPath, says so in place of the document. Exports carry the whole document and select again when opened; the command line\'s --select (or this option, there) carries only the selection.'
 	},
 	title: {
 		type: 'string',
@@ -161,7 +161,7 @@ const OPTION_PROPERTIES = {
 				['number', 'Grouped digits'],
 				[
 					'money',
-					'With the `"currency"` hint, else the item\'s currency field, else a code the key ends in (`priceUsd`)'
+					'With the `"currency"` option, else the item\'s currency field, else a code the key ends in (`priceUsd`)'
 				],
 				['percent', '`0.15` and `15` both show as 15%'],
 				['bytes', 'A number of bytes as KB, MB…'],
@@ -293,7 +293,7 @@ const OPTION_PROPERTIES = {
 				['chips', 'A list of simple values as chips'],
 				[
 					'tiles',
-					'A list of objects as tiles in a grid, as a file manager shows icons: each named by its `"title"` field, with a picture it holds or the icon its `"icons"` hint gives'
+					'A list of objects as tiles in a grid, as a file manager shows icons: each named by its `"title"` field, with a picture it holds or the icon its `"icons"` option gives'
 				],
 				[
 					'json',
@@ -489,7 +489,7 @@ const OPTION_PROPERTIES = {
 	badge: {
 		type: 'string',
 		description:
-			'On a list with "view": "tiles": the field whose value, where an item has one, marks its tile with a small icon (that field\'s "icons" hint) and a name on hover (its "values" hint), e.g. "state" with { "gone": "alert" }.'
+			'On a list with "view": "tiles": the field whose value, where an item has one, marks its tile with a small icon (that field\'s "icons" option) and a name on hover (its "values" option), e.g. "state" with { "gone": "alert" }.'
 	},
 	icons: {
 		type: 'object',

@@ -23,6 +23,7 @@
 	import type { DocSource } from './render/doc-source';
 	import ValueViewer from './ValueViewer.svelte';
 	import SaveViewBar from './render/SaveViewBar.svelte';
+	import { FOLDER_AUI, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 
 	/**
@@ -180,6 +181,7 @@
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}
 	<SaveViewBar
+		file={doc.name ? sidecarNames(doc.name).aui : FOLDER_AUI}
 		onsave={() => doc.saveView?.(viewEdits)}
 		onalways={() => doc.saveView?.(viewEdits, true)}
 		ondiscard={() => run++}

@@ -33,7 +33,7 @@ const { FOLDER_AUI } = await load<
 	typeof import('../packages/core/src/input/sidecar.ts')
 >('./packages/core/src/input/sidecar.ts');
 
-const example = process.argv[2] ?? 'orders-with-hints-and-css';
+const example = process.argv[2] ?? 'orders-with-options-and-css';
 const examples = join(import.meta.dirname, '..', 'packages/examples/src');
 const dir = mkdtempSync(join(tmpdir(), 'au-export-files-'));
 

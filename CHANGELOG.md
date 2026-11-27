@@ -13,7 +13,9 @@
 - A pattern of file names, such as `*.mp3` in an extension's manifest, reads as text, not as a sound or picture to open.
 - One aui file beside the data holds its options and labels: `orders.aui.json`.
 - A folder's `aui.json` applies to every data file below it. "Data and settings, zipped" keeps each in its folder.
-- In the web app, labels are written in the Hints tab; the Labels tab is gone.
+- In the web app, the aui file's tab is named after it, `orders.aui.json`, and labels are written there; the Labels tab is gone.
+- "Save to hints" is now "Save view".
+- In a comparison, a `compare` rule in one compared file's own aui file is an error that says where it belongs.
 - On the command line, `--hints` is now `--options`, and `diff` reads the aui files beside the data.
 
 ## [0.1.0] - 2026-11-26

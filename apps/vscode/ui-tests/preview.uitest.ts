@@ -424,12 +424,12 @@ describe('the preview of a data file', () => {
 		}));
 
 	test("a file's options and CSS apply to its preview, and an edit to them shows on save", () =>
-		vs.run('hints-and-css', async ({ page, step, replaceText }) => {
-			await step('open orders-with-hints-and-css.json and its preview');
-			await openWithPreview(page, 'orders-with-hints-and-css.json');
+		vs.run('options-and-css', async ({ page, step, replaceText }) => {
+			await step('open orders-with-options-and-css.json and its preview');
+			await openWithPreview(page, 'orders-with-options-and-css.json');
 			const view = preview(page);
 
-			await step("the hints' columns and labels, upper-cased by the CSS");
+			await step("the aui file's columns and labels, upper-cased by the CSS");
 			assert.deepEqual(await headings(view), [
 				'ORDER',
 				'CUSTOMER',
@@ -439,9 +439,9 @@ describe('the preview of a data file', () => {
 				'PLACED'
 			]);
 
-			await step('edit the hints: rename Qty to Pieces, save');
+			await step('edit the aui file: rename Qty to Pieces, save');
 			await page.locator('.editor-group-container').first().click();
-			await openFile(page, 'orders-with-hints-and-css.aui.json');
+			await openFile(page, 'orders-with-options-and-css.aui.json');
 			await replaceText(
 				JSON.stringify({
 					$: { columns: ['orderNumber', 'customer', 'items'] },
@@ -450,7 +450,7 @@ describe('the preview of a data file', () => {
 			);
 			await page.keyboard.press('Control+S');
 
-			await step('the preview, still on the data, takes the new hints');
+			await step('the preview, still on the data, takes the new options');
 			await view.locator('thead th', { hasText: 'PIECES' }).waitFor();
 			assert.deepEqual(await headings(view), [
 				'ORDER NUMBER',

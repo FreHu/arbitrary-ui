@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * Shows the Hints tab: the options editor and, when asked for, the reference for the option under the
+	 * Shows the aui file's tab: the options editor and, when asked for, the reference for the option under the
 	 * cursor, beside the options where the pane is wide and under them where it isn't.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';

@@ -383,7 +383,7 @@ export async function writeFile(
 
 /**
  * Writes beside a data file, creating the file on first write. Empty text writes nothing when
- * the file doesn't exist yet: clearing the Hints tab of a file that never had any leaves no
+ * the file doesn't exist yet: clearing the aui file's tab of a file that never had any leaves no
  * empty file behind.
  */
 export async function writeSidecar(

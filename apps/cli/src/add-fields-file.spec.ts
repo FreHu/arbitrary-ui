@@ -56,7 +56,7 @@ describe('addFieldsFile', () => {
 		const { warnings } = await addFieldsFile(path, o());
 		expect(warnings).toEqual([
 			"orders.yaml: its comments aren't in the copy, nor its anchors and quoting.",
-			'No hint adds a column to a table: the copy holds the data as it is.'
+			'No option adds a column to a table: the copy holds the data as it is.'
 		]);
 	});
 

@@ -14,7 +14,7 @@ common:
   empty: '(prázdne)'
   # Settings that tell the app how to show the data: the editor tab's label, and the file type
   # in the browser's open-file dialog.
-  aui: 'Pokyny'
+  aui: 'Možnosti zobrazenia dát'
   # Option for table headings: the property names exactly as in the data, e.g. order_date,
   # rather than readable labels.
   propertyNames: 'Názvy vlastností'
@@ -82,10 +82,10 @@ app:
   restoringSkipTitle: 'Ukázať stránku hneď; čo sa ešte prechádza, sa pridá, keď bude hotové.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím skopírujete; karta Pokyny to použije na pomenovanie tejto hodnoty.'
+  cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím skopírujete; v aui súbore tak pomenujete túto hodnotu.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Kde v dokumente je kurzor: {path}. Kliknutím skopírujete; karta Pokyny to použije na pomenovanie tejto časti.'
+  cursorSectionTitle: 'Kde v dokumente je kurzor: {path}. Kliknutím skopírujete; v aui súbore tak pomenujete túto časť.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Vstavané'
@@ -111,19 +111,19 @@ app:
   dateStyleTitle: 'Stĺpce s vlastným štýlom dátumu si ho ponechajú.'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavrieť'
-  viewNotInOptions: 'Čo ste v tabuľkách zmenili, zatiaľ nie je v pokynoch.'
-  saveView: 'Uložiť do pokynov'
-  saveViewTitle: 'Zapíše ich do pokynov, takže sa súbor takto otvorí aj po obnovení stránky a v exportoch.'
-  saveViewInvalid: 'Pokyny nie sú platný JSON; najprv ich opravte.'
+  viewNotInOptions: 'Čo ste v tabuľkách zmenili, zatiaľ nie je uložené.'
+  saveView: 'Uložiť zobrazenie'
+  saveViewTitle: 'Zapíše ich do súboru {file}, takže sa dáta takto otvoria znova, tu aj v exportoch.'
+  saveViewInvalid: '{file} nie je platný JSON; najprv ho opravte.'
   discardView: 'Zahodiť'
-  discardViewTitle: 'Späť k zobrazeniu podľa pokynov'
+  discardViewTitle: 'Späť k zobrazeniu, ktoré popisuje {file}'
   saveViewAlways: 'Ukladať vždy'
-  saveViewAlwaysTitle: 'Odteraz sa zmeny v tabuľkách zapisujú do pokynov hneď, pri všetkých súboroch; vypnúť sa to dá v nastaveniach.'
-  saveViewSetting: 'Automaticky ukladať zmeny rozloženia do pokynov'
-  saveViewSettingTitle: 'Čo v tabuľke zmeníte, sa hneď zapíše do pokynov jej súboru; vypnuté to čaká na „Uložiť do pokynov“.'
+  saveViewAlwaysTitle: 'Odteraz sa zmeny v tabuľkách ukladajú hneď, pri všetkých súboroch; vypnúť sa to dá v nastaveniach.'
+  saveViewSetting: 'Ukladať zmeny rozloženia hneď'
+  saveViewSettingTitle: 'Čo v tabuľke zmeníte, sa hneď zapíše do jej aui súboru; vypnuté to čaká na „Uložiť zobrazenie“.'
   exampleChanged: 'Tento príklad je upravený'
   resetExample: 'Vrátiť pôvodný'
-  resetExampleTitle: 'Vráti príkladu jeho vlastné pokyny; vaše úpravy zmiznú.'
+  resetExampleTitle: 'Vráti príklad do pôvodného stavu.'
   # Screen-reader name of the toolbar button that opens the display settings menu.
   displaySettings: 'Nastavenia zobrazenia'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
@@ -204,7 +204,7 @@ app:
   formatTitle: 'Upraviť odsadenie a medzery v texte aktuálnej karty'
   optionReference: 'Príručka'
   optionReferenceTitle: 'Čo robí voľba pod kurzorom a každá jej hodnota; inde všetky voľby'
-  optionReferencePane: 'Príručka k pokynom'
+  optionReferencePane: 'Príručka k možnostiam'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'Stránka naposledy zamrzla ({time} UTC, už sa nespamätala). Posledná akcia: {action}.'
@@ -222,7 +222,7 @@ app:
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Hlavičky ako čitateľné popisky alebo názvy vlastností ako v dátach'
   # Error line under the editor. {error} is a validation message, in English.
-  auiError: 'Pokyny: {error}'
+  auiTabTitle: 'Možnosti zobrazenia dát: názvy, formáty, stĺpce, grafy. Uložené v tomto súbore vedľa dát.'
   # Button in the file-conflict banner: keep the user's unsaved edits.
   keepMine: 'Ponechať moju'
   # Tooltip on the Keep mine button.
@@ -298,8 +298,8 @@ app:
   saveBeside: 'Uložiť vedľa súboru…'
   # Tooltip on the Save beside the file button. {kind} chooses the word for what is saved: hints
   # (aui), styles (CSS) or the schema.
-  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, aui {pokyny} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa {kind, select, schema {ukladá} other {ukladajú}} priebežne pri písaní.'
-  saveInFolderTitle: 'Prehliadač požiada o povolenie meniť súbory v tomto priečinku. Potom sa {kind, select, aui {pokyny ukladajú} css {štýly ukladajú} schema {schéma ukladá} other {štýly ukladajú}} vedľa súboru priebežne pri písaní.'
+  saveBesideTitle: 'Prehliadač sa opýta, kam {kind, select, aui {možnosti} css {štýly} schema {schému} other {štýly}} uložiť, a ponúkne miesto vedľa súboru. Potom sa {kind, select, schema {ukladá} other {ukladajú}} priebežne pri písaní.'
+  saveInFolderTitle: 'Prehliadač požiada o povolenie meniť súbory v tomto priečinku. Potom sa {kind, select, aui {možnosti ukladajú} css {štýly ukladajú} schema {schéma ukladá} other {štýly ukladajú}} vedľa súboru priebežne pri písaní.'
   # Button label above the editor, disabled: there is nothing to save. An adjective, not an action.
   saved: 'Uložené'
   # Tooltip on the disabled Saved button.
@@ -500,7 +500,7 @@ compare:
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Nevšímať si…'
   # Tooltip on the 'Ignore…' button.
-  ignoreTitle: 'Rozdiely, ktoré sa nerátajú, napríklad veľkosť písmen alebo poradie v zoznamoch; Uložiť do pokynov ich pri týchto súboroch ponechá.'
+  ignoreTitle: 'Rozdiely, ktoré sa nerátajú, napríklad veľkosť písmen alebo poradie v zoznamoch; Uložiť zobrazenie ich pri týchto súboroch ponechá.'
   # Accessible name of the 'Ignore…' menu.
   ignoreMenu: 'Rozdiely, ktorých si nevšímať'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
@@ -920,11 +920,12 @@ aui:
   # Hints error. {pattern} is a field name or path, e.g. orders.total; the hint for it must be a
   # JSON object.
   errorEntryNotObject: '"{pattern}": očakáva sa objekt.'
+  errorCompareInPart: '"{pattern}".compare: pri porovnaní súborov to patrí do aui súboru otvoreného spolu s nimi alebo do aui.json priečinka, nie do vlastného súboru jedného z nich.'
   # Hints error, in a folder's aui.json, which applies to every file in the folder: its keys are field
   # names. {pattern} is a path. aui.json is a file name; keep it.
   errorFolderFieldName: '"{pattern}": aui.json priečinka má kľúče podľa názvu poľa, nie podľa cesty.'
   # Hints error: the whole hints text must be a JSON object whose keys are field names or paths.
-  errorNotObject: 'Pokyny musia byť objekt s kľúčmi podľa názvu alebo cesty poľa.'
+  errorNotObject: 'Aui súbor musí byť objekt s kľúčmi podľa názvu alebo cesty poľa.'
   # Hints error, for an option that applies to the whole document set on a field. {pattern} is the
   # field name or path it was set on, e.g. orders; {option} the option name, e.g. heading. "$" is how
   # hints name the document root: keep it. Option names stay untranslated.
@@ -934,7 +935,7 @@ aui:
   errorSelect: '"$".select: nie je dotaz JSONPath: {message} (znak {at}).'
   # Hints error. {pattern} is a field name or path, e.g. orders.total; {option} is the option name the
   # user typed. Option names stay untranslated.
-  errorUnknownOption: '"{pattern}": neznámy pokyn "{option}".'
+  errorUnknownOption: '"{pattern}": neznáma možnosť "{option}".'
   # Hints error. {pattern} is a field name or path, {option} an option name such as currency, {value}
   # the rejected JSON value, e.g. 42 or "abc". Option names stay untranslated.
   errorUnsupportedValue: '"{pattern}".{option}: nepodporovaná hodnota {value}.'
@@ -972,7 +973,7 @@ menu:
   convert: 'Previesť'
   # Disabled, ticked item in a money column's menu: the conversion is set by the data's hints
   # (settings beside the file), not chosen here.
-  convertedByOptions: 'Prevedené podľa pokynov'
+  convertedByOptions: 'Nastavené v aui súbore'
   # Section heading in a money column's menu. {currency} is a currency code, e.g. Convert to EUR.
   convertTo: 'Previesť na {currency}'
   # Item in the Copy submenu: copies the column's values as one line separated by commas.
@@ -1108,9 +1109,9 @@ select:
   running: 'Vyberám „{query}“…'
   # Shown in place of the document. {message} is the parser's, in English; {at} the character it
   # stopped at, counted from 1.
-  invalid: 'Pokyn select „{query}“ nie je dotaz JSONPath: {message} (znak {at}). Opravte ho v pokynoch, pod "$".'
+  invalid: 'Možnosť select „{query}“ nie je dotaz JSONPath: {message} (znak {at}). Opravte ju v aui súbore, pod "$".'
   # Shown in place of the document when the query finds nothing.
-  none: 'Pokynu select „{query}“ nič v dokumente nezodpovedá. Zmeňte ho v pokynoch, pod "$", alebo ho zmažte a uvidíte celý dokument.'
+  none: 'Možnosti select „{query}“ nič v dokumente nezodpovedá. Zmeňte ju v aui súbore, pod "$", alebo ju zmažte a uvidíte celý dokument.'
 
 schemaUnchecked:
   reason: 'Neoverené podľa schémy: {message}. Hodnoty, ktoré ju porušujú, nie sú označené.'
@@ -1852,12 +1853,12 @@ value:
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'Jednotka chýba: sekundy, milisekundy, minúty? Pokyn „sourceUnit“ ju ukáže ako trvanie.'
-  percentScaleUnclear: 'Mierka chýba: je 0,5 polovica, alebo pol percenta? Pokyn „sourceUnit“ s hodnotou fraction alebo percent to určí.'
-  zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Pokyn „sourceZone“ určí pásmo, v ktorom bol čas zapísaný.'
+  durationUnitUnclear: 'Jednotka chýba: sekundy, milisekundy, minúty? Možnosť „sourceUnit“ ju ukáže ako trvanie.'
+  percentScaleUnclear: 'Mierka chýba: je 0,5 polovica, alebo pol percenta? Možnosť „sourceUnit“ s hodnotou fraction alebo percent to určí.'
+  zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Možnosť „sourceZone“ určí pásmo, v ktorom bol čas zapísaný.'
   clockUnclear: 'Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané.'
-  bitrateUnitUnclear: 'Jednotka chýba: bity, alebo kilobity za sekundu? Pokyn „sourceUnit“ s hodnotou bps, kbps alebo Mbps to určí.'
-  dateUnitUnclear: 'Okamih, ktorý pokyn pre dátum neprečíta: sekundy alebo milisekundy od roku 1970 (1973 až 2096). Jednotku určí pokyn „sourceUnit“ alebo kľúč končiaci na micros či nanos.'
+  bitrateUnitUnclear: 'Jednotka chýba: bity, alebo kilobity za sekundu? Možnosť „sourceUnit“ s hodnotou bps, kbps alebo Mbps to určí.'
+  dateUnitUnclear: 'Okamih, ktorý možnosť pre dátum neprečíta: sekundy alebo milisekundy od roku 1970 (1973 až 2096). Jednotku určí možnosť „sourceUnit“ alebo kľúč končiaci na micros či nanos.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdny zoznam'
   # Tooltip on the marker for an object with no fields.
@@ -2018,7 +2019,7 @@ value:
   # Link text for a coordinate. {lat} and {lng} are numbers, e.g. 50.08, 14.43; clicking opens a
   # map.
   openOnMap: '{lat}, {lng} · otvoriť na mape'
-  # Popis hodnoty, ktorú čitateľ urobil odkazom v pokynoch. {host} je web, napr.
+  # Popis hodnoty, ktorú čitateľ urobil odkazom v aui súbore. {host} je web, napr.
   # store.steampowered.com.
   openLink: '{host} · otvoriť v prehliadači'
   openFile: 'Otvoriť {file}'

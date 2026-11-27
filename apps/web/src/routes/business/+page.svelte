@@ -19,7 +19,7 @@
 		},
 		{
 			title: 'No dashboards to build',
-			text: 'Nobody writes a page to show a file, and nobody maintains it when the file changes. The view comes from the data, and a small hints file beside it when the defaults aren’t enough.'
+			text: 'Nobody writes a page to show a file, and nobody maintains it when the file changes. The view comes from the data, and a small aui file beside it when the defaults aren’t enough.'
 		},
 		{
 			title: 'Made for the security review',

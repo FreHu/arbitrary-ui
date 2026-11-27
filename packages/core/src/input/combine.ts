@@ -33,7 +33,7 @@ export interface InputFile {
 export interface Combined {
 	/** Holds the data editor's text. */
 	text: string;
-	/** Holds the aui text to apply, or undefined to leave the Hints tab alone. */
+	/** Holds the aui text to apply, or undefined to leave the aui file's tab alone. */
 	auiText?: string;
 	/**
 	 * Holds what the own aui files of the files compared say, each under its file's key: a path moves
@@ -176,7 +176,8 @@ function withViewOf(text: string, generated: string | undefined): string {
 
 /**
  * Builds what the own aui files of the files compared say of the document: each file's options for its
- * part, a path moved under the file's key, a field name become the paths it has in that file.
+ * part, a path moved under the file's key, a field name become the paths it has in that file. A
+ * `compare` there is left out with an error: the comparison's own aui file and the folders' set it.
  */
 export function partsAui(
 	files: InputFile[],
@@ -203,9 +204,17 @@ export function partsAui(
 			return value;
 		};
 		const part: AuiFile = {};
-		for (const [pattern, options] of Object.entries(read.file))
+		for (const [pattern, options] of Object.entries(read.file)) {
+			// Two files could each set different rules for one key: rules go where the comparison reads them.
+			const { compare, ...rest } = options;
+			if (compare !== undefined)
+				problems.push({
+					name: own.name,
+					error: t('aui.errorCompareInPart', { pattern })
+				});
 			for (const p of rootPattern(pattern, [key], valueOf))
-				setOwn(part, p, options);
+				setOwn(part, p, rest);
+		}
 		rooted.push(part);
 	}
 	return {
