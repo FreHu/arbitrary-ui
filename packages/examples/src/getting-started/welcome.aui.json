@@ -1,11 +1,11 @@
 {
-	"$.blocks.jobs-hinted[].duration": {
+	"$.blocks.jobs-with-units[].duration": {
 		"sourceUnit": "s"
 	},
-	"$.blocks.jobs-hinted[].startedAt": {
+	"$.blocks.jobs-with-units[].startedAt": {
 		"sourceZone": "Europe/Prague"
 	},
-	"$.blocks.jobs-hinted[].cpuPercent": {
+	"$.blocks.jobs-with-units[].cpuPercent": {
 		"sourceUnit": "fraction"
 	},
 	"$.blocks.products[].revenue": {

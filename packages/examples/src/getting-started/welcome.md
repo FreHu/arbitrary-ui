@@ -19,7 +19,7 @@ There is no server. Files you open are read and saved by your browser, on your o
 - **Paste or type data** in the Data tab. The page follows as you type.
 - **Open files** from the sidebar. Any browser shows them; in Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file.
 - **Pick several files together**, or drop them on the page. They are compared side by side, differences marked.
-- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save to hints** keeps the layout in a file beside the data, `name.aui.json`, so it opens that way next time; one setting saves every change as you make it. The Hints tab shows that file, to read or write by hand.
+- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save view** keeps the layout in the aui file beside the data, `name.aui.json`, so it opens that way next time; one setting saves every change as you make it. The editor tab named after that file shows it, to read or write by hand.
 - **Install it**: the install button in the address bar of Chrome or Edge, Add to Home Screen on Android, Share › Add to Home Screen on an iPhone. It gets its own window or icon, and works offline.
 
 ## Values read by their names
@@ -78,9 +78,9 @@ Names only go so far. These are a night's jobs as a scheduler logs them. `durati
 ]
 ```
 
-Say it once and it stays said. The same jobs again, with three hints for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.
+Say it once and it stays said. The same jobs again, with three options for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.
 
-```json #jobs-hinted
+```json #jobs-with-units
 [
 	{
 		"job": "backup",
@@ -109,7 +109,7 @@ Say it once and it stays said. The same jobs again, with three hints for what th
 ]
 ```
 
-Hints like these, for what the data can't say, are the ones written by hand; the Hints tab shows this page's.
+Options like these, for what the data can't say, are the ones written by hand; the editor tab named after this page's aui file shows them.
 
 ## Tables
 

@@ -1,6 +1,6 @@
 # Charts
 
-There is no chart editor here. A chart is a table grouped by one of its columns: pick what to group by, what to add up, how to draw it. All of it from the table's own menus and the toolbar over it, and **Save to hints** keeps it.
+There is no chart editor here. A chart is a table grouped by one of its columns: pick what to group by, what to add up, how to draw it. All of it from the table's own menus and the toolbar over it, and **Save view** keeps it.
 
 ## A total per group
 

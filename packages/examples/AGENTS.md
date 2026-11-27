@@ -41,7 +41,7 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
   - `scripts/repo/huge-example.spec.ts` holds it ignored + uncommitted.
   - `scripts/lib/huge-table.ts` reads it for checks + benchmarks.
 - after its own examples, script runs each package's `scripts/generate-examples.ts` (`packages/music/scripts/`) - plugin's examples live in its package.
-- core's schema inference + hint formatting load through Vite's `runnerImport` (`scripts/examples/core.ts`) - they use Svelte runes.
+- core's schema inference + option formatting load through Vite's `runnerImport` (`scripts/examples/core.ts`) - they use Svelte runes.
 - `.prettierignore` skips `messy-data/` + `markdown/` -> messy data stays messy, each markdown syntax stays as its tools write it.
 
 ## Rules here

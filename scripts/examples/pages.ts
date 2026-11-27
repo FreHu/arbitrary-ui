@@ -80,7 +80,7 @@ There is no server. Files you open are read and saved by your browser, on your o
 - **Paste or type data** in the Data tab. The page follows as you type.
 - **Open files** from the sidebar. Any browser shows them; in Chrome or Edge on a computer they stay listed between visits, a whole folder opens too, and Ctrl+S saves your edits back to the file.
 - **Pick several files together**, or drop them on the page. They are compared side by side, differences marked.
-- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save to hints** keeps the layout in a file beside the data, \`name.aui.json\`, so it opens that way next time; one setting saves every change as you make it. The Hints tab shows that file, to read or write by hand.
+- **Arrange it** with clicks: sort, hide or move columns, group, draw a chart. **Save view** keeps the layout in the aui file beside the data, \`name.aui.json\`, so it opens that way next time; one setting saves every change as you make it. The editor tab named after that file shows it, to read or write by hand.
 - **Install it**: the install button in the address bar of Chrome or Edge, Add to Home Screen on Android, Share › Add to Home Screen on an iPhone. It gets its own window or icon, and works offline.
 
 ## Values read by their names
@@ -109,17 +109,17 @@ The block below is one order as an online shop might store it, every value a pla
 
 Names only go so far. These are a night's jobs as a scheduler logs them. \`duration\` is 5400, but 5400 what: seconds, milliseconds? \`startedAt\` names no time zone. \`cpuPercent\` at 0.42 could be 42% or under half a percent. The page doesn't guess: it shows each as written and puts a question mark beside its column's name. Hover it for what is missing.`,
 		json(jobs, 'jobs'),
-		`Say it once and it stays said. The same jobs again, with three hints for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.`,
+		`Say it once and it stays said. The same jobs again, with three options for what the data leaves out: the durations are seconds, the times were written in Prague, the percentages are fractions of one.`,
 		{
 			...json(jobs),
-			name: 'jobs-hinted',
+			name: 'jobs-with-units',
 			columns: {
 				duration: { sourceUnit: 's' },
 				startedAt: { sourceZone: 'Europe/Prague' },
 				cpuPercent: { sourceUnit: 'fraction' }
 			}
 		},
-		`Hints like these, for what the data can't say, are the ones written by hand; the Hints tab shows this page's.
+		`Options like these, for what the data can't say, are the ones written by hand; the editor tab named after this page's aui file shows them.
 
 ## Tables
 
@@ -210,7 +210,7 @@ export function chartsTutorial(): Example {
 	const page = markdownPage([
 		`# Charts
 
-There is no chart editor here. A chart is a table grouped by one of its columns: pick what to group by, what to add up, how to draw it. All of it from the table's own menus and the toolbar over it, and **Save to hints** keeps it.
+There is no chart editor here. A chart is a table grouped by one of its columns: pick what to group by, what to add up, how to draw it. All of it from the table's own menus and the toolbar over it, and **Save view** keeps it.
 
 ## A total per group
 
@@ -482,12 +482,12 @@ Click a customer or a list of lines to open it in place. What you'd look for fir
 		json(nested, 'as-it-comes'),
 		`## Arranged
 
-The same orders, arranged with a few clicks, each saved to the hints beside this file:
+The same orders, arranged with a few clicks, each saved to the aui file beside this file:
 
 - **The order number is pinned**: right-click its heading, **Pin left**. It stays at the edge while the table scrolls sideways.
 - **The customer's name and e-mail are columns**: right-click the Customer heading and pick them under **Pull up**. They sit beside the customer, marked as pulled up; the customer still opens whole.
 - **The order's subtotal is a column**, Line Items · Σ Total: under the Line Items heading's **Pull up**, the lines' totals summed, marked as calculated. Nothing in the file holds that number.
-- **The e-mail is masked**: the one step that is a hint written by hand, \`"mask": "ends"\` on \`customer.email\`. It shows only its end, and so does everything made from this page: search, copies, exports.`,
+- **The e-mail is masked**: the one step that is an option written by hand, \`"mask": "ends"\` on \`customer.email\`. It shows only its end, and so does everything made from this page: search, copies, exports.`,
 		{
 			...json(nested),
 			name: 'arranged',
@@ -506,7 +506,7 @@ The same orders, arranged with a few clicks, each saved to the hints beside this
 - **A page** (\`.html\`): this table as it is here, pinned, pulled up and masked, still sorting and filtering, for someone without the app. It opens offline; the e-mail is masked inside it too, not just hidden.
 - **A PDF**: the rows and totals shown, for paper or a message.
 - **The data with the added columns**: a copy of the file where the pulled-up name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. \`arbitrary-ui add-fields\` writes the same from a terminal.
-- **Data and settings, zipped**: the data with its hints, for someone who will open it here and keep arranging.`
+- **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.`
 	]);
 	return {
 		file: 'getting-started/shaping-a-table',
@@ -540,7 +540,7 @@ A report API may send each row as an array, the first one naming the columns. Th
 		json(ROWS_WITH_HEADER, 'arrays'),
 		`## GraphQL
 
-A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **One part of a response** example shows only the products, picked out with a \`select\` hint.`,
+A GraphQL response wraps every list in a connection, \`edges\` of \`node\`s, and names each object's type in \`__typename\`. The page unwraps the connections into plain lists and reads \`MoneyV2\` prices as money. The **One part of a response** example shows only the products, picked out with a \`select\` option.`,
 		json(graphqlShop(), 'graphql'),
 		`## Objects that refer to each other
 
@@ -656,7 +656,7 @@ export function moreChartsTutorial(): Example {
 	const page = markdownPage([
 		`# More charts
 
-The **Charts** page shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the other drawings, each a block with the hints that draw it. Every one of them is also a click away in the toolbar over a grouped table.
+The **Charts** page shows how a chart comes from a table: group it, pick what to add up, pick how to draw it. These are the other drawings, each a block with the options that draw it. Every one of them is also a click away in the toolbar over a grouped table.
 
 ## Stacked bars
 

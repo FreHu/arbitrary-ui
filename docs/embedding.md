@@ -28,15 +28,15 @@ The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:elem
 
 Set properties from script. The data never goes in an attribute, because 20 MB of markup is wrong.
 
-| Property    | What it takes                                                                                                                                                                                                    |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                                                                                                   |
-| `value`     | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                   |
-| `name`      | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                 |
-| `options`   | Options as an aui file holds them, as an object or its JSON text ([customizing.md](customizing.md#hints)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console |
-| `css`       | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                                                                                                |
-| `brand`     | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                    |
-| `localFile` | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                 |
+| Property    | What it takes                                                                                                                                                                                                           |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                                                                                                          |
+| `value`     | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                          |
+| `name`      | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                        |
+| `options`   | Options as an aui file holds them, as an object or its JSON text ([customizing.md](customizing.md#the-aui-file)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console |
+| `css`       | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                                                                                                       |
+| `brand`     | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                           |
+| `localFile` | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                        |
 
 `localFile` is for data and markdown that name sounds and images beside them.
 
@@ -61,7 +61,7 @@ Attributes hold small settings in the markup. Changing one updates the view.
 
 An Alt+click on a value fires `show-in-source`, which bubbles out of the tag. Its `detail` holds:
 
-- `range`: where the value sits in `text`, as `{ start, end }`. It is unset for a value the text doesn't have, such as a column the hints add.
+- `range`: where the value sits in `text`, as `{ start, end }`. It is unset for a value the text doesn't have, such as a column the options add.
 - `path`: the value's keys and indexes, such as `[1, "sku"]`.
 
 ### Styles
@@ -106,7 +106,7 @@ Given an element inside a shadow root, the viewer sets the color scheme on that 
 
 A small line under the document names what shows it. By default it says **Arbitrary UI** and links to the web app. A licensee can put its own name and link there, or no line at all.
 
-It is a setting of the host, the page or app that shows the view. It is never a hint, because hints live beside the data, where anyone who has the data file can change them.
+It is a setting of the host, the page or app that shows the view. It is never an option in the aui file, because the aui file lives beside the data, where anyone who has the data file can change them.
 
 | Host                                | Shows the line | How to set it                                                                                     |
 | ----------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |

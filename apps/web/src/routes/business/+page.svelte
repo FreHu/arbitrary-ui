@@ -75,7 +75,7 @@
 			lead: 'Each reader in their own language.',
 			points: [
 				'The interface already ships in English, Czech, Slovak and Ukrainian, and can be extended easily.',
-				'A localized UI is the easy thing. But you can localize the data too. A labels file beside the data can translate its fields in any language, so a German reader sees German column names.',
+				'A localized UI is the easy thing. But you can localize the data too. The aui file beside the data can name its fields in any language, so a German reader sees German column names.',
 				'Numbers and dates are formatted the way the reader’s country writes them.',
 				'Exports keep their language.'
 			]

@@ -30,22 +30,22 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 
 ## What a plugin can add
 
-- **Kinds of value.** A plugin recognizes a value and shows it with a component of its own. For example, a link to an MP3 becomes a player, a MIDI note number a note name, and lyrics with timestamps scroll. A `format` hint can ask for the kind by name.
-- **Ways to draw a structure.** Examples: a list of notes drawn as a piano roll above the data, a list of waveform levels drawn as a waveform instead of numbers, or a list of songs played as a playlist when a `view` hint asks for one. The hints editor offers the plugin's view names.
+- **Kinds of value.** A plugin recognizes a value and shows it with a component of its own. For example, a link to an MP3 becomes a player, a MIDI note number a note name, and lyrics with timestamps scroll. A `format` option can ask for the kind by name.
+- **Ways to draw a structure.** Examples: a list of notes drawn as a piano roll above the data, a list of waveform levels drawn as a waveform instead of numbers, or a list of songs played as a playlist when a `view` option asks for one. The aui file's editor offers the plugin's view names.
 - **Layout of an object's fields.** A field can take its row whole, such as a page-wide player. Or it can move into a column beside the others, such as the lyrics next to the song.
 - **Kinds of file.** See [below](#kinds-of-file).
 - **Something in the status bar.** This is a component the web app shows under every document for as long as the page is open. Music's player uses it to play a playlist on while you open other files. Other hosts have no status bar, so a plugin must work without it. There, the songs stop with their page.
 - **Words.** A plugin's own translations, in each language it has, joined to the app's.
 - **Styles.** A stylesheet for its global rules. Its components' own rules are in their `<style>`.
 - **Examples.** Its own, listed in the example library with the app's while it is installed.
-- **Its README.** It says what the plugin adds for a reader, its hints and its CSS hooks. The app's README lists the built-in plugins and links to theirs.
+- **Its README.** It says what the plugin adds for a reader, its options and its CSS hooks. The app's README lists the built-in plugins and links to theirs.
 
 ### Kinds of file
 
 - A plugin adds extensions that the file picker offers.
 - A text file can open as its own text, such as lyrics.
 - A binary file can open as a short summary read from its bytes, such as a song with its tags. It is never saved back.
-- What it reads can come with hints of its own, such as a workbook's number formats. Your hints and a schema's win over them.
+- What it reads can come with options of its own, such as a workbook's number formats. Your aui file and a schema win over them.
 - A file of the same name can join it, such as `song.lrc` beside `song.mp3`.
 - A folder holding several such files can offer to open them as one, such as playing the folder as a playlist.
 - A kind of file can add columns to a folder's table, such as a picture's dimensions or a song's length. They are hidden until you show one. Only then does the plugin read the files on show, from as few of their bytes as it needs.
@@ -122,7 +122,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 `packages/core/src/plugins.ts` holds the registry and the hooks that need no components, on `Plugin`. `install()` turns plugins on for the whole page, in order. The first plugin to claim a value gets it.
 
 - **`ValueKind`**: detectors for strings and numbers, a `fromOptions` formatter, and `opensBelow`. A detector returns a `Formatted` whose `kind` is the plugin's own, with its payload in `data`.
-- **`PluginView`**: `detect` for data whose hints ask for no view, and `fromOptions` for `"view": name`. Its `description` goes into the hints schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
+- **`PluginView`**: `detect` for data whose options ask for no view, and `fromOptions` for `"view": name`. Its `description` goes into the aui file's JSON Schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
 - **`FileType`**: extensions, and the MIME type the open dialog offers them under.
   - A text type opens as its text, for the plugin's value kinds to recognize (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back.
@@ -152,7 +152,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 - Every host's entry imports `install.ts`.
 - Every host's stylesheet imports `layout.css`.
 - The VS Code extension's Node side imports `core.ts`, because it needs file types, not components.
-- The step that writes the VS Code hints schema imports `aui-schema.ts`.
+- The step that writes the aui file's JSON Schema for VS Code imports `aui-schema.ts`.
 
 ### Translations
 
@@ -165,7 +165,7 @@ These are what someone writing a plugin would still trip on, most likely first.
 - **Three lists for one plugin.** Adding a plugin means `plugins.ts`, `core.ts` and `layout.css` in `packages/shipped`. A spec catches the first two disagreeing. Nothing catches a missing stylesheet, whose only symptom is unstyled components. A plugin package with fixed export names (`core`, `viewer`, `styles.css`) would let one list generate the rest.
 - **No stable contract.** The hooks are our internal interfaces. When we change one, someone else's plugin stops compiling, and nothing warned them. Wanted: a version number for the plugin contract, and a spec plugin that exercises every hook. Then a change that breaks plugins fails our build first.
 - **Hooks plugin authors will ask for next:**
-  - hint options of their own, not only `format` and `view` names
+  - options of their own, not only `format` and `view` names
   - charts
   - actions in the web app's folder listing or toolbar
   - settings

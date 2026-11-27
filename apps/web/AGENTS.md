@@ -24,9 +24,9 @@ running + building: [docs/development.md](../../docs/development.md).
 - a jump (Alt+click, an outline or diagram click, a problem strip's place): never replaces the pane it came from (`withJumpTarget` in `pane-layout.ts`). each is a history entry: `jumped` on the page asks `syncAddress`'s `jump`, which keeps where you were (`ViewState`: panes, preview scroll, editor selection) in the entry you left - Back puts it back. jumps in a row from one pane share one entry. find steps through matches without entries. a link's file whose folder can't be read yet, until it opens or something else shows: `WaitingLink` in `waiting-link.svelte.ts`, its banner `LinkedFileBar.svelte`.
 - the Files pane (`files`, a pane kind like the preview): browses folders - the home page, the examples, a folder opened - as a table, tree or icons. `FilesPane.svelte`: the folder's banners, toolbar, its rows in the viewer's `Preview`, Backspace up.
   - a file clicked there opens as the document, in the preview beside Files (Shift: in Files' place, `documentInFilesPlace`); the folder stays. on a phone (narrow) the two take turns in one pane. which pane comes into view: `withFiles`, `withDocument` in `pane-layout.ts`.
-  - `Folders` in `folders.svelte.ts` holds what Files shows: the folder on show and its listing (rows, hints, name), files opened together, the path to each (`trail` for Files, `docTrail` for the document).
+  - `Folders` in `folders.svelte.ts` holds what Files shows: the folder on show and its listing (rows, options, name), files opened together, the path to each (`trail` for Files, `docTrail` for the document).
     - listing = folder's rows shown as a value, never editor text. reader's sorts, groups, columns kept per folder in localStorage (`keepEdits`), never written into the folder.
-  - what each kind of folder is + does (name, rows, hints, commands, opening a file, address): `folder-kinds.ts` (`FolderKind`; opened folder, examples), home page's in `home.ts`.
+  - what each kind of folder is + does (name, rows, options, commands, opening a file, address): `folder-kinds.ts` (`FolderKind`; opened folder, examples), home page's in `home.ts`.
   - `folder-view.ts`: what a folder's rows do (commands on a row, on rows picked together).
   - the table's toolbar (how it shows, what its files make together, New file, New folder): `FolderTools.svelte`.
   - the path in the top bar (folders above what shows, else its name): `HeaderName.svelte`; the top bar names the open document while a pane shows one, else Files' folder (`headerTrail`); Files then shows its own path above its table (`FilesPane` `ownPath`). the editor cursor's place beside it: `CursorPlace.svelte`. their small text, shown where the bar has room: `top-bar.css`.
@@ -35,7 +35,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centered`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in the aui file, its folders' `aui.json`, other files beside the data).
-- editor tabs (data, hints, CSS, schema): `EditorTabs.svelte`. the Hints tab with its reference: `AuiPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
+- editor tabs (data, aui file, CSS, schema): `EditorTabs.svelte`. the aui file's tab with its options reference: `AuiPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
 - export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`, the ways in `export-as.ts`. the exporting itself: `Exporting` in `exporting.svelte.ts`, handed what shows by the page.
 
 **Opened files + folders (`src/web/workspace/`)**
@@ -52,10 +52,10 @@ running + building: [docs/development.md](../../docs/development.md).
 
 - CodeMirror 6. component: `CodeEditor.svelte` (editors with one `share` key edit one text, each with its own undo).
   - what every editor has, languages, colors from the page's roles: `codemirror.ts`. languages it colors: `languages.ts`. a CSV colored by column, delimiter guessed as core's parser guesses it: `csv-language.ts`.
-  - JSON problems, aui-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). hints tab's address: `uris.ts`.
+  - JSON problems, aui-schema completion + hovers, formatting: `json-service.ts` (`vscode-json-languageservice` on the page, no fetching). aui file tab's address: `uris.ts`.
   - document over ~1 MB or with a line over 20,000 characters -> plain text, no checks, no bracket matching - coloring + checking parse it whole on the page (20 MB: 1.2 s + 0.3 s), matching scans a long line whole on each keystroke (20 MB: 118 ms).
   - formats JSON only: the CSS tab has no Format button.
-  - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in Hints + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
+  - the page's help (`suggest`, `marks`, `explain` props; `pageHelp` in `codemirror.ts`): made in `routes/app/editor-help.ts` - the data's keys offered in the aui file + CSS, problems the page found (duplicate keys, CSV rows, Preview's schema errors via `onschemaerrors`) marked in the data, what a value reads as on hover. marks only show in the text they were found in (`ParsedText.readFrom`).
 
 **Other app parts**
 
@@ -68,7 +68,7 @@ running + building: [docs/development.md](../../docs/development.md).
 **Site pages (`src/routes/`)**
 
 - landing: `+page.svelte` + `Demo.svelte` (live viewer demos) + `live-log.ts` (made-up growing log). `FileBar.svelte`: the bar over a live viewer, its file name and Show the file; `CrossFade.svelte` fades between that page and the file; `CodeText.svelte` colors a file by its language. `json-tokens.ts` colors its JSON. its preview image: `scripts/og-image.ts` (repo root).
-  - the descent: `FileHouse.svelte` (opening drawing), `Descent.svelte` (one record down six circles of a mangled export, the sixth an email with the other five attached as one Markdown note), `CirclesNote.svelte` (the real viewer reading that note, its hints making cards, before the slogan), `descent.ts` (computes each circle: real escaping, cut, base64, the note and its hints). paper + ink colors: `house.css`, imported by the landing page alone.
+  - the descent: `FileHouse.svelte` (opening drawing), `Descent.svelte` (one record down six circles of a mangled export, the sixth an email with the other five attached as one Markdown note), `CirclesNote.svelte` (the real viewer reading that note, its options making cards, before the slogan), `descent.ts` (computes each circle: real escaping, cut, base64, the note and its hints). paper + ink colors: `house.css`, imported by the landing page alone.
 - business: `business/+page.svelte`. shared: `SiteHeader.svelte`, `SiteFooter.svelte`, `PageMeta.svelte` (title + previews), `Prose.svelte`, `ContactLink.svelte`, `site.css`.
 - pages search engines should find: `site.ts` (`publicPages`, read by `routes/sitemap.xml/+server.ts`). robots file: `routes/robots.txt/+server.ts`. page is public only when its `+page.ts` sets both `ssr` + `prerender`.
 - page-wide setup: `+layout.ts` (server rendering off, installs shipped plugins), `+layout.svelte` (stylesheets).

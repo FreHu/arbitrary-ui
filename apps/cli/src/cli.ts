@@ -23,7 +23,7 @@ const HELP = `Usage:
   arbitrary-ui export <data file> [options]
   arbitrary-ui report <data file> [options]
                                    What the page counts, as JSON: each table's rows, the rows
-                                   its hinted filters keep, its totals, its groups and the
+                                   the filters its options set keep, its totals, its groups and the
                                    chart's measure per group
   arbitrary-ui select <data file> <jsonpath> [options]
                                    What a JSONPath query (RFC 9535) selects, as JSON: each

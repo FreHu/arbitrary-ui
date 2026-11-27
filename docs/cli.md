@@ -2,7 +2,7 @@
 
 `arbitrary-ui export` turns a data file into one `.html` page. It is the same page the app's **Export** button saves: tables, charts, formatted values, sorting and filtering. Everything is inside the file, and nothing is fetched.
 
-It is meant for you at a terminal, and for an agent asked to "make a page of this". The agent picks the data, writes hints and CSS for how it should look, exports, and opens the result for you to see.
+It is meant for you at a terminal, and for an agent asked to "make a page of this". The agent picks the data, writes options and CSS for how it should look, exports, and opens the result for you to see.
 
 ```sh
 arbitrary-ui export orders.json --open
@@ -17,9 +17,9 @@ arbitrary-ui schema > aui.schema.json
 
 It prints the path of the page it wrote.
 
-- **Problems it worked around**, such as a hint it ignored or a theme it couldn't find, go to stderr as `warning: …`.
+- **Problems it worked around**, such as an option it ignored or a theme it couldn't find, go to stderr as `warning: …`.
 - **Values that break the schema** go to stderr too, by path, for example `warning: $[3].amount: The schema expects at most 2,000`. It lists the first 20 and a count of the rest. The page flags them too.
-- **Data it can't read, or hints that aren't JSON,** stop it with exit code 1.
+- **Data it can't read, or an aui file that isn't JSON,** stop it with exit code 1.
 
 ## Installing
 
@@ -47,14 +47,14 @@ It is read as the app reads it: JSON, JSONC, YAML, CSV, Excel workbooks, logs, N
 
 It reads the files beside the data, by the same names the app uses:
 
-- `orders.aui.json`, its labels in the page's language
+- `orders.aui.json`, its options, with its labels in the page's language
 - `orders.css`
 - the `aui.json` of the data's folder, which applies to every data file in it
 - the schema: `orders.schema.json`, or the file the data's own `"$schema"` points to within its folder
 
 A YAML file's comments describe its values. `--no-sidecars` leaves all of these out.
 
-A file has no opened folder here, so by default only the `aui.json` beside the data is read. `--root <folder>` stands for the folder the app would have open:
+A file has no opened folder here, so by default only the `aui.json` beside the data is read (`diff` reads more, see [The differences between two files](#the-differences-between-two-files)). `--root <folder>` stands for the folder the app would have open:
 
 - The `aui.json` of every folder from the data's up to the root is read. The nearest one wins, and `orders.aui.json` wins over all of them.
 - Nothing above the root is read.
@@ -64,13 +64,13 @@ A file has no opened folder here, so by default only the `aui.json` beside the d
 
 A JSON Schema of the data, used in place of the one beside it. It is read as the app reads one ([customizing.md](customizing.md#json-schema)): titles, descriptions, formats, enums and the order of columns.
 
-- A schema the agent already has, such as one generated from a model or an OpenAPI response schema, says all this without writing hints.
+- A schema the agent already has, such as one generated from a model or an OpenAPI response schema, says all this without writing options.
 - Its `$ref`s to other files resolve from its folder. For `-` or JSON written in place, they resolve from the current folder. A `$ref` it can't find is a warning.
 - It takes a file, `-` or JSON in place.
 
 ### 4. `--options`
 
-These hints are laid over the hints beside the data, pattern by pattern and option by option. For example, `{ "amount": { "label": "Total" } }` relabels `amount` and keeps the format the sidecar gave it.
+These options are laid over the aui files beside the data, key by key and option by option. For example, `{ "amount": { "label": "Total" } }` relabels `amount` and keeps the format `orders.aui.json` gave it.
 
 It takes a file, `-` for stdin, or JSON written in place (`--options '{"$":{"heading":"Q3"}}'`).
 
@@ -80,10 +80,10 @@ This CSS comes after the CSS beside the data, so it wins. It takes a file or `-`
 
 ### 6. `--select`
 
-A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when the page should show one part of a large file. Examples: `--select '$.data.products'`, `--select '$..orders[?@.total > 100]'`. When `--select` isn't given, a `select` hint on `$` ([customizing.md](customizing.md#hints)) does the same.
+A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when the page should show one part of a large file. Examples: `--select '$.data.products'`, `--select '$..orders[?@.total > 100]'`. When `--select` isn't given, a `select` option on `$` ([customizing.md](customizing.md#the-aui-file)) does the same.
 
-- **One match** shows as that value, still at its place in the file. Hints name it by its paths in the file (`$.data.products[].price`).
-- **Several matches** show as a list of them, a document of its own. Hints name it as `$[*]`.
+- **One match** shows as that value, still at its place in the file. Options name it by its paths in the file (`$.data.products[].price`).
+- **Several matches** show as a list of them, a document of its own. Options name it as `$[*]`.
 - **The page carries only what was selected.** It leaves the schema out, because the schema describes the whole file and would flag the part. The warnings still check the file against the schema.
 - **A query that isn't JSONPath** stops it, with the message and a caret under where it went wrong. A query that finds nothing stops it too.
 - **A filter's `match()` and `search()`** take a regular expression and run it as JavaScript does, with no time limit. A pattern like `(a+)+$` can take forever on a long value. Stop it with Ctrl+C.
@@ -96,9 +96,9 @@ One of:
 - a `name.theme.css` beside the data, by its name
 - a path to a `.theme.css`
 
-### The hints schema
+### The aui file's schema
 
-`arbitrary-ui schema` prints the JSON Schema of an aui file. Read it before writing hints. [customizing.md](customizing.md) covers what each hint does, the CSS hooks and how themes work.
+`arbitrary-ui schema` prints the JSON Schema of an aui file. Read it before writing options. [customizing.md](customizing.md) covers what each option does, the CSS hooks and how themes work.
 
 ## Inferring a schema from the data
 
@@ -129,7 +129,7 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 | `--root <folder>`              | the data's folder: no `aui.json` above it is read                |
 | `--mode <light\|dark>`         | the reader's                                                     |
 | `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts       |
-| `--title <text>`               | the `heading` hint on `$`, else the file's name                  |
+| `--title <text>`               | the `heading` option on `$`, else the file's name                |
 | `--brand <text>`               | Arbitrary UI, linking to its site: the small line under the page |
 | `--brand-link <url>`           | none: `--brand`'s text links nowhere; http or https only         |
 | `--no-brand`                   | off: no line under the page                                      |
@@ -138,34 +138,34 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 
 ## A copy with the added columns
 
-Hints can add columns that aren't in the file. The app marks them as calculated. Examples:
+Options can add columns that aren't in the file. The app marks them as calculated. Examples:
 
 - a nested field pulled up (`"add": ["customer.name"]`)
 - a list's items joined, summed or counted (`lineItems[].total:sum`)
 - the time between two dates (`placedAt→deliveredAt`)
 - money converted (`convert`)
 
-`arbitrary-ui add-fields` writes a copy of the data where these columns are real fields. This is for software that can't read the nesting, such as a spreadsheet, a database import or a script. The web app saves the same copy from **The data with the added columns** under Export, with the hints it shows.
+`arbitrary-ui add-fields` writes a copy of the data where these columns are real fields. This is for software that can't read the nesting, such as a spreadsheet, a database import or a script. The web app saves the same copy from **The data with the added columns** under Export, with the options it shows.
 
 ```sh
 arbitrary-ui add-fields orders.json                         # writes orders.with-fields.json here
 arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
 ```
 
-- **What it adds.** Each column the hints add to a table, worked out by the code that fills the table. So the copy holds what the table shows.
+- **What it adds.** Each column the options add to a table, worked out by the code that fills the table. So the copy holds what the table shows.
   - Each column goes right after the field it comes from, under the column's key (`customer.name`, `lineItems[].total:sum`, `amount_EUR`), in every row of the table.
   - A cell the table shows empty is `null`. In CSV, it is an empty cell.
   - Tables inside rows (`"$.orders[].lineItems"`) get their columns too.
 - **What stays.** Every field the file had stays, in its order.
-  - Fields with a `mask` hint are written masked, as an exported page carries them.
+  - Fields with a `mask` option are written masked, as an exported page carries them.
   - A column the data already has is never written again. So running it on its own copy changes nothing.
-- **Values, not what the cell shows.** The column's label, format and other hints aren't in the copy.
+- **Values, not what the cell shows.** The column's label, format and other options aren't in the copy.
   - A converted amount is a number rounded to its currency's cents.
   - A time between dates is in milliseconds.
   - A joined list is text (`Shoes, Coffee`).
-- **The same hints as export.** It reads the hints beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--no-sidecars` for none. Nothing is written beside the copy: no aui file, CSS or schema.
+- **The same options as export.** It reads the aui files beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--no-sidecars` for none. Nothing is written beside the copy: no aui file, CSS or schema.
 - **What it prints.** The path of the copy, and to stderr each table's new fields (`added $: customer.name, lineItems[].total:sum`).
-  - When no hint adds a column, the copy holds the data as it is, and a warning says so.
+  - When no option adds a column, the copy holds the data as it is, and a warning says so.
   - It refuses to write over the file it reads.
 
 The copy is in the file's own format. It loses what that format's writer can't carry:
@@ -206,7 +206,10 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
 ```
 
-- **The rules.** An `.aui.json` among the files holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part, and the `aui.json` of their folder, up to `--root`, to both. `--no-sidecars` reads none of those.
+- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--no-sidecars` reads none of those.
+- **Folders' `aui.json`.** These apply to both files:
+  - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
+  - With `--root`, the `aui.json` of every folder from each file's up to the root.
 - **Which comes first.**
   - Two lists of rows are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
@@ -224,8 +227,8 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 `arbitrary-ui report` prints, as JSON, the numbers the page shows. For each table, that is:
 
 - its rows
-- the rows its hinted filters keep
-- the totals its hints ask for (`aggregate`)
+- the rows its filters keep
+- the totals its options ask for (`aggregate`)
 - with `groupBy`, each group's rows, totals and the chart's measure
 
 It takes the same options as export, so the numbers are the ones the exported page would show.
@@ -275,7 +278,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 - **Each figure twice.** `value` is the figure as the data holds it. `text` is the figure as the page writes it, in `--lang`, `--locale` and `--tz`.
 - **A money total over more than one currency** says `"mixedCurrencies": true`. The page marks it too, because it isn't one amount.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
-- **Grouping by date** uses the hinted `period`. Without one, it uses the period the page picks from the dates' span, and says which.
+- **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
 
 ## Parts of a file as data
@@ -285,7 +288,7 @@ Two commands print parts of a file as JSON:
 - `arbitrary-ui select` prints what a JSONPath query selects.
 - `arbitrary-ui search` prints every key and value that the app's search box would match.
 
-Both read any file `export` reads, with the hints beside it. An agent can take the part of a file it needs, and its place in the file, without reading the rest.
+Both read any file `export` reads, with the options beside it. An agent can take the part of a file it needs, and its place in the file, without reading the rest.
 
 ```sh
 arbitrary-ui select shop.json '$.orders[?@.total > 100].customer'
@@ -318,45 +321,45 @@ It is the app's search, using the same code.
 - A field name that matches comes once per place in the data, after the values. It has `"key": true`, and `count`, how many rows have it.
 - `--max <n>` lists the first n matches. The default is 1000, as the app lists. Stderr says how many there are in all.
 - Nothing found stops it with exit code 1.
-- `--select <jsonpath>` searches only what the query finds. Unless it is given, a `select` hint on `$` does the same, as on the page. Paths stay the file's.
+- `--select <jsonpath>` searches only what the query finds. Unless it is given, a `select` option on `$` does the same, as on the page. Paths stay the file's.
 
 ### What both print
 
-- **Paths** are written as the app writes them in its status bar and hints: `$.orders[3].customer`. A key with dots or spaces is quoted: `$["count.added"]`.
+- **Paths** are written as the app writes them in its status bar and aui files: `$.orders[3].customer`. A key with dots or spaces is quoted: `$["count.added"]`.
 - **Paths in a markdown file** name the parts the app reads it into:
 
-  | Part                 | Path                                                                                                                                               |
-  | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | a text block         | `$.blocks[2].text`                                                                                                                                 |
-  | a table's row        | `$.blocks[1].rows[4]`                                                                                                                              |
-  | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                          |
-  | the front matter     | `$.frontMatter`                                                                                                                                    |
-  | a code block of data | `$.blocks[3].value`. Hints also reach it by the name on its fence (`$.blocks.sales`, see [customizing.md](customizing.md#keys-in-a-markdown-file)) |
+  | Part                 | Path                                                                                                                                                 |
+  | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | a text block         | `$.blocks[2].text`                                                                                                                                   |
+  | a table's row        | `$.blocks[1].rows[4]`                                                                                                                                |
+  | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                            |
+  | the front matter     | `$.frontMatter`                                                                                                                                      |
+  | a code block of data | `$.blocks[3].value`. Options also reach it by the name on its fence (`$.blocks.sales`, see [customizing.md](customizing.md#keys-in-a-markdown-file)) |
 
 - **`section`**, in a markdown file, is the headings a match sits under, outermost first, without the document's title. For example: `"section": "[3.4.2] - 2026-11-11 › Fixed"`.
   - A text block can hold the end of one section and the start of the next. So a search's match is named by where in the block it lies.
   - Above the first heading there is no section.
   - The path beside it stays as it is, so a path from `search` goes straight into `select`.
 - **`line`** counts from 1. It is the line of the file the value starts on, or the line of the match inside a long value. A value the file's text doesn't hold has no line. An example is a sound's tags, in a file type a plugin reads.
-- **The values are the page's.** A field with a `mask` hint prints masked.
-- **Options.** `--options` lays more hints over the ones beside the data. `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
+- **The values are the page's.** A field with a `mask` option prints masked.
+- **Options.** `--options` lays more options over the ones beside the data. `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
 - **A file the app can't read**, such as JSON cut short, stops both commands with exit code 1. The message names the file and where it stopped. The app still reads JSON cut short _inside_ a value, such as a log's clipped body, and searches it as its text.
 - **Output is JSON** whether or not stdout is a terminal.
 
 ## For agents
 
-- **Have a JSON Schema of the data**, such as a model's or an API's? Pass it with `--schema` before writing any hints. If there is none, `arbitrary-ui infer-schema <file>` writes one to start from. Its warnings are the values that look like mistakes.
+- **Have a JSON Schema of the data**, such as a model's or an API's? Pass it with `--schema` before writing any options. If there is none, `arbitrary-ui infer-schema <file>` writes one to start from. Its warnings are the values that look like mistakes.
 - **A file and a question about it?** Take the part the question is about with `arbitrary-ui select <file> '<jsonpath>'`, rather than reading the whole file.
   - Look for a name, an id or an error with `arbitrary-ui search <file> <text>`.
   - Each answer comes with its path, to `select` next, and its line, to read around or quote.
   - A markdown file's tables are `$.blocks[*].rows`. Each match's `section` says which heading it is under.
 - **Not sure of the shape?** Search for a field's name. A key that matches comes back once per place, with how many rows have it. Its path is the query to select them by (`$.orders[0].email` → `$.orders[*].email`).
 - **A large file, and the person wants one part of it on the page?** Use `--select` rather than writing a new file.
-- **Export first without hints** and look at what the page does on its own. Add hints only for what it gets wrong.
-- **Write hints to a file** beside your work rather than inline. Shells quote JSON differently.
-- **Treat every `warning:` as a mistake to fix.** An ignored hint does nothing on the page.
-- **Name the person's file in the title** with `--title` or a `heading` hint, when the file's name says little.
-- **Asked for a number**, such as a total, the biggest group or how many rows match? Put it in the hints (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
+- **Export first without options** and look at what the page does on its own. Add options only for what it gets wrong.
+- **Write options to a file** beside your work rather than inline. Shells quote JSON differently.
+- **Treat every `warning:` as a mistake to fix.** An ignored option does nothing on the page.
+- **Name the person's file in the title** with `--title` or a `heading` option, when the file's name says little.
+- **Asked for a number**, such as a total, the biggest group or how many rows match? Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
 - **Asked for the page in another language?**
   1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [customizing.md](customizing.md).
   2. Export with `--lang <lang>`. The interface's own words come with the language.

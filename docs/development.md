@@ -270,7 +270,7 @@ They check that the extension works as the web app does, with VS Code in place o
 
 - A file opened from the Explorer or the editor's title shows beside it.
 - The preview follows the active file and its saves.
-- Hints and CSS files apply.
+- Aui files and CSS files apply.
 - The cursor and Alt+click point between editor and preview.
 - Files picked, or a folder, combine into one comparison.
 

@@ -104,7 +104,7 @@ Without the sanitizer, in a host with no DOM, the text's HTML shows as written.
 
 **Export** saves one self-contained `.html` file. The data, the renderer and the fonts are inside it, and it fetches nothing to open.
 
-- Values the hints mask (`"mask"`) are masked before the data is written into the file, so the file never carries them.
+- Values the options mask (`"mask"`) are masked before the data is written into the file, so the file never carries them.
 - A field that is only hidden is still in the file.
 - An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
 - Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.
@@ -136,7 +136,7 @@ Some features use the File System Access API, so they need Chrome or Edge on a c
 You open them with the browser's file picker, or by drag and drop.
 
 - **A file opened alone** is read. The browser asks again before the first save writes it back.
-- **A folder** is opened for reading and writing, because hints and CSS are saved beside its files as you type them.
+- **A folder** is opened for reading and writing, because aui files and CSS are saved beside its files as you type them.
 - **Create it**, under a link in markdown to a file that isn't there, makes that file, empty, in the opened folder. It does so only on that click.
 - **Each grant** is the browser's own permission prompt, per file or folder. The browser can revoke it.
 
@@ -190,7 +190,7 @@ VS Code has no permission prompts for extensions. Like every extension, this one
 ### Writes
 
 - **`workbench.editorAssociations`**, your setting, only when you answer **Always** to opening every file of a kind with it.
-- **`orders.aui.json` beside the data.** It writes when you click **Save to hints**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
+- **`orders.aui.json` beside the data.** It writes when you click **Save view**, or as you change a table once you have turned on `arbitraryUi.saveViewAutomatically`. Each write is an editor edit that Undo takes back.
 - **Your user settings:** **Always save** turns on `arbitraryUi.saveViewAutomatically`, and **Always load from the web** turns on `arbitraryUi.loadWebMedia`.
 - **A new, empty file**, when you click **Create it** under a link in markdown to a file that isn't there. It is written within the workspace folder, only on that click.
 - **The extension's global state in VS Code:** the view picked under **Show as**, and the display settings, such as rows per page, fonts, and date and number format. Settings Sync carries them to your other machines. Nothing from the data goes there.
@@ -214,10 +214,10 @@ Web images and sounds follow the web app's rule ([above](#why-images-and-sounds-
 
 - a theme
 - whether the preview follows the cursor
-- whether table changes save into the hints without asking (off by default)
+- whether table changes save into the aui file without asking (off by default)
 - whether images and sounds load from the web without asking (off by default)
 
-It also supplies the aui schema for `*.aui.json` and `aui.json` files, from its own folder.
+It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` files, from its own folder.
 
 ### Untrusted workspaces
 

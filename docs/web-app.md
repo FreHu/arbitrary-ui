@@ -24,11 +24,11 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **Alt+click** jumps between a value in the preview and its place in the text. The pane you jump from stays, and **Back** (Alt+←, or the back gesture on a phone) returns to where you were. Jumps in a row from one pane are one step back. The address follows what you see and names the value you jumped to, so a link you copy opens there.
 
-The editor marks problems where they are written: keys written twice, CSV rows out of place, and values that break the schema. Hover a value to see what the preview reads it as and how it shows it, such as "Date and time · 25 Nov 2024, 14:00". In the Hints and CSS tabs, the editor offers the data's field names as you type them. A CSV shows each column in its own color, so you can see which value lands in which column.
+The editor marks problems where they are written: keys written twice, CSV rows out of place, and values that break the schema. Hover a value to see what the preview reads it as and how it shows it, such as "Date and time · 25 Nov 2024, 14:00". In the aui file's and CSS tabs, the editor offers the data's field names as you type them. A CSV shows each column in its own color, so you can see which value lands in which column.
 
 The diagram reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
 
-The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path as hints write it, such as `$.orders[].status`, and opens or closes everything below it.
+The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path as the aui file writes it, such as `$.orders[].status`, and opens or closes everything below it.
 
 Click a field in the diagram to select it, then move with the keyboard:
 
@@ -48,7 +48,7 @@ In the data, **Go to…** lists every object something refers to, the most refer
 
 ## Folders
 
-The **Files** pane browses folders: the home page, the examples and the folders you opened, as a table, a tree or icons. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's hints and other settings move with it.
+The **Files** pane browses folders: the home page, the examples and the folders you opened, as a table, a tree or icons. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
 
 A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. A middle click does what a click does. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. While the file is beside it, Files shows its own folder's path above it.
 
@@ -56,15 +56,15 @@ When another program is writing to a file, the view follows along.
 
 ## Making it yours
 
-Tabs beside the data's editor hold its hints (labels among them), CSS and schema ([customizing.md](customizing.md)). An empty **Schema** tab makes one from the data. **Save to hints** keeps what you set by clicking, such as sort and filters. The **Settings** page, from the home page or the sliders button at the top, chooses the theme, fonts, text size, language, number formats and the words that mean no value in a table (`NULL`, `NA`). It is a page of its own, so it fits a phone at any text size, and Back leaves it.
+Tabs beside the data's editor hold its aui file, CSS and schema, each tab named after its file ([customizing.md](customizing.md)). The aui file holds the data's options, labels among them, and **Reference** beside it opens the options reference. Pasted data's tab is `aui.json`. An empty **Schema** tab makes one from the data. **Save view** keeps what you set by clicking, such as sort and filters. The **Settings** page, from the home page or the sliders button at the top, chooses the theme, fonts, text size, language, number formats and the words that mean no value in a table (`NULL`, `NA`). It is a page of its own, so it fits a phone at any text size, and Back leaves it.
 
 ## Export
 
 **Export** saves what you see as one page that opens offline and can still sort and filter. The other choices are:
 
 - a PDF
-- a zip of the data with its settings
-- the data with the columns that hints add
+- **Data and settings, zipped**: the data with its aui file, CSS and schema, and each folder's `aui.json` in its own folder, as on disk
+- the data with the columns that its options add
 - a JSON Schema written from the data ([schema-inference.md](schema-inference.md))
 
 The [command line](cli.md) does the same from a terminal.

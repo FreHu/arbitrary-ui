@@ -198,7 +198,7 @@ describe('text with no name to say what it is', () => {
 	});
 	it('prose with colons shows as text, not as broken YAML', () => {
 		const notes =
-			'Repository: d:\\work\\app (a viewer with several hosts: web, CLI).\n\n- hints: `orders.hints.json`\n';
+			'Repository: d:\\work\\app (a viewer with several hosts: web, CLI).\n\n- options: `orders.aui.json`\n';
 		expect(parseResponse(notes)).toEqual(asText(notes));
 	});
 	it('a lone word is text', () => {

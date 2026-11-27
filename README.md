@@ -28,7 +28,7 @@ Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one 
 
 ## Making it yours
 
-You decide how a file shows with files you keep beside it, such as hints, CSS, a JSON Schema or labels in other languages. They travel with the data. See [docs/customizing.md](docs/customizing.md).
+You decide how a file shows with files you keep beside it, such as an aui file of options (how each field shows, its labels in other languages, sort and charts), CSS or a JSON Schema. They travel with the data. See [docs/customizing.md](docs/customizing.md).
 
 ## Media, formulas and diagrams
 

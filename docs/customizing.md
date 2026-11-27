@@ -2,13 +2,15 @@
 
 This doc says how to change what the preview shows and how it looks. Everything here lives in files beside the data, so it travels with the data. For `orders.json`, these are:
 
-- `orders.aui.json`: its options and labels
-- `orders.css`
-- `orders.schema.json`
+- `orders.aui.json`, the aui file: its options, such as how each field shows, its label, sort and charts
+- `orders.css`: its styles
+- `orders.schema.json`: its JSON Schema
 
-In the web app, each has its own tab beside the Data tab.
+A folder's `aui.json` sets options for every data file in that folder and below it ([Options for a whole folder](#options-for-a-whole-folder)).
 
-- [Hints](#hints)
+In the web app, each file has its own tab beside the Data tab, named after the file.
+
+- [The aui file](#the-aui-file)
 - [Currency conversion](#currency-conversion)
 - [Comparison rules](#comparison-rules)
 - [JSON Schema](#json-schema)
@@ -16,18 +18,19 @@ In the web app, each has its own tab beside the Data tab.
 - [Number formats in a workbook](#number-formats-in-a-workbook)
 - [XML](#xml)
 - [Labels in other languages](#labels-in-other-languages)
+- [Options for a whole folder](#options-for-a-whole-folder)
 - [The UI's language](#the-uis-language)
 - [Custom CSS](#custom-css)
 - [Color scales](#color-scales)
 - [Themes](#themes)
 
-## Hints
+## The aui file
 
-The Hints tab takes a JSON object. Each key says which field it applies to. Each value says how to render it.
+The aui file is a JSON object. Each key says which field it applies to. Each value holds that field's options, which say how it shows.
 
-The editor checks and completes the hints as you type. In the web app it also offers the data's own field names and paths where a key goes, and a field's values under its `values`, `tones` or `icons`. **Reference** beside it shows what the option under the cursor does, with each of its values and what that value does. The Hints schema example lists every option the same way.
+The editor checks and completes the options as you type. In the web app it also offers the data's own field names and paths where a key goes, and a field's values under its `values`, `tones` or `icons`. **Reference** beside it opens the options reference: what the option under the cursor does, with each of its values and what that value does. The **Aui file schema** example lists every option the same way.
 
-Most of what a table's menus set can also go into the hints:
+Most of what a table's menus set can also go into the aui file:
 
 - sort, filters and totals
 - grouping and its chart
@@ -41,10 +44,10 @@ A column hidden or shown is written only where it differs from the default, whic
 
 ### Saving what you set in a table
 
-Until what you set is in the hints, a strip above the preview offers three choices:
+Until what you set is in the aui file, a strip above the preview says "What you changed in the tables isn't saved yet." and offers three choices:
 
-- **Save to hints** writes it on the table's own path (`"$.orders"`, `"$.orders[].status"`). It leaves the rest of the file as it was.
-- **Always save** does the same, and from then on saves every file's table changes at once. The settings turn this off again: **Save table changes to hints** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code.
+- **Save view** writes it into the aui file, on the table's own path (`"$.orders"`, `"$.orders[].status"`). It leaves the rest of the file as it was.
+- **Always save** does the same, and from then on saves every file's table changes at once. The settings turn this off again: **Save layout changes at once** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code.
 - **Discard** throws the changes away.
 
 A table opened inside a list's item is written for every item (`"$.orders[].lineItems"`), because the items share one layout. A pivot's or a grouped table's settings aren't written.
@@ -87,13 +90,13 @@ A table opened inside a list's item is written for every item (`"$.orders[].line
 
 ### Keys in a markdown file
 
-A markdown file's tables and code blocks of data are reached by name. That way, editing the text around them doesn't move the hints off them. There are three ways to name a block:
+A markdown file's tables and code blocks of data are reached by name. That way, editing the text around them doesn't move their options off them. There are three ways to name a block:
 
 - **The name on the fence**, after the language. ` ```csv #sales ` (or Pandoc's `{#sales}`) is `"$.blocks.sales"`, and its column is `"$.blocks.sales[].city"`. GitHub and other renderers show the language alone and ignore the name.
-- **The heading above it.** The first table or code block under `## Over time` is `"$.blocks[\"#over-time\"]"`. That is the heading's anchor, as GitHub links to it. A renamed heading loses its hints.
+- **The heading above it.** The first table or code block under `## Over time` is `"$.blocks[\"#over-time\"]"`. That is the heading's anchor, as GitHub links to it. A renamed heading loses its options.
 - **Its place**, counting the text between blocks as blocks too. `"$.blocks[3].value"` is a code block, and `"$.blocks[5].rows"` a table. Adding a paragraph above it moves it.
 
-**Save to hints** names a block by its fence name, else by its heading. It uses the block's place only when it has neither.
+**Save view** names a block by its fence name, else by its heading. It uses the block's place only when it has neither.
 
 ### Options
 
@@ -101,12 +104,12 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 - **`heading`**, on `$` only: the document's title, in big letters above everything. It is also an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
 - **`select`**, on `$` only: a JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)). Only what it finds shows, for example `"$.data.products"` or `"$..orders[?@.total > 100]"`.
-  - **One match** shows as that value, still at its place in the document. So the other hints name it by its paths in the document (`$.data.products[].price`), and Alt+click still finds it in the editor.
-  - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other hints name from `$` (`$[*].price`). It has no Alt+click and no schema flags, because the list has no place in the file.
+  - **One match** shows as that value, still at its place in the document. So the other options name it by its paths in the document (`$.data.products[].price`), and Alt+click still finds it in the editor.
+  - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other options name from `$` (`$[*].price`). It has no Alt+click and no schema flags, because the list has no place in the file.
   - Field names apply either way, and so do masks.
   - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
-  - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the hint and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
-  - An export carries the whole document and selects again when it opens. The command line's `--select`, or this hint read there, carries only what it finds.
+  - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the option and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
+  - An export carries the whole document and selects again when it opens. The command line's `--select`, or this option read there, carries only what it finds.
 - **`label`**: the name shown instead of the key.
   - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
   - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).
@@ -150,7 +153,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`). It opens the way a markdown link to that file does. There, a slash in the value stays a folder. A path that climbs out with `..` or starts at `/` gets no link.
   - Only `http` and `https` templates and paths count. A template without `{value}` is ignored.
   - `null`, an empty string, a structure, a chip or an image gets no link.
-  - The hint belongs to whoever wrote it: nothing is fetched until you click the link.
+  - The option belongs to whoever wrote it: nothing is fetched until you click the link.
   - A link that needs two fields, such as a coordinate, can't be expressed.
 - **`text`**: a simple value styled as markdown would style it: `h1`–`h6`, `bold`, `italic`, `underline`. Give one, or a list (`["h2", "bold"]`) with one heading level at most.
   - In an object, a heading takes the field's row, without its name.
@@ -163,7 +166,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - Unset, paths, links and IDs get `middle`, and other text wraps.
 - **`currency`**: an ISO 4217 code for money, such as `"EUR"`. A number with it shows as money.
   - It wins over the item's own currency field (`currency`, `currencyCode`…), so leave it out when items name theirs.
-  - Without the hint, an amount is money only when a field names its currency. That can be the item's `currency`, a field of its own, or the key's own suffix (`total_price_usd`). An example of a field of its own is `priceCurrency` beside `price`.
+  - Without the option, an amount is money only when a field names its currency. That can be the item's `currency`, a field of its own, or the key's own suffix (`total_price_usd`). An example of a field of its own is `priceCurrency` beside `price`.
   - So a paginator's `total` of 194 shows as 194, not 194.00.
 - **`sourceUnit`**: the unit the data's number is in. It names the data's unit, not how it shows. See [below](#units-sourceunit).
 - **`decimals`**: fixed digits after the decimal point, 0 to 100, for numbers, money and percentages.
@@ -219,10 +222,10 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`order`**: the columns to lead with. The others follow instead of hiding.
-- **`pinned`**: keep a column at an edge while the table scrolls sideways. `"start"` pins it to the edge the table starts from, the left, and `"end"` to the other, for example a total or a status. Without the hint a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned at the start. You can also set it from the column's menu.
+- **`pinned`**: keep a column at an edge while the table scrolls sideways. `"start"` pins it to the edge the table starts from, the left, and `"end"` to the other, for example a total or a status. Without the option a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned at the start. You can also set it from the column's menu.
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
-- **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and Save to hints writes it so. A column's own `"detail": false` keeps it a column.
-- **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and Save to hints writes it. On a phone only one card fits, so the number isn't shown there.
+- **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and **Save view** writes it so. A column's own `"detail": false` keeps it a column.
+- **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and **Save view** writes it. On a phone only one card fits, so the number isn't shown there.
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25.
 - **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
   - `"none"`: no pages. The table scrolls through every item, and only the items on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
@@ -254,7 +257,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - Comments and spacing are kept. It shows without its key, in the file's language. A markdown table shows as its pipes.
   - A masked or selected document, or a host without the text, writes it out as JSON.
   - A table's **…** menu sets it (**Show as code**), and so does its right-click menu. The **Rows** and **Cards** buttons above the code take it off.
-  - **Save to hints** writes either on the table's own path.
+  - **Save view** writes either on the table's own path.
 - **`pivot`**: turns `{ a: {…}, b: {…} }` into one row per key, with a column for each of `a` and `b`. It's automatic for:
   - translations keyed by language, with missing keys highlighted
   - configs keyed by environment, with differences highlighted
@@ -267,11 +270,11 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 ##### Tiles
 
 - Each item is a tile, named by its `title` field (`"title": "path"`).
-- A tile shows a picture it holds, or the icon a column's `icons` hint gives its value: `"type": { "icons": { "folder": "folder", "json": "file-json" } }`.
+- A tile shows a picture it holds, or the icon a column's `icons` option gives its value: `"type": { "icons": { "folder": "folder", "json": "file-json" } }`.
 - The icons are `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `settings`, `alert` and `lock`.
 - `tileSize` is `small`, `medium` (unset) or `large`.
-- Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` hints. Unset, the reader's **Items per page** applies, else 100. Tiles page even under `"pager": "none"`.
-- `badge` names a field whose value marks its tile, where an item has one. The mark is a small icon in the corner (that field's `icons` hint), with a name on hover (its `values` hint):
+- Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` options. Unset, the reader's **Items per page** applies, else 100. Tiles page even under `"pager": "none"`.
+- `badge` names a field whose value marks its tile, where an item has one. The mark is a small icon in the corner (that field's `icons` option), with a name on hover (its `values` option):
 
   ```json
   {
@@ -286,7 +289,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 #### Charts
 
-Chart hints go on the table: on `$` when the data is the list itself, or on the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`).
+Chart options go on the table: on `$` when the data is the list itself, or on the list's path when it's inside (`"$.orders"` for `{ "orders": [...] }`).
 
 - **`chart: "treemap"` with `tree`** (no `groupBy`): the tree as nested rectangles.
   - The rectangles are sized by a column the table sums (`aggregate: "sum"`). Where it sums several, `measure` picks one.
@@ -309,7 +312,7 @@ Chart hints go on the table: on `$` when the data is the list itself, or on the 
   - `day`, `week` (ISO weeks, from Monday), `month`, `quarter` or `year`.
   - `exact` makes each distinct value its own group.
   - Unset, it is the period that gives a handful to a few dozen groups over the dates' span.
-  - Picking one in the table's **Group dates by**, then **Save to hints**, writes it.
+  - Picking one in the table's **Group dates by**, then **Save view**, writes it.
 
   ```json
   {
@@ -373,12 +376,12 @@ A money column whose items use different currencies can't be summed as it is. `c
 }
 ```
 
-- **`rate`**: a field on each item. The amount is multiplied by it, or divided with `divide: true`, for "units per target" rates. The data can't tell the two apart, so the hint has to say.
+- **`rate`**: a field on each item. The amount is multiplied by it, or divided with `divide: true`, for "units per target" rates. The data can't tell the two apart, so the option has to say.
 - **`rates`**: a fixed table keyed by the item's `currency` field. 1 unit of the key is that many units of `to`.
 - Items already in `to` need no rate.
 - Items that can't be converted are left out of totals, rather than added in the wrong unit.
 - The converted column is an ordinary column: you can total, sort, group, chart and export it. An `aggregate` on the source moves to it, because a total of mixed currencies means nothing.
-- When items have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without a hint.
+- When items have a field named like `exchangeRate` or `fxRate`, the column's menu offers the same conversion without an option.
 
 ## Comparison rules
 
@@ -429,16 +432,18 @@ Where the rules go:
 
 - **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.
 - **On a field name, at any depth, or a path**, a rule applies to that field and to what it holds. Its options win over the comparison's. A path starts at the comparison, with `*` for the compared side and `[]` for every item: `"$.*.meta"` in files opened together, `"$.*[].price"` in a diff of two lists.
-- **Files opened together** read their rules from a `.aui.json` opened with them, by any name. For example, `get-order.aui.json` beside `get-order.first-call.json` and `get-order.second-call.json`. It holds the comparison's hints. When its `"$"` names no view, the view the files ask for is added to it.
+- **Files opened together** read their rules from the comparison's own aui file: an `.aui.json` opened with them that belongs to none of them by name. For example, `get-order.aui.json` beside `get-order.first-call.json` and `get-order.second-call.json`. When its `"$"` names no view, the view the files ask for is added to it.
+  - A folder's `aui.json` above the files can hold rules too.
+  - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, is reported as an error that says where it belongs. Two files could otherwise set different rules for one field.
 
 The comparison has two buttons:
 
-- **Ignore…** turns on rules for letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save to hints** writes them as the comparison's `compare`.
+- **Ignore…** turns on rules for letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save view** writes them as the comparison's `compare`.
 - **Copy differences…** copies what differs under the rules, as a Markdown list or a JSON Patch. `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
 
 ## JSON Schema
 
-A JSON Schema for the data is read as hints. The Hints tab's own hints win where both say something.
+A JSON Schema for the data is read as options. The aui file's options win where both say something.
 
 - `title` names a field or column. `description` explains it on hover.
 - `format` (`date-time`, `date`, `duration`, `email`, `uri`) settles how values show.
@@ -474,7 +479,7 @@ Where the schema says a value takes exactly one of several forms (`oneOf`), the 
 A tab is named by the first of these that exists:
 
 1. the form's `title`
-2. the value that tells the form apart: `"type": { "const": "bank_transfer" }` → Bank Transfer, or the name the hints give that value
+2. the value that tells the form apart: `"type": { "const": "bank_transfer" }` → Bank Transfer, or the name the aui file gives that value
 3. the definition it refers to (`#/$defs/BankTransfer`)
 4. a field no other form has
 
@@ -519,7 +524,7 @@ A YAML file's comments explain its keys the way a schema's `description` does, o
 
 ## Number formats in a workbook
 
-An Excel workbook's number formats are read as hints, so its columns show the way its author set them up. Each column takes the format most of its cells have:
+An Excel workbook's number formats are read as options, so its columns show the way its author set them up. Each column takes the format most of its cells have:
 
 - money in a currency, from the currency sign the format shows
 - percentages
@@ -527,11 +532,11 @@ An Excel workbook's number formats are read as hints, so its columns show the wa
 - dates with or without a time
 - text kept as written, such as codes with leading zeros
 
-The sheet's headings show as written, too. Your hints win over these, and so does the schema's. They're never written into your hints file. Details: [spreadsheets](../packages/spreadsheets/README.md).
+The sheet's headings show as written, too. Your aui file wins over these, and so does the schema. They're never written into your aui file. Details: [spreadsheets](../packages/spreadsheets/README.md).
 
 ## XML
 
-An XML file is read into the same kind of document as JSON, so hints name its paths the same way. The mapping follows Goessner's convention ("Converting Between XML and JSON", XML.com, 2006), which most XML-to-JSON libraries use:
+An XML file is read into the same kind of document as JSON, so options name its paths the same way. The mapping follows Goessner's convention ("Converting Between XML and JSON", XML.com, 2006), which most XML-to-JSON libraries use:
 
 | XML                                    | Document                                           |
 | -------------------------------------- | -------------------------------------------------- |
@@ -559,7 +564,7 @@ An XML file is read into the same kind of document as JSON, so hints name its pa
 - **Comments** explain the element right below them, as YAML's explain a key. Inside list items, they explain that field in every item.
 - **Entities** other than XML's own five, and other than character references, stay as written (`&nbsp;` from a DTD). No DTD is read, so nothing is expanded and no outside file is fetched.
 
-Paths in hints, for a JUnit report and an RSS feed:
+Paths in an aui file, for a JUnit report and an RSS feed:
 
 ```json
 {
@@ -582,7 +587,7 @@ Paths in hints, for a JUnit report and an RSS feed:
 
 ## Labels in other languages
 
-A field's `label`, and what its values read as under `values`, can hold a text for every language or one text per language. They sit in the aui file with the other options. `pt-BR` and other regional tags work too:
+Labels are written in the aui file, with the other options. A field's `label`, and what each of its values reads as under `values`, holds either one text for every language or an object of texts keyed by language. `pt-BR` and other regional tags work too:
 
 ```json
 {
@@ -596,21 +601,27 @@ A field's `label`, and what its values read as under `values`, can hold a text f
 }
 ```
 
-A folder's `aui.json` applies to every data file in its folder and in the folders below it. So a folder of many small files in many languages needs one file.
-
-- It is keyed by field name only. A path, or `"$"`, in it is reported as an error.
-- It may hold every option, not only labels.
-- The search stops at the opened folder and never reads above it. In VS Code, that is the file's workspace folder. On the command line, it is `--root` (see [cli.md](cli.md)).
+A folder of many small files in many languages needs only one file with its labels: the folder's `aui.json` ([Options for a whole folder](#options-for-a-whole-folder)).
 
 ### Which wording shows
 
 - **Your language** is the one picked in the header, else the browser's.
-- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`. So a field your language leaves out reads in English when the file has it. With none of those, the field has no label, and its key reads as a heading.
+- **The closest language wins**, from region to language to English: `cs-CZ`, then `cs`, then `en`. A text written for every language comes before English. So a field your language leaves out reads in English when the file has it. With none of those, the field has no label, and its key reads as a heading.
+- **Labels and values merge language by language** across the files that apply. A nearer `{ "en": "Total" }` keeps a farther file's `cs`. A nearer text for every language replaces the farther one's whole.
+
+## Options for a whole folder
+
+A folder's `aui.json` applies to every data file in its folder and in the folders below it.
+
+- It is keyed by field name only. A path, or `"$"`, in it is reported as an error.
+- It may hold every option, not only labels.
 - **The nearer file wins**, option by option. From farthest to nearest:
   1. a folder's `aui.json`
   2. a nearer folder's `aui.json`
   3. the data file's own `orders.aui.json`
-- **Labels and values merge language by language.** A nearer `{ "en": "Total" }` keeps a farther file's `cs`.
+- **The search stops** at the folder you opened and never reads above it.
+  - In VS Code, that is the file's workspace folder.
+  - On the command line, it is `--root`. Without `--root`, only the data's own folder is read, and for `diff` the folder that holds both files ([cli.md](cli.md)).
 - **Files opened or dropped together** are compared as one document. Each file's own `.aui.json` applies to its part. The `aui.json` files of the folders above them apply too, up to the opened folder.
 
 ## The UI's language
@@ -645,9 +656,9 @@ The CSS tab applies to the preview only: every rule is nested under `.au-root`. 
 | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `.au-doc-tools`                                                                                                                          | The document's buttons in its top corner, taking no line and staying there as it scrolls: filling the window, a markdown page's outline, the search                                                                                                                                                                                                                              |
 | `.au-maximized`                                                                                                                          | What fills the window: the whole document, or a table, which lies over it                                                                                                                                                                                                                                                                                                        |
-| `.au-heading`                                                                                                                            | The `heading` hint's title, above everything                                                                                                                                                                                                                                                                                                                                     |
-| `.au-select`, `.au-select-caption`, `.au-select-running`, `.au-select-none`, `.au-select-error`                                          | The `select` hint's lines: the caption over what it found, while it runs, nothing found, a query that isn't JSONPath                                                                                                                                                                                                                                                             |
-| `.au-h1` … `.au-h6`, `.au-bold`, `.au-italic`, `.au-underline`                                                                           | A value set by the `text` hint                                                                                                                                                                                                                                                                                                                                                   |
+| `.au-heading`                                                                                                                            | The `heading` option's title, above everything                                                                                                                                                                                                                                                                                                                                   |
+| `.au-select`, `.au-select-caption`, `.au-select-running`, `.au-select-none`, `.au-select-error`                                          | The `select` option's lines: the caption over what it found, while it runs, nothing found, a query that isn't JSONPath                                                                                                                                                                                                                                                           |
+| `.au-h1` … `.au-h6`, `.au-bold`, `.au-italic`, `.au-underline`                                                                           | A value set by the `text` option                                                                                                                                                                                                                                                                                                                                                 |
 | `.au-beside`, `.au-aside`                                                                                                                | An object's fields with one set in a column beside them (a song's lyrics), and that column                                                                                                                                                                                                                                                                                       |
 | `.au-object`, `.au-fields`                                                                                                               | An object and its grid of simple fields                                                                                                                                                                                                                                                                                                                                          |
 | `.au-field`, `.au-field-block`                                                                                                           | A field, and one whose value takes the whole row (code, a page-wide sound)                                                                                                                                                                                                                                                                                                       |
@@ -664,7 +675,7 @@ The CSS tab applies to the preview only: every rule is nested under `.au-root`. 
 | `.au-th-sort`, `.au-th-sort-icon`, `.au-th-filter`, `.au-th-filter-on`                                                                   | A heading's sort button and arrows, its filter funnel                                                                                                                                                                                                                                                                                                                            |
 | `.au-value-strip`                                                                                                                        | The strip under a heading that shows how the column's values divide up                                                                                                                                                                                                                                                                                                           |
 | `.au-sorted-by-currency`                                                                                                                 | The warning on a sorted money column whose rows mix currencies: they sort by currency, then by amount                                                                                                                                                                                                                                                                            |
-| `.au-unclear-unit`                                                                                                                       | The mark on a column whose numbers don't say their unit (a bare `duration`, a percent of 0.4, a date-time without a zone, a clock of `2:15`): shown as written until a `sourceUnit` hint names it                                                                                                                                                                                |
+| `.au-unclear-unit`                                                                                                                       | The mark on a column whose numbers don't say their unit (a bare `duration`, a percent of 0.4, a date-time without a zone, a clock of `2:15`): shown as written until a `sourceUnit` option names it                                                                                                                                                                              |
 | `.au-resize`, `.au-resizing`, `.au-sized`                                                                                                | A heading's resize grip, the one being dragged; the cells of a column dragged to a width                                                                                                                                                                                                                                                                                         |
 | `.au-expand`, `.au-expand-chevron`, `.au-long`                                                                                           | A cell's `{ … }` / `[ … ]`, reference or long text that opens below it                                                                                                                                                                                                                                                                                                           |
 | `.au-image-large`                                                                                                                        | The picture a document is about (an opened picture file's), shown large: its button, around the `img`                                                                                                                                                                                                                                                                            |
@@ -709,7 +720,7 @@ A number column's right-click menu has **Color**:
 - **Bar**: a bar behind each value, from zero.
 - **± around 0**, when the column has values on both sides of zero: red below, blue above.
 
-The `scale` hint sets one up front: `"amount": { "scale": "shade" }`.
+The `scale` option sets one up front: `"amount": { "scale": "shade" }`.
 
 - It runs from the column's lowest value to its highest. So ratings that all came in high still span light to dark.
 - `"range": [1, 5]` runs it over the whole scale instead. A JSON Schema's `minimum` and `maximum` do the same.

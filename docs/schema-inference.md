@@ -39,7 +39,7 @@ arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and p
 
 The web app writes the same schema in two places:
 
-- **Make from the data** in the editor's **Schema** tab puts it in the tab, where you can read and change it, and the data is checked against it at once. When the data file was opened from disk, the tab saves it beside the file as you type, as the Hints tab does.
+- **Make from the data** in the editor's **Schema** tab puts it in the tab, where you can read and change it, and the data is checked against it at once. When the data file was opened from disk, the tab saves it beside the file as you type, as the aui file's tab does.
 - **Export → JSON Schema of this data** writes it beside a file opened from disk, or downloads it otherwise. A folder's file gets its schema right away. For a single file, you choose where to save it.
 
 Either way, the values that break it show in a bar over the preview. Each one links to its place in the editor.
@@ -64,7 +64,7 @@ $[].status: In all 1,200 items. 4 values in 1,200 items, and 1 other ("shiped")
 $[].total: In all 1,200 items. All 1,199 are whole numbers. Exceptions: 1 string ("n/a")
 ```
 
-The paths are written the way hints name fields:
+The paths are written the way an aui file names fields:
 
 - `$[]` for every row of a list
 - `.*` for every entry of an object keyed by name (`$.locales.*.decimal`)

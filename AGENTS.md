@@ -10,7 +10,7 @@ Open data file -> read as page: JSON, JSONC, YAML, CSV, XML, logs, markdown, pic
 - what each part does for its users. name the kind of thing, not every case ("logs", not each log format; "external links in the data", not images and sounds). the cases belong in customizing.md, cli.md or the specs:
   - [docs/viewer.md](docs/viewer.md): what every host shows alike (formats, values, tables, search, comparing, charts).
   - [docs/web-app.md](docs/web-app.md), [apps/vscode/README.md](apps/vscode/README.md) (also the Marketplace page), [docs/browser-extension.md](docs/browser-extension.md), [docs/cli.md](docs/cli.md), [docs/embedding.md](docs/embedding.md): what each host adds.
-- [docs/customizing.md](docs/customizing.md): hints, schema, labels, CSS hooks, themes.
+- [docs/customizing.md](docs/customizing.md): the aui file's options (labels among them), folders' `aui.json`, schema, CSS hooks, themes.
 - [docs/development.md](docs/development.md): running, building, loading each extension, deploying.
 - [docs/plugins.md](docs/plugins.md): what a plugin may do, how its package is laid out.
 - [docs/testing.md](docs/testing.md): kinds of spec, how to run them, helpers, tests that share a setup. read before writing or running specs.
@@ -20,7 +20,7 @@ Open data file -> read as page: JSON, JSONC, YAML, CSV, XML, logs, markdown, pic
 Keep in step with code:
 
 - new feature -> line in the doc of the part it's in (viewer.md when every host shows it). README only when a part's one-line summary changes.
-- hint option / CSS hook -> line in customizing.md.
+- option in the aui file / CSS hook -> line in customizing.md.
 - new permission, CSP source, network request -> changes security.md.
 - plugin's features -> its own README (`packages/music/README.md`), which README's **Media, formulas and diagrams** links (user-facing docs never say "plugin": the reader always has them all).
 - **A change leaves no doc stale**, even when that touches files it otherwise wouldn't.
@@ -36,7 +36,7 @@ Keep in step with code:
 - **One viewer everywhere.** Hosts mount same viewer (`packages/viewer`), show same thing same way.
   - feature goes into viewer, not one host.
   - host adds only what only it can do (its files, menus, storage).
-- **Code makes the data, never the view.** Hints, labels, CSS beside file = settings anyone can write. nothing about seeing a file needs code.
+- **Code makes the data, never the view.** Aui file (options, labels among them), CSS beside file = settings anyone can write. nothing about seeing a file needs code.
 
 ## Ground rules
 
@@ -113,7 +113,7 @@ npm test
 text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, logs, CSV, else text; YAML, markdown, code
                                       and text files by name, YAML also by a `%YAML` line)
      → infer/shape.ts detectShape    (table, pivot, keyed table, numbers, chips, list, object, …)
-     + infer/aui.ts parseAui         (the Hints tab; aui-schema.ts's schema drives the editor's validation)
+     + infer/aui.ts parseAui         (the aui file's tab; aui-schema.ts's schema drives the editor's validation)
      → infer/views.ts viewsOf        (every view a value can take: a plugin's view, a graph, the diff view,
                                      a heatmap, its shape last)
      → render/Preview.svelte → render/Value.svelte, per value: the first of those it can draw
@@ -173,7 +173,7 @@ Copy, the words themselves:
 - **Errors say what went wrong + what to do next**: "Skipped orders.csv: couldn't read it". No "please", no exclamation marks, no "successfully".
 - **Items, not rows**: a table shows its items as rows or as cards, so a record is an "item". "Row" only where it means a line: a CSV file's lines, a heatmap's or Markdown table's rows, the Rows display and what only it has (a `"detail"` column's line).
 - **American spelling** in UI text, docs, comments and names ("color", "center", "analyze"). Third-party names keep theirs (`AnalyserNode`, chardet's `analyse`). Matching keys in other people's data takes both spellings (`colour` and `color`).
-- **Final period** on a full sentence or several: banners, toasts, notes, errors, empty states, a tooltip that explains, the hints schema's descriptions. None on labels, buttons, menu items, headings, chips, placeholders, counts, screen-reader names, a one-phrase tooltip ("Hide this column") or a caption's facet. A translation ends as the English does.
+- **Final period** on a full sentence or several: banners, toasts, notes, errors, empty states, a tooltip that explains, the aui file's schema's descriptions. None on labels, buttons, menu items, headings, chips, placeholders, counts, screen-reader names, a one-phrase tooltip ("Hide this column") or a caption's facet. A translation ends as the English does.
 - **Typography:** sentence case; straight apostrophes; quotation marks as each language prints them (“Other”, „Ostatní“); `…` (one character) ends a label that opens a picker or asks for more; `·` separates facets of a caption ("Piano roll · 12 notes · 0:30").
 - **Each language reads as written in it**, not translated word for word. When Czech says it better, English follows.
 

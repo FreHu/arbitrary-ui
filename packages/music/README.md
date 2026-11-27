@@ -155,7 +155,7 @@ It runs on the graphics card. There it can read only the sound and draw only pix
 - A link to a song elsewhere in the text stays a link.
 - Its tags are read from the file's first 8 MB and last 128 bytes, not the whole file.
 
-## Hints
+## Options
 
 - `"format": "audio"`: a player for any link, a `data:audio/…` URI or base64 sound.
 - `"view": "playlist"`: plays rows that each hold a sound, one after another.

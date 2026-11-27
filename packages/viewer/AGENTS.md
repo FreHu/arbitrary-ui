@@ -30,7 +30,7 @@ Choosing a view (`src/render/`):
 Tables:
 
 - table itself: `TableView.svelte` (large; parts below), shared text + class names `table-view.ts`.
-- columns step by step (data, pulled-up fields, converted money, hints, reader's choices, column's kind from its first rows): `table-columns.ts`, `column-model.svelte.ts`.
+- columns step by step (data, pulled-up fields, converted money, options, reader's choices, column's kind from its first rows): `table-columns.ts`, `column-model.svelte.ts`.
   - wide tables render a window of columns: `column-window.ts`, `column-window.svelte.ts`.
   - an unpaged table (`pager: none`, Files' lists) renders a window of rows, those on screen, spacers holding the rest: `row-window.svelte.ts`. lines keyed by identity there, not by place; a reveal or the keys bring a line in through `showLine`.
   - which columns start hidden (rare, OData's own): `startsHidden` in `column-model.svelte.ts`, from `rareColumns` (`table-columns.ts`) + core's `odataColumns`.
@@ -40,7 +40,7 @@ Tables:
 - what a table counts (filters the options set, totals, date groups), shared with `report.ts`: `table-figures.ts`. totals: `TotalsRow.svelte`. grouping: `GroupedTable.svelte`, `GroupToolbar.svelte`. summary of every column (the … menu's Summarize columns): `ColumnSummary.svelte`, its rows from `column-summary.ts`. charts under a table: `TableCharts.svelte`, `table-charts.svelte.ts`, `scatter-points.ts`.
 - a table split into rows: `SplitLine.svelte` (the line above it, back a step), `placeOf` on `TableView` (where a gathered row's cells sit). a diagram box's objects as a table: `BoxTable.svelte`.
 - comparisons + diffs: `comparison.ts` (what is marked), `comparison-rules.svelte.ts`, `CompareMenu.svelte`, `CopyDifferences.svelte`, `DiffView.svelte`.
-- save what reader changed to the hints: `view-edits.ts` (the edits), `view-edits-offer.svelte.ts` (a view offers its edits), `SaveViewBar.svelte`.
+- save what reader changed to the aui file: `view-edits.ts` (the edits), `view-edits-offer.svelte.ts` (a view offers its edits), `SaveViewBar.svelte`.
 - printing: `printing.svelte.ts`, `PrintedName.svelte`. maximizing: `maximize.ts`, `MaximizeButton.svelte`.
 
 Charts:
@@ -59,7 +59,7 @@ Find + search:
 
 - one find shared by views: `document-find.svelte.ts` (with `findStatus`, the status line every find shows; steps by occurrence: `at` the value, `occurrence` the one in it), `FindBox.svelte` (the box), `DocumentFindBox.svelte` (the box wired to a `DocumentFind`: what every view uses), `FindResults.svelte`. search over every value: `DocumentSearch.svelte`, `value-search.svelte.ts`, `search-runner.ts`, `search.worker.ts`.
 - the find's words marked where they show, each occurrence, the current one stronger: `find-highlights.ts` (CSS Custom Highlight API, `::highlight(au-find)` in `hooks.css`), run by `Preview` over the host's `find` or its own box's, again on DOM changes. a markdown file is searched element by element: core's `markdownSearchShape`.
-- `select` hint's query: `query-select.svelte.ts`, `select-work.ts`, `select.worker.ts`.
+- `select` option's query: `query-select.svelte.ts`, `select-work.ts`, `select.worker.ts`.
 - schema errors on values: `schema-check.svelte.ts`, `validate.worker.ts`, `schema-index.ts`.
 - warnings above the document that name places in its text, each a button to show it in the editor: `PlacesStrip.svelte`, used by `DuplicateKeys.svelte` (keys written twice) and `CsvWarnings.svelte` (what in a CSV's text is out of place: stray quotes read past, one never closed, rows wider than the header, the header written again).
 
@@ -105,7 +105,7 @@ Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styli
 
 - run as [docs/testing.md](../../docs/testing.md) says. rendering specs live in `src/render/`, `src/themes/`, `src/`.
 - `render/table-testing.ts`:
-  - `show(value, hints, format)` renders `Preview` in 1400×1000 window with page stylesheet
+  - `show(value, auiOptions, format)` renders `Preview` in 1400×1000 window with page stylesheet
   - `showMarkdown(text)`
   - `headingEntries`, `currentHeading`
   - `withPlugin(plugin)` installs plugin for one spec file

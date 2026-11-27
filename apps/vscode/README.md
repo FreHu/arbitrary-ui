@@ -19,8 +19,8 @@ A JSON file opened beside its text:
   - as the preview
   - as an outline of its keys and values, which also follows the cursor and takes Alt+click
   - as a diagram of its structure or its objects
-- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first. On a folder, use **Compare Folder in Arbitrary UI**. An `.aui.json` among the files says how they compare, for example which fields to leave out, lists in any order, or a tolerance for numbers.
-- **Save to hints** hints are a separate file beside yours, where the layout of the preview is stored (like a column you grouped, hid or made a chart from), named `{file}.aui.json`. Arbitrary UI does not mess with your original file. It renders everything from the data and the hints are there to remember it. The file is created if there is none, and Undo takes the edit back.
+- **Compare in Arbitrary UI** combines several files into one document. Select the files in the Explorer first. On a folder, use **Compare Folder in Arbitrary UI**. An `.aui.json` among them that belongs to none of the files by name says how they compare, for example which fields to leave out, lists in any order, or a tolerance for numbers.
+- **Save view** writes the layout of the preview (a column you grouped, hid or made a chart from) into the aui file, a separate file beside yours: `orders.aui.json` beside `orders.json`. Arbitrary UI never changes your original file. It shows everything from the data, and the aui file remembers how. The file is created if there is none, and Undo takes the edit back.
 - **Open With… → Arbitrary UI** opens a file in a tab of its own:
   - A markdown file opens as its page, listed beside VS Code's Markdown Preview.
   - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
@@ -53,7 +53,7 @@ For `orders.json`, the preview also reads these files:
 
 - `arbitraryUi.theme`: a built-in look (Color-blind safe, Paper, Nord, Raw, Terminal), or the default, Slate.
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
-- `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its hints at once. The preview's **Always save** turns it on.
+- `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its aui file at once. The preview's **Always save** turns it on.
 - `arbitraryUi.loadWebMedia`: load images and sounds from the web without asking. **Always load from the web** turns it on.
 
 The **display settings** button on the preview's top line sets the rest, as in the web app:

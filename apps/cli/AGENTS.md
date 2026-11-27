@@ -17,14 +17,14 @@
     - `PAGE_FLAGS` (export + report: language, locale, zone, keys, select)
   - each set read by `readOptions` or `pageOptions`. New command takes the set it needs instead of listing flags again.
   - `textArg` + `schemaArg` read a flag's file, stdin (`-`) or inline JSON. `emit` writes to `-o` or stdout.
-- **How a data file is read** (sidecars, hints laid over them, labels, themes, `--select`, schema warnings): `src/export-file.ts`. `ReadOptions` = what every reading command takes, `readDocument` = shared reader, `exportFile` builds page's document from it.
+- **How a data file is read** (files beside the data, `--options` laid over them, labels, themes, `--select`, schema warnings): `src/export-file.ts`. `ReadOptions` = what every reading command takes, `readDocument` = shared reader, `exportFile` builds page's document from it.
 - **Exported page itself**: page template = `packages/viewer/src/export/page.ts`, renderer = `apps/web/src/export/`, not here. CLI calls `exportHtml` with renderer text built in.
 - **`report`**: computed by `reportOf` in `packages/viewer/src/report.ts`, called from `reportCommand`.
 - **`select` + `search`**: `src/query-file.ts` (`selectFile`, `searchFile`: path, line, value of each match). Matching is core's (`jsonpath`, `value-search`).
 - **`add-fields`**: `src/add-fields-file.ts` (copy's logic is core's `infer/data-copy`).
 - **`diff`**: `src/diff-files.ts` (`DIFF_FORMATS`, `diffFiles`).
 - **`infer-schema`**: `src/infer-schema.ts`, thin wrapper over core's schema inference.
-- **What build bakes in** (export renderer, hints schema, notices): `vite.config.ts`, `cli-assets` plugin; types in `src/assets.d.ts`.
+- **What build bakes in** (export renderer, aui file's schema, notices): `vite.config.ts`, `cli-assets` plugin; types in `src/assets.d.ts`.
 
 ## Rules here
 
