@@ -39,30 +39,35 @@ describe('workFiles', () => {
 		]);
 	});
 
-	it('its folders’ aui files go beside it as one aui.json, the nearest winning option by option and culture by culture', () => {
+	it('its folders’ aui files go in their folders as written, the data in the nearest one, so no label is lost to merging them', () => {
+		const near = '{ "card": { "label": { "en": "Card" } } }';
+		const far = '{ "card": { "label": "Karta", "hidden": true } }';
 		const files = workFiles(
 			doc({
+				auiText: '{ "name": { "label": "Name" } }',
+				schemaFiles: { 'common.schema.json': '{}' },
 				folderAui: [
-					{
-						path: 'tables/aui.json',
-						text: '{ "card": { "label": { "cs": "Karta" }, "mask": "ends" } }'
-					},
-					{
-						path: 'aui.json',
-						text: '{ "card": { "label": { "cs": "Platební karta", "en": "Card" }, "hidden": true }, "name": { "label": "Name" } }'
-					}
+					{ path: 'data/tables/aui.json', text: near },
+					{ path: 'data/aui.json', text: far }
 				]
 			})
 		);
-		expect(files.map((f) => f.name)).toEqual(['orders.csv', 'aui.json']);
-		expect(JSON.parse(files[1].data as string)).toEqual({
-			card: {
-				label: { cs: 'Karta', en: 'Card' },
-				hidden: true,
-				mask: 'ends'
+		expect(files).toEqual([
+			{ name: 'tables/orders.csv', data: csv },
+			{
+				name: 'tables/orders.aui.json',
+				data: '{ "name": { "label": "Name" } }'
 			},
-			name: { label: 'Name' }
-		});
+			{ name: 'aui.json', data: far },
+			{ name: 'tables/aui.json', data: near },
+			{ name: 'tables/common.schema.json', data: '{}' }
+		]);
+	});
+
+	it('one folder’s aui file goes beside the data', () => {
+		expect(
+			names(doc({ folderAui: [{ path: 'tables/aui.json', text: '{}' }] }))
+		).toEqual(['orders.csv', 'aui.json']);
 	});
 
 	it('masked data goes masked, as JSON, the options beside it renamed to match', () => {

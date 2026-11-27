@@ -1,8 +1,8 @@
 /**
  * Picks "Data and settings, zipped" under Export for an example, saves the zip, unpacks it
  * with the system's own tool (tar on Windows and macOS, unzip elsewhere), and fails unless it
- * holds the example's files, no more and no fewer, each byte for byte as the example has it,
- * and its folders' aui.json laid together as one, as core's workFiles lays them.
+ * holds the example's files and its folders' aui.json, no more and no fewer, each byte for
+ * byte as the examples folder has it and at the same path under it.
  *
  *   node scripts/check-export-files.ts [example id]
  */
@@ -32,9 +32,6 @@ const load = async <T>(path: string) =>
 const { FOLDER_AUI } = await load<
 	typeof import('../packages/core/src/input/sidecar.ts')
 >('./packages/core/src/input/sidecar.ts');
-const { workFiles } = await load<
-	typeof import('../packages/core/src/input/work-files.ts')
->('./packages/core/src/input/work-files.ts');
 
 const example = process.argv[2] ?? 'orders-with-hints-and-css';
 const examples = join(import.meta.dirname, '..', 'packages/examples/src');
@@ -68,45 +65,38 @@ await withBrowser(async (browser) => {
 		execFileSync(tar, ['-xf', file, '-C', out]);
 	}
 
-	const names = readdirSync(out).sort();
+	const names = readdirSync(out, { recursive: true, withFileTypes: true })
+		.filter((e) => e.isFile())
+		.map((e) =>
+			join(e.parentPath, e.name)
+				.slice(out.length + 1)
+				.replaceAll('\\', '/')
+		)
+		.sort();
 	console.log(`${download.suggestedFilename()}: ${names.join(', ')}`);
-	const category = readdirSync(examples).find((c) =>
-		readdirSync(join(examples, c)).some((f) => f.startsWith(`${example}.`))
-	)!;
-	// The folders' aui.json, the category's then the examples', go as one, laid together as the
-	// app's export lays them.
-	const folderAui = [category, '']
-		.map((d) => (d ? `${d}/${FOLDER_AUI}` : FOLDER_AUI))
-		.filter((p) => existsSync(join(examples, p)))
-		.map((path) => ({
-			path,
-			text: readFileSync(join(examples, path), 'utf8')
-		}));
-	const merged = workFiles({
-		name: 'data.json',
-		text: '',
-		value: undefined,
-		auiOptions: {},
-		auiText: '',
-		css: '',
-		schema: '',
-		schemaFiles: {},
-		folderAui
-	}).find((f) => f.name === FOLDER_AUI)?.data;
+	const category = readdirSync(examples, { withFileTypes: true })
+		.filter((e) => e.isDirectory())
+		.map((e) => e.name)
+		.find((c) =>
+			readdirSync(join(examples, c)).some((f) => f.startsWith(`${example}.`))
+		)!;
+	// The folders' aui.json go as on disk, the examples' at the top and the category's in its
+	// folder, with the example beside the nearest. Without them the example's files lie at the top.
+	const folderAui = [`${category}/${FOLDER_AUI}`, FOLDER_AUI].filter((p) =>
+		existsSync(join(examples, p))
+	);
+	const top = folderAui.at(-1)?.slice(0, -FOLDER_AUI.length) ?? `${category}/`;
+	const dataFolder = `${category}/`.slice(top.length);
 	for (const name of names) {
 		const unpacked = readFileSync(join(out, name), 'utf8');
-		if (name === FOLDER_AUI) {
-			if (unpacked !== merged)
-				throw new Error(`${name} isn't the folders' aui files laid together`);
-			continue;
-		}
-		const original = readFileSync(join(examples, category, name), 'utf8');
+		const original = readFileSync(join(examples, top, name), 'utf8');
 		if (original !== unpacked)
-			throw new Error(`${name} differs from the example's own file`);
+			throw new Error(`${name} differs from the examples' own file`);
 	}
 	const own = readdirSync(join(examples, category))
 		.filter((f) => f.startsWith(`${example}.`))
-		.concat(folderAui.length ? [FOLDER_AUI] : [])
+		.map((f) => `${dataFolder}${f}`)
+		.concat(folderAui.map((p) => p.slice(top.length)))
 		.sort();
 	if (own.join() !== names.join())
 		throw new Error(`the example has ${own.join(', ')}`);

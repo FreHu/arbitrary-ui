@@ -12,7 +12,7 @@
 - The command line answers to `aui` too, short for `arbitrary-ui`.
 - A pattern of file names, such as `*.mp3` in an extension's manifest, reads as text, not as a sound or picture to open.
 - One aui file beside the data holds its options and labels: `orders.aui.json`.
-- A folder's `aui.json` applies to every data file below it.
+- A folder's `aui.json` applies to every data file below it. "Data and settings, zipped" keeps each in its folder.
 - In the web app, labels are written in the Hints tab; the Labels tab is gone.
 - On the command line, `--hints` is now `--options`, and `diff` reads the aui files beside the data.
 
