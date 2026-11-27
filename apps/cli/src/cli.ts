@@ -53,7 +53,8 @@ diff options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options <file|-|json>  Options laid over the aui files
   --no-sidecars          Ignore the aui files beside the data
-  --root <folder>        Read aui.json from the files' folder up to this one (default: their own folder only)
+  --root <folder>        Read aui.json from the files' folders up to this one (default: the
+                         folder that holds both)
   --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
 
 report options:

@@ -153,6 +153,19 @@ describe('diffFiles', () => {
 		expect(await paths(false)).toEqual(['/id', '/at']);
 	});
 
+	it('without --root, reads the aui.json of the folder that holds both files, and those below it', async () => {
+		const [a, b] = write({
+			'prod/a.json': '{"id": 1, "at": "x", "by": "p"}',
+			'test/b.json': '{"id": 2, "at": "y", "by": "q"}',
+			'aui.json': '{ "at": { "compare": false } }',
+			'prod/aui.json': '{ "by": { "compare": false } }'
+		});
+		const { text } = await diffFiles([a, b], { ...o, format: 'patch' });
+		expect(
+			(JSON.parse(text) as { path: string }[]).map((op) => op.path)
+		).toEqual(['/id']);
+	});
+
 	it('reads each data file’s own aui file beside it, and names what it says wrong', async () => {
 		const [a, b] = write({
 			'a.json': '{"id": 1}',

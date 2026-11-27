@@ -1,7 +1,7 @@
 // Makes a fresh folder on disk for each spec, and writes data files into it.
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { beforeEach } from 'vitest';
 import type { ReadOptions } from './export-file';
 
@@ -15,10 +15,12 @@ export class TempFolder {
 		});
 	}
 
-	/** Writes the files into `dir`; the path of the first, the data file. */
+	/** Writes the files into `dir`, a name with slashes into its folders; the path of the first, the data file. */
 	write(files: Record<string, string>): string {
-		for (const [name, text] of Object.entries(files))
+		for (const [name, text] of Object.entries(files)) {
+			mkdirSync(dirname(join(this.dir, name)), { recursive: true });
 			writeFileSync(join(this.dir, name), text);
+		}
 		return join(this.dir, Object.keys(files)[0]);
 	}
 

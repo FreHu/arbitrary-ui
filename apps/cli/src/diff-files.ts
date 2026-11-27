@@ -1,6 +1,6 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
-import { basename, dirname } from 'node:path';
+import { basename, dirname, relative, sep } from 'node:path';
 import { inLanguage, readAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,
@@ -33,7 +33,7 @@ export interface DiffOptions {
 	sidecars: boolean;
 	/**
 	 * Names the folder whose `aui.json`, and its subfolders' down to the data's, apply to the files.
-	 * Unset, their own folder's, when they share one.
+	 * Unset, the deepest folder that holds them all.
 	 */
 	root?: string;
 	/** Holds the language the aui files' labels are read in. */
@@ -77,8 +77,7 @@ export async function diffFiles(
 	const own = readAui(c.auiText ?? '');
 	if (own.invalid)
 		throw new Error(`${auiName}: not JSON. ${own.errors.join(' ')}`);
-	const dirs = new Set(dataPaths.map((p) => dirname(p)));
-	const root = o.root ?? (dirs.size === 1 ? [...dirs][0] : undefined);
+	const root = o.root ?? sharedFolder(dataPaths.map((p) => dirname(p)));
 	const folders =
 		o.sidecars && root !== undefined
 			? await folderAuiOf(dataPaths, root, warnings)
@@ -104,4 +103,22 @@ export async function diffFiles(
 			? `${stringify(jsonPatch(compared.changes), 2)}\n`
 			: markdownOf(compared.changes, compared, compared.columns);
 	return { text, warnings };
+}
+
+/** Finds the deepest folder that holds every one of `dirs`; none when they sit on different drives. */
+function sharedFolder(dirs: string[]): string | undefined {
+	let shared = dirs[0];
+	const holds = (d: string) => {
+		const r = relative(shared, d);
+		return (
+			r === ''
+			|| (!r.startsWith('..') && !r.includes(':') && !r.startsWith(sep))
+		);
+	};
+	while (!dirs.every(holds)) {
+		const up = dirname(shared);
+		if (up === shared) return undefined;
+		shared = up;
+	}
+	return shared;
 }
