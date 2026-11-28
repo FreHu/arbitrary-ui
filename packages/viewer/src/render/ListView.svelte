@@ -119,7 +119,10 @@
 		onclick={() => (limit += STEP)}
 	>
 		{items.length - limit <= STEP
-			? t('value.showMore', { n: String(items.length - limit) })
+			? t('value.showMore', {
+					n: String(items.length - limit),
+					count: items.length - limit
+				})
 			: t('value.showMoreOf', {
 					step: String(STEP),
 					n: String(items.length - limit)

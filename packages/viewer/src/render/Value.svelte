@@ -298,7 +298,8 @@
 			[ {list.slice(0, NUMBERS_SHOWN).map(String).join(', ')}{list.length
 			> NUMBERS_SHOWN
 				? `, ${t('value.moreItems', {
-						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale)
+						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale),
+						count: list.length - NUMBERS_SHOWN
 					})}`
 				: ''} ]
 		</span>
@@ -321,7 +322,8 @@
 			{#if list.length > NUMBERS_SHOWN}
 				<span class="more">
 					{t('value.moreItems', {
-						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale)
+						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale),
+						count: list.length - NUMBERS_SHOWN
 					})}
 				</span>
 			{/if}

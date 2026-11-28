@@ -30,7 +30,10 @@
 	const listed = $derived(
 		values.slice(0, SHOWN).map(format).join(', ')
 			+ (values.length > SHOWN
-				? `, ${t('value.moreItems', { n: values.length - SHOWN })}`
+				? `, ${t('value.moreItems', {
+						n: values.length - SHOWN,
+						count: values.length - SHOWN
+					})}`
 				: '')
 	);
 </script>

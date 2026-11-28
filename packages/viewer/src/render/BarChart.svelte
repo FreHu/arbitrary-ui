@@ -563,6 +563,7 @@
 		<p class="note small-note">
 			{#if more > 0}{t('chart.barsFirst', {
 					shown: bars.length,
+					count: bars.length,
 					total: stack.bars.length
 				})}{/if}
 			{#if stack.clipped}{t('chart.negativeLeftOut')}{/if}

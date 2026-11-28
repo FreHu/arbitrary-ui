@@ -352,7 +352,7 @@ cell:
 chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
-  barsFirst: 'Перші {shown} із {total}; у таблиці нижче є всі групи.'
+  barsFirst: '{count, plural, one {Перша група з {total}; у таблиці нижче є всі групи.} other {Перші {shown} із {total}; у таблиці нижче є всі групи.}}'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (не включно)'
@@ -2070,7 +2070,7 @@ value:
       many {+{n} символів}
       other {+{n} символу}}
   # Marker at the end of a truncated list. {n} is how many items are not shown.
-  moreItems: '… ще {n}'
+  moreItems: '{count, plural, other {… ще {n}}}'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Його єдине поле приховане.} few {Усі {n} його поля приховані.} many {Усі {n} його полів приховано.} other {Усі {n} його поля приховані.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
@@ -2106,7 +2106,7 @@ value:
   # Small link after an expanded long text; collapses it. Lowercase on purpose.
   showLess: 'менше'
   # Button at the end of a list. {n} is how many more items it reveals.
-  showMore: 'Показати ще {n}'
+  showMore: '{count, plural, other {Показати ще {n}}}'
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Показати ще {shown} з {count, plural, one {{n} поля} few {{n} полів} many {{n} полів} other {{n} поля}}'

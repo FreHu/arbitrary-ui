@@ -213,7 +213,11 @@
 	</div>
 	{#if more > 0}
 		<p class="note small-note">
-			{t('chart.barsFirst', { shown: shown.length, total: groups.length })}
+			{t('chart.barsFirst', {
+				shown: shown.length,
+				count: shown.length,
+				total: groups.length
+			})}
 		</p>
 	{/if}
 	{#if tip.active !== undefined && tip.at}

@@ -191,7 +191,7 @@ export interface MessageArgs {
 	'changelog.openNew': { version: string | number };
 	'changelog.openTitle': { version: string | number };
 	'changelog.title': never;
-	'chart.barsFirst': { shown: string | number; total: string | number };
+	'chart.barsFirst': { count: number; shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };
 	'chart.binRangeLast': { from: string | number; to: string | number };
 	'chart.candles': never;
@@ -930,7 +930,7 @@ export interface MessageArgs {
 	'value.markdownTaskDone': never;
 	'value.markdownTaskOpen': never;
 	'value.moreChars': { count: number; n: string | number };
-	'value.moreItems': { n: string | number };
+	'value.moreItems': { count: number; n: string | number };
 	'value.nestedDeep': { depth: string | number };
 	'value.no': never;
 	'value.nodesAndLinks': never;
@@ -947,7 +947,7 @@ export interface MessageArgs {
 	'value.refOpen': { ref: string | number };
 	'value.renderFailed': { reason: string | number };
 	'value.showLess': never;
-	'value.showMore': { n: string | number };
+	'value.showMore': { count: number; n: string | number };
 	'value.showMoreFields': { count: number; n: string | number; shown: string | number };
 	'value.showMoreOf': { n: string | number; step: string | number };
 	'value.showPositions': never;

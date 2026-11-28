@@ -435,7 +435,7 @@ cell:
 chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
-  barsFirst: 'The first {shown} of {total}; the table below has every group.'
+  barsFirst: '{count, plural, other {The first {shown} of {total}; the table below has every group.}}'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (excl.)'
@@ -2280,7 +2280,7 @@ value:
       one {+{n} char}
       other {+{n} chars}}
   # Marker at the end of a truncated list. {n} is how many items are not shown.
-  moreItems: '… {n} more'
+  moreItems: '{count, plural, other {… {n} more}}'
   # An opened object whose every field the aui file hides. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Its only field is hidden.} other {All {n} of its fields are hidden.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
@@ -2319,7 +2319,7 @@ value:
   # Small link after an expanded long text; collapses it. Lowercase on purpose.
   showLess: 'less'
   # Button at the end of a list. {n} is how many more items it reveals.
-  showMore: 'Show {n} more'
+  showMore: '{count, plural, other {Show {n} more}}'
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Show {shown} more of {count, plural, one {{n} field} other {{n} fields}}'

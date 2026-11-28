@@ -356,7 +356,7 @@ cell:
 chart:
   # Note under a bar chart or box plot that shows only the biggest groups. {shown} and {total} are
   # numbers of groups, e.g. 12 of 40. The table below lists every group.
-  barsFirst: 'Prvních {shown} z {total}; tabulka níže obsahuje všechny skupiny.'
+  barsFirst: '{count, plural, one {První skupina z {total}; tabulka níže obsahuje všechny skupiny.} few {První {shown} z {total}; tabulka níže obsahuje všechny skupiny.} other {Prvních {shown} z {total}; tabulka níže obsahuje všechny skupiny.}}'
   # Range of one histogram bar in its tooltip, where {to} itself is not included. {from} and {to}
   # are formatted numbers, e.g. 100 – 200 (excl.).
   binRange: '{from} – {to} (bez horní meze)'
@@ -2060,7 +2060,7 @@ value:
       few {+{n} znaky}
       other {+{n} znaků}}
   # Marker at the end of a truncated list. {n} is how many items are not shown.
-  moreItems: '… dalších {n}'
+  moreItems: '{count, plural, one {… další {n}} few {… další {n}} other {… dalších {n}}}'
   # An opened object whose every field the hints hide. {n} is how many, formatted.
   allFieldsHidden: '{count, plural, one {Jeho jediné pole je skryté.} few {Všechna {n} jeho pole jsou skrytá.} many {Všech {n} jeho polí je skrytých.} other {Všech {n} jeho polí je skrytých.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
@@ -2096,7 +2096,7 @@ value:
   # Small link after an expanded long text; collapses it. Lowercase on purpose.
   showLess: 'méně'
   # Button at the end of a list. {n} is how many more items it reveals.
-  showMore: 'Zobrazit dalších {n}'
+  showMore: '{count, plural, one {Zobrazit další {n}} few {Zobrazit další {n}} other {Zobrazit dalších {n}}}'
   # Button at the end of an opened row's fields. {shown} is how many fields it reveals, {n} how many
   # are still hidden in total.
   showMoreFields: 'Zobrazit dalších {shown} z {count, plural, one {{n} pole} few {{n} polí} other {{n} polí}}'
