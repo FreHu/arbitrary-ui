@@ -144,6 +144,31 @@ describe('bar chart', () => {
 		expect(stackedFigure.querySelector('rect.hit')).toBeNull();
 	});
 
+	it('leaves a part below zero out of a stack, and says so', async () => {
+		const figure = await drawn({
+			vertical: true,
+			stack: stackOf(MONTHS, { Web: [100, 200, 300], Refunds: [-50, 0, 0] })
+		});
+		const parts = boxes(figure, 'rect.seg');
+		expect(parts).toHaveLength(3);
+		expect(parts[0].height * 3).toBeCloseTo(parts[2].height, 0);
+		expect(figure.querySelector('.note')?.textContent).toContain(
+			'Negative amounts'
+		);
+	});
+
+	it('draws negatives below zero when grouped, with nothing left out', async () => {
+		const figure = await drawn({
+			vertical: true,
+			grouped: true,
+			stack: stackOf(MONTHS, { Web: [100, 200, 300], Refunds: [-50, 0, 0] })
+		});
+		const [web, refunds] = boxes(figure, 'rect.seg');
+		expect(refunds.top).toBeGreaterThan(web.bottom - 0.5);
+		expect(web.height).toBeCloseTo(refunds.height * 2, 0);
+		expect(figure.querySelector('.note')).toBeNull();
+	});
+
 	it('draws a line down the chart over bars across', async () => {
 		const figure = await drawn({
 			grouped: true,

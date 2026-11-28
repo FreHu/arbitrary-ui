@@ -3,6 +3,7 @@
 	import { setOwn } from '@arbitrary-ui/core/infer/record';
 	import {
 		splitCandidates,
+		stackable,
 		stackBars,
 		type Stack
 	} from '@arbitrary-ui/core/infer/bars';
@@ -300,7 +301,7 @@
 		// Once, not per bar: the summed rows' shared fields, e.g. one currency for every total.
 		const common = commonFields(filtered);
 		const sp = activeSplit;
-		const stack: Stack = sp
+		let stack: Stack = sp
 			? stackBars(
 					grouped.rows.map((r) => ({
 						label: groupLabel(r),
@@ -325,6 +326,8 @@
 					clipped: false,
 					notAmounts: false
 				};
+		// Split bars stack: a segment below zero is left out here, so they rank by what's drawn. Lines keep it.
+		if (sp && drawn === 'bars') stack = stackable(stack);
 		// Periods stay in time order; categories rank by what's measured, not by row count.
 		if (!bucket) stack.bars.sort((a, b) => b.total - a.total);
 		const names = {

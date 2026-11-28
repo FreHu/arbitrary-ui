@@ -426,3 +426,40 @@ describe('a pie with too many groups', () => {
 			.toHaveValue('treemap');
 	});
 });
+
+describe('a line chart split by a column', () => {
+	it('draws a series that sums below zero where it falls, not at zero', async () => {
+		const rows = [
+			{ date: '2026-01-05', channel: 'Shop', amount: 100 },
+			{ date: '2026-01-05', channel: 'Refunds', amount: 2 },
+			{ date: '2026-02-05', channel: 'Shop', amount: 100 },
+			{ date: '2026-02-05', channel: 'Refunds', amount: -8 },
+			{ date: '2026-02-05', channel: 'Refunds', amount: 3 },
+			{ date: '2026-03-05', channel: 'Shop', amount: 100 },
+			{ date: '2026-03-05', channel: 'Refunds', amount: 2 }
+		];
+		await show(
+			rows,
+			auiOf(
+				JSON.stringify({
+					$: {
+						groupBy: 'date',
+						period: 'month',
+						chart: 'line',
+						measure: 'amount',
+						split: 'channel'
+					}
+				})
+			)
+		);
+		const plot = () =>
+			document.querySelector<HTMLElement>(
+				'figure.au-line [role=presentation]'
+			)!;
+		await expect.poll(plot).toBeTruthy();
+		// The middle period, February: its refunds net −5.
+		await userEvent.hover(plot());
+		await expect.poll(() => tooltip('.au-line')).toMatch(/Refunds · [−-]5$/);
+		await userEvent.unhover(plot());
+	});
+});

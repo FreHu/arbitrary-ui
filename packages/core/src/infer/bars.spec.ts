@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SERIES, splitCandidates, stackBars } from './bars';
+import { MAX_SERIES, splitCandidates, stackable, stackBars } from './bars';
 
 const label = (v: unknown) => String(v);
+
+/** Holds a segment of +10 and −3, one of −5 alone, and one of 4. */
+const signed = stackBars(
+	[
+		{
+			label: 'x',
+			members: [
+				{ k: 'a', n: 10 },
+				{ k: 'a', n: -3 },
+				{ k: 'b', n: -5 },
+				{ k: 'c', n: 4 }
+			]
+		}
+	],
+	'k',
+	'n',
+	label
+);
 
 describe('stackBars', () => {
 	const groups = [
@@ -59,23 +77,38 @@ describe('stackBars', () => {
 		expect(s.series.at(-1)!.label).toBe('Other (5)');
 		expect(s.bars[0].total).toBe(members.length);
 	});
-	it('leaves negative amounts out and says so', () => {
-		const s = stackBars(
-			[
-				{
-					label: 'x',
-					members: [
-						{ k: 'a', n: -5 },
-						{ k: 'b', n: 3 }
-					]
-				}
-			],
-			'k',
-			'n',
-			label
-		);
+	it('sums each segment with its negatives, keeping the sign for lines and bars side by side', () => {
+		expect(signed.bars[0].values).toEqual([7, 4, -5]);
+		expect(signed.clipped).toBe(false);
+	});
+});
+
+describe('stackable', () => {
+	it('leaves out only a segment that sums below zero, and says so', () => {
+		const s = stackable(signed);
+		expect(s.bars[0].values).toEqual([7, 4, 0]);
+		expect(s.bars[0].total).toBe(11);
 		expect(s.clipped).toBe(true);
-		expect(s.bars[0].total).toBe(3);
+	});
+	it('says nothing when every segment is zero or more', () => {
+		const s = stackable(
+			stackBars(
+				[
+					{
+						label: 'x',
+						members: [
+							{ k: 'a', n: 10 },
+							{ k: 'a', n: -3 }
+						]
+					}
+				],
+				'k',
+				'n',
+				label
+			)
+		);
+		expect(s.bars[0].values).toEqual([7]);
+		expect(s.clipped).toBe(false);
 	});
 });
 

@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import type { Stack } from '@arbitrary-ui/core/infer/bars';
+	import { stackable, type Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { ChartRows, ROW, ROW_GAP, textWidth } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
@@ -30,7 +30,7 @@
 	import type { MenuItem } from './menu';
 
 	let {
-		stack,
+		stack: given,
 		title,
 		format,
 		vertical = false,
@@ -42,7 +42,7 @@
 		menu,
 		described
 	}: {
-		/** Holds the bars: one series draws plain bars (negatives allowed); more stack, in series order, or stand side by side when `grouped`. */
+		/** Holds the bars: one series draws plain bars (negatives allowed); more stack, in series order (a part below zero left out, and said so), or stand side by side when `grouped`, negatives drawn. */
 		stack: Stack;
 		title: string;
 		format: (n: number) => string;
@@ -68,10 +68,12 @@
 
 	/** Limits the bars drawn: beyond this they get too thin to point at; the table has the rest. */
 	const LIMIT = $derived(vertical ? 60 : 40);
+	const several = $derived(given.series.length > 1);
+	const stacked = $derived(several && !grouped);
+	/** Holds what's drawn: side by side as given, stacked with each segment below zero left out. */
+	const stack = $derived(stacked ? stackable(given) : given);
 	const bars = $derived(stack.bars.slice(0, LIMIT));
 	const more = $derived(stack.bars.length - bars.length);
-	const several = $derived(stack.series.length > 1);
-	const stacked = $derived(several && !grouped);
 	/** Counts the bars side by side in each group: one per series when grouped, else one. */
 	const of = $derived(grouped && several ? stack.series.length : 1);
 	/** The pointer picks a whole group, its tooltip naming every series, when there's more than one figure per group. */

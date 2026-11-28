@@ -28,7 +28,7 @@ export interface Stack {
 	bars: Bar[];
 	/** Marks that the last series is "Other", drawn neutral. */
 	other: boolean;
-	/** Marks that negative amounts were left out, since they can't stack. */
+	/** Marks that segments summing below zero were left out, since they can't stack (`stackable`). */
 	clipped: boolean;
 	/** Marks that values of the measure that aren't amounts ("n/a", null) were left out. */
 	notAmounts: boolean;
@@ -47,7 +47,9 @@ function amount(m: Record<string, unknown>, measure: string | undefined) {
 
 /**
  * Splits each group's members by `split` into one segment per value, the values ordered by their
- * total, largest first, so the biggest series sits on the baseline where it reads best.
+ * total, largest first, so the biggest series sits on the baseline where it reads best. Each segment is
+ * its rows' sum, negatives included: lines and bars side by side draw it as it is, a stack through
+ * `stackable`.
  */
 export function stackBars(
 	groups: Group[],
@@ -56,21 +58,16 @@ export function stackBars(
 	label: (raw: unknown) => string
 ): Stack {
 	const totals = new Map<string, { raw: unknown; total: number }>();
-	let clipped = false;
 	let notAmounts = false;
 	const per = groups.map((g) => {
 		// Each segment's amounts, added once at the end as written (exactSum): its length and its CSV.
 		const amounts = new Map<string, number[]>();
 		for (const m of g.members) {
 			const k = rawText(m[split]);
-			let n = amount(m, measure);
+			const n = amount(m, measure);
 			if (n === undefined) {
 				notAmounts = true;
 				continue;
-			}
-			if (n < 0) {
-				clipped = true;
-				n = 0;
 			}
 			const list = amounts.get(k);
 			if (list) list.push(n);
@@ -113,9 +110,24 @@ export function stackBars(
 		series,
 		bars,
 		other: fold,
-		clipped,
+		clipped: false,
 		notAmounts
 	};
+}
+
+/**
+ * Draws each segment that sums below zero as zero, since a stack can't hold it, and marks the stack
+ * `clipped` when one did. A segment whose positives outweigh its negatives keeps its net amount.
+ */
+export function stackable(stack: Stack): Stack {
+	let clipped = stack.clipped;
+	const bars = stack.bars.map((b) => {
+		if (b.values.every((v) => v >= 0)) return b;
+		clipped = true;
+		const values = b.values.map((v) => Math.max(0, v));
+		return { ...b, values, total: Number(exactSum(values)) };
+	});
+	return { ...stack, bars, clipped };
 }
 
 /** Finds columns worth splitting bars by: a handful of distinct plain values. */
