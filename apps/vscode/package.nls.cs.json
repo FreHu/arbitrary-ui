@@ -1,5 +1,5 @@
 {
-	"description": "Libovolný vstup -> rozumný výstup. Udělá z jakéhokoli datového souboru – JSON, JSONC, YAML, CSV, XML, log, samostatně i uvnitř markdownu – interaktivní náhled s tabulkami, grafy a porovnáními.",
+	"description": "Libovolný vstup -> rozumný výstup. Udělá z jakéhokoli datového souboru – JSON, JSONC, YAML, CSV, XML, log, samostatně i uvnitř Markdownu – interaktivní náhled s tabulkami, grafy, diagramy a porovnáními.",
 	"command.openPreview": "Otevřít Arbitrary UI vedle",
 	"command.compare": "Porovnat v Arbitrary UI",
 	"command.previewFolder": "Porovnat složku v Arbitrary UI",
@@ -7,7 +7,7 @@
 	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál.",
 	"config.theme.plain": "Slate",
 	"config.followCursor.description": "Synchronizovat pozici kurzoru v editoru s náhledem. Dokud má soubor neuložené změny, je to pozastavené: náhled ukazuje, co je uložené.",
-	"config.saveViewAutomatically.description": "Co v rozvržení náhledu změníte, se uloží do samostatného souboru (name.aui.json vedle něj). Vypnuto se uloží jen tlačítkem Uložit zobrazení.",
+	"config.saveViewAutomatically.description": "Co v náhledu změníte (řazení, skryté sloupce, poznámky, pravidla porovnání), se hned zapíše do aui souboru vedle dat (name.aui.json). Když je vypnuto, počká na Uložit zobrazení.",
 	"config.loadWebMedia.description": "Načítat média z webu v náhledu automaticky. Když se některé načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Je-li vypnuto, tak se vás nejdřív zeptá.",
 	"command.inferSchema": "Vytvořit JSON Schema z dat pomocí Arbitrary UI"
 }

@@ -62,30 +62,30 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
-  home: 'Home'
-  iconsSmall: 'S'
-  iconsSmallTitle: 'Small icons'
-  iconsMedium: 'M'
-  iconsMediumTitle: 'Medium icons'
-  iconsLarge: 'L'
-  iconsLargeTitle: 'Large icons'
-  folderPath: 'Folder path'
-  folderMode: 'Show the folder as'
-  folderDetails: 'Details'
+  home: 'Domů'
+  iconsSmall: 'M'
+  iconsSmallTitle: 'Malé ikony'
+  iconsMedium: 'S'
+  iconsMediumTitle: 'Střední ikony'
+  iconsLarge: 'V'
+  iconsLargeTitle: 'Velké ikony'
+  folderPath: 'Cesta ke složce'
+  folderMode: 'Zobrazit složku jako'
+  folderDetails: 'Podrobnosti'
   restoring: 'Otevírám vaše soubory…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
   # {n} how many files and folders it has seen so far.
-  restoringFolder: '{count, plural, =0 {Otevírám vaše soubory: procházím „{name}“…} other {Otevírám vaše soubory: procházím „{name}“, zatím {n} položek…}}'
+  restoringFolder: '{count, plural, =0 {Otevírám vaše soubory: procházím „{name}“…} one {Otevírám vaše soubory: procházím „{name}“, zatím {n} položka…} few {Otevírám vaše soubory: procházím „{name}“, zatím {n} položky…} other {Otevírám vaše soubory: procházím „{name}“, zatím {n} položek…}}'
   # Link at the end of that strip, a few seconds in: shows the page without waiting further.
   restoringSkip: 'Přeskočit'
   # Tooltip of restoringSkip.
   restoringSkipTitle: 'Ukázat stránku hned; co se ještě prochází, se přidá, až bude hotové.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Kde v datech je kurzor. Kliknutím zkopírujete; v aui souboru tak pojmenujete tuto hodnotu.'
+  cursorPathTitle: 'Kde v datech je kurzor. Kliknutím cestu zkopírujete; vložte ji jako klíč do aui souboru a nastavte tak možnosti této hodnoty.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Kde v dokumentu je kurzor: {path}. Kliknutím zkopírujete; v aui souboru tak pojmenujete tuto část.'
+  cursorSectionTitle: 'Kde v dokumentu je kurzor: {path}. Kliknutím cestu zkopírujete; vložte ji jako klíč do aui souboru a nastavte tak možnosti této části.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Vestavěné'
@@ -102,7 +102,7 @@ app:
   linkOpenFolder: 'Otevřít složku…'
   linkMissing: 'Odkaz otevírá {file} ve složce „{folder}“, takový soubor v ní ale není.'
   linkUnsupported: 'Odkaz otevírá {file} ve složce „{folder}“: otevřít složku umí Chrome nebo Edge na počítači.'
-  droppedFolderOnce: '{names}: otevřeno jednorázově. Nechat složku v seznamu a ukládat do jejích souborů umí Chrome nebo Edge na počítači.'
+  droppedFolderOnce: '{names}: soubory se otevřely, ale složka v seznamu nezůstane a změny se do ní nedají uložit. To umí jen Chrome nebo Edge na počítači.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovat hlášení'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -111,7 +111,7 @@ app:
   dateStyleTitle: 'Sloupce s vlastním stylem data si ho ponechají.'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavřít'
-  viewNotInOptions: 'Co jste v tabulkách změnili, zatím není uložené.'
+  viewNotInOptions: 'Co jste v zobrazení změnili, zatím není uložené.'
   saveView: 'Uložit zobrazení'
   saveViewTitle: 'Zapíše je do souboru {file}, takže se data takto otevřou znovu, tady i v exportech.'
   saveViewInvalid: '{file} není platný JSON; nejdřív ho opravte.'
@@ -119,11 +119,11 @@ app:
   discardViewTitle: 'Zpět k zobrazení, které popisuje {file}'
   saveViewPickTitle: 'Zeptá se, který aui soubor uchová pravidla pro tyto soubory, a zapíše je do něj.'
   discardViewAsOpened: 'Zpět k zobrazení, jak se otevřelo'
-  rulesFileName: '{name} není aui soubor: jeho název končí na .aui.json.'
+  rulesFileName: '{name} není aui soubor. Vyberte název, který končí na .aui.json.'
   saveViewAlways: 'Ukládat vždy'
-  saveViewAlwaysTitle: 'Od teď se změny v tabulkách ukládají hned, u všech souborů; vypnout to jde v nastavení.'
-  saveViewSetting: 'Ukládat změny rozvržení hned'
-  saveViewSettingTitle: 'Co v tabulce změníte, se hned zapíše do jejího aui souboru; vypnuto to čeká na „Uložit zobrazení“.'
+  saveViewAlwaysTitle: 'Od teď se změny v zobrazení ukládají hned, u všech souborů; vypnout to jde v nastavení.'
+  saveViewSetting: 'Ukládat změny zobrazení hned'
+  saveViewSettingTitle: 'Co v zobrazení změníte, se hned zapíše do jeho aui souboru; když je to vypnuté, čeká se na „Uložit zobrazení“.'
   exampleChanged: 'Tento příklad je upravený'
   resetExample: 'Vrátit původní'
   resetExampleTitle: 'Vrátí příklad do původního stavu.'
@@ -131,7 +131,7 @@ app:
   displaySettings: 'Nastavení zobrazení'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
   # language, time zone, date style, headings).
-  displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, data a záhlaví'
+  displaySettingsTitle: 'Světlý nebo tmavý režim, motiv, písmo, jazyk, časové pásmo, data a záhlaví'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Přetáhněte sem soubory nebo složky a otevřou se · více souborů se zobrazí k porovnání.'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Schema).
@@ -156,7 +156,7 @@ app:
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'To, co je teď na obrazovce, jako PDF nebo na papír. Obsahuje jen zobrazené položky a součty.'
   # Export choice: the data and its hints and CSS as separate files, zipped.
-  exportAsFiles: 'Soubory k další práci'
+  exportAsFiles: 'Data a možnosti v ZIPu'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'Data se soubory, které je upravují, v jednom ZIPu. Maskované hodnoty zůstanou maskované.'
   # The Export button’s label once the files are picked.
@@ -206,7 +206,7 @@ app:
   # Tooltip on the Format button.
   formatTitle: 'Upravit odsazení a mezery v textu aktuální karty'
   optionReference: 'Příručka'
-  optionReferenceTitle: 'Co dělá volba pod kurzorem a každá její hodnota; jinde všechny volby'
+  optionReferenceTitle: 'Co dělá možnost pod kurzorem a každá její hodnota; jinde všechny možnosti'
   optionReferencePane: 'Příručka k možnostem'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
@@ -225,9 +225,9 @@ app:
   # Tooltip on the Headings dropdown.
   headingsTitle: 'Záhlaví jako čitelné popisky, nebo názvy vlastností jako v datech'
   # Error line under the editor. {error} is a validation message, in English.
-  auiTabTitle: 'Možnosti zobrazení dat: názvy, formáty, sloupce, grafy. Uložené v tomto souboru vedle dat.'
+  auiTabTitle: 'Možnosti zobrazení dat: popisky, formáty, sloupce, grafy. Uložené v tomto souboru vedle dat.'
   # Button in the file-conflict banner: keep the user's unsaved edits.
-  keepMine: 'Ponechat moji'
+  keepMine: 'Ponechat moje úpravy'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Uložení přepíše verzi na disku tou vaší.'
   # Error line under the editor, for a folder's aui file. {file} is its file name, e.g. aui.json;
@@ -311,7 +311,7 @@ app:
   saveTitle: 'Zapsat data do souboru (Ctrl+S)'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
-  skippedFile: 'Přeskočeno {name}: nepodařilo se přečíst ({error}).'
+  skippedFile: 'Soubor {name} byl přeskočen: nepodařilo se ho přečíst ({error}).'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Příklad se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
@@ -319,7 +319,7 @@ app:
   handoffUnreadable: 'Rozšíření prohlížeče poslalo něco, co tato verze aplikace neumí přečíst. Aktualizujte rozšíření, nebo v něm použijte „Otevřít text“ a text sem vložte.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # picture): they open as what their bytes are. {names} is the file names, listed.
-  misnamed: '{names}: nejde o to, co říká název. Otevřeno podle skutečného obsahu souboru; přejmenování opraví název.'
+  misnamed: '{names}: název souboru říká jeden typ, obsah jiný. Otevřeno podle obsahu.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -390,7 +390,7 @@ chart:
   graphSummary: '{nodeCount, plural, one {{nodes} uzel} few {{nodes} uzly} other {{nodes} uzlů}} · {edgeCount, plural, one {{edges} vazba} few {{edges} vazby} other {{edges} vazeb}}{colored, select, yes { · barvy podle {group}} no {} other {}}'
   # Message shown instead of a graph when the data has no coordinates for nodes and is too big to
   # arrange automatically. {n} is a formatted node limit, e.g. 2,000.
-  graphTooLarge: 'Data neobsahují pozice a uzlů je víc než {n}, aby se daly rozmístit zde.'
+  graphTooLarge: 'Příliš mnoho uzlů na rozmístění (přes {n}) a data neříkají, kam patří.'
   # Screen-reader description of a heatmap. {title} is its heading, {rows} and {columns} are numbers
   # of cells along each side, {rowLabel} and {columnLabel} name what the rows and columns stand for,
   # e.g. Orders: 7 Weekday by 24 Hour.
@@ -417,7 +417,7 @@ chart:
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Příliš mnoho skupin pro koláčový graf: {share} by připadlo do „Ostatní“. Stromová mapa ukáže všechny skupiny, stejně jako tabulka níže.'
   pieShowTreemap: 'Zobrazit jako stromovou mapu'
-  treemapPath: 'Kde se stromová mapa nachází'
+  treemapPath: 'Pozice ve stromové mapě'
   treemapTop: 'Vše'
   treemapOpen: 'Otevřít „{name}“'
   pieLargestFirst: 'Od největšího'
@@ -448,23 +448,23 @@ chart:
       other {Rozprostřené}}
   layoutTitle: |-
     {layout, select,
-      data {Kam data umisťují každou tečku}
+      data {Kam data umisťují každý uzel}
       tree {Každý potomek pod svým rodičem}
       layered {Každé spojení míří dolů, od toho, co je první, k tomu, co následuje}
-      force {Spojené tečky se přitahují, všechny se odpuzují}
-      other {Spojené tečky se přitahují, všechny se odpuzují}}
+      force {Spojené uzly se přitahují, všechny se odpuzují}
+      other {Spojené uzly se přitahují, všechny se odpuzují}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
-  scatterAgainst: 'Svisle'
+  scatterAgainst: 'Svislá osa'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
   scatterLabel: '{title}: {count, plural, one {# položka} few {# položky} other {# položek}}, {x} vodorovně, {y} svisle'
   # Heading of a scatter chart. {x} is the column on the horizontal axis and {y} the one on the
   # vertical axis, e.g. Price against Weight.
-  scatterTitle: '{x} proti {y}'
+  scatterTitle: '{y} podle {x}'
   # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
   # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
   # marks an outlier beyond the visible scale.
-  spreadKey: 'obdélník: prostřední polovina · čárka: medián · tečky: odlehlé hodnoty, › mimo měřítko'
+  spreadKey: 'obdélník: prostřední polovina · čára: medián · tečky: odlehlé hodnoty, › mimo měřítko'
   # Box plot tooltip line. {median} is the middle value of the group, formatted, e.g. 42.5.
   spreadMedian: 'Medián {median}'
   # Box plot tooltip line: the range holding the middle half of the values, from the first to the
@@ -501,19 +501,19 @@ column:
 compare:
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
-  ignore: 'Nevšímat si…'
+  ignore: 'Ignorovat…'
   # Tooltip on the 'Ignore…' button.
   ignoreTitle: 'Rozdíly, které se nepočítají, třeba velikost písmen nebo pořadí v seznamech; Uložit zobrazení je u těchto souborů ponechá.'
   # Accessible name of the 'Ignore…' menu.
-  ignoreMenu: 'Rozdíly, kterých si nevšímat'
+  ignoreMenu: 'Rozdíly, které ignorovat'
   # Checkbox in the 'Ignore…' menu: 'Shipped' and 'SHIPPED' count as the same.
-  ignoreCase: 'Velikosti písmen'
+  ignoreCase: 'Velikost písmen'
   # Checkbox in the 'Ignore…' menu: text that differs only in spaces at its start or end counts as the same.
-  trim: 'Mezer na začátku a konci textu'
+  trim: 'Mezery na začátku a konci textu'
   # Checkbox in the 'Ignore…' menu: a list with the same items in another order counts as the same.
   unordered: 'Pořadí v seznamech'
   # Number field in the 'Ignore…' menu: numbers at most this far apart count as the same.
-  tolerance: 'Rozdílů v číslech nejvýš o'
+  tolerance: 'Rozdíly v číslech do'
   toleranceTitle: 'Číslo, třeba 0,01, nebo podíl z většího čísla, třeba 1 %.'
   fieldHeading: 'Porovnání „{field}“'
   appliesTo: 'Platí'
@@ -539,7 +539,7 @@ compare:
   missed: '{count, plural, one {Očekávaná změna se nestala: {items}.} few {{n} očekávané změny se nestaly: {items}.} other {{n} očekávaných změn se nestalo: {items}.}}'
   passedTitle: 'Liší se od {other}, ale pravidlo to propouští.'
   passedCount: '{count, plural, one {Pravidla propouštějí {n} rozdíl. Je zobrazený bledě.} few {Pravidla propouštějí {n} rozdíly. Jsou zobrazené bledě.} other {Pravidla propouštějí {n} rozdílů. Jsou zobrazené bledě.}}'
-  rulesFrom: '{count, plural, one {Na tyto soubory se uplatňuje {n} pravidlo ze souboru {file}. Nevšímat si… ho ukáže.} few {Na tyto soubory se uplatňují {n} pravidla ze souboru {file}. Nevšímat si… je ukáže.} other {Na tyto soubory se uplatňuje {n} pravidel ze souboru {file}. Nevšímat si… je ukáže.}}'
+  rulesFrom: '{count, plural, one {Na tyto soubory se uplatňuje {n} pravidlo ze souboru {file}. Ignorovat… ho ukáže.} few {Na tyto soubory se uplatňují {n} pravidla ze souboru {file}. Ignorovat… je ukáže.} other {Na tyto soubory se uplatňuje {n} pravidel ze souboru {file}. Ignorovat… je ukáže.}}'
   timesEveryItem: '{count, plural, one {{fields} má v každé položce jiný čas.} few {{fields} mají v každé položce jiný čas.} other {{fields} mají v každé položce jiný čas.}}'
   idsEveryItem: '{count, plural, one {{fields} má v každé položce jiné ID.} few {{fields} mají v každé položce jiné ID.} other {{fields} mají v každé položce jiné ID.}}'
   changesEveryCall: '{count, plural, one {{fields} se mění při každém volání.} few {{fields} se mění při každém volání.} other {{fields} se mění při každém volání.}}'
@@ -569,7 +569,7 @@ diff:
   byPosition: 'pořadí'
   # Status label of a row present in both files whose values differ.
   changed: 'změněno'
-  expected: 'očekávaná'
+  expected: 'očekáváno'
   count.expected: |-
     {count, plural,
       one {{n} očekávaná}
@@ -587,20 +587,20 @@ diff:
   # Summary count of rows only in the second file. {n} is the formatted number, e.g. 12 added.
   count.added: |-
     {count, plural,
-      one {{n} přidaný}
+      one {{n} přidaná}
       few {{n} přidané}
       other {{n} přidaných}}
   # Summary count of rows that differ between the files. {n} is the formatted number, e.g. 4
   # changed.
   count.changed: |-
     {count, plural,
-      one {{n} změněný}
+      one {{n} změněná}
       few {{n} změněné}
       other {{n} změněných}}
   # Summary count of rows only in the first file. {n} is the formatted number, e.g. 3 removed.
   count.removed: |-
     {count, plural,
-      one {{n} odebraný}
+      one {{n} odebraná}
       few {{n} odebrané}
       other {{n} odebraných}}
   # Summary count of rows identical in both files. {n} is the formatted number, e.g. 85 the same.
@@ -658,7 +658,7 @@ encoding:
   candidateLang: '{encoding}, {lang} ({confidence})'
   # Text before an encoding dropdown, which follows directly. {file} is a file name, e.g.
   # orders.csv.
-  chosen: '{file} je čten jako'
+  chosen: 'Soubor {file} se čte jako'
   # Text before an encoding dropdown, which follows directly. {file} is a file name, e.g.
   # orders.csv. The sentence ends with the guessed encoding in the dropdown.
   guessed: '{file} není v UTF-8. Odhadnuté kódování'
@@ -753,7 +753,7 @@ extension:
   alwaysOnFor: 'Zapnuto pro {site}'
   # Button beside that status: undoes it for the site.
   turnOff: 'Vypnout'
-  turnOffTitle: 'Přestat číst {site}, dokud nekliknete na tlačítko'
+  turnOffTitle: 'Přestat číst {site}, dokud znovu nekliknete na tlačítko Arbitrary UI'
   # Checkbox in the side panel: the extension reads every web site from the start of each page.
   everySite: 'Zapnuto pro všechny weby'
   everySiteTitle: 'Zobrazovat, co načítá kterýkoli web, bez ptaní u každého zvlášť. Prohlížeč se zeptá jednou.'
@@ -766,17 +766,17 @@ files:
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
-  allBut: 'kromě {count, plural, one {# hodnoty} other {# hodnot}}'
+  allBut: 'kromě {count, plural, one {# hodnoty} few {# hodnot} other {# hodnot}}'
   # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
   # values are unique. In the filter popup, for columns of more than 50 different values; under a
   # column's name in its menu, every value read.
   allUnique: |-
     {count, plural,
-      one {{n} hodnota je jedinečná}
-      few {Všechny {n} hodnoty jsou jedinečné}
-      other {Všech {n} hodnot je jedinečných}}
+      one {{n} hodnota je unikátní}
+      few {Všechny {n} hodnoty jsou unikátní}
+      other {Všech {n} hodnot je unikátních}}
   # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
-  firstUnique: '{count, plural, one {První hodnota je jedinečná} few {První {n} hodnoty jsou jedinečné} other {Prvních {n} hodnot je jedinečných}}'
+  firstUnique: '{count, plural, one {První hodnota je unikátní} few {První {n} hodnoty jsou unikátní} other {Prvních {n} hodnot je unikátních}}'
   # Line at the bottom of a column's filter popup: what you change there reaches the table when
   # the popup closes (a click outside it, or the Enter key); the Esc key closes it without
   # changing the table. Keep it short: it fits the popup in one line.
@@ -800,10 +800,10 @@ filter:
   contains: 'obsahuje {term}'
   # Tooltip of the bars in a number or date column's filter popup, showing how its values
   # spread: dragging across them picks the span the filter keeps.
-  dragBars: 'Tažením přes sloupce ponecháte to rozmezí'
+  dragBars: 'Tažením přes pruhy vyberete rozmezí, které zůstane'
   # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
   # values in 12 items.
-  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnot}} v {itemCount, plural, one {{items} položce} other {{items} položkách}}'
+  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnot}} v {itemCount, plural, one {{items} položce} few {{items} položkách} other {{items} položkách}}'
   # Filter chip text: only values that appear more than once are kept.
   duplicates: 'duplicity'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
@@ -820,7 +820,7 @@ filter:
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
   # and Cleo.
   except: 'kromě {names}'
-  exceptCount: 'kromě {count, plural, one {# hodnoty} other {# hodnot}}'
+  exceptCount: 'kromě {count, plural, one {# hodnoty} few {# hodnot} other {# hodnot}}'
   # Placeholder of the text field in the filter popup that filters by typed or pasted text.
   findPlaceholder: 'Najděte hodnotu, nebo vložte seznam (jedna na řádek, nebo oddělené čárkou)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
@@ -862,7 +862,7 @@ filter:
   onlyValue: 'Jen „{value}“'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
-  searchValues: 'Hledat v {count, plural, one {{n} hodnotě} other {{n} hodnotách}}…'
+  searchValues: 'Hledat v {count, plural, one {{n} hodnotě} few {{n} hodnotách} other {{n} hodnotách}}…'
   # Button in the filter popup: ticks every value in the list.
   selectAll: 'Vybrat vše'
   # Button in the filter popup: ticks only the values that match the current search.
@@ -921,7 +921,7 @@ group:
   exactTime: 'Přesný čas'
   # Name and tooltip of a drop-down that picks the calendar unit (day, month, …) dates are grouped
   # by.
-  groupDatesBy: 'Seskupit data podle období'
+  groupDatesBy: 'Seskupit datumy podle období'
   # Label before a drop-down that picks the column the table is grouped by.
   groupedBy: 'Seskupeno podle'
   line: 'Spojnicový'
@@ -943,7 +943,7 @@ group:
   quarterOfYear: 'Q{quarter} {year}'
   # Button label that shows the grouped table as a box plot (how values are spread out within each
   # group).
-  spread: 'Rozptyl'
+  spread: 'Krabicový'
   # Name of a drop-down that picks the column whose values split each bar into colored parts.
   stackBy: 'Skládat podle'
   stackByTitle: 'Rozdělit každý pruh podle hodnot tohoto sloupce'
@@ -988,7 +988,7 @@ notes:
   addItem: 'Přidat poznámku k této položce…'
   editItem: 'Upravit poznámku k této položce…'
   noKey: 'potřebuje sloupec s ID'
-  onValue: 'Poznámka k {field} položky {item}'
+  onValue: 'Poznámka k poli {field} položky {item}'
   onItem: 'Poznámka k položce {item}'
   done: 'Hotovo'
   remove: 'Odstranit'
@@ -998,7 +998,7 @@ menu:
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Sbalit'
   # Tooltip of the Collapse item in a column's menu.
-  collapseTitle: 'Zavřít tento sloupec na všech řádcích'
+  collapseTitle: 'Zavřít tento sloupec u všech položek'
   # Submenu in a column's menu: choose how numbers in the column are colored. 'Color' is a noun,
   # as in color scale.
   color: 'Barva'
@@ -1064,9 +1064,9 @@ menu:
   # Item in a column's menu: opens the nested values (objects or lists) of this column on every row.
   expand: 'Rozbalit'
   # Tooltip of the Expand item in a column's menu.
-  expandTitle: 'Otevřít tento sloupec na všech řádcích'
+  expandTitle: 'Otevřít tento sloupec u všech položek'
   # Item in a column's menu: opens the filter popup for this column. 'Filter' is a verb.
-  filter: 'Filtr'
+  filter: 'Filtrovat'
   filterOnly: 'Jen tato'
   filterOnlyTitle: 'Ponechat jen položky s „{value}“'
   filterWithout: 'Kromě této'
@@ -1115,7 +1115,7 @@ menu:
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Každá položka jako bod: tento sloupec vodorovně, jiný číselný sloupec svisle'
   split: 'Rozdělit na řádky'
-  splitTitle: 'Řádek pro každou položku, kterou obsahuje, vedle toho, v čem byla'
+  splitTitle: 'Řádek pro každou položku seznamu, vedle řádku, ze kterého pochází'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Vybrat…'
@@ -1138,7 +1138,7 @@ menu:
   # the sort, to order the rows the first one leaves tied.
   sortThenBy: 'Pak podle tohoto sloupce'
   # Tooltip of the Then by this column option. {column} is the heading the table is sorted by.
-  sortThenByTitle: 'Ponechá řazení podle „{column}“ a řádky se shodnou hodnotou seřadí podle tohoto sloupce. Totéž udělá Shift+klik na záhlaví.'
+  sortThenByTitle: 'Ponechá řazení podle „{column}“ a položky, které nechá shodné, seřadí podle tohoto sloupce. Totéž udělá Shift+klik na záhlaví.'
   # Item in the Items submenu: turns off row selection mode.
   stopSelecting: 'Ukončit výběr'
   # Submenu in a number column's menu: choose which total (sum, average and so on) shows in the
@@ -1172,9 +1172,9 @@ schemaUnchecked:
 schemaError:
   anyOf: 'Neodpovídá žádné z podob, které tu schéma povoluje.'
   enum: 'Schéma tu povoluje jen {allowed}.'
-  exclusiveMaximum: 'Schéma čeká méně než {limit, number}.'
-  exclusiveMinimum: 'Schéma čeká víc než {limit, number}.'
-  format: 'Schéma tu čeká formát „{format}“.'
+  exclusiveMaximum: 'Schéma očekává méně než {limit, number}.'
+  exclusiveMinimum: 'Schéma očekává víc než {limit, number}.'
+  format: 'Schéma tu očekává formát „{format}“.'
   maxItems: |-
     Schéma povoluje nejvýš {count, plural,
       one {# položku}
@@ -1193,26 +1193,26 @@ schemaError:
       few {# pole}
       many {# pole}
       other {# polí}}.
-  maximum: 'Schéma čeká nejvýš {limit, number}.'
+  maximum: 'Schéma očekává nejvýš {limit, number}.'
   minItems: |-
-    Schéma čeká aspoň {count, plural,
+    Schéma očekává aspoň {count, plural,
       one {# položku}
       few {# položky}
       many {# položky}
       other {# položek}}.
   minLength: |-
-    Schéma čeká aspoň {count, plural,
+    Schéma očekává aspoň {count, plural,
       one {# znak}
       few {# znaky}
       many {# znaku}
       other {# znaků}}.
   minProperties: |-
-    Schéma čeká aspoň {count, plural,
+    Schéma očekává aspoň {count, plural,
       one {# pole}
       few {# pole}
       many {# pole}
       other {# polí}}.
-  minimum: 'Schéma čeká aspoň {limit, number}.'
+  minimum: 'Schéma očekává aspoň {limit, number}.'
   missingColumn: |-
     {column} chybí v {count, plural,
       one {# položce}
@@ -1225,7 +1225,7 @@ schemaError:
       other {Chybějí}} {fields}: schéma {count, plural,
       one {ho}
       other {je}} vyžaduje.
-  multipleOf: 'Schéma čeká násobek {step, number}.'
+  multipleOf: 'Schéma očekává násobek {step, number}.'
   noField: 'Pole tohoto jména tu schéma nezná.'
   not: 'Schéma tuhle hodnotu vylučuje.'
   oneOf: 'Má odpovídat právě jedné z podob, které tu schéma povoluje.'
@@ -1233,7 +1233,7 @@ schemaError:
   pattern: 'Neodpovídá vzoru ze schématu: {pattern}.'
   quoted: '„{value}“'
   required: 'Chybí: schéma ho vyžaduje.'
-  type: 'Schéma tu čeká {expected}, ne {actual}.'
+  type: 'Schéma tu očekává {expected}, ne {actual}.'
   typeArray: 'seznam'
   typeBoolean: 'ano, nebo ne'
   typeInteger: 'celé číslo'
@@ -1241,7 +1241,7 @@ schemaError:
   typeNumber: 'číslo'
   typeObject: 'objekt'
   typeString: 'text'
-  uniqueItems: 'Schéma čeká, že se žádná položka nebude opakovat.'
+  uniqueItems: 'Schéma očekává, že se žádná položka nebude opakovat.'
 
 # The outline: the data as written, keys and values, each object and list opened with a click.
 outline:
@@ -1349,7 +1349,7 @@ structure:
   # A nested object with {n} fields.
   fields: '{count, plural, one {{n} pole} few {{n} pole} other {{n} polí}}'
   # The field holds dates.
-  dates: 'data'
+  dates: 'datumy'
   # The field holds text, from {min} to {max} characters long.
   text: 'text, {min}–{max} znaků'
   # The field holds text, every value {n} characters long.
@@ -1392,7 +1392,7 @@ structure:
   usedByHeading: '{count, plural, one {Sem odkazuje {n} místo} few {Sem odkazují {n} místa} other {Sem odkazuje {n} míst}}'
   # A row whose values are references ($ref, "#/components/schemas/Order"): the box most of them
   # point to, {name} its key, and how many other boxes ({n}) the rest point to. A click goes there.
-  refersTo: '{count, plural, =0 {odkazuje na „{name}“} other {odkazuje na „{name}“ a {n} další}}'
+  refersTo: '{count, plural, =0 {odkazuje na „{name}“} one {odkazuje na „{name}“ a {n} další} few {odkazuje na „{name}“ a {n} další} other {odkazuje na „{name}“ a {n} dalších}}'
   # Tooltip on it: {names} lists every box they point to, comma-separated.
   refersToTitle: 'Odkazuje na {names}; šipka doprava tam přejde, doleva zpět.'
   # The same row where none of its references points into this file.
@@ -1425,15 +1425,15 @@ structure:
   # Button over the structure: lays the data's JSON Schema over it, and takes it off again.
   schemaToggle: 'Schéma'
   # Tooltip on that button.
-  schemaToggleTitle: 'Položit schéma přes strukturu: co jmenuje, povoluje a vyžaduje a co ho porušuje'
+  schemaToggleTitle: 'Promítnout schéma do struktury: co uvádí, povoluje a vyžaduje a co ho porušuje'
   # A row the overlay adds: a field the schema names that no object here has.
   notInData: 'v datech není'
   # Tooltip on that row.
-  notInDataTitle: 'Schéma toto pole jmenuje, žádný objekt tady ho nemá.'
+  notInDataTitle: 'Schéma toto pole uvádí, žádný objekt tady ho nemá.'
   # Beside a field the data has that the schema doesn't name, where the schema names the others.
   unnamed: 've schématu není'
   # Tooltip on it.
-  unnamedTitle: 'Schéma toto pole nejmenuje.'
+  unnamedTitle: 'Schéma toto pole neuvádí.'
   # Beside a field whose schema lists the values it may hold: {used} of the {n} allowed appear in the data.
   allowedUsed: '{count, plural, one {{used} z {n} povolené} few {{used} z {n} povolených} other {{used} z {n} povolených}}'
   # Tooltip on it: {allowed} lists the allowed values, {unused} those the data doesn't hold.
@@ -1441,7 +1441,7 @@ structure:
   # The same, where the data holds every allowed value.
   allowedAllTitle: 'Povolené: {allowed}. Data obsahují všechny.'
   # Beside a number field whose schema bounds it: the range allowed. An open end shows as ….
-  allowedRange: 'z {min} až {max}'
+  allowedRange: 'z rozsahu {min} až {max}'
   # Tooltip on it: the range allowed, and the range the data holds ({from} to {to}).
   rangeTitle: 'Schéma povoluje {min} až {max}, data obsahují {from} až {to}.'
   # Tooltip on a required field's share of objects, where some lack it.
@@ -1485,7 +1485,7 @@ settings:
   sectionPrivacy: 'Soukromí'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
-  dataFormat: 'Formát čísel a dat'
+  dataFormat: 'Formát čísel a data'
   # Option in the number and date format dropdown: format like the chosen UI language does.
   formatsAsLanguage: 'Podle jazyka'
   # Label above the dropdown that chooses the app's language.
@@ -1499,7 +1499,7 @@ settings:
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Slova pro chybějící hodnotu'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
-  missingWordsTitle: 'Buňka s některým z těchto slov, třeba NULL nebo NA, se ve sloupci čísel nebo dat počítá jako prázdná. Slova oddělte mezerou. Sloupec textu je ponechá, jak jsou napsaná.'
+  missingWordsTitle: 'Buňka s některým z těchto slov, třeba NULL nebo NA, se ve sloupci čísel nebo datumů počítá jako prázdná. Slova oddělte mezerou. Sloupec textu je ponechá, jak jsou napsaná.'
   # Label above the dropdown that chooses where a table puts its page buttons.
   pager: 'Ovládání stránek'
   # Option in that dropdown: the page buttons sit above the table.
@@ -1563,7 +1563,7 @@ folders:
       other {Nepodařilo se vypsat {names} a {n} dalších složek: vynecháno.}}
   # Banner over a folder's table shown as a tree while the app is still listing every file below
   # it, what .gitignore names left out. {n} is how many files it has listed so far.
-  walking: '{count, plural, =0 {Vypisují se soubory ze všech složek níž…} other {Vypisují se soubory ze všech složek níž: zatím {n}…}}'
+  walking: '{count, plural, =0 {Vypisují se soubory ze všech složek níž…} few {Vypisují se soubory ze všech složek níž: zatím {n}…} other {Vypisují se soubory ze všech složek níž: zatím {n}…}}'
   # Button under an opened folder's table: asks for a name and makes an empty file of it there.
   newFile: 'Nový soubor…'
   # Question in the browser dialog that asks for the new file's name.
@@ -1673,7 +1673,7 @@ table:
   # Toolbar toggle label: switches a keyed table from tree back to one flat row per key.
   flat: 'Seznam'
   # Tooltip of the toolbar toggle that switches from tree to flat view.
-  flatTitle: 'Zobrazit každý klíč jako jeden řádek'
+  flatTitle: 'Zobrazit každý klíč jako jednu položku'
   # Screen-reader name of a small icon in a column heading: the column holds values taken from
   # inside a nested field.
   fromNestedField: 'Z vnořeného pole'
@@ -1710,7 +1710,7 @@ table:
     {count, plural,
       one {{n} hodnota není číslo a je vynechána.}
       few {{n} hodnoty nejsou čísla a jsou vynechány.}
-      other {{n} hodnot nejsou čísla a jsou vynechány.}}
+      other {{n} hodnot není číslo a je vynecháno.}}
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} potřebuje {needed} hodnot; {count, plural, one {tady je # hodnota} few {tady jsou {n} hodnoty} many {tady je {n} hodnoty} other {tady je {n} hodnot}}.'
@@ -1729,7 +1729,7 @@ table:
   # Button under No matches in an empty table: removes every column filter.
   clearFiltersButton: 'Zrušit filtry'
   # Tooltip of the number beside a heading’s sort arrow, from the second column in a sort on.
-  sortsTies: 'Řadí řádky, které sloupce řazené před ním nechají shodné.'
+  sortsTies: 'Řadí položky, které jsou ve sloupcích před ním shodné.'
   # Label of the missing-only toggle when no translation is missing.
   nothingMissing: 'Nic nechybí'
   # Column heading in a translation table, after the key: what explains each key, taken from the
@@ -1776,7 +1776,7 @@ table:
   expandAll: 'Rozbalit vše'
   collapseAll: 'Sbalit vše'
   treemap: 'Stromová mapa'
-  treemapTitle: 'Nakreslit strom jako obdélníky podle sloupce {column}'
+  treemapTitle: 'Nakreslit strom jako obdélníky o velikosti podle sloupce {column}'
   expandAllTitle: 'Rozbalit všechny skupiny stromu'
   collapseAllTitle: 'Sbalit všechny skupiny stromu'
   # Under a printed table too wide for the page: {shown} of its {total} columns are printed,
@@ -1814,9 +1814,9 @@ table:
   # in the rows' place.
   summarizeColumns: 'Shrnout sloupce'
   # Above the summary of every column: what it sums up. {columns} and {rows} are counts.
-  summaryOf: '{columnCount, plural, one {# sloupec} few {{columns} sloupce} many {{columns} sloupce} other {{columns} sloupců}} z {rowCount, plural, one {# řádku} other {{rows} řádků}}'
+  summaryOf: '{columnCount, plural, one {# sloupec} few {{columns} sloupce} many {{columns} sloupce} other {{columns} sloupců}} z {rowCount, plural, one {# položky} few {{rows} položek} other {{rows} položek}}'
   # Button above the summary of every column: shows the rows again.
-  showRows: 'Zobrazit řádky'
+  showRows: 'Zobrazit položky'
   # Heading of the summary of every column's first column: which column each row sums up.
   summaryColumn: 'Sloupec'
   # How many cells of a column are empty: a column of the summary of every column, and a figure in
@@ -1835,7 +1835,7 @@ table:
   more: 'Další'
   # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
-  selectItemsTitle: 'Vybrat položky (ovládání klávesnicí: F hledá, 1–9 otevře nabídku sloupce)'
+  selectItemsTitle: 'Vybrat položky (ovládání klávesnicí: F hledá, 1–9 otevře menu sloupce)'
   # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value
   # falls between {from} and {to}. {n} is their number, e.g. 100 – 200 · 1,204.
   stripBin: '{from} – {to} · {n}'
@@ -1907,7 +1907,7 @@ value:
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'Jednotka chybí: sekundy, milisekundy, minuty? Možnost „sourceUnit“ ji ukáže jako dobu trvání.'
+  durationUnitUnclear: 'Jednotka chybí: sekundy, milisekundy, minuty? Možnost „sourceUnit“ zobrazí číslo jako dobu trvání.'
   percentScaleUnclear: 'Měřítko chybí: je 0,5 polovina, nebo půl procenta? Možnost „sourceUnit“ s hodnotou fraction nebo percent to určí.'
   zoneUnclear: 'Časové pásmo chybí: zobrazeno, jak je zapsáno. Možnost „sourceZone“ určí pásmo, ve kterém byl čas zapsán.'
   clockUnclear: 'Hodiny a minuty, nebo minuty a sekundy? Zobrazeno, jak je zapsáno.'
@@ -1936,17 +1936,17 @@ value:
   hidePositions: 'Skrýt pozice'
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
-  imageNotLoaded: 'Obrázek na internetu, nenačtený: otevření souboru nic z internetu nestahuje. Otevře se v prohlížeči: {url}.'
+  imageNotLoaded: 'Obrázek na internetu, nenačtený: otevření souboru nic z internetu nestahuje. Kliknutím otevřete {url} v prohlížeči.'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Obrázek na webu, nenačtený. Aby se takové obrázky zobrazovaly tady, zapněte v nastavení „Načítat média z adres URL v otevřených souborech“. Otevře se v prohlížeči: {url}.'
+  imageNotLoadedSetting: 'Obrázek na webu, nenačtený. Aby se takové obrázky zobrazovaly tady, zapněte v nastavení „Načítat média z URL v otevřených souborech“. Kliknutím otevřete {url} v prohlížeči.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Řetězec JSON, zobrazený tak, jak je zapsán'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
   # as is.
   jwtBadge: 'JWT · {alg}'
   # Tooltip on a JWT badge. {header} is a small JSON object, e.g. {"alg":"HS256"}; JWT stays as is.
-  jwtTitle: 'Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis se neověřuje. Kliknutím ho ukážete, jak je zapsaný.'
+  jwtTitle: 'Obsah tokenu JSON Web Token. Hlavička: {header}. Podpis se neověřuje. Kliknutím zobrazíte token tak, jak je zapsaný.'
   # Heading of the first column of a table built from an object's keys. {prefix} is the part all
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Klíč: {prefix}…'
@@ -1967,7 +1967,7 @@ value:
       question {Otázka}
       warning {Upozornění}
       caution {Pozor}
-      failure {Nezdar}
+      failure {Selhání}
       danger {Nebezpečí}
       bug {Chyba}
       example {Příklad}
@@ -2078,7 +2078,7 @@ value:
   openLink: '{host} · otevřít v prohlížeči'
   openFile: 'Otevřít {file}'
   # Caption above data whose rows are arrays without field names.
-  positional: 'poziční pole · bez názvů polí'
+  positional: 'seznamy bez názvů polí'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
   positionalTitle: 'Pole jsou určena pozicí, jako v serializovaném protobufu; jejich názvy v datech nejsou.'
   # Tooltip on a link to another part of the document that is currently expanded in place. {ref} is
@@ -2138,7 +2138,7 @@ wire:
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'v blocích HTTP'
   # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'markdown se otevírá samostatně, ne v porovnání.'
+  markdownAlone: 'Markdown se otevírá samostatně, ne v porovnání.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'bloky s předponou velikosti'
@@ -2162,9 +2162,9 @@ webMedia:
   # Button: closes the dialog, nothing loaded.
   cancel: 'Zrušit'
   # Checkbox in the display settings.
-  setting: 'Načítat média z adres URL v otevřených souborech'
+  setting: 'Načítat média z URL v otevřených souborech'
   # Tooltip on that checkbox.
-  settingTitle: 'Vypnuto se každý nejdřív zeptá.'
+  settingTitle: 'Když je vypnuto, před každým obrázkem nebo zvukem se aplikace nejdřív zeptá.'
   imagesOffer: |-
     {count, plural,
       one {{n} obrázek z webu se nezobrazuje.}
@@ -2275,7 +2275,7 @@ document:
   csvAsTextNoRows: 'Zobrazeno jako text, ne jako tabulka: pod záhlavím o dvou a více polích nejsou žádné řádky.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
-  markdownAsText: 'Zobrazeno jako text: rozvržení tohoto markdownu trvá příliš dlouho a stránka by zamrzla.'
+  markdownAsText: 'Zobrazeno jako text: rozvržení tohoto Markdownu trvá příliš dlouho a stránka by zamrzla.'
   tooComplex: 'Zobrazeno jako text: tento soubor je příliš složitý na zobrazení jako data.'
   tooComplexRepeats: 'Části souboru opakují jiné části, až je toho mnohem víc, než pojme jakýkoli počítač. Nic z něj se tu nespouští. Jediné, co dělá, je, že vyčerpá paměť programu, který se ho pokusí rozvinout, takže jiné programy na něm mohou zamrznout. Pokud jste čekali běžný soubor, zeptejte se odesílatele, jak vznikl.'
   tooComplexNests: 'Má víc úrovní vnořených do sebe nebo se víckrát odkazuje sám na sebe, než stránka dokáže sledovat. Nic z něj se tu nespouští. Jediné, co dělá, je, že vyčerpá paměť programu, který se ho pokusí rozvinout, takže jiné programy na něm mohou zamrznout. Pokud jste čekali běžný soubor, zeptejte se odesílatele, jak vznikl.'

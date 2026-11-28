@@ -18,7 +18,7 @@ music:
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'Celá obrazovka'
   fullScreenTitle: 'Roztáhnout obraz přes celou obrazovku, s textem písně; Esc ho vrátí.'
-  exitFullScreen: 'Ukončit celou obrazovku'
+  exitFullScreen: 'Ukončit režim celé obrazovky'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
   # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
@@ -89,10 +89,10 @@ music:
   fence:
     skipped: 'Nepřehráno: {lines}. Hudební blok přehrává jen zvukové soubory v otevřené složce, podle jejich cesty.'
   shader:
-    compile: '{name} nejde přeložit:'
+    compile: '{name} se nepodařilo zkompilovat:'
     lost: '{name} se zastavil: grafická karta ho vzdala, kreslení trvalo moc dlouho. Vyberte jiný obrázek.'
     unavailable: '{name} nejde nakreslit: prohlížeč nemá grafickou kartu, kterou by ho kreslil.'
-    fps: '{fps} sn./s · {width} × {height}'
+    fps: '{fps} fps · {width} × {height}'
   folder:
     mode: 'Playlist'
     # Screen-reader name of that button. {name} is the folder name.
