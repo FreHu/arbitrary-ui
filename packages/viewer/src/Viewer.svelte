@@ -207,7 +207,10 @@
 			searchOpener={!host.opensSearch}
 			{ownSearch}
 			{openSearch}
-			onviewedits={doc.saveView ? (e) => (viewEdits = e) : undefined}
+			onviewedits={doc.saveView
+				? // A plain copy: the views' edits may hold reactive state, which a host can't post to itself.
+					(e) => (viewEdits = $state.snapshot(e))
+				: undefined}
 			openLink={host.openLink}
 			{atHeading}
 			ongo={revealPath}

@@ -9,6 +9,7 @@ import {
 	clickOpenPreview,
 	headings,
 	openFile,
+	openWithArbitraryUi,
 	preview,
 	previewShows,
 	previewText,
@@ -31,7 +32,9 @@ describe('editing the data and its options', () => {
 				{ name: 'Jan Svoboda', city: 'Brno' }
 			]),
 			'crew.json': '[{"name":"Ann"}]',
-			'crew.aui.json': '{}'
+			'crew.aui.json': '{}',
+			'review.md':
+				'# Review\n\n| Key | Current | Proposed |\n|---|---|---|\n| `app.a` | one | two |\n| `app.b` | three | four |\n'
 		}
 	});
 
@@ -63,6 +66,35 @@ describe('editing the data and its options', () => {
 				await view.locator('th', { hasText: 'Age' }).getAttribute('aria-sort'),
 				'ascending'
 			);
+		}));
+
+	test('a note added in the view is saved into the aui file', () =>
+		vs.run('save-note', async ({ page, folder, step }) => {
+			await step('open review.md with Arbitrary UI');
+			await openWithArbitraryUi(page, 'review.md');
+			const view = preview(page);
+
+			await step('add a note on the first item: the strip offers to save it');
+			await view
+				.locator('td[data-key="Current"]')
+				.first()
+				.click({ button: 'right' });
+			await view
+				.getByRole('menuitem', { name: 'Add a note on this item…' })
+				.click();
+			await view.getByRole('dialog').getByRole('textbox').fill('Keep it.');
+			await page.keyboard.press('Enter');
+			await view.locator('.au-save-view').waitFor();
+
+			await step('Save view: review.aui.json holds the note');
+			await view.getByRole('button', { name: 'Save view' }).click();
+			await view.locator('.au-save-view').waitFor({ state: 'detached' });
+			const auiOptions = JSON.parse(
+				readFileSync(join(folder, 'review.aui.json'), 'utf8')
+			) as unknown;
+			assert.deepEqual(auiOptions, {
+				'$.blocks["#review"]': { notes: { 'app.a': 'Keep it.' } }
+			});
 		}));
 
 	test('the preview shows what is saved: an edit shows on save, not before', () =>
