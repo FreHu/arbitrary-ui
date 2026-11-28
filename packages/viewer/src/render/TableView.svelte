@@ -253,6 +253,7 @@
 		expected,
 		onlyIn,
 		calculated,
+		cellText,
 		onmatched,
 		oncode,
 		startCards,
@@ -304,6 +305,14 @@
 		onlyIn?: Map<RowKey, 'before' | 'after'>;
 		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
 		calculated?: ColumnKey[];
+		/**
+		 * Gives the text a cell shows in place of its value's, and its tooltip, where the caller has one:
+		 * a grouped view's sum in several currencies, one total each.
+		 */
+		cellText?: (
+			row: Row,
+			c: ColumnKey
+		) => { text: string; title?: string } | undefined;
 		/** Reports the rows the search and filters leave, each time they change: for a view that shows them too. */
 		onmatched?: (rows: Row[]) => void;
 		/** Shows the table as the file writes it instead (`view: "code"`); unset, the menu doesn't offer it. */
@@ -1428,7 +1437,10 @@
 				c === rv.treeColumn
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`
 					: undefined,
-			treeText: c === rv.treeColumn ? line.label.join(' › ') : undefined,
+			shown:
+				c === rv.treeColumn
+					? { text: line.label.join(' › '), title: undefined }
+					: cellText?.(row, c),
 			diff,
 			was,
 			passed: diff ? undefined : passedTitle(row, c),
@@ -3280,7 +3292,8 @@
 					<Primitive
 						key={f.key}
 						value={v}
-						text={f.treeText}
+						text={f.shown?.text}
+						title={f.shown?.title}
 						parent={f.parent}
 						path={f.path}
 						fieldOptions={f.fieldOptions}

@@ -44,7 +44,8 @@
 		aggregatedColumns,
 		byCurrency,
 		groupBucket,
-		groupedRows
+		groupedRows,
+		groupFiguresPerCurrency
 	} from './table-figures';
 
 	/**
@@ -155,9 +156,23 @@
 		return {
 			...g,
 			labels: names,
-			calculated
+			calculated,
+			perCurrency: groupFiguresPerCurrency(
+				g.rows,
+				aggs.filter(([c]) => c !== group && mixedMoney(c)),
+				s.format,
+				optionsOf
+			)
 		};
 	});
+
+	/** Gives a group's figure over amounts in several currencies as text, one per currency. */
+	const perCurrencyText = (r: Row, c: ColumnKey) => {
+		const text = grouped.perCurrency.get(r.key)?.get(c);
+		return text === undefined
+			? undefined
+			: { text, title: t('table.mixedCurrenciesTotal') };
+	};
 
 	/**
 	 * Describes what a chart measures: a column's amounts, or one currency's of them where the column
@@ -485,6 +500,7 @@
 		{path}
 		labels={grouped.labels}
 		calculated={grouped.calculated}
+		cellText={perCurrencyText}
 		groupable={false}
 		columnOverrides={barred}
 		{depth}

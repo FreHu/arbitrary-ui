@@ -69,6 +69,54 @@ describe('grouped tables', () => {
 		expect(bar(cells[0])).not.toBe(bar(cells[1]));
 	});
 
+	it("a group's sum of amounts in several currencies gives one total per currency", async () => {
+		const rows = [
+			{ city: 'Prague', amount: 900, currency: 'CZK' },
+			{ city: 'Prague', amount: 20, currency: 'EUR' },
+			{ city: 'Prague', amount: 30, currency: 'CZK' },
+			{ city: 'Prague', amount: 50, currency: 'EUR' },
+			{ city: 'Brno', amount: 40, currency: 'EUR' }
+		];
+		const options = auiOf(
+			JSON.stringify({
+				amount: { aggregate: 'sum' },
+				$: { groupBy: 'city', measure: 'amount' }
+			})
+		);
+		await show(rows, options);
+		const sums = () =>
+			[
+				...document.querySelectorAll<HTMLElement>(
+					'.au-grouped ~ * tbody td[data-key="amount"]'
+				)
+			].map((td) => ({
+				text: td.textContent?.replace(/\s+/g, ' ').trim(),
+				tooltip:
+					td.querySelector<HTMLElement>('[data-tooltip]')?.dataset.tooltip
+			}));
+		await expect.poll(() => sums().length).toBe(2);
+		expect(sums()[0]).toEqual({
+			text: 'CZK 930.00 · €70.00',
+			tooltip: t('table.mixedCurrenciesTotal')
+		});
+		// A group in one currency sums plainly.
+		expect(sums()[1].text).toBe('€40.00');
+		// The report's measure per group too, each currency's by its code.
+		const [table] = reportOf(rows, options, {
+			locale: 'en-US',
+			timeZone: 'UTC'
+		});
+		expect(
+			table.groups!.list.map(({ measure: m }) => ({
+				...m,
+				text: m.text.replace(/\s+/g, ' ')
+			}))
+		).toEqual([
+			{ value: { CZK: 930, EUR: 70 }, text: 'CZK 930.00 · €70.00' },
+			{ value: 40, text: '€40.00' }
+		]);
+	});
+
 	it('filters groups by how many items they hold, from–to', async () => {
 		const rows = ['Prague', 'Prague', 'Prague', 'Brno', 'Brno', 'Vienna'].map(
 			(city) => ({ city })

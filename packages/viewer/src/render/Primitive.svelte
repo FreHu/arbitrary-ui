@@ -57,7 +57,8 @@
 		clamp = false,
 		summary = false,
 		open = false,
-		text
+		text,
+		title
 	}: {
 		key?: string;
 		value: unknown;
@@ -76,6 +77,8 @@
 		open?: boolean;
 		/** Replaces the value's own text, which its link and tooltip keep: a tree's leaf names its last segment. */
 		text?: string;
+		/** Replaces the tooltip a replaced `text` gets, which is the value's own text. */
+		title?: string;
 	} = $props();
 
 	const s = settings();
@@ -97,7 +100,7 @@
 			: {
 					...formatted,
 					text,
-					title: formatted.title ?? formatted.text
+					title: title ?? formatted.title ?? formatted.text
 				};
 	});
 	/** Holds the component that shows a plugin's kind. */

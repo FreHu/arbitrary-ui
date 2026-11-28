@@ -273,22 +273,40 @@ function groupsOf(
 				? periodLabel
 				: formatValue(group, v, r.cells, format, o.optionsOf(group)).text;
 			const count = r.cells[GROUP_COUNT] as number;
-			const sum = byCount ? count : aggregate(members, measure, 'sum');
+			const sum = byCount ? undefined : aggregate(members, measure, 'sum');
+			// An amount in several currencies is one sum per currency, as the page writes it.
+			const total =
+				sum === undefined
+					? undefined
+					: totalText(
+							measure,
+							'sum',
+							sum,
+							members,
+							commonFields(members),
+							format,
+							o.optionsOf(measure)
+						);
 			return {
 				label,
 				rows: count,
-				measure: {
-					value: sum ?? null,
-					text: byCount
-						? formatValue('count', count, undefined, format).text
-						: formatValue(
-								measure,
-								sum,
-								commonFields(members),
-								format,
-								o.optionsOf(measure)
-							).text
-				},
+				measure: byCount
+					? {
+							value: count,
+							text: formatValue('count', count, undefined, format).text
+						}
+					: {
+							value: total?.mixed ?? sum ?? null,
+							text:
+								total?.text
+								?? formatValue(
+									measure,
+									sum,
+									commonFields(members),
+									format,
+									o.optionsOf(measure)
+								).text
+						},
 				totals: o.totalsOver(members)
 			};
 		})

@@ -23,6 +23,7 @@ import {
 	aggregate,
 	commonFields,
 	groupRows,
+	GROUP_ROWS,
 	sampleOf,
 	type Aggregate,
 	type ColumnKind
@@ -197,3 +198,35 @@ export const groupedRows = (
 			label: (k) => bucketLabel(k, bucket, format.locale)
 		}
 	);
+
+/**
+ * Writes, by group (groupedRows' rows) and column, each figure over amounts in several currencies as
+ * the footer writes it, one per currency: the group's cell holds the raw figure, which adds them up.
+ * `aggs`: the figures of money columns that may mix currencies.
+ */
+export function groupFiguresPerCurrency(
+	groups: Row[],
+	aggs: [ColumnKey, Aggregate][],
+	format: FormatOptions,
+	optionsOf: (c: ColumnKey) => FieldOptions | undefined
+): Map<Row['key'], Map<ColumnKey, string>> {
+	const out = new Map<Row['key'], Map<ColumnKey, string>>();
+	const amounts = aggs.filter(([, fn]) => fn !== 'count' && fn !== 'distinct');
+	if (!amounts.length) return out;
+	for (const r of groups) {
+		const members = (r.cells[GROUP_ROWS] as Record<string, unknown>[]).map(
+			(cells, i): Row => ({ key: i, cells })
+		);
+		const shared = commonFields(members);
+		for (const [c, fn] of amounts) {
+			const v = r.cells[c];
+			if (typeof v !== 'number') continue;
+			const total = totalText(c, fn, v, members, shared, format, optionsOf(c));
+			if (!total.mixed) continue;
+			let texts = out.get(r.key);
+			if (!texts) out.set(r.key, (texts = new Map()));
+			texts.set(c, total.text);
+		}
+	}
+	return out;
+}
