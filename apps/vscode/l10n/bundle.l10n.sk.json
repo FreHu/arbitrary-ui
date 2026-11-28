@@ -22,5 +22,5 @@
 	"New file…": "Nový súbor…",
 	"Which aui file keeps the rules for these files?": "Ktorý aui súbor uchová pravidlá pre tieto súbory?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} je vlastný aui súbor súboru {data}; pravidlá pre súbory porovnávané spolu patria do iného.",
-	"Arbitrary UI: {name} isn't an aui file: its name ends in .aui.json.": "Arbitrary UI: {name} nie je aui súbor: jeho názov končí na .aui.json."
+	"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.": "Arbitrary UI: {name} nie je aui súbor: jeho názov končí na .aui.json."
 }

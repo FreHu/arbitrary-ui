@@ -87,7 +87,7 @@
 		printedName?: string;
 		/** Points to the element carrying the color scheme and fonts (`data-theme`); unset, the page's html. */
 		scheme?: HTMLElement;
-		/** Receives what the reader changed in the tables against the options, each time it changes (see Preview). */
+		/** Receives what the reader changed in the view against the options, each time it changes (see Preview). */
 		onviewedits?: (edits: AuiEdit[]) => void;
 	} = $props();
 

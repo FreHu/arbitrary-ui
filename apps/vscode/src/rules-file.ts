@@ -106,7 +106,7 @@ export async function pickRulesFile(
 						{ name, data: owner }
 					)
 				: vscode.l10n.t(
-						"Arbitrary UI: {name} isn't an aui file: its name ends in .aui.json.",
+						"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.",
 						{ name }
 					)
 		);

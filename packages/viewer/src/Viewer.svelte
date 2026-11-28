@@ -134,7 +134,7 @@
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
 	});
 
-	/** Holds what the reader changed in the tables, for a document whose host can save it. */
+	/** Holds what the reader changed in the view, for a document whose host can save it. */
 	let viewEdits = $state.raw<AuiEdit[]>([]);
 	/** Counts Discards: each makes the rendering anew, as the options describe it. */
 	let run = $state(0);

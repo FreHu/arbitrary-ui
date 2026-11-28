@@ -169,7 +169,7 @@
 		/** Tells which tiles are the host's actions rather than items: a line of their own, never picked. */
 		actionTiles?: (row: Record<string, unknown>) => boolean;
 		/**
-		 * Reports what the reader changed in the tables (sort, filters, totals, grouping, columns…) against the options, as edits
+		 * Reports what the reader changed in the view (sort, filters, totals, grouping, columns…) against the options, as edits
 		 * to them, each time it changes: for a host that can write the options to save the view.
 		 */
 		onviewedits?: (edits: AuiEdit[]) => void;

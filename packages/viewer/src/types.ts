@@ -69,7 +69,7 @@ export interface ViewerDoc extends ViewerSettings {
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**
-	 * Writes what the reader changed in the tables into this document's aui file, for a host that
+	 * Writes what the reader changed in the view into this document's aui file, for a host that
 	 * can (Save view). `always`: the reader also chose to save such changes at once from now on, for
 	 * every file.
 	 */
