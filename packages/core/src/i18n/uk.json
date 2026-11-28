@@ -246,6 +246,7 @@
 	"compare.trim": "Пробіли на початку й у кінці тексту",
 	"compare.unordered": "Порядок у списках",
 	"compare.tolerance": "Відмінності в числах до",
+	"compare.toleranceTitle": "Число, як-от 0,01, або частка більшого, як-от 1 %.",
 	"compare.notCompared": "не порівнюється",
 	"compare.columnNotCompared": "{column} (не порівнюється)",
 	"count.items": "{count, plural,\n  one {{n} елемент}\n  few {{n} елементи}\n  many {{n} елементів}\n  other {{n} елемента}}",

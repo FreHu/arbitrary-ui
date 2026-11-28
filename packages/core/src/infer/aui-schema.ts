@@ -722,16 +722,12 @@ const OPTION_PROPERTIES = {
 							'On a list of objects: the field its items are matched by, in any order (e.g. "sku"). On a diff of two lists: the column its items are matched by. Applies to this list only, not to lists inside it.'
 					},
 					tolerance: {
-						type: 'number',
-						minimum: 0,
+						oneOf: [
+							{ type: 'number', minimum: 0 },
+							{ type: 'string', pattern: '^\\d+([.,]\\d+)?\\s?%$' }
+						],
 						description:
-							'Numbers at most this far apart are the same: 0.01 lets 9.999 and 10 pass.'
-					},
-					relative: {
-						type: 'number',
-						minimum: 0,
-						description:
-							'Numbers apart by at most this fraction of the larger are the same: 0.01 is 1%. With "tolerance", passing either is enough.'
+							'Numbers at most this far apart are the same: 0.01 lets 9.999 and 10 pass. A share of the larger as text: "1%" lets 990 and 1000 pass.'
 					},
 					ignoreCase: {
 						type: 'boolean',

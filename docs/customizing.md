@@ -423,8 +423,7 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 - **`false`**: not compared. The field still shows, marked **not compared**, and never counts as a difference. A diff's column says so in its heading.
 - **`unordered`**: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, as they already are side by side. Otherwise they are matched by their values.
 - **`by`**: the field a list of objects is matched by, in any order (`"lines": { "compare": { "by": "sku" } }`). On a diff of two lists, it is the column the items are matched by. It applies to that list only.
-- **`tolerance`**: numbers at most this far apart are the same.
-- **`relative`**: numbers apart by at most this fraction of the larger are the same (`0.01` is 1%). With both `tolerance` and `relative`, passing either is enough.
+- **`tolerance`**: numbers at most this far apart are the same: `0.01`. As a share of the larger, write it as text: `"1%"` lets 990 and 1000 pass.
 - **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
 - **`trim`**: text that differs only in spaces, tabs or line breaks at its ends is the same.
 

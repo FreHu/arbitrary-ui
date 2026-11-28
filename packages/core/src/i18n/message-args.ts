@@ -261,6 +261,7 @@ export interface MessageArgs {
 	'compare.ignoreTitle': never;
 	'compare.notCompared': never;
 	'compare.tolerance': never;
+	'compare.toleranceTitle': never;
 	'compare.trim': never;
 	'compare.unordered': never;
 	'count.items': { count: number; n: string | number };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compareRules, sameUnder } from './compare';
 import { diffRows } from './diff';
-import { parseAui, type AuiOptions } from './aui';
+import { parseAui, toleranceFromText, type AuiOptions } from './aui';
 import { pivotShape } from './shape';
 import { differingCells } from './table';
 import { combineFiles } from '../input/combine';
@@ -24,11 +24,10 @@ describe('compare options', () => {
 		);
 		expect(
 			parseAui(
-				'{"$": {"compare": {"tolerance": 0.01, "relative": 0.1, "ignoreCase": true, "trim": true, "unordered": true, "by": "sku"}}}'
+				'{"$": {"compare": {"tolerance": 0.01, "ignoreCase": true, "trim": true, "unordered": true, "by": "sku"}}}'
 			).auiOptions.$.compare
 		).toEqual({
 			tolerance: 0.01,
-			relative: 0.1,
 			ignoreCase: true,
 			trim: true,
 			unordered: true,
@@ -37,6 +36,9 @@ describe('compare options', () => {
 		for (const bad of [
 			'true',
 			'{"tolerance": -1}',
+			'{"tolerance": "1"}',
+			'{"tolerance": "-1%"}',
+			'{"relative": 0.01}',
 			'{"ignoreCase": "yes"}',
 			'{"by": ""}',
 			'{"sloppy": true}'
@@ -91,15 +93,26 @@ describe('sameUnder', () => {
 		).toBe(false);
 	});
 
-	it('lets numbers within the tolerance pass, absolute or relative', () => {
+	it('lets numbers within the tolerance pass, a difference or a share of the larger', () => {
 		const abs = rulesOf({ $: { compare: { tolerance: 0.01 } } });
 		expect(sameUnder(10, 10.001, abs)).toBe(true);
 		expect(sameUnder(10, 10.01, abs)).toBe(true);
 		expect(sameUnder(10, 10.02, abs)).toBe(false);
 		expect(sameUnder(10, '10.001', abs)).toBe(false);
-		const rel = rulesOf({ $: { compare: { relative: 0.01 } } });
+		expect(
+			parseAui('{"$": {"compare": {"tolerance": "1 %"}}}').auiOptions.$.compare
+		).toEqual({ tolerance: '1%' });
+		const rel = rulesOf({ $: { compare: { tolerance: '1%' } } });
 		expect(sameUnder(1000, 1009, rel)).toBe(true);
 		expect(sameUnder(1, 1.02, rel)).toBe(false);
+	});
+	it('reads a tolerance typed as the reader writes numbers', () => {
+		expect(toleranceFromText('0,01')).toBe(0.01);
+		expect(toleranceFromText(' 1 % ')).toBe('1%');
+		expect(toleranceFromText('0.5%')).toBe('0.5%');
+		expect(toleranceFromText('')).toBeUndefined();
+		expect(toleranceFromText('-1')).toBeUndefined();
+		expect(toleranceFromText('abc')).toBeUndefined();
 	});
 
 	it('compares text without case or the spaces at its ends where asked', () => {

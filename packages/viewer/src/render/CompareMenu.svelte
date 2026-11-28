@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { toleranceFromText } from '@arbitrary-ui/core/infer/aui';
 	import { TOGGLES, type ComparisonRules } from './comparison-rules.svelte';
 	import { below, floating } from './floating';
 
@@ -58,15 +59,12 @@
 		<label class="tolerance">
 			{t('compare.tolerance')}
 			<input
-				type="number"
-				min="0"
-				step="any"
+				inputmode="decimal"
 				class="form-control"
+				use:tooltip={t('compare.toleranceTitle')}
 				value={rules.current.tolerance ?? ''}
-				onchange={(e) => {
-					const n = e.currentTarget.valueAsNumber;
-					rules.set('tolerance', Number.isFinite(n) && n >= 0 ? n : undefined);
-				}}
+				onchange={(e) =>
+					rules.set('tolerance', toleranceFromText(e.currentTarget.value))}
 			/>
 		</label>
 	</div>

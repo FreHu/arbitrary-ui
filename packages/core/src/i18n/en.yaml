@@ -597,8 +597,11 @@ compare:
   trim: 'Spaces at the ends of text'
   # Checkbox in the 'Ignore…' menu: a list with the same items in another order counts as the same.
   unordered: 'The order of lists'
-  # Number field in the 'Ignore…' menu: numbers at most this far apart count as the same.
+  # Field in the 'Ignore…' menu: numbers at most this far apart count as the same.
   tolerance: 'Differences in numbers up to'
+  # Tooltip on that field: it takes a difference, or a share of the larger number. Write the
+  # numbers as your language does (0,01; 1 %): the field reads a comma and a space before %.
+  toleranceTitle: 'A number, such as 0.01, or a share of the larger one, such as 1%.'
   # After a compared key whose differences the aui file leaves out: it shows, but never counts as a difference.
   notCompared: 'not compared'
   # Heading of a diff's column the aui file leaves out of the comparison.

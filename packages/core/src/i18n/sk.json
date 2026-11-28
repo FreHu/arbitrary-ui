@@ -246,6 +246,7 @@
 	"compare.trim": "Medzier na začiatku a konci textu",
 	"compare.unordered": "Poradia v zoznamoch",
 	"compare.tolerance": "Rozdielov v číslach najviac o",
+	"compare.toleranceTitle": "Číslo, napríklad 0,01, alebo podiel z väčšieho čísla, napríklad 1 %.",
 	"compare.notCompared": "neporovnáva sa",
 	"compare.columnNotCompared": "{column} (neporovnáva sa)",
 	"count.items": "{count, plural,\n  one {{n} položka}\n  few {{n} položky}\n  other {{n} položiek}}",

@@ -6,7 +6,8 @@ import {
 	pathPattern,
 	type CompareOption,
 	type FieldOptions,
-	type Path
+	type Path,
+	type Tolerance
 } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { RenderSettings } from './context';
@@ -73,7 +74,7 @@ export class ComparisonRules {
 			+ (this.current.tolerance !== undefined ? 1 : 0)
 	);
 
-	set(option: Toggle | 'tolerance', value: boolean | number | undefined) {
+	set(option: Toggle | 'tolerance', value: boolean | Tolerance | undefined) {
 		this.changed = { ...this.changed, [option]: value };
 	}
 

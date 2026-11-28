@@ -329,10 +329,8 @@ export interface CompareOption {
 	unordered?: boolean;
 	/** Matches a list's items by this field, in any order; on the list itself, not inherited. */
 	by?: string;
-	/** Numbers this far apart are the same. */
-	tolerance?: number;
-	/** Numbers apart by at most this fraction of the larger are the same: 0.01 is 1%. */
-	relative?: number;
+	/** Numbers this far apart are the same: `0.01`, or a share of the larger, `"1%"`. */
+	tolerance?: Tolerance;
 	/** Text the same but for letter case is the same. */
 	ignoreCase?: boolean;
 	/** Text the same but for spaces at its ends is the same. */
@@ -340,7 +338,33 @@ export interface CompareOption {
 }
 
 const COMPARE_FLAGS = ['unordered', 'ignoreCase', 'trim'] as const;
-const COMPARE_NUMBERS = ['tolerance', 'relative'] as const;
+
+/** Holds how far apart numbers may be: a difference, or a share of the larger as text, `"1%"`. */
+export type Tolerance = number | `${number}%`;
+
+const SHARE = /^(\d+(?:\.\d+)?)\s?%$/;
+
+/** Reads a tolerance as the aui file writes it: a number, or a share as text (`"1%"`, `"0,5 %"`). */
+export function parseTolerance(v: unknown): Tolerance | undefined {
+	if (typeof v === 'number')
+		return Number.isFinite(v) && v >= 0 ? v : undefined;
+	if (typeof v !== 'string') return undefined;
+	const share = SHARE.exec(v.trim().replace(',', '.'));
+	return share ? `${Number(share[1])}%` : undefined;
+}
+
+/** Reads a tolerance typed into a field, in the reader's way of writing numbers: `0,01` or `1 %`. */
+export function toleranceFromText(text: string): Tolerance | undefined {
+	const s = text.trim().replace(',', '.');
+	if (s.endsWith('%')) return parseTolerance(s);
+	return s ? parseTolerance(Number(s)) : undefined;
+}
+
+/** Works out the largest difference `t` lets pass between `a` and `b`. */
+export const toleranceBetween = (t: Tolerance, a: number, b: number) =>
+	typeof t === 'number'
+		? t
+		: (Number(t.slice(0, -1)) / 100) * Math.max(Math.abs(a), Math.abs(b));
 
 /** Holds `false`, or an object of {@link CompareOption}'s options, each of its type. */
 export function parseCompare(v: unknown): false | CompareOption | undefined {
@@ -349,13 +373,8 @@ export function parseCompare(v: unknown): false | CompareOption | undefined {
 	const out: CompareOption = {};
 	for (const [k, x] of Object.entries(v)) {
 		if (isOneOf(COMPARE_FLAGS, k) && typeof x === 'boolean') out[k] = x;
-		else if (
-			isOneOf(COMPARE_NUMBERS, k)
-			&& typeof x === 'number'
-			&& Number.isFinite(x)
-			&& x >= 0
-		)
-			out[k] = x;
+		else if (k === 'tolerance' && parseTolerance(x) !== undefined)
+			out.tolerance = parseTolerance(x);
 		else if (k === 'by' && typeof x === 'string' && x) out.by = x;
 		else return undefined;
 	}

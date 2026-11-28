@@ -246,6 +246,7 @@
 	"compare.trim": "Spaces at the ends of text",
 	"compare.unordered": "The order of lists",
 	"compare.tolerance": "Differences in numbers up to",
+	"compare.toleranceTitle": "A number, such as 0.01, or a share of the larger one, such as 1%.",
 	"compare.notCompared": "not compared",
 	"compare.columnNotCompared": "{column} (not compared)",
 	"count.items": "{count, plural,\n  one {{n} item}\n  other {{n} items}}",

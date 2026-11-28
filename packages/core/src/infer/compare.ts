@@ -6,6 +6,7 @@ import { isPlainObject } from './guards';
 import {
 	EACH,
 	resolveOptions,
+	toleranceBetween,
 	type CompareOption,
 	type FieldOptions,
 	type AuiOptions,
@@ -88,9 +89,8 @@ function closeEnough(a: number, b: number, r: CompareOption): boolean {
 	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes.
 	const slack = 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 	return (
-		(r.tolerance !== undefined && d <= r.tolerance + slack)
-		|| (r.relative !== undefined
-			&& d <= r.relative * Math.max(Math.abs(a), Math.abs(b)) + slack)
+		r.tolerance !== undefined
+		&& d <= toleranceBetween(r.tolerance, a, b) + slack
 	);
 }
 
