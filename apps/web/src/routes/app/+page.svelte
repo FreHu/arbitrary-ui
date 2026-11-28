@@ -80,7 +80,6 @@
 		type TextFormat,
 		type TextRange
 	} from '@arbitrary-ui/core/infer/locate';
-	import DuplicateKeys from '@arbitrary-ui/viewer/render/DuplicateKeys.svelte';
 	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
 	import MarkdownAsText from '@arbitrary-ui/viewer/render/MarkdownAsText.svelte';
 	import TooComplex from '@arbitrary-ui/viewer/render/TooComplex.svelte';
@@ -1669,12 +1668,6 @@
 				>
 					{parsed.error}
 				</Banner>
-			{:else if parsed.duplicates}
-				<DuplicateKeys
-					duplicates={parsed.duplicates}
-					locale={format.locale}
-					onreveal={selectPathInEditor}
-				/>
 			{:else if parsed.csvProblems}
 				<CsvWarnings
 					problems={parsed.csvProblems}
@@ -1772,6 +1765,7 @@
 						maximizable={false}
 						onviewedits={(e) => (viewEdits = e)}
 						onschemaerrors={(e) => (schemaErrors = e)}
+						duplicates={parsed.duplicates}
 						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}
 						auiOptions={settings.auiOptions}

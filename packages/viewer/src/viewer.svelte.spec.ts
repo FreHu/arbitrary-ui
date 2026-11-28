@@ -26,7 +26,7 @@ const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 
 /** Reads a warning strip that names places (the repeated keys by default): what it says, then each place and the count of the rest. */
-const warningLines = (kind = 'duplicate-keys') =>
+const warningLines = (kind: string) =>
 	[...(document.querySelector(`.au-${kind}[role=status]`)?.children ?? [])].map(
 		(c) => c.textContent.trim()
 	);
@@ -385,23 +385,27 @@ describe('a viewer', () => {
 		expect(rows()).toBe(0);
 	});
 
-	it('shows the last value of a repeated key and warns where the key repeats', async () => {
-		const shown = await renderShowingSource(
-			'{"id": 7, "name": "first", "name": "last"}'
-		);
+	it('shows the last value of a repeated key and marks the key, saying how many times it is written', async () => {
+		await renderShowingSource('{"id": 7, "name": "first", "name": "last"}');
 		await expect.element(page.getByText('last')).toBeVisible();
-		expect(warningLines()).toEqual([
-			t('document.duplicateKeys', { count: 1, n: '1' }),
-			t('document.duplicateKey', { path: '$.name', count: 2, n: '2' })
-		]);
 		expect(page.getByText('first').elements()).toHaveLength(0);
+		const says = t('document.keyRepeated', { count: 2, n: '2' });
+		const marked = [...document.querySelectorAll<HTMLElement>('.au-repeated')];
+		expect(marked.map((el) => el.dataset.key)).toEqual(['name']);
+		expect(marked[0].dataset.tooltip).toContain(says);
+		// Beside the key, not in a strip above the document.
+		expect(document.querySelector('.banner')).toBeNull();
+	});
 
-		await userEvent.click(
-			page.getByRole('button', {
-				name: t('document.duplicateKey', { path: '$.name', count: 2, n: '2' })
-			})
+	it('marks a table cell whose row writes its key twice', async () => {
+		await renderShowingSource(
+			'[{"id": 1, "port": 5432, "port": 6432}, {"id": 2, "port": 5432}]'
 		);
-		expect(shown()).toEqual(['"name": "last"']);
+		await expect.element(page.getByText('6432')).toBeVisible();
+		const marked = [
+			...document.querySelectorAll<HTMLElement>('td.au-repeated')
+		];
+		expect(marked.map((el) => el.textContent?.trim())).toEqual(['6432']);
 	});
 
 	it('reads a CSV past a quote never closed and names its line', async () => {
@@ -536,25 +540,25 @@ describe('a viewer', () => {
 		expect(document.body.textContent).not.toContain('native code');
 	});
 
-	it('lists a few repeated keys and counts the rest', async () => {
+	it('marks each repeated key with how many times it is written, a nested one too', async () => {
 		await render(Viewer, {
-			doc: doc('a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\nc: 2\nd: 1\nd: 2\n', {
-				name: 'keys.yaml'
-			})
+			doc: doc(
+				'a: 1\na: 2\nb: 1\nb: 2\nb: 3\nc: 1\ndb:\n  port: 1\n  port: 2\n',
+				{
+					name: 'keys.yaml'
+				}
+			)
 		});
-		await expect
-			.poll(() => warningLines())
-			.toEqual([
-				'4 keys are written more than once in the same object; only the last value of each is shown:',
-				'$.a (2 times)',
-				'$.b (3 times)',
-				'$.c (2 times)',
-				'…and 1 more'
+		const marks = () =>
+			[...document.querySelectorAll<HTMLElement>('.au-repeated')].map((el) => [
+				el.dataset.key,
+				el.dataset.tooltip?.split('\n').at(-1)
 			]);
-		// Without the host's showInSource there is nowhere to show them.
-		expect(document.querySelectorAll('.au-duplicate-keys button')).toHaveLength(
-			0
-		);
+		await expect.poll(marks).toEqual([
+			['a', 'Written 2 times in this object; only the last value is shown.'],
+			['b', 'Written 3 times in this object; only the last value is shown.'],
+			['port', 'Written 2 times in this object; only the last value is shown.']
+		]);
 	});
 
 	it('shows a document already read as it is, without reading the text', async () => {

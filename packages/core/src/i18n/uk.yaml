@@ -2511,22 +2511,10 @@ document:
   noHeadingMatches: 'Жоден заголовок не підходить'
   # In the outline pane for a markdown document without headings.
   noHeadings: 'У документі немає заголовків.'
-  # Warning above the document: the file writes the same key more than once in one object (JSON or
-  # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
-  # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
-  duplicateKeys: |-
-    {count, plural,
-      one {Ключ записано в тому самому об’єкті кілька разів; показано лише його останнє значення:}
-      few {{n} ключі записано в тому самому об’єкті кілька разів; для кожного показано лише останнє значення:}
-      many {{n} ключів записано в тому самому об’єкті кілька разів; для кожного показано лише останнє значення:}
-      other {{n} ключа записано в тому самому об’єкті кілька разів; для кожного показано лише останнє значення:}}
-  # One of those keys. {path} is where it is, e.g. $.orders[1].id; {count} how many times it is
-  # written there (2 or more), {n} the same number formatted.
-  duplicateKey: '{path} ({count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}})'
-  # Tooltip on such a key where the editor can show it: the editor selects the last one, the one shown.
-  duplicateKeyTitle: 'Показати останній із них у редакторі'
-  # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
-  duplicateKeysMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
+  # Tooltip on a key the file writes more than once in one object (JSON or YAML), marked beside
+  # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
+  # formatted.
+  keyRepeated: 'Записано в цьому об’єкті {count, plural, one {{n} раз} few {{n} рази} many {{n} разів} other {{n} разу}}; показано лише останнє значення.'
   # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
   # the rest of the file would end up in that one cell; instead the row is shown as written and the
   # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same

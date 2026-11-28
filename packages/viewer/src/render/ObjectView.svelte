@@ -24,6 +24,7 @@
 	import {
 		optionsAt,
 		invalidTitle,
+		repeatedTitle,
 		missingTitle,
 		objectInvalidTitle,
 		pathAttr,
@@ -78,9 +79,18 @@
 	}
 
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
-	/** Builds the tooltip on hover over a field's name: what it means, when options or a schema say, then its key. */
+	/** Builds the tooltip on hover over a field's name: what it means, when options or a schema say, then its key, then that the text repeats it. */
 	const fieldTip = (f: Field, key: string | undefined) =>
-		[f.fieldOptions?.description, key].filter(Boolean).join('\n') || undefined;
+		[f.fieldOptions?.description, key, repeatedOf(f)].filter(Boolean).join('\n')
+		|| undefined;
+	/** Says the text writes the field's key, or a folded level's on the way to it, more than once in its object. */
+	function repeatedOf(f: Field) {
+		for (let i = path.length + 1; i <= f.path.length; i++) {
+			const said = repeatedTitle(s, f.path.slice(0, i));
+			if (said) return said;
+		}
+		return undefined;
+	}
 
 	interface Field {
 		/** Holds this object's own key for the field; identifies it here. */
@@ -282,6 +292,7 @@
 			>
 				<h3
 					class="au-label"
+					class:au-repeated={!!repeatedOf(aside)}
 					use:tooltip={fieldTip(aside, keyTooltip(aside.key, aside.label))}
 				>
 					{@render hiddenText(aside.label)}
@@ -319,7 +330,11 @@
 						data-path={pathAttr(s, [...path, f.key])}
 					>
 						<dt
-							class={['au-label', (whole || heading) && 'sr-only']}
+							class={[
+								'au-label',
+								(whole || heading) && 'sr-only',
+								repeatedOf(f) && 'au-repeated'
+							]}
 							data-key={f.key}
 							use:tooltip={fieldTip(f, keyTooltip(f.key, f.label))}
 						>
@@ -385,6 +400,7 @@
 					<FieldIcon kind={asText} />
 				{/if}
 				<span
+					class:au-repeated={!!repeatedOf(f)}
 					use:tooltip={fieldTip(
 						f,
 						f.labels.length > 1

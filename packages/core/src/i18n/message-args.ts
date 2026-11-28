@@ -318,12 +318,9 @@ export interface MessageArgs {
 	'document.contents': never;
 	'document.csvAsText': { count: number; n: string | number };
 	'document.csvAsTextNoRows': never;
-	'document.duplicateKey': { count: number; n: string | number; path: string | number };
-	'document.duplicateKeyTitle': never;
-	'document.duplicateKeys': { count: number; n: string | number };
-	'document.duplicateKeysMore': { count: number; n: string | number };
 	'document.exportedFrom': { brand: string | number };
 	'document.filterHeadings': never;
+	'document.keyRepeated': { count: number; n: string | number };
 	'document.longRow': { count: number; line: string | number; n: string | number };
 	'document.longRows': { count: number; n: string | number };
 	'document.longRowsMore': { count: number; n: string | number };

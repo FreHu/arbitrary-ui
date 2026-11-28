@@ -2444,20 +2444,10 @@ document:
   noHeadingMatches: 'No heading matches'
   # In the outline pane for a markdown document without headings.
   noHeadings: 'This document has no headings.'
-  # Warning above the document: the file writes the same key more than once in one object (JSON or
-  # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
-  # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
-  duplicateKeys: |-
-    {count, plural,
-      one {A key is written more than once in the same object; only its last value is shown:}
-      other {{n} keys are written more than once in the same object; only the last value of each is shown:}}
-  # One of those keys. {path} is where it is, e.g. $.orders[1].id; {count} how many times it is
-  # written there (2 or more), {n} the same number formatted.
-  duplicateKey: '{path} ({count, plural, one {{n} time} other {{n} times}})'
-  # Tooltip on such a key where the editor can show it: the editor selects the last one, the one shown.
-  duplicateKeyTitle: 'Show the last one in the editor'
-  # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
-  duplicateKeysMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
+  # Tooltip on a key the file writes more than once in one object (JSON or YAML), marked beside
+  # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
+  # formatted.
+  keyRepeated: 'Written {count, plural, one {{n} time} other {{n} times}} in this object; only the last value is shown.'
   # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
   # the rest of the file would end up in that one cell; instead the row is shown as written and the
   # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same

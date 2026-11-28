@@ -69,7 +69,8 @@
 	import { SchemaCheck } from './schema-check.svelte';
 	import { FindHighlights } from './find-highlights';
 	import type { DocumentFind } from './document-find.svelte';
-	import type { SchemaErrors } from './schema-index';
+	import { pathKey, type SchemaErrors } from './schema-index';
+	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import type { DocSource } from './doc-source';
 	import { QuerySelect } from './query-select.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
@@ -104,6 +105,7 @@
 		actionTiles,
 		onviewedits,
 		onschemaerrors,
+		duplicates,
 		openLink,
 		rowCommands,
 		pickedCommands,
@@ -173,6 +175,8 @@
 		onviewedits?: (edits: AuiEdit[]) => void;
 		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
+		/** Lists the keys the text writes more than once in an object: each is marked beside it. */
+		duplicates?: DuplicateKey[];
 		/**
 		 * Hands a link inside the document to a path (`setup.md#install`) to the host: it opens it and says what
 		 * it did, which the preview tells the reader when it kept the file shut. Without it the
@@ -293,6 +297,11 @@
 	});
 	$effect(() => () => check.stop());
 	$effect(() => onschemaerrors?.(check.result));
+	const repeatedKeys = $derived(
+		duplicates?.length
+			? new Map(duplicates.map((d) => [pathKey([...d.path, d.key]), d.count]))
+			: undefined
+	);
 
 	markOpenApi(() => isOpenApi(doc.value));
 	const rendering: RenderSettings = {
@@ -319,6 +328,9 @@
 		},
 		get schemaErrors() {
 			return listed ? undefined : check.result;
+		},
+		get repeatedKeys() {
+			return listed ? undefined : repeatedKeys;
 		},
 		get schemaVariants() {
 			return check.variants;

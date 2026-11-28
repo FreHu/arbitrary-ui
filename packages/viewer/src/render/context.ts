@@ -9,6 +9,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { PinSide } from './table-columns';
 import type {
@@ -67,6 +68,8 @@ export interface RenderSettings {
 	readonly schemaOptions?: AuiOptions;
 	/** Holds where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */
 	readonly schemaErrors?: SchemaErrors;
+	/** Counts, by the key's pathKey, how many times the text writes a key in its object, where it does more than once. */
+	readonly repeatedKeys?: ReadonlyMap<string, number>;
 	/** Holds the values under a `oneOf`, with the branches they match, by pathKey; unset like schemaErrors. */
 	readonly schemaVariants?: SchemaVariants;
 	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
@@ -167,6 +170,24 @@ export function invalidTitle(
 	if (optionsAt(s, path)?.mask) return undefined;
 	const errors = s.schemaErrors?.at.get(pathKey(path));
 	return errors?.map(schemaErrorText).join('\n');
+}
+
+/**
+ * Says that the text writes the key at `path` more than once in its object, and only the last value
+ * shows; returns undefined where it writes it once. The label it goes on takes `au-repeated`
+ * (hooks.css draws the mark).
+ */
+export function repeatedTitle(
+	s: RenderSettings,
+	path: Path
+): string | undefined {
+	const count = s.repeatedKeys?.get(pathKey(path));
+	return count
+		? t('document.keyRepeated', {
+				count,
+				n: formatCount(count, s.format.locale)
+			})
+		: undefined;
 }
 
 /**

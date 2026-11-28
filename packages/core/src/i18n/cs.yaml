@@ -2500,22 +2500,10 @@ document:
   noHeadingMatches: 'Žádný nadpis neodpovídá'
   # In the outline pane for a markdown document without headings.
   noHeadings: 'Dokument nemá žádné nadpisy.'
-  # Warning above the document: the file writes the same key more than once in one object (JSON or
-  # YAML), and only the last value of each is shown. The keys follow it, each as a path such as
-  # $.orders[1].id. {count} is how many keys repeat, {n} the same number formatted.
-  duplicateKeys: |-
-    {count, plural,
-      one {Klíč je ve stejném objektu zapsán víckrát; zobrazuje se jen jeho poslední hodnota:}
-      few {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}
-      many {{n} klíče jsou ve stejném objektu zapsány víckrát; u každého se zobrazuje jen poslední hodnota:}
-      other {{n} klíčů je ve stejném objektu zapsáno víckrát; u každého se zobrazuje jen poslední hodnota:}}
-  # One of those keys. {path} is where it is, e.g. $.orders[1].id; {count} how many times it is
-  # written there (2 or more), {n} the same number formatted.
-  duplicateKey: '{path} ({count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}})'
-  # Tooltip on such a key where the editor can show it: the editor selects the last one, the one shown.
-  duplicateKeyTitle: 'Ukázat poslední z nich v editoru'
-  # After the keys listed, when there are more. {count} is how many more, {n} the same number formatted.
-  duplicateKeysMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
+  # Tooltip on a key the file writes more than once in one object (JSON or YAML), marked beside
+  # it: only the last value is shown. {count} is how many times (2 or more), {n} the same number
+  # formatted.
+  keyRepeated: 'V tomto objektu zapsaný {count, plural, one {{n}krát} few {{n}krát} many {{n}krát} other {{n}krát}}; zobrazuje se jen poslední hodnota.'
   # Warning above a CSV table: a cell opens a quote (") and the file never closes it. Without care,
   # the rest of the file would end up in that one cell; instead the row is shown as written and the
   # rows after it as their own. The lines follow it. {count} is how many such rows, {n} the same

@@ -18,6 +18,7 @@
 	import type { ViewerSettings } from './types';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
 	/**
 	 * Shows a document already read, as the app shows it. Without the text there is nothing to
@@ -34,6 +35,7 @@
 		webMedia,
 		source,
 		text,
+		duplicates,
 		printedName,
 		scheme,
 		maximizable = true,
@@ -83,6 +85,8 @@
 		source?: DocSource;
 		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
 		text?: DocumentText;
+		/** Lists the keys the text writes more than once in an object (see Preview). */
+		duplicates?: DuplicateKey[];
 		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
 		/** Points to the element carrying the color scheme and fonts (`data-theme`); unset, the page's html. */
@@ -136,6 +140,7 @@
 		schemaFiles={settings.schemaFiles}
 		{source}
 		{text}
+		{duplicates}
 		format={settings.format}
 		paging={settings.paging}
 		theme={settings.theme}

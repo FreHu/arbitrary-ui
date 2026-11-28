@@ -3,7 +3,6 @@
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
-	import DuplicateKeys from './render/DuplicateKeys.svelte';
 	import CsvWarnings from './render/CsvWarnings.svelte';
 	import MarkdownAsText from './render/MarkdownAsText.svelte';
 	import TooComplex from './render/TooComplex.svelte';
@@ -170,12 +169,6 @@
 	>
 		{error}
 	</p>
-{:else if duplicates}
-	<DuplicateKeys
-		{duplicates}
-		locale={doc.format.locale}
-		onreveal={revealPath}
-	/>
 {:else if csvProblems}
 	<CsvWarnings
 		problems={csvProblems}
@@ -208,6 +201,7 @@
 			log={textFormat === 'log'}
 			{source}
 			{text}
+			{duplicates}
 			{scheme}
 			localFile={host.localFile}
 			webMedia={doc.webMedia}
