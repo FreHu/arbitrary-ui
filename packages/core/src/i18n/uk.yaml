@@ -524,6 +524,11 @@ compare:
   fieldsHeading: 'Правила для полів'
   notSaved: 'не збережено'
   removeRule: 'Прибрати правило для «{field}»'
+  timesEveryItem: '{count, plural, one {{fields} має в кожному елементі інший час.} few {{fields} мають в кожному елементі інший час.} many {{fields} мають в кожному елементі інший час.} other {{fields} мають в кожному елементі інший час.}}'
+  idsEveryItem: '{count, plural, one {{fields} має в кожному елементі інший ідентифікатор.} few {{fields} мають в кожному елементі інший ідентифікатор.} many {{fields} мають в кожному елементі інший ідентифікатор.} other {{fields} мають в кожному елементі інший ідентифікатор.}}'
+  changesEveryCall: '{count, plural, one {{fields} змінюється з кожним викликом.} few {{fields} змінюються з кожним викликом.} many {{fields} змінюються з кожним викликом.} other {{fields} змінюються з кожним викликом.}}'
+  alwaysDifferApply: '{count, plural, one {Не порівнювати його} few {Не порівнювати їх} many {Не порівнювати їх} other {Не порівнювати їх}}'
+  alwaysDifferKeep: 'Порівнювати далі'
   # After a compared key whose differences the hints leave out: it shows, but never counts as a difference.
   notCompared: 'не порівнюється'
   # Heading of a diff's column the hints leave out of the comparison.

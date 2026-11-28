@@ -14,6 +14,7 @@
 - One aui file beside the data holds its options and labels: `orders.aui.json`.
 - In a comparison, a field's menu offers the rules that would let its differences pass, with how many, and Don't compare. Its tolerance can be typed.
 - A comparison's Ignore… lists the rules on its fields, each with a way to take it away.
+- A comparison offers to leave out fields that differ wherever they are compared, such as a request's id or time.
 - A comparison's tolerance can be a share of the larger number, `"1%"`, typed into Ignore… too; `relative` is gone.
 - A folder's `aui.json` applies to every data file below it. "Data and settings, zipped" keeps each in its folder.
 - In the web app, the aui file's tab is named after it, `orders.aui.json`, and labels are written there; the Labels tab is gone.

@@ -440,6 +440,13 @@ The comparison has two buttons:
 - **Ignore…** turns on rules for letter case, spaces at the ends of text, the order of lists and a tolerance for numbers. **Save view** writes them as the comparison's `compare`.
 - **Copy differences…** copies what differs under the rules, as a Markdown list or a JSON Patch. `arbitrary-ui diff` writes the same ([cli.md](cli.md#the-differences-between-two-files)).
 
+Fields that differ wherever they are compared are offered above the comparison, to leave out with one click: **Don't compare them**. That is one of these:
+
+- a field holding a different date and time, or a different ID, in every item of three or more, such as a sync time or an etag
+- a field that differs and whose name says it changes with every call, such as `requestId` or `timestamp`
+
+A number, a date alone or a status that changed in every item is the change you came to see, so it is never offered. Nothing is left out until you click, and **Keep comparing** hides the offer.
+
 A field's own rules are in its menu, under **Compare**. Right-click a line of files opened together, or a column's heading in a diff of two lists.
 
 - The menu offers only the rules that would let that field's differences pass, such as letter case for `Shipped` and `SHIPPED`.

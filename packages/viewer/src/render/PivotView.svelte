@@ -15,6 +15,11 @@
 	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
 	import { compareFieldItems } from './compare-field-items';
+	import AlwaysDifferBar from './AlwaysDifferBar.svelte';
+	import {
+		alwaysDiffering,
+		type ComparedPlace
+	} from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
@@ -90,6 +95,30 @@
 		});
 	}
 
+	/** Lists the fields that differ on every line they name, that have no rule of their own yet. */
+	const alwaysDiffer = $derived.by(() => {
+		const [first, ...others] = sides;
+		if (!others.length) return [];
+		const places: ComparedPlace[] = [];
+		for (const line of shape.rows) {
+			const at = shape.segments?.get(String(line.key)) ?? [String(line.key)];
+			const field = at.at(-1);
+			if (field === undefined || /^\d+$/.test(field)) continue;
+			const a = line.cells[first];
+			if (a !== null && typeof a === 'object') continue;
+			places.push({
+				field,
+				differs: others.some(
+					(c) => !sameUnder(a, line.cells[c], rules.rules, at, true)
+				),
+				values: [a, line.cells[others[0]]]
+			});
+		}
+		return alwaysDiffering(places).filter(
+			(f) => rules.fieldRule(f.field) === undefined
+		);
+	});
+
 	const compared = (): Compared => {
 		const [before, after] = sides;
 		return {
@@ -100,6 +129,10 @@
 	};
 </script>
 
+<AlwaysDifferBar
+	fields={alwaysDiffer}
+	{rules}
+/>
 <TableView
 	columns={shape.columns}
 	rows={shape.rows}

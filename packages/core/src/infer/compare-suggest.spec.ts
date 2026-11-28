@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { compareSuggestions, roundUp, rulesIn } from './compare-suggest';
+import {
+	alwaysDiffering,
+	compareSuggestions,
+	roundUp,
+	rulesIn
+} from './compare-suggest';
 
 describe('compareSuggestions', () => {
 	it('offers letter case for texts that differ in case, with how many it lets pass', () => {
@@ -74,5 +79,80 @@ describe('rulesIn', () => {
 		]);
 		expect(rulesIn(false)).toEqual([false]);
 		expect(rulesIn(undefined)).toEqual([]);
+	});
+});
+
+describe('alwaysDiffering', () => {
+	const at = (
+		field: string,
+		differs: boolean,
+		values: readonly [unknown, unknown] = ['x', 'y']
+	) => ({ field, differs, values });
+
+	it('finds a field holding a different moment or token in every item, three items or more', () => {
+		const moment = (h: number) => `2026-11-10T0${h}:00:00Z`;
+		expect(
+			alwaysDiffering([
+				at('syncedAt', true, [moment(1), moment(2)]),
+				at('etag', true, ['a1b2c3d4', 'e5f6a7b8']),
+				at('syncedAt', true, [moment(3), moment(4)]),
+				at('etag', true, ['c9d0e1f2', 'a3b4c5d6']),
+				at('syncedAt', true, [moment(5), moment(6)]),
+				at('etag', true, ['f7a8b9c0', 'd1e2f3a4'])
+			])
+		).toEqual([
+			{ field: 'syncedAt', why: 'times' },
+			{ field: 'etag', why: 'ids' }
+		]);
+		expect(
+			alwaysDiffering([
+				at('syncedAt', true, [moment(1), moment(2)]),
+				at('syncedAt', true, [moment(3), moment(4)])
+			])
+		).toEqual([]);
+	});
+
+	it('a price that changed in every item is the change to see, and so is a date alone', () => {
+		expect(
+			alwaysDiffering([
+				at('price', true, [10, 11]),
+				at('price', true, [20, 21]),
+				at('price', true, [30, 31]),
+				at('delivery', true, ['2026-11-12', '2026-11-14']),
+				at('delivery', true, ['2026-11-13', '2026-11-15']),
+				at('delivery', true, ['2026-11-14', '2026-11-16']),
+				at('status', true, ['paid', 'sent']),
+				at('status', true, ['paid', 'sent']),
+				at('status', true, ['paid', 'sent'])
+			])
+		).toEqual([]);
+	});
+
+	it('finds one that differs once where its name says it changes with every call', () => {
+		expect(
+			alwaysDiffering([
+				at('requestId', true),
+				at('timestamp', true),
+				at('status', true),
+				at('trace_id', false)
+			])
+		).toEqual([
+			{ field: 'requestId', why: 'everyCall' },
+			{ field: 'timestamp', why: 'everyCall' }
+		]);
+	});
+
+	it('names the tokens where both hold: a request id in each of three items', () => {
+		expect(
+			alwaysDiffering([
+				at('requestId', true, ['req_1a', 'req_2b']),
+				at('requestId', true, ['req_3c', 'req_4d']),
+				at('requestId', true, ['req_5e', 'req_6f'])
+			])
+		).toEqual([{ field: 'requestId', why: 'ids' }]);
+	});
+
+	it('takes no field named for a transaction as changing with every call: it may be another record', () => {
+		expect(alwaysDiffering([at('transactionId', true)])).toEqual([]);
 	});
 });

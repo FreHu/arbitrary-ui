@@ -82,6 +82,14 @@ export class ComparisonRules {
 			: this.#o.settings.auiOptions[name]?.compare;
 	}
 
+	/** Leaves each of `names` out of the comparison, by its name. */
+	leaveOut(names: readonly string[]) {
+		this.fields = {
+			...this.fields,
+			...Object.fromEntries(names.map((n) => [n, false]))
+		};
+	}
+
 	/** Sets the rule on the field `name`, by its name; `undefined` takes it away. */
 	setField(name: string, compare: false | CompareOption | undefined) {
 		this.fields = { ...this.fields, [name]: compare };

@@ -23,6 +23,11 @@
 	import { rowChanges } from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './comparison-rules.svelte';
 	import { compareFieldItems } from './compare-field-items';
+	import AlwaysDifferBar from './AlwaysDifferBar.svelte';
+	import {
+		alwaysDiffering,
+		type ComparedPlace
+	} from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions } from '@arbitrary-ui/core/infer/compare';
 
 	/**
@@ -151,6 +156,25 @@
 		});
 	}
 
+	/** Lists the columns that changed in every item both lists hold, that have no rule of their own yet. */
+	const alwaysDiffer = $derived.by(() => {
+		const matched = diff.rows.filter(
+			(r) => r.status === 'changed' || r.status === 'same'
+		);
+		const places: ComparedPlace[] = diff.columns
+			.filter((c) => c.side === 'both')
+			.flatMap((c) =>
+				matched.map((r) => ({
+					field: c.name,
+					differs: r.changed.includes(c.name),
+					values: [r.before?.[c.name], r.after?.[c.name]] as const
+				}))
+			);
+		return alwaysDiffering(places).filter(
+			(f) => rules.fieldRule(f.field) === undefined
+		);
+	});
+
 	/** Columns only one side has, or not compared, say so in their heading. */
 	const labels = $derived({
 		[STATUS]: t('diff.status'),
@@ -228,6 +252,10 @@
 			})}
 		/>
 	</div>
+	<AlwaysDifferBar
+		fields={alwaysDiffer}
+		{rules}
+	/>
 	{#if rows.length}
 		<TableView
 			{columns}

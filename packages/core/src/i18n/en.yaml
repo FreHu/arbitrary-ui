@@ -633,6 +633,18 @@ compare:
   # Tooltip and screen-reader name of the × button beside a rule in that list. {field} is the
   # field's name.
   removeRule: 'Remove the rule on “{field}”'
+  # Strip above a comparison: fields holding a different date and time in every item compared (a sync
+  # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
+  timesEveryItem: '{count, plural, one {{fields} holds a different time in every item.} other {{fields} hold a different time in every item.}}'
+  # The same, for fields holding a different ID in every item (an etag, a hash). {fields} as above.
+  idsEveryItem: '{count, plural, one {{fields} holds a different ID in every item.} other {{fields} hold a different ID in every item.}}'
+  # Strip above a comparison, the same: fields that differ and whose names say they change with every
+  # call of an API, such as a request's id or the time a response was made. {fields} as above.
+  changesEveryCall: '{count, plural, one {{fields} changes with every call.} other {{fields} change with every call.}}'
+  # Button in that strip: leaves those fields out of the comparison. They still show.
+  alwaysDifferApply: "{count, plural, one {Don't compare it} other {Don't compare them}}"
+  # Button in that strip: hides it and leaves the fields compared.
+  alwaysDifferKeep: 'Keep comparing'
   # After a compared key whose differences the aui file leaves out: it shows, but never counts as a difference.
   notCompared: 'not compared'
   # Heading of a diff's column the aui file leaves out of the comparison.

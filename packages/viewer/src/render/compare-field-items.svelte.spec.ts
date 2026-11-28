@@ -4,6 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import { combineFiles } from '@arbitrary-ui/core/input/combine';
+import { parseJson } from '@arbitrary-ui/core/infer/json';
+import first from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.first-call.json?raw';
+import second from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.second-call.json?raw';
 import {
 	auiOf,
 	closeMenu,
@@ -148,5 +152,62 @@ describe('a diff column’s Compare section', () => {
 		await expect
 			.poll(() => text())
 			.toContain(t('diff.count.changed', { count: 1, n: '1' }));
+	});
+});
+
+/** Finds the strip that offers to leave out the fields that always differ. */
+const strip = () => document.querySelector('.au-always-differ');
+
+describe('the fields that always differ', () => {
+	it('two calls of one API: the request’s id and time are offered, and the offer leaves them out', async () => {
+		let edits: AuiEdit[] = [];
+		const c = combineFiles([
+			{ name: 'get-order.first-call.json', text: first },
+			{ name: 'get-order.second-call.json', text: second }
+		]);
+		await show(parseJson(c.text), auiOf(c.auiText!), undefined, {
+			onviewedits: (e) => (edits = e)
+		});
+		await expect.poll(strip).toBeTruthy();
+		expect(strip()!.textContent).toMatch(/request/i);
+		expect(strip()!.textContent).toMatch(/timestamp/i);
+		expect(strip()!.textContent).toContain(
+			t('compare.changesEveryCall', { fields: '', count: 2 }).trim()
+		);
+		await userEvent.click(
+			page.getByRole('button', {
+				name: t('compare.alwaysDifferApply', { count: 2 })
+			})
+		);
+		await expect.poll(strip).toBeNull();
+		expect(edits).toEqual([
+			{ pattern: 'requestId', option: 'compare', value: false },
+			{ pattern: 'timestamp', option: 'compare', value: false }
+		]);
+	});
+
+	it('a diff of two lists: a time changed in every item is offered, a price changed in every item isn’t; Keep comparing hides the offer', async () => {
+		const item = (sku: string, price: number, hour: number) => ({
+			sku,
+			price,
+			syncedAt: `2026-11-10T${String(hour).padStart(2, '0')}:00:00Z`
+		});
+		await show(
+			{
+				before: ['A', 'B', 'C'].map((k, i) => item(k, i + 1, 9)),
+				after: ['A', 'B', 'C'].map((k, i) => item(k, i + 2, 10))
+			},
+			auiOf('{ "$": { "view": "diff" } }')
+		);
+		await expect.poll(strip).toBeTruthy();
+		expect(strip()!.textContent).toMatch(/synced/i);
+		expect(strip()!.textContent).toContain(
+			t('compare.timesEveryItem', { fields: '', count: 1 }).trim()
+		);
+		expect(strip()!.textContent).not.toMatch(/price/i);
+		await userEvent.click(
+			page.getByRole('button', { name: t('compare.alwaysDifferKeep') })
+		);
+		await expect.poll(strip).toBeNull();
 	});
 });

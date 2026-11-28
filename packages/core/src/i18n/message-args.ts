@@ -254,9 +254,13 @@ export interface MessageArgs {
 	'common.maximize': never;
 	'common.maximizeTitle': never;
 	'common.propertyNames': never;
+	'compare.alwaysDifferApply': { count: number };
+	'compare.alwaysDifferKeep': never;
+	'compare.changesEveryCall': { count: number; fields: string | number };
 	'compare.columnNotCompared': { column: string | number };
 	'compare.fieldHeading': { field: string | number };
 	'compare.fieldsHeading': never;
+	'compare.idsEveryItem': { count: number; fields: string | number };
 	'compare.ignore': never;
 	'compare.ignoreCase': never;
 	'compare.ignoreMenu': never;
@@ -272,6 +276,7 @@ export interface MessageArgs {
 	'compare.ruleUnordered': never;
 	'compare.ruleWithin': { n: string | number };
 	'compare.ruleWithinShare': { share: string | number };
+	'compare.timesEveryItem': { count: number; fields: string | number };
 	'compare.tolerance': never;
 	'compare.toleranceTitle': never;
 	'compare.trim': never;
