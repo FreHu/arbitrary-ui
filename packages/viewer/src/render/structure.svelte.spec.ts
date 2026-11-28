@@ -332,7 +332,8 @@ describe('DocumentDiagram', () => {
 				responses: Array.from({ length: 6 }, (_, i) => ({
 					code: 200 + i,
 					schema: { $ref: `#/components/schemas/Schema${i}` },
-					other: { $ref: 'shared.yaml#/Error' }
+					other: { $ref: 'shared.yaml#/Error' },
+					gone: { $ref: '#/components/schemas/Gone' }
 				}))
 			};
 			await showInPane({ value: api });
@@ -349,6 +350,10 @@ describe('DocumentDiagram', () => {
 			expect(boxKeys()).not.toContain('schema');
 			expect(rowEl('responses', 'other')!.textContent).toContain(
 				t('structure.refersOutside')
+			);
+			// A place this file lacks is no other file.
+			expect(rowEl('responses', 'gone')!.textContent).toContain(
+				t('structure.refersMissing')
 			);
 
 			await page.elementLocator(schemaRow.querySelector('button')!).click();

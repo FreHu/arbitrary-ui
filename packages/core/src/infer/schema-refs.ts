@@ -89,10 +89,11 @@ function canonicalFragment(ref: string): string {
 }
 
 /**
- * Rewrites a reference in the file at `from` ('' the schema itself) as one the resolver reads anywhere:
- * `file#pointer`, the file by path from the schema's folder. Undefined for a URL or an absolute path.
+ * Rewrites a reference in the file at `from` ('' the schema itself, or the data file whose `$ref`s
+ * these are) as one the resolver reads anywhere: `file#pointer`, the file by path from that first
+ * file's folder. Undefined for a URL or an absolute path.
  */
-function canonicalRef(from: string, ref: string): string | undefined {
+export function canonicalRef(from: string, ref: string): string | undefined {
 	const hash = ref.indexOf('#');
 	const file = hash < 0 ? ref : ref.slice(0, hash);
 	const fragment = canonicalFragment(ref);
@@ -153,7 +154,7 @@ export const withoutDeadRefs = (
 	});
 
 /** Copies `doc` with each `$ref` canonical (canonicalRef), so it resolves the same from any file. */
-const withCanonicalRefs = (v: unknown, from: string): unknown =>
+export const withCanonicalRefs = (v: unknown, from: string): unknown =>
 	mapRefs(v, (ref) => canonicalRef(from, ref) ?? ref);
 
 /**

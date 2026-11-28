@@ -1,4 +1,5 @@
 import { isPlainObject, pointerSegments, valueAtPointer } from './guards';
+import { canonicalRef } from './schema-refs';
 import { t } from '../i18n/language.svelte';
 
 /**
@@ -35,11 +36,41 @@ export interface Resolved {
 	value?: unknown;
 	/** Names the link briefly: the pointer's last segment, or `#1` for a .NET id. */
 	label: string;
-	/** Marks a ref to another file or URL: nothing here to open. */
+	/** Marks a ref to another file or URL; unset, a missing one points to a place this document lacks. */
 	external?: boolean;
+	/** Holds the file in the folder an external ref points into, and where in it (fileRef). */
+	file?: FileRef;
 	/** Holds where a pointer's target sits in the document. */
 	path?: string[];
 }
+
+/** Describes a reference to a file beside the document: its path from the document's folder, and the place in it. */
+export interface FileRef {
+	path: string;
+	pointer: string[];
+}
+
+/**
+ * Reads a reference to a file in the document's folder (`./defs/common.json#/$defs/Money`,
+ * `order.yaml`) as that file's path from the document's folder and the pointer into it. Undefined
+ * for a place in this document, a URL, an absolute path, or a fragment that isn't a JSON Pointer.
+ */
+export function fileRef(ref: string): FileRef | undefined {
+	if (!refersElsewhere(ref)) return undefined;
+	const c = canonicalRef('', ref);
+	if (c === undefined) return undefined;
+	const hash = c.indexOf('#');
+	const path = c.slice(0, hash);
+	const pointer = pointerSegments(c.slice(hash));
+	return path && pointer ? { path, pointer } : undefined;
+}
+
+/**
+ * Tells whether a reference names another file or a URL (`common.json#/Address`), not a place in
+ * this document: a JSON Pointer or anchor (`#…`) or a .NET id (`3`).
+ */
+export const refersElsewhere = (ref: string) =>
+	!ref.startsWith('#') && /[#/:.]/.test(ref);
 
 /** Names a ref briefly without resolving it: `Order` for a pointer, `#1` for a .NET id. */
 export function refLabel(ref: string): string {
@@ -61,15 +92,18 @@ export function resolveRef(
 		};
 	const segments = pointerSegments(ref);
 	if (!segments) {
-		const external = /[#/:.]/.test(ref);
+		const external = refersElsewhere(ref);
+		const file = fileRef(ref);
 		return {
 			found: false,
-			label: external ? ref : `#${ref}`,
-			external
+			label: external || ref.startsWith('#') ? ref : `#${ref}`,
+			external,
+			...(file && { file })
 		};
 	}
 	const hit = valueAtPointer(root, segments);
-	if (!hit) return { found: false, label: segments.at(-1) ?? ref };
+	if (!hit)
+		return { found: false, label: segments.at(-1) ?? ref, external: false };
 	return {
 		found: true,
 		value: hit.value,

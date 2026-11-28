@@ -32,7 +32,7 @@
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
 	import { objectsUnder, type Unnested } from '@arbitrary-ui/core/infer/unnest';
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
-	import { refOf } from '@arbitrary-ui/core/infer/refs';
+	import { refersElsewhere, refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
 		allowedRange,
 		allowedValues,
@@ -901,11 +901,15 @@
 	/** Says where one reference of the data points: the box it leads to, by name. */
 	const refersTo = (name: string) =>
 		t('structure.refersTo', { name, count: 0, n: n(0) });
-	/** Says where a reference of the data leads, as an option writes the place, or that it leads outside the file. */
+	/** Says where a reference of the data leads, as an option writes the place, or that it leads to another file or nowhere. */
 	function targetTip(target: NonNullable<Row['target']>): string {
-		return target.place
-			? placeLabel(target.place)
-			: t('structure.refersOutsideTitle', { count: 1, n: n(1) });
+		if (target.place) return placeLabel(target.place);
+		return t(
+			refersElsewhere(target.name)
+				? 'structure.refersOutsideTitle'
+				: 'structure.refersMissingTitle',
+			{ count: 1, n: n(1) }
+		);
 	}
 
 	/** Lists the places that refer to the object a box of the data draws: what its "used by" offers. */
@@ -1098,14 +1102,17 @@
 	/** Says where a row's references point: the box most do, and how many others. */
 	function refText(refs: RefTargets): string {
 		const [first, ...rest] = refs.to;
-		if (!first) return t('structure.refersOutside');
+		if (!first)
+			return t(
+				refs.files ? 'structure.refersOutside' : 'structure.refersMissing'
+			);
 		return t('structure.refersTo', {
 			name: first.name,
 			count: rest.length,
 			n: n(rest.length)
 		});
 	}
-	/** Tells where else they point, and how many go outside the file, for the row's tooltip. */
+	/** Tells where else they point, how many go to other files and how many to nowhere, for the row's tooltip. */
 	function refTip(refs: RefTargets): string {
 		const parts = [
 			refs.to.length
@@ -1113,10 +1120,16 @@
 						names: refs.to.map((x) => x.name).join(', ')
 					})
 				: undefined,
-			refs.outside
+			refs.files
 				? t('structure.refersOutsideTitle', {
-						count: refs.outside,
-						n: n(refs.outside)
+						count: refs.files,
+						n: n(refs.files)
+					})
+				: undefined,
+			refs.broken
+				? t('structure.refersMissingTitle', {
+						count: refs.broken,
+						n: n(refs.broken)
 					})
 				: undefined
 		];

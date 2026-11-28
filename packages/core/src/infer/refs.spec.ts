@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeRefs, refOf, resolveRef } from './refs';
+import { fileRef, normalizeRefs, refOf, resolveRef } from './refs';
 import { pointerSegments, valueAtPointer } from './guards';
 
 const openapi = {
@@ -40,8 +40,40 @@ describe('JSON Pointer refs', () => {
 		});
 		expect(resolveRef('common.yaml#/Error', openapi, new Map())).toMatchObject({
 			found: false,
-			external: true
+			external: true,
+			file: { path: 'common.yaml', pointer: ['Error'] }
 		});
+	});
+	it('a place this document lacks is missing here, not in another file', () => {
+		for (const ref of ['#/components/schemas/Nope', '#Order', 'Order'])
+			expect(resolveRef(ref, openapi, new Map())).toMatchObject({
+				found: false,
+				external: false
+			});
+		expect(resolveRef('#Order', openapi, new Map()).label).toBe('#Order');
+	});
+	it('reads a reference to a file in the folder as the file and the place in it', () => {
+		expect(fileRef('./defs/common.json#/$defs/Money')).toEqual({
+			path: 'defs/common.json',
+			pointer: ['$defs', 'Money']
+		});
+		expect(fileRef('schemas/a/../order.yaml')).toEqual({
+			path: 'schemas/order.yaml',
+			pointer: []
+		});
+		expect(fileRef('my%20defs.json#/x')).toEqual({
+			path: 'my defs.json',
+			pointer: ['x']
+		});
+		// Not a file beside it: a place here, a URL, an absolute path, an anchor no pointer reaches.
+		for (const ref of [
+			'#/x',
+			'1',
+			'https://example.com/a.json#/x',
+			'/etc/a.json',
+			'common.json#Money'
+		])
+			expect(fileRef(ref)).toBeUndefined();
 	});
 	it('an object that is only a $ref is a reference; one with siblings is not', () => {
 		expect(refOf({ $ref: '#/a' })).toBe('#/a');

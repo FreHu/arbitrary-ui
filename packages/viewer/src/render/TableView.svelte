@@ -1228,7 +1228,7 @@
 	);
 
 	const refTarget = (v: unknown, c: ColumnKey) =>
-		cellRef(v, c, s.root, s.ids, s.format.locale);
+		cellRef(v, c, s.root, s.ids, s.format.locale, s.localFile);
 
 	/** Tells whether a diff's row has a changed cell: it has a value from before. */
 	const wasIn = (row: Row, c: ColumnKey) =>

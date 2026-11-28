@@ -3,7 +3,8 @@
 	import IconArrowRight from '~icons/lucide/arrow-right';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { idLabel, resolveRef } from '@arbitrary-ui/core/infer/refs';
+	import { idLabel } from '@arbitrary-ui/core/infer/refs';
+	import { resolveAnyRef } from './ref-files.svelte';
 	import { summarize } from '@arbitrary-ui/core/infer/shape';
 	import { settings } from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -16,7 +17,7 @@
 	}: { ref: string; path?: Path; depth?: number } = $props();
 
 	const s = settings();
-	const target = $derived(resolveRef(ref, s.root, s.ids));
+	const target = $derived(resolveAnyRef(ref, s.root, s.ids, s.localFile));
 	/** A .NET id says nothing (`#3`); the object it names does (`Ann Novak`). */
 	const name = $derived(
 		s.ids.has(ref)

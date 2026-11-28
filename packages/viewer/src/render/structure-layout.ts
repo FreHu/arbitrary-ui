@@ -1,5 +1,6 @@
 import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
 import { placesMatching } from '@arbitrary-ui/core/infer/unnest';
+import { refersElsewhere } from '@arbitrary-ui/core/infer/refs';
 import {
 	pointerSegments,
 	valueAtPointer
@@ -616,8 +617,10 @@ export interface RefTarget {
 /** Describes where a row's references point: the boxes that draw their targets, most pointed at first. */
 export interface RefTargets {
 	to: RefTarget[];
-	/** Counts the references to other files, or to places the document doesn't have. */
-	outside: number;
+	/** Counts the references to other files or URLs. */
+	files: number;
+	/** Counts the references to places this document doesn't have. */
+	broken: number;
 }
 /** Limits how many of a row's references are resolved: enough to name where they go. */
 const MAX_REFS = 5000;
@@ -632,16 +635,21 @@ export function refTargets(
 	pattern: Path
 ): RefTargets | undefined {
 	const to = new Map<MergedShape, Map<string, RefTarget>>();
-	let outside = 0;
+	let files = 0;
+	let broken = 0;
 	let seen = 0;
 	for (const p of placesMatching(value, pattern)) {
 		if (typeof p.value !== 'string') continue;
 		if (++seen > MAX_REFS) break;
+		if (refersElsewhere(p.value)) {
+			files++;
+			continue;
+		}
 		const segments = pointerSegments(p.value);
 		const hit = segments && valueAtPointer(value, segments);
 		const found = hit && segments && matchAt(root, segments);
 		if (!found || !segments) {
-			outside++;
+			broken++;
 			continue;
 		}
 		// A field that holds a box points to that box; a map's value or list's item to the box that
@@ -664,5 +672,5 @@ export function refTargets(
 	}
 	if (!seen) return undefined;
 	const all = [...to.values()].flatMap((m) => [...m.values()]);
-	return { to: all.sort((a, b) => b.count - a.count), outside };
+	return { to: all.sort((a, b) => b.count - a.count), files, broken };
 }

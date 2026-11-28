@@ -1,6 +1,6 @@
 // Finds what a table cell points at, where it sits in the document, and the key its value formats by.
 import type { Path } from '@arbitrary-ui/core/infer/aui';
-import { refOf, resolveRef } from '@arbitrary-ui/core/infer/refs';
+import { refOf } from '@arbitrary-ui/core/infer/refs';
 import {
 	columnKey,
 	KEY_COLUMN,
@@ -11,11 +11,14 @@ import {
 	type PivotKind,
 	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
+import type { LocalFile } from './context';
+import { resolveAnyRef } from './ref-files.svelte';
 
 const REF_COLUMN = columnKey('$ref');
 
 /**
- * Finds what a reference cell points at, when it's in this document; it opens in the row below.
+ * Finds what a reference cell points at, in this document or in a file `localFile` reads; it opens in
+ * the row below.
  * A reference is `{ "$ref": … }`, or the string in a `$ref` column (one beside other fields).
  * `locale` writes the counts in a name.
  */
@@ -24,13 +27,14 @@ export function cellRef(
 	column: ColumnKey,
 	root: unknown,
 	ids: Map<string, unknown>,
-	locale: string | undefined
+	locale: string | undefined,
+	localFile?: LocalFile
 ): { name: string; value: unknown; path?: Path } | undefined {
 	const ref =
 		refOf(v)
 		?? (column === REF_COLUMN && typeof v === 'string' ? v : undefined);
 	if (ref === undefined) return undefined;
-	const target = resolveRef(ref, root, ids);
+	const target = resolveAnyRef(ref, root, ids, localFile);
 	if (!target.found) return undefined;
 	// A .NET id says nothing (`#3`); the object it names does.
 	return {

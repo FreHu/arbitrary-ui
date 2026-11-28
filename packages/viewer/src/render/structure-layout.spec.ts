@@ -476,28 +476,36 @@ describe('where a row stands in the document', () => {
 				const r = refTargets(api, root, pattern)!;
 				return {
 					to: r.to.map((t) => [t.name, t.count, t.match.row]),
-					outside: r.outside
+					files: r.files,
+					broken: r.broken
 				};
 			};
 			// Two schemas are fields of an object, each a box of its own.
 			expect(at(['paths', EACH, 'schema', 'items', '$ref'])).toEqual({
 				to: [['Order', 1, undefined]],
-				outside: 0
+				files: 0,
+				broken: 0
 			});
 			expect(at(['paths', EACH, 'parameters', EACH, '$ref'])).toEqual({
 				to: [['Page', 1, undefined]],
-				outside: 0
+				files: 0,
+				broken: 0
 			});
-			// Another file's, and one this file doesn't have.
+			// Another file's.
 			expect(at(['paths', EACH, 'more', '$ref'])).toEqual({
 				to: [],
-				outside: 1
+				files: 1,
+				broken: 0
 			});
-			const missing = { a: { $ref: '#/nowhere' } };
-			expect(refTargets(missing, structureOf(missing), ['a', '$ref'])).toEqual({
-				to: [],
-				outside: 1
-			});
+		});
+
+		it('counts a reference to a place this file lacks as broken, not as another file', () => {
+			const missing = {
+				a: [{ $ref: '#/nowhere' }, { $ref: '#/b' }, { $ref: 'other.json#/b' }],
+				b: { c: 1 }
+			};
+			const r = refTargets(missing, structureOf(missing), ['a', EACH, '$ref'])!;
+			expect([r.to.length, r.files, r.broken]).toEqual([1, 1, 1]);
 		});
 
 		it('points into the box that stands for every schema, where they are many', () => {
