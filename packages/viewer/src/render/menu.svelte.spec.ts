@@ -656,6 +656,8 @@ describe('the filter popup footer', () => {
 		await expect.element(dialog).not.toBeInTheDocument();
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		expect(menuLines()[0]).toContain('Status');
+		// The filter it came from is open already: the menu doesn't offer it again.
+		expect(menuLines().join('\n')).not.toMatch(/^\s*Filter/m);
 		await closeMenu();
 
 		await filterButton('Amount').click();

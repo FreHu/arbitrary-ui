@@ -522,6 +522,8 @@
 		more?: 'all' | 'code';
 		/** Marks the Copy as… menu: the formats to copy the picked block in. */
 		copyAs?: true;
+		/** Marks a heading menu opened from its filter's More: it leaves out Filter, open already. */
+		fromFilter?: true;
 	}>();
 	/**
 	 * Lists the … button's menu: what the toolbar has no room for. Picking items, showing the table as
@@ -886,29 +888,32 @@
 	): MenuItem[] {
 		const uniqueId = unique && kind === 'id';
 		const isNumber = cm.numeric[cm.columns.indexOf(column)];
+		const columnActions = columnItem({
+			filtered: filters.shown.has(column),
+			// Opens where the menu was; the menu closes on click.
+			filter: menu?.fromFilter
+				? undefined
+				: () => menu && filters.open(column, menu.x, menu.y),
+			// Dates group by a period (a month, a quarter): unique ones group too.
+			group:
+				groupable && (!unique || isDateColumn(column))
+					? () => groupOn(column)
+					: undefined,
+			expand: expandAll(column),
+			histogram:
+				isNumber && !uniqueId ? charts.histogramMenu(column) : undefined,
+			graph: charts.graphMenu(column),
+			scatter: isNumber && !uniqueId ? charts.scatterMenu(column) : undefined,
+			split:
+				onsplit && !pivot && holdsObjectLists(column)
+					? () => onsplit(column)
+					: undefined,
+			remove: cm.userProjections.includes(column)
+				? () => cm.removeProjection(column)
+				: undefined
+		});
 		const items: MenuItem[] = [
-			columnItem({
-				filtered: filters.shown.has(column),
-				// Opens where the menu was; the menu closes on click.
-				filter: () => menu && filters.open(column, menu.x, menu.y),
-				// Dates group by a period (a month, a quarter): unique ones group too.
-				group:
-					groupable && (!unique || isDateColumn(column))
-						? () => groupOn(column)
-						: undefined,
-				expand: expandAll(column),
-				histogram:
-					isNumber && !uniqueId ? charts.histogramMenu(column) : undefined,
-				graph: charts.graphMenu(column),
-				scatter: isNumber && !uniqueId ? charts.scatterMenu(column) : undefined,
-				split:
-					onsplit && !pivot && holdsObjectLists(column)
-						? () => onsplit(column)
-						: undefined,
-				remove: cm.userProjections.includes(column)
-					? () => cm.removeProjection(column)
-					: undefined
-			}),
+			...(columnActions ? [columnActions] : []),
 			sortItem({
 				dir: rv.sortKeys.find((k) => k.column === column)?.dir,
 				sortedBy: rv.activeSort && labelOf(rv.activeSort.column),
@@ -2033,7 +2038,7 @@
 					: undefined,
 			onchart: chart && { on: chart.shown, toggle: chart.toggle },
 			onmore: (mx: number, my: number) => {
-				menu = { x: mx, y: my, column };
+				menu = { x: mx, y: my, column, fromFilter: true };
 			}
 		};
 	}

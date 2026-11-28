@@ -8,6 +8,7 @@
 - Picking rows no longer makes them taller, and each checkbox sits on its row's first line. The row the keyboard is on is outlined more quietly; its cell keeps a clear box. Column headings sit at the top of the heading row.
 - A box that scrolls shows its scrollbar, thin and faint, instead of an empty strip until the pointer is over it.
 - On a narrow page, a markdown file's Contents stays at the top as you scroll; picking a heading folds it and shows the heading just under it.
+- A column's menu opened from its filter's More no longer offers Filter again.
 
 ### Web app
 

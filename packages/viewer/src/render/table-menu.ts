@@ -244,10 +244,11 @@ export function columnHeaderActions(o: {
 	];
 }
 
-/** Builds Filter, and the items that apply where they do: group, expand, histogram, graph, remove an added column. */
+/** Builds Filter, and the items that apply where they do: group, expand, histogram, graph, remove an added column; nothing when none applies. */
 export function columnItem(o: {
 	filtered: boolean;
-	filter: () => void;
+	/** Opens the column's filter; left out where the filter is open already. */
+	filter?: () => void;
 	group?: () => void;
 	/** For a column of objects or lists: opens it on every row at once, or closes them all. */
 	expand?: { all: boolean; toggle: () => void };
@@ -259,15 +260,17 @@ export function columnItem(o: {
 	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
 	split?: () => void;
 	remove?: () => void;
-}): MenuItem {
-	const actions: MenuOption[] = [
-		{
-			label: t('menu.filter'),
-			icon: IconFunnel,
-			checked: o.filtered,
-			onclick: o.filter
-		}
-	];
+}): MenuItem | undefined {
+	const actions: MenuOption[] = o.filter
+		? [
+				{
+					label: t('menu.filter'),
+					icon: IconFunnel,
+					checked: o.filtered,
+					onclick: o.filter
+				}
+			]
+		: [];
 	if (o.group)
 		actions.push({
 			label: t('menu.group'),
@@ -315,7 +318,9 @@ export function columnItem(o: {
 		});
 	// A column added from the menu goes again from here.
 	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });
-	return { label: t('menu.column'), options: actions };
+	return actions.length
+		? { label: t('menu.column'), options: actions }
+		: undefined;
 }
 
 /** Builds a number column's color scale; `± around 0` only where zero sits inside the values. */
