@@ -3547,7 +3547,7 @@ export function payrollRuns() {
 export function reorderedConfig() {
 	return {
 		'pipeline.before.yaml': `dag_id: nightly_orders
-schedule: "0 2 * * *"
+schedule: '0 2 * * *'
 owner: data-team
 retries: 3
 retry_delay_minutes: 10
@@ -3566,7 +3566,7 @@ dag_id: nightly_orders
 retries: 3
 owner: data-team
 retry_delay_minutes: 10
-schedule: "0 2 * * *"
+schedule: '0 2 * * *'
 connections:
   source: mysql://shop-db.internal:3306/shop
   warehouse: postgres://warehouse-v2.internal:5432/analytics
