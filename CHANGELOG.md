@@ -10,6 +10,7 @@
 - Text without a file name shows as text instead of a YAML error. YAML is read by a `.yaml` name or a `%YAML` line.
 - In VS Code, an unsaved new file reads as its language mode says.
 - The setting “Save view changes at once” and the strip above the preview name what you changed as the view, not layout or tables.
+- Text with braces and colons, such as a translation’s plural message, no longer shows as CSS.
 - A record is called an item, whether the table shows rows or cards.
 - Messages that are full sentences end with a period.
 - A network chart counts its links the same way, whether or not they carry a weight.

@@ -17,7 +17,11 @@ const MIN_LENGTH = 80;
  * retry from every position, and two million characters take minutes.
  */
 const CSS_RULE = /[^{};]{1,300}\{([^{}]{0,2000})\}/g;
-const DECLARATION = /[a-z-]+\s*:/i;
+/**
+ * Matches a declaration's property where one starts: the body's start or after a `;`, comments
+ * allowed before it. Prose in braces has a colon too, but mid-sentence ("…columns:").
+ */
+const DECLARATION = /(?:^|;)\s*(?:\/\*[^*]{0,500}\*\/\s*)*[a-z-]+\s*:/i;
 /**
  * Matches a rule opening the string with three declarations: one rule can run past what is read
  * (a theme's thousands of custom properties), so its closing brace is never seen.

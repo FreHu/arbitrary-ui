@@ -30,6 +30,21 @@ describe('code in strings', () => {
 		).toBeUndefined();
 		expect(detectCode('.a{b:c}')).toBeUndefined();
 	});
+	it('leaves an ICU message alone, its branches holding a ";" and ending in ":"', () => {
+		// A translation catalog's plural: each branch reads like a rule whose body has a colon.
+		expect(
+			detectCode(
+				'{count, plural, one {Riadok má viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú:}'
+					+ ' few {{n} riadky majú viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú:}'
+					+ ' other {{n} riadkov má viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú:}}'
+			)
+		).toBeUndefined();
+		expect(
+			detectCode(
+				'.card { /* brand */ color: red; margin: 0 auto } .card-title { padding: 0 4px; border: none }'
+			)
+		).toBe('css');
+	});
 	it('recognizes one rule too long to close within what is read', () => {
 		// A WordPress theme's custom properties: one `html body` rule, thousands of characters.
 		const props = Array.from(
