@@ -7,10 +7,12 @@
 - In the Color-blind safe theme, function names and true or false in highlighted code meet AA contrast on a code block too.
 - Picking rows no longer makes them taller, and each checkbox sits on its row's first line. The row the keyboard is on is outlined more quietly; its cell keeps a clear box. Column headings sit at the top of the heading row.
 - A box that scrolls shows its scrollbar, thin and faint, instead of an empty strip until the pointer is over it.
+- On a narrow page, a markdown file's Contents stays at the top as you scroll; picking a heading folds it and shows the heading just under it.
 
 ### Web app
 
 - Opening one example after another no longer flashes an error for a moment.
+- A markdown file's outline toggle no longer sticks out of the preview and makes it scroll sideways.
 
 ### VS Code
 

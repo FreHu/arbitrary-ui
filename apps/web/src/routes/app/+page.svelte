@@ -2396,5 +2396,10 @@
 				padding-inline: 1rem;
 			}
 		}
+		/* The viewer's floating tools (Maximize, the outline's toggle) stand in its 2rem gutter, which
+		   the padding above would take: they then stuck out, and the preview scrolled sideways. */
+		.pane :global(.preview-scroll .preview-fill:has(> .corner-tools)) {
+			padding-right: 2rem;
+		}
 	}
 </style>

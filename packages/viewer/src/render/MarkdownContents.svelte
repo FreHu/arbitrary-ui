@@ -161,10 +161,22 @@
 		};
 	});
 
+	/** Holds the narrow layout's folding box, which stays at the top while the page scrolls. */
+	let folding = $state<HTMLDetailsElement>();
+
 	function pick(i: number) {
 		const el = headingElement(i);
 		if (!el) return;
+		// Folded again, the box takes one line; the page then moves back by what it covers.
+		if (folding) folding.open = false;
 		goTo(el);
+		if (folding) {
+			const covered =
+				folding.getBoundingClientRect().bottom
+				+ 8
+				- el.getBoundingClientRect().top;
+			if (covered > 0) (scrollerOf(el) ?? window).scrollBy({ top: -covered });
+		}
 		reading = i;
 	}
 
@@ -196,7 +208,10 @@
 		{@render list(t('document.onThisPage'))}
 	</nav>
 {:else}
-	<details class="au-contents contents narrow">
+	<details
+		bind:this={folding}
+		class="au-contents contents narrow"
+	>
 		<summary class="toggle">
 			<IconChevronRight
 				class="chevron line-icon"
@@ -245,8 +260,16 @@
 			color: var(--color-ink-soft);
 			transition: rotate 0.15s;
 		}
-		/* Folded, as tall as a tool button (1.625rem, border included), so it sits in a row of them. */
+		/* Folded, as tall as a tool button (1.625rem, border included), so it sits in a row of them.
+		   At the top while the page scrolls, as the outline beside a wider page does, on the page's
+		   own color so the text under it doesn't show through; under the corner tools. */
 		.narrow {
+			position: sticky;
+			top: 0;
+			z-index: 4;
+			background-color: var(--color-canvas);
+			/* The scroller's own padding above it, where the text would show through. */
+			box-shadow: 0 -0.75rem 0 var(--color-canvas);
 			max-width: 80ch;
 			border: 1px solid var(--color-line);
 			border-radius: 0.375rem;

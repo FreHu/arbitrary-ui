@@ -149,6 +149,14 @@ describe("a markdown document's outline", () => {
 		).toBeTruthy();
 		await summary.click();
 		await page.getByRole('button', { name: 'Version 3', exact: true }).click();
-		await expect.poll(() => Math.abs(headingTop('Version 3'))).toBeLessThan(1);
+		// It folds, stays at the top as the page scrolls, and the heading lands just under it.
+		await expect.poll(() => details.open).toBe(false);
+		await expect
+			.poll(() => {
+				const box = details.getBoundingClientRect().bottom;
+				const gap = headingTop('Version 3') - box;
+				return gap >= 0 && gap < 24;
+			})
+			.toBe(true);
 	});
 });
