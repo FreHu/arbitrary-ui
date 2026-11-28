@@ -7,15 +7,13 @@
 	import CsvWarnings from './render/CsvWarnings.svelte';
 	import MarkdownAsText from './render/MarkdownAsText.svelte';
 	import TooComplex from './render/TooComplex.svelte';
-	import { complexityOf } from '@arbitrary-ui/core/infer/too-complex';
 	import { markdownCheck } from './render/markdown-check.svelte';
 	import { untrack } from 'svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import type { Reveal } from './render/context';
 	import {
 		altClickedValue,
-		readAsText,
-		readText,
+		readDocument,
 		withComments,
 		type ReadText
 	} from './source';
@@ -67,26 +65,36 @@
 	} = $props();
 
 	type Read = Omit<ReadText, 'parsed'>;
-	/** Holds the last text that parsed, shown while the current one doesn't. Not state: only `read` reads it. */
-	let lastGood: Read = { value: undefined, textFormat: 'json' };
+	const NOTHING: Read = { value: undefined, textFormat: 'json' };
+	/**
+	 * Holds the last text that parsed and its file's name, shown while an edit to that file doesn't
+	 * parse; another file that doesn't shows nothing. Not state: only `read` reads it.
+	 */
+	let lastGood = { read: NOTHING, name: undefined as string | undefined };
+	const keep = (r: Read) => {
+		lastGood = { read: r, name: doc.name };
+		return r;
+	};
+	const kept = () => (lastGood.name === doc.name ? lastGood.read : NOTHING);
 	// Derives it rather than writing state from an effect: an effect writing what the whole document reads
 	// makes Svelte walk every reader of it on each new text.
 	const read = $derived.by((): Read & { error?: string } => {
 		if (doc.value !== undefined)
-			return (lastGood = { value: doc.value, textFormat: 'json' });
+			return keep({ value: doc.value, textFormat: 'json' });
 		// A long markdown text is first timed in a worker: reading one on the page could freeze it.
 		const verdict = markdownCheck.verdict(doc.text, doc.name);
-		if (verdict === 'checking') return lastGood;
-		if (verdict === 'slow') return (lastGood = readAsText(doc.text));
+		if (verdict === 'checking') return kept();
 		try {
-			return (lastGood = readText(doc.text, doc.name, {
-				missing: doc.missing
-			}));
+			return keep(
+				readDocument(
+					doc.text,
+					doc.name,
+					{ missing: doc.missing },
+					verdict === 'slow'
+				)
+			);
 		} catch (e) {
-			// A file too complex for its parser shows as its text, saying why in the reader's words.
-			const complexity = complexityOf(e);
-			if (complexity) return (lastGood = readAsText(doc.text, complexity));
-			return { ...lastGood, error: messageOf(e) };
+			return { ...kept(), error: messageOf(e) };
 		}
 	});
 	// The document is never mutated, and deep proxies made walking 100k rows ~100x slower: none here.

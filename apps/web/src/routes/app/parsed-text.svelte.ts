@@ -6,7 +6,8 @@ import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocumentText } from '@arbitrary-ui/viewer/render/context';
 import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown-check.svelte.ts';
-import { readAsText, readText } from '@arbitrary-ui/viewer/source';
+import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
+import { readDocument } from '@arbitrary-ui/viewer/source';
 
 /** Holds a document shown as a value rather than read from the editor's text (see ParsedText.read). */
 export interface FromBytes {
@@ -47,6 +48,8 @@ export class ParsedText {
 	csvProblems = $state.raw<CsvProblems>();
 	/** Marks a markdown file shown as its text: laying it out would take too long (markdownCheck). */
 	markdownAsText = $state(false);
+	/** Says how a file too complex for its parser is, shown as its text (TooComplex). */
+	tooComplex = $state<Complexity>();
 	/** Holds what the data was last read as; it stays while half-typed text fails to parse. */
 	format = $state<TextFormat>('json');
 	/** Marks tab-separated data, for the file name shown. */
@@ -70,8 +73,7 @@ export class ParsedText {
 			return;
 		}
 		if (!src.trim()) {
-			this.hasValue = false;
-			this.readFrom = undefined;
+			this.#drop();
 			this.#clearProblems();
 			return;
 		}
@@ -79,14 +81,14 @@ export class ParsedText {
 		const verdict = markdownCheck.verdict(src, name, again);
 		if (verdict === 'checking') return;
 		try {
-			const r =
-				verdict === 'slow' ? readAsText(src) : readText(src, name, options);
+			const r = readDocument(src, name, options, verdict === 'slow');
 			this.value = r.value;
 			this.readFrom = src;
 			this.comments = r.comments;
 			this.duplicates = r.duplicates;
 			this.csvProblems = r.csvProblems;
 			this.markdownAsText = !!r.markdownAsText;
+			this.tooComplex = r.tooComplex;
 			this.source = r.source;
 			this.text = r.text;
 			const spelledAs = r.source ? 'json' : r.parsed.yaml && 'yaml';
@@ -97,9 +99,30 @@ export class ParsedText {
 			this.tabs = r.parsed.csv === '\t';
 			this.hasValue = true;
 			this.error = undefined;
+			this.#opened = false;
 		} catch (e) {
 			this.error = messageOf(e);
+			// Kept for an edit that breaks the text, not for another document that doesn't read.
+			if (this.#opened) this.#drop();
 		}
+	}
+
+	/** Marks the document just opened: until its text reads, there is no last value of its own to keep. */
+	#opened = false;
+
+	/**
+	 * Forgets the document shown before another opens: a text of the new one that doesn't read then
+	 * shows nothing rather than the one before.
+	 */
+	forget() {
+		this.#opened = true;
+	}
+
+	/** Shows no document. */
+	#drop() {
+		this.value = undefined;
+		this.hasValue = false;
+		this.readFrom = undefined;
 	}
 
 	/** Shows `value` as the document, with nothing about how a text wrote it. */
@@ -113,6 +136,7 @@ export class ParsedText {
 		this.format = 'json';
 		this.tabs = false;
 		this.hasValue = true;
+		this.#opened = false;
 		this.#clearProblems();
 	}
 
@@ -122,5 +146,6 @@ export class ParsedText {
 		this.duplicates = undefined;
 		this.csvProblems = undefined;
 		this.markdownAsText = false;
+		this.tooComplex = undefined;
 	}
 }

@@ -83,6 +83,7 @@
 	import DuplicateKeys from '@arbitrary-ui/viewer/render/DuplicateKeys.svelte';
 	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
 	import MarkdownAsText from '@arbitrary-ui/viewer/render/MarkdownAsText.svelte';
+	import TooComplex from '@arbitrary-ui/viewer/render/TooComplex.svelte';
 	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -402,6 +403,7 @@
 		examplePicked = '';
 		shown.forget();
 		onDisk.forget();
+		parsed.forget();
 		showDocumentPane();
 		inFiles = false;
 	}
@@ -1681,6 +1683,8 @@
 				/>
 			{:else if parsed.markdownAsText}
 				<MarkdownAsText />
+			{:else if parsed.tooComplex}
+				<TooComplex complexity={parsed.tooComplex} />
 			{/if}
 			{#if linkWait.waiting}
 				<LinkedFileBar

@@ -11,10 +11,12 @@
 - A column's menu opened from its filter's More no longer offers Filter again.
 - A column's Sort fits on one line: Asc, Desc and an icon that clears it.
 - A comparison's column no longer offers a graph, histogram or scatter of the values compared.
+- A file that doesn't read shows nothing of the file open before it; only an edit that breaks the same file keeps its last view.
 
 ### Web app
 
 - Opening one example after another no longer flashes an error for a moment.
+- A file too complex to read shows as its text, saying so, as in VS Code, instead of an error.
 - A markdown file's outline toggle no longer sticks out of the preview and makes it scroll sideways.
 
 ### VS Code

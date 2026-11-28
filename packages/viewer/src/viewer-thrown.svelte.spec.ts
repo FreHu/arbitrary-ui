@@ -7,7 +7,7 @@ import Viewer from './Viewer.svelte';
 // A reader whose failure isn't an Error: a plugin's or a library's `throw 'text'`.
 vi.mock('./source', async (original) => ({
 	...(await original<typeof import('./source')>()),
-	readText: () => {
+	readDocument: () => {
 		throw 'the text stops at line 3';
 	}
 }));

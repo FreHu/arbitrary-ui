@@ -371,6 +371,20 @@ describe('a viewer', () => {
 		expect(document.querySelector('[role=alert]')).toBeNull();
 	});
 
+	it('shows nothing of the file before when another file doesn’t read', async () => {
+		const props = $state({
+			doc: doc('[{"id":1,"name":"a"},{"id":2,"name":"b"}]', {
+				name: 'orders.json'
+			})
+		});
+		await render(Viewer, props);
+		await expect.poll(rows).toBe(2);
+
+		props.doc = doc('{"a": ', { name: 'broken.json' });
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		expect(rows()).toBe(0);
+	});
+
 	it('shows the last value of a repeated key and warns where the key repeats', async () => {
 		const shown = await renderShowingSource(
 			'{"id": 7, "name": "first", "name": "last"}'

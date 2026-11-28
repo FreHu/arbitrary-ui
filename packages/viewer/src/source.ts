@@ -13,7 +13,10 @@ import type { DocSource } from './render/doc-source';
 import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import type { CsvProblems, ReadOptions } from '@arbitrary-ui/core/infer/csv';
-import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
+import {
+	complexityOf,
+	type Complexity
+} from '@arbitrary-ui/core/infer/too-complex';
 
 /** Holds a document's text read as every host reads it, for the viewer. */
 export interface ReadText {
@@ -50,6 +53,27 @@ export function readAsText(text: string, complexity?: Complexity): ReadText {
 		textFormat: 'json',
 		...(complexity ? { tooComplex: complexity } : { markdownAsText: true })
 	};
+}
+
+/**
+ * Reads a document's text as every host shows it: as `readText` does, except a markdown text found
+ * `slow` to lay out, and a file too complex for its parser, read as their text, saying why. Throws
+ * where the text doesn't parse.
+ */
+export function readDocument(
+	text: string,
+	name: string | undefined,
+	options: ReadOptions | undefined,
+	slow: boolean
+): ReadText {
+	if (slow) return readAsText(text);
+	try {
+		return readText(text, name, options);
+	} catch (e) {
+		const complexity = complexityOf(e);
+		if (complexity) return readAsText(text, complexity);
+		throw e;
+	}
 }
 
 /** Reads `text` (named `name`, when it has a name), a table's cells as `options` say; throws where it doesn't parse. */

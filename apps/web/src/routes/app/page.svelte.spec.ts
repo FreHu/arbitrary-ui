@@ -451,6 +451,32 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		expect(errors).toEqual([]);
 	});
 
+	it('a file too complex for its parser, after another: shown as its text, saying so, nothing of the one before', async () => {
+		await openApp({ example: 'problem-child' });
+		await expect.element(page.getByText('Tweet ID')).toBeVisible();
+		goBackTo({ example: 'aliases-that-expand-to-billions' });
+		await expect
+			.poll(() => document.querySelector('.au-too-complex'))
+			.not.toBeNull();
+		expect(document.querySelector('.banner.error')).toBeNull();
+		expect(page.getByText('Tweet ID').query()).toBeNull();
+	});
+
+	it('a file that doesn’t read, after another: says why, and shows nothing of the one before', async () => {
+		await rememberFolder({
+			'cities.json': '[{"city":"Brno"}]',
+			'broken.json': '{"a": '
+		});
+		await openApp({ folder: 'page-spec', file: 'cities.json' });
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		goBackTo({ folder: 'page-spec', file: 'broken.json' });
+		await expect.poll(printedName).toBe('broken.json');
+		await expect
+			.poll(() => document.querySelector('.banner.error'))
+			.not.toBeNull();
+		expect(page.getByText('Brno').query()).toBeNull();
+	});
+
 	it('a file in a remembered folder, then files picked: the folder’s file is no longer the open one', async () => {
 		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
 		await openApp({ folder: 'page-spec', file: 'cities.json' });
