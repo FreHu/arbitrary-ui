@@ -167,9 +167,9 @@ app:
   saveViewPickTitle: 'Zeptá se, který aui soubor uchová pravidla pro tyto soubory, a zapíše je do něj.'
   # Tooltip of discardView where the view comes from no one aui file yet.
   discardViewAsOpened: 'Zpět k zobrazení, jak se otevřelo'
-  # Warning after picking a file to keep a comparison's rules whose name isn't an aui file's. {name}
-  # is the name picked; .aui.json is the ending it needs.
-  rulesFileName: '{name} není aui soubor. Vyberte název, který končí na .aui.json.'
+  # Warning after picking a file to keep a comparison's rules that is the own aui file of one of the
+  # files compared. {name} is the name picked, e.g. orders.aui.json; {data} is that file, e.g. orders.json.
+  rulesFileOwned: '{name} je vlastní aui soubor souboru {data}. Pro pravidla souborů porovnávaných spolu vyberte jiný.'
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Ukládat vždy'
   # Tooltip of saveViewAlways.
@@ -1951,6 +1951,8 @@ table:
   noDifferences: 'Žádné rozdíly'
   # Message in the table body when the search or filters leave no rows.
   noMatches: 'Nic nenalezeno'
+  # Message in the table body when the table has no items at all, so no search or filter emptied it.
+  noItems: 'Žádné položky'
   # Button under No matches in an empty table: empties the table’s search box.
   clearSearchButton: 'Vymazat hledání'
   # Button under No matches in an empty table: removes every column filter.

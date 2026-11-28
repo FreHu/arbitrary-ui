@@ -133,7 +133,7 @@ export interface MessageArgs {
 	'app.restoringFolder': { count: number; n: string | number; name: string | number };
 	'app.restoringSkip': never;
 	'app.restoringSkipTitle': never;
-	'app.rulesFileName': { name: string | number };
+	'app.rulesFileOwned': { data: string | number; name: string | number };
 	'app.save': never;
 	'app.saveBeside': never;
 	'app.saveBesideTitle': { kind: 'aui' | 'css' | 'schema' };
@@ -826,6 +826,7 @@ export interface MessageArgs {
 	'table.more': never;
 	'table.nextPage': never;
 	'table.noDifferences': never;
+	'table.noItems': never;
 	'table.noMatches': never;
 	'table.note': never;
 	'table.nothingMissing': never;
