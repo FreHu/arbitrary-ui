@@ -65,7 +65,7 @@ export interface DocMessage {
 	language: string;
 	/** Tells whether table changes go into the options at once (the setting), for a file the options can go beside. */
 	savesView: boolean;
-	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
+	/** Tells whether media load from the web without asking (the setting); off, each asks. */
 	webMedia: boolean;
 	/** Holds what the webview keeps for the next session. */
 	state: PanelState;
@@ -86,7 +86,7 @@ export interface FilesMessage {
 	rulesCount?: number;
 	theme: string;
 	language: string;
-	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
+	/** Tells whether media load from the web without asking (the setting); off, each asks. */
 	webMedia: boolean;
 	/** Holds what the webview keeps for the next session. */
 	state: PanelState;
@@ -159,7 +159,7 @@ export type ToHost =
 	 * `always`: and from now on at once, for every file (the setting).
 	 */
 	| { type: 'saveView'; edits: AuiEdit[]; always?: boolean }
-	/** The reader chose to always load images and sounds from the web: the setting goes on. */
+	/** The reader chose to always load media from the web: the setting goes on. */
 	| { type: 'loadWebMedia' }
 	/**
 	 * A file the data names by its path from the shown file's folder (`clips/intro.mp3`): its

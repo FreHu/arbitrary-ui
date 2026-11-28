@@ -158,7 +158,7 @@
 		openSearch?: { seq: number };
 		/** Reads files beside the data, so its relative links to sounds and images show them. */
 		localFile?: LocalFile;
-		/** Holds the reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
+		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
 		/** Sets how the reader wants tables paged; unset, each starts with its own default and both controls. */
 		paging?: Paging;

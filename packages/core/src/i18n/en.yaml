@@ -1655,7 +1655,7 @@ settings:
   sectionLanguage: 'Language and formats'
   # Section of the settings: headings, items per page, where the page controls go.
   sectionTables: 'Tables'
-  # Section of the settings: whether images and sounds load from the web.
+  # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Privacy'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
@@ -2390,16 +2390,16 @@ webMedia:
   body: '{kind, select, image {This image} video {This video} sound {This sound} other {This sound}} is on {host}, not in your file.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Show this one} video {Play this one} sound {Play this one} other {Play this one}}'
-  # Button: turns on loading images and sounds from the web for every file.
+  # Button: turns on loading media from the web for every file.
   always: 'Always load from the web'
   # Under that button: what it does and how to undo it.
-  alwaysNote: 'Images then show and sounds play without asking. You can turn it off again in the settings.'
+  alwaysNote: 'Media from the web then loads without asking. You can turn it off again in the settings.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Cancel'
   # Checkbox in the display settings.
   setting: 'Load media from URLs in opened files'
   # Tooltip on that checkbox.
-  settingTitle: 'When off, each image or sound asks first.'
+  settingTitle: 'When off, the app asks before each one loads.'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,

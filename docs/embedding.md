@@ -87,7 +87,7 @@ style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:
 - `style-src 'unsafe-inline'` is needed because the viewer writes styles into the shadow root as it shows. These are the theme, the `css` property, and components' own styles.
 - `worker-src blob:` is needed because some work runs in workers carried inside the script: search, JSONPath selection, the schema check and a song's quality check.
 
-Data that links images or sounds on the web asks the reader before loading them. To allow them, add `https:` to `img-src` and `media-src`.
+Data that links to media on the web asks the reader before loading it. To allow them, add `https:` to `img-src` and `media-src`.
 
 ### Not yet
 

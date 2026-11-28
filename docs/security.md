@@ -7,7 +7,7 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 ## In short
 
 - **The data never leaves your machine.** There is no backend and no account. The web app is static files. Once loaded, it reads files through the browser and renders them in the page. Its Content Security Policy forbids the page to fetch from, or post a form to, any other origin.
-- **Nothing is fetched because a file was opened.** Images and sounds the data links to on the web, and images the file's CSS names there, load only when you ask, or after you turn that on. It is off by default. Fonts never load from the web: the policy allows only the app's own fonts and `data:` ones.
+- **Nothing is fetched because a file was opened.** Media the data links to on the web, and images the file's CSS names there, load only when you ask, or after you turn that on. It is off by default. Fonts never load from the web: the policy allows only the app's own fonts and `data:` ones.
 - **Each part asks for as little access as it can, and only when you do something:**
   - **Web app:** the files and folders you pick.
   - **VS Code:** the file open in the editor, and the files beside it that describe it.
@@ -15,12 +15,12 @@ Arbitrary UI turns data files into readable pages. It comes as a web app, a VS C
 - **The hosting provider sees what any website's host sees:** requests for the app's files, with your IP address and browser. It never sees the data. A company that minds can host the static files itself.
 - **Every build lists what it ships:** third-party notices, a CycloneDX SBOM, and the license. A dependency under a license that isn't on the allowlist fails the build.
 
-| Host                | What it can read                                                               | What it asks the browser or editor for                                                           | Network                                                            |
-| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                       | Its own files from its host; web images and sounds only when asked |
-| VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                                    | Web images and sounds only when asked                              |
-| Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, session storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                                    |
-| DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                          | None of its own                                                    |
+| Host                | What it can read                                                               | What it asks the browser or editor for                                                           | Network                                                |
+| ------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| Web app             | Files and folders you pick                                                     | File System Access, per file or folder; optionally install                                       | Its own files from its host; web media only when asked |
+| VS Code extension   | The data shown, and the files beside it that describe it                       | Nothing: VS Code has no extension permissions                                                    | Web media only when asked                              |
+| Browser extension   | Responses a page loads, and parts of it you pick, on a tab or site you allowed | Side panel, session storage, scripting, a right-click menu item, the clicked tab; sites optional | None of its own                                        |
+| DevTools-only build | DevTools' network log, while DevTools is open                                  | Nothing                                                                                          | None of its own                                        |
 
 ## No data leaves the machine
 
@@ -55,9 +55,9 @@ A license key is checked in the browser, against a public key built into the app
 
 The CSP alone would not stop a changed version of the app from sending data to its own host. That is one more reason a company that minds should host the app itself ([below](#what-the-hosting-provider-sees)).
 
-### Why images and sounds may come from `https:`
+### Why media may come from `https:`
 
-Data often links to images and sounds by URL, such as a product photo or a text-to-speech result. Only the browser can load those, so `img-src` and `media-src` allow `https:`.
+Data often links to media by URL, such as a product photo, a text-to-speech result or a video. Only the browser can load those, so `img-src` and `media-src` allow `https:`.
 
 Loading one tells its site that someone opened the file, with the IP address, browser and time. So the viewer never loads one by itself:
 
@@ -160,7 +160,7 @@ A file opened that way reaches the app the same way as a file you pick:
 - Write access is asked for before it is saved.
 - The browser asks once per kind of file before the app may open it at all.
 
-A service worker keeps the app's own files, so the installed app works offline. It handles only requests to the app's own origin. It leaves the rest, such as web images and sounds, to the browser.
+A service worker keeps the app's own files, so the installed app works offline. It handles only requests to the app's own origin. It leaves the rest, such as web media, to the browser.
 
 ### No tracking
 
@@ -209,7 +209,7 @@ The preview is a webview with a CSP of its own:
 
 It has no `connect-src`, so it can't fetch.
 
-Web images and sounds follow the web app's rule ([above](#why-images-and-sounds-may-come-from-https)). Opening a file loads none. An image stays a link, a sound asks before it plays, and markdown offers to show its images. This holds until you turn on `arbitraryUi.loadWebMedia`, which is off by default.
+Web media follows the web app's rule ([above](#why-media-may-come-from-https)). Opening a file loads none. An image stays a link, a sound asks before it plays, and markdown offers to show its images. This holds until you turn on `arbitraryUi.loadWebMedia`, which is off by default.
 
 [`csp.spec.ts`](../apps/vscode/src/csp.spec.ts) fails if a directive other than `img-src` and `media-src` names a remote source, or if those two name any remote source other than `https:`.
 
@@ -218,14 +218,14 @@ Web images and sounds follow the web app's rule ([above](#why-images-and-sounds-
 - a theme
 - whether the preview follows the cursor
 - whether table changes save into the aui file without asking (off by default)
-- whether images and sounds load from the web without asking (off by default)
+- whether media loads from the web without asking (off by default)
 - a license key (`arbitraryUi.licenseKey`), checked on the machine, with no request. The status bar names the license while a preview is open: "Arbitrary UI · Free", or the licensee
 
 It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` files, from its own folder.
 
 ### Untrusted workspaces
 
-They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview. What the CSS names on the web loads only once you turn on `arbitraryUi.loadWebMedia` ([above](#why-images-and-sounds-may-come-from-https)).
+They are supported, because the extension runs nothing from the workspace. A workspace's CSS styles the preview. What the CSS names on the web loads only once you turn on `arbitraryUi.loadWebMedia` ([above](#why-media-may-come-from-https)).
 
 ## The browser extension
 

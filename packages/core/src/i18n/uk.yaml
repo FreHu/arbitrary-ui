@@ -1701,7 +1701,7 @@ settings:
   sectionLanguage: 'Мова та формати'
   # Section of the settings: headings, items per page, where the page controls go.
   sectionTables: 'Таблиці'
-  # Section of the settings: whether images and sounds load from the web.
+  # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Конфіденційність'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
@@ -2455,10 +2455,10 @@ webMedia:
   body: '{kind, select, image {Це зображення} video {Це відео} sound {Цей звук} other {Цей звук}} розміщено на сайті {host}, а не у вашому файлі.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Показати лише це} video {Відтворити лише це} sound {Відтворити лише цей} other {Відтворити лише цей}}'
-  # Button: turns on loading images and sounds from the web for every file.
+  # Button: turns on loading media from the web for every file.
   always: 'Завжди завантажувати з інтернету'
   # Under that button: what it does and how to undo it.
-  alwaysNote: 'Тоді зображення показуватимуться, а звуки відтворюватимуться без запиту. Вимкнути це можна знову в налаштуваннях.'
+  alwaysNote: 'Тоді медіа з інтернету завантажуватимуться без запиту. Вимкнути це можна знову в налаштуваннях.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Скасувати'
   # Checkbox in the display settings.

@@ -48,7 +48,7 @@ Under the result, the whole track is drawn as evidence. Frequency is linear up t
 ### Sounds in data
 
 - **Sounds inside data** play too. That covers `data:audio/…` URIs, base64 from text-to-speech APIs, and links to audio on the web.
-- **Links to audio on the web** play from where they live. Each one asks before it first plays, because loading it tells that site your IP address. It doesn't ask if **Load images and sounds from the web** is on in the display settings.
+- **Links to audio on the web** play from where they live. Each one asks before it first plays, because loading it tells that site your IP address. It doesn't ask if **Load media from URLs in opened files** is on in the display settings.
 - **Paths to sound files beside the data** play when you open the data from a folder. For example, a dataset may list its clips as `clips/voice_123.mp3`.
 - **Waveforms** in the data are drawn, not listed. That covers BBC audiowaveform JSON and a `peaks` or `waveform` list of levels.
 - **Notes** draw as a piano roll that plays on a small synth. That covers `{ time, duration, midi }` events and Tone.js MIDI JSON. A MIDI number under a `midi` key, or a `pitch` beside a duration, reads as a note name: 60 is C4.

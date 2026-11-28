@@ -19,7 +19,7 @@
 			points: [
 				'Files you open are read in your browser and shown there. They are never uploaded. The page’s security policy blocks it from sending data to any other site.',
 				'What the app remembers stays in your browser: the files and folders you opened, the last text you pasted, your display settings, and a license key if you entered one. Clearing the site’s data in your browser removes all of it.',
-				'Images and sounds that your data links to on the web load only when you ask for them, or after you turn on loading them in the settings. Loading one tells that other site your IP address and that the file was opened, as any web image does.',
+				'Media that your data links to on the web (images, sounds, videos) loads only when you ask for it, or after you turn on loading it in the settings. Loading one tells that other site your IP address and that the file was opened, as any web image does.',
 				'Cloudflare serves the site. Like the host of any website, it receives your IP address, your browser’s name and the address of each file requested, under its own privacy policy. I don’t receive individual request logs, only total visitor counts.'
 			]
 		},

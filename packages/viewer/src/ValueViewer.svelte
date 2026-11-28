@@ -77,7 +77,7 @@
 		markPaths?: boolean;
 		/** Reads files beside the document (see ViewerHost.localFile). */
 		localFile?: LocalFile;
-		/** Holds the reader's choice to load images and sounds from the web, which the host keeps; unset, each asks. */
+		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
 		webMedia?: WebMedia;
 		/** Holds text that parses to `value` (see DocSource): the schema check copies that, not the value. */
 		source?: DocSource;

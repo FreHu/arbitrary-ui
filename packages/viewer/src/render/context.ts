@@ -75,7 +75,7 @@ export interface RenderSettings {
 	readonly log?: boolean;
 	/** Reads a file in the data's opened folder by its path from the data (see ViewerHost.localFile). */
 	readonly localFile?: LocalFile;
-	/** Tells whether images and sounds load from the web unasked (see WebMedia); unset, each asks. */
+	/** Tells whether media load from the web unasked (see WebMedia); unset, each asks. */
 	readonly webMedia?: WebMedia;
 	/** Holds how the reader wants tables paged (see Paging); unset, each starts with its own default and both controls. */
 	readonly paging?: Paging;
@@ -133,7 +133,7 @@ export interface DocumentText {
 export type LocalFile = (path: string) => Promise<Blob | undefined>;
 
 /**
- * Holds the reader's choice to load images and sounds from the web, which the host keeps. Loading one
+ * Holds the reader's choice to load media from the web, which the host keeps. Loading one
  * tells its site the reader's IP address and that the file was opened, so it's off until the
  * reader turns it on. Never part of a document: an exported page asks its own reader.
  */

@@ -2,7 +2,7 @@ import type { Config } from '@sveltejs/kit/vite';
 
 // Limits what the page may load, so "nothing leaves the browser" is the browser's rule, not a
 // promise. Fetches (the way to send a document anywhere) only here, data URIs and local
-// blobs; scripts only from here. Images and sounds the data links to may come from the web,
+// blobs; scripts only from here. Media the data links to may come from the web,
 // as only they can: the viewer loads one only when the reader asks, or turned that on
 // (WebMedia), so opening a file fetches nothing.
 export const CSP_DIRECTIVES: NonNullable<Config['csp']>['directives'] = {

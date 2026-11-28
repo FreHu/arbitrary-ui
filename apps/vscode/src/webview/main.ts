@@ -54,7 +54,7 @@ new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
 );
 
 /**
- * Gives the reader's choice to load images and sounds from the web, which the extension keeps in its
+ * Gives the reader's choice to load media from the web, which the extension keeps in its
  * setting. "Always" turns the setting on; this preview loads them at once, the others once the
  * setting's change reaches them.
  */

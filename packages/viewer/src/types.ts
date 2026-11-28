@@ -88,7 +88,7 @@ export interface ViewerDoc extends ViewerSettings {
 	/** The reader chose to save table changes at once: `saveView` is called without asking. */
 	savesView?: boolean;
 	/**
-	 * Holds the reader's choice to load images and sounds from the web, which the host keeps (see
+	 * Holds the reader's choice to load media from the web, which the host keeps (see
 	 * WebMedia); unset, each asks and there's no "Always".
 	 */
 	webMedia?: WebMedia;

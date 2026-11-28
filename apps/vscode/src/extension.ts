@@ -380,7 +380,7 @@ function saveViewFromNowOn() {
 	);
 }
 
-/** Tells whether images and sounds load from the web in the preview without asking. */
+/** Tells whether media load from the web in the preview without asking. */
 const webMediaSetting = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')

@@ -104,7 +104,7 @@ export class DisplaySettings {
 
 	/** Chooses headings as readable labels, or as the property names in the data. */
 	keys = $state<'labels' | 'names'>('labels');
-	/** Images and sounds load from the web without asking: off until the reader says so. */
+	/** Media loads from the web without asking: off until the reader says so. */
 	webMediaOn = $state(false);
 	/** What the reader changes in a table goes into its file's options at once, without Save to options. */
 	savesView = $state(false);
@@ -156,7 +156,7 @@ export class DisplaySettings {
 		controls: this.pager
 	});
 
-	/** Holds the reader's choice about images and sounds on the web, as the viewer takes it. */
+	/** Holds the reader's choice about media on the web, as the viewer takes it. */
 	readonly webMedia: WebMedia;
 
 	readonly #store: SettingsStore;

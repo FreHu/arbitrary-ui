@@ -1695,7 +1695,7 @@ settings:
   sectionLanguage: 'Jazyk a formáty'
   # Section of the settings: headings, items per page, where the page controls go.
   sectionTables: 'Tabuľky'
-  # Section of the settings: whether images and sounds load from the web.
+  # Section of the settings: whether media loads from the web.
   sectionPrivacy: 'Súkromie'
   # Label above the dropdown that chooses the locale for formatting numbers
   # and dates, e.g. 1,234.5 or 1 234,5.
@@ -2445,16 +2445,16 @@ webMedia:
   body: '{kind, select, image {Tento obrázok} video {Toto video} sound {Tento zvuk} other {Tento zvuk}} je na webe {host}, nie vo vašom súbore.'
   # Button: loads just this one. {kind} as above.
   once: '{kind, select, image {Zobraziť len tento} video {Prehrať len toto} sound {Prehrať len tento} other {Prehrať len tento}}'
-  # Button: turns on loading images and sounds from the web for every file.
+  # Button: turns on loading media from the web for every file.
   always: 'Vždy načítavať z webu'
   # Under that button: what it does and how to undo it.
-  alwaysNote: 'Obrázky sa potom zobrazia a zvuky prehrajú bez pýtania. Vypnúť sa to dá znova v nastaveniach.'
+  alwaysNote: 'Médiá z webu sa potom načítajú bez pýtania. Vypnúť sa to dá znova v nastaveniach.'
   # Button: closes the dialog, nothing loaded.
   cancel: 'Zrušiť'
   # Checkbox in the display settings.
   setting: 'Načítavať médiá z URL v otvorených súboroch'
   # Tooltip on that checkbox.
-  settingTitle: 'Keď je vypnuté, pri každom obrázku či zvuku sa najprv opýta.'
+  settingTitle: 'Keď je vypnuté, aplikácia sa pred načítaním každého opýta.'
   # Over markdown whose images from the web aren't loaded. {n} is the count, formatted.
   imagesOffer: |-
     {count, plural,

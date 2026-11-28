@@ -88,7 +88,7 @@ running + building: [docs/development.md](../../docs/development.md).
 
 - `src/web/workspace/` reads files with `settleAll` (`packages/core/src/input/settle.ts`), never `Promise.all` - one file gone since listing must not sink the rest (`eslint.config.js`).
 - `src/export/`: no import of `@arbitrary-ui/shipped/examples` - single-file build ([shipped's rule](../../packages/shipped/AGENTS.md#rules-here)).
-- CSP keeps every source local except images + sounds (`csp.spec.ts`). new remote source fails it -> document the reason in [docs/security.md](../../docs/security.md).
+- CSP keeps every source local except media (images, sounds, videos) (`csp.spec.ts`). new remote source fails it -> document the reason in [docs/security.md](../../docs/security.md).
 - `ssr` off for whole app (`+layout.ts`). only a page setting `ssr` + `prerender` in its own `+page.ts` is written as HTML + listed public. `/app` prerendered as empty shell only.
 - `static/theme.js` is outside the build -> can't import. reads same storage key as `DisplaySettings`; `theme-script.svelte.spec.ts` keeps the two in step.
 - dev server port 5317 fixed - extension + `scripts/lib/app.ts` look for it there (`dev-server.spec.ts`).
