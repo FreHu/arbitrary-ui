@@ -200,9 +200,11 @@
 		color: var(--color-muted);
 	}
 	/* Relative, for its resize grip; a sticky header's own rule outranks this layer. */
+	/* At the top: a heading with a strip under it is taller, and the names stay on one line. */
 	.au-th {
 		position: relative;
 		padding: 0.5rem 0.75rem;
+		vertical-align: top;
 		text-align: start;
 		font-weight: 500;
 		white-space: nowrap;
@@ -1084,20 +1086,37 @@
 	.au-picking-cells {
 		user-select: none;
 	}
+	/* The keyboard's row: a solid mark at its start, faint lines along it, so its own cell's box
+	   stays the one strong outline. */
+	.au-active {
+		--active-line: color-mix(
+			in oklab,
+			var(--color-accent-solid) 40%,
+			transparent
+		);
+	}
 	.au-active > td {
 		box-shadow:
-			inset 0 1px 0 var(--color-accent-solid),
-			inset 0 -1px 0 var(--color-accent-solid);
+			inset 0 1px 0 var(--active-line),
+			inset 0 -1px 0 var(--active-line);
 	}
 	.au-active > td:first-child {
 		box-shadow:
 			inset 2px 0 0 var(--color-accent-solid),
-			inset 0 1px 0 var(--color-accent-solid),
-			inset 0 -1px 0 var(--color-accent-solid);
+			inset 0 1px 0 var(--active-line),
+			inset 0 -1px 0 var(--active-line);
+	}
+	/* With a cell of its own boxed, the row needs only its mark: lines along it would frame the
+	   checkbox's narrow cell beside that box. */
+	.au-active:has(> .au-active-cell) > td:not(.au-active-cell) {
+		box-shadow: none;
+	}
+	.au-active:has(> .au-active-cell) > td:first-child:not(.au-active-cell) {
+		box-shadow: inset 2px 0 0 var(--color-accent-solid);
 	}
 	/* The keyboard's cell, which Left and Right move: Shift with them picks columns from it. */
 	.au-active > .au-active-cell {
-		box-shadow: inset 0 0 0 2px var(--color-accent-solid);
+		box-shadow: inset 0 0 0 1px var(--color-accent-solid);
 	}
 	.au-selected,
 	.au-active {

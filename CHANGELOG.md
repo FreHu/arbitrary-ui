@@ -5,6 +5,7 @@
 ### Everywhere
 
 - In the Color-blind safe theme, function names and true or false in highlighted code meet AA contrast on a code block too.
+- Picking rows no longer makes them taller, and each checkbox sits on its row's first line. The row the keyboard is on is outlined more quietly; its cell keeps a clear box. Column headings sit at the top of the heading row.
 
 ### Web app
 

@@ -3684,11 +3684,25 @@
 		.head {
 			background-color: var(--color-subtle);
 		}
+		/* Over the rows' checkboxes: their padding across, the box on the heading's first line. */
+		/* Over the rows' checkboxes: their padding across, a heading's down, the box on its line. */
 		.select-head {
 			width: 0;
-			padding: 0.5rem 0 0.5rem 0.625rem;
+			padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+			vertical-align: top;
+		}
+		/*
+		 * Every checkbox of the table, the rows', the select-all and the columns': its middle on the
+		 * text's capitals (0.5cap above the baseline), as the icons sit. The box is the browser's 13 px;
+		 * the text's font sets cap.
+		 */
+		:is(.select-head, .select-cell) > :global(.checkbox) {
+			margin: 0;
+			font: inherit;
+			vertical-align: calc(0.5cap - 6.5px);
 		}
 		.index-head {
+			vertical-align: top;
 			padding: 0.5rem 0.75rem;
 			text-align: right;
 			font-weight: 500;
@@ -3704,8 +3718,12 @@
 		.head-cell :global(.sort-arrow) {
 			color: var(--color-accent);
 		}
+		/* In the heading's flex line, on the text's baseline by its bottom: down to the capitals' middle. */
 		.au-pick-column {
+			position: relative;
+			top: calc(6.5px - 0.5cap);
 			margin-inline-end: 0.375rem;
+			font: inherit;
 		}
 		.au-sort-place {
 			margin-inline-start: -0.15em;
@@ -3830,9 +3848,11 @@
 			}
 		}
 
+		/* The checkbox's cell: a data cell's padding, so picking rows leaves their height as it was;
+		   the box on the first line as .select-head's says. */
 		.select-cell {
 			width: 0;
-			padding: 0.375rem 0 0.375rem 0.625rem;
+			padding: 0.1875rem 0.5rem 0.1875rem 0.75rem;
 			border-bottom: 1px solid var(--color-line-faint);
 			vertical-align: top;
 		}
