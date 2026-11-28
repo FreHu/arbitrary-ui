@@ -435,8 +435,11 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 	});
 
 	it('what the browser extension hands over, after files picked: named by none of them', async () => {
+		// A real window stands in for the extension's page: the app takes a handoff only from its opener.
+		const frame = document.body.appendChild(document.createElement('iframe'));
+		const opener = frame.contentWindow!;
 		Object.defineProperty(window, 'opener', {
-			value: { postMessage: () => {} },
+			value: opener,
 			configurable: true
 		});
 		await openApp({ from: 'extension' });
@@ -445,6 +448,7 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		dispatchEvent(
 			new MessageEvent('message', {
 				origin: 'chrome-extension://test',
+				source: opener,
 				data: {
 					type: 'arbitrary-ui:open',
 					text: '{"site":"handed-over"}',
@@ -454,6 +458,7 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		);
 		await expect.element(page.getByText('handed-over')).toBeVisible();
 		expect(printedName()).toBe('Arbitrary UI');
+		frame.remove();
 	});
 });
 
