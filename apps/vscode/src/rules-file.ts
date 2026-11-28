@@ -2,7 +2,7 @@
 // remembers it for that set of files: one file can keep the rules of many comparisons.
 import * as vscode from 'vscode';
 import { rulesFileNames } from '@arbitrary-ui/core/input/rules-files';
-import { auiOwner, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+import { asAuiName, auiOwner } from '@arbitrary-ui/core/input/sidecar';
 import { fileName } from './files';
 
 /** Names the workspace state that maps a set of compared files to its rules file. */
@@ -66,7 +66,7 @@ async function candidates(files: vscode.Uri[]): Promise<vscode.Uri[]> {
 
 /**
  * Asks which aui file keeps the rules of the compared `files`: one already holding rules in their
- * folders, or a new one. Gives none when the question was dismissed or the new name can't be one.
+ * folders, or a new one. Gives none when the question was dismissed or the new name is a compared file's own aui file.
  */
 export async function pickRulesFile(
 	files: vscode.Uri[]
@@ -91,26 +91,22 @@ export async function pickRulesFile(
 	);
 	if (!picked) return undefined;
 	if (picked.uri) return picked.uri;
-	const uri = await vscode.window.showSaveDialog({
+	const chosen = await vscode.window.showSaveDialog({
 		defaultUri: vscode.Uri.joinPath(files[0], '..', 'comparison.aui.json'),
 		filters: { JSON: ['json'] }
 	});
-	if (!uri) return undefined;
-	const name = fileName(uri);
+	if (!chosen) return undefined;
+	// An aui file is found by its name: `rules.json` becomes `rules.aui.json`.
+	const name = asAuiName(fileName(chosen));
 	const owner = auiOwner(name, files.map(fileName));
-	if (!isAuiFile(name) || owner) {
+	if (owner) {
 		vscode.window.showWarningMessage(
-			owner
-				? vscode.l10n.t(
-						"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.",
-						{ name, data: owner }
-					)
-				: vscode.l10n.t(
-						"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.",
-						{ name }
-					)
+			vscode.l10n.t(
+				"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.",
+				{ name, data: owner }
+			)
 		);
 		return undefined;
 	}
-	return uri;
+	return vscode.Uri.joinPath(chosen, '..', name);
 }

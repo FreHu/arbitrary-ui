@@ -30,6 +30,10 @@ export const isDataFile = (name: string) =>
 /** Tells whether a file is an aui file: a data file's own, a folder's `aui.json`, or among files opened together the comparison's. */
 export const isAuiFile = (name: string) => AUI_FILE.test(name);
 
+/** Turns a name picked for an aui file into one: `rules.json` and `rules` → `rules.aui.json`; an aui file's stays. */
+export const asAuiName = (name: string) =>
+	isAuiFile(name) ? name : name.replace(/\.json$/i, '') + AUI_SUFFIX;
+
 /** Tells whether a file is a folder's `aui.json`. */
 export const isFolderAui = (name: string) => name.toLowerCase() === FOLDER_AUI;
 

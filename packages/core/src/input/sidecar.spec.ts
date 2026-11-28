@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	asAuiName,
 	auiOwner,
 	catalogLanguage,
 	FOLDER_AUI,
@@ -38,6 +39,14 @@ describe('files beside the data', () => {
 		expect(auiOwner('report.en.aui.json', names)).toBe('report.en.json');
 		expect(auiOwner('shop.aui.json', names)).toBeUndefined();
 		expect(auiOwner(FOLDER_AUI, names)).toBeUndefined();
+	});
+	it('a name picked for an aui file becomes one', () => {
+		expect(asAuiName('rules.json')).toBe('rules.aui.json');
+		expect(asAuiName('rules.JSON')).toBe('rules.aui.json');
+		expect(asAuiName('rules')).toBe('rules.aui.json');
+		expect(asAuiName('rules.yaml')).toBe('rules.yaml.aui.json');
+		expect(asAuiName('rules.aui.json')).toBe('rules.aui.json');
+		expect(asAuiName(FOLDER_AUI)).toBe(FOLDER_AUI);
 	});
 	it('a UI catalog, JSON or YAML, is not data', () => {
 		expect(catalogLanguage('de.ui.json')).toBe('de');

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {
 	copyFileSync,
 	cpSync,
+	existsSync,
 	mkdirSync,
 	readFileSync,
 	rmSync,
@@ -42,6 +43,7 @@ const USER_SETTINGS = {
 	'window.titleBarStyle': 'custom',
 	'window.menuStyle': 'custom',
 	'window.dialogStyle': 'custom',
+	'files.simpleDialog.enable': true,
 	'editor.fontSize': 14,
 	'editor.minimap.enabled': false,
 	'files.autoSave': 'off',
@@ -356,6 +358,32 @@ function fakeLanguagePack(userDataDir: string, locale: string) {
 			}
 		})
 	);
+}
+
+/** Reads the JSON file at `path` once its text holds `text`, waiting up to 5 s for the extension to write it. */
+export async function jsonOnceHolding(path: string, text: string) {
+	const read = () => (existsSync(path) ? readFileSync(path, 'utf8') : '');
+	for (let i = 0; i < 50 && !read().includes(text); i++)
+		await new Promise((r) => setTimeout(r, 100));
+	if (!existsSync(path)) throw new Error(`${basename(path)} wasn't written`);
+	return JSON.parse(read()) as unknown;
+}
+
+/**
+ * Answers the save dialog VS Code draws in the window (`files.simpleDialog.enable`) with `path`, a
+ * whole path; without one, cancels it.
+ */
+export async function answerSaveDialog(page: Page, path?: string) {
+	const input = page.locator('.quick-input-widget input');
+	await input.waitFor();
+	if (path === undefined) {
+		await page.keyboard.press('Escape');
+		await input.waitFor({ state: 'hidden' });
+		return;
+	}
+	await input.fill(path);
+	await input.press('Enter');
+	await input.waitFor({ state: 'hidden' });
 }
 
 /** Runs a command by its label in the Command Palette, e.g. "Open Arbitrary UI to the Side"; its category ("View: ") may be left out. */

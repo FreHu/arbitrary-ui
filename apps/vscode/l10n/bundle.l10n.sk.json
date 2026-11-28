@@ -20,7 +20,6 @@
 	"New file…": "Nový súbor…",
 	"Which aui file keeps the rules for these files?": "Ktorý aui súbor uchová pravidlá pre tieto súbory?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} je vlastný aui súbor súboru {data}; pravidlá pre súbory porovnávané spolu patria do iného.",
-	"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.": "Arbitrary UI: {name} nie je aui súbor. Vyberte názov, ktorý končí na .aui.json.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: zo súboru {name} sa nepodarilo vytvoriť schému: {reason}",
 	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: súbor {name} sa nepodarilo zapísať ({reason}). Skontrolujte, či môžete zapisovať do jeho priečinka."
 }

@@ -1,15 +1,17 @@
 // Several files as one document: picked in the Explorer, or a whole folder; and files saved as
 // UTF-16, compared or alone.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import {
+	answerSaveDialog,
 	clickOpenPreview,
 	example,
 	explorerMenu,
 	explorerRow,
 	headings,
+	jsonOnceHolding,
 	openFile,
 	pickContextMenu,
 	preview,
@@ -48,6 +50,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'calls/first.json': '{ "requestId": "a1", "status": "Shipped" }',
 			'calls/second.json': '{ "requestId": "b2", "status": "SHIPPED" }',
 			'calls/api-rules.aui.json': '{ "requestId": { "compare": false } }',
+			'deliveries/monday.json': '{ "parcel": "p1", "status": "Late" }',
+			'deliveries/tuesday.json': '{ "parcel": "p2", "status": "LATE" }',
 			'workbooks/may.xlsx': workbook,
 			'workbooks/june.xlsx': workbook
 		}
@@ -125,15 +129,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 
 			await step('the rule is written into api-rules.aui.json, beside its own');
 			const rules = join(folder, 'calls', 'api-rules.aui.json');
-			const written = async () => {
-				for (let i = 0; i < 50; i++) {
-					const text = readFileSync(rules, 'utf8');
-					if (text.includes('ignoreCase')) return JSON.parse(text) as unknown;
-					await new Promise((r) => setTimeout(r, 100));
-				}
-				return JSON.parse(readFileSync(rules, 'utf8')) as unknown;
-			};
-			assert.deepEqual(await written(), {
+			assert.deepEqual(await jsonOnceHolding(rules, 'ignoreCase'), {
 				requestId: { compare: false },
 				$: { compare: { ignoreCase: true } }
 			});
@@ -141,6 +137,45 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await view
 				.locator('.au-rules-from', { hasText: 'api-rules.aui.json' })
 				.waitFor();
+		}));
+
+	test('a new rules file named without .aui.json gets it added', () =>
+		vs.run('compare-rules-name', async ({ page, folder, step }) => {
+			await step('pick monday.json and tuesday.json, Compare in Arbitrary UI');
+			await explorerRow(page, 'deliveries').click();
+			await explorerRow(page, 'monday.json').click();
+			await explorerRow(page, 'tuesday.json').click({
+				modifiers: ['Control']
+			});
+			await explorerRow(page, 'tuesday.json').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			const view = preview(page);
+			await previewShows(view, 'LATE');
+
+			await step('Ignore… → Letter case, Save view → New file…');
+			await view.getByRole('button', { name: /^Ignore…/ }).click();
+			await view.getByLabel('Letter case').check();
+			await view.locator('.au-save-view').waitFor();
+			await view.getByRole('button', { name: 'Save view' }).click();
+			await page
+				.locator('.quick-input-widget .monaco-list-row', {
+					hasText: 'New file…'
+				})
+				.click();
+
+			await step(
+				'name it delivery-rules.json: delivery-rules.aui.json is written'
+			);
+			const dir = join(folder, 'deliveries');
+			await answerSaveDialog(page, join(dir, 'delivery-rules.json'));
+			assert.deepEqual(
+				await jsonOnceHolding(
+					join(dir, 'delivery-rules.aui.json'),
+					'ignoreCase'
+				),
+				{ $: { compare: { ignoreCase: true } } }
+			);
+			assert.equal(existsSync(join(dir, 'delivery-rules.json')), false);
 		}));
 
 	test('two workbooks compare as the documents they open as, none left out', () =>
