@@ -23,6 +23,7 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
     - data file decoded as other hosts decode it (core's `decodeBytes`: BOM, UTF-8, else likeliest encoding). sidecars as UTF-8.
   - file's name + whether it exists: `src/files.ts` (`fileName`, `exists`), for `extension.ts` + `schema-command.ts`.
   - `arbitraryUi.*` settings read by `themeSetting`, `savesViewSetting`, `webMediaSetting`.
+  - the license badge in the status bar while a preview is open, and `arbitraryUi.licenseKey` checked in the host: `src/license.ts` (`LicenseBadge`).
   - restoring panels after restart: `deserializeWebviewPanel` in `activate`, with `PanelState` + `isPanelState` in `src/protocol.ts`.
   - "Make JSON Schema from the Data": `src/schema-command.ts`.
 - What webview does

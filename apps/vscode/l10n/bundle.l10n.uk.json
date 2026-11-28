@@ -20,5 +20,12 @@
 	"Which aui file keeps the rules for these files?": "Який файл aui зберігатиме правила для цих файлів?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} — власний файл aui файлу {data}; правила для файлів, що порівнюються разом, мають бути в іншому.",
 	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: не вдалося створити схему з {name}: {reason}",
-	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: не вдалося записати {name} ({reason}). Перевірте, чи можна записувати в його папку."
+	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: не вдалося записати {name} ({reason}). Перевірте, чи можна записувати в його папку.",
+	"Arbitrary UI license": "Ліцензія Arbitrary UI",
+	"Arbitrary UI · {licensee}": "Arbitrary UI · {licensee}",
+	"Arbitrary UI · Free": "Arbitrary UI · Безкоштовно",
+	"Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.": "Безкоштовно для особистого використання та для компаній, де менше ніж 100 людей і оборот до 1 млн доларів США. Натисніть, щоб ввести ліцензійний ключ.",
+	"Licensed to {licensee} until {date}.": "Ліцензовано для {licensee} до {date}.",
+	"The license key for {licensee} expired on {date}. Click to enter this year's key.": "Термін дії ліцензійного ключа для {licensee} сплив {date}. Натисніть, щоб ввести ключ на цей рік.",
+	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Ліцензійний ключ у налаштуваннях не пройшов перевірку. Натисніть, щоб вставити його знову, повністю."
 }

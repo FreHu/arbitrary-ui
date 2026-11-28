@@ -39,6 +39,7 @@ import {
 // Which files are data, and their names' stems: the plugins' file types count.
 import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
+import { LicenseBadge } from './license';
 import { webviewCsp } from './csp';
 import { exists, fileName } from './files';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
@@ -77,6 +78,8 @@ const VIEW_TYPE = 'arbitraryUi.preview';
 const EDITOR_TYPE = 'arbitraryUi.file';
 
 let preview: Following | undefined;
+/** Shows the license in the status bar while a preview is open. */
+let badge: LicenseBadge | undefined;
 const comparisons = new Map<string, Comparison>();
 /** Holds the files opened in that editor, one per tab. */
 const editors = new Set<Following>();
@@ -84,6 +87,9 @@ const editors = new Set<Following>();
 export function activate(context: vscode.ExtensionContext) {
 	// The display settings travel with Settings Sync, as VS Code's own settings do.
 	context.globalState.setKeysForSync([KEPT_STATE]);
+	badge = new LicenseBadge();
+	context.subscriptions.push(badge);
+	inBackground(badge.recheck());
 	context.subscriptions.push(
 		vscode.window.registerCustomEditorProvider(
 			EDITOR_TYPE,
@@ -178,6 +184,8 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 		}),
 		vscode.workspace.onDidChangeConfiguration((e) => {
+			if (e.affectsConfiguration('arbitraryUi.licenseKey'))
+				inBackground(badge?.recheck() ?? Promise.resolve());
 			if (
 				!e.affectsConfiguration('arbitraryUi.theme')
 				&& !e.affectsConfiguration('arbitraryUi.saveViewAutomatically')
@@ -509,6 +517,7 @@ abstract class Panel {
 			this.panel.webview.onDidReceiveMessage((m: ToHost) => this.receive(m)),
 			this.panel.onDidDispose(() => this.dispose())
 		);
+		badge?.shown(true);
 	}
 
 	/** Sends again whenever one of `files`, or a file `patterns` match, changes on disk. */
@@ -750,6 +759,8 @@ abstract class Panel {
 		for (const d of [...this.watching.splice(0), ...this.disposables.splice(0)])
 			d.dispose();
 		this.panel.dispose();
+		// Once the subclass has let go of it too: the last preview closed hides the badge.
+		setTimeout(() => badge?.shown(openPanels().length > 0));
 	}
 }
 

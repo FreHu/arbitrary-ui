@@ -64,6 +64,12 @@
 					"type": "boolean",
 					"default": false,
 					"description": "%config.loadWebMedia.description%"
+				},
+				"arbitraryUi.licenseKey": {
+					"type": "string",
+					"default": "",
+					"scope": "application",
+					"markdownDescription": "%config.licenseKey.description%"
 				}
 			}
 		},

@@ -1,7 +1,7 @@
 // Loads the extension host's bundle as VS Code does: built, required in Node, activated. A module
 // the host build can't compile (a runes module without the Svelte plugin) only fails here,
 // at load, which VS Code reports as a failed activation and nothing else.
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import Module, { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,20 +11,24 @@ import { afterAll, describe, expect, it } from 'vitest';
 const outDir = mkdtempSync(join(tmpdir(), 'arbitrary-ui-host-'));
 afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 
-/** Gives itself back for any property, called or not. */
+/** Gives itself back for any property, called or not, and takes any assignment. */
 const anything: unknown = new Proxy(function () {}, {
 	get: (_, key) => (key === 'then' ? undefined : anything),
+	// The host sets fields on what it makes (a status bar item's name, text, tooltip).
+	set: () => true,
 	apply: () => anything,
 	construct: () => anything as object
 });
 
+/** Reads the host's code: `extension.ts` and the modules beside it, specs left out. */
+const hostCode = readdirSync(import.meta.dirname)
+	.filter((f) => f.endsWith('.ts') && !f.endsWith('.spec.ts'))
+	.map((f) => readFileSync(join(import.meta.dirname, f), 'utf8'))
+	.join('\n');
+
 /** Stubs enough of `vscode` for activate to run: each `vscode.x` the host names, as `anything`. */
 const vscode = Object.fromEntries(
-	[
-		...readFileSync(join(import.meta.dirname, 'extension.ts'), 'utf8').matchAll(
-			/\bvscode\.(\w+)/g
-		)
-	].map((m) => [m[1], anything])
+	[...hostCode.matchAll(/\bvscode\.(\w+)/g)].map((m) => [m[1], anything])
 );
 
 describe('the extension host bundle', () => {

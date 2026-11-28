@@ -219,6 +219,7 @@ Web images and sounds follow the web app's rule ([above](#why-images-and-sounds-
 - whether the preview follows the cursor
 - whether table changes save into the aui file without asking (off by default)
 - whether images and sounds load from the web without asking (off by default)
+- a license key (`arbitraryUi.licenseKey`), checked on the machine, with no request. The status bar names the license while a preview is open: "Arbitrary UI · Free", or the licensee
 
 It also supplies the aui file's JSON Schema for `*.aui.json` and `aui.json` files, from its own folder.
 

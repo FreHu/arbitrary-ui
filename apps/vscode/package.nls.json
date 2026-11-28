@@ -9,5 +9,6 @@
 	"config.followCursor.description": "Synchronize editor cursor position with the preview. Paused while the file has unsaved changes: the preview shows what's saved.",
 	"config.saveViewAutomatically.description": "What you change in the preview (sorting, hidden columns, notes, comparison rules) goes into the aui file beside the data (name.aui.json) at once. When off, it waits for Save view.",
 	"config.loadWebMedia.description": "Load media from the web in the preview automatically. Loading one tells its site your IP address and that you opened the file. When off, you will be asked first.",
-	"command.inferSchema": "Make JSON Schema from the Data with Arbitrary UI"
+	"command.inferSchema": "Make JSON Schema from the Data with Arbitrary UI",
+	"config.licenseKey.description": "A company's license key: the status bar then names the company instead of \"Free\". IT can deploy it with the company's VS Code settings. It is checked on this machine; nothing is sent. [Licenses](https://ui.arbitrary.one/business)"
 }
