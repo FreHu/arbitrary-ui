@@ -27,7 +27,7 @@ Take the tarball from a release ([development.md](development.md#releasing)), or
 
 The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 22 or later and has no dependencies.
 
-Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`.
+Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`. `arbitrary-ui --version` prints the version.
 
 ```sh
 npm install -g path/or/url/to/arbitrary-ui-cli-<version>.tgz   # then: arbitrary-ui export …

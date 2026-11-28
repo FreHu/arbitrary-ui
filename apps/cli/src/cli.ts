@@ -18,6 +18,7 @@ import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import pkg from '../package.json' with { type: 'json' };
 
 const HELP = `Usage:
   arbitrary-ui export <data file> [options]
@@ -40,6 +41,7 @@ const HELP = `Usage:
   arbitrary-ui infer-schema <data file> [-o <file>] [--comments <schema|stdout|none>]
                                    Write a JSON Schema of the data, inferred from it: types,
                                    formats, enums, required fields (default: to stdout)
+  arbitrary-ui --version           Print the version
 
 infer-schema options:
   -o, --out <file>       Write the schema there and print its path (default: to stdout)
@@ -454,6 +456,8 @@ async function searchCommand(args: string[]) {
 }
 
 const printHelp = async () => void process.stdout.write(HELP);
+const printVersion = async () =>
+	void process.stdout.write(`arbitrary-ui ${pkg.version}\n`);
 
 const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	export: exportCommand,
@@ -466,7 +470,9 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	'infer-schema': inferSchemaCommand,
 	help: printHelp,
 	'--help': printHelp,
-	'-h': printHelp
+	'-h': printHelp,
+	'--version': printVersion,
+	'-v': printVersion
 };
 
 async function main(argv: string[]) {
