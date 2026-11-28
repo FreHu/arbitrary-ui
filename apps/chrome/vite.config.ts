@@ -50,15 +50,15 @@ function devtoolsOnly(dir: string): Plugin {
 		closeBundle() {
 			for (const f of SIDE_PANEL_ONLY) rmSync(join(dir, f), { force: true });
 			const file = join(dir, 'manifest.json');
-			const { manifest_version, name, version, devtools_page } = JSON.parse(
-				readFileSync(file, 'utf8')
-			);
+			const { manifest_version, name, version, icons, devtools_page } =
+				JSON.parse(readFileSync(file, 'utf8'));
 			const manifest = {
 				manifest_version,
 				name: `${name} (DevTools)`,
 				version,
 				description:
 					'Shows the data a page loads as tables, lists and objects, in a DevTools tab.',
+				icons,
 				devtools_page
 			};
 			writeFileSync(file, `${JSON.stringify(manifest, null, '\t')}\n`);

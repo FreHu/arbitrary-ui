@@ -1194,7 +1194,17 @@ describe('the manifest', () => {
 		host_permissions?: string[];
 		optional_host_permissions: string[];
 		content_scripts?: unknown[];
+		icons: Record<string, string>;
 	};
+
+	// The Chrome Web Store takes its store icon from the zip: 128 px, the artwork at 96 (scripts/icons.ts).
+	it('names its icons, a 128 px one among them, each a file it ships', () => {
+		expect(Object.keys(manifest.icons)).toContain('128');
+		for (const path of Object.values(manifest.icons))
+			expect(() =>
+				readFileSync(new URL(`../public/${path}`, import.meta.url))
+			).not.toThrow();
+	});
 
 	it('asks for no site at install: sites are granted one by one, or all, by the person', () => {
 		expect(manifest.host_permissions).toBeUndefined();

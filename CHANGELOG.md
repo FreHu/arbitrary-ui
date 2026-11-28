@@ -10,6 +10,10 @@
 
 - The extension's page on the Marketplace, and in VS Code's Extensions view, shows its pictures.
 
+### Browser extension
+
+- The extension has its own icon in the toolbar and on the extensions page.
+
 ## [0.2.0] - 2026-11-28
 
 ### Everywhere
