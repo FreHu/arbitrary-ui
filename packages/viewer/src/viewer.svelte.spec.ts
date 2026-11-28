@@ -45,6 +45,17 @@ async function renderShowingSource(text: string, name?: string) {
  * Mounts the viewer as a host does, in an element of its own, and takes it off the page when
  * the test ends, passed or failed: a viewer left behind is what the next test's queries find.
  */
+/** Checks the warning of `kind` says `message` and names line 5, then clicks that line. */
+async function goesToLine5(kind: string, message: string) {
+	expect(warningLines(kind)).toEqual([
+		message,
+		t('document.quoteLine', { line: '5' })
+	]);
+	await userEvent.click(
+		page.getByRole('button', { name: t('document.quoteLine', { line: '5' }) })
+	);
+}
+
 function mounted(d: ViewerDoc) {
 	const target = document.createElement('div');
 	document.body.append(target);
@@ -415,12 +426,9 @@ describe('a viewer', () => {
 		const text = 'id,amount\n1,10\n2,20\nid,amount\n3,30\n4,40\n';
 		const shown = await renderShowingSource(text, 'joined.csv');
 		await expect.poll(rows).toBe(4);
-		expect(warningLines('repeated-headers')).toEqual([
-			t('document.repeatedHeaders', { count: 1, n: '1' }),
-			t('document.quoteLine', { line: '5' })
-		]);
-		await userEvent.click(
-			page.getByRole('button', { name: t('document.quoteLine', { line: '5' }) })
+		await goesToLine5(
+			'repeated-headers',
+			t('document.repeatedHeaders', { count: 1, n: '1' })
 		);
 		expect(shown()).toEqual(['3,30']);
 	});
@@ -432,12 +440,9 @@ describe('a viewer', () => {
 			.element(page.getByText('4;d;4', { exact: false }))
 			.toBeVisible();
 		expect(rows()).toBe(0);
-		expect(warningLines('csv-as-text')).toEqual([
-			t('document.csvAsText', { count: 3, n: '3' }),
-			t('document.quoteLine', { line: '5' })
-		]);
-		await userEvent.click(
-			page.getByRole('button', { name: t('document.quoteLine', { line: '5' }) })
+		await goesToLine5(
+			'csv-as-text',
+			t('document.csvAsText', { count: 3, n: '3' })
 		);
 		expect(shown()).toEqual(['4;d;4']);
 	});

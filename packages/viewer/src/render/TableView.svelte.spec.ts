@@ -697,22 +697,20 @@ describe('filters', () => {
 				(r) => r.querySelector('td[data-key="status"]')?.textContent
 			);
 		const shown = status()[0]!.trim();
-		await page
-			.getByRole('button', { name: t('filter.title', { column: 'Status' }) })
-			.click();
-		await page
-			.getByRole('button', { name: t('filter.onlyValue', { value: shown }) })
-			.click();
+		const onlyShown = async () => {
+			await page
+				.getByRole('button', { name: t('filter.title', { column: 'Status' }) })
+				.click();
+			await page
+				.getByRole('button', { name: t('filter.onlyValue', { value: shown }) })
+				.click();
+		};
+		await onlyShown();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
 		expect(bodyRows()).toHaveLength(before);
 
-		await page
-			.getByRole('button', { name: t('filter.title', { column: 'Status' }) })
-			.click();
-		await page
-			.getByRole('button', { name: t('filter.onlyValue', { value: shown }) })
-			.click();
+		await onlyShown();
 		await userEvent.click(document.body, { position: { x: 5, y: 995 } });
 		await expect.poll(() => page.getByRole('dialog').query()).toBeNull();
 		await expect

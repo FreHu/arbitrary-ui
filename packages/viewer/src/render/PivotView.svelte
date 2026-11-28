@@ -262,15 +262,11 @@
 			{#if sides.length === 2}<CopyDifferences {compared} />{/if}
 		{/snippet}
 	</TableView>
-	{#if expecting}
-		<ExpectedChangeEditor
-			{rules}
-			target={expecting}
-			x={menuAt.x}
-			y={menuAt.y}
-			onclose={() => (expecting = undefined)}
-		/>
-	{/if}
+	<ExpectedChangeEditor
+		{rules}
+		bind:target={expecting}
+		at={menuAt}
+	/>
 </div>
 
 <style>

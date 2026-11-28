@@ -26,6 +26,17 @@ const runs = {
 	]
 };
 
+/** Picks `item` from the menu of the salary cell on the line that holds `id`. */
+const fromSalaryMenu = async (id: string, item: string) => {
+	const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
+		r.textContent?.includes(id)
+	)!;
+	rightClick(row.querySelector('td[data-key="salary"]')!);
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	await settled();
+	await userEvent.click(page.getByRole('menuitem', { name: item }));
+};
+
 describe('expected changes in a diff', () => {
 	let edits: AuiEdit[] = [];
 	renderOnce(() =>
@@ -65,15 +76,7 @@ describe('expected changes in a diff', () => {
 	});
 
 	it('a change marked as expected from its menu, with its reason, is no longer counted, for Save view', async () => {
-		const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
-			r.textContent?.includes('E04')
-		)!;
-		rightClick(row.querySelector('td[data-key="salary"]')!);
-		await expect.element(page.getByRole('menu')).toBeVisible();
-		await settled();
-		await userEvent.click(
-			page.getByRole('menuitem', { name: t('compare.expectedAdd') })
-		);
+		await fromSalaryMenu('E04', t('compare.expectedAdd'));
 		const box = page.getByRole('dialog').getByRole('textbox');
 		await userEvent.fill(box, 'New pay scale.');
 		await userEvent.keyboard('{Enter}');
@@ -104,15 +107,7 @@ describe('notes in a diff', () => {
 		const marks = () => [...document.querySelectorAll('.au-note-mark')];
 		await expect.poll(() => marks().length).toBe(1);
 		expect(marks()[0].closest('tr')!.textContent).toContain('E04');
-		const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
-			r.textContent?.includes('E17')
-		)!;
-		rightClick(row.querySelector('td[data-key="salary"]')!);
-		await expect.element(page.getByRole('menu')).toBeVisible();
-		await settled();
-		await userEvent.click(
-			page.getByRole('menuitem', { name: t('notes.addItem') })
-		);
+		await fromSalaryMenu('E17', t('notes.addItem'));
 		await userEvent.fill(
 			page.getByRole('dialog').getByRole('textbox'),
 			'Raise.'

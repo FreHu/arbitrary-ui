@@ -364,15 +364,11 @@
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>
 	{/if}
-	{#if expecting}
-		<ExpectedChangeEditor
-			{rules}
-			target={expecting}
-			x={menuAt.x}
-			y={menuAt.y}
-			onclose={() => (expecting = undefined)}
-		/>
-	{/if}
+	<ExpectedChangeEditor
+		{rules}
+		bind:target={expecting}
+		at={menuAt}
+	/>
 </div>
 
 <style>

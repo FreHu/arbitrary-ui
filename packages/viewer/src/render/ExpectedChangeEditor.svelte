@@ -4,44 +4,47 @@
 	import type { ExpectTarget } from './expected-items';
 
 	/**
-	 * Writes why a change is expected, where its menu was: Done keeps the change as expected with the
-	 * reason, Remove takes the expected change away.
+	 * Writes why a change is expected, where its menu was, while there is a change to write it for:
+	 * Done keeps the change as expected with the reason, Remove takes the expected change away.
+	 * Closing clears the target.
 	 */
 	let {
 		rules,
-		target,
-		x,
-		y,
-		onclose
+		target = $bindable(),
+		at
 	}: {
 		rules: ComparisonRules;
-		target: ExpectTarget;
-		x: number;
-		y: number;
-		onclose: () => void;
+		target: ExpectTarget | undefined;
+		at: { x: number; y: number };
 	} = $props();
 
-	const entry = $derived(rules.expected?.[target.key]?.[target.field]);
+	const onclose = () => (target = undefined);
+	const entry = $derived(
+		target && rules.expected?.[target.key]?.[target.field]
+	);
 </script>
 
-<NoteEditor
-	{x}
-	{y}
-	title={target.title}
-	text={entry?.note ?? ''}
-	onsave={(note) => {
-		rules.expect(target.key, target.field, {
-			from: target.from,
-			to: target.to,
-			...(note.trim() && { note: note.trim() })
-		});
-		onclose();
-	}}
-	onremove={entry
-		? () => {
-				rules.expect(target.key, target.field, undefined);
-				onclose();
-			}
-		: undefined}
-	{onclose}
-/>
+{#if target}
+	{@const { key, field, from, to } = target}
+	<NoteEditor
+		x={at.x}
+		y={at.y}
+		title={target.title}
+		text={entry?.note ?? ''}
+		onsave={(note) => {
+			rules.expect(key, field, {
+				from,
+				to,
+				...(note.trim() && { note: note.trim() })
+			});
+			onclose();
+		}}
+		onremove={entry
+			? () => {
+					rules.expect(key, field, undefined);
+					onclose();
+				}
+			: undefined}
+		{onclose}
+	/>
+{/if}

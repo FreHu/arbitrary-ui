@@ -24,6 +24,26 @@ const flats = csvRows(flatsCsv);
 const tooltip = () =>
 	document.querySelector('figure.au-pie .au-chart-tip')?.textContent?.trim();
 
+/** Shows a pie of items by city on the list `key` names, and waits for its title. */
+const pieOfItems = async (value: unknown, key: string) => {
+	await show(
+		value,
+		auiOf(
+			JSON.stringify({
+				[key]: { groupBy: 'city', chart: 'pie', measure: 'items' }
+			})
+		)
+	);
+	await expect
+		.poll(() => document.querySelector('figure.au-pie')?.textContent)
+		.toContain(
+			t('group.chartTitle', {
+				measure: t('table.sumOf', { column: 'Items' }),
+				group: 'city'
+			})
+		);
+};
+
 describe('pie chart', () => {
 	it('right-clicked, puts its slices largest first, "Other" still last', async () => {
 		const rows = [
@@ -106,26 +126,7 @@ describe('pie chart', () => {
 				amount: 5
 			}
 		];
-		await show(
-			rows,
-			auiOf(
-				JSON.stringify({
-					$: {
-						groupBy: 'city',
-						chart: 'pie',
-						measure: 'items'
-					}
-				})
-			)
-		);
-		await expect
-			.poll(() => document.querySelector('figure.au-pie')?.textContent)
-			.toContain(
-				t('group.chartTitle', {
-					measure: t('table.sumOf', { column: 'Items' }),
-					group: 'city'
-				})
-			);
+		await pieOfItems(rows, '$');
 		const slices = [...document.querySelectorAll('figure.au-pie .slice')];
 		pointer(slices[0], 'pointermove', 'mouse');
 		await expect.poll(tooltip).toContain('7');
@@ -146,26 +147,7 @@ describe('pie chart', () => {
 			{ city: 'Prague', items: 3 },
 			{ city: 'Brno', items: 1 }
 		];
-		await show(
-			{ orders },
-			auiOf(
-				JSON.stringify({
-					'$.orders': {
-						groupBy: 'city',
-						chart: 'pie',
-						measure: 'items'
-					}
-				})
-			)
-		);
-		await expect
-			.poll(() => document.querySelector('figure.au-pie')?.textContent)
-			.toContain(
-				t('group.chartTitle', {
-					measure: t('table.sumOf', { column: 'Items' }),
-					group: 'city'
-				})
-			);
+		await pieOfItems({ orders }, '$.orders');
 	});
 });
 

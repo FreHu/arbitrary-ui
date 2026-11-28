@@ -29,13 +29,18 @@ const dialog = () => page.getByRole('dialog', { name: t('changelog.title') });
 
 beforeEach(() => localStorage.clear());
 
+/** Renders the button and checks it reads as nothing new, the newest version kept as seen. */
+const showsNothingNew = async () => {
+	await render(ChangelogButton, { entries });
+	await expect
+		.element(button())
+		.toHaveAccessibleName(t('changelog.open', { version: '0.10.0' }));
+	expect(localStorage.getItem(SEEN)).toBe('0.10.0');
+};
+
 describe('the version in the status bar', () => {
 	it('shows no dot on a first visit, and remembers the newest version as seen', async () => {
-		await render(ChangelogButton, { entries });
-		await expect
-			.element(button())
-			.toHaveAccessibleName(t('changelog.open', { version: '0.10.0' }));
-		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
+		await showsNothingNew();
 	});
 
 	it('dots the button for changes newer than the last look, and opening clears it', async () => {
@@ -78,11 +83,7 @@ describe('the version in the status bar', () => {
 
 	it('takes a date kept from before versions as a first visit', async () => {
 		localStorage.setItem(SEEN, '2026-11-15');
-		await render(ChangelogButton, { entries });
-		await expect
-			.element(button())
-			.toHaveAccessibleName(t('changelog.open', { version: '0.10.0' }));
-		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
+		await showsNothingNew();
 	});
 
 	it('is absent without a change to show', async () => {
