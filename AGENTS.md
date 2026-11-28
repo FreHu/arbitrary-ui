@@ -103,7 +103,8 @@ npm test
 - VS Code UI tests + builds = for changes to what they cover, not routine checks.
 - fresh clone: run `npm run examples` once - `tables/huge-table.json` (~20 MB) isn't committed.
 - jscpd fails on copied block `.jscpd-baseline.json` doesn't list: move copy into one shared function, don't list it.
-- ESLint's cache keeps old verdicts on files a changed type affects until they change too. `npm run check` has no cache, CI lints from scratch.
+- ESLint's cache keeps old verdicts on files a changed type affects until they change too. `npm run check` has no cache. CI keeps the cache between pushes, but a tag push (the release's checks) lints from scratch.
+- prettier only warns in `npm run lint`: formatting changes nothing that ships. `npm run format` fixes it.
 - Vitest's cache keeps old list of examples after one is added, renamed or removed: delete `node_modules/.vitest-cache/`.
 - renderer change shows in exported pages after `npm run build:export`.
 

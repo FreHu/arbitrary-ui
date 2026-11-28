@@ -20,6 +20,8 @@ interface Step {
 	before?: true;
 	/** Shows its output only when it fails: a passing run's report is noise. */
 	quietWhenPassing?: true;
+	/** Reports what it found without failing the run: formatting doesn't change what ships. */
+	warnOnly?: true;
 }
 
 /** Checks a package against a tsconfig of its own, as the editor reads it; tsc keeps what it checked for the next run. */
@@ -79,7 +81,8 @@ const STEPS: Record<string, Step[]> = {
 	lint: [
 		{
 			name: 'prettier',
-			args: [bin('prettier/bin/prettier.cjs'), '--check', '--cache', '.']
+			args: [bin('prettier/bin/prettier.cjs'), '--check', '--cache', '.'],
+			warnOnly: true
 		},
 		{
 			name: 'eslint',
@@ -162,11 +165,21 @@ for (const r of results)
 		console.log(`\n── ${r.step.name} ──\n${r.output.trim()}`);
 const width = Math.max(...results.map((r) => r.step.name.length));
 console.log('');
+/** Marks a step passed, failed, or found something without failing the run (warnOnly). */
+function mark(r: Result) {
+	if (r.code === 0) return '✓';
+	return r.step.warnOnly ? '!' : '✗';
+}
 for (const r of results)
 	console.log(
-		`${r.code === 0 ? '✓' : '✗'} ${r.step.name.padEnd(width)}  ${seconds(r.ms).padStart(7)}`
+		`${mark(r)} ${r.step.name.padEnd(width)}  ${seconds(r.ms).padStart(7)}`
 	);
-const failed = results.filter((r) => r.code !== 0);
+const warned = results.filter((r) => r.code !== 0 && r.step.warnOnly);
+for (const r of warned)
+	console.log(
+		`${r.step.name} found something to fix (above); it doesn't fail the run.`
+	);
+const failed = results.filter((r) => r.code !== 0 && !r.step.warnOnly);
 console.log(
 	`${which}: ${seconds(performance.now() - start)}${failed.length ? `, ${failed.length} failed` : ''}`
 );

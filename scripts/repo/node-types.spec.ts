@@ -21,6 +21,22 @@ const BROWSER = [
 	'packages/examples'
 ].map((dir) => `${dir}/tsconfig.json`);
 
+/**
+ * Parses each file once for every program: the tsconfigs share most of what they load (core's
+ * sources, Svelte's and Vite's types), and parsing is what building a program costs.
+ */
+const parsed = new Map<string, ts.SourceFile | undefined>();
+function hostFor(options: ts.CompilerOptions): ts.CompilerHost {
+	const host = ts.createCompilerHost(options);
+	const parse = host.getSourceFile.bind(host);
+	host.getSourceFile = (fileName, language, ...rest) => {
+		const key = `${fileName}|${JSON.stringify(language)}`;
+		if (!parsed.has(key)) parsed.set(key, parse(fileName, language, ...rest));
+		return parsed.get(key);
+	};
+	return host;
+}
+
 /** Lists every file a tsconfig makes TypeScript load, its dependencies' types included. */
 function loaded(tsconfig: string): string[] {
 	const config = ts.getParsedCommandLineOfConfigFile(
@@ -34,7 +50,7 @@ function loaded(tsconfig: string): string[] {
 		}
 	)!;
 	return ts
-		.createProgram(config.fileNames, config.options)
+		.createProgram(config.fileNames, config.options, hostFor(config.options))
 		.getSourceFiles()
 		.map((f) => f.fileName);
 }
