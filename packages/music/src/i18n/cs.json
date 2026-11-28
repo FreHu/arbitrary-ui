@@ -62,7 +62,6 @@
 	"music.quality.tooLong": "Na kontrolu tady příliš dlouhé: dekódování by zabralo {size} paměti.",
 	"music.quality.failed": "Tady ho nejde dekódovat, takže ho nelze zkontrolovat.",
 	"music.quality.readFailed": "Nepodařilo se ji přečíst, takže ji nelze zkontrolovat: {reason}.",
-	"music.quality.stopped": "Kontrola skončila předčasně: spusťte ji znovu.",
 	"music.quality.link": "Zvuk na webu se nekontroluje: jen ten v datech nebo v otevřené složce.",
 	"music.quality.good": "Jak slibuje",
 	"music.quality.doubtful": "Pochybné",

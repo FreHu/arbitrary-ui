@@ -136,6 +136,10 @@ app:
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
   droppedFolderOnce: '{names}: відкрито одноразово. Залишати теку в списку й зберігати в її файли можна в Chrome або Edge на комп’ютері.'
+  # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
+  # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
+  # that), deep (folders nested deeper), both.
+  droppedFolderCut: '{names}: {cut, select, files {відкрито лише перші {n} файлів} deep {файли відкрито, крім тих, що глибше ніж {depth} рівні тек} both {відкрито лише перші {n} файлів і нічого глибше ніж {depth} рівні тек} other {відкрито лише перші {n} файлів і нічого глибше ніж {depth} рівні тек}}. Тека не залишиться в списку, і зберегти в неї зміни не вийде. Відкрити її всю й залишити в списку можна в Chrome або Edge на комп’ютері.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Копіювати звіт'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -249,8 +253,6 @@ app:
   schemaBreaksMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Показати в редакторі'
-  # When the data couldn't be checked against the new schema; the reason is the validator's, in English.
-  schemaUnchecked: 'Не вдалося перевірити дані за нею: {reason}.'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
@@ -1345,9 +1347,10 @@ select:
   caption: 'Лише «{query}» · {count, plural, one {{n} збіг} few {{n} збіги} many {{n} збігів} other {{n} збігу}}'
   # Shown where the document goes while the query runs.
   running: 'Вибираю «{query}»…'
-  # Shown in place of the document. {message} is the parser's, in English; {at} the character it
-  # stopped at, counted from 1.
-  invalid: 'Параметр select «{query}» не є запитом JSONPath: {message} (символ {at}). Виправте його у файлі aui, під "$".'
+  # Shown in place of the document when the query is valid but the document is nested deeper than a
+  # query can search, as ".." (every level) reaches in a deeply nested file. {count} is that many
+  # levels, {n} the same formatted. Keep ".." as it is.
+  tooDeep: 'Параметр select «{query}» сягає в документ глибше ніж на {count, plural, one {{n} рівень} few {{n} рівні} many {{n} рівнів} other {{n} рівня}}, а так глибоко запит шукати не вміє. Змініть його у файлі aui, під "$": замість «..», що шукає на всіх рівнях, вкажіть шлях до того, що шукаєте.'
   # Shown in place of the document when the query finds nothing.
   none: 'Параметру select «{query}» у документі нічого не відповідає. Змініть його у файлі aui, під "$", або видаліть, щоб побачити весь документ.'
 
@@ -2350,9 +2353,6 @@ value:
   allFieldsHidden: '{count, plural, one {Його єдине поле приховане.} few {Усі {n} його поля приховані.} many {Усі {n} його полів приховано.} other {Усі {n} його поля приховані.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Вкладено на {depth}+ рівнів · показати'
-  # Tooltip on a value shown as it is in the data because showing it properly failed. {reason} is the
-  # error, in English as the browser gives it.
-  renderFailed: 'Не вдалося показати це значення, тому воно таке, як у даних: {reason}.'
   'no': 'Ні'
   # Summary line of a collapsible section listing a graph's raw data: nodes (points) and links
   # between them.
@@ -2610,7 +2610,8 @@ link:
   noFolder: '«{file}» відкривається з теки: відкрийте теку, у якій лежить цей файл.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: '«{file}» — це тека, а теки тут не відкриваються.'
-  # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
+  # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,
+  # such as report.pdf or archive.zip.
   notShown: '«{file}» тут не відкривається: цей тип файлів не підтримується.'
   # Under a link to a file that is there but couldn't be opened.
   failed: 'Не вдалося відкрити «{file}».'

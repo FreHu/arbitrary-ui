@@ -61,7 +61,6 @@ export interface MessageArgs {
 	'music.quality.readFailed': { reason: string | number };
 	'music.quality.reading': never;
 	'music.quality.reencoded': { hz: string | number };
-	'music.quality.stopped': never;
 	'music.quality.tooLong': { size: string | number };
 	'music.quality.upsampled': { from: string | number; hz: string | number };
 	'music.resizeSongs': never;

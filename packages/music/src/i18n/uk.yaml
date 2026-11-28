@@ -146,8 +146,6 @@ music:
     # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
     # browser's, in English.
     readFailed: 'Не вдалося прочитати, тож перевірити неможливо: {reason}.'
-    # The analysis stopped before it was through (its worker was lost).
-    stopped: 'Перевірка зупинилася передчасно: запустіть її ще раз.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
     link: 'Звук в інтернеті не перевіряється: лише той, що в даних або у відкритій теці.'
     # The verdict, as a badge before the findings.

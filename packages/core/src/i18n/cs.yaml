@@ -136,6 +136,10 @@ app:
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
   droppedFolderOnce: '{names}: soubory se otevřely, ale složka v seznamu nezůstane a změny se do ní nedají uložit. To umí jen Chrome nebo Edge na počítači.'
+  # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
+  # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
+  # that), deep (folders nested deeper), both.
+  droppedFolderCut: '{names}: {cut, select, files {otevřelo se jen prvních {n} souborů} deep {soubory se otevřely, kromě těch víc než {depth} úrovně hluboko} both {otevřelo se jen prvních {n} souborů a nic víc než {depth} úrovně hluboko} other {otevřelo se jen prvních {n} souborů a nic víc než {depth} úrovně hluboko}}. Složka v seznamu nezůstane a změny se do ní nedají uložit. Celou ji otevře a ponechá Chrome nebo Edge na počítači.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovat hlášení'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -249,8 +253,6 @@ app:
   schemaBreaksMore: '{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}'
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Ukázat v editoru'
-  # When the data couldn't be checked against the new schema; the reason is the validator's, in English.
-  schemaUnchecked: 'Data se podle něj nepodařilo zkontrolovat: {reason}.'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
@@ -1337,9 +1339,10 @@ select:
   caption: 'Jen „{query}“ · {count, plural, one {{n} shoda} few {{n} shody} many {{n} shody} other {{n} shod}}'
   # Shown where the document goes while the query runs.
   running: 'Vybírám „{query}“…'
-  # Shown in place of the document. {message} is the parser's, in English; {at} the character it
-  # stopped at, counted from 1.
-  invalid: 'Možnost select „{query}“ není dotaz JSONPath: {message} (znak {at}). Opravte ji v aui souboru, pod "$".'
+  # Shown in place of the document when the query is valid but the document is nested deeper than a
+  # query can search, as ".." (every level) reaches in a deeply nested file. {count} is that many
+  # levels, {n} the same formatted. Keep ".." as it is.
+  tooDeep: 'Možnost select „{query}“ sahá do dokumentu hlouběji než {count, plural, one {{n} úroveň} few {{n} úrovně} many {{n} úrovně} other {{n} úrovní}}, a tak hluboko dotaz hledat neumí. Změňte ji v aui souboru, pod "$": místo „..“, které prohledává všechny úrovně, uveďte cestu k tomu, co hledáte.'
   # Shown in place of the document when the query finds nothing.
   none: 'Možnosti select „{query}“ nic v dokumentu neodpovídá. Změňte ji v aui souboru, pod "$", nebo ji smažte a uvidíte celý dokument.'
 
@@ -2340,9 +2343,6 @@ value:
   allFieldsHidden: '{count, plural, one {Jeho jediné pole je skryté.} few {Všechna {n} jeho pole jsou skrytá.} many {Všech {n} jeho polí je skrytých.} other {Všech {n} jeho polí je skrytých.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Vnořeno {depth}+ úrovní · zobrazit'
-  # Tooltip on a value shown as it is in the data because showing it properly failed. {reason} is the
-  # error, in English as the browser gives it.
-  renderFailed: 'Tuto hodnotu se nepodařilo zobrazit, proto je taková, jak ji mají data: {reason}.'
   'no': 'Ne'
   # Summary line of a collapsible section listing a graph's raw data: nodes (points) and links
   # between them.
@@ -2599,7 +2599,8 @@ link:
   noFolder: '„{file}“ se otevře ze složky: otevřete složku, ve které je tento soubor.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: '„{file}“ je složka a složky se tady neotevírají.'
-  # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
+  # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,
+  # such as report.pdf or archive.zip.
   notShown: '„{file}“ se tady neotevře: tento typ souboru není podporovaný.'
   # Under a link to a file that is there but couldn't be opened.
   failed: '„{file}“ se nepodařilo otevřít.'

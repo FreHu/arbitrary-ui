@@ -138,6 +138,10 @@ app:
   # opened, but the folders aren't listed in the sidebar and nothing saves back. {names} is the
   # folders' names, listed.
   droppedFolderOnce: "{names}: the files opened, but the folder won't stay in the list and changes can't be saved to it. That needs Chrome or Edge on a computer."
+  # Shown instead of droppedFolderOnce when the dropped folders were read only in part, as such a
+  # browser reads at most {n} files and {depth} levels of folders. {cut}: files (more files than
+  # that), deep (folders nested deeper), both.
+  droppedFolderCut: "{names}: {cut, select, files {only the first {n} files opened} deep {the files opened, except those more than {depth} folders deep} both {only the first {n} files opened, none more than {depth} folders deep} other {only the first {n} files opened, none more than {depth} folders deep}}. The folder won't stay in the list and changes can't be saved to it. Chrome or Edge on a computer opens all of it and keeps it."
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Copy report'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -251,8 +255,6 @@ app:
   schemaBreaksMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
   # Tooltip on a value's path in that list.
   schemaBreakTitle: 'Show it in the editor'
-  # When the data couldn't be checked against the new schema; the reason is the validator's, in English.
-  schemaUnchecked: "Couldn't check the data against it: {reason}."
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
   # Label above the dropdown in the display settings that picks one theme (a visual style).
@@ -1313,9 +1315,10 @@ select:
   caption: 'Only “{query}” · {count, plural, one {{n} match} other {{n} matches}}'
   # Shown where the document goes while the query runs.
   running: 'Selecting “{query}”…'
-  # Shown in place of the document. {message} is the parser's, in English; {at} the character it
-  # stopped at, counted from 1.
-  invalid: 'The select option “{query}” isn''t a JSONPath query: {message} (character {at}). Correct it in the aui file, under "$".'
+  # Shown in place of the document when the query is valid but the document is nested deeper than a
+  # query can search, as ".." (every level) reaches in a deeply nested file. {count} is that many
+  # levels, {n} the same formatted. Keep ".." as it is.
+  tooDeep: 'The select option “{query}” goes more than {count, plural, one {{n} level} other {{n} levels}} deep into the document, further than a query can search. Change it in the aui file, under "$": name the path to what you want instead of searching every level with "..".'
   # Shown in place of the document when the query finds nothing.
   none: 'Nothing in the document matches the select option “{query}”. Change it in the aui file, under "$", or remove it to see the whole document.'
 
@@ -2285,9 +2288,6 @@ value:
   allFieldsHidden: '{count, plural, one {Its only field is hidden.} other {All {n} of its fields are hidden.}}'
   # Link text for deeply nested data. {depth} is a number, e.g. 8; "show" is a verb that expands it.
   nestedDeep: 'Nested {depth}+ levels deep · show'
-  # Tooltip on a value shown as it is in the data because showing it properly failed. {reason} is the
-  # error, in English as the browser gives it.
-  renderFailed: "Couldn't show this value, so it's as the data has it: {reason}."
   'no': 'No'
   # Summary line of a collapsible section listing a graph's raw data: nodes (points) and links
   # between them.
@@ -2535,7 +2535,8 @@ link:
   noFolder: '“{file}” opens from a folder: open the folder this file is in.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: "“{file}” is a folder, and folders don't open here."
-  # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
+  # Under a link to a file that is there but that the app doesn't open: a binary file no view reads,
+  # such as report.pdf or archive.zip.
   notShown: "“{file}” doesn't open here: its file type isn't supported."
   # Under a link to a file that is there but couldn't be opened.
   failed: "Couldn't open “{file}”."

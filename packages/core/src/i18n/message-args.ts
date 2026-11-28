@@ -33,6 +33,7 @@ export interface MessageArgs {
 	'app.displaySettingsTitle': never;
 	'app.dockSplitTitle': never;
 	'app.dropFiles': never;
+	'app.droppedFolderCut': { cut: 'both' | 'deep' | 'files'; depth: string | number; n: string | number; names: string | number };
 	'app.droppedFolderOnce': { names: string | number };
 	'app.editors': never;
 	'app.empty': never;
@@ -156,7 +157,6 @@ export interface MessageArgs {
 	'app.schemaInTab': never;
 	'app.schemaReplace': { name: string | number };
 	'app.schemaReplaceTab': never;
-	'app.schemaUnchecked': { reason: string | number };
 	'app.schemaWritten': { name: string | number };
 	'app.skippedFile': { error: string | number; name: string | number };
 	'app.tabCss': never;
@@ -675,9 +675,9 @@ export interface MessageArgs {
 	'schemaUnchecked.lost': never;
 	'schemaUnchecked.reason': { message: string | number };
 	'select.caption': { count: number; n: string | number; query: string | number };
-	'select.invalid': { at: string | number; message: string | number; query: string | number };
 	'select.none': { query: string | number };
 	'select.running': { query: string | number };
+	'select.tooDeep': { count: number; n: string | number; query: string | number };
 	'settings.browserLanguage': never;
 	'settings.dataFormat': never;
 	'settings.formatsAsLanguage': never;
@@ -945,7 +945,6 @@ export interface MessageArgs {
 	'value.refExternal': never;
 	'value.refNotFound': never;
 	'value.refOpen': { ref: string | number };
-	'value.renderFailed': { reason: string | number };
 	'value.showLess': never;
 	'value.showMore': { count: number; n: string | number };
 	'value.showMoreFields': { count: number; n: string | number; shown: string | number };

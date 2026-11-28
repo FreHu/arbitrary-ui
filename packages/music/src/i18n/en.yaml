@@ -146,8 +146,6 @@ music:
     # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
     # browser's, in English.
     readFailed: "Couldn't read it, so it can't be checked: {reason}."
-    # The analysis stopped before it was through (its worker was lost).
-    stopped: 'The check stopped before it was through: check it again.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
     link: "A sound on the web isn't checked: only one in the data or the opened folder is."
     # The verdict, as a badge before the findings.

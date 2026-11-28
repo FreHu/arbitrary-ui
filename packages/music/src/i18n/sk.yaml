@@ -146,8 +146,6 @@ music:
     # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
     # browser's, in English.
     readFailed: 'Nepodarilo sa ju prečítať, takže sa nedá skontrolovať: {reason}.'
-    # The analysis stopped before it was through (its worker was lost).
-    stopped: 'Kontrola skončila predčasne: spustite ju znova.'
     # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
     link: 'Zvuk na webe sa nekontroluje: iba ten v dátach alebo v otvorenom priečinku.'
     # The verdict, as a badge before the findings.
