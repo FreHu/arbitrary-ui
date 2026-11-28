@@ -112,7 +112,7 @@
 	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
 	import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
-	import { formatList } from '@arbitrary-ui/core/i18n/intl';
+	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
@@ -127,7 +127,13 @@
 		type Loaded,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
-	import { openDrop, takeDrop, type Drop } from '#web/workspace/drop.ts';
+	import {
+		MAX_DEPTH,
+		MAX_FILES,
+		openDrop,
+		takeDrop,
+		type Drop
+	} from '#web/workspace/drop.ts';
 	import {
 		DEFAULT_ROWS,
 		withJumpTarget,
@@ -536,7 +542,8 @@
 
 	/**
 	 * Opens what was dropped: a folder as Open folder opens it, files as Open files… does; where the
-	 * browser can't keep them, read once, and a folder's files said to be.
+	 * browser can't keep them, read once, and a folder's files said to be, with what its limits
+	 * left out.
 	 */
 	async function openDropped(drop: Drop) {
 		const opens = await openDrop(ws, drop);
@@ -546,16 +553,22 @@
 			const { read, unreadable } = await ws.readFiles(opens.compare);
 			showFiles(read, unreadable);
 		} else {
-			const { once, folders } = opens;
+			const { once, folders, cut } = opens;
 			await openFiles(once, folders.length === 1 ? folders[0] : undefined);
-			if (folders.length)
-				toast(
-					t('app.droppedFolderOnce', {
-						names: formatList(format.locale, 'conjunction', folders)
-					}),
-					undefined,
-					{ tone: 'warn' }
-				);
+			if (!folders.length) return;
+			const names = formatList(format.locale, 'conjunction', folders);
+			toast(
+				cut
+					? t('app.droppedFolderCut', {
+							names,
+							cut,
+							n: formatCount(MAX_FILES, format.locale),
+							depth: formatCount(MAX_DEPTH, format.locale)
+						})
+					: t('app.droppedFolderOnce', { names }),
+				undefined,
+				{ tone: 'warn' }
+			);
 		}
 	}
 

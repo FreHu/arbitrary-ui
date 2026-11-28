@@ -51,8 +51,17 @@ export type DropOpens =
 	| { open: Current }
 	/** Compares files dropped together. */
 	| { compare: Current[] }
-	/** Holds files the page only reads (the browser can't keep them), and the folders they came from. */
-	| { once: File[]; folders: string[] };
+	/**
+	 * Holds files the page only reads (the browser can't keep them), the folders they came from, and
+	 * what the folders' limits left out.
+	 */
+	| { once: File[]; folders: string[]; cut?: Cut };
+
+/**
+ * Says what a dropped folder's limits left out: files past `MAX_FILES`, folders more than
+ * `MAX_DEPTH` levels down, or both.
+ */
+export type Cut = 'files' | 'deep' | 'both';
 
 /**
  * Remembers what was dropped as handles: each folder as Open folder does, the files as Open
@@ -92,8 +101,10 @@ export async function openDrop(
  * An opened folder lists it unless its `.gitignore` names it.
  */
 const SKIP = /^node_modules$/;
-const MAX_FILES = 200;
-const MAX_DEPTH = 4;
+/** Holds how many files dropped folders open at most. */
+export const MAX_FILES = 200;
+/** Holds how many levels of folders below a dropped one are read. */
+export const MAX_DEPTH = 4;
 
 /** Tells whether a name is something a dropped folder holds that opens with its data: data files and their aui files. */
 const opens = (name: string) => isDataFile(name) || isAuiFile(name);
@@ -101,13 +112,15 @@ const opens = (name: string) => isDataFile(name) || isAuiFile(name);
 /**
  * Reads the files the dropped entries hold, once: a file as it is, a folder's that open (to a
  * depth and a number, as a folder opened by mistake mustn't walk the disk), named by their path
- * in it so two folders' `data.json` stay apart.
+ * in it so two folders' `data.json` stay apart. `cut` says what those limits left out.
  */
 export async function readEntries(
 	entries: FileSystemEntry[]
-): Promise<{ once: File[]; folders: string[] }> {
+): Promise<{ once: File[]; folders: string[]; cut?: Cut }> {
 	const once: File[] = [];
 	const folders: string[] = [];
+	let tooMany = false;
+	let tooDeep = false;
 	// `depth` 0 is what was dropped, taken whatever it is; inside a folder, what opens. `at` is the
 	// path below the dropped folder ('' for it), which its `.gitignore` files (`rules`) are read against.
 	const walk = async (
@@ -117,9 +130,12 @@ export async function readEntries(
 		at: string,
 		rules: readonly IgnoreFile[]
 	) => {
-		if (once.length >= MAX_FILES) return;
 		if (e.isFile) {
 			if (depth && (!opens(e.name) || ignored(rules, at, false))) return;
+			if (once.length >= MAX_FILES) {
+				tooMany = true;
+				return;
+			}
 			const f = await fileOf(e as FileSystemFileEntry);
 			once.push(
 				prefix
@@ -129,13 +145,20 @@ export async function readEntries(
 						})
 					: f
 			);
-		} else if (
-			depth <= MAX_DEPTH
-			&& !(
-				depth
-				&& (SKIP.test(e.name) || e.name === GIT_DIR || ignored(rules, at, true))
-			)
-		) {
+		} else if (!(
+			depth
+			&& (SKIP.test(e.name) || e.name === GIT_DIR || ignored(rules, at, true))
+		)) {
+			// Past the file cap a folder isn't read, so whether it holds files that open is unknown:
+			// it counts as left out, as one too deep does.
+			if (once.length >= MAX_FILES) {
+				tooMany = true;
+				return;
+			}
+			if (depth > MAX_DEPTH) {
+				tooDeep = true;
+				return;
+			}
 			const children = await childrenOf(e as FileSystemDirectoryEntry);
 			const own = children.find((c) => c.isFile && c.name === '.gitignore');
 			const here = own
@@ -163,6 +186,9 @@ export async function readEntries(
 	}
 	// A folder's, by name, as a folder table orders them.
 	if (folders.length) once.sort((a, b) => a.name.localeCompare(b.name));
+	if (tooMany && tooDeep) return { once, folders, cut: 'both' };
+	if (tooMany) return { once, folders, cut: 'files' };
+	if (tooDeep) return { once, folders, cut: 'deep' };
 	return { once, folders };
 }
 
