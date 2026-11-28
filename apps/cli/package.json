@@ -1,12 +1,22 @@
 {
-	"name": "arbitrary-ui-cli",
+	"name": "arbitrary-ui",
 	"description": "Exports a JSON, JSONC, YAML, CSV, log or markdown file as one self-contained page: tables, charts, graphs, formatted values, as Arbitrary UI shows it.",
 	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
-	"private": true,
 	"version": "0.1.0",
 	"type": "module",
+	"homepage": "https://ui.arbitrary.one/",
+	"keywords": [
+		"json",
+		"yaml",
+		"csv",
+		"viewer",
+		"report",
+		"html",
+		"cli",
+		"data"
+	],
 	"engines": {
-		"node": ">=20"
+		"node": ">=22"
 	},
 	"bin": {
 		"arbitrary-ui": "build/cli.mjs",
@@ -17,7 +27,7 @@
 	],
 	"scripts": {
 		"build": "npm run build:export -w @arbitrary-ui/web && vite build",
-		"pack": "npm run build && npm pack --pack-destination build"
+		"pack": "npm run build && node -e \"require('node:fs').copyFileSync('../../LICENSE.md', 'LICENSE.md')\" && npm pack --pack-destination build"
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",

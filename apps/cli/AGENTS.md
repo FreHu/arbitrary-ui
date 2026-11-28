@@ -28,7 +28,7 @@
 
 ## Rules here
 
-- Bundle = one Node 20 file, no dependencies: workspace packages bundled in (`ssr.noExternal`), nothing may be read from repo at run time. Anything command needs at run time goes in through `virtual:cli-assets`.
+- Bundle = one Node 22 file, no dependencies: workspace packages bundled in (`ssr.noExternal`), nothing may be read from repo at run time. Anything command needs at run time goes in through `virtual:cli-assets`.
 - Build needs export renderer built first. `vite.config.ts` fails with "run npm run build:export first" otherwise; `build` script runs it.
 - No import of `@arbitrary-ui/shipped/examples` - single-file build ([shipped's rule](../../packages/shipped/AGENTS.md#rules-here)).
 - Output a pipe may read -> stdout. Warnings -> stderr (`warn`). Path written with `-o` printed on stdout.

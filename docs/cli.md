@@ -23,9 +23,9 @@ It prints the path of the page it wrote.
 
 ## Installing
 
-Take the tarball from a release ([development.md](development.md#releasing)), or build it. `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-cli-<version>.tgz`.
+Take the tarball from a release ([development.md](development.md#releasing)), or build it. `npm run pack:cli` writes `apps/cli/build/arbitrary-ui-<version>.tgz`; a release names it `arbitrary-ui-cli-<version>.tgz`.
 
-The tarball holds one file, `cli.mjs`, with its license, notices and SBOM. It needs Node 20 or later and has no dependencies.
+The package holds `cli.mjs` with its license, notices and SBOM, and a README. It needs Node 22 or later and has no dependencies.
 
 Installing it gives you two commands that do the same: `arbitrary-ui` and `aui`, the shorter one for typing. This page writes `arbitrary-ui`.
 

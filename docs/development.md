@@ -102,7 +102,7 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 
 ## Releasing
 
-The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a `v*` tag. The extensions also go to the stores set up below ([The stores](#the-stores)).
+The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a `v*` tag. The extensions and the command line also go to the stores set up below ([The stores](#the-stores)).
 
 ```sh
 node scripts/release.ts version 0.2.0   # writes 0.2.0 into each manifest and into CHANGELOG.md
@@ -157,13 +157,15 @@ The workflow stops when the tag and any of them differ, or when CHANGELOG.md has
 
 The release job publishes the files it attached to the release, so each store gets exactly what `SHA256SUMS.txt` lists. A store whose token the `release` environment doesn't hold is skipped.
 
-| Store                                 | What goes there                                           | Set in the `release` environment                                                                                      |
-| ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| VS Code Marketplace                   | the `.vsix`                                               | secret `VSCE_PAT`: an Azure DevOps token with the Marketplace's Manage scope, for publisher `frehu`                   |
-| Open VSX (Cursor, Windsurf, VSCodium) | the same `.vsix`                                          | secret `OVSX_PAT`: an Open VSX access token, once the `frehu` namespace is claimed and the publisher agreement signed |
-| Microsoft Edge Add-ons                | `arbitrary-ui-chrome-<version>.zip`, submitted for review | secret `EDGE_API_KEY`, variables `EDGE_CLIENT_ID` and `EDGE_PRODUCT_ID`, from Partner Center's Publish API page       |
+| Store                                 | What goes there                                                 | Set in the `release` environment                                                                                                                                                      |
+| ------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VS Code Marketplace                   | the `.vsix`                                                     | secret `VSCE_PAT`: an Azure DevOps token with the Marketplace's Manage scope, for publisher `frehu`                                                                                   |
+| Open VSX (Cursor, Windsurf, VSCodium) | the same `.vsix`                                                | secret `OVSX_PAT`: an Open VSX access token, once the `frehu` namespace is claimed and the publisher agreement signed                                                                 |
+| Microsoft Edge Add-ons                | `arbitrary-ui-chrome-<version>.zip`, submitted for review       | secret `EDGE_API_KEY`, variables `EDGE_CLIENT_ID` and `EDGE_PRODUCT_ID`, from Partner Center's Publish API page                                                                       |
+| npm                                   | `arbitrary-ui-cli-<version>.tgz`, as the package `arbitrary-ui` | no secret: a trusted publisher on the package's npmjs.com settings naming this repository, `release.yml` and the `release` environment; then the variable `NPM_PUBLISH` set to `true` |
 
 - **The first Edge submission is made by hand** in Partner Center, with its listing and privacy answers. The API only updates a product that exists. `scripts/publish-edge.ts` uploads the zip and submits it, and fails with Edge's own message when either step fails.
+- **The first npm publish is made by hand** (`npm publish arbitrary-ui-cli-<version>.tgz --access public`, signed in with 2FA): a trusted publisher can only be set on a package that exists.
 - **The Chrome Web Store** isn't automated yet. Upload the same zip in its dashboard.
 - **Edge reviews each version** before it goes live. A re-run of a tag that Edge already has fails at that step; the Marketplace and Open VSX skip a version they already have.
 

@@ -14,6 +14,7 @@ node_modules
 # Copied from the root's at packaging: the Marketplace's changelog tab, and the license vsce looks for
 /apps/vscode/CHANGELOG.md
 /apps/vscode/LICENSE.md
+/apps/cli/LICENSE.md
 
 # Screenshots and recordings that scripts and UI tests write for looking at (scripts/lib/screenshot-dir.ts)
 /screenshots

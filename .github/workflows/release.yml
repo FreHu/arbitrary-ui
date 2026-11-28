@@ -7,7 +7,7 @@
 #    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
 #    Cloudflare Pages serves, to the tag, and publishes the same files to each store whose
 #    token the `release` environment holds: the VS Code extension to the Marketplace and Open VSX,
-#    the browser extension to Edge Add-ons.
+#    the browser extension to Edge Add-ons, and the command line to npm (trusted publishing).
 #
 # See "Releasing" in docs/development.md.
 name: Release
@@ -50,6 +50,8 @@ jobs:
     environment: release
     permissions:
       contents: write
+      # npm's trusted publishing: npm takes the job's OIDC token in place of a stored one.
+      id-token: write
     steps:
       - name: Dispatched from a v* tag
         run: |
@@ -89,9 +91,9 @@ jobs:
       - name: Put the site at this release
         run: git push origin "HEAD:refs/heads/production"
 
-      # The stores come last: the README's pictures load from the site moved above. A store whose
-      # token isn't set is skipped, so a release works before every account exists. The tokens
-      # reach only this step and their own publish step, never `npm ci` and its install scripts.
+      # The stores come last, once the site they link to is live. A store whose token isn't set is
+      # skipped, so a release works before every account exists. The tokens reach only this step
+      # and their own publish step, never `npm ci` and its install scripts.
       - name: Which stores to publish to
         id: stores
         env:
@@ -117,6 +119,19 @@ jobs:
         run: |
           npm install -g ovsx@1.4.0
           ovsx publish --skip-duplicate release/arbitrary-ui-vscode-*.vsix
+      # npm has no token here: the package's trusted publisher on npmjs.com names this repository,
+      # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
+      # that is set up. npm never takes a version twice, so a re-run skips one it has.
+      - name: Publish the command line to npm
+        if: vars.NPM_PUBLISH == 'true'
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "$(npm view "arbitrary-ui@${TAG#v}" version 2>/dev/null)" = "${TAG#v}" ]; then
+            echo "npm already has arbitrary-ui ${TAG#v}"
+          else
+            npm publish "release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
+          fi
       # Edge reviews each submission before it goes live; a re-run submits the same version again,
       # which Edge refuses once that version is under review or published.
       - name: Submit to Edge Add-ons

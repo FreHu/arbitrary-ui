@@ -91,7 +91,7 @@ function setVersion(version: string) {
 		'-w',
 		'@arbitrary-ui/chrome',
 		'-w',
-		'arbitrary-ui-cli'
+		'arbitrary-ui'
 	]);
 	const manifest = join(root, 'apps/chrome/public/manifest.json');
 	const text = readFileSync(manifest, 'utf8');
@@ -132,7 +132,7 @@ function pack() {
 
 	run('npm', ['run', 'pack:cli']);
 	copyFileSync(
-		join(root, `apps/cli/build/arbitrary-ui-cli-${version}.tgz`),
+		join(root, `apps/cli/build/arbitrary-ui-${version}.tgz`),
 		join(out, `arbitrary-ui-cli-${version}.tgz`)
 	);
 

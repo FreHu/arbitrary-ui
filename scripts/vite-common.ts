@@ -142,7 +142,7 @@ export function nodeBundle({
 			outDir: join(dir, 'build'),
 			emptyOutDir,
 			ssr: join(dir, entry),
-			target: 'node20',
+			target: 'node22',
 			rollupOptions: {
 				...(external && { external }),
 				output: {
