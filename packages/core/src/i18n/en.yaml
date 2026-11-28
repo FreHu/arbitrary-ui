@@ -239,8 +239,6 @@ app:
   schemaWritten: 'Wrote “{name}” beside the data. The page now checks the data against it.'
   # After the schema was downloaded, where there's no folder to write it into.
   schemaDownloaded: 'Saved “{name}” to your downloads. Put it beside the data file to have the data checked against it.'
-  # After a schema was made from the data into the Schema tab, where the data has no file to write it beside.
-  schemaInTab: 'Made a schema from the data in the Schema tab. The page now checks the data against it.'
   # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
   schemaReplaceTab: 'Replace the schema in this tab with one made from the data?'
   # Button in the Schema tab: writes a JSON Schema from what the data holds into it.

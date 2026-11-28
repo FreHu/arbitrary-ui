@@ -46,10 +46,24 @@ describe('Exporting', () => {
 		const ex = new Exporting({} as Workspace, () => doc(), saved);
 		ex.makeSchemaInTab();
 		expect(JSON.parse(saved.mock.calls[0][0])).toMatchObject({ type: 'array' });
-		expect(ex.schemaMade).toMatchObject({
+		// Nothing to say beyond what the tab shows: no bar.
+		expect(ex.schemaMade).toBeUndefined();
+
+		// A value the schema leaves out as a likely mistake is worth the bar.
+		const statuses = Array.from({ length: 1000 }, (_, i) => ({
+			status: i === 7 ? 'shiped' : ['paid', 'shipped'][i % 2]
+		}));
+		const typo = new Exporting(
+			{} as Workspace,
+			() => doc({ work: { ...doc().work, value: statuses } }),
+			() => {}
+		);
+		typo.makeSchemaInTab();
+		expect(typo.schemaMade).toMatchObject({
 			name: 'orders.schema.json',
 			went: 'tab',
-			of: 'orders.json'
+			of: 'orders.json',
+			breaks: [{ path: '$[7].status' }]
 		});
 
 		const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);

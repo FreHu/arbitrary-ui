@@ -100,7 +100,6 @@
 	"app.schemaReplace": "Dáta už schému majú. Prepísať „{name}“ schémou vytvorenou z dát?",
 	"app.schemaWritten": "„{name}“ je uložená vedľa dát. Stránka podľa nej teraz dáta kontroluje.",
 	"app.schemaDownloaded": "„{name}“ je v stiahnutých súboroch. Dajte ju vedľa dátového súboru a dáta sa podľa nej budú kontrolovať.",
-	"app.schemaInTab": "Schéma vytvorená z dát je na karte Schéma. Stránka podľa nej teraz kontroluje dáta.",
 	"app.schemaReplaceTab": "Nahradiť schému na tejto karte schémou vytvorenou z dát?",
 	"app.makeSchema": "Vytvoriť z dát",
 	"app.makeSchemaTitle": "Vytvoriť schému z toho, čo dáta obsahujú, namiesto tejto",

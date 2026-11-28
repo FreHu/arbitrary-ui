@@ -154,7 +154,6 @@ export interface MessageArgs {
 	'app.schemaBreaksMore': { count: number; n: string | number };
 	'app.schemaDownloaded': { name: string | number };
 	'app.schemaEmpty': never;
-	'app.schemaInTab': never;
 	'app.schemaReplace': { name: string | number };
 	'app.schemaReplaceTab': never;
 	'app.schemaWritten': { name: string | number };

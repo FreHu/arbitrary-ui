@@ -18,6 +18,7 @@
 
 - Opening one example after another no longer flashes an error for a moment.
 - A file too complex to read shows as its text, saying so, as in VS Code, instead of an error.
+- Make from the data in the Schema tab shows a bar only for values the schema leaves out as likely mistakes.
 - A markdown file's outline toggle no longer sticks out of the preview and makes it scroll sideways.
 
 ### VS Code

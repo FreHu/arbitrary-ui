@@ -237,8 +237,6 @@ app:
   schemaWritten: '„{name}“ je uložené vedle dat. Stránka podle něj teď data kontroluje.'
   # After the schema was downloaded, where there's no folder to write it into.
   schemaDownloaded: '„{name}“ je ve stažených souborech. Dejte ho vedle datového souboru a data se podle něj budou kontrolovat.'
-  # After a schema was made from the data into the Schema tab, where the data has no file to write it beside.
-  schemaInTab: 'Schéma vytvořené z dat je v záložce Schéma. Stránka podle něj teď data kontroluje.'
   # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
   schemaReplaceTab: 'Nahradit schéma v této záložce schématem vytvořeným z dat?'
   # Button in the Schema tab: writes a JSON Schema from what the data holds into it.

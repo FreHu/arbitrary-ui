@@ -100,7 +100,6 @@
 	"app.schemaReplace": "The data already has a schema. Write one made from the data over “{name}”?",
 	"app.schemaWritten": "Wrote “{name}” beside the data. The page now checks the data against it.",
 	"app.schemaDownloaded": "Saved “{name}” to your downloads. Put it beside the data file to have the data checked against it.",
-	"app.schemaInTab": "Made a schema from the data in the Schema tab. The page now checks the data against it.",
 	"app.schemaReplaceTab": "Replace the schema in this tab with one made from the data?",
 	"app.makeSchema": "Make from the data",
 	"app.makeSchemaTitle": "Write a schema from what the data holds, in place of this one",

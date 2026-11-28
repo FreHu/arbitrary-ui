@@ -8,7 +8,7 @@
 
 	/**
 	 * Reports, after Export or the Schema tab made a schema from the data, where it went, and the values it leaves outside as
-	 * likely mistakes, each a button that shows it in the editor. Its `$comment`s say the same in
+	 * likely mistakes, each a button that shows it in the editor. Made into the tab alone, it shows only for those values. Its `$comment`s say the same in
 	 * the file; this says it to the reader.
 	 */
 	let {
@@ -29,23 +29,26 @@
 	} = $props();
 
 	const total = $derived(made.breaks.length + made.more);
-	/** Says where the schema went. */
+	/** Says where the schema went; nothing for the Schema tab, which the reader watched it fill. */
 	function wentTo() {
 		if (made.went === 'beside')
 			return t('app.schemaWritten', { name: made.name });
 		if (made.went === 'downloads')
 			return t('app.schemaDownloaded', { name: made.name });
-		return t('app.schemaInTab');
+		return undefined;
 	}
+	const went = $derived(wentTo());
 </script>
 
 <Banner
 	tone={total ? 'warn' : 'note'}
 	class="schema-made"
 >
-	<div>
-		{wentTo()}
-	</div>
+	{#if went}
+		<div>
+			{went}
+		</div>
+	{/if}
 	{#if total}
 		<div>
 			{t('app.schemaBreaks', {

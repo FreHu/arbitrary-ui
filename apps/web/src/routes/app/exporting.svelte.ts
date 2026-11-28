@@ -218,6 +218,11 @@ export class Exporting {
 			return;
 		const made = checkedSchemaFile(work.value);
 		this.#schemaSaved(made.text);
+		// The reader watched the tab fill: a bar would only repeat it, unless it has values to point at.
+		if (!onDisk && !made.breaks.length && !made.more) {
+			this.schemaMade = undefined;
+			return;
+		}
 		this.schemaMade = {
 			...made,
 			name,

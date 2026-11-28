@@ -237,8 +237,6 @@ app:
   schemaWritten: '«{name}» збережено поруч із даними. Сторінка тепер перевіряє дані за нею.'
   # After the schema was downloaded, where there's no folder to write it into.
   schemaDownloaded: '«{name}» збережено в завантаження. Покладіть її поруч із файлом даних, і дані перевірятимуться за нею.'
-  # After a schema was made from the data into the Schema tab, where the data has no file to write it beside.
-  schemaInTab: 'Схему, створену з даних, додано у вкладку «Схема». Тепер сторінка перевіряє дані за нею.'
   # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
   schemaReplaceTab: 'Замінити схему в цій вкладці схемою, створеною з даних?'
   # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
