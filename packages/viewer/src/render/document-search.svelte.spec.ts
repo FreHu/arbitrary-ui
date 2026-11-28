@@ -245,7 +245,8 @@ describe('searching the whole document', () => {
 			.toContain(t('find.invalid'));
 	});
 
-	it('lists the first thousand and counts the rest', async () => {
+	/** Finds "item" in a list of 2,500 items, each a match, and waits for the first. */
+	const findInMany = async () => {
 		const many = Array.from({ length: 2500 }, (_, i) => ({
 			name: `item ${i}`
 		}));
@@ -253,6 +254,10 @@ describe('searching the whole document', () => {
 		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
 		await typeQuery('item');
 		await expect.poll(status).toBe(matchAt('1', '2,500'));
+	};
+
+	it('lists the first thousand and counts the rest', async () => {
+		await findInMany();
 		expect(hits()).toHaveLength(1000);
 		expect(document.querySelector('.au-find-results')?.textContent).toContain(
 			'The first 1,000 of 2,500 are listed'
@@ -260,13 +265,7 @@ describe('searching the whole document', () => {
 	});
 
 	it('steps on past the matches listed, and back round to the last', async () => {
-		const many = Array.from({ length: 2500 }, (_, i) => ({
-			name: `item ${i}`
-		}));
-		await render(Preview, { value: many });
-		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
-		await typeQuery('item');
-		await expect.poll(status).toBe(matchAt('1', '2,500'));
+		await findInMany();
 
 		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
 		await expect.poll(status).toBe(matchAt('2,500', '2,500'));
