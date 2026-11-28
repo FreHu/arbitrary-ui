@@ -8,6 +8,7 @@
 	import { player } from './player.svelte';
 	import IconX from '~icons/lucide/x';
 	import Transport from './Transport.svelte';
+	import { failureTitle } from './play-failure';
 
 	/**
 	 * Shows the song the page's player is on, in the status bar while the reader works on other files:
@@ -28,6 +29,12 @@
 	const byline = $derived(
 		[song?.artist, song?.album].filter(Boolean).join(' · ')
 	);
+	/** Says why the song didn't play, where its byline says it didn't; else the title and byline in full. */
+	const namesTitle = $derived.by(() => {
+		if (song && player.failure)
+			return failureTitle(player.failure, song.src, song.onWeb);
+		return song && byline ? `${song.title} · ${byline}` : undefined;
+	});
 </script>
 
 {#if song}
@@ -53,7 +60,7 @@
 		<div class="what">
 			<span
 				class="names"
-				use:tooltip={byline ? `${song.title} · ${byline}` : undefined}
+				use:tooltip={namesTitle}
 			>
 				<span class="title">{song.title}</span>
 				{#if player.failed}

@@ -31,6 +31,7 @@
 	import { fileKey, inlineKey, keepPeaks, knownPeaks } from './peaks-cache';
 	import LyricText from './LyricText.svelte';
 	import QualityButton from './QualityButton.svelte';
+	import { failureTitle, mediaFailure, type PlayFailure } from './play-failure';
 
 	let {
 		sound,
@@ -104,15 +105,16 @@
 	/** Its bytes are at hand (in the data, or read from beside it): drawn, and heard by the analyser. */
 	const readable = $derived(sound.inline || !!beside.url);
 
-	/** It couldn't play: a link that's gone, a format the browser can't read. */
-	let ownFailed = $state(false);
-	const failed = $derived(shared ? shared.failed : ownFailed);
+	/** Says why its own <audio> couldn't play: its media error, else what play() rejected with. */
+	let ownFailure = $state.raw<PlayFailure>();
+	const failure = $derived(shared ? shared.failure : ownFailure);
+	const failed = $derived(!!failure);
 	/** Is true when it is named above and nothing is wrong: no caption in its row. */
 	const quiet = $derived(
 		named && !beside.missing && !beside.failed && !failed && !playedLink
 	);
 
-	/** Says why there's nothing to draw: a file not in the folder, or a link played from where it lives. */
+	/** Says why there's nothing to draw: a file not in the folder or unreadable, why it didn't play, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
 		if (beside.missing) return appT('value.localMissing', { path: sound.src });
 		if (beside.failed)
@@ -120,7 +122,7 @@
 				path: sound.src,
 				reason: beside.failed
 			});
-		if (failed) return t('music.couldNotPlayTitle', { src: sound.src });
+		if (failure) return failureTitle(failure, sound.src, onWeb);
 		if (playedLink) return t('music.linkTitle');
 		return undefined;
 	});
@@ -255,7 +257,7 @@
 			webAllowed = true;
 			await tick();
 		}
-		ownFailed = false;
+		ownFailure = undefined;
 		connect();
 		try {
 			await el.play();
@@ -263,7 +265,7 @@
 		} catch (e) {
 			// Paused or replaced before it started is no failure.
 			if (!(e instanceof DOMException && e.name === 'AbortError')) {
-				ownFailed = true;
+				ownFailure = mediaFailure(el, e);
 				releasePlayback(playback);
 			}
 		}
@@ -380,7 +382,7 @@
 			{src}
 			preload={readable ? 'auto' : 'none'}
 			onplay={() => (ownPlaying = true)}
-			onerror={() => (ownFailed = true)}
+			onerror={() => own && (ownFailure = mediaFailure(own))}
 			onpause={() => (ownPlaying = false)}
 			onended={() => {
 				ownPlaying = false;

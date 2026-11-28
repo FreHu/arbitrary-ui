@@ -8,6 +8,8 @@ import { music } from '../viewer';
 import NowPlaying from './NowPlaying.svelte';
 import { player } from './player.svelte';
 import { toneUri } from './wav-for-specs';
+import { t } from '../i18n/index';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 install(music);
 
@@ -52,5 +54,44 @@ describe('the status bar player', () => {
 		await page.getByRole('button', { name: 'Stop' }).click();
 		expect(player.album).toBeUndefined();
 		expect(bar()).toBeNull();
+	});
+
+	it('says why a song couldn’t play: not in the folder, unreadable, or a format the browser lacks', async () => {
+		await page.viewport(1400, 1000);
+		await render(NowPlaying);
+		const files: Record<string, Blob | Error> = {
+			'locked.mp3': new Error('The folder was closed'),
+			'odd.wav': new Blob(['RIFF not a wave '.repeat(30)], {
+				type: 'audio/wav'
+			})
+		};
+		await render(Preview, {
+			value: ['gone.mp3', 'locked.mp3', 'odd.wav'].map((sound, i) => ({
+				sound,
+				title: `Song ${i + 1}`
+			})),
+			auiOptions: { $: { view: 'playlist' } },
+			localFile: (path: string) => {
+				const f = files[path];
+				return f instanceof Error ? Promise.reject(f) : Promise.resolve(f);
+			}
+		});
+		const why = () =>
+			document.querySelector<HTMLElement>('.au-now-playing .names')?.dataset
+				.tooltip;
+		await page.getByRole('button', { name: /Song 1/ }).click();
+		await expect
+			.poll(why)
+			.toBe(appT('value.localMissing', { path: 'gone.mp3' }));
+		await page.getByRole('button', { name: /Song 2/ }).click();
+		await expect.poll(why).toBe(
+			appT('value.localUnreadable', {
+				path: 'locked.mp3',
+				reason: 'The folder was closed'
+			})
+		);
+		await page.getByRole('button', { name: /Song 3/ }).click();
+		await expect.poll(why).toBe(t('music.cantDecodeTitle'));
+		player.stop();
 	});
 });

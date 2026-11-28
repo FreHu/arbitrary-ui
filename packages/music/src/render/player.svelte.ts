@@ -7,6 +7,8 @@ import {
 	spectrumTap
 } from './audio';
 import { Playback } from './playback.svelte';
+import { mediaFailure, type PlayFailure } from './play-failure';
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 
 /** Describes a song of an album, as the player needs it once the page that listed it is gone. */
 export interface Song {
@@ -34,6 +36,15 @@ export interface Album {
 	mayLoad(src: string): Promise<boolean>;
 }
 
+const MISSING: PlayFailure = { cause: 'missing' };
+
+/** Reads a song beside the data, or says why it can't: not in the folder, or the host's read error. */
+const fileOf = (album: Album, src: string): Promise<Blob | PlayFailure> =>
+	album.file(src).then(
+		(b) => b ?? MISSING,
+		(e: unknown) => ({ cause: 'unreadable', reason: messageOf(e) })
+	);
+
 export const albumId = (songs: Song[]) =>
 	JSON.stringify(songs.map((s) => [s.src, s.title]));
 
@@ -53,8 +64,11 @@ export class Player {
 	at = $state(0);
 	/** Tracks where the song is and its lyrics: the line being sung, and seeking from a line. */
 	readonly playback = new Playback();
-	/** The song couldn't be read or played. */
-	failed = $state(false);
+	/** Says why the song couldn't be read or played; undefined while nothing went wrong. */
+	failure = $state.raw<PlayFailure>();
+	get failed() {
+		return !!this.failure;
+	}
 	/** Counts the status bars showing the player: with none, leaving the playlist stops it. */
 	shownIn = $state(0);
 	analyser = $state.raw<AnalyserNode>();
@@ -65,7 +79,7 @@ export class Player {
 	#el: HTMLAudioElement | undefined;
 	#url: string | undefined;
 	/** Holds the files beside the data, found when the album started: the page that knew the folder may go. */
-	#files: (Blob | undefined)[] = [];
+	#files: (Blob | PlayFailure)[] = [];
 	#loading = 0;
 	readonly #claim = { stop: () => this.#el?.pause() };
 
@@ -84,7 +98,7 @@ export class Player {
 		a.addEventListener('timeupdate', () => (p.time = a.currentTime));
 		a.addEventListener('loadedmetadata', () => (p.duration = a.duration));
 		a.addEventListener('error', () => {
-			if (a.getAttribute('src')) this.failed = true;
+			if (a.getAttribute('src')) this.failure = mediaFailure(a);
 		});
 		a.addEventListener('ended', () => {
 			p.playing = false;
@@ -99,9 +113,7 @@ export class Player {
 	async start(album: Album, at: number) {
 		if (this.album?.id !== album.id) {
 			this.#files = await Promise.all(
-				album.songs.map((s) =>
-					s.local ? album.file(s.src).catch(() => undefined) : undefined
-				)
+				album.songs.map((s) => (s.local ? fileOf(album, s.src) : MISSING))
 			);
 			this.album = album;
 		}
@@ -118,20 +130,22 @@ export class Player {
 		el.pause();
 		this.#revoke();
 		this.at = at;
-		this.failed = false;
+		this.failure = undefined;
 		// Loading another source drops the pause event still queued: it would stay playing.
 		this.playback.playing = false;
 		this.playback.time = 0;
 		this.playback.duration = NaN;
 		this.playback.lines = (song.lyrics && parseLrc(song.lyrics)?.lines) || [];
-		let src: string | undefined = song.src;
+		let src: string | PlayFailure = song.src;
 		if (song.local) {
 			const file = this.#files[at];
-			src = file && (this.#url = URL.createObjectURL(file));
-		} else if (song.onWeb && !(await album.mayLoad(song.src))) src = undefined;
+			src =
+				file instanceof Blob ? (this.#url = URL.createObjectURL(file)) : file;
+		} else if (song.onWeb && !(await album.mayLoad(song.src)))
+			src = { cause: 'refused' };
 		if (run !== this.#loading) return;
-		if (!src) {
-			this.failed = true;
+		if (typeof src !== 'string') {
+			this.failure = src;
 			el.removeAttribute('src');
 			return;
 		}
@@ -150,7 +164,7 @@ export class Player {
 		} catch (e) {
 			// Paused or moved on before it started is no failure.
 			if (!(e instanceof DOMException && e.name === 'AbortError')) {
-				this.failed = true;
+				this.failure = mediaFailure(this.el, e);
 				releasePlayback(this.#claim);
 			}
 		}
@@ -207,7 +221,7 @@ export class Player {
 		this.#files = [];
 		this.album = undefined;
 		this.at = 0;
-		this.failed = false;
+		this.failure = undefined;
 		this.playback.playing = false;
 		this.playback.time = 0;
 		this.playback.duration = NaN;

@@ -329,8 +329,9 @@ describe('a sound that will not play', () => {
 		await page.getByRole('button', { name: t('music.play') }).click();
 		const caption = page.getByText(/couldn't play$/);
 		await expect.element(caption).toBeVisible();
-		expect(caption.element().getAttribute('data-tooltip')).toMatch(
-			/^The browser couldn't play/
+		// Its bytes are at hand, so no link can be gone: the format is the cause.
+		expect(caption.element().getAttribute('data-tooltip')).toBe(
+			t('music.cantDecodeTitle')
 		);
 	});
 });
