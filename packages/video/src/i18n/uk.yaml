@@ -1,11 +1,21 @@
+# Video files: an opened video plays above what its file says about it.
 video:
   player:
+    # Under the player when the file couldn't be read from the opened folder.
     unreadable: 'Не вдалося прочитати це відео з відкритої папки.'
+    # Under the player when the browser can't play the file at all.
     cantPlay: 'Браузер не може відтворити це відео.'
+    # The same, when the reason is known. {codec} is the picture's format, e.g. MPEG-2.
     cantPlayPicture: 'Браузер не може відтворити це відео: зображення у форматі {codec}, який він не декодує.'
+    # Under the player when only the sound plays.
     noPicture: 'Браузер відтворює лише звук цього відео: зображення на цьому комп’ютері він декодувати не може.'
+    # Under the player while the subtitles the reader picked are read from the file.
     subtitlesLoading: 'Завантажуються субтитри…'
+    # The same, when the whole file has to be read to find them. {done} is how much, e.g. 40%.
     subtitlesReading: 'Субтитри шукаються в усьому файлі: {done}'
+    # Under the player when the subtitles inside the file couldn't be read.
     subtitlesFailed: 'Не вдалося прочитати субтитри в цьому файлі.'
+    # A subtitle track in the player's captions menu that has no name or language. {n} is its number.
     subtitleTrack: 'Субтитри {n}'
+    # The same name as another track's, numbered. {name} is the name, e.g. English; {n} its number among them.
     subtitleTrackNumbered: '{name} ({n})'

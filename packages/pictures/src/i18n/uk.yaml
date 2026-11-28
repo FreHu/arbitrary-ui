@@ -1,30 +1,47 @@
+# Picture files: a folder of them shown as a gallery of thumbnails, with their details in a table.
 pictures:
   folder:
+    # Button among a folder's modes (Details, Tree, icons): its pictures as thumbnails.
     mode: 'Gallery'
+    # Screen-reader name of that button. {name} is the folder name.
     showFolder: 'Показати зображення з «{name}»'
+    # Tooltip on that button.
     showFolderTitle: 'Усі на одній сторінці як мініатюри, а під ними в таблиці — коли й чим знято кожне'
   gallery:
+    # Caption over the thumbnails. {n} is the number of pictures.
     count: '{count, plural, one {{n} зображення} few {{n} зображення} many {{n} зображень} other {{n} зображення}}'
+    # Caption over the thumbnails while the table under them narrows them. {n} is how many show,
+    # {total} how many there are.
     countOf: '{n} з {total} зображень'
+    # Label before the two buttons that order the thumbnails.
     sortBy: 'Упорядкувати за'
+    # The buttons: by the file's name, or by when the picture was taken.
     byName: 'Назвою'
     byTaken: 'Датою зйомки'
+    # Tooltip on the Date taken button.
     byTakenTitle: 'Спершу найдавніші; зображення без дати — у кінці.'
+    # Tooltip on a thumbnail whose file couldn't be read from the opened folder.
     unreadable: 'Не вдалося прочитати це зображення з відкритої папки.'
+    # Under the large picture: where it is among them. {at} is its number, e.g. 3; {total} how many
+    # there are.
     position: '{at} з {total}'
+    # Icon buttons beside the large picture, and their tooltips: the arrow keys and Esc do the same.
     previous: 'Попереднє зображення'
     previousTitle: 'Те саме робить стрілка ліворуч.'
     next: 'Наступне зображення'
     nextTitle: 'Те саме робить стрілка праворуч.'
     close: 'Закрити'
     closeTitle: 'Те саме робить Esc.'
+    # The table of the pictures' details under the thumbnails: its column headings.
     name: 'Назва'
     taken: 'Знято'
     camera: 'Камера'
     fileSize: 'Розмір'
     dimensions: 'Розміри'
     location: 'Місце'
+    # A picture's size in pixels in that table. {width} and {height} are numbers, e.g. 4,000.
     pixels: '{width} × {height}'
+    # Where it was taken in that table. {latitude} and {longitude} are degrees, e.g. 50.08333.
     place: '{latitude}; {longitude}'
   # Column headings a folder's table can show for pictures, hidden until shown: what their headers and EXIF say.
   column:

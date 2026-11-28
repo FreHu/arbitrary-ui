@@ -36,7 +36,10 @@ music:
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · nie je v otvorenom priečinku'
+  # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
+  # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: '{caption} · nepodarilo sa prehrať'
+  # Tooltip on that caption. {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
   couldNotPlayTitle: 'Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
@@ -77,23 +80,38 @@ music:
     # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
     # 1:23.
     waveformTimed: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}} · {duration}'
+  # The small player in the status bar, which plays a playlist's songs on while the reader opens
+  # other files.
   bar:
+    # Screen-reader name of the player's group of controls.
     label: 'Prehrávaná skladba'
+    # Icon buttons, their screen-reader names and tooltips.
     previous: 'Predchádzajúca skladba'
     previousTitle: 'Na začiatok skladby; na jej začiatku na predchádzajúcu'
     next: 'Ďalšia skladba'
     stop: 'Zastaviť'
     stopTitle: 'Zastaví skladby a zavrie prehrávač.'
+    # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Miesto v skladbe'
+    # After the song's title when its file couldn't be read or played.
     couldNotPlay: 'nepodarilo sa prehrať'
+  # A ```music block in markdown, which lists songs by their paths in the opened folder.
   fence:
+    # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
+    # as a list, e.g. https://example.com/a.mp3 and notes.txt.
     skipped: 'Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty.'
+  # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
+  # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:
+    # Over the picture, followed by the graphics driver's error message (stays in English).
     compile: '{name} sa nepodarilo skompilovať:'
     lost: '{name} sa zastavil: grafická karta ho vzdala, kreslenie trvalo príliš dlho. Vyberte iný obrázok.'
     unavailable: '{name} sa nedá nakresliť: prehliadač nemá grafickú kartu, ktorou by ho kreslil.'
+    # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
+    # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} fps · {width} × {height}'
   folder:
+    # Button among a folder's modes (Details, Tree, icons): plays its songs one after another.
     mode: 'Playlist'
     # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Prehrať skladby z priečinka „{name}“'
@@ -125,8 +143,12 @@ music:
     # {size} is that much, e.g. 1.4 GB.
     tooLong: 'Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte.'
     failed: 'Tu sa nedá dekódovať, takže sa nedá skontrolovať.'
+    # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
+    # browser's, in English.
     readFailed: 'Nepodarilo sa ju prečítať, takže sa nedá skontrolovať: {reason}.'
+    # The analysis stopped before it was through (its worker was lost).
     stopped: 'Kontrola skončila predčasne: spustite ju znova.'
+    # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
     link: 'Zvuk na webe sa nekontroluje: iba ten v dátach alebo v otvorenom priečinku.'
     # The verdict, as a badge before the findings.
     good: 'Ako sľubuje'

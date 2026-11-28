@@ -1,11 +1,21 @@
+# Video files: an opened video plays above what its file says about it.
 video:
   player:
+    # Under the player when the file couldn't be read from the opened folder.
     unreadable: 'Toto video sa nepodarilo načítať z otvoreného priečinka.'
+    # Under the player when the browser can't play the file at all.
     cantPlay: 'Prehliadač toto video nevie prehrať.'
+    # The same, when the reason is known. {codec} is the picture's format, e.g. MPEG-2.
     cantPlayPicture: 'Prehliadač toto video nevie prehrať: obraz je vo formáte {codec}, ktorý nedekóduje.'
+    # Under the player when only the sound plays.
     noPicture: 'Prehliadač prehráva iba zvuk tohto videa: jeho obraz na tomto počítači dekódovať nevie.'
+    # Under the player while the subtitles the reader picked are read from the file.
     subtitlesLoading: 'Načítavajú sa titulky…'
+    # The same, when the whole file has to be read to find them. {done} is how much, e.g. 40%.
     subtitlesReading: 'Titulky sa hľadajú v celom súbore: {done}'
+    # Under the player when the subtitles inside the file couldn't be read.
     subtitlesFailed: 'Titulky v tomto súbore sa nepodarilo načítať.'
+    # A subtitle track in the player's captions menu that has no name or language. {n} is its number.
     subtitleTrack: 'Titulky {n}'
+    # The same name as another track's, numbered. {name} is the name, e.g. English; {n} its number among them.
     subtitleTrackNumbered: '{name} ({n})'

@@ -36,7 +36,10 @@ music:
   # Caption of an audio player whose sound is a file beside the data that can't be read: no folder
   # is open, or the file isn't in it. {caption} is the file's path, e.g. clips/intro.mp3.
   notInFolder: '{caption} · немає у відкритій папці'
+  # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
+  # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: '{caption} · не вдалося відтворити'
+  # Tooltip on that caption. {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
   couldNotPlayTitle: 'Браузер не зміг відтворити {src}: посилання, можливо, вже не працює, або браузер не читає формат звуку.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
@@ -77,23 +80,38 @@ music:
     # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.
     # 1:23.
     waveformTimed: 'Форма хвилі · {count, plural, one {{n} стовпець} few {{n} стовпці} many {{n} стовпців} other {{n} стовпця}} · {duration}'
+  # The small player in the status bar, which plays a playlist's songs on while the reader opens
+  # other files.
   bar:
+    # Screen-reader name of the player's group of controls.
     label: 'Пісня, що грає'
+    # Icon buttons, their screen-reader names and tooltips.
     previous: 'Попередня пісня'
     previousTitle: 'На початок пісні; на її початку — до попередньої'
     next: 'Наступна пісня'
     stop: 'Зупинити'
     stopTitle: 'Зупиняє пісні й закриває плеєр.'
+    # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Місце в пісні'
+    # After the song's title when its file couldn't be read or played.
     couldNotPlay: 'не вдалося відтворити'
+  # A ```music block in markdown, which lists songs by their paths in the opened folder.
   fence:
+    # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
+    # as a list, e.g. https://example.com/a.mp3 and notes.txt.
     skipped: 'Не відтворено: {lines}. Музичний блок відтворює лише звукові файли у відкритій папці, за їхнім шляхом.'
+  # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
+  # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:
+    # Over the picture, followed by the graphics driver's error message (stays in English).
     compile: '{name} не компілюється:'
     lost: '{name} зупинився: відеокарта відмовилася від нього, бо малювання тривало задовго. Виберіть інше зображення.'
     unavailable: '{name} неможливо намалювати: браузер не має відеокарти, якою б його малював.'
+    # In a corner of the playing visualizer: frames drawn a second, and the size in pixels it's
+    # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} кадр./с · {width} × {height}'
   folder:
+    # Button among a folder's modes (Details, Tree, icons): plays its songs one after another.
     mode: 'Playlist'
     # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Відтворити пісні з «{name}»'
@@ -125,8 +143,12 @@ music:
     # {size} is that much, e.g. 1.4 GB.
     tooLong: 'Задовгий, щоб перевірити тут: декодування зайняло б {size} пам’яті.'
     failed: 'Тут його не вдається декодувати, тож перевірити не можна.'
+    # The check couldn't read the song: not in the opened folder, or a read error. {reason} is the
+    # browser's, in English.
     readFailed: 'Не вдалося прочитати, тож перевірити неможливо: {reason}.'
+    # The analysis stopped before it was through (its worker was lost).
     stopped: 'Перевірка зупинилася передчасно: запустіть її ще раз.'
+    # A song in a playlist that is a link on the web: the page fetches nothing, so it isn't checked.
     link: 'Звук в інтернеті не перевіряється: лише той, що в даних або у відкритій теці.'
     # The verdict, as a badge before the findings.
     good: 'Як заявлено'

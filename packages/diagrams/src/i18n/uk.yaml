@@ -1,23 +1,35 @@
+# Diagrams drawn from Markdown text (Mermaid's flowcharts), and the menu a right-click on one opens.
 diagrams:
+  # Menu line under which an edge (a line between two boxes) is drawn curved or straight.
   curved: 'Заокруглені'
+  # Menu line: which way the chart runs, its choices each an arrow and a word (diagrams.towards).
   direction: 'Напрямок'
+  # Read by screen readers for a drawn flowchart. {n} is how many boxes (steps) it has.
   flowchart: |-
     {count, plural,
       one {Блок-схема · {n} крок}
       few {Блок-схема · {n} кроки}
       many {Блок-схема · {n} кроків}
       other {Блок-схема · {n} кроку}}
+  # A menu toggle: the words written on the lines between boxes, shown or left out.
   lineLabels: 'Підписи ліній'
+  # Menu line: how the lines between boxes are drawn (diagrams.curved, diagrams.straight).
   lines: 'Лінії'
+  # A menu toggle: the chart's Mermaid code, shown under it.
   showCode: 'Показати код'
+  # Menu line: how much room is left between boxes (diagrams.spacingOf).
   spacing: 'Відступи'
+  # A choice on the spacing line. {spacing} is compact, normal or roomy.
   spacingOf: |-
     {spacing, select,
       compact {Щільно}
       roomy {Просторо}
       normal {Звичайно}
       other {Звичайно}}
+  # A choice on the lines line: edges drawn as straight segments.
   straight: 'Прямі'
+  # A choice on the direction line, beside its arrow: where the chart runs from its first box.
+  # {direction} is TB (top to bottom), LR, BT or RL.
   towards: |-
     {direction, select,
       LR {Праворуч}
@@ -25,21 +37,30 @@ diagrams:
       RL {Ліворуч}
       TB {Вниз}
       other {Вниз}}
+  # A menu toggle on a sequence diagram: its participants drawn again at the bottom.
   mirrored: 'Учасники й унизу'
+  # A menu toggle on a sequence diagram: each message numbered in order.
   numbered: 'Нумерувати повідомлення'
+  # Read by screen readers for a drawn sequence diagram. {n} is how many participants it has.
   sequence: |-
     {count, plural,
       one {Діаграма послідовності · {n} учасник}
       few {Діаграма послідовності · {n} учасники}
       many {Діаграма послідовності · {n} учасників}
       other {Діаграма послідовності · {n} учасника}}
+  # Read by screen readers for a drawn state diagram. {n} is how many states it has.
   states: |-
     {count, plural,
       one {Діаграма станів · {n} стан}
       few {Діаграма станів · {n} стани}
       many {Діаграма станів · {n} станів}
       other {Діаграма станів · {n} стану}}
+  # Title of a Mermaid pie chart written without one.
   pie: 'Кругова діаграма'
+  # Title of a Mermaid quadrant chart written without one.
   quadrantChart: 'Квадрантна діаграма'
+  # Title of a Mermaid XY chart (bars and lines over an x axis) written without one.
   xyChart: 'Діаграма'
+  # Name of a series of bars or a line in a Mermaid XY chart written without one, in the legend
+  # and the CSV's header. {n} is its place among the chart's series, from 1.
   series: 'Ряд {n}'

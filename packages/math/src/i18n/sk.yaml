@@ -1,2 +1,5 @@
+# Formulas in Markdown text, written in TeX.
 math:
+  # Tooltip on a formula's TeX shown as written because it couldn't be drawn (a brace left open,
+  # a command it doesn't know).
   unreadable: 'Vzorec sa nepodarilo vykresliť: jeho TeX je zobrazený tak, ako je napísaný.'

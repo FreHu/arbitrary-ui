@@ -1,30 +1,47 @@
+# Picture files: a folder of them shown as a gallery of thumbnails, with their details in a table.
 pictures:
   folder:
+    # Button among a folder's modes (Details, Tree, icons): its pictures as thumbnails.
     mode: 'Galéria'
+    # Screen-reader name of that button. {name} is the folder name.
     showFolder: 'Zobraziť obrázky z priečinka „{name}“'
+    # Tooltip on that button.
     showFolderTitle: 'Všetky na jednej stránke ako náhľady, pod nimi v tabuľke, kedy a čím bol ktorý odfotený'
   gallery:
+    # Caption over the thumbnails. {n} is the number of pictures.
     count: '{count, plural, one {{n} obrázok} few {{n} obrázky} other {{n} obrázkov}}'
+    # Caption over the thumbnails while the table under them narrows them. {n} is how many show,
+    # {total} how many there are.
     countOf: '{n} z {total} obrázkov'
+    # Label before the two buttons that order the thumbnails.
     sortBy: 'Zoradiť podľa'
+    # The buttons: by the file's name, or by when the picture was taken.
     byName: 'Názvu'
     byTaken: 'Dátumu odfotenia'
+    # Tooltip on the Date taken button.
     byTakenTitle: 'Najstaršie prvé; obrázky bez dátumu nakoniec.'
+    # Tooltip on a thumbnail whose file couldn't be read from the opened folder.
     unreadable: 'Tento obrázok sa z otvoreného priečinka nepodarilo prečítať.'
+    # Under the large picture: where it is among them. {at} is its number, e.g. 3; {total} how many
+    # there are.
     position: '{at} z {total}'
+    # Icon buttons beside the large picture, and their tooltips: the arrow keys and Esc do the same.
     previous: 'Predchádzajúci obrázok'
     previousTitle: 'To isté urobí šípka doľava.'
     next: 'Ďalší obrázok'
     nextTitle: 'To isté urobí šípka doprava.'
     close: 'Zavrieť'
     closeTitle: 'To isté urobí Esc.'
+    # The table of the pictures' details under the thumbnails: its column headings.
     name: 'Názov'
     taken: 'Odfotené'
     camera: 'Fotoaparát'
     fileSize: 'Veľkosť'
     dimensions: 'Rozmery'
     location: 'Miesto'
+    # A picture's size in pixels in that table. {width} and {height} are numbers, e.g. 4,000.
     pixels: '{width} × {height}'
+    # Where it was taken in that table. {latitude} and {longitude} are degrees, e.g. 50.08333.
     place: '{latitude}; {longitude}'
   # Column headings a folder's table can show for pictures, hidden until shown: what their headers and EXIF say.
   column:

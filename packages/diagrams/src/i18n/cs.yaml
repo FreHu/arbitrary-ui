@@ -1,22 +1,34 @@
+# Diagrams drawn from Markdown text (Mermaid's flowcharts), and the menu a right-click on one opens.
 diagrams:
+  # Menu line under which an edge (a line between two boxes) is drawn curved or straight.
   curved: 'Zaoblené'
+  # Menu line: which way the chart runs, its choices each an arrow and a word (diagrams.towards).
   direction: 'Směr'
+  # Read by screen readers for a drawn flowchart. {n} is how many boxes (steps) it has.
   flowchart: |-
     {count, plural,
       one {Vývojový diagram · {n} krok}
       few {Vývojový diagram · {n} kroky}
       other {Vývojový diagram · {n} kroků}}
+  # A menu toggle: the words written on the lines between boxes, shown or left out.
   lineLabels: 'Popisky čar'
+  # Menu line: how the lines between boxes are drawn (diagrams.curved, diagrams.straight).
   lines: 'Čáry'
+  # A menu toggle: the chart's Mermaid code, shown under it.
   showCode: 'Zobrazit kód'
+  # Menu line: how much room is left between boxes (diagrams.spacingOf).
   spacing: 'Rozestupy'
+  # A choice on the spacing line. {spacing} is compact, normal or roomy.
   spacingOf: |-
     {spacing, select,
       compact {Těsné}
       roomy {Volné}
       normal {Běžné}
       other {Běžné}}
+  # A choice on the lines line: edges drawn as straight segments.
   straight: 'Rovné'
+  # A choice on the direction line, beside its arrow: where the chart runs from its first box.
+  # {direction} is TB (top to bottom), LR, BT or RL.
   towards: |-
     {direction, select,
       LR {Doprava}
@@ -24,19 +36,28 @@ diagrams:
       RL {Doleva}
       TB {Dolů}
       other {Dolů}}
+  # A menu toggle on a sequence diagram: its participants drawn again at the bottom.
   mirrored: 'Účastníci i dole'
+  # A menu toggle on a sequence diagram: each message numbered in order.
   numbered: 'Číslovat zprávy'
+  # Read by screen readers for a drawn sequence diagram. {n} is how many participants it has.
   sequence: |-
     {count, plural,
       one {Sekvenční diagram · {n} účastník}
       few {Sekvenční diagram · {n} účastníci}
       other {Sekvenční diagram · {n} účastníků}}
+  # Read by screen readers for a drawn state diagram. {n} is how many states it has.
   states: |-
     {count, plural,
       one {Stavový diagram · {n} stav}
       few {Stavový diagram · {n} stavy}
       other {Stavový diagram · {n} stavů}}
+  # Title of a Mermaid pie chart written without one.
   pie: 'Koláčový graf'
+  # Title of a Mermaid quadrant chart written without one.
   quadrantChart: 'Kvadrantový graf'
+  # Title of a Mermaid XY chart (bars and lines over an x axis) written without one.
   xyChart: 'Graf'
+  # Name of a series of bars or a line in a Mermaid XY chart written without one, in the legend
+  # and the CSV's header. {n} is its place among the chart's series, from 1.
   series: 'Řada {n}'
