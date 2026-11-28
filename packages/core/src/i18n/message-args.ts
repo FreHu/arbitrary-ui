@@ -270,6 +270,8 @@ export interface MessageArgs {
 	'compare.ignoreTitle': never;
 	'compare.notCompared': never;
 	'compare.notSaved': never;
+	'compare.passedCount': { count: number; n: string | number };
+	'compare.passedTitle': { other: string | number };
 	'compare.passes': { n: string | number; total: string | number };
 	'compare.removeRule': { field: string | number };
 	'compare.ruleBy': { field: string | number };

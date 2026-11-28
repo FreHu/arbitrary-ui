@@ -427,6 +427,8 @@ Calling the same API twice gives two responses that differ in their `requestId` 
 - **`ignoreCase`**: `Shipped` and `SHIPPED` are the same.
 - **`trim`**: text that differs only in spaces, tabs or line breaks at its ends is the same.
 
+A value a rule lets pass doesn't count as a difference, but it doesn't disappear either. It shows faintly, and hovering it says what it differs from. A note above the comparison counts them: "The rules let 3 differences pass." In a diff of two lists, such an item counts as unchanged, so turn on **Show unchanged items** to see it.
+
 Where the rules go:
 
 - **On the comparison itself**, a rule applies to every value. That is `"$"` for files opened together, or the path of a `pivot` or `diff`.

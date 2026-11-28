@@ -263,6 +263,8 @@
 	"compare.fieldsHeading": "Pravidlá pre polia",
 	"compare.notSaved": "neuložené",
 	"compare.removeRule": "Odstrániť pravidlo pre „{field}“",
+	"compare.passedTitle": "Líši sa od {other}, ale pravidlo to prepúšťa.",
+	"compare.passedCount": "{count, plural, one {Pravidlá prepúšťajú {n} rozdiel. Je zobrazený bledo.} few {Pravidlá prepúšťajú {n} rozdiely. Sú zobrazené bledo.} other {Pravidlá prepúšťajú {n} rozdielov. Sú zobrazené bledo.}}",
 	"compare.rulesFrom": "{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súboru {file}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súboru {file}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súboru {file}. Nevšímať si… ich ukáže.}}",
 	"compare.timesEveryItem": "{count, plural, one {{fields} má v každej položke iný čas.} few {{fields} majú v každej položke iný čas.} other {{fields} majú v každej položke iný čas.}}",
 	"compare.idsEveryItem": "{count, plural, one {{fields} má v každej položke iné ID.} few {{fields} majú v každej položke iné ID.} other {{fields} majú v každej položke iné ID.}}",

@@ -110,6 +110,20 @@
 		)
 	);
 
+	/** Holds, per item, the cells a rule lets pass, each with what it held before. */
+	const passed = $derived(
+		new Map(
+			shown
+				.filter((r) => r.passed.length)
+				.map((r) => [
+					r.key,
+					Object.fromEntries(r.passed.map((c) => [c, r.before![c]]))
+				])
+		)
+	);
+	/** Counts the items, shown or not, with a difference a rule lets pass. */
+	const passedItems = $derived(diff.rows.filter((r) => r.passed.length).length);
+
 	const onlyIn = $derived(
 		new Map(
 			shown
@@ -253,6 +267,7 @@
 		/>
 	</div>
 	<ComparisonNotes
+		passed={passedItems}
 		fields={alwaysDiffer}
 		{rules}
 	/>
@@ -267,6 +282,7 @@
 			{onlyIn}
 			columnOverrides={{ [STATUS]: statusOptions }}
 			{compareItems}
+			{passed}
 		/>
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>

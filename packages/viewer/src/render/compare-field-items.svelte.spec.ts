@@ -227,3 +227,49 @@ describe('where a comparison’s rules come from', () => {
 		);
 	});
 });
+
+describe('what the rules let pass', () => {
+	const passedCells = () => [...document.querySelectorAll('td.au-passed')];
+	const note = () => document.querySelector('.au-rules-passed');
+
+	it('a pivot: a value within the tolerance shows faintly, says what it differs from, and is counted', async () => {
+		await show(
+			{
+				first: { total: 10, name: 'Tea' },
+				second: { total: 10.004, name: 'Tea' }
+			},
+			auiOf(
+				'{ "$": { "view": "pivot" }, "total": { "compare": { "tolerance": 0.01 } } }'
+			)
+		);
+		await expect.poll(() => passedCells().length).toBe(2);
+		expect(note()!.textContent.trim()).toBe(
+			t('compare.passedCount', { count: 1, n: '1' })
+		);
+		expect(document.querySelector('td.au-diff')).toBeNull();
+	});
+
+	it('a diff of two lists: an item a rule lets pass is unchanged, counted, and faint once unchanged items show', async () => {
+		await show(
+			{
+				before: [
+					{ sku: 'A', price: 1 },
+					{ sku: 'B', price: 2 }
+				],
+				after: [
+					{ sku: 'A', price: 1.004 },
+					{ sku: 'B', price: 3 }
+				]
+			},
+			auiOf(
+				'{ "$": { "view": "diff" }, "price": { "compare": { "tolerance": 0.01 } } }'
+			)
+		);
+		await expect.poll(note).toBeTruthy();
+		expect(note()!.textContent.trim()).toBe(
+			t('compare.passedCount', { count: 1, n: '1' })
+		);
+		await userEvent.click(page.getByLabelText(t('diff.showSame')));
+		await expect.poll(() => passedCells().length).toBe(1);
+	});
+});

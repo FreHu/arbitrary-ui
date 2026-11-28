@@ -15,6 +15,7 @@
 	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
 	import { compareFieldItems } from './compare-field-items';
+	import { notCompared, pivotDiffs } from './comparison';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
 		alwaysDiffering,
@@ -119,6 +120,38 @@
 		);
 	});
 
+	/** Holds, per line, the cells a rule lets pass, each with the value on the side it is set against. */
+	const passed = $derived.by(() => {
+		if (!rules.rules || shape.pivot !== 'differs' || sides.length < 2) return;
+		const [first, second] = sides;
+		const raw = pivotDiffs(shape.rows, sides, 'differs');
+		const ruled = pivotDiffs(
+			shape.rows,
+			sides,
+			'differs',
+			rules.rules,
+			shape.segments
+		);
+		const compared = rules.rules;
+		return new Map(
+			shape.rows.flatMap((line) => {
+				if (notCompared(line, compared, shape.segments)) return [];
+				const kept = ruled.get(line.key);
+				const cells = [...(raw.get(line.key) ?? [])].filter(
+					(c) => !kept?.has(c)
+				);
+				if (!cells.length) return [];
+				const against = (c: string) => line.cells[c === first ? second : first];
+				return [
+					[
+						line.key,
+						Object.fromEntries(cells.map((c) => [c, against(c)]))
+					] as const
+				];
+			})
+		);
+	});
+
 	const compared = (): Compared => {
 		const [before, after] = sides;
 		return {
@@ -130,6 +163,7 @@
 </script>
 
 <ComparisonNotes
+	passed={passed?.size ?? 0}
 	fields={alwaysDiffer}
 	{rules}
 />
@@ -144,6 +178,7 @@
 	{fieldOptions}
 	{depth}
 	{compareItems}
+	{passed}
 >
 	{#snippet comparisonMenu()}
 		<CompareMenu {rules} />

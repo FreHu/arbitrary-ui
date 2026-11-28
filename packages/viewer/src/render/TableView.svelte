@@ -240,6 +240,7 @@
 		nested: nestedProp,
 		belowToolbar,
 		previous,
+		passed,
 		onlyIn,
 		calculated,
 		onmatched,
@@ -282,6 +283,11 @@
 		belowToolbar?: Snippet;
 		/** Holds a diff's changed cells, by row: what each held before, shown struck through. */
 		previous?: Map<RowKey, Record<string, unknown>>;
+		/**
+		 * Holds, per row, the cells whose values differ but that a comparison's rule lets pass, each with the
+		 * value it differs from: shown faintly, so a rule never hides a difference without a trace.
+		 */
+		passed?: Map<RowKey, Record<string, unknown>>;
 		/** Marks a diff's rows only one side has: totals count them on that side only. */
 		onlyIn?: Map<RowKey, 'before' | 'after'>;
 		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
@@ -1121,12 +1127,24 @@
 	const wasIn = (row: Row, c: ColumnKey) =>
 		!!previous?.get(row.key) && Object.hasOwn(previous.get(row.key)!, c);
 	/** Writes the value from before, as the column shows values; a missing one as a dash. */
-	function wasText(row: Row, c: ColumnKey): string {
-		const old = previous!.get(row.key)![c];
-		if (old === undefined || old === null) return '—';
-		return isPrimitive(old)
-			? cm.formatted(c, old, previous!.get(row.key)).text
-			: summarize(old, undefined, s.format.locale);
+	const wasText = (row: Row, c: ColumnKey) =>
+		otherText(c, previous!.get(row.key)![c], previous!.get(row.key)!);
+
+	/** Writes a value a cell is set against, as the column shows values; a missing one as a dash. */
+	function otherText(c: ColumnKey, v: unknown, cells: Row['cells']): string {
+		if (v === undefined || v === null) return '—';
+		return isPrimitive(v)
+			? cm.formatted(c, v, cells).text
+			: summarize(v, undefined, s.format.locale);
+	}
+
+	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
+	function passedTitle(row: Row, c: ColumnKey): string | undefined {
+		const other = passed?.get(row.key);
+		if (!other || !Object.hasOwn(other, c)) return undefined;
+		return t('compare.passedTitle', {
+			other: otherText(c, other[c], row.cells)
+		});
 	}
 
 	const deltaOf = (row: Row, c: ColumnKey) =>
@@ -1281,6 +1299,7 @@
 		const pos = colorPosition(v, i);
 		const at = pivot ? undefined : cellPath(row, c);
 		const was = wasIn(row, c);
+		const diff = (pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was;
 		return {
 			v,
 			pos,
@@ -1295,8 +1314,9 @@
 					? `${0.75 + line.depth * 1.25 + 1.125}rem`
 					: undefined,
 			treeText: c === rv.treeColumn ? line.label.join(' › ') : undefined,
-			diff: (pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was,
+			diff,
 			was,
+			passed: diff ? undefined : passedTitle(row, c),
 			key: primitiveKey(row, c),
 			parent: parentOf(row, c),
 			path: [...path, row.key, c],
@@ -2943,7 +2963,8 @@
 					c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
 						? String(row.cells[NOTE_COLUMN])
 						: undefined,
-					f.invalid
+					f.invalid,
+					f.passed
 				]
 					.filter(Boolean)
 					.join('\n') || undefined}
@@ -2955,6 +2976,7 @@
 				class:au-scaled={f.scaled}
 				style:padding-left={f.treeIndent}
 				class:au-diff={f.diff}
+				class:au-passed={!!f.passed}
 				style={f.pins.style}
 				class="au-td {f.layout} {f.pins.class}"
 				class:au-picked-column={sel.columns.has(c)}

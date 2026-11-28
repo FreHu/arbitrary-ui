@@ -528,6 +528,8 @@ compare:
   fieldsHeading: 'Pravidla pro pole'
   notSaved: 'neuloženo'
   removeRule: 'Odstranit pravidlo pro „{field}“'
+  passedTitle: 'Liší se od {other}, ale pravidlo to propouští.'
+  passedCount: '{count, plural, one {Pravidla propouštějí {n} rozdíl. Je zobrazený bledě.} few {Pravidla propouštějí {n} rozdíly. Jsou zobrazené bledě.} other {Pravidla propouštějí {n} rozdílů. Jsou zobrazené bledě.}}'
   rulesFrom: '{count, plural, one {Na tyto soubory se uplatňuje {n} pravidlo ze souboru {file}. Nevšímat si… ho ukáže.} few {Na tyto soubory se uplatňují {n} pravidla ze souboru {file}. Nevšímat si… je ukáže.} other {Na tyto soubory se uplatňuje {n} pravidel ze souboru {file}. Nevšímat si… je ukáže.}}'
   timesEveryItem: '{count, plural, one {{fields} má v každé položce jiný čas.} few {{fields} mají v každé položce jiný čas.} other {{fields} mají v každé položce jiný čas.}}'
   idsEveryItem: '{count, plural, one {{fields} má v každé položce jiné ID.} few {{fields} mají v každé položce jiné ID.} other {{fields} mají v každé položce jiné ID.}}'

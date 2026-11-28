@@ -640,6 +640,12 @@ compare:
   # Tooltip and screen-reader name of the × button beside a rule in that list. {field} is the
   # field's name.
   removeRule: 'Remove the rule on “{field}”'
+  # Tooltip on a compared value that differs, but that a rule (a tolerance, letter case) lets pass, so
+  # it doesn't count. {other} is the value it differs from, as the table shows it.
+  passedTitle: 'Differs from {other}, but a rule lets it pass.'
+  # Note above a comparison: how many of its lines or items differ only in what the rules let pass.
+  # {n} is the count, formatted. Those values show with a faint wash.
+  passedCount: '{count, plural, one {The rules let {n} difference pass. It shows faintly.} other {The rules let {n} differences pass. They show faintly.}}'
   # Note above a comparison whose rules come from an aui file: they hide differences, so it says so.
   # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
   # that lists them.

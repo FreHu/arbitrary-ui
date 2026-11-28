@@ -18,6 +18,11 @@ export interface RowDiff {
 	after?: Record<string, unknown>;
 	/** Lists the columns both sides have whose values differ. */
 	changed: string[];
+	/**
+	 * Lists the cells whose values differ but that a rule lets pass (a tolerance, letter case): not
+	 * changed, but shown as such, so a rule never hides a difference without a trace.
+	 */
+	passed: string[];
 }
 
 export interface TableDiff {
@@ -112,15 +117,22 @@ export function diffRows(
 				status: 'added',
 				key: id,
 				after: r,
-				changed: []
+				changed: [],
+				passed: []
 			};
 		const changed = shared.filter((c) => !sameUnder(b[c], r[c], rules, [c]));
+		const passed = rules
+			? shared.filter(
+					(c) => !changed.includes(c) && !sameUnder(b[c], r[c], undefined)
+				)
+			: [];
 		return {
 			status: changed.length ? 'changed' : 'same',
 			key: id,
 			before: b,
 			after: r,
-			changed
+			changed,
+			passed
 		};
 	});
 	for (const [id, b] of old)
@@ -128,7 +140,8 @@ export function diffRows(
 			status: 'removed',
 			key: id,
 			before: b,
-			changed: []
+			changed: [],
+			passed: []
 		});
 	const counts = {
 		added: 0,

@@ -1023,6 +1023,7 @@
 		color: inherit;
 	}
 	.au-diff,
+	.au-passed,
 	.au-selected > td,
 	.au-picked-column {
 		background-image:
@@ -1031,6 +1032,10 @@
 	}
 	.au-diff {
 		--wash: color-mix(in oklab, var(--color-changed) 14%, transparent);
+	}
+	/* A difference a comparison's rule lets pass (a tolerance, letter case): there, but faint. */
+	.au-passed {
+		--wash: color-mix(in oklab, var(--color-changed) 5%, transparent);
 	}
 
 	/* The cell under the pointer, a shade deeper than its row: one more image on top, so a

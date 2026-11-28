@@ -10,9 +10,12 @@
 	 * rules an aui file brings, and the fields that always differ, offered to leave out.
 	 */
 	let {
+		passed,
 		fields,
 		rules
 	}: {
+		/** Counts the lines or items with a difference the rules let pass. */
+		passed: number;
 		fields: readonly AlwaysDiffering[];
 		rules: ComparisonRules;
 	} = $props();
@@ -20,6 +23,14 @@
 	const count = countFormatter();
 </script>
 
+{#if passed}
+	<div
+		class="au-rules-passed banner note screen-only"
+		role="status"
+	>
+		{t('compare.passedCount', { count: passed, n: count(passed) })}
+	</div>
+{/if}
 {#if s.rulesFrom?.count}
 	<div
 		class="au-rules-from banner note screen-only"

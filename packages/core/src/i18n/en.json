@@ -263,6 +263,8 @@
 	"compare.fieldsHeading": "Rules on fields",
 	"compare.notSaved": "not saved",
 	"compare.removeRule": "Remove the rule on “{field}”",
+	"compare.passedTitle": "Differs from {other}, but a rule lets it pass.",
+	"compare.passedCount": "{count, plural, one {The rules let {n} difference pass. It shows faintly.} other {The rules let {n} differences pass. They show faintly.}}",
 	"compare.rulesFrom": "{count, plural, one {{n} rule from {file} applies to these files. Ignore… lists it.} other {{n} rules from {file} apply to these files. Ignore… lists them.}}",
 	"compare.timesEveryItem": "{count, plural, one {{fields} holds a different time in every item.} other {{fields} hold a different time in every item.}}",
 	"compare.idsEveryItem": "{count, plural, one {{fields} holds a different ID in every item.} other {{fields} hold a different ID in every item.}}",

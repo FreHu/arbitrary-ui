@@ -15,6 +15,7 @@
 - In a comparison, a field's menu offers the rules that would let its differences pass, with how many, and Don't compare. Its tolerance can be typed.
 - A comparison's Ignore… lists the rules on its fields, each with a way to take it away.
 - A comparison offers to leave out fields that differ wherever they are compared, such as a request's id or time.
+- In a comparison, a difference a rule lets pass shows faintly, and a note counts them.
 - Save view works in a comparison: it asks which aui file keeps the rules, and remembers it for those files. A note says how many rules that file brings.
 - In the web app, files picked together are compared with their own aui files, and an aui file picked with them keeps their rules.
 - A comparison's tolerance can be a share of the larger number, `"1%"`, typed into Ignore… too; `relative` is gone.

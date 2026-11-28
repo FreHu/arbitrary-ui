@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diffRows, keyCandidates, rowLists } from './diff';
+import { compareRules } from './compare';
+import { parseAui } from './aui';
 
 const before = [
 	{
@@ -95,5 +97,32 @@ describe('rowLists', () => {
 		expect(rowLists({ v1: before, v2: after })?.[0]).toBe('v1');
 		expect(rowLists({ a: before })).toBeUndefined();
 		expect(rowLists({ a: { x: 1 }, b: { x: 2 } })).toBeUndefined();
+	});
+});
+
+describe('what the rules let pass', () => {
+	it('a value a rule lets pass isn’t changed, but is listed as passed', () => {
+		const rules = compareRules(
+			parseAui('{ "price": { "compare": { "tolerance": 0.01 } } }').auiOptions,
+			[],
+			undefined,
+			2
+		);
+		const d = diffRows(
+			[{ sku: 'A', price: 1, name: 'Tea' }],
+			[{ sku: 'A', price: 1.004, name: 'Tea' }],
+			'sku',
+			rules
+		);
+		expect(d.rows[0]).toMatchObject({
+			status: 'same',
+			changed: [],
+			passed: ['price']
+		});
+	});
+
+	it('without rules nothing passes: every difference is a change', () => {
+		const d = diffRows([{ a: 1 }], [{ a: 2 }], null);
+		expect(d.rows[0]).toMatchObject({ changed: ['a'], passed: [] });
 	});
 });
