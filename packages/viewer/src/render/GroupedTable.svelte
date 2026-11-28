@@ -16,7 +16,12 @@
 		Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
-	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+	import { currencyIn } from '@arbitrary-ui/core/infer/money';
+	import {
+		columnKey,
+		type ColumnKey,
+		type Row
+	} from '@arbitrary-ui/core/infer/shape';
 	import {
 		commonFields,
 		GROUP_COUNT,
@@ -35,7 +40,12 @@
 	import PieChart, { foldSlices, type Slice } from './PieChart.svelte';
 	import TableView from './TableView.svelte';
 	import TreemapChart from './TreemapChart.svelte';
-	import { aggregatedColumns, groupBucket, groupedRows } from './table-figures';
+	import {
+		aggregatedColumns,
+		byCurrency,
+		groupBucket,
+		groupedRows
+	} from './table-figures';
 
 	/**
 	 * Groups a table by one column: one row per value (or per period of a date column), its
@@ -149,6 +159,47 @@
 		};
 	});
 
+	/**
+	 * Describes what a chart measures: a column's amounts, or one currency's of them where the column
+	 * holds several (`currency`), as €100 and ¥100 don't add up. `shared`: the fields its rows share.
+	 */
+	interface Measured {
+		key: ColumnKey;
+		label: string;
+		column: ColumnKey;
+		currency?: string;
+		shared: Record<string, unknown>;
+	}
+
+	/** Lists a column as a measure, or one per currency where its amounts are in several. */
+	function measuredOf(
+		c: ColumnKey,
+		label: (column: string) => string
+	): Measured[] {
+		const plain = labelOf(c);
+		const parts = mixedMoney(c)
+			? byCurrency(filtered, c, optionsOf(c))
+			: undefined;
+		if (!parts) return [{ key: c, label: label(plain), column: c, shared }];
+		return parts.map((p): Measured =>
+			p.currency
+				? {
+						key: columnKey(`${c}\u0000${p.currency}`),
+						label: t('table.inCurrency', {
+							measure: label(plain),
+							currency: p.currency
+						}),
+						column: c,
+						currency: p.currency,
+						shared: commonFields(p.rows)
+					}
+				: { key: c, label: label(plain), column: c, shared }
+		);
+	}
+
+	/** Holds the fields every row on show shares, e.g. one currency for every total. */
+	const shared = $derived(commonFields(filtered));
+
 	/** Lists the rows' number columns: what a spread can show per group, and what the other charts sum. */
 	const numberColumns = $derived(
 		columns
@@ -160,43 +211,50 @@
 						(r) => r.cells[c] == null || typeof r.cells[c] === 'number'
 					)
 			)
-			.map((c) => ({ key: c, label: labelOf(c) }))
+			.flatMap((c) => measuredOf(c, (column) => column))
 	);
 	/**
 	 * Lists count, plus the sum of every number column: the chart sums one whether or not the table
 	 * shows its total.
 	 */
 	const measures = $derived([
-		{ key: GROUP_COUNT, label: t('aggregate.count') },
+		{
+			key: GROUP_COUNT,
+			label: t('aggregate.count'),
+			column: GROUP_COUNT,
+			shared
+		} as Measured,
 		...columns
 			.filter(
 				(c) =>
 					c !== group
 					&& (aggregateOf(c) === 'sum'
-						|| numberColumns.some((n) => n.key === c))
+						|| numberColumns.some((n) => n.column === c))
 			)
-			.map((c) => {
-				const label = t('table.sumOf', { column: labelOf(c) });
-				return {
-					key: c,
-					label: mixedMoney(c)
-						? t('group.mixedCurrencies', { measure: label })
-						: label
-				};
-			})
+			.flatMap((c) => measuredOf(c, (column) => t('table.sumOf', { column })))
 	]);
-	const chartMeasure = $derived(
-		measures.find((m) => m.key === measure) ?? measures[0]
-	);
-	const spreadColumn = $derived(
-		numberColumns.find((m) => m.key === measure) ?? numberColumns[0]
-	);
+	/** Finds the measure picked, or the first one of the column an option names. */
+	const picked = (list: Measured[]) =>
+		list.find((m) => m.key === measure)
+		?? list.find((m) => m.column === measure);
+	const chartMeasure = $derived(picked(measures) ?? measures[0]);
+	const spreadColumn = $derived(picked(numberColumns) ?? numberColumns[0]);
+	/** Lists a group's members the measure is over: those in its currency, if it has one. */
+	const membersOf = (r: Row, m: Measured) => {
+		const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
+		return m.currency === undefined
+			? members
+			: members.filter(
+					(cells) =>
+						currencyIn(m.column, cells, optionsOf(m.column)) === m.currency
+				);
+	};
 	const spreadChart = $derived.by(() => {
 		if (drawn !== 'spread' || !spreadColumn) return undefined;
-		const c = spreadColumn.key;
-		const common = commonFields(filtered);
+		const c = spreadColumn.column;
+		const common = spreadColumn.shared;
 		const groups = grouped.rows.flatMap((r) => {
-			const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
+			const members = membersOf(r, spreadColumn);
 			const s = spread(members.flatMap((m) => amountOf(m[c]) ?? []));
 			return s ? [{ label: groupLabel(r), spread: s }] : [];
 		});
@@ -228,18 +286,33 @@
 		)
 	});
 
-	/** Gives a group's count, or its sum of a column: the table's total if it shows one, else added up here. */
-	function measureOf(r: Row, key: ColumnKey): number {
-		if (key === GROUP_COUNT || aggregateOf(key) === 'sum')
+	/**
+	 * Gives a group's count, or its sum of a column: the table's total if it shows one, else added up
+	 * here, as is one currency's.
+	 */
+	function measureOf(r: Row, m: Measured): number {
+		const key = m.column;
+		if (
+			key === GROUP_COUNT
+			|| (m.currency === undefined && aggregateOf(key) === 'sum')
+		)
 			return amountOf(r.cells[key]) ?? NaN;
-		const members = r.cells[GROUP_ROWS] as Record<string, unknown>[];
-		return Number(sumOfAmounts(members.map((m) => m[key])) ?? 0);
+		return Number(sumOfAmounts(membersOf(r, m).map((x) => x[key])) ?? 0);
 	}
-	/** Writes a chart's measure as text: a count plainly, an amount the way its column shows it. */
-	function measureText(key: string, n: number, cells: unknown): string {
-		return key === GROUP_COUNT
+	/**
+	 * Writes a chart's measure as text: a count plainly, an amount the way its column shows it, beside
+	 * `cells`, or in the measure's currency.
+	 */
+	function measureText(m: Measured, n: number, cells: unknown): string {
+		return m.column === GROUP_COUNT
 			? count(n)
-			: formatValue(key, n, cells, s.format, optionsOf(key)).text;
+			: formatValue(
+					m.column,
+					n,
+					m.currency === undefined ? cells : m.shared,
+					s.format,
+					optionsOf(m.column)
+				).text;
 	}
 	function groupLabel(r: Row): string {
 		const raw = r.cells[group];
@@ -252,11 +325,11 @@
 	const shares = $derived.by(() => {
 		const m = chartMeasure;
 		const slices: Slice[] = grouped.rows.map((r) => {
-			const n = measureOf(r, m.key);
+			const n = measureOf(r, m);
 			return {
 				label: groupLabel(r),
 				value: n,
-				display: measureText(m.key, n, r.cells)
+				display: measureText(m, n, r.cells)
 			};
 		});
 		return {
@@ -269,10 +342,9 @@
 	});
 	const pie = $derived.by(() => {
 		// The summed rows' shared fields: all in EUR, an "Other" slice reads in euros too.
-		const common = commonFields(filtered);
 		const m = chartMeasure;
 		return {
-			slices: foldSlices(shares.slices, (n) => measureText(m.key, n, common)),
+			slices: foldSlices(shares.slices, (n) => measureText(m, n, m.shared)),
 			title: shares.title
 		};
 	});
@@ -283,7 +355,7 @@
 	/** Lists columns the bars can stack by, or the lines split by: a handful of values, and the measure is in the rows. */
 	const splits = $derived.by(() => {
 		if (drawn !== 'bars' && drawn !== 'line') return [];
-		const m = chartMeasure.key;
+		const m = chartMeasure.column;
 		if (m !== GROUP_COUNT && !rows.some((r) => typeof r.cells[m] === 'number'))
 			return [];
 		return splitCandidates(
@@ -298,23 +370,21 @@
 	const bars = $derived.by(() => {
 		if (drawn !== 'bars' && drawn !== 'line') return undefined;
 		const m = chartMeasure;
-		// Once, not per bar: the summed rows' shared fields, e.g. one currency for every total.
-		const common = commonFields(filtered);
 		const sp = activeSplit;
 		let stack: Stack = sp
 			? stackBars(
 					grouped.rows.map((r) => ({
 						label: groupLabel(r),
-						members: r.cells[GROUP_ROWS] as Record<string, unknown>[]
+						members: membersOf(r, m)
 					})),
 					sp,
-					m.key === GROUP_COUNT ? undefined : m.key,
+					m.column === GROUP_COUNT ? undefined : m.column,
 					(raw) => formatValue(sp, raw, undefined, s.format, optionsOf(sp)).text
 				)
 			: {
 					series: [{ key: m.key, label: m.label }],
 					bars: grouped.rows.map((r) => {
-						const n = measureOf(r, m.key);
+						const n = measureOf(r, m);
 						const v = Number.isFinite(n) ? n : 0;
 						return {
 							label: groupLabel(r),
@@ -336,7 +406,8 @@
 		};
 		return {
 			stack,
-			format: (n: number) => measureText(m.key, n, common),
+			// The summed rows' shared fields, e.g. one currency for every total.
+			format: (n: number) => measureText(m, n, m.shared),
 			vertical: !!bucket,
 			title: sp
 				? t('group.chartTitleSplit', {

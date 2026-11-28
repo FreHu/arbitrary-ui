@@ -381,11 +381,11 @@ export class RowView {
 				};
 			}
 			const old = sides && aggregate(sides.before, c, fn);
-			const { text, mixed = false } = totalText(
+			const { text, mixed } = totalText(
 				c,
 				fn,
 				v,
-				filtered,
+				sides?.after ?? filtered,
 				shared,
 				format,
 				cm.columnOptions.get(c)
@@ -404,7 +404,7 @@ export class RowView {
 			return {
 				fn,
 				text,
-				mixed,
+				...(mixed && { perCurrency: true }),
 				...(leftOut && { leftOut }),
 				delta
 			};
@@ -435,7 +435,7 @@ export class RowView {
 			const fn = cm.aggregateOf(c);
 			const v = fn && aggregate(rows, c, fn);
 			if (!fn || v === undefined) return undefined;
-			const { text, mixed = false } = totalText(
+			const { text, mixed } = totalText(
 				c,
 				fn,
 				v,
@@ -447,7 +447,7 @@ export class RowView {
 			return {
 				fn,
 				text,
-				mixed
+				...(mixed && { perCurrency: true })
 			};
 		});
 		cache.set(g, out);

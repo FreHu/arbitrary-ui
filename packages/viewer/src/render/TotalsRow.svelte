@@ -36,7 +36,7 @@
 	const alignRight = (i: number, t: Total | undefined) =>
 		numeric[i] || t?.fn === 'count' || t?.fn === 'distinct';
 	/**
-	 * Says why a total isn't the plain sum of what shows above it: mixed currencies, cells left out; or
+	 * Says why a total isn't the plain sum of what shows above it: one per currency, cells left out; or
 	 * why a percentile shows none.
 	 */
 	function totalTitle(t: Total | undefined, c: ColumnKey) {
@@ -47,7 +47,7 @@
 				n: count(t.needs.count),
 				count: t.needs.count
 			});
-		if (t?.mixed) return tr('table.mixedCurrenciesTotal');
+		if (t?.perCurrency) return tr('table.mixedCurrenciesTotal');
 		if (t?.leftOut)
 			return tr('table.totalLeftOut', {
 				count: t.leftOut,
@@ -92,11 +92,6 @@
 						class:up={t.delta.up}
 					>
 						{t.delta.text}
-					</span>
-				{/if}
-				{#if t.mixed}
-					<span class="mixed">
-						{tr('table.mixedTotal')}
 					</span>
 				{/if}
 			</span>
@@ -174,11 +169,6 @@
 			&.up {
 				color: var(--color-added);
 			}
-		}
-		.mixed {
-			font-size: 10px;
-			font-weight: 400;
-			color: var(--color-warn);
 		}
 		.skipped {
 			padding: 0;

@@ -43,48 +43,74 @@ const FIGURES = ['mean', 'stdev', 'min', 'q1', 'median', 'q3', 'max'] as const;
  * so they sort and add up. The figures are written as each column writes its values (`text`): one
  * row's mean is a price, the next one's a duration, so a column of them can't be one kind. Dates give
  * their earliest, quartiles, median and latest, as moments; an average or a deviation of moments isn't
- * a date. Other columns give their counts alone.
+ * a date. Other columns give their counts alone. A column of amounts in several currencies gives a
+ * row per currency: amounts in different currencies don't average or rank together.
  */
 export function columnSummaryRows(o: {
 	rows: Row[];
 	columns: readonly ColumnKey[];
 	labelOf: (c: ColumnKey) => string;
 	kindOf: (c: ColumnKey) => ColumnKind;
-	/** Writes a figure as column `c` writes its values: an amount, or a moment as an ISO string. */
-	text: (c: ColumnKey, v: number | string) => string;
+	/** Writes a figure as column `c` writes its values over `rows`: an amount, or a moment as an ISO string. */
+	text: (c: ColumnKey, v: number | string, rows: Row[]) => string;
+	/** Splits a column's rows by currency, where they are amounts in several; else gives none. */
+	currencies: (c: ColumnKey) => { currency: string; rows: Row[] }[] | undefined;
+	/** Names a column's row for one currency. */
+	labelIn: (c: ColumnKey, currency: string) => string;
 }): Row[] {
-	return o.columns.map((c) => {
-		const values = o.rows.map((r) => r.cells[c]);
-		const filled = values.filter((v) => !isEmpty(v));
-		const cells: Record<string, unknown> = {
-			column: o.labelOf(c),
-			count: filled.length,
-			empty: values.length - filled.length,
-			distinct: new Set(filled.map(rawText)).size
-		};
-		const kind = o.kindOf(c);
-		const dates = kind === 'date';
-		const s = summaryOf(values, kind);
-		if (s) {
-			const figures = {
-				mean: s.mean,
-				stdev: s.stdev,
-				min: s.min,
-				q1: s.q1,
-				median: s.median,
-				q3: s.q3,
-				max: s.max
-			};
-			for (const f of FIGURES) {
-				const v = figures[f];
-				if (v === undefined || (dates && (f === 'mean' || f === 'stdev')))
-					continue;
-				cells[f] = dates
-					? o.text(c, new Date(Math.round(v)).toISOString())
-					: // A computed figure keeps one decimal more than the values have (summarize).
-						o.text(c, Number(v.toFixed(s.decimals)));
-			}
-		}
-		return { key: String(c), cells };
+	return o.columns.flatMap((c) => {
+		const parts = o.currencies(c);
+		if (!parts) return [summaryRow(o, c, o.labelOf(c), o.rows, String(c))];
+		return parts.map((p) =>
+			summaryRow(
+				o,
+				c,
+				p.currency ? o.labelIn(c, p.currency) : o.labelOf(c),
+				p.rows,
+				`${c}\u0000${p.currency}`
+			)
+		);
 	});
+}
+
+/** Sums up column `c` over `rows` in one row of the summary, headed `label`. */
+function summaryRow(
+	o: Parameters<typeof columnSummaryRows>[0],
+	c: ColumnKey,
+	label: string,
+	rows: Row[],
+	key: string
+): Row {
+	const values = rows.map((r) => r.cells[c]);
+	const filled = values.filter((v) => !isEmpty(v));
+	const cells: Record<string, unknown> = {
+		column: label,
+		count: filled.length,
+		empty: values.length - filled.length,
+		distinct: new Set(filled.map(rawText)).size
+	};
+	const kind = o.kindOf(c);
+	const dates = kind === 'date';
+	const s = summaryOf(values, kind);
+	if (s) {
+		const figures = {
+			mean: s.mean,
+			stdev: s.stdev,
+			min: s.min,
+			q1: s.q1,
+			median: s.median,
+			q3: s.q3,
+			max: s.max
+		};
+		for (const f of FIGURES) {
+			const v = figures[f];
+			if (v === undefined || (dates && (f === 'mean' || f === 'stdev')))
+				continue;
+			cells[f] = dates
+				? o.text(c, new Date(Math.round(v)).toISOString(), rows)
+				: // A computed figure keeps one decimal more than the values have (summarize).
+					o.text(c, Number(v.toFixed(s.decimals)), rows);
+		}
+	}
+	return { key, cells };
 }

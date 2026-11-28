@@ -8,7 +8,7 @@
 	} from '@arbitrary-ui/core/infer/table';
 	import { columnSummaryRows, SUMMARY_COLUMNS } from './column-summary';
 	import { countFormatter, settings } from './context';
-	import { totalText } from './table-figures';
+	import { currencySplit, totalText } from './table-figures';
 	import TableView from './TableView.svelte';
 
 	/**
@@ -43,15 +43,27 @@
 	const count = countFormatter();
 
 	const summary = $derived.by(() => {
-		const shared = commonFields(rows);
+		// The shared fields of each set of rows a figure is over: all of them, or one currency's.
+		const shared = new WeakMap<Row[], Record<string, unknown>>();
+		const sharedOf = (of: Row[]) => {
+			let f = shared.get(of);
+			if (!f) shared.set(of, (f = commonFields(of)));
+			return f;
+		};
 		return columnSummaryRows({
 			rows,
 			columns,
 			labelOf,
 			kindOf,
 			// Written as the column writes its totals: a price with its currency, a duration in its unit.
-			text: (c, v) =>
-				totalText(c, 'avg', v, rows, shared, s.format, optionsOf(c)).text
+			text: (c, v, of) =>
+				totalText(c, 'avg', v, of, sharedOf(of), s.format, optionsOf(c)).text,
+			currencies: (c) =>
+				kindOf(c) === 'measure'
+					? currencySplit(c, rows, s.format, optionsOf(c))
+					: undefined,
+			labelIn: (c, currency) =>
+				t('table.inCurrency', { measure: labelOf(c), currency })
 		});
 	});
 

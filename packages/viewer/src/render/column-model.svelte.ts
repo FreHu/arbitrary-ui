@@ -42,7 +42,6 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import {
-	commonFields,
 	MEASURE_KINDS,
 	numericRange,
 	itemCount,
@@ -82,6 +81,7 @@ import {
 import { signedChange } from './comparison';
 import { fieldKind, type FieldKind } from './field-kinds';
 import { aggregateLabel, type Delta } from './table-view';
+import { mixesCurrencies } from './table-figures';
 
 /** Holds what a table hands its columns: its data and options, and where it sits in the document. */
 export interface ColumnModelHost {
@@ -763,24 +763,12 @@ export class ColumnModel {
 					).text
 		);
 
-	/**
-	 * Finds a money column whose rows don't share one currency, so its sums add unlike amounts. Judged on
-	 * the rows that are summed: filtered to EUR, a column of mixed currencies sums plainly.
-	 */
-	mixedMoney = (c: ColumnKey, of: Row[]): boolean => {
-		if (of.length === 0) return false;
-		const format = this.#host.settings.format;
-		const fieldOptions = this.columnOptions.get(c);
-		const probe = 1;
-		// Only rows state a currency the column as a whole doesn't share; the probe is no amount.
-		const shared = formatValue(
+	/** Finds a money column whose rows `of` don't share one currency (mixesCurrencies). */
+	mixedMoney = (c: ColumnKey, of: Row[]): boolean =>
+		mixesCurrencies(
 			c,
-			probe,
-			commonFields(of),
-			format,
-			fieldOptions
+			of,
+			this.#host.settings.format,
+			this.columnOptions.get(c)
 		);
-		const first = formatValue(c, probe, of[0].cells, format, fieldOptions);
-		return first.kind === 'money' && shared.kind !== 'money';
-	};
 }

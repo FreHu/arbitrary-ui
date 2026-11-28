@@ -54,7 +54,8 @@ export const LONG_TEXT = 80;
 export interface Total {
 	fn: Aggregate;
 	text: string;
-	mixed?: boolean;
+	/** Marks a money total written once per currency: its rows' amounts are in several, which don't add up. */
+	perCurrency?: boolean;
 	/** Counts a sum's or average's filled cells it left out: they aren't amounts ("n/a", "TBD"). */
 	leftOut?: number;
 	/** Says a percentile has too few values to mean more than the extreme one: how many it needs, how many there are. */

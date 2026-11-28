@@ -20,14 +20,14 @@
 	const graph = $derived(charts.graph);
 </script>
 
-{#if hist}
+{#each hist as h (h.key)}
 	<HistogramChart
-		data={hist.data}
-		title={hist.title}
-		format={hist.format}
+		data={h.data}
+		title={h.title}
+		format={h.format}
 		onclose={() => (charts.histColumn = undefined)}
 	/>
-{/if}
+{/each}
 {#if scatter && charts.scatterOf}
 	<ScatterChart
 		points={scatter.points}

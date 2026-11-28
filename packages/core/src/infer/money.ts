@@ -108,6 +108,22 @@ export function currencyFor(
 	return pairedCurrency(words, parent) ?? currencyOf(parent);
 }
 
+/**
+ * Finds the currency column `key`'s amount is in, in a row with `cells`, as formatting it would: a money
+ * object's own, the option's, the key's suffix, a field beside it, the row's.
+ */
+export function currencyIn(
+	key: string,
+	cells: Record<string, unknown>,
+	fieldOptions?: FieldOptions
+): string | undefined {
+	return (
+		moneyOf(cells[key])?.currency
+		?? fieldOptions?.currency?.toUpperCase()
+		?? currencyFor(keyWords(key.replace(/:(sum|count)$/, '')), cells)
+	);
+}
+
 /** Lists key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
 export const CENTS_LAST = new Set(['cents', 'pence']);
 export const MICROS_LAST = new Set(['micros']);

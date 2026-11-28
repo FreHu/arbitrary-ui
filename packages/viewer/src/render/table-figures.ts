@@ -16,8 +16,12 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { order } from '@arbitrary-ui/core/infer/guards';
+import { currencyIn } from '@arbitrary-ui/core/infer/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
+	aggregate,
+	commonFields,
 	groupRows,
 	sampleOf,
 	type Aggregate,
@@ -57,8 +61,61 @@ export const aggregatedColumns = (
 	});
 
 /**
+ * Tells whether column `c` holds money whose rows `of` don't share one currency, so its sums would add
+ * unlike amounts. Judged on the rows that are summed: filtered to EUR, a column of mixed currencies
+ * sums plainly.
+ */
+export function mixesCurrencies(
+	c: ColumnKey,
+	of: Row[],
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): boolean {
+	if (of.length === 0) return false;
+	const probe = 1;
+	// Only rows state a currency the column as a whole doesn't share; the probe is no amount.
+	const shared = formatValue(c, probe, commonFields(of), format, fieldOptions);
+	const first = formatValue(c, probe, of[0].cells, format, fieldOptions);
+	return first.kind === 'money' && shared.kind !== 'money';
+}
+
+/** Splits rows by currency where column `c` holds money in several; else gives none. */
+export const currencySplit = (
+	c: ColumnKey,
+	of: Row[],
+	format: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+) =>
+	mixesCurrencies(c, of, format, fieldOptions)
+		? byCurrency(of, c, fieldOptions)
+		: undefined;
+
+/**
+ * Splits rows by the currency column `c`'s amounts are in, currencies in code order, rows naming
+ * none last.
+ */
+export function byCurrency(
+	rows: Row[],
+	c: ColumnKey,
+	fieldOptions: FieldOptions | undefined
+): { currency: string; rows: Row[] }[] {
+	const out = new Map<string, Row[]>();
+	for (const r of rows) {
+		const k = currencyIn(c, r.cells, fieldOptions) ?? '';
+		const list = out.get(k);
+		if (list) list.push(r);
+		else out.set(k, [r]);
+	}
+	return [...out]
+		.sort(([a], [b]) => Number(a === '') - Number(b === '') || order(a, b))
+		.map(([currency, of]) => ({ currency, rows: of }));
+}
+
+/**
  * Writes a total `v` of column `c` as the footer writes it. `rows` are the rows it is over, `shared`
- * their commonFields. `mixed`: a money total over rows in more than one currency, not one amount.
+ * their commonFields. A money total over rows in several currencies is worked out and written once
+ * per currency, `mixed` holding each currency's by its code: amounts in different currencies don't
+ * add up.
  */
 export function totalText(
 	c: ColumnKey,
@@ -68,7 +125,7 @@ export function totalText(
 	shared: Record<string, unknown>,
 	format: FormatOptions,
 	fieldOptions: FieldOptions | undefined
-): { text: string; mixed?: boolean } {
+): { text: string; mixed?: Record<string, unknown> } {
 	if (fn === 'count' || fn === 'distinct')
 		return { text: formatValue('count', v, undefined, format).text };
 	// In the kind and scale its cells settled on, not guessed again from the total's size.
@@ -80,7 +137,28 @@ export function totalText(
 	// fields only when rows disagree on currency.
 	const first =
 		rows[0] && formatValue(c, v, rows[0].cells, format, fieldOptions);
-	return { text: f.text, mixed: f.kind === 'money' && first?.text !== f.text };
+	if (f.kind !== 'money' || first?.text === f.text) return { text: f.text };
+	const parts = byCurrency(rows, c, fieldOptions);
+	if (parts.length < 2) return { text: f.text };
+	const value: Record<string, unknown> = {};
+	const texts: string[] = [];
+	for (const part of parts) {
+		const each = aggregate(part.rows, c, fn);
+		if (each === undefined) continue;
+		value[part.currency] = each;
+		texts.push(
+			totalText(
+				c,
+				fn,
+				each,
+				part.rows,
+				commonFields(part.rows),
+				format,
+				fieldOptions
+			).text
+		);
+	}
+	return { text: texts.join(' · '), mixed: value };
 }
 
 /**

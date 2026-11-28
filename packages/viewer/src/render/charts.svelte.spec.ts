@@ -151,6 +151,66 @@ describe('pie chart', () => {
 	});
 });
 
+describe('amounts in several currencies', () => {
+	const rows = [
+		{ city: 'Prague', amount: 900, currency: 'CZK' },
+		{ city: 'Prague', amount: 20, currency: 'EUR' },
+		{ city: 'Brno', amount: 30, currency: 'CZK' },
+		{ city: 'Brno', amount: 50, currency: 'EUR' }
+	];
+	const inCurrency = (currency: string) =>
+		t('table.inCurrency', { measure: 'amount', currency });
+
+	it('a histogram draws one chart per currency', async () => {
+		await show(rows);
+		rightClick(heading('Amount'));
+		await page
+			.getByRole('menuitemradio', { name: t('menu.histogram') })
+			.click();
+		const titles = () =>
+			[...document.querySelectorAll('figure.au-histogram')].map(
+				(f) => f.textContent
+			);
+		await expect.poll(() => titles().length).toBe(2);
+		expect(titles()[0]).toContain(
+			t('table.distribution', { column: inCurrency('CZK') })
+		);
+		expect(titles()[1]).toContain(
+			t('table.distribution', { column: inCurrency('EUR') })
+		);
+	});
+
+	it('a grouped chart sums each currency on its own', async () => {
+		await show(
+			rows,
+			auiOf(
+				JSON.stringify({
+					$: { groupBy: 'city', chart: 'pie', measure: 'amount' }
+				})
+			)
+		);
+		const options = () =>
+			[...document.querySelectorAll('select option')].map((o) =>
+				o.textContent?.trim()
+			);
+		const sumIn = (currency: string) =>
+			t('table.inCurrency', {
+				measure: t('table.sumOf', { column: 'Amount' }),
+				currency
+			});
+		await expect
+			.poll(options)
+			.toEqual(expect.arrayContaining([sumIn('CZK'), sumIn('EUR')]));
+		expect(options()).not.toContain(t('table.sumOf', { column: 'Amount' }));
+		// The option's measure names the column: its first currency stands for it.
+		const slices = () =>
+			[...document.querySelectorAll('figure.au-pie .value')].map((n) =>
+				n.textContent?.replace(/\s+/g, ' ').trim()
+			);
+		await expect.poll(slices).toEqual(['CZK 900.00', 'CZK 30.00']);
+	});
+});
+
 describe('sparklines', () => {
 	it('a series in a cell draws its line and where it ended', async () => {
 		await show(watch, auiOf(watchOptions));

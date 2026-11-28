@@ -59,8 +59,6 @@ export interface ReportTotal extends Figure {
 	column: string;
 	label: string;
 	aggregate: Aggregate;
-	/** Marks a money total over rows in more than one currency: the page marks it, it is not one amount. */
-	mixedCurrencies?: true;
 }
 
 export interface ReportGroup {
@@ -205,9 +203,9 @@ function tableReport(
 					column: c,
 					label: labelOf(c),
 					aggregate: fn,
-					value: v,
-					text,
-					...(mixed && { mixedCurrencies: true as const })
+					// Over several currencies, each currency's total by its code: they don't add up.
+					value: mixed ?? v,
+					text
 				}
 			];
 		});

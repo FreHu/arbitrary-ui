@@ -303,6 +303,66 @@ describe('sorting', () => {
 		expect(table().querySelectorAll('.au-sorted-by-currency')).toHaveLength(1);
 	});
 
+	it('a sum over amounts in several currencies gives one total per currency', async () => {
+		await show(
+			[
+				{ id: 'a', amount: 900, currency: 'CZK' },
+				{ id: 'b', amount: 20, currency: 'EUR' },
+				{ id: 'c', amount: 30, currency: 'CZK' },
+				{ id: 'd', amount: 50, currency: 'EUR' }
+			],
+			auiOf(JSON.stringify({ amount: { aggregate: 'sum' } }))
+		);
+		const total = table().querySelector<HTMLElement>(
+			'tfoot td[data-key="amount"]'
+		)!;
+		expect(total.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'Σ CZK 930.00 · €70.00'
+		);
+		expect(total.dataset.tooltip).toBe(t('table.mixedCurrenciesTotal'));
+		// The report gives each currency's total too, as the page writes it.
+		const [report] = reportOf(
+			[
+				{ amount: 900, currency: 'CZK' },
+				{ amount: 50, currency: 'EUR' }
+			],
+			auiOf(JSON.stringify({ amount: { aggregate: 'sum' } })),
+			{ locale: 'en-US', timeZone: 'UTC' }
+		);
+		expect(report.totals[0].value).toEqual({ CZK: 900, EUR: 50 });
+		expect(report.totals[0].text.replace(/\s+/g, ' ')).toBe(
+			'CZK 900.00 · €50.00'
+		);
+	});
+
+	it('the summary of every column sums each currency up in a row of its own', async () => {
+		// Enough items for the toolbar, whose … menu summarizes.
+		await show(
+			twelveOrders.map((o, i) => ({
+				...o,
+				currency: i % 2 ? 'EUR' : 'CZK'
+			}))
+		);
+		await fromMore(t('table.summarizeColumns'));
+		const means = () =>
+			Object.fromEntries(
+				bodyRows().map((r) => [
+					r.querySelector('td[data-key="column"]')?.textContent?.trim(),
+					r
+						.querySelector('td[data-key="mean"]')
+						?.textContent?.replace(/\s+/g, ' ')
+						.trim()
+				])
+			);
+		const inCurrency = (currency: string) =>
+			t('table.inCurrency', { measure: 'Amount', currency });
+		// CZK: 10, 30, … 110; EUR: 20, 40, … 120.
+		await expect.poll(means).toMatchObject({
+			[inCurrency('CZK')]: 'CZK 60.00',
+			[inCurrency('EUR')]: '€70.00'
+		});
+	});
+
 	it('Shift+click orders the ties by another column: ascending, descending, then out', async () => {
 		await show([
 			{ id: 'a', city: 'Brno', amount: 30 },

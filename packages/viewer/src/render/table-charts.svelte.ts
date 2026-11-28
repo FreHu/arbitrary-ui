@@ -22,6 +22,7 @@ import {
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { scatterPoints } from './scatter-points';
+import { byCurrency } from './table-figures';
 
 /** Describes what a table hands its charts: its rows and columns, and how it names and shows them. */
 export interface ChartsHost {
@@ -160,32 +161,45 @@ export class TableChartState {
 			.filter((c) => this.#host.kindOf(c) === 'measure');
 	}
 
-	/** Counts the distribution of one numeric column over the rows matching the search. */
+	/**
+	 * Counts the distribution of one numeric column over the rows matching the search: one histogram per
+	 * currency where its amounts are in several, as €100 and ¥100 don't share a bin.
+	 */
 	readonly hist = $derived.by(() => {
 		const h = this.#host;
 		const c = this.histColumn;
-		if (!c || !h.columns().includes(c)) return undefined;
+		if (!c || !h.columns().includes(c)) return [];
 		const filtered = h.filtered();
-		const data = histogram(filtered.flatMap((r) => amountOf(r.cells[c]) ?? []));
-		if (!data) return undefined;
-		const shared = commonFields(filtered);
 		const fieldOptions = h.optionsForColumn(c);
-		return {
-			data,
-			title: t(
-				h.mixedMoney(c) ? 'table.distributionMixed' : 'table.distribution',
-				{ column: inSentence(h.labelOf(c)) }
-			),
-			format: (n: number) =>
-				formatDerived(
-					c,
-					n,
-					sampleOf(filtered, c),
-					shared,
-					h.format(),
-					fieldOptions
-				).text
-		};
+		const column = inSentence(h.labelOf(c));
+		const parts = h.mixedMoney(c)
+			? byCurrency(filtered, c, fieldOptions)
+			: [{ currency: '', rows: filtered }];
+		return parts.flatMap(({ currency, rows }) => {
+			const data = histogram(rows.flatMap((r) => amountOf(r.cells[c]) ?? []));
+			if (!data) return [];
+			const shared = commonFields(rows);
+			return [
+				{
+					key: currency,
+					data,
+					title: t('table.distribution', {
+						column: currency
+							? t('table.inCurrency', { measure: column, currency })
+							: column
+					}),
+					format: (n: number) =>
+						formatDerived(
+							c,
+							n,
+							sampleOf(rows, c),
+							shared,
+							h.format(),
+							fieldOptions
+						).text
+				}
+			];
+		});
 	});
 
 	/** Lists the columns a scatter can color its dots by: a handful of values each. */
