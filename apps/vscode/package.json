@@ -7,10 +7,7 @@
 	"private": true,
 	"version": "0.1.0",
 	"icon": "icon.png",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/FreHu/arbitrary-ui"
-	},
+	"homepage": "https://ui.arbitrary.one/",
 	"engines": {
 		"vscode": "^1.105.0"
 	},
@@ -242,7 +239,7 @@
 		"vscode:prepublish": "npm run build",
 		"test:ui": "npm run build && npm run test:ui:run -- \"ui-tests/*.uitest.ts\"",
 		"test:ui:run": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./ui-tests/timings.ts --test-reporter-destination=stdout",
-		"package": "node -e \"const fs = require('node:fs'); fs.mkdirSync('vsix', { recursive: true }); fs.copyFileSync('../../CHANGELOG.md', 'CHANGELOG.md'); fs.copyFileSync('../../LICENSE.md', 'LICENSE.md')\" && vsce package --no-dependencies --no-rewrite-relative-links --out vsix/"
+		"package": "node -e \"const fs = require('node:fs'); fs.mkdirSync('vsix', { recursive: true }); fs.copyFileSync('../../CHANGELOG.md', 'CHANGELOG.md'); fs.copyFileSync('../../LICENSE.md', 'LICENSE.md')\" && vsce package --no-dependencies --no-rewrite-relative-links --allow-missing-repository --out vsix/"
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",

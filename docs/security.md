@@ -309,7 +309,7 @@ Every build runs [`scripts/licenses.ts`](../scripts/licenses.ts). That covers th
 
 The build fails on a shipped package whose license isn't on the allowlist in that script. The allowlist holds permissive licenses (MIT, ISC, BSD, Apache 2.0 and the like) that ask at most for their notice to come along. Copyleft and non-commercial licenses would bind what's shipped, so they fail the build until the owner decides.
 
-The source is available to read, so you can check every claim on this page against it.
+The repository is private for now.
 
 ## License
 
