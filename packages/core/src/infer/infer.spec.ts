@@ -1208,10 +1208,10 @@ describe('table ops', () => {
 		['n', 'min', 2],
 		['n', 'max', 1000],
 		['s', 'distinct', 2],
-		['name', 'min', 'Alpha'],
+		['name', 'min', undefined],
 		['name', 'sum', undefined]
 	] as const)(
-		'aggregates %s by %s, ignoring empties, min/max in sort order',
+		'aggregates %s by %s, ignoring empties; text has no min or max',
 		(col, op, expected) => {
 			expect(aggregate(rows, col, op)).toBe(expected);
 		}

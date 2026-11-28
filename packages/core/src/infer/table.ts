@@ -27,7 +27,7 @@ import type { FieldOptions } from './aui';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
 import { isoMoment, toDate } from './dates';
-import { msDateMoment } from './date-text';
+import { isDateText, msDateMoment } from './date-text';
 import { moneyOf } from './money';
 import {
 	summarize as summarizeNumbers,
@@ -490,13 +490,23 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 				for (const v of comparable) if (fn === 'min' ? v < m : v > m) m = v;
 				return m;
 			}
-			const keys = comparable.map((v) => sortKey(v));
-			let best = 0;
-			for (let i = 1; i < keys.length; i++) {
-				const c = compareKeys(keys[i], keys[best]);
-				if (fn === 'min' ? c < 0 : c > 0) best = i;
+			// Amounts, durations and dates only: the alphabetically first text answers nothing anyone asks.
+			const ranked = comparable
+				.map((v) => ({ v, key: sortKey(v) }))
+				.filter(
+					({ v, key }) =>
+						key.numeric
+						|| key.money !== undefined
+						|| key.ms !== undefined
+						|| (typeof v === 'string' && isDateText(v))
+				);
+			if (ranked.length === 0) return undefined;
+			let best = ranked[0];
+			for (const r of ranked) {
+				const c = compareKeys(r.key, best.key);
+				if (fn === 'min' ? c < 0 : c > 0) best = r;
 			}
-			return comparable[best];
+			return best.v;
 		}
 		default:
 			return statistic(values, fn);

@@ -486,11 +486,11 @@ const OPTION_PROPERTIES = {
 		['avg', 'The average'],
 		[
 			'min',
-			'The lowest value, in the order the column sorts in. Works for dates and text too.'
+			'The lowest value: the smallest number or the earliest date. Text has none.'
 		],
 		[
 			'max',
-			'The highest value, in the order the column sorts in. Works for dates and text too.'
+			'The highest value: the largest number or the latest date. Text has none.'
 		],
 		[
 			'median',
