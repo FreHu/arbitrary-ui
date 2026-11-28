@@ -1329,11 +1329,11 @@ patch:
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Kopírovať rozdiely…'
   # Tooltip on the 'Copy differences…' button.
-  copyTitle: 'Čo sa líši podľa pravidiel porovnania: zoznam na vloženie do úlohy, alebo JSON Patch, ktorý z prvého súboru urobí druhý'
+  copyTitle: 'Čo sa líši podľa pravidiel porovnania: ako odrážky, alebo ako JSON Patch, ktorý z prvého súboru urobí druhý'
   # Accessible name of the 'Copy differences…' menu.
   menu: 'Kopírovať rozdiely ako'
   # Item in the 'Copy differences…' menu.
-  asMarkdown: 'Markdown, zoznam do úlohy'
+  asMarkdown: 'Odrážky v Markdowne'
   # Item in the 'Copy differences…' menu. RFC 6902 is the standard's number.
   asJsonPatch: 'JSON Patch (RFC 6902)'
 # The structure view: the document's shape as boxes, one per kind of object.
