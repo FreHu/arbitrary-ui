@@ -69,8 +69,8 @@ describe('schemas and labels beside the data', () => {
 					cells.map((c) => c.getAttribute('data-tooltip'))
 				),
 				[
-					'The schema expects a whole number here, not text',
-					'The schema expects at most 100'
+					'The schema expects a whole number here, not text.',
+					'The schema expects at most 100.'
 				]
 			);
 		}));
