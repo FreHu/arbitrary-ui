@@ -36,5 +36,6 @@ List of plugins every build ships, in the forms hosts need.
   - lives here: needs plugins installed.
   - `KNOWN` lists violations left open on purpose. spec fails when one stops happening.
   - pages built with viewer's `table-testing.ts` (`heading`, `rightClick`, `show`, `renderOnce`): each example + state rendered once, audited in light, then dark by switching page's `data-theme` in place.
+- `math-example.svelte.spec.ts` (browser): the math example draws every formula. here because a plugin's specs can't import the examples.
 - node spec: `npx vitest run --project shipped`.
 - accessibility spec: `npx vitest run --project browser packages/shipped`.

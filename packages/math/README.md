@@ -18,6 +18,7 @@ A single `$` only starts a formula when it is followed by no space. The closing 
 - The browser lays it out, and screen readers read it.
 - The TeX stays in it as an annotation.
 - TeX it can't read shows as written, underlined, and its tooltip says so.
+- Chemical formulas and units (`\ce{2H2 + O2 -> 2H2O}`, `\pu{-286 kJ/mol}`, the mhchem package's) and the physics package's shorthand (`\dv`, `\pdv`, `\ket`, `\curl`) draw too.
 - `\href` and the other commands that make links or load anything are left out.
 
 Without the plugin, formulas stay as written. `$…$` stays text, and math blocks show as code under the caption "Formula".

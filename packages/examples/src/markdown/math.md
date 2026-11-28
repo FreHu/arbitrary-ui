@@ -35,6 +35,20 @@ $$
 \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}
 $$
 
+## Chemistry and physics
+
+Chemical formulas and units, as the mhchem package writes them: $\ce{2H2 + O2 -> 2H2O}$, released at $\pu{-286 kJ/mol}$.
+
+$$
+\ce{Fe^{3+} + 3OH- <=> Fe(OH)3 v}
+$$
+
+The physics package's shorthand: derivatives, brackets and vectors.
+
+$$
+\dv{x}{t} = v, \qquad \pdv{u}{t} = \alpha \laplacian u, \qquad \expval{H} = \bra{\psi} H \ket{\psi}, \qquad \curl \vb{E} = -\partial_t \vb{B}
+$$
+
 ## LaTeX's own delimiters
 
 Jupyter and Pandoc also read \( a^2 + b^2 = c^2 \) inline and
