@@ -6,12 +6,15 @@
 import { applyFilters } from '@arbitrary-ui/core/infer/filters';
 import {
 	EACH,
+	measureParts,
+	writtenMeasure,
 	type FieldOptions,
 	type AuiOptions,
 	type Path,
 	type ItemNotes
 } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+import { currencyIn } from '@arbitrary-ui/core/infer/money';
 import { isDurationPath } from '@arbitrary-ui/core/infer/project';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
@@ -87,8 +90,11 @@ export interface ReportTable {
 		/** Names the period a date column groups by: the one the options set, or the one the page picks from the dates' span. */
 		period?: string;
 		chart?: string;
-		/** Says what each group's `measure` is: `count`, or the column summed. */
-		measure: string;
+		/**
+		 * Says what each group's `measure` is: `count`, the column summed, or `{ column, currency }` for
+		 * its amounts in one currency alone, as the options write it.
+		 */
+		measure: string | { column: string; currency: string };
 		list: ReportGroup[];
 	};
 }
@@ -256,16 +262,25 @@ function groupsOf(
 	const g = groupedRows(shown, group, aggs, bucket, format);
 	const measure = fieldOptions.measure ?? GROUP_COUNT;
 	const byCount = measure === GROUP_COUNT;
+	const { column, currency } = measureParts(measure);
+	const columnOptions = o.optionsOf(column);
 	return {
 		by: group,
 		label: o.labelOf(group),
 		...(bucket && { period: bucket }),
 		...(fieldOptions.chart && { chart: fieldOptions.chart }),
-		measure: byCount ? 'count' : measure,
+		measure: byCount ? 'count' : writtenMeasure(measure),
 		list: g.rows.map((r) => {
 			const members = (r.cells[GROUP_ROWS] as Record<string, unknown>[]).map(
 				(cells, i) => ({ key: i, cells })
 			);
+			// One currency's measure sums the members in that currency alone, as the chart does.
+			const summed =
+				currency === undefined
+					? members
+					: members.filter(
+							(m) => currencyIn(column, m.cells, columnOptions) === currency
+						);
 			const v = r.cells[group];
 			// A period's group holds its label (see groupRows); the rows with no date, null.
 			const periodLabel = typeof v === 'string' ? v : '';
@@ -273,19 +288,19 @@ function groupsOf(
 				? periodLabel
 				: formatValue(group, v, r.cells, format, o.optionsOf(group)).text;
 			const count = r.cells[GROUP_COUNT] as number;
-			const sum = byCount ? undefined : aggregate(members, measure, 'sum');
+			const sum = byCount ? undefined : aggregate(summed, column, 'sum');
 			// An amount in several currencies is one sum per currency, as the page writes it.
 			const total =
 				sum === undefined
 					? undefined
 					: totalText(
-							measure,
+							column,
 							'sum',
 							sum,
-							members,
-							commonFields(members),
+							summed,
+							commonFields(summed),
 							format,
-							o.optionsOf(measure)
+							columnOptions
 						);
 			return {
 				label,
@@ -300,11 +315,11 @@ function groupsOf(
 							text:
 								total?.text
 								?? formatValue(
-									measure,
+									column,
 									sum,
-									commonFields(members),
+									commonFields(summed),
 									format,
-									o.optionsOf(measure)
+									columnOptions
 								).text
 						},
 				totals: o.totalsOver(members)

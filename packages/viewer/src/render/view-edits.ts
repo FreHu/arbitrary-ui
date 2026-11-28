@@ -12,6 +12,7 @@ import {
 	EACH,
 	matchingKeys,
 	pathPattern,
+	writtenMeasure,
 	type FieldOptions,
 	type AuiOptions,
 	type ItemNotes,
@@ -176,8 +177,8 @@ export function tableViewEdits(
 		...edit(
 			path,
 			'measure',
-			choices.measure === GROUP_COUNT ? null : choices.measure,
-			fieldOptions?.measure
+			choices.measure === GROUP_COUNT ? null : writtenMeasure(choices.measure),
+			fieldOptions?.measure && writtenMeasure(fieldOptions.measure)
 		),
 		...edit(path, 'scatter', choices.scatter ?? null, fieldOptions?.scatter),
 		...edit(path, 'pageSize', choices.pageSize, fieldOptions?.pageSize),

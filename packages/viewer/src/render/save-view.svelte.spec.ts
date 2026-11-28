@@ -7,6 +7,7 @@ import large from '@arbitrary-ui/examples/tables/large-table.json';
 import overTimeCsv from '@arbitrary-ui/examples/blocks/charts/by-quarter.csv?raw';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { reportOf } from '../report';
 import {
 	bodyRows,
 	heading,
@@ -193,6 +194,52 @@ describe('the view as edits to the options', () => {
 				value: 'start'
 			}
 		]);
+	});
+
+	describe("a measure of one currency's amounts", () => {
+		const rows = [
+			{ city: 'Prague', amount: 900, currency: 'CZK' },
+			{ city: 'Prague', amount: 20, currency: 'EUR' },
+			{ city: 'Brno', amount: 30, currency: 'CZK' },
+			{ city: 'Brno', amount: 50, currency: 'EUR' }
+		];
+		const grouped = { groupBy: 'city', chart: 'pie' };
+		const written = { column: 'amount', currency: 'EUR' };
+		const inEur = () =>
+			t('table.inCurrency', {
+				measure: t('table.sumOf', { column: 'Amount' }),
+				currency: 'EUR'
+			});
+		const measure = () =>
+			page.getByRole('combobox', { name: t('group.chartMeasure') });
+
+		it('is written as the column and the currency', async () => {
+			const edits = await showReporting(rows, JSON.stringify({ $: grouped }));
+			await measure().selectOptions(inEur());
+			await expect
+				.poll(edits)
+				.toEqual([{ pattern: '$', option: 'measure', value: written }]);
+		});
+
+		it('is read back as written', async () => {
+			const edits = await showReporting(
+				rows,
+				JSON.stringify({ $: { ...grouped, measure: written } })
+			);
+			await expect.element(measure()).toHaveDisplayValue(inEur());
+			expect(edits()).toEqual([]);
+			// The report sums that currency's amounts alone too.
+			const [table] = reportOf(
+				rows,
+				auiOf(JSON.stringify({ $: { ...grouped, measure: written } })),
+				{ locale: 'en-US', timeZone: 'UTC' }
+			);
+			expect(table.groups!.measure).toEqual(written);
+			expect(table.groups!.list.map((g) => g.measure)).toEqual([
+				{ value: 20, text: '€20.00' },
+				{ value: 50, text: '€50.00' }
+			]);
+		});
 	});
 
 	it('a table opened in a row is written for every row’s, as they share one layout', async () => {

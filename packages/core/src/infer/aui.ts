@@ -278,7 +278,10 @@ export interface FieldOptions {
 	period?: GroupPeriod;
 	/** Shows a chart above a grouped table. */
 	chart?: ChartKind;
-	/** Picks the number column the chart sums per group; a row count without one. A spread's number column. */
+	/**
+	 * Picks the number column the chart sums per group; a row count without one. A spread's number column.
+	 * One currency's amounts alone are a key of its own (`currencyMeasure`).
+	 */
 	measure?: ColumnKey;
 	/** Picks the column whose values stack within each bar. */
 	split?: ColumnKey;
@@ -766,6 +769,53 @@ function parseSort(v: unknown): SortOption | undefined {
 	return { by: columnKey(v.by), dir: v.dir ?? 'asc' };
 }
 
+/** Separates a measure's column from its currency in the measure's key: no field name holds it. */
+const CURRENCY_OF_MEASURE = '\u0000';
+
+/**
+ * Names the measure of column `column`'s amounts in `currency` alone: a grouped chart offers one per
+ * currency where the column holds several, as they don't add up.
+ */
+export const currencyMeasure = (column: string, currency: string) =>
+	columnKey(`${column}${CURRENCY_OF_MEASURE}${currency}`);
+
+/** Splits a measure's key into its column and, for one currency's amounts, that currency. */
+export function measureParts(measure: string): {
+	column: ColumnKey;
+	currency?: string;
+} {
+	const at = measure.indexOf(CURRENCY_OF_MEASURE);
+	return at < 0
+		? { column: columnKey(measure) }
+		: {
+				column: columnKey(measure.slice(0, at)),
+				currency: measure.slice(at + 1)
+			};
+}
+
+/** Writes a measure as the aui file holds it: its column, or `{ column, currency }` for one currency's amounts. */
+export function writtenMeasure(
+	measure: string
+): string | { column: string; currency: string } {
+	const { column, currency } = measureParts(measure);
+	return currency === undefined ? column : { column, currency };
+}
+
+/** Reads `measure`: a column, or `{ column, currency }` for its amounts in that currency alone. */
+function parseMeasure(v: unknown): ColumnKey | undefined {
+	if (typeof v === 'string') return columnKey(v);
+	if (
+		!isPlainObject(v)
+		|| typeof v.column !== 'string'
+		|| !v.column
+		|| typeof v.currency !== 'string'
+		|| !v.currency
+		|| !Object.keys(v).every((k) => k === 'column' || k === 'currency')
+	)
+		return undefined;
+	return currencyMeasure(v.column, v.currency);
+}
+
 export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const FILTER_KEYS = [
 	'min',
@@ -980,7 +1030,6 @@ export function readAui(
 				case 'groupBy':
 				case 'tree':
 				case 'linkUnless':
-				case 'measure':
 				case 'split':
 				case 'from':
 				case 'to':
@@ -1211,6 +1260,12 @@ export function readAui(
 				case 'scatter': {
 					const s = parseScatter(v);
 					if (s) fieldOptions.scatter = s;
+					else bad();
+					break;
+				}
+				case 'measure': {
+					const m = parseMeasure(v);
+					if (m) fieldOptions.measure = m;
 					else bad();
 					break;
 				}

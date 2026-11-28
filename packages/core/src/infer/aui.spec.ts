@@ -6,7 +6,9 @@ import {
 	patternPath,
 	headingLevel,
 	fieldNamesOf,
+	measureParts,
 	parseAui,
+	writtenMeasure,
 	parsePattern,
 	pathPattern,
 	pageSizeOf,
@@ -457,6 +459,25 @@ describe('sort and filter options', () => {
 		});
 		for (const bad of ['', { by: 'amount', dir: 'down' }, { dir: 'asc' }, 3])
 			expect(one('sort', bad).errors, JSON.stringify(bad)).toHaveLength(1);
+	});
+
+	it('a measure names a column, or a column and the currency whose amounts alone it takes', () => {
+		expect(one('measure', 'amount').auiOptions.x.measure).toBe('amount');
+		const inEur = one('measure', { column: 'amount', currency: 'EUR' })
+			.auiOptions.x.measure!;
+		expect(measureParts(inEur)).toEqual({ column: 'amount', currency: 'EUR' });
+		expect(writtenMeasure(inEur)).toEqual({
+			column: 'amount',
+			currency: 'EUR'
+		});
+		expect(writtenMeasure('amount')).toBe('amount');
+		for (const bad of [
+			{ column: 'amount' },
+			{ column: '', currency: 'EUR' },
+			{ column: 'amount', currency: 'EUR', dir: 'asc' },
+			3
+		])
+			expect(one('measure', bad).errors, JSON.stringify(bad)).toHaveLength(1);
 	});
 
 	it('a filter is values to keep, "duplicates", or one kind of range or match', () => {

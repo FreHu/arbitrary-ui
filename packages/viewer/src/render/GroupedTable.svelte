@@ -10,18 +10,15 @@
 	import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
 	import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
-	import type {
-		ChartKind,
-		FieldOptions,
-		Path
+	import {
+		currencyMeasure,
+		type ChartKind,
+		type FieldOptions,
+		type Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import { inSentence } from '@arbitrary-ui/core/infer/keys';
 	import { currencyIn } from '@arbitrary-ui/core/infer/money';
-	import {
-		columnKey,
-		type ColumnKey,
-		type Row
-	} from '@arbitrary-ui/core/infer/shape';
+	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 	import {
 		commonFields,
 		GROUP_COUNT,
@@ -199,7 +196,7 @@
 		return parts.map((p): Measured =>
 			p.currency
 				? {
-						key: columnKey(`${c}\u0000${p.currency}`),
+						key: currencyMeasure(c, p.currency),
 						label: t('table.inCurrency', {
 							measure: label(plain),
 							currency: p.currency

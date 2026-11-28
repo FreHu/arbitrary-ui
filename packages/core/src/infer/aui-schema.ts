@@ -724,9 +724,29 @@ const OPTION_PROPERTIES = {
 		] satisfies [ChartKind, string][]
 	),
 	measure: {
-		type: 'string',
+		anyOf: [
+			{ type: 'string' },
+			{
+				type: 'object',
+				additionalProperties: false,
+				required: ['column', 'currency'],
+				properties: {
+					column: {
+						type: 'string',
+						minLength: 1,
+						description: 'The number column.'
+					},
+					currency: {
+						type: 'string',
+						minLength: 1,
+						description:
+							'The currency whose amounts alone it takes, e.g. "EUR".'
+					}
+				}
+			}
+		],
 		description:
-			'On the table, with "groupBy": the number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts items. For "spread", the number column whose values it spreads.'
+			'On the table, with "groupBy": the number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts items. For "spread", the number column whose values it spreads. A column of amounts in several currencies takes one currency\'s alone: { "column": "amount", "currency": "EUR" }.'
 	},
 	split: {
 		type: 'string',

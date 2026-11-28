@@ -55,6 +55,7 @@
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
+		measureParts,
 		type ChartKind,
 		type GroupPeriod,
 		type FieldOptions,
@@ -1003,7 +1004,10 @@
 	const treeMeasure = $derived.by(() => {
 		if (!rv.tree || pivot) return undefined;
 		const summed = cm.columns.filter((c) => cm.aggregateOf(c) === 'sum');
-		const fromOptions = summed.find((c) => c === fieldOptions?.measure);
+		const measure = fieldOptions?.measure;
+		// A measure of one currency's amounts names its column: the treemap sizes by it.
+		const column = measure && measureParts(measure).column;
+		const fromOptions = summed.find((c) => c === column);
 		return fromOptions ?? summed[0];
 	});
 	/** Shows the tree as a treemap above the table: from the toolbar, or opened by `chart: "treemap"`. */
