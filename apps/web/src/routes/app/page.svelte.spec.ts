@@ -530,9 +530,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 			);
 		await expect.poll(hits).toHaveLength(1);
 		expect(hits()[0]).toContain('Brno');
-		// Back in the folder's table, the words typed search it instead.
-		await page.getByRole('link', { name: 'cities.json' }).click({
-			modifiers: ['Control']
+		// Back in the folder's pane, the words typed search it instead: a click on an empty spot,
+		// since a click on a name (Ctrl or not) opens the file.
+		await userEvent.click(pane, {
+			position: { x: pane.clientWidth - 8, y: pane.clientHeight - 8 }
 		});
 		await expect
 			.element(page.getByPlaceholder('Search page-spec…'))
