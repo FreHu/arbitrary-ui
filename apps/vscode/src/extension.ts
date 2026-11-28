@@ -17,7 +17,11 @@ import {
 	isSchemaOfAnother,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import { editAui, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import {
+	editAui,
+	editableAui,
+	type AuiEdit
+} from '@arbitrary-ui/core/infer/aui-edit';
 import {
 	inFolder,
 	linkInFolder,
@@ -1132,7 +1136,7 @@ async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 	const before = doc.getText();
 	const after = editAui(before, edits);
 	const name = fileName(uri);
-	if (after === before) {
+	if (!editableAui(before)) {
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
@@ -1141,6 +1145,8 @@ async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 		);
 		return false;
 	}
+	// The file already says what the edits would write.
+	if (after === before) return true;
 	const edit = new vscode.WorkspaceEdit();
 	edit.replace(
 		uri,

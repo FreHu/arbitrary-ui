@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editAui, formatAui, optionAt } from './aui-edit';
+import { editAui, editableAui, formatAui, optionAt } from './aui-edit';
 import { parseAui } from './aui';
 
 describe('formatAui', () => {
@@ -148,5 +148,14 @@ describe('optionAt', () => {
 		expect(at('// orders', 3)).toBeUndefined();
 		expect(optionAt(text, 0)).toBeUndefined();
 		expect(optionAt('{ "$": { "view": ', 15)).toEqual({ option: 'view' });
+	});
+});
+
+describe('editableAui', () => {
+	it('takes empty text and a JSON object, trailing commas too; not an array or broken JSON', () => {
+		expect(editableAui('')).toBe(true);
+		expect(editableAui('{ "$": { "sort": "age" }, }')).toBe(true);
+		expect(editableAui('[]')).toBe(false);
+		expect(editableAui('{ "$": ')).toBe(false);
 	});
 });

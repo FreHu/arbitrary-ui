@@ -38,6 +38,14 @@ function formattingOf(text: string): FormattingOptions {
 	};
 }
 
+/** Tells whether aui text can take edits: empty, or a JSON object (trailing commas allowed). */
+export function editableAui(text: string): boolean {
+	if (!text.trim()) return true;
+	const errors: ParseError[] = [];
+	const root: unknown = parse(text, errors, { allowTrailingComma: true });
+	return !errors.length && isPlainObject(root);
+}
+
 /**
  * Makes the edits in the options text and returns it, the rest of it (comments, order, layout) as it was. A key
  * left with no options goes; a key edited is laid out a property per line, as aui files are,
@@ -45,10 +53,8 @@ function formattingOf(text: string): FormattingOptions {
  * nothing could be written into it without losing it.
  */
 export function editAui(text: string, edits: readonly AuiEdit[]): string {
+	if (!editableAui(text)) return text;
 	let out = text.trim() ? text : '{}\n';
-	const errors: ParseError[] = [];
-	const root: unknown = parse(out, errors, { allowTrailingComma: true });
-	if (errors.length || !isPlainObject(root)) return text;
 	const formattingOptions = formattingOf(out);
 	const write = (path: string[], value: unknown) =>
 		(out = applyEdits(out, modify(out, path, value, { formattingOptions })));
