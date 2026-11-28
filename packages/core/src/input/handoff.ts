@@ -31,8 +31,8 @@ export const isHandoff = (v: unknown): v is Handoff =>
 	&& typeof (v as Handoff).source === 'string';
 
 /**
- * Only an extension may hand the app something. Any extension, while ours is unpublished and its
- * id differs per machine: the most another one could do is have the app show some JSON.
+ * Checks that a message comes from an extension. Any extension passes, while ours is unpublished and
+ * its id differs per machine; `receiveFromExtension` also takes it only from the page that opened it.
  */
 export const fromExtension = (origin: string) =>
 	origin.startsWith('chrome-extension://');
@@ -69,9 +69,11 @@ export function receiveFromExtension(
 	onUnreadable: () => void = () => {}
 ) {
 	const params = new URLSearchParams(location.search);
-	if (params.get('from') !== 'extension' || !window.opener) return () => {};
+	const opener = window.opener as Window | null;
+	if (params.get('from') !== 'extension' || !opener) return () => {};
+	// Other extensions may post to any page: only the page that opened this one is listened to.
 	const onMessage = (e: MessageEvent) => {
-		if (!fromExtension(e.origin)) return;
+		if (e.source !== opener || !fromExtension(e.origin)) return;
 		removeEventListener('message', onMessage);
 		if (isHandoff(e.data)) onOpen(e.data);
 		else onUnreadable();
@@ -85,6 +87,6 @@ export function receiveFromExtension(
 		location.pathname + (query ? `?${query}` : '')
 	);
 	// The opener's origin is an extension's, unknown here; the message carries nothing private.
-	(window.opener as Window).postMessage({ type: READY }, '*');
+	opener.postMessage({ type: READY }, '*');
 	return () => removeEventListener('message', onMessage);
 }
