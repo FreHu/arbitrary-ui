@@ -164,7 +164,13 @@ async function openLink(href: string): Promise<LinkOpened> {
 	return {
 		missing: true,
 		create: r.canCreate
-			? async () => 'opened' in (await askLink(href, true))
+			? async () => {
+					const made = await askLink(href, true);
+					if ('opened' in made) return { made: true };
+					return {
+						error: 'reason' in made ? made.reason : "the file didn't open"
+					};
+				}
 			: undefined
 	};
 }

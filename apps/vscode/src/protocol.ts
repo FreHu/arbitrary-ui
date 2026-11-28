@@ -111,7 +111,9 @@ export interface BesideMessage {
  */
 export type LinkAnswer =
 	| Exclude<LinkOpened, { missing: true }>
-	| { missing: true; canCreate?: boolean };
+	| { missing: true; canCreate?: boolean }
+	/** Says why following or making the file failed, in VS Code's words. */
+	| { failed: true; reason: string };
 
 /** Carries, host → webview, what became of the link the webview sent (`openLink`), answered by `id`. */
 export interface LinkOpenedMessage {

@@ -16,7 +16,7 @@
 - A video that doesn't play says why: not there, unreadable, no decoder or damaged.
 - A gallery picture that doesn't show says why, and HEIC or TIFF shows its preview.
 - Ctrl- and Cmd-click on a file in Files open it.
-- In the web app, creating a linked file that fails says why, and one made meanwhile just opens.
+- Creating a linked file that fails says why, and one made meanwhile just opens.
 - In VS Code, a new rules file named without .aui.json gets it added.
 - In VS Code, Save view on a new, unsaved file saves the file first.
 - Enter in the document's find reaches every match, past the first 1,000.

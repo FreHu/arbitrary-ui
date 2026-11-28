@@ -21,7 +21,7 @@ export type LinkOpened =
 	 * that tells them apart): their paths from the opened folder's root, for the reader to pick.
 	 */
 	| { several: string[] }
-	/** Marks a path that is there, but not a file the host opens (`LICENSE` in the web app). */
+	/** Marks a path that is there, but not a file the host opens (`report.pdf` in the web app). */
 	| { notShown: true }
 	/** The path climbs out of the opened folder. */
 	| { outside: true }

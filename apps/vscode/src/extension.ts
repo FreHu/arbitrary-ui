@@ -652,7 +652,7 @@ abstract class Panel {
 			result: await this.followLink(href, create).catch(
 				(e: unknown): LinkAnswer => {
 					console.error(e);
-					return { failed: true };
+					return { failed: true, reason: messageOf(e) };
 				}
 			)
 		});
