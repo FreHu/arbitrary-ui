@@ -100,10 +100,31 @@ export class ComparisonRules {
 		);
 	});
 
-	/** Counts the menu's rules that are on. */
+	/**
+	 * Lists the rules in force on single fields, by the key they are set on (a field name or a path),
+	 * the comparison's own left out; `unsaved` where the reader set or changed it here.
+	 */
+	readonly fieldRules = $derived.by(() => {
+		const own = pathPattern(this.#o.path());
+		const saved = this.#o.settings.auiOptions;
+		return Object.entries(this.auiOptions)
+			.filter(
+				([key, o]) => key !== own && key !== '$' && o.compare !== undefined
+			)
+			.map(([key, o]) => ({
+				key,
+				compare: o.compare!,
+				unsaved:
+					key in this.fields
+					&& written(this.fields[key]) !== written(saved[key]?.compare)
+			}));
+	});
+
+	/** Counts the rules that are on: the menu's for the whole comparison, and each field's. */
 	readonly count = $derived(
 		TOGGLES.filter((k) => this.current[k]).length
 			+ (this.current.tolerance !== undefined ? 1 : 0)
+			+ this.fieldRules.length
 	);
 
 	set(option: Toggle | 'tolerance', value: boolean | Tolerance | undefined) {

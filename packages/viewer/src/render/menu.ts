@@ -92,6 +92,8 @@ export type MenuItem =
 			options: MenuOption[];
 			/** Adds a line under the choices, e.g. why some are off. */
 			note?: string;
+			/** Adds a field after the choices, for a value none of them offers. */
+			input?: MenuInput;
 	  }
 	/** Holds a group that opens in place, an accordion inside the menu instead of a submenu. */
 	| {
@@ -141,6 +143,17 @@ export function takeAlong(
 			}
 		]
 	};
+}
+
+/** Describes a text field in a line of choices: what it holds, and what to do with what is typed. */
+export interface MenuInput {
+	/** Names the field to a screen reader. */
+	label: string;
+	value: string;
+	placeholder?: string;
+	title?: string;
+	/** Takes what was typed, on Enter or on leaving the field. */
+	onchange: (text: string) => void;
 }
 
 export interface MenuOption {

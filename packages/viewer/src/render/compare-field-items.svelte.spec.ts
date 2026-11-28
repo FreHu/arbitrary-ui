@@ -62,10 +62,9 @@ describe('a pivot line’s Compare section', () => {
 		await closeMenu();
 	});
 
-	it('sizes a tolerance to the two numbers', async () => {
+	it('sizes a tolerance to the two numbers, offered as a choice', async () => {
 		await lineMenu('Total');
-		await pick(t('compare.ruleWithin', { n: '0.005' }));
-		await closeMenu();
+		await userEvent.click(page.getByRole('menuitemradio', { name: '± 0.005' }));
 		await expect
 			.poll(() => text())
 			.toContain(t('table.differencesOnly', { n: '2' }));
@@ -88,11 +87,29 @@ describe('a pivot line’s Compare section', () => {
 		]);
 	});
 
+	it('Ignore… lists the rules on fields, those not saved marked, each with a way to take it away', async () => {
+		await userEvent.click(
+			page.getByRole('button', { name: t('compare.ignore'), exact: false })
+		);
+		const dialog = page.getByRole('dialog', { name: t('compare.ignoreMenu') });
+		await expect.element(dialog).toBeVisible();
+		expect(dialog.element().textContent).toContain(t('compare.fieldsHeading'));
+		expect(dialog.element().textContent).toContain(t('compare.notSaved'));
+		const line = [...dialog.element().querySelectorAll('li')].find((l) =>
+			/request/i.test(l.textContent ?? '')
+		)!;
+		const remove = line.querySelector('button')!;
+		expect(remove.getAttribute('aria-label')).toMatch(/request/i);
+		await userEvent.click(remove);
+		await userEvent.keyboard('{Escape}');
+		expect(edits.map((e) => e.pattern)).toEqual(['total', 'status']);
+	});
+
 	it('a rule set shows ticked, and unticking takes it away', async () => {
 		await lineMenu('Status');
 		await pick(t('compare.ruleIgnoreCase'));
 		await closeMenu();
-		expect(edits.map((e) => e.pattern)).toEqual(['total', 'requestId']);
+		expect(edits.map((e) => e.pattern)).toEqual(['total']);
 	});
 });
 
@@ -122,11 +139,12 @@ describe('a diff column’s Compare section', () => {
 		rightClick(heading('Price'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
-		expect(menuLines().join('\n')).toContain(
-			`${t('compare.ruleWithin', { n: '0.001' })} ${t('compare.passes', { n: '2', total: '3' })}`
-		);
-		await pick(t('compare.ruleWithin', { n: '0.001' }));
-		await closeMenu();
+		await expect
+			.element(page.getByRole('menuitemradio', { name: '± 0.001' }))
+			.toBeVisible();
+		await userEvent.fill(page.getByLabelText(t('compare.tolerance')), '0,5');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
 		await expect
 			.poll(() => text())
 			.toContain(t('diff.count.changed', { count: 1, n: '1' }));

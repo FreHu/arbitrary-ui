@@ -518,8 +518,12 @@ compare:
   ruleWithin: 'Без змін у межах ± {n}'
   ruleWithinShare: 'Без змін у межах {share}'
   ruleBy: 'Елементи зіставлено за {field}'
+  within: 'Без змін у межах'
   ruleOff: 'Не порівнювати'
   passes: '{n} з {total}'
+  fieldsHeading: 'Правила для полів'
+  notSaved: 'не збережено'
+  removeRule: 'Прибрати правило для «{field}»'
   # After a compared key whose differences the hints leave out: it shows, but never counts as a difference.
   notCompared: 'не порівнюється'
   # Heading of a diff's column the hints leave out of the comparison.

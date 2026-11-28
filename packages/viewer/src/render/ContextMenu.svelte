@@ -246,6 +246,28 @@
 							<span class="choice-label">{o.label}</span>
 						</button>
 					{/each}
+					{#if item.input}
+						{@const input = item.input}
+						<!-- Keys typed here are the field's: none picks a menu item or moves through the menu.
+						     Enter takes the value and closes the menu, as picking a choice does. -->
+						<input
+							class="form-control choice-input"
+							inputmode="decimal"
+							aria-label={input.label}
+							placeholder={input.placeholder}
+							use:tooltip={input.title}
+							value={input.value}
+							onkeydown={(e) => {
+								if (e.key === 'Escape') return;
+								e.stopPropagation();
+								if (e.key !== 'Enter') return;
+								e.preventDefault();
+								input.onchange(e.currentTarget.value);
+								onclose();
+							}}
+							onchange={(e) => input.onchange(e.currentTarget.value)}
+						/>
+					{/if}
 					{#if item.note}
 						<span class="au-menu-note note small-note">
 							{item.note}
@@ -382,6 +404,11 @@
 			align-items: baseline;
 			column-gap: 0.5rem;
 			padding: 0.25rem 0.75rem;
+		}
+		.choice-input {
+			width: 6rem;
+			padding-block: 0.125rem;
+			font-size: var(--text-xs);
 		}
 		.choices {
 			display: flex;

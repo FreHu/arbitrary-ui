@@ -519,8 +519,12 @@ compare:
   ruleWithin: 'Beze změny do ± {n}'
   ruleWithinShare: 'Beze změny do {share}'
   ruleBy: 'Položky spárované podle {field}'
+  within: 'Beze změny do'
   ruleOff: 'Neporovnávat'
   passes: '{n} z {total}'
+  fieldsHeading: 'Pravidla pro pole'
+  notSaved: 'neuloženo'
+  removeRule: 'Odstranit pravidlo pro „{field}“'
   # After a compared key whose differences the hints leave out: it shows, but never counts as a difference.
   notCompared: 'neporovnává se'
   # Heading of a diff's column the hints leave out of the comparison.

@@ -256,12 +256,15 @@ export interface MessageArgs {
 	'common.propertyNames': never;
 	'compare.columnNotCompared': { column: string | number };
 	'compare.fieldHeading': { field: string | number };
+	'compare.fieldsHeading': never;
 	'compare.ignore': never;
 	'compare.ignoreCase': never;
 	'compare.ignoreMenu': never;
 	'compare.ignoreTitle': never;
 	'compare.notCompared': never;
+	'compare.notSaved': never;
 	'compare.passes': { n: string | number; total: string | number };
+	'compare.removeRule': { field: string | number };
 	'compare.ruleBy': { field: string | number };
 	'compare.ruleIgnoreCase': never;
 	'compare.ruleOff': never;
@@ -273,6 +276,7 @@ export interface MessageArgs {
 	'compare.toleranceTitle': never;
 	'compare.trim': never;
 	'compare.unordered': never;
+	'compare.within': never;
 	'count.items': { count: number; n: string | number };
 	'diff.added': never;
 	'diff.byPosition': never;

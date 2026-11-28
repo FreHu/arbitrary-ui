@@ -619,10 +619,20 @@ compare:
   # Item in that section, ticked: a list's items are matched by the field {field}, in any order.
   ruleBy: 'Items matched by {field}'
   # Item in that section: the field shows, but its differences don't count.
+  # Label of a line in a compared field's Compare section: suggested tolerances (± 0.001, 1%) to
+  # pick, and a field to type another. Numbers at most that far apart count as unchanged.
+  within: 'Unchanged within'
   ruleOff: "Don't compare"
   # Beside an item in that section: how many of the field's differing items the rule lets pass,
   # e.g. 38 of 40. Both are formatted numbers.
   passes: '{n} of {total}'
+  # Heading in the 'Ignore…' menu above the list of rules set on single fields.
+  fieldsHeading: 'Rules on fields'
+  # After a rule in that list that the reader set and Save view hasn't written yet.
+  notSaved: 'not saved'
+  # Tooltip and screen-reader name of the × button beside a rule in that list. {field} is the
+  # field's name.
+  removeRule: 'Remove the rule on “{field}”'
   # After a compared key whose differences the aui file leaves out: it shows, but never counts as a difference.
   notCompared: 'not compared'
   # Heading of a diff's column the aui file leaves out of the comparison.

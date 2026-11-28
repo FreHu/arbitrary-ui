@@ -1,8 +1,16 @@
 // Builds a comparison's Compare section in a field's menu: the rules the field has, the rules that
 // would let its differing values pass, each with how many it lets pass, and leaving the field out.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
-import type { CompareOption } from '@arbitrary-ui/core/infer/aui';
+import {
+	formatCount,
+	formatList,
+	numberFormat
+} from '@arbitrary-ui/core/i18n/intl';
+import {
+	toleranceFromText,
+	type CompareOption,
+	type Tolerance
+} from '@arbitrary-ui/core/infer/aui';
 import {
 	compareSuggestions,
 	rulesIn,
@@ -48,41 +56,118 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 					total: formatCount(o.pairs.length, o.locale)
 				})
 			: undefined;
-	if (!off) {
-		const own = current ? (rulesIn(current) as CompareOption[]) : [];
-		const shown = new Set(own.map((r) => JSON.stringify(r)));
-		for (const rule of own)
-			items.push({
-				label: ruleLabel(rule, o.locale),
-				checked: true,
-				keepOpen: true,
-				onclick: () => {
-					const next: CompareOption = { ...(current || {}) };
-					for (const k of Object.keys(rule))
-						delete next[k as keyof CompareOption];
-					set(next);
-				}
-			});
-		for (const s of compareSuggestions(o.pairs, o.under, o.focus, o.loose)) {
-			if (s.rule === false || shown.has(JSON.stringify(s.rule))) continue;
-			const rule = s.rule;
-			items.push({
-				label: ruleLabel(rule, o.locale),
-				checked: false,
-				keepOpen: true,
-				note: passes(s.passes),
-				onclick: () => set({ ...(current || {}), ...rule })
-			});
-		}
+	if (off) {
+		items.push(dontCompare(o, true));
+		return items;
 	}
-	items.push({
+	const rule = current || {};
+	/** Sets the field's rule to `rule` with `k` set to `v`, or without `k` when `v` is undefined. */
+	const withOption = <K extends keyof CompareOption>(
+		k: K,
+		v: CompareOption[K] | undefined
+	) => {
+		const next: CompareOption = { ...rule };
+		if (v === undefined) delete next[k];
+		else next[k] = v;
+		set(next);
+	};
+	// The field's own rules, ticked; a tolerance has its own line, below.
+	const own = (rulesIn(rule) as CompareOption[]).filter(
+		(r) => r.tolerance === undefined
+	);
+	for (const r of own) {
+		const k = Object.keys(r)[0] as keyof CompareOption;
+		items.push({
+			label: ruleLabel(r, o.locale),
+			checked: true,
+			keepOpen: true,
+			onclick: () => withOption(k, undefined)
+		});
+	}
+	const suggested = compareSuggestions(o.pairs, o.under, o.focus, o.loose);
+	const shown = new Set(own.map((r) => JSON.stringify(r)));
+	for (const s of suggested) {
+		if (s.rule === false || s.rule.tolerance !== undefined) continue;
+		if (shown.has(JSON.stringify(s.rule))) continue;
+		const r = s.rule;
+		items.push({
+			label: ruleLabel(r, o.locale),
+			checked: false,
+			keepOpen: true,
+			note: passes(s.passes),
+			onclick: () => set({ ...rule, ...r })
+		});
+	}
+	// Unchanged within: the suggested tolerances as choices, and a field for any other.
+	const within = suggested.flatMap((s) =>
+		s.rule !== false && s.rule.tolerance !== undefined
+			? [{ value: s.rule.tolerance, passes: s.passes }]
+			: []
+	);
+	const tolerance = rule.tolerance;
+	if (within.length || tolerance !== undefined)
+		items.push({
+			label: t('compare.within'),
+			options: within.map((w) => ({
+				label: toleranceText(w.value, o.locale),
+				title: passes(w.passes),
+				checked: tolerance === w.value,
+				onclick: () =>
+					withOption('tolerance', tolerance === w.value ? undefined : w.value)
+			})),
+			input: {
+				label: t('compare.tolerance'),
+				value: tolerance === undefined ? '' : String(tolerance),
+				placeholder: within[0] && String(within[0].value),
+				title: t('compare.toleranceTitle'),
+				onchange: (text) => withOption('tolerance', toleranceFromText(text))
+			}
+		});
+	items.push(dontCompare(o, false));
+	return items;
+}
+
+/** Builds the line that leaves the field out of the comparison, or puts it back. */
+function dontCompare(o: CompareFieldOptions, off: boolean): MenuItem {
+	return {
 		label: t('compare.ruleOff'),
 		checked: off,
 		keepOpen: true,
-		...(!off && o.pairs.length > 1 && { note: passes(o.pairs.length) }),
+		...(!off
+			&& o.pairs.length > 1 && {
+				note: t('compare.passes', {
+					n: formatCount(o.pairs.length, o.locale),
+					total: formatCount(o.pairs.length, o.locale)
+				})
+			}),
 		onclick: () => o.rules.setField(o.field, off ? undefined : false)
-	});
-	return items;
+	};
+}
+
+/** Says what a field's rule does, each of its rules in the reader's words: "Ignore letter case, …". */
+export function ruleSummary(
+	compare: false | CompareOption,
+	locale: string | undefined
+): string {
+	if (compare === false) return t('compare.ruleOff');
+	return formatList(
+		locale,
+		'unit',
+		(rulesIn(compare) as CompareOption[]).map((r) => ruleLabel(r, locale))
+	);
+}
+
+/** Writes a tolerance as the reader reads numbers: "± 0,001", "0,01 %". */
+function toleranceText(
+	tolerance: Tolerance,
+	locale: string | undefined
+): string {
+	return typeof tolerance === 'number'
+		? `± ${numberFormat(locale, { maximumSignificantDigits: 6 }).format(tolerance)}`
+		: numberFormat(locale, {
+				style: 'percent',
+				maximumSignificantDigits: 6
+			}).format(Number(tolerance.slice(0, -1)) / 100);
 }
 
 /** Says what one rule lets pass, in the reader's words and numbers. */

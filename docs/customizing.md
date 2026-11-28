@@ -443,10 +443,11 @@ The comparison has two buttons:
 A field's own rules are in its menu, under **Compare**. Right-click a line of files opened together, or a column's heading in a diff of two lists.
 
 - The menu offers only the rules that would let that field's differences pass, such as letter case for `Shipped` and `SHIPPED`.
-- A tolerance is sized to the values: the smallest round step that covers them, as a difference and as a share.
+- **Unchanged within** offers two tolerances sized to the values: the smallest round step that covers them, as a difference and as a share. Its field takes any other, such as `0.5` or `1 %`.
 - In a diff, each rule says how many of the changed items it lets pass ("38 of 40"). The tolerance is sized to the middle difference, so one outlier stays a change.
 - **Don't compare** leaves the field out.
 - A rule set there shows ticked, and clicking it again takes it away. **Save view** writes it on the field's name, so it applies wherever the field is.
+- **Ignore…** lists every field's rules under **Rules on fields**, those not saved yet marked so. **×** takes a rule away.
 
 ## JSON Schema
 
