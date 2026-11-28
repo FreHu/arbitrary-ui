@@ -101,7 +101,7 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 
 ## Releasing
 
-The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a `v*` tag. Nothing goes to a store.
+The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a `v*` tag. The extensions also go to the stores set up below ([The stores](#the-stores)).
 
 ```sh
 node scripts/release.ts version 0.2.0   # writes 0.2.0 into each manifest and into CHANGELOG.md
@@ -113,7 +113,7 @@ gh workflow run release.yml --ref v0.2.0
 
 1. **`npm run tag`** runs `npm run check`, `npm run lint` and `npm test` (through the browser lock), then tags the committed version. It refuses when the release's files aren't committed, when the tag exists, or when CHANGELOG.md has no lines for the version.
 2. **Pushing the tag** runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
-3. **Running the workflow from the tag** is the decision to release. It runs the checks again, then one job builds every artifact, attaches them to a GitHub Release of this repository, and moves `production` to the tag, which puts the site live. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
+3. **Running the workflow from the tag** is the decision to release. It runs the checks again, then one job builds every artifact, attaches them to a GitHub Release of this repository, moves `production` to the tag, which puts the site live, and publishes the extensions to the stores. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
 
 Pushing the tag and running the workflow are separate on purpose: you can push a tag, see its checks, and release it later or never.
 
@@ -151,6 +151,20 @@ The workflow stops when the tag and any of them differ, or when CHANGELOG.md has
 - `arbitrary-ui-chrome-devtools-<version>.zip`: the DevTools tab alone ([Browser extension](#browser-extension))
 - `arbitrary-ui-cli-<version>.tgz`
 - `SHA256SUMS.txt`, read by `sha256sum -c`
+
+### The stores
+
+The release job publishes the files it attached to the release, so each store gets exactly what `SHA256SUMS.txt` lists. A store whose token the `release` environment doesn't hold is skipped.
+
+| Store                                 | What goes there                                           | Set in the `release` environment                                                                                      |
+| ------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| VS Code Marketplace                   | the `.vsix`                                               | secret `VSCE_PAT`: an Azure DevOps token with the Marketplace's Manage scope, for publisher `frehu`                   |
+| Open VSX (Cursor, Windsurf, VSCodium) | the same `.vsix`                                          | secret `OVSX_PAT`: an Open VSX access token, once the `frehu` namespace is claimed and the publisher agreement signed |
+| Microsoft Edge Add-ons                | `arbitrary-ui-chrome-<version>.zip`, submitted for review | secret `EDGE_API_KEY`, variables `EDGE_CLIENT_ID` and `EDGE_PRODUCT_ID`, from Partner Center's Publish API page       |
+
+- **The first Edge submission is made by hand** in Partner Center, with its listing and privacy answers. The API only updates a product that exists. `scripts/publish-edge.ts` uploads the zip and submits it, and fails with Edge's own message when either step fails.
+- **The Chrome Web Store** isn't automated yet. Upload the same zip in its dashboard.
+- **Edge reviews each version** before it goes live. A re-run of a tag that Edge already has fails at that step; the Marketplace and Open VSX skip a version they already have.
 
 ### Notes and re-runs
 
@@ -303,7 +317,7 @@ A GIF's frames also land in `screenshots/media-frames/<scene>/`, since image vie
 
 Where a scene publishes:
 
-- **The extension's pictures** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, and `npm run package:vscode` keeps those paths as written (`--no-rewrite-relative-links`). Without that flag, vsce would rewrite them to the repository on GitHub, which is private.
+- **The extension's pictures** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, and `npm run package:vscode` keeps those paths as written (`--no-rewrite-relative-links`), so nothing loads from the web. That flag also turns off vsce's own check of the README's pictures, so `readme.spec.ts` does it: each is a PNG, JPEG or GIF in `media/`, never an SVG, which the Marketplace refuses.
 - **The Web Store's screenshots** go to `apps/chrome/store/`, for uploading with the listing. The extension doesn't carry them.
 
 ## Checks against the running app
