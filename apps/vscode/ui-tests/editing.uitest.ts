@@ -2,12 +2,14 @@
 // file beside the data; the preview following saves, unsaved editors and the aui file's own
 // checking.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import {
+	answerSaveDialog,
 	clickOpenPreview,
 	headings,
+	jsonOnceHolding,
 	openFile,
 	openWithArbitraryUi,
 	preview,
@@ -182,4 +184,57 @@ describe('editing the data and its options', () => {
 				.click();
 			await previewShows(view, 'Opened');
 		}));
+
+	test('Save view on a new, unsaved file saves the file first, then writes the view beside it', () =>
+		vs.run(
+			'untitled-save-view',
+			async ({ page, folder, step, replaceText }) => {
+				await step('a new editor, JSON pasted in, its preview');
+				await page.keyboard.press('Control+N');
+				await replaceText(
+					JSON.stringify([
+						{ sku: 'B-2', price: 20 },
+						{ sku: 'A-1', price: 10 }
+					])
+				);
+				await runCommand(page, 'Open Arbitrary UI to the Side');
+				const view = preview(page);
+				await previewShows(view, 'B-2');
+
+				await step('sort by Price: the strip offers to save it');
+				await view
+					.locator('th', { hasText: 'Price' })
+					.locator('button')
+					.first()
+					.click();
+				await view.locator('.au-save-view').waitFor();
+
+				await step('Save view, then cancel Save As: nothing is written');
+				await view.getByRole('button', { name: 'Save view' }).click();
+				await answerSaveDialog(page);
+				assert.equal(existsSync(join(folder, 'stock.aui.json')), false);
+
+				await step(
+					'Save view, saved as stock.json: stock.aui.json is written beside it'
+				);
+				await view.getByRole('button', { name: 'Save view' }).click();
+				await answerSaveDialog(page, join(folder, 'stock.json'));
+				assert.deepEqual(
+					await jsonOnceHolding(join(folder, 'stock.aui.json'), 'sort'),
+					{
+						$: { sort: { by: 'price', dir: 'asc' } }
+					}
+				);
+				assert.ok(existsSync(join(folder, 'stock.json')));
+
+				await step('the preview shows stock.json, sorted from its aui file');
+				await view.locator('.au-save-view').waitFor({ state: 'detached' });
+				assert.equal(
+					await view
+						.locator('th', { hasText: 'Price' })
+						.getAttribute('aria-sort'),
+					'ascending'
+				);
+			}
+		));
 });

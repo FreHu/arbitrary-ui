@@ -886,14 +886,31 @@ class Following extends Panel {
 
 	protected override receive(m: ToHost) {
 		if (m.type !== 'saveView') return super.receive(m);
-		if (m.always) saveViewFromNowOn();
 		if (isUntitled(this.uri))
-			vscode.window.showInformationMessage(
-				vscode.l10n.t(
-					'Arbitrary UI: save the file first; its aui file goes beside it.'
-				)
-			);
-		else this.writeView(this.sidecars.aui, m.edits);
+			inBackground(this.saveFirst(this.uri, m.edits, m.always));
+		else {
+			if (m.always) saveViewFromNowOn();
+			this.writeView(this.sidecars.aui, m.edits);
+		}
+	}
+
+	/**
+	 * Saves the untitled file `untitled` through Save As, its aui file going beside it, then writes
+	 * the view there. Cancelled, nothing changes.
+	 */
+	private async saveFirst(
+		untitled: vscode.Uri,
+		edits: AuiEdit[],
+		always: boolean | undefined
+	) {
+		const saved = await vscode.workspace.save(untitled);
+		if (!saved || isUntitled(saved)) return;
+		if (always) saveViewFromNowOn();
+		if (same(this.uri, untitled)) this.follow(saved);
+		this.writeView(
+			vscode.Uri.joinPath(saved, '..', sidecarNames(fileName(saved)).aui),
+			edits
+		);
 	}
 
 	protected async message(): Promise<ToWebview | undefined> {
@@ -927,7 +944,8 @@ class Following extends Panel {
 			companion,
 			theme: themeSetting(),
 			language: vscode.env.language,
-			// An untitled file has nowhere for options yet: it keeps the bar, whose Save says so.
+			// An untitled file has nowhere for options yet: it keeps the bar, whose Save view saves the
+			// file first.
 			savesView: savesViewSetting() && !isUntitled(uri),
 			webMedia: webMediaSetting(),
 			state: { kind: 'follow', uri: uri.toString() }
