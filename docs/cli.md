@@ -215,6 +215,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.
 - **Two lists of rows**, such as two CSV exports, match rows by their key column. That is the rules' `by` when it names one. A column only one side has is mentioned once in the list, and the patch adds or removes it on every row.
+- **Expected changes** ([customizing.md](customizing.md#expected-changes)) aren't differences. The list names them apart, under **Expected changes**, each with its reason. The patch leaves them out.
 - **The patch** lists each value's change first. Then come removals, from the end of a list back. Then come additions at its end. So it applies in order. It doesn't reorder: a list matched by id or as a set comes out in the first file's order, with additions at the end.
 - **`--lang`** sets the list's language (`en`, `cs`, `sk`, `uk`).
 - **Output.** It prints the text, or with `-o` writes it and prints the path.
@@ -229,6 +230,7 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 - its rows
 - the rows its filters keep
 - the totals its options ask for (`aggregate`)
+- the notes on its items, by item key, as the aui file writes them (`notes`)
 - with `groupBy`, each group's rows, totals and the chart's measure
 
 It takes the same options as export, so the numbers are the ones the exported page would show.

@@ -101,7 +101,12 @@ export async function diffFiles(
 	const text =
 		o.format === 'patch'
 			? `${stringify(jsonPatch(compared.changes), 2)}\n`
-			: markdownOf(compared.changes, compared, compared.columns);
+			: markdownOf(
+					compared.changes,
+					compared,
+					compared.columns,
+					compared.expected
+				);
 	return { text, warnings };
 }
 

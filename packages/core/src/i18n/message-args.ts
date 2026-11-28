@@ -634,6 +634,8 @@ export interface MessageArgs {
 	'patch.columnRemoved': { column: string | number };
 	'patch.copy': never;
 	'patch.copyTitle': never;
+	'patch.expectedHeading': never;
+	'patch.expectedNoted': { after: string | number; before: string | number; note: string | number; path: string | number };
 	'patch.heading': { after: string | number; before: string | number };
 	'patch.menu': never;
 	'patch.none': never;

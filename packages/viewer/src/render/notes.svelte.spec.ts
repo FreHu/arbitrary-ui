@@ -2,6 +2,8 @@
 // key, shown as a mark with the note on hover.
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-svelte';
+import ValueViewer from '../ValueViewer.svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
@@ -117,6 +119,29 @@ describe('a table without a key', () => {
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
 		expect(menuLines().join('\n')).toContain(t('notes.noKey'));
+		await closeMenu();
+	});
+});
+
+describe('notes on an exported page', () => {
+	it('show as on the app’s page, read from the options the page carries, with no way to write one', async () => {
+		await render(ValueViewer, {
+			value: people,
+			settings: {
+				auiOptions: auiOf('{ "$": { "notes": { "E2": "Left in October." } } }'),
+				format: { locale: 'en-US', timeZone: 'UTC' },
+				theme: '',
+				css: '',
+				language: 'en'
+			}
+		});
+		await expect.poll(() => marks().length).toBe(1);
+		rightClick(
+			document.querySelector('.au-table tbody td[data-key="salary"]')!
+		);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await settled();
+		expect(menuLines().join('\n')).not.toContain(t('notes.addValue'));
 		await closeMenu();
 	});
 });

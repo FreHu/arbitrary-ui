@@ -367,6 +367,8 @@ Notes go on the list, kept by each item's key:
 - **The key** is the field whose values are all different, an ID before a name. A note stays on its item when lines are added, removed or reordered.
 - **A table without such a field** takes no notes, and its menu says so.
 - An item's note shows on its key's cell, a value's note on that value.
+- **In a diff of two lists**, notes go on the comparison (`"$"`), kept by the column the items are matched by, and into the comparison's rules file.
+- **An exported page** shows the notes as the app does. `arbitrary-ui report` lists each table's notes, so an agent reads why a value is as it is.
 
 ## Currency conversion
 
@@ -508,7 +510,7 @@ You compare this month's payroll with last month's, and a raise from 3,000 to 3,
 - **An expected change that didn't happen**, where the value is still 3,000 or became something else, is named in a note above the diff.
 - **Next month** the value starts at 3,300, so the entry says nothing and clears nothing. It stays in the file until you take it away.
 - Items are found by their key, the column the diff matches them by. `from` and `to` are values as the data writes them: text, a number, true, false or null.
-- The command line's `diff` treats an expected change the same way, and Copy differences leaves it out.
+- **Copy differences** and the command line's `diff` list an expected change apart, under **Expected changes**, with its reason. The JSON Patch leaves it out.
 
 ## JSON Schema
 

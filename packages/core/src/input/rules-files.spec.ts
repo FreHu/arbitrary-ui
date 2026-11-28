@@ -53,6 +53,14 @@ describe('withRulesOf', () => {
 		});
 	});
 
+	it('keeps notes on the items compared', () => {
+		expect(
+			JSON.parse(
+				withRulesOf('', '{ "$": { "notes": { "E04": "New hire." } } }')
+			)
+		).toEqual({ $: { notes: { E04: 'New hire.' } } });
+	});
+
 	it('starts a new file from nothing', () => {
 		expect(
 			JSON.parse(withRulesOf('', '{ "a": { "compare": false, "label": "A" } }'))

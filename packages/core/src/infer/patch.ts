@@ -8,6 +8,7 @@ import { diffRows, rowLists, type TableDiff } from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
 import type { AuiOptions, Path } from './aui';
 import { stringify } from './json';
+import type { ExpectedChanges } from './aui';
 import { identityField, uniqueIn } from './shape';
 
 /** Describes one difference: where it is in the first side, as a pointer's path and as the reader names it. */
@@ -155,13 +156,16 @@ function itemName(x: unknown): string {
  * Lists a diff's differences, as diffRows found them: each matched row's own (columns only one side
  * has included, so the patch is whole), then removed rows from the end back, then added rows.
  */
+/** Names an item of a diff as its changes are labeled: by its key column and key, or by its place. */
+const rowName = (diff: TableDiff, key: string | number) =>
+	diff.key === undefined ? `[${key}]` : `${diff.key} ${key}`;
+
 export function rowChanges(
 	before: Record<string, unknown>[],
 	diff: TableDiff,
 	rules?: CompareRules
 ): Change[] {
-	const name = (key: string | number) =>
-		diff.key === undefined ? `[${key}]` : `${diff.key} ${key}`;
+	const name = (key: string | number) => rowName(diff, key);
 	const nested: Change[] = [];
 	const removed: { i: number; key: string | number }[] = [];
 	const added: Change[] = [];
@@ -177,9 +181,10 @@ export function rowChanges(
 		else if (r.status === 'removed') removed.push({ i, key: r.key });
 		else
 			nested.push(
-				...valueChanges(r.before, r.after, rules, [], [name(r.key)]).map(
-					(c) => ({ ...c, path: [i, ...c.path] })
-				)
+				...valueChanges(r.before, r.after, rules, [], [name(r.key)])
+					// A change as expected isn't a difference: it is listed apart (expectedSeen).
+					.filter((c) => !r.expected.includes(String(c.path[0])))
+					.map((c) => ({ ...c, path: [i, ...c.path] }))
 			);
 	}
 	return [
@@ -232,7 +237,8 @@ function code(s: string): string {
 export function markdownOf(
 	changes: Change[],
 	names: { before: string; after: string },
-	columns: TableDiff['columns'] = []
+	columns: TableDiff['columns'] = [],
+	expected: SeenExpected[] = []
 ): string {
 	const once = new Map(
 		columns.filter((c) => c.side !== 'both').map((c) => [c.name, c.side])
@@ -259,8 +265,26 @@ export function markdownOf(
 			})
 	];
 	const heading = `**${t('patch.heading', names)}**`;
-	if (!lines.length) return `${heading}\n\n${t('patch.none')}\n`;
-	return `${heading}\n\n${lines.map((l) => `- ${l}`).join('\n')}\n`;
+	const body = lines.length
+		? lines.map((l) => `- ${l}`).join('\n')
+		: t('patch.none');
+	return `${heading}\n\n${body}\n${expectedList(expected)}`;
+}
+
+/** Writes the changes that happened as expected, under their own heading, each with its reason. */
+function expectedList(expected: SeenExpected[]): string {
+	if (!expected.length) return '';
+	const lines = expected.map((e) => {
+		const values = {
+			path: code(e.label.join('.')),
+			before: code(shown(e.before)),
+			after: code(shown(e.after))
+		};
+		return e.note
+			? t('patch.expectedNoted', { ...values, note: e.note })
+			: t('patch.changed', values);
+	});
+	return `\n**${t('patch.expectedHeading')}**\n\n${lines.map((l) => `- ${l}`).join('\n')}\n`;
 }
 
 /** Holds what a comparison hands on: what it compared, and the differences. */
@@ -270,6 +294,31 @@ export interface Compared {
 	changes: Change[];
 	/** Holds a diff's columns, for markdownOf. */
 	columns?: TableDiff['columns'];
+	/** Lists the changes that happened as expected: not differences, listed apart with their reasons. */
+	expected?: SeenExpected[];
+}
+
+/** Holds a change that happened as an expected change says: where, from what to what, and why. */
+export interface SeenExpected {
+	label: string[];
+	before: unknown;
+	after: unknown;
+	note?: string;
+}
+
+/** Lists the changes a diff found as expected, each with the reason `expected` gives it. */
+export function expectedSeen(
+	diff: TableDiff,
+	expected: ExpectedChanges | undefined
+): SeenExpected[] {
+	return diff.rows.flatMap((r) =>
+		r.expected.map((field) => ({
+			label: [rowName(diff, r.key), field],
+			before: r.before?.[field],
+			after: r.after?.[field],
+			note: expected?.[String(r.key)]?.[field]?.note
+		}))
+	);
 }
 
 /**
@@ -292,7 +341,8 @@ export function comparisonOf(
 			before,
 			after,
 			changes: rowChanges(a, diff, rules),
-			columns: diff.columns
+			columns: diff.columns,
+			expected: expectedSeen(diff, root.expected)
 		};
 	}
 	if (!isPlainObject(value)) return undefined;

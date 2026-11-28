@@ -8,7 +8,8 @@ import {
 	EACH,
 	type FieldOptions,
 	type AuiOptions,
-	type Path
+	type Path,
+	type ItemNotes
 } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { isDurationPath } from '@arbitrary-ui/core/infer/project';
@@ -79,6 +80,8 @@ export interface ReportTable {
 	shown: number;
 	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
+	/** Holds the notes on the table's items, by each item's key, as the options write them. */
+	notes?: ItemNotes;
 	totals: ReportTotal[];
 	groups?: {
 		by: string;
@@ -218,7 +221,8 @@ function tableReport(
 			column: c,
 			filter: optionsOf.get(c)?.filter
 		})),
-		totals: totalsOver(shown)
+		totals: totalsOver(shown),
+		...(fieldOptions?.notes && { notes: fieldOptions.notes })
 	};
 	const group = fieldOptions?.groupBy;
 	if (group && columns.includes(group))

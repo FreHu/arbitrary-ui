@@ -1324,6 +1324,8 @@ patch:
   columnRemoved: 'Ubudol stĺpec {column}'
   # The differences copied as Markdown when there are none.
   none: 'Žiadne rozdiely.'
+  expectedHeading: 'Očakávané zmeny'
+  expectedNoted: '{path}: {before} → {after}, {note}'
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Kopírovať rozdiely…'
   # Tooltip on the 'Copy differences…' button.

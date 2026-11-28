@@ -592,6 +592,8 @@
 	"patch.columnAdded": "Column {column} added",
 	"patch.columnRemoved": "Column {column} removed",
 	"patch.none": "No differences.",
+	"patch.expectedHeading": "Expected changes",
+	"patch.expectedNoted": "{path}: {before} → {after}, {note}",
 	"patch.copy": "Copy differences…",
 	"patch.copyTitle": "What differs under the comparison's rules: a list to paste into a ticket, or a JSON Patch that turns the first file into the second",
 	"patch.menu": "Copy the differences as",

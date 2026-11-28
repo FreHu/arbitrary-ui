@@ -1486,6 +1486,11 @@ patch:
   columnRemoved: 'Column {column} removed'
   # The differences copied as Markdown when there are none.
   none: 'No differences.'
+  # Heading in the list of differences above the changes that happened as expected (the expected
+  # option): listed apart, each with its reason.
+  expectedHeading: 'Expected changes'
+  # A line under that heading. {path}, {before} and {after} as in changed; {note} is the reason given.
+  expectedNoted: '{path}: {before} → {after}, {note}'
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Copy differences…'
   # Tooltip on the 'Copy differences…' button.

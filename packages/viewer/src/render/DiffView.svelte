@@ -20,7 +20,7 @@
 	import TableView from './TableView.svelte';
 	import CompareMenu from './CompareMenu.svelte';
 	import CopyDifferences from './CopyDifferences.svelte';
-	import { rowChanges } from '@arbitrary-ui/core/infer/patch';
+	import { expectedSeen, rowChanges } from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './comparison-rules.svelte';
 	import {
 		compareFieldItems,
@@ -354,7 +354,8 @@
 				before: beforeName,
 				after: afterName,
 				changes: rowChanges(before, diff, rules.rules),
-				columns: diff.columns
+				columns: diff.columns,
+				expected: expectedSeen(diff, rules.expected)
 			})}
 		/>
 	</div>
@@ -377,6 +378,10 @@
 			{compareItems}
 			{passed}
 			expected={expectedCells}
+			fieldOptions={{
+				...(fieldOptions?.notes && { notes: fieldOptions.notes }),
+				...(diff.key !== undefined && { compare: { by: diff.key } })
+			}}
 		/>
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>

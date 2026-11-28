@@ -60,3 +60,17 @@ describe('the report counts what the page shows', () => {
 			.toContain(table.totals[0].text);
 	});
 });
+
+describe('notes in the report', () => {
+	it('carries each table’s notes, by item key, for an agent to read why a value is as it is', () => {
+		const [table] = reportOf(
+			[
+				{ id: 'E1', salary: 3000 },
+				{ id: 'E2', salary: 3100 }
+			],
+			auiOf('{ "$": { "notes": { "E1": "Test record." } } }'),
+			FORMAT
+		);
+		expect(table.notes).toEqual({ E1: 'Test record.' });
+	});
+});

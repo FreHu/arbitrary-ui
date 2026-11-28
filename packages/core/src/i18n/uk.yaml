@@ -1330,6 +1330,8 @@ patch:
   columnRemoved: 'Вилучено стовпець {column}'
   # The differences copied as Markdown when there are none.
   none: 'Відмінностей немає.'
+  expectedHeading: 'Очікувані зміни'
+  expectedNoted: '{path}: {before} → {after}, {note}'
   # Button in a comparison's toolbar: opens a menu of the formats to copy the differences in.
   copy: 'Копіювати відмінності…'
   # Tooltip on the 'Copy differences…' button.

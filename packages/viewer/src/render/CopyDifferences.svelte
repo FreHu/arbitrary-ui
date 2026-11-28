@@ -30,7 +30,7 @@
 		const c = compared();
 		const text =
 			as === 'markdown'
-				? markdownOf(c.changes, c, c.columns)
+				? markdownOf(c.changes, c, c.columns, c.expected)
 				: `${stringify(jsonPatch(c.changes), 2)}\n`;
 		at = undefined;
 		copyText(text, button);

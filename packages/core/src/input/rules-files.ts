@@ -32,11 +32,11 @@ export async function rulesFileNames(
 	});
 }
 
-/** Names the options a comparison's rules file keeps: how it compares, and the changes it expects. */
-const RULE_OPTIONS = ['compare', 'expected'] as const;
+/** Names the options a comparison's rules file keeps: how it compares, the changes it expects, notes on its items. */
+const RULE_OPTIONS = ['compare', 'expected', 'notes'] as const;
 
 /**
- * Writes a comparison's rules, the `compare` and `expected` options of `options`, into a rules file's
+ * Writes a comparison's rules, the `compare`, `expected` and `notes` options of `options`, into a rules file's
  * text `current`: each set as `options` has it, those it no longer has taken out. Its other options
  * stay as they are, and none other comes in: one file keeps the rules of many comparisons.
  */
@@ -57,6 +57,6 @@ export function withRulesOf(current: string, options: string): string {
 	return editAui(current.trim() ? current : '{}', edits);
 }
 
-/** Keeps of a comparison's edits those a rules file takes: how it compares, the changes it expects. */
+/** Keeps of a comparison's edits those a rules file takes: how it compares, the changes it expects, notes. */
 export const ruleEdits = (edits: readonly AuiEdit[]) =>
 	edits.filter((e) => (RULE_OPTIONS as readonly string[]).includes(e.option));

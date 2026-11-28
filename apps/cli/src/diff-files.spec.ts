@@ -1,5 +1,5 @@
 import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { diffFiles } from './diff-files';
@@ -184,5 +184,43 @@ describe('diffFiles', () => {
 			format: 'patch'
 		});
 		expect(without.warnings).toEqual([]);
+	});
+
+	it('lists an expected change apart, with its reason, and doesn’t count it as a difference', async () => {
+		const [oct, nov] = write({
+			'pay.2026-10.csv': 'id,salary\nE04,2800\nE17,3000\n',
+			'pay.2026-11.csv': 'id,salary\nE04,2950\nE17,3300\n',
+			'rules.aui.json': JSON.stringify({
+				$: {
+					expected: {
+						E17: {
+							salary: { from: 3000, to: 3300, note: 'Raise, HR ticket 412.' }
+						}
+					}
+				}
+			})
+		});
+		const md = (
+			await diffFiles([oct, nov, join(dirname(oct), 'rules.aui.json')], {
+				...o,
+				format: 'markdown'
+			})
+		).text;
+		const [differences, expected] = md.split(
+			`**${t('patch.expectedHeading')}**`
+		);
+		expect(differences).toContain('E04');
+		expect(differences).not.toContain('E17');
+		expect(expected).toContain('id E17.salary');
+		expect(expected).toContain('Raise, HR ticket 412.');
+		const patch = JSON.parse(
+			(
+				await diffFiles([oct, nov, join(dirname(oct), 'rules.aui.json')], {
+					...o,
+					format: 'patch'
+				})
+			).text
+		) as unknown[];
+		expect(patch).toHaveLength(1);
 	});
 });

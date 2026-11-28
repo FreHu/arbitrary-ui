@@ -592,6 +592,8 @@
 	"patch.columnAdded": "Додано стовпець {column}",
 	"patch.columnRemoved": "Вилучено стовпець {column}",
 	"patch.none": "Відмінностей немає.",
+	"patch.expectedHeading": "Очікувані зміни",
+	"patch.expectedNoted": "{path}: {before} → {after}, {note}",
 	"patch.copy": "Копіювати відмінності…",
 	"patch.copyTitle": "Що відрізняється за правилами порівняння: список для вставлення в завдання або JSON Patch, що перетворює перший файл на другий",
 	"patch.menu": "Копіювати відмінності як",

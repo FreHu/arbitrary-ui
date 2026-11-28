@@ -592,6 +592,8 @@
 	"patch.columnAdded": "Pribudol stĺpec {column}",
 	"patch.columnRemoved": "Ubudol stĺpec {column}",
 	"patch.none": "Žiadne rozdiely.",
+	"patch.expectedHeading": "Očakávané zmeny",
+	"patch.expectedNoted": "{path}: {before} → {after}, {note}",
 	"patch.copy": "Kopírovať rozdiely…",
 	"patch.copyTitle": "Čo sa líši podľa pravidiel porovnania: zoznam na vloženie do úlohy, alebo JSON Patch, ktorý z prvého súboru urobí druhý",
 	"patch.menu": "Kopírovať rozdiely ako",

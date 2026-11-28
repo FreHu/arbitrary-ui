@@ -592,6 +592,8 @@
 	"patch.columnAdded": "Přibyl sloupec {column}",
 	"patch.columnRemoved": "Ubyl sloupec {column}",
 	"patch.none": "Žádné rozdíly.",
+	"patch.expectedHeading": "Očekávané změny",
+	"patch.expectedNoted": "{path}: {before} → {after}, {note}",
 	"patch.copy": "Kopírovat rozdíly…",
 	"patch.copyTitle": "Co se liší podle pravidel porovnání: seznam k vložení do úkolu, nebo JSON Patch, který z prvního souboru udělá druhý",
 	"patch.menu": "Kopírovat rozdíly jako",

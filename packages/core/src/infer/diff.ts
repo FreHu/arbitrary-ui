@@ -183,7 +183,17 @@ export function diffRows(
 	};
 }
 
-const sameValue = (a: unknown, b: unknown) => stringify(a) === stringify(b);
+/**
+ * Tells whether a cell holds what an expected change names: a simple value by its text, so `3000` in the
+ * aui file names a CSV's "3000" too; anything else by its JSON.
+ */
+const sameValue = (a: unknown, b: unknown) =>
+	isSimple(a) && isSimple(b)
+		? String(a) === String(b)
+		: stringify(a) === stringify(b);
+
+const isSimple = (v: unknown) =>
+	v === null || ['string', 'number', 'boolean'].includes(typeof v);
 
 /** Says what an item both lists hold is: changed where any cell is, else expected where any changed as expected. */
 function statusOf(changed: string[], expected: string[]): RowStatus {
