@@ -209,7 +209,7 @@ export interface FieldOptions {
 	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
 	language?: string;
 	/**
-	 * Make each value a link: `{value}` is the value as written, encoded, in an http(s) template,
+	 * Makes each value a link: `{value}` is the value as the data holds it (not formatted), URL-encoded, in an http(s) template,
 	 * e.g. "https://store.steampowered.com/app/{value}", or in a path beside the data ("{value}"),
 	 * which the host opens. A template without the token is ignored.
 	 */

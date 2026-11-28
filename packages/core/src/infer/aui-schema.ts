@@ -30,31 +30,52 @@ type Choice = readonly [value: string | boolean, text: string];
 
 const plainText = (markdown: string) => markdown.replaceAll('`', '');
 
+/** Ends a text with a period, unless it is empty or already ends a sentence. */
+const sentence = (text: string) =>
+	!text.trim() || /[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
+
 /**
  * Describes an option with fixed values, each explained: the editor shows a suggested value's own line
- * beside it, and a written one's on hover. `description` lists them all, for tools that read
- * only that.
+ * beside it, and a written one's on hover. `description` lists them all, each value's text a sentence of
+ * its own after the value, for tools that read only that.
  */
 function choices(intro: string, values: readonly Choice[]) {
 	const shown = (v: Choice[0]) => JSON.stringify(v);
-	// One line joined by semicolons: each part's own period would read ".;".
-	const part = (text: string) => plainText(text).replace(/\.$/, '');
 	return {
 		enum: values.map(([v]) => v),
-		description: `${[part(intro), ...values.map(([v, t]) => `${shown(v)}: ${part(t)}`)].join('; ')}.`,
+		description: [
+			sentence(plainText(intro)),
+			...values.map(([v, t]) => `${shown(v)}: ${sentence(plainText(t))}`)
+		].join(' '),
 		markdownDescription: [
-			intro,
+			sentence(intro),
 			'',
-			...values.map(([v, t]) => `- \`${shown(v)}\`: ${t}`)
+			...values.map(([v, t]) => `- \`${shown(v)}\`: ${sentence(t)}`)
 		].join('\n'),
-		enumDescriptions: values.map(([, t]) => plainText(t)),
-		markdownEnumDescriptions: values.map(([, t]) => t)
+		enumDescriptions: values.map(([, t]) => sentence(plainText(t))),
+		markdownEnumDescriptions: values.map(([, t]) => sentence(t))
 	};
 }
 
 /** Matches quoted names and JSON in a description, to set them as code: `"amount"`, `{ "by": "amount" }`. */
 const QUOTED = /[{[][^{}[\]]*"[^{}[\]]*[}\]]|"[^"\n]*"/g;
 const codeSpans = (text: string) => text.replace(QUOTED, (m) => `\`${m}\``);
+
+/**
+ * Describes an option whose text holds a list: in `description` each item is a sentence after the
+ * intro, in markdown a bullet, with what follows the list after it.
+ */
+function listed(intro: string, items: readonly string[], outro = '') {
+	return {
+		description: [intro, ...items, outro].filter(Boolean).join(' '),
+		markdownDescription: [
+			codeSpans(intro),
+			'',
+			...items.map((i) => `- ${codeSpans(i)}`),
+			...(outro ? ['', codeSpans(outro)] : [])
+		].join('\n')
+	};
+}
 
 /**
  * Adds to the schema a markdown version of each description, its quoted names and JSON as code, where
@@ -74,13 +95,13 @@ function withMarkdown<T>(schema: T): T {
 const TEXT_STYLE_CHOICES: Choice[] = [
 	...TEXT_STYLES.filter((s) => /^h\d$/.test(s)).map((s): Choice => [
 		s,
-		`A heading, level ${s[1]}`
+		`A heading of level ${s[1]}`
 	]),
 	['bold', 'Bold'],
 	['italic', 'Italic'],
 	['underline', 'Underlined']
 ];
-const textStyles = () => choices('A style.', TEXT_STYLE_CHOICES);
+const textStyles = () => choices('A text style.', TEXT_STYLE_CHOICES);
 
 /**
  * Describes a text an aui file words for readers: one for every language, or one per culture, the
@@ -89,11 +110,11 @@ const textStyles = () => choices('A style.', TEXT_STYLE_CHOICES);
 const wording = (description: string) => ({
 	description,
 	anyOf: [
-		{ type: 'string', description: 'The text in every language.' },
+		{ type: 'string', description: 'One text for every language.' },
 		{
 			type: 'object',
 			description:
-				'The text by language, e.g. { "en": "Amount", "cs": "Částka" }: a reader gets their region\'s ("cs-CZ"), else their language\'s ("cs"), else the English one.',
+				'The text per language, for example { "en": "Amount", "cs": "Částka" }. Each reader gets the text for their region ("cs-CZ") if there is one. Otherwise they get the text for their language ("cs"), else the English one.',
 			propertyNames: { pattern: '^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$' },
 			additionalProperties: { type: 'string' }
 		}
@@ -103,93 +124,99 @@ const wording = (description: string) => ({
 /** Describes each option of FieldOptions for the schema: a missing or extra one is a type error. */
 const OPTION_PROPERTIES = {
 	label: wording(
-		'The name shown for the field or column instead of its key, which shows humanized otherwise ("orderNumber" as "Order Number").'
+		'Shows this name for the field or column instead of its key. Without it, the key shows in readable form, so "orderNumber" reads "Order Number".'
 	),
 	heading: {
 		type: 'string',
 		description:
-			'On "$" only: the document\'s heading, big above everything, and an exported page\'s title (in the app, its file name too; the command line\'s --title overrides it). Not the same as "title".'
+			'Sets the document\'s heading, shown large above everything. Only on "$", the whole document. An exported page uses it as its title. In the app, it also names the exported file. On the command line, --title overrides it. It is not the same as the "title" option.'
 	},
 	select: {
 		type: 'string',
 		description:
-			'On "$" only: a JSONPath query (RFC 9535), and only what it finds shows, e.g. "$.data.products" or "$..orders[?@.total > 100]". One match shows as that value, still at its place in the document: other options name it by its paths in the document ("$.data.products[].price"). Several show as a list of them, a document of its own, which other options name from "$" ("$[*].price"); field names apply either way. Nothing found, or a query that isn\'t JSONPath, says so in place of the document. Exports carry the whole document and select again when opened; the command line\'s --select (or this option, there) carries only the selection.'
+			'Shows only what a JSONPath query (RFC 9535) finds, for example "$.data.products" or "$..orders[?@.total > 100]". Only on "$", the whole document. A single match shows as that value and keeps its place in the document. Other options then name it by its paths in the document, such as "$.data.products[].price". Several matches show as a list, which is a document of its own. Other options then name its parts from "$", such as "$[*].price". Options on field names apply in both cases. If the query finds nothing, or isn\'t valid JSONPath, a message says so in place of the document. An exported page carries the whole document and runs the query again when opened. On the command line, the exported page carries only the selection, whether --select or this option asks for it.'
 	},
 	title: {
 		type: 'string',
 		description:
-			'The field whose value names these objects in one-line summaries, e.g. "method" for payments: on a field holding them, its collapsed section\'s summary; on a column holding them, its cells; on the table, its items in a scatter plot or graph. Unset, a name-like field wins (name, displayName…), then a code (orderNumber, sku), then an id, then a category.'
+			'Picks the field that names each of these objects where it shows in one line, for example "method" for payments. Set on a field, it names the field\'s section while collapsed. Set on a column, it names the object in each cell. Set on the table, it names the items in a scatter plot or graph. Without it, a name-like field is used (name, displayName…), else a code (orderNumber, sku), else an ID, else a category.'
 	},
 	hidden: {
 		type: 'boolean',
 		description:
-			'true: do not show this field; an exported page still carries it (see "mask"). A table column starts hidden and stays in the column list, so the reader can show it. In a table of 50 items or more, a column fewer than 1 in 20 items fill starts hidden; false shows it.'
+			'Hides this field when true. An exported page still carries its value; to keep the value out of the data, use "mask". On a table column, it only starts the column hidden. The column stays in the column list, so you can show it again. In a table of 50 items or more, a column that fewer than 1 in 20 items fill starts hidden. Set false to show it.'
 	},
 	pinned: choices(
-		'On a column: keep it at an edge while the table scrolls sideways. Without it a column scrolls with the rest, but for a comparison\'s key column, which starts pinned at the start. A `"detail"` column is never pinned.',
+		'Keeps a column at one edge while the table scrolls sideways. Set it on a column. Without it, a column scrolls with the rest. The exception is a comparison\'s key column, which starts pinned at the start. A `"detail"` column is never pinned.',
 		[
-			['start', 'At the edge the table starts from: the left'],
-			['end', 'At the edge the table ends at: the right']
+			['start', 'Pins it at the edge the table starts from, the left'],
+			['end', 'Pins it at the edge the table ends at, the right']
 		]
 	),
 	detail: {
 		type: 'boolean',
 		description:
-			'On a column: show it in full on a line of its own under each row, across the table, instead of as a column (a description, a message). Search, sort and filters still use it.'
+			'Shows a column in full on a line of its own under each row, across the table, instead of as a column. Set it on a column. It suits long text, such as a description or a message. Search, sorting and filters still use it.'
 	},
 	cards: {
 		type: 'boolean',
 		description:
-			'On the table: true shows every column below its row, so each item reads as a card of fields, as the column chooser\'s Show as cards does. A column\'s own "detail": false keeps it a column.'
+			'Shows each item as a card of its fields instead of a row. Set it on the table. It does what Show as cards in the column chooser does. A column with its own "detail": false stays a column.'
 	},
 	cardsPerRow: {
 		type: 'integer',
 		minimum: 1,
 		maximum: MAX_CARDS_PER_ROW,
 		description:
-			'On the table, with cards: at most this many cards side by side; a narrow pane fits fewer. Unset, one.'
+			'Sets the most cards that show side by side. Set it on the table, with cards on. A narrow pane fits fewer. Without it, one card shows per row.'
 	},
 	get format() {
 		return choices(
-			"Force how a value is formatted, in place of what its key and value suggest; ignored for a value that can't be shown that way, and for an empty one.",
+			"Forces how a value is formatted, instead of what its key and value suggest. It is ignored for an empty value and for a value that can't be shown that way.",
 			[
 				[
 					'text',
-					'As written, wrapping, nothing detected: JSON in a string stays a string'
+					'Shows the value as written and wrapped, with nothing detected. JSON in a string stays a string.'
 				],
-				['plain', 'As written in the code font on one line: an ID, a code'],
-				['number', 'Grouped digits'],
+				[
+					'plain',
+					'Shows the value as written, in the code font on one line. It suits an ID or a code.'
+				],
+				['number', 'Shows a number with its digits grouped'],
 				[
 					'money',
-					'With the `"currency"` option, else the item\'s currency field, else a code the key ends in (`priceUsd`)'
+					'Shows money in the currency the `"currency"` option names. Without it, the item\'s currency field decides, else a currency code the key ends in, such as `priceUsd`.'
 				],
-				['percent', '`0.15` and `15` both show as 15%'],
-				['bytes', 'A number of bytes as KB, MB…'],
+				['percent', 'Shows a percentage. Both `0.15` and `15` show as 15%.'],
+				['bytes', 'Shows a number of bytes as KB, MB and so on'],
 				[
 					'duration',
-					'A number in the unit `"sourceUnit"` names, else as milliseconds, or an ISO 8601 duration string (`PT3M`)'
+					'Shows a duration. A number counts in the unit `"sourceUnit"` names, else in milliseconds. An ISO 8601 duration string such as `PT3M` works too.'
 				],
 				[
 					'date',
-					'A date string, or a number as Unix seconds or milliseconds; shown as `"dateFormat"` says'
+					'Shows a date, as `"dateFormat"` says. The value is a date string, or a number of Unix seconds or milliseconds.'
 				],
-				['chip', 'A colored label (see `"tones"`)'],
+				[
+					'chip',
+					'Shows the value as a colored label. `"tones"` sets its color.'
+				],
 				[
 					'bool',
-					'A yes/no mark: `false`, `0`, `no`, `off` and `""` read no, anything else yes'
+					'Shows a yes/no mark. `false`, `0`, `no`, `off` and `""` read as no, anything else as yes.'
 				],
-				['url', 'An http(s) link'],
+				['url', 'Shows an http(s) link'],
 				[
 					'image',
-					'Base64, a data URI, or an http(s) URL, which shows as a link until the reader turns on web media'
+					'Shows an image from base64, a data URI or an http(s) URL. A URL shows as a link until the reader turns on web media.'
 				],
-				['email', 'A mailto link'],
-				['color', 'A CSS color with its swatch'],
-				['json', 'A string holding JSON, shown as the structure'],
-				['markdown', 'A string rendered as markdown'],
+				['email', 'Shows a mailto link'],
+				['color', 'Shows a CSS color with its swatch'],
+				['json', 'Shows a string holding JSON as the structure it holds'],
+				['markdown', 'Renders a string as markdown'],
 				[
 					'code',
-					'In the code font; CSS, HTML, XML, SQL and other known languages as a laid-out block'
+					'Shows the value in the code font. CSS, HTML, XML, SQL and other known languages show as a laid-out block.'
 				],
 				...valueKinds()
 					.filter((k) => k.fromOptions)
@@ -201,17 +228,17 @@ const OPTION_PROPERTIES = {
 		type: 'string',
 		pattern: '^(?:https?://|(?![a-zA-Z][a-zA-Z0-9+.-]*:|[/\\\\])).*[{]value[}]',
 		description:
-			'Make each value the key matches a link: {value} is the value as written, encoded, e.g. "https://store.steampowered.com/app/{value}". A path without a scheme ("{value}", "docs/{value}.md") links to a file beside the data, which the app opens, the value\'s slashes kept as folders. The value still shows as it would; null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts, a path climbing out with .. gets no link, a template without {value} is ignored, and nothing is fetched until the link is clicked.'
+			'Makes each value this key matches a link, for example "https://store.steampowered.com/app/{value}". {value} is replaced by the value as the data holds it, not as it shows: 1234, not 1,234. The app encodes it for the link, so a space becomes %20. In a web address, a slash in the value is encoded too. A path without a scheme, such as "{value}" or "docs/{value}.md", links to a file beside the data, which the app opens. There, slashes in the value stay folders. The value still shows as it would without the link. Null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts. A path that climbs out with .. gets no link. A template without {value} is ignored. Nothing is fetched until you click the link.'
 	},
 	language: {
 		type: 'string',
 		description:
-			'With "format": "code": the code\'s language by its file extension, e.g. "ts" or "css", taken as said rather than guessed from the text. CSS, HTML, XML and SQL are colored; any other is laid out as written.'
+			'Names the code\'s language by its file extension, for example "ts" or "css". Use it with "format": "code". The language is taken as given instead of guessed from the text. CSS, HTML, XML and SQL are colored. Other languages are laid out as written.'
 	},
 	linkUnless: {
 		type: 'string',
 		description:
-			'With "linkTemplate": the column that says an item gets no link, where its value is true, e.g. a file the app can\'t open.'
+			'Names the column that turns off the link for an item. Use it with "linkTemplate". Where that column\'s value is true, the item gets no link, for example for a file the app can\'t open.'
 	},
 	text: {
 		anyOf: [
@@ -223,39 +250,42 @@ const OPTION_PROPERTIES = {
 			}
 		],
 		description:
-			'Set a simple value as markdown would: h1–h6 a heading (in an object, it takes the field\'s row without its name; in a table cell it only looks like one), bold, italic, underline; a list combines them, one heading level at most, e.g. ["h2", "bold"]. Chips keep their own size.'
+			'Styles a simple value as markdown would. The styles are h1–h6 for a heading, bold, italic and underline. A list combines them, with one heading level at most, for example ["h2", "bold"]. In an object, a heading takes the field\'s whole row, without the field\'s name. In a table cell, it only looks like a heading. Chips keep their own size.'
 	},
 	ellipsis: choices(
-		'Where a table cell too narrow for its value puts the "…". Unset, paths and IDs get `"middle"` and other text wraps.',
+		'Sets where a table cell too narrow for its value puts the "…". Without it, paths and IDs get `"middle"`, and other text wraps.',
 		[
-			['middle', 'Keeps the end: a file name, an ID (`3f2a8c4e-…41ab07`)'],
-			['end', 'Keeps the start'],
+			[
+				'middle',
+				'Keeps the end visible, as a file name or an ID needs (`3f2a8c4e-…41ab07`)'
+			],
+			['end', 'Keeps the start visible'],
 			['none', 'Wraps the whole value']
 		] satisfies [Ellipsis, string][]
 	),
 	currency: {
 		type: 'string',
 		description:
-			'ISO 4217 code for money, e.g. "EUR". A number with it shows as money. It wins over a currency field in the item (currency, currencyCode, currency_code, curr, ccy), so leave it out when items name their own.'
+			'Shows a number as money in this currency, given as an ISO 4217 code such as "EUR". It wins over a currency field in the item: currency, currencyCode, currency_code, curr or ccy. Leave it out when the items name their own currency.'
 	},
 	sourceUnit: choices(
-		'What a number counts, which the data rarely says. Without it, a number under a key that only says `duration`, a percentage of 1 or less, or a bare bitrate shows as written, its column heading marked.',
+		'Says what a number counts, which the data rarely says. Without it, some numbers show as written, with their column heading marked. These are a number under a key that only says `duration`, a percentage of 1 or less, and a bare bitrate.',
 		[
 			['ms', 'A duration in milliseconds'],
-			['s', 'A duration in seconds: `90` reads 1:30'],
+			['s', 'A duration in seconds. `90` reads 1:30.'],
 			['min', 'A duration in minutes'],
 			['h', 'A duration in hours'],
-			['fraction', 'A percentage as a fraction: `0.15` reads 15%'],
-			['percent', 'A percentage as written: `15` reads 15%'],
+			['fraction', 'A percentage as a fraction. `0.15` reads 15%.'],
+			['percent', 'A percentage as written. `15` reads 15%.'],
 			['bps', "A bitrate in bits per second, as ffprobe's `bit_rate` gives it"],
 			[
 				'kbps',
-				"A bitrate in kilobits per second, as Subsonic's `bitRate` gives it: `320` reads 320 kb/s"
+				"A bitrate in kilobits per second, as Subsonic's `bitRate` gives it. `320` reads 320 kb/s."
 			],
 			['Mbps', 'A bitrate in megabits per second'],
 			[
 				'bp',
-				'Basis points: `30` reads 30 bp, with 0.30% on hover. Without it, a bare `bp` key may be base pairs, so it shows bp without the percent.'
+				'Basis points. `30` reads 30 bp, with 0.30% on hover. Without this unit, a bare `bp` key may mean base pairs, so it shows bp without the percent.'
 			]
 		] satisfies [SourceUnit, string][]
 	),
@@ -264,44 +294,44 @@ const OPTION_PROPERTIES = {
 		minimum: 0,
 		maximum: MAX_DECIMALS,
 		description:
-			'Fixed digits after the decimal point for numbers, money and percentages; not bytes or durations.'
+			"Sets how many digits show after the decimal point, in numbers, money and percentages. It doesn't apply to bytes or durations."
 	},
 	sourceDecimals: {
 		type: 'integer',
 		minimum: 0,
 		maximum: MAX_DECIMALS,
 		description:
-			"The digits after the decimal point the numbers are written with (1004.40 has 2), which they keep, and so do their totals and chart labels. A CSV's or markdown table's column whose numbers all have the same digits after the point states it. Money and prices keep at least the digits they would anyway (a price 12.5 still reads 12.50); percentages, bytes and durations go by their own rules; decimals wins over it."
+			'States how many digits after the decimal point the numbers are written with, such as 2 for 1004.40. The numbers keep those digits, and so do their totals and chart labels. A column of a CSV file or markdown table states it by itself when all its numbers have the same digits after the point. Money and prices keep at least the digits they would show anyway, so a price of 12.5 still reads 12.50. Percentages, bytes and durations follow their own rules. "decimals" wins over it.'
 	},
 	multiplier: {
 		type: 'number',
 		description:
-			'Multiply every number by this before showing it, for a column written in thousands or 万元: 10000 reads 1,234 as 12,340,000. The tooltip keeps the value as the data has it, and totals scale with it.'
+			'Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip keeps the value as the data has it. Totals scale with it.'
 	},
 	get view() {
 		return choices(
-			"Force how a structure is laid out; one that can't be laid out that way shows as detected.",
+			"Forces how a structure is laid out. A structure that can't be laid out that way shows as detected.",
 			[
-				['auto', 'As detected'],
-				['table', 'One row per item or key'],
+				['auto', 'Lays it out as detected'],
+				['table', 'Shows one row per item or key'],
 				[
 					'pivot',
-					'`{ a: {…}, b: {…} }` as one row per inner key with a column for each of `a`, `b`, differences highlighted'
+					'Shows `{ a: {…}, b: {…} }` as one row per inner key, with a column each for `a` and `b`. Differences are highlighted.'
 				],
-				['list', "A list's items one under another"],
-				['object', 'Fields and their values'],
-				['chips', 'A list of simple values as chips'],
+				['list', "Shows a list's items one under another"],
+				['object', 'Shows fields and their values'],
+				['chips', 'Shows a list of simple values as chips'],
 				[
 					'tiles',
-					'A list of objects as tiles in a grid, as a file manager shows icons: each named by its `"title"` field, with a picture it holds or the icon its `"icons"` option gives'
+					'Shows a list of objects as tiles in a grid, as a file manager shows icons. Each tile is named by its `"title"` field. It shows a picture the item holds, or the icon its `"icons"` option gives.'
 				],
 				[
 					'json',
-					"Written out as JSON, colored, with Copy, whatever the file's format"
+					"Writes the structure out as colored JSON, with Copy, whatever the file's format"
 				],
 				[
 					'code',
-					'As the file writes it, comments and spacing kept, colored, with Copy: a markdown table as its pipes. A masked or selected document shows JSON instead.'
+					'Shows the text as the file writes it, colored, with comments and spacing kept, and with Copy. A markdown table shows with its pipes. A masked or selected document shows JSON instead.'
 				],
 				[
 					'graph',
@@ -309,7 +339,7 @@ const OPTION_PROPERTIES = {
 				],
 				[
 					'diff',
-					'On an object of exactly two lists of items (`{ "before": […], "after": […] }`): one table of what was added, removed and changed, items matched by a key column'
+					'Shows one table of what was added, removed and changed between two lists of items. It works on an object of exactly two lists, such as `{ "before": […], "after": […] }`. Items are matched by a key column.'
 				],
 				...pluginViews()
 					.filter((v) => v.fromOptions)
@@ -321,38 +351,38 @@ const OPTION_PROPERTIES = {
 		type: 'array',
 		items: { type: 'string' },
 		description:
-			'On the table: the only columns it has, in this order; the others are gone, from the column list too (to keep them, use "order"; to start one hidden, "hidden" on it). A dotted path ("customer.name") pulls a nested field up as a column. With it, "order" is ignored.'
+			'Lists the table\'s columns, in the order they show. Set it on the table. Columns you leave out are gone, also from the column chooser. To keep them but change the order, use "order" instead. To start a column hidden, set "hidden" on it. A dotted path such as "customer.name" adds a nested field as a column. When "columns" is set, "order" is ignored.'
 	},
 	add: {
 		type: 'array',
 		items: { type: 'string' },
 		description:
-			'On the table: nested fields to pull up as columns, e.g. "customer.name", each beside the field it comes from; unlike "columns", the others still show.'
+			'Adds nested fields as columns, for example "customer.name". Set it on the table. Each one shows beside the field it comes from. Unlike with "columns", the other columns still show.'
 	},
 	unnest: {
 		type: 'array',
 		items: { type: 'string', minLength: 1 },
 		minItems: 1,
 		description:
-			'On the table: one item per object of its nested lists, named in turn, e.g. ["departments", "projects"] for an item per project; each item starts with the parents it sits under.'
+			'Makes one item per object in the table\'s nested lists, named in turn. Set it on the table. For example, ["departments", "projects"] makes one item per project. Each item starts with the parents it sits under.'
 	},
 	width: {
 		type: 'integer',
 		minimum: 1,
 		maximum: MAX_WIDTH,
 		description:
-			'On a column: its width in pixels, as dragging its edge sets it.'
+			"Sets a column's width in pixels, as dragging its edge does. Set it on a column."
 	},
 	order: {
 		type: 'array',
 		items: { type: 'string' },
 		description:
-			'On the table: the columns to lead with, in this order; the ones it leaves out follow instead of going, unlike "columns".'
+			'Lists the columns the table starts with, in this order. Set it on the table. Columns you leave out still show, after these. That is unlike "columns", which removes them.'
 	},
 	description: {
 		type: 'string',
 		description:
-			"What the field means, on hover over its name or its column's heading."
+			"Explains what the field means. It shows on hover over the field's name or its column's heading."
 	},
 	expected: {
 		type: 'object',
@@ -364,7 +394,7 @@ const OPTION_PROPERTIES = {
 					from: {
 						description: 'The value before the change, as the data writes it.'
 					},
-					to: { description: 'The value after it.' },
+					to: { description: 'The value after the change.' },
 					note: { type: 'string', description: 'Why the change is expected.' }
 				},
 				required: ['from', 'to'],
@@ -374,7 +404,7 @@ const OPTION_PROPERTIES = {
 			description: 'The expected changes to one item, by field.'
 		},
 		description:
-			'On a comparison: the changes a reviewer expects, by each item\'s key, then by field, e.g. { "E17": { "salary": { "from": 3000, "to": 3300, "note": "Raise, HR ticket 412." } } }. A change that matches one exactly shows as expected and doesn\'t count; any other change to that value does. The preview adds them from a changed value\'s menu.'
+			'Lists the changes a reviewer expects, by each item\'s key, then by field. Set it on a comparison. For example: { "E17": { "salary": { "from": 3000, "to": 3300, "note": "Raise, HR ticket 412." } } }. A change that matches an expected one exactly shows as expected and doesn\'t count. Any other change to that value still counts. You can add them from a changed value\'s menu in the preview.'
 	},
 	notes: {
 		type: 'object',
@@ -393,144 +423,171 @@ const OPTION_PROPERTIES = {
 			description: 'The note on one item, under its key.'
 		},
 		description:
-			'On a list: notes on its items, by each item\'s key, the field whose values are all different, such as an ID. A text for the item, or a text per field, e.g. { "E09": "Left on 31 October.", "E17": { "salary": "Raise from October." } }. The preview adds them from a value\'s menu.'
+			'Adds notes to a list\'s items. Set it on a list. Each note goes under the item\'s key: the value of the field whose values are all different, such as an ID. A note is one text for the item, or a text per field. For example: { "E09": "Left on 31 October.", "E17": { "salary": "Raise from October." } }. You can add them from a value\'s menu in the preview.'
 	},
 	pageSize: {
 		type: 'integer',
 		minimum: PAGE_SIZES.min,
 		maximum: PAGE_SIZES.max,
 		description:
-			"On the table or tiles: items per page. Unset, the reader's Items per page, else 25 (tiles 100)."
+			"Sets how many items a page holds. Set it on the table or tiles. Without it, the reader's Items per page setting decides, else 25, or 100 for tiles."
 	},
 	pager: choices(
-		"On the table or tiles: where the page buttons sit, whatever the reader's display settings say. Unset, as they say.",
+		"Sets where the page buttons sit, whatever the reader's display settings say. Set it on the table or tiles. Without it, the display settings decide.",
 		[
 			['top', 'Above the table'],
-			['bottom', 'Below the table, the item count shown even on one page'],
-			['both', 'Above and below'],
+			[
+				'bottom',
+				'Below the table. The item count shows even when there is only one page.'
+			],
+			['both', 'Above and below the table'],
 			[
 				'none',
-				'No pages: every item in one table, only those on screen drawn, as a file list scrolls. Tables only: tiles still page.'
+				'No pages. Every item is in one table, and only those on screen are drawn, as a file list scrolls. This works for tables only. Tiles still page.'
 			]
 		]
 	),
 	collapsed: {
 		type: 'boolean',
 		description:
-			"On a field holding a list or object: true starts its section closed, false open. Unset, the document's top two levels start open and deeper ones closed."
+			"Starts a section closed when true, or open when false. Set it on a field that holds a list or object. Without it, the document's top two levels start open and deeper ones closed."
 	},
-	dateFormat: choices("How dates show. Unset, as the reader's settings say.", [
-		['auto', 'The date, and its time when the value has one'],
-		['date', 'The date only'],
-		['datetime', 'The date and the time'],
-		['time', 'The time only'],
-		['month', 'The month and year only: `Jan 2026`'],
-		['relative', '"3 days ago", the exact date on hover'],
-		['iso', 'As ISO 8601: `2024-03-05T14:30:00Z`']
-	] satisfies [DateFormat, string][]),
-	sourceClock: choices(
-		'What a two-part clock under a duration counts. Without it, such a clock shows as written, unless a clock with hours in its column (`1:00:00` beside `45:00`) shows the column is `m:ss`.',
+	dateFormat: choices(
+		"Sets how dates show. Without it, the reader's settings decide.",
 		[
-			['h:mm', "Hours and minutes: a flight's `2:15`, a timesheet's `7:30`"],
-			['m:ss', "Minutes and seconds: a track's `3:45`"]
+			['auto', 'The date, and its time when the value has one'],
+			['date', 'The date only'],
+			['datetime', 'The date and the time'],
+			['time', 'The time only'],
+			['month', 'The month and year only, such as `Jan 2026`'],
+			['relative', '"3 days ago", with the exact date on hover'],
+			['iso', 'As ISO 8601, such as `2024-03-05T14:30:00Z`']
+		] satisfies [DateFormat, string][]
+	),
+	sourceClock: choices(
+		'Says what a two-part clock under a duration counts. Without it, such a clock shows as written. The exception is a column where a clock with hours, such as `1:00:00` beside `45:00`, shows that the column is `m:ss`.',
+		[
+			[
+				'h:mm',
+				"Hours and minutes, such as a flight's `2:15` or a timesheet's `7:30`"
+			],
+			['m:ss', "Minutes and seconds, such as a track's `3:45`"]
 		] satisfies [ClockReading, string][]
 	),
 	sourceZone: {
 		type: 'string',
 		description:
-			'The IANA time zone a date-time without an offset was written in, e.g. "UTC" for Python\'s utcnow() or "Europe/Prague" for a local MySQL DATETIME. With it, such a time shows in the reader\'s zone and can read "3 hours ago"; without it, it shows as written, as its moment is unknown.'
+			'Names the IANA time zone that date-times without an offset were written in. For example, "UTC" for Python\'s utcnow(), or "Europe/Prague" for a local MySQL DATETIME. With it, such a time shows in the reader\'s time zone and can read "3 hours ago". Without it, the time shows as written, because its moment is unknown.'
 	},
-	aggregate: choices('On a column: the total in the footer row.', [
+	aggregate: choices('Shows a total in the footer row. Set it on a column.', [
 		['count', 'How many items hold a value'],
-		['distinct', 'How many different values'],
+		['distinct', 'How many different values there are'],
 		['sum', 'The sum'],
 		['avg', 'The average'],
-		['min', 'The lowest, in the order the column sorts in: dates and text too'],
+		[
+			'min',
+			'The lowest value, in the order the column sorts in. Works for dates and text too.'
+		],
 		[
 			'max',
-			'The highest, in the order the column sorts in: dates and text too'
+			'The highest value, in the order the column sorts in. Works for dates and text too.'
 		],
-		['median', 'The middle value: half the items lie below it. Dates too.'],
+		[
+			'median',
+			'The middle value, with half the items below it. Works for dates too.'
+		],
 		[
 			'stdev',
-			'The sample standard deviation (n − 1), as Excel’s STDEV.S: how far values lie from the average, in the column’s unit'
+			'The sample standard deviation (n − 1), as Excel’s STDEV.S computes it. It says how far values lie from the average, in the column’s unit.'
 		],
-		['range', 'The highest less the lowest'],
+		['range', 'The highest value minus the lowest'],
 		[
 			'p90',
-			'The value 90 % of the items lie at or below (Excel’s PERCENTILE.INC); needs 10 values'
+			'The value that 90 % of the items lie at or below, as Excel’s PERCENTILE.INC computes it. Needs 10 values.'
 		],
-		['p95', 'The value 95 % of the items lie at or below; needs 20 values'],
-		['p99', 'The value 99 % of the items lie at or below; needs 100 values']
+		[
+			'p95',
+			'The value that 95 % of the items lie at or below. Needs 20 values.'
+		],
+		[
+			'p99',
+			'The value that 99 % of the items lie at or below. Needs 100 values.'
+		]
 	] satisfies [Aggregate, string][]),
 	mask: choices(
-		'Hide the value itself, in the data and not only on screen: search, copies, charts and exported pages get only the mask. A list or object is redacted whole.',
+		'Hides the value itself, in the data and not only on screen. Search, copies, charts and exported pages get only the mask. A list or object is redacted whole.',
 		[
-			['redact', 'A fixed-length `••••••••`, however long the value was'],
+			['redact', 'Shows a fixed-length `••••••••`, however long the value was'],
 			[
 				'ends',
-				'The last letters and digits, a quarter of them and at most 4, separators kept: `•••• •••• •••• 4242`'
+				'Keeps the last letters and digits, a quarter of them and at most 4. Separators stay, as in `•••• •••• •••• 4242`.'
 			],
-			['prefix', "A secret's kind and first few characters: `sk_live_51Hx…`"],
+			[
+				'prefix',
+				"Keeps a secret's kind and first few characters, as in `sk_live_51Hx…`"
+			],
 			[
 				'email',
-				"The first letter and the domain: `j•••@example.com`; a value that isn't an email is redacted"
+				"Keeps the first letter and the domain, as in `j•••@example.com`. A value that isn't an email is redacted."
 			]
 		] satisfies [Mask, string][]
 	),
-	scale: choices('On a number column: color it by value.', [
-		['shade', 'Light to dark, low to high'],
-		['bar', 'A bar behind the value, from zero'],
-		['diverge', 'Red below zero, blue above']
-	] satisfies [ColorScale, string][]),
+	scale: choices(
+		'Colors each cell of a number column by its value. Set it on a number column.',
+		[
+			['shade', 'Light to dark, from low to high'],
+			['bar', 'A bar behind the value, starting from zero'],
+			['diverge', 'Red below zero, blue above']
+		] satisfies [ColorScale, string][]
+	),
 	range: {
 		type: 'array',
 		items: { type: 'number' },
 		minItems: 2,
 		maxItems: 2,
 		description:
-			"On a number column: the values its color scale runs between, low to high: [1, 5] for a rating. Unset, the column's lowest and highest."
+			"Sets the values a column's color scale runs between, low to high, such as [1, 5] for a rating. Set it on a number column. Without it, the scale runs from the column's lowest value to its highest."
 	},
 	convert: {
 		type: 'object',
 		description:
-			'On a money column whose items use different currencies: adds a column beside it in one currency (key "<column>_<to>", e.g. "amount_EUR") that totals, sorts and charts; the original stays, and its "aggregate" moves to the new column. Needs "rate" or "rates". Items already in "to" need no rate; items that can\'t be converted are left out of totals.',
+			'Adds a column in one currency beside a money column whose items use different currencies. Set it on that money column. The new column is keyed "<column>_<to>", for example "amount_EUR", and it totals, sorts and charts. The original column stays, and its "aggregate" moves to the new column. It needs "rate" or "rates". Items already in the "to" currency need no rate. Items that can\'t be converted are left out of totals.',
 		additionalProperties: false,
 		properties: {
 			to: {
 				type: 'string',
-				description: 'The ISO 4217 currency to convert to, e.g. "EUR".'
+				description: 'The ISO 4217 currency to convert to, for example "EUR".'
 			},
 			rate: {
 				type: 'string',
 				description:
-					'The field on each item holding its exchange rate; the amount is multiplied by it.'
+					'Names the field on each item that holds its exchange rate. The amount is multiplied by it.'
 			},
 			divide: {
 				type: 'boolean',
 				description:
-					'With "rate": divide by it instead, for a rate given as units per "to" currency.'
+					'Divides by the rate instead of multiplying, for a rate given as units per "to" currency. Use it with "rate".'
 			},
 			rates: {
 				type: 'object',
 				additionalProperties: { type: 'number' },
 				description:
-					'A fixed table keyed by the currency the item\'s currency field names (currency, currencyCode, currency_code, curr, ccy): 1 unit of it is this many units of "to", e.g. { "CZK": 0.04 }.'
+					'Gives a fixed table of rates, keyed by the currency the item\'s currency field names: currency, currencyCode, currency_code, curr or ccy. Each rate says how many units of "to" one unit of that currency is, for example { "CZK": 0.04 }.'
 			}
 		}
 	},
 	tileSize: choices(
-		'On a list with "view": "tiles": how big its tiles are; unset, medium.',
+		'Sets how big the tiles are. Set it on a list with `"view": "tiles"`. Without it, they are medium.',
 		[
-			['small', 'Small: many to a row, small icons'],
+			['small', 'Small, with many to a row and small icons'],
 			['medium', 'Medium'],
-			['large', 'Large: pictures big enough to tell apart']
+			['large', 'Large, with pictures big enough to tell apart']
 		] satisfies [TileSize, string][]
 	),
 	badge: {
 		type: 'string',
 		description:
-			'On a list with "view": "tiles": the field whose value, where an item has one, marks its tile with a small icon (that field\'s "icons" option) and a name on hover (its "values" option), e.g. "state" with { "gone": "alert" }.'
+			'Names the field that marks an item\'s tile with a small icon, where the item has a value in it. Set it on a list with "view": "tiles". That field\'s "icons" option picks the icon, and its "values" option the name shown on hover. For example, set "state" here and "icons": { "gone": "alert" } on the state field.'
 	},
 	icons: {
 		type: 'object',
@@ -539,29 +596,29 @@ const OPTION_PROPERTIES = {
 			TILE_ICONS.map((i) => [i, i] as [TileIcon, string])
 		),
 		description:
-			'On a column, with "view": "tiles" on the list: the icon an item\'s tile shows for each value of it, e.g. { "folder": "folder", "json": "file-json" }; a tile whose item holds a picture shows the picture instead.'
+			'Sets the icon an item\'s tile shows for each value of this column, for example { "folder": "folder", "json": "file-json" }. Set it on a column, with "view": "tiles" on the list. A tile whose item holds a picture shows the picture instead.'
 	},
 	tones: {
 		type: 'object',
 		additionalProperties: choices('The color of the chips with this value.', [
-			['good', 'Good news: paid, done'],
-			['bad', 'Bad news: failed, cancelled'],
-			['warn', 'Needs a look: on hold, overdue'],
-			['neutral', 'Neither: a draft, unknown']
+			['good', 'Good news, such as paid or done'],
+			['bad', 'Bad news, such as failed or cancelled'],
+			['warn', 'Needs a look, such as on hold or overdue'],
+			['neutral', 'Neither, such as a draft or unknown']
 		] satisfies [NamedTone, string][]),
 		description:
-			'The color per value of a value shown as a chip or a yes/no mark, e.g. { "on hold": "warn" }; on other values it does nothing, so add "format": "chip".'
+			'Sets a color per value, for values shown as a chip or a yes/no mark, for example { "on hold": "warn" }. It does nothing on other values, so add "format": "chip" where they aren\'t chips already.'
 	},
 	scatter: {
 		type: 'object',
 		additionalProperties: false,
 		required: ['x', 'y'],
 		properties: {
-			x: { type: 'string', description: 'Number column across.' },
-			y: { type: 'string', description: 'Number column up.' },
+			x: { type: 'string', description: 'The number column across.' },
+			y: { type: 'string', description: 'The number column up.' },
 			color: {
 				type: 'string',
-				description: 'Column the dots are colored by.'
+				description: 'The column the dots are colored by.'
 			},
 			quadrants: {
 				oneOf: [
@@ -574,40 +631,46 @@ const OPTION_PROPERTIES = {
 					}
 				],
 				description:
-					'Splits the plot into four, each dot named (by "title"): true, or the quarters\' names, top right, top left, bottom left, bottom right, e.g. ["Build now", "Toys", "Drop", "Chores"].'
+					'Splits the plot into four quarters, with each dot named by its "title". Set true, or name the quarters in this order: top right, top left, bottom left, bottom right. For example, ["Build now", "Toys", "Drop", "Chores"].'
 			},
 			split: {
 				type: 'object',
 				additionalProperties: false,
 				properties: {
-					x: { type: 'number', description: 'Where across the plot splits.' },
-					y: { type: 'number', description: 'Where up the plot splits.' }
+					x: {
+						type: 'number',
+						description: 'The value across where the plot splits.'
+					},
+					y: {
+						type: 'number',
+						description: 'The value up where the plot splits.'
+					}
 				},
 				description:
-					'With "quadrants": where each axis splits; unset, the middle of the scale its values are on (0–1, 1–5, 0–10, 0–100), else of their range.'
+					'Sets where each axis splits. Use it with "quadrants". Without it, an axis splits in the middle of the scale its values are on, such as 0–1, 1–5, 0–10 or 0–100. If none fits, it splits in the middle of their range.'
 			}
 		},
 		description:
-			'On the table: its items as dots above it, one number column against another; with "quadrants", a quadrant chart.'
+			'Plots the table\'s items as dots above it, one number column against another. Set it on the table. With "quadrants", it becomes a quadrant chart.'
 	},
 	values: {
 		type: 'object',
-		additionalProperties: wording('What the value reads as.'),
+		additionalProperties: wording('The text the value shows as.'),
 		description:
-			'What a value reads as, e.g. { "P": "Paid" }, or in each language, { "P": { "en": "Paid", "cs": "Zaplaceno" } }; the value itself shows on hover, and "tones" and CSS still match it.'
+			'Shows a value as other text, for example { "P": "Paid" }. The text can be given per language: { "P": { "en": "Paid", "cs": "Zaplaceno" } }. The value itself shows on hover. "tones" and CSS still match the value, not the text.'
 	},
 	groupBy: {
 		type: 'string',
 		description:
-			'On the table: the column it opens grouped by, one group per value. "chart", "measure" and "split" need it.'
+			'Opens the table grouped by this column, one group per value. Set it on the table. "chart", "measure" and "split" need it.'
 	},
 	tree: {
 		type: 'string',
 		description:
-			'On the table: the column whose /-separated paths ("docs/setup.md") nest its items as a tree, each folder a line that opens and shuts, each item named by its last segment; a button switches between the tree and the flat table.'
+			'Nests the table\'s items as a tree, by the /-separated paths in this column, such as "docs/setup.md". Set it on the table. Each folder is a line that opens and closes. Each item is named by the last segment of its path. A button switches between the tree and the flat table.'
 	},
 	period: choices(
-		'With `"groupBy"` naming a date column: the period each group spans, in the time zone the dates are shown in; the chart above draws one bar or point per period, in time order. Unset, the period that gives a handful to a few dozen groups over the dates\' span (day up to 45 days, week up to 26 weeks, month up to 4 years, quarter up to 12, then year). Ignored unless the grouped column holds dates.',
+		'Sets the period each group spans, when `"groupBy"` names a date column. Periods follow the time zone the dates are shown in. The chart above draws one bar or point per period, in time order. Without it, the period is the one that gives a handful to a few dozen groups over the span of the dates. That is a day up to 45 days, a week up to 26 weeks, a month up to 4 years, a quarter up to 12 years, and a year beyond. It is ignored unless the grouped column holds dates.',
 		[
 			['day', 'A calendar day'],
 			['week', 'An ISO week, starting on Monday'],
@@ -616,7 +679,7 @@ const OPTION_PROPERTIES = {
 			['year', 'A calendar year'],
 			[
 				'exact',
-				'Each distinct value its own group, as a column of text groups; the chart\'s bars sorted by size, and `"line"` draws as bars'
+				'Makes each distinct value its own group, as for a column of text. The chart\'s bars are sorted by size, and `"line"` draws as bars.'
 			]
 		] satisfies [GroupPeriod, string][]
 	),
@@ -631,29 +694,29 @@ const OPTION_PROPERTIES = {
 					by: {
 						type: 'string',
 						minLength: 1,
-						description: 'The column.'
+						description: 'The column to sort by.'
 					},
-					dir: choices('Ascending unless `"desc"`.', [
-						['asc', 'Ascending: A to Z, low to high, oldest first'],
-						['desc', 'Descending: Z to A, high to low, newest first']
+					dir: choices('Sets the direction, ascending unless `"desc"`.', [
+						['asc', 'Ascending, from A to Z, low to high, oldest first'],
+						['desc', 'Descending, from Z to A, high to low, newest first']
 					])
 				}
 			}
 		],
 		description:
-			'On the table: the column it opens sorted by, "amount" (ascending), or { "by": "amount", "dir": "desc" }.'
+			'Opens the table sorted by this column. Set it on the table. Give the column\'s name, such as "amount", to sort ascending. To set the direction, give an object such as { "by": "amount", "dir": "desc" }.'
 	},
 	filter: {
 		anyOf: [
 			{
 				type: 'array',
 				items: { type: ['string', 'number', 'boolean', 'null'] },
-				description: 'The values to keep; null keeps empty cells.'
+				description: 'The values to keep. null keeps empty cells.'
 			},
 			{ const: 'duplicates', description: 'Items whose value repeats.' },
 			{
 				const: 'empty',
-				description: 'Empty cells: no such field, null or "".'
+				description: 'Empty cells, whether the field is missing, null or "".'
 			},
 			{ const: 'notEmpty', description: 'Cells that hold a value.' },
 			{
@@ -661,34 +724,37 @@ const OPTION_PROPERTIES = {
 				additionalProperties: false,
 				minProperties: 1,
 				properties: {
-					min: { type: 'number', description: 'Numbers from.' },
-					max: { type: 'number', description: 'Numbers up to.' },
+					min: {
+						type: 'number',
+						description: 'Keeps numbers from this one up.'
+					},
+					max: { type: 'number', description: 'Keeps numbers up to this one.' },
 					from: {
 						type: 'string',
 						pattern: DAY.source,
-						description: 'Days from, as yyyy-mm-dd.'
+						description: 'Keeps days from this one on, as yyyy-mm-dd.'
 					},
 					to: {
 						type: 'string',
 						pattern: DAY.source,
-						description: 'Days up to, as yyyy-mm-dd.'
+						description: 'Keeps days up to this one, as yyyy-mm-dd.'
 					},
 					except: {
 						type: 'array',
 						items: { type: ['string', 'number', 'boolean', 'null'] },
-						description: 'Values, numbers or days to leave out.'
+						description: 'Leaves out these values, numbers or days.'
 					},
 					contains: {
 						type: 'array',
 						items: { type: 'string' },
 						minItems: 1,
-						description: 'Keep values containing any of these, ignoring case.'
+						description: 'Keeps values containing any of these, ignoring case.'
 					},
 					equals: {
 						type: 'array',
 						items: { type: 'string' },
 						minItems: 1,
-						description: 'Keep values equal to any of these, ignoring case.'
+						description: 'Keeps values equal to any of these, ignoring case.'
 					},
 					empty: {
 						type: 'array',
@@ -699,28 +765,37 @@ const OPTION_PROPERTIES = {
 						] satisfies [(typeof EMPTY_KINDS)[number], string][]),
 						minItems: 1,
 						uniqueItems: true,
-						description: 'Keep empty cells of these kinds.'
+						description: 'Keeps empty cells of these kinds.'
 					}
 				}
 			}
 		],
-		description:
-			'On a column: what the table opens filtered to; the reader can change or clear it. Values to keep (["paid", "shipped"]), { "min", "max" }, { "from", "to" }, { "except": [...] }, { "contains": [...] }, { "equals": [...] }, "duplicates", "empty" (an empty cell of any kind), "notEmpty", or { "empty": [...] } with the kinds of empty to keep: "missing" (no such field), "null", "emptyString" (""). "contains" and "equals" stand alone; "except" stands alone or with a number or day range.'
+		...listed(
+			'Opens the table filtered to what this says. Set it on a column. The reader can change or clear the filter. It takes one of these forms.',
+			[
+				'Values to keep, such as ["paid", "shipped"].',
+				'{ "min", "max" } for a range of numbers.',
+				'{ "from", "to" } for a range of days.',
+				'{ "except": [...] } for values to leave out.',
+				'{ "contains": [...] } or { "equals": [...] } for text to match.',
+				'"duplicates" for items whose value repeats.',
+				'"empty" for empty cells of any kind, or "notEmpty" for cells that hold a value.',
+				'{ "empty": [...] } for the kinds of empty cell to keep: "missing" (no such field), "null" and "emptyString" ("").'
+			],
+			'"contains" and "equals" stand alone. "except" stands alone or with a number or day range.'
+		)
 	},
 	chart: choices(
-		'On the table, with `"groupBy"`: the chart above the groups.',
+		'Sets the chart shown above the groups. Set it on the table, with `"groupBy"`.',
 		[
-			['bars', 'Bars, as columns when grouped by date'],
-			['line', 'A line, when grouped by date; otherwise bars'],
+			['bars', 'Bars, drawn as columns when grouped by date'],
+			['line', 'A line when grouped by date, otherwise bars'],
 			['pie', "Each group's share of the whole"],
 			[
 				'treemap',
-				"Each group's share of the whole as a rectangle sized by it: every group, however many, the biggest first"
+				"Each group's share of the whole, as a rectangle sized by it. It shows every group, however many, the biggest first."
 			],
-			[
-				'spread',
-				'Each group\'s values as a box plot: the `"measure"` column\'s'
-			]
+			['spread', 'A box plot of each group\'s values in the `"measure"` column']
 		] satisfies [ChartKind, string][]
 	),
 	measure: {
@@ -740,32 +815,32 @@ const OPTION_PROPERTIES = {
 						type: 'string',
 						minLength: 1,
 						description:
-							'The currency whose amounts alone it takes, e.g. "EUR".'
+							'Takes only the amounts in this currency, for example "EUR".'
 					}
 				}
 			}
 		],
 		description:
-			'On the table, with "groupBy": the number column whose sum per group the chart shows, whether or not the table totals it; unset, the chart counts items. For "spread", the number column whose values it spreads. A column of amounts in several currencies takes one currency\'s alone: { "column": "amount", "currency": "EUR" }.'
+			'Names the number column whose sum per group the chart shows, whether or not the table totals it. Set it on the table, with "groupBy". Without it, the chart counts items. For "spread", it names the number column whose values the box plots show. For a column of amounts in several currencies, you can take one currency\'s amounts alone: { "column": "amount", "currency": "EUR" }.'
 	},
 	split: {
 		type: 'string',
 		description:
-			'On the table, with "groupBy" and a bars or line chart: the column whose values stack each bar or split the line, one with 2 to 12 values.'
+			'Stacks each bar, or splits the line, by the values of this column. Set it on the table, with "groupBy" and a bars or line chart. Pick a column with 2 to 12 different values.'
 	},
 	from: {
 		type: 'string',
 		description:
-			'On the table, with "view": "graph" and "to": the column holding one end of each item\'s link, e.g. "origin".'
+			'Names the column that holds one end of each item\'s link, for example "origin". Set it on the table, with "view": "graph" and "to".'
 	},
 	to: {
 		type: 'string',
 		description:
-			'On the table, with "view": "graph" and "from": the column holding the other end, e.g. "destination".'
+			'Names the column that holds the other end of each item\'s link, for example "destination". Set it on the table, with "view": "graph" and "from".'
 	},
 	compare: {
 		description:
-			'How files opened together, or a "pivot" or "diff" view, compare what this key matches and everything inside it. false: not compared; it still shows, marked as not compared, and never counts as a difference (a timestamp, a request id). On the comparison itself ("$" for files opened together), it applies to every value; on a field name ("updatedAt") or a path, to that field and what it holds, its options over the comparison\'s. A path starts at the comparison, with * for the compared side and [] for every item: "$.*.meta" in files opened together, "$.*[].price" in a diff of two lists.',
+			'Sets how a comparison treats what this key matches, and everything inside it. Comparisons are files opened together, and the "pivot" and "diff" views. Set false to leave it out of the comparison: it still shows, marked as not compared, and never counts as a difference. That suits a timestamp or a request ID. On the comparison itself, the setting applies to every value; for files opened together, that key is "$". On a field name such as "updatedAt", or on a path, it applies to that field and what it holds. There it wins over the comparison\'s own setting. A path starts at the comparison, with * for each compared side and [] for every item. For example, "$.*.meta" in files opened together, or "$.*[].price" in a diff of two lists.',
 		oneOf: [
 			{ const: false },
 			{
@@ -775,12 +850,12 @@ const OPTION_PROPERTIES = {
 					unordered: {
 						type: 'boolean',
 						description:
-							'true: a list holds the same items in any order. Lists of objects are matched by their id field where they have one, else by their values.'
+							'Treats a list as holding the same items in any order when true. Lists of objects are matched by their id field where they have one, else by their values.'
 					},
 					by: {
 						type: 'string',
 						description:
-							'On a list of objects: the field its items are matched by, in any order (e.g. "sku"). On a diff of two lists: the column its items are matched by. Applies to this list only, not to lists inside it.'
+							'Names the field that matches a list\'s objects, in any order, for example "sku". On a diff of two lists, it names the column that matches items. It applies to this list only, not to lists inside it.'
 					},
 					tolerance: {
 						oneOf: [
@@ -788,17 +863,17 @@ const OPTION_PROPERTIES = {
 							{ type: 'string', pattern: '^\\d+([.,]\\d+)?\\s?%$' }
 						],
 						description:
-							'Numbers at most this far apart are the same: 0.01 lets 9.999 and 10 pass. A share of the larger as text: "1%" lets 990 and 1000 pass.'
+							'Treats numbers at most this far apart as the same. For example, 0.01 lets 9.999 and 10 pass. As text, it is a share of the larger number: "1%" lets 990 and 1000 pass.'
 					},
 					ignoreCase: {
 						type: 'boolean',
 						description:
-							'true: text that differs only in letter case is the same ("Shipped", "SHIPPED").'
+							'Treats text that differs only in letter case as the same when true, such as "Shipped" and "SHIPPED".'
 					},
 					trim: {
 						type: 'boolean',
 						description:
-							'true: text that differs only in spaces, tabs or line breaks at its ends is the same.'
+							'Treats text that differs only in spaces, tabs or line breaks at its ends as the same when true.'
 					}
 				}
 			}
@@ -813,12 +888,19 @@ const OPTION_PROPERTIES = {
 export const auiSchema = () =>
 	withMarkdown({
 		type: 'object',
-		description:
-			'Keys are a field name ("amount", at any depth) or a path from the root ("$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, "$.labels[\'app.kubernetes.io/name\']" for a key with dots). "$" alone is the root. Where an option goes: options marked "on the table" go on the list\'s own key ("$" when the document is the list, "orders" or "$.orders" for { "orders": [...] }); options marked "on a column" go on the field name ("amount") or a path through every item ("$.orders[].amount"); a path with an index is ignored inside a table. When several keys match, they merge: field names first, then paths, the most specific last.',
+		...listed(
+			'Sets options per key. Each key names what its options apply to.',
+			[
+				'A field name, such as "amount", matches that field at any depth.',
+				'A path from the root matches the places it names. For example: "$.orders[].amount", "orders.*.amount", "orders[2].amount" for the third item only, or "$.labels[\'app.kubernetes.io/name\']" for a key with dots.',
+				'"$" alone is the root, the whole document.'
+			],
+			'Options you set on the table go on the list\'s own key. That is "$" when the document is the list, or "orders" or "$.orders" for { "orders": [...] }. Options you set on a column go on the field name, such as "amount", or on a path through every item, such as "$.orders[].amount". A path with an index is ignored inside a table. When several keys match, their options merge. Field names come first, then paths, with the most specific last.'
+		),
 		additionalProperties: {
 			type: 'object',
 			description:
-				'How to show what the key matches: a value, a field, a table or its columns.',
+				'Sets how to show what the key matches, such as a value, a field, a table or its columns.',
 			additionalProperties: false,
 			properties: OPTION_PROPERTIES
 		}

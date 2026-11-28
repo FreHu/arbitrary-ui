@@ -149,7 +149,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   Under `date`, a string must be ISO 8601, or `/Date(ms)/` as old ASP.NET and OData v2 write it. `05/03/2024` is March 5 or May 3, depending on the country.
 
 - **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
-  - `{value}` is the value as written, URL-encoded, so a slash in it stays inside one path segment. The value itself still reads as it did.
+  - `{value}` is the value as the data holds it, not as it shows: `1234`, not `1,234`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.
   - A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`). It opens the way a markdown link to that file does. There, a slash in the value stays a folder. A path that climbs out with `..` or starts at `/` gets no link.
   - Only `http` and `https` templates and paths count. A template without `{value}` is ignored.
   - `null`, an empty string, a structure, a chip or an image gets no link.
