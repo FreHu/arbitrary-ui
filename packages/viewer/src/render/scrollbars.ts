@@ -1,6 +1,7 @@
-// Shows a box's scrollbars only while the pointer is over it or the keyboard is in it (layout.css draws
-// them on `[data-au-scrollbars]`). CSS alone can't: Chromium doesn't repaint a box's scrollbar when the
-// box's :hover changes, only when the pointer is on the bar itself or the box's attributes change.
+// Shows a box's scrollbar track only while the pointer is over it or the keyboard is in it
+// (layout.css draws it on `[data-au-scrollbars]`; the thumb always shows). CSS alone can't: Chromium
+// doesn't repaint a box's scrollbar when the box's :hover changes, only when the pointer is on the
+// bar itself or the box's attributes change.
 
 const MARK = 'data-au-scrollbars';
 

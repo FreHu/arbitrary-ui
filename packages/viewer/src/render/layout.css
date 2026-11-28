@@ -56,28 +56,21 @@
 	::-webkit-scrollbar-button {
 		display: none;
 	}
-	/* Out of sight until the box is under the pointer or has the keyboard: many boxes scroll, and
-	   bars on all of them at once are noise. A touch screen, with nothing to hover, always shows them. */
+	/* The thumb always shows, faint: a bar takes its room whether drawn or not, and a hidden one read
+	   as an empty strip beside the box. Its track shows only while the box is under the pointer or
+	   has the keyboard. */
 	::-webkit-scrollbar-track {
 		background: transparent;
 	}
 	::-webkit-scrollbar-thumb {
 		border: 3px solid transparent;
 		border-radius: var(--scrollbar-radius, 999px);
-		background-color: transparent;
+		background-color: var(--scrollbar-thumb, var(--color-line));
 		background-clip: padding-box;
 	}
 	/* Marked by scrollbars.ts, as a box's :hover doesn't repaint its bars in Chromium. */
 	[data-au-scrollbars]::-webkit-scrollbar-track {
 		background: var(--scrollbar-track, transparent);
-	}
-	[data-au-scrollbars]::-webkit-scrollbar-thumb {
-		background-color: var(--scrollbar-thumb, var(--color-line));
-	}
-	@media (hover: none) {
-		::-webkit-scrollbar-thumb {
-			background-color: var(--scrollbar-thumb, var(--color-line));
-		}
 	}
 	::-webkit-scrollbar-thumb:hover,
 	::-webkit-scrollbar-thumb:active {
