@@ -62,7 +62,9 @@ import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { AuiFile } from '@arbitrary-ui/core/infer/aui';
 
 import {
+	auiOwner,
 	catalogLanguage,
+	isAuiFile,
 	isDataFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -112,6 +114,13 @@ export interface Opened extends Listing {
 	/** Marks that it isn't where it was: its drive disconnected, or it was moved or deleted. */
 	gone?: true;
 }
+
+/** Keys a set of files compared together, the same whatever order they were picked in. */
+const comparedKey = (at: readonly Current[]) =>
+	at
+		.map((c) => c.id)
+		.sort()
+		.join('|');
 
 /** Sets how long a tree's walk gathers folders before the table shows them, in milliseconds. */
 const SHOW_EVERY = 200;
@@ -807,10 +816,17 @@ export class Workspace {
 		return this.addFiles(handles);
 	}
 
-	/** Remembers files picked or dropped, as pickFiles does. */
+	/**
+	 * Remembers files picked or dropped, as pickFiles does. An aui file picked with several data files
+	 * that belongs to none of them by name keeps the rules of their comparison.
+	 */
 	async addFiles(handles: FileSystemFileHandle[]): Promise<Current[]> {
 		const named = (name: string) => handles.find((h) => h.name === name);
 		const picked: Current[] = [];
+		const dataNames = handles.map((h) => h.name).filter(isDataFile);
+		const rules = handles.filter(
+			(h) => isAuiFile(h.name) && !auiOwner(h.name, dataNames)
+		);
 		for (const h of handles) {
 			if (!isDataFile(h.name)) continue;
 			const names = sidecarNames(h.name);
@@ -824,15 +840,88 @@ export class Workspace {
 			);
 			picked.push({ id: entry.id });
 		}
+		if (picked.length > 1 && rules.length === 1)
+			await this.#rememberRules(picked, rules[0]);
 		return picked;
 	}
 
-	/** Reads remembered single files as they are now: several picked together, to compare. */
+	/** Finds the aui file that keeps the rules of the files `at`, compared together, if one was kept. */
+	rulesFor(at: readonly Current[]): FileSystemFileHandle | undefined {
+		const key = comparedKey(at);
+		for (const c of at) {
+			const h = this.openedOf(c.id)?.entry.comparisonRules?.[key];
+			if (h) return h;
+		}
+		return undefined;
+	}
+
+	/** Remembers `handle` as the aui file that keeps the rules of the files `at`, compared together. */
+	async #rememberRules(at: readonly Current[], handle: FileSystemFileHandle) {
+		const key = comparedKey(at);
+		for (const c of at) {
+			const o = this.openedOf(c.id);
+			if (!o) continue;
+			const entry: Entry = {
+				...$state.snapshot<Entry>(o.entry),
+				comparisonRules: { ...o.entry.comparisonRules, [key]: handle }
+			};
+			await putEntry(entry);
+			this.opened = this.opened.map((x) =>
+				x.entry.id === c.id ? { ...x, entry } : x
+			);
+		}
+	}
+
+	/**
+	 * Writes a comparison's options into the aui file that keeps its rules. Without one, `ask` (from a
+	 * click) has the browser ask where, starting beside the first file, and remembers it for these
+	 * files; without `ask`, nothing is written. Gives the file's name once written, `notAui` the name
+	 * picked when it isn't an aui file's.
+	 */
+	async saveComparisonRules(
+		at: readonly Current[],
+		text: string,
+		ask: boolean
+	): Promise<{ written: string } | { notAui: string } | undefined> {
+		let h = this.rulesFor(at);
+		if (!h) {
+			if (!ask) return undefined;
+			const first = this.openedOf(at[0]?.id ?? '')?.entry;
+			try {
+				h = await window.showSaveFilePicker({
+					suggestedName: 'comparison.aui.json',
+					...(first?.kind === 'file' && { startIn: first.handle }),
+					types: [pickerType('aui')]
+				});
+			} catch {
+				return undefined; // cancelled
+			}
+			if (!isAuiFile(h.name)) return { notAui: h.name };
+			await this.#rememberRules(at, h);
+		}
+		const granted =
+			(await h.queryPermission({ mode: 'readwrite' })) === 'granted'
+			|| (ask
+				&& (await h.requestPermission({ mode: 'readwrite' })) === 'granted');
+		if (!granted) return undefined;
+		await writeFile(h, text);
+		return { written: h.name };
+	}
+
+	/**
+	 * Reads remembered single files as they are now: several picked together, to compare. Each one's own
+	 * aui file comes with it, and the aui file that keeps the rules of their comparison.
+	 */
 	readFiles(at: Current[]) {
-		const handles = at.flatMap((c) => {
-			const e = this.openedOf(c.id)?.entry;
-			return e?.kind === 'file' ? [e.handle] : [];
-		});
+		const rules = at.length > 1 ? this.rulesFor(at) : undefined;
+		const handles = [
+			...at.flatMap((c) => {
+				const e = this.openedOf(c.id)?.entry;
+				if (e?.kind !== 'file') return [];
+				return [e.handle, ...(at.length > 1 && e.aui ? [e.aui] : [])];
+			}),
+			...(rules ? [rules] : [])
+		];
 		return settleAll(
 			handles,
 			(h) => h.name,

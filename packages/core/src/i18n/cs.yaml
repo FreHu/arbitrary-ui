@@ -119,6 +119,7 @@ app:
   discardViewTitle: 'Zpět k zobrazení, které popisuje {file}'
   saveViewPickTitle: 'Zeptá se, který aui soubor uchová pravidla pro tyto soubory, a zapíše je do něj.'
   discardViewAsOpened: 'Zpět k zobrazení, jak se otevřelo'
+  rulesFileName: '{name} není aui soubor: jeho název končí na .aui.json.'
   saveViewAlways: 'Ukládat vždy'
   saveViewAlwaysTitle: 'Od teď se změny v tabulkách ukládají hned, u všech souborů; vypnout to jde v nastavení.'
   saveViewSetting: 'Ukládat změny rozvržení hned'

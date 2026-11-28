@@ -66,6 +66,7 @@
 	"app.discardViewTitle": "Back to the view {file} describes",
 	"app.saveViewPickTitle": "Asks which aui file keeps the rules for these files, then writes them there.",
 	"app.discardViewAsOpened": "Back to the view as it opened",
+	"app.rulesFileName": "{name} isn't an aui file: its name ends in .aui.json.",
 	"app.saveViewAlways": "Always save",
 	"app.saveViewAlwaysTitle": "From now on what you change in a table is saved at once, for every file; the settings turn this off.",
 	"app.saveViewSetting": "Save layout changes at once",

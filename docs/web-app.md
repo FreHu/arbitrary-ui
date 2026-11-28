@@ -6,7 +6,7 @@ What the preview shows is in [viewer.md](viewer.md). This doc covers what the ap
 
 ## Opening data
 
-You can paste data, open files or a folder, or drop them on the page. If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
+You can paste data, open files or a folder, or drop them on the page. Several files picked or dropped together are compared, each with its own aui file. Their rules are kept in an aui file you pick once ([customizing.md](customizing.md#comparison-rules)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
 
 Viewing works in any current browser. These need Chrome or Edge on a computer:
 

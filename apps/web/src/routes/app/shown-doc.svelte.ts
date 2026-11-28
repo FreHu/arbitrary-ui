@@ -9,7 +9,7 @@ import {
 	isAuiFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
-import type { Workspace } from '#web/workspace/workspace.svelte.ts';
+import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
 import type { FromBytes, ParsedText } from './parsed-text.svelte.ts';
 
@@ -32,6 +32,10 @@ const BLANK = {
 	aboutOpened: undefined as string | undefined,
 	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
 	comparison: undefined as Compared | undefined,
+	/** Holds the remembered files compared together, picked or dropped: their rules file is kept by them. */
+	compared: [] as Current[],
+	/** Names the aui file that keeps the comparison's rules, once Save view wrote it. */
+	rulesName: undefined as string | undefined,
 	/** Lists shown files whose encoding was guessed or picked rather than known. */
 	guessed: [] as ReadFile[],
 	/** Names the example the editor still matches; '' once the text is edited away from it. */
@@ -74,6 +78,8 @@ export class ShownDoc {
 	openedName = $state(BLANK.openedName);
 	aboutOpened = $state(BLANK.aboutOpened);
 	comparison = $state.raw(BLANK.comparison);
+	compared = $state.raw(BLANK.compared);
+	rulesName = $state(BLANK.rulesName);
 	guessed = $state.raw(BLANK.guessed);
 	exampleId = $state(BLANK.exampleId);
 	besideExample = $state.raw(BLANK.besideExample);
@@ -106,6 +112,7 @@ export class ShownDoc {
 	 * among files compared, else a folder's `aui.json`, as pasted data would keep it.
 	 */
 	auiName = $derived.by(() => {
+		if (this.rulesName) return this.rulesName;
 		if (this.dataName) return sidecarNames(this.dataName).aui;
 		const names = this.opened.map((f) => f.name);
 		return names.find((n) => isAuiFile(n) && !auiOwner(n, names)) ?? FOLDER_AUI;

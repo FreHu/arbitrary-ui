@@ -11,6 +11,11 @@ export interface EntryFields {
 	css?: FileSystemFileHandle;
 	/** Holds, for a single file, its JSON Schema, picked with it. */
 	schema?: FileSystemFileHandle;
+	/**
+	 * Holds, for a single file, the aui files that keep the rules of the comparisons it was picked
+	 * into, by the set of files compared (comparedKey).
+	 */
+	comparisonRules?: Record<string, FileSystemFileHandle>;
 	openedAt?: number;
 }
 

@@ -164,6 +164,9 @@ app:
   saveViewPickTitle: 'Asks which aui file keeps the rules for these files, then writes them there.'
   # Tooltip of discardView where the view comes from no one aui file yet.
   discardViewAsOpened: 'Back to the view as it opened'
+  # Warning after picking a file to keep a comparison's rules whose name isn't an aui file's. {name}
+  # is the name picked; .aui.json is the ending it needs.
+  rulesFileName: "{name} isn't an aui file: its name ends in .aui.json."
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Tooltip of saveViewAlways.

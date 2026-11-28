@@ -38,6 +38,8 @@ describe('ShownDoc', () => {
 			openedName: 'a',
 			aboutOpened: 'about',
 			comparison: { files: [], text: '', auiText: '' },
+			compared: [{ id: 'a' }, { id: 'b' }],
+			rulesName: 'calls.aui.json',
 			guessed: [file('a.json')],
 			exampleId: 'orders',
 			besideExample: orders,

@@ -839,4 +839,65 @@ describe('the pickers', () => {
 			proto.requestPermission = request;
 		}
 	});
+
+	it('files picked together read their own aui files and the rules file picked with them, remembered for them', async () => {
+		const handles = [
+			await file(root, 'first.json', '{"a":1}'),
+			await file(root, 'second.json', '{"a":2}'),
+			await file(root, 'first.aui.json', '{"a":{"label":"A"}}'),
+			await file(root, 'api-rules.aui.json', '{"a":{"compare":false}}')
+		];
+		const ws = new Workspace();
+		await ws.init();
+		await withPickers({ showOpenFilePicker: async () => handles }, async () => {
+			const picked = await ws.pickFiles();
+			expect(picked).toHaveLength(2);
+			expect(ws.rulesFor(picked)?.name).toBe('api-rules.aui.json');
+			expect(ws.rulesFor([...picked].reverse())?.name).toBe(
+				'api-rules.aui.json'
+			);
+			const { read } = await ws.readFiles(picked);
+			expect(read.map((f) => f.name).sort()).toEqual([
+				'api-rules.aui.json',
+				'first.aui.json',
+				'first.json',
+				'second.json'
+			]);
+		});
+	});
+
+	it('Save view in files compared together asks where their rules go once, then writes there without asking', async () => {
+		const handles = [
+			await file(root, 'first.json', '{"a":1}'),
+			await file(root, 'second.json', '{"a":2}')
+		];
+		const ws = new Workspace();
+		await ws.init();
+		const rules = await file(root, 'calls.aui.json', '');
+		let asked = 0;
+		await withPickers(
+			{
+				showOpenFilePicker: async () => handles,
+				showSaveFilePicker: async () => {
+					asked++;
+					return rules;
+				}
+			},
+			async () => {
+				const picked = await ws.pickFiles();
+				expect(
+					await ws.saveComparisonRules(picked, '{"a":{"compare":false}}', false)
+				).toBeUndefined();
+				expect(asked).toBe(0);
+				expect(
+					await ws.saveComparisonRules(picked, '{"a":{"compare":false}}', true)
+				).toEqual({ written: 'calls.aui.json' });
+				expect(
+					await ws.saveComparisonRules(picked, '{"b":{"compare":false}}', false)
+				).toEqual({ written: 'calls.aui.json' });
+				expect(asked).toBe(1);
+				expect(await readText(rules)).toBe('{"b":{"compare":false}}');
+			}
+		);
+	});
 });

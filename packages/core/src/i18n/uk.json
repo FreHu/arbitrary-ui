@@ -66,6 +66,7 @@
 	"app.discardViewTitle": "Назад до вигляду, який задає {file}",
 	"app.saveViewPickTitle": "Запитує, який файл aui зберігатиме правила для цих файлів, і записує їх туди.",
 	"app.discardViewAsOpened": "Назад до вигляду, як він відкрився",
+	"app.rulesFileName": "{name} — не файл aui: його назва закінчується на .aui.json.",
 	"app.saveViewAlways": "Зберігати завжди",
 	"app.saveViewAlwaysTitle": "Відтепер зміни в таблицях зберігаються одразу, для всіх файлів; вимкнути це можна в налаштуваннях.",
 	"app.saveViewSetting": "Зберігати зміни макета одразу",

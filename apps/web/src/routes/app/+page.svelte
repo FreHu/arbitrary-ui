@@ -648,6 +648,7 @@
 		if (picked.length > 1) {
 			const { read, unreadable } = await ws.readFiles(picked);
 			showFiles(read, unreadable);
+			shown.compared = picked;
 		} else if (picked[0]) await openDoc(picked[0]);
 	}
 	/** Opens files the system opened with the installed app ("Open with"), as files picked here are. */
@@ -1104,6 +1105,9 @@
 			save(STORE.auiText, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
 			if (!auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
+			// Into the comparison's rules file, once there is one and the text changed since it arrived.
+			if (!auiRead.invalid && src !== untrack(() => arrivedOptions))
+				inBackground(saveComparisonRules(src, false));
 			const id = untrack(() => shown.exampleId);
 			const own = untrack(() => exampleOptions);
 			if (id && own !== undefined) {
@@ -1134,6 +1138,34 @@
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
 	// its own options are a click away (ExampleChangedBar). A file waits for Save to options, unless the
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
+	/** Tells whether files picked together are compared: Save view writes into their rules file. */
+	const comparing = $derived(shown.compared.length > 1);
+	/** Names the aui file that keeps the comparison's rules, none until one is picked. */
+	const comparisonRulesName = $derived(
+		comparing
+			? (shown.rulesName ?? ws.rulesFor(shown.compared)?.name)
+			: undefined
+	);
+
+	/**
+	 * Writes the comparison's options into its rules file, the view the files ask for left out, so one
+	 * file keeps the rules of many comparisons. `ask`, from a click: asks where when there is none yet.
+	 */
+	async function saveComparisonRules(src: string, ask: boolean) {
+		const at = untrack(() => shown.compared);
+		if (at.length < 2) return;
+		const r = await ws.saveComparisonRules(
+			at,
+			editAui(src, [{ pattern: '$', option: 'view', value: undefined }]),
+			ask
+		);
+		if (r && 'written' in r) shown.rulesName = r.written;
+		else if (r)
+			toast(t('app.rulesFileName', { name: r.notAui }), undefined, {
+				tone: 'warn'
+			});
+	}
+
 	const keepsView = $derived(
 		(!!shown.exampleId || display.savesView) && !auiRead.invalid
 	);
@@ -1647,9 +1679,12 @@
 			{/if}
 			{#if viewEdits.length && !keepsView}
 				<SaveViewBar
-					file={shown.auiName}
+					file={comparing ? comparisonRulesName : shown.auiName}
 					invalid={auiRead.invalid}
-					onsave={() => (auiText = editAui(auiText, viewEdits))}
+					onsave={() => {
+						auiText = editAui(auiText, viewEdits);
+						if (comparing) inBackground(saveComparisonRules(auiText, true));
+					}}
 					onalways={() => (display.savesView = true)}
 					ondiscard={() => previewRun++}
 				/>
