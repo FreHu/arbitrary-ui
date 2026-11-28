@@ -114,7 +114,7 @@ gh workflow run release.yml --ref v0.2.0
 
 1. **`npm run tag`** runs `npm run check`, `npm run lint` and `npm test` (through the browser lock), then tags the committed version. It refuses when the release's files aren't committed, when the tag exists, or when CHANGELOG.md has no lines for the version.
 2. **Pushing the tag** runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
-3. **Running the workflow from the tag** is the decision to release. It runs the checks again, then one job builds every artifact, attaches them to a GitHub Release of this repository, moves `production` to the tag, which puts the site live, and publishes the extensions to the stores. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
+3. **Running the workflow from the tag** is the decision to release. It confirms that the tag push's checks passed for that commit, without running them again, then one job builds every artifact, attaches them to a GitHub Release of this repository, moves `production` to the tag, which puts the site live, and publishes the extensions to the stores. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
 
 Pushing the tag and running the workflow are separate on purpose: you can push a tag, see its checks, and release it later or never.
 
