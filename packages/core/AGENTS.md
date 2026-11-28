@@ -92,6 +92,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 ### Top level
 
 - `plugins.ts`: `Plugin` interface, install + lookup. `examples.ts`: examples list by naming convention. `site.ts`: deployed address.
+- `license/key.ts`: license keys (`checkLicenseKey`, offline Ed25519 through Web Crypto), what a key allows (`brandRule`, `licensedTo`), the built-in public key. imports nothing: `scripts/license-key.ts` (keygen, issue) loads it under Node.
 
 ## Rules here
 
