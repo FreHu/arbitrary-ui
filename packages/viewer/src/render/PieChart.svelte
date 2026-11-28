@@ -14,7 +14,7 @@
 		other?: boolean;
 	}
 
-	/** Above this share, "Other" swallows the answer and the chart says so. */
+	/** Above this share, "Other" swallows the answer and a pie that can offer a treemap says so. */
 	export const OTHER_WARN = 0.25;
 
 	export function foldSlices(
@@ -65,7 +65,10 @@
 		slices: Slice[];
 		title: string;
 		menu?: () => MenuItem[];
-		/** Shows the groups as a treemap instead, offered when there are too many for a pie. */
+		/**
+		 * Shows the groups as a treemap instead, offered in place of the pie when "Other" would take
+		 * more than `OTHER_WARN`. Without it the pie is always drawn.
+		 */
 		ontreemap?: () => void;
 		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
 		described?: { title?: string; description?: string };
@@ -135,20 +138,19 @@
 	const tip = new PointerTip<number>();
 </script>
 
-{#if otherShare > OTHER_WARN}
-	<!-- A pie whose biggest slice is "Other" answers nothing; say so instead of drawing it. -->
+{#if ontreemap && otherShare > OTHER_WARN}
+	<!-- A pie whose biggest slice is "Other" answers nothing; offer the treemap instead of drawing it.
+	     Without one to offer (a Markdown pie), the pie is drawn, "Other" and all. -->
 	<div class="au-pie too-many">
 		<p class="warning">
 			{t('chart.pieTooManyGroups', { share: pct(slices.at(-1)!.value) })}
 		</p>
-		{#if ontreemap}
-			<button
-				class={BUTTON}
-				onclick={ontreemap}
-			>
-				{t('chart.pieShowTreemap')}
-			</button>
-		{/if}
+		<button
+			class={BUTTON}
+			onclick={ontreemap}
+		>
+			{t('chart.pieShowTreemap')}
+		</button>
 	</div>
 {:else}
 	<figure

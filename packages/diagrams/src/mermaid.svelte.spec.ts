@@ -73,6 +73,24 @@ describe('Mermaid diagrams', () => {
 				fence(
 					'pie\n  accTitle: Payment methods\n  accDescr: Cards take most orders.\n  "Card" : 8\n  "Cash" : 2'
 				),
+				fence(
+					`pie title Visits by city\n${[
+						'Oslo',
+						'Bergen',
+						'Turku',
+						'Espoo',
+						'Malmö',
+						'Lund',
+						'Aarhus',
+						'Odense',
+						'Tartu',
+						'Riga',
+						'Kaunas',
+						'Vilnius'
+					]
+						.map((city) => `  "${city}" : 1`)
+						.join('\n')}`
+				),
 				fence('classDiagram\n  A <|-- B')
 			].join('\n')
 		)
@@ -254,6 +272,19 @@ describe('Mermaid diagrams', () => {
 			[...figure.querySelectorAll('.value')].map((v) => v.textContent)
 		).toEqual(['612', '140', '248']);
 		await showCodeFrom(figure);
+	});
+
+	it('draw a pie with more slices than colors, the smallest folded into “Other”', async () => {
+		// Five of twelve equal slices fold: an "Other" past a quarter, which a table's pie refuses.
+		const title = page.getByText('Visits by city');
+		await expect.element(title).toBeVisible();
+		const figure = title.element().closest<HTMLElement>('figure.au-pie')!;
+		const names = [...figure.querySelectorAll('.name')].map((n) =>
+			n.textContent?.trim()
+		);
+		expect(names).toHaveLength(8);
+		expect(names.at(-1)).toBe(appT('group.other', { count: 5 }));
+		expect(figure.querySelectorAll('path.slice')).toHaveLength(8);
 	});
 
 	it('draw a quadrant chart as Mermaid does, in the viewer’s own: quarters and points named, axes by their ends, no numbers', async () => {
