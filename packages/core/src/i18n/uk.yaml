@@ -1920,7 +1920,7 @@ value:
   zoneUnclear: 'Часовий пояс не вказано: показано як записано. Параметр «sourceZone» визначить пояс, у якому час записано.'
   clockUnclear: 'Години й хвилини чи хвилини й секунди? Показано як записано.'
   bitrateUnitUnclear: 'Одиницю не вказано: біти чи кілобіти за секунду? Параметр «sourceUnit» зі значенням bps, kbps або Mbps це визначить.'
-  dateUnitUnclear: 'Мить, яку параметр дати не прочитає: секунди або мілісекунди від 1970 року (1973–2096). Одиницю визначить параметр «sourceUnit» або ключ, що закінчується на micros чи nanos.'
+  dateUnitUnclear: 'Не читається як дата в секундах чи мілісекундах. Одиницю визначає параметр «sourceUnit».'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Порожній список'
   # Tooltip on the marker for an object with no fields.
@@ -2310,7 +2310,7 @@ link:
   # Under a link to a folder, where folders don't open (the web app).
   folder: '«{file}» — це тека, а теки тут не відкриваються.'
   # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
-  notShown: '«{file}» — не дані й не markdown, тож тут не відкривається.'
+  notShown: '«{file}» тут не відкривається: цей тип файлів не підтримується.'
   # Under a link to a file that is there but couldn't be opened.
   failed: 'Не вдалося відкрити «{file}».'
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part

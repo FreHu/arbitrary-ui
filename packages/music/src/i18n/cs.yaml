@@ -110,7 +110,7 @@ music:
     # Button over a list of songs.
     checkAll: 'Zkontrolovat kvalitu skladeb'
     # Its tooltip.
-    checkAllTitle: 'Zkontroluje skladby jednu po druhé a vypíše, čím se která ukázala být.'
+    checkAllTitle: 'Zkontroluje skladby jednu po druhé a u každé vypíše výsledek.'
     # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
     checking: 'Kontroluje se {n} z {total}…'
     # Shown while the check reads the file.

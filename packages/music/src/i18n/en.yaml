@@ -128,7 +128,7 @@ music:
     # Button over a list of songs.
     checkAll: "Check the songs' quality"
     # Its tooltip.
-    checkAllTitle: 'Checks the songs one after another, and lists what each turned out to be.'
+    checkAllTitle: 'Checks the songs one after another and lists the result for each.'
     # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
     checking: 'Checking {n} of {total}…'
     # Shown while the check reads the file.

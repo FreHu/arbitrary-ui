@@ -53,7 +53,7 @@
 	"music.quality.check": "Check quality",
 	"music.quality.checkTitle": "Tells whether the file is the quality it claims: where its sound stops, and whether it was made from a lossy copy. Reads and decodes the whole file, which takes a few seconds.",
 	"music.quality.checkAll": "Check the songs' quality",
-	"music.quality.checkAllTitle": "Checks the songs one after another, and lists what each turned out to be.",
+	"music.quality.checkAllTitle": "Checks the songs one after another and lists the result for each.",
 	"music.quality.checking": "Checking {n} of {total}…",
 	"music.quality.reading": "Reading the file…",
 	"music.quality.decoding": "Decoding…",

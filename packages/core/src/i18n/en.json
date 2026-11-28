@@ -846,7 +846,7 @@
 	"value.zoneUnclear": "No time zone stated: shown as written. A \"sourceZone\" option names the zone it was written in.",
 	"value.clockUnclear": "Hours and minutes, or minutes and seconds? Shown as written.",
 	"value.bitrateUnitUnclear": "No unit given: bits or kilobits per second? A \"sourceUnit\" option of bps, kbps or Mbps says which.",
-	"value.dateUnitUnclear": "Can't read this as a date: as seconds or milliseconds since 1970 it lands outside 1973–2096. A \"sourceUnit\" option, or a key ending in micros or nanos, sets the unit.",
+	"value.dateUnitUnclear": "Can't read this as a date in seconds or milliseconds. A \"sourceUnit\" option sets the unit.",
 	"value.emptyList": "Empty list",
 	"value.emptyObject": "Empty object",
 	"value.encodedBase64Json": "base64 JSON",
@@ -977,7 +977,7 @@
 	"link.outside": "“{file}” lies outside the opened folder, and only what is in it opens.",
 	"link.noFolder": "“{file}” opens from a folder: open the folder this file is in.",
 	"link.folder": "“{file}” is a folder, and folders don't open here.",
-	"link.notShown": "“{file}” isn't data or Markdown, so it doesn't open here.",
+	"link.notShown": "“{file}” doesn't open here: its file type isn't supported.",
 	"link.failed": "Couldn't open “{file}”.",
 	"link.noHeading": "No heading “{heading}” in this file."
 }

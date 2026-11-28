@@ -53,7 +53,7 @@
 	"music.quality.check": "Zkontrolovat kvalitu",
 	"music.quality.checkTitle": "Zjistí, zda má soubor kvalitu, kterou slibuje: kde končí jeho zvuk a zda nevznikl ze ztrátové kopie. Načte a dekóduje celý soubor, což trvá pár sekund.",
 	"music.quality.checkAll": "Zkontrolovat kvalitu skladeb",
-	"music.quality.checkAllTitle": "Zkontroluje skladby jednu po druhé a vypíše, čím se která ukázala být.",
+	"music.quality.checkAllTitle": "Zkontroluje skladby jednu po druhé a u každé vypíše výsledek.",
 	"music.quality.checking": "Kontroluje se {n} z {total}…",
 	"music.quality.reading": "Načítá se soubor…",
 	"music.quality.decoding": "Dekóduje se…",

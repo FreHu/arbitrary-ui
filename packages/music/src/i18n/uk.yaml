@@ -110,7 +110,7 @@ music:
     # Button over a list of songs.
     checkAll: 'Перевірити якість пісень'
     # Its tooltip.
-    checkAllTitle: 'Перевіряє пісні одну за одною, потім показує, чим виявилася кожна.'
+    checkAllTitle: 'Перевіряє пісні одну за одною і показує результат для кожної.'
     # Shown while the songs are checked. {n} is the song being checked, {total} how many there are.
     checking: 'Перевірка {n} з {total}…'
     # Shown while the check reads the file.

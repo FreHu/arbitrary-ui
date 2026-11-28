@@ -2114,8 +2114,8 @@ value:
   # the data doesn't say its unit. "sourceUnit" is the option's name; bps, kbps and Mbps its values.
   bitrateUnitUnclear: 'No unit given: bits or kilobits per second? A "sourceUnit" option of bps, kbps or Mbps says which.'
   # Tooltip on a number a date option can't read as a moment, and on the mark on its column's heading.
-  # "sourceUnit" is the option's name; micros and nanos are key endings, all stay as is.
-  dateUnitUnclear: 'Can''t read this as a date: as seconds or milliseconds since 1970 it lands outside 1973–2096. A "sourceUnit" option, or a key ending in micros or nanos, sets the unit.'
+  # "sourceUnit" is the option's name and stays as is.
+  dateUnitUnclear: 'Can''t read this as a date in seconds or milliseconds. A "sourceUnit" option sets the unit.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Empty list'
   # Tooltip on the marker for an object with no fields.
@@ -2536,7 +2536,7 @@ link:
   # Under a link to a folder, where folders don't open (the web app).
   folder: "“{file}” is a folder, and folders don't open here."
   # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
-  notShown: "“{file}” isn't data or Markdown, so it doesn't open here."
+  notShown: "“{file}” doesn't open here: its file type isn't supported."
   # Under a link to a file that is there but couldn't be opened.
   failed: "Couldn't open “{file}”."
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part

@@ -1912,7 +1912,7 @@ value:
   zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Možnosť „sourceZone“ určí pásmo, v ktorom bol čas zapísaný.'
   clockUnclear: 'Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané.'
   bitrateUnitUnclear: 'Jednotka chýba: bity, alebo kilobity za sekundu? Možnosť „sourceUnit“ s hodnotou bps, kbps alebo Mbps to určí.'
-  dateUnitUnclear: 'Okamih, ktorý možnosť pre dátum neprečíta: sekundy alebo milisekundy od roku 1970 (1973 až 2096). Jednotku určí možnosť „sourceUnit“ alebo kľúč končiaci na micros či nanos.'
+  dateUnitUnclear: 'Nedá sa prečítať ako dátum v sekundách ani milisekundách. Jednotku určí možnosť „sourceUnit“.'
   # Tooltip on the marker for an array with no items.
   emptyList: 'Prázdny zoznam'
   # Tooltip on the marker for an object with no fields.
@@ -2299,7 +2299,7 @@ link:
   # Under a link to a folder, where folders don't open (the web app).
   folder: '„{file}“ je priečinok a priečinky sa tu neotvárajú.'
   # Under a link to a file that is there but isn't data or markdown (`LICENSE`).
-  notShown: '„{file}“ nie sú dáta ani markdown, takže sa tu neotvorí.'
+  notShown: '„{file}“ sa tu neotvorí: tento typ súboru nie je podporovaný.'
   # Under a link to a file that is there but couldn't be opened.
   failed: '„{file}“ sa nepodarilo otvoriť.'
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part

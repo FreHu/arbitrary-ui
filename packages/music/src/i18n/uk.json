@@ -53,7 +53,7 @@
 	"music.quality.check": "Перевірити якість",
 	"music.quality.checkTitle": "Показує, чи файл має обіцяну якість: де закінчується його звук і чи не зроблений він із копії з втратами. Читає й декодує весь файл, це займає кілька секунд.",
 	"music.quality.checkAll": "Перевірити якість пісень",
-	"music.quality.checkAllTitle": "Перевіряє пісні одну за одною, потім показує, чим виявилася кожна.",
+	"music.quality.checkAllTitle": "Перевіряє пісні одну за одною і показує результат для кожної.",
 	"music.quality.checking": "Перевірка {n} з {total}…",
 	"music.quality.reading": "Читання файлу…",
 	"music.quality.decoding": "Декодування…",
