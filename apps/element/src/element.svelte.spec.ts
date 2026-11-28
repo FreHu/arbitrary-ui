@@ -55,6 +55,14 @@ const shadow = (el: ArbitraryUiElement) => el.shadowRoot!;
 const rows = (el: ArbitraryUiElement) =>
 	shadow(el).querySelectorAll('.au-table tbody tr').length;
 
+/** Shows the orders in a tag with these attributes, and reads the line under them. */
+function brandLine(attrs: Record<string, string>) {
+	const el = tag(attrs);
+	el.text = JSON.stringify(ORDERS);
+	const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
+	return { el, line, text: () => line()?.textContent?.trim() };
+}
+
 describe('<arbitrary-ui> with orders set as its text', () => {
 	const text = JSON.stringify(ORDERS);
 	let el: ArbitraryUiElement;
@@ -182,12 +190,8 @@ describe('<arbitrary-ui>', () => {
 	it('keeps its own line, Free, when brand attributes come without a license key, and says why', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
-			const el = tag({ brand: 'Acme Inspector', 'no-brand': '' });
-			el.text = JSON.stringify(ORDERS);
-			const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
-			await expect
-				.poll(() => line()?.textContent?.trim())
-				.toBe('Arbitrary UI · Free');
+			const { text } = brandLine({ brand: 'Acme Inspector', 'no-brand': '' });
+			await expect.poll(text).toBe('Arbitrary UI · Free');
 			expect(warn).toHaveBeenCalledWith(
 				expect.stringContaining('need a valid license key')
 			);
@@ -204,21 +208,15 @@ describe('<arbitrary-ui>', () => {
 				{ ...ACME, expires: '2999-12-31', sites: ['acme.example'] },
 				signer.pair.privateKey
 			);
-			const el = tag({
+			const { el, line, text } = brandLine({
 				brand: 'Acme Inspector',
 				'brand-link': 'https://acme.example/',
 				'license-key': key
 			});
-			el.text = JSON.stringify(ORDERS);
-			const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
-			await expect
-				.poll(() => line()?.textContent?.trim())
-				.toBe('Acme Inspector');
+			await expect.poll(text).toBe('Acme Inspector');
 			expect(line()!.querySelector('a')!.href).toBe('https://acme.example/');
 			el.removeAttribute('brand');
-			await expect
-				.poll(() => line()?.textContent?.trim())
-				.toBe('Arbitrary UI · Acme Inc.');
+			await expect.poll(text).toBe('Arbitrary UI · Acme Inc.');
 			el.setAttribute('no-brand', '');
 			await expect.poll(line).toBeNull();
 		} finally {

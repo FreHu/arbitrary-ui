@@ -8,6 +8,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { load, save } from '@arbitrary-ui/core/input/storage';
 	import type { License } from '#web/license.svelte.ts';
+	import Banner from './Banner.svelte';
 
 	let { license }: { license: License } = $props();
 
@@ -25,59 +26,38 @@
 </script>
 
 {#if shown}
-	<div
-		class="au-license-notice banner note screen-only notice"
-		role="status"
+	<Banner
+		tone="note"
+		centered
+		class="au-license-notice"
 	>
-		<span class="notice-text">
-			{t('license.notice')}
-			<a
-				href={resolve('/business')}
-				target="_blank"
-				rel="noopener"
-				class="link"
-			>
-				{t('license.noticeLink')}
-			</a>
-		</span>
-		<button
-			class="notice-action"
-			onclick={() => {
-				dismissed = marker;
-				save(KEY, marker);
-			}}
+		{t('license.notice')}
+		<a
+			href={resolve('/business')}
+			target="_blank"
+			rel="noopener"
+			class="link"
 		>
-			{t('app.dismiss')}
-		</button>
-	</div>
+			{t('license.noticeLink')}
+		</a>
+		{#snippet actions()}
+			<button
+				onclick={() => {
+					dismissed = marker;
+					save(KEY, marker);
+				}}
+			>
+				{t('app.dismiss')}
+			</button>
+		{/snippet}
+	</Banner>
 {/if}
 
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.notice {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem;
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		.notice-text {
-			min-width: 0;
-			flex: 1;
-		}
 		.link {
 			text-decoration-line: underline;
-		}
-		.notice-action {
-			padding: 0.125rem 0.5rem;
-			border-radius: var(--radius-sm);
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-subtle);
-				}
-			}
 		}
 	}
 </style>
