@@ -13,7 +13,8 @@
 
 	/**
 	 * Takes a day as text, in the order the reader's locale writes dates (`25. 11. 2026`), not the
-	 * browser's: a native date field follows the browser's language. Says under it what it read.
+	 * browser's: a native date field follows the browser's language. A month as a word (`3 Mar 2026`,
+	 * as the filter's chips write it) and a date with a time read too. Says under it what it read.
 	 * Up and Down step a day; the calendar button opens the browser's own calendar, for those who
 	 * want one.
 	 */

@@ -1,7 +1,9 @@
 // Reads a day the reader typed, in the order their locale writes dates: `25.11.2026` in Slovak,
 // `11/25/2026` in American English. The browser's own date field follows the browser's language
 // instead, which a page can't change.
+import { dateFormat } from '../i18n/intl';
 import { isoOfParts } from './numeric-dates';
+import { asciiDigits } from './numerals';
 
 type Part = 'day' | 'month' | 'year';
 
@@ -26,24 +28,127 @@ export function dateOrder(locale?: string): Part[] {
 	return order;
 }
 
-const ISO_DAY = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+/** Matches an ISO day, with a time and zone after it or not: `2026-03-03T10:00Z`. */
+const ISO_DAY =
+	/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ]\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?)?$/i;
+/** Matches a time of day, which a date copied from a cell may carry: `10:00`, `10:00:05.5`. */
+const TIME = /\d{1,2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?/g;
+/** Matches a run of digits, or of letters with their marks (`मार्च`); the rest separates. */
+const TOKEN = /\d+|[\p{L}\p{M}]+/gu;
+
+/** Holds what a locale writes in a date besides numbers, folded to lower case. */
+interface DateWords {
+	/** Lists each month's names, January first: long and short, as in a date and alone. */
+	months: Set<string>[];
+	/** Holds the words a date carries that name nothing: `р.` after a Ukrainian year, `AM`, `年`. */
+	filler: Set<string>;
+}
+
+/** Remembers each locale's date words: Intl is asked once. */
+const words = new Map<string, DateWords>();
+
+function tokens(text: string): string[] {
+	return text.match(TOKEN) ?? [];
+}
+
+/** Lists the words `locale` writes a date with, from Intl's own formats of each month. */
+function dateWords(locale: string | undefined): DateWords {
+	const key = locale ?? '';
+	let found = words.get(key);
+	if (found) return found;
+	const filler = new Set<string>();
+	const fold = (s: string) => s.toLocaleLowerCase(locale || undefined);
+	/** Formats `at` as `o` says, keeps the month's names, adds every other word to `filler`. */
+	const read = (
+		o: Intl.DateTimeFormatOptions,
+		at: Date,
+		names: Set<string>
+	) => {
+		const parts = dateFormat(locale, { ...o, timeZone: 'UTC' }).formatToParts(
+			at
+		);
+		for (const p of parts) {
+			const said = tokens(fold(p.value)).filter((w) => !/\d/.test(w));
+			// A month written with its number (`3月`) names it by the number: the rest is filler.
+			if (p.type === 'month' && !/\d/.test(p.value)) names.add(said.join(' '));
+			else for (const w of said) filler.add(w);
+		}
+	};
+	const months = Array.from({ length: 12 }, (_, m) => {
+		const names = new Set<string>();
+		for (const o of MONTH_FORMATS)
+			read(o, new Date(Date.UTC(2026, m, 15)), names);
+		return names;
+	});
+	// AM and PM, which a time copied with the date carries.
+	for (const hour of [1, 13])
+		read(TIME_FORMAT, new Date(Date.UTC(2026, 0, 15, hour)), new Set());
+	found = { months, filler };
+	words.set(key, found);
+	return found;
+}
+
+/** Lists the formats whose month names and other words a typed date may use. */
+const MONTH_FORMATS: Intl.DateTimeFormatOptions[] = [
+	{ dateStyle: 'medium' },
+	{ dateStyle: 'long' },
+	{ year: 'numeric', month: 'short', day: 'numeric' },
+	{ year: 'numeric', month: 'long', day: 'numeric' },
+	{ month: 'short' },
+	{ month: 'long' }
+];
+const TIME_FORMAT: Intl.DateTimeFormatOptions = {
+	hour: 'numeric',
+	minute: '2-digit',
+	hour12: true
+};
 
 /**
- * Reads `text` as a day, `yyyy-mm-dd`, or undefined when it isn't one. Takes the locale's order
- * with any of `. / -` or spaces between the numbers; without a year, `thisYear`; two digits for a
- * year are this century. A year written first (`2026-11-25`, `2026.11.25`) reads year, month,
- * day whatever the locale.
+ * Finds the month `word` names (1–12) in `w`: a name, or the start of exactly one month's names
+ * (`Sept`, `bře`), three letters or more.
+ */
+function monthOf(word: string, w: DateWords): number | undefined {
+	const exact = w.months.findIndex((names) => names.has(word));
+	if (exact >= 0) return exact + 1;
+	if (word.length < 3) return undefined;
+	const starts = w.months.flatMap((names, i) =>
+		[...names].some((n) => n.startsWith(word)) ? [i + 1] : []
+	);
+	return starts.length === 1 ? starts[0] : undefined;
+}
+
+/**
+ * Reads `text` as a day, `yyyy-mm-dd`, or undefined when it isn't one.
+ * - Numbers alone take the locale's order, with any punctuation or spaces between them.
+ * - A month as a word, in the locale's language or English (`3 Mar 2026`, `3. března 2026`,
+ *   `2026年3月3日`), leaves the day and the year apart by their length or the locale's order.
+ * - Without a year, `thisYear`; two digits for a year are this century.
+ * - A year written first (`2026-11-25`, `2026.11.25`) reads year, month, day whatever the locale.
+ * - A time after the day (`2026-03-03T10:00Z`, `3. 3. 2026 10:00`) is left out: the day is as written.
  */
 export function readTypedDay(
 	text: string,
 	locale: string | undefined,
 	thisYear: number
 ): string | undefined {
-	const t = text.trim();
+	const t = asciiDigits(text).trim();
 	const iso = ISO_DAY.exec(t);
 	if (iso) return isoOfParts(Number(iso[1]), Number(iso[2]), Number(iso[3]));
-	const numbers = t.split(/[\s./-]+/).filter(Boolean);
-	if (!numbers.every((n) => /^\d{1,4}$/.test(n))) return undefined;
+	const own = dateWords(locale);
+	const english = dateWords('en');
+	const said = tokens(
+		t.replace(TIME, ' ').toLocaleLowerCase(locale || undefined)
+	).filter((w) => !own.filler.has(w) && !english.filler.has(w));
+	const named = said.filter((w) => !/^\d+$/.test(w));
+	const numbers = said.filter((w) => /^\d{1,4}$/.test(w));
+	if (numbers.length + named.length !== said.length || named.length > 1)
+		return undefined;
+	if (named.length === 1) {
+		const month = monthOf(named[0], own) ?? monthOf(named[0], english);
+		return month === undefined
+			? undefined
+			: spelledOut(numbers, month, locale, thisYear);
+	}
 	if (numbers.length === 3 && numbers[0].length === 4)
 		return isoOfParts(
 			Number(numbers[0]),
@@ -59,6 +164,33 @@ export function readTypedDay(
 	return year === undefined
 		? undefined
 		: isoOfParts(year, Number(at('month')), Number(at('day')));
+}
+
+/**
+ * Reads the day and year beside a month written as a word: four digits are the year, else the
+ * locale's order tells them apart; a number alone is the day.
+ */
+function spelledOut(
+	numbers: string[],
+	month: number,
+	locale: string | undefined,
+	thisYear: number
+): string | undefined {
+	let day: string | undefined;
+	let year: string | undefined;
+	if (numbers.length === 1) day = numbers[0];
+	else if (numbers.length === 2) {
+		const order = dateOrder(locale);
+		const yearFirst = order.indexOf('year') < order.indexOf('day');
+		const long = numbers.findIndex((n) => n.length > 2);
+		const yearAt = long >= 0 ? long : Number(!yearFirst);
+		year = numbers[yearAt];
+		day = numbers[1 - yearAt];
+	}
+	const y = yearOf(year, thisYear);
+	return day === undefined || day.length > 2 || y === undefined
+		? undefined
+		: isoOfParts(y, month, Number(day));
 }
 
 /** Reads a typed year: none is `thisYear`, two digits this century, four as written. */

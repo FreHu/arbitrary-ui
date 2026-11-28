@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dateOrder, readTypedDay, typedDay } from './typed-date';
+import { dateFormat } from '../i18n/intl';
+import { bucketLabel } from './buckets';
+import {
+	addDays,
+	dateOrder,
+	readTypedDay,
+	spelledDay,
+	typedDay
+} from './typed-date';
 
 describe('typed dates', () => {
 	it('knows each locale’s order', () => {
@@ -31,6 +39,72 @@ describe('typed dates', () => {
 	it('reads a year written first whatever the locale', () => {
 		expect(readTypedDay('2026-11-25', 'en-US', 2026)).toBe('2026-11-25');
 		expect(readTypedDay('2026.11.25', 'sk-SK', 2026)).toBe('2026-11-25');
+	});
+
+	// The locales dates can be shown in (the viewer's DATA_LOCALES), which core can't import.
+	const LOCALES = [
+		'en-US',
+		'en-GB',
+		'de-DE',
+		'fr-FR',
+		'cs-CZ',
+		'sk-SK',
+		'pl-PL',
+		'uk-UA',
+		'ja-JP',
+		'ar-EG',
+		'hi-IN',
+		'zh-CN',
+		'zh-TW',
+		'zh-HK'
+	];
+	const DAYS = ['2026-03-03', '2026-09-30', '2026-12-25', '2027-01-07'];
+
+	it('reads back the day as a filter chip and the field itself write it, in every locale', () => {
+		for (const locale of LOCALES)
+			for (const day of DAYS) {
+				for (const written of [
+					bucketLabel(day, 'day', locale),
+					spelledDay(day, locale),
+					typedDay(day, locale),
+					dateFormat(locale, {
+						dateStyle: 'long',
+						timeZone: 'UTC'
+					}).format(new Date(`${day}T00:00:00Z`))
+				])
+					expect([
+						locale,
+						written,
+						readTypedDay(written, locale, 2026)
+					]).toEqual([locale, written, day]);
+			}
+	});
+
+	it('reads a month written as a word, short or long, in either case', () => {
+		expect(readTypedDay('3 Mar 2026', 'en-GB', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('3 mar 2026', 'en-US', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('march 3', 'en-US', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('3. března 2026', 'cs-CZ', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('3 Sep 2026', 'en-GB', 2026)).toBe('2026-09-03');
+		// English beside the reader's own language: data often comes in it.
+		expect(readTypedDay('3 Mar 2026', 'sk-SK', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('3 Foo 2026', 'en-GB', 2026)).toBeUndefined();
+		// A prefix two months share names neither.
+		expect(readTypedDay('3 ju 2026', 'en-GB', 2026)).toBeUndefined();
+	});
+
+	it('takes the day of a date with a time', () => {
+		expect(readTypedDay('2026-03-03T10:00Z', 'sk-SK', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('2026-03-03 10:00:12.5+02:00', 'sk-SK', 2026)).toBe(
+			'2026-03-03'
+		);
+		expect(readTypedDay('3. 3. 2026 10:00', 'sk-SK', 2026)).toBe('2026-03-03');
+		expect(readTypedDay('Mar 3, 2026, 10:00 AM', 'en-US', 2026)).toBe(
+			'2026-03-03'
+		);
+		expect(readTypedDay('3/3/2026, 10:00:05 PM', 'en-US', 2026)).toBe(
+			'2026-03-03'
+		);
 	});
 
 	it('refuses what isn’t a day', () => {

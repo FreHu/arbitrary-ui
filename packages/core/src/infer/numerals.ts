@@ -26,8 +26,8 @@ const BIDI_MARKS = /[\u200e\u200f\u061c]/g;
 const OTHER_DIGIT = /\P{ASCII}/gu;
 const STARTS_AS_NUMBER = /^[\u200e\u200f\u061c]*[-−]?\p{Nd}/u;
 
-/** Rewrites a cell with ASCII digits and an ASCII minus, its separators as they were. */
-const normalize = (cell: string) =>
+/** Rewrites text with ASCII digits and an ASCII minus, direction marks dropped, separators kept. */
+export const asciiDigits = (cell: string) =>
 	cell
 		.replace(BIDI_MARKS, '')
 		.replace(OTHER_DIGIT, (c) => DIGITS.get(c) ?? (c === '−' ? '-' : c));
@@ -71,12 +71,12 @@ export function localNumbers(
 ): number[] | undefined {
 	// Text, dates and IDs, most of what reaches here, leave at their first cell.
 	if (!STARTS_AS_NUMBER.test(cells[0] ?? '')) return undefined;
-	const first = normalize(cells[0]);
+	const first = asciiDigits(cells[0]);
 	const fits = CONVENTIONS.filter(
 		(c) => (commaDecimal || c.decimal !== ',') && c.re.test(first)
 	);
 	if (fits.length === 0) return undefined;
-	const norm = cells.map(normalize);
+	const norm = cells.map(asciiDigits);
 	let values: number[] | undefined;
 	let grouped = false;
 	for (const c of fits) {
