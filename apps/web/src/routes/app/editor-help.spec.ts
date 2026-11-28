@@ -5,6 +5,7 @@ import {
 	cssSuggester,
 	explainAt,
 	keySuggester,
+	shapeOf,
 	problemMarks
 } from './editor-help';
 
@@ -95,9 +96,11 @@ describe('explainAt', () => {
 });
 
 describe('keySuggester', () => {
-	const suggest = keySuggester(() => ({
-		orders: [{ status: 'paid' }, { status: 'open' }, { status: 'paid' }]
-	}));
+	const suggest = keySuggester(
+		shapeOf(() => ({
+			orders: [{ status: 'paid' }, { status: 'open' }, { status: 'paid' }]
+		}))
+	);
 	const at = (s: string) => suggest(s.replace('|', ''), s.indexOf('|'));
 
 	it("offers the data's field names and paths where a key goes", () => {

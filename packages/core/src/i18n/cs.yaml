@@ -283,6 +283,30 @@ app:
   optionReferenceTitle: 'Co dělá možnost pod kurzorem a každá její hodnota; jinde všechny možnosti'
   # Screen-reader name of the pane the Reference button opens.
   optionReferencePane: 'Příručka k možnostem'
+  # Heading over an empty aui file tab: the options that decide how the open data file shows.
+  auiIntroTitle: 'Možnosti zobrazení tohoto souboru'
+  # Under it. 'Save view' and 'Reference' are the buttons of those names; Ctrl+Space opens the editor's suggestions.
+  auiIntro: 'Změňte zobrazení v náhledu, třeba řazení, šířku nebo součet sloupce, a Uložit zobrazení ho zapíše sem. Nebo možnosti napište sami: Ctrl+Mezerník nabídne pole tohoto souboru a Příručka vysvětlí každou možnost.'
+  # Heading over an empty CSS tab: CSS that styles the open data file in the preview.
+  cssIntroTitle: 'CSS pro náhled tohoto souboru'
+  # Under it. [data-key="…"], .au-, .au-label and .au-td are code and stay as written; Ctrl+Space opens the editor's suggestions.
+  cssIntro: 'Upravuje vzhled jen náhledu tohoto souboru. Každé pole nese svůj klíč jako [data-key="…"], který Ctrl+Mezerník doplní. Vlastní třídy náhledu začínají .au-, třeba .au-label a .au-td.'
+  # Over the buttons that put a first option or CSS rule, naming the file's own fields, into the tab.
+  startersIntro: 'Začněte od polí tohoto souboru:'
+  # One of those buttons: the option lists a table's first columns, in the order shown.
+  starterColumns: 'Zobrazit první sloupce tabulky v tomto pořadí'
+  # One of those buttons: the option totals a table's column of amounts, under the table.
+  starterTotal: 'Sečíst sloupec'
+  # One of those buttons: the option gives a field a description, shown on hover over its name.
+  starterDescription: 'Vysvětlit pole po najetí myší na jeho název'
+  # One of those buttons: the option hides a field.
+  starterHidden: 'Skrýt pole'
+  # One of those buttons: the CSS rule makes a field's value bold.
+  starterBold: 'Zvýraznit hodnotu pole tučně'
+  # One of those buttons: the CSS rule makes the names of fields darker.
+  starterLabels: 'Ztmavit názvy polí'
+  # One of those buttons: the CSS rule makes a table column's cells bold.
+  starterBoldColumn: 'Zvýraznit sloupec tučně'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
   frozeNever: 'Stránka minule zamrzla ({time} UTC, už se nevzpamatovala). Poslední akce: {action}.'

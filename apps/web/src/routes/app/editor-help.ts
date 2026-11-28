@@ -36,17 +36,29 @@ import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
 import type { Explained, Mark, Suggestions } from '#web/editor/codemirror.ts';
 
 /**
- * Offers the data's field names and paths where an aui file's key goes, and a field's
- * values under its `values`, `tones` or `icons`. The data's structure is built on the first ask.
+ * Builds the data's structure on the first ask, and again only once the data changes: what the
+ * editors' help names fields by. Undefined while there is no data.
  */
-export function keySuggester(value: () => unknown) {
+export function shapeOf(value: () => unknown) {
 	let last: { value: unknown; root: Field } | undefined;
+	return (): Field | undefined => {
+		const v = value();
+		if (v === undefined) return undefined;
+		if (last?.value !== v) last = { value: v, root: structureOf(v) };
+		return last.root;
+	};
+}
+
+/**
+ * Offers the data's field names and paths where an aui file's key goes, and a field's
+ * values under its `values`, `tones` or `icons`.
+ */
+export function keySuggester(shape: () => Field | undefined) {
 	return (text: string, offset: number): Suggestions | null => {
 		const place = keyPlaceAt(text, offset);
-		const v = value();
-		if (!place || v === undefined) return null;
-		if (last?.value !== v) last = { value: v, root: structureOf(v) };
-		const root = last.root;
+		if (!place) return null;
+		const root = shape();
+		if (!root) return null;
 		const options =
 			place.kind === 'field'
 				? keySuggestions(root).map((k) => ({

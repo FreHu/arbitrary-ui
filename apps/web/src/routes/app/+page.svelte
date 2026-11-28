@@ -17,7 +17,8 @@
 	import HeaderName from './HeaderName.svelte';
 	import CursorPlace from './CursorPlace.svelte';
 	import AuiPane from './AuiPane.svelte';
-	import EditorPlaceholder from './EditorPlaceholder.svelte';
+	import EditorIntro from './EditorIntro.svelte';
+	import { auiStarters, cssStarters } from './editor-starters.ts';
 	import RestoringBanner from './RestoringBanner.svelte';
 	import DiskNotices from './DiskNotices.svelte';
 	import SkippedFiles from './SkippedFiles.svelte';
@@ -34,6 +35,7 @@
 		cssSuggester,
 		explainAt,
 		keySuggester,
+		shapeOf,
 		problemMarks
 	} from './editor-help.ts';
 	import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
@@ -1377,9 +1379,8 @@
 				)
 			: null;
 	/** Offers the data's keys and values in the aui file's tab, its field names in the CSS tab. */
-	const suggestKeys = keySuggester(() =>
-		parsed.hasValue ? parsed.value : undefined
-	);
+	const dataShape = shapeOf(() => (parsed.hasValue ? parsed.value : undefined));
+	const suggestKeys = keySuggester(dataShape);
 	const suggestCss = cssSuggester(() => fieldNamesOf(parsed.value));
 
 	/** Holds the data's file name, for what only a name says (markdown) and for naming a copy. */
@@ -1593,6 +1594,7 @@
 						bind:text={auiText}
 						bind:editor={pane.of.aui}
 						suggest={suggestKeys}
+						starters={() => auiStarters(dataShape())}
 						bind:dragging
 						{dark}
 						look="{display.look} {fonts}"
@@ -1611,11 +1613,15 @@
 						suggest={suggestCss}
 					/>
 					{#if !css.trim()}
-						<EditorPlaceholder>
-							{`/* Scoped to the preview. Hooks: .au-table .au-th .au-td
-   .au-chip .au-label .au-value .au-section, [data-key="…"] */
-.au-td[data-key="amount"] { font-weight: 600; }`}
-						</EditorPlaceholder>
+						<EditorIntro
+							title={t('app.cssIntroTitle')}
+							about={t('app.cssIntro')}
+							starters={cssStarters(dataShape())}
+							onpick={(picked) => {
+								css = picked;
+								pane.of.css?.select(picked.length, picked.length);
+							}}
+						/>
 					{/if}
 				{:else if id === 'schema'}
 					<div class="schema">

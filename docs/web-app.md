@@ -24,7 +24,7 @@ The button beside the search at the bottom fills the window with the pane you la
 
 **Alt+click** jumps between a value in the preview and its place in the text. The pane you jump from stays, and **Back** (Alt+←, or the back gesture on a phone) returns to where you were. Jumps in a row from one pane are one step back. The address follows what you see and names the value you jumped to, so a link you copy opens there.
 
-The editor marks problems where they are written: keys written twice, CSV rows out of place, and values that break the schema. Hover a value to see what the preview reads it as and how it shows it, such as "Date and time · 25 Nov 2024, 14:00". In the aui file's and CSS tabs, the editor offers the data's field names as you type them. A CSV shows each column in its own color, so you can see which value lands in which column.
+The editor marks problems where they are written: keys written twice, CSV rows out of place, and values that break the schema. Hover a value to see what the preview reads it as and how it shows it, such as "Date and time · 25 Nov 2024, 14:00". In the aui file's and CSS tabs, the editor offers the data's field names as you type them. A CSV shows each column in its own color, so you can see which value lands in which column. An empty aui file or CSS tab says what it is for and offers a first option or two that name the file's own fields; a click puts one in.
 
 The diagram reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
 

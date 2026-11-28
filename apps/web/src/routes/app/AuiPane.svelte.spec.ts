@@ -1,7 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { structureOf } from '@arbitrary-ui/core/infer/structure';
 import AuiPane from './AuiPane.svelte';
+import { auiStarters } from './editor-starters.ts';
+
+/** Holds a shop's orders: a field outside the table, and a table with a number column. */
+const ORDERS = {
+	shop: 'North',
+	orders: [
+		{ id: 1, customer: 'Ada', total: 12.5, note: '' },
+		{ id: 2, customer: 'Bo', total: 7, note: 'gift' }
+	]
+};
 import '@arbitrary-ui/viewer/render/layout.css';
 
 beforeEach(() => localStorage.clear());
@@ -15,20 +27,31 @@ async function show(text: string, reference: boolean, width = 900) {
 		dark: false,
 		look: '',
 		format: { locale: 'en-US', timeZone: 'UTC' },
-		theme: ''
+		theme: '',
+		starters: () => auiStarters(structureOf(ORDERS))
 	});
 }
 
 const split = () => document.querySelector<HTMLElement>('.aui-split')!;
 
 describe("the aui file's tab", () => {
-	it('shows a sample over empty options, and none over options written', async () => {
-		const { rerender } = await show('', false);
+	it('over empty options, says what they do and offers first ones naming the data’s fields', async () => {
+		await show('', false);
+		await expect.element(page.getByText(t('app.auiIntroTitle'))).toBeVisible();
+		const starters = page.getByRole('button', { name: /Show|Total|Hide/ });
+		expect(starters.elements().map((b) => b.textContent?.trim())).toEqual([
+			`${t('app.starterColumns')} "$.orders": { "columns": ["id", "customer", "total"] }`,
+			`${t('app.starterTotal')} "total": { "aggregate": "sum" }`,
+			`${t('app.starterHidden')} "shop": { "hidden": true }`
+		]);
+		// A click puts it into the editor, and the intro goes.
+		await page
+			.getByRole('button', { name: new RegExp(`^${t('app.starterHidden')}`) })
+			.click();
 		await expect
-			.poll(() => document.querySelector('.placeholder')?.textContent)
-			.toContain('"format": "money"');
-		await rerender({ text: '{}' });
-		await expect.poll(() => document.querySelector('.placeholder')).toBeNull();
+			.poll(() => document.querySelector('.cm-content')?.textContent)
+			.toContain('"hidden": true');
+		expect(page.getByText(t('app.auiIntroTitle')).query()).toBeNull();
 	});
 
 	it('shows the reference beside the options, with a line to size it by', async () => {

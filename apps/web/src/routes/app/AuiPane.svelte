@@ -10,7 +10,8 @@
 	import CodeEditor from '#web/editor/CodeEditor.svelte';
 	import type { PageHelp } from '#web/editor/codemirror.ts';
 	import { AUI_URI } from '#web/editor/uris.ts';
-	import EditorPlaceholder from './EditorPlaceholder.svelte';
+	import EditorIntro from './EditorIntro.svelte';
+	import type { Starter } from './editor-starters.ts';
 	import OptionReference from './OptionReference.svelte';
 
 	let {
@@ -22,7 +23,8 @@
 		format,
 		theme,
 		dragging = $bindable(false),
-		suggest
+		suggest,
+		starters
 	}: {
 		/** Holds the aui file's text. */
 		text: string;
@@ -37,6 +39,8 @@
 		dragging?: boolean;
 		/** Offers the data's keys and values as the options are typed. */
 		suggest?: PageHelp['suggest'];
+		/** Offers first options naming the data's own fields, over the empty tab. */
+		starters: () => Starter[];
 	} = $props();
 
 	const KEY = 'arbitrary-ui:reference-share';
@@ -82,13 +86,15 @@
 			{suggest}
 		/>
 		{#if !text.trim()}
-			<EditorPlaceholder>
-				{`{
-  "amount": { "format": "money", "currency": "EUR" },
-  "$.orders[].internalId": { "hidden": true },
-  "orders": { "columns": ["id", "customer", "amount"] }
-}`}
-			</EditorPlaceholder>
+			<EditorIntro
+				title={t('app.auiIntroTitle')}
+				about={t('app.auiIntro')}
+				starters={starters()}
+				onpick={(picked) => {
+					text = picked;
+					editor?.select(picked.length, picked.length);
+				}}
+			/>
 		{/if}
 	</div>
 	{#if reference}

@@ -35,7 +35,7 @@ running + building: [docs/development.md](../../docs/development.md).
   - asking before a delete, in the app's own dialog: `askToDelete` in `ask-delete.svelte.ts`, shown by `DeleteDialog.svelte`; renaming in place: `renameEdit` in `file-actions.ts`.
   - folder's own themes join display settings' theme picker (`ownThemes`).
 - strips above preview: `Banner.svelte` (shared strip; lays out its words + buttons itself, through its `actions` snippet and `centered`), `LinkedFileBar.svelte`, `ExampleChangedBar.svelte`, `SchemaMadeBar.svelte`, `EncodingNotice.svelte`, `RestoringBanner.svelte` (last visit coming back), `DiskNotices.svelte` (open file changed, gone or unreadable on disk), `SkippedFiles.svelte`, `SidecarProblems.svelte` (errors in the aui file, its folders' `aui.json`, other files beside the data).
-- editor tabs (data, aui file, CSS, schema): `EditorTabs.svelte`. the aui file's tab with its options reference: `AuiPane.svelte`. the sample over an empty editor: `EditorPlaceholder.svelte`.
+- editor tabs (data, aui file, CSS, schema): `EditorTabs.svelte`. the aui file's tab with its options reference: `AuiPane.svelte`. what an empty aui file or CSS tab shows (what it is for, first options naming the data's own fields, a click puts one in): `EditorIntro.svelte`, the options from `editor-starters.ts`.
 - export: `ExportMenu.svelte` (button, ways to export, last pick), menu `ExportChoices.svelte`, the ways in `export-as.ts`. the exporting itself: `Exporting` in `exporting.svelte.ts`, handed what shows by the page.
 
 **Opened files + folders (`src/web/workspace/`)**
