@@ -10,6 +10,7 @@ import NowPlaying from './NowPlaying.svelte';
 import { player } from './player.svelte';
 import { toneFile } from './wav-for-specs';
 import { t } from '../i18n/index';
+import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
 install(music);
 afterEach(() => player.stop());
@@ -223,22 +224,128 @@ describe('a music block in markdown', () => {
 		await expect.poll(() => list.scrollTop).toBeGreaterThan(0);
 	});
 
-	it('plays only files in the opened folder: a link is named as skipped, never asked for', async () => {
-		await show(block('songs/01 Morning.wav', 'https://example.com/song.mp3'));
+	it('names as skipped what is neither a sound in the folder nor one on the web, never asking for it', async () => {
+		const others = [
+			'notes.txt',
+			'C:\\Music\\a.mp3',
+			'http://music.example.invalid/plain.mp3'
+		];
+		await show(block('songs/01 Morning.wav', ...others));
 		await expect
 			.poll(() => document.querySelector('.au-music .skipped')?.textContent)
 			.toContain(
-				t('music.fence.skipped', { lines: 'https://example.com/song.mp3' })
+				t('music.fence.skipped', {
+					lines: new Intl.ListFormat('en', { type: 'conjunction' }).format(
+						others
+					)
+				})
 			);
-		expect(asked.some((p) => p.includes('example.com'))).toBe(false);
+		expect(asked).not.toContain('C:\\Music\\a.mp3');
+		expect(asked.some((p) => p.includes('example.invalid'))).toBe(false);
 	});
 
-	it('of links alone stays code', async () => {
-		await show(block('https://example.com/song.mp3'));
+	it('of links to pages alone stays code', async () => {
+		await show(block('https://example.invalid/about.html'));
 		await expect
 			.poll(() => document.querySelector('figure.au-fence pre')?.textContent)
-			.toContain('https://example.com/song.mp3');
+			.toContain('https://example.invalid/about.html');
 		expect(document.querySelector('.au-music')).toBeNull();
+	});
+});
+
+describe('a music block with a song on the web', () => {
+	const url = 'https://music.example.invalid/songs/Night%20Drive.mp3';
+	/** Holds what the web app and VS Code hand the viewer: the reader's own setting. */
+	function web(on = false) {
+		return {
+			on,
+			turned: 0,
+			turnOn() {
+				this.on = true;
+				this.turned++;
+			}
+		};
+	}
+	async function showWeb(markdown: string, webMedia?: ReturnType<typeof web>) {
+		await page.viewport(1200, 900);
+		asked.length = 0;
+		await render(Preview, {
+			value: parseMarkdown(markdown),
+			localFile: (path: string) => {
+				asked.push(path);
+				return Promise.resolve(folder[path]);
+			},
+			webMedia
+		});
+	}
+	const waits = () => document.querySelector('.au-music .au-web-songs');
+	afterEach(() => {
+		// A dialog a failed test left open would cover the next one's buttons.
+		document.querySelectorAll('dialog').forEach((d) => d.remove());
+	});
+
+	it('shows it named by its file, says why it waits, and loads nothing until the reader agrees', async () => {
+		await showWeb(block(url), web());
+		await expect
+			.poll(() => document.querySelector('.au-music .title')?.textContent)
+			.toBe('Night Drive');
+		expect(waits()?.textContent).toContain(
+			t('music.fence.webWaits', {
+				hosts: 'music.example.invalid',
+				count: 1
+			})
+		);
+		expect(document.querySelector('.au-music .skipped')).toBeNull();
+		expect(asked.some((p) => p.includes('example.invalid'))).toBe(false);
+		expect(player.el.getAttribute('src')).toBeNull();
+
+		await page.getByRole('button', { name: t('music.play') }).click();
+		const dialog = page.getByRole('dialog', {
+			name: appT('webMedia.title', { host: 'music.example.invalid' })
+		});
+		await expect.element(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: appT('webMedia.cancel') }).click();
+		await expect.poll(() => document.querySelector('dialog')).toBeNull();
+		expect(player.el.getAttribute('src')).toBeNull();
+
+		await page.getByRole('button', { name: t('music.play') }).click();
+		await page
+			.getByRole('button', { name: appT('webMedia.once', { kind: 'sound' }) })
+			.click();
+		await expect.poll(() => player.el.getAttribute('src')).toBe(url);
+		expect(asked.some((p) => p.includes('example.invalid'))).toBe(false);
+	});
+
+	it('offers to load from the web always, which the host keeps', async () => {
+		const media = web();
+		await showWeb(block(url), media);
+		await expect.poll(waits).toBeTruthy();
+		await page.getByRole('button', { name: appT('webMedia.always') }).click();
+		expect(media.turned).toBe(1);
+	});
+
+	it('with web media on, plays without asking and says nothing of waiting', async () => {
+		await showWeb(block(url), web(true));
+		await expect
+			.poll(() => document.querySelector('.au-music .title')?.textContent)
+			.toBe('Night Drive');
+		expect(waits()).toBeNull();
+		await page.getByRole('button', { name: t('music.play') }).click();
+		await expect.poll(() => player.el.getAttribute('src')).toBe(url);
+		expect(document.querySelector('dialog')).toBeNull();
+	});
+
+	it('lists it in a playlist beside the songs in the folder', async () => {
+		await showWeb(block('songs/01 Morning.wav', url), web());
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-music .au-track .title')].map((e) =>
+					e.textContent?.trim()
+				)
+			)
+			.toEqual(['01 Morning', 'Night Drive']);
+		expect(waits()).toBeTruthy();
+		expect(asked.some((p) => p.includes('example.invalid'))).toBe(false);
 	});
 });
 

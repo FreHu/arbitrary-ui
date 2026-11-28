@@ -119,6 +119,8 @@ export class Player {
 		this.#revoke();
 		this.at = at;
 		this.failed = false;
+		// Loading another source drops the pause event still queued: it would stay playing.
+		this.playback.playing = false;
 		this.playback.time = 0;
 		this.playback.duration = NaN;
 		this.playback.lines = (song.lyrics && parseLrc(song.lyrics)?.lines) || [];
@@ -154,8 +156,10 @@ export class Player {
 		}
 	}
 
+	/** Pauses, or plays; a song that didn't start is tried again, so one on the web asks again after a no. */
 	toggle() {
 		if (this.playback.playing) this.el.pause();
+		else if (this.failed) inBackground(this.go(this.at));
 		else inBackground(this.play());
 	}
 
@@ -204,6 +208,7 @@ export class Player {
 		this.album = undefined;
 		this.at = 0;
 		this.failed = false;
+		this.playback.playing = false;
 		this.playback.time = 0;
 		this.playback.duration = NaN;
 		this.playback.lines = [];

@@ -109,11 +109,6 @@ function siblingMime(parent: unknown): string | undefined {
 	for (const k of MIME_KEYS) if (typeof p[k] === 'string') return p[k];
 }
 
-/**
- * Finds sound in a string: a `data:audio/…` URI, bare base64 that opens like an audio file
- * (Google TTS `audioContent`, ElevenLabs `audio_base64`), or a link that is audio by its
- * extension, its key (`previewUrl` of a track, `audio`) or a sibling `audio/*` type.
- */
 /** Finds the file a line names by its path in the opened folder; a URL isn't one. */
 function folderPath(line: string): string | undefined {
 	const p = line.trim();
@@ -136,8 +131,7 @@ export const lyricsFile = (line: string): string | undefined => {
 
 /**
  * Reads a sound file named by a path in the opened folder, as a music block lists them: `song.mp3`,
- * `../music/song.flac`, `/music/song.mp3` from the folder's root. A link or any other URL isn't:
- * the block plays only what the reader opened.
+ * `../music/song.flac`, `/music/song.mp3` from the folder's root. A link isn't: see {@link webSong}.
  */
 export function songFile(line: string): Sound | undefined {
 	const p = folderPath(line);
@@ -151,6 +145,34 @@ export function songFile(line: string): Sound | undefined {
 	};
 }
 
+/**
+ * Reads a music block's line linking to a sound file on the web: `https://example.com/song.mp3`.
+ * Only `https:`, which every host's policy lets media load from; it plays once the reader agrees.
+ */
+export function webSong(line: string): Sound | undefined {
+	const p = line.trim();
+	if (!/^https:\/\/\S+$/i.test(p)) return undefined;
+	const ext = AUDIO_EXT.exec(p.split('#')[0])?.[1].toLowerCase();
+	return ext ? { src: p, format: FORMAT[ext], inline: false } : undefined;
+}
+
+/** Names a song on the web by its file, without its extension: `Night Drive` for `…/Night%20Drive.mp3`. */
+export function webSongTitle(url: string): string {
+	const name = new URL(url).pathname.split('/').at(-1) ?? '';
+	let decoded = name;
+	try {
+		decoded = decodeURIComponent(name);
+	} catch {
+		// A stray `%` keeps the name as written.
+	}
+	return decoded.replace(/\.\w+$/, '') || new URL(url).hostname;
+}
+
+/**
+ * Finds sound in a string: a `data:audio/…` URI, bare base64 that opens like an audio file
+ * (Google TTS `audioContent`, ElevenLabs `audio_base64`), or a link that is audio by its
+ * extension, its key (`previewUrl` of a track, `audio`) or a sibling `audio/*` type.
+ */
 export function audioOf(
 	s: string,
 	/** Holds the key's words (see keyWords). */

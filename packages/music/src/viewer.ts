@@ -1,4 +1,4 @@
-import { audioOf, lyricsFile, songFile } from './infer/audio';
+import { audioOf, lyricsFile, songFile, webSong } from './infer/audio';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isLrc } from './infer/lrc';
 import { musicCore } from './core';
@@ -25,12 +25,13 @@ export const music: ViewerPlugin = {
 	},
 	icons: { playlist: IconListMusic },
 	statusBar: NowPlaying,
-	// Lists songs and lyrics in the opened folder by path; a block of links stays code.
+	// Lists songs and lyrics in the opened folder by path, and songs on the web by link; a block of
+	// other links stays code.
 	fences: {
 		music: {
 			component: MusicFence,
 			draws: (code) =>
-				code.split('\n').some((l) => songFile(l) || lyricsFile(l))
+				code.split('\n').some((l) => songFile(l) || webSong(l) || lyricsFile(l))
 		}
 	},
 	objectLayout: () => {

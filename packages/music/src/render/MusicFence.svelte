@@ -2,9 +2,18 @@
 	import type { FenceProps } from '@arbitrary-ui/viewer/plugins';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { lyricsFile, shaderFile, songFile } from '../infer/audio';
+	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { siteOf } from '@arbitrary-ui/core/infer/links';
+	import {
+		lyricsFile,
+		shaderFile,
+		songFile,
+		webSong,
+		webSongTitle
+	} from '../infer/audio';
 	import { parseLrc, type Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';
+	import { player } from './player.svelte';
 	import AudioClip from './AudioClip.svelte';
 	import LyricsAlone from './LyricsAlone.svelte';
 	import LyricsList from './Lyrics.svelte';
@@ -15,9 +24,10 @@
 	import { provideShader, type ShaderSource } from './shader-nearby';
 
 	/**
-	 * Shows a ```music block: the songs it lists by their paths in the opened folder, one as a player in
-	 * the text, several as a playlist. A `.lrc` it lists shows in full beside its song, or alone.
-	 * Lines that aren't such a path are named as skipped.
+	 * Shows a ```music block: the songs it lists by their paths in the opened folder or their links on
+	 * the web, one as a player in the text, several as a playlist. A song on the web loads only once
+	 * the reader agrees, and the block says so until then. A `.lrc` it lists shows in full beside its
+	 * song, or alone. Other lines are named as skipped.
 	 */
 	let { code }: FenceProps = $props();
 
@@ -28,11 +38,20 @@
 			.map((l) => l.trim())
 			.filter(Boolean)
 	);
-	const paths = $derived(lines.filter((l) => songFile(l)));
+	const songOf = (line: string) => songFile(line) ?? webSong(line);
+	const paths = $derived(lines.filter((l) => songOf(l)));
+	const web = $derived(paths.filter((l) => webSong(l)));
 	const lrcs = $derived(lines.filter((l) => lyricsFile(l)));
 	const skipped = $derived(
-		lines.filter((l) => !songFile(l) && !lyricsFile(l) && !shaderFile(l))
+		lines.filter((l) => !songOf(l) && !lyricsFile(l) && !shaderFile(l))
 	);
+	/** Names the sites the block's web songs are on, for the note on why they wait. */
+	const hosts = $derived([...new Set(web.map((u) => siteOf(u) ?? u))]);
+	/** Is true while the page's player plays one of them: the reader agreed to load it. */
+	const webPlaying = $derived(
+		!!player.song?.onWeb && !player.failed && web.includes(player.song.src)
+	);
+	const webWaits = $derived(web.length > 0 && !s.webMedia?.on && !webPlaying);
 
 	/** Finds the visualizer the block names, read as text: the first one it lists. */
 	const shaderPath = $derived(lines.find((l) => shaderFile(l)));
@@ -71,10 +90,22 @@
 	$effect(() => {
 		const want = paths;
 		let gone = false;
-		rows = want.map(
-			(p) => knownSong(s.localFile, p, namedLyrics(p)) ?? { sound: p }
+		// A song on the web is named by its link, never read for its tags: nothing loads before the
+		// reader agrees, and then it streams. Lyrics the block names are read from the folder.
+		const onWeb = (p: string) => ({ sound: p, title: webSongTitle(p) });
+		rows = want.map((p) =>
+			webSong(p)
+				? onWeb(p)
+				: (knownSong(s.localFile, p, namedLyrics(p)) ?? { sound: p })
 		);
-		Promise.all(want.map((p) => songRow(s.localFile, p, namedLyrics(p))))
+		Promise.all(
+			want.map(async (p) => {
+				if (!webSong(p)) return songRow(s.localFile, p, namedLyrics(p));
+				const lrc = namedLyrics(p);
+				const lyrics = lrc && (await readLyrics(s.localFile, lrc));
+				return lyrics ? { ...onWeb(p), lyrics } : onWeb(p);
+			})
+		)
 			.then((read) => {
 				if (!gone) rows = read;
 			})
@@ -113,7 +144,7 @@
 		},
 		start: () => page.play(0)
 	};
-	const sound = $derived(paths.length === 1 ? songFile(paths[0]) : undefined);
+	const sound = $derived(paths.length === 1 ? songOf(paths[0]) : undefined);
 	const title = $derived(
 		text(song?.title)
 			?? paths[0]
@@ -149,6 +180,29 @@
 				lines: formatList(s.format.locale, 'conjunction', skipped)
 			})}
 		</p>
+	{/if}
+	{#if webWaits}
+		<div
+			class="au-web-songs waits"
+			role="note"
+		>
+			<p>
+				{appT('webMedia.privacy')}
+				{t('music.fence.webWaits', {
+					hosts: formatList(s.format.locale, 'conjunction', hosts),
+					count: web.length
+				})}
+			</p>
+			{#if s.webMedia}
+				<button
+					class="secondary-button"
+					title={appT('webMedia.alwaysNote')}
+					onclick={() => s.webMedia?.turnOn()}
+				>
+					{appT('webMedia.always')}
+				</button>
+			{/if}
+		</div>
 	{/if}
 	{#if sound && song}
 		<div class="song">
@@ -197,6 +251,25 @@
 			flex-direction: column;
 			gap: 0.5rem;
 			margin-block: 0.5rem;
+		}
+		.waits {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.5rem 1rem;
+			padding: 0.5rem 0.75rem;
+			border-radius: var(--radius-lg);
+			background-color: var(--color-subtle);
+			color: var(--color-muted);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			& p {
+				flex: 1 1 20rem;
+			}
+			& button {
+				padding-block: 0.125rem;
+				color: var(--color-ink-soft);
+			}
 		}
 		/* Centers the cover and one column in the text: the player, its picture and the lyrics all
 		   as wide as it, so they line up. Shrunk to fit instead, the picture would shrink too. */

@@ -70,9 +70,9 @@ export class PageSongs {
 		});
 	}
 
-	/** Plays song `at`, the player taking the songs from here. */
+	/** Plays song `at`, the player taking the songs from here; the one that didn't start is tried again. */
 	play(at: number) {
-		if (this.mine && at === player.at) return;
+		if (this.mine && at === player.at && !player.failed) return;
 		const s = this.#s;
 		inBackground(
 			player.start(
