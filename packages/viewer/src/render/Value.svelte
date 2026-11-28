@@ -32,7 +32,7 @@
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';
 	import RefLink from './RefLink.svelte';
-	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+	import ShowMore from './ShowMore.svelte';
 	import {
 		gridNumberFormat,
 		optionsAt,
@@ -153,7 +153,9 @@
 	const MAX_DEPTH = 32;
 	let revealed = $state(false);
 	const NUMBERS_ON_A_LINE = 20;
-	const NUMBERS_SHOWN = 1000;
+	/** Shows numbers and tuples a thousand at a time: they are cheap, but a page of them isn't. */
+	const NUMBERS_STEP = 1000;
+	let numbersShown = $state(NUMBERS_STEP);
 </script>
 
 <!-- A value that throws while it renders costs its own place, not the page: shown as it is in the data. -->
@@ -284,7 +286,7 @@
 				format={(n) => formatValue(key, n, parent, s.format, fieldOptions).text}
 			/>
 		{/if}
-		<!-- A few stay on one line; a long list wraps between numbers, the first thousand shown. -->
+		<!-- A few stay on one line; a long list wraps between numbers, a thousand at a time. -->
 		<span
 			class={[
 				'au-numbers',
@@ -292,14 +294,12 @@
 				list.length <= NUMBERS_ON_A_LINE && 'one-line'
 			]}
 		>
-			[ {list.slice(0, NUMBERS_SHOWN).map(String).join(', ')}{list.length
-			> NUMBERS_SHOWN
-				? `, ${t('value.moreItems', {
-						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale),
-						count: list.length - NUMBERS_SHOWN
-					})}`
+			[ {list.slice(0, numbersShown).map(String).join(', ')}{list.length
+			> numbersShown
+				? ', …'
 				: ''} ]
 		</span>
+		{@render showMoreNumbers(list.length)}
 	{:else if shape.kind === 'money'}
 		<span class="au-money money">
 			{formatMoneyObject(moneyOf(value)!, s.format)}
@@ -313,18 +313,11 @@
 	{:else if shape.kind === 'tuples'}
 		{@const list = data as unknown[][]}
 		<div class="au-tuples tuples">
-			{#each list.slice(0, NUMBERS_SHOWN) as t, i (i)}
+			{#each list.slice(0, numbersShown) as t, i (i)}
 				<span class="one-line">[{t.map(String).join(', ')}]</span>
 			{/each}
-			{#if list.length > NUMBERS_SHOWN}
-				<span class="more">
-					{t('value.moreItems', {
-						n: formatCount(list.length - NUMBERS_SHOWN, s.format.locale),
-						count: list.length - NUMBERS_SHOWN
-					})}
-				</span>
-			{/if}
 		</div>
+		{@render showMoreNumbers(list.length)}
 	{:else if shape.kind === 'chips'}
 		<div class="au-chips chips">
 			{#each data as unknown[] as item, i (i)}
@@ -412,6 +405,16 @@
 	{/if}
 {/snippet}
 
+{#snippet showMoreNumbers(length: number)}
+	{#if length > numbersShown}
+		<ShowMore
+			left={length - numbersShown}
+			step={NUMBERS_STEP}
+			onmore={() => (numbersShown += NUMBERS_STEP)}
+		/>
+	{/if}
+{/snippet}
+
 <style>
 	@layer reset, base, components;
 	@layer components {
@@ -472,9 +475,6 @@
 			display: flex;
 			flex-wrap: wrap;
 			gap: 0.25rem 0.75rem;
-		}
-		.more {
-			color: var(--color-muted);
 		}
 		/* A line of text, not a box: the chips sit on the line the text beside them does. */
 		.chips > :global(:not(:last-child)) {

@@ -10,7 +10,7 @@
 		revealBelow,
 		settings
 	} from './context';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import ShowMore from './ShowMore.svelte';
 	import Value from './Value.svelte';
 
 	let {
@@ -114,20 +114,11 @@
 	</svelte:element>
 {/if}
 {#if items.length > limit}
-	<button
-		class="link more"
-		onclick={() => (limit += STEP)}
-	>
-		{items.length - limit <= STEP
-			? t('value.showMore', {
-					n: String(items.length - limit),
-					count: items.length - limit
-				})
-			: t('value.showMoreOf', {
-					step: String(STEP),
-					n: String(items.length - limit)
-				})}
-	</button>
+	<ShowMore
+		left={items.length - limit}
+		step={STEP}
+		onmore={() => (limit += STEP)}
+	/>
 {/if}
 
 <style>
@@ -162,11 +153,6 @@
 			padding: 0.5rem 0.75rem;
 			border: 1px solid var(--color-line);
 			border-radius: var(--radius-lg);
-		}
-		.more {
-			margin-top: 0.5rem;
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
 		}
 	}
 </style>

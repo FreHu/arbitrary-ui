@@ -166,6 +166,53 @@ describe('an object whose every field the options hide', () => {
 	});
 });
 
+describe('a list of numbers or pairs longer than shows at first', () => {
+	it('shows the rest a step at a time', async () => {
+		await render(Preview, {
+			value: {
+				samples: Array.from({ length: 2500 }, (_, i) => i),
+				points: Array.from({ length: 1200 }, (_, i) => [i, i + 1])
+			}
+		});
+		const samples = document.querySelector('[data-key="samples"]')!;
+		const points = document.querySelector('[data-key="points"]')!;
+		const more = (n: string) =>
+			page.getByRole('button', {
+				name: t('value.showMoreOf', { step: '1,000', n }),
+				exact: true
+			});
+
+		await expect.element(more('1,500')).toBeVisible();
+		expect(samples.textContent).not.toContain('1000,');
+		await more('1,500').click();
+		await expect
+			.element(
+				page.getByRole('button', {
+					name: t('value.showMore', { n: '500', count: 500 }),
+					exact: true
+				})
+			)
+			.toBeVisible();
+		expect(samples.textContent).toContain('1999,');
+		await page
+			.getByRole('button', {
+				name: t('value.showMore', { n: '500', count: 500 }),
+				exact: true
+			})
+			.click();
+		expect(samples.textContent).toContain('2499 ]');
+
+		await page
+			.getByRole('button', {
+				name: t('value.showMore', { n: '200', count: 200 }),
+				exact: true
+			})
+			.click();
+		expect(points.textContent).toContain('[1199, 1200]');
+		expect(points.querySelector('button')).toBeNull();
+	});
+});
+
 describe('a list mixing booleans with other values', () => {
 	it('shows the booleans as written; a list of booleans alone keeps its marks', async () => {
 		await render(Preview, {
