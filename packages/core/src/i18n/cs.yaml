@@ -827,7 +827,7 @@ extension:
   # Screen-reader-only name of the list of captured responses.
   captured: 'Zachycené odpovědi'
   # Empty state in the DevTools tab. The tab only sees responses loaded after DevTools was opened.
-  devtoolsEmpty: 'Od otevření DevTools žádné odpovědi v JSON. Obnovte stránku a uvidíte, co načítá.'
+  devtoolsEmpty: 'Od otevření DevTools stránka nenačetla žádná data. Obnovte ji a uvidíte, co načítá.'
   # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
   filter: 'Filtrovat podle URL'
   # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
@@ -839,20 +839,20 @@ extension:
       one {Načteno #krát}
       few {Načteno #krát}
       other {Načteno #krát}}
-  # Side panel note: JSON responses the page loaded while no panel watched it; their content wasn't
+  # Side panel note: data responses the page loaded while no panel watched it; their content wasn't
   # read. {n} is the count, formatted.
   missed: |-
     {count, plural,
-      one {Před otevřením panelu stránka načetla {n} odpověď JSON.}
-      few {Před otevřením panelu stránka načetla {n} odpovědi JSON.}
-      other {Před otevřením panelu stránka načetla {n} odpovědí JSON.}}
+      one {Před otevřením panelu stránka načetla {n} odpověď s daty.}
+      few {Před otevřením panelu stránka načetla {n} odpovědi s daty.}
+      other {Před otevřením panelu stránka načetla {n} odpovědí s daty.}}
   # Side panel note in place of that one when some responses weren't captured while it watched:
   # too large, or read by the page as bytes. {n} is the count, formatted.
   notCaptured: |-
     {count, plural,
-      one {{n} odpověď JSON nezachycena}
-      few {{n} odpovědi JSON nezachyceny}
-      other {{n} odpovědí JSON nezachyceno}}
+      one {{n} odpověď s daty nezachycena}
+      few {{n} odpovědi s daty nezachyceny}
+      other {{n} odpovědí s daty nezachyceno}}
   # Beside one in that list: why it wasn't captured.
   missedBefore: 'před otevřením panelu'
   missedTooLarge: 'přes 20 MB'
@@ -860,14 +860,14 @@ extension:
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Načíst znovu a zachytit'
   reloadToCaptureTitle: 'Načte stránku znovu: panel zachytí vše, co načte, od začátku.'
-  # Empty state of the side panel: the current page has loaded no JSON yet.
-  noCaptures: 'Na této stránce zatím nejsou žádné odpovědi JSON.'
+  # Empty state of the side panel: the current page has loaded no data yet.
+  noCaptures: 'Tato stránka zatím nenačetla žádná data.'
   # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
   picking: 'Klikněte na stránce na blok a zobrazí se tady. Esc výběr ukončí.'
   # Shown in the captured list when the URL filter matches nothing.
   noMatch: 'Žádná odpověď s odpovídající URL.'
-  # Short label on a captured response whose body could not be read as JSON.
-  notJson: 'není JSON'
+  # Short label on a captured response whose body could not be read as data.
+  unreadable: 'nečitelné'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.
@@ -890,9 +890,10 @@ extension:
       other {# položek}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
-  noAccess: 'Klikněte na tlačítko Arbitrary UI na liště prohlížeče a uvidíte JSON, který tato karta načítá.'
+  noAccess: 'Klikněte na tlačítko Arbitrary UI na liště prohlížeče a uvidíte data, která tato karta načítá.'
   # Side panel note: the tab is read only because the person clicked the toolbar button on it.
-  thisTab: 'Zobrazuje se, co tato karta načítá od této chvíle.'
+  # The page is listed until it unloads; response bodies are read only while the panel is open.
+  thisTab: 'Vypisuje, co tato stránka načítá, dokud ji neopustíte. Obsah odpovědí čte jen při otevřeném panelu.'
   # Tooltip of the Reload to capture button beside that note: it has the browser ask for the
   # site first. {site} is the site's address, e.g. shop.example.com.
   captureFromStartTitle: 'Číst, co {site} načítá, od začátku každé stránky, a tuto načíst znovu. Prohlížeč se zeptá jednou.'

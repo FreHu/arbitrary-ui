@@ -58,7 +58,7 @@ function devtoolsOnly(dir: string): Plugin {
 				name: `${name} (DevTools)`,
 				version,
 				description:
-					'Shows the JSON a page loads as tables, lists and objects, in a DevTools tab.',
+					'Shows the data a page loads as tables, lists and objects, in a DevTools tab.',
 				devtools_page
 			};
 			writeFileSync(file, `${JSON.stringify(manifest, null, '\t')}\n`);

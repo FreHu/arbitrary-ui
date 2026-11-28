@@ -817,7 +817,7 @@ extension:
   # Screen-reader-only name of the list of captured responses.
   captured: 'Captured responses'
   # Empty state in the DevTools tab. The tab only sees responses loaded after DevTools was opened.
-  devtoolsEmpty: 'No JSON responses since DevTools opened. Reload the page to see what it loads.'
+  devtoolsEmpty: 'No data loaded since DevTools opened. Reload the page to see what it loads.'
   # Placeholder and screen-reader name of a text box that narrows the captured list by URL.
   filter: 'Filter by URL'
   # Status line under a response. {framing} is how the body was wrapped, e.g. "in HTTP chunks"; JSON
@@ -825,18 +825,18 @@ extension:
   framing: 'JSON {framing}'
   # Tooltip on a captured response: how many times the page requested it. {count} is a number.
   loadedTimes: 'Loaded {count, plural, one {# time} other {# times}}'
-  # Side panel note: JSON responses the page loaded while no panel watched it; their content wasn't
+  # Side panel note: data responses the page loaded while no panel watched it; their content wasn't
   # read. {n} is the count, formatted.
   missed: |-
     {count, plural,
-      one {Loaded {n} JSON response before this panel opened.}
-      other {Loaded {n} JSON responses before this panel opened.}}
+      one {Loaded {n} data response before this panel opened.}
+      other {Loaded {n} data responses before this panel opened.}}
   # Side panel note in place of that one when some responses weren't captured while it watched:
   # too large, or read by the page as bytes. {n} is the count, formatted.
   notCaptured: |-
     {count, plural,
-      one {{n} JSON response not captured}
-      other {{n} JSON responses not captured}}
+      one {{n} data response not captured}
+      other {{n} data responses not captured}}
   # Beside one in that list: why it wasn't captured.
   missedBefore: 'before this panel opened'
   missedTooLarge: 'over 20 MB'
@@ -844,14 +844,14 @@ extension:
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Reload to capture'
   reloadToCaptureTitle: 'Reload the page: the panel reads what it loads from the start.'
-  # Empty state of the side panel: the current page has loaded no JSON yet.
-  noCaptures: 'No JSON responses on this page yet.'
+  # Empty state of the side panel: the current page has loaded no data yet.
+  noCaptures: 'No data loaded on this page yet.'
   # Note in the side panel while the page waits for a click on a block, after Show in Arbitrary UI… in its right-click menu.
   picking: 'Click a block on the page to show it here. Esc stops.'
   # Shown in the captured list when the URL filter matches nothing.
   noMatch: "No response's URL matches."
-  # Short label on a captured response whose body could not be read as JSON.
-  notJson: 'not JSON'
+  # Short label on a captured response whose body could not be read as data.
+  unreadable: 'unreadable'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.
@@ -873,9 +873,10 @@ extension:
       other {# items}}
   # Side panel note on a tab the extension may not read yet. The button is the
   # extension's own, in the browser's toolbar; the product name stays as is.
-  noAccess: 'Click the Arbitrary UI button in the toolbar to see the JSON this tab loads.'
+  noAccess: 'Click the Arbitrary UI button in the toolbar to see the data this tab loads.'
   # Side panel note: the tab is read only because the person clicked the toolbar button on it.
-  thisTab: 'Showing what this tab loads from now on.'
+  # The page is listed until it unloads; response bodies are read only while the panel is open.
+  thisTab: 'Lists what this page loads until you leave it. Reads their contents only while this panel is open.'
   # Tooltip of the Reload to capture button beside that note: it has the browser ask for the
   # site first. {site} is the site's address, e.g. shop.example.com.
   captureFromStartTitle: 'Read what {site} loads from the start of each page, and reload this one. The browser asks once.'

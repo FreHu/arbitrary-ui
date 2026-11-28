@@ -16,6 +16,8 @@ When you install it, it gets access to no site. It reads a tab only after you do
 - turn it on for a site
 - turn it on for every site
 
+After a click, it lists what the page loads until you leave the page. It reads what those responses hold only while its panel is open.
+
 [security.md](security.md) says what each of these allows.
 
 ## What it lists

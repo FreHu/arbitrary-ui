@@ -135,7 +135,7 @@
 
 	function what(c: Capture): string {
 		const s = summaries.get(c.id);
-		if (s?.error) return t('extension.notJson');
+		if (s?.error) return t('extension.unreadable');
 		if (s?.positional) return t('extension.positional');
 		if (s?.text) return t('extension.text');
 		return s?.rows

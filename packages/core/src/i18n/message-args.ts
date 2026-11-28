@@ -382,7 +382,6 @@ export interface MessageArgs {
 	'extension.noCaptures': never;
 	'extension.noMatch': never;
 	'extension.notCaptured': { count: number; n: string | number };
-	'extension.notJson': never;
 	'extension.object': never;
 	'extension.openInApp': never;
 	'extension.openInAppTitle': { url: string | number };
@@ -396,6 +395,7 @@ export interface MessageArgs {
 	'extension.thisTab': never;
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };
+	'extension.unreadable': never;
 	'files.pickerData': never;
 	'filter.allBut': { count: number };
 	'filter.allUnique': { count: number; n: string | number };
