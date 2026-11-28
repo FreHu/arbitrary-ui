@@ -29,7 +29,7 @@ common:
 aggregate:
   average: 'Priemer'
   # Calculation name in a menu: the number of different values in each group, not counting repeats.
-  distinct: 'Rôznych'
+  distinct: 'Rôznych hodnôt'
   # Calculation name in a menu, for date columns: the earliest date in each group.
   earliest: 'Najskorší'
   # Calculation name in a menu, for date columns: the latest date in each group.
@@ -62,30 +62,30 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
-  home: 'Home'
+  home: 'Domov'
   iconsSmall: 'S'
-  iconsSmallTitle: 'Small icons'
+  iconsSmallTitle: 'Malé ikony'
   iconsMedium: 'M'
-  iconsMediumTitle: 'Medium icons'
+  iconsMediumTitle: 'Stredné ikony'
   iconsLarge: 'L'
-  iconsLargeTitle: 'Large icons'
-  folderPath: 'Folder path'
-  folderMode: 'Show the folder as'
-  folderDetails: 'Details'
+  iconsLargeTitle: 'Veľké ikony'
+  folderPath: 'Cesta k priečinku'
+  folderMode: 'Zobraziť priečinok ako'
+  folderDetails: 'Podrobnosti'
   restoring: 'Otváram vaše súbory…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
   # {n} how many files and folders it has seen so far.
-  restoringFolder: '{count, plural, =0 {Otváram vaše súbory: prechádzam „{name}“…} other {Otváram vaše súbory: prechádzam „{name}“, zatiaľ {n} položiek…}}'
+  restoringFolder: '{count, plural, =0 {Otváram vaše súbory: prechádzam „{name}“…} one {Otváram vaše súbory: prechádzam „{name}“, zatiaľ {n} položka…} few {Otváram vaše súbory: prechádzam „{name}“, zatiaľ {n} položky…} other {Otváram vaše súbory: prechádzam „{name}“, zatiaľ {n} položiek…}}'
   # Link at the end of that strip, a few seconds in: shows the page without waiting further.
   restoringSkip: 'Preskočiť'
   # Tooltip of restoringSkip.
   restoringSkipTitle: 'Ukázať stránku hneď; čo sa ešte prechádza, sa pridá, keď bude hotové.'
   # Tooltip on the path shown in the header, e.g. $.orders[3].customer: where the editor's cursor
   # is in the data. A click copies it; written as a key in the Hints tab, it applies to that value.
-  cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím skopírujete; v aui súbore tak pomenujete túto hodnotu.'
+  cursorPathTitle: 'Kde v dátach je kurzor. Kliknutím cestu skopírujete, potom ju vložte ako kľúč do aui súboru a nastavte tak možnosti pre túto hodnotu.'
   # Tooltip on the same place in a markdown document, where it names the heading the cursor is
   # under and what it is there ("Install › SQL"). {path} is its path, e.g. $.blocks[3].text[1].
-  cursorSectionTitle: 'Kde v dokumente je kurzor: {path}. Kliknutím skopírujete; v aui súbore tak pomenujete túto časť.'
+  cursorSectionTitle: 'Kde v dokumente je kurzor: {path}. Kliknutím cestu skopírujete, potom ju vložte ako kľúč do aui súboru a nastavte tak možnosti pre túto časť.'
   # Group heading in the theme picker, above the themes that ship with the app (as opposed to themes
   # found in the user's folders).
   builtInThemes: 'Vstavané'
@@ -96,13 +96,13 @@ app:
   openedGone: "{kind, select, folder {Priečinok „{name}“ už nie je tam, kde bol. Pripojte disk, na ktorom je, alebo ho odoberte z domovskej stránky položkou Zabudnúť v jeho menu.} file {Súbor „{name}“ už nie je tam, kde bol. Pripojte disk, na ktorom je, alebo ho odoberte z domovskej stránky položkou Zabudnúť v jeho menu.} other {Súbor „{name}“ už nie je tam, kde bol. Pripojte disk, na ktorom je, alebo ho odoberte z domovskej stránky položkou Zabudnúť v jeho menu.}}"
   openedUnreadable: '{kind, select, folder {Priečinok „{name}“ sa nepodarilo otvoriť: {reason}.} file {Súbor „{name}“ sa nepodarilo otvoriť: {reason}.} other {Súbor „{name}“ sa nepodarilo otvoriť: {reason}.}}'
   openedNotAllowed: '{kind, select, folder {Prehliadač nesmie čítať priečinok „{name}“: kliknite naň znova a opýta sa.} file {Prehliadač nesmie čítať súbor „{name}“: kliknite naň znova a opýta sa.} other {Prehliadač nesmie čítať súbor „{name}“: kliknite naň znova a opýta sa.}}'
-  linkReconnect: 'Odkaz otvára {file} v priečinku „{folder}“: prehliadač sa pýta, kým stránka priečinok znova prečíta.'
+  linkReconnect: 'Odkaz otvára {file} v priečinku „{folder}“: prehliadač sa opýta skôr, než stránka priečinok znova prečíta.'
   linkReconnectButton: 'Znova pripojiť'
   linkUnknownFolder: 'Odkaz otvára {file} v priečinku „{folder}“, ktorý tu otvorený nie je. Otvorte ho a súbor sa zobrazí.'
   linkOpenFolder: 'Otvoriť priečinok…'
   linkMissing: 'Odkaz otvára {file} v priečinku „{folder}“, taký súbor v ňom však nie je.'
   linkUnsupported: 'Odkaz otvára {file} v priečinku „{folder}“: otvoriť priečinok vie Chrome alebo Edge na počítači.'
-  droppedFolderOnce: '{names}: otvorené jednorazovo. Nechať priečinok v zozname a ukladať do jeho súborov vie Chrome alebo Edge na počítači.'
+  droppedFolderOnce: '{names}: súbory sa otvorili, priečinok však v zozname nezostane a zmeny sa doň nedajú uložiť. Na to treba Chrome alebo Edge na počítači.'
   # Button in the warning banner about a page freeze. Copies a technical report to the clipboard.
   copyReport: 'Kopírovať hlásenie'
   # Label above the dropdown that chooses between exact and relative dates.
@@ -111,7 +111,7 @@ app:
   dateStyleTitle: 'Stĺpce s vlastným štýlom dátumu si ho ponechajú.'
   # Button that closes the freeze warning banner.
   dismiss: 'Zavrieť'
-  viewNotInOptions: 'Čo ste v tabuľkách zmenili, zatiaľ nie je uložené.'
+  viewNotInOptions: 'Čo ste zmenili v zobrazení, zatiaľ nie je uložené.'
   saveView: 'Uložiť zobrazenie'
   saveViewTitle: 'Zapíše ich do súboru {file}, takže sa dáta takto otvoria znova, tu aj v exportoch.'
   saveViewInvalid: '{file} nie je platný JSON; najprv ho opravte.'
@@ -119,11 +119,11 @@ app:
   discardViewTitle: 'Späť k zobrazeniu, ktoré popisuje {file}'
   saveViewPickTitle: 'Opýta sa, ktorý aui súbor uchová pravidlá pre tieto súbory, a zapíše ich doň.'
   discardViewAsOpened: 'Späť k zobrazeniu, ako sa otvorilo'
-  rulesFileName: '{name} nie je aui súbor: jeho názov končí na .aui.json.'
+  rulesFileName: '{name} nie je aui súbor. Zvoľte názov, ktorý končí na .aui.json.'
   saveViewAlways: 'Ukladať vždy'
-  saveViewAlwaysTitle: 'Odteraz sa zmeny v tabuľkách ukladajú hneď, pri všetkých súboroch; vypnúť sa to dá v nastaveniach.'
-  saveViewSetting: 'Ukladať zmeny rozloženia hneď'
-  saveViewSettingTitle: 'Čo v tabuľke zmeníte, sa hneď zapíše do jej aui súboru; vypnuté to čaká na „Uložiť zobrazenie“.'
+  saveViewAlwaysTitle: 'Odteraz sa to, čo zmeníte v zobrazení, ukladá hneď, pri všetkých súboroch; vypnúť sa to dá v nastaveniach.'
+  saveViewSetting: 'Ukladať zmeny zobrazenia hneď'
+  saveViewSettingTitle: 'Čo zmeníte v zobrazení, sa hneď zapíše do jeho aui súboru; keď je to vypnuté, čaká sa na „Uložiť zobrazenie“.'
   exampleChanged: 'Tento príklad je upravený'
   resetExample: 'Vrátiť pôvodný'
   resetExampleTitle: 'Vráti príklad do pôvodného stavu.'
@@ -131,7 +131,7 @@ app:
   displaySettings: 'Nastavenia zobrazenia'
   # Tooltip on the button that opens the display settings menu (light or dark, theme, fonts,
   # language, time zone, date style, headings).
-  displaySettingsTitle: 'Režim, písmo, jazyk, časové pásmo, dátumy a hlavičky'
+  displaySettingsTitle: 'Svetlý alebo tmavý režim, motív, písmo, jazyk, časové pásmo, dátumy a hlavičky'
   # Overlay shown over the page while the user drags files onto it.
   dropFiles: 'Presuňte sem súbory alebo priečinky a otvoria sa · viac súborov sa zobrazí na porovnanie.'
   # Screen-reader name of the group of editor tabs (Data, Hints, CSS, Schema).
@@ -144,19 +144,19 @@ app:
   # document as a standalone page.
   exportPage: 'Exportovať'
   # Tooltip on the Export button. "Hints" and "CSS" are names of the app's tabs.
-  exportPageTitle: 'Uložiť ako jednu HTML stránku, ktorá ukazuje tento dokument tak, ako vyzerá tu: radí, filtruje a otvára položky aj bez aplikácie, offline.'
+  exportPageTitle: 'Uložiť ako jednu HTML stránku, ktorá ukazuje tento dokument tak, ako vyzerá tu: zoraďuje, filtruje a otvára položky aj bez aplikácie, offline.'
   # Screen-reader name and tooltip of the arrow beside Export that opens what to export as.
   exportChoices: 'Exportovať ako…'
   # Export choice: the document as one HTML page that sorts and filters.
   exportAsPage: 'Interaktívna stránka'
   # Under that choice: what it is and who it's for.
-  exportAsPageHint: 'Jeden súbor, ktorý otvorí každý prehliadač, a predsa sa v ňom dá radiť, filtrovať a kresliť grafy.'
+  exportAsPageHint: 'Jeden súbor, ktorý otvorí každý prehliadač, a predsa sa v ňom dá zoraďovať, filtrovať a kresliť grafy.'
   # Export choice: what is on screen, through the browser’s print dialog.
   exportAsPdf: 'PDF'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsPdfHint: 'To, čo je teraz na obrazovke, ako PDF alebo na papier. Obsahuje len zobrazené položky a súčty.'
   # Export choice: the data and its hints and CSS as separate files, zipped.
-  exportAsFiles: 'Súbory na ďalšiu prácu'
+  exportAsFiles: 'Dáta a možnosti v ZIPe'
   # Under that choice, and the Export button’s tooltip once it is picked.
   exportAsFilesHint: 'Dáta so súbormi, ktoré ich upravujú, v jednom ZIPe. Maskované hodnoty zostanú maskované.'
   # The Export button’s label once the files are picked.
@@ -177,7 +177,7 @@ app:
   # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
   makeSchema: 'Vytvoriť z dát'
   # Tooltip on that button, when the tab already holds a schema.
-  makeSchemaTitle: 'Napísať schému z toho, čo dáta obsahujú, namiesto tejto'
+  makeSchemaTitle: 'Vytvoriť schému z toho, čo dáta obsahujú, namiesto tejto'
   # Shown in the empty Schema tab, above the Make from the data button.
   schemaEmpty: 'Zatiaľ žiadna schéma. Schéma hovorí, čo smú dáta obsahovať, a stránka podľa nej kontroluje každú hodnotu.'
   schemaBreaks: '{count, plural, one {{n} hodnota vyzerá ako chyba a zostala mimo schémy:} few {{n} hodnoty vyzerajú ako chyby a zostali mimo schémy:} many {{n} hodnoty vyzerá ako chyby a zostalo mimo schémy:} other {{n} hodnôt vyzerá ako chyby a zostalo mimo schémy:}}'
@@ -196,7 +196,7 @@ app:
   # Tooltip on the fonts dropdown. An exported page is the standalone HTML page the Export button saves.
   fontsTitle: 'Systémové písmo použije písma vášho zariadenia; exportované stránky potom žiadne písma neobsahujú, a sú preto menšie.'
   textSize: 'Veľkosť textu'
-  textSizeTitle: 'S ním sa zväčší alebo zmenší všetko v náhľade, aj tabuľky a grafy.'
+  textSizeTitle: 'S ňou sa zväčší alebo zmenší všetko v náhľade, aj tabuľky a grafy.'
   textSizeSmall: 'Malá'
   textSizeDefault: 'Predvolená'
   textSizeLarge: 'Veľká'
@@ -206,7 +206,7 @@ app:
   # Tooltip on the Format button.
   formatTitle: 'Upraviť odsadenie a medzery v texte aktuálnej karty'
   optionReference: 'Príručka'
-  optionReferenceTitle: 'Čo robí voľba pod kurzorom a každá jej hodnota; inde všetky voľby'
+  optionReferenceTitle: 'Čo robí možnosť pod kurzorom a každá jej hodnota; inde všetky možnosti'
   optionReferencePane: 'Príručka k možnostiam'
   # Warning at the top of the page. {time} is a clock time, e.g. 14:03:22; {action} is the last
   # thing the user did, e.g. "sort column Price", mostly in English.
@@ -227,7 +227,7 @@ app:
   # Error line under the editor. {error} is a validation message, in English.
   auiTabTitle: 'Možnosti zobrazenia dát: názvy, formáty, stĺpce, grafy. Uložené v tomto súbore vedľa dát.'
   # Button in the file-conflict banner: keep the user's unsaved edits.
-  keepMine: 'Ponechať moju'
+  keepMine: 'Ponechať moju verziu'
   # Tooltip on the Keep mine button.
   keepMineTitle: 'Uloženie prepíše verziu na disku tou vašou.'
   # Error line under the editor, for a folder's aui file. {file} is its file name, e.g. aui.json;
@@ -292,8 +292,8 @@ app:
   resizeSplit: 'Zmeniť pomer editora a náhľadu'
   # Tooltip on the draggable dividers between panes.
   resizeReference: 'Zmeniť veľkosť príručky'
-  resizeSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom obnovíte'
-  dockSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom obnovíte. Alt+R a potom šípky: zmeniť veľkosť alebo presunúť panel na stranu.'
+  resizeSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom vrátite pôvodnú'
+  dockSplitTitle: 'Ťahaním zmeníte veľkosť, dvojklikom vrátite pôvodnú. Alt+R a potom šípky: zmeniť veľkosť alebo presunúť panel na stranu.'
   # Button label above the editor. A verb: writes the text to its file on disk.
   save: 'Uložiť'
   # Button label above the editor. A verb: asks the user where to store the hints, CSS or schema
@@ -311,7 +311,7 @@ app:
   saveTitle: 'Zapísať dáta do súboru (Ctrl+S)'
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
-  skippedFile: 'Preskočené {name}: nepodarilo sa prečítať ({error}).'
+  skippedFile: 'Preskočený súbor {name}: nepodarilo sa ho prečítať ({error}).'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
@@ -319,7 +319,7 @@ app:
   handoffUnreadable: 'Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # picture): they open as what their bytes are. {names} is the file names, listed.
-  misnamed: '{names}: nejde o to, čo hovorí názov. Otvorené podľa skutočného obsahu súboru; premenovanie opraví názov.'
+  misnamed: '{names}: názov súboru hovorí jeden typ, obsah iný. Otvorené podľa obsahu.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
   # Editor tab label. The tab holds the JSON or YAML text being shown.
@@ -417,7 +417,7 @@ chart:
   # is lumped into the Other slice, e.g. 38%. The table below lists every group.
   pieTooManyGroups: 'Príliš veľa skupín pre koláčový graf: {share} by pripadlo do „Ostatné“. Stromová mapa ukáže všetky skupiny, rovnako ako tabuľka nižšie.'
   pieShowTreemap: 'Zobraziť ako stromovú mapu'
-  treemapPath: 'Kde sa stromová mapa nachádza'
+  treemapPath: 'Poloha v stromovej mape'
   treemapTop: 'Všetko'
   treemapOpen: 'Otvoriť „{name}“'
   pieLargestFirst: 'Od najväčšieho'
@@ -448,13 +448,13 @@ chart:
       other {Rozprestreté}}
   layoutTitle: |-
     {layout, select,
-      data {Kam dáta umiestňujú každú bodku}
+      data {Kam dáta umiestňujú každý uzol}
       tree {Každý potomok pod svojím rodičom}
       layered {Každé spojenie mieri nadol, od toho, čo je prvé, k tomu, čo nasleduje}
-      force {Spojené bodky sa priťahujú, všetky sa odpudzujú}
-      other {Spojené bodky sa priťahujú, všetky sa odpudzujú}}
+      force {Spojené uzly sa priťahujú, všetky sa navzájom odpudzujú}
+      other {Spojené uzly sa priťahujú, všetky sa navzájom odpudzujú}}
   # Name and tooltip of a drop-down on a scatter chart that picks the column on the vertical axis.
-  scatterAgainst: 'Zvislo'
+  scatterAgainst: 'Zvislá os'
   # Screen-reader description of a scatter chart. {title} is its heading, {count} the number of
   # dots, {x} and {y} the column names on the horizontal and vertical axes.
   scatterLabel: '{title}: {count, plural, one {# položka} few {# položky} other {# položiek}}, {x} vodorovne, {y} zvislo'
@@ -464,7 +464,7 @@ chart:
   # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
   # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
   # marks an outlier beyond the visible scale.
-  spreadKey: 'obdĺžnik: prostredná polovica · čiarka: medián · bodky: odľahlé hodnoty, › mimo mierky'
+  spreadKey: 'obdĺžnik: prostredná polovica · čiara: medián · bodky: odľahlé hodnoty, › mimo mierky'
   # Box plot tooltip line. {median} is the middle value of the group, formatted, e.g. 42.5.
   spreadMedian: 'Medián {median}'
   # Box plot tooltip line: the range holding the middle half of the values, from the first to the
@@ -536,7 +536,7 @@ compare:
   expectedBox: '{field} položky {item}: {from} → {to} je očakávané, pretože'
   expectedTitle: 'Očakávané: {note}'
   expectedPlain: 'Očakávaná zmena'
-  missed: '{count, plural, one {Očakávaná zmena sa nestala: {items}.} few {{n} očakávané zmeny sa nestali: {items}.} other {{n} očakávaných zmien sa nestalo: {items}.}}'
+  missed: '{count, plural, one {Očakávaná zmena nenastala: {items}.} few {{n} očakávané zmeny nenastali: {items}.} other {{n} očakávaných zmien nenastalo: {items}.}}'
   passedTitle: 'Líši sa od {other}, ale pravidlo to prepúšťa.'
   passedCount: '{count, plural, one {Pravidlá prepúšťajú {n} rozdiel. Je zobrazený bledo.} few {Pravidlá prepúšťajú {n} rozdiely. Sú zobrazené bledo.} other {Pravidlá prepúšťajú {n} rozdielov. Sú zobrazené bledo.}}'
   rulesFrom: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súboru {file}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súboru {file}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súboru {file}. Nevšímať si… ich ukáže.}}'
@@ -569,7 +569,7 @@ diff:
   byPosition: 'poradia'
   # Status label of a row present in both files whose values differ.
   changed: 'zmenené'
-  expected: 'očakávaná'
+  expected: 'očakávané'
   count.expected: |-
     {count, plural,
       one {{n} očakávaná}
@@ -577,30 +577,30 @@ diff:
       other {{n} očakávaných}}
   # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
-  columnAdded: '{column} (pridané)'
+  columnAdded: '{column} (pridaný)'
   # Column heading for a column only the first file has. {column} is the heading, e.g. Color
   # (removed).
-  columnRemoved: '{column} (odobraté)'
+  columnRemoved: '{column} (odobratý)'
   # Caption of a comparison: {before} is the first file's name and {after} the second's, e.g.
   # orders-2025.json → orders-2026.json.
   comparing: '{before} → {after}'
   # Summary count of rows only in the second file. {n} is the formatted number, e.g. 12 added.
   count.added: |-
     {count, plural,
-      one {{n} pridaný}
+      one {{n} pridaná}
       few {{n} pridané}
       other {{n} pridaných}}
   # Summary count of rows that differ between the files. {n} is the formatted number, e.g. 4
   # changed.
   count.changed: |-
     {count, plural,
-      one {{n} zmenený}
+      one {{n} zmenená}
       few {{n} zmenené}
       other {{n} zmenených}}
   # Summary count of rows only in the first file. {n} is the formatted number, e.g. 3 removed.
   count.removed: |-
     {count, plural,
-      one {{n} odobratý}
+      one {{n} odobratá}
       few {{n} odobraté}
       other {{n} odobratých}}
   # Summary count of rows identical in both files. {n} is the formatted number, e.g. 85 the same.
@@ -753,7 +753,7 @@ extension:
   alwaysOnFor: 'Zapnuté pre {site}'
   # Button beside that status: undoes it for the site.
   turnOff: 'Vypnúť'
-  turnOffTitle: 'Prestať čítať {site}, kým nekliknete na tlačidlo'
+  turnOffTitle: 'Prestať čítať {site}, kým znova nekliknete na tlačidlo Arbitrary UI'
   # Checkbox in the side panel: the extension reads every web site from the start of each page.
   everySite: 'Zapnuté pre všetky weby'
   everySiteTitle: 'Zobrazovať, čo načítava ktorýkoľvek web, bez pýtania pri každom zvlášť. Prehliadač sa opýta raz.'
@@ -766,17 +766,17 @@ files:
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
-  allBut: 'okrem {count, plural, one {# hodnoty} other {# hodnôt}}'
+  allBut: 'okrem {count, plural, one {# hodnoty} few {# hodnôt} other {# hodnôt}}'
   # Note in the filter popup: no value repeats. {n} is the number of distinct values, e.g. All 120
   # values are unique. In the filter popup, for columns of more than 50 different values; under a
   # column's name in its menu, every value read.
   allUnique: |-
     {count, plural,
-      one {{n} hodnota je jedinečná}
-      few {Všetky {n} hodnoty sú jedinečné}
-      other {Všetkých {n} hodnôt je jedinečných}}
+      one {{n} hodnota je unikátna}
+      few {Všetky {n} hodnoty sú unikátne}
+      other {Všetkých {n} hodnôt je unikátnych}}
   # Line under a column's name in its menu, on a table too big to read whole there: no two of its first {n} values (5,000) are the same; the rest wasn't read, so nothing is concluded.
-  firstUnique: '{count, plural, one {Prvá hodnota je jedinečná} few {Prvé {n} hodnoty sú jedinečné} other {Prvých {n} hodnôt je jedinečných}}'
+  firstUnique: '{count, plural, one {Prvá hodnota je unikátna} few {Prvé {n} hodnoty sú unikátne} other {Prvých {n} hodnôt je unikátnych}}'
   # Line at the bottom of a column's filter popup: what you change there reaches the table when
   # the popup closes (a click outside it, or the Enter key); the Esc key closes it without
   # changing the table. Keep it short: it fits the popup in one line.
@@ -793,17 +793,17 @@ filter:
   # Button in the filter popup: removes this column's filter. 'Clear' is a verb.
   clear: 'Zrušiť'
   # Button in the filter popup: unticks every value in the list.
-  clearAll: 'Zrušiť všetko'
+  clearAll: 'Odznačiť všetko'
   # Button in the filter popup: unticks only the values that match the current search.
-  clearShown: 'Zrušiť zobrazené'
+  clearShown: 'Odznačiť zobrazené'
   # Filter chip text: cells contain a text. {term} is the text, e.g. contains Prague or Brno.
   contains: 'obsahuje {term}'
   # Tooltip of the bars in a number or date column's filter popup, showing how its values
   # spread: dragging across them picks the span the filter keeps.
-  dragBars: 'Ťahaním cez stĺpce ponecháte to rozpätie'
+  dragBars: 'Ťahaním cez stĺpčeky ponecháte tento rozsah'
   # Detail next to the duplicates-only checkbox: {n} values that repeat, across {items} items, e.g. 4
   # values in 12 items.
-  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}} v {itemCount, plural, one {{items} položke} other {{items} položkách}}'
+  duplicateCounts: '{count, plural, one {{n} hodnota} few {{n} hodnoty} other {{n} hodnôt}} v {itemCount, plural, one {{items} položke} few {{items} položkách} other {{items} položkách}}'
   # Filter chip text: only values that appear more than once are kept.
   duplicates: 'duplicity'
   # Checkbox in the filter popup: keep only rows whose value appears more than once in the column.
@@ -820,7 +820,7 @@ filter:
   # Filter chip text: all values are kept except the named ones. {names} is a list, e.g. except Jan
   # and Cleo.
   except: 'okrem {names}'
-  exceptCount: 'okrem {count, plural, one {# hodnoty} other {# hodnôt}}'
+  exceptCount: 'okrem {count, plural, one {# hodnoty} few {# hodnôt} other {# hodnôt}}'
   # Placeholder of the text field in the filter popup that filters by typed or pasted text.
   findPlaceholder: 'Nájdite hodnotu alebo vložte zoznam (jedna na riadok alebo oddelené čiarkou)'
   # Screen-reader name of the text field in the filter popup that filters by typed or pasted text.
@@ -862,7 +862,7 @@ filter:
   onlyValue: 'Len „{value}“'
   # Placeholder of the search field above the value list in the filter popup. {n} is the number of
   # values, e.g. Search 120 values…
-  searchValues: 'Hľadať v {count, plural, one {{n} hodnote} other {{n} hodnotách}}…'
+  searchValues: 'Hľadať v {count, plural, one {{n} hodnote} few {{n} hodnotách} other {{n} hodnotách}}…'
   # Button in the filter popup: ticks every value in the list.
   selectAll: 'Vybrať všetko'
   # Button in the filter popup: ticks only the values that match the current search.
