@@ -2,6 +2,8 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { below, onEscape } from './floating';
 	import { inBackground } from './in-background';
+	import type { Created } from './links';
+	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 
 	/**
 	 * Says what became of a link the host couldn't open, under the link; with `create`, a button
@@ -18,15 +20,16 @@
 		/** Holds the link clicked. */
 		anchor: HTMLElement;
 		message: string;
-		/** Makes the file and opens it, resolving to whether it did. */
-		create?: () => Promise<boolean>;
+		/** Makes the file and opens it, resolving to how that went. */
+		create?: () => Promise<Created>;
 		/** Lists the files the link may mean, by their path from the opened folder, each opening it. */
 		pick?: { path: string; open: () => void }[];
 		onclose: () => void;
 	} = $props();
 
 	let busy = $state(false);
-	let failed = $state(false);
+	/** Says why making the file failed, in place of the message. */
+	let failed = $state<string>();
 	const offers = $derived((!!create && !failed) || !!pick?.length);
 
 	$effect(() => {
@@ -37,10 +40,13 @@
 
 	async function make() {
 		busy = true;
-		const made = await create?.().catch(() => false);
+		const how: Created | undefined = await create?.().catch((e: unknown) => ({
+			error: messageOf(e)
+		}));
 		busy = false;
-		if (made) onclose();
-		else failed = true;
+		if (!how || 'made' in how) onclose();
+		else if ('refused' in how) failed = t('link.createRefused');
+		else failed = t('link.createFailed', { reason: how.error });
 	}
 
 	/**
@@ -74,7 +80,7 @@
 	role="status"
 	use:place={anchor}
 >
-	<span>{failed ? t('link.createFailed') : message}</span>
+	<span>{failed ?? message}</span>
 	{#each pick ?? [] as p (p.path)}
 		<button
 			type="button"

@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from './Preview.svelte';
@@ -60,7 +60,8 @@ describe('links to other files', () => {
 		let created = 0;
 		await showDoc(() => ({
 			missing: true,
-			create: () => Promise.resolve(++created > 0)
+			create: () =>
+				Promise.resolve(++created > 0 ? { made: true } : { refused: true })
 		}));
 		await page.getByRole('link', { name: 'missing' }).click();
 		await expect
@@ -90,9 +91,35 @@ describe('links to other files', () => {
 		await expect.poll(note).toBeNull();
 	});
 
+	it('say why a create failed: the folder refused writing, or the error the browser gave', async () => {
+		let tries = 0;
+		await showDoc(() => ({
+			missing: true,
+			create: () =>
+				++tries === 1
+					? Promise.resolve({ refused: true })
+					: Promise.reject(new Error('The disk is full'))
+		}));
+		const create = async () => {
+			await page.getByRole('link', { name: 'missing' }).click();
+			await page.getByRole('button', { name: t('link.create') }).click();
+		};
+		await create();
+		await expect.poll(note).toContain(t('link.createRefused'));
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(note).toBeNull();
+		await create();
+		await expect
+			.poll(note)
+			.toContain(t('link.createFailed', { reason: 'The disk is full' }));
+	});
+
 	it('say a failed create, a path out of the folder, a folder and a document from no folder', async () => {
 		const answers: Record<string, LinkOpened> = {
-			'nowhere.md': { missing: true, create: () => Promise.resolve(false) },
+			'nowhere.md': {
+				missing: true,
+				create: () => Promise.resolve({ refused: true })
+			},
 			'../../x.md': { outside: true },
 			'./': { folder: true },
 			'setup.md#install': { noFolder: true }

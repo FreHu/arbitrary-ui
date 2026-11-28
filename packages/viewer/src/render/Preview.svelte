@@ -54,6 +54,7 @@
 		headingIn,
 		linkFromRoot,
 		shutBecause,
+		type Created,
 		type LinkHow,
 		type OpenLink
 	} from './links';
@@ -420,7 +421,7 @@
 	let linkNote = $state<{
 		anchor: HTMLElement;
 		message: string;
-		create?: () => Promise<boolean>;
+		create?: () => Promise<Created>;
 		pick?: { path: string; open: () => void }[];
 	}>();
 

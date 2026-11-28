@@ -1,7 +1,7 @@
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { folderOf, linkInFolder } from '@arbitrary-ui/core/input/folder-path';
 import { isBinaryFile, isDataFile } from '@arbitrary-ui/core/input/sidecar';
-import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
+import type { Created, LinkOpened } from '@arbitrary-ui/viewer/render/links';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
 /** Opens the file `path` of the folder `id`, at the heading `fragment` names. */
@@ -45,11 +45,12 @@ export async function followLink(
 		// Only what opens here: a new `notes.txt` would be made and then not shown.
 		create:
 			writable && isDataFile(name)
-				? async () => {
-						if (typeof (await ws.create(at.id, dir, name, 'file')) !== 'string')
-							return false;
+				? async (): Promise<Created> => {
+						// 'taken': made meanwhile, by the reader or another program; it opens as it is.
+						if (!(await ws.create(at.id, dir, name, 'file')))
+							return { refused: true };
 						await open(at.id, path);
-						return true;
+						return { made: true };
 					}
 				: undefined
 	};

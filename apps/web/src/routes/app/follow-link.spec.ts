@@ -56,8 +56,22 @@ describe('followLink', () => {
 		const f = folder([]);
 		const r = await followLink(f.ws, 'new.md', f.open);
 		if (!('create' in r) || !r.create) throw new Error('no offer');
-		expect(await r.create()).toBe(true);
+		expect(await r.create()).toEqual({ made: true });
 		expect(f.create).toHaveBeenCalledWith('h', 'docs', 'new.md', 'file');
+		expect(f.opened).toEqual([['h', 'docs/new.md', undefined]]);
+	});
+
+	it('says why making it failed: the folder refused writing; one made meanwhile just opens', async () => {
+		const f = folder([]);
+		const make = async () => {
+			const r = await followLink(f.ws, 'new.md', f.open);
+			if (!('create' in r) || !r.create) throw new Error('no offer');
+			return r.create();
+		};
+		f.create.mockResolvedValueOnce(undefined as unknown as string);
+		expect(await make()).toEqual({ refused: true });
+		f.create.mockResolvedValueOnce('taken');
+		expect(await make()).toEqual({ made: true });
 		expect(f.opened).toEqual([['h', 'docs/new.md', undefined]]);
 	});
 

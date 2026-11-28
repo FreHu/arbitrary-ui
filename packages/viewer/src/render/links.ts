@@ -13,9 +13,9 @@ export type LinkOpened =
 	| { folder: true; revealed?: boolean }
 	/**
 	 * Describes a file not in the opened folder in any letter case; `create` where the host can write there, which
-	 * makes the file and opens it, resolving to whether it did.
+	 * makes the file and opens it, resolving to how that went.
 	 */
-	| { missing: true; create?: () => Promise<boolean> }
+	| { missing: true; create?: () => Promise<Created> }
 	/**
 	 * Describes a file not in its own letter case, and in several others (`README.md` and `readme.md`, on a disk
 	 * that tells them apart): their paths from the opened folder's root, for the reader to pick.
@@ -29,6 +29,12 @@ export type LinkOpened =
 	| { noFolder: true }
 	/** It is there but didn't open. */
 	| { failed: true };
+
+/**
+ * Says how making a missing file went: made and opened, the folder not letting the app write, or
+ * the browser's error.
+ */
+export type Created = { made: true } | { refused: true } | { error: string };
 
 /**
  * Opens what a link in the document names by its path (`setup.md#install`, `../README.md`, `/docs/`)
