@@ -10,7 +10,7 @@ A JSON file opened beside its text:
 
 ## Use
 
-- **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview. You find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
+- **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview. Rename the file, or a folder holding it, in VS Code and the preview follows it. You find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
 - The preview updates when you save. Changes you haven't saved yet don't show.
 - A new file you haven't saved (Ctrl+N) shows as you type. Its language mode says how it reads: pick YAML or Markdown with **Change Language Mode**. As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log.
 - The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor.

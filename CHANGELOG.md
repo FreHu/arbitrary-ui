@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- Enter in the document's find reaches every match, past the first 1,000.
+- A date filter reads a day as its chips write it, "3 Mar 2026".
+- A link to a repeated Markdown heading, such as #install-1, lands on it.
+- Split charts net out negative amounts instead of dropping them.
+- A Mermaid pie with many slices is drawn, its smallest folded into "Other".
+- A select query that goes deeper than it can search says so instead of calling itself invalid.
+- A folder dropped in Firefox, Safari or on Android says when only part of it opened.
+- A response from the browser extension opens even when another extension posts to the app first.
+- In VS Code, the preview follows its file when it's renamed.
+- In VS Code, making a schema says when the data can't be read or the schema can't be written.
 - New comparison examples: Payroll runs, API responses without rules, Pipeline config reordered.
 - In files opened together, a change can be marked as expected too, kept by its place.
 - Copy differences and `arbitrary-ui diff` list expected changes apart, with their reasons; notes show in a diff, and `report` lists them.
