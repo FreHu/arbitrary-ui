@@ -7,6 +7,7 @@ import jsonLines from '@arbitrary-ui/examples/logs/json-lines.log?raw';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import apiV1 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v1.json';
 import apiV2 from '@arbitrary-ui/examples/comparisons/api-versions/orders-api.v2.json';
+import environments from '@arbitrary-ui/examples/comparisons/environment-config.json';
 import {
 	listOf,
 	t,
@@ -479,6 +480,16 @@ describe('the column menu', () => {
 			await expect.element(page.getByRole('menu')).toBeVisible();
 		}
 		expect(document.querySelectorAll('[role=menu]')).toHaveLength(1);
+	});
+
+	it('a comparison’s column offers no graph, histogram or scatter: it holds unrelated fields', async () => {
+		await show(environments);
+		const lines = (await openMenu('dev')).join('\n');
+		await closeMenu();
+		expect(lines).toContain(t('menu.group'));
+		expect(lines).not.toMatch(/Graph:|Tree:/);
+		expect(lines).not.toContain(t('menu.histogram'));
+		expect(lines).not.toContain(t('menu.scatter'));
 	});
 
 	it('a nested table’s menu shows above the rows opened below it', async () => {

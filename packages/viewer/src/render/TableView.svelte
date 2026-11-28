@@ -876,6 +876,14 @@
 	}
 
 	/**
+	 * Tells whether a column's numbers are amounts a histogram, a scatter or a conversion takes. Not
+	 * in a comparison: its column holds unrelated fields' values.
+	 */
+	function chartsNumbers(column: ColumnKey) {
+		return !pivot && cm.numeric[cm.columns.indexOf(column)];
+	}
+
+	/**
 	 * Lists the menu's sections about one column: actions, sort, color, dates, conversion, totals. A
 	 * column counted `unique` (every value filled, no two the same) has no Group, each group one row,
 	 * unless it holds dates, which group by a period. It has no counting total either: that gives
@@ -887,7 +895,7 @@
 		unique: boolean
 	): MenuItem[] {
 		const uniqueId = unique && kind === 'id';
-		const isNumber = cm.numeric[cm.columns.indexOf(column)];
+		const isNumber = chartsNumbers(column);
 		const columnActions = columnItem({
 			filtered: filters.shown.has(column),
 			// Opens where the menu was; the menu closes on click.
@@ -902,7 +910,7 @@
 			expand: expandAll(column),
 			histogram:
 				isNumber && !uniqueId ? charts.histogramMenu(column) : undefined,
-			graph: charts.graphMenu(column),
+			graph: pivot ? undefined : charts.graphMenu(column),
 			scatter: isNumber && !uniqueId ? charts.scatterMenu(column) : undefined,
 			split:
 				onsplit && !pivot && holdsObjectLists(column)
@@ -2015,7 +2023,7 @@
 		const kind = cm.fieldKindOf(column);
 		const unique = uniqueAmong(cm.rows, column) === 'all';
 		const uniqueId = unique && kind === 'id';
-		const isNumber = cm.numeric[cm.columns.indexOf(column)];
+		const isNumber = chartsNumbers(column);
 		const chart =
 			isNumber && !uniqueId ? charts.histogramMenu(column) : undefined;
 		const aggCurrent = aggregateOf(column);

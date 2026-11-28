@@ -10,6 +10,7 @@
 - On a narrow page, a markdown file's Contents stays at the top as you scroll; picking a heading folds it and shows the heading just under it.
 - A column's menu opened from its filter's More no longer offers Filter again.
 - A column's Sort fits on one line: Asc, Desc and an icon that clears it.
+- A comparison's column no longer offers a graph, histogram or scatter of the values compared.
 
 ### Web app
 
