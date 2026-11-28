@@ -1370,6 +1370,8 @@ function html(
 	<head>
 		<meta charset="utf-8" />
 		<meta http-equiv="Content-Security-Policy" content="${csp}" />
+		<!-- Media from the web never names the page that loads it: audio and video have no referrerpolicy of their own. -->
+		<meta name="referrer" content="no-referrer" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="stylesheet" href="${asset('webview.css')}" />
 	</head>

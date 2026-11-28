@@ -10,6 +10,13 @@
 			name="text-scale"
 			content="scale"
 		/>
+		<!-- As the hosted site's Referrer-Policy header says, for a copy served without _headers:
+		     media from the web never names the page. Audio and video have no referrerpolicy of
+		     their own. -->
+		<meta
+			name="referrer"
+			content="no-referrer"
+		/>
 		<script src="%sveltekit.assets%/theme.js"></script>
 		<link
 			rel="manifest"

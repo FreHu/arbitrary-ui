@@ -157,6 +157,11 @@ describe('exportHtml', () => {
 		expect(html).toContain('<html lang="x&quot;y">');
 	});
 
+	it('names no page to the sites of web media it loads: audio and video have no referrer setting of their own', async () => {
+		const html = await exportHtml({ js: '', css: '' }, doc([]));
+		expect(html).toContain('<meta name="referrer" content="no-referrer">');
+	});
+
 	it('escapes the title', async () => {
 		const html = await exportHtml({ js: '', css: '' }, doc([]));
 		expect(html).toContain('<title>orders &lt;/title&gt;&lt;b&gt;</title>');

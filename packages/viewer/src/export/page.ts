@@ -194,6 +194,7 @@ export async function exportHtml(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>${escapeHtml(doc.title)}</title>
 <style>${css.replace(/<\/style/gi, '<\\/style')}</style>
 </head>

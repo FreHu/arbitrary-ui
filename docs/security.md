@@ -66,7 +66,10 @@ Loading one tells its site that someone opened the file, with the IP address, br
 - **Load media from URLs in opened files**, in the display settings, loads them without asking. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default. It is your own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
 - **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show.
 
-An image request carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
+A request for web media carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
+
+- **It never names the page.** The web app, the VS Code preview and exported pages set `no-referrer` for the whole page (`<meta name="referrer">`, and the hosted site's header). Audio and video have no setting of their own. In the `<arbitrary-ui>` tag, the page around it decides.
+- **A tracking pixel is an image.** With loading on, one in the data loads like any other. Its site learns your IP address, browser and the time, so that the file was opened. If your browser sends third-party cookies, it gets its own cookie back too. Leaving the setting off, and loading one image at a time, avoids this.
 
 #### CSS that comes with a file
 
