@@ -3,6 +3,7 @@ import { parseMarkdown } from './markdown';
 import {
 	blockEditPattern,
 	headingAnchor,
+	headingAnchors,
 	nameBlockPattern,
 	placeBlockOptions
 } from './markdown-options';
@@ -54,6 +55,31 @@ describe('markdown block names', () => {
 		expect(headingAnchor('Over time')).toBe('over-time');
 		expect(headingAnchor('Q&A: what’s new?')).toBe('qa-whats-new');
 		expect(headingAnchor('Přehled tržeb')).toBe('přehled-tržeb');
+	});
+
+	it('numbers a repeated heading’s anchor as GitHub does, past one another heading took', () => {
+		expect(
+			headingAnchors(['Install', 'Install', 'Install-1', 'Install', 'Use'])
+		).toEqual(['install', 'install-1', 'install-1-1', 'install-2', 'use']);
+	});
+
+	it('names the block under a repeated heading by its numbered anchor', () => {
+		const twice = parseMarkdown(
+			'## Install\n\n| a |\n| - |\n| 1 |\n\n## Install\n\n| b |\n| - |\n| 2 |\n'
+		);
+		expect(
+			Object.keys(
+				placeBlockOptions(
+					auiOptions(
+						JSON.stringify({
+							'$.blocks["#install"]': { label: 'x' },
+							'$.blocks["#install-1"]': { label: 'y' }
+						})
+					),
+					twice
+				)
+			)
+		).toEqual(['$.blocks[1].rows', '$.blocks[3].rows']);
 	});
 
 	it('places options named by a block’s name or its heading', () => {

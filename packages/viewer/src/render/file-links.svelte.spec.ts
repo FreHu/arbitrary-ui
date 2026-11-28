@@ -132,6 +132,18 @@ describe('the heading a link names, in the file it opened', () => {
 		expect(document.activeElement).toBe(h.element());
 	});
 
+	it('a repeated heading is found by its number, as GitHub links it', async () => {
+		await render(Preview, {
+			value: parseMarkdown(
+				`${TEXT}\n${'Filler.\n\n'.repeat(80)}## Install\n\nAgain\n`
+			),
+			atHeading: { fragment: 'install-1' }
+		});
+		const second = page.getByRole('heading', { name: 'Install' }).nth(1);
+		await expect.element(second).toBeInViewport();
+		expect(document.activeElement).toBe(second.element());
+	});
+
 	it('says when the file has no such heading', async () => {
 		await render(Preview, {
 			value: parseMarkdown(TEXT),

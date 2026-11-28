@@ -24,6 +24,26 @@ export function headingAnchor(text: string): string {
 		.replace(/ /g, '-');
 }
 
+/**
+ * Writes each of a document's headings' anchors, in order, as GitHub does: a repeated one gets a
+ * number from its second on (`install`, `install-1`, `install-2`), past any another heading already
+ * took. Links into the file name the second "Install" by `#install-1`.
+ */
+export function headingAnchors(texts: readonly string[]): string[] {
+	const counts = new Map<string, number>();
+	return texts.map((text) => {
+		const base = headingAnchor(text);
+		let anchor = base;
+		while (counts.has(anchor)) {
+			const n = (counts.get(base) ?? 0) + 1;
+			counts.set(base, n);
+			anchor = `${base}-${n}`;
+		}
+		counts.set(anchor, 0);
+		return anchor;
+	});
+}
+
 interface BlockNames {
 	/** Finds a block's place by its fence's name or `#` and its heading's anchor. */
 	places: Map<string, number>;
@@ -33,13 +53,14 @@ interface BlockNames {
 
 const NAMES = new WeakMap<MarkdownDoc, BlockNames>();
 
-/** Names each table and data block: by its fence's name, and the first under a heading by that heading's anchor. */
+/** Names each table and data block: by its fence's name, and the first under a heading by that heading's numbered anchor (headingAnchors). */
 function blockNames(doc: MarkdownDoc): BlockNames {
 	let found = NAMES.get(doc);
 	if (found) return found;
 	const places = new Map<string, number>();
 	const names = new Map<number, string>();
 	const headings = markdownHeadings(doc);
+	const anchors = headingAnchors(headings.map((x) => x.text));
 	let h = -1;
 	doc.blocks.forEach((b, i) => {
 		while (h + 1 < headings.length && headings[h + 1].block < i) h++;
@@ -49,7 +70,7 @@ function blockNames(doc: MarkdownDoc): BlockNames {
 			names.set(i, b.name);
 		}
 		if (h < 0) return;
-		const anchor = `#${headingAnchor(headings[h].text)}`;
+		const anchor = `#${anchors[h]}`;
 		if (anchor === '#' || places.has(anchor)) return;
 		places.set(anchor, i);
 		if (!names.has(i)) names.set(i, anchor);

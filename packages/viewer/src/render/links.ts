@@ -1,4 +1,7 @@
-import { headingAnchor } from '@arbitrary-ui/core/infer/markdown-options';
+import {
+	headingAnchor,
+	headingAnchors
+} from '@arbitrary-ui/core/infer/markdown-options';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { shadowOf } from './shadow';
 
@@ -66,7 +69,10 @@ export function shutBecause(r: LinkOpened, file: string): string | undefined {
 	return undefined;
 }
 
-/** Finds the element a `#fragment` names in `root`: by its id, else the heading whose anchor it is. */
+/**
+ * Finds the element a `#fragment` names in `root`: by its id, else the markdown heading whose anchor
+ * it is, a repeated heading numbered as GitHub does (`#install-1` for the second "Install").
+ */
 export function headingIn(
 	root: ParentNode,
 	fragment: string
@@ -77,12 +83,14 @@ export function headingIn(
 	} catch {
 		target = null;
 	}
-	return (
-		target
-		?? [...root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6')].find(
-			(h) => headingAnchor(h.textContent ?? '') === headingAnchor(fragment)
+	if (target) return target;
+	const headings = [
+		...root.querySelectorAll<HTMLElement>(
+			'.au-markdown :is(h1, h2, h3, h4, h5, h6)'
 		)
-	);
+	];
+	const anchors = headingAnchors(headings.map((h) => h.textContent ?? ''));
+	return headings[anchors.indexOf(headingAnchor(fragment))];
 }
 
 /**
