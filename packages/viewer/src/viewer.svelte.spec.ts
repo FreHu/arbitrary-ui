@@ -842,12 +842,17 @@ orders:
 		).toMatch(/^Gross, with VAT/);
 	});
 
-	it("ends with the product's name, the host's own line, or none", async () => {
+	it("ends with the product's name and its license, the host's own line, or none", async () => {
 		const line = () => document.querySelector<HTMLElement>('.au-brand');
 		const viewer = mounted(doc(CSV));
 		await expect.poll(rows).toBe(3);
-		expect(line()?.textContent?.trim()).toBe('Arbitrary UI');
+		expect(line()?.textContent?.trim()).toBe('Arbitrary UI · Free');
 		expect(line()?.querySelector('a')?.href).toMatch(/^https:\/\//);
+
+		viewer.update({ licensee: 'Acme Inc.' });
+		await expect
+			.poll(() => line()?.textContent?.trim())
+			.toBe('Arbitrary UI · Acme Inc.');
 
 		viewer.update({ brand: { text: 'Acme Inspector' } });
 		await expect.poll(() => line()?.textContent?.trim()).toBe('Acme Inspector');

@@ -1,5 +1,22 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import type { ArbitraryUiElement, ShowInSourceDetail } from './element';
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vitest';
+import {
+	ACME,
+	signedKey,
+	testSigner
+} from '@arbitrary-ui/core/license/key-testing';
+import {
+	checkKeysWith,
+	type ArbitraryUiElement,
+	type ShowInSourceDetail
+} from './element';
 import './main';
 
 // Gives the page rules of its own, some hostile: none of them may reach inside the tag, and the
@@ -162,17 +179,51 @@ describe('<arbitrary-ui>', () => {
 		}
 	});
 
-	it('ends with the brand its attributes name, or none', async () => {
-		const el = tag({
-			brand: 'Acme Inspector',
-			'brand-link': 'https://acme.example/'
-		});
-		el.text = JSON.stringify(ORDERS);
-		const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
-		await expect.poll(() => line()?.textContent?.trim()).toBe('Acme Inspector');
-		expect(line()!.querySelector('a')!.href).toBe('https://acme.example/');
-		el.setAttribute('no-brand', '');
-		await expect.poll(line).toBeNull();
+	it('keeps its own line, Free, when brand attributes come without a license key, and says why', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		try {
+			const el = tag({ brand: 'Acme Inspector', 'no-brand': '' });
+			el.text = JSON.stringify(ORDERS);
+			const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
+			await expect
+				.poll(() => line()?.textContent?.trim())
+				.toBe('Arbitrary UI · Free');
+			expect(warn).toHaveBeenCalledWith(
+				expect.stringContaining('need a valid license key')
+			);
+		} finally {
+			warn.mockRestore();
+		}
+	});
+
+	it('ends with the brand its attributes name, or none, under a valid license key', async () => {
+		const signer = await testSigner();
+		checkKeysWith(signer.publicKey);
+		try {
+			const key = await signedKey(
+				{ ...ACME, expires: '2999-12-31' },
+				signer.pair.privateKey
+			);
+			const el = tag({
+				brand: 'Acme Inspector',
+				'brand-link': 'https://acme.example/',
+				'license-key': key
+			});
+			el.text = JSON.stringify(ORDERS);
+			const line = () => shadow(el).querySelector<HTMLElement>('.au-brand');
+			await expect
+				.poll(() => line()?.textContent?.trim())
+				.toBe('Acme Inspector');
+			expect(line()!.querySelector('a')!.href).toBe('https://acme.example/');
+			el.removeAttribute('brand');
+			await expect
+				.poll(() => line()?.textContent?.trim())
+				.toBe('Arbitrary UI · Acme Inc.');
+			el.setAttribute('no-brand', '');
+			await expect.poll(line).toBeNull();
+		} finally {
+			checkKeysWith(undefined);
+		}
 	});
 
 	it('fills the window from a small box in the page, and gives it back', async () => {

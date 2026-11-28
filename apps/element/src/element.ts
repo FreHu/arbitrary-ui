@@ -9,6 +9,12 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import {
+	brandUnder,
+	checkLicenseKey,
+	licensedTo,
+	type LicenseCheck
+} from '@arbitrary-ui/core/license/key';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
@@ -18,6 +24,15 @@ import css from './element.css?inline';
 import { documentRules, PAGE_CLASS, scoped } from './styles';
 
 export const TAG = 'arbitrary-ui';
+
+/**
+ * Holds the public key license keys are checked against; unset, the built-in one. Only specs set it,
+ * through `checkKeysWith`: the built script exposes the tag, not this module.
+ */
+let publicKey: string | undefined;
+export function checkKeysWith(key: string | undefined) {
+	publicKey = key;
+}
 
 /** Tells the page what an Alt+click on a value means: where it sits in `text`, and its path. */
 export interface ShowInSourceDetail {
@@ -51,7 +66,8 @@ export class ArbitraryUiElement extends HTMLElement {
 		'fonts',
 		'brand',
 		'brand-link',
-		'no-brand'
+		'no-brand',
+		'license-key'
 	];
 
 	#text = '';
@@ -60,6 +76,11 @@ export class ArbitraryUiElement extends HTMLElement {
 	#auiFile: AuiFile = {};
 	#css = '';
 	#brand: Brand | false | undefined;
+	#licenseKey = '';
+	/** Holds the key last checked and what the check found; the brand waits while one runs. */
+	#checked: { key: string; check: LicenseCheck | undefined } | undefined;
+	/** Remembers the brand options last warned about, so each is said once. */
+	#warned = '';
 	#page: HTMLDivElement;
 	#viewer: ReturnType<typeof mountViewer> | undefined;
 	#queued = false;
@@ -155,6 +176,20 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
+	/**
+	 * Sets the license key the brand options need: with a valid one, `brand` and `no-brand` take
+	 * effect as the license allows, and the line credits the licensee. Checked on the page, offline.
+	 * The `license-key` attribute wins over it.
+	 */
+	get licenseKey(): string {
+		return this.getAttribute('license-key') ?? this.#licenseKey;
+	}
+
+	set licenseKey(key: string) {
+		this.#licenseKey = key;
+		this.#changed();
+	}
+
 	connectedCallback() {
 		this.#changed();
 	}
@@ -186,6 +221,20 @@ export class ArbitraryUiElement extends HTMLElement {
 	#render() {
 		if (!this.isConnected) return;
 		if (!this.#text && this.#value === undefined) return;
+		const key = this.licenseKey.trim();
+		if (this.#checked?.key !== key) {
+			const checking = { key, check: undefined };
+			this.#checked = checking;
+			if (key)
+				inBackground(
+					checkLicenseKey(key, { publicKey }).then((check) => {
+						if (this.#checked !== checking) return;
+						this.#checked = { key, check };
+						this.#changed();
+					})
+				);
+			else this.#checked = { key, check: undefined };
+		}
 		const doc = this.#doc();
 		if (this.#viewer) return this.#viewer.update(doc);
 		this.#viewer = mountViewer(this.#page, doc, {
@@ -204,6 +253,24 @@ export class ArbitraryUiElement extends HTMLElement {
 		});
 	}
 
+	/**
+	 * Applies the license to the brand options: without a valid key they change nothing, and the
+	 * console says so once. While a key is being checked, the product's own line shows.
+	 */
+	#brandShown() {
+		const checking = !!this.#checked?.key && !this.#checked.check;
+		const check = this.#checked?.check;
+		const { brand, ignored } = brandUnder(this.brand, check);
+		const asked = JSON.stringify(this.brand ?? null);
+		if (ignored && !checking && this.#warned !== asked) {
+			this.#warned = asked;
+			console.warn(
+				'<arbitrary-ui>: brand, brand-link and no-brand need a valid license key (license-key), and this license allows only part of them. The line stays the product’s own. See https://ui.arbitrary.one/business'
+			);
+		}
+		return { brand: checking ? undefined : brand, licensee: licensedTo(check) };
+	}
+
 	#doc(): ViewerDoc {
 		const attr = (name: string) => this.getAttribute(name) ?? undefined;
 		const language =
@@ -219,7 +286,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			language,
 			mode: oneOf(this.getAttribute('mode'), ['light', 'dark']),
 			fonts: oneOf(this.getAttribute('fonts'), ['app', 'system']),
-			brand: this.brand
+			...this.#brandShown()
 		};
 	}
 }

@@ -17,7 +17,9 @@ afterEach(() => stop?.());
 beforeEach(() => localStorage.clear());
 
 /** Shows the status bar over a find set to `value`. */
-async function showBar() {
+async function showBar(
+	license: { licensee?: string; onlicense?: () => void } = {}
+) {
 	let find!: DocumentFind;
 	stop = $effect.root(() => {
 		find = new DocumentFind();
@@ -29,7 +31,9 @@ async function showBar() {
 		words: { auiOptions: {}, format: {} },
 		disabled: false,
 		filled: false,
-		onfill: () => {}
+		onfill: () => {},
+		onlicense: () => {},
+		...license
 	});
 	return find;
 }
@@ -60,5 +64,21 @@ describe('the status bar', () => {
 		expect(find.query).toBe('brno');
 		await userEvent.keyboard('{Escape}');
 		expect(find.query).toBe('');
+	});
+
+	it('says whose license the app runs under, and opens the settings from there', async () => {
+		let opened = 0;
+		await showBar({ onlicense: () => opened++ });
+		const badge = page.getByRole('button', { name: 'Arbitrary UI · Free' });
+		await expect.element(badge).toBeVisible();
+		await badge.click();
+		expect(opened).toBe(1);
+	});
+
+	it('names the licensee once a key is valid', async () => {
+		await showBar({ licensee: 'Acme Inc.' });
+		await expect
+			.element(page.getByRole('button', { name: 'Arbitrary UI · Acme Inc.' }))
+			.toBeVisible();
 	});
 });

@@ -1,0 +1,77 @@
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+	ACME,
+	signedKey,
+	testSigner,
+	type TestSigner
+} from '@arbitrary-ui/core/license/key-testing';
+import { License } from './license.svelte.ts';
+
+let signer: TestSigner;
+let acmeKey: string;
+beforeAll(async () => {
+	signer = await testSigner();
+	acmeKey = await signedKey(
+		{ ...ACME, expires: '2999-12-31' },
+		signer.pair.privateKey
+	);
+});
+beforeEach(() => localStorage.clear());
+
+/** Answers the key file's request with `body`, as a static host would. */
+const serving =
+	(body: string, type = 'text/plain'): typeof fetch =>
+	() =>
+		Promise.resolve(new Response(body, { headers: { 'content-type': type } }));
+const nothing: typeof fetch = () =>
+	Promise.resolve(new Response('', { status: 404 }));
+
+describe('the web app’s license', () => {
+	it('checks a pasted key in Chromium, and keeps it for the next visit', async () => {
+		const license = new License(signer.publicKey);
+		await license.start(nothing);
+		expect(license.checked).toBe(true);
+		expect(license.licensee).toBeUndefined();
+
+		await license.setTyped(`\n  ${acmeKey}  \n`);
+		expect(license.check?.valid).toBe(true);
+		expect(license.licensee).toBe('Acme Inc.');
+
+		const next = new License(signer.publicKey);
+		await next.start(nothing);
+		expect(next.licensee).toBe('Acme Inc.');
+	});
+
+	it('takes the key from the file beside a self-hosted copy, and says so', async () => {
+		const license = new License(signer.publicKey);
+		await license.start(serving(`${acmeKey}\n`));
+		expect(license.licensee).toBe('Acme Inc.');
+		expect(license.fromFile).toBe(true);
+	});
+
+	it('lets a pasted key win over the file, and falls back to it when cleared', async () => {
+		const license = new License(signer.publicKey);
+		await license.start(serving(acmeKey));
+		await license.setTyped('not a key');
+		expect(license.check).toEqual({ valid: false, reason: 'malformed' });
+		expect(license.fromFile).toBe(false);
+		await license.setTyped('');
+		expect(license.licensee).toBe('Acme Inc.');
+	});
+
+	it('ignores a host that answers every path with the app’s page', async () => {
+		const license = new License(signer.publicKey);
+		await license.start(
+			serving('<!doctype html><title>App</title>', 'text/html')
+		);
+		expect(license.checked).toBe(true);
+		expect(license.check).toBeUndefined();
+	});
+
+	it('works as Free when the file can’t be fetched at all', async () => {
+		const license = new License(signer.publicKey);
+		await license.start(() => Promise.reject(new TypeError('offline')));
+		expect(license.checked).toBe(true);
+		expect(license.licensee).toBeUndefined();
+	});
+});

@@ -47,15 +47,16 @@ Set properties from script. The data never goes in an attribute, because 20 MB o
 
 Attributes hold small settings in the markup. Changing one updates the view.
 
-| Attribute                         | Values                                                                           |
-| --------------------------------- | -------------------------------------------------------------------------------- |
-| `theme`                           | `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look  |
-| `mode`                            | `light`, `dark`. Unset: the reader's                                             |
-| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's |
-| `locale`                          | Numbers and dates in this locale. Unset: the reader's                            |
-| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                        |
-| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                |
-| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))              |
+| Attribute                         | Values                                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `theme`                           | `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look                                |
+| `mode`                            | `light`, `dark`. Unset: the reader's                                                                           |
+| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                               |
+| `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                          |
+| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                      |
+| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                              |
+| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                            |
+| `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property |
 
 ### Events
 
@@ -104,19 +105,19 @@ Given an element inside a shadow root, the viewer sets the color scheme on that 
 
 ## The line under the document
 
-A small line under the document names what shows it. By default it says **Arbitrary UI** and links to the web app. A licensee can put its own name and link there, or no line at all.
+A small line under the document names what shows it. By default it says **Arbitrary UI · Free** and links to the web app. Under a license key it names the licensee instead: **Arbitrary UI · Acme Inc.**. A licensee can put its own name and link there, or no line at all.
 
 It is a setting of the host, the page or app that shows the view. It is never an option in the aui file, because the aui file lives beside the data, where anyone who has the data file can change them.
 
-| Host                                | Shows the line | How to set it                                                                                     |
-| ----------------------------------- | -------------- | ------------------------------------------------------------------------------------------------- |
-| An exported page (Export)           | yes            | Arbitrary UI's name and link                                                                      |
-| `arbitrary-ui export`               | yes            | `--brand "Acme Inspector" --brand-link https://acme.example/`, or `--no-brand` ([cli.md](cli.md)) |
-| `<arbitrary-ui>`                    | yes            | `brand="Acme Inspector" brand-link="https://acme.example/"`, `no-brand`, or the `brand` property  |
-| `mountViewer`, `Viewer.svelte`      | yes            | `brand` in the document: `{ text, link }`, or `false`                                             |
-| The web app                         | no             | Its header already shows its name                                                                 |
-| The VS Code preview                 | no             | The reader installed the extension by its name and opened the preview from its command            |
-| The Chrome side panel, DevTools tab | no             | Chrome shows the extension's name and icon above the panel and on the tab                         |
+| Host                                | Shows the line | How to set it                                                                                                                                                     |
+| ----------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An exported page (Export)           | yes            | Arbitrary UI's name and link                                                                                                                                      |
+| `arbitrary-ui export`               | yes            | `--brand "Acme Inspector" --brand-link https://acme.example/`, or `--no-brand` ([cli.md](cli.md))                                                                 |
+| `<arbitrary-ui>`                    | yes            | `brand="Acme Inspector" brand-link="https://acme.example/"`, `no-brand`, or the `brand` property, with a valid `license-key` ([below](#a-license-key-on-the-tag)) |
+| `mountViewer`, `Viewer.svelte`      | yes            | `brand` in the document: `{ text, link }`, or `false`                                                                                                             |
+| The web app                         | no             | Its header already shows its name                                                                                                                                 |
+| The VS Code preview                 | no             | The reader installed the extension by its name and opened the preview from its command                                                                            |
+| The Chrome side panel, DevTools tab | no             | Chrome shows the extension's name and icon above the panel and on the tab                                                                                         |
 
 ```ts
 mountViewer(element, {
@@ -135,3 +136,26 @@ mountViewer(element, {
 - The line isn't printed. Paper already carries the line naming the file and when it was printed, and a link on paper can't be followed.
 - It sits outside `.au-root`, so the data's CSS, which is nested under `.au-root`, can't hide it.
 - The host's own stylesheet restyles it with the `.au-brand` hook ([customizing.md](customizing.md#custom-css)). A page around the tag uses `arbitrary-ui::part(brand)`.
+
+### A license key on the tag
+
+On the tag, `brand`, `brand-link` and `no-brand` take effect only with a valid license key in `license-key` (or the `licenseKey` property). What the key allows depends on its license:
+
+| License     | The brand attributes                                                      |
+| ----------- | ------------------------------------------------------------------------- |
+| none        | change nothing: the line stays **Arbitrary UI · Free**                    |
+| Company     | your own name and link, or no line                                        |
+| Embedded    | your own name, with **Arbitrary UI** beside it; the line can't be dropped |
+| White-label | your own name and link, or no line                                        |
+
+- **Checked on the page.** The tag checks the key's signature itself. It makes no request.
+- **Ignored options say so.** When the key doesn't allow what the attributes ask, the console says why, once.
+- **An expired key** counts as no key. The view keeps working.
+
+```html
+<arbitrary-ui
+	license-key="aui1.eyJsaWNlbnNlZSI6…"
+	brand="Acme Inspector"
+	brand-link="https://acme.example/"
+></arbitrary-ui>
+```

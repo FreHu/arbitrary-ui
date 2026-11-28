@@ -163,6 +163,31 @@ export function brandRule(
 	return check.license.kind === 'embedded' ? 'own-beside' : 'own-or-none';
 }
 
+/** Credits who made what shows a document: a name, and where it links. */
+export interface BrandText {
+	text: string;
+	link?: string;
+}
+
+/**
+ * Applies `brandRule` to the brand line a host's options ask for: undefined is the product's own line,
+ * `false` none. `ignored` says options were asked for that the key doesn't allow, for the host to warn.
+ */
+export function brandUnder(
+	requested: BrandText | false | undefined,
+	check: LicenseCheck | undefined
+): { brand: BrandText | false | undefined; ignored: boolean } {
+	if (requested === undefined) return { brand: undefined, ignored: false };
+	const rule = brandRule(check);
+	if (rule === 'own-or-none') return { brand: requested, ignored: false };
+	if (rule === 'own-beside' && requested)
+		return {
+			brand: { ...requested, text: `${requested.text} · Arbitrary UI` },
+			ignored: false
+		};
+	return { brand: undefined, ignored: true };
+}
+
 /** Gives the name the badge shows in place of "Free", or undefined without a valid key. */
 export const licensedTo = (check: LicenseCheck | undefined) =>
 	check?.valid ? check.license.licensee : undefined;

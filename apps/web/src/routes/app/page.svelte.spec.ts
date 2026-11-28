@@ -1032,7 +1032,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(
 			document.querySelector('.au-toast')?.classList.contains('warn')
 		).toBe(true);
-		expect(document.querySelector('.banner')).toBeNull();
+		expect(
+			document.querySelector('.banner:not(.au-license-notice)')
+		).toBeNull();
 	});
 
 	it('offers no picking on the home page; a tile is forgotten from its menu and stays on disk', async () => {

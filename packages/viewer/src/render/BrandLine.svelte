@@ -2,13 +2,19 @@
 	// Sits under the document, small: who made what shows it. The host's setting (ViewerSettings.brand),
 	// linking off the page, never to an app route.
 	/* eslint-disable svelte/no-navigation-without-resolve */
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { shownBrand } from '../brand';
 	import type { Brand } from '../types';
 	import Logo from './Logo.svelte';
 
-	let { brand }: { brand?: Brand | false } = $props();
+	let { brand, licensee }: { brand?: Brand | false; licensee?: string } =
+		$props();
 
 	const shown = $derived(shownBrand(brand));
+	/** Says whose license the product's own line credits: the licensee's name, or "Free". */
+	const ownText = $derived(
+		licensee ? t('license.badgeLicensed', { licensee }) : t('license.badgeFree')
+	);
 	/** Unset is the product's own line, which carries its mark; a host's brand is text only. */
 	const ours = $derived(brand === undefined);
 </script>
@@ -29,10 +35,10 @@
 				rel="noopener noreferrer"
 				class="home"
 			>
-				{@render label(shown.text)}
+				{@render label(ours ? ownText : shown.text)}
 			</a>
 		{:else}
-			{@render label(shown.text)}
+			{@render label(ours ? ownText : shown.text)}
 		{/if}
 	</footer>
 {/if}

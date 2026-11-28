@@ -29,8 +29,14 @@
 		input = $bindable(),
 		dragging = $bindable(false),
 		filled,
-		onfill
+		onfill,
+		licensee,
+		onlicense
 	}: {
+		/** Names the company whose valid license key the app holds; unset, the badge says "Free". */
+		licensee?: string;
+		/** Opens the settings, where the key goes. */
+		onlicense: () => void;
 		/** Says a pane fills the window: the button restores it. */
 		filled: boolean;
 		/** Fills the window with the pane last worked in, or restores it. */
@@ -147,6 +153,16 @@
 		/>
 		{#each statusBarItems() as Item, i (i)}<Item />{/each}
 		<ChangelogButton entries={changelog} />
+		<!-- Always there: whoever sees the app sees whose license it runs under. -->
+		<button
+			class="au-license-badge license"
+			onclick={onlicense}
+			use:tooltip={t('license.badgeTitle')}
+		>
+			{licensee
+				? t('license.badgeLicensed', { licensee })
+				: t('license.badgeFree')}
+		</button>
 	</footer>
 </div>
 
@@ -167,6 +183,21 @@
 			background-color: var(--color-surface);
 			@media (width >= 40rem) {
 				padding-inline: 1rem;
+			}
+		}
+		.license {
+			flex-shrink: 0;
+			padding: 0.25rem 0.5rem;
+			border-radius: var(--radius-md);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			white-space: nowrap;
+			@media (hover: hover) {
+				&:hover {
+					color: var(--color-ink);
+					background-color: var(--color-subtle);
+				}
 			}
 		}
 		.find {

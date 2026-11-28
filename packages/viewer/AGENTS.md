@@ -14,7 +14,7 @@ Entry + hosts (`src/`):
 - mounting from outside Svelte: `mount.svelte.ts` (`mountViewer`, its handle).
 - document already parsed, no parser shipped (exported pages): `ValueViewer.svelte`, `export/page.ts` (what an exported page carries), `export/fonts.ts` (font subsets inlined into it).
 - where Alt+click or a reveal points in the text: `source.ts`.
-- what a host passes in + gets back: `types.ts`. line under the document: `brand.ts`, `render/BrandLine.svelte`.
+- what a host passes in + gets back: `types.ts`. line under the document: `brand.ts`, `render/BrandLine.svelte` (the product's own line says whose license: `licensee` in the settings, else Free).
 - reader's display settings + where kept: `settings.svelte.ts`. the fields, in sections: `render/DisplaySettingsFields.svelte`, which a host's settings page shows (the web app's) or `render/DisplaySettingsMenu.svelte` puts in a popup (the extension's panels). languages + number/date locales: `locales.ts`. color scheme + fonts attribute: `colorScheme.ts`.
 - plugin hooks (value components, fences, object layouts): `plugins.ts`.
 - document facts as data for agents (rows, totals, groups): `report.ts`.

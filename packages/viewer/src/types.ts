@@ -44,6 +44,12 @@ export interface ViewerSettings {
 	 * change it.
 	 */
 	brand?: Brand | false;
+	/**
+	 * Names the company whose valid license key the host holds: the product's own line reads
+	 * "Arbitrary UI · <licensee>". Unset: "Arbitrary UI · Free". The host checks the key
+	 * (core's `checkLicenseKey`); a host's own brand line shows as it is.
+	 */
+	licensee?: string;
 }
 
 export type Fonts = 'app' | 'system';

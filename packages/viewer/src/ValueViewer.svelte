@@ -154,7 +154,10 @@
 		{atHeading}
 		class="viewer-root {printedName ? 'printed' : ''}"
 	/>{/if}
-<BrandLine brand={settings.brand} />
+<BrandLine
+	brand={settings.brand}
+	licensee={settings.licensee}
+/>
 
 <style>
 	@layer reset, base, components;

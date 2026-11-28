@@ -49,7 +49,9 @@ The page carries a Content Security Policy (CSP): the browser's list of where a 
 - a directive other than `img-src` and `media-src` names a source beyond the page's own origin and local data
 - `connect-src` changes
 
-`'self'` is the origin the app is served from. The app's code sends nothing there. Its only requests to its own origin are for its own files: the service worker and the export renderer.
+`'self'` is the origin the app is served from. The app's code sends nothing there. Its only requests to its own origin are for its own files: the service worker, the export renderer, and on a self-hosted copy `license-key.txt`, the company's license key ([web-app.md](web-app.md#license)). The public site doesn't ask for that file.
+
+A license key is checked in the browser, against a public key built into the app. Checking it makes no request ([`license/key.ts`](../packages/core/src/license/key.ts)).
 
 The CSP alone would not stop a changed version of the app from sending data to its own host. That is one more reason a company that minds should host the app itself ([below](#what-the-hosting-provider-sees)).
 
@@ -145,6 +147,7 @@ You open them with the browser's file picker, or by drag and drop.
 - the files and folders opened, as browser file handles in IndexedDB. The browser asks for permission again on a later visit.
 - the last text typed or pasted, in `localStorage`, up to 2 million characters
 - display settings
+- a license key pasted into the settings, and whether the license notice was dismissed
 - a freeze recorder's short record of clicks and timings before a page freeze, in IndexedDB. It shows on the next load and is never sent anywhere.
 
 ### Installing it

@@ -1,49 +1,31 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
 	brandRule,
+	brandUnder,
 	checkLicenseKey,
 	LICENSE_PUBLIC_KEY,
 	licensedTo,
 	type LicenseCheck,
 	type LicensePayload
 } from './key';
+import {
+	ACME as acme,
+	encodeText as encode,
+	signedKey,
+	testSigner,
+	type TestSigner
+} from './key-testing';
 
-const b64 = (bytes: ArrayBuffer | Uint8Array) =>
-	btoa(String.fromCharCode(...new Uint8Array(bytes)))
-		.replace(/\+/g, '-')
-		.replace(/\//g, '_')
-		.replace(/=+$/, '');
-const encode = (text: string) => b64(new TextEncoder().encode(text));
-
-// A key pair made for each run: specs never need the real private key.
-let pair: CryptoKeyPair;
+let signer: TestSigner;
 let publicKey: string;
 beforeAll(async () => {
-	pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, [
-		'sign',
-		'verify'
-	]);
-	publicKey = b64(await crypto.subtle.exportKey('raw', pair.publicKey));
+	signer = await testSigner();
+	publicKey = signer.publicKey;
 });
 
-/** Signs a payload as scripts/license-key.ts does: over `aui1.<payload>`. */
-async function keyFor(payload: unknown, key = pair.privateKey) {
-	const signed = `aui1.${encode(JSON.stringify(payload))}`;
-	const sig = await crypto.subtle.sign(
-		{ name: 'Ed25519' },
-		key,
-		new TextEncoder().encode(signed)
-	);
-	return `${signed}.${b64(sig)}`;
-}
+const keyFor = (payload: unknown, key = signer.pair.privateKey) =>
+	signedKey(payload, key);
 
-const acme: LicensePayload = {
-	licensee: 'Acme Inc.',
-	kind: 'company',
-	issued: '2026-12-01',
-	expires: '2027-11-30',
-	id: 'INV-0042'
-};
 const during = { now: new Date('2027-06-01T12:00:00Z') };
 const check = (key: string, now = during.now) =>
 	checkLicenseKey(key, { now, publicKey });
@@ -77,11 +59,8 @@ describe('checkLicenseKey', () => {
 	});
 
 	it('refuses a key signed by another pair', async () => {
-		const other = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, [
-			'sign',
-			'verify'
-		]);
-		expect(await check(await keyFor(acme, other.privateKey))).toEqual({
+		const other = await testSigner();
+		expect(await check(await keyFor(acme, other.pair.privateKey))).toEqual({
 			valid: false,
 			reason: 'signature'
 		});
@@ -147,6 +126,41 @@ describe('what a check allows', () => {
 		expect(brandRule(valid('company'))).toBe('own-or-none');
 		expect(brandRule(valid('white-label'))).toBe('own-or-none');
 		expect(brandRule(valid('embedded'))).toBe('own-beside');
+	});
+
+	it('ignores brand options without a valid key, and says so', () => {
+		const own = { text: 'Acme', link: 'https://acme.test' };
+		expect(brandUnder(own, undefined)).toEqual({
+			brand: undefined,
+			ignored: true
+		});
+		expect(brandUnder(false, undefined)).toEqual({
+			brand: undefined,
+			ignored: true
+		});
+		expect(brandUnder(undefined, undefined)).toEqual({
+			brand: undefined,
+			ignored: false
+		});
+	});
+
+	it('takes brand options as given under company and white-label keys', () => {
+		const own = { text: 'Acme' };
+		expect(brandUnder(own, valid('company')).brand).toEqual(own);
+		expect(brandUnder(false, valid('white-label')).brand).toBe(false);
+	});
+
+	it('keeps Arbitrary UI beside an embedded key’s own name, and refuses to drop it', () => {
+		expect(
+			brandUnder({ text: 'Acme', link: 'https://acme.test' }, valid('embedded'))
+		).toEqual({
+			brand: { text: 'Acme · Arbitrary UI', link: 'https://acme.test' },
+			ignored: false
+		});
+		expect(brandUnder(false, valid('embedded'))).toEqual({
+			brand: undefined,
+			ignored: true
+		});
 	});
 
 	it('names the licensee only for a valid key', () => {

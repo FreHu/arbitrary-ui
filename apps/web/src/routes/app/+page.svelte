@@ -11,6 +11,7 @@
 	import CodeEditor from '#web/editor/CodeEditor.svelte';
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
+	import LicenseNotice from './LicenseNotice.svelte';
 	import StatusBar from './StatusBar.svelte';
 	import FilesPane from './FilesPane.svelte';
 	import HeaderName from './HeaderName.svelte';
@@ -105,6 +106,7 @@
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
+	import { License } from '#web/license.svelte.ts';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -259,6 +261,9 @@
 
 	/** Holds the reader's files and folders on disk. */
 	const ws = new Workspace();
+	/** Holds the license key, from the settings or a file beside a self-hosted copy, and its check. */
+	const license = new License();
+	onMount(() => inBackground(license.start()));
 	/** Holds what the editor's text reads as. */
 	const parsed = new ParsedText();
 	/** Holds what belongs to the document shown: the files it came from, its example, its names. */
@@ -1308,7 +1313,8 @@
 		css: appliedCss,
 		language,
 		mode: theme === 'system' ? undefined : theme,
-		fonts
+		fonts,
+		licensee: license.licensee
 	});
 	/** Holds where the preview's last schema check found the data breaks its schema. */
 	let schemaErrors = $state.raw<SchemaErrors>();
@@ -1837,6 +1843,7 @@
 		</div>
 	{/if}
 	<FreezeReport />
+	<LicenseNotice {license} />
 	<header
 		class="header screen-only"
 		hidden={filled !== undefined}
@@ -1923,6 +1930,7 @@
 			<SettingsPage
 				{display}
 				addedLanguages={Object.keys(ws.catalogs)}
+				{license}
 			/>
 		{/if}
 		<main
@@ -2060,6 +2068,8 @@
 		bind:dragging
 		filled={filled !== undefined}
 		onfill={fill}
+		licensee={license.licensee}
+		onlicense={() => folders.showSettings()}
 	/>
 	<!-- Asks before files or folders are deleted: one question at a time, above everything. -->
 	<DeleteDialog />

@@ -2549,3 +2549,36 @@ link:
   # Brief message after a link opened a file at a heading it doesn't have. {heading} is the part
   # of the link after # (`install`).
   noHeading: 'No heading “{heading}” in this file.'
+
+# The license: its badge, the notice for bigger companies, the key in the settings.
+license:
+  # The badge in the status bar, and the line under an exported page, without a license key. The
+  # product name stays as is.
+  badgeFree: 'Arbitrary UI · Free'
+  # The same with a license key. {licensee} is the company's name as the key gives it.
+  badgeLicensed: 'Arbitrary UI · {licensee}'
+  # Tooltip of that badge: it opens the settings, where the key goes.
+  badgeTitle: 'License settings'
+  # Line shown once at the top of the app until dismissed: the free license's limits. A valid key
+  # hides it.
+  notice: 'Free for personal use and for companies under 100 people and $1M revenue. Using it at a bigger company? It needs a license.'
+  # Link after that line, to the page with the terms and prices.
+  noticeLink: 'Licenses'
+  # Heading of the license part of the settings page.
+  heading: 'License'
+  # Label of the text box a license key is pasted into.
+  keyLabel: 'License key'
+  # Under that box.
+  keyHint: 'Paste the key your company received. It is checked on this device and never sent anywhere.'
+  # Under that box while no key is set.
+  free: 'No license key. Free for personal use and small companies.'
+  # Under that box for a valid key. {date} is its last day, formatted.
+  valid: 'Licensed to {licensee} until {date}.'
+  # Under that box for a key past its last day.
+  expired: "The key for {licensee} expired on {date}. Ask for this year's key."
+  # Under that box for text that isn't a key.
+  malformed: "This isn't a license key. Paste it whole, as you received it."
+  # Under that box for a key whose signature doesn't match: changed, or not ours.
+  signature: "This key doesn't check out. Paste it whole; if it still fails, ask for a new one."
+  # Under that box when the key comes from a file beside a self-hosted copy of the app.
+  fromFile: 'Your organization set this key for this site.'

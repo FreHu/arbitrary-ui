@@ -4,18 +4,48 @@
 	 * the viewer's display settings (DisplaySettingsFields, which the extension's panels show in a
 	 * popup).
 	 */
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { dateFormat } from '@arbitrary-ui/core/i18n/intl';
+	import { t, uiLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import DisplaySettingsFields from '@arbitrary-ui/viewer/render/DisplaySettingsFields.svelte';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
+	import type { License } from '#web/license.svelte.ts';
 
 	let {
 		display,
-		addedLanguages
+		addedLanguages,
+		license
 	}: {
 		display: DisplaySettings;
 		/** Lists languages the reader's own catalogs add. */
 		addedLanguages: string[];
+		/** Holds the license key and what checking it found. */
+		license: License;
 	} = $props();
+
+	const day = (date: string) =>
+		dateFormat(uiLanguage(), { dateStyle: 'long', timeZone: 'UTC' }).format(
+			Date.parse(`${date}T00:00:00Z`)
+		);
+	/** Says what the key in force is, under its field. */
+	const status = $derived.by(() => {
+		const c = license.check;
+		if (!c) return t('license.free');
+		if (c.valid)
+			return t('license.valid', {
+				licensee: c.license.licensee,
+				date: day(c.license.expires)
+			});
+		if (c.reason === 'expired' && c.license)
+			return t('license.expired', {
+				licensee: c.license.licensee,
+				date: day(c.license.expires)
+			});
+		return c.reason === 'malformed'
+			? t('license.malformed')
+			: t('license.signature');
+	});
+	const keyId = $props.id();
 </script>
 
 <section
@@ -34,6 +64,48 @@
 			{addedLanguages}
 			savesView
 		/>
+		<section
+			class="license"
+			aria-labelledby="{keyId}-heading"
+		>
+			<h3
+				id="{keyId}-heading"
+				class="section-title"
+			>
+				{t('license.heading')}
+			</h3>
+			<label
+				class="field"
+				for={keyId}
+			>
+				{t('license.keyLabel')}
+			</label>
+			<textarea
+				id={keyId}
+				class="form-control key"
+				rows="3"
+				spellcheck="false"
+				autocomplete="off"
+				aria-describedby="{keyId}-status {keyId}-hint"
+				value={license.typed}
+				oninput={(e) => inBackground(license.setTyped(e.currentTarget.value))}
+			></textarea>
+			<p
+				id="{keyId}-status"
+				class="status"
+				class:bad={license.check?.valid === false}
+				aria-live="polite"
+			>
+				{status}
+				{#if license.fromFile}{t('license.fromFile')}{/if}
+			</p>
+			<p
+				id="{keyId}-hint"
+				class="hint"
+			>
+				{t('license.keyHint')}
+			</p>
+		</section>
 	</div>
 </section>
 
@@ -63,6 +135,30 @@
 		.settings-page :global(:is(.field, .check)) {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
+		}
+		.license {
+			display: flex;
+			flex-direction: column;
+			gap: 0.375rem;
+			margin-top: 1.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
+		.section-title {
+			margin-bottom: 0.25rem;
+			font-weight: 600;
+		}
+		.key {
+			width: 100%;
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			word-break: break-all;
+		}
+		.status.bad {
+			color: var(--color-bad-ink);
+		}
+		.hint {
+			color: var(--color-muted);
 		}
 		.settings-page :global(.field select) {
 			width: 100%;

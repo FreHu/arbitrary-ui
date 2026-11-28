@@ -980,5 +980,19 @@
 	"link.folder": "„{file}“ je složka a složky se tady neotevírají.",
 	"link.notShown": "„{file}“ se tady neotevře: tento typ souboru není podporovaný.",
 	"link.failed": "„{file}“ se nepodařilo otevřít.",
-	"link.noHeading": "Nadpis „{heading}“ v tomto souboru není."
+	"link.noHeading": "Nadpis „{heading}“ v tomto souboru není.",
+	"license.badgeFree": "Arbitrary UI · Zdarma",
+	"license.badgeLicensed": "Arbitrary UI · {licensee}",
+	"license.badgeTitle": "Nastavení licence",
+	"license.notice": "Zdarma pro osobní použití a pro firmy s méně než 100 lidmi a obratem do 1 milionu USD. Používáte ho ve větší firmě? Vaše firma pak potřebuje licenci.",
+	"license.noticeLink": "Licence",
+	"license.heading": "Licence",
+	"license.keyLabel": "Licenční klíč",
+	"license.keyHint": "Vložte klíč, který dostala vaše firma. Ověří se na tomto zařízení a nikam se neodesílá.",
+	"license.free": "Bez licenčního klíče. Zdarma pro osobní použití a malé firmy.",
+	"license.valid": "Licencováno pro {licensee} do {date}.",
+	"license.expired": "Klíč pro {licensee} vypršel {date}. Požádejte o klíč na letošní rok.",
+	"license.malformed": "Toto není licenční klíč. Vložte ho celý, tak jak jste ho dostali.",
+	"license.signature": "Tento klíč neprošel ověřením. Vložte ho celý; pokud to stále nejde, požádejte o nový.",
+	"license.fromFile": "Tento klíč pro tento web nastavila vaše organizace."
 }
