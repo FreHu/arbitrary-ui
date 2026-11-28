@@ -239,7 +239,7 @@
 		"vscode:prepublish": "npm run build",
 		"test:ui": "npm run build && npm run test:ui:run -- \"ui-tests/*.uitest.ts\"",
 		"test:ui:run": "node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./ui-tests/timings.ts --test-reporter-destination=stdout",
-		"package": "node -e \"const fs = require('node:fs'); fs.mkdirSync('vsix', { recursive: true }); fs.copyFileSync('../../CHANGELOG.md', 'CHANGELOG.md'); fs.copyFileSync('../../LICENSE.md', 'LICENSE.md')\" && vsce package --no-dependencies --no-rewrite-relative-links --allow-missing-repository --out vsix/"
+		"package": "node ../../scripts/package-vscode.ts"
 	},
 	"devDependencies": {
 		"@arbitrary-ui/core": "*",

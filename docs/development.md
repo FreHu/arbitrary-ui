@@ -126,7 +126,7 @@ What reads it:
 
 - **The web app's What's new** lists the released versions and marks the ones since your last visit. It never shows Unreleased.
 - **The release notes** on GitHub are the version's lines (`node scripts/release.ts notes v0.2.0`).
-- **The VS Code Marketplace** shows the whole file on the extension's Changelog tab. `npm run package:vscode` copies it into `apps/vscode/`, where it is gitignored.
+- **The VS Code Marketplace** shows the whole file on the extension's Changelog tab. `npm run package:vscode` puts it into the VSIX.
 
 A line that is true for one part only names it ("In VS Code, …").
 
@@ -276,7 +276,7 @@ npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitr
 code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
-`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the pictures in `media/`, the root's changelog and license (copied in by `npm run package`, so vsce finds the license its `license` field names) and its icon. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
+`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the pictures in `media/`, the root's changelog and license, and its icon. `scripts/package-vscode.ts` packs a staged copy whose `name` is `arbitrary-ui`, so the extension's ID is `frehu.arbitrary-ui`: the workspace package is `arbitrary-ui-vscode`, because the command line's npm package holds that name. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
 
 ### UI tests
 

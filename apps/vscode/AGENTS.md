@@ -38,7 +38,8 @@ running, building, VSIX: [docs/development.md](../../docs/development.md). produ
   - `vite.config.ts` writes `build/webview/`.
   - `.vscodeignore` decides what VSIX holds.
 - Words shown by host (`vscode.l10n.t(...)`): `l10n/bundle.l10n*.json`, one bundle per language. Words inside webview come from core's catalogs, as in every host.
-- Marketplace changelog + license = root `CHANGELOG.md` + `LICENSE.md`, copied in by `npm run package` (gitignored here). `license` field is the SPDX expression; vsce looks for `LICENSE.md` beside `package.json`.
+- Marketplace changelog + license = root `CHANGELOG.md` + `LICENSE.md`. `license` field is the SPDX expression.
+- **Published as `frehu.arbitrary-ui`**, while the workspace package is `arbitrary-ui-vscode` (the CLI's npm package holds `arbitrary-ui`). `scripts/package-vscode.ts` (`npm run package:vscode`) packs a staged copy with the published name, the root's changelog and license. The ID is permanent on the stores. Dev runs (F5, UI tests) load the build as `frehu.arbitrary-ui-vscode`.
 
 ## Rules here
 
