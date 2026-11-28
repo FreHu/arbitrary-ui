@@ -425,6 +425,13 @@ export class ValueScan {
 	readonly #list: ValueList;
 	readonly #matcher: ValueMatcher;
 	readonly #keep: number;
+	/**
+	 * Holds every match in document order, the ones past `keep` too: the value it is (a field's name:
+	 * -1 less its place in the list's fields), and the occurrences in the matches before it. `hitsFrom`
+	 * builds any of them again.
+	 */
+	readonly #matched: number[] = [];
+	readonly #prior: number[] = [];
 	#next = 0;
 	#taken = 0;
 	/** Holds matches per place in the shape, and the places changed since `takePlaces`. */
@@ -479,28 +486,35 @@ export class ValueScan {
 		this.#fieldsDone = true;
 		const m = this.#matcher;
 		if (!m.keys) return;
-		for (const f of this.#list.fields) {
-			if (!m.name(f.name)) continue;
+		this.#list.fields.forEach((f, at) => {
+			if (!m.name(f.name)) return;
 			this.#tally(f.place, () => this.#list.pathOf(f.entry));
+			this.#matched.push(-1 - at);
+			this.#prior.push(this.occurrences);
 			this.occurrences++;
-			if (this.total++ < this.#keep)
-				this.hits.push({
-					path: this.#list.pathOf(f.entry),
-					key: true,
-					count: f.count,
-					times: 1,
-					text: f.name,
-					ranges: m.ranges(f.name, MAX_RANGES),
-					cutStart: false,
-					cutEnd: false
-				});
-		}
+			if (this.total++ < this.#keep) this.hits.push(this.#fieldHit(f));
+		});
+	}
+
+	#fieldHit(f: ValueField): ValueHit {
+		return {
+			path: this.#list.pathOf(f.entry),
+			key: true,
+			count: f.count,
+			times: 1,
+			text: f.name,
+			ranges: this.#matcher.ranges(f.name, MAX_RANGES),
+			cutStart: false,
+			cutEnd: false
+		};
 	}
 
 	/** Records that the value at `i` matches: kept while there's room, and counted at its place. */
 	#found(i: number) {
 		const list = this.#list;
 		const m = this.#matcher;
+		this.#matched.push(i);
+		this.#prior.push(this.occurrences);
 		if (this.total++ < this.#keep) {
 			const hit = valueHit(list, i, m);
 			this.hits.push(hit);
@@ -530,6 +544,28 @@ export class ValueScan {
 		const out = [...this.#changed].map((p) => ({ ...this.#places.get(p)! }));
 		this.#changed.clear();
 		return out;
+	}
+
+	/**
+	 * Builds the hits of the matches from the `from`th on, up to `count` of them, the ones past `keep`
+	 * too, with the occurrences in the matches before each.
+	 */
+	hitsFrom(
+		from: number,
+		count: number
+	): { hits: ValueHit[]; before: number[] } {
+		const start = Math.max(0, from);
+		const end = Math.min(this.#matched.length, start + count);
+		const hits: ValueHit[] = [];
+		for (let k = start; k < end; k++) {
+			const i = this.#matched[k];
+			hits.push(
+				i >= 0
+					? valueHit(this.#list, i, this.#matcher)
+					: this.#fieldHit(this.#list.fields[-1 - i])
+			);
+		}
+		return { hits, before: this.#prior.slice(start, end) };
 	}
 
 	/** Returns the hits found since the last call. */

@@ -14,7 +14,8 @@ import {
 import { untrack } from 'svelte';
 import type { DocSource } from './doc-source';
 import { wrapIndex } from './clamp';
-import { ValueSearch } from './value-search.svelte';
+import { inBackground } from './in-background';
+import { KEEP, ValueSearch, type MoreHits } from './value-search.svelte';
 
 /** Sets how long typing pauses before the search starts over. */
 const PAUSE_MS = 150;
@@ -57,13 +58,17 @@ export interface Found {
 	before: number[];
 	/** Counts every match by its place in the document's shape. */
 	places: ReadonlyMap<number, ValuePlace>;
+	/** Holds the matches past `hits` last fetched to step to, if any (see ValueSearch.more). */
+	more?: MoreHits;
 }
 
 export class DocumentFind {
 	query = $state('');
 	regex = $state(false);
-	/** Holds the match in view, by its place in `found.paths`. */
+	/** Holds the match in view, by its place among every match: past `found.hits` once stepped beyond them. */
 	at = $state<number>();
+	/** Says a step waits for the matches past the listed ones: steps meanwhile are dropped. */
+	#fetching = false;
 	/** Holds which occurrence in that match is in view, from 0: a value can hold the words several times. */
 	occurrence = $state(0);
 	/**
@@ -90,7 +95,8 @@ export class DocumentFind {
 			total: s.total,
 			occurrences: s.occurrences,
 			before: s.hits.map((h) => (n += h.times) - h.times),
-			places: s.places
+			places: s.places,
+			more: s.fetched
 		};
 	});
 
@@ -153,24 +159,59 @@ export class DocumentFind {
 	/** Holds the document searched, for naming where its matches are. */
 	document = $state.raw<unknown>();
 
+	/** Finds the `i`th match and the occurrences before it: listed, or among those fetched past them. */
+	#hit(i: number): { hit: ValueHit; before: number } | undefined {
+		const found = this.found;
+		if (!found) return undefined;
+		if (i < found.hits.length)
+			return { hit: found.hits[i], before: found.before[i] };
+		const more = found.more;
+		const k = i - (more?.from ?? 0);
+		if (!more || k < 0 || k >= more.hits.length) return undefined;
+		return { hit: more.hits[k], before: more.before[k] };
+	}
+
 	/**
 	 * Goes to the `i`th match, past the last back to the first: to its first occurrence, or with `last` to
-	 * its last, as stepping back into it arrives.
+	 * its last, as stepping back into it arrives. A match past the listed ones is fetched first, with
+	 * the ones a step on would reach (or a step back, with `last`).
 	 */
 	go(i: number, last = false) {
-		const n = this.found?.paths.length;
-		if (!n) return;
-		this.at = wrapIndex(i, n);
-		this.#goTo(last ? this.found.hits[this.at].times - 1 : 0);
+		const found = this.found;
+		if (!found?.hits.length || this.#fetching) return;
+		const at = wrapIndex(i, found.total);
+		if (this.#hit(at)) {
+			this.#land(at, last);
+			return;
+		}
+		this.#fetching = true;
+		const was = this.at;
+		const searched = this.#searched;
+		inBackground(
+			this.#search
+				.more(last ? Math.max(0, at - KEEP + 1) : at)
+				.then((more) => {
+					if (this.#searched !== searched || this.at !== was) return;
+					// The searcher no longer has them (its worker ended): round the listed ones, as stepping did.
+					if (more) this.#land(at, last);
+					else this.#land(last ? found.hits.length - 1 : 0, last);
+				})
+				.finally(() => (this.#fetching = false))
+		);
+	}
+
+	#land(at: number, last: boolean) {
+		this.at = at;
+		this.#goTo(last ? this.#hit(at)!.hit.times - 1 : 0);
 	}
 
 	/** Goes to occurrence `k` of the match in view. */
 	#goTo(k: number) {
-		const found = this.found;
-		if (!found || this.at === undefined) return;
+		const hit = this.at === undefined ? undefined : this.#hit(this.at);
+		if (!hit) return;
 		this.occurrence = k;
 		this.current = {
-			path: found.paths[this.at],
+			path: hit.hit.path,
 			occurrence: k,
 			seq: (this.current?.seq ?? 0) + 1
 		};
@@ -196,7 +237,7 @@ export class DocumentFind {
 			return;
 		}
 		const k = this.occurrence + by;
-		if (k >= 0 && k < found.hits[this.at].times) this.#goTo(k);
+		if (k >= 0 && k < (this.#hit(this.at)?.hit.times ?? 0)) this.#goTo(k);
 		else this.go(this.at + by, by < 0);
 	}
 
@@ -211,7 +252,7 @@ export class DocumentFind {
 			at:
 				this.at === undefined
 					? undefined
-					: (found.before[this.at] ?? 0) + this.occurrence,
+					: (this.#hit(this.at)?.before ?? 0) + this.occurrence,
 			format
 		});
 	}

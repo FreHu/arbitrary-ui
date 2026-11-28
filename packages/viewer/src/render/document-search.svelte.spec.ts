@@ -258,6 +258,32 @@ describe('searching the whole document', () => {
 			'The first 1,000 of 2,500 are listed'
 		);
 	});
+
+	it('steps on past the matches listed, and back round to the last', async () => {
+		const many = Array.from({ length: 2500 }, (_, i) => ({
+			name: `item ${i}`
+		}));
+		await render(Preview, { value: many });
+		await userEvent.click(page.getByRole('button', { name: t('find.open') }));
+		await typeQuery('item');
+		await expect.poll(status).toBe(matchAt('1', '2,500'));
+
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(status).toBe(matchAt('2,500', '2,500'));
+		await expect.poll(marked).toBe(JSON.stringify([2499, 'name']));
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe(matchAt('1', '2,500'));
+
+		await userEvent.click(document.querySelectorAll('.au-find-hit')[999]);
+		await expect.poll(status).toBe(matchAt('1,000', '2,500'));
+		await userEvent.click(box()!);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(status).toBe(matchAt('1,001', '2,500'));
+		await expect.poll(marked).toBe(JSON.stringify([1000, 'name']));
+		await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+		await expect.poll(status).toBe(matchAt('1,000', '2,500'));
+		await expect.poll(marked).toBe(JSON.stringify([999, 'name']));
+	});
 });
 
 describe('ValueSearch', () => {

@@ -1,9 +1,10 @@
 // Measures the time to the first hits on the 100k-row example (20 MB), as the web app searches it: the worker
-// handed the text, parsing it on the first search. Prints the times; CPU at full speed (CDP's
+// handed the text, parsing it on the first search, and what a find's step past the listed matches waits
+// for. Prints the times; CPU at full speed (CDP's
 // throttling slows the page and not its workers). Skipped without `npm run examples`.
 import { expect, it } from 'vitest';
 import hugeUrl from '@arbitrary-ui/examples/tables/huge-table.json?url';
-import { ValueSearch } from './value-search.svelte';
+import { KEEP, ValueSearch } from './value-search.svelte';
 
 it('shows the first hits of a search over 1.1 million items within a second', async (ctx) => {
 	const res = await fetch(hugeUrl);
@@ -32,12 +33,28 @@ it('shows the first hits of a search over 1.1 million items within a second', as
 		'novak, first search (parse, collect, fold)': await time({ text: 'novak' }),
 		'novak again': await time({ text: 'novak' }),
 		'/ORD-\\d{4}/': await time({ text: 'ORD-\\d{4}', regex: true }),
-		'nov (another word)': await time({ text: 'nov' })
+		'nov (another word)': await time({ text: 'nov' }),
+		'a (most values)': await time({ text: 'a' })
 	};
 	for (const [name, r] of Object.entries(runs))
 		console.log(
 			`${name.padEnd(44)} first hits ${r.first.toFixed(0).padStart(5)} ms, all ${r.all.toFixed(0).padStart(5)} ms, ${r.total} values`
 		);
+	// What a find's step past the listed matches waits for: the next ones, or the last ones going back.
+	const more = async (name: string, from: number) => {
+		const t = performance.now();
+		const got = await search.more(from);
+		console.log(
+			`${name.padEnd(44)} ${(performance.now() - t).toFixed(0).padStart(5)} ms, ${got?.hits.length} hits`
+		);
+		return got;
+	};
+	expect((await more('a: the matches past those listed', KEEP))?.from).toBe(
+		KEEP
+	);
+	expect(
+		(await more('a: the last matches', search.total - KEEP))?.hits
+	).toHaveLength(KEEP);
 	search.destroy();
 	expect(runs['novak again'].first).toBeLessThan(1000);
 }, 60_000);

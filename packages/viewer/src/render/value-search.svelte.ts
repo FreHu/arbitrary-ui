@@ -18,9 +18,17 @@ import type { DocSource } from './doc-source';
 
 /** Sets how long a regular expression may keep the worker from replying: a slice takes a few ms. */
 export const STALL_MS = 1000;
-/** Limits the hits listed; past these only counted. */
+/** Limits the hits listed; past these only counted, and fetched with `more` as a find steps to them. */
 export const KEEP = 1000;
 const NO_PLACES: ReadonlyMap<number, ValuePlace> = new Map();
+
+/** Holds a run of matches fetched with `more`: `from` is the first's place among every match. */
+export interface MoreHits {
+	from: number;
+	hits: ValueHit[];
+	/** Counts, per hit, the occurrences in the matches before it. */
+	before: number[];
+}
 
 export class ValueSearch {
 	/** Holds the hits so far, in document order, the first KEEP. */
@@ -30,6 +38,8 @@ export class ValueSearch {
 	occurrences = $state(0);
 	/** Counts every match so far by its place in the document's shape (see ValuePlace). */
 	places = $state.raw<ReadonlyMap<number, ValuePlace>>(NO_PLACES);
+	/** Holds the matches `more` fetched last, for the search `hits` came from. */
+	fetched = $state.raw<MoreHits>();
 	/** The scan is still going: more hits may come. */
 	searching = $state(false);
 	/** Says what is wrong with the search. `invalid`: the pattern is no regular expression; `slow`: it ran too long and was stopped. */
@@ -38,6 +48,10 @@ export class ValueSearch {
 	#doc: { value: unknown; source?: DocSource } = { value: undefined };
 	#query?: ValueQuery;
 	#id = 0;
+	/** Holds the search `hits` came from: a stopped one's stay, and `more` reaches past them. */
+	#shown = 0;
+	/** Holds what waits for the matches `more` asked for; a newer question answers it with none. */
+	#more?: (m: MoreHits | undefined) => void;
 	/** Runs the searcher in its worker, or on the page where a worker is refused before it read anything. */
 	#channel = new WorkerChannel<SearchRequest, SearchReply>({
 		worker: () => new SearchWorker(),
@@ -73,6 +87,9 @@ export class ValueSearch {
 	search(query: ValueQuery) {
 		this.#query = query;
 		const id = ++this.#id;
+		this.#shown = id;
+		this.#answerMore(undefined);
+		this.fetched = undefined;
 		this.hits = [];
 		this.total = 0;
 		this.occurrences = 0;
@@ -100,8 +117,29 @@ export class ValueSearch {
 		this.#send({ type: 'stop' });
 	}
 
+	/**
+	 * Fetches the matches from the `from`th on, up to `count`, past the ones `hits` holds too. Answers
+	 * none when the searcher no longer has them: a new search, or a worker ended.
+	 */
+	more(from: number, count = KEEP): Promise<MoreHits | undefined> {
+		this.#answerMore(undefined);
+		if (!this.#sent || !this.#shown) return Promise.resolve(undefined);
+		const answer = new Promise<MoreHits | undefined>(
+			(resolve) => (this.#more = resolve)
+		);
+		this.#send({ type: 'more', id: this.#shown, from, count });
+		return answer;
+	}
+
+	#answerMore(m: MoreHits | undefined) {
+		const more = this.#more;
+		this.#more = undefined;
+		more?.(m);
+	}
+
 	destroy() {
 		clearTimeout(this.#watch);
+		this.#answerMore(undefined);
 		this.#channel.destroy();
 	}
 
@@ -128,6 +166,7 @@ export class ValueSearch {
 
 	/** Ends the searcher's run: the next search hands it the document again. */
 	#end() {
+		this.#answerMore(undefined);
 		this.#channel.restart();
 		this.#sent = false;
 		this.#ready = false;
@@ -137,6 +176,14 @@ export class ValueSearch {
 		if (r.type === 'ready') {
 			this.#ready = true;
 			this.#arm();
+			return;
+		}
+		if (r.type === 'more') {
+			if (r.id === this.#shown && r.hits.length) {
+				const { from, hits, before } = r;
+				this.fetched = { from, hits, before };
+				this.#answerMore(this.fetched);
+			} else this.#answerMore(undefined);
 			return;
 		}
 		if (r.id !== this.#id) return;

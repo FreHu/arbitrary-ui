@@ -312,6 +312,27 @@ describe('occurrences', () => {
 		expect(found.occurrences).toBe(3);
 	});
 
+	it('builds the hits past those kept again, values and field names, with the occurrences before each', () => {
+		const scan = new ValueScan(
+			new ValueList(
+				{ brno: 'brno, then Brno again', b: 'Brno', c: 'Praha' },
+				true
+			),
+			valueMatcher({ text: 'brno', keys: true })!,
+			1
+		);
+		scan.step();
+		expect(scan.hits).toHaveLength(1);
+		const { hits, before } = scan.hitsFrom(1, 5);
+		expect(hits).toEqual([
+			expect.objectContaining({ path: ['b'], text: 'Brno', times: 1 }),
+			expect.objectContaining({ path: ['brno'], key: true, text: 'brno' })
+		]);
+		expect(before).toEqual([2, 3]);
+		expect(scan.hitsFrom(0, 1).hits).toEqual(scan.hits);
+		expect(scan.hitsFrom(3, 5)).toEqual({ hits: [], before: [] });
+	});
+
 	it('counts a value once for a query of several words, found anywhere in it', () => {
 		const found = searchValues(
 			{ a: 'Ana in Brno, Brno and Ana' },

@@ -405,9 +405,7 @@
 	const paths = $derived(found?.paths);
 	const matched = $derived(new Set(paths?.map((p) => walk(p)) ?? []));
 	const current = $derived(
-		find.at !== undefined && found?.paths[find.at]
-			? walk(found.paths[find.at])
-			: undefined
+		find.at !== undefined && find.current ? walk(find.current.path) : undefined
 	);
 	// The match gone to comes into view, its line the keyboard's.
 	$effect(() => {

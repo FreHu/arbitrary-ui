@@ -16,6 +16,8 @@ export type SearchRequest =
 	| { type: 'doc'; value?: unknown; source?: DocSource }
 	/** Drops the search running, if any, and starts this one. */
 	| { type: 'search'; id: number; query: ValueQuery; keep: number }
+	/** Asks for the matches from the `from`th on, up to `count`, the ones past `keep` too: a find steps through them. */
+	| { type: 'more'; id: number; from: number; count: number }
 	| { type: 'stop' };
 
 export type SearchReply =
@@ -34,6 +36,15 @@ export type SearchReply =
 			done: boolean;
 			/** Says the query is a regular expression that isn't one. */
 			invalid?: boolean;
+	  }
+	| {
+			type: 'more';
+			id: number;
+			from: number;
+			/** Holds the matches asked for, as many as are found so far; none when the search is gone. */
+			hits: ValueHit[];
+			/** Counts, per hit, the occurrences in the matches before it. */
+			before: number[];
 	  };
 
 /** Sets how long a slice scans before it replies with what it found and looks for a newer query. */
@@ -46,6 +57,8 @@ export function searcher(
 	let doc: unknown;
 	let list: ValueList | undefined;
 	let current: { id: number; scan: ValueScan } | undefined;
+	/** Holds the latest search, running or not, for the matches a find steps to past those sent. */
+	let latest: { id: number; scan: ValueScan } | undefined;
 
 	// A message to itself runs the next slice after any request that came in meanwhile, which
 	// setTimeout would delay by 4 ms each time.
@@ -76,7 +89,7 @@ export function searcher(
 	};
 
 	const answer = (id: number, invalid = false) => {
-		current = undefined;
+		current = latest = undefined;
 		post({
 			type: 'hits',
 			id,
@@ -91,12 +104,20 @@ export function searcher(
 
 	return (r) => {
 		if (r.type === 'doc') {
-			current = undefined;
+			current = latest = undefined;
 			list = undefined;
 			doc = documentOf(r);
 			post({ type: 'ready' });
 		} else if (r.type === 'stop') current = undefined;
-		else {
+		else if (r.type === 'more') {
+			const scan = latest?.id === r.id ? latest.scan : undefined;
+			post({
+				type: 'more',
+				id: r.id,
+				from: r.from,
+				...(scan?.hitsFrom(r.from, r.count) ?? { hits: [], before: [] })
+			});
+		} else {
 			let matcher;
 			try {
 				matcher = valueMatcher(r.query);
@@ -111,7 +132,10 @@ export function searcher(
 			// Collected once per document; again only when the query asks for field names and these lack them.
 			if (!list || (r.query.keys && !list.keys))
 				list = new ValueList(doc, r.query.keys);
-			current = { id: r.id, scan: new ValueScan(list, matcher, r.keep) };
+			current = latest = {
+				id: r.id,
+				scan: new ValueScan(list, matcher, r.keep)
+			};
 			queue();
 		}
 	};
