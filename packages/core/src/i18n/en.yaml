@@ -114,7 +114,7 @@ app:
   rereadFailed: "Couldn't read “{name}” again: {reason}."
   # Warning banner after a click on a file or folder opened here before, whose disk isn't there:
   # an unplugged drive, or it was moved or deleted. {kind} is folder or file.
-  openedGone: "{kind, select, folder {The folder “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} file {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} other {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.}}"
+  openedGone: "{kind, select, folder {The folder “{name}” isn't where it was. Connect the drive it's on, or take it off Home with Forget in its menu.} file {The file “{name}” isn't where it was. Connect the drive it's on, or take it off Home with Forget in its menu.} other {The file “{name}” isn't where it was. Connect the drive it's on, or take it off Home with Forget in its menu.}}"
   # The same, when reading it failed another way. {reason} is the browser's own words.
   openedUnreadable: "{kind, select, folder {Couldn't open the folder “{name}”: {reason}.} file {Couldn't open the file “{name}”: {reason}.} other {Couldn't open the file “{name}”: {reason}.}}"
   # The same, when the reader didn't let the browser read it. Clicking it asks again.

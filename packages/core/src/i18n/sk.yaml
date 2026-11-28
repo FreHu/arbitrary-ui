@@ -93,7 +93,7 @@ app:
   conflict: 'Súbor sa na disku zmenil, kým ste mali neuložené úpravy.'
   goneFromDisk: '„{name}“ už na disku nie je: zobrazený text je taký, aký bol naposledy načítaný.'
   rereadFailed: '„{name}“ sa nepodarilo znova načítať: {reason}.'
-  openedGone: '{kind, select, folder {Priečinok „{name}“ už nie je tam, kde bol: pripojte disk, na ktorom je, alebo ho zabudnite z jeho ponuky.} file {Súbor „{name}“ už nie je tam, kde bol: pripojte disk, na ktorom je, alebo ho zabudnite z jeho ponuky.} other {Súbor „{name}“ už nie je tam, kde bol: pripojte disk, na ktorom je, alebo ho zabudnite z jeho ponuky.}}'
+  openedGone: "{kind, select, folder {Priečinok „{name}“ už nie je tam, kde bol. Pripojte disk, na ktorom je, alebo ho odoberte z domovskej stránky položkou Zabudnúť v jeho menu.} file {Súbor „{name}“ už nie je tam, kde bol. Pripojte disk, na ktorom je, alebo ho odoberte z domovskej stránky položkou Zabudnúť v jeho menu.} other {Súbor „{name}“ už nie je tam, kde bol. Pripojte disk, na ktorom je, alebo ho odoberte z domovskej stránky položkou Zabudnúť v jeho menu.}}"
   openedUnreadable: '{kind, select, folder {Priečinok „{name}“ sa nepodarilo otvoriť: {reason}.} file {Súbor „{name}“ sa nepodarilo otvoriť: {reason}.} other {Súbor „{name}“ sa nepodarilo otvoriť: {reason}.}}'
   openedNotAllowed: '{kind, select, folder {Prehliadač nesmie čítať priečinok „{name}“: kliknite naň znova a opýta sa.} file {Prehliadač nesmie čítať súbor „{name}“: kliknite naň znova a opýta sa.} other {Prehliadač nesmie čítať súbor „{name}“: kliknite naň znova a opýta sa.}}'
   linkReconnect: 'Odkaz otvára {file} v priečinku „{folder}“: prehliadač sa pýta, kým stránka priečinok znova prečíta.'

@@ -93,7 +93,7 @@ app:
   conflict: 'Soubor se na disku změnil, zatímco jste měli neuložené úpravy.'
   goneFromDisk: '„{name}“ už na disku není: zobrazený text je takový, jaký byl naposledy načten.'
   rereadFailed: '„{name}“ se nepodařilo znovu načíst: {reason}.'
-  openedGone: '{kind, select, folder {Složka „{name}“ už není tam, kde byla: připojte disk, na kterém je, nebo ji zapomeňte z její nabídky.} file {Soubor „{name}“ už není tam, kde byl: připojte disk, na kterém je, nebo ho zapomeňte z jeho nabídky.} other {Soubor „{name}“ už není tam, kde byl: připojte disk, na kterém je, nebo ho zapomeňte z jeho nabídky.}}'
+  openedGone: "{kind, select, folder {Složka „{name}“ už není tam, kde byla. Připojte disk, na kterém je, nebo ji odeberte z domovské stránky položkou Zapomenout v jejím menu.} file {Soubor „{name}“ už není tam, kde byl. Připojte disk, na kterém je, nebo ho odeberte z domovské stránky položkou Zapomenout v jeho menu.} other {Soubor „{name}“ už není tam, kde byl. Připojte disk, na kterém je, nebo ho odeberte z domovské stránky položkou Zapomenout v jeho menu.}}"
   openedUnreadable: '{kind, select, folder {Složku „{name}“ se nepodařilo otevřít: {reason}.} file {Soubor „{name}“ se nepodařilo otevřít: {reason}.} other {Soubor „{name}“ se nepodařilo otevřít: {reason}.}}'
   openedNotAllowed: '{kind, select, folder {Prohlížeč nesmí číst složku „{name}“: klikněte na ni znovu a zeptá se.} file {Prohlížeč nesmí číst soubor „{name}“: klikněte na něj znovu a zeptá se.} other {Prohlížeč nesmí číst soubor „{name}“: klikněte na něj znovu a zeptá se.}}'
   linkReconnect: 'Odkaz otevírá {file} ve složce „{folder}“: prohlížeč se ptá, než stránka složku znovu přečte.'

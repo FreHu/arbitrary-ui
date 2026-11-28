@@ -44,7 +44,7 @@
 	"app.conflict": "The file changed on disk while you had unsaved edits.",
 	"app.goneFromDisk": "“{name}” is no longer on disk: what shows is its text as last read.",
 	"app.rereadFailed": "Couldn't read “{name}” again: {reason}.",
-	"app.openedGone": "{kind, select, folder {The folder “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} file {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.} other {The file “{name}” isn't where it was: connect the drive it's on, or forget it from its menu.}}",
+	"app.openedGone": "{kind, select, folder {The folder “{name}” isn't where it was. Connect the drive it's on, or take it off Home with Forget in its menu.} file {The file “{name}” isn't where it was. Connect the drive it's on, or take it off Home with Forget in its menu.} other {The file “{name}” isn't where it was. Connect the drive it's on, or take it off Home with Forget in its menu.}}",
 	"app.openedUnreadable": "{kind, select, folder {Couldn't open the folder “{name}”: {reason}.} file {Couldn't open the file “{name}”: {reason}.} other {Couldn't open the file “{name}”: {reason}.}}",
 	"app.openedNotAllowed": "{kind, select, folder {The browser isn't allowed to read the folder “{name}”: click it to give permission.} file {The browser isn't allowed to read the file “{name}”: click it to give permission.} other {The browser isn't allowed to read the file “{name}”: click it to give permission.}}",
 	"app.linkReconnect": "The link opens {file} in “{folder}”: the browser asks before the page reads that folder again.",
