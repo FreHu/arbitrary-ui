@@ -59,7 +59,7 @@ Data often links to images and sounds by URL, such as a product photo or a text-
 
 Loading one tells its site that someone opened the file, with the IP address, browser and time. So the viewer never loads one by itself:
 
-- **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. You answer "once", "always" or "no".
+- **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. A music block with songs on the web says which sites they're on until you agree. You answer "once", "always" or "no".
 - **Markdown says how many images from the web it holds.** It offers to show them on that page, or always. Until then, an image inside a link shows as its alt text in that link.
 - **Load media from URLs in opened files**, in the display settings, loads them without asking. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default. It is your own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
 - **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show.

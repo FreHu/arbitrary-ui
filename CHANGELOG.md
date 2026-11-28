@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+- Amounts in several currencies get a total and a chart per currency.
+- A CSV row's fields past the header show in extra columns.
+- A CSV with rows shorter than its header, or with no rows, opens as a table.
+- A $ref to another file in the opened folder opens what it points to, and the Diagram tells broken references from other files.
+- Long lists of numbers and tuples show the rest on a click.
+- A music block plays songs from web links once you agree.
+- A sound that doesn't play says why, in its caption's and the status bar's tooltip.
+- A video that doesn't play says why: not there, unreadable, no decoder or damaged.
+- A gallery picture that doesn't show says why, and HEIC or TIFF shows its preview.
+- Ctrl- and Cmd-click on a file in Files open it.
+- In the web app, creating a linked file that fails says why, and one made meanwhile just opens.
+- In VS Code, a new rules file named without .aui.json gets it added.
+- In VS Code, Save view on a new, unsaved file saves the file first.
 - Enter in the document's find reaches every match, past the first 1,000.
 - A date filter reads a day as its chips write it, "3 Mar 2026".
 - A link to a repeated Markdown heading, such as #install-1, lands on it.

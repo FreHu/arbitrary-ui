@@ -7,7 +7,7 @@ This is what every part of Arbitrary UI shows the same way. The web app, the VS 
 - **JSON**, including comments and trailing commas.
 - **YAML**. Its comments show as notes on their keys. Text is read as YAML only when its file is named `.yaml` or `.yml`, or it starts with a `%YAML` line. YAML takes almost any line with a colon for a field, so text without a name shows as text, not as broken YAML.
 - **XML**. It is read into the same kind of document as JSON, so everything below works on it ([customizing.md](customizing.md#xml)).
-- **CSV and TSV**. Numbers and dates are recognized, but ZIP codes, IDs and other codes stay exactly as written. Details written before the table, as bank statements write the account and its balances, show as fields above it. An empty cell is a missing value, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false. A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text. The words are a display setting, **Words for no value**. In a file that also writes `""`, as PostgreSQL's export does, `""` is an empty text, and copying or downloading the table as CSV writes the two apart the same way.
+- **CSV and TSV**. Numbers and dates are recognized, but ZIP codes, IDs and other codes stay exactly as written. Details written before the table, as bank statements write the account and its balances, show as fields above it. An empty cell is a missing value, and so are words exporters write for one (`NULL`, `NA`, `\N`, `N/A`) among numbers, dates or true and false. A column of text keeps them as written, unless it quotes its text and writes the word bare, as R does: there `NA` is missing and `"NA"` is text. The words are a display setting, **Words for no value**. In a file that also writes `""`, as PostgreSQL's export does, `""` is an empty text, and copying or downloading the table as CSV writes the two apart the same way. A row with more fields than the header shows the extra ones in columns named by their place, such as Column 4, and a warning names the row. Rows with fewer fields are read with the missing ones empty. A file of only a header shows as an empty table with its headings.
 - **Logs**, one row per entry.
 - **Markdown**. Its tables are real tables. A code block in any format above shows as that data, as the file would on its own. A long file gets an outline of its headings.
 - **Excel workbooks** (`.xlsx`), a table per sheet. Its columns show as the workbook formats them: money, percentages, dates, and codes that keep their leading zeros.
@@ -17,7 +17,7 @@ A file that other tools break on still opens, with a warning that names the line
 
 ## How values read
 
-Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. A code written in digits, such as an HTTP status, is a category: it is counted, never summed. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. External links stay links, and nothing is fetched.
+Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. A code written in digits, such as an HTTP status, is a category: it is counted, never summed. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. A reference to another file in the opened folder opens what it points to there; a URL stays unread. External links stay links, and nothing is fetched.
 
 Characters you can't see or tell apart are marked in values, keys, headings, markdown and code. These include invisible characters, ones that turn the direction of the text, unusual spaces, control characters, and a Cyrillic or Greek letter inside a Latin word. Each mark's tooltip names the character. Copying the text still copies exactly what the data holds.
 
@@ -33,7 +33,7 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 
 Large tables are split into pages.
 
-A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A percentile with too few values shows none, and says how many it needs.
+A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A money column whose items use different currencies gets one total per currency. Its histogram and its grouped charts are split by currency too. A percentile with too few values shows none, and says how many it needs.
 
 A column's right-click menu says what its values were read as, such as an identifier or a date, and when no two of them are the same. Such a column offers no total that would only count its items, and no grouping unless it holds dates, which group by a period. An identifier offers no histogram either. Only the first 5,000 items are read for this: in a longer table the menu says those are unique and keeps every option.
 
@@ -51,7 +51,7 @@ A table of 20 items or more shows under each heading how the column's values div
 
 A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick some and act on them together, **Summarize columns**, **Show as code**, and filling the window with the table.
 
-**Summarize columns** shows one row per column in the items' place, over the items the search and filters leave. Each row counts the column's values, its empty cells and its distinct values. For numbers and dates, it adds where the values lie: average, standard deviation, lowest, quartiles, median and highest, written as the column writes them. It is a table, so it sorts, copies and exports. **Show the items** goes back.
+**Summarize columns** shows one row per column in the items' place, over the items the search and filters leave. A column of amounts in several currencies gets a row per currency. Each row counts the column's values, its empty cells and its distinct values. For numbers and dates, it adds where the values lie: average, standard deviation, lowest, quartiles, median and highest, written as the column writes them. It is a table, so it sorts, copies and exports. **Show the items** goes back.
 
 While you select items, each heading has a checkbox too, and Shift picks a run of columns. Copying then takes the picked items' cells in the picked columns, with their headings. With columns picked and no items, it takes every item the table shows.
 

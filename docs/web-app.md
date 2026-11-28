@@ -34,7 +34,7 @@ Click a field in the diagram to select it, then move with the keyboard:
 
 - **Up** and **Down** move through its box.
 - **Right** follows the field's line to the box it leads to, opening it if it is closed. **Left** goes back.
-- On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. An arrow → before the box's name says where they point, and a click on it goes there too.
+- On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. An arrow → before the box's name says where they point, and a click on it goes there too. A field whose references point to other files says so; one whose references point to places the file doesn't have says they are missing.
 - **Enter** opens or closes what the field holds. **Alt+Enter** does what Alt+click does.
 
 With a schema, the diagram's **Schema** button lays the schema over the structure ([customizing.md](customizing.md#the-schema-over-the-structure)).

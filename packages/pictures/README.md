@@ -32,6 +32,7 @@ In the web app, a folder that holds two or more pictures offers **Gallery** amon
 - **Thumbnails** are ordered by name or by date taken, with pictures without a date last. They are read from the files themselves as they scroll into view. Nothing is fetched from the web.
 - **A click** shows one picture large, over the page, with all its details. The arrow keys step to the previous and next picture, and Esc closes it.
 - **A table below** lists each picture's name, date taken, camera, size, dimensions and location (as numbers, no map). Its search and filters narrow the thumbnails.
+- **A picture that doesn't show** says why in its tooltip: not in the folder, unreadable, damaged, or a format the browser can't show. A HEIC or TIFF file shows the small preview its EXIF carries instead, when it has one.
 
 A folder's table in the web app can also show **Dimensions**, **Taken** and **Camera** for its pictures. These columns are hidden at first; you show them from the column list. They are read from each picture's first 256 KB.
 

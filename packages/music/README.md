@@ -103,7 +103,7 @@ Two examples show this:
 
 ## In markdown
 
-A ` ```music ` block lists songs by their paths in the opened folder, one per line. Paths start from the markdown file's own folder (`songs/intro.mp3`, `../music/intro.flac`). A path that starts with `/` starts from the folder's root (`/music/intro.mp3`).
+A ` ```music ` block lists songs by their paths in the opened folder, or by their `https:` links on the web, one per line. Paths start from the markdown file's own folder (`songs/intro.mp3`, `../music/intro.flac`). A path that starts with `/` starts from the folder's root (`/music/intro.mp3`).
 
 ````md
 ```music
@@ -149,9 +149,10 @@ It runs on the graphics card. There it can read only the sound and draw only pix
 
 ### What plays
 
-- Only files in the opened folder play.
-- A link, or anything else that isn't such a path, is named over the player as not played.
-- A block of links alone stays code.
+- Songs play from the opened folder, and from `https:` links to sound files.
+- A song on the web loads only once you agree. Until then the block says which sites its songs are on. Play asks first, as other sounds from the web do, and **Always load from the web** stops the asking. It is named by its file, gets no tags and no waveform, and streams from where it lives.
+- Anything else, such as a page link or a Windows path, is named over the player as not played.
+- A block of such links alone stays code.
 - A link to a song elsewhere in the text stays a link.
 - Its tags are read from the file's first 8 MB and last 128 bytes, not the whole file.
 
@@ -174,6 +175,7 @@ These work like the app's own hooks ([customizing.md](../../docs/customizing.md#
 | `.au-now-playing`, `.au-now-lyric`                       | The player in the status bar, and the lyric line being sung in it              |
 | `.au-music`                                              | A ` ```music ` block's songs in markdown                                       |
 | `.au-shader`                                             | A visualizer drawn from a `.frag` a music block lists                          |
+| `.au-web-songs`                                          | A music block's note on songs from the web that wait for you to agree          |
 | `.au-quality`, `.au-quality-report`                      | A song's quality check, and what it found                                      |
 | `.au-quality-badge`, `.au-quality-picture`               | The verdict's tag (`.good`, `.doubtful`, `.bad`), the whole track's picture    |
 
