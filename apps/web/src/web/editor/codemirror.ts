@@ -311,6 +311,8 @@ const tipOf = (found: Explained | null | undefined) =>
 				end: found.to,
 				create: () => {
 					const dom = document.createElement('div');
+					// The theme's .cm-hover wraps it at a reading width.
+					dom.className = 'cm-hover';
 					dom.textContent = found.text;
 					return { dom };
 				}
