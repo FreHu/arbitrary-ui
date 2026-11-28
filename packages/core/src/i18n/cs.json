@@ -64,6 +64,8 @@
 	"app.saveViewInvalid": "{file} není platný JSON; nejdřív ho opravte.",
 	"app.discardView": "Zahodit",
 	"app.discardViewTitle": "Zpět k zobrazení, které popisuje {file}",
+	"app.saveViewPickTitle": "Zeptá se, který aui soubor uchová pravidla pro tyto soubory, a zapíše je do něj.",
+	"app.discardViewAsOpened": "Zpět k zobrazení, jak se otevřelo",
 	"app.saveViewAlways": "Ukládat vždy",
 	"app.saveViewAlwaysTitle": "Od teď se změny v tabulkách ukládají hned, u všech souborů; vypnout to jde v nastavení.",
 	"app.saveViewSetting": "Ukládat změny rozvržení hned",

@@ -117,6 +117,8 @@ app:
   saveViewInvalid: '{file} nie je platný JSON; najprv ho opravte.'
   discardView: 'Zahodiť'
   discardViewTitle: 'Späť k zobrazeniu, ktoré popisuje {file}'
+  saveViewPickTitle: 'Opýta sa, ktorý aui súbor uchová pravidlá pre tieto súbory, a zapíše ich doň.'
+  discardViewAsOpened: 'Späť k zobrazeniu, ako sa otvorilo'
   saveViewAlways: 'Ukladať vždy'
   saveViewAlwaysTitle: 'Odteraz sa zmeny v tabuľkách ukladajú hneď, pri všetkých súboroch; vypnúť sa to dá v nastaveniach.'
   saveViewSetting: 'Ukladať zmeny rozloženia hneď'

@@ -67,11 +67,16 @@ export interface ViewerDoc extends ViewerSettings {
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**
-	 * Writes what the reader changed in the tables into this document's aui file, for a host
-	 * that can (Save to options); unset where there is no one file to write (a comparison). `always`:
-	 * the reader also chose to save such changes at once from now on, for every file.
+	 * Writes what the reader changed in the tables into this document's aui file, for a host that
+	 * can (Save view). `always`: the reader also chose to save such changes at once from now on, for
+	 * every file.
 	 */
 	saveView?: (edits: AuiEdit[], always?: boolean) => void;
+	/**
+	 * Names the aui file Save view writes into, where it isn't the one named after `name`: a
+	 * comparison's rules file. Unset for a comparison, the host asks which file keeps them.
+	 */
+	auiName?: string;
 	/** The reader chose to save table changes at once: `saveView` is called without asking. */
 	savesView?: boolean;
 	/**

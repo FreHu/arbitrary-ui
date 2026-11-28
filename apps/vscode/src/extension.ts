@@ -6,7 +6,9 @@
 //   document (see combineFiles); one panel per set of files.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
+	auiOwner,
 	companionName,
+	FOLDER_AUI,
 	dataStem,
 	folderAuiPaths,
 	isDataFile,
@@ -35,6 +37,7 @@ import '@arbitrary-ui/shipped/install-core';
 import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { exists, fileName } from './files';
+import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
 import { writeDataSchema } from './schema-command';
 import {
 	isPanelState,
@@ -329,6 +332,15 @@ const savesViewSetting = () =>
 		.getConfiguration('arbitraryUi')
 		.get<boolean>('saveViewAutomatically', false);
 
+/** Turns on saving table changes at once, for every file, as Always save says: the user's settings, not this workspace's. */
+function saveViewFromNowOn() {
+	inBackground(
+		vscode.workspace
+			.getConfiguration('arbitraryUi')
+			.update('saveViewAutomatically', true, vscode.ConfigurationTarget.Global)
+	);
+}
+
 /** Tells whether images and sounds load from the web in the preview without asking. */
 const webMediaSetting = () =>
 	vscode.workspace
@@ -390,6 +402,22 @@ abstract class Panel {
 	private problems = '';
 	/** Remembers the file last said to be unreadable, and why, said once until it reads again. */
 	protected unreadable = '';
+
+	/** Writes the reader's view edits into the aui file at `uri`, then sends the preview again. */
+	protected writeView(uri: vscode.Uri, edits: AuiEdit[]) {
+		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.
+		void writeAui(uri, edits).then(
+			(saved) => saved && this.sendSoon(),
+			// A folder VS Code can't write to: the file can't be made, opened or saved.
+			(e: unknown) =>
+				vscode.window.showWarningMessage(
+					vscode.l10n.t(
+						"Arbitrary UI: couldn't write the view into {name}: {reason}",
+						{ name: fileName(uri), reason: messageOf(e) }
+					)
+				)
+		);
+	}
 
 	/** Says the shown file can't be read (deleted, renamed, locked): the preview is no longer current. */
 	protected sayUnreadable(uri: vscode.Uri, reason: string) {
@@ -827,39 +855,14 @@ class Following extends Panel {
 
 	protected override receive(m: ToHost) {
 		if (m.type !== 'saveView') return super.receive(m);
-		// For every file, as the button says: the user's settings, not this workspace's.
-		if (m.always)
-			inBackground(
-				vscode.workspace
-					.getConfiguration('arbitraryUi')
-					.update(
-						'saveViewAutomatically',
-						true,
-						vscode.ConfigurationTarget.Global
-					)
-			);
+		if (m.always) saveViewFromNowOn();
 		if (isUntitled(this.uri))
 			vscode.window.showInformationMessage(
 				vscode.l10n.t(
 					'Arbitrary UI: save the file first; its aui file goes beside it.'
 				)
 			);
-		// Sent at once: a watcher on an aui file that didn't exist yet took seconds to notice it.
-		else
-			void writeAui(this.sidecars.aui, m.edits).then(
-				(saved) => saved && this.sendSoon(),
-				// A folder VS Code can't write to: the file can't be made, opened or saved.
-				(e: unknown) =>
-					vscode.window.showWarningMessage(
-						vscode.l10n.t(
-							"Arbitrary UI: couldn't write the view into {name}: {reason}",
-							{
-								name: fileName(this.sidecars.aui),
-								reason: messageOf(e)
-							}
-						)
-					)
-			);
+		else this.writeView(this.sidecars.aui, m.edits);
 	}
 
 	protected async message(): Promise<ToWebview | undefined> {
@@ -933,7 +936,31 @@ class Comparison extends Panel {
 		this.key = key;
 		this.ownAui = ownAuiOf(files);
 		this.folderAui = folderAuiOf(files);
-		this.watch([...files, ...this.ownAui, ...this.folderAui.uris]);
+		this.state = context.workspaceState;
+		const data = files.map(fileName).filter((n) => !isAuiFile(n));
+		this.rulesAmong = files.find(
+			(u) =>
+				isAuiFile(fileName(u))
+				&& fileName(u).toLowerCase() !== FOLDER_AUI
+				&& !auiOwner(fileName(u), data)
+		);
+		this.rules = this.rulesAmong ?? rememberedRules(this.state, key);
+		this.watchAll();
+	}
+
+	private readonly state: vscode.Memento;
+	/** Holds the rules file opened among the compared files, which the comparison always reads. */
+	private readonly rulesAmong: vscode.Uri | undefined;
+	/** Holds the aui file that keeps the comparison's rules: the one among the files, else the one picked. */
+	private rules: vscode.Uri | undefined;
+
+	private watchAll() {
+		this.watch([
+			...this.files,
+			...this.ownAui,
+			...this.folderAui.uris,
+			...(this.rules && !this.rulesAmong ? [this.rules] : [])
+		]);
 	}
 
 	/** Holds where the compared data files' own aui files can be, those not picked among them. */
@@ -949,6 +976,7 @@ class Comparison extends Panel {
 	}
 
 	protected override receive(m: ToHost) {
+		if (m.type === 'saveView') return void this.saveView(m.edits, m.always);
 		if (m.type !== 'skipped') return super.receive(m);
 		const names = m.files.map((f) => f.name).join(', ');
 		if (names === this.skipped) return;
@@ -960,11 +988,26 @@ class Comparison extends Panel {
 		);
 	}
 
+	/** Writes the view into the rules file, asking which one first when there is none yet. */
+	private async saveView(edits: AuiEdit[], always?: boolean) {
+		if (always) saveViewFromNowOn();
+		if (!this.rules) {
+			const picked = await pickRulesFile(this.files);
+			if (!picked) return;
+			this.rules = picked;
+			await rememberRules(this.state, this.key, picked);
+			this.watchAll();
+		}
+		this.writeView(this.rules, edits);
+	}
+
 	protected async message(): Promise<ToWebview> {
-		const [reads, ownAui, folderAui] = await Promise.all([
+		const picked = this.rules && !this.rulesAmong ? [this.rules] : [];
+		const [reads, ownAui, folderAui, rules] = await Promise.all([
 			Promise.all(this.files.map(readDataOrWhy)),
 			readNamed(this.ownAui),
-			readFolderAuiAt(this.folderAui)
+			readFolderAuiAt(this.folderAui),
+			readNamed(picked)
 		]);
 		// A file gone from disk, or locked, is left out and said, not compared as empty.
 		const read = this.files.flatMap((uri, i) => {
@@ -989,9 +1032,12 @@ class Comparison extends Panel {
 			type: 'files',
 			files: [
 				...read.map((r) => ({ name: fileName(r.uri), text: r.text })),
+				...rules,
 				...ownAui
 			],
 			folderAui,
+			savesView: savesViewSetting() && !!this.rules,
+			...(this.rules && { auiName: fileName(this.rules) }),
 			theme: themeSetting(),
 			language: vscode.env.language,
 			webMedia: webMediaSetting(),

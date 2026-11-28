@@ -14,8 +14,8 @@
 		onalways,
 		ondiscard
 	}: {
-		/** Names the aui file the view is saved into, `orders.aui.json`. */
-		file: string;
+		/** Names the aui file the view is saved into, `orders.aui.json`; unset, the host asks for one. */
+		file?: string;
 		/** The options aren't JSON, so nothing can be written into them. */
 		invalid?: boolean;
 		onsave: () => void;
@@ -23,6 +23,10 @@
 		onalways?: () => void;
 		ondiscard: () => void;
 	} = $props();
+	/** Says where Save view writes: into the file, or that it asks which one first. */
+	const saveTitle = $derived(
+		file ? t('app.saveViewTitle', { file }) : t('app.saveViewPickTitle')
+	);
 </script>
 
 <div
@@ -34,8 +38,8 @@
 		class="link action save"
 		disabled={invalid}
 		use:tooltip={invalid
-			? t('app.saveViewInvalid', { file })
-			: t('app.saveViewTitle', { file })}
+			? t('app.saveViewInvalid', { file: file ?? '' })
+			: saveTitle}
 		onclick={onsave}
 	>
 		{t('app.saveView')}
@@ -45,7 +49,7 @@
 			class="action"
 			disabled={invalid}
 			use:tooltip={invalid
-				? t('app.saveViewInvalid', { file })
+				? t('app.saveViewInvalid', { file: file ?? '' })
 				: t('app.saveViewAlwaysTitle')}
 			onclick={onalways}
 		>
@@ -54,7 +58,9 @@
 	{/if}
 	<button
 		class="action"
-		use:tooltip={t('app.discardViewTitle', { file })}
+		use:tooltip={file
+			? t('app.discardViewTitle', { file })
+			: t('app.discardViewAsOpened')}
 		onclick={ondiscard}
 	>
 		{t('app.discardView')}

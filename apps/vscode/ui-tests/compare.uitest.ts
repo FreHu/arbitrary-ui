@@ -1,6 +1,8 @@
 // Several files as one document: picked in the Explorer, or a whole folder; and files saved as
 // UTF-16, compared or alone.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import {
 	clickOpenPreview,
@@ -32,7 +34,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 				'{ "status": { "label": { "en": "Order state" } } }',
 			'shop/invoices.json':
 				'{ "issued": "2026-10-01", "rows": [{ "status": "due" }, { "status": "paid" }] }',
-			'cities.json': utf16('[{ "city": "Plzeň", "people": 168000 }]')
+			'cities.json': utf16('[{ "city": "Plzeň", "people": 168000 }]'),
+			'calls/first.json': '{ "requestId": "a1", "status": "Shipped" }',
+			'calls/second.json': '{ "requestId": "b2", "status": "SHIPPED" }',
+			'calls/api-rules.aui.json': '{ "requestId": { "compare": false } }'
 		}
 	});
 
@@ -79,6 +84,47 @@ describe('comparing files, and files saved as UTF-16', () => {
 			const view = preview(page);
 			await previewShows(view, 'Brno');
 			await previewShows(view, 'Plzeň');
+		}));
+
+	test('Save view in a comparison asks which aui file keeps its rules, and writes them there', () =>
+		vs.run('compare-save-rules', async ({ page, folder, step }) => {
+			await step('pick first.json and second.json, Compare in Arbitrary UI');
+			await explorerRow(page, 'calls').click();
+			await explorerRow(page, 'first.json').click();
+			await explorerRow(page, 'second.json').click({
+				modifiers: ['Control']
+			});
+			await explorerRow(page, 'second.json').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+			const view = preview(page);
+			await previewShows(view, 'SHIPPED');
+
+			await step('Ignore… → Letter case: the strip offers to save it');
+			await view.getByRole('button', { name: /^Ignore…/ }).click();
+			await view.getByLabel('Letter case').check();
+			await view.locator('.au-save-view').waitFor();
+
+			await step(
+				'Save view: the files in the folder holding rules are offered'
+			);
+			await view.getByRole('button', { name: 'Save view' }).click();
+			const offered = page.locator('.quick-input-widget .monaco-list-row');
+			await offered.filter({ hasText: 'api-rules.aui.json' }).click();
+
+			await step('the rule is written into api-rules.aui.json, beside its own');
+			const rules = join(folder, 'calls', 'api-rules.aui.json');
+			const written = async () => {
+				for (let i = 0; i < 50; i++) {
+					const text = readFileSync(rules, 'utf8');
+					if (text.includes('ignoreCase')) return JSON.parse(text) as unknown;
+					await new Promise((r) => setTimeout(r, 100));
+				}
+				return JSON.parse(readFileSync(rules, 'utf8')) as unknown;
+			};
+			assert.deepEqual(await written(), {
+				requestId: { compare: false },
+				$: { compare: { ignoreCase: true } }
+			});
 		}));
 
 	test("a compared folder's aui.json labels all its files, each file's own aui file its part", () =>

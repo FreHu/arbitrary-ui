@@ -332,9 +332,11 @@ async function receive(m: ToWebview) {
 				text: combined.text,
 				...fromSidecars,
 				css: '',
-				// Combined from several files' options: none of them is the one to write.
-				saveView: undefined,
-				savesView: false
+				// The host writes into the rules file, or asks which one keeps them.
+				saveView: (edits, always) =>
+					host.postMessage({ type: 'saveView', edits, always }),
+				savesView: m.savesView ?? false,
+				auiName: m.auiName
 			},
 			m.state
 		);

@@ -26,6 +26,7 @@ export interface MessageArgs {
 	'app.dateStyleTitle': never;
 	'app.defaultLook': never;
 	'app.discardView': never;
+	'app.discardViewAsOpened': never;
 	'app.discardViewTitle': { file: string | number };
 	'app.dismiss': never;
 	'app.displaySettings': never;
@@ -140,6 +141,7 @@ export interface MessageArgs {
 	'app.saveViewAlways': never;
 	'app.saveViewAlwaysTitle': never;
 	'app.saveViewInvalid': { file: string | number };
+	'app.saveViewPickTitle': never;
 	'app.saveViewSetting': never;
 	'app.saveViewSettingTitle': never;
 	'app.saveViewTitle': { file: string | number };

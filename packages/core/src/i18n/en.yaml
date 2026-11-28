@@ -160,6 +160,10 @@ app:
   discardView: 'Discard'
   # Tooltip of discardView. {file} is the aui file's name, e.g. orders.aui.json.
   discardViewTitle: 'Back to the view {file} describes'
+  # Tooltip of saveView in a comparison with no aui file for its rules yet: the app asks which one.
+  saveViewPickTitle: 'Asks which aui file keeps the rules for these files, then writes them there.'
+  # Tooltip of discardView where the view comes from no one aui file yet.
+  discardViewAsOpened: 'Back to the view as it opened'
   # Button in that strip: saves them, and from now on saves such changes at once for every file.
   saveViewAlways: 'Always save'
   # Tooltip of saveViewAlways.

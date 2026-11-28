@@ -117,6 +117,8 @@ app:
   saveViewInvalid: '{file} не є коректним JSON; спершу виправте його.'
   discardView: 'Скасувати'
   discardViewTitle: 'Назад до вигляду, який задає {file}'
+  saveViewPickTitle: 'Запитує, який файл aui зберігатиме правила для цих файлів, і записує їх туди.'
+  discardViewAsOpened: 'Назад до вигляду, як він відкрився'
   saveViewAlways: 'Зберігати завжди'
   saveViewAlwaysTitle: 'Відтепер зміни в таблицях зберігаються одразу, для всіх файлів; вимкнути це можна в налаштуваннях.'
   saveViewSetting: 'Зберігати зміни макета одразу'

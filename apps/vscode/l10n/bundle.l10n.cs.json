@@ -18,5 +18,9 @@
 	"Replace": "Přepsat",
 	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} už vedle dat je. Přepsat ho schématem vytvořeným z dat?",
 	"Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}": "Arbitrary UI: {name} je zapsané, ale data se podle něj nepodařilo zkontrolovat: {reason}",
-	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: {name} je zapsané. Hodnoty, které vypadají jako chyby, zůstaly mimo něj a náhled je označí: {values}"
+	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: {name} je zapsané. Hodnoty, které vypadají jako chyby, zůstaly mimo něj a náhled je označí: {values}",
+	"New file…": "Nový soubor…",
+	"Which aui file keeps the rules for these files?": "Který aui soubor uchová pravidla pro tyto soubory?",
+	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} je vlastní aui soubor souboru {data}; pravidla pro soubory porovnávané spolu patří do jiného.",
+	"Arbitrary UI: {name} isn't an aui file: its name ends in .aui.json.": "Arbitrary UI: {name} není aui soubor: jeho název končí na .aui.json."
 }

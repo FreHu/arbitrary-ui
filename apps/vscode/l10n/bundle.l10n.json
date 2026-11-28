@@ -18,5 +18,9 @@
 	"Replace": "Replace",
 	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?",
 	"Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}": "Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}",
-	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}"
+	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}",
+	"New file…": "New file…",
+	"Which aui file keeps the rules for these files?": "Which aui file keeps the rules for these files?",
+	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.",
+	"Arbitrary UI: {name} isn't an aui file: its name ends in .aui.json.": "Arbitrary UI: {name} isn't an aui file: its name ends in .aui.json."
 }

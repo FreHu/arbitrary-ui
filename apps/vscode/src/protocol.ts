@@ -78,6 +78,10 @@ export interface FilesMessage {
 	files: InputFile[];
 	/** Holds the `aui.json` of the folders above them, up to their workspace folder, nearest first. */
 	folderAui?: FolderAui[];
+	/** Tells whether table changes go into the rules file at once: the setting, and a rules file known. */
+	savesView?: boolean;
+	/** Names the aui file that keeps the comparison's rules; unset, Save view asks for one. */
+	auiName?: string;
 	theme: string;
 	language: string;
 	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */
