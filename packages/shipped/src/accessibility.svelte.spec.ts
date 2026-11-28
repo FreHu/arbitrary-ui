@@ -1,7 +1,12 @@
 // What axe (Deque's accessibility engine) can check of WCAG 2.0, 2.1 and 2.2, levels A and AA: every
 // example rendered as a host renders it, in light and dark, and the states only a reader's action
-// opens (menus, dialogs, the search, the outline). Color contrast is reported, not held to here:
-// the themes' spec owns it. What axe can't judge is listed for a person with a screen reader.
+// opens (menus, dialogs, the search, the outline). What axe can't judge is listed for a person with
+// a screen reader.
+//
+// The examples show in the color-blind-safe theme, the one that promises AA: there color contrast
+// is held to too. Every other theme runs on request (`npm run test:a11y:themes`, vitest's mode
+// `themes`), its contrast reported. The dark pass checks contrast alone: switching the scheme
+// restyles the page and changes nothing axe's other rules read.
 import './install';
 import axe from 'axe-core';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -19,6 +24,11 @@ import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
 import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
+import {
+	builtInName,
+	builtInTheme,
+	builtInThemes
+} from '@arbitrary-ui/viewer/themes/index';
 import { followColorScheme } from '@arbitrary-ui/viewer/colorScheme';
 import {
 	fromMore,
@@ -43,7 +53,16 @@ const TAGS = [
 /** Lists violations left open on purpose, by rule and page: each needs a design decision first. */
 const KNOWN: { rule: string; pages: RegExp; why: string }[] = [];
 
-/** Lists rules reported, not held to (see the file's first comment). */
+/** Names the theme that promises AA contrast: axe holds its pages to color-contrast too. */
+const AA_THEME = 'color-blind-safe';
+
+/** Lists the themes the examples show in: the AA one, or every one in mode `themes` ('' is the default look). */
+const THEMES =
+	import.meta.env.MODE === 'themes'
+		? ['', ...builtInThemes.map((t) => builtInName(t) ?? '')]
+		: [AA_THEME];
+
+/** Lists rules reported, not held to, on a page in another theme than AA_THEME. */
 const REPORTED = new Set(['color-contrast']);
 
 /** Waits until the page stops changing: a select option, a schema check or a chart may land a frame late. */
@@ -87,11 +106,16 @@ const nextFrames = () =>
 async function audit(
 	name: string,
 	report: (line: string) => void,
-	since: Since
+	since: Since,
+	holdContrast: boolean
 ) {
 	await (since === 'restyled' ? nextFrames() : settled());
+	// Restyled, only colors changed: contrast is all there is to check again.
 	const r = await axe.run(document, {
-		runOnly: { type: 'tag', values: TAGS },
+		runOnly:
+			since === 'restyled'
+				? { type: 'rule', values: ['color-contrast'] }
+				: { type: 'tag', values: TAGS },
 		resultTypes: ['violations']
 	});
 	const lines: string[] = [];
@@ -100,7 +124,7 @@ async function audit(
 		if (known) happened.add(known);
 		for (const n of v.nodes) {
 			const line = `${v.id}: ${n.target.join(' ')} — ${n.failureSummary?.replace(/\s+/g, ' ')}`;
-			if (REPORTED.has(v.id)) report(line);
+			if (REPORTED.has(v.id) && !holdContrast) report(line);
 			else if (!known) lines.push(line);
 		}
 	}
@@ -114,10 +138,16 @@ const seen = new Set<string>();
 async function check(
 	name: string,
 	annotate: (message: string) => Promise<unknown>,
-	since: Since = 'changed'
+	since: Since = 'changed',
+	theme = ''
 ) {
 	const reported: string[] = [];
-	const lines = await audit(name, (l) => reported.push(l), since);
+	const lines = await audit(
+		name,
+		(l) => reported.push(l),
+		since,
+		theme === AA_THEME
+	);
 	if (reported.length)
 		await annotate(`${reported.length} reported:\n${reported.join('\n')}`);
 	expect(lines).toEqual([]);
@@ -137,7 +167,7 @@ const all = examples(Object.values(shippedExamples).flat()).filter(
 );
 
 /** Shows an example as a host shows it: its options, labels, schema and CSS. */
-async function showExample(e: Example, mode: 'light' | 'dark') {
+async function showExample(e: Example, mode: 'light' | 'dark', theme: string) {
 	await page.viewport(1400, 1000);
 	const l = await loadExample(e);
 	const { auiOptions, schemaOptions } = sidecarOptions({
@@ -157,7 +187,7 @@ async function showExample(e: Example, mode: 'light' | 'dark') {
 			schema: l.schema,
 			schemaFiles: l.schemaFiles,
 			css: l.css,
-			theme: '',
+			theme: builtInTheme(theme)?.css ?? '',
 			language: 'en',
 			mode,
 			format: { locale: 'en-US', timeZone: 'UTC' }
@@ -177,23 +207,28 @@ const example = (id: string) => all.find((e) => e.id === id)!;
  */
 const scheme = (mode: 'light' | 'dark') => followColorScheme(mode)();
 
-// Renders each example once, audited in light, then in dark on the same page.
-describe.for(all.map((e) => [e.id, e] as const))(
-	'every example, %s',
-	([id, e]) => {
-		renderOnce(() => showExample(e, 'light'), 60_000);
+/** Names a page by its example, and its theme when that isn't the AA one ('' is the default look). */
+const pageName = (id: string, theme: string) =>
+	theme === AA_THEME ? id : `${id} (${theme || 'default'})`;
 
-		it('light', { timeout: 60_000 }, async ({ annotate }) => {
-			scheme('light');
-			await check(id, annotate);
-		});
+// Renders each example once per theme, audited in light, then in dark on the same page.
+describe.for(
+	THEMES.flatMap((theme) =>
+		all.map((e) => [pageName(e.id, theme), e, theme] as const)
+	)
+)('every example, %s', ([name, e, theme]) => {
+	renderOnce(() => showExample(e, 'light', theme), 60_000);
 
-		it('dark', { timeout: 60_000 }, async ({ annotate }) => {
-			scheme('dark');
-			await check(id, annotate, 'restyled');
-		});
-	}
-);
+	it('light', { timeout: 60_000 }, async ({ annotate }) => {
+		scheme('light');
+		await check(name, annotate, 'changed', theme);
+	});
+
+	it('dark', { timeout: 60_000 }, async ({ annotate }) => {
+		scheme('dark');
+		await check(name, annotate, 'restyled', theme);
+	});
+});
 
 /**
  * Audits a state a reader's action opens, in light, then in dark: `open` brings it about on the
@@ -389,7 +424,7 @@ describe('what a reader opens', () => {
 
 	describe('in a comparison', () => {
 		renderOnce(() =>
-			showExample(example('api-responses-with-comparison-rules'), 'light')
+			showExample(example('api-responses-with-comparison-rules'), 'light', '')
 		);
 
 		inLightAndDark(
@@ -436,7 +471,7 @@ describe('the known violations', () => {
 	// Runs after the pages above: a known violation fixed comes off the list. Only when every page
 	// ran, not one picked out with -t.
 	it('each still happens', ({ skip }) => {
-		skip(seen.size < all.length + 10, 'not every page ran');
+		skip(seen.size < all.length * THEMES.length + 10, 'not every page ran');
 		expect(
 			KNOWN.filter((k) => !happened.has(k)).map((k) => `${k.rule} ${k.pages}`)
 		).toEqual([]);

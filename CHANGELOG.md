@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- In the Color-blind safe theme, function names and true or false in highlighted code meet AA contrast on a code block too.
+
 ## [0.2.0] - 2026-11-28
 
 ### Everywhere

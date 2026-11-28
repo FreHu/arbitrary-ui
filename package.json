@@ -42,6 +42,7 @@
 		"test:node": "vitest run --project=!browser",
 		"test:browser": "vitest run --project=browser",
 		"test:a11y": "vitest run --project=browser accessib keyboard",
+		"test:a11y:themes": "vitest run --project=browser packages/shipped/src/accessibility --mode themes",
 		"bench": "vitest bench --run",
 		"postinstall": "patch-package --error-on-fail"
 	},

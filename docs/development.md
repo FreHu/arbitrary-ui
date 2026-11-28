@@ -16,28 +16,29 @@ npm run dev        # http://localhost:5317: the landing page, the app at /app
 
 `npm run dev:phone` starts the same server on 127.0.0.1, where a phone plugged in over USB can reach it ([testing.md](testing.md#performance)).
 
-| Command                | Does                                                                                                                 |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `npm test`             | Every test project: pure TypeScript in node, rendering specs in headless Chromium                                    |
-| `npm run test:node`    | The node specs alone. Needs no Chromium, so it can run beside a browser run                                          |
-| `npm run test:browser` | The rendering specs alone, in headless Chromium                                                                      |
-| `npm run test:a11y`    | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                            |
-| `npm run test:vscode`  | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                         |
-| `npm run bench`        | Every benchmark (`*.bench.ts`). Prints timings, never fails                                                          |
-| `npm run check`        | svelte-check over everything, then the packages again without Node's types. Runs all at once, times each step        |
-| `npm run lint`         | prettier, ESLint with type-aware rules, and jscpd, all at once, each timed. Prettier only warns. See below for jscpd |
-| `npm run audit`        | npm audit, less the advisories `audit-reviewed.json` lists. See below                                                |
-| `npm run format`       | prettier --write over everything                                                                                     |
-| `npm run examples`     | Rewrites the generated examples                                                                                      |
-| `npm run i18n`         | Writes the UI catalogs' JSON from their YAML                                                                         |
-| `npm run build`        | The web app, into `apps/web/build/`                                                                                  |
+| Command                    | Does                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                 | Every test project: pure TypeScript in node, rendering specs in headless Chromium                                    |
+| `npm run test:node`        | The node specs alone. Needs no Chromium, so it can run beside a browser run                                          |
+| `npm run test:browser`     | The rendering specs alone, in headless Chromium                                                                      |
+| `npm run test:a11y`        | The accessibility specs: axe over every example, the themes' contrast, the keyboard flows                            |
+| `npm run test:a11y:themes` | axe over every example in every theme, their contrast reported. Not part of `npm test`                               |
+| `npm run test:vscode`      | The VS Code UI tests, in a real VS Code ([below](#ui-tests))                                                         |
+| `npm run bench`            | Every benchmark (`*.bench.ts`). Prints timings, never fails                                                          |
+| `npm run check`            | svelte-check over everything, then the packages again without Node's types. Runs all at once, times each step        |
+| `npm run lint`             | prettier, ESLint with type-aware rules, and jscpd, all at once, each timed. Prettier only warns. See below for jscpd |
+| `npm run audit`            | npm audit, less the advisories `audit-reviewed.json` lists. See below                                                |
+| `npm run format`           | prettier --write over everything                                                                                     |
+| `npm run examples`         | Rewrites the generated examples                                                                                      |
+| `npm run i18n`             | Writes the UI catalogs' JSON from their YAML                                                                         |
+| `npm run build`            | The web app, into `apps/web/build/`                                                                                  |
 
 - **jscpd** fails on copied code that `.jscpd-baseline.json` doesn't list.
 - **`npm run audit`** skips the advisories that `audit-reviewed.json` lists, each with the reason it doesn't apply here. It fails on any other advisory. Upgrade past a new one, or review it and add it to that file.
 
 ### Accessibility
 
-`packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) against WCAG 2.2 A and AA. It checks every example, in light and dark. It also checks what a reader opens: menus, dialogs, the searches and the outline.
+`packages/shipped/src/accessibility.svelte.spec.ts` runs axe (Deque's checker) against WCAG 2.2 A and AA. It checks every example in the color-blind-safe theme, the one that promises AA contrast, in light and dark. It also checks what a reader opens: menus, dialogs, the searches and the outline.
 
 - A violation fails the spec unless its `KNOWN` list names it, with the reason it is still open.
 - Color contrast is not failed. It is reported in the test's annotations (`--reporter=verbose`).

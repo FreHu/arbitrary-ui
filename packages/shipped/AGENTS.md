@@ -32,7 +32,9 @@ List of plugins every build ships, in the forms hosts need.
 ## Testing
 
 - `plugins.spec.ts` (node): two lists, views + icons, examples' keys, options schema explains every format + view it offers.
-- `accessibility.svelte.spec.ts` (browser): axe over every example (app's + plugins'), rendered as a host renders them, in light + dark, then states a reader's action opens (menus, dialogs, search, outline).
+- `accessibility.svelte.spec.ts` (browser): axe over every example (app's + plugins'), rendered as a host renders them, in the color-blind-safe theme (contrast held to as well), light + dark, then states a reader's action opens (menus, dialogs, search, outline).
+  - dark pass = `color-contrast` alone: only colors change.
+  - every theme: `npm run test:a11y:themes` (vitest mode `themes`), contrast reported. not in `npm test`.
   - lives here: needs plugins installed.
   - `KNOWN` lists violations left open on purpose. spec fails when one stops happening.
   - pages built with viewer's `table-testing.ts` (`heading`, `rightClick`, `show`, `renderOnce`): each example + state rendered once, audited in light, then dark by switching page's `data-theme` in place.

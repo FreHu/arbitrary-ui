@@ -23,7 +23,7 @@
 	/* A warning and a note, apart in lightness as well as hue: a reader without red or green
 	   cones sees these two hues alike. */
 	--color-warn: #684501;
-	--color-info: #037f5c;
+	--color-info: #037b59;
 	/* The mark on a row that differs is a part that carries meaning: 3:1 against the table. */
 	--color-changed: #9e6c00;
 	/* Icons that must be seen: 3:1 on every surface. */
