@@ -436,7 +436,7 @@ Where the rules go:
   - **Save view** in a comparison without such a file asks which aui file keeps its rules, and remembers it for those files. From then on it is read with them, so one file can keep the rules of many comparisons, such as `api-rules.aui.json` for every pair of API responses.
     - In VS Code, it offers the aui files in the files' folders that already hold rules, or a new one.
     - In the web app, for files picked or dropped together, the browser asks where to save it. An aui file picked with them is theirs from the start.
-  - The view the files ask for isn't written into it, so it serves any comparison.
+  - Only the `compare` options are written into it, so it serves any comparison. Its other options stay as they are, and a rule you take away is taken out of it.
   - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, is reported as an error that says where it belongs. Two files could otherwise set different rules for one field.
 
 The comparison has two buttons:

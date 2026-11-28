@@ -896,7 +896,9 @@ describe('the pickers', () => {
 					await ws.saveComparisonRules(picked, '{"b":{"compare":false}}', false)
 				).toEqual({ written: 'calls.aui.json' });
 				expect(asked).toBe(1);
-				expect(await readText(rules)).toBe('{"b":{"compare":false}}');
+				expect(JSON.parse(await readText(rules))).toEqual({
+					b: { compare: false }
+				});
 			}
 		);
 	});

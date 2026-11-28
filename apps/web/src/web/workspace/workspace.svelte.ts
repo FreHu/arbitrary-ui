@@ -59,6 +59,7 @@ import {
 	type Level
 } from './folder';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
 import type { AuiFile } from '@arbitrary-ui/core/infer/aui';
 
 import {
@@ -873,7 +874,7 @@ export class Workspace {
 	}
 
 	/**
-	 * Writes a comparison's options into the aui file that keeps its rules. Without one, `ask` (from a
+	 * Writes a comparison's rules, the `compare` options of `text`, into the aui file that keeps them. Without one, `ask` (from a
 	 * click) has the browser ask where, starting beside the first file, and remembers it for these
 	 * files; without `ask`, nothing is written. Gives the file's name once written, `notAui` the name
 	 * picked when it isn't an aui file's.
@@ -904,7 +905,9 @@ export class Workspace {
 			|| (ask
 				&& (await h.requestPermission({ mode: 'readwrite' })) === 'granted');
 		if (!granted) return undefined;
-		await writeFile(h, text);
+		const current = await (await h.getFile()).text();
+		const next = withRulesOf(current, text);
+		if (next !== current) await writeFile(h, next);
 		return { written: h.name };
 	}
 

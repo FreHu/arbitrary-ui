@@ -1,6 +1,7 @@
 // Finds the files in a folder that can keep a comparison's rules: aui files that belong to no data
 // file by name and hold `compare` options. Several comparisons can share one.
 import { readAui } from '../infer/aui';
+import { editAui, type AuiEdit } from '../infer/aui-edit';
 import { auiOwner, FOLDER_AUI, isAuiFile } from './sidecar';
 
 /** Tells whether an aui file's text sets any `compare` option. */
@@ -27,3 +28,35 @@ export async function rulesFileNames(
 		return t !== undefined && holdsCompareRules(t);
 	});
 }
+
+/**
+ * Writes a comparison's rules, the `compare` options of `options`, into a rules file's text
+ * `current`: each set as `options` has it, those it no longer has taken out. Its other options stay as
+ * they are, and none other comes in: one file keeps the rules of many comparisons.
+ */
+export function withRulesOf(current: string, options: string): string {
+	const now = readAui(options).file;
+	const was = readAui(current).file;
+	const has = (o: object | undefined) => !!o && 'compare' in o;
+	const edits: AuiEdit[] = [
+		...Object.entries(now)
+			.filter(([, o]) => has(o))
+			.map(([pattern, o]) => ({
+				pattern,
+				option: 'compare' as const,
+				value: o.compare
+			})),
+		...Object.entries(was)
+			.filter(([k, o]) => has(o) && !has(now[k]))
+			.map(([pattern]) => ({
+				pattern,
+				option: 'compare' as const,
+				value: undefined
+			}))
+	];
+	return editAui(current.trim() ? current : '{}', edits);
+}
+
+/** Keeps of a comparison's edits those a rules file takes: its `compare` options. */
+export const ruleEdits = (edits: readonly AuiEdit[]) =>
+	edits.filter((e) => e.option === 'compare');

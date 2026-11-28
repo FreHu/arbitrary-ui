@@ -38,6 +38,7 @@ import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { exists, fileName } from './files';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
+import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
 import { writeDataSchema } from './schema-command';
 import {
 	isPanelState,
@@ -998,7 +999,8 @@ class Comparison extends Panel {
 			await rememberRules(this.state, this.key, picked);
 			this.watchAll();
 		}
-		this.writeView(this.rules, edits);
+		const rules = ruleEdits(edits);
+		if (rules.length) this.writeView(this.rules, rules);
 	}
 
 	protected async message(): Promise<ToWebview> {

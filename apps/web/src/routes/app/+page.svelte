@@ -1148,17 +1148,13 @@
 	);
 
 	/**
-	 * Writes the comparison's options into its rules file, the view the files ask for left out, so one
-	 * file keeps the rules of many comparisons. `ask`, from a click: asks where when there is none yet.
+	 * Writes the comparison's rules, its `compare` options, into its rules file: one file keeps the rules
+	 * of many comparisons. `ask`, from a click: asks where when there is none yet.
 	 */
 	async function saveComparisonRules(src: string, ask: boolean) {
 		const at = untrack(() => shown.compared);
 		if (at.length < 2) return;
-		const r = await ws.saveComparisonRules(
-			at,
-			editAui(src, [{ pattern: '$', option: 'view', value: undefined }]),
-			ask
-		);
+		const r = await ws.saveComparisonRules(at, src, ask);
 		if (r && 'written' in r) shown.rulesName = r.written;
 		else if (r)
 			toast(t('app.rulesFileName', { name: r.notAui }), undefined, {
