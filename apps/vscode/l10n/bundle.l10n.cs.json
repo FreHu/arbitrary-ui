@@ -12,7 +12,6 @@
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: otevírat od teď každý soubor {ext} v Arbitrary UI?",
 	"Always": "Vždy",
 	"Not now": "Teď ne",
-	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: to se nepovedlo: {reason}",
 	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: soubory vedle dat mají chyby: {files}",
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: soubor {name} se nepodařilo přečíst ({reason}); náhled není aktuální.",
 	"Replace": "Přepsat",
@@ -21,5 +20,7 @@
 	"New file…": "Nový soubor…",
 	"Which aui file keeps the rules for these files?": "Který aui soubor uchová pravidla pro tyto soubory?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} je vlastní aui soubor souboru {data}; pravidla pro soubory porovnávané spolu patří do jiného.",
-	"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.": "Arbitrary UI: {name} není aui soubor. Vyberte název končící na .aui.json."
+	"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.": "Arbitrary UI: {name} není aui soubor. Vyberte název končící na .aui.json.",
+	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: ze souboru {name} se nepodařilo vytvořit schéma: {reason}",
+	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: soubor {name} se nepodařilo zapsat ({reason}). Zkontrolujte, že do jeho složky můžete zapisovat."
 }

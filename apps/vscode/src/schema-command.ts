@@ -2,6 +2,7 @@
 // command line's `infer-schema` writes, and opens it. The preview reads it as the data's schema at
 // once and flags the values it leaves out; the message names the first of them.
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { breakLines, schemaFile } from '@arbitrary-ui/core/infer/schema-file';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
@@ -45,12 +46,33 @@ export async function writeDataSchema(uri: vscode.Uri) {
 	}
 	// What the schema expects at a value is told in the reader's language.
 	useLanguage(vscode.env.language);
-	const { value } = parseResponse(await readData(uri), name);
-	const made = schemaFile(value);
-	await vscode.workspace.fs.writeFile(
-		target,
-		new TextEncoder().encode(made.text)
-	);
+	let made: ReturnType<typeof schemaFile>;
+	// A data file deleted since the click, or one that doesn't read as its format.
+	try {
+		made = schemaFile(parseResponse(await readData(uri), name).value);
+	} catch (e) {
+		vscode.window.showWarningMessage(
+			vscode.l10n.t(
+				"Arbitrary UI: couldn't make a schema from {name}: {reason}",
+				{ name, reason: messageOf(e) }
+			)
+		);
+		return;
+	}
+	try {
+		await vscode.workspace.fs.writeFile(
+			target,
+			new TextEncoder().encode(made.text)
+		);
+	} catch (e) {
+		vscode.window.showWarningMessage(
+			vscode.l10n.t(
+				"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.",
+				{ name: targetName, reason: messageOf(e) }
+			)
+		);
+		return;
+	}
 	await vscode.window.showTextDocument(target, { preview: false });
 	// The schema was just made from this data: its own checker rejecting it is a product bug.
 	if (made.unchecked !== undefined)

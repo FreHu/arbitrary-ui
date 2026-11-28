@@ -12,7 +12,6 @@
 	"Arbitrary UI: open every {ext} file with Arbitrary UI from now on?": "Arbitrary UI: open every {ext} file with Arbitrary UI from now on?",
 	"Always": "Always",
 	"Not now": "Not now",
-	"Arbitrary UI: that didn't work: {reason}": "Arbitrary UI: that didn't work: {reason}",
 	"Arbitrary UI: what lies beside the data has problems: {files}": "Arbitrary UI: what lies beside the data has problems: {files}",
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
 	"Replace": "Replace",
@@ -21,5 +20,7 @@
 	"New file…": "New file…",
 	"Which aui file keeps the rules for these files?": "Which aui file keeps the rules for these files?",
 	"Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.": "Arbitrary UI: {name} is {data}'s own aui file; the rules of files compared together go in another.",
-	"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.": "Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json."
+	"Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.": "Arbitrary UI: {name} isn't an aui file. Pick a name ending in .aui.json.",
+	"Arbitrary UI: couldn't make a schema from {name}: {reason}": "Arbitrary UI: couldn't make a schema from {name}: {reason}",
+	"Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder.": "Arbitrary UI: couldn't write {name} ({reason}). Check that you can write to its folder."
 }

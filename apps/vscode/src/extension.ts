@@ -210,14 +210,15 @@ export function deactivate() {
 	for (const c of comparisons.values()) c.dispose();
 }
 
-/** Starts work nobody waits for, saying so if it fails: in place of `void`, which drops the failure. */
+/**
+ * Starts work nobody waits for, saying so if it fails: in place of `void`, which drops the failure.
+ * The work catches what the reader can cause itself, so what lands here is a bug, said in English.
+ */
 function inBackground(work: Thenable<unknown>) {
 	work.then(undefined, (e: unknown) => {
 		console.error(e);
 		vscode.window.showWarningMessage(
-			vscode.l10n.t("Arbitrary UI: that didn't work: {reason}", {
-				reason: messageOf(e)
-			})
+			`Arbitrary UI: background work failed: ${messageOf(e)}`
 		);
 	});
 }
