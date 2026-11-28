@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The site has a privacy policy, linked from its footer.
 - The web app's status bar and the line under exported pages name the license: Free, or the company a license key names.
 - In the web app, a license key goes into the settings, or beside a self-hosted copy for everyone; a line says once who the free license covers.
 - The `<arbitrary-ui>` tag's brand attributes take effect with a valid license key (`license-key`).

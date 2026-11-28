@@ -19,6 +19,12 @@
 			For companies
 		</a>
 		<ContactLink class="footer-link">Contact</ContactLink>
+		<a
+			class="footer-link"
+			href={resolve('/privacy')}
+		>
+			Privacy
+		</a>
 	</div>
 </footer>
 
