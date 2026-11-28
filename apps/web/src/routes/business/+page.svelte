@@ -104,7 +104,7 @@
 		'The browser extension installs with access to no site. It reads a site only after a person grants it.',
 		'An exported page is one self-contained file that fetches nothing. Masked fields are removed before it’s written, not hidden.',
 		'Every build ships a CycloneDX SBOM and third-party notices.',
-		'Self-hosted, nothing about your use reaches anyone else, not even the hosting provider.'
+		'It can be self-hosted. Then your use reaches only your own servers, and the site of any web media a reader chooses to load.'
 	];
 
 	const SIZES = [
