@@ -3,6 +3,7 @@ import { pathPattern } from './aui';
 import { parseMarkdown } from './markdown';
 import {
 	pointAt,
+	QUERY_LEVELS,
 	queryError,
 	runQuery,
 	selectedValue,
@@ -136,6 +137,20 @@ describe('runQuery', () => {
 	it('an invalid query: the message and where it stopped', () => {
 		expect(runQuery(store, '$.store.book[')).toEqual({
 			error: { message: 'unexpected end of query', position: 13 }
+		});
+	});
+
+	it('a valid query over a document deeper than it can search: how deep it can', () => {
+		const nested = (levels: number) => {
+			let doc: unknown = { x: 1 };
+			for (let i = 0; i < levels; i++) doc = { a: doc };
+			return doc;
+		};
+		expect(runQuery(nested(QUERY_LEVELS), '$..x')).toMatchObject({
+			matches: [{ value: 1 }]
+		});
+		expect(runQuery(nested(QUERY_LEVELS + 1), '$..x')).toEqual({
+			error: { message: expect.any(String), deeperThan: QUERY_LEVELS }
 		});
 	});
 });

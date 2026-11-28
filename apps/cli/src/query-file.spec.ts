@@ -88,6 +88,14 @@ describe('selectFile', () => {
 		]);
 	});
 
+	it('says a valid query went deeper than it can search, not that it is invalid', async () => {
+		const deep = `${'{"a":'.repeat(120)}{"x":1}${'}'.repeat(120)}`;
+		const path = write({ 'deep.json': deep });
+		await expect(selectFile(path, '$..x', o())).rejects.toThrow(
+			/^select: \$\.\.x goes more than \d+ levels deep into deep\.json, further than a query can search\./
+		);
+	});
+
 	it('names no section above the first heading', async () => {
 		const path = write({ 'query-log.md': `Before.\n\n${LOG}` });
 		const [before] = await selectFile(path, '$.blocks[0].text', o());

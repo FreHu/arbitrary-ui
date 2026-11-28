@@ -24,6 +24,10 @@ export class QuerySelect {
 		onReply: (r) => {
 			if (r.id !== this.#id) return;
 			this.#running = false;
+			// The aui file drops a query that doesn't compile, and a worker reads the text the page
+			// read: an error other than a document too deep for the query is a bug.
+			if ('error' in r.result && r.result.error.deeperThan === undefined)
+				console.error('The select option failed:', r.result.error.message);
 			this.result = { query: this.#last!.query, result: r.result };
 		},
 		// The worker failed while running: on the page from now on.

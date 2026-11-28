@@ -17,10 +17,7 @@
 	} from '@arbitrary-ui/core/infer/markdown-options';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import {
-		selectedValue,
-		type QueryError
-	} from '@arbitrary-ui/core/infer/jsonpath';
+	import { selectedValue } from '@arbitrary-ui/core/infer/jsonpath';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -211,18 +208,22 @@
 
 	/**
 	 * Picks what shows, and where it sits in the document. Several matches are a list with no place in
-	 * it (`path` unset): paths inside it are the list's own.
+	 * it (`path` unset): paths inside it are the list's own. A query that failed for any other reason
+	 * than the document's depth is a bug, logged by `QuerySelect`: the whole document shows.
 	 */
 	const shown = $derived.by(
 		():
 			| { value: unknown; path?: Path; count?: number }
 			| { pending: true }
-			| { error: QueryError }
+			| { deeperThan: number }
 			| { none: true } => {
 			if (!query) return { value, path };
 			const r = querySelect.result;
 			if (r?.query !== query) return { pending: true };
-			if ('error' in r.result) return { error: r.result.error };
+			if ('error' in r.result) {
+				const { deeperThan } = r.result.error;
+				return deeperThan === undefined ? { value, path } : { deeperThan };
+			}
 			const { matches } = r.result;
 			if (!matches.length) return { none: true };
 			const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
@@ -708,15 +709,12 @@
 		<p class="au-select au-select-running note">
 			{t('select.running', { query: query! })}
 		</p>
-	{:else if 'error' in shown}
+	{:else if 'deeperThan' in shown}
 		<p class="au-select au-select-error note error">
-			{t('select.invalid', {
+			{t('select.tooDeep', {
 				query: query!,
-				message: shown.error.message,
-				at:
-					shown.error.position === undefined
-						? '?'
-						: String(shown.error.position + 1)
+				count: shown.deeperThan,
+				n: formatCount(shown.deeperThan, format.locale)
 			})}
 		</p>
 	{:else if 'none' in shown}

@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import responseJson from '@arbitrary-ui/examples/objects/one-part-of-a-response.json?raw';
 import responseOptions from '@arbitrary-ui/examples/objects/one-part-of-a-response.aui.json?raw';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import { QUERY_LEVELS } from '@arbitrary-ui/core/infer/jsonpath';
 import Preview from './Preview.svelte';
 import { auiOf, text } from './table-testing';
 import './layout.css';
@@ -97,19 +98,39 @@ describe('the select option', () => {
 		expect(document.querySelector('[data-path]')).toBeNull();
 	});
 
-	it('says so when nothing matches, and when the query isn’t JSONPath', async () => {
+	it('says so when nothing matches; a query that isn’t JSONPath, which the aui file drops, shows the whole document', async () => {
 		const { rerender } = await render(Preview, {
 			value: shop,
 			auiOptions: { $: { select: '$.orders' } },
 			format
 		});
 		await expect.poll(text).toContain(t('select.none', { query: '$.orders' }));
-		await rerender({ auiOptions: { $: { select: '$.data[' } } });
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			await rerender({ auiOptions: { $: { select: '$.data[' } } });
+			await expect.poll(text).toContain('Mug');
+			expect(logged).toHaveBeenCalledWith(
+				'The select option failed:',
+				'unexpected end of query'
+			);
+		} finally {
+			logged.mockRestore();
+		}
+	});
+
+	it('says a valid query went deeper into the document than it can search', async () => {
+		let deep: unknown = { x: 1 };
+		for (let i = 0; i < QUERY_LEVELS + 1; i++) deep = { a: deep };
+		await render(Preview, {
+			value: deep,
+			auiOptions: { $: { select: '$..x' } },
+			format
+		});
 		await expect.poll(text).toContain(
-			t('select.invalid', {
-				query: '$.data[',
-				message: 'unexpected end of query',
-				at: '8'
+			t('select.tooDeep', {
+				query: '$..x',
+				count: QUERY_LEVELS,
+				n: String(QUERY_LEVELS)
 			})
 		);
 	});

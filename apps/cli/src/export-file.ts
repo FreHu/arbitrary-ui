@@ -191,6 +191,10 @@ export function queryMatches(
 	from: string
 ): Match[] {
 	const r = runQuery(value, query);
+	if ('error' in r && r.error.deeperThan !== undefined)
+		throw new Error(
+			`${from}: ${query} goes more than ${r.error.deeperThan} levels deep into ${name}, further than a query can search. Name the path to what you want instead of searching every level with "..".`
+		);
 	if ('error' in r)
 		throw new Error(
 			`${from}: ${r.error.message}\n${pointAt(query, r.error.position)}`

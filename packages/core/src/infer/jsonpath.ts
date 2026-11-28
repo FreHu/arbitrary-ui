@@ -1,7 +1,14 @@
 // Runs JSONPath (RFC 9535) queries over a parsed document, through json-p3. Filter regexes (`match()`,
 // `search()`) run on JavaScript's backtracking engine, so a hostile pattern can hold the thread
 // for as long as it likes: where a page runs a query, it runs in a worker it can stop.
-import { compile, DetailedJSONPathError, type JSONValue } from 'json-p3';
+import {
+	compile,
+	DEFAULT_ENVIRONMENT,
+	DetailedJSONPathError,
+	jsonpath,
+	type JSONPathQuery,
+	type JSONValue
+} from 'json-p3';
 import { messageOf } from './guards';
 import type { Path } from './aui';
 import { setOwn } from './record';
@@ -12,10 +19,21 @@ export interface Match {
 	path: Path;
 }
 
-/** Says why a query can't run: json-p3's message, and where in the query it stopped (0-based). */
+/**
+ * Holds how many levels below the root a query can search. json-p3 counts the root as depth 1 and stops
+ * on reaching its `maxRecursionDepth`, so objects that many levels down less two still are searched.
+ */
+export const QUERY_LEVELS = DEFAULT_ENVIRONMENT.maxRecursionDepth - 2;
+
+/**
+ * Says why a query can't run: json-p3's message, and where in the query it stopped (0-based).
+ * `deeperThan` is set when the query is valid but the document goes deeper than it can search
+ * (`QUERY_LEVELS`), as `$..x` does in a deeply nested file.
+ */
 export interface QueryError {
 	message: string;
 	position?: number;
+	deeperThan?: number;
 }
 
 export type QueryResult = { matches: Match[] } | { error: QueryError };
@@ -77,10 +95,16 @@ function at(value: unknown, path: Path): unknown {
  * what it finds is the document's own value, exact.
  */
 export function runQuery(value: unknown, query: string): QueryResult {
+	let compiled: JSONPathQuery;
+	try {
+		compiled = compile(query);
+	} catch (e) {
+		return { error: errorOf(e) };
+	}
 	try {
 		// Only a filter (`?`) compares values; any other query finds the same either way.
 		const searched = query.includes('?') ? withDoubles(value) : value;
-		const nodes = compile(query).find(searched as JSONValue);
+		const nodes = compiled.find(searched as JSONValue);
 		return {
 			matches: nodes.map((n) => ({
 				value: searched === value ? n.value : at(value, n.location),
@@ -88,6 +112,8 @@ export function runQuery(value: unknown, query: string): QueryResult {
 			}))
 		};
 	} catch (e) {
+		if (e instanceof jsonpath.JSONPathRecursionError)
+			return { error: { message: e.message, deeperThan: QUERY_LEVELS } };
 		return { error: errorOf(e) };
 	}
 }
