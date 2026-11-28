@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- New comparison examples: Payroll runs, API responses without rules, Pipeline config reordered.
 - In files opened together, a change can be marked as expected too, kept by its place.
 - Copy differences and `arbitrary-ui diff` list expected changes apart, with their reasons; notes show in a diff, and `report` lists them.
 - In a diff, a change marked as expected, with its reason, isn't counted; any other change to that value is.

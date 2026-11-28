@@ -30,6 +30,8 @@ import {
 	LOG_LEVEL,
 	ACCOUNTING_COMMON_SCHEMA,
 	apiResponsesCompared,
+	payrollRuns,
+	reorderedConfig,
 	bankStatementCsv,
 	requestTimingsCsv,
 	characterNetwork,
@@ -484,6 +486,23 @@ const examples: Example[] = [
 		// so only the changed delivery date counts.
 		file: 'comparisons/api-responses-with-comparison-rules',
 		files: apiResponsesCompared()
+	},
+	{
+		// The same request made twice, no rules yet: the comparison offers to leave out what always
+		// differs, and a field's menu the rules that would let its differences pass.
+		file: 'comparisons/api-responses-without-rules',
+		files: apiResponsesCompared(false)
+	},
+	{
+		// Two months of payroll: a raise marked as expected, one that didn't happen, a bonus nobody
+		// explained, a leaver and a new hire with notes.
+		file: 'comparisons/payroll-runs',
+		files: payrollRuns()
+	},
+	{
+		// A config whose keys moved: only the changed connection string is a difference.
+		file: 'comparisons/pipeline-config-reordered',
+		files: reorderedConfig()
 	},
 	{
 		// .NET layering: the base file holds defaults, each environment overrides a few keys.

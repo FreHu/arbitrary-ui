@@ -61,7 +61,10 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'appsettings',
 		'dependency-upgrade',
 		'price-list-changes',
+		'payroll-runs',
+		'pipeline-config-reordered',
 		'orders-and-invoices-in-three-languages',
+		'api-responses-without-rules',
 		'api-responses-with-comparison-rules'
 	],
 	'database-exports': ['mongodb-export'],

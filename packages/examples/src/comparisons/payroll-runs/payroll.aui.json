@@ -1,0 +1,30 @@
+{
+	"$": {
+		"expected": {
+			"E17": {
+				"salary": {
+					"from": 3000,
+					"to": 3300,
+					"note": "Raise from November, HR ticket 412."
+				}
+			},
+			"E20": {
+				"salary": {
+					"from": 2400,
+					"to": 2600,
+					"note": "Raise agreed in October."
+				}
+			}
+		},
+		"notes": {
+			"E09": "Left on 31 October; October was the last pay.",
+			"E31": "Started on 3 November."
+		}
+	},
+	"salary": {
+		"currency": "EUR"
+	},
+	"bonus": {
+		"currency": "EUR"
+	}
+}

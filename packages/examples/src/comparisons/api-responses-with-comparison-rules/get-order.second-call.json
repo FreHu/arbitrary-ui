@@ -5,6 +5,7 @@
 		"id": "ORD-1042",
 		"status": "Shipped",
 		"customer": {
+			"id": "CUS-2201",
 			"name": "Jana Nováková",
 			"email": "jana.novakova@example.com"
 		},

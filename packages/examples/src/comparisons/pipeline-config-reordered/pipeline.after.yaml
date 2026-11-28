@@ -1,0 +1,14 @@
+tags: [orders, nightly]
+dag_id: nightly_orders
+retries: 3
+owner: data-team
+retry_delay_minutes: 10
+schedule: "0 2 * * *"
+connections:
+  source: mysql://shop-db.internal:3306/shop
+  warehouse: postgres://warehouse-v2.internal:5432/analytics
+tasks:
+  - pool: default
+    id: extract_orders
+  - pool: warehouse
+    id: load_orders

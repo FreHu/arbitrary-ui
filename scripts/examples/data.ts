@@ -71,14 +71,18 @@ export function orders(count: number) {
  * picks up a rounding error, the status its capitals and a note a trailing space. The aui file
  * beside them says each of those doesn't count; what's left is the delivery date that moved.
  */
-export function apiResponsesCompared() {
+export function apiResponsesCompared(withRules = true) {
 	const response = (second: boolean) => ({
 		requestId: second ? 'req_b81e04d6' : 'req_7f3a9c21',
 		timestamp: second ? '2026-11-10T09:14:41.097Z' : '2026-11-10T09:14:03.512Z',
 		order: {
 			id: 'ORD-1042',
 			status: second ? 'Shipped' : 'shipped',
-			customer: { name: 'Jana Nováková', email: 'jana.novakova@example.com' },
+			customer: {
+				id: 'CUS-2201',
+				name: 'Jana Nováková',
+				email: 'jana.novakova@example.com'
+			},
 			note: second ? 'Leave at the door ' : 'Leave at the door',
 			warehouses: second ? ['OSR', 'PRG', 'BRQ'] : ['PRG', 'BRQ', 'OSR'],
 			lines: (() => {
@@ -113,6 +117,11 @@ export function apiResponsesCompared() {
 			}
 		}
 	});
+	if (!withRules)
+		return {
+			'get-order.first-call.json': response(false),
+			'get-order.second-call.json': response(true)
+		};
 	return {
 		'get-order.first-call.json': response(false),
 		'get-order.second-call.json': response(true),
@@ -3475,3 +3484,97 @@ export const LOG_LEVEL = {
 	staging: 'info',
 	prod: 'warn'
 };
+
+/**
+ * Generates two months of a payroll run, as a reviewer compares them: a raise approved as expected, one
+ * approved but not paid, a bonus that jumped with nobody explaining it, someone who left and a new hire,
+ * with notes. Made up, its people included.
+ */
+export function payrollRuns() {
+	const header = 'id,name,department,salary,bonus';
+	const csv = (rows: (string | number)[][]) =>
+		`${[header, ...rows.map((r) => r.join(','))].join('\n')}\n`;
+	const october = [
+		['E01', 'Anna Horváthová', 'Finance', 3200, 0],
+		['E04', 'Peter Kováč', 'Sales', 2800, 150],
+		['E09', 'Mária Szabóová', 'Sales', 2650, 0],
+		['E12', 'Tomáš Novák', 'IT', 3900, 0],
+		['E17', 'Jana Dvořáková', 'IT', 3000, 0],
+		['E20', 'Lukáš Bartoš', 'Warehouse', 2400, 0],
+		['E23', 'Eva Králová', 'Finance', 3100, 200]
+	];
+	const november = [
+		['E01', 'Anna Horváthová', 'Finance', 3200, 0],
+		['E04', 'Peter Kováč', 'Sales', 2800, 150],
+		['E12', 'Tomáš Novák', 'IT', 3900, 0],
+		['E17', 'Jana Dvořáková', 'IT', 3300, 0],
+		['E20', 'Lukáš Bartoš', 'Warehouse', 2400, 0],
+		['E23', 'Eva Králová', 'Finance', 3100, 2000],
+		['E31', 'Petr Dvořák', 'Warehouse', 2350, 0]
+	];
+	return {
+		'pay.2026-10.csv': csv(october),
+		'pay.2026-11.csv': csv(november),
+		'payroll.aui.json': {
+			$: {
+				expected: {
+					E17: {
+						salary: {
+							from: 3000,
+							to: 3300,
+							note: 'Raise from November, HR ticket 412.'
+						}
+					},
+					E20: {
+						salary: { from: 2400, to: 2600, note: 'Raise agreed in October.' }
+					}
+				},
+				notes: {
+					E09: 'Left on 31 October; October was the last pay.',
+					E31: 'Started on 3 November.'
+				}
+			},
+			salary: { currency: 'EUR' },
+			bonus: { currency: 'EUR' }
+		}
+	};
+}
+
+/**
+ * Generates a pipeline's config before and after a change that moved most of its keys and changed one
+ * connection string, as a line diff shows it: dozens of lines, one change that matters.
+ */
+export function reorderedConfig() {
+	return {
+		'pipeline.before.yaml': `dag_id: nightly_orders
+schedule: "0 2 * * *"
+owner: data-team
+retries: 3
+retry_delay_minutes: 10
+connections:
+  warehouse: postgres://warehouse.internal:5432/analytics
+  source: mysql://shop-db.internal:3306/shop
+tasks:
+  - id: extract_orders
+    pool: default
+  - id: load_orders
+    pool: warehouse
+tags: [orders, nightly]
+`,
+		'pipeline.after.yaml': `tags: [orders, nightly]
+dag_id: nightly_orders
+retries: 3
+owner: data-team
+retry_delay_minutes: 10
+schedule: "0 2 * * *"
+connections:
+  source: mysql://shop-db.internal:3306/shop
+  warehouse: postgres://warehouse-v2.internal:5432/analytics
+tasks:
+  - pool: default
+    id: extract_orders
+  - pool: warehouse
+    id: load_orders
+`
+	};
+}
