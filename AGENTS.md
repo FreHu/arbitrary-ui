@@ -191,9 +191,11 @@ The changelog:
 
 - change a reader sees (feature, fix to what they saw, new format or example) -> line in [CHANGELOG.md](CHANGELOG.md) in same commit, worded as commit subject: one short sentence a reader skims.
 - goes under `## [Unreleased]` at top (added when the first change after a release has none).
-- line true for one part only names it ("In VS Code, …").
+- under its part's heading, in this order: `### Everywhere` (more than one part: the viewer, the aui file, comparisons), `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag``, `### Site`. a part with no lines has no heading. the line doesn't name its part again ("In VS Code, …"). `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` holds the list; `changelog.spec.ts` holds the file to it.
 - refactors, specs, scripts, docs, lint changes get none.
+- wording gets none: copy edits, punctuation, a message that says the same thing better, a term used more consistently. only a name the reader types or looks for gets a line when it changes: an option, a setting, a command, a theme id.
+- one line per feature, not per commit or per host: a later change to a feature rewrites its line under Unreleased instead of adding another. a change to several parts = one line under Everywhere.
 - never write a version heading: `node scripts/release.ts version <1.2.3>` turns Unreleased into `## [1.2.3] - <date>`. web app's **What's new**, the GitHub Release notes + Marketplace changelog all read those.
-- `changelog.spec.ts` holds file to newest first, newest release = `package.json` version, bullets only.
+- `changelog.spec.ts` holds file to newest first, newest release = `package.json` version, bullets under the parts.
 
 A `v*` tag releases everything at one version, in steps the owner runs: `release.ts version`, commit, `npm run tag` (check, lint, suite, then tag), push the tag (CI's checks only), `gh workflow run release.yml --ref <tag>` (checks, then GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store whose token is set). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.

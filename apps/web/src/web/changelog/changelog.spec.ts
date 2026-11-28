@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import changelog from '../../../../../CHANGELOG.md?raw';
 import rootPackage from '../../../../../package.json';
 import {
+	CHANGELOG_PARTS,
 	compareVersions,
 	cutRelease,
 	entriesAfter,
@@ -161,13 +162,26 @@ describe('CHANGELOG.md', () => {
 		expect(wrong).toEqual([]);
 	});
 
-	it('is plain markdown bullets, one change each', () => {
-		const lines = [
+	it('is plain markdown bullets, one change each, under the parts they change', () => {
+		for (const markdown of [
 			...entries.map((e) => e.markdown),
 			unreleased(changelog) ?? ''
-		]
-			.flatMap((markdown) => markdown.split('\n'))
-			.filter((l) => l.trim());
-		expect(lines.filter((l) => !/^(- \S|\s{2,}\S)/.test(l))).toEqual([]);
+		]) {
+			const lines = markdown.split('\n').filter((l) => l.trim());
+			expect(lines.filter((l) => !/^(- \S|\s{2,}\S|### )/.test(l))).toEqual([]);
+			const parts = lines
+				.filter((l) => l.startsWith('### '))
+				.map((l) => l.slice(4));
+			// A version from before the parts has none; one with parts has no bullet above them.
+			if (!parts.length) continue;
+			expect(lines[0]).toMatch(/^### /);
+			expect(parts.filter((p) => !CHANGELOG_PARTS.includes(p))).toEqual([]);
+			expect(parts).toEqual(CHANGELOG_PARTS.filter((p) => parts.includes(p)));
+			// No part left empty: a bullet follows each heading.
+			const empty = lines.filter(
+				(l, i) => l.startsWith('### ') && !lines[i + 1]?.startsWith('- ')
+			);
+			expect(empty).toEqual([]);
+		}
 	});
 });

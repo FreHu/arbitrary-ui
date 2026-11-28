@@ -25,8 +25,9 @@
 		since !== null && compareVersions(e.version, since) > 0;
 
 	const uid = $props.id();
+	// A version's parts (### Web app) sit one level below its own heading, an h3 here.
 	const html = (markdown: string) =>
-		markdownHtml(markdown, {
+		markdownHtml(markdown.replace(/^### /gm, '#### '), {
 			idPrefix: `${uid}-`,
 			sanitize: (h) => safeHtml(h, { idPrefix: `${uid}-`, webImages: false })
 		});
@@ -136,6 +137,14 @@
 		}
 		.entry-body {
 			color: var(--color-ink-soft);
+		}
+		/* A version's parts: small labels over their lines, not headings as large as the version's. */
+		.entry-body :global(h4) {
+			margin: 0.75rem 0 0.25rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 600;
+			color: var(--color-muted);
 		}
 	}
 </style>

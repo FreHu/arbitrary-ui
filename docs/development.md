@@ -128,7 +128,7 @@ What reads it:
 - **The release notes** on GitHub are the version's lines (`node scripts/release.ts notes v0.2.0`).
 - **The VS Code Marketplace** shows the whole file on the extension's Changelog tab. `npm run package:vscode` puts it into the VSIX.
 
-A line that is true for one part only names it ("In VS Code, …").
+Under each version, the lines sit under the part they change: `### Everywhere` for a change to more than one part, then `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag`` and `### Site`, in that order. A part with no changes has no heading. `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` lists them, and `changelog.spec.ts` holds the file to it. Versions before 0.2.0 are one list.
 
 ### The version
 

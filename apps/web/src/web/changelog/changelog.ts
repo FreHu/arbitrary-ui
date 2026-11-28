@@ -3,6 +3,20 @@
 // `## [0.2.0] - 2026-12-01`, newest first. The web app's What's new shows the released ones, and
 // `scripts/release.ts` cuts a release and reads its notes from here.
 
+/**
+ * Lists the parts a version's changes go under, as `### ` headings, in this order. Everywhere is
+ * a change to more than one part; the others are the parts that ship.
+ */
+export const CHANGELOG_PARTS = [
+	'Everywhere',
+	'Web app',
+	'VS Code',
+	'Browser extension',
+	'Command line',
+	'`<arbitrary-ui>` tag',
+	'Site'
+];
+
 export interface ChangelogEntry {
 	/** Holds the release's version, `0.2.0`. */
 	version: string;
