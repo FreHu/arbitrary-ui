@@ -388,10 +388,18 @@
 	}
 
 	/**
+	 * Names the example last asked for, until it shows or something else opens: an earlier one whose
+	 * files load later is dropped, not shown over what opened since (see pickExample).
+	 */
+	let examplePicked = '';
+
+	/**
 	 * Forgets what belonged to the document shown before something else opens: its files, example,
 	 * name, and the banners about them. Leaves `ws.current` to the caller, as `ws.load` sets it.
 	 */
 	function forgetShown() {
+		// Whatever opens now wins over an example still loading.
+		examplePicked = '';
 		shown.forget();
 		onDisk.forget();
 		showDocumentPane();
@@ -417,10 +425,13 @@
 	}
 
 	if (start.example && start.loadsExample) {
+		const first = (examplePicked = start.example.id);
 		loadExample(start.example).then(
 			(l) => {
-				// A file from disk opened meanwhile, from the last visit, or the extension handed one over.
-				if (ws.current || start.handedOff) return;
+				// A file from disk opened meanwhile, from the last visit, or the extension handed one over;
+				// or another example, picked before this one loaded.
+				if (ws.current || start.handedOff || examplePicked !== first) return;
+				examplePicked = '';
 				if (start.text === null) apply(l);
 				else {
 					shown.loadedText = editorText(l.text);
@@ -530,18 +541,26 @@
 		JSON.stringify([ws.current ?? null, shown.exampleId, shown.opened.length])
 	);
 
+	/**
+	 * Shows the example once its files are loaded, its name and text together. Its name set first
+	 * would have the text shown meanwhile, the last document's, read under it: a parse error for a
+	 * frame. The last document stays until then.
+	 */
 	async function pickExample(id: string) {
 		const e = allExamples.find((x) => x.id === id);
 		if (!e) return;
-		ws.current = undefined;
-		forgetShown();
-		shown.exampleId = id;
-		shown.besideExample = e;
+		examplePicked = id;
 		try {
 			const l = await loadExample(e);
-			if (shown.exampleId === id) apply(l);
+			if (examplePicked !== id) return;
+			ws.current = undefined;
+			forgetShown();
+			shown.exampleId = id;
+			shown.besideExample = e;
+			apply(l);
 		} catch {
-			toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' });
+			if (examplePicked === id)
+				toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' });
 		}
 	}
 
@@ -656,7 +675,6 @@
 			openExample: (id) => {
 				if (id === shown.exampleId && parsed.hasValue)
 					return Promise.resolve(showOpenDocument());
-				shown.exampleId = id;
 				return pickExample(id);
 			},
 			showFiles,
@@ -719,7 +737,6 @@
 		if (e) {
 			if (e.id === shown.exampleId) showDocumentPane();
 			else {
-				shown.exampleId = e.id;
 				await pickExample(e.id);
 			}
 			return;

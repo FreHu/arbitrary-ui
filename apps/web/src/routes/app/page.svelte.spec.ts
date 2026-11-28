@@ -423,6 +423,34 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		await expect.element(skipped()).not.toBeInTheDocument();
 	});
 
+	it('an example after another: its text read under its own name, no error even for a frame', async () => {
+		await openApp({ example: 'charts' });
+		await expect.poll(printedName).not.toBe('Arbitrary UI');
+		// An error strip that comes and goes within a frame is gone before a poll looks: watch for it.
+		const errors: string[] = [];
+		const SAYS_UNREADABLE = '.banner.error, .au-csv-as-text';
+		const watch = new MutationObserver((ms) => {
+			const added = ms.flatMap((m) => [...m.addedNodes]);
+			for (const n of added.filter((a) => a instanceof Element))
+				for (const el of [n, ...n.querySelectorAll(SAYS_UNREADABLE)])
+					if (el.matches(SAYS_UNREADABLE))
+						errors.push(el.textContent?.trim() ?? '');
+		});
+		watch.observe(document.body, { subtree: true, childList: true });
+		try {
+			// Markdown, then JSON, then CSV, then JSON: each read once, as what it is.
+			goBackTo({ example: 'orders' });
+			await expect.poll(printedName).toBe(ORDERS);
+			goBackTo({ example: 'csv-export' });
+			await expect.poll(printedName).toBe('CSV export');
+			goBackTo({ example: 'orders' });
+			await expect.poll(printedName).toBe(ORDERS);
+		} finally {
+			watch.disconnect();
+		}
+		expect(errors).toEqual([]);
+	});
+
 	it('a file in a remembered folder, then files picked: the folder’s file is no longer the open one', async () => {
 		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
 		await openApp({ folder: 'page-spec', file: 'cities.json' });

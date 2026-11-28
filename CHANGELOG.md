@@ -6,6 +6,10 @@
 
 - In the Color-blind safe theme, function names and true or false in highlighted code meet AA contrast on a code block too.
 
+### Web app
+
+- Opening one example after another no longer flashes an error for a moment.
+
 ### VS Code
 
 - The extension's page on the Marketplace, and in VS Code's Extensions view, shows its pictures.
