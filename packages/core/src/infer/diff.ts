@@ -1,5 +1,5 @@
 import { isPlainObject } from './guards';
-import type { ExpectedChange, ExpectedChanges } from './aui';
+import { pathPattern, type ExpectedChange, type ExpectedChanges } from './aui';
 import { stringify } from './json';
 import { sameUnder, type CompareRules } from './compare';
 import { titleRank, uniqueIn } from './shape';
@@ -187,7 +187,7 @@ export function diffRows(
  * Tells whether a cell holds what an expected change names: a simple value by its text, so `3000` in the
  * aui file names a CSV's "3000" too; anything else by its JSON.
  */
-const sameValue = (a: unknown, b: unknown) =>
+export const sameCellValue = (a: unknown, b: unknown) =>
 	isSimple(a) && isSimple(b)
 		? String(a) === String(b)
 		: stringify(a) === stringify(b);
@@ -215,8 +215,9 @@ function expectedIn(
 	const met: string[] = [];
 	const missed: Omit<MissedChange, 'key'>[] = [];
 	for (const [field, e] of Object.entries(expected ?? {})) {
-		if (!shared.includes(field) || !sameValue(before[field], e.from)) continue;
-		if (sameValue(after[field], e.to)) met.push(field);
+		if (!shared.includes(field) || !sameCellValue(before[field], e.from))
+			continue;
+		if (sameCellValue(after[field], e.to)) met.push(field);
 		else missed.push({ ...e, field, now: after[field] });
 	}
 	return { met, missed };
@@ -239,4 +240,18 @@ export function rowLists(
 	if (lists.length !== 2) return undefined;
 	const [[a, before], [b, after]] = lists as [string, Rows][];
 	return [a, before, b, after];
+}
+
+/**
+ * Names a value in files opened together as an expected change keeps it: its place, the path of what
+ * holds it (`$.order.shipping`, `$` at the top), and its field. A list's index is its place too.
+ */
+export function placeOf(path: readonly (string | number)[]): {
+	key: string;
+	field: string;
+} {
+	const at = path.map((p) =>
+		typeof p === 'string' && /^\d+$/.test(p) ? Number(p) : p
+	);
+	return { key: pathPattern(at.slice(0, -1)), field: String(at.at(-1)) };
 }

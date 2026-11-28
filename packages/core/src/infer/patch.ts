@@ -4,7 +4,13 @@
 // id as a pivot lines them up, a diff's rows by its key.
 import { t } from '../i18n/language.svelte';
 import { compareRules, sameUnder, type CompareRules } from './compare';
-import { diffRows, rowLists, type TableDiff } from './diff';
+import {
+	diffRows,
+	rowLists,
+	type TableDiff,
+	placeOf,
+	sameCellValue
+} from './diff';
 import { isPlainObject, pointerOf as pointer } from './guards';
 import type { AuiOptions, Path } from './aui';
 import { stringify } from './json';
@@ -354,6 +360,34 @@ export function comparisonOf(
 	return {
 		before,
 		after,
-		changes: valueChanges(a, b, rules)
+		...splitExpected(valueChanges(a, b, rules), root?.expected)
 	};
+}
+
+/**
+ * Sets apart, of the changes between two objects, those an expected change names exactly (by the
+ * place and field it keeps them by, see placeOf): they aren't differences, and are listed with their
+ * reasons.
+ */
+export function splitExpected(
+	changes: Change[],
+	expected: ExpectedChanges | undefined
+): { changes: Change[]; expected: SeenExpected[] } {
+	if (!expected) return { changes, expected: [] };
+	const seen: SeenExpected[] = [];
+	const kept = changes.filter((c) => {
+		if (c.op !== 'replace') return true;
+		const { key, field } = placeOf(c.path);
+		const e = expected[key]?.[field];
+		if (!e || !sameCellValue(c.before, e.from) || !sameCellValue(c.after, e.to))
+			return true;
+		seen.push({
+			label: c.label,
+			before: c.before,
+			after: c.after,
+			note: e.note
+		});
+		return false;
+	});
+	return { changes: kept, expected: seen };
 }

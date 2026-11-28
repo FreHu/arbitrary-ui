@@ -126,3 +126,70 @@ describe('notes in a diff', () => {
 		});
 	});
 });
+
+describe('expected changes in files opened together', () => {
+	let edits: AuiEdit[] = [];
+	renderOnce(() =>
+		show(
+			{
+				first: { order: { eta: '2026-11-12', carrier: 'PPL', total: 52 } },
+				second: { order: { eta: '2026-11-14', carrier: 'DPD', total: 52 } }
+			},
+			auiOf(
+				JSON.stringify({
+					$: {
+						view: 'pivot',
+						expected: {
+							'$.order': {
+								eta: {
+									from: '2026-11-12',
+									to: '2026-11-14',
+									note: 'Carrier delay.'
+								},
+								total: { from: 52, to: 60 }
+							}
+						}
+					}
+				})
+			),
+			undefined,
+			{ onviewedits: (e) => (edits = e) }
+		)
+	);
+
+	it('a change as expected isn’t a difference, its reason on hover, and one that didn’t happen is said', async () => {
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '1' }));
+		expect(document.querySelector('.au-expected-missed')?.textContent).toMatch(
+			/total/i
+		);
+	});
+
+	it('a change marked as expected from its line’s menu is kept by its place', async () => {
+		const row = [...document.querySelectorAll('.au-table tbody tr')].find((r) =>
+			/carrier/i.test(r.querySelector('td')?.textContent ?? '')
+		)!;
+		rightClick(row.querySelector('td:last-child')!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await settled();
+		await userEvent.click(
+			page.getByRole('menuitem', { name: t('compare.expectedAdd') })
+		);
+		await userEvent.fill(
+			page.getByRole('dialog').getByRole('textbox'),
+			'New carrier.'
+		);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => text()).toContain(t('table.noDifferences'));
+		expect(edits).toContainEqual({
+			pattern: '$',
+			option: 'expected',
+			value: {
+				'$.order': expect.objectContaining({
+					carrier: { from: 'PPL', to: 'DPD', note: 'New carrier.' }
+				})
+			}
+		});
+	});
+});

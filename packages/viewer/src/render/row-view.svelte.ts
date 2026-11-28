@@ -97,6 +97,8 @@ export interface RowViewHost {
 	tree: () => TreeSource | undefined;
 	/** Pivot only: says what the comparison lets pass as the same (the `compare` options). */
 	compareRules: () => CompareRules | undefined;
+	/** Pivot only: gives the cells that changed as an expected change says, by row: not differences. */
+	expected?: () => Map<RowKey, Record<string, string | undefined>> | undefined;
 	/** Gives a diff's changed cells, by row: what each held before. */
 	previous: () => Map<RowKey, Record<string, unknown>> | undefined;
 	/** Lists a diff's rows only one side has: totals count them on that side only. */
@@ -252,15 +254,29 @@ export class RowView {
 	readonly diffs = $derived.by(() => {
 		const pivot = this.#host.pivot();
 		const cm = this.#host.columns;
-		return pivot
-			? pivotDiffs(
-					cm.rows,
-					cm.columns.filter(isComparedColumn),
-					pivot,
-					this.#host.compareRules(),
-					this.#host.segments()
-				)
-			: undefined;
+		if (!pivot) return undefined;
+		const diffs = pivotDiffs(
+			cm.rows,
+			cm.columns.filter(isComparedColumn),
+			pivot,
+			this.#host.compareRules(),
+			this.#host.segments()
+		);
+		const expected = this.#host.expected?.();
+		if (!expected?.size) return diffs;
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
+		return new Map(
+			[...diffs].map(([key, cells]) => {
+				const met = expected.get(key);
+				return [
+					key,
+					met
+						? // eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
+							new Set([...cells].filter((c) => !Object.hasOwn(met, c)))
+						: cells
+				];
+			})
+		);
 	});
 
 	notCompared = (r: Row) =>

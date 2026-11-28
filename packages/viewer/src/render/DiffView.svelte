@@ -27,10 +27,9 @@
 		namesInside,
 		sidePattern
 	} from './compare-field-items';
-	import NoteEditor from './NoteEditor.svelte';
+	import ExpectedChangeEditor from './ExpectedChangeEditor.svelte';
+	import { expectItem, type ExpectTarget } from './expected-items';
 	import type { MenuItem } from './menu';
-	import type { CellValue } from '@arbitrary-ui/core/infer/aui';
-	import { isCellValue } from '@arbitrary-ui/core/infer/aui';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
@@ -141,42 +140,21 @@
 	/** Remembers where the last menu opened, for the box an expected change is written in. */
 	let menuAt = $state({ x: 0, y: 0 });
 	/** Holds the expected change being written: on which item and field, from what to what. */
-	let expecting = $state<{
-		key: string;
-		field: string;
-		from: CellValue;
-		to: CellValue;
-		title: string;
-	}>();
+	let expecting = $state<ExpectTarget>();
 
 	/** Lists a changed value's line that marks its change as expected, or edits the one that is. */
 	function expectItems(field: string, row: Row['key'] | undefined): MenuItem[] {
 		const r =
 			row === undefined ? undefined : diff.rows.find((x) => x.key === row);
 		if (!r?.before || !r.after) return [];
-		const was = r.expected.includes(field);
-		if (!was && !r.changed.includes(field)) return [];
-		const from = r.before[field];
-		const to = r.after[field];
-		if (!isCellValue(from) || !isCellValue(to)) return [];
-		return [
-			{
-				label: was ? t('compare.expectedEdit') : t('compare.expectedAdd'),
-				onclick: () =>
-					(expecting = {
-						key: String(r.key),
-						field,
-						from,
-						to,
-						title: t('compare.expectedBox', {
-							field: keyLabel(field, s.format),
-							item: String(r.key),
-							from: String(from),
-							to: String(to)
-						})
-					})
-			}
-		];
+		if (!r.expected.includes(field) && !r.changed.includes(field)) return [];
+		return expectItem(
+			rules,
+			{ key: String(r.key), field, label: keyLabel(field, s.format) },
+			r.before[field],
+			r.after[field],
+			(target) => (expecting = target)
+		);
 	}
 
 	/** Holds, per item, the cells a rule lets pass, each with what it held before. */
@@ -387,26 +365,11 @@
 		<p class="none">{t('diff.noChanges')}</p>
 	{/if}
 	{#if expecting}
-		{@const ex = expecting}
-		<NoteEditor
+		<ExpectedChangeEditor
+			{rules}
+			target={expecting}
 			x={menuAt.x}
 			y={menuAt.y}
-			title={ex.title}
-			text={rules.expected?.[ex.key]?.[ex.field]?.note ?? ''}
-			onsave={(note) => {
-				rules.expect(ex.key, ex.field, {
-					from: ex.from,
-					to: ex.to,
-					...(note.trim() && { note: note.trim() })
-				});
-				expecting = undefined;
-			}}
-			onremove={rules.expected?.[ex.key]?.[ex.field]
-				? () => {
-						rules.expect(ex.key, ex.field, undefined);
-						expecting = undefined;
-					}
-				: undefined}
 			onclose={() => (expecting = undefined)}
 		/>
 	{/if}

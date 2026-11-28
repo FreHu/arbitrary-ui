@@ -509,7 +509,27 @@ You compare this month's payroll with last month's, and a raise from 3,000 to 3,
 - **Any other change to the value**, such as 3,000 → 3,600, counts as a change, as it would without the entry.
 - **An expected change that didn't happen**, where the value is still 3,000 or became something else, is named in a note above the diff.
 - **Next month** the value starts at 3,300, so the entry says nothing and clears nothing. It stays in the file until you take it away.
-- Items are found by their key, the column the diff matches them by. `from` and `to` are values as the data writes them: text, a number, true, false or null.
+- Items are found by their key, the column the diff matches them by. `from` and `to` are values as the data writes them: text, a number, true, false or null. `3000` matches a CSV's "3000" too.
+- **In files opened together**, such as two API responses, a value has no item key. It is kept by its place instead, the path of what holds it, then its field. Right-click the value's line to mark it:
+
+  ```json
+  {
+  	"$": {
+  		"expected": {
+  			"$.order.shipping": {
+  				"estimatedDelivery": {
+  					"from": "2026-11-12",
+  					"to": "2026-11-14",
+  					"note": "Carrier delay."
+  				}
+  			}
+  		}
+  	}
+  }
+  ```
+
+  A value at the top is under `"$"`.
+
 - **Copy differences** and the command line's `diff` list an expected change apart, under **Expected changes**, with its reason. The JSON Patch leaves it out.
 
 ## JSON Schema

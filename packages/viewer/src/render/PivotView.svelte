@@ -11,10 +11,22 @@
 	import { ComparisonRules } from './comparison-rules.svelte';
 	import CompareMenu from './CompareMenu.svelte';
 	import CopyDifferences from './CopyDifferences.svelte';
-	import { valueChanges, type Compared } from '@arbitrary-ui/core/infer/patch';
+	import {
+		splitExpected,
+		valueChanges,
+		type Compared
+	} from '@arbitrary-ui/core/infer/patch';
 	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
 	import { compareFieldItems, sidePattern } from './compare-field-items';
+	import ExpectedChangeEditor from './ExpectedChangeEditor.svelte';
+	import { expectItem, type ExpectTarget } from './expected-items';
+	import type { MenuItem } from './menu';
+	import {
+		placeOf,
+		sameCellValue,
+		type MissedChange
+	} from '@arbitrary-ui/core/infer/diff';
 	import { notCompared, pivotDiffs } from './comparison';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
@@ -94,7 +106,25 @@
 			under: ruleOptions(rules.rules?.(at)),
 			loose: true,
 			locale: s.format.locale
-		});
+		}).concat(expectLine(line, at, field));
+	}
+
+	/** Lists a two-sided line's change as expected, or the one that is; none where its sides agree. */
+	function expectLine(line: Row, at: string[], field: string): MenuItem[] {
+		const [first, second] = sides;
+		if (sides.length !== 2) return [];
+		const from = line.cells[first];
+		const to = line.cells[second];
+		const place = placeOf(at);
+		const was = !!rules.expected?.[place.key]?.[place.field];
+		if (!was && sameUnder(from, to, undefined, [], true)) return [];
+		return expectItem(
+			rules,
+			{ ...place, label: keyLabel(field, s.format) },
+			from,
+			to,
+			(target) => (expecting = target)
+		);
 	}
 
 	/** Counts the places a field name is at among the lines, a list's items counted as one place. */
@@ -162,36 +192,90 @@
 		);
 	});
 
+	/**
+	 * Holds, for two sides, the lines that changed as an expected change says (each with its reason on
+	 * both sides' cells), and the expected changes that didn't happen: kept by place, see placeOf.
+	 */
+	const expectedHere = $derived.by(() => {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- a derived value, built whole and never changed in place
+		const met = new Map<Row['key'], Record<string, string | undefined>>();
+		const missed: MissedChange[] = [];
+		const expected = rules.expected;
+		if (!expected || sides.length !== 2) return { met, missed };
+		const [first, second] = sides;
+		for (const line of shape.rows) {
+			const at = shape.segments?.get(String(line.key)) ?? [String(line.key)];
+			const { key, field } = placeOf(at);
+			const e = expected[key]?.[field];
+			if (!e || !sameCellValue(line.cells[first], e.from)) continue;
+			if (sameCellValue(line.cells[second], e.to))
+				met.set(line.key, { [first]: e.note, [second]: e.note });
+			else missed.push({ ...e, key, field, now: line.cells[second] });
+		}
+		return { met, missed };
+	});
+
+	/** Remembers where the last menu opened, for the box an expected change is written in. */
+	let menuAt = $state({ x: 0, y: 0 });
+	/** Holds the expected change being written: on which place and field, from what to what. */
+	let expecting = $state<ExpectTarget>();
+
 	const compared = (): Compared => {
 		const [before, after] = sides;
 		return {
 			before,
 			after,
-			changes: valueChanges(value[before], value[after], rules.rules)
+			...splitExpected(
+				valueChanges(value[before], value[after], rules.rules),
+				rules.expected
+			)
 		};
 	};
 </script>
 
-<ComparisonNotes
-	passed={passed?.size ?? 0}
-	fields={alwaysDiffer}
-	{rules}
-/>
-<TableView
-	columns={shape.columns}
-	rows={shape.rows}
-	pivot={shape.pivot}
-	segments={shape.segments}
-	labels={shape.labels}
-	compareRules={rules.rules}
-	{path}
-	{fieldOptions}
-	{depth}
-	{compareItems}
-	{passed}
+<div
+	class="pivot-view"
+	oncontextmenucapture={(e) => (menuAt = { x: e.clientX, y: e.clientY })}
 >
-	{#snippet comparisonMenu()}
-		<CompareMenu {rules} />
-		{#if sides.length === 2}<CopyDifferences {compared} />{/if}
-	{/snippet}
-</TableView>
+	<ComparisonNotes
+		missed={expectedHere.missed}
+		passed={passed?.size ?? 0}
+		fields={alwaysDiffer}
+		{rules}
+	/>
+	<TableView
+		columns={shape.columns}
+		rows={shape.rows}
+		pivot={shape.pivot}
+		segments={shape.segments}
+		labels={shape.labels}
+		compareRules={rules.rules}
+		{path}
+		{fieldOptions}
+		{depth}
+		{compareItems}
+		{passed}
+		expected={expectedHere.met}
+	>
+		{#snippet comparisonMenu()}
+			<CompareMenu {rules} />
+			{#if sides.length === 2}<CopyDifferences {compared} />{/if}
+		{/snippet}
+	</TableView>
+	{#if expecting}
+		<ExpectedChangeEditor
+			{rules}
+			target={expecting}
+			x={menuAt.x}
+			y={menuAt.y}
+			onclose={() => (expecting = undefined)}
+		/>
+	{/if}
+</div>
+
+<style>
+	/* Holds the view's parts only to know where a menu opened: it lays out nothing itself. */
+	.pivot-view {
+		display: contents;
+	}
+</style>

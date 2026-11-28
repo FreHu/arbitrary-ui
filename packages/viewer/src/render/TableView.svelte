@@ -396,6 +396,7 @@
 		segments: () => segments,
 		tree: () => treeSource,
 		compareRules: () => compareRules,
+		expected: () => expected,
 		previous: () => previous,
 		onlyIn: () => onlyIn,
 		settings: s,

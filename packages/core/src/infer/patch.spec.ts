@@ -248,3 +248,39 @@ describe('two configs whose keys were reordered', () => {
 		]);
 	});
 });
+
+describe('expected changes between two objects', () => {
+	it('are kept by place and field, set apart from the differences with their reasons', () => {
+		const compared = comparisonOf(
+			{
+				first: { order: { shipping: { eta: '2026-11-12', carrier: 'PPL' } } },
+				second: { order: { shipping: { eta: '2026-11-14', carrier: 'DPD' } } }
+			},
+			parseAui(
+				JSON.stringify({
+					$: {
+						expected: {
+							'$.order.shipping': {
+								eta: {
+									from: '2026-11-12',
+									to: '2026-11-14',
+									note: 'Carrier delay.'
+								}
+							}
+						}
+					}
+				})
+			).auiOptions
+		);
+		expect(compared?.changes.map((c) => c.path)).toEqual([
+			['order', 'shipping', 'carrier']
+		]);
+		expect(compared?.expected).toEqual([
+			expect.objectContaining({
+				before: '2026-11-12',
+				after: '2026-11-14',
+				note: 'Carrier delay.'
+			})
+		]);
+	});
+});
