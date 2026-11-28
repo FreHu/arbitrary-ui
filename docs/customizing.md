@@ -149,7 +149,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   Under `date`, a string must be ISO 8601, or `/Date(ms)/` as old ASP.NET and OData v2 write it. `05/03/2024` is March 5 or May 3, depending on the country.
 
 - **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
-  - `{value}` is the value as the data holds it, not as it shows: `1234`, not `1,234`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.
+  - `{value}` is the value as written, not as shown: `1234`, not `1,234`. A number counts by its value, so `1.50` goes in as `1.5`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.
   - A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`). It opens the way a markdown link to that file does. There, a slash in the value stays a folder. A path that climbs out with `..` or starts at `/` gets no link.
   - Only `http` and `https` templates and paths count. A template without `{value}` is ignored.
   - `null`, an empty string, a structure, a chip or an image gets no link.
@@ -177,7 +177,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
   - `decimals` wins over it.
   - JSON and YAML numbers don't set it. Once read, they are values, and most writers drop a trailing zero anyway.
-- **`multiplier`**: multiply a number before showing it, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover keeps the value as the data has it, as `1234 × 10000`.
+- **`multiplier`**: multiply a number before showing it, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover shows the value as written, as `1234 × 10000`.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column from its right-click menu.
 - **`sourceClock`**: what a two-part clock under a duration counts.
   - `h:mm`, such as a flight's `2:15` or a timesheet's `7:30`.
@@ -188,7 +188,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - **`sourceZone`**: the IANA time zone that a date-time without an offset was written in. Examples: `"UTC"` for Python's `utcnow().isoformat()`, or `"Europe/Prague"` for a MySQL `DATETIME` written there.
   - Without it, such a time (`2024-03-05T14:30:00`) shows as written, whatever your time zone, and never as "in 5 hours". Its column heading is marked.
   - With it, the time is a moment, like one with an offset.
-- **`values`**: what a value reads as, such as `{ "P": "Paid" }`. The value itself shows on hover. `tones` and CSS keep using the value itself.
+- **`values`**: what a value reads as, such as `{ "P": "Paid" }`. The value as written shows on hover. `tones` and CSS keep using the value as written. A number counts by its value: `1.50` and `1.5` are the same value, and the key is written `"1.5"`. The same goes for `tones`, `icons`, `filter` and comparisons.
 - **`tones`**: a chip's color per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip, or a yes/no mark, takes it. Give another value `"format": "chip"`.
 
 ##### Units (`sourceUnit`)
@@ -253,7 +253,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 - **`auto`, `table`, `list`, `object`, `chips`.**
 - **`json`**: the structure written out as JSON, colored, with Copy, whatever the file's format. A YAML file's part reads as JSON.
-- **`code`**: the structure as the file writes it, colored, with Copy.
+- **`code`**: the structure as written, colored, with Copy.
   - Comments and spacing are kept. It shows without its key, in the file's language. A markdown table shows as its pipes.
   - A masked or selected document, or a host without the text, writes it out as JSON.
   - A table's **…** menu sets it (**Show as code**), and so does its right-click menu. The **Rows** and **Cards** buttons above the code take it off.
@@ -509,7 +509,7 @@ You compare this month's payroll with last month's, and a raise from 3,000 to 3,
 - **Any other change to the value**, such as 3,000 → 3,600, counts as a change, as it would without the entry.
 - **An expected change that didn't happen**, where the value is still 3,000 or became something else, is named in a note above the diff.
 - **Next month** the value starts at 3,300, so the entry says nothing and clears nothing. It stays in the file until you take it away.
-- Items are found by their key, the column the diff matches them by. `from` and `to` are values as the data writes them: text, a number, true, false or null. `3000` matches a CSV's "3000" too.
+- Items are found by their key, the column the diff matches them by. `from` and `to` are values as written: text, a number, true, false or null. `3000` matches a CSV's "3000" too.
 - **In files opened together**, such as two API responses, a value has no item key. It is kept by its place instead, the path of what holds it, then its field. Right-click the value's line to mark it:
 
   ```json

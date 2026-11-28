@@ -28,7 +28,7 @@ The editor marks problems where they are written: keys written twice, CSV rows o
 
 The diagram reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
 
-The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path as the aui file writes it, such as `$.orders[].status`, and opens or closes everything below it.
+The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path, such as `$.orders[].status`, ready for the aui file, and opens or closes everything below it.
 
 Click a field in the diagram to select it, then move with the keyboard:
 

@@ -51,7 +51,7 @@ A table of 20 items or more shows under each heading how the column's values div
 
 A table's toolbar keeps search, the columns, and rows or cards in view. Its **…** menu holds the rest: **Select items** to pick some and act on them together, **Summarize columns**, **Show as code**, and filling the window with the table.
 
-**Summarize columns** shows one row per column in the items' place, over the items the search and filters leave. A column of amounts in several currencies gets a row per currency. Each row counts the column's values, its empty cells and its distinct values. For numbers and dates, it adds where the values lie: average, standard deviation, lowest, quartiles, median and highest, written as the column writes them. It is a table, so it sorts, copies and exports. **Show the items** goes back.
+**Summarize columns** shows one row per column in the items' place, over the items the search and filters leave. A column of amounts in several currencies gets a row per currency. Each row counts the column's values, its empty cells and its distinct values. For numbers and dates, it adds where the values lie: average, standard deviation, lowest, quartiles, median and highest, in the column's own format. It is a table, so it sorts, copies and exports. **Show the items** goes back.
 
 While you select items, each heading has a checkbox too, and Shift picks a run of columns. Copying then takes the picked items' cells in the picked columns, with their headings. With columns picked and no items, it takes every item the table shows.
 

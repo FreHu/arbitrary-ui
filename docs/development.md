@@ -49,7 +49,7 @@ The keyboard flows are in `packages/viewer/src/render/keyboard.svelte.spec.ts`. 
 - the document search
 - the outline as a tree
 
-`npm run test:a11y` runs these specs, together with the themes' contrast spec. To check contrast as the running app shows it, run `node scripts/check-contrast.ts`.
+`npm run test:a11y` runs these specs, together with the themes' contrast spec. To check contrast in the running app, run `node scripts/check-contrast.ts`.
 
 ### Benchmarks
 
@@ -149,7 +149,7 @@ The workflow stops when the tag and any of them differ, or when CHANGELOG.md has
 `node scripts/release.ts pack` writes the same files into `release/`.
 
 - `arbitrary-ui-vscode-<version>.vsix`
-- `arbitrary-ui-chrome-<version>.zip`: the extension's folder, zipped as the Chrome Web Store takes it
+- `arbitrary-ui-chrome-<version>.zip`: the extension's folder, zipped for upload to the Chrome Web Store
 - `arbitrary-ui-chrome-devtools-<version>.zip`: the DevTools tab alone ([Browser extension](#browser-extension))
 - `arbitrary-ui-cli-<version>.tgz`
 - `SHA256SUMS.txt`, read by `sha256sum -c`

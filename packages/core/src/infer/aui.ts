@@ -209,7 +209,7 @@ export interface FieldOptions {
 	/** With `format: "code"`: names the code's language by its file's extension (`ts`, `css`), said rather than guessed. */
 	language?: string;
 	/**
-	 * Makes each value a link: `{value}` is the value as the data holds it (not formatted), URL-encoded, in an http(s) template,
+	 * Makes each value a link: `{value}` is the value as written, not as shown, URL-encoded, in an http(s) template,
 	 * e.g. "https://store.steampowered.com/app/{value}", or in a path beside the data ("{value}"),
 	 * which the host opens. A template without the token is ignored.
 	 */
@@ -230,7 +230,7 @@ export interface FieldOptions {
 	currency?: string;
 	/**
 	 * Multiply every number by this before showing it, for a column written in thousands or 万元
-	 * (`10000` reads 1,234 as 12,340,000). The tooltip keeps the value as the data has it.
+	 * (`10000` reads 1,234 as 12,340,000). The tooltip shows the value as written.
 	 */
 	multiplier?: number;
 	/** Says what a number counts: a duration's unit, or a percentage's scale. */
@@ -439,7 +439,7 @@ export const EMPTY_KINDS: readonly EmptyKind[] = [
 	'emptyString'
 ];
 
-/** Holds a value a filter names: as the data holds it, `null` for an empty cell. */
+/** Holds a value a filter names: as written (a number by its value), `null` for an empty cell. */
 export type FilterValue = string | number | boolean | null;
 
 /**

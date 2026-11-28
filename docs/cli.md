@@ -41,7 +41,7 @@ With a local tarball, give npx `--package`. If you give it a bare Windows path i
 
 ### 1. The data
 
-It is read as the app reads it: JSON, JSONC, YAML, CSV, Excel workbooks, logs, NDJSON, markdown, and sound, picture and video files.
+It reads what the app reads: JSON, JSONC, YAML, CSV, Excel workbooks, logs, NDJSON, markdown, and sound, picture and video files.
 
 ### 2. What lies beside it
 
@@ -62,7 +62,7 @@ A file has no opened folder here, so by default only the `aui.json` beside the d
 
 ### 3. `--schema`
 
-A JSON Schema of the data, used in place of the one beside it. It is read as the app reads one ([customizing.md](customizing.md#json-schema)): titles, descriptions, formats, enums and the order of columns.
+A JSON Schema of the data, used in place of the one beside it. It is used like the schema beside a file ([customizing.md](customizing.md#json-schema)): titles, descriptions, formats, enums and the order of columns.
 
 - A schema the agent already has, such as one generated from a model or an OpenAPI response schema, says all this without writing options.
 - Its `$ref`s to other files resolve from its folder. For `-` or JSON written in place, they resolve from the current folder. A `$ref` it can't find is a warning.
@@ -180,7 +180,7 @@ The copy is in the file's own format. It loses what that format's writer can't c
 | Other logs (logfmt, syslog…)   | JSON lines of the entries the app reads (`.ndjson`), with a warning            |
 | JSON with a prefix or chunked  | Plain JSON, with a warning                                                     |
 
-Wrappers the app reads through are written as it shows them:
+Wrappers the app reads through are written as shown:
 
 - a database's typed values (`{ "$date": … }`) as the value
 - a GraphQL connection as its list
@@ -230,7 +230,7 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 - its rows
 - the rows its filters keep
 - the totals its options ask for (`aggregate`)
-- the notes on its items, by item key, as the aui file writes them (`notes`)
+- the notes on its items, by item key, in the aui file's form (`notes`)
 - with `groupBy`, each group's rows, totals and the chart's measure
 
 It takes the same options as export, so the numbers are the ones the exported page would show.
@@ -277,8 +277,8 @@ arbitrary-ui report sales.json --options sales.aui.json
 ```
 
 - **Every row, counted by the page's code.** The same functions the table uses count the totals and groups, over every row the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
-- **Each figure twice.** `value` is the figure as the data holds it. `text` is the figure as the page writes it, in `--lang`, `--locale` and `--tz`.
-- **A money total, or a group's measure, over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as the page does: `CZK 900.00 · €50.00`. A `measure` of one currency's amounts is named as the aui file writes it, `{ "column": "amount", "currency": "EUR" }`, and each group's measure sums that currency's amounts alone.
+- **Each figure twice.** `value` is the plain number, such as `1234.5`. `text` is the figure as shown, in `--lang`, `--locale` and `--tz`.
+- **A money total, or a group's measure, over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as shown: `CZK 900.00 · €50.00`. A `measure` of one currency's amounts is named in the aui file's form, `{ "column": "amount", "currency": "EUR" }`, and each group's measure sums that currency's amounts alone.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
@@ -327,7 +327,7 @@ It is the app's search, using the same code.
 
 ### What both print
 
-- **Paths** are written as the app writes them in its status bar and aui files: `$.orders[3].customer`. A key with dots or spaces is quoted: `$["count.added"]`.
+- **Paths** use the notation of the app's status bar and aui files: `$.orders[3].customer`. A key with dots or spaces is quoted: `$["count.added"]`.
 - **Paths in a markdown file** name the parts the app reads it into:
 
   | Part                 | Path                                                                                                                                                 |

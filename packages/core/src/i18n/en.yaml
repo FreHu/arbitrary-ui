@@ -635,7 +635,7 @@ compare:
   # numbers as your language does (0,01; 1 %): the field reads a comma and a space before %.
   toleranceTitle: 'A number, such as 0.01, or a share of the larger one, such as 1%.'
   # Heading of the Compare section in a compared field's menu (a pivot's line, a diff's column).
-  # {field} is the field's name as the table shows it.
+  # {field} is the field's name as shown in the table.
   fieldHeading: 'Compare “{field}”'
   # Label of a line in a compared field's Compare section, when the field's name is at several places
   # in the data: where a rule set below applies.
@@ -677,7 +677,7 @@ compare:
   # The same, for a change marked as expected: edits its reason, or takes it away.
   expectedEdit: 'Edit the expected change…'
   # Heading of the box the reason is written in. {field} is the column, {item} the item's key,
-  # {from} and {to} the values before and after, as the data writes them.
+  # {from} and {to} the values before and after, as written.
   expectedBox: '{field} of {item}: {from} → {to} is expected because'
   # Tooltip on a value that changed as expected. {note} is the reason given.
   expectedTitle: 'Expected: {note}'
@@ -687,7 +687,7 @@ compare:
   # change as expected. {items} lists them, each an item's key and a column, e.g. E17 Salary.
   missed: "{count, plural, one {An expected change didn't happen: {items}.} other {{n} expected changes didn't happen: {items}.}}"
   # Tooltip on a compared value that differs, but that a rule (a tolerance, letter case) lets pass, so
-  # it doesn't count. {other} is the value it differs from, as the table shows it.
+  # it doesn't count. {other} is the value it differs from, as shown.
   passedTitle: 'Differs from {other}, but a rule lets it pass.'
   # Note above a comparison: how many of its lines or items differ only in what the rules let pass.
   # {n} is the count, formatted. Those values show with a faint wash.
@@ -1614,7 +1614,7 @@ structure:
   expandAll: 'Expand all'
   # The same menu: puts every box below it away.
   collapseAll: 'Collapse all'
-  # The same menu: copies the row's path as the aui file writes it, `$.orders[].status`: every item of a list as `[]`.
+  # The same menu: copies the row's path in the aui file's notation, `$.orders[].status`: every item of a list as `[]`.
   copyPath: 'Copy path'
   # The same menu, on a box that stands for several objects: shows them all as a table, with its charts and filters.
   openAsTable: 'Open as table'
@@ -1981,7 +1981,7 @@ table:
   modeCardsTitle: 'Each item a card of its fields'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Code'
-  modeCodeTitle: 'The items as the file writes them'
+  modeCodeTitle: 'The items as written in the file'
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Cards per row'
@@ -2185,7 +2185,7 @@ value:
   # keys start with, e.g. "user_"; the ellipsis follows it.
   keyColumn: 'Key: {prefix}…'
   # Tooltip on a sound or image that is a path to a file beside the data, when it can't be read.
-  # {path} is the path as the data writes it, e.g. clips/intro.mp3.
+  # {path} is the path as written, e.g. clips/intro.mp3.
   localMissing: "{path} isn't in the opened folder, or no folder is open: open the data's folder to see it."
   # Tooltip on a sound or image beside the data that is there but couldn't be read: the folder's
   # permission was taken back, or the read failed. {path} as above; {reason} the browser's, in English.
@@ -2443,7 +2443,7 @@ changelog:
   # Button: closes the dialog.
   close: 'Close'
 
-# The whole document, as the preview shows it.
+# The whole document, as shown in the preview.
 document:
   # Name of the list of ways to show the document: Preview, Outline, Diagram.
   showAs: 'Show as'
@@ -2532,7 +2532,7 @@ document:
 
 link:
   # Under a link in a document to a file the reader clicked, when it isn't in the folder the reader
-  # opened. {file} is the path as the link writes it (`nowhere.md`, `../docs/setup.md`).
+  # opened. {file} is the path as written in the link (`nowhere.md`, `../docs/setup.md`).
   missing: "“{file}” isn't in the opened folder."
   # The same, when the folder holds no file of that name in the link's letter case and several in
   # others (`README.md` and `readme.md`): a button follows for each, which opens it.
@@ -2565,7 +2565,7 @@ license:
   # The badge in the status bar, and the line under an exported page, without a license key. The
   # product name stays as is.
   badgeFree: 'Arbitrary UI · Free'
-  # The same with a license key. {licensee} is the company's name as the key gives it.
+  # The same with a license key. {licensee} is the company's name from the key.
   badgeLicensed: 'Arbitrary UI · {licensee}'
   # Tooltip of that badge: it opens the settings, where the key goes.
   badgeTitle: 'License settings'

@@ -49,7 +49,7 @@ The lock lives in the git directory, so the checkout's worktrees wait for each o
 - `packages/shipped/src/accessibility.svelte.spec.ts` runs axe over every example in the color-blind-safe theme, light and dark, holding it to color contrast too, and over what a reader opens. The dark pass checks contrast alone: only colors change. `npm run test:a11y:themes` runs every theme, their contrast reported, not held to (about four minutes). Violations left open on purpose are in its `KNOWN` list.
 - `packages/viewer/src/themes/accessible.svelte.spec.ts` checks that the color-blind-safe theme keeps its promise, light and dark. The promise is WCAG 2.2 AA contrast, with meanings kept apart for each common color-vision deficiency. `VITE_CONTRAST_ALL=1` also measures every other theme.
 - `packages/viewer/src/render/keyboard.svelte.spec.ts` checks the keyboard flows. Each one ends with focus back where it was.
-- `node scripts/check-contrast.ts` checks contrast as the running app shows it, against the dev server. It takes screenshots of what fails.
+- `node scripts/check-contrast.ts` checks contrast in the running app, against the dev server. It takes screenshots of what fails.
 
 ## Performance
 

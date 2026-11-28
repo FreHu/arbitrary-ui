@@ -151,8 +151,8 @@ export function isLinkTemplate(template: unknown): template is string {
 }
 
 /**
- * Builds the link a `linkTemplate` option makes of a value: `{value}` is the value as the data holds it
- * (1234, not its formatted 1,234), URL-encoded here. In an address it stays one path segment; in a path its slashes stay folders, and one that climbs
+ * Builds the link a `linkTemplate` option makes of a value: `{value}` is the value as written,
+ * not as shown (1234, not 1,234), a number by its value (1.50 as 1.5), URL-encoded here. In an address it stays one path segment; in a path its slashes stay folders, and one that climbs
  * out with `..` gets no link. `shown` is what the value reads as (a `values` option's name), which a
  * path's tooltip names instead. Undefined for an empty value, a number that isn't finite, a
  * structure or a template that isn't one.

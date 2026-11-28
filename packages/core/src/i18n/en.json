@@ -798,7 +798,7 @@
 	"table.modeCards": "Cards",
 	"table.modeCardsTitle": "Each item a card of its fields",
 	"table.modeCode": "Code",
-	"table.modeCodeTitle": "The items as the file writes them",
+	"table.modeCodeTitle": "The items as written in the file",
 	"table.cardsPerRow": "Cards per row",
 	"table.cardsPerRowTitle": "Cards side by side; a narrow pane fits fewer.",
 	"table.expandAll": "Expand all",

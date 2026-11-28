@@ -228,7 +228,7 @@ const OPTION_PROPERTIES = {
 		type: 'string',
 		pattern: '^(?:https?://|(?![a-zA-Z][a-zA-Z0-9+.-]*:|[/\\\\])).*[{]value[}]',
 		description:
-			'Makes each value this key matches a link, for example "https://store.steampowered.com/app/{value}". {value} is replaced by the value as the data holds it, not as it shows: 1234, not 1,234. The app encodes it for the link, so a space becomes %20. In a web address, a slash in the value is encoded too. A path without a scheme, such as "{value}" or "docs/{value}.md", links to a file beside the data, which the app opens. There, slashes in the value stay folders. The value still shows as it would without the link. Null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts. A path that climbs out with .. gets no link. A template without {value} is ignored. Nothing is fetched until you click the link.'
+			'Makes each value this key matches a link, for example "https://store.steampowered.com/app/{value}". {value} is replaced by the value as written, not as shown: 1234, not 1,234. A number counts by its value, so 1.50 goes in as 1.5. The app encodes it for the link, so a space becomes %20. In a web address, a slash in the value is encoded too. A path without a scheme, such as "{value}" or "docs/{value}.md", links to a file beside the data, which the app opens. There, slashes in the value stay folders. The value still shows as it would without the link. Null, an empty string and structures get no link, and neither does a value shown as a chip or an image. Only an http(s) URL or a path counts. A path that climbs out with .. gets no link. A template without {value} is ignored. Nothing is fetched until you click the link.'
 	},
 	language: {
 		type: 'string',
@@ -306,7 +306,7 @@ const OPTION_PROPERTIES = {
 	multiplier: {
 		type: 'number',
 		description:
-			'Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip keeps the value as the data has it. Totals scale with it.'
+			'Multiplies every number by this before showing it. It suits a column written in thousands or in 万元 (tens of thousands of yuan). With 10000, 1,234 reads 12,340,000. The tooltip shows the value as written. Totals scale with it.'
 	},
 	get view() {
 		return choices(
@@ -331,7 +331,7 @@ const OPTION_PROPERTIES = {
 				],
 				[
 					'code',
-					'Shows the text as the file writes it, colored, with comments and spacing kept, and with Copy. A markdown table shows with its pipes. A masked or selected document shows JSON instead.'
+					'Shows the text as written, colored, with comments and spacing kept, and with Copy. A markdown table shows with its pipes. A masked or selected document shows JSON instead.'
 				],
 				[
 					'graph',
@@ -392,7 +392,7 @@ const OPTION_PROPERTIES = {
 				type: 'object',
 				properties: {
 					from: {
-						description: 'The value before the change, as the data writes it.'
+						description: 'The value before the change, as written.'
 					},
 					to: { description: 'The value after the change.' },
 					note: { type: 'string', description: 'Why the change is expected.' }
@@ -607,7 +607,7 @@ const OPTION_PROPERTIES = {
 			['neutral', 'Neither, such as a draft or unknown']
 		] satisfies [NamedTone, string][]),
 		description:
-			'Sets a color per value, for values shown as a chip or a yes/no mark, for example { "on hold": "warn" }. It does nothing on other values, so add "format": "chip" where they aren\'t chips already.'
+			'Sets a color per value, for values shown as a chip or a yes/no mark, for example { "on hold": "warn" }. It does nothing on other values, so add "format": "chip" where they aren\'t chips already. The keys are values as written, not as shown; a number counts by its value, so 1.50 is "1.5".'
 	},
 	scatter: {
 		type: 'object',
@@ -657,7 +657,7 @@ const OPTION_PROPERTIES = {
 		type: 'object',
 		additionalProperties: wording('The text the value shows as.'),
 		description:
-			'Shows a value as other text, for example { "P": "Paid" }. The text can be given per language: { "P": { "en": "Paid", "cs": "Zaplaceno" } }. The value itself shows on hover. "tones" and CSS still match the value, not the text.'
+			'Shows a value as other text, for example { "P": "Paid" }. The text can be given per language: { "P": { "en": "Paid", "cs": "Zaplaceno" } }. The value as written shows on hover. "tones" and CSS still match the value as written, not the text. A number counts by its value: 1.50 and 1.5 are the same, and the key is written "1.5".'
 	},
 	groupBy: {
 		type: 'string',

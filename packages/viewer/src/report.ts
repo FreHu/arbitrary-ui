@@ -52,7 +52,7 @@ import {
 	totalText
 } from './render/table-figures';
 import { everyRowPattern } from './render/view-edits';
-/** Holds a number as the data holds it, and as the page writes it. */
+/** Holds a number twice: the plain number, and as shown. */
 export interface Figure {
 	value: unknown;
 	text: string;
