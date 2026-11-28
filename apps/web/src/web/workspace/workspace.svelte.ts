@@ -63,6 +63,7 @@ import { withRulesOf } from '@arbitrary-ui/core/input/rules-files';
 import type { AuiFile } from '@arbitrary-ui/core/infer/aui';
 
 import {
+	asAuiName,
 	auiOwner,
 	catalogLanguage,
 	isAuiFile,
@@ -184,6 +185,15 @@ const permission = (entry: Entry, request: boolean) =>
 	request
 		? entry.handle.requestPermission({ mode: 'read' })
 		: entry.handle.queryPermission({ mode: 'read' });
+
+/** Deletes the file `h`, through the folder holding it when known, else through the handle where the browser can. */
+async function removeFile(
+	h: FileSystemFileHandle,
+	folder: FileSystemDirectoryHandle | undefined
+) {
+	if (folder) await folder.removeEntry(h.name);
+	else await h.remove?.();
+}
 
 /** Tells whether `h` may be written, asking the browser when it may not yet: needs a click or key press. */
 async function writable(h: FileSystemHandle) {
@@ -876,28 +886,20 @@ export class Workspace {
 	/**
 	 * Writes a comparison's rules, the `compare` options of `text`, into the aui file that keeps them. Without one, `ask` (from a
 	 * click) has the browser ask where, starting beside the first file, and remembers it for these
-	 * files; without `ask`, nothing is written. Gives the file's name once written, `notAui` the name
-	 * picked when it isn't an aui file's.
+	 * files; without `ask`, nothing is written. Gives the file's name once written, or `ownAui` when
+	 * the name picked is the own aui file `of` one of the files compared.
 	 */
 	async saveComparisonRules(
 		at: readonly Current[],
 		text: string,
 		ask: boolean
-	): Promise<{ written: string } | { notAui: string } | undefined> {
+	): Promise<{ written: string } | { ownAui: string; of: string } | undefined> {
 		let h = this.rulesFor(at);
 		if (!h) {
 			if (!ask) return undefined;
-			const first = this.openedOf(at[0]?.id ?? '')?.entry;
-			try {
-				h = await window.showSaveFilePicker({
-					suggestedName: 'comparison.aui.json',
-					...(first?.kind === 'file' && { startIn: first.handle }),
-					types: [pickerType('aui')]
-				});
-			} catch {
-				return undefined; // cancelled
-			}
-			if (!isAuiFile(h.name)) return { notAui: h.name };
+			const picked = await this.#pickRulesFile(at);
+			if (!picked || !('kind' in picked)) return picked;
+			h = picked;
 			await this.#rememberRules(at, h);
 		}
 		const granted =
@@ -909,6 +911,77 @@ export class Workspace {
 		const next = withRulesOf(current, text);
 		if (next !== current) await writeFile(h, next);
 		return { written: h.name };
+	}
+
+	/**
+	 * Has the browser ask for a new file to keep the rules of the files `at`. A name picked without
+	 * `.aui.json` gets it (`rules.json` → `rules.aui.json`), in place of the empty file the picker
+	 * made: beside it when an opened folder holds it, else the browser asks again with that name,
+	 * which keeps an existing file from being replaced unasked.
+	 */
+	async #pickRulesFile(
+		at: readonly Current[]
+	): Promise<
+		FileSystemFileHandle | { ownAui: string; of: string } | undefined
+	> {
+		const compared = at.flatMap((c) => this.openedOf(c.id)?.entry ?? []);
+		let startIn: FileSystemHandle | undefined = compared.find(
+			(e) => e.kind === 'file'
+		)?.handle;
+		let suggestedName = 'comparison.aui.json';
+		// Holds the empty file the last pick made, kept until the picker no longer starts beside it.
+		let made: FileSystemFileHandle | undefined;
+		for (;;) {
+			let h: FileSystemFileHandle | undefined;
+			try {
+				h = await window.showSaveFilePicker({
+					suggestedName,
+					...(startIn && { startIn }),
+					types: [pickerType('aui')]
+				});
+			} catch {
+				// Cancelled.
+			}
+			if (made && !(h && (await made.isSameEntry(h))))
+				await removeFile(made, undefined);
+			made = undefined;
+			if (!h) return undefined;
+			const name = asAuiName(h.name);
+			const owner = auiOwner(
+				name,
+				compared.map((e) => e.name)
+			);
+			if (!owner && name === h.name) return h;
+			const folder = await this.#folderHolding(h);
+			const empty =
+				(await h.getFile()).size === 0
+				&& !compared.some((e) => e.kind === 'file' && e.name === h.name);
+			if (owner || folder) {
+				if (empty) await removeFile(h, folder);
+				return owner
+					? { ownAui: name, of: owner }
+					: folder?.getFileHandle(name, { create: true });
+			}
+			if (empty) made = h;
+			startIn = h;
+			suggestedName = name;
+		}
+	}
+
+	/** Finds the folder `h` sits in, among folders opened that may be written; asks for writing when needed. */
+	async #folderHolding(
+		h: FileSystemFileHandle
+	): Promise<FileSystemDirectoryHandle | undefined> {
+		for (const o of this.opened) {
+			if (o.entry.kind !== 'folder') continue;
+			const path = await o.entry.handle.resolve(h).catch(() => null);
+			if (!path || !(await writable(o.entry.handle))) continue;
+			let dir = o.entry.handle;
+			for (const part of path.slice(0, -1))
+				dir = await dir.getDirectoryHandle(part);
+			return dir;
+		}
+		return undefined;
 	}
 
 	/**

@@ -31,6 +31,8 @@ interface FileSystemHandle {
 	/** Renames in place, or moves into `dir`; the handle then points at the new place. */
 	move?(name: string): Promise<void>;
 	move?(dir: FileSystemDirectoryHandle, name?: string): Promise<void>;
+	/** Deletes the file or folder, where the browser can without the folder that holds it. */
+	remove?(o?: { recursive?: boolean }): Promise<void>;
 }
 
 interface DataTransferItem {

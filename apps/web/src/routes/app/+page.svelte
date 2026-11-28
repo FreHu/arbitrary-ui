@@ -1182,9 +1182,11 @@
 		const r = await ws.saveComparisonRules(at, src, ask);
 		if (r && 'written' in r) shown.rulesName = r.written;
 		else if (r)
-			toast(t('app.rulesFileName', { name: r.notAui }), undefined, {
-				tone: 'warn'
-			});
+			toast(
+				t('app.rulesFileOwned', { name: r.ownAui, data: r.of }),
+				undefined,
+				{ tone: 'warn' }
+			);
 	}
 
 	const keepsView = $derived(

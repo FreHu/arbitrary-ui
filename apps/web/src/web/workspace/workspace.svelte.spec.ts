@@ -18,7 +18,7 @@ import {
 	putEntry,
 	type Entry
 } from './store';
-import { Workspace } from './workspace.svelte';
+import { Workspace, type Current } from './workspace.svelte';
 import { install } from '@arbitrary-ui/core/plugins';
 import { decks } from './test-plugin';
 
@@ -901,5 +901,126 @@ describe('the pickers', () => {
 				});
 			}
 		);
+	});
+
+	/**
+	 * Opens `first.json` and `second.json` together, from the folder opened before when `inFolder`.
+	 * The save picker first makes an empty `picked`, then takes the name it suggests, or is
+	 * cancelled when `cancelAgain`; `run` gets the names it suggested.
+	 */
+	async function compareWithSaveAs(
+		picked: string,
+		{ inFolder = false, cancelAgain = false },
+		run: (
+			ws: Workspace,
+			at: Current[],
+			suggested: (string | undefined)[]
+		) => Promise<void>
+	) {
+		const handles = [
+			await file(root, 'first.json', '{"a":1}'),
+			await file(root, 'second.json', '{"a":2}')
+		];
+		const ws = inFolder ? await folderWorkspace() : new Workspace();
+		if (!inFolder) await ws.init();
+		const suggested: (string | undefined)[] = [];
+		await withPickers(
+			{
+				showOpenFilePicker: async () => handles,
+				showSaveFilePicker: async (o) => {
+					suggested.push(o?.suggestedName);
+					if (cancelAgain && suggested.length > 1) return cancelled();
+					const name = suggested.length === 1 ? picked : o?.suggestedName;
+					return root.getFileHandle(name ?? '', { create: true });
+				}
+			},
+			async () => run(ws, await ws.pickFiles(), suggested)
+		);
+	}
+
+	/** Lists the names in the folder the files sit in. */
+	async function namesInRoot() {
+		const names: string[] = [];
+		for await (const name of root.keys()) names.push(name);
+		return names.sort();
+	}
+
+	it('a rules file named without .aui.json gets it, in place of the empty file the picker made', async () => {
+		await compareWithSaveAs(
+			'rules.json',
+			{ inFolder: true },
+			async (ws, at, suggested) => {
+				expect(
+					await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
+				).toEqual({ written: 'rules.aui.json' });
+				expect(suggested).toEqual(['comparison.aui.json']);
+				expect(await namesInRoot()).toEqual([
+					'first.json',
+					'rules.aui.json',
+					'second.json'
+				]);
+				expect(
+					JSON.parse(await readText(await root.getFileHandle('rules.aui.json')))
+				).toEqual({ a: { compare: false } });
+				// Remembered under its new name: the next save writes there without asking.
+				expect(ws.rulesFor(at)?.name).toBe('rules.aui.json');
+			}
+		);
+	});
+
+	it('a rules file named without .aui.json that already exists keeps the rules of other comparisons', async () => {
+		await file(root, 'rules.aui.json', '{"other":{"compare":true}}');
+		await compareWithSaveAs('rules', { inFolder: true }, async (ws, at) => {
+			expect(
+				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
+			).toEqual({ written: 'rules.aui.json' });
+			expect(
+				JSON.parse(await readText(await root.getFileHandle('rules.aui.json')))
+			).toEqual({ other: { compare: true }, a: { compare: false } });
+			expect(await namesInRoot()).toEqual([
+				'first.json',
+				'rules.aui.json',
+				'second.json'
+			]);
+		});
+	});
+
+	it('outside a folder opened, a rules file named without .aui.json has the browser ask again with it, the empty file gone', async () => {
+		await compareWithSaveAs('rules.json', {}, async (ws, at, suggested) => {
+			expect(
+				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
+			).toEqual({ written: 'rules.aui.json' });
+			// Asking again lets the browser's own prompt guard a rules.aui.json already there.
+			expect(suggested).toEqual(['comparison.aui.json', 'rules.aui.json']);
+			expect(await namesInRoot()).toEqual([
+				'first.json',
+				'rules.aui.json',
+				'second.json'
+			]);
+		});
+	});
+
+	it('cancelling that second ask leaves no empty file behind', async () => {
+		await compareWithSaveAs(
+			'rules.json',
+			{ cancelAgain: true },
+			async (ws, at) => {
+				expect(
+					await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
+				).toBeUndefined();
+				expect(await namesInRoot()).toEqual(['first.json', 'second.json']);
+				expect(ws.rulesFor(at)).toBeUndefined();
+			}
+		);
+	});
+
+	it("a rules file named as a compared file's own aui file is refused, and the picker's empty file goes", async () => {
+		await compareWithSaveAs('first', {}, async (ws, at) => {
+			expect(
+				await ws.saveComparisonRules(at, '{"a":{"compare":false}}', true)
+			).toEqual({ ownAui: 'first.aui.json', of: 'first.json' });
+			expect(await namesInRoot()).toEqual(['first.json', 'second.json']);
+			expect(ws.rulesFor(at)).toBeUndefined();
+		});
 	});
 });
