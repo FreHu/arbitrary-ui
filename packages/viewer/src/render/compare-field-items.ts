@@ -7,8 +7,11 @@ import {
 	numberFormat
 } from '@arbitrary-ui/core/i18n/intl';
 import {
+	EACH,
+	pathPattern,
 	toleranceFromText,
 	type CompareOption,
+	type Path,
 	type Tolerance
 } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -23,6 +26,11 @@ export interface CompareFieldOptions {
 	rules: ComparisonRules;
 	/** Names the field the rule goes on, by its name: it applies wherever the field is. */
 	field: string;
+	/**
+	 * Holds the path pattern of the place the reader is at, where the field's name is at other places
+	 * too: the section then asks whether a rule goes on the name or only here, only here by default.
+	 */
+	here?: string;
 	/** Holds the field's name as the table shows it. */
 	label: string;
 	/** Holds the field's values that differ under the rules in force: one pair in a pivot's line. */
@@ -38,17 +46,29 @@ export interface CompareFieldOptions {
 
 /** Lists the Compare section's lines: the field's own rules ticked, then suggestions, then Don't compare. */
 export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
-	const current = o.rules.fieldRule(o.field);
+	const scope = o.here ? (o.rules.scopes[o.field] ?? 'here') : 'anywhere';
+	const key = scope === 'here' && o.here ? o.here : o.field;
+	const current = o.rules.fieldRule(key);
 	const off = current === false;
 	const items: MenuItem[] = [
 		{ separator: true },
 		{ heading: t('compare.fieldHeading', { field: o.label }) }
 	];
+	if (o.here)
+		items.push({
+			label: t('compare.appliesTo'),
+			options: (['here', 'anywhere'] as const).map((s) => ({
+				label:
+					s === 'here'
+						? t('compare.onlyHere')
+						: t('compare.anywhere', { field: o.label }),
+				checked: scope === s,
+				keepOpen: true,
+				onclick: () => (o.rules.scopes = { ...o.rules.scopes, [o.field]: s })
+			}))
+		});
 	const set = (compare: CompareOption) =>
-		o.rules.setField(
-			o.field,
-			Object.keys(compare).length ? compare : undefined
-		);
+		o.rules.setField(key, Object.keys(compare).length ? compare : undefined);
 	const passes = (n: number) =>
 		o.pairs.length > 1
 			? t('compare.passes', {
@@ -57,7 +77,7 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 				})
 			: undefined;
 	if (off) {
-		items.push(dontCompare(o, true));
+		items.push(dontCompare(o, key, true));
 		return items;
 	}
 	const rule = current || {};
@@ -123,12 +143,16 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 				onchange: (text) => withOption('tolerance', toleranceFromText(text))
 			}
 		});
-	items.push(dontCompare(o, false));
+	items.push(dontCompare(o, key, false));
 	return items;
 }
 
-/** Builds the line that leaves the field out of the comparison, or puts it back. */
-function dontCompare(o: CompareFieldOptions, off: boolean): MenuItem {
+/** Builds the line that leaves the field out of the comparison, or puts it back, on `key`. */
+function dontCompare(
+	o: CompareFieldOptions,
+	key: string,
+	off: boolean
+): MenuItem {
 	return {
 		label: t('compare.ruleOff'),
 		checked: off,
@@ -140,7 +164,7 @@ function dontCompare(o: CompareFieldOptions, off: boolean): MenuItem {
 					total: formatCount(o.pairs.length, o.locale)
 				})
 			}),
-		onclick: () => o.rules.setField(o.field, off ? undefined : false)
+		onclick: () => o.rules.setField(key, off ? undefined : false)
 	};
 }
 
@@ -189,4 +213,37 @@ function ruleLabel(rule: CompareOption, locale: string | undefined): string {
 					maximumSignificantDigits: 6
 				}).format(Number(tolerance.slice(0, -1)) / 100)
 			});
+}
+
+/**
+ * Writes the pattern of a place inside every compared side: the comparison's `path`, `*` for the side,
+ * then `at`, a list's items as `[]` whatever their index: `$.*.order.lines[].price`.
+ */
+export function sidePattern(
+	path: Path,
+	at: readonly (string | number)[]
+): string {
+	const inside = pathPattern(
+		at.map((p) => (typeof p === 'number' || /^\d+$/.test(String(p)) ? EACH : p))
+	).slice(1);
+	return `${pathPattern(path)}.*${inside}`;
+}
+
+/** Collects the field names inside `values`, at any depth up to a few levels: where a name rule reaches. */
+export function namesInside(
+	values: readonly unknown[],
+	depth = 4
+): Set<string> {
+	const names = new Set<string>();
+	const walk = (v: unknown, left: number) => {
+		if (left < 0 || v === null || typeof v !== 'object') return;
+		if (Array.isArray(v)) for (const x of v) walk(x, left - 1);
+		else
+			for (const [k, x] of Object.entries(v)) {
+				names.add(k);
+				walk(x, left - 1);
+			}
+	};
+	for (const v of values) walk(v, depth);
+	return names;
 }

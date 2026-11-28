@@ -82,6 +82,9 @@ export class ComparisonRules {
 			: this.#o.settings.auiOptions[name]?.compare;
 	}
 
+	/** Holds, per field name, whether its rules go on the name (anywhere) or on the path the reader is at. */
+	scopes = $state<Record<string, 'anywhere' | 'here'>>({});
+
 	/** Leaves each of `names` out of the comparison, by its name. */
 	leaveOut(names: readonly string[]) {
 		this.fields = {

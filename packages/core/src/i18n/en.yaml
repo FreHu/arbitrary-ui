@@ -612,6 +612,13 @@ compare:
   # Heading of the Compare section in a compared field's menu (a pivot's line, a diff's column).
   # {field} is the field's name as the table shows it.
   fieldHeading: 'Compare “{field}”'
+  # Label of a line in a compared field's Compare section, when the field's name is at several places
+  # in the data: where a rule set below applies.
+  appliesTo: 'Applies'
+  # Choice on that line: only at this place.
+  onlyHere: 'Only here'
+  # Choice on that line: wherever a field of this name is. {field} is its name.
+  anywhere: 'Every “{field}”'
   # Item in that section: values that differ only in letter case count as unchanged.
   ruleIgnoreCase: 'Ignore letter case'
   # Item in that section: values that differ only in spaces at their start or end count as unchanged.

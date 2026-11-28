@@ -461,6 +461,7 @@ A field's own rules are in its menu, under **Compare**. Right-click a line of fi
 - In a diff, each rule says how many of the changed items it lets pass ("38 of 40"). The tolerance is sized to the middle difference, so one outlier stays a change.
 - **Don't compare** leaves the field out.
 - A rule set there shows ticked, and clicking it again takes it away. **Save view** writes it on the field's name, so it applies wherever the field is.
+- When the field's name is at several places, such as `order.id` and `customer.id`, an **Applies** line asks where. **Only here**, the default, writes the rule on the path (`$.*.order.id`). **Every “id”** writes it on the name.
 - **Ignore…** lists every field's rules under **Rules on fields**, those not saved yet marked so. **×** takes a rule away.
 
 ## JSON Schema

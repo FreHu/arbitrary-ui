@@ -165,4 +165,6 @@ export interface MenuOption {
 	checked?: boolean;
 	disabled?: boolean;
 	title?: string;
+	/** Keeps the menu open after the choice, for one that changes what the lines below offer. */
+	keepOpen?: boolean;
 }

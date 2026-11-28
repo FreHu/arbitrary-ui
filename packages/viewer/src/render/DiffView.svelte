@@ -22,7 +22,12 @@
 	import CopyDifferences from './CopyDifferences.svelte';
 	import { rowChanges } from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './comparison-rules.svelte';
-	import { compareFieldItems } from './compare-field-items';
+	import {
+		compareFieldItems,
+		namesInside,
+		sidePattern
+	} from './compare-field-items';
+	import { EACH } from '@arbitrary-ui/core/infer/aui';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
 		alwaysDiffering,
@@ -162,6 +167,9 @@
 		return compareFieldItems({
 			rules,
 			field,
+			here: nestedNames.has(field)
+				? sidePattern(path, [EACH, field])
+				: undefined,
 			label: keyLabel(field, s.format),
 			pairs: changed.map(pairOf),
 			focus: at && pairOf(at),
@@ -188,6 +196,11 @@
 			(f) => rules.fieldRule(f.field) === undefined
 		);
 	});
+
+	/** Holds the field names found inside the items' values: a rule on such a name reaches there too. */
+	const nestedNames = $derived(
+		namesInside([...before, ...after].flatMap((r) => Object.values(r)))
+	);
 
 	/** Columns only one side has, or not compared, say so in their heading. */
 	const labels = $derived({

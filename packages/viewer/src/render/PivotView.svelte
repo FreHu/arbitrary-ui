@@ -14,7 +14,7 @@
 	import { valueChanges, type Compared } from '@arbitrary-ui/core/infer/patch';
 	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
-	import { compareFieldItems } from './compare-field-items';
+	import { compareFieldItems, sidePattern } from './compare-field-items';
 	import { notCompared, pivotDiffs } from './comparison';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
@@ -85,6 +85,7 @@
 		return compareFieldItems({
 			rules,
 			field,
+			here: placesOf(field) > 1 ? sidePattern(path, at) : undefined,
 			label: keyLabel(field, s.format),
 			pairs,
 			focus: others.includes(column)
@@ -94,6 +95,15 @@
 			loose: true,
 			locale: s.format.locale
 		});
+	}
+
+	/** Counts the places a field name is at among the lines, a list's items counted as one place. */
+	function placesOf(field: string): number {
+		const places = shape.rows.flatMap((line) => {
+			const at = shape.segments?.get(String(line.key)) ?? [String(line.key)];
+			return at.at(-1) === field ? [sidePattern([], at)] : [];
+		});
+		return new Set(places).size;
 	}
 
 	/** Lists the fields that differ on every line they name, that have no rule of their own yet. */

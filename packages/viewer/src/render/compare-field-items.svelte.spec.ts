@@ -273,3 +273,61 @@ describe('what the rules let pass', () => {
 		await expect.poll(() => passedCells().length).toBe(1);
 	});
 });
+
+describe('where a field’s rule applies', () => {
+	let edits: AuiEdit[] = [];
+	renderOnce(() =>
+		show(
+			{
+				first: { order: { id: 'A1', total: 1 }, customer: { id: 'C1' } },
+				second: { order: { id: 'B2', total: 1 }, customer: { id: 'C2' } }
+			},
+			auiOf('{ "$": { "view": "pivot" } }'),
+			undefined,
+			{ onviewedits: (e) => (edits = e) }
+		)
+	);
+
+	/** Right-clicks the `n`th line shown whose key reads id, in its last column. */
+	async function idMenu(n: number) {
+		const lines = [...document.querySelectorAll('.au-table tbody tr')].filter(
+			(r) =>
+				/(^|›\s*)id$/i.test(r.querySelector('td')?.textContent?.trim() ?? '')
+		);
+		rightClick(lines[n].querySelector('td:last-child')!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await settled();
+	}
+
+	it('a name at several places asks where, only here by default, and a rule there leaves the other place compared', async () => {
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '2' }));
+		await idMenu(0);
+		await expect
+			.element(page.getByRole('menuitemradio', { name: t('compare.onlyHere') }))
+			.toHaveAttribute('aria-checked', 'true');
+		await pick(t('compare.ruleOff'));
+		await closeMenu();
+		await expect
+			.poll(() => text())
+			.toContain(t('table.differencesOnly', { n: '1' }));
+		expect(edits).toEqual([
+			{ pattern: '$.*.order.id', option: 'compare', value: false }
+		]);
+	});
+
+	it('Every … puts the rule on the name, and the menu stays open to set it', async () => {
+		await idMenu(0);
+		await userEvent.click(
+			page.getByRole('menuitemradio', {
+				name: t('compare.anywhere', { field: '' }).split('“')[0],
+				exact: false
+			})
+		);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await pick(t('compare.ruleOff'));
+		await closeMenu();
+		expect(edits.map((e) => e.pattern)).toEqual(['$.*.order.id', 'id']);
+	});
+});

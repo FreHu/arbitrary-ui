@@ -230,7 +230,7 @@
 							use:tooltip={o.title}
 							onclick={() => {
 								o.onclick();
-								onclose();
+								if (!o.keepOpen) onclose();
 							}}
 							class="tool-button compact choice"
 							class:on={o.checked}

@@ -259,6 +259,8 @@ export interface MessageArgs {
 	'common.propertyNames': never;
 	'compare.alwaysDifferApply': { count: number };
 	'compare.alwaysDifferKeep': never;
+	'compare.anywhere': { field: string | number };
+	'compare.appliesTo': never;
 	'compare.changesEveryCall': { count: number; fields: string | number };
 	'compare.columnNotCompared': { column: string | number };
 	'compare.fieldHeading': { field: string | number };
@@ -270,6 +272,7 @@ export interface MessageArgs {
 	'compare.ignoreTitle': never;
 	'compare.notCompared': never;
 	'compare.notSaved': never;
+	'compare.onlyHere': never;
 	'compare.passedCount': { count: number; n: string | number };
 	'compare.passedTitle': { other: string | number };
 	'compare.passes': { n: string | number; total: string | number };
