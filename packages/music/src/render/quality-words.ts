@@ -25,7 +25,6 @@ export function notCheckedText(
 		});
 	if (q.failure?.why === 'read')
 		return t('music.quality.readFailed', { reason: q.failure.reason ?? '' });
-	if (q.failure?.why === 'stopped') return t('music.quality.stopped');
 	return t('music.quality.failed');
 }
 

@@ -18,10 +18,11 @@ export type QualityPhase =
 
 /**
  * Says why a check failed: its bytes couldn't be read (not in the folder, a read error), the browser
- * couldn't decode them, or the analysis stopped before it was through.
+ * couldn't decode them, or the analysis was lost (a bug or a crashed worker, which the reader is told
+ * as a failed decode).
  */
 export interface QualityFailure {
-	why: 'read' | 'decode' | 'stopped';
+	why: 'read' | 'decode' | 'analysis';
 	reason?: string;
 }
 
@@ -79,8 +80,10 @@ export class QualityCheck {
 			worker: () => new QualityWorker(),
 			handler: qualityWork,
 			onReply: (m) => this.#reply(m),
+			// The browser logs the worker's own error; this names the check it cost.
 			onLost: () => {
-				this.#fail(failureOf('stopped'));
+				console.error('Sound quality check: its analysis was lost.');
+				this.#fail(failureOf('analysis'));
 				this.#settled();
 			}
 		});
