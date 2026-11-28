@@ -1,11 +1,21 @@
 # Video files: an opened video plays above what its file says about it.
 video:
   player:
-    # Under the player when the file couldn't be read from the opened folder.
-    unreadable: 'Toto video se nepodařilo načíst z otevřené složky.'
-    # Under the player when the browser can't play the file at all.
-    cantPlay: 'Prohlížeč toto video neumí přehrát.'
-    # The same, when the reason is known. {codec} is the picture's format, e.g. MPEG-2.
+    # Under the player when the file isn't in the opened folder, or no folder is open.
+    # {path} is the path as the data writes it, e.g. clips/intro.mp4.
+    missing: '{path} v otevřené složce není, nebo není otevřená žádná složka: otevřete složku, ve které je.'
+    # Under the player when the file is there but couldn't be read. {path} as above; {reason}
+    # the browser's, in English.
+    readFailed: '{path} se nepodařilo přečíst: {reason}. Otevřete jeho složku znovu.'
+    # Under the player when the browser has no decoder for the file's format.
+    cantPlay: 'Prohlížeč formát tohoto videa neumí přehrát: otevřete ho v přehrávači videa.'
+    # Under the player when the browser knows the format but the data in it is broken.
+    damaged: 'Prohlížeč toto video nedokázal přehrát do konce: soubor je poškozený nebo useknutý.'
+    # Under the player when reading the file failed while it played: it was moved, changed or
+    # its folder closed.
+    readStopped: 'Video se zastavilo: jeho soubor se během přehrávání přesunul nebo změnil. Otevřete ho znovu.'
+    # Under the player when the browser has no decoder for the picture's format, which the file's
+    # header names. {codec} is that format, e.g. MPEG-2.
     cantPlayPicture: 'Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje.'
     # Under the player when only the sound plays.
     noPicture: 'Prohlížeč přehrává jen zvuk tohoto videa: jeho obraz na tomto počítači dekódovat neumí.'

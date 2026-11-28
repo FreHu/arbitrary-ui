@@ -20,8 +20,17 @@ pictures:
     byTaken: 'Dátumu odfotenia'
     # Tooltip on the Date taken button.
     byTakenTitle: 'Najstaršie prvé; obrázky bez dátumu nakoniec.'
-    # Tooltip on a thumbnail whose file couldn't be read from the opened folder.
-    unreadable: 'Tento obrázok sa z otvoreného priečinka nepodarilo prečítať.'
+    # Tooltips on a thumbnail or the large picture when it doesn't show, saying why.
+    # The file isn't in the opened folder, or no folder is open.
+    missing: 'Tento obrázok v otvorenom priečinku nie je, alebo nie je otvorený žiadny priečinok: otvorte priečinok, v ktorom je.'
+    # The file is there but couldn't be read. {reason} is the browser's, in English.
+    readFailed: 'Tento obrázok sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova.'
+    # The file was read, but the browser couldn't draw it.
+    damaged: 'Prehliadač tento obrázok nevie vykresliť: súbor je poškodený, alebo to nie je obrázok.'
+    # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.
+    cantShow: 'Prehliadač obrázky {format} nezobrazí a tento v sebe nemá náhľad: otvorte ho v aplikácii na fotky.'
+    # On the small preview a HEIC or TIFF file carries, shown in its place. {format} as above.
+    preview: 'Prehliadač obrázky {format} nezobrazí: toto je malý náhľad uložený v súbore.'
     # Under the large picture: where it is among them. {at} is its number, e.g. 3; {total} how many
     # there are.
     position: '{at} z {total}'

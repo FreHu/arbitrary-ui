@@ -1,6 +1,9 @@
 {
-	"video.player.unreadable": "Couldn't read this video from the opened folder.",
-	"video.player.cantPlay": "The browser can't play this video.",
+	"video.player.missing": "{path} isn't in the opened folder, or no folder is open: open the folder it's in to play it.",
+	"video.player.readFailed": "Couldn't read {path}: {reason}. Open its folder again to play it.",
+	"video.player.cantPlay": "The browser can't play this video's format: open it in a video player.",
+	"video.player.damaged": "The browser couldn't play this video to the end: the file is damaged or cut short.",
+	"video.player.readStopped": "The video stopped: its file was moved or changed while it played. Open it again.",
 	"video.player.cantPlayPicture": "The browser can't play this video: its picture is {codec}, which it doesn't decode.",
 	"video.player.noPicture": "The browser plays only this video's sound: it can't decode its picture on this computer.",
 	"video.player.subtitlesLoading": "Loading subtitles…",

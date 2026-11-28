@@ -514,7 +514,6 @@ export interface MessageArgs {
 	'group.groupDatesBy': never;
 	'group.groupedBy': never;
 	'group.line': never;
-	'group.mixedCurrencies': { measure: string | number };
 	'group.noChart': never;
 	'group.noStacking': never;
 	'group.other': { count: string | number };
@@ -527,7 +526,8 @@ export interface MessageArgs {
 	'group.treemap': never;
 	'group.ungroup': never;
 	'link.create': never;
-	'link.createFailed': never;
+	'link.createFailed': { reason: string | number };
+	'link.createRefused': never;
 	'link.failed': { file: string | number };
 	'link.folder': { file: string | number };
 	'link.missing': { file: string | number };
@@ -741,6 +741,8 @@ export interface MessageArgs {
 	'structure.rangeTitle': { from: string | number; max: string | number; min: string | number; to: string | number };
 	'structure.readInPart': { count: number; n: string | number };
 	'structure.readInPartTitle': { count: number; n: string | number };
+	'structure.refersMissing': never;
+	'structure.refersMissingTitle': { count: number; n: string | number };
 	'structure.refersOutside': never;
 	'structure.refersOutsideTitle': { count: number; n: string | number };
 	'structure.refersTo': { count: number; n: string | number; name: string | number };
@@ -789,7 +791,6 @@ export interface MessageArgs {
 	'table.csv': never;
 	'table.differencesOnly': { n: string | number };
 	'table.distribution': { column: string | number };
-	'table.distributionMixed': { column: string | number };
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
 	'table.emptyCount': never;
@@ -807,6 +808,7 @@ export interface MessageArgs {
 	'table.groupDiffer': { n: string | number };
 	'table.groupKeys': { count: number; n: string | number };
 	'table.groupMissing': { n: string | number };
+	'table.inCurrency': { currency: string | number; measure: string | number };
 	'table.itemsInGroups': { count: number; groupCount: number; groups: string | number; n: string | number };
 	'table.itemsPerPage': never;
 	'table.key': never;
@@ -815,7 +817,6 @@ export interface MessageArgs {
 	'table.missingCellTitle': never;
 	'table.missingOnly': { n: string | number };
 	'table.mixedCurrenciesTotal': never;
-	'table.mixedTotal': never;
 	'table.modeCards': never;
 	'table.modeCardsTitle': never;
 	'table.modeCode': never;

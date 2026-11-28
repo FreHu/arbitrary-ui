@@ -20,8 +20,17 @@ pictures:
     byTaken: 'Date taken'
     # Tooltip on the Date taken button.
     byTakenTitle: 'Earliest first; pictures without a date come last.'
-    # Tooltip on a thumbnail whose file couldn't be read from the opened folder.
-    unreadable: "Couldn't read this picture from the opened folder."
+    # Tooltips on a thumbnail or the large picture when it doesn't show, saying why.
+    # The file isn't in the opened folder, or no folder is open.
+    missing: "This picture isn't in the opened folder, or no folder is open: open the folder it's in to see it."
+    # The file is there but couldn't be read. {reason} is the browser's, in English.
+    readFailed: "Couldn't read this picture: {reason}. Open its folder again to read it."
+    # The file was read, but the browser couldn't draw it.
+    damaged: "The browser couldn't draw this picture: the file is damaged, or isn't a picture."
+    # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.
+    cantShow: "The browser can't show {format} pictures, and this one carries no preview: open it in a photo app."
+    # On the small preview a HEIC or TIFF file carries, shown in its place. {format} as above.
+    preview: "The browser can't show {format} pictures: this is the small preview the file carries."
     # Under the large picture: where it is among them. {at} is its number, e.g. 3; {total} how many
     # there are.
     position: '{at} of {total}'

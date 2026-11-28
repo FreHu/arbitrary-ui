@@ -775,7 +775,7 @@ editor:
   unclosedQuote: 'A quote opened in a cell on this line is never closed; everything after it in the file is in that one cell.'
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
-  longRow: "This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header; those past the last column aren't shown, and the rest may be in the wrong columns."
+  longRow: 'This row has {count, plural, one {{n} field} other {{n} fields}}, more than the header; those past the last column show in extra columns, and the rest may be in the wrong columns.'
   # Marked on the first row after the header row written again, as when two exports are joined.
   repeatedHeader: 'The header is written again before this row, as when two files are joined; the rows from here are part of the same table.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
@@ -1052,9 +1052,6 @@ group:
   groupedBy: 'Grouped by'
   # Choice in the chart picker of a table grouped by date: a line chart over time.
   line: 'Line'
-  # Measure name in a chart picker for a money column whose amounts are in several currencies.
-  # {measure} is the column name, e.g. Revenue (mixed currencies).
-  mixedCurrencies: '{measure} (mixed currencies)'
   # Option in the stack drop-down: bars are not split into parts.
   noStacking: 'No stacking'
   # First choice in that drop-down: the grouped table without a chart.
@@ -1566,8 +1563,12 @@ structure:
   refersToTitle: 'Points to {names}; the Right arrow key goes there, Left comes back.'
   # The same row where none of its references points into this file.
   refersOutside: 'refers to other files'
-  # Tooltip addition: how many of its references point to another file or to a place that is missing.
-  refersOutsideTitle: "{count, plural, one {{n} points to another file or to a place this file doesn't have.} other {{n} point to other files or to places this file doesn't have.}}"
+  # Tooltip addition: how many of its references point to another file.
+  refersOutsideTitle: '{count, plural, one {{n} points to another file.} other {{n} point to other files.}}'
+  # The same row where none of its references points anywhere: each names a place this file lacks.
+  refersMissing: 'refers to missing places'
+  # Tooltip addition: how many of its references point to a place this file lacks.
+  refersMissingTitle: "{count, plural, one {{n} points to a place this file doesn't have.} other {{n} point to places this file doesn't have.}}"
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Search fields and values…'
@@ -1825,9 +1826,9 @@ table:
   differencesOnly: 'Differences only ({n})'
   # Title of a histogram. {column} is a column heading, e.g. Distribution of price.
   distribution: 'Distribution of {column}'
-  # Title of a histogram of a money column whose rows use different currencies, so the amounts are
-  # not comparable. {column} is a column heading.
-  distributionMixed: 'Distribution of {column} (mixed currencies)'
+  # One currency's part of a money column whose rows use several, in a chart's or a summary's
+  # name. {measure} is the column heading or its sum, {currency} a currency code: Σ Amount in EUR.
+  inCurrency: '{measure} in {currency}'
   # Button in the selection bar: leaves selection mode.
   doneSelecting: 'Done'
   # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
@@ -1877,9 +1878,9 @@ table:
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Missing only ({n})'
-  # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
-  # converting them.
-  mixedCurrenciesTotal: 'Items use different currencies; this is a raw sum.'
+  # Tooltip on a footer total of a money column whose rows use different currencies: it shows
+  # one total per currency, e.g. CZK 930.00 · €70.00.
+  mixedCurrenciesTotal: "Amounts in different currencies don't add up, so each currency has its own total."
   # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
   # counted. {n} is how many, formatted.
   totalLeftOut: |-
@@ -1889,8 +1890,6 @@ table:
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} needs {needed} values; {count, plural, one {there is # here} other {there are {n} here}}.'
-  # Small label beside a footer total whose rows use different currencies.
-  mixedTotal: 'mixed'
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
   # currencies.
   sortedByCurrency: "Sorted by currency, then by amount: amounts in different currencies don't compare."
@@ -2477,12 +2476,12 @@ document:
   # inside a quoted field. The line of the quote follows it.
   unclosedQuote: 'A quote opened in a cell is never closed; everything after it in the file is in that one cell:'
   # Warning above a CSV table: rows with more fields than the header row. The fields past the last
-  # column aren't shown, and the others may sit in the wrong columns. The rows follow it. {count} is
+  # column show in extra columns, and the others may sit in the wrong columns. The rows follow it. {count} is
   # how many such rows, {n} the same number formatted.
   longRows: |-
     {count, plural,
-      one {A row has more fields than the header; those past the last column aren't shown, and the rest may be in the wrong columns:}
-      other {{n} rows have more fields than the header; those past the last column aren't shown, and the rest may be in the wrong columns:}}
+      one {A row has more fields than the header; those past the last column show in extra columns, and the rest may be in the wrong columns:}
+      other {{n} rows have more fields than the header; those past the last column show in extra columns, and the rest may be in the wrong columns:}}
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'line {line} ({count, plural, one {{n} field} other {{n} fields}})'
@@ -2498,12 +2497,12 @@ document:
       other {The header appears {n} more times, as when files are joined. The rows after each are part of this table, from:}}
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
   repeatedHeadersMore: '{count, plural, one {…and {n} more} other {…and {n} more}}'
-  # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
-  # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
+  # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
+  # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: "Shown as text, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and too few rows have as many. The first that doesn't:"
-  # The same, for a file with no rows under a header of two fields or more.
-  csvAsTextNoRows: 'Shown as text, not as a table: there are no rows under a header of two fields or more.'
+  csvAsText: 'Shown as text, not as a table: the header has {count, plural, one {{n} field} other {{n} fields}}, and most rows have more, or only one. The first of them:'
+  # The same, for a file with no rows and a header of fewer than two fields.
+  csvAsTextNoRows: 'Shown as text, not as a table: there are no rows, and the header has fewer than two fields.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Shown as text: laying out this Markdown takes too long, and would freeze the page.'
@@ -2527,8 +2526,12 @@ link:
   several: "“{file}” isn't in the opened folder; these are, in other letter case:"
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Create it'
-  # In place of that message when making the file failed.
-  createFailed: "Couldn't create the file."
+  # In place of that message when the browser didn't let the app write to the folder: the reader
+  # said no when it asked, or took the permission back.
+  createRefused: "Couldn't create the file: the app may not write to this folder. Allow editing when the browser asks, then create it again."
+  # In place of that message when making the file failed otherwise. {reason} is the browser's,
+  # in English.
+  createFailed: "Couldn't create the file: {reason}. Try again, or create it outside the app."
   # Under a link whose path climbs out of the opened folder with `..`.
   outside: '“{file}” lies outside the opened folder, and only what is in it opens.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.

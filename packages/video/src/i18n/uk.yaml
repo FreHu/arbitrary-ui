@@ -1,11 +1,21 @@
 # Video files: an opened video plays above what its file says about it.
 video:
   player:
-    # Under the player when the file couldn't be read from the opened folder.
-    unreadable: 'Не вдалося прочитати це відео з відкритої папки.'
-    # Under the player when the browser can't play the file at all.
-    cantPlay: 'Браузер не може відтворити це відео.'
-    # The same, when the reason is known. {codec} is the picture's format, e.g. MPEG-2.
+    # Under the player when the file isn't in the opened folder, or no folder is open.
+    # {path} is the path as the data writes it, e.g. clips/intro.mp4.
+    missing: '{path} немає у відкритій папці, або жодну папку не відкрито: відкрийте папку, у якій він лежить.'
+    # Under the player when the file is there but couldn't be read. {path} as above; {reason}
+    # the browser's, in English.
+    readFailed: 'Не вдалося прочитати {path}: {reason}. Відкрийте його папку ще раз.'
+    # Under the player when the browser has no decoder for the file's format.
+    cantPlay: 'Браузер не відтворює формат цього відео: відкрийте його у відеоплеєрі.'
+    # Under the player when the browser knows the format but the data in it is broken.
+    damaged: 'Браузер не зміг відтворити це відео до кінця: файл пошкоджено або обрізано.'
+    # Under the player when reading the file failed while it played: it was moved, changed or
+    # its folder closed.
+    readStopped: 'Відео зупинилося: його файл перемістили або змінили під час відтворення. Відкрийте його ще раз.'
+    # Under the player when the browser has no decoder for the picture's format, which the file's
+    # header names. {codec} is that format, e.g. MPEG-2.
     cantPlayPicture: 'Браузер не може відтворити це відео: зображення у форматі {codec}, який він не декодує.'
     # Under the player when only the sound plays.
     noPicture: 'Браузер відтворює лише звук цього відео: зображення на цьому комп’ютері він декодувати не може.'

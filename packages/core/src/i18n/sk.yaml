@@ -785,7 +785,7 @@ editor:
   unclosedQuote: 'Úvodzovky otvorené v bunke na tomto riadku sa nikde nezatvárajú; všetko za nimi až do konca súboru je v tejto jedinej bunke.'
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
-  longRow: 'Tento riadok má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}}, viac než hlavička; polia za posledným stĺpcom sa nezobrazujú a ostatné môžu byť v nesprávnych stĺpcoch.'
+  longRow: 'Tento riadok má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}}, viac než hlavička; polia za posledným stĺpcom sú v stĺpcoch navyše a ostatné môžu byť v nesprávnych stĺpcoch.'
   # Marked on the first row after the header row written again, as when two exports are joined.
   repeatedHeader: 'Pred týmto riadkom je hlavička zapísaná znova, ako keď sa spoja dva súbory; riadky odtiaľto patria do tej istej tabuľky.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
@@ -1076,9 +1076,6 @@ group:
   groupedBy: 'Zoskupené podľa'
   # Choice in the chart picker of a table grouped by date: a line chart over time.
   line: 'Čiarový'
-  # Measure name in a chart picker for a money column whose amounts are in several currencies.
-  # {measure} is the column name, e.g. Revenue (mixed currencies).
-  mixedCurrencies: '{measure} (rôzne meny)'
   # Option in the stack drop-down: bars are not split into parts.
   noStacking: 'Bez skladania'
   # First choice in that drop-down: the grouped table without a chart.
@@ -1606,8 +1603,12 @@ structure:
   refersToTitle: 'Odkazuje na {names}; šípka doprava prejde tam, šípka doľava späť.'
   # The same row where none of its references points into this file.
   refersOutside: 'odkazuje do iných súborov'
-  # Tooltip addition: how many of its references point to another file or to a place that is missing.
-  refersOutsideTitle: '{count, plural, one {{n} odkaz vedie do iného súboru alebo na miesto, ktoré tento súbor nemá.} few {{n} odkazy vedú do iných súborov alebo na miesta, ktoré tento súbor nemá.} other {{n} odkazov vedie do iných súborov alebo na miesta, ktoré tento súbor nemá.}}'
+  # Tooltip addition: how many of its references point to another file.
+  refersOutsideTitle: '{count, plural, one {{n} odkaz vedie do iného súboru.} few {{n} odkazy vedú do iných súborov.} other {{n} odkazov vedie do iných súborov.}}'
+  # The same row where none of its references points anywhere: each names a place this file lacks.
+  refersMissing: 'odkazuje na chýbajúce miesta'
+  # Tooltip addition: how many of its references point to a place this file lacks.
+  refersMissingTitle: '{count, plural, one {{n} odkaz vedie na miesto, ktoré tento súbor nemá.} few {{n} odkazy vedú na miesta, ktoré tento súbor nemá.} other {{n} odkazov vedie na miesta, ktoré tento súbor nemá.}}'
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Hľadať polia a hodnoty…'
@@ -1874,9 +1875,9 @@ table:
   differencesOnly: 'Len rozdiely ({n})'
   # Title of a histogram. {column} is a column heading, e.g. Distribution of price.
   distribution: 'Rozloženie: {column}'
-  # Title of a histogram of a money column whose rows use different currencies, so the amounts are
-  # not comparable. {column} is a column heading.
-  distributionMixed: 'Rozloženie: {column} (rôzne meny)'
+  # One currency's part of a money column whose rows use several, in a chart's or a summary's
+  # name. {measure} is the column heading or its sum, {currency} a currency code: Σ Amount in EUR.
+  inCurrency: '{measure} v {currency}'
   # Button in the selection bar: leaves selection mode.
   doneSelecting: 'Hotovo'
   # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
@@ -1927,9 +1928,9 @@ table:
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Len chýbajúce ({n})'
-  # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
-  # converting them.
-  mixedCurrenciesTotal: 'Položky majú rôzne meny; toto je prostý súčet.'
+  # Tooltip on a footer total of a money column whose rows use different currencies: it shows
+  # one total per currency, e.g. CZK 930.00 · €70.00.
+  mixedCurrenciesTotal: 'Sumy v rôznych menách sa nedajú sčítať, a tak má každá mena vlastný súčet.'
   # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
   # counted. {n} is how many, formatted.
   totalLeftOut: |-
@@ -1940,8 +1941,6 @@ table:
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} potrebuje {needed} hodnôt; {count, plural, one {tu je # hodnota} few {tu sú {n} hodnoty} many {tu je {n} hodnoty} other {tu je {n} hodnôt}}.'
-  # Small label beside a footer total whose rows use different currencies.
-  mixedTotal: 'zmiešané'
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
   # currencies.
   sortedByCurrency: 'Zoradené podľa meny, potom podľa sumy: sumy v rôznych menách sa nedajú porovnať.'
@@ -2537,14 +2536,14 @@ document:
   # inside a quoted field. The line of the quote follows it.
   unclosedQuote: 'Úvodzovky otvorené v bunke sa nikde nezatvárajú; všetko, čo v súbore nasleduje, je v tejto jedinej bunke:'
   # Warning above a CSV table: rows with more fields than the header row. The fields past the last
-  # column aren't shown, and the others may sit in the wrong columns. The rows follow it. {count} is
+  # column show in extra columns, and the others may sit in the wrong columns. The rows follow it. {count} is
   # how many such rows, {n} the same number formatted.
   longRows: |-
     {count, plural,
-      one {Riadok má viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú a ostatné môžu byť v nesprávnych stĺpcoch:}
-      few {{n} riadky majú viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú a ostatné môžu byť v nesprávnych stĺpcoch:}
-      many {{n} riadka má viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú a ostatné môžu byť v nesprávnych stĺpcoch:}
-      other {{n} riadkov má viac polí ako hlavička; tie za posledným stĺpcom sa nezobrazujú a ostatné môžu byť v nesprávnych stĺpcoch:}}
+      one {Riadok má viac polí ako hlavička; tie za posledným stĺpcom sú v stĺpcoch navyše a ostatné môžu byť v nesprávnych stĺpcoch:}
+      few {{n} riadky majú viac polí ako hlavička; tie za posledným stĺpcom sú v stĺpcoch navyše a ostatné môžu byť v nesprávnych stĺpcoch:}
+      many {{n} riadka má viac polí ako hlavička; tie za posledným stĺpcom sú v stĺpcoch navyše a ostatné môžu byť v nesprávnych stĺpcoch:}
+      other {{n} riadkov má viac polí ako hlavička; tie za posledným stĺpcom sú v stĺpcoch navyše a ostatné môžu byť v nesprávnych stĺpcoch:}}
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'riadok {line} ({count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}})'
@@ -2562,12 +2561,12 @@ document:
       other {Hlavička sa ďalej v súbore opakuje ešte {n}-krát, ako keď sa spoja súbory. Riadky za každou patria do tejto tabuľky, od:}}
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
   repeatedHeadersMore: '{count, plural, one {…a {n} ďalší} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}'
-  # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
-  # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
+  # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
+  # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: 'Zobrazené ako text, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a rovnako veľa ich má príliš málo riadkov. Prvý, ktorý nie:'
-  # The same, for a file with no rows under a header of two fields or more.
-  csvAsTextNoRows: 'Zobrazené ako text, nie ako tabuľka: pod hlavičkou s dvoma a viac poliami nie sú žiadne riadky.'
+  csvAsText: 'Zobrazené ako text, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a väčšina riadkov ich má viac alebo len jedno. Prvý z nich:'
+  # The same, for a file with no rows and a header of fewer than two fields.
+  csvAsTextNoRows: 'Zobrazené ako text, nie ako tabuľka: súbor nemá žiadne riadky a jeho hlavička má menej ako dve polia.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Zobrazené ako text: rozloženie tohto Markdownu trvá príliš dlho a stránka by zamrzla.'
@@ -2591,8 +2590,12 @@ link:
   several: '„{file}“ v otvorenom priečinku nie je; sú tam tieto, s inou veľkosťou písmen:'
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Vytvoriť'
-  # In place of that message when making the file failed.
-  createFailed: 'Súbor sa nepodarilo vytvoriť.'
+  # In place of that message when the browser didn't let the app write to the folder: the reader
+  # said no when it asked, or took the permission back.
+  createRefused: 'Súbor sa nepodarilo vytvoriť: aplikácia do tohto priečinka nesmie zapisovať. Keď sa prehliadač opýta, povoľte úpravy a vytvorte ho znova.'
+  # In place of that message when making the file failed otherwise. {reason} is the browser's,
+  # in English.
+  createFailed: 'Súbor sa nepodarilo vytvoriť: {reason}. Skúste to znova, alebo ho vytvorte mimo aplikácie.'
   # Under a link whose path climbs out of the opened folder with `..`.
   outside: '„{file}“ leží mimo otvoreného priečinka a otvorí sa len to, čo je v ňom.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.

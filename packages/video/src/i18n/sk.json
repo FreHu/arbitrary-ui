@@ -1,6 +1,9 @@
 {
-	"video.player.unreadable": "Toto video sa nepodarilo načítať z otvoreného priečinka.",
-	"video.player.cantPlay": "Prehliadač toto video nevie prehrať.",
+	"video.player.missing": "{path} v otvorenom priečinku nie je, alebo nie je otvorený žiadny priečinok: otvorte priečinok, v ktorom je.",
+	"video.player.readFailed": "{path} sa nepodarilo prečítať: {reason}. Otvorte jeho priečinok znova.",
+	"video.player.cantPlay": "Prehliadač formát tohto videa nevie prehrať: otvorte ho v prehrávači videa.",
+	"video.player.damaged": "Prehliadač toto video nedokázal prehrať do konca: súbor je poškodený alebo odseknutý.",
+	"video.player.readStopped": "Video sa zastavilo: jeho súbor sa počas prehrávania presunul alebo zmenil. Otvorte ho znova.",
 	"video.player.cantPlayPicture": "Prehliadač toto video nevie prehrať: obraz je vo formáte {codec}, ktorý nedekóduje.",
 	"video.player.noPicture": "Prehliadač prehráva iba zvuk tohto videa: jeho obraz na tomto počítači dekódovať nevie.",
 	"video.player.subtitlesLoading": "Načítavajú sa titulky…",

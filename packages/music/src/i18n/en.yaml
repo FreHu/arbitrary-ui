@@ -39,8 +39,23 @@ music:
   # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
   # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: "{caption} · couldn't play"
-  # Tooltip on that caption. {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
+  # Tooltip on that caption, and on the status bar's song, for a sound on the web the browser
+  # couldn't play: it says the same for a link that's gone and a format it doesn't decode.
+  # {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
   couldNotPlayTitle: "The browser couldn't play {src}: the link may be gone, or it can't read the sound's format."
+  # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
+  # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
+  cantDecodeTitle: "The browser doesn't decode this sound's format: open it in a music player."
+  # The same, when the browser knows the format but the data in it is broken.
+  damagedTitle: "The browser couldn't play it to the end: the sound's data is damaged."
+  # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
+  fileLostTitle: 'Its file was moved or changed while it played: open its folder again and play it.'
+  # The same for a sound on the web, when the link stopped answering while it played.
+  linkLostTitle: 'The link stopped answering while it played: play it again to try once more.'
+  # On the status bar's song, for a song on the web the reader didn't agree to load.
+  refusedTitle: 'This song is on the web and loads only once you agree: play it again to be asked.'
+  # The same tooltips, when the browser didn't let it start: it plays only after a click on the page.
+  blockedTitle: "The browser didn't let it start on its own: play it again."
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform.'
@@ -93,13 +108,17 @@ music:
     stopTitle: 'Stops the songs and closes the player.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Position in the song'
-    # After the song's title when its file couldn't be read or played.
+    # After the song's title when its file couldn't be read or played; its tooltip says why.
     couldNotPlay: "couldn't play"
   # A ```music block in markdown, which lists songs by their paths in the opened folder.
   fence:
-    # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
-    # as a list, e.g. https://example.com/a.mp3 and notes.txt.
-    skipped: 'Not played: {lines}. A music block plays only sound files in the opened folder, by their path.'
+    # Over the block's player, for lines that are neither a sound file by its path nor a link to
+    # one on the web (a page, a word). {lines} is them as a list, e.g. notes.txt and C:\Music\a.mp3.
+    skipped: 'Not played: {lines}. A music block plays sound files by their path in the opened folder, or by their link on the web.'
+    # Over a block that lists songs on the web, until the reader agrees to load them. Follows
+    # webMedia.privacy. {hosts} is the sites as a list, e.g. example.com; {count} is how many songs.
+    # Playing one opens the dialog that asks.
+    webWaits: '{count, plural, one {The song from {hosts} loads only once you agree. Play it to be asked.} other {The songs from {hosts} load only once you agree. Play one to be asked.}}'
   # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
   # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:

@@ -39,8 +39,23 @@ music:
   # Caption of an audio player whose sound wouldn't play: a link that's gone, a format the
   # browser can't read. {caption} is the sound's caption, e.g. MP3.
   couldNotPlay: '{caption} · nepodarilo sa prehrať'
-  # Tooltip on that caption. {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
+  # Tooltip on that caption, and on the status bar's song, for a sound on the web the browser
+  # couldn't play: it says the same for a link that's gone and a format it doesn't decode.
+  # {src} is where the sound is, e.g. https://cdn.example.com/a.mp3.
   couldNotPlayTitle: 'Prehliadač nedokázal prehrať {src}: odkaz už možno nikam nevedie, alebo formát zvuku nevie prečítať.'
+  # Tooltip on that caption, and on the status bar's song, for a sound whose bytes are at hand
+  # (in the data, or a file in the opened folder) in a format the browser doesn't decode.
+  cantDecodeTitle: 'Prehliadač formát tohto zvuku nedekóduje: otvorte ho v prehrávači hudby.'
+  # The same, when the browser knows the format but the data in it is broken.
+  damagedTitle: 'Prehliadač ho nedokázal prehrať do konca: dáta zvuku sú poškodené.'
+  # The same, when reading its file failed while it played: it was moved, changed or its folder closed.
+  fileLostTitle: 'Jeho súbor sa počas prehrávania presunul alebo zmenil: otvorte jeho priečinok znova a pustite ho.'
+  # The same for a sound on the web, when the link stopped answering while it played.
+  linkLostTitle: 'Odkaz počas prehrávania prestal odpovedať: pustite ho znova.'
+  # On the status bar's song, for a song on the web the reader didn't agree to load.
+  refusedTitle: 'Táto skladba je na webe a načíta sa, až keď súhlasíte: pustite ju znova a aplikácia sa opýta.'
+  # The same tooltips, when the browser didn't let it start: it plays only after a click on the page.
+  blockedTitle: 'Prehliadač nedovolil, aby sa spustil sám: pustite ho znova.'
   # Tooltip on the caption of an audio link, once played: links play from their source, so no
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí.'
@@ -93,13 +108,17 @@ music:
     stopTitle: 'Zastaví skladby a zavrie prehrávač.'
     # Screen-reader name of the thin line showing how far the song is; dragging it moves the song.
     position: 'Miesto v skladbe'
-    # After the song's title when its file couldn't be read or played.
+    # After the song's title when its file couldn't be read or played; its tooltip says why.
     couldNotPlay: 'nepodarilo sa prehrať'
   # A ```music block in markdown, which lists songs by their paths in the opened folder.
   fence:
-    # Over the block's player, for lines that aren't such a path (a link, a word). {lines} is them
-    # as a list, e.g. https://example.com/a.mp3 and notes.txt.
-    skipped: 'Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty.'
+    # Over the block's player, for lines that are neither a sound file by its path nor a link to
+    # one on the web (a page, a word). {lines} is them as a list, e.g. notes.txt and C:\Music\a.mp3.
+    skipped: 'Neprehrané: {lines}. Hudobný blok prehráva zvukové súbory podľa cesty v otvorenom priečinku alebo podľa odkazu na webe.'
+    # Over a block that lists songs on the web, until the reader agrees to load them. Follows
+    # webMedia.privacy. {hosts} is the sites as a list, e.g. example.com; {count} is how many songs.
+    # Playing one opens the dialog that asks.
+    webWaits: '{count, plural, one {Skladba z {hosts} sa načíta, až keď s tým budete súhlasiť. Spustite ju a aplikácia sa opýta.} other {Skladby z {hosts} sa načítajú, až keď s tým budete súhlasiť. Spustite jednu a aplikácia sa opýta.}}'
   # A visualizer the reader wrote as a fragment shader (a .frag file a music block names), drawn
   # over a playing song. {name} is its file's name without the extension, e.g. rings.
   shader:

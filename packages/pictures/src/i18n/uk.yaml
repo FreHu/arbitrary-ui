@@ -20,8 +20,17 @@ pictures:
     byTaken: 'Датою зйомки'
     # Tooltip on the Date taken button.
     byTakenTitle: 'Спершу найдавніші; зображення без дати — у кінці.'
-    # Tooltip on a thumbnail whose file couldn't be read from the opened folder.
-    unreadable: 'Не вдалося прочитати це зображення з відкритої папки.'
+    # Tooltips on a thumbnail or the large picture when it doesn't show, saying why.
+    # The file isn't in the opened folder, or no folder is open.
+    missing: 'Цього зображення немає у відкритій папці, або жодну папку не відкрито: відкрийте папку, у якій воно лежить.'
+    # The file is there but couldn't be read. {reason} is the browser's, in English.
+    readFailed: 'Не вдалося прочитати це зображення: {reason}. Відкрийте його папку ще раз.'
+    # The file was read, but the browser couldn't draw it.
+    damaged: 'Браузер не може показати це зображення: файл пошкоджено або це не зображення.'
+    # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.
+    cantShow: 'Браузер не показує зображення {format}, а в цьому файлі немає мініатюри: відкрийте його в застосунку для фото.'
+    # On the small preview a HEIC or TIFF file carries, shown in its place. {format} as above.
+    preview: 'Браузер не показує зображення {format}: це мала мініатюра, збережена у файлі.'
     # Under the large picture: where it is among them. {at} is its number, e.g. 3; {total} how many
     # there are.
     position: '{at} з {total}'

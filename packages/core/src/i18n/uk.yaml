@@ -790,7 +790,7 @@ editor:
   unclosedQuote: 'Лапки, відкриті в клітинці на цьому рядку, ніде не закрито; усе, що далі є у файлі, потрапило в цю одну клітинку.'
   # Problem marked on a CSV row with more fields than the header row. {count} is how many fields it
   # has, {n} the same number formatted.
-  longRow: 'У цьому рядку {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, більше, ніж у заголовку; поля після останнього стовпця не показано, а решта може стояти не в тих стовпцях.'
+  longRow: 'У цьому рядку {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, більше, ніж у заголовку; поля після останнього стовпця показано в додаткових стовпцях, а решта може стояти не в тих стовпцях.'
   # Marked on the first row after the header row written again, as when two exports are joined.
   repeatedHeader: 'Перед цим рядком заголовок записано знову, як буває, коли два файли об’єднано; рядки звідси належать до тієї самої таблиці.'
   # Shown on hover over a value in the editor: what the preview reads it as, then how it shows there.
@@ -1084,9 +1084,6 @@ group:
   groupedBy: 'Згруповано за'
   # Choice in the chart picker of a table grouped by date: a line chart over time.
   line: 'Лінійна'
-  # Measure name in a chart picker for a money column whose amounts are in several currencies.
-  # {measure} is the column name, e.g. Revenue (mixed currencies).
-  mixedCurrencies: '{measure} (різні валюти)'
   # Option in the stack drop-down: bars are not split into parts.
   noStacking: 'Не розбивати'
   # First choice in that drop-down: the grouped table without a chart.
@@ -1612,8 +1609,12 @@ structure:
   refersToTitle: 'Посилається на {names}; стрілка праворуч переходить туди, ліворуч — назад.'
   # The same row where none of its references points into this file.
   refersOutside: 'посилається на інші файли'
-  # Tooltip addition: how many of its references point to another file or to a place that is missing.
-  refersOutsideTitle: '{count, plural, one {{n} посилання веде в інший файл або в місце, якого в цьому файлі немає.} few {{n} посилання ведуть в інші файли або в місця, яких у цьому файлі немає.} other {{n} посилань ведуть в інші файли або в місця, яких у цьому файлі немає.}}'
+  # Tooltip addition: how many of its references point to another file.
+  refersOutsideTitle: '{count, plural, one {{n} посилання веде в інший файл.} few {{n} посилання ведуть в інші файли.} other {{n} посилань ведуть в інші файли.}}'
+  # The same row where none of its references points anywhere: each names a place this file lacks.
+  refersMissing: 'посилається на відсутні місця'
+  # Tooltip addition: how many of its references point to a place this file lacks.
+  refersMissingTitle: '{count, plural, one {{n} посилання веде в місце, якого в цьому файлі немає.} few {{n} посилання ведуть в місця, яких у цьому файлі немає.} other {{n} посилань ведуть в місця, яких у цьому файлі немає.}}'
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Шукати поля й значення…'
@@ -1878,9 +1879,9 @@ table:
   differencesOnly: 'Лише відмінності ({n})'
   # Title of a histogram. {column} is a column heading, e.g. Distribution of price.
   distribution: 'Розподіл: {column}'
-  # Title of a histogram of a money column whose rows use different currencies, so the amounts are
-  # not comparable. {column} is a column heading.
-  distributionMixed: 'Розподіл: {column} (різні валюти)'
+  # One currency's part of a money column whose rows use several, in a chart's or a summary's
+  # name. {measure} is the column heading or its sum, {currency} a currency code: Σ Amount in EUR.
+  inCurrency: '{measure} у {currency}'
   # Button in the selection bar: leaves selection mode.
   doneSelecting: 'Готово'
   # Screen-reader name and tooltip of the selection bar's download button: saves the picked items
@@ -1932,9 +1933,9 @@ table:
   # Toggle that hides complete rows of a translation table. {n} is the number of rows with something
   # missing, e.g. 5.
   missingOnly: 'Лише неповні ({n})'
-  # Tooltip on a footer total: the column mixes currencies, so the total adds amounts without
-  # converting them.
-  mixedCurrenciesTotal: 'Елементи мають різні валюти; це проста сума.'
+  # Tooltip on a footer total of a money column whose rows use different currencies: it shows
+  # one total per currency, e.g. CZK 930.00 · €70.00.
+  mixedCurrenciesTotal: 'Суми в різних валютах не додаються, тому кожна валюта має власну суму.'
   # Tooltip on a footer sum or average: some filled cells aren't numbers ("n/a", "TBD") and aren't
   # counted. {n} is how many, formatted.
   totalLeftOut: |-
@@ -1946,8 +1947,6 @@ table:
   # Tooltip of a percentile in the footer that shows none: it needs more values than the rows hold.
   # {figure} names it (p99), {needed} how many it needs, {n} how many there are.
   totalNeedsValues: '{figure} потребує {needed} значень; {count, plural, one {тут # значення} few {тут {n} значення} many {тут {n} значень} other {тут {n} значення}}.'
-  # Small label beside a footer total whose rows use different currencies.
-  mixedTotal: 'змішано'
   # Tooltip of a warning icon on the heading of a sorted money column whose rows use different
   # currencies.
   sortedByCurrency: 'Упорядковано за валютою, потім за сумою: суми в різних валютах не порівнюються.'
@@ -2548,14 +2547,14 @@ document:
   # inside a quoted field. The line of the quote follows it.
   unclosedQuote: 'Лапки, відкриті в клітинці, ніде не закрито; усе, що далі є у файлі, потрапило в цю одну клітинку:'
   # Warning above a CSV table: rows with more fields than the header row. The fields past the last
-  # column aren't shown, and the others may sit in the wrong columns. The rows follow it. {count} is
+  # column show in extra columns, and the others may sit in the wrong columns. The rows follow it. {count} is
   # how many such rows, {n} the same number formatted.
   longRows: |-
     {count, plural,
-      one {Рядок має більше полів, ніж заголовок; ті, що за останнім стовпцем, не показано, а решта може стояти не в тих стовпцях:}
-      few {{n} рядки мають більше полів, ніж заголовок; ті, що за останнім стовпцем, не показано, а решта може стояти не в тих стовпцях:}
-      many {{n} рядків мають більше полів, ніж заголовок; ті, що за останнім стовпцем, не показано, а решта може стояти не в тих стовпцях:}
-      other {{n} рядка мають більше полів, ніж заголовок; ті, що за останнім стовпцем, не показано, а решта може стояти не в тих стовпцях:}}
+      one {Рядок має більше полів, ніж заголовок; ті, що за останнім стовпцем, показано в додаткових стовпцях, а решта може стояти не в тих стовпцях:}
+      few {{n} рядки мають більше полів, ніж заголовок; ті, що за останнім стовпцем, показано в додаткових стовпцях, а решта може стояти не в тих стовпцях:}
+      many {{n} рядків мають більше полів, ніж заголовок; ті, що за останнім стовпцем, показано в додаткових стовпцях, а решта може стояти не в тих стовпцях:}
+      other {{n} рядка мають більше полів, ніж заголовок; ті, що за останнім стовпцем, показано в додаткових стовпцях, а решта може стояти не в тих стовпцях:}}
   # One of those rows. {line} is the line it starts on, e.g. 502; {count} how many fields it has, {n}
   # the same number formatted.
   longRow: 'рядок {line} ({count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}})'
@@ -2573,12 +2572,12 @@ document:
       other {Заголовок далі у файлі повторюється ще {n} разу, як буває, коли файли об’єднано. Рядки після кожного належать до цієї таблиці, від:}}
   # After the lines listed, when there are more. {count} is how many more, {n} the same number formatted.
   repeatedHeadersMore: '{count, plural, one {…і ще {n}} few {…і ще {n}} many {…і ще {n}} other {…і ще {n}}}'
-  # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
-  # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
+  # Warning above a file named as CSV that is shown as its plain text, because most of its rows have more
+  # fields than its header row, or only one. The line of the first such row follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: 'Показано як текст, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, і замало рядків мають стільки ж. Перший, що ні:'
-  # The same, for a file with no rows under a header of two fields or more.
-  csvAsTextNoRows: 'Показано як текст, а не як таблицю: під заголовком із двох і більше полів немає рядків.'
+  csvAsText: 'Показано як текст, а не як таблицю: заголовок має {count, plural, one {{n} поле} few {{n} поля} many {{n} полів} other {{n} поля}}, а більшість рядків має більше або лише одне. Перший із них:'
+  # The same, for a file with no rows and a header of fewer than two fields.
+  csvAsTextNoRows: 'Показано як текст, а не як таблицю: у файлі немає рядків, а його заголовок має менше двох полів.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
   markdownAsText: 'Показано як текст: верстка цього markdown триває надто довго, і сторінка зависла б.'
@@ -2602,8 +2601,12 @@ link:
   several: '«{file}» немає у відкритій теці; є ці, з іншим регістром літер:'
   # Button beside that message: makes the missing file, empty, and opens it.
   create: 'Створити'
-  # In place of that message when making the file failed.
-  createFailed: 'Не вдалося створити файл.'
+  # In place of that message when the browser didn't let the app write to the folder: the reader
+  # said no when it asked, or took the permission back.
+  createRefused: 'Не вдалося створити файл: застосунку не дозволено записувати в цю папку. Дозвольте редагування, коли браузер запитає, і створіть його ще раз.'
+  # In place of that message when making the file failed otherwise. {reason} is the browser's,
+  # in English.
+  createFailed: 'Не вдалося створити файл: {reason}. Спробуйте ще раз або створіть його поза застосунком.'
   # Under a link whose path climbs out of the opened folder with `..`.
   outside: '«{file}» лежить поза відкритою текою, а відкривається лише те, що в ній.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.

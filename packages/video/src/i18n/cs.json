@@ -1,6 +1,9 @@
 {
-	"video.player.unreadable": "Toto video se nepodařilo načíst z otevřené složky.",
-	"video.player.cantPlay": "Prohlížeč toto video neumí přehrát.",
+	"video.player.missing": "{path} v otevřené složce není, nebo není otevřená žádná složka: otevřete složku, ve které je.",
+	"video.player.readFailed": "{path} se nepodařilo přečíst: {reason}. Otevřete jeho složku znovu.",
+	"video.player.cantPlay": "Prohlížeč formát tohoto videa neumí přehrát: otevřete ho v přehrávači videa.",
+	"video.player.damaged": "Prohlížeč toto video nedokázal přehrát do konce: soubor je poškozený nebo useknutý.",
+	"video.player.readStopped": "Video se zastavilo: jeho soubor se během přehrávání přesunul nebo změnil. Otevřete ho znovu.",
 	"video.player.cantPlayPicture": "Prohlížeč toto video neumí přehrát: obraz je ve formátu {codec}, který nedekóduje.",
 	"video.player.noPicture": "Prohlížeč přehrává jen zvuk tohoto videa: jeho obraz na tomto počítači dekódovat neumí.",
 	"video.player.subtitlesLoading": "Načítají se titulky…",
