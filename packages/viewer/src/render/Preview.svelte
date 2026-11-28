@@ -713,7 +713,6 @@
 		<p class="au-select au-select-error note error">
 			{t('select.tooDeep', {
 				query: query!,
-				count: shown.deeperThan,
 				n: formatCount(shown.deeperThan, format.locale)
 			})}
 		</p>

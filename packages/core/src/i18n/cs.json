@@ -518,7 +518,7 @@
 	"menu.unpin": "Odepnout",
 	"select.caption": "Jen „{query}“ · {count, plural, one {{n} shoda} few {{n} shody} many {{n} shody} other {{n} shod}}",
 	"select.running": "Vybírám „{query}“…",
-	"select.tooDeep": "Možnost select „{query}“ sahá do dokumentu hlouběji než {count, plural, one {{n} úroveň} few {{n} úrovně} many {{n} úrovně} other {{n} úrovní}}, a tak hluboko dotaz hledat neumí. Změňte ji v aui souboru, pod \"$\": místo „..“, které prohledává všechny úrovně, uveďte cestu k tomu, co hledáte.",
+	"select.tooDeep": "Aplikace neumí hledat hlouběji než do {n} úrovní a možnost select „{query}“ sahá dál. Změňte ji v aui souboru, pod \"$\": místo „..“, které prohledává všechny úrovně, uveďte cestu k tomu, co hledáte.",
 	"select.none": "Možnosti select „{query}“ nic v dokumentu neodpovídá. Změňte ji v aui souboru, pod \"$\", nebo ji smažte a uvidíte celý dokument.",
 	"schemaUnchecked.reason": "Neověřeno podle schématu: {message}. Hodnoty, které ho porušují, nejsou označené.",
 	"schemaUnchecked.lost": "Neověřeno podle schématu: kontrola tu nemohla proběhnout. Hodnoty, které ho porušují, nejsou označené.",

@@ -518,7 +518,7 @@
 	"menu.unpin": "Unpin",
 	"select.caption": "Only “{query}” · {count, plural, one {{n} match} other {{n} matches}}",
 	"select.running": "Selecting “{query}”…",
-	"select.tooDeep": "The select option “{query}” goes more than {count, plural, one {{n} level} other {{n} levels}} deep into the document, further than a query can search. Change it in the aui file, under \"$\": name the path to what you want instead of searching every level with \"..\".",
+	"select.tooDeep": "The app can't search deeper than {n} levels, and the select option “{query}” goes further. Change it in the aui file, under \"$\": name the path to what you want instead of searching every level with \"..\".",
 	"select.none": "Nothing in the document matches the select option “{query}”. Change it in the aui file, under \"$\", or remove it to see the whole document.",
 	"schemaUnchecked.reason": "Not checked against the schema: {message}. Values that break it aren't marked.",
 	"schemaUnchecked.lost": "Not checked against the schema: the check couldn't run here. Values that break it aren't marked.",

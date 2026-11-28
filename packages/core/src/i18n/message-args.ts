@@ -677,7 +677,7 @@ export interface MessageArgs {
 	'select.caption': { count: number; n: string | number; query: string | number };
 	'select.none': { query: string | number };
 	'select.running': { query: string | number };
-	'select.tooDeep': { count: number; n: string | number; query: string | number };
+	'select.tooDeep': { n: string | number; query: string | number };
 	'settings.browserLanguage': never;
 	'settings.dataFormat': never;
 	'settings.formatsAsLanguage': never;

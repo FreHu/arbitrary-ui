@@ -129,7 +129,6 @@ describe('the select option', () => {
 		await expect.poll(text).toContain(
 			t('select.tooDeep', {
 				query: '$..x',
-				count: QUERY_LEVELS,
 				n: String(QUERY_LEVELS)
 			})
 		);

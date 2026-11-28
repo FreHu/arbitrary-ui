@@ -1316,9 +1316,9 @@ select:
   # Shown where the document goes while the query runs.
   running: 'Selecting “{query}”…'
   # Shown in place of the document when the query is valid but the document is nested deeper than a
-  # query can search, as ".." (every level) reaches in a deeply nested file. {count} is that many
-  # levels, {n} the same formatted. Keep ".." as it is.
-  tooDeep: 'The select option “{query}” goes more than {count, plural, one {{n} level} other {{n} levels}} deep into the document, further than a query can search. Change it in the aui file, under "$": name the path to what you want instead of searching every level with "..".'
+  # query can search, as ".." (every level) reaches in a deeply nested file. {n} is that many levels,
+  # formatted; it never changes, so the message has no plural. Keep ".." as it is.
+  tooDeep: 'The app can''t search deeper than {n} levels, and the select option “{query}” goes further. Change it in the aui file, under "$": name the path to what you want instead of searching every level with "..".'
   # Shown in place of the document when the query finds nothing.
   none: 'Nothing in the document matches the select option “{query}”. Change it in the aui file, under "$", or remove it to see the whole document.'
 

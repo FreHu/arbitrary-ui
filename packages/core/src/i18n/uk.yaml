@@ -1348,9 +1348,9 @@ select:
   # Shown where the document goes while the query runs.
   running: 'Вибираю «{query}»…'
   # Shown in place of the document when the query is valid but the document is nested deeper than a
-  # query can search, as ".." (every level) reaches in a deeply nested file. {count} is that many
-  # levels, {n} the same formatted. Keep ".." as it is.
-  tooDeep: 'Параметр select «{query}» сягає в документ глибше ніж на {count, plural, one {{n} рівень} few {{n} рівні} many {{n} рівнів} other {{n} рівня}}, а так глибоко запит шукати не вміє. Змініть його у файлі aui, під "$": замість «..», що шукає на всіх рівнях, вкажіть шлях до того, що шукаєте.'
+  # query can search, as ".." (every level) reaches in a deeply nested file. {n} is that many levels,
+  # formatted; it never changes, so the message has no plural. Keep ".." as it is.
+  tooDeep: 'Застосунок не вміє шукати глибше ніж на {n} рівнів, а параметр select «{query}» сягає далі. Змініть його у файлі aui, під "$": замість «..», що шукає на всіх рівнях, вкажіть шлях до того, що шукаєте.'
   # Shown in place of the document when the query finds nothing.
   none: 'Параметру select «{query}» у документі нічого не відповідає. Змініть його у файлі aui, під "$", або видаліть, щоб побачити весь документ.'
 

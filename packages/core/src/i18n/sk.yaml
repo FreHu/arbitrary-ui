@@ -1340,9 +1340,9 @@ select:
   # Shown where the document goes while the query runs.
   running: 'Vyberám „{query}“…'
   # Shown in place of the document when the query is valid but the document is nested deeper than a
-  # query can search, as ".." (every level) reaches in a deeply nested file. {count} is that many
-  # levels, {n} the same formatted. Keep ".." as it is.
-  tooDeep: 'Možnosť select „{query}“ siaha do dokumentu hlbšie ako {count, plural, one {{n} úroveň} few {{n} úrovne} many {{n} úrovne} other {{n} úrovní}}, a tak hlboko dotaz hľadať nevie. Zmeňte ju v aui súbore, pod "$": namiesto „..“, ktoré prehľadáva všetky úrovne, uveďte cestu k tomu, čo hľadáte.'
+  # query can search, as ".." (every level) reaches in a deeply nested file. {n} is that many levels,
+  # formatted; it never changes, so the message has no plural. Keep ".." as it is.
+  tooDeep: 'Aplikácia nevie hľadať hlbšie než do {n} úrovní a možnosť select „{query}“ siaha ďalej. Zmeňte ju v aui súbore, pod "$": namiesto „..“, ktoré prehľadáva všetky úrovne, uveďte cestu k tomu, čo hľadáte.'
   # Shown in place of the document when the query finds nothing.
   none: 'Možnosti select „{query}“ nič v dokumente nezodpovedá. Zmeňte ju v aui súbore, pod "$", alebo ju zmažte a uvidíte celý dokument.'
 
