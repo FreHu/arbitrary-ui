@@ -26,12 +26,25 @@
 			? `${p.width} / ${p.height}`
 			: undefined;
 	});
-	let failed = $state(false);
+	/** Holds the player's MediaError code once it gave up: 0 when it gave none. */
+	let failed = $state<number>();
 	let noPicture = $state(false);
 	$effect(() => {
 		void src;
-		failed = false;
+		failed = undefined;
 		noPicture = false;
+	});
+
+	/** Says why the browser stopped: what it lacks, a damaged file, or the file gone mid-play. */
+	const failure = $derived.by(() => {
+		if (failed === undefined) return undefined;
+		if (failed === MediaError.MEDIA_ERR_DECODE)
+			return t('video.player.damaged');
+		if (failed === MediaError.MEDIA_ERR_NETWORK)
+			return t('video.player.readStopped');
+		return undecoded
+			? t('video.player.cantPlayPicture', { codec: undecoded })
+			: t('video.player.cantPlay');
 	});
 
 	let player = $state<HTMLVideoElement>();
@@ -71,8 +84,12 @@
 	<span class="au-video-path">{f.text}</span>
 {:else}
 	<div class="au-video">
-		{#if file.missing || file.failed}
-			<p class="note">{t('video.player.unreadable')}</p>
+		{#if file.failed}
+			<p class="note">
+				{t('video.player.readFailed', { path: src, reason: file.failed })}
+			</p>
+		{:else if file.missing}
+			<p class="note">{t('video.player.missing', { path: src })}</p>
 		{:else}
 			<!-- Makes a new <video> per file: the subtitle tracks added to one stay on it. -->
 			{#key file.url}
@@ -84,7 +101,7 @@
 					preload="metadata"
 					src={file.url}
 					style:aspect-ratio={ratio}
-					onerror={() => (failed = true)}
+					onerror={() => (failed = player?.error?.code ?? 0)}
 					onloadedmetadata={(e) =>
 						(noPicture = e.currentTarget.videoWidth === 0)}
 				></video>
@@ -108,14 +125,12 @@
 					{t('video.player.subtitlesFailed')}
 				</p>
 			{/if}
-			{#if failed}
+			{#if failure}
 				<p
 					class="note"
 					role="status"
 				>
-					{undecoded
-						? t('video.player.cantPlayPicture', { codec: undecoded })
-						: t('video.player.cantPlay')}
+					{failure}
 				</p>
 			{:else if noPicture}
 				<p

@@ -3,12 +3,14 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import {
 	showWithFiles,
+	renderView,
 	withPlugin
 } from '@arbitrary-ui/viewer/render/table-testing';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { video } from '../viewer';
 import { videoDocument } from '../infer/video';
 import { matroskaWithLines } from '../infer/video-testing';
+import { elementAt } from '../infer/ebml';
 import { t } from '../i18n/index';
 
 withPlugin(video);
@@ -37,6 +39,21 @@ async function recorded(ms = 600): Promise<Blob> {
 	recorder.stop();
 	await done;
 	return new Blob(chunks, { type: 'video/webm' });
+}
+
+/**
+ * Zeroes the picture data of a WebM's frames after `from`, keeping each SimpleBlock's or Block's
+ * header and size: the file still reads as WebM, its frames no longer decode.
+ */
+function garbleFrames(webm: Uint8Array, from: number) {
+	for (let at = Math.round(from); at < webm.length; at++) {
+		if (webm[at] !== 0xa3 && webm[at] !== 0xa1) continue;
+		const block = elementAt(webm, at);
+		// Track 1 (written 0x81), then a 2-byte time and a flags byte before the frame.
+		if (!block || block.size < 8 || webm[block.start] !== 0x81) continue;
+		webm.fill(0, block.start + 4, block.end);
+		at = block.end - 1;
+	}
 }
 
 const show = showWithFiles;
@@ -99,7 +116,45 @@ describe('an opened video file', () => {
 
 	it('says so when the folder doesn’t have it', async () => {
 		await show({ video: 'gone.mp4' }, {});
-		await expect.poll(note).toBe(t('video.player.unreadable'));
+		await expect
+			.poll(note)
+			.toBe(t('video.player.missing', { path: 'gone.mp4' }));
+	});
+
+	it('says why it couldn’t read the file', async () => {
+		await page.viewport(1200, 900);
+		await renderView(Preview, {
+			value: { video: 'locked.mp4' },
+			localFile: () => Promise.reject(new Error('The folder was closed'))
+		});
+		await expect.poll(note).toBe(
+			t('video.player.readFailed', {
+				path: 'locked.mp4',
+				reason: 'The folder was closed'
+			})
+		);
+	});
+
+	it('says the browser has no decoder for the file', async () => {
+		await show(
+			{ video: 'odd.mkv', format: 'Matroska' },
+			{ 'odd.mkv': new Blob([new Uint8Array(4096)]) }
+		);
+		await expect.poll(note, { timeout: 4000 }).toBe(t('video.player.cantPlay'));
+	});
+
+	// A recording whose later frames are overwritten: the browser knows the codec, then the data breaks.
+	it('says the file is damaged when it breaks off while playing', async () => {
+		const broken = new Uint8Array(await (await recorded(1500)).arrayBuffer());
+		garbleFrames(broken, broken.length / 3);
+		await show({ video: 'broken.webm' }, { 'broken.webm': new Blob([broken]) });
+		await expect.poll(() => player()?.readyState ?? 0).toBeGreaterThan(0);
+		player()!.muted = true;
+		const playing = player()!
+			.play()
+			.catch(() => {});
+		await expect.poll(note, { timeout: 4000 }).toBe(t('video.player.damaged'));
+		await playing;
 	});
 });
 
