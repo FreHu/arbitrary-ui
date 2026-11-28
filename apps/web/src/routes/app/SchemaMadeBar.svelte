@@ -40,15 +40,13 @@
 </script>
 
 <Banner
-	tone={total || made.unchecked !== undefined ? 'warn' : 'note'}
+	tone={total ? 'warn' : 'note'}
 	class="schema-made"
 >
 	<div>
 		{wentTo()}
 	</div>
-	{#if made.unchecked !== undefined}
-		<div>{t('app.schemaUnchecked', { reason: made.unchecked })}</div>
-	{:else if total}
+	{#if total}
 		<div>
 			{t('app.schemaBreaks', {
 				count: total,

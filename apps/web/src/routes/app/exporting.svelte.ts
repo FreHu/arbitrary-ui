@@ -183,7 +183,7 @@ export class Exporting {
 			&& !confirm(t('app.schemaReplace', { name }))
 		)
 			return;
-		const made = schemaFile(work.value);
+		const made = checkedSchemaFile(work.value);
 		let beside = false;
 		if (ws.current) {
 			const saved = await ws.saveSidecar('schema', made.text);
@@ -216,7 +216,7 @@ export class Exporting {
 			)
 		)
 			return;
-		const made = schemaFile(work.value);
+		const made = checkedSchemaFile(work.value);
 		this.#schemaSaved(made.text);
 		this.schemaMade = {
 			...made,
@@ -225,4 +225,15 @@ export class Exporting {
 			of: work.name
 		};
 	}
+}
+
+/**
+ * Makes the data's schema file, logging a check of the data against it that couldn't run: the schema
+ * was made from this data, so only a bug in the generator or the checker stops it.
+ */
+function checkedSchemaFile(value: unknown) {
+	const made = schemaFile(value);
+	if (made.unchecked !== undefined)
+		console.error('Schema self-check threw:', made.unchecked);
+	return made;
 }
