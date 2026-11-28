@@ -1812,7 +1812,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску.} failed {Не вдається прочитати.} reconnect {Клацніть, щоб сторінка знову могла читати.} other {Клацніть, щоб сторінка знову могла читати.}}'
+  tileState: '{state, select, gone {Не знайдено: переміщено, видалено або на від’єднаному диску.} failed {Не вдається прочитати.} reconnect {Клацніть, щоб сторінка знову могла читати.} new {Зміни з вашого останнього візиту.} other {Клацніть, щоб сторінка знову могла читати.}}'
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Видалити з диска?'
   # Button in that dialog: deletes them. A verb.
@@ -2477,12 +2477,6 @@ webMedia:
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
-  # Screen-reader name of the status bar's version button. {version} is the version, e.g. 0.2.0.
-  open: 'Що нового у версії {version}'
-  # The same, when changes came since the reader last looked.
-  openNew: 'Що нового у версії {version}: зміни від вашого останнього візиту'
-  # Tooltip on that button.
-  openTitle: 'Версія {version}. Показати, що змінилося.'
   # Title of the dialog that lists the changes.
   title: 'Що нового'
   # Badge on a change that came since the reader last looked.

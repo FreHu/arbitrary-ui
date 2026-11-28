@@ -107,6 +107,10 @@
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { toast } from '@arbitrary-ui/viewer/render/toast';
 	import { License } from '#web/license.svelte.ts';
+	import changelogText from '../../../../../CHANGELOG.md?raw';
+	import ChangelogDialog from '#web/changelog/ChangelogDialog.svelte';
+	import { parseChangelog } from '#web/changelog/changelog.ts';
+	import { ChangelogSeen } from '#web/changelog/changelog-seen.svelte.ts';
 	import { sayUnhandledFailures } from '#web/say-unhandled.ts';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -264,6 +268,10 @@
 	/** Holds the license key, from the settings or a file beside a self-hosted copy, and its check. */
 	const license = new License();
 	onMount(() => inBackground(license.start()));
+	/** Holds what changed in each version, and which of it this browser has shown. */
+	const changelog = new ChangelogSeen(parseChangelog(changelogText));
+	/** Holds the version seen before the What's new dialog opened; unset while it is closed. */
+	let changesSince = $state<{ since: string | null }>();
 	/** Holds what the editor's text reads as. */
 	const parsed = new ParsedText();
 	/** Holds what belongs to the document shown: the files it came from, its example, its names. */
@@ -653,7 +661,9 @@
 			},
 			showFiles,
 			pickFiles,
-			numberLocale: () => format.locale
+			numberLocale: () => format.locale,
+			showChangelog: () => (changesSince = { since: changelog.open() }),
+			changelogUnseen: () => changelog.unseen
 		},
 		groups
 	);
@@ -1844,6 +1854,13 @@
 	{/if}
 	<FreezeReport />
 	<LicenseNotice {license} />
+	{#if changesSince}
+		<ChangelogDialog
+			entries={changelog.entries}
+			since={changesSince.since}
+			onclose={() => (changesSince = undefined)}
+		/>
+	{/if}
 	<header
 		class="header screen-only"
 		hidden={filled !== undefined}

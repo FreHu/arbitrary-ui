@@ -1,0 +1,141 @@
+<script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
+	import { safeHtml } from '@arbitrary-ui/viewer/render/safe-html';
+	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
+	import IconX from '~icons/lucide/x';
+	import { compareVersions, type ChangelogEntry } from './changelog';
+
+	/**
+	 * Lists every released version's changes in a dialog, those after `since` marked new. The home
+	 * page's What's new tile opens it (ChangelogSeen says what was seen).
+	 */
+	let {
+		entries,
+		since,
+		onclose
+	}: {
+		entries: ChangelogEntry[];
+		/** Holds the version seen before this look; null marks nothing new. */
+		since: string | null;
+		onclose: () => void;
+	} = $props();
+
+	const isNew = (e: ChangelogEntry) =>
+		since !== null && compareVersions(e.version, since) > 0;
+
+	const uid = $props.id();
+	const html = (markdown: string) =>
+		markdownHtml(markdown, {
+			idPrefix: `${uid}-`,
+			sanitize: (h) => safeHtml(h, { idPrefix: `${uid}-`, webImages: false })
+		});
+
+	/** Puts the dialog in the top layer, above sticky headers and a maximized table; Esc closes it. */
+	function modal(node: HTMLDialogElement) {
+		node.showModal();
+	}
+
+	/** A link leaves the app for where it points, as a link in markdown does. */
+	function links(node: HTMLElement) {
+		for (const a of node.querySelectorAll('a[href]')) {
+			a.setAttribute('target', '_blank');
+			a.setAttribute('rel', 'noreferrer noopener');
+		}
+	}
+</script>
+
+<dialog
+	use:modal
+	class="au-changelog modal dialog"
+	aria-labelledby="{uid}-title"
+	{onclose}
+>
+	<header class="head">
+		<h2
+			id="{uid}-title"
+			class="title"
+		>
+			{t('changelog.title')}
+		</h2>
+		<button
+			class="icon-button"
+			onclick={(e) => e.currentTarget.closest('dialog')?.close()}
+			aria-label={t('changelog.close')}
+			use:tooltip={t('changelog.close')}
+		>
+			<IconX aria-hidden="true" />
+		</button>
+	</header>
+	<div class="entries">
+		{#each entries as entry (entry.version)}
+			<section class="entry">
+				<h3 class="entry-date">
+					{entry.version}
+					<span class="released">{entry.date}</span>
+					{#if isNew(entry)}
+						<span class="badge info">{t('changelog.newBadge')}</span>
+					{/if}
+				</h3>
+				<div
+					class="au-markdown entry-body"
+					use:links
+				>
+					<!-- eslint-disable-next-line svelte/no-at-html-tags -- micromark's output of our own CHANGELOG.md, sanitized (safe-html.ts) -->
+					{@html html(entry.markdown)}
+				</div>
+			</section>
+		{/each}
+	</div>
+</dialog>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.dialog {
+			width: min(36rem, calc(100vw - 2rem));
+			max-height: min(40rem, calc(100vh - 2rem));
+			padding: 0;
+			&[open] {
+				display: flex;
+				flex-direction: column;
+			}
+		}
+		.head {
+			display: flex;
+			flex-shrink: 0;
+			align-items: center;
+			justify-content: space-between;
+			padding: 0.75rem 1rem;
+			border-bottom: 1px solid var(--color-line);
+		}
+		.title {
+			font-size: var(--text-base);
+			line-height: var(--text-base--line-height);
+			font-weight: 600;
+		}
+		.entries {
+			overflow-y: auto;
+			padding: 0.5rem 1rem 1rem;
+			overscroll-behavior: contain;
+		}
+		.entry {
+			padding-top: 0.75rem;
+		}
+		.entry-date {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			margin-bottom: 0.25rem;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+		}
+		.released {
+			font-weight: 400;
+			color: var(--color-muted);
+		}
+		.entry-body {
+			color: var(--color-ink-soft);
+		}
+	}
+</style>

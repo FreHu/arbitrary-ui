@@ -20,7 +20,8 @@ export const HOME_TILES = {
 	examples: 'examples',
 	openFiles: 'open-files',
 	openFolder: 'open-folder',
-	settings: 'settings'
+	settings: 'settings',
+	whatsNew: 'whats-new'
 } as const;
 
 /** Tells whether a home page row is one of the app's own tiles, not something the reader opened. */
@@ -29,12 +30,14 @@ export const isHomeTile = (row: { path?: unknown }) =>
 
 /**
  * Lists the home page's tiles: what the reader opened, folders first, then the app's own (Open
- * folder only where the browser can keep a folder, Open files…, the examples, the settings), which
- * the viewer shows on a line of their own (isHomeTile).
+ * folder only where the browser can keep a folder, Open files…, the examples, the settings, What's
+ * new, marked while it holds changes the reader hasn't seen), which the viewer shows on a line of
+ * their own (isHomeTile).
  */
 export function homeRows(
 	opened: readonly Opened[],
-	canOpenFolder: boolean
+	canOpenFolder: boolean,
+	changesUnseen = false
 ): FileRow[] {
 	const kind = (k: 'file' | 'folder') =>
 		opened.filter((o) => o.entry.kind === k);
@@ -55,12 +58,16 @@ export function homeRows(
 		...(canOpenFolder ? [tile(HOME_TILES.openFolder)] : []),
 		tile(HOME_TILES.openFiles),
 		tile(HOME_TILES.examples),
-		tile(HOME_TILES.settings)
+		tile(HOME_TILES.settings),
+		{
+			...tile(HOME_TILES.whatsNew),
+			...(changesUnseen && { state: 'new' as const })
+		}
 	];
 }
 
 /** Lists why the page can't read an entry yet, each a badge on its tile (see homeOptions). */
-const TILE_STATES = ['gone', 'failed', 'reconnect'] as const;
+const TILE_STATES = ['gone', 'failed', 'reconnect', 'new'] as const;
 
 /** Says why the page can't read an entry yet, where it can't: gone, unreadable, or waiting for a click. */
 function stateOf(o: Opened): (typeof TILE_STATES)[number] | undefined {
@@ -88,6 +95,7 @@ export function homeKind(h: KindHost): FolderKind {
 		if (key === HOME_TILES.openFolder) return h.pickFolder();
 		if (key === HOME_TILES.examples) return h.show(EXAMPLES_FOLDER, '');
 		if (key === HOME_TILES.settings) return h.showSettings();
+		if (key === HOME_TILES.whatsNew) return h.host.showChangelog();
 		const o = h.ws.openedOf(key);
 		if (!o) return;
 		const { id, kind } = o.entry;
@@ -107,7 +115,7 @@ export function homeKind(h: KindHost): FolderKind {
 		fixedMode: 'large',
 		name: () => t('app.home'),
 		listed: () => ({ files: [] }),
-		rows: () => homeRows(h.ws.opened, supported()),
+		rows: () => homeRows(h.ws.opened, supported(), h.host.changelogUnseen()),
 		baseOptions: () => homeOptions(h.ws.opened),
 		commands: (rows) => (rowPath) => {
 			const key = rowKey(rows(), rowPath);
@@ -149,6 +157,7 @@ export function homeOptions(opened: readonly Opened[]): AuiOptions {
 				[HOME_TILES.openFolder]: t('folders.openFolder'),
 				[HOME_TILES.openFiles]: t('app.openFiles'),
 				[HOME_TILES.settings]: t('settings.title'),
+				[HOME_TILES.whatsNew]: t('changelog.title'),
 				...Object.fromEntries(opened.map((o) => [o.entry.id, o.entry.name]))
 			}
 		},
@@ -157,7 +166,8 @@ export function homeOptions(opened: readonly Opened[]): AuiOptions {
 			icons: {
 				gone: 'alert',
 				failed: 'alert',
-				reconnect: 'lock'
+				reconnect: 'lock',
+				new: 'sparkles'
 			},
 			values: Object.fromEntries(
 				TILE_STATES.map((state) => [state, t('folders.tileState', { state })])

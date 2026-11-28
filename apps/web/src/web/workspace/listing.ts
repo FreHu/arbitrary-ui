@@ -243,7 +243,8 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 			'book-open': 'examples',
 			'file-plus': 'open-files',
 			'folder-plus': 'open-folder',
-			settings: 'settings'
+			settings: 'settings',
+			sparkles: 'whats-new'
 		} satisfies Partial<Record<TileIcon, string>>).flatMap(([icon, types]) =>
 			types.split(' ').map((type) => [type, icon as TileIcon])
 		)

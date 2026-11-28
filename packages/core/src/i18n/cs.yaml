@@ -1805,7 +1805,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: '{state, select, gone {Není k nalezení: přesunuto, smazáno nebo na odpojeném disku.} failed {Nejde přečíst.} reconnect {Kliknutím povolíte stránce znovu číst.} other {Kliknutím povolíte stránce znovu číst.}}'
+  tileState: '{state, select, gone {Není k nalezení: přesunuto, smazáno nebo na odpojeném disku.} failed {Nejde přečíst.} reconnect {Kliknutím povolíte stránce znovu číst.} new {Změny od vaší poslední návštěvy.} other {Kliknutím povolíte stránce znovu číst.}}'
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Smazat z disku?'
   # Button in that dialog: deletes them. A verb.
@@ -2466,12 +2466,6 @@ webMedia:
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
-  # Screen-reader name of the status bar's version button. {version} is the version, e.g. 0.2.0.
-  open: 'Co je nového ve verzi {version}'
-  # The same, when changes came since the reader last looked.
-  openNew: 'Co je nového ve verzi {version}: změny od vaší poslední návštěvy'
-  # Tooltip on that button.
-  openTitle: 'Verze {version}. Ukázat, co se změnilo.'
   # Title of the dialog that lists the changes.
   title: 'Co je nového'
   # Badge on a change that came since the reader last looked.

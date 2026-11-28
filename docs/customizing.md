@@ -271,7 +271,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 - Each item is a tile, named by its `title` field (`"title": "path"`).
 - A tile shows a picture it holds, or the icon a column's `icons` option gives its value: `"type": { "icons": { "folder": "folder", "json": "file-json" } }`.
-- The icons are `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `settings`, `alert` and `lock`.
+- The icons are `folder`, `file`, `file-text`, `file-json`, `file-code`, `table`, `image`, `music`, `video`, `archive`, `book-open`, `file-plus`, `folder-plus`, `settings`, `sparkles`, `alert` and `lock`.
 - `tileSize` is `small`, `medium` (unset) or `large`.
 - Tiles show a page at a time, as a table does, by the same `pageSize` and `pager` options. Unset, the reader's **Items per page** applies, else 100. Tiles page even under `"pager": "none"`.
 - `badge` names a field whose value marks its tile, where an item has one. The mark is a small icon in the corner (that field's `icons` option), with a name on hover (its `values` option):

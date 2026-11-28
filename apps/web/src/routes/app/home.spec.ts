@@ -39,7 +39,8 @@ describe('the home page', () => {
 			[HOME_TILES.openFolder, 'open-folder'],
 			[HOME_TILES.openFiles, 'open-files'],
 			[HOME_TILES.examples, 'examples'],
-			[HOME_TILES.settings, 'settings']
+			[HOME_TILES.settings, 'settings'],
+			[HOME_TILES.whatsNew, 'whats-new']
 		]);
 		expect(rows.map(isHomeTile)).toEqual([
 			false,
@@ -50,11 +51,19 @@ describe('the home page', () => {
 			true,
 			true,
 			true,
+			true,
 			true
 		]);
 		expect(homeRows([], false).map((r) => r.path)).not.toContain(
 			HOME_TILES.openFolder
 		);
+	});
+
+	it("marks What's new while it holds changes the reader hasn't seen", () => {
+		const whatsNew = (unseen: boolean) =>
+			homeRows([], true, unseen).find((r) => r.path === HOME_TILES.whatsNew);
+		expect(whatsNew(true)).toMatchObject({ state: 'new' });
+		expect(whatsNew(false)).not.toHaveProperty('state');
 	});
 
 	it('names each tile as it is called, and marks one the page may not read yet with why', () => {

@@ -1,7 +1,7 @@
 <script lang="ts">
 	/**
 	 * Shows the status bar under the panes: the find box, filling the window with a pane, the plugins'
-	 * items, and What's new. The
+	 * items, and the license badge. The
 	 * matches open in a list just above it, as wide as the window, so nothing covers the data.
 	 */
 	import IconX from '~icons/lucide/x';
@@ -16,9 +16,6 @@
 	import MaximizeButton from '@arbitrary-ui/viewer/render/MaximizeButton.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import changelogText from '../../../../../CHANGELOG.md?raw';
-	import ChangelogButton from '#web/changelog/ChangelogButton.svelte';
-	import { parseChangelog } from '#web/changelog/changelog.ts';
 
 	let {
 		find,
@@ -56,7 +53,6 @@
 		dragging?: boolean;
 	} = $props();
 
-	const changelog = parseChangelog(changelogText);
 	const KEY = 'arbitrary-ui:results-height';
 
 	/**
@@ -152,7 +148,6 @@
 			class="icon-button"
 		/>
 		{#each statusBarItems() as Item, i (i)}<Item />{/each}
-		<ChangelogButton entries={changelog} />
 		<!-- Always there: whoever sees the app sees whose license it runs under. -->
 		<button
 			class="au-license-badge license"
@@ -187,6 +182,7 @@
 		}
 		.license {
 			flex-shrink: 0;
+			margin-inline-start: auto;
 			padding: 0.25rem 0.5rem;
 			border-radius: var(--radius-md);
 			font-size: var(--text-xs);

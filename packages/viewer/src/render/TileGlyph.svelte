@@ -24,6 +24,7 @@
 		archive: 'var(--tile-archive, var(--tile-all, #a7773e))',
 		'book-open': 'var(--tile-book, var(--tile-all, #3f86c9))',
 		settings: 'var(--tile-settings, var(--tile-all, #6f7f96))',
+		sparkles: 'var(--tile-news, var(--tile-all, #c98a1e))',
 		alert: 'var(--color-bad)',
 		lock: 'var(--tile-file, var(--tile-all, #8a8f98))'
 	};
@@ -195,6 +196,16 @@
 			cx="25"
 			cy="32"
 			r="3"
+		/>
+	{:else if name === 'sparkles'}
+		<!-- A large four-pointed star and a small one beside it, as news is often marked. -->
+		<path
+			class="body"
+			d="M21 7c1.6 8.4 4.6 11.4 13 13-8.4 1.6-11.4 4.6-13 13-1.6-8.4-4.6-11.4-13-13 8.4-1.6 11.4-4.6 13-13z"
+		/>
+		<path
+			class="mark"
+			d="M36 28c.8 4 2 5.2 6 6-4 .8-5.2 2-6 6-.8-4-2-5.2-6-6 4-.8 5.2-2 6-6z"
 		/>
 	{:else if name === 'alert'}
 		<circle

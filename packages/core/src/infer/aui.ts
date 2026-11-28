@@ -124,6 +124,7 @@ export const TILE_ICONS = [
 	'file-plus',
 	'folder-plus',
 	'settings',
+	'sparkles',
 	'alert',
 	'lock'
 ] as const;

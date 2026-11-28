@@ -187,9 +187,6 @@ export interface MessageArgs {
 	'cell.openText': never;
 	'changelog.close': never;
 	'changelog.newBadge': never;
-	'changelog.open': { version: string | number };
-	'changelog.openNew': { version: string | number };
-	'changelog.openTitle': { version: string | number };
 	'changelog.title': never;
 	'chart.barsFirst': { count: number; shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };
@@ -497,7 +494,7 @@ export interface MessageArgs {
 	'folders.rename': never;
 	'folders.renameTo': { name: string | number };
 	'folders.sizeColumn': never;
-	'folders.tileState': { state: 'failed' | 'gone' | 'reconnect' };
+	'folders.tileState': { state: 'failed' | 'gone' | 'new' | 'reconnect' };
 	'folders.typeColumn': never;
 	'folders.unlisted': { count: number; n: string | number; names: string | number };
 	'folders.walking': { count: number; n: string | number };

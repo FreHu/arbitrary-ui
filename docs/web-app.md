@@ -79,4 +79,4 @@ The status bar names the license the app runs under: **Arbitrary UI · Free**, o
 
 ## What's new
 
-Click the version in the status bar to see what changed ([CHANGELOG.md](../CHANGELOG.md)).
+The **What's new** tile on the home page lists what changed in each version ([CHANGELOG.md](../CHANGELOG.md)). It is marked while it holds changes since your last look.

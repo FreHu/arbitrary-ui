@@ -60,6 +60,10 @@ export interface FoldersHost {
 	pickFiles(): Promise<void>;
 	/** Returns the locale counts are written in: the reader's number format. */
 	numberLocale(): string | undefined;
+	/** Opens the list of what changed in each version. */
+	showChangelog(): void;
+	/** Says changes came since the reader last looked at that list. */
+	changelogUnseen(): boolean;
 }
 
 /** Describes what a kind of folder needs from Folders: what shows, and how to show something else. */

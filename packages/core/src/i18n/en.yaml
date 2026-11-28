@@ -1764,7 +1764,7 @@ folders:
   # Name on hover of the small icon on a home page tile of a folder or file the page can't read yet.
   # {state} is gone (moved, deleted or its drive taken away), failed (couldn't be read) or
   # reconnect (the browser asks again before the page may read it, after a click).
-  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in.} failed {Can't be read.} reconnect {Click to let the page read it again.} other {Click to let the page read it again.}}"
+  tileState: "{state, select, gone {Not there: moved, deleted, or on a drive that isn't plugged in.} failed {Can't be read.} reconnect {Click to let the page read it again.} new {Changed since your last visit.} other {Click to let the page read it again.}}"
   # Heading of the dialog that asks before files or folders are deleted from disk.
   deleteTitle: 'Delete from disk?'
   # Button in that dialog: deletes them. A verb.
@@ -2410,12 +2410,6 @@ webMedia:
 
 # The list of what changed in the app, opened from the version in the status bar.
 changelog:
-  # Screen-reader name of the status bar's version button. {version} is the version, e.g. 0.2.0.
-  open: "What's new in version {version}"
-  # The same, when changes came since the reader last looked.
-  openNew: "What's new in version {version}: changes since your last visit"
-  # Tooltip on that button.
-  openTitle: 'Version {version}. See what changed.'
   # Title of the dialog that lists the changes.
   title: "What's new"
   # Badge on a change that came since the reader last looked.
