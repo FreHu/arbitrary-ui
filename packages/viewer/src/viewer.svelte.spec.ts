@@ -440,6 +440,10 @@ describe('a viewer', () => {
 			)
 			.toEqual(['ID', 'Name', 'Amount']);
 		expect(warningLines('csv-as-text')).toEqual([]);
+		// No search or filter emptied it: it has no items to match.
+		expect(
+			document.querySelector('.au-table tbody td')?.textContent?.trim()
+		).toBe(t('table.noItems'));
 	});
 
 	it('reads two exports joined, the header written again, as one table, and names where the second starts', async () => {

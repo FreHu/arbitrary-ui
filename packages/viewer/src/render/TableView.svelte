@@ -2747,7 +2747,7 @@
 									colspan={span}
 									class="no-matches"
 								>
-									{t('table.noMatches')}
+									{cm.rows.length ? t('table.noMatches') : t('table.noItems')}
 									{#if rv.query || filters.shown.size}
 										<span class="no-matches-actions">
 											{#if rv.query}
