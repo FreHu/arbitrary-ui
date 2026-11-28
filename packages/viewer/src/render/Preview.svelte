@@ -753,11 +753,8 @@
 				path={shownPath}
 				{key}
 			/>
-			{#snippet failed(error)}
-				<RenderFailed
-					value={doc.value}
-					{error}
-				/>
+			{#snippet failed()}
+				<RenderFailed value={doc.value} />
 			{/snippet}
 		</svelte:boundary>
 	{/if}

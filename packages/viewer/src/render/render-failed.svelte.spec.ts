@@ -35,9 +35,8 @@ describe('a value that throws while it shows', () => {
 		await expect.element(page.getByText('Ann')).toBeVisible();
 		const failed = document.querySelector<HTMLElement>('.au-render-failed');
 		expect(failed?.textContent?.trim()).toBe('{"explode":true}');
-		expect(failed?.dataset.tooltip).toMatch(
-			/^Couldn't show this value.*this view always fails on object.$/
-		);
+		// The error is a bug, logged by the boundary; the reader isn't shown it.
+		expect(failed?.dataset.tooltip).toBeUndefined();
 	});
 
 	it('as the whole document, shows the document as the data has it', async () => {

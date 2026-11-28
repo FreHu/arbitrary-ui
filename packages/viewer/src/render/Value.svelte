@@ -159,11 +159,8 @@
 <!-- A value that throws while it renders costs its own place, not the page: shown as it is in the data. -->
 <svelte:boundary onerror={(e) => console.error('Showing a value failed:', e)}>
 	{@render content()}
-	{#snippet failed(error)}
-		<RenderFailed
-			{value}
-			{error}
-		/>
+	{#snippet failed()}
+		<RenderFailed {value} />
 	{/snippet}
 </svelte:boundary>
 
