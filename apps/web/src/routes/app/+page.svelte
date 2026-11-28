@@ -68,6 +68,8 @@
 	import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';
+	import { auiOwner, isAuiFile } from '@arbitrary-ui/core/input/sidecar';
+	import { countCompareRules } from '@arbitrary-ui/core/input/rules-files';
 	import { exampleFromLink, exampleLink } from '@arbitrary-ui/core/examples';
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
@@ -1140,6 +1142,16 @@
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
 	/** Tells whether files picked together are compared: Save view writes into their rules file. */
 	const comparing = $derived(shown.compared.length > 1);
+	/** Holds the aui file read with the files compared that keeps their rules, and how many it holds. */
+	const rulesFrom = $derived.by(() => {
+		if (!comparing) return undefined;
+		const names = shown.opened.map((f) => f.name);
+		const file = shown.opened.find(
+			(f) => isAuiFile(f.name) && !auiOwner(f.name, names)
+		);
+		const count = file ? countCompareRules(file.decoded.text) : 0;
+		return file && count ? { name: file.name, count } : undefined;
+	});
 	/** Names the aui file that keeps the comparison's rules, none until one is picked. */
 	const comparisonRulesName = $derived(
 		comparing
@@ -1711,6 +1723,7 @@
 						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}
 						auiOptions={settings.auiOptions}
+						{rulesFrom}
 						format={settings.format}
 						paging={settings.paging}
 						theme={settings.theme}

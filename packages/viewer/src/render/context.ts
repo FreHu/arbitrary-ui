@@ -41,8 +41,16 @@ export interface Paging {
 }
 
 /** Holds the settings every render component reads. Getters, so components react when they change. */
+/** Names the aui file a comparison's rules come from, and how many `compare` options it holds. */
+export interface RulesFrom {
+	name: string;
+	count: number;
+}
+
 export interface RenderSettings {
 	readonly auiOptions: AuiOptions;
+	/** Holds where a comparison's rules come from: they hide differences, so the comparison says so. */
+	readonly rulesFrom?: RulesFrom;
 	readonly format: FormatOptions;
 	/** Holds the whole document, for `$ref` pointers to resolve against. */
 	readonly root: unknown;

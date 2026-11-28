@@ -3,13 +3,15 @@ import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-import type { LocalFile, Paging, WebMedia } from './render/context';
+import type { LocalFile, Paging, RulesFrom, WebMedia } from './render/context';
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
 
 /** Describes how to show a document, whatever its text. */
 export interface ViewerSettings {
 	auiOptions: AuiOptions;
+	/** Holds the aui file a comparison's rules come from, and how many it holds. */
+	rulesFrom?: RulesFrom;
 	/** Holds what the document's JSON Schema says, under `options`. */
 	schemaOptions?: AuiOptions;
 	/** Holds the JSON Schema's text, which values are checked against and flagged where they break it. */

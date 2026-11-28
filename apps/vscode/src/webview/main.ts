@@ -336,7 +336,11 @@ async function receive(m: ToWebview) {
 				saveView: (edits, always) =>
 					host.postMessage({ type: 'saveView', edits, always }),
 				savesView: m.savesView ?? false,
-				auiName: m.auiName
+				auiName: m.auiName,
+				...(m.auiName
+					&& m.rulesCount && {
+						rulesFrom: { name: m.auiName, count: m.rulesCount }
+					})
 			},
 			m.state
 		);

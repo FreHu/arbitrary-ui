@@ -125,6 +125,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 				requestId: { compare: false },
 				$: { compare: { ignoreCase: true } }
 			});
+			await step('the comparison now says where its rules come from');
+			await view
+				.locator('.au-rules-from', { hasText: 'api-rules.aui.json' })
+				.waitFor();
 		}));
 
 	test("a compared folder's aui.json labels all its files, each file's own aui file its part", () =>

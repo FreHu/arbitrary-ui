@@ -15,6 +15,7 @@ import type {
 	RowCommands
 } from './row-commands';
 import type { OpenLink } from './links';
+import type { RulesFrom } from './context';
 import { renderView } from './render-once.svelte';
 // Loads the page's stylesheet (the reset, fonts, hook classes), so cells lay out and align as they do there.
 import './layout.css';
@@ -31,6 +32,7 @@ export async function show(
 		pickedCommands?: PickedCommands;
 		groupCommands?: GroupCommands;
 		openLink?: OpenLink;
+		rulesFrom?: RulesFrom;
 	} = {}
 ) {
 	await page.viewport(1400, 1000);

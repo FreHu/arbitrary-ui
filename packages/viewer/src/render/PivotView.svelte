@@ -15,7 +15,7 @@
 	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
 	import { compareFieldItems } from './compare-field-items';
-	import AlwaysDifferBar from './AlwaysDifferBar.svelte';
+	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
 		alwaysDiffering,
 		type ComparedPlace
@@ -129,7 +129,7 @@
 	};
 </script>
 
-<AlwaysDifferBar
+<ComparisonNotes
 	fields={alwaysDiffer}
 	{rules}
 />

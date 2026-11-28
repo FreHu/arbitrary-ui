@@ -279,6 +279,7 @@ export interface MessageArgs {
 	'compare.ruleUnordered': never;
 	'compare.ruleWithin': { n: string | number };
 	'compare.ruleWithinShare': { share: string | number };
+	'compare.rulesFrom': { count: number; file: string | number; n: string | number };
 	'compare.timesEveryItem': { count: number; fields: string | number };
 	'compare.tolerance': never;
 	'compare.toleranceTitle': never;

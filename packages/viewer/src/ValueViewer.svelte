@@ -130,6 +130,7 @@
 		{value}
 		{path}
 		auiOptions={settings.auiOptions}
+		rulesFrom={settings.rulesFrom}
 		schemaOptions={settings.schemaOptions}
 		schema={settings.schema}
 		schemaFiles={settings.schemaFiles}

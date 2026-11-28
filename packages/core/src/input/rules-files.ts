@@ -4,11 +4,14 @@ import { readAui } from '../infer/aui';
 import { editAui, type AuiEdit } from '../infer/aui-edit';
 import { auiOwner, FOLDER_AUI, isAuiFile } from './sidecar';
 
-/** Tells whether an aui file's text sets any `compare` option. */
-export const holdsCompareRules = (text: string) =>
-	Object.values(readAui(text).file).some(
+/** Counts the `compare` options an aui file's text sets: on fields, and on the whole document. */
+export const countCompareRules = (text: string) =>
+	Object.values(readAui(text).file).filter(
 		(o) => o !== null && typeof o === 'object' && 'compare' in o
-	);
+	).length;
+
+/** Tells whether an aui file's text sets any `compare` option. */
+export const holdsCompareRules = (text: string) => countCompareRules(text) > 0;
 
 /**
  * Lists the names among a folder's `names` that can keep a comparison's rules: aui files no data file

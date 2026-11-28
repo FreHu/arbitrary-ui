@@ -82,6 +82,8 @@ export interface FilesMessage {
 	savesView?: boolean;
 	/** Names the aui file that keeps the comparison's rules; unset, Save view asks for one. */
 	auiName?: string;
+	/** Holds how many `compare` options that file holds. */
+	rulesCount?: number;
 	theme: string;
 	language: string;
 	/** Tells whether images and sounds load from the web without asking (the setting); off, each asks. */

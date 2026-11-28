@@ -211,3 +211,19 @@ describe('the fields that always differ', () => {
 		await expect.poll(strip).toBeNull();
 	});
 });
+
+describe('where a comparison’s rules come from', () => {
+	it('a rules file brought with the files says how many rules it holds, and where they are listed', async () => {
+		await show(
+			{ first: { a: 1 }, second: { a: 2 } },
+			auiOf('{ "$": { "view": "pivot" }, "a": { "compare": false } }'),
+			undefined,
+			{ rulesFrom: { name: 'api-rules.aui.json', count: 1 } }
+		);
+		const note = () => document.querySelector('.au-rules-from');
+		await expect.poll(note).toBeTruthy();
+		expect(note()!.textContent.trim()).toBe(
+			t('compare.rulesFrom', { file: 'api-rules.aui.json', count: 1, n: '1' })
+		);
+	});
+});

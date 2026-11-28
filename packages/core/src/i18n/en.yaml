@@ -640,6 +640,10 @@ compare:
   # Tooltip and screen-reader name of the × button beside a rule in that list. {field} is the
   # field's name.
   removeRule: 'Remove the rule on “{field}”'
+  # Note above a comparison whose rules come from an aui file: they hide differences, so it says so.
+  # {file} is its name, e.g. api-rules.aui.json; {n} how many rules, formatted; Ignore… is the button
+  # that lists them.
+  rulesFrom: '{count, plural, one {{n} rule from {file} applies to these files. Ignore… lists it.} other {{n} rules from {file} apply to these files. Ignore… lists them.}}'
   # Strip above a comparison: fields holding a different date and time in every item compared (a sync
   # time), which hide the differences that matter. {fields} is a list of their names; {count} how many.
   timesEveryItem: '{count, plural, one {{fields} holds a different time in every item.} other {{fields} hold a different time in every item.}}'

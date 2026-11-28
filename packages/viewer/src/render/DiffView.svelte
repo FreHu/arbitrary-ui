@@ -23,7 +23,7 @@
 	import { rowChanges } from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './comparison-rules.svelte';
 	import { compareFieldItems } from './compare-field-items';
-	import AlwaysDifferBar from './AlwaysDifferBar.svelte';
+	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
 		alwaysDiffering,
 		type ComparedPlace
@@ -252,7 +252,7 @@
 			})}
 		/>
 	</div>
-	<AlwaysDifferBar
+	<ComparisonNotes
 		fields={alwaysDiffer}
 		{rules}
 	/>

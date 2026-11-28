@@ -38,7 +38,10 @@ import * as vscode from 'vscode';
 import { webviewCsp } from './csp';
 import { exists, fileName } from './files';
 import { pickRulesFile, rememberRules, rememberedRules } from './rules-file';
-import { ruleEdits } from '@arbitrary-ui/core/input/rules-files';
+import {
+	countCompareRules,
+	ruleEdits
+} from '@arbitrary-ui/core/input/rules-files';
 import { writeDataSchema } from './schema-command';
 import {
 	isPanelState,
@@ -1039,7 +1042,14 @@ class Comparison extends Panel {
 			],
 			folderAui,
 			savesView: savesViewSetting() && !!this.rules,
-			...(this.rules && { auiName: fileName(this.rules) }),
+			...(this.rules && {
+				auiName: fileName(this.rules),
+				rulesCount: countCompareRules(
+					rules[0]?.text
+						?? read.find((r) => same(r.uri, this.rules!))?.text
+						?? ''
+				)
+			}),
 			theme: themeSetting(),
 			language: vscode.env.language,
 			webMedia: webMediaSetting(),

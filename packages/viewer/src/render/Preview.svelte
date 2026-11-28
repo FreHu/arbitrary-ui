@@ -36,6 +36,7 @@
 		type SplitChoice,
 		type DocumentText,
 		type RenderSettings,
+		type RulesFrom,
 		type LocalFile,
 		type Paging,
 		type WebMedia,
@@ -81,6 +82,7 @@
 		value,
 		path = [],
 		auiOptions: givenOptions = {},
+		rulesFrom,
 		format = {},
 		theme = '',
 		css = '',
@@ -118,6 +120,8 @@
 		 */
 		path?: Path;
 		auiOptions?: AuiOptions;
+		/** Holds the aui file a comparison's rules come from, and how many it holds. */
+		rulesFrom?: RulesFrom;
 		format?: FormatOptions;
 		/** Holds a theme's CSS, applied before the file's own. */
 		theme?: string;
@@ -358,6 +362,9 @@
 		},
 		get groupCommands() {
 			return groupCommands;
+		},
+		get rulesFrom() {
+			return rulesFrom;
 		}
 	};
 	setSettings(rendering);
