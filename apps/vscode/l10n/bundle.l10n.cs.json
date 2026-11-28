@@ -17,7 +17,6 @@
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: soubor {name} se nepodařilo přečíst ({reason}); náhled není aktuální.",
 	"Replace": "Přepsat",
 	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} už vedle dat je. Přepsat ho schématem vytvořeným z dat?",
-	"Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}": "Arbitrary UI: soubor {name} je zapsaný, ale data se podle něj nepodařilo zkontrolovat: {reason}",
 	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: soubor {name} je zapsaný. Hodnoty, které vypadají jako chyby, zůstaly mimo něj a náhled je označí: {values}",
 	"New file…": "Nový soubor…",
 	"Which aui file keeps the rules for these files?": "Který aui soubor uchová pravidla pro tyto soubory?",

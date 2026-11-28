@@ -52,12 +52,10 @@ export async function writeDataSchema(uri: vscode.Uri) {
 		new TextEncoder().encode(made.text)
 	);
 	await vscode.window.showTextDocument(target, { preview: false });
+	// The schema was just made from this data: its own checker rejecting it is a product bug.
 	if (made.unchecked !== undefined)
 		vscode.window.showWarningMessage(
-			vscode.l10n.t(
-				"Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}",
-				{ name: targetName, reason: made.unchecked }
-			)
+			`Arbitrary UI: wrote ${targetName}, but the schema checker rejected the schema made from the data: ${made.unchecked}`
 		);
 	else if (made.breaks.length) {
 		const { lines: named, more } = breakLines(made, NAMED);

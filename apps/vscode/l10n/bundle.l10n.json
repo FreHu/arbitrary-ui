@@ -17,7 +17,6 @@
 	"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.": "Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
 	"Replace": "Replace",
 	"Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?": "Arbitrary UI: {name} is already beside the data. Write a schema made from the data over it?",
-	"Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}": "Arbitrary UI: wrote {name}, but couldn't check the data against it: {reason}",
 	"Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}": "Arbitrary UI: wrote {name}. Values that look like mistakes are left outside it, and the preview flags them: {values}",
 	"New file…": "New file…",
 	"Which aui file keeps the rules for these files?": "Which aui file keeps the rules for these files?",
