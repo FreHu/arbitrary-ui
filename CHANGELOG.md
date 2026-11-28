@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- A table with no items says "No items", not "No matches".
+- A group's sum of amounts in several currencies shows one total per currency.
+- Save view writes a chart measure of one currency as its column and currency.
+- In the web app, a new rules file named without .aui.json gets it added.
 - Amounts in several currencies get a total and a chart per currency.
 - A CSV row's fields past the header show in extra columns.
 - A CSV with rows shorter than its header, or with no rows, opens as a table.

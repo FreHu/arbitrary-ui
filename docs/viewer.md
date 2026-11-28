@@ -33,7 +33,7 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 
 Large tables are split into pages.
 
-A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A money column whose items use different currencies gets one total per currency. Its histogram and its grouped charts are split by currency too. A percentile with too few values shows none, and says how many it needs.
+A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A money column whose items use different currencies gets one total per currency, in the footer and in each group's row. Its histogram and its grouped charts are split by currency too. A percentile with too few values shows none, and says how many it needs.
 
 A column's right-click menu says what its values were read as, such as an identifier or a date, and when no two of them are the same. Such a column offers no total that would only count its items, and no grouping unless it holds dates, which group by a period. An identifier offers no histogram either. Only the first 5,000 items are read for this: in a longer table the menu says those are unique and keeps every option.
 

@@ -278,7 +278,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 
 - **Every row, counted by the page's code.** The same functions the table uses count the totals and groups, over every row the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
 - **Each figure twice.** `value` is the figure as the data holds it. `text` is the figure as the page writes it, in `--lang`, `--locale` and `--tz`.
-- **A money total over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as the page does: `CZK 900.00 · €50.00`.
+- **A money total, or a group's measure, over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as the page does: `CZK 900.00 · €50.00`. A `measure` of one currency's amounts is named as the aui file writes it, `{ "column": "amount", "currency": "EUR" }`, and each group's measure sums that currency's amounts alone.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.

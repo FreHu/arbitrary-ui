@@ -297,7 +297,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   - The toolbar's Treemap button opens and closes it too.
 - **`groupBy` with `chart`, `measure` and `split`**:
   - `chart` is `bars`, `line`, `pie`, `treemap` or `spread`.
-  - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts items. For `spread`, it is the column whose values it spreads.
+  - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts items. For `spread`, it is the column whose values it spreads. A column of amounts in several currencies gets a measure per currency. To pick one, write `"measure": { "column": "amount", "currency": "EUR" }`. Save view writes it that way. `"measure": "amount"` names the column, and its first currency stands for it.
   - `split` is the column to stack by, one with 2 to 12 values.
   - Without `groupBy`, they do nothing.
   - A `line` over groups that aren't dates draws bars.
@@ -462,7 +462,7 @@ Where the rules go:
   - A folder's `aui.json` above the files can hold rules too.
   - **Save view** in a comparison without such a file asks which aui file keeps its rules, and remembers it for those files. From then on it is read with them, so one file can keep the rules of many comparisons, such as `api-rules.aui.json` for every pair of API responses.
     - In VS Code, it offers the aui files in the files' folders that already hold rules, or a new one.
-    - In the web app, for files picked or dropped together, the browser asks where to save it. An aui file picked with them is theirs from the start.
+    - In the web app, for files picked or dropped together, the browser asks where to save it. A name without `.aui.json` gets it: `rules.json` becomes `rules.aui.json`. Outside a folder you opened, the browser asks again with that name. A compared file's own aui file is refused. An aui file picked with them is theirs from the start.
   - A note above the comparison says how many rules the file brings, such as "2 rules from api-rules.aui.json apply to these files". Rules hide differences, so you see that they apply even when you didn't set them here.
   - Only the `compare` options are written into it, so it serves any comparison. Its other options stay as they are, and a rule you take away is taken out of it.
   - A `compare` in one compared file's own aui file, such as `get-order.first-call.aui.json`, is reported as an error that says where it belongs. Two files could otherwise set different rules for one field.
