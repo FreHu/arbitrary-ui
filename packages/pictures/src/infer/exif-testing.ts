@@ -90,6 +90,38 @@ export function exifBlock(facts: ExifFacts): Uint8Array {
 	);
 }
 
+/**
+ * Builds a TIFF file a browser can't draw: one IFD0 entry, and when `thumbnail` is given an IFD1
+ * pointing at it as JPEG, as cameras store a preview.
+ */
+export function tiffWith(thumbnail?: Uint8Array): Uint8Array {
+	const entry = (tag: number, type: number, value: number[]) => [
+		...u16le(tag),
+		...u16le(type),
+		...u32le(1),
+		...value
+	];
+	const ifd1At = thumbnail ? 8 + 2 + 12 + 4 : 0;
+	const jpegAt = ifd1At + 2 + 2 * 12 + 4;
+	return bytes(
+		'II',
+		[42, 0],
+		u32le(8),
+		u16le(1),
+		entry(0x0100, 3, [1, 0, 0, 0]),
+		u32le(ifd1At),
+		thumbnail
+			? bytes(
+					u16le(2),
+					entry(0x0201, 4, u32le(jpegAt)),
+					entry(0x0202, 4, u32le(thumbnail.length)),
+					u32le(0),
+					thumbnail
+				)
+			: []
+	);
+}
+
 /** Puts the EXIF into a JPEG as an APP1 segment right after its start. */
 export function withExif(jpeg: Uint8Array, facts: ExifFacts): Uint8Array {
 	const exif = exifBlock(facts);

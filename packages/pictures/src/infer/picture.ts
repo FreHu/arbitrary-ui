@@ -122,6 +122,27 @@ export async function pictureColumns(
 	return out;
 }
 
+/** Lists the formats Chromium doesn't draw, though cameras and scanners write them. */
+const UNDRAWN = new Set<PictureFormat['format']>(['HEIC', 'TIFF']);
+
+/**
+ * Finds out why a browser that failed to draw a picture couldn't: a format it doesn't draw, with
+ * the JPEG preview its EXIF carries where there is one, else a damaged or misnamed file.
+ */
+export async function whyUndrawn(
+	bytes: Uint8Array
+): Promise<
+	{ format: PictureFormat['format']; preview?: Uint8Array } | { damaged: true }
+> {
+	const { format } = await pictureFormat(bytes);
+	if (!UNDRAWN.has(format)) return { damaged: true };
+	try {
+		return { format, preview: await exifr.thumbnail(bytes) };
+	} catch {
+		return { format };
+	}
+}
+
 /**
  * Turns an opened picture file into a document. EXIF that won't parse leaves what the headers said:
  * a damaged tag never keeps the picture from opening.

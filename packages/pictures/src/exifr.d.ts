@@ -7,6 +7,8 @@ declare module 'exifr/dist/full.esm.mjs' {
 			data: Uint8Array | ArrayBuffer,
 			options?: Record<string, unknown>
 		): Promise<Record<string, unknown> | undefined>;
+		/** Returns the preview its EXIF carries (IFD1's JPEG), or undefined when it carries none. */
+		thumbnail(data: Uint8Array | ArrayBuffer): Promise<Uint8Array | undefined>;
 	}
 	const exifr: Exifr;
 	export default exifr;

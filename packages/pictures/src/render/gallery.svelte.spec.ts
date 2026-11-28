@@ -5,7 +5,7 @@ import { cleanup, render } from 'vitest-browser-svelte';
 import { withPlugin } from '@arbitrary-ui/viewer/render/table-testing';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { pictures } from '../viewer';
-import { withExif, type ExifFacts } from '../infer/exif-testing';
+import { tiffWith, withExif, type ExifFacts } from '../infer/exif-testing';
 import { t } from '../i18n/index';
 import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 
@@ -163,6 +163,50 @@ describe('a gallery of the folder', () => {
 		expect(table.querySelectorAll('tbody tr')).toHaveLength(3);
 		expect(table.textContent).toContain('48 × 36');
 		expect(table.textContent).toContain('50.08333, 14.41667');
+	});
+});
+
+describe('a picture the gallery can not show', () => {
+	it('says why: gone, unreadable, damaged, or a format the browser lacks, showing the preview it carries', async () => {
+		cleanup();
+		const preview = new Uint8Array(await (await jpeg('orange')).arrayBuffer());
+		const files: Record<string, Blob | Error> = {
+			'locked.jpg': new Error('The folder was closed'),
+			'broken.jpg': new Blob([new Uint8Array([0xff, 0xd8, 0xff, 1, 2])]),
+			'scan.tif': new Blob([tiffWith(preview) as Uint8Array<ArrayBuffer>]),
+			'plain.tif': new Blob([tiffWith() as Uint8Array<ArrayBuffer>])
+		};
+		const pictures = ['gone.jpg', ...Object.keys(files)];
+		await page.viewport(1400, 1000);
+		await render(Preview, {
+			value: pictures.map((picture) => ({
+				picture,
+				mimeType: picture.endsWith('.tif') ? 'image/tiff' : 'image/jpeg'
+			})),
+			auiOptions: { $: { view: 'gallery' } },
+			localFile: (path: string) => {
+				const f = files[path];
+				return f instanceof Error ? Promise.reject(f) : Promise.resolve(f);
+			}
+		});
+		const tooltipOn = (name: string) =>
+			[...document.querySelectorAll('.au-gallery-thumb')]
+				.find((b) => b.querySelector('.name')?.textContent === name)
+				?.querySelector<HTMLElement>('[data-tooltip]')?.dataset.tooltip;
+		await expect.poll(names, { timeout: 5000 }).toHaveLength(5);
+		await expect
+			.poll(() => pictures.map(tooltipOn), { timeout: 3000 })
+			.toEqual([
+				t('pictures.gallery.missing'),
+				t('pictures.gallery.readFailed', { reason: 'The folder was closed' }),
+				t('pictures.gallery.damaged'),
+				t('pictures.gallery.preview', { format: 'TIFF' }),
+				t('pictures.gallery.cantShow', { format: 'TIFF' })
+			]);
+		const scan = [...document.querySelectorAll('.au-gallery-thumb')]
+			.find((b) => b.querySelector('.name')?.textContent === 'scan.tif')!
+			.querySelector('img')!;
+		await expect.poll(() => scan.naturalWidth).toBe(48);
 	});
 });
 
