@@ -6,7 +6,8 @@ import {
 	parseDelimited,
 	readsAsProse,
 	tableOptions,
-	typedRows
+	typedRows,
+	widenedHead
 } from './csv';
 
 /** Holds the byte-order mark spreadsheet exports start with. */
@@ -207,10 +208,11 @@ describe('parseDelimited', () => {
 				skipEmptyLines: 'greedy'
 			});
 			const [head = [], ...body] = r.data;
-			// What a reader is told about (a row wider than the header) is beside the rows Papa reads.
+			// What a reader is told about (a row wider than the header) is beside the rows Papa reads; the
+			// fields past the header show in columns named by their place.
 			const read = { ...parseDelimited(text), problems: undefined };
 			expect(read, text.slice(0, 40)).toEqual({
-				...typedRows(head, body, r.meta.delimiter),
+				...typedRows(widenedHead(head, body), body, r.meta.delimiter),
 				delimiter: r.meta.delimiter
 			});
 		}

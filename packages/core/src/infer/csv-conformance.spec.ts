@@ -225,6 +225,15 @@ describe('invalid by RFC 4180, read leniently and named (csv-test-data)', () => 
 		]);
 	});
 
+	it('fields past the header show under columns named by their place, as spreadsheets name them', () => {
+		const { names, rows } = parseDelimited('a,b,column 4\n1,2,3,4,5\n6,7\n');
+		expect(names).toEqual(['a', 'b', 'column 4', 'column 4 (2)', 'column 5']);
+		expect(rows).toEqual([
+			{ a: 1, b: 2, 'column 4': 3, 'column 4 (2)': 4, 'column 5': 5 },
+			{ a: 6, b: 7 }
+		]);
+	});
+
 	it('a row shorter than the header is read, its missing fields left out', () => {
 		expect(parseDelimited('a,b,c\r\n1,2\r\n3,4,5').rows[0]).toEqual({
 			a: 1,

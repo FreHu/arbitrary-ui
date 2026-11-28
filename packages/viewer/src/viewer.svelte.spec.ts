@@ -406,10 +406,18 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['2,"oops']);
 	});
 
-	it('opens a CSV file with a row wider than the header and names it', async () => {
+	it('opens a CSV file with a row wider than the header, shows the field past it, and names the row', async () => {
 		const text = 'id,name\n1,a\n2,Smith, John\n3,c\n';
 		const shown = await renderShowingSource(text, 'people.csv');
 		await expect.poll(rows).toBe(3);
+		expect(
+			[...document.querySelectorAll('.au-table thead th')].map((th) =>
+				th.textContent?.trim()
+			)
+		).toEqual(['ID', 'Name', 'Column 3']);
+		expect(
+			document.querySelector('.au-table tbody tr:nth-child(2)')?.textContent
+		).toContain('John');
 		expect(warningLines('long-rows')).toEqual([
 			t('document.longRows', { count: 1, n: '1' }),
 			t('document.longRow', { line: '3', count: 3, n: '3' })

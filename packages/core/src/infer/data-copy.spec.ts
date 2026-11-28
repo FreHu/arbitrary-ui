@@ -96,6 +96,13 @@ describe('a copy of a data file with the added fields', () => {
 		expect(copyWithAddedFields(text, 'o.csv', {})!.text).toBe(text);
 	});
 
+	it('CSV keeps a field past the header, under a heading left blank', () => {
+		const text = 'a,b\n1,2,3\n4,5\n6,7\n';
+		expect(copyWithAddedFields(text, 'o.csv', {})!.text).toBe(
+			'a,b,\n1,2,3\n4,5,\n6,7,\n'
+		);
+	});
+
 	it('TSV quotes a tab, and a masked cell is written masked', () => {
 		const text = 'name\tcard\nAnn\t4242 4242 4242 4242\n"B\ten"\t\n';
 		const copy = copyWithAddedFields(text, 'o.tsv', {

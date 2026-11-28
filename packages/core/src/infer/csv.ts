@@ -42,8 +42,9 @@ export interface CsvProblems {
 	/** Names the row whose quote is never closed, its last cell holding the rest of the text. */
 	unclosedQuote?: QuoteLine;
 	/**
-	 * Lists the rows with more fields than the header: the values past its last column aren't shown,
-	 * and the ones before may sit in the wrong columns (an unquoted `Smith, John`). Rows with fewer
+	 * Lists the rows with more fields than the header: the values past its last column show in columns
+	 * named by their place (widenedHead), and the ones before may sit in the wrong columns (an unquoted
+	 * `Smith, John`). Rows with fewer
 	 * fields aren't listed: exporters leave off empty fields at a row's end.
 	 */
 	longRows?: LongRow[];
@@ -502,7 +503,7 @@ export function parseDelimited(
 		? (r: number, c: number) => !!body[r].quoted?.includes(c)
 		: undefined;
 	return {
-		...typedRows(head, body, delimiter, {
+		...typedRows(widenedHead(head, body), body, delimiter, {
 			...options,
 			separators,
 			quoted,
@@ -777,8 +778,36 @@ function trimmedColumns(
 	return columns;
 }
 
-/** Gives a blank header its name: no one wrote it. */
+/** Gives a blank header its name, and a field past the header's last column: no one wrote it. */
 const unnamed = (i: number) => `column ${i + 1}`;
+
+/**
+ * Widens a header to its widest row with blank headings, which headerNames names by place: a field
+ * past the header's last column shows in a column of its own instead of going unseen.
+ */
+export function widenedHead(head: string[], body: string[][]): string[] {
+	let width = head.length;
+	for (const cells of body) if (cells.length > width) width = cells.length;
+	return width === head.length
+		? head
+		: [...head, ...Array<string>(width - head.length).fill('')];
+}
+
+/**
+ * Names the field at `index` of a row, `names` being the header's (headerNames): past its last column,
+ * by its place, as widenedHead names it.
+ */
+export const fieldName = (names: string[], index: number) =>
+	names[index] ?? unnamed(index);
+
+/** Finds which field of a row a column's name stands for (fieldName), or -1. */
+export function fieldIndex(names: string[], name: string): number {
+	const i = names.indexOf(name);
+	if (i >= 0) return i;
+	const place = /^column (\d+)$/.exec(name);
+	const past = place ? Number(place[1]) - 1 : -1;
+	return past >= names.length ? past : -1;
+}
 
 /** Turns header cells into keys: blanks named by position, repeats numbered, as spreadsheets do. */
 export const headerNames = (head: string[]): string[] =>

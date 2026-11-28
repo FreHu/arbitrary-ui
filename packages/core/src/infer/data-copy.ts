@@ -3,7 +3,7 @@
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
 import { withAddedFields, withFields, type AddedFields } from './added-fields';
-import { delimitedCells, headerNames } from './csv';
+import { delimitedCells, headerNames, widenedHead } from './csv';
 import { delimitedField } from './csv-field';
 import { isPlainObject } from './guards';
 import type { AuiOptions } from './aui';
@@ -133,7 +133,7 @@ function delimitedCopy(
 	const read = parsed.value as Record<string, unknown>[];
 	if (!Array.isArray(value) || value.length !== read.length) return undefined;
 	const { head, body, delimiter } = delimitedCells(text);
-	const names = headerNames(head);
+	const names = headerNames(widenedHead(head, body));
 	const root = added.find((a) => a.path.length === 0);
 	const fields = root?.fields ?? [];
 	const after = root?.after ?? new Map<string, string[]>();

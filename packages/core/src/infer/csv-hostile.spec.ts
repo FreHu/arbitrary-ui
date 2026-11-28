@@ -212,10 +212,19 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 		expect(read).not.toHaveProperty('problems');
 	});
 
-	// The field past the header's last column is dropped.
-	it.fails('a row with a field more than the header keeps that field', () => {
+	it('a row with a field more than the header keeps that field, in a column of its own', () => {
 		const rows = opened(file(1000, { 500: '500,a,1,EXTRA' }));
-		expect(Object.values(rows?.[500] ?? {})).toContain('EXTRA');
+		expect(rows?.[500]).toEqual({
+			id: 500,
+			name: 'a',
+			amount: 1,
+			'column 4': 'EXTRA'
+		});
+		expect(rows?.[501]).toEqual({
+			id: 501,
+			name: 'row 501',
+			amount: 501.5
+		});
 	});
 
 	// `;` is a list separator, so each row after the switch reads as one cell holding a list.

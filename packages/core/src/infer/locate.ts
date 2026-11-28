@@ -1,6 +1,6 @@
 import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
 import { isMap, isSeq, parseAllDocuments, type Node } from 'yaml';
-import { delimitedLayout, fieldRanges } from './csv';
+import { delimitedLayout, fieldIndex, fieldName, fieldRanges } from './csv';
 import { parseLog } from './logs';
 import { markdownLayout } from './markdown';
 import { memoLong } from './memo';
@@ -159,7 +159,7 @@ function locateDelimited(text: string, path: Path): TextRange | undefined {
 	const index = Number(path[0]);
 	const { rows, names, delimiter } = delimitedRows(text, index + 1);
 	const row = rows[index];
-	const column = path.length > 1 ? names.indexOf(String(path[1])) : -1;
+	const column = path.length > 1 ? fieldIndex(names, String(path[1])) : -1;
 	if (!row || column < 0) return row;
 	return fieldRanges(text, row, delimiter)[column] ?? row;
 }
@@ -182,8 +182,8 @@ function delimitedPathAt(text: string, offset: number): Path {
 
 /**
  * Finds the header's name for the field of `row` that `offset` is in, its delimiter after it
- * counting as its own. None before the row starts (the header, a blank line) or past the header's
- * last column.
+ * counting as its own: past the header's last column, the name its place gives it (fieldName). None
+ * before the row starts (the header, a blank line).
  */
 function fieldNameAt(
 	text: string,
@@ -195,7 +195,7 @@ function fieldNameAt(
 	const field = fieldRanges(text, row, delimiter).findIndex(
 		(f) => offset >= f.start && offset <= f.end
 	);
-	return field < 0 ? undefined : names[field];
+	return field < 0 ? undefined : fieldName(names, field);
 }
 
 /**
