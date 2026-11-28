@@ -1,4 +1,4 @@
-import { ESLint } from 'eslint';
+import { ESLint, Linter } from 'eslint';
 import { globSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -23,38 +23,42 @@ describe('core', () => {
 	});
 });
 
+// Holds eslint.config.js to its import rules: with no file breaking them, a pattern that matched
+// nothing would pass lint just the same. The rule's options come as the config gives them for each
+// file (calculateConfigForFile, which parses nothing); ESLint's own rule then runs alone, under the
+// plain parser. Linting through the whole config instead built a TypeScript program per package:
+// seconds of type information that no-restricted-imports never reads.
 describe('lint keeps dependencies running one way', () => {
 	const root = path.resolve(import.meta.dirname, '../..');
-	const eslint = new ESLint({
-		cwd: root,
-		ruleFilter: ({ ruleId }) => ruleId === 'no-restricted-imports'
-	});
-	const restricted = async (file: string, specifier: string) => {
-		const [result] = await eslint.lintText(
-			`import x from '${specifier}';\nexport const y = x;\n`,
-			{
-				filePath: path.join(root, file)
-			}
-		);
-		return result.messages.some((m) => m.ruleId === 'no-restricted-imports');
-	};
+	const eslint = new ESLint({ cwd: root });
+	const linter = new Linter();
 	const core = 'packages/core/src/infer/keys.ts';
 	const viewer = 'packages/viewer/src/render/canvas.ts';
 	const music = 'packages/music/src/core.ts';
 	const math = 'packages/math/src/core.ts';
 	const diagrams = 'packages/diagrams/src/core.ts';
 
-	// ESLint's first lint of a package builds its config and parser: seconds under a full run's
-	// load, which would land on whichever case came first.
-	beforeAll(
-		() =>
-			Promise.all(
-				[core, viewer, music, math, diagrams].map((f) =>
-					restricted(f, './warm-up')
-				)
-			),
-		60_000
-	);
+	/** Holds each file's options for the rule, as the config gives them. */
+	const options = new Map<string, Linter.RuleEntry>();
+	beforeAll(async () => {
+		for (const file of [core, viewer, music, math, diagrams]) {
+			const config = (await eslint.calculateConfigForFile(
+				path.join(root, file)
+			)) as Linter.Config;
+			const entry = config.rules?.['no-restricted-imports'];
+			if (!entry)
+				throw new Error(`${file}: no no-restricted-imports in the config`);
+			options.set(file, entry);
+		}
+	}, 60_000);
+
+	const restricted = async (file: string, specifier: string) =>
+		linter
+			.verify(`import x from '${specifier}';\nexport const y = x;\n`, {
+				languageOptions: { sourceType: 'module' },
+				rules: { 'no-restricted-imports': options.get(file)! }
+			})
+			.some((m) => m.ruleId === 'no-restricted-imports');
 
 	it.each([
 		[core, '@arbitrary-ui/viewer/themes/index'],
