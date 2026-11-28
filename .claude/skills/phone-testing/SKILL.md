@@ -38,7 +38,7 @@ node scripts/phone.ts load http://localhost:5317/app 5 --cold
   npx vite preview --host 127.0.0.1 --port 4173 --strictPort   # from apps/web
   node scripts/phone.ts connect 5317 4173
   ```
-- The live site (https://arbitrary-ui.idempotent.space/) runs what [docs/development.md](../../../docs/development.md), "Deploying", says. Before comparing live against a local build, check that both are the same commit: Cloudflare names it in the Pages project's Deployments list, beside "Production".
+- The live site (https://ui.arbitrary.one/) runs what [docs/development.md](../../../docs/development.md), "Deploying", says. Before comparing live against a local build, check that both are the same commit: Cloudflare names it in the Pages project's Deployments list, beside "Production".
 - Warm loads are repeat visits (HTTP cache and service worker). `--cold` fetches everything over the wire. Report which one a number is.
 - The phone is upper mid-range. Its numbers are better than a typical reader's phone, so treat them as a best case.
 

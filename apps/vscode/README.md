@@ -78,7 +78,7 @@ You can use it for free under the [PolyForm Noncommercial](https://polyformproje
 - noncommercial organizations
 - companies with fewer than 100 people and under $1 million in revenue
 
-Bigger companies need a license, and one license covers every part of Arbitrary UI: see [arbitrary-ui.idempotent.space/business](https://arbitrary-ui.idempotent.space/business). The license is also in the extension's files (`build/LICENSE.md`).
+Bigger companies need a license, and one license covers every part of Arbitrary UI: see [ui.arbitrary.one/business](https://ui.arbitrary.one/business). The license is also in the extension's files (`build/LICENSE.md`).
 
 The open-source components it ships, and their licenses, are listed in two files:
 

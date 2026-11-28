@@ -127,4 +127,4 @@ jobs:
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
           TAG: ${{ github.ref_name }}
         run: |
-          node scripts/publish-edge.ts "release/arbitrary-ui-chrome-${TAG#v}.zip" "Release $TAG: https://arbitrary-ui.idempotent.space/app"
+          node scripts/publish-edge.ts "release/arbitrary-ui-chrome-${TAG#v}.zip" "Release $TAG: https://ui.arbitrary.one/app"

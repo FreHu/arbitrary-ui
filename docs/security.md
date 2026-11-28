@@ -284,7 +284,7 @@ The extension isn't in the Chrome Web Store yet. It is built from source and loa
 
 ## What the hosting provider sees
 
-Cloudflare Pages serves the hosted web app, from https://arbitrary-ui.idempotent.space/app.
+Cloudflare Pages serves the hosted web app, from https://ui.arbitrary.one/app.
 
 Like the host of any website, Cloudflare sees each request for the app's files: the IP address, the browser (User-Agent), the time and the path. Once the page has loaded, it requests nothing more from its host while files are opened and read. The installed app works offline. File contents are never sent.
 

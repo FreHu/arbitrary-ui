@@ -1,6 +1,6 @@
 # The web app
 
-The web app is at https://arbitrary-ui.idempotent.space/app. It shows the data's preview with its text under it. The home page has your own files and folders, the examples and the settings.
+The web app is at https://ui.arbitrary.one/app. It shows the data's preview with its text under it. The home page has your own files and folders, the examples and the settings.
 
 What the preview shows is in [viewer.md](viewer.md). This doc covers what the app adds around it.
 

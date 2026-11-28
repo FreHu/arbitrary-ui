@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- The site and the web app moved to ui.arbitrary.one; exported pages link there.
 - In the browser extension, the panel says it lists what the page loads until you leave it, and reads the responses only while it is open.
 - A table with no items says "No items", not "No matches".
 - A group's sum of amounts in several currencies shows one total per currency.
