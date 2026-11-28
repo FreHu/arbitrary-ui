@@ -4,6 +4,8 @@
 		isComparedColumn,
 		pivotShape,
 		withNotes,
+		type ColumnKey,
+		type Row,
 		type Shape
 	} from '@arbitrary-ui/core/infer/shape';
 	import { ComparisonRules } from './comparison-rules.svelte';
@@ -12,6 +14,9 @@
 	import { valueChanges, type Compared } from '@arbitrary-ui/core/infer/patch';
 	import { keyNoteAt, settings } from './context';
 	import TableView from './TableView.svelte';
+	import { compareFieldItems } from './compare-field-items';
+	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
+	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
 	/**
 	 * Compares objects key by key (files opened together, environments, `view: "pivot"`), under
@@ -43,7 +48,7 @@
 	const reordered = $derived(
 		!!rules.current.unordered
 			|| !!rules.current.by
-			|| Object.values(s.auiOptions).some(
+			|| Object.values(rules.auiOptions).some(
 				(h) => h.compare && (h.compare.unordered || h.compare.by)
 			)
 	);
@@ -56,6 +61,35 @@
 	});
 	/** Two sides have a patch from one to the other; three or more don't. */
 	const sides = $derived(shape.columns.filter(isComparedColumn));
+	/**
+	 * Lists the Compare section for a pivot's line: the field it names, the values its sides hold apart
+	 * from the first's, the pair the reader pointed at first.
+	 */
+	function compareItems(column: ColumnKey, row: Row['key'] | undefined) {
+		if (row === undefined) return [];
+		const at = shape.segments?.get(String(row)) ?? [String(row)];
+		const field = at.at(-1);
+		if (field === undefined || /^\d+$/.test(field)) return [];
+		const line = shape.rows.find((r) => r.key === row);
+		if (!line) return [];
+		const [first, ...others] = sides;
+		const pairs = others
+			.map((c) => [line.cells[first], line.cells[c]] as const)
+			.filter(([a, b]) => !sameUnder(a, b, rules.rules, at, true));
+		return compareFieldItems({
+			rules,
+			field,
+			label: keyLabel(field, s.format),
+			pairs,
+			focus: others.includes(column)
+				? [line.cells[first], line.cells[column]]
+				: undefined,
+			under: ruleOptions(rules.rules?.(at)),
+			loose: true,
+			locale: s.format.locale
+		});
+	}
+
 	const compared = (): Compared => {
 		const [before, after] = sides;
 		return {
@@ -76,6 +110,7 @@
 	{path}
 	{fieldOptions}
 	{depth}
+	{compareItems}
 >
 	{#snippet comparisonMenu()}
 		<CompareMenu {rules} />

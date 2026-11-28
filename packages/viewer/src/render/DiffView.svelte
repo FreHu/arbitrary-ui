@@ -22,6 +22,8 @@
 	import CopyDifferences from './CopyDifferences.svelte';
 	import { rowChanges } from '@arbitrary-ui/core/infer/patch';
 	import { ComparisonRules } from './comparison-rules.svelte';
+	import { compareFieldItems } from './compare-field-items';
+	import { ruleOptions } from '@arbitrary-ui/core/infer/compare';
 
 	/**
 	 * Compares two lists of rows: rows matched by a key column, each marked added, removed,
@@ -124,6 +126,31 @@
 			STATUSES.map((st) => [st, t(`diff.${st}` as const)])
 		)
 	});
+	/**
+	 * Lists the Compare section for a column: the field it shows, the values its changed items hold
+	 * before and after, the right-clicked item's first.
+	 */
+	function compareItems(column: ColumnKey, row: Row['key'] | undefined) {
+		if (column === STATUS) return [];
+		const field = String(column);
+		const pairOf = (r: (typeof diff.rows)[number]) =>
+			[r.before?.[field], r.after?.[field]] as const;
+		const changed = diff.rows.filter(
+			(r) => r.status === 'changed' && r.changed.includes(field)
+		);
+		const at =
+			row === undefined ? undefined : changed.find((r) => r.key === row);
+		return compareFieldItems({
+			rules,
+			field,
+			label: keyLabel(field, s.format),
+			pairs: changed.map(pairOf),
+			focus: at && pairOf(at),
+			under: ruleOptions(rules.rules?.([field])),
+			locale: s.format.locale
+		});
+	}
+
 	/** Columns only one side has, or not compared, say so in their heading. */
 	const labels = $derived({
 		[STATUS]: t('diff.status'),
@@ -211,6 +238,7 @@
 			{previous}
 			{onlyIn}
 			columnOverrides={{ [STATUS]: statusOptions }}
+			{compareItems}
 		/>
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>

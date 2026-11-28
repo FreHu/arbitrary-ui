@@ -20,6 +20,13 @@ export interface CompareRule extends CompareOption {
 	compared: boolean;
 }
 
+/** Gives what a rule lets pass, without whether the value is compared: the options it was laid from. */
+export function ruleOptions(rule: CompareRule | undefined): CompareOption {
+	const out: CompareOption & { compared?: boolean } = { ...rule };
+	delete out.compared;
+	return out;
+}
+
 /** Gives the rule at a path inside one compared side: `[]` is the side itself, `["items", 0]` inside it. */
 export type CompareRules = (path: Path) => CompareRule;
 

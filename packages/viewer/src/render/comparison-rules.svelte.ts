@@ -4,6 +4,7 @@ import {
 } from '@arbitrary-ui/core/infer/compare';
 import {
 	pathPattern,
+	type AuiOptions,
 	type CompareOption,
 	type FieldOptions,
 	type Path,
@@ -55,10 +56,41 @@ export class ComparisonRules {
 		return out;
 	});
 
+	/**
+	 * Holds the rules the reader set on single fields, by field name, over the aui file's: `false` leaves
+	 * the field out, `undefined` takes its rule away.
+	 */
+	fields = $state<Record<string, false | CompareOption | undefined>>({});
+
+	/** Works out the options in force: the aui file's, with the reader's field rules over them. */
+	readonly auiOptions = $derived.by((): AuiOptions => {
+		const own = this.#o.settings.auiOptions;
+		if (!Object.keys(this.fields).length) return own;
+		const out: AuiOptions = { ...own };
+		for (const [name, compare] of Object.entries(this.fields)) {
+			const rest: FieldOptions = { ...own[name] };
+			delete rest.compare;
+			out[name] = compare === undefined ? rest : { ...rest, compare };
+		}
+		return out;
+	});
+
+	/** Gives the rule in force on the field `name`, by its name: the reader's, else the aui file's. */
+	fieldRule(name: string): false | CompareOption | undefined {
+		return name in this.fields
+			? this.fields[name]
+			: this.#o.settings.auiOptions[name]?.compare;
+	}
+
+	/** Sets the rule on the field `name`, by its name; `undefined` takes it away. */
+	setField(name: string, compare: false | CompareOption | undefined) {
+		this.fields = { ...this.fields, [name]: compare };
+	}
+
 	readonly rules: CompareRules | undefined = $derived.by(() => {
 		const fieldOptions = this.#o.fieldOptions();
 		return compareRules(
-			this.#o.settings.auiOptions,
+			this.auiOptions,
 			this.#o.path(),
 			{
 				...fieldOptions,
@@ -78,24 +110,47 @@ export class ComparisonRules {
 		this.changed = { ...this.changed, [option]: value };
 	}
 
-	/** Turns the reader's changes into an edit to the options: the comparison's `compare`, whole. */
-	readonly edits = $derived.by((): AuiEdit[] => {
+	/**
+	 * Turns the reader's changes into edits to the options: the comparison's `compare`, whole, and each
+	 * field's the reader changed, by its name.
+	 */
+	readonly edits = $derived.by((): AuiEdit[] => [
+		...this.#comparisonEdits(),
+		...Object.entries(this.fields)
+			.filter(
+				([name, compare]) =>
+					written(compare)
+					!== written(this.#o.settings.auiOptions[name]?.compare)
+			)
+			.map(([name, compare]) => ({
+				pattern: name,
+				option: 'compare' as const,
+				value: compare
+			}))
+	]);
+
+	#comparisonEdits(): AuiEdit[] {
 		if (this.#o.fieldOptions()?.compare === false) return [];
-		const was = JSON.stringify(sorted(this.fromOptions));
 		const now = sorted(this.current);
-		if (JSON.stringify(now) === was) return [];
-		const path = this.#o.path();
+		if (written(now) === written(this.fromOptions)) return [];
 		return [
 			{
-				pattern: pathPattern(path),
+				pattern: pathPattern(this.#o.path()),
 				option: 'compare',
 				value: Object.keys(now).length ? now : undefined
 			}
 		];
-	});
+	}
 }
 
 const sorted = (o: CompareOption) =>
 	Object.fromEntries(
 		Object.entries(o).sort(([a], [b]) => (a < b ? -1 : Number(a > b)))
 	);
+
+/** Writes a rule the same way whatever order its options came in, to tell whether it changed. */
+function written(compare: false | CompareOption | undefined): string {
+	if (compare === false) return 'false';
+	if (compare === undefined || !Object.keys(compare).length) return '';
+	return JSON.stringify(sorted(compare));
+}

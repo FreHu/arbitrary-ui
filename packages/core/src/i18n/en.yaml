@@ -602,6 +602,27 @@ compare:
   # Tooltip on that field: it takes a difference, or a share of the larger number. Write the
   # numbers as your language does (0,01; 1 %): the field reads a comma and a space before %.
   toleranceTitle: 'A number, such as 0.01, or a share of the larger one, such as 1%.'
+  # Heading of the Compare section in a compared field's menu (a pivot's line, a diff's column).
+  # {field} is the field's name as the table shows it.
+  fieldHeading: 'Compare “{field}”'
+  # Item in that section: values that differ only in letter case count as unchanged.
+  ruleIgnoreCase: 'Ignore letter case'
+  # Item in that section: values that differ only in spaces at their start or end count as unchanged.
+  ruleTrim: 'Ignore spaces at the ends'
+  # Item in that section: lists that hold the same items in another order count as unchanged.
+  ruleUnordered: 'Ignore the order'
+  # Item in that section: numbers at most {n} apart count as unchanged; {n} is a number, e.g. 0.01.
+  ruleWithin: 'Unchanged within ± {n}'
+  # Item in that section: numbers apart by at most {share} of the larger count as unchanged; {share}
+  # is a percentage, formatted, e.g. 1%.
+  ruleWithinShare: 'Unchanged within {share}'
+  # Item in that section, ticked: a list's items are matched by the field {field}, in any order.
+  ruleBy: 'Items matched by {field}'
+  # Item in that section: the field shows, but its differences don't count.
+  ruleOff: "Don't compare"
+  # Beside an item in that section: how many of the field's differing items the rule lets pass,
+  # e.g. 38 of 40. Both are formatted numbers.
+  passes: '{n} of {total}'
   # After a compared key whose differences the aui file leaves out: it shows, but never counts as a difference.
   notCompared: 'not compared'
   # Heading of a diff's column the aui file leaves out of the comparison.

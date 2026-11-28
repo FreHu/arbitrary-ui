@@ -56,6 +56,8 @@ export type MenuItem =
 			checked?: boolean;
 			/** Names the key that does the same, shown beside the label: 'F2', 'Shift+Enter'. */
 			shortcut?: string;
+			/** Adds a short fact at the line's end, muted: what the item would change, '38 of 40'. */
+			note?: string;
 			/**
 			 * Holds a character that picks the item while the menu is open, shown where a shortcut shows:
 			 * '1'. See numbered.

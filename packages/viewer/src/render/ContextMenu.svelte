@@ -137,6 +137,7 @@
 				/>
 			{/if}
 			<span class="item-label">{item.label}</span>
+			{#if item.note}<span class="item-note">{item.note}</span>{/if}
 			{#if item.shortcut ?? item.key}
 				<!-- aria-keyshortcuts names the key to a screen reader: not again in the label. -->
 				<kbd
@@ -463,8 +464,17 @@
 			line-height: 1.4;
 			color: var(--color-muted);
 		}
-		.item-label:has(+ .item-shortcut) {
+		.item-label:has(+ .item-shortcut),
+		.item-label:has(+ .item-note) {
 			padding-inline-end: 1rem;
+		}
+		/* A fact about the item at the line's end, as a shortcut sits, but plain text. */
+		.item-note {
+			margin-inline-start: auto;
+			font-size: var(--text-xs);
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
+			white-space: nowrap;
 		}
 	}
 </style>

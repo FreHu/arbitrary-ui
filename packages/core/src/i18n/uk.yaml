@@ -511,6 +511,15 @@ compare:
   # Number field in the 'Ignore…' menu: numbers at most this far apart count as the same.
   tolerance: 'Відмінності в числах до'
   toleranceTitle: 'Число, як-от 0,01, або частка більшого, як-от 1 %.'
+  fieldHeading: 'Порівняння «{field}»'
+  ruleIgnoreCase: 'Ігнорувати регістр літер'
+  ruleTrim: 'Ігнорувати пробіли на краях'
+  ruleUnordered: 'Ігнорувати порядок'
+  ruleWithin: 'Без змін у межах ± {n}'
+  ruleWithinShare: 'Без змін у межах {share}'
+  ruleBy: 'Елементи зіставлено за {field}'
+  ruleOff: 'Не порівнювати'
+  passes: '{n} з {total}'
   # After a compared key whose differences the hints leave out: it shows, but never counts as a difference.
   notCompared: 'не порівнюється'
   # Heading of a diff's column the hints leave out of the comparison.

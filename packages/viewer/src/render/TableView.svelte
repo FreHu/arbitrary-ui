@@ -236,6 +236,7 @@
 		segments,
 		compareRules,
 		comparisonMenu,
+		compareItems,
 		nested: nestedProp,
 		belowToolbar,
 		previous,
@@ -267,6 +268,14 @@
 		compareRules?: CompareRules;
 		/** Pivot only: adds the comparison's own controls, beside its differences toggle. */
 		comparisonMenu?: Snippet;
+		/**
+		 * Lists a comparison's lines for a field in its menu: a pivot's for the right-clicked line, a diff's
+		 * for the column. `row` is the right-clicked line, none on a heading.
+		 */
+		compareItems?: (
+			column: ColumnKey,
+			row: Row['key'] | undefined
+		) => MenuItem[];
 		/** Is set by a grouped view for its own table, which sits where the table would, not in a row. */
 		nested?: boolean;
 		/** Shows, between the toolbar and the table, a grouped view's grouping bar and chart. */
@@ -567,7 +576,9 @@
 		if (menu.copyAs) return copyAsItems();
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
 		const host = hostRowItems(menu.row);
-		return host.length ? host : buildMenu(menu.column, menu.cell, menu.cells);
+		return host.length
+			? host
+			: buildMenu(menu.column, menu.cell, menu.cells, menu.row);
 	});
 
 	function columnMenu(
@@ -615,7 +626,8 @@
 	function buildMenu(
 		column: ColumnKey | undefined,
 		cell: unknown,
-		cells: Row['cells'] | undefined
+		cells: Row['cells'] | undefined,
+		row?: Row['key']
 	): MenuItem[] {
 		const items: MenuItem[] = [];
 		// Named once at the top, so the actions below don't each repeat it.
@@ -651,6 +663,7 @@
 				},
 				// First under the title: the one click a right-clicked value is most often for.
 				...(filterHere ? [filterHere] : []),
+				...(compareItems?.(column, row) ?? []),
 				...columnSections(column, kind, unique)
 			);
 		}
