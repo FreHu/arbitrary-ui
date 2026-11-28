@@ -1,5 +1,5 @@
 dag_id: nightly_orders
-schedule: "0 2 * * *"
+schedule: '0 2 * * *'
 owner: data-team
 retries: 3
 retry_delay_minutes: 10

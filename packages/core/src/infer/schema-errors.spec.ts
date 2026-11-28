@@ -82,7 +82,7 @@ describe('schemaErrorText', () => {
 				{ name: 'ab', s: 'X' },
 				{ properties: { name: { minLength: 3 }, s: { enum: ['P'] } } }
 			)
-		).toEqual(['Schéma čeká aspoň 3 znaky.', 'Schéma tu povoluje jen „P“.']);
+		).toEqual(['Schéma očekává aspoň 3 znaky.', 'Schéma tu povoluje jen „P“.']);
 	});
 
 	it('a rule it has no words for is named', () => {
