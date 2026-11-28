@@ -91,17 +91,14 @@ jobs:
       - name: Put the site at this release
         run: git push origin "HEAD:refs/heads/production"
 
-      # The stores come last, once the site they link to is live. A store whose token isn't set is
-      # skipped, so a release works before every account exists. The tokens reach only this step
-      # and their own publish step, never `npm ci` and its install scripts.
+      # The stores come last, once the site they link to is live. A store not set up yet (no token,
+      # or its switch variable unset) is skipped, so a release works before every account exists.
+      # Edge's key reaches only this step and its own, never `npm ci` and its install scripts.
       - name: Which stores to publish to
         id: stores
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-        run: |
-          echo "openvsx=${OVSX_PAT:+yes}" >> "$GITHUB_OUTPUT"
-          echo "edge=${EDGE_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
+        run: echo "edge=${EDGE_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
       # Each store gets the file this job built and attached to the release, so what ships matches
       # SHA256SUMS.txt. --skip-duplicate lets a re-run of the same tag pass the stores that already
       # have it.
@@ -112,13 +109,18 @@ jobs:
       - name: Publish to the VS Code Marketplace
         if: vars.MARKETPLACE_PUBLISH == 'true'
         run: npx vsce publish --oidc --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
+      # Open VSX trusts this workflow the same way, through a trusted publisher on the extension.
+      # For a private repository, registering one gives a code that its first publish passes:
+      # OVSX_REGISTRATION_CODE, a secret to delete once that release is through.
       - name: Publish to Open VSX
-        if: steps.stores.outputs.openvsx
+        if: vars.OPENVSX_PUBLISH == 'true'
         env:
-          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+          REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
         run: |
           npm install -g ovsx@1.4.0
-          ovsx publish --skip-duplicate release/arbitrary-ui-vscode-*.vsix
+          ovsx publish --trusted-publishing --skip-duplicate \
+            ${REGISTRATION_CODE:+--registrationCode "$REGISTRATION_CODE"} \
+            release/arbitrary-ui-vscode-*.vsix
       # npm has no token here: the package's trusted publisher on npmjs.com names this repository,
       # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
       # that is set up. npm never takes a version twice, so a re-run skips one it has.
