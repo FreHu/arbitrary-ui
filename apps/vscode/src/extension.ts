@@ -192,6 +192,14 @@ export function activate(context: vscode.ExtensionContext) {
 			// Editing an options or CSS file keeps its data in the preview.
 			const uri = editor?.document.uri;
 			if (preview && uri && isDataFile(fileName(uri))) preview.follow(uri);
+		}),
+		// The file watcher sees a rename as a deletion; VS Code says where a file it renamed went.
+		vscode.workspace.onDidRenameFiles((e) => {
+			for (const shown of [preview, ...editors])
+				for (const { oldUri, newUri } of e.files) {
+					const to = shown && movedTo(shown.uri, oldUri, newUri);
+					if (to) shown.follow(to);
+				}
 		})
 	);
 }
@@ -295,6 +303,20 @@ const namesIn =
 			() => undefined
 		);
 const same = (a: vscode.Uri, b: vscode.Uri) => a.toString() === b.toString();
+
+/**
+ * Gives where `uri` is after a rename of `from` to `to`, which is the file itself or a folder
+ * holding it; undefined when the rename didn't move it.
+ */
+function movedTo(uri: vscode.Uri, from: vscode.Uri, to: vscode.Uri) {
+	if (same(uri, from)) return to;
+	const inside = from.with({ path: from.path.replace(/\/?$/, '/') });
+	if (!uri.toString().startsWith(inside.toString())) return undefined;
+	return to.with({
+		path: to.path.replace(/\/?$/, '/') + uri.path.slice(inside.path.length)
+	});
+}
+
 /** Tells whether a URI is a new editor's text, in no file yet (Ctrl+N). */
 const isUntitled = (uri: vscode.Uri) => uri.scheme === 'untitled';
 
@@ -803,12 +825,12 @@ class Following extends Panel {
 		);
 	}
 
-	/** Shows another data file, with its own sidecars. */
 	/** Tells whether it shows `uri`. */
 	shows(uri: vscode.Uri) {
 		return same(this.uri, uri);
 	}
 
+	/** Shows another data file, with its own sidecars. */
 	follow(uri: vscode.Uri) {
 		if (this.uri && same(this.uri, uri)) return;
 		this.uri = uri;

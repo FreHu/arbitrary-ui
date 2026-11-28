@@ -11,6 +11,7 @@ import {
 	clickOpenPreview,
 	example,
 	explorerMenu,
+	explorerRow,
 	headings,
 	openFile,
 	preview,
@@ -321,6 +322,47 @@ describe('the preview of a data file', () => {
 
 			await step('the preview shows the manifests');
 			await previewShows(preview(page), 'Deployment');
+		}));
+
+	test('the preview follows its file when the Explorer renames it', () =>
+		vs.run('follows-rename', async ({ page, step, folder }) => {
+			await step('write rename-before.json, preview it from the Explorer');
+			writeFileSync(
+				join(folder, 'rename-before.json'),
+				JSON.stringify([{ city: 'Before the rename' }])
+			);
+			await explorerMenu(
+				page,
+				'rename-before.json',
+				'Open Arbitrary UI to the Side'
+			);
+			const view = preview(page);
+			await previewShows(view, 'Before the rename');
+
+			await step('rename it to rename-after.json in the Explorer');
+			// From the menu: a click on the row would open the file over the preview.
+			await explorerMenu(page, 'rename-before.json', 'Rename...');
+			const input = page.locator(
+				'.explorer-folders-view .monaco-inputbox input'
+			);
+			await input.waitFor();
+			await input.fill('rename-after.json');
+			await page.keyboard.press('Enter');
+			await explorerRow(page, 'rename-after.json').waitFor();
+
+			await step('a change to rename-after.json shows, under its name');
+			writeFileSync(
+				join(folder, 'rename-after.json'),
+				JSON.stringify([{ city: 'After the rename' }])
+			);
+			await previewShows(view, 'After the rename');
+			await page.locator('.tab', { hasText: 'Preview rename-after' }).waitFor();
+			assert.equal(
+				await page
+					.locator('.notifications-toasts', { hasText: "couldn't read" })
+					.count(),
+				0
+			);
 		}));
 
 	test("a JSON Schema beside the data names its columns, as the schema's titles say", () =>
