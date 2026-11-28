@@ -3,6 +3,8 @@ import { t } from '../i18n/language.svelte';
 import { compareRules } from './compare';
 import { pointerOf as pointer } from './guards';
 import { parseAui, type AuiOptions } from './aui';
+import { combineFiles } from '../input/combine';
+import { parseResponse } from './wire';
 import {
 	comparisonOf,
 	jsonPatch,
@@ -219,5 +221,30 @@ describe('the comparison a document is', () => {
 				auiOptions({ $: { view: 'pivot' } })
 			)
 		).toBeUndefined();
+	});
+});
+
+describe('two configs whose keys were reordered', () => {
+	it('show only the value that changed, not the lines that moved', () => {
+		const before =
+			'dag:\n  owner: data\n  conn: postgres://db-a\n  retries: 3\n  tags: [daily]\n';
+		const after =
+			'dag:\n  tags: [daily]\n  retries: 3\n  conn: postgres://db-b\n  owner: data\n';
+		const c = combineFiles([
+			{ name: 'dag.before.yaml', text: before },
+			{ name: 'dag.after.yaml', text: after }
+		]);
+		const compared = comparisonOf(
+			parseResponse(c.text).value,
+			parseAui(c.auiText ?? '{}').auiOptions
+		);
+		expect(compared?.changes).toEqual([
+			expect.objectContaining({
+				op: 'replace',
+				path: ['dag', 'conn'],
+				before: 'postgres://db-a',
+				after: 'postgres://db-b'
+			})
+		]);
 	});
 });
