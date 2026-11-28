@@ -183,7 +183,7 @@
 	{/if}
 	{#if webWaits}
 		<div
-			class="au-web-songs waits"
+			class="au-web-songs ask-note"
 			role="note"
 		>
 			<p>
@@ -251,25 +251,6 @@
 			flex-direction: column;
 			gap: 0.5rem;
 			margin-block: 0.5rem;
-		}
-		.waits {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem 1rem;
-			padding: 0.5rem 0.75rem;
-			border-radius: var(--radius-lg);
-			background-color: var(--color-subtle);
-			color: var(--color-muted);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-			& p {
-				flex: 1 1 20rem;
-			}
-			& button {
-				padding-block: 0.125rem;
-				color: var(--color-ink-soft);
-			}
 		}
 		/* Centers the cover and one column in the text: the player, its picture and the lyrics all
 		   as wide as it, so they line up. Shrunk to fit instead, the picture would shrink too. */

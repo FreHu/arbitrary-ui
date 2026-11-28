@@ -83,6 +83,28 @@
 		}
 	}
 
+	/* A note on a tint that asks the reader about something: a sentence filling the row and its answers
+	   as small buttons (the web images offer, the music block's web songs). */
+	.ask-note {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		padding: 0.5rem 0.75rem;
+		border-radius: var(--radius-lg);
+		background-color: var(--color-subtle);
+		color: var(--color-muted);
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+		& p {
+			flex: 1 1 20rem;
+		}
+		& button {
+			padding-block: 0.125rem;
+			color: var(--color-ink-soft);
+		}
+	}
+
 	/* A row of tool buttons and the small, muted words between them. */
 	.tool-row {
 		display: flex;

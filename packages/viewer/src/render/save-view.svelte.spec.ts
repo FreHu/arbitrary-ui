@@ -15,7 +15,8 @@ import {
 	rightClick,
 	show,
 	showReporting,
-	csvRows
+	csvRows,
+	mixedCurrencyRows
 } from './table-testing';
 const overTime = csvRows(overTimeCsv);
 
@@ -197,12 +198,7 @@ describe('the view as edits to the options', () => {
 	});
 
 	describe("a measure of one currency's amounts", () => {
-		const rows = [
-			{ city: 'Prague', amount: 900, currency: 'CZK' },
-			{ city: 'Prague', amount: 20, currency: 'EUR' },
-			{ city: 'Brno', amount: 30, currency: 'CZK' },
-			{ city: 'Brno', amount: 50, currency: 'EUR' }
-		];
+		const rows = mixedCurrencyRows;
 		const grouped = { groupBy: 'city', chart: 'pie' };
 		const written = { column: 'amount', currency: 'EUR' };
 		const inEur = () =>

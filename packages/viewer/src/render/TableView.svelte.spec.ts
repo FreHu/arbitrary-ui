@@ -264,29 +264,15 @@ describe('sorting', () => {
 		await expect.poll(() => cells('city')).toHaveLength(8);
 	});
 
+	const idsByCurrency = [
+		{ id: 'a', amount: 900, currency: 'CZK' },
+		{ id: 'b', amount: 20, currency: 'EUR' },
+		{ id: 'c', amount: 30, currency: 'CZK' },
+		{ id: 'd', amount: 50, currency: 'EUR' }
+	];
+
 	it('amounts in several currencies sort within each currency, and the heading says so', async () => {
-		await show([
-			{
-				id: 'a',
-				amount: 900,
-				currency: 'CZK'
-			},
-			{
-				id: 'b',
-				amount: 20,
-				currency: 'EUR'
-			},
-			{
-				id: 'c',
-				amount: 30,
-				currency: 'CZK'
-			},
-			{
-				id: 'd',
-				amount: 50,
-				currency: 'EUR'
-			}
-		]);
+		await show(idsByCurrency);
 		const button = heading('Amount').querySelector('button')!;
 		await userEvent.click(button);
 		await userEvent.click(button);
@@ -305,12 +291,7 @@ describe('sorting', () => {
 
 	it('a sum over amounts in several currencies gives one total per currency', async () => {
 		await show(
-			[
-				{ id: 'a', amount: 900, currency: 'CZK' },
-				{ id: 'b', amount: 20, currency: 'EUR' },
-				{ id: 'c', amount: 30, currency: 'CZK' },
-				{ id: 'd', amount: 50, currency: 'EUR' }
-			],
+			idsByCurrency,
 			auiOf(JSON.stringify({ amount: { aggregate: 'sum' } }))
 		);
 		const total = table().querySelector<HTMLElement>(

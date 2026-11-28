@@ -17,7 +17,8 @@ import {
 	renderOnce,
 	rightClick,
 	show,
-	csvRows
+	csvRows,
+	mixedCurrencyRows
 } from './table-testing';
 const flats = csvRows(flatsCsv);
 
@@ -152,12 +153,7 @@ describe('pie chart', () => {
 });
 
 describe('amounts in several currencies', () => {
-	const rows = [
-		{ city: 'Prague', amount: 900, currency: 'CZK' },
-		{ city: 'Prague', amount: 20, currency: 'EUR' },
-		{ city: 'Brno', amount: 30, currency: 'CZK' },
-		{ city: 'Brno', amount: 50, currency: 'EUR' }
-	];
+	const rows = mixedCurrencyRows;
 	const inCurrency = (currency: string) =>
 		t('table.inCurrency', { measure: 'amount', currency });
 

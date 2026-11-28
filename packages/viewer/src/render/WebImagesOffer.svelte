@@ -17,7 +17,7 @@
 
 {#if count && !images.shown && !s.webMedia?.on}
 	<div
-		class="au-web-images offer"
+		class="au-web-images ask-note offer"
 		role="note"
 	>
 		<p>{t('webMedia.privacy')} {t('webMedia.imagesOffer', { count, n })}</p>
@@ -45,29 +45,12 @@
 	@layer reset, base, components;
 	@layer components {
 		.offer {
-			display: flex;
 			max-width: 80ch;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem 1rem;
-			padding: 0.5rem 0.75rem;
-			border-radius: var(--radius-lg);
-			background-color: var(--color-subtle);
-			color: var(--color-muted);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		.offer p {
-			flex: 1 1 20rem;
 		}
 		.answers {
 			display: flex;
 			flex-wrap: wrap;
 			gap: 0.5rem;
-		}
-		.answers button {
-			padding-block: 0.125rem;
-			color: var(--color-ink-soft);
 		}
 	}
 </style>

@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { install } from '@arbitrary-ui/viewer/plugins';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
+import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
 import '@arbitrary-ui/viewer/render/layout.css';
 import { music } from '../viewer';
 import NowPlaying from './NowPlaying.svelte';
@@ -43,7 +44,7 @@ const folder: Record<string, Blob> = {
 };
 const asked: string[] = [];
 
-async function show(markdown: string) {
+async function show(markdown: string, webMedia?: WebMedia) {
 	await page.viewport(1200, 900);
 	asked.length = 0;
 	await render(Preview, {
@@ -51,7 +52,8 @@ async function show(markdown: string) {
 		localFile: (path: string) => {
 			asked.push(path);
 			return Promise.resolve(folder[path]);
-		}
+		},
+		webMedia
 	});
 }
 const block = (...lines: string[]) =>
@@ -266,18 +268,6 @@ describe('a music block with a song on the web', () => {
 			}
 		};
 	}
-	async function showWeb(markdown: string, webMedia?: ReturnType<typeof web>) {
-		await page.viewport(1200, 900);
-		asked.length = 0;
-		await render(Preview, {
-			value: parseMarkdown(markdown),
-			localFile: (path: string) => {
-				asked.push(path);
-				return Promise.resolve(folder[path]);
-			},
-			webMedia
-		});
-	}
 	const waits = () => document.querySelector('.au-music .au-web-songs');
 	afterEach(() => {
 		// A dialog a failed test left open would cover the next one's buttons.
@@ -285,7 +275,7 @@ describe('a music block with a song on the web', () => {
 	});
 
 	it('shows it named by its file, says why it waits, and loads nothing until the reader agrees', async () => {
-		await showWeb(block(url), web());
+		await show(block(url), web());
 		await expect
 			.poll(() => document.querySelector('.au-music .title')?.textContent)
 			.toBe('Night Drive');
@@ -318,14 +308,14 @@ describe('a music block with a song on the web', () => {
 
 	it('offers to load from the web always, which the host keeps', async () => {
 		const media = web();
-		await showWeb(block(url), media);
+		await show(block(url), media);
 		await expect.poll(waits).toBeTruthy();
 		await page.getByRole('button', { name: appT('webMedia.always') }).click();
 		expect(media.turned).toBe(1);
 	});
 
 	it('with web media on, plays without asking and says nothing of waiting', async () => {
-		await showWeb(block(url), web(true));
+		await show(block(url), web(true));
 		await expect
 			.poll(() => document.querySelector('.au-music .title')?.textContent)
 			.toBe('Night Drive');
@@ -336,7 +326,7 @@ describe('a music block with a song on the web', () => {
 	});
 
 	it('lists it in a playlist beside the songs in the folder', async () => {
-		await showWeb(block('songs/01 Morning.wav', url), web());
+		await show(block('songs/01 Morning.wav', url), web());
 		await expect
 			.poll(() =>
 				[...document.querySelectorAll('.au-music .au-track .title')].map((e) =>
