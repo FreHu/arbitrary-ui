@@ -46,7 +46,7 @@ $$
 The physics package's shorthand: derivatives, brackets and vectors.
 
 $$
-\dv{x}{t} = v, \qquad \pdv{u}{t} = \alpha \laplacian u, \qquad \expval{H} = \bra{\psi} H \ket{\psi}, \qquad \curl \vb{E} = -\partial_t \vb{B}
+\dv{x}{t} = v, \qquad \pdv{u}{t} = \alpha \laplacian u, \qquad \expval{H} = \bra{\psi} H \ket{\psi}, \qquad \curl \vb{E} = -\pdv{\vb{B}}{t}
 $$
 
 ## LaTeX's own delimiters

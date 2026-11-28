@@ -22,6 +22,7 @@
 - The setting “Save view changes at once” and the strip above the preview name what you changed as the view, not layout or tables.
 - Text with braces and colons, such as a translation’s plural message, no longer shows as CSS.
 - The Math example shows chemical formulas and the physics package's shorthand.
+- A formula's `\pdv` takes the whole of what it differentiates: `\pdv{xy}{t}` no longer draws ∂y/∂t.
 - A record is called an item, whether the table shows rows or cards.
 - Messages that are full sentences end with a period.
 - A network chart counts its links the same way, whether or not they carry a weight.

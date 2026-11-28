@@ -36,6 +36,18 @@ describe('formulas', () => {
 		).toBe(false);
 	});
 
+	it('take the whole of what \\pdv differentiates (Temml patched, ronkok/Temml#157)', async () => {
+		const tex = String.raw`\pdv{xy}{t} + \pdv{\mathbf{B}}{t}`;
+		const host = document.body.appendChild(document.createElement('div'));
+		const { default: temml } = await import('temml');
+		host.innerHTML = temml.renderToString(tex, { throwOnError: true });
+		const numerators = [...host.querySelectorAll('mfrac')].map(
+			(f) => f.firstElementChild?.textContent
+		);
+		host.remove();
+		expect(numerators).toEqual(['∂xy', '∂𝐁']);
+	});
+
 	it('show TeX it can’t read in its place, as written, saying so', async () => {
 		const tex = page.getByTitle(/Couldn't draw this formula/);
 		await expect.element(tex).toHaveTextContent('\\frac{1}');
