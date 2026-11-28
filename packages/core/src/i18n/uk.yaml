@@ -530,6 +530,12 @@ compare:
   fieldsHeading: 'Правила для полів'
   notSaved: 'не збережено'
   removeRule: 'Прибрати правило для «{field}»'
+  expectedAdd: 'Ця зміна очікувана…'
+  expectedEdit: 'Змінити очікувану зміну…'
+  expectedBox: '{field} елемента {item}: {from} → {to} очікувано, бо'
+  expectedTitle: 'Очікувано: {note}'
+  expectedPlain: 'Очікувана зміна'
+  missed: '{count, plural, one {Очікувана зміна не відбулася: {items}.} few {{n} очікувані зміни не відбулися: {items}.} many {{n} очікуваних змін не відбулося: {items}.} other {{n} очікуваної зміни не відбулося: {items}.}}'
   passedTitle: 'Відрізняється від {other}, але правило це пропускає.'
   passedCount: '{count, plural, one {Правила пропускають {n} відмінність. Її показано блідо.} few {Правила пропускають {n} відмінності. Їх показано блідо.} many {Правила пропускають {n} відмінностей. Їх показано блідо.} other {Правила пропускають {n} відмінності. Їх показано блідо.}}'
   rulesFrom: '{count, plural, one {До цих файлів застосовується {n} правило з {file}. «Не зважати на…» його покаже.} few {До цих файлів застосовуються {n} правила з {file}. «Не зважати на…» їх покаже.} many {До цих файлів застосовується {n} правил з {file}. «Не зважати на…» їх покаже.} other {До цих файлів застосовується {n} правила з {file}. «Не зважати на…» їх покаже.}}'
@@ -563,6 +569,13 @@ diff:
   byPosition: 'порядком'
   # Status label of a row present in both files whose values differ.
   changed: 'змінено'
+  expected: 'очікувана'
+  count.expected: |-
+    {count, plural,
+      one {{n} очікувана}
+      few {{n} очікувані}
+      many {{n} очікуваних}
+      other {{n} очікуваної}}
   # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (додано)'

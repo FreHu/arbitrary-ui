@@ -263,6 +263,11 @@ export interface MessageArgs {
 	'compare.appliesTo': never;
 	'compare.changesEveryCall': { count: number; fields: string | number };
 	'compare.columnNotCompared': { column: string | number };
+	'compare.expectedAdd': never;
+	'compare.expectedBox': { field: string | number; from: string | number; item: string | number; to: string | number };
+	'compare.expectedEdit': never;
+	'compare.expectedPlain': never;
+	'compare.expectedTitle': { note: string | number };
 	'compare.fieldHeading': { field: string | number };
 	'compare.fieldsHeading': never;
 	'compare.idsEveryItem': { count: number; fields: string | number };
@@ -270,6 +275,7 @@ export interface MessageArgs {
 	'compare.ignoreCase': never;
 	'compare.ignoreMenu': never;
 	'compare.ignoreTitle': never;
+	'compare.missed': { count: number; items: string | number; n: string | number };
 	'compare.notCompared': never;
 	'compare.notSaved': never;
 	'compare.onlyHere': never;
@@ -300,8 +306,10 @@ export interface MessageArgs {
 	'diff.comparing': { after: string | number; before: string | number };
 	'diff.count.added': { count: number; n: string | number };
 	'diff.count.changed': { count: number; n: string | number };
+	'diff.count.expected': { count: number; n: string | number };
 	'diff.count.removed': { count: number; n: string | number };
 	'diff.count.same': { count: number; n: string | number };
+	'diff.expected': never;
 	'diff.matchedBy': never;
 	'diff.noChanges': never;
 	'diff.removed': never;

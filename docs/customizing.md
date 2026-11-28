@@ -487,6 +487,29 @@ A field's own rules are in its menu, under **Compare**. Right-click a line of fi
 - When the field's name is at several places, such as `order.id` and `customer.id`, an **Applies** line asks where. **Only here**, the default, writes the rule on the path (`$.*.order.id`). **Every “id”** writes it on the name.
 - **Ignore…** lists every field's rules under **Rules on fields**, those not saved yet marked so. **×** takes a rule away.
 
+### Expected changes
+
+You compare this month's payroll with last month's, and a raise from 3,000 to 3,300 shows as a change. It's an expected one, so you mark it as expected and say why. Right-click the changed value in a diff of two lists, pick **This change is expected…**, type the reason, and press Enter. **Save view** writes it into the comparison's aui file:
+
+```json
+{
+	"$": {
+		"expected": {
+			"E17": {
+				"salary": { "from": 3000, "to": 3300, "note": "Raise, HR ticket 412." }
+			}
+		}
+	}
+}
+```
+
+- **Exactly that change** isn't counted as a change. The item shows as **expected**, the value with a green wash, the reason on hover. The counts above the diff include "1 expected".
+- **Any other change to the value**, such as 3,000 → 3,600, counts as a change, as it would without the entry.
+- **An expected change that didn't happen**, where the value is still 3,000 or became something else, is named in a note above the diff.
+- **Next month** the value starts at 3,300, so the entry says nothing and clears nothing. It stays in the file until you take it away.
+- Items are found by their key, the column the diff matches them by. `from` and `to` are values as the data writes them: text, a number, true, false or null.
+- The command line's `diff` treats an expected change the same way, and Copy differences leaves it out.
+
 ## JSON Schema
 
 A JSON Schema for the data is read as options. The aui file's options win where both say something.

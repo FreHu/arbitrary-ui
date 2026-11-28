@@ -6,6 +6,8 @@ import {
 	pathPattern,
 	type AuiOptions,
 	type CompareOption,
+	type ExpectedChange,
+	type ExpectedChanges,
 	type FieldOptions,
 	type Path,
 	type Tolerance
@@ -82,6 +84,24 @@ export class ComparisonRules {
 			: this.#o.settings.auiOptions[name]?.compare;
 	}
 
+	/** Holds the expected changes as the reader changed them here, over the aui file's; untouched, undefined. */
+	expectedHere = $state<ExpectedChanges>();
+	/** Holds the expected changes in force: the reader's, else the aui file's. */
+	readonly expected = $derived.by(
+		() => this.expectedHere ?? this.#o.fieldOptions()?.expected
+	);
+
+	/** Sets the change the item `key`'s `field` is expected to make; `undefined` takes it away. */
+	expect(key: string, field: string, change: ExpectedChange | undefined) {
+		const out: ExpectedChanges = { ...this.expected };
+		const fields = { ...out[key] };
+		if (change) fields[field] = change;
+		else delete fields[field];
+		if (Object.keys(fields).length) out[key] = fields;
+		else delete out[key];
+		this.expectedHere = out;
+	}
+
 	/** Holds, per field name, whether its rules go on the name (anywhere) or on the path the reader is at. */
 	scopes = $state<Record<string, 'anywhere' | 'here'>>({});
 
@@ -148,6 +168,19 @@ export class ComparisonRules {
 	 */
 	readonly edits = $derived.by((): AuiEdit[] => [
 		...this.#comparisonEdits(),
+		...(this.expectedHere === undefined
+		|| JSON.stringify(this.expectedHere)
+			=== JSON.stringify(this.#o.fieldOptions()?.expected ?? {})
+			? []
+			: [
+					{
+						pattern: pathPattern(this.#o.path()),
+						option: 'expected' as const,
+						value: Object.keys(this.expectedHere).length
+							? this.expectedHere
+							: undefined
+					}
+				]),
 		...Object.entries(this.fields)
 			.filter(
 				([name, compare]) =>

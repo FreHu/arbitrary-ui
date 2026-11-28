@@ -1024,6 +1024,7 @@
 	}
 	.au-diff,
 	.au-passed,
+	.au-expected,
 	.au-selected > td,
 	.au-picked-column {
 		background-image:
@@ -1032,6 +1033,10 @@
 	}
 	.au-diff {
 		--wash: color-mix(in oklab, var(--color-changed) 14%, transparent);
+	}
+	/* A change that is as a reviewer expected it (the expected option): seen, and settled. */
+	.au-expected {
+		--wash: color-mix(in oklab, var(--color-good) 12%, transparent);
 	}
 	/* A note on a value or an item (the notes option), its text on hover. */
 	.au-note-mark {

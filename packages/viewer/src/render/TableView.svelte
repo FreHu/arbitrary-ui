@@ -250,6 +250,7 @@
 		belowToolbar,
 		previous,
 		passed,
+		expected,
 		onlyIn,
 		calculated,
 		onmatched,
@@ -297,6 +298,8 @@
 		 * value it differs from: shown faintly, so a rule never hides a difference without a trace.
 		 */
 		passed?: Map<RowKey, Record<string, unknown>>;
+		/** Holds, per row, the cells that changed as an expected change says, each with its note. */
+		expected?: Map<RowKey, Record<string, string | undefined>>;
 		/** Marks a diff's rows only one side has: totals count them on that side only. */
 		onlyIn?: Map<RowKey, 'before' | 'after'>;
 		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
@@ -1241,6 +1244,10 @@
 			: summarize(v, undefined, s.format.locale);
 	}
 
+	/** Says why a cell changed as expected: its reason, or that it was expected. */
+	const expectedTitle = (note: string | undefined) =>
+		note ? t('compare.expectedTitle', { note }) : t('compare.expectedPlain');
+
 	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
 	function passedTitle(row: Row, c: ColumnKey): string | undefined {
 		const other = passed?.get(row.key);
@@ -1402,7 +1409,11 @@
 		const pos = colorPosition(v, i);
 		const at = pivot ? undefined : cellPath(row, c);
 		const was = wasIn(row, c);
-		const diff = (pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was;
+		const expectedHere = expected?.get(row.key);
+		const isExpected = !!expectedHere && Object.hasOwn(expectedHere, c);
+		const diff =
+			!isExpected
+			&& ((pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was);
 		return {
 			v,
 			pos,
@@ -1421,6 +1432,7 @@
 			was,
 			passed: diff ? undefined : passedTitle(row, c),
 			note: noteText(row, c),
+			expected: isExpected ? expectedTitle(expectedHere?.[c]) : undefined,
 			key: primitiveKey(row, c),
 			parent: parentOf(row, c),
 			path: [...path, row.key, c],
@@ -3091,6 +3103,7 @@
 						: undefined,
 					f.invalid,
 					f.passed,
+					f.expected,
 					f.note
 				]
 					.filter(Boolean)
@@ -3104,6 +3117,7 @@
 				style:padding-left={f.treeIndent}
 				class:au-diff={f.diff}
 				class:au-passed={!!f.passed}
+				class:au-expected={!!f.expected}
 				style={f.pins.style}
 				class="au-td {f.layout} {f.pins.class}"
 				class:au-picked-column={sel.columns.has(c)}

@@ -4,16 +4,22 @@
 	import AlwaysDifferBar from './AlwaysDifferBar.svelte';
 	import type { ComparisonRules } from './comparison-rules.svelte';
 	import { countFormatter, settings } from './context';
+	import type { MissedChange } from '@arbitrary-ui/core/infer/diff';
+	import { formatList } from '@arbitrary-ui/core/i18n/intl';
+	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
 	/**
 	 * Says, above a comparison, what decides its differences that the reader may not have set here: the
 	 * rules an aui file brings, and the fields that always differ, offered to leave out.
 	 */
 	let {
+		missed = [],
 		passed,
 		fields,
 		rules
 	}: {
+		/** Lists the expected changes that didn't happen. */
+		missed?: readonly MissedChange[];
 		/** Counts the lines or items with a difference the rules let pass. */
 		passed: number;
 		fields: readonly AlwaysDiffering[];
@@ -23,6 +29,22 @@
 	const count = countFormatter();
 </script>
 
+{#if missed.length}
+	<div
+		class="au-expected-missed banner note screen-only"
+		role="status"
+	>
+		{t('compare.missed', {
+			count: missed.length,
+			n: count(missed.length),
+			items: formatList(
+				s.format.locale,
+				'conjunction',
+				missed.map((m) => `${m.key} ${keyLabel(m.field, s.format)}`)
+			)
+		})}
+	</div>
+{/if}
 {#if passed}
 	<div
 		class="au-rules-passed banner note screen-only"

@@ -63,6 +63,7 @@ describe('diffRows', () => {
 			added: 1,
 			removed: 1,
 			changed: 1,
+			expected: 0,
 			same: 1
 		});
 	});
@@ -124,5 +125,65 @@ describe('what the rules let pass', () => {
 	it('without rules nothing passes: every difference is a change', () => {
 		const d = diffRows([{ a: 1 }], [{ a: 2 }], null);
 		expect(d.rows[0]).toMatchObject({ changed: ['a'], passed: [] });
+	});
+});
+
+describe('expected changes', () => {
+	const oct = [
+		{ id: 'E04', salary: 2800 },
+		{ id: 'E17', salary: 3000 },
+		{ id: 'E20', salary: 3100 }
+	];
+	const expected = {
+		E17: { salary: { from: 3000, to: 3300, note: 'Raise, HR ticket 412.' } },
+		E20: { salary: { from: 3100, to: 3400 } }
+	};
+
+	it('a change exactly as expected isn’t a change, and is counted as expected', () => {
+		const nov = [
+			{ id: 'E04', salary: 2950 },
+			{ id: 'E17', salary: 3300 },
+			{ id: 'E20', salary: 3400 }
+		];
+		const d = diffRows(oct, nov, 'id', undefined, expected);
+		expect(d.rows.map((r) => [r.key, r.status, r.changed, r.expected])).toEqual(
+			[
+				['E04', 'changed', ['salary'], []],
+				['E17', 'expected', [], ['salary']],
+				['E20', 'expected', [], ['salary']]
+			]
+		);
+		expect(d.counts).toMatchObject({ changed: 1, expected: 2 });
+		expect(d.missed).toEqual([]);
+	});
+
+	it('another change to the value is a change, and the expected one is said not to have happened', () => {
+		const nov = [
+			{ id: 'E04', salary: 2800 },
+			{ id: 'E17', salary: 3600 },
+			{ id: 'E20', salary: 3100 }
+		];
+		const d = diffRows(oct, nov, 'id', undefined, expected);
+		expect(d.rows.find((r) => r.key === 'E17')?.changed).toEqual(['salary']);
+		expect(d.missed).toEqual([
+			expect.objectContaining({ key: 'E17', field: 'salary', now: 3600 }),
+			expect.objectContaining({ key: 'E20', field: 'salary', now: 3100 })
+		]);
+	});
+
+	it('next month, a change approved before says nothing, and doesn’t clear a new one', () => {
+		const dec = [
+			{ id: 'E04', salary: 2950 },
+			{ id: 'E17', salary: 3600 },
+			{ id: 'E20', salary: 3400 }
+		];
+		const nov = [
+			{ id: 'E04', salary: 2950 },
+			{ id: 'E17', salary: 3300 },
+			{ id: 'E20', salary: 3400 }
+		];
+		const d = diffRows(nov, dec, 'id', undefined, expected);
+		expect(d.rows.find((r) => r.key === 'E17')?.status).toBe('changed');
+		expect(d.missed).toEqual([]);
 	});
 });

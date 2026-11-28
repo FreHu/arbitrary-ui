@@ -13,6 +13,7 @@
 		title,
 		text,
 		onsave,
+		onremove,
 		onclose
 	}: {
 		x: number;
@@ -22,6 +23,8 @@
 		/** Holds the note as it is, empty for a new one. */
 		text: string;
 		onsave: (text: string) => void;
+		/** Takes away what the note is on; unset, Remove shows for a note there is and empties it. */
+		onremove?: () => void;
 		onclose: () => void;
 	} = $props();
 
@@ -46,10 +49,10 @@
 			onsave(value);
 		}}></textarea>
 	<div class="buttons">
-		{#if text}
+		{#if onremove || text}
 			<button
 				class="action"
-				onclick={() => onsave('')}
+				onclick={() => (onremove ? onremove() : onsave(''))}
 			>
 				{t('notes.remove')}
 			</button>

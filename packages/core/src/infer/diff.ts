@@ -1,4 +1,6 @@
 import { isPlainObject } from './guards';
+import type { ExpectedChange, ExpectedChanges } from './aui';
+import { stringify } from './json';
 import { sameUnder, type CompareRules } from './compare';
 import { titleRank, uniqueIn } from './shape';
 
@@ -8,7 +10,7 @@ import { titleRank, uniqueIn } from './shape';
  * the cells that changed) or the same; columns only one side has are added or removed, not a
  * change on every row.
  */
-export type RowStatus = 'added' | 'removed' | 'changed' | 'same';
+export type RowStatus = 'added' | 'removed' | 'changed' | 'expected' | 'same';
 
 export interface RowDiff {
 	status: RowStatus;
@@ -23,6 +25,16 @@ export interface RowDiff {
 	 * changed, but shown as such, so a rule never hides a difference without a trace.
 	 */
 	passed: string[];
+	/** Lists the cells that changed exactly as an expected change says: shown, not counted as changed. */
+	expected: string[];
+}
+
+/** Holds an expected change that didn't happen: the value is still what it was expected to change from. */
+export interface MissedChange extends ExpectedChange {
+	key: string | number;
+	field: string;
+	/** Holds the value it has now. */
+	now: unknown;
 }
 
 export interface TableDiff {
@@ -33,6 +45,8 @@ export interface TableDiff {
 	notCompared: string[];
 	rows: RowDiff[];
 	counts: Record<RowStatus, number>;
+	/** Lists the expected changes whose value didn't change as expected. */
+	missed: MissedChange[];
 }
 
 type Rows = Record<string, unknown>[];
@@ -81,7 +95,8 @@ export function diffRows(
 	before: Rows,
 	after: Rows,
 	key?: string | null,
-	rules?: CompareRules
+	rules?: CompareRules,
+	expected?: ExpectedChanges
 ): TableDiff {
 	const by = rules?.([]).by;
 	const k =
@@ -108,6 +123,7 @@ export function diffRows(
 	const keyOf = (r: Record<string, unknown>, i: number) =>
 		k === undefined ? i : (r[k] as string | number);
 	const old = new Map(before.map((r, i) => [keyOf(r, i), r]));
+	const missed: MissedChange[] = [];
 	const rows: RowDiff[] = after.map((r, i) => {
 		const id = keyOf(r, i);
 		const b = old.get(id);
@@ -118,7 +134,8 @@ export function diffRows(
 				key: id,
 				after: r,
 				changed: [],
-				passed: []
+				passed: [],
+				expected: []
 			};
 		const changed = shared.filter((c) => !sameUnder(b[c], r[c], rules, [c]));
 		const passed = rules
@@ -126,13 +143,17 @@ export function diffRows(
 					(c) => !changed.includes(c) && !sameUnder(b[c], r[c], undefined)
 				)
 			: [];
+		const looked = expectedIn(expected?.[String(id)], b, r, shared);
+		for (const c of looked.met) changed.splice(changed.indexOf(c), 1);
+		missed.push(...looked.missed.map((m) => ({ ...m, key: id })));
 		return {
-			status: changed.length ? 'changed' : 'same',
+			status: statusOf(changed, looked.met),
 			key: id,
 			before: b,
 			after: r,
 			changed,
-			passed
+			passed,
+			expected: looked.met
 		};
 	});
 	for (const [id, b] of old)
@@ -141,12 +162,14 @@ export function diffRows(
 			key: id,
 			before: b,
 			changed: [],
-			passed: []
+			passed: [],
+			expected: []
 		});
 	const counts = {
 		added: 0,
 		removed: 0,
 		changed: 0,
+		expected: 0,
 		same: 0
 	};
 	for (const r of rows) counts[r.status]++;
@@ -155,8 +178,38 @@ export function diffRows(
 		columns,
 		notCompared,
 		rows,
-		counts
+		counts,
+		missed
 	};
+}
+
+const sameValue = (a: unknown, b: unknown) => stringify(a) === stringify(b);
+
+/** Says what an item both lists hold is: changed where any cell is, else expected where any changed as expected. */
+function statusOf(changed: string[], expected: string[]): RowStatus {
+	if (changed.length) return 'changed';
+	return expected.length ? 'expected' : 'same';
+}
+
+/**
+ * Sorts an item's expected changes: those that happened exactly (`met`), and those whose value is still
+ * what it was to change from but changed to something else, or not at all (`missed`). One whose value
+ * no longer starts there is for an earlier run, and says nothing.
+ */
+function expectedIn(
+	expected: Record<string, ExpectedChange> | undefined,
+	before: Record<string, unknown>,
+	after: Record<string, unknown>,
+	shared: string[]
+): { met: string[]; missed: Omit<MissedChange, 'key'>[] } {
+	const met: string[] = [];
+	const missed: Omit<MissedChange, 'key'>[] = [];
+	for (const [field, e] of Object.entries(expected ?? {})) {
+		if (!shared.includes(field) || !sameValue(before[field], e.from)) continue;
+		if (sameValue(after[field], e.to)) met.push(field);
+		else missed.push({ ...e, field, now: after[field] });
+	}
+	return { met, missed };
 }
 
 /** Picks the options' `by` when it is one of the candidates, else the best of them. */

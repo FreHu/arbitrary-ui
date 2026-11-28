@@ -51,6 +51,7 @@ const UNUSED_ALLOWLIST: ReadonlyArray<{ keys: string[]; reason: string }> = [
 		keys: [
 			'diff.added',
 			'diff.changed',
+			'diff.expected',
 			'diff.removed',
 			'diff.same',
 			'diff.count.added',

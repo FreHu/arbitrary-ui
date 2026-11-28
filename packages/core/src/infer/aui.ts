@@ -302,6 +302,11 @@ export interface FieldOptions {
 	 * itemKeyField): a text for the item, or texts per field.
 	 */
 	notes?: ItemNotes;
+	/**
+	 * On a comparison: the changes a reviewer expects, by each item's key and field, with why. A change
+	 * that matches one exactly, from and to, isn't counted as a change; any other change to the value is.
+	 */
+	expected?: ExpectedChanges;
 	/** Puts table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
 	order?: ColumnKey[];
 	/**
@@ -327,6 +332,31 @@ export interface FieldOptions {
 	 */
 	compare?: false | CompareOption;
 }
+
+/** Holds a value one cell holds, as an expected change names it: text, a number, true or false, null. */
+export type CellValue = string | number | boolean | null;
+
+/** Holds a change a reviewer expects between two versions of a value, and why. */
+export interface ExpectedChange {
+	from: CellValue;
+	to: CellValue;
+	note?: string;
+}
+
+/** Tells whether a value is one cell's: text, a number, true or false, null. */
+export const isCellValue = (v: unknown): v is CellValue =>
+	v === null || ['string', 'number', 'boolean'].includes(typeof v);
+
+/** Holds the changes a comparison expects, by each item's key, then by field. */
+export type ExpectedChanges = Record<string, Record<string, ExpectedChange>>;
+
+/** Tells whether a value is an expected change as the aui file writes it: from, to, and maybe a note. */
+const isExpectedChange = (v: unknown): v is ExpectedChange =>
+	isPlainObject(v)
+	&& isCellValue(v.from)
+	&& isCellValue(v.to)
+	&& Object.keys(v).every((k) => k === 'from' || k === 'to' || k === 'note')
+	&& (v.note === undefined || typeof v.note === 'string');
 
 /** Holds notes on a list's items, by each item's key: a text for the item, or texts per field. */
 export type ItemNotes = Record<string, string | Record<string, string>>;
@@ -1139,6 +1169,18 @@ export function readAui(
 						&& Object.values(v).every((t) => isOneOf(NAMED_TONES, t))
 					)
 						fieldOptions.tones = v as Record<string, NamedTone>;
+					else bad();
+					break;
+				case 'expected':
+					if (
+						isPlainObject(v)
+						&& Object.values(v).every(
+							(fields) =>
+								isPlainObject(fields)
+								&& Object.values(fields).every(isExpectedChange)
+						)
+					)
+						fieldOptions.expected = v as ExpectedChanges;
 					else bad();
 					break;
 				case 'notes':

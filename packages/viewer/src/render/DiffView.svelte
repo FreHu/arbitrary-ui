@@ -27,6 +27,10 @@
 		namesInside,
 		sidePattern
 	} from './compare-field-items';
+	import NoteEditor from './NoteEditor.svelte';
+	import type { MenuItem } from './menu';
+	import type { CellValue } from '@arbitrary-ui/core/infer/aui';
+	import { isCellValue } from '@arbitrary-ui/core/infer/aui';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
@@ -83,7 +87,8 @@
 			chosen === undefined || chosen === null || candidates.includes(chosen)
 				? chosen
 				: undefined,
-			rules.rules
+			rules.rules,
+			rules.expected
 		)
 	);
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
@@ -103,17 +108,76 @@
 			cells: { [STATUS]: r.status, ...(r.after ?? r.before) }
 		}))
 	);
-	/** Holds what each changed cell held before. */
+	/** Holds what each changed cell held before, an expected change's too. */
 	const previous = $derived(
 		new Map(
 			shown
-				.filter((r) => r.changed.length)
+				.filter((r) => r.changed.length || r.expected.length)
 				.map((r) => [
 					r.key,
-					Object.fromEntries(r.changed.map((c) => [c, r.before![c]]))
+					Object.fromEntries(
+						[...r.changed, ...r.expected].map((c) => [c, r.before![c]])
+					)
 				])
 		)
 	);
+	/** Holds, per item, the cells that changed as expected, each with its note. */
+	const expectedCells = $derived(
+		new Map(
+			shown
+				.filter((r) => r.expected.length)
+				.map((r) => [
+					r.key,
+					Object.fromEntries(
+						r.expected.map((c) => [
+							c,
+							rules.expected?.[String(r.key)]?.[c]?.note
+						])
+					)
+				])
+		)
+	);
+
+	/** Remembers where the last menu opened, for the box an expected change is written in. */
+	let menuAt = $state({ x: 0, y: 0 });
+	/** Holds the expected change being written: on which item and field, from what to what. */
+	let expecting = $state<{
+		key: string;
+		field: string;
+		from: CellValue;
+		to: CellValue;
+		title: string;
+	}>();
+
+	/** Lists a changed value's line that marks its change as expected, or edits the one that is. */
+	function expectItems(field: string, row: Row['key'] | undefined): MenuItem[] {
+		const r =
+			row === undefined ? undefined : diff.rows.find((x) => x.key === row);
+		if (!r?.before || !r.after) return [];
+		const was = r.expected.includes(field);
+		if (!was && !r.changed.includes(field)) return [];
+		const from = r.before[field];
+		const to = r.after[field];
+		if (!isCellValue(from) || !isCellValue(to)) return [];
+		return [
+			{
+				label: was ? t('compare.expectedEdit') : t('compare.expectedAdd'),
+				onclick: () =>
+					(expecting = {
+						key: String(r.key),
+						field,
+						from,
+						to,
+						title: t('compare.expectedBox', {
+							field: keyLabel(field, s.format),
+							item: String(r.key),
+							from: String(from),
+							to: String(to)
+						})
+					})
+			}
+		];
+	}
 
 	/** Holds, per item, the cells a rule lets pass, each with what it held before. */
 	const passed = $derived(
@@ -137,13 +201,20 @@
 		)
 	);
 
-	const STATUSES: RowStatus[] = ['added', 'removed', 'changed', 'same'];
+	const STATUSES: RowStatus[] = [
+		'added',
+		'removed',
+		'changed',
+		'expected',
+		'same'
+	];
 	const statusOptions = $derived<FieldOptions>({
 		format: 'chip',
 		tones: {
 			added: 'good',
 			removed: 'bad',
 			changed: 'warn',
+			expected: 'good',
 			same: 'neutral'
 		},
 		values: Object.fromEntries(
@@ -164,18 +235,21 @@
 		);
 		const at =
 			row === undefined ? undefined : changed.find((r) => r.key === row);
-		return compareFieldItems({
-			rules,
-			field,
-			here: nestedNames.has(field)
-				? sidePattern(path, [EACH, field])
-				: undefined,
-			label: keyLabel(field, s.format),
-			pairs: changed.map(pairOf),
-			focus: at && pairOf(at),
-			under: ruleOptions(rules.rules?.([field])),
-			locale: s.format.locale
-		});
+		return [
+			...compareFieldItems({
+				rules,
+				field,
+				here: nestedNames.has(field)
+					? sidePattern(path, [EACH, field])
+					: undefined,
+				label: keyLabel(field, s.format),
+				pairs: changed.map(pairOf),
+				focus: at && pairOf(at),
+				under: ruleOptions(rules.rules?.([field])),
+				locale: s.format.locale
+			}),
+			...expectItems(field, row)
+		];
 	}
 
 	/** Lists the columns that changed in every item both lists hold, that have no rule of their own yet. */
@@ -224,7 +298,10 @@
 	});
 </script>
 
-<div class="au-diff-view diff">
+<div
+	class="au-diff-view diff"
+	oncontextmenucapture={(e) => (menuAt = { x: e.clientX, y: e.clientY })}
+>
 	<div class="tool-row tools">
 		<span>
 			{t('diff.comparing', { before: beforeName, after: afterName })}
@@ -255,12 +332,14 @@
 			</select>
 		</label>
 		<span class="counts">
-			{STATUSES.map((st) =>
-				t(`diff.count.${st}` as const, {
-					count: diff.counts[st],
-					n: count(diff.counts[st])
-				})
-			).join(' · ')}
+			{STATUSES.filter((st) => st !== 'expected' || diff.counts.expected)
+				.map((st) =>
+					t(`diff.count.${st}` as const, {
+						count: diff.counts[st],
+						n: count(diff.counts[st])
+					})
+				)
+				.join(' · ')}
 		</span>
 		<label class="field">
 			<input
@@ -280,6 +359,7 @@
 		/>
 	</div>
 	<ComparisonNotes
+		missed={diff.missed}
 		passed={passedItems}
 		fields={alwaysDiffer}
 		{rules}
@@ -296,9 +376,34 @@
 			columnOverrides={{ [STATUS]: statusOptions }}
 			{compareItems}
 			{passed}
+			expected={expectedCells}
 		/>
 	{:else}
 		<p class="none">{t('diff.noChanges')}</p>
+	{/if}
+	{#if expecting}
+		{@const ex = expecting}
+		<NoteEditor
+			x={menuAt.x}
+			y={menuAt.y}
+			title={ex.title}
+			text={rules.expected?.[ex.key]?.[ex.field]?.note ?? ''}
+			onsave={(note) => {
+				rules.expect(ex.key, ex.field, {
+					from: ex.from,
+					to: ex.to,
+					...(note.trim() && { note: note.trim() })
+				});
+				expecting = undefined;
+			}}
+			onremove={rules.expected?.[ex.key]?.[ex.field]
+				? () => {
+						rules.expect(ex.key, ex.field, undefined);
+						expecting = undefined;
+					}
+				: undefined}
+			onclose={() => (expecting = undefined)}
+		/>
 	{/if}
 </div>
 

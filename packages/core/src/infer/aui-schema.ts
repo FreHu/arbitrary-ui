@@ -354,6 +354,28 @@ const OPTION_PROPERTIES = {
 		description:
 			"What the field means, on hover over its name or its column's heading."
 	},
+	expected: {
+		type: 'object',
+		additionalProperties: {
+			type: 'object',
+			additionalProperties: {
+				type: 'object',
+				properties: {
+					from: {
+						description: 'The value before the change, as the data writes it.'
+					},
+					to: { description: 'The value after it.' },
+					note: { type: 'string', description: 'Why the change is expected.' }
+				},
+				required: ['from', 'to'],
+				additionalProperties: false,
+				description: 'The expected change to this field.'
+			},
+			description: 'The expected changes to one item, by field.'
+		},
+		description:
+			'On a comparison: the changes a reviewer expects, by each item\'s key, then by field, e.g. { "E17": { "salary": { "from": 3000, "to": 3300, "note": "Raise, HR ticket 412." } } }. A change that matches one exactly shows as expected and doesn\'t count; any other change to that value does. The preview adds them from a changed value\'s menu.'
+	},
 	notes: {
 		type: 'object',
 		additionalProperties: {

@@ -531,6 +531,12 @@ compare:
   fieldsHeading: 'Pravidlá pre polia'
   notSaved: 'neuložené'
   removeRule: 'Odstrániť pravidlo pre „{field}“'
+  expectedAdd: 'Táto zmena je očakávaná…'
+  expectedEdit: 'Upraviť očakávanú zmenu…'
+  expectedBox: '{field} položky {item}: {from} → {to} je očakávané, pretože'
+  expectedTitle: 'Očakávané: {note}'
+  expectedPlain: 'Očakávaná zmena'
+  missed: '{count, plural, one {Očakávaná zmena sa nestala: {items}.} few {{n} očakávané zmeny sa nestali: {items}.} other {{n} očakávaných zmien sa nestalo: {items}.}}'
   passedTitle: 'Líši sa od {other}, ale pravidlo to prepúšťa.'
   passedCount: '{count, plural, one {Pravidlá prepúšťajú {n} rozdiel. Je zobrazený bledo.} few {Pravidlá prepúšťajú {n} rozdiely. Sú zobrazené bledo.} other {Pravidlá prepúšťajú {n} rozdielov. Sú zobrazené bledo.}}'
   rulesFrom: '{count, plural, one {Na tieto súbory sa uplatňuje {n} pravidlo zo súboru {file}. Nevšímať si… ho ukáže.} few {Na tieto súbory sa uplatňujú {n} pravidlá zo súboru {file}. Nevšímať si… ich ukáže.} other {Na tieto súbory sa uplatňuje {n} pravidiel zo súboru {file}. Nevšímať si… ich ukáže.}}'
@@ -563,6 +569,12 @@ diff:
   byPosition: 'poradia'
   # Status label of a row present in both files whose values differ.
   changed: 'zmenené'
+  expected: 'očakávaná'
+  count.expected: |-
+    {count, plural,
+      one {{n} očakávaná}
+      few {{n} očakávané}
+      other {{n} očakávaných}}
   # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (pridané)'

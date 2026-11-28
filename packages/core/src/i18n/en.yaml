@@ -647,6 +647,20 @@ compare:
   # Tooltip and screen-reader name of the × button beside a rule in that list. {field} is the
   # field's name.
   removeRule: 'Remove the rule on “{field}”'
+  # Item in a changed value's menu in a diff: marks this change as expected, with a reason.
+  expectedAdd: 'This change is expected…'
+  # The same, for a change marked as expected: edits its reason, or takes it away.
+  expectedEdit: 'Edit the expected change…'
+  # Heading of the box the reason is written in. {field} is the column, {item} the item's key,
+  # {from} and {to} the values before and after, as the data writes them.
+  expectedBox: '{field} of {item}: {from} → {to} is expected because'
+  # Tooltip on a value that changed as expected. {note} is the reason given.
+  expectedTitle: 'Expected: {note}'
+  # The same, where no reason was given.
+  expectedPlain: 'Expected change'
+  # Note above a diff: expected changes whose value is still what it was to change from, but didn't
+  # change as expected. {items} lists them, each an item's key and a column, e.g. E17 Salary.
+  missed: "{count, plural, one {An expected change didn't happen: {items}.} other {{n} expected changes didn't happen: {items}.}}"
   # Tooltip on a compared value that differs, but that a rule (a tolerance, letter case) lets pass, so
   # it doesn't count. {other} is the value it differs from, as the table shows it.
   passedTitle: 'Differs from {other}, but a rule lets it pass.'
@@ -692,6 +706,13 @@ diff:
   byPosition: 'position'
   # Status label of a row present in both files whose values differ.
   changed: 'changed'
+  # Status of an item whose changes were all expected.
+  expected: 'expected'
+  # Count above a diff: items whose changes were all expected.
+  count.expected: |-
+    {count, plural,
+      one {{n} expected}
+      other {{n} expected}}
   # Column heading for a column only the second file has. {column} is the heading, e.g. Color
   # (added).
   columnAdded: '{column} (added)'

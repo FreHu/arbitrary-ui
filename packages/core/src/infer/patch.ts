@@ -287,7 +287,7 @@ export function comparisonOf(
 		if (!lists) return undefined;
 		const [before, a, after, b] = lists;
 		const rules = compareRules(auiOptions, [], root, 2);
-		const diff = diffRows(a, b, undefined, rules);
+		const diff = diffRows(a, b, undefined, rules, root.expected);
 		return {
 			before,
 			after,

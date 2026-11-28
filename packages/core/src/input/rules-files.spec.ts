@@ -45,6 +45,14 @@ describe('withRulesOf', () => {
 		});
 	});
 
+	it('keeps the expected changes too, the comparison’s rules beside them', () => {
+		const options =
+			'{ "$": { "view": "diff", "expected": { "E17": { "salary": { "from": 3000, "to": 3300 } } } } }';
+		expect(JSON.parse(withRulesOf('', options))).toEqual({
+			$: { expected: { E17: { salary: { from: 3000, to: 3300 } } } }
+		});
+	});
+
 	it('starts a new file from nothing', () => {
 		expect(
 			JSON.parse(withRulesOf('', '{ "a": { "compare": false, "label": "A" } }'))
@@ -53,12 +61,16 @@ describe('withRulesOf', () => {
 });
 
 describe('ruleEdits', () => {
-	it('keeps the compare edits', () => {
+	it('keeps the compare and expected edits', () => {
 		expect(
 			ruleEdits([
 				{ pattern: 'a', option: 'compare', value: false },
-				{ pattern: '$', option: 'sort', value: { by: 'a', dir: 'asc' } }
+				{ pattern: '$', option: 'sort', value: { by: 'a', dir: 'asc' } },
+				{ pattern: '$', option: 'expected', value: {} }
 			])
-		).toEqual([{ pattern: 'a', option: 'compare', value: false }]);
+		).toEqual([
+			{ pattern: 'a', option: 'compare', value: false },
+			{ pattern: '$', option: 'expected', value: {} }
+		]);
 	});
 });
