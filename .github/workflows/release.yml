@@ -5,9 +5,9 @@
 #    again, then one job builds the VS Code extension, the browser extension
 #    (whole, and the DevTools tab alone) and the command line, attaches them to a GitHub Release
 #    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
-#    Cloudflare Pages serves, to the tag, and publishes the same files to each store whose
-#    token the `release` environment holds: the VS Code extension to the Marketplace and Open VSX,
-#    the browser extension to Edge Add-ons, and the command line to npm (trusted publishing).
+#    Cloudflare Pages serves, to the tag, and publishes the same files to each store set up for it
+#    (docs/development.md, "The stores"): the VS Code extension to the Marketplace and Open VSX,
+#    the browser extension to Edge Add-ons, and the command line to npm.
 #
 # See "Releasing" in docs/development.md.
 name: Release
@@ -97,21 +97,21 @@ jobs:
       - name: Which stores to publish to
         id: stores
         env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
           EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
         run: |
-          echo "marketplace=${VSCE_PAT:+yes}" >> "$GITHUB_OUTPUT"
           echo "openvsx=${OVSX_PAT:+yes}" >> "$GITHUB_OUTPUT"
           echo "edge=${EDGE_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
       # Each store gets the file this job built and attached to the release, so what ships matches
       # SHA256SUMS.txt. --skip-duplicate lets a re-run of the same tag pass the stores that already
       # have it.
+      # No token for the Marketplace: its trusted publishing takes this job's OIDC token, as npm's
+      # does, through a policy on the publisher naming this repository, release.yml and the
+      # `release` environment (Azure DevOps' global tokens, which vsce needed, end on 2026-12-01).
+      # MARKETPLACE_PUBLISH (a variable) turns the step on once the policy exists.
       - name: Publish to the VS Code Marketplace
-        if: steps.stores.outputs.marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx vsce publish --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
+        if: vars.MARKETPLACE_PUBLISH == 'true'
+        run: npx vsce publish --oidc --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
       - name: Publish to Open VSX
         if: steps.stores.outputs.openvsx
         env:
