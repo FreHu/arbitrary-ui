@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import {
 	brandRule,
 	brandUnder,
+	siteAllowed,
 	checkLicenseKey,
 	LICENSE_PUBLIC_KEY,
 	licensedTo,
@@ -168,5 +169,40 @@ describe('what a check allows', () => {
 		expect(
 			licensedTo({ valid: false, reason: 'expired', license: acme })
 		).toBeUndefined();
+	});
+});
+
+describe('the sites a key names', () => {
+	const sited = { ...acme, sites: ['acme.example', '*.acme.test'] };
+	const at = (url: string) => siteAllowed(sited, new URL(url));
+
+	it('reads a key with sites, and refuses one whose sites are empty or not host names', async () => {
+		expect(await check(await keyFor(sited))).toEqual({
+			valid: true,
+			license: sited
+		});
+		for (const sites of [[], ['https://acme.example'], [''], 'acme.example'])
+			expect(await check(await keyFor({ ...acme, sites }))).toEqual({
+				valid: false,
+				reason: 'malformed'
+			});
+	});
+
+	it('allows the hosts it names and the subdomains of a starred one, not the starred name itself', () => {
+		expect(at('https://acme.example/console')).toBe(true);
+		expect(at('https://app.acme.test/')).toBe(true);
+		expect(at('https://a.b.acme.test/')).toBe(true);
+		expect(at('https://acme.test/')).toBe(false);
+		expect(at('https://www.acme.example/')).toBe(false);
+		expect(at('https://evilacme.test/')).toBe(false);
+		expect(at('https://globex.example/')).toBe(false);
+	});
+
+	it("allows the reader's own machine and pages opened from disk, and any host without sites", () => {
+		expect(at('http://localhost:5173/')).toBe(true);
+		expect(at('http://127.0.0.1/')).toBe(true);
+		expect(at('http://[::1]:8080/')).toBe(true);
+		expect(at('file:///C:/reports/orders.html')).toBe(true);
+		expect(siteAllowed(acme, new URL('https://globex.example/'))).toBe(true);
 	});
 });

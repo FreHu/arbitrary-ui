@@ -31,7 +31,16 @@ export interface LicensePayload {
 	expires: string;
 	/** Finds the sale the key came from. */
 	id: string;
+	/**
+	 * Lists the hosts a page may show the `<arbitrary-ui>` tag on under this key: `acme.example`, or
+	 * `*.acme.example` for its subdomains. Only the tag checks it (siteAllowed): it is the one host
+	 * where a key sits in a public page. Unset: any host.
+	 */
+	sites?: string[];
 }
+
+/** Matches a host as `sites` names one: a name, or `*.` and a name for its subdomains. */
+const SITE = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/;
 
 export type LicenseCheck =
 	| { valid: true; license: LicensePayload }
@@ -67,14 +76,45 @@ function payloadOf(json: unknown): LicensePayload | undefined {
 		return undefined;
 	if (p.product !== undefined && !text(p.product)) return undefined;
 	if (p.kind !== 'company' && p.product === undefined) return undefined;
+	if (
+		p.sites !== undefined
+		&& !(
+			Array.isArray(p.sites)
+			&& p.sites.length > 0
+			&& p.sites.every((s) => typeof s === 'string' && SITE.test(s))
+		)
+	)
+		return undefined;
 	return {
 		licensee: (p.licensee as string).trim(),
 		kind: p.kind as LicenseKind,
 		...(p.product !== undefined && { product: (p.product as string).trim() }),
 		issued: p.issued as string,
 		expires: p.expires as string,
-		id: p.id as string
+		id: p.id as string,
+		...(p.sites !== undefined && { sites: p.sites as string[] })
 	};
+}
+
+/** Lists the hosts a page on the reader's own machine has: always allowed, as are pages from disk. */
+const OWN_MACHINE = ['localhost', '127.0.0.1', '[::1]'];
+
+/**
+ * Tells whether a key's license reaches a page at `url`: any host when the key names no sites; else
+ * a host it names, a subdomain of a `*.` one, the reader's own machine, or a page opened from disk.
+ * Only the `<arbitrary-ui>` tag asks; the other hosts hold their key privately.
+ */
+export function siteAllowed(
+	license: LicensePayload,
+	url: { protocol: string; hostname: string }
+): boolean {
+	if (!license.sites) return true;
+	if (url.protocol === 'file:') return true;
+	const host = url.hostname.toLowerCase();
+	if (OWN_MACHINE.includes(host)) return true;
+	return license.sites.some((site) =>
+		site.startsWith('*.') ? host.endsWith(site.slice(1)) : host === site
+	);
 }
 
 /** Reads the payload's JSON into a payload, or undefined when it isn't one. */

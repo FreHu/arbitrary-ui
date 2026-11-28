@@ -11,6 +11,7 @@ import {
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	brandUnder,
+	siteAllowed,
 	checkLicenseKey,
 	licensedTo,
 	type LicenseCheck
@@ -81,6 +82,8 @@ export class ArbitraryUiElement extends HTMLElement {
 	#checked: { key: string; check: LicenseCheck | undefined } | undefined;
 	/** Remembers the brand options last warned about, so each is said once. */
 	#warned = '';
+	/** Remembers that the console said the key is for other sites. */
+	#warnedSite = false;
 	#page: HTMLDivElement;
 	#viewer: ReturnType<typeof mountViewer> | undefined;
 	#queued = false;
@@ -259,7 +262,16 @@ export class ArbitraryUiElement extends HTMLElement {
 	 */
 	#brandShown() {
 		const checking = !!this.#checked?.key && !this.#checked.check;
-		const check = this.#checked?.check;
+		const found = this.#checked?.check;
+		// A key bound to other sites counts as none here: a copy taken from a licensee's page.
+		const offSite = !!found?.valid && !siteAllowed(found.license, location);
+		const check = offSite ? undefined : found;
+		if (offSite && found?.valid && !this.#warnedSite) {
+			this.#warnedSite = true;
+			console.warn(
+				`<arbitrary-ui>: this license key is for ${found.license.sites?.join(', ')}, not ${location.hostname}. It counts as no key here.`
+			);
+		}
 		const { brand, ignored } = brandUnder(this.brand, check);
 		const asked = JSON.stringify(this.brand ?? null);
 		if (ignored && !checking && this.#warned !== asked) {

@@ -196,12 +196,12 @@ describe('<arbitrary-ui>', () => {
 		}
 	});
 
-	it('ends with the brand its attributes name, or none, under a valid license key', async () => {
+	it("ends with the brand its attributes name, or none, under a valid license key; one bound to other sites works on the reader's own machine", async () => {
 		const signer = await testSigner();
 		checkKeysWith(signer.publicKey);
 		try {
 			const key = await signedKey(
-				{ ...ACME, expires: '2999-12-31' },
+				{ ...ACME, expires: '2999-12-31', sites: ['acme.example'] },
 				signer.pair.privateKey
 			);
 			const el = tag({

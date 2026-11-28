@@ -6,7 +6,7 @@
 - The site has a privacy policy, linked from its footer.
 - The web app's status bar and the line under exported pages name the license: Free, or the company a license key names.
 - In the web app, a license key goes into the settings, or beside a self-hosted copy for everyone; a line says once who the free license covers.
-- The `<arbitrary-ui>` tag's brand attributes take effect with a valid license key (`license-key`).
+- The `<arbitrary-ui>` tag's brand attributes take effect with a valid license key (`license-key`), on the sites the key names.
 - The site and the web app moved to ui.arbitrary.one; exported pages link there.
 - In the browser extension, the panel says it lists what the page loads until you leave it, and reads the responses only while it is open.
 - A table with no items says "No items", not "No matches".

@@ -151,6 +151,7 @@ On the tag, `brand`, `brand-link` and `no-brand` take effect only with a valid l
 - **Checked on the page.** The tag checks the key's signature itself. It makes no request.
 - **Ignored options say so.** When the key doesn't allow what the attributes ask, the console says why, once.
 - **An expired key** counts as no key. The view keeps working.
+- **A key names its sites.** Embedded and White-label keys list the hosts the tag may run on: `acme.example`, or `*.acme.example` for its subdomains. On any other host the key counts as none, and the console says so. Your own machine (`localhost`) and pages opened from disk always pass. The key sits in your page's source, so anyone can read it; on someone else's site it does nothing. Ask for a new key when you add a domain.
 
 ```html
 <arbitrary-ui

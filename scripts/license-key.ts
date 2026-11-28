@@ -8,8 +8,10 @@
  *       overwrite either file's key: every key issued under the old one would stop counting.
  *
  *   node scripts/license-key.ts issue <private-key.pem> --licensee "Acme Inc." --kind company \
- *       --expires 2027-11-30 [--product "Acme Console"] [--issued 2026-12-01] [--id INV-0042]
- *       prints a key. --product is required for embedded and white-label. --issued defaults to
+ *       --expires 2027-11-30 [--product "Acme Console"] [--site acme.example --site "*.acme.example"]
+ *       [--issued 2026-12-01] [--id INV-0042]
+ *       prints a key. --product and --site are required for embedded and white-label; --site names
+ *       the hosts the <arbitrary-ui> tag may run on under the key. --issued defaults to
  *       today, --id to a random one; give the invoice number so a key leads back to its sale.
  *
  * The private key never enters the repository, CI or a build: keys are issued on this machine.
@@ -111,7 +113,8 @@ async function issue(path: string | undefined, args: string[]) {
 			product: { type: 'string' },
 			issued: { type: 'string' },
 			expires: { type: 'string' },
-			id: { type: 'string' }
+			id: { type: 'string' },
+			site: { type: 'string', multiple: true }
 		}
 	});
 	if (!values.licensee) fail('--licensee is required.');
@@ -119,13 +122,22 @@ async function issue(path: string | undefined, args: string[]) {
 		fail(`--kind must be one of: ${LICENSE_KINDS.join(', ')}.`);
 	if (!values.expires)
 		fail('--expires is required (YYYY-MM-DD, the last day it counts).');
+	// These keys go into public pages, in the <arbitrary-ui> tag: bound to the buyer's sites, a copy
+	// does nothing elsewhere.
+	if (values.kind !== 'company' && !values.site?.length)
+		fail(
+			'--site is required for embedded and white-label keys: each host the tag runs on.'
+		);
 	const payload: LicensePayload = {
 		licensee: values.licensee,
 		kind: values.kind as LicenseKind,
 		...(values.product && { product: values.product }),
 		issued: values.issued ?? new Date().toISOString().slice(0, 10),
 		expires: values.expires,
-		id: values.id ?? randomUUID()
+		id: values.id ?? randomUUID(),
+		...(values.site?.length
+			? { sites: values.site.map((s) => s.trim().toLowerCase()) }
+			: {})
 	};
 	const key = signKey(payload, readFileSync(resolve(path), 'utf8'));
 	// Checked the way every host checks it, so a key this prints is one they accept.
