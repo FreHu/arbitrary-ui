@@ -156,8 +156,8 @@ export function valueAtPlace(root: unknown, place: Place): unknown {
 }
 
 /**
- * Writes a place, or a pattern of places, as a reader reads it: its keys joined by ›, as the
- * preview's breadcrumbs, `…` where a pattern takes any key or index. Not as an option writes it.
+ * Writes a place, or a pattern of places, for the reader: its keys joined by ›, as the
+ * preview's breadcrumbs, `…` where a pattern takes any key or index. Not in an option's notation.
  */
 export function placeLabel(place: Path): string {
 	return place.map((s) => (s === EACH ? '…' : String(s))).join(' › ');
@@ -172,7 +172,7 @@ export interface PlaceGroup {
 }
 
 /**
- * Groups places by the pattern each stands in, as the structure draws it (`root`), the biggest
+ * Groups places by the pattern each stands in, as drawn in the structure (`root`), the biggest
  * group first: the 179 response schemas that refer to one type are one group, each named by its
  * path, rather than 179 lines that differ near their ends.
  */

@@ -21,7 +21,7 @@ import { KEEP, ValueSearch, type MoreHits } from './value-search.svelte';
 const PAUSE_MS = 150;
 
 /**
- * Words a find's progress as every box says it: "Searching…", "No matches", "12 matches" while none
+ * Words a find's progress, the same in every box: "Searching…", "No matches", "12 matches" while none
  * is selected, "3 of 12" once one is. `at` counts from 0.
  */
 export function findStatus({
@@ -241,7 +241,7 @@ export class DocumentFind {
 		else this.go(this.at + by, by < 0);
 	}
 
-	/** Words what was found so far, as every box says it: "3 of 17", "No matches", counting occurrences. */
+	/** Words what was found so far, the same in every box: "3 of 17", "No matches", counting occurrences. */
 	status(format: (n: number) => string = String): string {
 		const found = this.found;
 		if (!found) return '';

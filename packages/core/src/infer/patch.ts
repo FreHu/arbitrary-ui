@@ -17,7 +17,7 @@ import { stringify } from './json';
 import type { ExpectedChanges } from './aui';
 import { identityField, uniqueIn } from './shape';
 
-/** Describes one difference: where it is in the first side, as a pointer's path and as the reader names it. */
+/** Describes one difference: where it is in the first side, as a pointer's path and as a label. */
 export interface Change {
 	op: 'add' | 'remove' | 'replace';
 	/** Locates the difference in the first side; `-` appends to a list. */
@@ -222,7 +222,7 @@ export function jsonPatch(changes: Change[]): PatchOperation[] {
 /** Sets the length past which a value in the list is cut and ends in `…`. */
 const SHOWN_LENGTH = 60;
 
-/** Writes a value as the list shows it: text as it is, anything else as JSON, cut short. */
+/** Writes a value for the list: text as it is, anything else as JSON, cut short. */
 function shown(v: unknown): string {
 	const s = typeof v === 'string' ? v : (stringify(v) ?? 'null');
 	return s.length > SHOWN_LENGTH ? `${s.slice(0, SHOWN_LENGTH - 1)}…` : s;
@@ -328,7 +328,7 @@ export function expectedSeen(
 }
 
 /**
- * Finds the comparison a document is, at its root, as the page shows it: a diff of two lists when the
+ * Finds the comparison a document is, at its root, as shown on the page: a diff of two lists when the
  * options' `$` asks for one, else two objects side by side. Undefined for anything else, three
  * files among them: a patch goes from one to another.
  */

@@ -55,7 +55,7 @@ export function useLanguage(next: string, extra: Record<string, Catalog> = {}) {
 export const listOf = (items: string[], type: Intl.ListFormatType) =>
 	formatList(locale, type, items);
 
-/** Says a length of time as the UI's language says it aloud: "1 minute, 32 seconds", "2.5 seconds". */
+/** Says a length of time aloud in the UI's language: "1 minute, 32 seconds", "2.5 seconds". */
 export const spokenLength = (seconds: number, tenths: boolean) =>
 	spokenDuration(locale, seconds, tenths);
 

@@ -45,7 +45,7 @@ export interface FiltersHost {
 	rows: () => Row[];
 	kindOf: (c: ColumnKey) => ColumnKind;
 	format: () => FormatOptions;
-	/** Formats a value as its column shows it: `true` as "Yes", a status as its chip's text. */
+	/** Formats a value as shown in its column: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
 	/** Holds the filters the options open the table with, which the reader's own replace. */
 	fromOptions: () => ReadonlyMap<ColumnKey, ColumnFilter>;
@@ -298,7 +298,7 @@ export class ColumnFilters {
 		};
 	}
 
-	/** Words a filter, its values as the column shows them. */
+	/** Words a filter, its values as shown in the column. */
 	describe(c: ColumnKey, f: ColumnFilter): string {
 		const format = this.#host.format();
 		const rows = this.#host.rows();

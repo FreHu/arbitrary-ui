@@ -46,7 +46,7 @@
 		);
 	});
 
-	/** Says where a value is, as the preview names it: labels for fields, positions for list items. */
+	/** Says where a value is, as named in the preview: labels for fields, positions for list items. */
 	function where(hit: ValueHit): string {
 		const { path } = hit;
 		if (!path.length) return t('find.wholeDocument');

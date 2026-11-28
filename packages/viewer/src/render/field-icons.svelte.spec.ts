@@ -23,7 +23,7 @@ const order = {
 	notes: null
 };
 
-/** Reads each field's kind, as its icon names it; `''` for one that shows none. */
+/** Reads each field's kind, as shown by its icon; `''` for one that shows none. */
 const EXPECTED = {
 	orderId: 'id',
 	name: 'text',

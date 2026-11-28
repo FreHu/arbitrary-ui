@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FolderFile } from './folder.ts';
 import { fileRows, levelRows } from './listing.ts';
 
-/** Builds files as a folder lists them; the rows read only their paths and names. */
+/** Builds files as listed in a folder; the rows read only their paths and names. */
 const listed = (...paths: string[]) =>
 	paths.map(
 		(path) => ({ path, name: path.split('/').pop()! }) as unknown as FolderFile

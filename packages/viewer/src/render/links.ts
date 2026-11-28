@@ -38,7 +38,7 @@ export type Created = { made: true } | { refused: true } | { error: string };
 
 /**
  * Opens what a link in the document names by its path (`setup.md#install`, `../README.md`, `/docs/`)
- * as the data writes it: the host resolves it with core's `linkTarget` from the document's folder
+ * as written in the data: the host resolves it with core's `linkTarget` from the document's folder
  * and says what it did.
  */
 export type OpenLink = (
@@ -62,7 +62,7 @@ export function linkFromRoot(path: string, href: string): string {
 
 /**
  * Works out what to tell the reader of a link the host kept shut, in their words; undefined when it
- * opened, or showed a folder in its own list. `file` is the path as the link writes it.
+ * opened, or showed a folder in its own list. `file` is the path as written in the link.
  */
 export function shutBecause(r: LinkOpened, file: string): string | undefined {
 	if ('missing' in r) return t('link.missing', { file });

@@ -12,7 +12,7 @@ import { dateParts, type SheetTable } from './document';
 /**
  * Builds the options for each sheet's columns: the format most of a column's cells with a value have
  * (`$.Orders[].Amount` gets `{ format: 'money', currency: 'EUR', decimals: 2 }`), and its heading
- * as the sheet writes it where the viewer would spell a field's name otherwise (`Customer no.`).
+ * as written in the sheet where the viewer would spell a field's name otherwise (`Customer no.`).
  */
 export function optionsFromFormats(tables: readonly SheetTable[]): AuiOptions {
 	const out: AuiOptions = {};

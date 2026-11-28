@@ -13,7 +13,7 @@ const SWATCH = 10;
 /** Sets the room between legend items in a row, and between a swatch and its words. */
 const GAP = 16;
 
-/** Matches the legend's items as every chart writes them: a swatch and its words. */
+/** Matches every chart's legend items: a swatch and its words. */
 const LEGEND = '.legend-item, .entry';
 
 /** Finds the chart's drawing: its largest SVG, not a button's icon. */

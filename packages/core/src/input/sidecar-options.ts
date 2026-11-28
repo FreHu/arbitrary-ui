@@ -1,4 +1,4 @@
-// Works out what the files beside the data make of it, as every host reads them: the aui files, the
+// Works out what the files beside the data make of it, the same for every host: the aui files, the
 // folders' under the data's own, in the reader's language, and what the data's JSON Schema says beneath.
 // What they say wrong comes with them, by file, for every host to show.
 import {
@@ -16,7 +16,7 @@ import { FOLDER_AUI, sidecarNames } from './sidecar';
 
 /** Describes a file beside the data that says something wrong, or was left out for it. */
 export interface FileProblem {
-	/** Names the file, as the reader knows it: `orders.aui.json`, `shop/aui.json`. */
+	/** Names the file by the name the reader knows: `orders.aui.json`, `shop/aui.json`. */
 	name: string;
 	/** Says what's wrong, in English. */
 	error: string;

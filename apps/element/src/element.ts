@@ -136,7 +136,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	}
 
 	/**
-	 * Holds options, as an aui file holds them: an object, or its JSON text. Labels and values may be
+	 * Holds options, as written in an aui file: an object, or its JSON text. Labels and values may be
 	 * worded per language (`{ "en": "Amount", "cs": "Částka" }`): the tag's language picks one.
 	 */
 	get options(): AuiFile {

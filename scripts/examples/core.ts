@@ -14,7 +14,7 @@ export const { schemaFromData } = (
 	})
 ).module;
 
-// The names of the files beside a data file, as every host reads them (sidecar.ts).
+// The names of the files beside a data file, the same for every host (sidecar.ts).
 export const { sidecarNames, isAuiFile } = (
 	await runnerImport<typeof import('../../packages/core/src/input/sidecar.ts')>(
 		'./packages/core/src/input/sidecar.ts',
@@ -26,7 +26,7 @@ export const { sidecarNames, isAuiFile } = (
 	)
 ).module;
 
-// An option per line, as the app writes them (aui-edit.ts).
+// An option per line, as written by the app (aui-edit.ts).
 export const { formatAui } = (
 	await runnerImport<
 		typeof import('../../packages/core/src/infer/aui-edit.ts')

@@ -79,12 +79,12 @@ function layer(
 	return { ...under, ...over };
 }
 
-/** Compares values as a comparison without rules sees them: as their JSON, so `{a, b}` and `{b, a}` differ. */
+/** Compares values for a comparison without rules: by their JSON, so `{a, b}` and `{b, a}` differ. */
 const plainSame = (a: unknown, b: unknown) =>
 	a === b
 	|| (a !== undefined && b !== undefined && stringify(a) === stringify(b));
 
-/** Returns text as the rule reads it: trimmed, its case folded (ß and SS alike). */
+/** Returns text ready for the rule to compare: trimmed, its case folded (ß and SS alike). */
 function textOf(s: string, r: CompareOption): string {
 	const t = r.trim ? s.trim() : s;
 	return r.ignoreCase ? t.toUpperCase().toLowerCase() : t;

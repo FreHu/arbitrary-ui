@@ -362,7 +362,7 @@ describe('where a row stands in the document', () => {
 	const root = structureOf(doc);
 	const boxes = layOut(root, firstShapes(root));
 	const box = (key: string | undefined) => boxes.find((b) => b.key === key)!;
-	/** Gives a row's pattern as an option writes it, and the first place it matches. */
+	/** Gives a row's pattern as written in an option, and the first place it matches. */
 	const row = (key: string | undefined, field?: string) => {
 		const pattern = rowPattern(boxes, box(key), field);
 		return [pathPattern(pattern), firstPlace(doc, pattern)];

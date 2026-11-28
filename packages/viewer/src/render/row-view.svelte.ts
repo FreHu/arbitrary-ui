@@ -104,7 +104,7 @@ export interface RowViewHost {
 	/** Lists a diff's rows only one side has: totals count them on that side only. */
 	onlyIn: () => Map<RowKey, 'before' | 'after'> | undefined;
 	settings: RenderSettings;
-	/** Writes a count as the reader's language writes it. */
+	/** Writes a count in the reader's language. */
 	count: (n: number) => string;
 }
 
@@ -336,7 +336,7 @@ export class RowView {
 	mixedMoney = (c: ColumnKey) =>
 		this.#host.columns.mixedMoney(c, this.filtered);
 
-	/** Holds a diff's matching rows as each side has them, for totals that compare. */
+	/** Holds a diff's matching rows from each side, for totals that compare. */
 	readonly #sides = $derived.by(() => {
 		const previous = this.#host.previous();
 		const onlyIn = this.#host.onlyIn();

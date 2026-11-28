@@ -16,7 +16,7 @@ import { elements, float, MKV, text, uint, type Element } from './ebml';
 
 export interface Track {
 	codec: string;
-	/** Holds the language, ISO 639-2 (`eng`) or BCP 47 (`en-GB`), as the file names it. */
+	/** Holds the language, ISO 639-2 (`eng`) or BCP 47 (`en-GB`), as written in the file. */
 	language?: string;
 	/** Holds the track's own title: `Director's commentary`, `SDH`. */
 	name?: string;

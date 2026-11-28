@@ -63,7 +63,7 @@ export class AlbumCheck {
 		this.check.destroy();
 	}
 
-	/** Returns a song's result, by its sound as the data writes it. */
+	/** Returns a song's result, by its sound as written in the data. */
 	of(src: string): TrackQuality | undefined {
 		// Read first, so a reader asking before the check began hears when it is through.
 		const results = this.results;

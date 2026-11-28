@@ -16,7 +16,7 @@
 	import { toolbarNote } from './toolbar-note.svelte';
 
 	/**
-	 * Shows a value as code, colored, in the frame markdown's code blocks have: as the file writes it
+	 * Shows a value as code, colored, in the frame markdown's code blocks have: as written in the file
 	 * (`view: "code"`), or written out as JSON (`view: "json"`, and `code` without the text: a
 	 * masked or selected document, a host that has none). A table shown as code gets the table's
 	 * toolbar above it, its way back to rows or cards; other code keeps a code block's corner buttons.

@@ -341,14 +341,14 @@ function locateYaml(text: string, path: Path): TextRange | undefined {
 	return { start, end: node.range[1] };
 }
 
-/** Holds a value as the text writes it, and the language to color it in (`highlight.ts`). */
+/** Holds a value as written in the text, and the language to color it in (`highlight.ts`). */
 export interface ValueSource {
 	text: string;
 	language: string;
 }
 
 /**
- * Finds the value at `path` as the text writes it: comments, order and spacing kept, without its key,
+ * Finds the value at `path` as written in the text: comments, order and spacing kept, without its key,
  * its lines indented from its own. Undefined where the text doesn't hold exactly that value (a
  * path it has only part of, a computed column, an XML or log document).
  */

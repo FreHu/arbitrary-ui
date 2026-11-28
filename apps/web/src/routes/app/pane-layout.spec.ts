@@ -102,7 +102,7 @@ describe('Files and the document', () => {
 			'preview'
 		]);
 	});
-	it('beside each other on a wide screen, Files first, as a file manager has it', () => {
+	it('beside each other on a wide screen, Files first, as in a file manager', () => {
 		expect(withFiles(['preview', 'editor'], false, 0)).toEqual([
 			'files',
 			'preview'

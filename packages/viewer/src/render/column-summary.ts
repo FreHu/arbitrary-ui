@@ -27,7 +27,7 @@ export const SUMMARY_COLUMNS = [
 	'max'
 ].map(columnKey);
 
-/** Sums up a column's values as their kind reads them: amounts, or dates by their moment; other kinds give none. */
+/** Sums up a column's values by their kind: amounts, or dates by their moment; other kinds give none. */
 function summaryOf(values: unknown[], kind: ColumnKind) {
 	if (kind === 'date') return summarize(values, (v) => toDate(v)?.getTime());
 	if (kind === 'measure')
@@ -35,7 +35,7 @@ function summaryOf(values: unknown[], kind: ColumnKind) {
 	return undefined;
 }
 
-/** Lists the summary's figures a column's values give: written as that column writes them. */
+/** Lists the summary's figures a column's values give: written as shown in that column. */
 const FIGURES = ['mean', 'stdev', 'min', 'q1', 'median', 'q3', 'max'] as const;
 
 /**

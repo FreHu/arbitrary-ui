@@ -11,7 +11,7 @@
 	}: {
 		values: number[];
 		format: (n: number) => string;
-		/** Shows the latest value beside the line, as a table cell reads it. */
+		/** Shows the latest value beside the line, as in a table cell. */
 		last?: boolean;
 	} = $props();
 

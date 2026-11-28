@@ -415,7 +415,7 @@ export function describeFilter(
 	f: ColumnFilter,
 	formatNumber: (n: number) => string,
 	formatDay: (day: string) => string,
-	/** Formats a kept value as the column shows it; `''` is an empty cell. */
+	/** Formats a kept value as shown in the column; `''` is an empty cell. */
 	formatKey: (key: RawText) => string = (k) => k,
 	/** Lists every value the column holds, to name what a filter leaves out when that's shorter. */
 	all?: readonly RawText[]

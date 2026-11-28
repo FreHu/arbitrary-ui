@@ -89,7 +89,7 @@ export function copyItem(o: {
  * every row but those), and Clear. Returns undefined when there is nothing to offer: a heading on an unfiltered column.
  */
 export function filterItem(o: {
-	/** Holds the right-clicked value as its cell shows it, and how to filter to it or away from it. */
+	/** Holds the right-clicked value as shown in its cell, and how to filter to it or away from it. */
 	cell?: { value: string; only: () => void; without: () => void };
 	/** Describes this column's filter in words, if it has one, named in Clear's tooltip. */
 	filtered: string | undefined;

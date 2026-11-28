@@ -31,7 +31,7 @@ export interface CompareFieldOptions {
 	 * too: the section then asks whether a rule goes on the name or only here, only here by default.
 	 */
 	here?: string;
-	/** Holds the field's name as the table shows it. */
+	/** Holds the field's name as shown in the table. */
 	label: string;
 	/** Holds the field's values that differ under the rules in force: one pair in a pivot's line. */
 	pairs: readonly ValuePair[];

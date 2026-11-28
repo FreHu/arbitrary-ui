@@ -102,7 +102,7 @@ export interface ReportTable {
 /**
  * Lists every table the page shows at the top of the document's nesting (a table inside a table's rows
  * is the reader's to open, one row at a time, and is not reported), with what it counts.
- * `value` is the document as read; `options` and `schemaOptions` as the page has them; `at`, where
+ * `value` is the document as read; `options` and `schemaOptions` as on the page; `at`, where
  * `value` sits in the document it was selected from (`--select`), so options by path still apply.
  */
 export function reportOf(
@@ -289,7 +289,7 @@ function groupsOf(
 				: formatValue(group, v, r.cells, format, o.optionsOf(group)).text;
 			const count = r.cells[GROUP_COUNT] as number;
 			const sum = byCount ? undefined : aggregate(summed, column, 'sum');
-			// An amount in several currencies is one sum per currency, as the page writes it.
+			// An amount in several currencies is one sum per currency, as shown on the page.
 			const total =
 				sum === undefined
 					? undefined

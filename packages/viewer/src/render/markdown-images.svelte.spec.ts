@@ -13,7 +13,7 @@ const picture = () =>
 		type: 'image/svg+xml'
 	});
 
-/** Holds a folder as a host holds it: its files by their path from its root. */
+/** Holds a folder like a host: its files by their path from its root. */
 const FOLDER = new Set([
 	'docs/beside.png',
 	'docs/img/flow.png',

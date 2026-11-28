@@ -103,7 +103,7 @@ describe('a Matroska file', () => {
 		expect(undecodedPicture(doc)).toBeUndefined();
 	});
 
-	it('is read when its Segment has no size, as a recording writes it', () => {
+	it('is read when its Segment has no size, as in a recording', () => {
 		const doc = videoDocument(
 			'call.webm',
 			matroska({

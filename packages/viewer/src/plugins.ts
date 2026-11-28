@@ -42,7 +42,7 @@ export interface ViewProps<Model = unknown> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyViewComponent = Component<ViewProps<any>>;
 
-/** Describes an object's field that fits on one line, as an object layout sees it. */
+/** Describes an object's field that fits on one line, for an object layout. */
 export interface ObjectField {
 	key: string;
 	value: unknown;
@@ -79,7 +79,7 @@ export interface FenceDrawing {
 	draws(code: string): boolean;
 }
 
-/** Describes a plugin as the viewer takes it, with the components that show its kinds of value and views. */
+/** Describes a plugin for the viewer, with the components that show its kinds of value and views. */
 export interface ViewerPlugin extends Plugin {
 	/** Holds the components by kind (ValueKind.kind) or view (PluginView.name). */
 	components?: Record<string, Component<ValueProps> | AnyViewComponent>;

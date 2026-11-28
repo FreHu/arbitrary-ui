@@ -138,7 +138,7 @@ describe('Outline', () => {
 		expect(text()).not.toContain('A'.repeat(300));
 	});
 
-	it('shows a number as the text writes it, where it is given the text', async () => {
+	it('shows a number as written in the text, where it is given the text', async () => {
 		const text = '{"zero": -0, "price": 1.50, "big": 1E5, "plain": 7}';
 		await render(Outline, {
 			value: JSON.parse(text) as unknown,

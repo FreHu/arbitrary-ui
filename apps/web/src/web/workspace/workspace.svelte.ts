@@ -99,7 +99,7 @@ export type Access = 'granted' | 'prompt' | 'denied';
 
 /**
  * Holds a remembered file or folder as the page may read it now. A folder is listed a folder at a
- * time, as the reader shows them, as a file manager does: never the whole of it up front. Its
+ * time, as the reader opens them, as a file manager does: never the whole of it up front. Its
  * listing is there once it may be read.
  */
 export interface Opened extends Listing {

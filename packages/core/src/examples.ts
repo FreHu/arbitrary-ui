@@ -58,7 +58,7 @@ export const exampleFromLink = <E extends Pick<Example, 'id'>>(
 
 /** Turns `orders-with-options` into "Orders with options"; a name without separators (`1MB`) stays as written. */
 export function displayName(id: string): string {
-	// One word: as a heading spells it (`xml` → "XML").
+	// One word: spelled for a heading (`xml` → "XML").
 	if (/^[a-z]+$/.test(id)) return humanizeKey(id);
 	if (!/[-_\s]/.test(id)) return id.charAt(0).toUpperCase() + id.slice(1);
 	// A title written as prose, so sentence case: "Orders with nested objects".

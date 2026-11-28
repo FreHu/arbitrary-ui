@@ -23,7 +23,7 @@ const sumOf = (csv: string, column: string) => {
 	const i = head.split(',').indexOf(column);
 	return lines.reduce((sum, l) => sum + Number(l.split(',')[i]), 0);
 };
-/** Formats a price as the table shows it: a number with the column's two decimals, as the list states no currency. */
+/** Formats a price as shown in the table: a number with the column's two decimals, as the list states no currency. */
 const amount = (n: number) =>
 	n.toLocaleString('en', {
 		minimumFractionDigits: 2,

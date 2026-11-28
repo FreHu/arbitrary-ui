@@ -5,7 +5,7 @@
 // parses on the page's own thread: the `browser` one starts a worker from a `blob:` URL.
 import readXlsxFile from 'read-excel-file/universal';
 
-/** Holds a cell's value as the workbook stores it: dates as `Date`, formulas as their saved result. */
+/** Holds a cell's value as stored in the workbook: dates as `Date`, formulas as their saved result. */
 export type CellValue = string | number | boolean | Date | null;
 
 /** Holds one sheet: its name, its rows, and each cell's number format code lined up with them. */

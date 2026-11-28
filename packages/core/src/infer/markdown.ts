@@ -416,7 +416,7 @@ const finish = (
 		);
 
 /**
- * Wraps a code block as the viewer gives it buttons (viewer's code-blocks.ts): the frame holds the
+ * Wraps a code block for the viewer's buttons (viewer's code-blocks.ts): the frame holds the
  * block and its buttons and is what fills the window, the box stays in its place meanwhile.
  * The box is the element in the text's own order; the frame inside it can move, as the HTML's
  * top-level nodes can't.
@@ -567,7 +567,7 @@ export interface MarkdownPart {
 	/** Holds a heading's level, 1 to 6, and the text it shows (`Install` for `## **Install**`). */
 	level?: number;
 	text?: string;
-	/** Holds a fenced block's language, as its fence names it. */
+	/** Holds a fenced block's language, as written on its fence. */
 	lang?: string;
 }
 

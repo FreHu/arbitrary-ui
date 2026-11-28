@@ -32,7 +32,7 @@
 
 <script lang="ts">
 	/**
-	 * Draws a tile's icon, as a file manager draws one: the shape filled with a light tint of its kind's
+	 * Draws a tile's icon like a file manager's: the shape filled with a light tint of its kind's
 	 * color under a firmer outline in it, and a mark inside that says what it holds. Drawn on a
 	 * 48-unit grid for the 32-96px tiles show it at; sized and placed by `class`.
 	 */

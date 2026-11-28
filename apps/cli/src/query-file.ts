@@ -1,6 +1,6 @@
 // Gives a data file's parts as data, for an agent or a pipe: what a JSONPath query selects (`select`),
 // and what a search over every key and value finds, as the app's Find matches (`search`). Each
-// with its path as the app writes it (`$.orders[2].total`) and the line of the file it's on.
+// with its path as shown in the app (`$.orders[2].total`) and the line of the file it's on.
 import {
 	pathPattern,
 	selectQuery,

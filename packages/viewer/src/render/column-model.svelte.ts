@@ -421,7 +421,7 @@ export class ColumnModel {
 			)
 	);
 
-	/** Finds the kind of value a column holds, as its icon shows it: its first filled value's. */
+	/** Finds the kind of value a column holds, as shown by its icon: its first filled value's. */
 	fieldKindOf(c: ColumnKey): FieldKind | undefined {
 		const r = firstFilled(this.rows, c);
 		return (

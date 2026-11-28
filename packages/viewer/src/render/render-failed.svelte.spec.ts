@@ -23,7 +23,7 @@ install({
 afterAll(() => uninstall('throws'));
 
 describe('a value that throws while it shows', () => {
-	it('costs its own place, shown as the data has it, and the rest of the document still shows', async () => {
+	it('costs its own place, shown as written, and the rest of the document still shows', async () => {
 		await render(Preview, {
 			value: {
 				name: 'Ann',
@@ -39,7 +39,7 @@ describe('a value that throws while it shows', () => {
 		expect(failed?.dataset.tooltip).toBeUndefined();
 	});
 
-	it('as the whole document, shows the document as the data has it', async () => {
+	it('as the whole document, shows the document as written', async () => {
 		await render(Preview, { value: { explode: 'everywhere' } });
 		await expect
 			.poll(() =>

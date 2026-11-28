@@ -131,7 +131,7 @@ function familyOf(v: unknown): Family {
 	return 'object';
 }
 
-/** Finds the JSON Schema format a string fits, as the detection reads it and the validator agrees. */
+/** Finds the JSON Schema format a string fits, from the kind detection reads in it, when the validator agrees. */
 function formatOf(key: string | undefined, s: string, parent: unknown) {
 	const kind = formatValue(key, s, parent).kind;
 	const name = FORMAT_OF_KIND[kind]?.(s);
@@ -410,7 +410,7 @@ const withNotes = ({ schema, notes }: Emitted): JsonSchema =>
 	notes.length ? { $comment: notes.join('. '), ...schema } : schema;
 
 /**
- * Builds the JSON Schema of `value` as the data shows it, with how many of its values the schema leaves
+ * Builds the JSON Schema `value`'s data implies, with how many of its values the schema leaves
  * out. An enum when a field holds 2 to ENUM_MAX_VALUES words over at least ENUM_MIN_STRINGS
  * strings; required when all but EXCEPTION_SHARE of two or more objects have the field; a
  * format when the detection reads one JSON Schema defines and the validator agrees.

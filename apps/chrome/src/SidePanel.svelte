@@ -28,7 +28,7 @@
 	} from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
 
-	/** Holds the reader's display settings, as the web app has them: its menu is in CaptureBrowser. */
+	/** Holds the reader's display settings, the same as in the web app: its menu is in CaptureBrowser. */
 	const settings = new DisplaySettings();
 	settings.apply();
 	// Before rendering, so the panel doesn't draw once in the old language.

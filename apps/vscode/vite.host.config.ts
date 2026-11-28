@@ -5,7 +5,7 @@ import { defineConfig, type Plugin } from 'vite';
 import { auiSchemaJson } from '../../scripts/aui-schema.ts';
 import { appPlugins, nodeBundle } from '../../scripts/vite-common.ts';
 
-/** Emits the schema as the code has it, with what the shipped plugins add, so it can't go stale. */
+/** Emits the schema as defined in the code, with what the shipped plugins add, so it can't go stale. */
 const auiSchema: Plugin = {
 	name: 'aui-schema',
 	async generateBundle() {

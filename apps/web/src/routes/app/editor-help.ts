@@ -103,7 +103,7 @@ const MAX_MARKS = 200;
 /** Sets the size above which the editor shows text plain, unmarked: see CodeEditor's `weigh`. */
 const PLAIN_ABOVE = 1_000_000;
 
-/** Holds the problems the page found in its text, each kind as the page keeps it. */
+/** Holds the problems the page found in its text, by kind: keys written twice, CSV problems, schema errors. */
 export interface Found {
 	duplicates?: DuplicateKey[];
 	csvProblems?: CsvProblems;

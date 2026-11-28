@@ -853,7 +853,7 @@ const line = (
 ) => values.map(cell).join(separator);
 
 /**
- * Writes a cell for an exported file: its raw text, and `-0` as the data has it (`String(-0)` is
+ * Writes a cell for an exported file: its raw text, and `-0` as written (`String(-0)` is
  * `"0"`; rawText keeps that, so filters and groups take `-0` and `0` as one value).
  */
 const exportText = (v: unknown) => (Object.is(v, -0) ? '-0' : rawText(v));

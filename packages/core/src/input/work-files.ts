@@ -6,7 +6,7 @@ import { dataStem, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';
 import type { ZipFile } from './zip';
 
-/** Holds a document as the app holds it: the data's text and what lies beside it. */
+/** Holds a document in the app: the data's text and what lies beside it. */
 export interface WorkDoc {
 	/** Holds the data file's name, `orders.csv`. */
 	name: string;

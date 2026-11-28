@@ -247,7 +247,7 @@ describe('the pie chart example', () => {
 	const pieFigure = () => document.querySelector<HTMLElement>('figure.au-pie')!;
 	const pieTip = () => tooltip('.au-pie');
 
-	it("the report's groups and their measure, as its legend lists them", async () => {
+	it("the report's groups and their measure, as listed in its legend", async () => {
 		const [table] = reportOf(pie, auiOf(pieOptions), {
 			locale: 'en-US',
 			timeZone: 'UTC'

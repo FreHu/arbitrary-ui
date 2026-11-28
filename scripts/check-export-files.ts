@@ -2,7 +2,7 @@
  * Picks "Data and settings, zipped" under Export for an example, saves the zip, unpacks it
  * with the system's own tool (tar on Windows and macOS, unzip elsewhere), and fails unless it
  * holds the example's files and its folders' aui.json, no more and no fewer, each byte for
- * byte as the examples folder has it and at the same path under it.
+ * byte as in the examples folder and at the same path under it.
  *
  *   node scripts/check-export-files.ts [example id]
  */

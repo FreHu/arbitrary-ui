@@ -1,4 +1,4 @@
-// Formats numbers as a cell shows them: grouped decimals, digits the options set, percentages, and as written.
+// Formats numbers for a cell: grouped decimals, digits the options set, percentages, and as written.
 import type { FieldOptions, PercentScale } from './aui';
 import type { Formatted, FormatOptions } from './values';
 import { amountOf } from './guards';

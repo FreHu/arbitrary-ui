@@ -149,7 +149,7 @@ const HTML_ESCAPES: Record<string, string> = {
 
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => HTML_ESCAPES[c]);
 
-/** Lines up a cell: numbers right, the rest left, as the table shows them. */
+/** Lines up a cell: numbers right, the rest left, as in the table. */
 const cellStyle = (numeric: boolean) =>
 	`border:1px solid #c8c8c8;padding:4px 8px;text-align:${numeric ? 'right' : 'left'};vertical-align:top`;
 

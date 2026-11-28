@@ -21,7 +21,7 @@ const typeName = (type: unknown) =>
 		? t(TYPES[type as keyof typeof TYPES])
 		: String(type);
 
-/** Writes an allowed value as the reader reads it: text quoted, anything else as JSON writes it. */
+/** Writes an allowed value for the reader: text quoted, anything else as JSON. */
 const allowedValue = (v: unknown) =>
 	typeof v === 'string' ? t('schemaError.quoted', { value: v }) : stringify(v);
 

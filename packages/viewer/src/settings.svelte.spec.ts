@@ -45,7 +45,7 @@ describe('display settings kept by the host', () => {
 		expect(settings.pager).toBe('top');
 	});
 
-	it('keep the words for a missing value as the reader writes them: the usual ones until changed', () => {
+	it('keep the words for a missing value as typed: the usual ones until changed', () => {
 		const { store, values } = hostStore();
 		const settings = new DisplaySettings(store);
 		expect(settings.missing).toContain('NULL');

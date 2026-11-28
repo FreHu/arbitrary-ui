@@ -13,7 +13,7 @@ import {
 	matchOffset
 } from './markdown-sections';
 
-/** Holds a query log as a database tool writes one: a heading per query, its SQL, its result. */
+/** Holds a database tool's query log: a heading per query, its SQL, its result. */
 const LOG = `## 09:15:54 · bikes-prod · rides per day
 
 \`\`\`sql

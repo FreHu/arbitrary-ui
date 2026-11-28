@@ -130,7 +130,7 @@ export const lyricsFile = (line: string): string | undefined => {
 };
 
 /**
- * Reads a sound file named by a path in the opened folder, as a music block lists them: `song.mp3`,
+ * Reads a sound file named by a path in the opened folder, as written in a music block: `song.mp3`,
  * `../music/song.flac`, `/music/song.mp3` from the folder's root. A link isn't: see {@link webSong}.
  */
 export function songFile(line: string): Sound | undefined {

@@ -10,7 +10,7 @@ export interface PagedHost {
 	defaultSize: () => number;
 	/** Counts the items being paged. */
 	count: () => number;
-	/** Writes a count as the reader's language writes it. */
+	/** Writes a count in the reader's language. */
 	format: (n: number) => string;
 }
 

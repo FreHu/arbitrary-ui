@@ -131,7 +131,7 @@
 	const percent = $derived(percentText(album.check.progress, s.format.locale));
 
 	const anyCover = $derived(tracks.some((r) => coverOf(r)));
-	/** Builds the caption as shown, and as a screen reader says it: "48:10" read as a length. */
+	/** Builds the caption as shown, and its words for a screen reader: "48:10" read as a length. */
 	const caption = $derived.by(() => {
 		const count = tracks.length;
 		const n = formatCount(count, s.format.locale);

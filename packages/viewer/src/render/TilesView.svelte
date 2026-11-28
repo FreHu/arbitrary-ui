@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Shows objects as tiles in a grid, as a file manager shows icons: each a picture it holds, or the
 	// icon a column's `icons` option gives its value, over its name. The name is the title field's
-	// value as a cell shows it, its link too; a right-click offers the host's actions on the row.
+	// value as shown in a cell, its link too; a right-click offers the host's actions on the row.
 	import type { Component } from 'svelte';
 	import IconArchive from '~icons/lucide/archive';
 	import IconBookOpen from '~icons/lucide/book-open';
@@ -99,7 +99,7 @@
 			if (titleRank(k) > rank) [best, rank] = [k, titleRank(k)];
 		return best;
 	});
-	/** Holds each field's options, as a table's column has them. */
+	/** Holds each field's options, the ones a table's column would get. */
 	const columnOptions = $derived(
 		new Map(keys.map((k) => [k, optionsAt(s, [...path, 0, k])]))
 	);

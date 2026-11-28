@@ -143,7 +143,7 @@ export function homeKind(h: KindHost): FolderKind {
 	};
 }
 
-/** Sets how the home page shows: big icons, each named as the reader knows it. */
+/** Sets how the home page shows: big icons, each by the name the reader knows. */
 export function homeOptions(opened: readonly Opened[]): AuiOptions {
 	const auiOptions = fileTableOptions('large');
 	return {

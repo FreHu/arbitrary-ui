@@ -1,4 +1,4 @@
-// Reads rows that each hold a picture, as a gallery shows them: which field holds it, in which order,
+// Reads rows that each hold a picture, for a gallery: which field holds it, in which order,
 // and what the table under the thumbnails says of each.
 import { isPlainObject, keyInEveryRow } from '@arbitrary-ui/core/infer/guards';
 import {

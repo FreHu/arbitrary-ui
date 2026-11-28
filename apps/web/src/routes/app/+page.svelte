@@ -1137,7 +1137,7 @@
 	let auiRead = $state.raw(readAui(untrack(() => auiText)));
 	/** Remembers the options text `options` was read from: the same text again is read once. */
 	let auiFrom = untrack(() => auiText);
-	/** Applies options text as the preview reads it; half-typed JSON keeps the last that parsed. */
+	/** Applies options text to the preview; half-typed JSON keeps the last that parsed. */
 	function applyOptions(src: string) {
 		if (src === auiFrom) return;
 		auiFrom = src;

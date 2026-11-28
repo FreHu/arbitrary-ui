@@ -1,6 +1,6 @@
 // Reads dates and time: which keys name a moment, epochs in the unit a key states, ISO dates and
 // date-times with or without a zone, Microsoft's `/Date(ms)/`, calendar dates as digits or in
-// Chinese, months and weeks, time zones, and dates as a cell shows them, relative or absolute.
+// Chinese, months and weeks, time zones, and dates as shown in a cell, relative or absolute.
 import { ISO_DATE, msDateMoment } from './date-text';
 import type { FieldOptions } from './aui';
 import type { DateFormat, Formatted, FormatOptions } from './values';
@@ -376,7 +376,7 @@ function isoOfDateLike(s: string, pattern: RegExp): string | undefined {
 }
 
 /**
- * Returns a date or date-time string's moment, as its cell shows it, with `naive` for a date-time that
+ * Returns a date or date-time string's moment, as shown in its cell, with `naive` for a date-time that
  * states no zone: its wall clock, unless a `sourceZone` option names the zone it was written in.
  */
 function isoDateIn(
@@ -392,7 +392,7 @@ function isoDateIn(
 }
 
 /**
- * Returns the moment an ISO 8601 date or date-time names, in ms, as its cell shows it (isoDate);
+ * Returns the moment an ISO 8601 date or date-time names, in ms, as shown in its cell (isoDate);
  * undefined for anything else, a month or week included.
  */
 export const isoMoment = (s: string): number | undefined =>
@@ -466,7 +466,7 @@ export function zoneNow(
 	}
 }
 
-/** Turns `raw` into the calendar date `pattern` reads in it, as its cell shows it; returns undefined unless a real day. */
+/** Turns `raw` into the calendar date `pattern` reads in it, as shown in its cell; returns undefined unless a real day. */
 function dateLikeText(
 	raw: string,
 	pattern: RegExp,

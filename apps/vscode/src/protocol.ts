@@ -6,7 +6,7 @@ import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
 
 /**
- * Describes what a preview shows, as the webview keeps it (setState): VS Code hands it back to the
+ * Describes what a preview shows, as kept in the webview's state (setState): VS Code hands it back to the
  * extension after a restart, to show the same again.
  */
 export type PanelState =

@@ -32,7 +32,7 @@ Station Nové sady has no front light.
 `;
 
 describe('selectFile', () => {
-	it('prints each match’s path as the app writes it, the line it is on and its value', async () => {
+	it('prints each match’s path as shown in the app, the line it is on and its value', async () => {
 		const path = write({ 'shop.json': SHOP });
 		expect(await selectFile(path, '$.orders[?@.total > 100]', o())).toEqual([
 			{

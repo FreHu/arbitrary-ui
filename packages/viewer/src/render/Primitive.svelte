@@ -474,7 +474,7 @@
 		<div class="au-json-string json-string">
 			{#if badge}
 				<div class="encoding-row">
-					<!-- The badge shows the value as the file writes it, and hides it again. A span acting
+					<!-- The badge shows the value as written in the file, and hides it again. A span acting
 					     as the button: a <button> centers its content its own way, which moves the pill
 					     off the line the badge's own rules align it to. -->
 					<span

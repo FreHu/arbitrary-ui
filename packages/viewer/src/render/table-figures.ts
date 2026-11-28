@@ -113,7 +113,7 @@ export function byCurrency(
 }
 
 /**
- * Writes a total `v` of column `c` as the footer writes it. `rows` are the rows it is over, `shared`
+ * Writes a total `v` of column `c` for the footer. `rows` are the rows it is over, `shared`
  * their commonFields. A money total over rows in several currencies is worked out and written once
  * per currency, `mixed` holding each currency's by its code: amounts in different currencies don't
  * add up.

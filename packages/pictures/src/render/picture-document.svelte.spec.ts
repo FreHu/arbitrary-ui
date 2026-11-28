@@ -28,7 +28,7 @@ async function show(value: unknown, files: Record<string, Blob>) {
 		.toBe(true);
 }
 
-/** Builds an opened picture file's document, as the pictures plugin reads it. */
+/** Builds an opened picture file's document, read by the pictures plugin. */
 async function opened(name: string, width: number, height: number) {
 	const blob = await png(width, height);
 	const doc = await pictureDocument(

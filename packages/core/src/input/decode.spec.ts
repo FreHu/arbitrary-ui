@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { decodeBytes, readAs, readFile, readFiles, sampleLine } from './decode';
 import { install, uninstall } from '../plugins';
 
-/** Encodes text as a single-byte encoding writes it, from that encoding's own decoding table. */
+/** Encodes text in a single-byte encoding, from that encoding's own decoding table. */
 function encode(text: string, encoding: string): Uint8Array {
 	const table = new TextDecoder(encoding).decode(
 		Uint8Array.from({ length: 256 }, (_, i) => i)

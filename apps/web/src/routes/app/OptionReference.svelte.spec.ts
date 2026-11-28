@@ -20,7 +20,7 @@ describe('the options reference', () => {
 			.poll(() => reference().querySelector('h1')?.textContent?.trim())
 			.toBe('view');
 		expect(reference().querySelector('strong')?.textContent).toBe('"code"');
-		expect(reference().textContent).toContain('As the file writes it');
+		expect(reference().textContent).toContain('Shows the text as written');
 	});
 
 	it('every option where the cursor is on none', async () => {

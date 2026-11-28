@@ -30,7 +30,7 @@ export function badgeOf(m: Marked): string {
 	return 'abbr' in m ? m.abbr : '';
 }
 
-/** Builds a mark as the hiddenText snippet writes it, for HTML put on the page as a string. */
+/** Builds the mark the hiddenText snippet writes, for HTML put on the page as a string. */
 function markElement(doc: Document, m: Marked): HTMLElement {
 	const mark = doc.createElement('mark');
 	mark.title = tipOf(m);

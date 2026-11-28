@@ -84,7 +84,7 @@ const RESERVED = new Set([
 	'Ctrl+F'
 ]);
 
-/** Names the key an event pressed as a command names it: `Ctrl+Shift+Delete`. Cmd counts as Ctrl. */
+/** Names the key an event pressed in a command's notation: `Ctrl+Shift+Delete`. Cmd counts as Ctrl. */
 export function keyOf(e: KeyboardEvent | MouseEvent, key: string): string {
 	return [
 		(e.ctrlKey || e.metaKey) && 'Ctrl',

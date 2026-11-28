@@ -30,7 +30,7 @@
 	/** Returns the path of a row of the table: under its field when details come before it. */
 	const rowPath = (row: number) =>
 		problems.table === undefined ? [row] : [problems.table, row];
-	// A line number as the editor beside it writes it: 1502, not 1,502.
+	// A line number as shown in the editor beside it: 1502, not 1,502.
 	const quoteAt = (q: QuoteLine) => ({
 		path: rowPath(q.row),
 		text: t('document.quoteLine', { line: String(q.line) })

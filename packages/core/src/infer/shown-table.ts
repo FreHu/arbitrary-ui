@@ -1,4 +1,4 @@
-// Reads a value as the page's table shows it: whether it shows as a table at all, and the columns its
+// Reads a value as shown in the page's table: whether it shows as a table at all, and the columns its
 // options add (pulled-up fields, then converted money), as ColumnModel builds them. What reads a
 // document the way the page does (the report, the data copy with added fields) starts here.
 import {

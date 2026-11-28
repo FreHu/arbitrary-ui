@@ -109,7 +109,7 @@ export interface ViewerHost {
 	 */
 	showInSource?(range: TextRange | undefined, path: Path): void;
 	/**
-	 * Reads a file by its path from the document as the data writes it (`clips/intro.mp3`,
+	 * Reads a file by its path from the document as written in the data (`clips/intro.mp3`,
 	 * `../assets/logo.png`, `/img/a.png` from the folder the reader opened), for a host with the
 	 * document's folder; the host resolves it with core's `folderPath`, refusing what lies out of
 	 * that folder. The data's links to sounds and images then show them. Without it they stay paths.

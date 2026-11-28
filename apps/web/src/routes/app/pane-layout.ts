@@ -59,7 +59,7 @@ export interface LinkedLayout {
 }
 
 /**
- * Picks the main area as a link names it, else as the reader left it, else as a viewer opens: the
+ * Picks the main area a link names, else the one the reader left, else a viewer's default: the
  * preview on top with most of the height and the editor under it. A phone has no room for the
  * editor: it starts without it. `fromLink`: the link shows it otherwise than the reader would
  * have it, so what shows isn't theirs to keep until they change it.
@@ -111,7 +111,7 @@ export function withFiles(
 ): [Pane, Pane] {
 	if (panes.includes('files')) return panes;
 	if (narrow) return inShownPane(panes, 'files');
-	// Files first (left, or on top), as a file manager has it; the pane that stays after it.
+	// Files first (left, or on top), as in a file manager; the pane that stays after it.
 	const out = [panes.indexOf('none'), panes.indexOf('editor'), 1 - keep].find(
 		(i) => i >= 0
 	)!;

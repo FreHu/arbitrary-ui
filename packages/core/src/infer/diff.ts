@@ -5,7 +5,7 @@ import { sameUnder, type CompareRules } from './compare';
 import { titleRank, uniqueIn } from './shape';
 
 /**
- * Compares two lists of rows as a table diff does it: rows matched by a key column, not by
+ * Compares two lists of rows for a table diff: rows matched by a key column, not by
  * position, so a reordered file isn't a changed one. Each row is added, removed, changed (with
  * the cells that changed) or the same; columns only one side has are added or removed, not a
  * change on every row.
@@ -243,7 +243,7 @@ export function rowLists(
 }
 
 /**
- * Names a value in files opened together as an expected change keeps it: its place, the path of what
+ * Names a value in files opened together as written in an expected change: its place, the path of what
  * holds it (`$.order.shipping`, `$` at the top), and its field. A list's index is its place too.
  */
 export function placeOf(path: readonly (string | number)[]): {

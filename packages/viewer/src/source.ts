@@ -18,7 +18,7 @@ import {
 	type Complexity
 } from '@arbitrary-ui/core/infer/too-complex';
 
-/** Holds a document's text read as every host reads it, for the viewer. */
+/** Holds a document's text read the same for every host, for the viewer. */
 export interface ReadText {
 	/** Holds the parse itself, for what a host asks of it besides (a CSV's separator). */
 	parsed: Parsed;
@@ -56,7 +56,7 @@ export function readAsText(text: string, complexity?: Complexity): ReadText {
 }
 
 /**
- * Reads a document's text as every host shows it: as `readText` does, except a markdown text found
+ * Reads a document's text for every host to show: as `readText` does, except a markdown text found
  * `slow` to lay out, and a file too complex for its parser, read as their text, saying why. Throws
  * where the text doesn't parse.
  */

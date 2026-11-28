@@ -31,7 +31,7 @@
 	});
 	/** Picks the choice made last time, unless this document can't be exported so: then the page. */
 	const next = $derived<ExportAs>(allowed[picked] ? picked : 'page');
-	/** Describes each choice as the menu lists it, and as the Export button reads once it's picked. */
+	/** Describes each choice as listed in the menu, and as shown on the Export button once it's picked. */
 	const choices = $derived({
 		page: {
 			label: t('app.exportAsPage'),

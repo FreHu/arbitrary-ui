@@ -54,7 +54,7 @@ export interface Placed {
 }
 
 /**
- * Finds positions as the data gives them, or from a force layout run to rest: linked nodes pull
+ * Finds positions from the data, or from a force layout run to rest: linked nodes pull
  * together, all push apart. Returns undefined for a graph too big to lay out.
  */
 export function place(

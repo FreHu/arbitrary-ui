@@ -173,7 +173,7 @@ export function withRelayedMissed(list: Missed[], missed: Missed): Missed[] {
  */
 export interface PageDocument {
 	url: string;
-	/** Holds the type as the browser has it (`document.contentType`): `text/plain`, `application/json`. */
+	/** Holds the type the browser reports (`document.contentType`): `text/plain`, `application/json`. */
 	contentType: string;
 	text: string;
 	at: number;

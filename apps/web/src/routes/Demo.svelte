@@ -15,7 +15,7 @@
 	import { jsonTokens, type Token } from './json-tokens';
 	import { backlog, LIVE, logLine } from './live-log';
 
-	/** Lists the app's own examples by their link names, shown as the app shows them, and a log that grows. */
+	/** Lists the app's own examples by their link names, shown as in the app, and a log that grows. */
 	const DEMOS = [
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
 		{ id: 'charts', label: 'Charts' },

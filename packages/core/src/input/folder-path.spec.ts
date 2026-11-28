@@ -154,7 +154,7 @@ describe('inFolder', () => {
 		});
 	});
 
-	it('takes the only one in another letter case, as the listing writes it', async () => {
+	it('takes the only one in another letter case, as written in the listing', async () => {
 		const names = listing('Docs/setup.md', 'LICENSE');
 		expect(await inFolder('docs/SETUP.md', names)).toEqual({
 			path: 'Docs/setup.md'
@@ -183,7 +183,7 @@ describe('inFolder', () => {
 		const names = listing('Docs/Setup.md', 'README.md', 'readme.md');
 		const find = (p: string) => inFolder(p, names);
 
-		it('takes the path as the listing writes it, with the heading', async () => {
+		it('takes the path as written in the listing, with the heading', async () => {
 			expect(await linkInFolder('', 'docs/setup.md#install', find)).toEqual({
 				path: 'Docs/Setup.md',
 				fragment: 'install'

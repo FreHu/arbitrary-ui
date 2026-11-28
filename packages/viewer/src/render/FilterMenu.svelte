@@ -50,7 +50,7 @@
 	}: {
 		/** Holds how a number or date column spreads, for picking a span by dragging across it. */
 		bins?: Extract<ValueStrip, { kind: 'bins' }>;
-		/** Writes a bar's edge: an amount as its column shows it, a time in ms as its day. */
+		/** Writes a bar's edge: an amount as shown in its column, a time in ms as its day. */
 		edgeText?: (n: number, dates: boolean) => string;
 		/** Counts the column's empty cells by kind, and the filled ones. */
 		empties: EmptyCounts;
@@ -69,7 +69,7 @@
 		 * is distinct (an ID column). `values` repeat in `rows` rows.
 		 */
 		unique?: { values: number; rows: number; distinct: number };
-		/** Writes a value as the column shows it. */
+		/** Writes a value as shown in the column. */
 		format: (v: ValueCount) => string;
 		current: ColumnFilter | undefined;
 		/** Sets the filter once the menu closes; `undefined` removes it. */
@@ -725,7 +725,7 @@
 		.grow {
 			flex: 1;
 		}
-		/* An empty kind shown as the data writes it: null, "". */
+		/* An empty kind shown as written: null, "". */
 		.literal {
 			font-family: var(--font-mono);
 			font-size: var(--text-xs);

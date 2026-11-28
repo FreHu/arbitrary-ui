@@ -113,7 +113,7 @@ describe("Microsoft's /Date(ms)/", () => {
 		])
 			expect(formatValue('at', s, undefined, o).text).toBe(plain);
 	});
-	it('with the slashes escaped as the raw JSON text has them, copied into a CSV', () => {
+	it('with the slashes escaped as written in the JSON text, copied into a CSV', () => {
 		expect(
 			formatValue('at', '\\/Date(1700000000000)\\/', undefined, o).text
 		).toBe(formatValue('at', ms, undefined, o).text);

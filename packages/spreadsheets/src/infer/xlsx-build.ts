@@ -103,7 +103,7 @@ export function textCell(ref: string, text: string, style?: number): string {
 	return `<c r="${ref}" t="inlineStr"${styleAttribute(style)}><is><t>${escapeXml(text)}</t></is></c>`;
 }
 
-/** Writes a number cell, with the number exactly as the file stores it. */
+/** Writes a number cell, with the number exactly as stored in the file. */
 export function numberCell(
 	ref: string,
 	stored: string,

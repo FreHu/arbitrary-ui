@@ -111,7 +111,7 @@ export interface Options {
 interface Started {
 	/** Gives the test called `name`'s view of the window: its steps are labeled and timed as its own. */
 	forTest(name: string): VSCode;
-	/** Puts the window as a fresh one has it: no editors (unsaved ones dropped), no notifications, the Explorer folded. */
+	/** Resets the window to a fresh start: no editors (unsaved ones dropped), no notifications, the Explorer folded. */
 	reset(): Promise<void>;
 	/** Screenshots the window as `name` failed it and prints the page's errors since `since`. */
 	failed(name: string, since: number): Promise<void>;

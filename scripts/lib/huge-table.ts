@@ -32,7 +32,7 @@ export function writeOrdersFile(n: number, format: 'json' | 'csv' = 'json') {
 	return file;
 }
 
-/** Orders as a CSV file writes them: a header of their keys, nested values as JSON. */
+/** Writes orders as CSV: a header of their keys, nested values as JSON. */
 export function ordersCsv(rows: Record<string, unknown>[]): string {
 	const keys = Object.keys(rows[0]);
 	const text = (v: unknown) => {

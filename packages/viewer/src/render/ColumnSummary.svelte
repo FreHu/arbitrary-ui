@@ -117,7 +117,7 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* The figures are written as each column writes them, so as text; they line up as the numbers they are. */
+		/* The figures are written as shown in each column, so as text; they line up as the numbers they are. */
 		.column-summary
 			:global(
 				:is(td, th):is(

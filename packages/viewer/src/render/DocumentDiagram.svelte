@@ -377,7 +377,7 @@
 							})
 				);
 		}
-		// Numbers read as the preview reads them: a port, year or id unseparated.
+		// Numbers read as in the preview: a port, year or id unseparated.
 		const plain =
 			v.number > 0
 			&& key !== undefined
@@ -564,7 +564,7 @@
 		if (!shared && at === undefined && tally.rows.length)
 			untrack(() => inBackground(go(0)));
 	});
-	/** Holds the shared find's match in view, as this view draws it. */
+	/** Holds the shared find's match in view, as drawn in this view. */
 	let followed = $state.raw<StructureMatch>();
 	$effect(() => {
 		const c = shared?.current;
@@ -607,7 +607,7 @@
 		const box = boxes.find((b) => b.shape === shape);
 		if (box) show(box);
 	}
-	/** Says its own box's status: as every box says it, of rows. */
+	/** Says its own box's status, worded as in every box, of rows. */
 	const status = $derived.by(() => {
 		if (!find.found) return '';
 		return findStatus({

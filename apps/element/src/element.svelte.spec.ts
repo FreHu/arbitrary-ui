@@ -111,7 +111,7 @@ describe('<arbitrary-ui> with orders set as its text', () => {
 });
 
 describe('<arbitrary-ui>', () => {
-	it('takes options as an aui file holds them, labels in its language', async () => {
+	it('takes options as written in an aui file, labels in its language', async () => {
 		const el = tag({ lang: 'cs' });
 		el.options = {
 			sku: { label: { en: 'Code', cs: 'Kód' } },

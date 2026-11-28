@@ -25,7 +25,7 @@ describe('readerKindOf', () => {
 describe('the JSON variants the table names', () => {
 	const names = ['json5', 'geojson', 'har', 'ipynb'].map((e) => `a.${e}`);
 
-	it('are data files in a folder, as the reader takes them for data', () => {
+	it('are data files in a folder, and read as data', () => {
 		for (const name of names) {
 			expect(isDataName(name)).toBe(true);
 			expect(isDataFile(name)).toBe(true);

@@ -109,7 +109,7 @@ const toolbar = mount(Toolbar, {
 // Its picks are in before the first document shows.
 flushSync();
 
-/** Holds the files the viewer shows, as the panel's state names them. */
+/** Holds the files the viewer shows, as named in the panel's state. */
 let showing = '';
 
 /**

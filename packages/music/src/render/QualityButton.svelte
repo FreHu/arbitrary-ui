@@ -12,7 +12,7 @@
 
 	/**
 	 * Shows a song's quality check: a button, then its progress, then what it found; at once when the
-	 * list it is in was checked. `src` is the sound as the data writes it.
+	 * list it is in was checked. `src` is the sound as written in the data.
 	 */
 	let { read, src }: { read: () => Promise<ArrayBuffer>; src: string } =
 		$props();

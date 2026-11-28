@@ -106,7 +106,7 @@ describe('version tags (ETags)', () => {
 			title: expect.stringMatching(/^Weak version tag/)
 		});
 	});
-	it('a weak one under any key, as a HAR header holds it', () => {
+	it('a weak one under any key, as written in a HAR header', () => {
 		expect(formatValue('value', 'W/"abc123"').title).toMatch(
 			/^Weak version tag/
 		);

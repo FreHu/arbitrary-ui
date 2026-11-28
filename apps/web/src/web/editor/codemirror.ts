@@ -104,7 +104,7 @@ function languageOf(language: EditorLanguage): LanguageSupport | [] {
 
 /**
  * Colors code by the page's roles (tokens.css), so it follows the theme and dark mode with no
- * color of its own: keys as the outline shows them, strings and numbers in the colors values take.
+ * color of its own: keys as shown in the outline, strings and numbers in the colors values take.
  */
 const highlight = HighlightStyle.define([
 	{
@@ -350,7 +350,7 @@ export interface PageHelp {
 	/** Holds the problems the page found, with the text they were found in. */
 	marks?: { text: string; list: Mark[] };
 	explain?: (offset: number) => Explained | null;
-	/** Holds the editor's text as the page has it: marks found in another text aren't shown. */
+	/** Holds the page's copy of the editor's text: marks found in another text aren't shown. */
 	value: string;
 	/** Tells whether the text is too heavy to explain: finding a place parses it up to there. */
 	plain: boolean;

@@ -1,4 +1,4 @@
-// Gives the options schema as the code has it, with what the shipped plugins add, for a build that writes
+// Gives the options schema as defined in the code, with what the shipped plugins add, for a build that writes
 // it out (the command line's assets, the VS Code extension's jsonValidation file).
 import { runnerImport, type Plugin } from 'vite';
 import { componentPlugins } from './vite-common.ts';

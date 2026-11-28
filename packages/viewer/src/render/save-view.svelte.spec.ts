@@ -111,7 +111,7 @@ describe('the view as edits to the options', () => {
 					value: false
 				}
 			]);
-		// Hidden again, the note is as the rule has it: nothing to write.
+		// Hidden again, the note matches the rule: nothing to write.
 		await chooseColumn('Note');
 		await expect
 			.poll(() => edits)

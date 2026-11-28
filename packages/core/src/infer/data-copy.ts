@@ -138,7 +138,7 @@ function delimitedCopy(
 	const fields = root?.fields ?? [];
 	const after = root?.after ?? new Map<string, string[]>();
 	const field = (s: string) => delimitedField(s, delimiter);
-	// An empty text as `""`, apart from a missing value, as the reader reads them (quotedEmpties).
+	// An empty text as `""`, apart from a missing value, so the CSV reader tells them apart (quotedEmpties).
 	const valueField = (v: unknown) => (v === '' ? '""' : field(rawText(v)));
 	const line = (cells: string[]) => cells.join(delimiter);
 	const header = names.flatMap((n, i) => [head[i], ...(after.get(n) ?? [])]);
@@ -162,7 +162,7 @@ function delimitedCopy(
 
 /**
  * Writes JSON lines, one row each: a JSON-lines file's own lines with their fields as written (a pino
- * level stays a number), other logs' rows as the app reads them.
+ * level stays a number), other logs' rows as read.
  */
 function jsonLines(
 	text: string,

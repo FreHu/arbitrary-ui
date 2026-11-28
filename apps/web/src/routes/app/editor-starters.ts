@@ -58,7 +58,7 @@ function placesIn(root: Field): Places {
 	return found;
 }
 
-/** Writes an aui file holding one option, as the tab takes it and as its button shows it. */
+/** Writes an aui file holding one option: its text for the tab, and what its button shows. */
 function auiStarter(
 	label: string,
 	key: string,

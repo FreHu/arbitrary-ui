@@ -87,7 +87,7 @@ export class DisplaySettings {
 		...this.ownThemes.flatMap((g) => g.themes)
 	]);
 
-	/** Holds the picked theme's CSS, as the preview takes it; empty for the default look. */
+	/** Holds the picked theme's CSS, for the preview; empty for the default look. */
 	readonly themeCss = $derived(
 		this.themes.find((t) => t.id === this.look)?.css ?? ''
 	);
@@ -117,10 +117,10 @@ export class DisplaySettings {
 
 	/**
 	 * Holds the words that mean a missing value in a table's column of numbers or dates, separated by
-	 * spaces, as the reader writes them: `-` added, `NA` taken out where it names Namibia.
+	 * spaces, as typed in the settings: `-` added, `NA` taken out where it names Namibia.
 	 */
 	missingText = $state(MISSING_WORDS.join(' '));
-	/** Lists those words, as the viewer takes them. */
+	/** Lists those words, for the viewer. */
 	readonly missing: string[] = $derived(
 		this.missingText.split(/\s+/).filter(Boolean)
 	);
@@ -140,7 +140,7 @@ export class DisplaySettings {
 		keys: this.keys
 	});
 
-	/** Returns `format` with numbers, dates and times as the browser writes them until the reader picks. */
+	/** Returns `format` with numbers, dates and times in the browser's format until the reader picks. */
 	get formatOrBrowser() {
 		const browser = browserFormat();
 		return {
@@ -150,13 +150,13 @@ export class DisplaySettings {
 		};
 	}
 
-	/** Holds how the reader wants tables paged, as the viewer takes it. */
+	/** Holds how the reader wants tables paged, for the viewer. */
 	readonly paging: Paging = $derived({
 		pageSize: this.pageSize === 'auto' ? undefined : Number(this.pageSize),
 		controls: this.pager
 	});
 
-	/** Holds the reader's choice about media on the web, as the viewer takes it. */
+	/** Holds the reader's choice about media on the web, for the viewer. */
 	readonly webMedia: WebMedia;
 
 	readonly #store: SettingsStore;

@@ -76,7 +76,7 @@
 		onpick
 	}: {
 		strip: ValueStrip;
-		/** Writes a value as its column shows it. */
+		/** Writes a value as shown in its column. */
 		valueText: (v: ValueCount) => string;
 		/** Gives a value's chip tone, where the column shows it as a chip. */
 		toneOf?: (v: ValueCount) => Tone | undefined;

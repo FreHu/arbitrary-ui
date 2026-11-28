@@ -27,7 +27,7 @@
 		candles: Candles;
 		format: FormatOptions;
 		labelOf: (column: string) => string;
-		/** Gives a column's options, so prices read as the table shows them: `€46.20`. */
+		/** Gives a column's options, so prices read as shown in the table: `€46.20`. */
 		optionsOf: (column: string) => FieldOptions | undefined;
 		onclose: () => void;
 	} = $props();

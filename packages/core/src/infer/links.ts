@@ -188,7 +188,7 @@ export function linkFor(
 	};
 }
 
-/** Returns the site a link is on as a person names it, `shop.test:8080`; undefined for what isn't a URL with a host. */
+/** Returns the site a link is on by its host and port, `shop.test:8080`; undefined for what isn't a URL with a host. */
 export function siteOf(url: string | undefined): string | undefined {
 	try {
 		return new URL(url ?? '').host || undefined;

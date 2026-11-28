@@ -47,7 +47,7 @@ const fromRoot = (fileDir: string, path: string) =>
 	path.startsWith('/') ? path : `${fileDir}/${path}`;
 
 /**
- * Finds the path a link's address (`../assets/my%20image.png?v=2#top`) names, as a file name has it:
+ * Finds the path a link's address (`../assets/my%20image.png?v=2#top`) names, as a file name:
  * without its query and fragment, percent-escapes decoded. Undefined for an address that isn't
  * a path (`https:`, `mailto:`, `//host`) or doesn't decode.
  */
@@ -64,7 +64,7 @@ export function urlPath(href: string): string | undefined {
 /** Says where a link leads in the opened folder (linkTarget). */
 export type LinkTarget =
 	| {
-			/** Holds the path from the folder's root, '' for the root itself: a file or a folder, as the disk has it. */
+			/** Holds the path from the folder's root, '' for the root itself: a file or a folder, as written on disk. */
 			path: string;
 			/** Holds the heading the link names, decoded: `install` for `setup.md#install`. */
 			fragment?: string;
@@ -90,7 +90,7 @@ export function linkTarget(
 }
 
 /**
- * Finds where a link leads (linkTarget), its path as the folder's listing writes it, its letter case
+ * Finds where a link leads (linkTarget), its path as written in the folder's listing, its letter case
  * aside: alike on a disk that tells case apart and one that doesn't. `several` when it could be
  * more than one; a path no listing has stays as the link wrote it. `find` is the host's inFolder.
  */
@@ -119,7 +119,7 @@ export function urlFragment(href: string): string | undefined {
 
 /** Says what a path names in a folder, its letter case aside (inFolder). */
 export type FolderMatch =
-	/** Holds the one file or folder it names, as the folder's listing writes it. */
+	/** Holds the one file or folder it names, as written in the folder's listing. */
 	| { path: string }
 	/** Lists the several it names in other letter cases when none matches its own: the reader picks. */
 	| { several: string[] };

@@ -301,7 +301,7 @@ describe('sorting', () => {
 			'Σ CZK 930.00 · €70.00'
 		);
 		expect(total.dataset.tooltip).toBe(t('table.mixedCurrenciesTotal'));
-		// The report gives each currency's total too, as the page writes it.
+		// The report gives each currency's total too, as shown on the page.
 		const [report] = reportOf(
 			[
 				{ amount: 900, currency: 'CZK' },
@@ -1030,7 +1030,7 @@ describe('value strips', () => {
 });
 
 describe('the summary of every column', () => {
-	it('shows a row per column in the rows’ place: counts as numbers, figures as each column writes them', async () => {
+	it('shows a row per column in the rows’ place: counts as numbers, figures as shown in each column', async () => {
 		await show(
 			Array.from({ length: 12 }, (_, i) => ({
 				city: ['Brno', 'Praha', 'Wien'][i % 3],
@@ -1416,7 +1416,7 @@ describe('orders with exchange rates', () => {
 	});
 
 	// The report counts what the page shows: the command line can't drift from what a reader sees.
-	it('the report’s totals, the converted column’s included, as the totals row reads them', async () => {
+	it('the report’s totals, the converted column’s included, as shown in the totals row', async () => {
 		const [report] = reportOf(rated, auiOf(ratedOptions), {
 			locale: 'en-US',
 			timeZone: 'UTC'

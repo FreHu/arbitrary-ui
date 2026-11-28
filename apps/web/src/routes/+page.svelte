@@ -64,7 +64,7 @@
 		},
 		{
 			title: 'You see the values, not a summary of them.',
-			text: 'A chat answer asks you to trust it. Here every total opens to the rows it was counted from, and every value stands as the file has it.'
+			text: 'A chat answer asks you to trust it. Here every total opens to the rows it was counted from, and every value stands as written in the file.'
 		},
 		{
 			title: 'Your file stays yours.',

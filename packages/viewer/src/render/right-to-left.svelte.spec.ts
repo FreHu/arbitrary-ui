@@ -60,7 +60,7 @@ describe('text written right to left', () => {
 		{ id: 4, note: 'cena 99 Kč (CZK)', city: 'تل אביב', amount: 99 }
 	];
 
-	it('reads in a table cell as its reader reads it, numbers and Latin among it in place', async () => {
+	it('reads in its own direction in a table cell, numbers and Latin among it in place', async () => {
 		await show(rows);
 		for (const text of ['السعر 45.50 (USD)', '3 غرف', '+966 50 123 4567 هاتف'])
 			expect(readsRightToLeft(cell(text)), text).toBe(true);

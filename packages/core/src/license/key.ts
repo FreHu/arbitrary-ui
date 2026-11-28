@@ -21,7 +21,7 @@ export type LicenseKind = (typeof LICENSE_KINDS)[number];
 
 /** Holds what a key says, as issued. Dates are `YYYY-MM-DD`, read as whole UTC days. */
 export interface LicensePayload {
-	/** Holds the company's name as the badge shows it. */
+	/** Holds the company's name as shown on the badge. */
 	licensee: string;
 	kind: LicenseKind;
 	/** Names the one product an `embedded` or `white-label` agreement covers. */

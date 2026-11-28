@@ -169,7 +169,7 @@ export function tableViewEdits(
 			sort && { by: sort.column, dir: sort.dir },
 			fieldOptions?.sort
 		),
-		// Derived from the option until the reader picks: as the option has it, no edit.
+		// Derived from the option until the reader picks: matching the option, no edit.
 		...edit(path, 'groupBy', choices.groupBy ?? null, fieldOptions?.groupBy),
 		...edit(path, 'period', choices.period ?? null, fieldOptions?.period),
 		...edit(path, 'chart', choices.chart ?? null, fieldOptions?.chart),

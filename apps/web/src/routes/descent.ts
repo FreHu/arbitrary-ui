@@ -80,13 +80,13 @@ export interface Circle {
 	cut?: boolean;
 	/** Tells whether the file is too long to show whole, so it fades out after a few lines. */
 	long?: boolean;
-	/** Holds the email the file arrived in: shown as a mail client shows it, the file as its attachment. */
+	/** Holds the email the file arrived in: shown as in a mail client, the file as its attachment. */
 	email?: {
 		from: string;
 		to: string;
 		subject: string;
 		message: string;
-		/** Names the attached file, and gives its size as a mail client writes it. */
+		/** Names the attached file, and gives its size as written in a mail client. */
 		attachment: { name: string; size: string };
 	};
 }
@@ -129,7 +129,7 @@ const FIVE: Circle[] = [
 ];
 
 /**
- * Opens the sixth circle's note as the boss's chatbot writes it: an upbeat overview of the process that
+ * Opens the sixth circle's note, the one the boss's chatbot writes: an upbeat overview of the process that
  * says nothing, and then the raw dump. Labels in bold, not headings, so the viewer's outline lists only
  * the dump's five sections.
  */

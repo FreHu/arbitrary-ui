@@ -2,7 +2,7 @@ import { numberOfText } from './guards';
 import { keyWords } from './keys';
 import type { Row } from './shape';
 
-/** Holds one bar: prices as numbers, its time and volume as the row has them. */
+/** Holds one bar: prices as numbers, its time and volume as written in the row. */
 export interface Candle {
 	open: number;
 	high: number;

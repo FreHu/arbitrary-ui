@@ -27,7 +27,7 @@ const orders = [
 	}
 ];
 
-/** Adds fields from options as a reader writes them: column keys as plain strings. */
+/** Adds fields from options in the aui file's notation: column keys as plain strings. */
 const addFields = (value: unknown, auiOptions: object, under?: object) =>
 	withAddedFields(
 		value,

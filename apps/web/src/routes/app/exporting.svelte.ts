@@ -143,7 +143,7 @@ export class Exporting {
 		});
 	}
 
-	/** Zips the data and what lies beside it, as the app holds them now. */
+	/** Zips the data and what lies beside it, as they are in the app now. */
 	async #files() {
 		const { work, title, comparison: c } = this.#doc();
 		await downloadWorkFiles(

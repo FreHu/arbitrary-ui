@@ -106,7 +106,7 @@ export const CHIP_LINE = 24;
 /** Describes a value a row shows as a chip: the field's own few values, or those its schema allows. */
 export interface ChipSpec {
 	text: string;
-	/** Holds its color as the preview gives it (a tone, or a hue by number), when it has one. */
+	/** Holds its color as shown in the preview (a tone, or a hue by number), when it has one. */
 	tone?: Tone;
 	/** Marks a value the schema allows that the data doesn't hold. */
 	unused?: boolean;
@@ -538,7 +538,7 @@ export function matchAt(
 }
 
 /**
- * Finds the pattern a place in the document stands in, as the structure draws it: its field names,
+ * Finds the pattern a place in the document stands in, as drawn in the structure: its field names,
  * with EACH for a list's index or a map's key, `$.paths[*].get` for "/orders"'s get. Undefined
  * where the structure doesn't reach the whole place.
  */
@@ -582,7 +582,7 @@ export function shapesUnder(shape: MergedShape): MergedShape[] {
 }
 
 /**
- * Builds the pattern a box's row stands for, as an option writes it (`$.orders[].status`): the keys from the
+ * Builds the pattern a box's row stands for, as written in an option (`$.orders[].status`): the keys from the
  * top, with EACH for a list's items or a map's values. A row with no key (a list of plain values)
  * stands for its box's items; undefined `row` for the box's own place.
  */

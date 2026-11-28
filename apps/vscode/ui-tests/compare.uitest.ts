@@ -91,7 +91,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(view, 'appsettings.Development');
 		}));
 
-	test('a compared file saved as UTF-16 shows its text, its encoding found as every host finds it', () =>
+	test('a compared file saved as UTF-16 shows its text, its encoding found the same way in every host', () =>
 		vs.run('compare-utf16', async ({ page, step }) => {
 			await step('right-click cities → Compare Folder in Arbitrary UI');
 			await explorerMenu(page, 'cities', 'Compare Folder in Arbitrary UI');
@@ -212,7 +212,7 @@ describe('comparing files, and files saved as UTF-16', () => {
 			assert.ok(!(await previewText(view)).includes('Status'));
 		}));
 
-	test('a data file saved as UTF-16 shows its text, its encoding found as every host finds it', () =>
+	test('a data file saved as UTF-16 shows its text, its encoding found the same way in every host', () =>
 		vs.run('preview-utf16', async ({ page, step }) => {
 			await step(
 				'open cities.json, saved as UTF-16 with a byte-order mark, and its preview'

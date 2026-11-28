@@ -218,7 +218,7 @@
 			margin-top: 0.25rem;
 			color: var(--color-ink-soft);
 		}
-		/* The email the last file arrives in, as a mail client shows it: subject, sender, one line, the file attached. */
+		/* The email the last file arrives in, as in a mail client: subject, sender, one line, the file attached. */
 		.mail {
 			margin-top: 1rem;
 			padding-bottom: 1rem;
@@ -247,7 +247,7 @@
 		.mail-message {
 			padding: 0.75rem 1rem 1rem;
 		}
-		/* The attached file, as a mail client lists one: its icon, its name, what it is and how big. */
+		/* The attached file, as in a mail client's list: its icon, its name, what it is and how big. */
 		.mail-attachment {
 			display: inline-grid;
 			grid-template-columns: auto auto;

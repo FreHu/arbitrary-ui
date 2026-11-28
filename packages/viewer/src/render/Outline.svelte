@@ -141,7 +141,7 @@
 		depth: number;
 		key?: string | number;
 		value: unknown;
-		/** Holds the number as the text writes it. */
+		/** Holds the number as written in the text. */
 		spelled?: string;
 		/** Counts entries, for an object or list with any. */
 		size: number;

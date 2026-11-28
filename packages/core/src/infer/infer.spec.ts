@@ -757,7 +757,7 @@ describe('formatValue strings', () => {
 		expect(fmt('x', null).kind).toBe('null');
 		expect(fmt('x', false).text).toBe('No');
 	});
-	it('an object or list as text reads as a table cell shows it, never [object Object]', () => {
+	it('an object or list as text reads as shown in a table cell, never [object Object]', () => {
 		expect(fmt('customer', { name: 'Cleo Müller', city: 'Brno' }).text).toBe(
 			'Cleo Müller'
 		);
@@ -1325,7 +1325,7 @@ describe('table ops', () => {
 		]);
 		expect(csv).toBe('A,B\r\n"x,""y""","{""c"":1}"\r\n');
 	});
-	it('exports -0 as the data has it, while grouping takes it as 0', () => {
+	it('exports -0 as written, while grouping takes it as 0', () => {
 		const rows = [
 			{ key: 0, cells: { a: -0 } },
 			{ key: 1, cells: { a: 0 } }

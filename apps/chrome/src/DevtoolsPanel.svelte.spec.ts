@@ -40,7 +40,7 @@ const logo: Entry = {
 	encoding: 'base64'
 };
 
-/** Stubs chrome.devtools as the panel sees it, with the log given and its events fired from here. */
+/** Stubs the chrome.devtools the panel uses, with the log given and its events fired from here. */
 function devtools(log: Entry[]) {
 	const listeners = {
 		finished: [] as ((r: unknown) => void)[],

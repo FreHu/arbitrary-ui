@@ -754,7 +754,7 @@ export const ACCOUNTING_COMMON_SCHEMA = {
 
 export const COMMON = 'common.schema.json#/$defs';
 
-/** Generates a customer as the accounting export writes one: terse keys, an address nested in it. */
+/** Generates a customer in an accounting export's form: terse keys, an address nested in it. */
 export function accountingParty(r: Random) {
 	const p = r.person();
 	const ctry = r.pick(['CZ', 'CZ', 'SK', 'AT', 'DE']);
@@ -814,7 +814,7 @@ export const INVOICES_SCHEMA = {
 
 /**
  * Generates a page of a shipping API's response. Its schema is one line pointing into the API's own
- * definitions, kept as an OpenAPI document keeps them, under `components/schemas`.
+ * definitions, kept where an OpenAPI document keeps them, under `components/schemas`.
  */
 export function shipmentPage() {
 	const r = random(60);
@@ -3542,7 +3542,7 @@ export function payrollRuns() {
 
 /**
  * Generates a pipeline's config before and after a change that moved most of its keys and changed one
- * connection string, as a line diff shows it: dozens of lines, one change that matters.
+ * connection string, as shown in a line diff: dozens of lines, one change that matters.
  */
 export function reorderedConfig() {
 	return {

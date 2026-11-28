@@ -24,7 +24,7 @@ describe('core', () => {
 });
 
 // Holds eslint.config.js to its import rules: with no file breaking them, a pattern that matched
-// nothing would pass lint just the same. The rule's options come as the config gives them for each
+// nothing would pass lint just the same. The rule's options come from the config for each
 // file (calculateConfigForFile, which parses nothing); ESLint's own rule then runs alone, under the
 // plain parser. Linting through the whole config instead built a TypeScript program per package:
 // seconds of type information that no-restricted-imports never reads.
@@ -38,7 +38,7 @@ describe('lint keeps dependencies running one way', () => {
 	const math = 'packages/math/src/core.ts';
 	const diagrams = 'packages/diagrams/src/core.ts';
 
-	/** Holds each file's options for the rule, as the config gives them. */
+	/** Holds each file's options for the rule, from the config. */
 	const options = new Map<string, Linter.RuleEntry>();
 	beforeAll(async () => {
 		for (const file of [core, viewer, music, math, diagrams]) {

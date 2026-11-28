@@ -484,7 +484,7 @@ describe('the page itself, when the tab shows a file', () => {
 			loading
 		}).documents;
 
-	it('is read from the tab for each panel, as the browser has it', () => {
+	it('is read from the tab for each panel, with the type the browser reports', () => {
 		const { live, now } = file(
 			'https://raw.example.com/repo/package.json',
 			'text/plain'

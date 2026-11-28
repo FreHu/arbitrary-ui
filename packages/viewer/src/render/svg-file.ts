@@ -44,7 +44,7 @@ export function srgb(color: string): string {
 		: `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`;
 }
 
-/** Turns `svg` into a file: its own namespace, its look written in, as the page shows it now. */
+/** Turns `svg` into a file: its own namespace, its look written in, as shown on the page now. */
 export const svgFile = (svg: SVGSVGElement): string =>
 	new XMLSerializer().serializeToString(standaloneSvg(svg));
 

@@ -337,7 +337,7 @@ export interface FieldOptions {
 	compare?: false | CompareOption;
 }
 
-/** Holds a value one cell holds, as an expected change names it: text, a number, true or false, null. */
+/** Holds a value one cell holds, as written in an expected change: text, a number, true or false, null. */
 export type CellValue = string | number | boolean | null;
 
 /** Holds a change a reviewer expects between two versions of a value, and why. */
@@ -354,7 +354,7 @@ export const isCellValue = (v: unknown): v is CellValue =>
 /** Holds the changes a comparison expects, by each item's key, then by field. */
 export type ExpectedChanges = Record<string, Record<string, ExpectedChange>>;
 
-/** Tells whether a value is an expected change as the aui file writes it: from, to, and maybe a note. */
+/** Tells whether a value is an expected change in the aui file's notation: from, to, and maybe a note. */
 const isExpectedChange = (v: unknown): v is ExpectedChange =>
 	isPlainObject(v)
 	&& isCellValue(v.from)
@@ -386,7 +386,7 @@ export type Tolerance = number | `${number}%`;
 
 const SHARE = /^(\d+(?:\.\d+)?)\s?%$/;
 
-/** Reads a tolerance as the aui file writes it: a number, or a share as text (`"1%"`, `"0,5 %"`). */
+/** Reads a tolerance in the aui file's notation: a number, or a share as text (`"1%"`, `"0,5 %"`). */
 export function parseTolerance(v: unknown): Tolerance | undefined {
 	if (typeof v === 'number')
 		return Number.isFinite(v) && v >= 0 ? v : undefined;
@@ -429,7 +429,7 @@ export interface SortOption {
 }
 
 /**
- * Names how a cell is empty, as the table shows it: no such field (—), `null`, or `""`. An API may
+ * Names how a cell is empty, as shown in the table: no such field (—), `null`, or `""`. An API may
  * mean different things by them (not sent, cleared, typed blank); a CSV can only have `""`.
  */
 export type EmptyKind = 'missing' | 'null' | 'emptyString';
@@ -443,7 +443,7 @@ export const EMPTY_KINDS: readonly EmptyKind[] = [
 export type FilterValue = string | number | boolean | null;
 
 /**
- * Describes a column's filter as an aui file writes it: the values to keep (`["paid", "shipped"]`),
+ * Describes a column's filter in the aui file's notation: the values to keep (`["paid", "shipped"]`),
  * `"duplicates"`, or one object: a number range (`min`, `max`), a day range (`from`, `to`, as
  * `yyyy-mm-dd`), either with values left out (`except`), or `except` alone, or terms the value
  * contains (`contains`) or equals (`equals`), or `"empty"`, `"notEmpty"`, or `empty` with the kinds
@@ -469,7 +469,7 @@ export type AuiOptions = Record<string, FieldOptions>;
 
 /** Holds a text for every language, or one text per culture: `{ "en": "Amount", "cs": "Částka" }`. */
 export type Wording = string | Record<string, string>;
-/** Holds one field's options as an aui file writes them: its label and its values' words in every language given. */
+/** Holds one field's options as written in an aui file: its label and its values' words in every language given. */
 export type WrittenOptions = Omit<FieldOptions, 'label' | 'values'> & {
 	label?: Wording;
 	values?: Record<string, Wording>;
@@ -794,7 +794,7 @@ export function measureParts(measure: string): {
 			};
 }
 
-/** Writes a measure as the aui file holds it: its column, or `{ column, currency }` for one currency's amounts. */
+/** Writes a measure in the aui file's notation: its column, or `{ column, currency }` for one currency's amounts. */
 export function writtenMeasure(
 	measure: string
 ): string | { column: string; currency: string } {

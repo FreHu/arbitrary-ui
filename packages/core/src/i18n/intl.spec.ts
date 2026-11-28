@@ -6,7 +6,7 @@ const spokenDuration = (...a: Parameters<typeof said>) =>
 	said(...a).replace(/\s/g, ' ');
 
 describe('a length of time said aloud', () => {
-	it('in whole minutes and seconds, as a clock shows it', () => {
+	it('in whole minutes and seconds, as on a clock', () => {
 		expect(spokenDuration('en', 17, false)).toBe('17 seconds');
 		expect(spokenDuration('en', 92.4, false)).toBe('1 minute, 32 seconds');
 		expect(spokenDuration('en', 3725, false)).toBe(

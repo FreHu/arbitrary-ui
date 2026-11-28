@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Shows the landing page's last circle as the app reads it: the Markdown note that holds the five
+	// Shows the landing page's last circle as read in the app: the Markdown note that holds the five
 	// circles above, in the real viewer, its tables of records as cards by the note's options; the bar
 	// over it shows the note as written instead, colored, the two cross-fading as the demo's do.
 	import { parseAui } from '@arbitrary-ui/core/infer/aui';

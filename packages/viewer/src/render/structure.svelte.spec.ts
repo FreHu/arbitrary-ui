@@ -39,7 +39,7 @@ describe('DocumentDiagram', () => {
 		await expect
 			.element(page.getByText(t('structure.range', { min: '0', max: '999' })))
 			.toBeInTheDocument();
-		// Two numbers are listed, not given as everything between them; ports as the preview writes them.
+		// Two numbers are listed, not given as everything between them; ports as shown in the preview.
 		await expect.element(page.getByText('6379 · 8080')).toBeInTheDocument();
 		// A short list of words, as chips: listed, never joined into text.
 		expect(
@@ -130,7 +130,7 @@ describe('DocumentDiagram', () => {
 				.find((b) => b.textContent?.trim() === name)!
 				.click();
 
-		/** Renders the view in a pane of a height, as a host gives it: it fits its drawing to that. */
+		/** Renders the view in a pane of a set height, like a host's: it fits its drawing to that. */
 		const showInPane = async (props: Record<string, unknown>) => {
 			const shown = await render(DocumentDiagram, props);
 			shown.container.style.height = '800px';
@@ -183,7 +183,7 @@ describe('DocumentDiagram', () => {
 			expect(plain.dataset.path).toBeUndefined();
 		});
 
-		it("offers a row's path as an option writes it, and opens or puts away what hangs below", async () => {
+		it("offers a row's path as written in an option, and opens or puts away what hangs below", async () => {
 			await page.viewport(1200, 800);
 			await showInPane({ value: doc, markPaths: true });
 			await expect
@@ -235,7 +235,7 @@ describe('DocumentDiagram', () => {
 				name: t('structure.tableTitle', { name: 'orders', count: 2, n: '2' })
 			});
 			await expect.element(dialog).toBeVisible();
-			// The orders as the preview shows them: a table, a row each, with its column menus.
+			// The orders as shown in the preview: a table, a row each, with its column menus.
 			await expect
 				.element(
 					dialog.getByRole('button', {

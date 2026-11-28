@@ -22,7 +22,7 @@
 		name: string;
 		/** Holds its objects, as rows saying what each sits under, with where each came from. */
 		found: Unnested;
-		/** Holds where the list of them sits, as an option writes it, so the options for `$.orders[]` reach the table. */
+		/** Holds where the list of them sits, as written in an option, so the options for `$.orders[]` reach the table. */
 		path: Path;
 		onclose: () => void;
 	} = $props();

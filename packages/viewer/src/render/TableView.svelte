@@ -317,7 +317,7 @@
 		) => { text: string; title?: string } | undefined;
 		/** Reports the rows the search and filters leave, each time they change: for a view that shows them too. */
 		onmatched?: (rows: Row[]) => void;
-		/** Shows the table as the file writes it instead (`view: "code"`); unset, the menu doesn't offer it. */
+		/** Shows the table as written in the file instead (`view: "code"`); unset, the menu doesn't offer it. */
 		oncode?: () => void;
 		/** Opens it as cards (`true`) or rows (`false`), as picked above its code; unset, as it was. */
 		startCards?: boolean;
@@ -1981,7 +1981,7 @@
 	 */
 	const stripsShown = $derived(!pivot && cm.rows.length >= STRIP_MIN_ROWS);
 
-	/** Writes a strip bar's edge: an amount as its column shows it, a time as its day. */
+	/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */
 	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {
 		if (!dates) return cm.formatted(c, n).text;
 		return bucketLabel(edgeDay(n), 'day', s.format.locale);
@@ -2834,7 +2834,7 @@
 					bind:offsetHeight={pagerRowHeight}
 				>
 					{#if pickFigures}
-						<!-- What the picked cells sum up to, as a spreadsheet's status bar says it. -->
+						<!-- What the picked cells sum up to, as in a spreadsheet's status bar. -->
 						<p
 							class="pick-figures"
 							aria-live="polite"
@@ -3302,7 +3302,7 @@
 						<span class="au-bracket">{list ? ']' : '}'}</span>
 					</button>
 				{:else if shows.as === 'list'}
-					<!-- A joined list: each item as its field shows it (a date in the reader's format). -->
+					<!-- A joined list: each item as shown in its field (a date in the reader's format). -->
 					<Primitive
 						value={shows.list}
 						fieldOptions={{ ...f.fieldOptions, format: 'text' }}
