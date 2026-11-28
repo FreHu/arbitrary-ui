@@ -24,7 +24,7 @@ import {
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
-import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -1179,11 +1179,23 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
  * Reads a data file's text in the encoding it is in (a BOM, UTF-8, else the likeliest), as every host
  * reads one, or why it can't be read: for the files a reader asked to see.
  */
+/**
+ * Reads a compared file as the web app reads files opened together: text in its encoding, a file a
+ * plugin opens from its bytes (a workbook) as the document it makes, as JSON.
+ */
 const readDataOrWhy = (uri: vscode.Uri) =>
-	readOrWhy(
-		uri,
-		async (u) => decodeBytes(await readBytes(u), vscode.env.language).text
-	);
+	readOrWhy(uri, async (u) => {
+		const bytes = await readBytes(u);
+		const name = fileName(u);
+		if (!fileTypeOf(name)?.document)
+			return decodeBytes(bytes, vscode.env.language).text;
+		const read = await readFile(
+			new File([bytes], name),
+			undefined,
+			vscode.env.language
+		);
+		return read.decoded.text;
+	});
 
 /** Reads those of `uris` that exist, each with its name, in order. */
 async function readNamed(

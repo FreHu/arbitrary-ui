@@ -19,6 +19,16 @@ import {
 	utf16
 } from './harness.ts';
 
+/** Holds the example workbook, compared with a copy of itself. */
+const workbook = new Uint8Array(
+	readFileSync(
+		join(
+			import.meta.dirname,
+			'../../../packages/spreadsheets/src/examples/tables/excel-workbook.xlsx'
+		)
+	)
+);
+
 describe('comparing files, and files saved as UTF-16', () => {
 	const vs = session('compare', {
 		examples: [
@@ -37,7 +47,9 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'cities.json': utf16('[{ "city": "Plzeň", "people": 168000 }]'),
 			'calls/first.json': '{ "requestId": "a1", "status": "Shipped" }',
 			'calls/second.json': '{ "requestId": "b2", "status": "SHIPPED" }',
-			'calls/api-rules.aui.json': '{ "requestId": { "compare": false } }'
+			'calls/api-rules.aui.json': '{ "requestId": { "compare": false } }',
+			'workbooks/may.xlsx': workbook,
+			'workbooks/june.xlsx': workbook
 		}
 	});
 
@@ -129,6 +141,26 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await view
 				.locator('.au-rules-from', { hasText: 'api-rules.aui.json' })
 				.waitFor();
+		}));
+
+	test('two workbooks compare as the documents they open as, none left out', () =>
+		vs.run('compare-workbooks', async ({ page, step }) => {
+			await step('right-click workbooks → Compare Folder in Arbitrary UI');
+			await explorerMenu(page, 'workbooks', 'Compare Folder in Arbitrary UI');
+
+			await step(
+				'both read through the spreadsheets plugin: their sheets show'
+			);
+			const view = preview(page);
+			await previewShows(view, 'Monthly totals');
+			assert.equal(
+				await page
+					.locator('.notifications-toasts', {
+						hasText: 'left out of the comparison'
+					})
+					.count(),
+				0
+			);
 		}));
 
 	test("a compared folder's aui.json labels all its files, each file's own aui file its part", () =>

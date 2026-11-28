@@ -17,6 +17,7 @@
 - A comparison offers to leave out fields that differ wherever they are compared, such as a request's id or time.
 - In a comparison, a difference a rule lets pass shows faintly, and a note counts them.
 - A comparison's rule for a field whose name is at several places goes only where it was set, unless you choose every place.
+- In VS Code, workbooks (.xlsx) compare as they do in the web app.
 - Save view works in a comparison: it asks which aui file keeps the rules, and remembers it for those files. A note says how many rules that file brings.
 - In the web app, files picked together are compared with their own aui files, and an aui file picked with them keeps their rules.
 - A comparison's tolerance can be a share of the larger number, `"1%"`, typed into Ignore… too; `relative` is gone.
