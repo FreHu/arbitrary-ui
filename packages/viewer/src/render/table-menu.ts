@@ -177,12 +177,14 @@ export function sortItem(o: {
 				: []),
 			{
 				label: t('menu.sortAscending'),
+				title: t('menu.sortAscendingTitle'),
 				icon: IconArrowUpNarrowWide,
 				checked: o.dir === 'asc',
 				onclick: () => o.sort('asc')
 			},
 			{
 				label: t('menu.sortDescending'),
+				title: t('menu.sortDescendingTitle'),
 				icon: IconArrowDownWideNarrow,
 				checked: o.dir === 'desc',
 				onclick: () => o.sort('desc')
@@ -190,6 +192,7 @@ export function sortItem(o: {
 			{
 				label: t('menu.sortClear'),
 				icon: IconX,
+				iconOnly: true,
 				title: o.sortedBy
 					? t('menu.sortClearTitle', { column: o.sortedBy })
 					: undefined,

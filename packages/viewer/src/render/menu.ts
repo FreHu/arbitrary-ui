@@ -167,4 +167,6 @@ export interface MenuOption {
 	title?: string;
 	/** Keeps the menu open after the choice, for one that changes what the lines below offer. */
 	keepOpen?: boolean;
+	/** Shows the icon alone; the label stays its accessible name and, without a title, its tooltip. */
+	iconOnly?: boolean;
 }

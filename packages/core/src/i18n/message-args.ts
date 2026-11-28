@@ -610,9 +610,11 @@ export interface MessageArgs {
 	'menu.showAsCode': never;
 	'menu.sort': never;
 	'menu.sortAscending': never;
+	'menu.sortAscendingTitle': never;
 	'menu.sortClear': never;
 	'menu.sortClearTitle': { column: string | number };
 	'menu.sortDescending': never;
+	'menu.sortDescendingTitle': never;
 	'menu.sortThenBy': never;
 	'menu.sortThenByTitle': { column: string | number };
 	'menu.split': never;

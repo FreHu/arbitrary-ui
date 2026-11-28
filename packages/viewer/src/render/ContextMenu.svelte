@@ -227,12 +227,14 @@
 							role="menuitemradio"
 							aria-checked={!!o.checked}
 							disabled={o.disabled}
-							use:tooltip={o.title}
+							aria-label={o.iconOnly ? o.label : undefined}
+							use:tooltip={o.iconOnly ? (o.title ?? o.label) : o.title}
 							onclick={() => {
 								o.onclick();
 								if (!o.keepOpen) onclose();
 							}}
 							class="tool-button compact choice"
+							class:icon-only={o.iconOnly}
 							class:on={o.checked}
 						>
 							{#if o.icon}
@@ -242,8 +244,11 @@
 								/>
 							{/if}
 							<!-- The button's baseline, which the row's label lines up with: an icon first
-							     would lend it the icon's bottom edge instead. -->
-							<span class="choice-label">{o.label}</span>
+							     would lend it the icon's bottom edge instead. An icon alone keeps it
+							     through a zero-width space. -->
+							<span class="choice-label">
+								{o.iconOnly ? '\u200b' : o.label}
+							</span>
 						</button>
 					{/each}
 					{#if item.input}
@@ -397,6 +402,11 @@
 		}
 		.choice-label {
 			align-self: baseline;
+		}
+		/* No room for a label beside the icon: as narrow as its height. */
+		.choice.icon-only {
+			gap: 0;
+			padding-inline: 0.375rem;
 		}
 		.options {
 			display: grid;

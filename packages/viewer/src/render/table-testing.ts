@@ -171,7 +171,8 @@ export function menuLines(): string[] {
 	const m = document.querySelector('[role=menu]');
 	if (!m) throw new Error('no menu open');
 	const textOf = (el: Element) =>
-		(el.textContent ?? '').replace(/\s+/g, ' ').trim();
+		// The zero-width space an icon-only choice holds for its baseline counts as no text.
+		(el.textContent ?? '').replace(/[\s\u200b]+/g, ' ').trim();
 	const item = (el: Element) => {
 		const text = textOf(el) || `[${el.getAttribute('aria-label') ?? ''}]`;
 		const on = el.getAttribute('aria-checked') === 'true' ? ' [x]' : '';

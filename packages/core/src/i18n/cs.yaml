@@ -1304,14 +1304,18 @@ menu:
   showAsCode: 'Zobrazit jako kód'
   # Submenu in a column's menu: sort rows by this column. 'Sort' is a verb.
   sort: 'Seřadit'
-  # Option in the Sort submenu: smallest or A first.
-  sortAscending: 'Vzestupně'
-  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb.
+  # Option in the Sort submenu: smallest or A first. Short, an abbreviation where the word is long.
+  sortAscending: 'Vzest.'
+  # Tooltip of Ascending in the Sort submenu: what comes first.
+  sortAscendingTitle: 'Od nejmenšího, od A nebo od nejstaršího'
+  # Option in the Sort submenu: removes the sorting. 'Clear' is a verb. Shown as an icon; this is its name and tooltip.
   sortClear: 'Zrušit'
   # Tooltip of the Clear option in the Sort submenu. {column} is the heading the table is sorted by.
   sortClearTitle: 'Zrušit řazení podle „{column}“'
-  # Option in the Sort submenu: largest or Z first.
-  sortDescending: 'Sestupně'
+  # Option in the Sort submenu: largest or Z first. Short, an abbreviation where the word is long.
+  sortDescending: 'Sest.'
+  # Tooltip of Descending in the Sort submenu: what comes first.
+  sortDescendingTitle: 'Od největšího, od Z nebo od nejnovějšího'
   # Option in the Sort submenu, while the table is sorted by another column: adds this column to
   # the sort, to order the rows the first one leaves tied.
   sortThenBy: 'Pak podle tohoto sloupce'
