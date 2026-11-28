@@ -1,5 +1,5 @@
 {
-	"pictures.folder.mode": "Gallery",
+	"pictures.folder.mode": "Galéria",
 	"pictures.folder.showFolder": "Zobraziť obrázky z priečinka „{name}“",
 	"pictures.folder.showFolderTitle": "Všetky na jednej stránke ako náhľady, pod nimi v tabuľke, kedy a čím bol ktorý odfotený",
 	"pictures.gallery.count": "{count, plural, one {{n} obrázok} few {{n} obrázky} other {{n} obrázkov}}",
@@ -25,6 +25,6 @@
 	"pictures.gallery.pixels": "{width} × {height}",
 	"pictures.gallery.place": "{latitude}; {longitude}",
 	"pictures.column.dimensions": "Rozmery",
-	"pictures.column.taken": "Nasnímané",
+	"pictures.column.taken": "Odfotené",
 	"pictures.column.camera": "Fotoaparát"
 }

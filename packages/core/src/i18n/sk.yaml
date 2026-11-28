@@ -1907,7 +1907,7 @@ value:
   # Tooltip on a number under a key that only says "duration" (or elapsed, latency), and on the
   # mark on its column's heading: the data doesn't say whether it counts seconds or milliseconds.
   # "sourceUnit" is the hint's name and stays as is.
-  durationUnitUnclear: 'Jednotka chýba: sekundy, milisekundy, minúty? Možnosť „sourceUnit“ ju ukáže ako trvanie.'
+  durationUnitUnclear: 'Jednotka chýba: sekundy, milisekundy, minúty? S možnosťou „sourceUnit“ sa zobrazí ako čas trvania.'
   percentScaleUnclear: 'Mierka chýba: je 0,5 polovica, alebo pol percenta? Možnosť „sourceUnit“ s hodnotou fraction alebo percent to určí.'
   zoneUnclear: 'Časové pásmo chýba: zobrazené, ako je zapísané. Možnosť „sourceZone“ určí pásmo, v ktorom bol čas zapísaný.'
   clockUnclear: 'Hodiny a minúty, alebo minúty a sekundy? Zobrazené, ako je zapísané.'
@@ -1936,10 +1936,10 @@ value:
   hidePositions: 'Skryť pozície'
   # Tooltip on a link to an online image. {url} is its address; the app deliberately never downloads
   # it.
-  imageNotLoaded: 'Obrázok na internete, nenačítaný: otvorenie súboru nič z internetu nesťahuje. Otvorí sa v prehliadači: {url}.'
+  imageNotLoaded: 'Obrázok na internete, nenačítaný: otvorenie súboru nič z internetu nesťahuje. Kliknutím otvoríte {url} v prehliadači.'
   # The same, where the display settings can turn images from the web on. The setting is quoted
   # as its checkbox reads.
-  imageNotLoadedSetting: 'Obrázok na webe, nenačítaný. Aby sa také obrázky zobrazovali tu, zapnite v nastaveniach „Načítavať médiá z adries URL v otvorených súboroch“. Otvorí sa v prehliadači: {url}.'
+  imageNotLoadedSetting: 'Obrázok na webe, nenačítaný. Aby sa také obrázky zobrazovali tu, zapnite v nastaveniach „Načítavať médiá z URL v otvorených súboroch“. Kliknutím otvoríte {url} v prehliadači.'
   # Tooltip: a text that looks like JSON is displayed as plain text, not parsed.
   jsonStringAsWritten: 'Reťazec JSON, zobrazený tak, ako je zapísaný'
   # Badge on a cell holding a JSON Web Token. {alg} is the token's algorithm, e.g. HS256; JWT stays
@@ -1967,7 +1967,7 @@ value:
       question {Otázka}
       warning {Upozornenie}
       caution {Pozor}
-      failure {Nezdar}
+      failure {Zlyhanie}
       danger {Nebezpečenstvo}
       bug {Chyba}
       example {Príklad}
@@ -2018,7 +2018,7 @@ value:
       nomnoml {Diagram UML (nomnoml)}
       plantuml {Diagram PlantUML}
       stl {3D model (STL)}
-      svgbob {Kresba z ASCII (Svgbob)}
+      svgbob {ASCII kresba (Svgbob)}
       vega {Graf (Vega)}
       vegalite {Graf (Vega-Lite)}
       wavedrom {Časový diagram (WaveDrom)}
@@ -2027,7 +2027,7 @@ value:
   markdownFootnoteBackAgain: 'Späť k poznámke {n} v texte, {m}. odkaz'
   markdownFootnotes: 'Poznámky pod čiarou'
   markdownTaskDone: 'Hotovo'
-  markdownTaskOpen: 'Nehotovo'
+  markdownTaskOpen: 'Nedokončené'
   # Placeholder inside text where a Markdown table was. The square brackets are literal; {n} is the
   # row count.
   markdownTable: |-
@@ -2078,7 +2078,7 @@ value:
   openLink: '{host} · otvoriť v prehliadači'
   openFile: 'Otvoriť {file}'
   # Caption above data whose rows are arrays without field names.
-  positional: 'pozičné polia · bez názvov polí'
+  positional: 'zoznamy bez názvov polí'
   # Tooltip on the positional caption. Protobuf is a binary data format and stays as is.
   positionalTitle: 'Polia sú určené pozíciou, ako v serializovanom protobufe; ich názvy v dátach nie sú.'
   # Tooltip on a link to another part of the document that is currently expanded in place. {ref} is
@@ -2138,7 +2138,7 @@ wire:
   # Describes a response body sent in HTTP chunked encoding (a transfer format); shown after "JSON".
   httpChunks: 'v blokoch HTTP'
   # Error shown when a Markdown file is opened together with other files. Markdown stays as is.
-  markdownAlone: 'markdown sa otvára samostatne, nie v porovnaní.'
+  markdownAlone: 'Markdown sa otvára samostatne, nie v porovnaní.'
   # Describes a response made of chunks that each start with a line giving their size; shown after
   # "JSON".
   sizePrefixed: 'bloky s predponou veľkosti'
@@ -2162,9 +2162,9 @@ webMedia:
   # Button: closes the dialog, nothing loaded.
   cancel: 'Zrušiť'
   # Checkbox in the display settings.
-  setting: 'Načítavať médiá z adries URL v otvorených súboroch'
+  setting: 'Načítavať médiá z URL v otvorených súboroch'
   # Tooltip on that checkbox.
-  settingTitle: 'Vypnuté sa každý najprv opýta.'
+  settingTitle: 'Keď je vypnuté, pri každom obrázku či zvuku sa najprv opýta.'
   imagesOffer: |-
     {count, plural,
       one {{n} obrázok z webu sa nezobrazuje.}
@@ -2270,12 +2270,12 @@ document:
   # Warning above a file named as CSV that is shown as its plain text, because too few of its rows have
   # as many fields as its header row. The line of the first row that doesn't follows it. {count} is
   # how many fields the header has, {n} the same number formatted.
-  csvAsText: 'Zobrazené ako text, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a príliš málo riadkov ich má rovnako. Prvý, ktorý nie:'
+  csvAsText: 'Zobrazené ako text, nie ako tabuľka: hlavička má {count, plural, one {{n} pole} few {{n} polia} many {{n} poľa} other {{n} polí}} a rovnako veľa ich má príliš málo riadkov. Prvý, ktorý nie:'
   # The same, for a file with no rows under a header of two fields or more.
   csvAsTextNoRows: 'Zobrazené ako text, nie ako tabuľka: pod hlavičkou s dvoma a viac poliami nie sú žiadne riadky.'
   # Warning above a markdown file shown as its plain text: reading its formatting took too long, and
   # doing it in the page would have frozen the page.
-  markdownAsText: 'Zobrazené ako text: rozloženie tohto markdownu trvá príliš dlho a stránka by zamrzla.'
+  markdownAsText: 'Zobrazené ako text: rozloženie tohto Markdownu trvá príliš dlho a stránka by zamrzla.'
   tooComplex: 'Zobrazené ako text: tento súbor je príliš zložitý na zobrazenie ako dáta.'
   tooComplexRepeats: 'Časti súboru opakujú iné časti, až je toho oveľa viac, než pojme akýkoľvek počítač. Nič z neho sa tu nespúšťa. Jediné, čo robí, je, že vyčerpá pamäť programu, ktorý sa ho pokúsi rozvinúť, takže iné programy na ňom môžu zamrznúť. Ak ste čakali bežný súbor, opýtajte sa odosielateľa, ako vznikol.'
   tooComplexNests: 'Má viac úrovní vnorených do seba alebo sa viackrát odkazuje sám na seba, než stránka dokáže sledovať. Nič z neho sa tu nespúšťa. Jediné, čo robí, je, že vyčerpá pamäť programu, ktorý sa ho pokúsi rozvinúť, takže iné programy na ňom môžu zamrznúť. Ak ste čakali bežný súbor, opýtajte sa odosielateľa, ako vznikol.'
@@ -2295,7 +2295,7 @@ link:
   # Under a link whose path climbs out of the opened folder with `..`.
   outside: '„{file}“ leží mimo otvoreného priečinka a otvorí sa len to, čo je v ňom.'
   # Under a link in a file opened by itself, not from a folder: there is nothing beside it to open.
-  noFolder: '„{file}“ sa otvorí z priečinka: otvorte priečinok, v ktorom je tento súbor.'
+  noFolder: '„{file}“ sa dá otvoriť len z priečinka: otvorte priečinok, v ktorom je tento súbor.'
   # Under a link to a folder, where folders don't open (the web app).
   folder: '„{file}“ je priečinok a priečinky sa tu neotvárajú.'
   # Under a link to a file that is there but isn't data or markdown (`LICENSE`).

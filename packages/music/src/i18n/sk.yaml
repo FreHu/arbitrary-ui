@@ -18,7 +18,7 @@ music:
   # exitFullScreen names the same button while the screen is filled.
   fullScreen: 'Celá obrazovka'
   fullScreenTitle: 'Roztiahnuť obraz na celú obrazovku, s textom piesne; Esc ho vráti.'
-  exitFullScreen: 'Ukončiť celú obrazovku'
+  exitFullScreen: 'Ukončiť režim celej obrazovky'
   # The buttons in that group, after music.spectrogram. Bars: a spectrum analyser
   # as old music players had. Scope: an oscilloscope's line. Tunnel: rings flying outward.
   # Stars: flying through a starfield. Birds: a flock of birds flying to the music.
@@ -78,21 +78,21 @@ music:
     # 1:23.
     waveformTimed: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}} · {duration}'
   bar:
-    label: 'Hrajúca skladba'
+    label: 'Prehrávaná skladba'
     previous: 'Predchádzajúca skladba'
     previousTitle: 'Na začiatok skladby; na jej začiatku na predchádzajúcu'
     next: 'Ďalšia skladba'
     stop: 'Zastaviť'
     stopTitle: 'Zastaví skladby a zavrie prehrávač.'
     position: 'Miesto v skladbe'
-    couldNotPlay: 'nedá sa prehrať'
+    couldNotPlay: 'nepodarilo sa prehrať'
   fence:
     skipped: 'Neprehrané: {lines}. Hudobný blok prehráva len zvukové súbory v otvorenom priečinku, podľa ich cesty.'
   shader:
-    compile: '{name} sa nedá preložiť:'
+    compile: '{name} sa nepodarilo skompilovať:'
     lost: '{name} sa zastavil: grafická karta ho vzdala, kreslenie trvalo príliš dlho. Vyberte iný obrázok.'
     unavailable: '{name} sa nedá nakresliť: prehliadač nemá grafickú kartu, ktorou by ho kreslil.'
-    fps: '{fps} sn./s · {width} × {height}'
+    fps: '{fps} fps · {width} × {height}'
   folder:
     mode: 'Playlist'
     # Screen-reader name of that button. {name} is the folder name.
@@ -125,7 +125,7 @@ music:
     # {size} is that much, e.g. 1.4 GB.
     tooLong: 'Na kontrolu tu príliš dlhé: dekódovanie by zabralo {size} pamäte.'
     failed: 'Tu sa nedá dekódovať, takže sa nedá skontrolovať.'
-    readFailed: 'Nepodarilo sa ju prečítať, takže ju nemožno skontrolovať: {reason}.'
+    readFailed: 'Nepodarilo sa ju prečítať, takže sa nedá skontrolovať: {reason}.'
     stopped: 'Kontrola skončila predčasne: spustite ju znova.'
     link: 'Zvuk na webe sa nekontroluje: iba ten v dátach alebo v otvorenom priečinku.'
     # The verdict, as a badge before the findings.

@@ -1,6 +1,6 @@
 pictures:
   folder:
-    mode: 'Gallery'
+    mode: 'Galéria'
     showFolder: 'Zobraziť obrázky z priečinka „{name}“'
     showFolderTitle: 'Všetky na jednej stránke ako náhľady, pod nimi v tabuľke, kedy a čím bol ktorý odfotený'
   gallery:
@@ -29,5 +29,5 @@ pictures:
   # Column headings a folder's table can show for pictures, hidden until shown: what their headers and EXIF say.
   column:
     dimensions: 'Rozmery'
-    taken: 'Nasnímané'
+    taken: 'Odfotené'
     camera: 'Fotoaparát'
