@@ -14,7 +14,8 @@ import { isPlainObject } from './guards';
 import { clefEvents, parseLog, pinoLevels, type LogFormat } from './logs';
 import { readYaml, yamlComments } from './yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
-import { rootPattern, type AuiOptions } from './aui';
+import { pathPattern, rootPattern, type AuiOptions } from './aui';
+import { columnKey } from './shape';
 import { parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
@@ -335,18 +336,23 @@ function json(text: string): Parsed {
 /**
  * Reads CSV or TSV text: its rows, with the options its header and decimals state and what is out of
  * place. Details written before the table (a bank statement's account and balances) make it a record
- * of them, the rows under one field of it.
+ * of them, the rows under one field of it. A header with no rows names its columns, so the empty
+ * table shows its headings.
  */
 function readDelimited(text: string, options: ReadOptions): Parsed {
 	const read = parseDelimited(text, options);
 	const { details, table } = read;
+	const rows = table ? [table] : [];
+	const stated = tableOptions(rows, read, readsAsProse);
+	if (!read.rows.length && read.names.length)
+		stated[pathPattern(rows)] = { columns: read.names.map(columnKey) };
 	return withOptions(
 		{
 			value: details && table ? { ...details, [table]: read.rows } : read.rows,
 			csv: read.delimiter,
 			...(read.problems ? { csvProblems: read.problems } : {})
 		},
-		tableOptions(table ? [table] : [], read, readsAsProse)
+		stated
 	);
 }
 

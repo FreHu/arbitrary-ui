@@ -1211,7 +1211,7 @@ export function looksDelimited(text: string): boolean {
 
 /**
  * Says why a file named as CSV doesn't read as one (AsText): how wide its header is and the first row
- * that isn't, read row by row and stopped there.
+ * that doesn't fit under it (fitsUnder), read row by row and stopped there.
  */
 export function asTextReason(text: string): AsText {
 	const input = withoutBom(text);
@@ -1226,7 +1226,7 @@ export function asTextReason(text: string): AsText {
 		{
 			row: (cells, end) => {
 				if (header === undefined) header = cells.length;
-				else if (cells.length !== header) found = { row, start };
+				else if (!fitsUnder(cells, header)) found = { row, start };
 				row++;
 				start = end;
 				return !!found;
@@ -1246,8 +1246,8 @@ export function asTextReason(text: string): AsText {
 
 /**
  * Decides whether a file named as CSV or TSV reads as one: a header of two fields or more, and most of
- * the first rows as wide as it. Its name already says what it is, so a row or two of another width (a
- * value with an unquoted comma) doesn't make it text, as it does pasted text (looksDelimited); one that
+ * the first rows fitting under it (fitsUnder), or none. Its name already says what it is, so a row or
+ * two wider (a value with an unquoted comma) doesn't make it text, as it does pasted text (looksDelimited); one that
  * doesn't read as one shows as its text (asTextReason says why). Details written before the table
  * (preambleOf) leave it a table too.
  */
@@ -1273,13 +1273,25 @@ function readsAsOneColumn(text: string): boolean {
 	);
 }
 
-/** Tells whether the text, from its first row, is a header and rows mostly as wide as it. */
+/**
+ * Tells whether the text, from its first row, is a header of two fields or more and rows that mostly
+ * fit under it (fitsUnder); or that header alone, an empty table.
+ */
 function readsAsTable(text: string): boolean {
 	const [head, ...body] = sampleRows(withoutBom(text));
-	if (!head || head.length < 2 || !body.length) return false;
-	const wide = body.filter((row) => row.length === head.length).length;
-	return wide * 2 > body.length;
+	if (!head || head.length < 2) return false;
+	const fit = body.filter((row) => fitsUnder(row, head.length)).length;
+	return !body.length || fit * 2 > body.length;
 }
+
+/**
+ * Tells whether a row fits under a header `width` fields wide: as wide, or narrower, as exporters
+ * write a row whose last fields are empty; its missing fields are missing values. A row of one field
+ * fits only a header of one: under a wider one it is more likely a line of prose, or a row split by
+ * another delimiter.
+ */
+const fitsUnder = (row: string[], width: number) =>
+	row.length === width || (row.length >= 2 && row.length < width);
 
 /**
  * Reads the first 50 rows, whole, as parseDelimited reads them: a stray quote's row as written, a long

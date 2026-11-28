@@ -324,6 +324,21 @@ describe('rarely hostile CSV: every row there, or the file turned down', () => {
 			value: 'just a sentence',
 			csvProblems: { asText: { header: 1 } }
 		});
+		// Rows mostly wider than the header: the first of them.
+		const wide = 'id,name\n1,a\n2,b,x,y\n3,c,x,y\n4,d,x,y\n';
+		expect(parseResponse(wide, 'data.csv').csvProblems).toEqual({
+			asText: { header: 2, row: 1, line: 3 }
+		});
+	});
+
+	it('a file named as CSV whose rows mostly leave off empty fields at the end opens as a table', () => {
+		const at = Object.fromEntries(
+			Array.from({ length: 1000 }, (_, i) => [i, `${i},row ${i}`])
+		);
+		const rows = opened(file(1000, { ...at, 500: line(500) }));
+		expect(rows).toHaveLength(1000);
+		expect(rows?.[0]).toEqual({ id: 0, name: 'row 0' });
+		expect(rows?.[500]).toEqual({ id: 500, name: 'row 500', amount: 500.5 });
 	});
 
 	it('a file named as CSV of one column is a table, as RFC 4180 allows; unnamed text of one is not', () => {

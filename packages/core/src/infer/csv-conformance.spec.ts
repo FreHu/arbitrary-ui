@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { delimitedCells, parseDelimited, readsAsDelimitedFile } from './csv';
 import { toCsv } from './table';
 import { cols, labels } from './testing';
+import { parseResponse } from './wire';
 
 /** Returns the cells as written, header first: the product always reads the first row as one. */
 function cells(text: string): string[][] {
@@ -155,9 +156,14 @@ describe('RFC 4180 (csv-spectrum, csv-test-data)', () => {
 		expect(cells(text)[1]).toContain(field);
 	});
 
-	it('a file with only a header has no rows, and shows as its text', () => {
+	it('a file with only a header has no rows, and shows as an empty table with its headings', () => {
 		expect(cells('a,b,c')).toEqual([['a', 'b', 'c']]);
-		expect(readsAsDelimitedFile('a,b,c')).toBe(false);
+		expect(readsAsDelimitedFile('a,b,c')).toBe(true);
+		expect(parseResponse('a,b,c\n', 'empty.csv')).toEqual({
+			value: [],
+			csv: ',',
+			comments: { $: { columns: ['a', 'b', 'c'] } }
+		});
 	});
 
 	// The RFC reads a blank line as a record of one empty field; the product drops it, as FastCSV and
@@ -239,6 +245,19 @@ describe('invalid by RFC 4180, read leniently and named (csv-test-data)', () => 
 			a: 1,
 			b: 2
 		});
+	});
+
+	it('a file whose rows mostly leave off empty fields at their end is a table, and nothing is out of place', () => {
+		const text = 'id,name,note,tag\n1,a\n2,b,c\n3,d\n4,e,f,g\n5,h\n';
+		const read = parseResponse(text, 'export.csv');
+		expect(read.value).toEqual([
+			{ id: 1, name: 'a' },
+			{ id: 2, name: 'b', note: 'c' },
+			{ id: 3, name: 'd' },
+			{ id: 4, name: 'e', note: 'f', tag: 'g' },
+			{ id: 5, name: 'h' }
+		]);
+		expect(read).not.toHaveProperty('csvProblems');
 	});
 
 	it('text after a closing quote: the row as written, named as a stray quote', () => {

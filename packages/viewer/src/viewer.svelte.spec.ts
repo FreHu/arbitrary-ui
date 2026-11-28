@@ -430,6 +430,18 @@ describe('a viewer', () => {
 		expect(shown()).toEqual(['2,Smith, John']);
 	});
 
+	it('opens a CSV file of a header alone as an empty table with its headings', async () => {
+		await renderShowingSource('id,name,amount\n', 'empty.csv');
+		await expect
+			.poll(() =>
+				[...document.querySelectorAll('.au-table thead th')].map((th) =>
+					th.textContent?.trim()
+				)
+			)
+			.toEqual(['ID', 'Name', 'Amount']);
+		expect(warningLines('csv-as-text')).toEqual([]);
+	});
+
 	it('reads two exports joined, the header written again, as one table, and names where the second starts', async () => {
 		const text = 'id,amount\n1,10\n2,20\nid,amount\n3,30\n4,40\n';
 		const shown = await renderShowingSource(text, 'joined.csv');

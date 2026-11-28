@@ -9,7 +9,7 @@ import { gridAxes, type GridAxes } from './axes';
 import { rowLists } from './diff';
 import { graphOf, type Graph } from './graph';
 import { isBranch } from './find';
-import type { Path } from './aui';
+import type { FieldOptions, Path } from './aui';
 import { shapeFor, type ViewShape } from './shape';
 import { splitTable, type Unnested } from './unnest';
 
@@ -94,8 +94,31 @@ export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
 		&& axes.rows.values.length * axes.columns.values.length <= HEATMAP_MAX_CELLS
 	)
 		out.push({ kind: 'heatmap', axes, data: 'below' });
-	out.push({ kind: 'shape', shape: shapeFor(value, key, asked), axes });
+	out.push({
+		kind: 'shape',
+		shape: emptyTable(value, fieldOptions) ?? shapeFor(value, key, asked),
+		axes
+	});
 	return out;
+}
+
+/**
+ * Gives an empty list a table of no rows when the options name its columns, as a CSV of a header
+ * alone does (readDelimited): its headings show, not `[]`.
+ */
+function emptyTable(
+	value: unknown,
+	fieldOptions: FieldOptions | undefined
+): ViewShape | undefined {
+	const view = fieldOptions?.view ?? 'auto';
+	if (
+		!Array.isArray(value)
+		|| value.length
+		|| !fieldOptions?.columns?.length
+		|| (view !== 'auto' && view !== 'table')
+	)
+		return undefined;
+	return { kind: 'table', columns: [...fieldOptions.columns], rows: [] };
 }
 
 /** Picks the shape view, which ends every list `viewsOf` returns. */
