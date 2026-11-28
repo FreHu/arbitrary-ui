@@ -603,6 +603,16 @@ export interface MessageArgs {
 	'menu.total': never;
 	'menu.totalNone': never;
 	'menu.unpin': never;
+	'notes.addItem': never;
+	'notes.addValue': never;
+	'notes.done': never;
+	'notes.editItem': never;
+	'notes.editValue': never;
+	'notes.mark': never;
+	'notes.noKey': never;
+	'notes.onItem': { item: string | number };
+	'notes.onValue': { field: string | number; item: string | number };
+	'notes.remove': never;
 	'outline.collapseAll': never;
 	'outline.copyPath': never;
 	'outline.copyValue': never;

@@ -1086,6 +1086,30 @@ aui:
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: unsupported value {value}.'
 
+# Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
+notes:
+  # Item in a value's menu: writes a note on this value. Opens a small box to type it in.
+  addValue: 'Add a note on this value…'
+  # The same, when the value has a note.
+  editValue: 'Edit the note on this value…'
+  # Item in a row's menu: writes a note on the whole item.
+  addItem: 'Add a note on this item…'
+  # The same, when the item has a note.
+  editItem: 'Edit the note on this item…'
+  # Beside addItem, which is off: notes are kept by a column whose values are all different, which this
+  # table has none of.
+  noKey: 'needs an ID column'
+  # Heading of the box a note is written in. {field} is the column's name, {item} the item's key, e.g. E17.
+  onValue: 'Note on {field} of {item}'
+  # The same, for a note on the whole item.
+  onItem: 'Note on {item}'
+  # Button in that box: keeps the note. Save view writes it into the aui file.
+  done: 'Done'
+  # Button in that box: takes the note away.
+  remove: 'Remove'
+  # Screen-reader name of the small mark a cell with a note shows; the note itself is on hover.
+  mark: 'Note'
+
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
 menu:

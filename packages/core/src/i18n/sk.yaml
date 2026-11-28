@@ -970,6 +970,18 @@ aui:
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
+notes:
+  addValue: 'Pridať poznámku k tejto hodnote…'
+  editValue: 'Upraviť poznámku k tejto hodnote…'
+  addItem: 'Pridať poznámku k tejto položke…'
+  editItem: 'Upraviť poznámku k tejto položke…'
+  noKey: 'potrebuje stĺpec s ID'
+  onValue: 'Poznámka k {field} položky {item}'
+  onItem: 'Poznámka k položke {item}'
+  done: 'Hotovo'
+  remove: 'Odstrániť'
+  mark: 'Poznámka'
+
 menu:
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Zbaliť'

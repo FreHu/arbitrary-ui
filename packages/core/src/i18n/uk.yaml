@@ -977,6 +977,18 @@ aui:
 
 # Context menu of a table's column headings and cells (right-click or heading click): submenus,
 # items and section headings.
+notes:
+  addValue: 'Додати примітку до цього значення…'
+  editValue: 'Змінити примітку до цього значення…'
+  addItem: 'Додати примітку до цього елемента…'
+  editItem: 'Змінити примітку до цього елемента…'
+  noKey: 'потрібен стовпець з ID'
+  onValue: 'Примітка до {field} елемента {item}'
+  onItem: 'Примітка до елемента {item}'
+  done: 'Готово'
+  remove: 'Прибрати'
+  mark: 'Примітка'
+
 menu:
   # Item in a column's menu: closes the opened nested values in this column on every row.
   collapse: 'Згорнути'

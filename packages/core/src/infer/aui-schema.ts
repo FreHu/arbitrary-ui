@@ -354,6 +354,25 @@ const OPTION_PROPERTIES = {
 		description:
 			"What the field means, on hover over its name or its column's heading."
 	},
+	notes: {
+		type: 'object',
+		additionalProperties: {
+			oneOf: [
+				{ type: 'string', description: 'A note on the whole item.' },
+				{
+					type: 'object',
+					additionalProperties: {
+						type: 'string',
+						description: 'A note on the item’s value of this field.'
+					},
+					description: 'Notes on the item’s values, by field.'
+				}
+			],
+			description: 'The note on one item, under its key.'
+		},
+		description:
+			'On a list: notes on its items, by each item\'s key, the field whose values are all different, such as an ID. A text for the item, or a text per field, e.g. { "E09": "Left on 31 October.", "E17": { "salary": "Raise from October." } }. The preview adds them from a value\'s menu.'
+	},
 	pageSize: {
 		type: 'integer',
 		minimum: PAGE_SIZES.min,

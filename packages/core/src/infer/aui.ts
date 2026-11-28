@@ -297,6 +297,11 @@ export interface FieldOptions {
 	values?: Record<string, string>;
 	/** Says what the field means, on hover over its name. */
 	description?: string;
+	/**
+	 * On a list: notes on its items, by each item's key, the field its items are told apart by (see
+	 * itemKeyField): a text for the item, or texts per field.
+	 */
+	notes?: ItemNotes;
 	/** Puts table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
 	order?: ColumnKey[];
 	/**
@@ -322,6 +327,9 @@ export interface FieldOptions {
 	 */
 	compare?: false | CompareOption;
 }
+
+/** Holds notes on a list's items, by each item's key: a text for the item, or texts per field. */
+export type ItemNotes = Record<string, string | Record<string, string>>;
 
 /** Lists what a comparison lets pass as the same; see {@link FieldOptions.compare}. */
 export interface CompareOption {
@@ -1131,6 +1139,19 @@ export function readAui(
 						&& Object.values(v).every((t) => isOneOf(NAMED_TONES, t))
 					)
 						fieldOptions.tones = v as Record<string, NamedTone>;
+					else bad();
+					break;
+				case 'notes':
+					if (
+						isPlainObject(v)
+						&& Object.values(v).every(
+							(n) =>
+								typeof n === 'string'
+								|| (isPlainObject(n)
+									&& Object.values(n).every((t) => typeof t === 'string'))
+						)
+					)
+						fieldOptions.notes = v as ItemNotes;
 					else bad();
 					break;
 				case 'values': {

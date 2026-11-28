@@ -14,6 +14,7 @@ import {
 	pathPattern,
 	type FieldOptions,
 	type AuiOptions,
+	type ItemNotes,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -114,6 +115,8 @@ export interface TableChoices {
 	cardsPerRow?: number | null;
 	/** Holds the column filters as the reader left them; `null` where they cleared one the options set. */
 	filters: ReadonlyMap<ColumnKey, ColumnFilter | null>;
+	/** Holds the notes on the table's items as the reader changed them; untouched, undefined. */
+	notes?: ItemNotes;
 }
 
 /** Lists every edit that would make the options say what the table now shows. */
@@ -138,7 +141,7 @@ export function tableViewEdits(
 		if (!f) return f;
 		return optionFromFilter(f, columnValueKeys(cm.rows, c)) ?? null;
 	};
-	const { sort } = choices;
+	const { sort, notes } = choices;
 	const touched = cm.userDetails.size > 0;
 	/** Cards are one option on the table; otherwise each column says, the cards the options set too. */
 	const detailOf = (c: ColumnKey) =>
@@ -147,6 +150,12 @@ export function tableViewEdits(
 			: (cm.userDetails.get(c)
 				?? (fieldOptions?.cards && touched ? cm.isDetail(c) : undefined));
 	return [
+		...edit(
+			path,
+			'notes',
+			notes && (Object.keys(notes).length ? notes : null),
+			fieldOptions?.notes
+		),
 		...edit(
 			path,
 			'cards',

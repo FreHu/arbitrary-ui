@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+- A note on an item or a value, written from its menu, is kept in the aui file and shows on hover.
 - Text without a file name shows as text instead of a YAML error. YAML is read by a `.yaml` name or a `%YAML` line.
 - In VS Code, an unsaved new file reads as its language mode says.
 - A record is called an item, whether the table shows rows or cards.

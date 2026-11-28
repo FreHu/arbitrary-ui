@@ -161,6 +161,15 @@
 	import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
 	import IconCalculator from '~icons/lucide/calculator';
+	import IconNote from '~icons/lucide/sticky-note';
+	import NoteEditor from './NoteEditor.svelte';
+	import {
+		itemKeyField,
+		itemNote,
+		noteOn,
+		withNote
+	} from '@arbitrary-ui/core/infer/notes';
+	import type { ItemNotes } from '@arbitrary-ui/core/infer/aui';
 	import IconCopy from '~icons/lucide/copy';
 	import IconDownload from '~icons/lucide/download';
 	import IconCornerDownRight from '~icons/lucide/corner-down-right';
@@ -605,6 +614,98 @@
 		};
 	}
 
+	/**
+	 * Names the field this table's items are told apart by, which notes on them are kept by: the one
+	 * comparing matches them by, else the best key the rows have. None in a pivot or a group's table,
+	 * whose rows aren't the data's items, or where no field's values are all different.
+	 */
+	const noteKeyField = $derived.by(() => {
+		if (pivot || !groupable) return undefined;
+		const by = fieldOptions?.compare ? fieldOptions.compare.by : undefined;
+		return itemKeyField(
+			cm.rows.map((r) => r.cells),
+			by
+		) as ColumnKey | undefined;
+	});
+	/** Holds the notes as the reader changed them here, over the options'; untouched, undefined. */
+	let userNotes = $state<ItemNotes>();
+	const notes = $derived(userNotes ?? fieldOptions?.notes);
+	/** Holds the note being written: where its popup opens, on which item, and on which field (none: the item). */
+	let noteEditing = $state<{
+		x: number;
+		y: number;
+		key: string;
+		field?: string;
+		title: string;
+	}>();
+	/** Gives the key a row's item is kept by in the notes; none where the table has no key field. */
+	function itemKeyOf(row: Row): string | undefined {
+		if (noteKeyField === undefined) return undefined;
+		const v = row.cells[noteKeyField];
+		return isPrimitive(v) && v !== null ? String(v) : undefined;
+	}
+	/** Finds the note a cell shows: the item's on its key field's cell, else the value's. */
+	function noteText(row: Row, c: ColumnKey): string | undefined {
+		const key = itemKeyOf(row);
+		if (!key || noteKeyField === undefined) return undefined;
+		return c === noteKeyField
+			? itemNote(notes, key, noteKeyField)
+			: noteOn(notes, key, String(c));
+	}
+	/**
+	 * Lists a right-clicked row's note lines: on the value, on the item. Only where the host can save
+	 * them, and a table without a key field says why it takes none.
+	 */
+	function noteItems(
+		column: ColumnKey,
+		row: Row['key'] | undefined
+	): MenuItem[] {
+		if (row === undefined || !s.viewEdits || pivot || !groupable) return [];
+		const line = cm.rows.find((r) => r.key === row);
+		if (!line) return [];
+		if (noteKeyField === undefined)
+			return [
+				{ separator: true },
+				{
+					label: t('notes.addItem'),
+					onclick: () => {},
+					disabled: true,
+					note: t('notes.noKey')
+				}
+			];
+		const at = { x: menu?.x ?? 0, y: menu?.y ?? 0 };
+		const key = itemKeyOf(line)!;
+		const onValue = column !== noteKeyField;
+		const open = (field?: string) =>
+			(noteEditing = {
+				...at,
+				key,
+				field,
+				title: field
+					? t('notes.onValue', { field: labelOf(column), item: key })
+					: t('notes.onItem', { item: key })
+			});
+		return [
+			{ separator: true },
+			...(onValue
+				? [
+						{
+							label: noteOn(notes, key, String(column))
+								? t('notes.editValue')
+								: t('notes.addValue'),
+							onclick: () => open(String(column))
+						}
+					]
+				: []),
+			{
+				label: itemNote(notes, key, noteKeyField)
+					? t('notes.editItem')
+					: t('notes.addItem'),
+				onclick: () => open()
+			}
+		];
+	}
+
 	/** Holds a row's cell turned into a field by a host's command (a file renamed in place). */
 	let editing = $state<{ row: Row['key']; edit: RowEdit }>();
 	/** Opens a host's edit in the row `row`. */
@@ -670,7 +771,8 @@
 				// First under the title: the one click a right-clicked value is most often for.
 				...(filterHere ? [filterHere] : []),
 				...(compareItems?.(column, row) ?? []),
-				...columnSections(column, kind, unique)
+				...columnSections(column, kind, unique),
+				...noteItems(column, row)
 			);
 		}
 		// The column's values from the rows on offer: the selection if any, else all matching.
@@ -1020,7 +1122,8 @@
 					pageSize:
 						chosenPageSize === rv.defaultPageSize() ? null : chosenPageSize,
 					cardsPerRow: cm.userCardsPerRow === 1 ? null : cm.userCardsPerRow,
-					filters: filters.all
+					filters: filters.all,
+					notes: userNotes
 				})
 	);
 	// Runs after the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
@@ -1317,6 +1420,7 @@
 			diff,
 			was,
 			passed: diff ? undefined : passedTitle(row, c),
+			note: noteText(row, c),
 			key: primitiveKey(row, c),
 			parent: parentOf(row, c),
 			path: [...path, row.key, c],
@@ -2725,6 +2829,28 @@
 		/>
 	{/if}
 
+	{#if noteEditing && noteKeyField !== undefined}
+		{@const ne = noteEditing}
+		{@const keyField = noteKeyField}
+		<NoteEditor
+			x={ne.x}
+			y={ne.y}
+			title={ne.title}
+			text={(ne.field
+				? noteOn(notes, ne.key, ne.field)
+				: itemNote(notes, ne.key, keyField)) ?? ''}
+			onsave={(text) => {
+				userNotes = withNote(notes, ne.key, ne.field, text, keyField);
+				noteEditing = undefined;
+				refocus();
+			}}
+			onclose={() => {
+				noteEditing = undefined;
+				refocus();
+			}}
+		/>
+	{/if}
+
 	{#if filters.popup && filters.choices}
 		{@const c = filters.popup.column}
 		{@const spread = filters.stripOf(c)}
@@ -2964,7 +3090,8 @@
 						? String(row.cells[NOTE_COLUMN])
 						: undefined,
 					f.invalid,
-					f.passed
+					f.passed,
+					f.note
 				]
 					.filter(Boolean)
 					.join('\n') || undefined}
@@ -3173,6 +3300,18 @@
 				{#if c === KEY_COLUMN && compareRules && rv.notCompared(row)}
 					<span class="au-not-compared not-compared">
 						{t('compare.notCompared')}
+					</span>
+				{/if}
+				{#if f.note}
+					<span
+						class="au-note-mark note-mark"
+						role="img"
+						aria-label={t('notes.mark')}
+					>
+						<IconNote
+							class="icon"
+							aria-hidden="true"
+						/>
 					</span>
 				{/if}
 			</td>

@@ -1,0 +1,74 @@
+// Keeps notes on a list's items, in the aui file: each item found by its key, never by its place, so a
+// line inserted doesn't move a note to another item.
+import type { ItemNotes } from './aui';
+import { keyCandidates } from './diff';
+import { isPlainObject } from './guards';
+
+/**
+ * Picks the field a list's items are told apart by, for notes kept by item: `by` when its values are
+ * all different, else the best key the list has (an ID before a name). None when no field is.
+ */
+export function itemKeyField(
+	rows: readonly Record<string, unknown>[],
+	by?: string
+): string | undefined {
+	const candidates = keyCandidates(
+		rows as Record<string, unknown>[],
+		rows as Record<string, unknown>[]
+	);
+	return by !== undefined && candidates.includes(by) ? by : candidates[0];
+}
+
+/** Finds the note on the item `key`, or, with `field`, on its value of that field. */
+export function noteOn(
+	notes: ItemNotes | undefined,
+	key: string,
+	field?: string
+): string | undefined {
+	const n = notes?.[key];
+	if (field === undefined) return typeof n === 'string' ? n : undefined;
+	return isPlainObject(n) ? n[field] : undefined;
+}
+
+/**
+ * Writes `text` as the note on the item `key` or, with `field`, on its value of that field; empty
+ * text takes the note away. An item holds a note of its own or notes on its fields, so a note on a
+ * field of an item noted as a whole keeps that one under the key field's name.
+ */
+export function withNote(
+	notes: ItemNotes | undefined,
+	key: string,
+	field: string | undefined,
+	text: string,
+	keyField: string
+): ItemNotes {
+	const out: ItemNotes = { ...notes };
+	const was = out[key];
+	const byField: Record<string, string> =
+		typeof was === 'string' ? { [keyField]: was } : { ...was };
+	const t = text.trim();
+	if (field === undefined || field === keyField) {
+		if (Object.keys(byField).some((f) => f !== keyField)) {
+			if (t) byField[keyField] = t;
+			else delete byField[keyField];
+			out[key] = byField;
+		} else if (t) out[key] = t;
+		else delete out[key];
+		return out;
+	}
+	if (t) byField[field] = t;
+	else delete byField[field];
+	const fields = Object.keys(byField);
+	if (!fields.length) delete out[key];
+	else if (fields.length === 1 && fields[0] === keyField)
+		out[key] = byField[keyField];
+	else out[key] = byField;
+	return out;
+}
+
+/** Finds the note on an item as a whole: its own text, or its key field's. */
+export const itemNote = (
+	notes: ItemNotes | undefined,
+	key: string,
+	keyField: string
+) => noteOn(notes, key) ?? noteOn(notes, key, keyField);

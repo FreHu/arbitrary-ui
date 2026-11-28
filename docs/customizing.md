@@ -345,6 +345,29 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   }
   ```
 
+## Notes on items and values
+
+A note says what a value or an item is about, where the data can't: "Test record, created for the refund flow", "Corrected by hand on 3 Nov". It shows as a small mark in the cell, and its text on hover.
+
+Right-click a value and pick **Add a note on this value…** or **Add a note on this item…**. Type it and press Enter. **Save view** writes it into the aui file.
+
+Notes go on the list, kept by each item's key:
+
+```json
+{
+	"$.employees": {
+		"notes": {
+			"E09": "Left on 31 October.",
+			"E17": { "salary": "Corrected by hand on 3 Nov." }
+		}
+	}
+}
+```
+
+- **The key** is the field whose values are all different, an ID before a name. A note stays on its item when lines are added, removed or reordered.
+- **A table without such a field** takes no notes, and its menu says so.
+- An item's note shows on its key's cell, a value's note on that value.
+
 ## Currency conversion
 
 A money column whose items use different currencies can't be summed as it is. `convert` adds a converted column next to it, such as **Amount (EUR)** (key `amount_EUR`), and leaves the original untouched.
