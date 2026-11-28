@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Arbitrary UI",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Shows the data a page loads as tables, lists and objects in the side panel.",
 	"action": { "default_title": "Show the data this tab loads" },
 	"side_panel": { "default_path": "sidepanel.html" },
