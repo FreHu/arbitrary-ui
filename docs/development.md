@@ -322,7 +322,7 @@ A GIF's frames also land in `screenshots/media-frames/<scene>/`, since image vie
 
 Where a scene publishes:
 
-- **The extension's pictures** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, and `npm run package:vscode` keeps those paths as written (`--no-rewrite-relative-links`), so nothing loads from the web. That flag also turns off vsce's own check of the README's pictures, so `readme.spec.ts` does it: each is a PNG, JPEG or GIF in `media/`, never an SVG, which the Marketplace refuses.
+- **The extension's pictures** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, so they show on GitHub and in your editor. The Marketplace shows a README's pictures only from an `https` address, not from the VSIX, and VS Code shows the Marketplace's copy. So the site serves the same files at `/vscode/media/` (`vscodeMedia` in `apps/web/vite.config.ts`), and `npm run package:vscode` rewrites the README's links to there (`--baseImagesUrl`, from core's `SITE`). The rewrite also has vsce refuse SVG pictures and pictures over `http`. `readme.spec.ts` checks each picture is in `media/`, so the site has it.
 - **The Web Store's screenshots** go to `apps/chrome/store/`, for uploading with the listing. The extension doesn't carry them.
 
 ## Checks against the running app

@@ -1,13 +1,36 @@
-import { defineConfig, searchForWorkspaceRoot } from 'vite';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { freezeSink } from '../../scripts/freeze-sink.ts';
 import { appPlugins } from '../../scripts/vite-common.ts';
 import { CSP_DIRECTIVES } from './src/csp.ts';
 
+const VSCODE_MEDIA = join(import.meta.dirname, '..', 'vscode', 'media');
+
+/**
+ * Serves the VS Code extension's README pictures at /vscode/media/. The Marketplace shows a README's
+ * pictures only from an https address, and VS Code shows the Marketplace's copy of it; the VSIX's own
+ * files aren't served. `npm run package:vscode` points the README's links here (`--baseImagesUrl`).
+ */
+const vscodeMedia: Plugin = {
+	name: 'vscode-media',
+	apply: 'build',
+	generateBundle() {
+		if (this.environment.name !== 'client') return;
+		for (const f of readdirSync(VSCODE_MEDIA))
+			this.emitFile({
+				type: 'asset',
+				fileName: `vscode/media/${f}`,
+				source: readFileSync(join(VSCODE_MEDIA, f))
+			});
+	}
+};
+
 export default defineConfig({
 	plugins: appPlugins({
-		before: [freezeSink()],
+		before: [freezeSink(), vscodeMedia],
 		framework: sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.

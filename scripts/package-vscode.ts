@@ -9,6 +9,10 @@
  *
  * The VSIX's files are .vscodeignore's: the build, the manifest and its words, the README with its
  * pictures, the icon, and the root's CHANGELOG.md and LICENSE.md.
+ *
+ * The README's pictures link to the site, which serves the same files at /vscode/media/: the
+ * Marketplace shows a README's pictures only from an https address, not from the VSIX, and VS Code
+ * shows the Marketplace's copy. The rewrite also has vsce refuse SVG pictures and http ones.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -21,6 +25,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
+import { SITE } from '../packages/core/src/site.ts';
 
 const PUBLISHED_NAME = 'arbitrary-ui';
 
@@ -67,7 +72,7 @@ writeFileSync(
 
 const vsix = join(out, `arbitrary-ui-vscode-${manifest.version}.vsix`);
 run(
-	`npx vsce package --no-dependencies --no-rewrite-relative-links --allow-missing-repository --out "${vsix}"`,
+	`npx vsce package --no-dependencies --baseImagesUrl ${SITE}vscode/ --allow-missing-repository --out "${vsix}"`,
 	stage
 );
 rmSync(stage, { recursive: true, force: true });

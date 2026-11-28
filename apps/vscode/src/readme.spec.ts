@@ -1,5 +1,5 @@
-// Checks the README's pictures as the Marketplace needs them. `npm run package` keeps relative paths
-// (`--no-rewrite-relative-links`), which also turns off vsce's own check of them.
+// Checks the README's pictures are files in media/: the VSIX carries them, and the site serves them
+// at /vscode/media/ for the Marketplace, which the packaged README links to (scripts/package-vscode.ts).
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
