@@ -14,7 +14,7 @@ export interface RowCommand {
 	/**
 	 * Names the key that runs it while the row has focus, modifiers first: 'F2', 'Delete', 'Enter',
 	 * 'Shift+Enter'. The Enter command is also what a click on the row's link does; Shift+Enter
-	 * what a Shift-click does.
+	 * what a Shift-click does. A Ctrl-click runs Ctrl+Enter's, else the one without Ctrl.
 	 */
 	key?: string;
 	/** Does it. A command with `edit` instead turns the row's name into a field. */
@@ -143,8 +143,9 @@ export function runKey(
 
 /**
  * Runs, for a click on a link in the row, the command its Enter would with the same keys held; true
- * when it ran, and the link doesn't open as a link. A middle click (`auxclick`) does the same: the
- * link's address is the host's name for the row, not a page a new tab could show.
+ * when it ran, and the link doesn't open as a link. A middle click (`auxclick`) does the same, and so
+ * does a Ctrl- or Cmd-click the row has no command of its own for: the link's address is the host's
+ * name for the row, not a page a new tab could show.
  */
 export function runClick(
 	e: MouseEvent,
@@ -153,7 +154,9 @@ export function runClick(
 ) {
 	if (e.button > 1 || !(e.target instanceof Element)) return false;
 	if (!e.target.closest('a[href]')) return false;
-	const c = commandOn(commands, keyOf(e, 'Enter'));
+	const key = keyOf(e, 'Enter');
+	const c =
+		commandOn(commands, key) ?? commandOn(commands, key.replace(/^Ctrl\+/, ''));
 	if (!c) return false;
 	e.preventDefault();
 	e.stopPropagation();

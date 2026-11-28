@@ -79,7 +79,8 @@
 	{onkeydown}
 >
 	{#if listing && onShow}
-		<!-- A row's name opens by its commands (Enter, a click); a click they don't take (Ctrl) opens nothing. -->
+		<!-- A row's name opens by its commands (Enter, a click, Ctrl and Shift held or not); a click they
+		     don't take stops here, so the browser never opens the relative link in a new tab. -->
 		<Preview
 			value={listing.rows}
 			maximizable={false}

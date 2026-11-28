@@ -184,6 +184,16 @@ describe("a host's commands on a row", () => {
 		expect(ran).toEqual(['Open 0', 'Beside 0', 'Open 0']);
 	});
 
+	it('a Ctrl- or Cmd-click on the row’s link runs what the click would without it, not the link', async () => {
+		const ran: string[] = [];
+		await showWithCommands(ran);
+		const link = page.getByRole('link', { name: 'orders.json' });
+		await link.click({ modifiers: ['Control'] });
+		await link.click({ modifiers: ['Meta'] });
+		await link.click({ modifiers: ['Control', 'Shift'] });
+		expect(ran).toEqual(['Open 0', 'Open 0', 'Beside 0']);
+	});
+
 	it('a middle click on the row’s link runs its Enter too, not the link as a path', async () => {
 		const ran: string[] = [];
 		await showWithCommands(ran);
