@@ -1,4 +1,4 @@
-import { isPlainObject, messageOf } from '@arbitrary-ui/core/infer/guards';
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { siteOf } from '@arbitrary-ui/core/infer/links';
@@ -8,7 +8,12 @@ import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
 import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
-import { stringify } from '@arbitrary-ui/core/infer/json';
+import {
+	pageEntries,
+	SCRIPT_SELECTOR,
+	type PageEntry,
+	type PageScript
+} from '@arbitrary-ui/core/infer/page-data';
 
 export interface Capture {
 	id: number;
@@ -244,15 +249,10 @@ export interface PageScripts {
 	at: number;
 }
 
-export interface PageScript {
-	/** Holds the attributes as written: `type`, `id`, `data-url`… */
-	attributes: Record<string, string>;
-	text: string;
-}
+export type { PageScript };
 
 /** Holds the selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
-export const SCRIPT_SELECTOR =
-	'script[type="application/ld+json" i], script[type="application/json" i]';
+export { SCRIPT_SELECTOR };
 
 /** Holds the id of the page's JSON-LD in a panel's list, beside DOCUMENT_ID. */
 export const STRUCTURED_ID = -2;
@@ -265,204 +265,21 @@ const PAGE_IDS = -10;
 const fromPage = (c: Capture) => c.id < 0;
 
 /**
- * Makes the entries a page's JSON scripts give, leaving out any that don't parse:
- * - its JSON-LD (schema.org data for search engines), as one entry listed as `JSON-LD`;
- * - each response SvelteKit's server fetched for the page (`data-sveltekit-fetched`), as the
- *   response it was;
- * - Next.js' page state (`__NEXT_DATA__`) as one entry, and each query in a TanStack Query cache
- *   in it as its own, named by its key.
+ * Makes the entries a page's JSON scripts give, as core's pageEntries reads them, numbered for the
+ * panel's list: the JSON-LD and Next.js' state at fixed ids, the rest counting down in page order.
  */
 export function pageCaptures(p: PageScripts): Capture[] {
-	const type = (s: PageScript) => s.attributes.type?.toLowerCase();
-	const out: Capture[] = [];
-	const ld = structuredCapture(
-		p,
-		p.scripts.filter((s) => type(s) === 'application/ld+json')
-	);
-	if (ld) out.push(ld);
-	let next = PAGE_IDS;
-	const entry = (
-		c: Pick<
-			Capture,
-			'method' | 'url' | 'status' | 'text' | 'label' | 'tooltip'
-		>,
-		id = next--
-	) =>
-		out.push({
-			...c,
-			id,
-			at: p.at,
-			count: 1
-		});
-	for (const s of p.scripts) {
-		if (type(s) !== 'application/json') continue;
-		if ('data-sveltekit-fetched' in s.attributes) {
-			const r = svelteKitFetched(s, p.url);
-			if (r) entry(r);
-		} else if (s.attributes.id === '__NEXT_DATA__') {
-			const state = parsed(s.text);
-			if (state === undefined) continue;
-			entry(
-				{
-					method: 'Next.js',
-					url: p.url,
-					status: 200,
-					text: s.text.trim()
-				},
-				NEXT_DATA_ID
-			);
-			for (const q of tanstackQueries(state))
-				entry({
-					method: 'Query',
-					url: p.url,
-					status: 200,
-					text: stringify(q.data),
-					label: q.key,
-					tooltip: q.full
-				});
-		}
-	}
-	return out;
-}
-
-function parsed(text: string): unknown {
-	try {
-		return JSON.parse(text);
-	} catch {
-		return undefined;
-	}
-}
-
-/**
- * Reads SvelteKit's copy of a fetch its server made for the page, `{ status, statusText, headers,
- * body }` with the body as text. A body written as base64 (`data-b64`) isn't data.
- */
-function svelteKitFetched(
-	s: PageScript,
-	page: string
-): Pick<Capture, 'method' | 'url' | 'status' | 'text'> | undefined {
-	const r = parsed(s.text);
-	const url = s.attributes['data-url'];
-	if (
-		!isPlainObject(r)
-		|| typeof r.body !== 'string'
-		|| !url
-		|| 'data-b64' in s.attributes
-	)
-		return undefined;
-	let full = url;
-	try {
-		full = new URL(url, page).href;
-	} catch {
-		// Kept as written.
-	}
-	return {
-		method: 'GET',
-		url: full,
-		status: typeof r.status === 'number' ? r.status : 200,
-		text: r.body
+	const FIXED: Partial<Record<PageEntry['kind'], number>> = {
+		'json-ld': STRUCTURED_ID,
+		next: NEXT_DATA_ID
 	};
-}
-
-/** Sets the length above which a query key's part shows as `{…}`, whole in the tooltip. */
-const MAX_KEY_PART = 40;
-
-/**
- * Lists the queries a TanStack Query cache carries into the page (`dehydrate()`, put in Next.js' props
- * or page props as `dehydratedState`): each key, short and written out whole, with its data.
- */
-function tanstackQueries(
-	state: unknown
-): { key: string; full: string; data: unknown }[] {
-	const props = isPlainObject(state) ? state.props : undefined;
-	const holders = [props, isPlainObject(props) ? props.pageProps : undefined];
-	return holders.flatMap((h) => {
-		const d = isPlainObject(h) ? h.dehydratedState : undefined;
-		const queries = isPlainObject(d) ? d.queries : undefined;
-		if (!Array.isArray(queries)) return [];
-		return queries.flatMap((q) => {
-			if (!isPlainObject(q) || !Array.isArray(q.queryKey)) return [];
-			const data = isPlainObject(q.state) ? q.state.data : undefined;
-			if (data === undefined) return [];
-			const written = (k: unknown) =>
-				typeof k === 'string' ? k : JSON.stringify(k);
-			// A part that is a whole request's variables (target.com's run to 1 KB) is too long to tell
-			// entries apart by.
-			const short = (k: unknown) => {
-				const w = written(k);
-				if (typeof k !== 'object' || k === null || w.length <= MAX_KEY_PART)
-					return w;
-				return Array.isArray(k) ? '[…]' : '{…}';
-			};
-			return [
-				{
-					key: q.queryKey.map(short).join(' '),
-					full: q.queryKey.map(written).join(' '),
-					data
-				}
-			];
-		});
-	});
-}
-
-/**
- * Makes the page's JSON-LD one entry, listed as `JSON-LD` where a response shows its method. One
- * block as written; several as one `@graph` of all their nodes, as a page's blocks are one
- * dataset, with the `@context` they share on top (a node whose block said another keeps its own).
- * A block that isn't JSON is left out; none left, no entry.
- */
-function structuredCapture(
-	p: PageScripts,
-	blocks: PageScript[]
-): Capture | undefined {
-	const valid: { text: string; value: unknown }[] = [];
-	for (const { text } of blocks) {
-		const value = parsed(text);
-		if (value !== undefined) valid.push({ text: text.trim(), value });
-	}
-	if (!valid.length) return undefined;
-	return {
-		id: STRUCTURED_ID,
-		method: 'JSON-LD',
-		url: p.url,
-		status: 200,
-		text:
-			valid.length === 1
-				? valid[0].text
-				: stringify(oneGraph(valid.map((b) => b.value)), 2),
+	let next = PAGE_IDS;
+	return pageEntries(p.url, p.scripts).map(({ kind, ...e }) => ({
+		...e,
+		id: FIXED[kind] ?? next--,
 		at: p.at,
 		count: 1
-	};
-}
-
-/** Lists a block's nodes: its `@graph`, the list it is, or itself. */
-function nodesOf(block: unknown): unknown[] {
-	if (Array.isArray(block)) return block;
-	if (isPlainObject(block) && Array.isArray(block['@graph']))
-		return block['@graph'];
-	return [block];
-}
-
-/** Joins blocks into one `{ "@context", "@graph" }`: each block's nodes, in order. */
-function oneGraph(blocks: unknown[]): Record<string, unknown> {
-	const contexts = blocks.map((b) =>
-		isPlainObject(b) ? b['@context'] : undefined
-	);
-	const shared = contexts.find((c) => c !== undefined);
-	const sameContext = (c: unknown) =>
-		c === undefined || JSON.stringify(c) === JSON.stringify(shared);
-	const nodes = blocks.flatMap((b, i) => {
-		const own = contexts[i];
-		return nodesOf(b).map((n) => {
-			if (!isPlainObject(n)) return n;
-			const { '@context': inner, ...rest } = n;
-			const context = inner ?? own;
-			return sameContext(context) ? rest : { '@context': context, ...rest };
-		});
-	});
-	return shared === undefined
-		? { '@graph': nodes }
-		: { '@context': shared, '@graph': nodes };
+	}));
 }
 
 /**
