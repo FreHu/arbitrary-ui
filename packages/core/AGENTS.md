@@ -13,7 +13,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### What a document is
 
-- parsing text into a document: `infer/json.ts` (JSON, JSONC, big integers; `cut-json.ts` closes text that stopped partway), `infer/yaml.ts`, `infer/csv.ts` (reading; `csv-field.ts` writes), `infer/xml.ts` (`xml-formats.ts`: the elements common formats always hold as lists), `infer/logs.ts`, `infer/markdown.ts` (`MarkdownDoc`; `markdown-tokens.ts` splits text into micromark's tokens, apart so a worker carries no more; with `markdown-sections.ts`, `callouts.ts`, `callout-containers.ts`; `markdown-options.ts` lets options name a block, ` ```csv #sales ` as `$.blocks.sales`), `infer/graphql.ts`, `infer/openapi.ts`, `infer/aria.ts` (accessibility snapshots), `infer/code.ts` + `infer/highlight.ts` (code in strings, syntax tokens).
+- parsing text into a document: `infer/json.ts` (JSON, JSONC, big integers; `cut-json.ts` closes text that stopped partway), `infer/yaml.ts`, `infer/csv.ts` (reading; `csv-field.ts` writes), `infer/xml.ts` (`xml-formats.ts`: the elements common formats always hold as lists), `infer/logs.ts`, `infer/markdown.ts` (`MarkdownDoc`; `markdown-tokens.ts` splits text into micromark's tokens, apart so a worker carries no more; with `markdown-sections.ts`, `callouts.ts`, `callout-containers.ts`; `markdown-options.ts` lets options name a block, ` ```csv #sales ` as `$.blocks.sales`), `infer/graphql.ts`, `infer/openapi.ts`, `infer/aria.ts` (accessibility snapshots), `infer/code.ts` + `infer/highlight.ts` (code in strings, syntax tokens, base64 JSON in code decoded in place; the coloring alone, without the UI's words or a JSON formatter: `infer/syntax.ts`).
 - the data an HTML page writes into itself (JSON-LD, SvelteKit's fetched responses, Next.js + Nuxt state, the TanStack Query + Apollo caches in them; Nuxt's devalue payload read back by `infer/nuxt-payload.ts`), and what its markup says about it (`PageHead`, made the Page entry by `headEntry`): `infer/page-data.ts` (`pageEntries`). the browser extension's side panel lists them; the command line's `page` reports them from a saved page.
 - a key's words + heading: `infer/keys.ts` (`keyWords`, `humanizeKey`, `keyLabel`; a namespace prefix left out unless a sibling needs it, `prefixNeeded`).
 - what OData puts on each record beside its data (`__metadata`, deferred links, `@odata.*` annotations), which a table starts hidden: `infer/odata.ts` (`odataColumns`); with what its v2 records write as text (`isODataRecord`: a decimal, read in `values.ts`; `edmTimeOfDay`, Edm.Time, shared with `xml.ts`'s Atom typing).
@@ -83,7 +83,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 
 ### Words: `i18n/`
 
-- `i18n/index.ts` (catalogs, `translator`).
+- `i18n/index.ts` (catalogs, `translator`). `i18n/messages.ts` (the source language, plugins' messages as they install; imports nothing, so installing a plugin or listing examples loads no catalog: `index.ts` joins the messages when it loads).
 - `i18n/intl.ts` (numbers, dates, lists, names in reader's locale, through cached `Intl` formatters). `i18n/` imports nothing from `infer/`.
 - `i18n/language.svelte.ts` (current language as state, `t`).
 - `i18n/source.ts` + `i18n/arguments.ts` (read the YAML, find each message's arguments).

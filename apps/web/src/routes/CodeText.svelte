@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Shows a file's text colored by its language, escaping and all, as an editor would; plain text
 	// for a language without a grammar (base64). Goes inside a <pre>: it adds no whitespace of its own.
-	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
+	import { syntaxHtml } from '@arbitrary-ui/core/infer/syntax';
 
 	let { text, lang }: { text: string; lang?: string } = $props();
 

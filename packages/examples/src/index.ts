@@ -1,6 +1,6 @@
 // Reading an example (combining files, decoding bytes, following a schema's `$ref`s) imports what it
 // needs when it runs: a page that only lists the examples, such as the landing page, loads no parser.
-import { SOURCE } from '@arbitrary-ui/core/i18n/index';
+import { SOURCE } from '@arbitrary-ui/core/i18n/messages';
 import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import type { AuiFile, AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';

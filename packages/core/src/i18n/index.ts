@@ -5,6 +5,7 @@ import en from './en.json';
 import sk from './sk.json';
 import uk from './uk.json';
 import type { MessageArgs } from './message-args';
+import { joinMessages, SOURCE } from './messages';
 
 /**
  * Names a message in the UI's words. Messages are ICU MessageFormat (`{n, plural, one {# item} other {# items}}`),
@@ -14,7 +15,7 @@ import type { MessageArgs } from './message-args';
 export type MessageKey = keyof typeof en;
 export type Catalog = Partial<Record<MessageKey, string>>;
 
-export const SOURCE = 'en';
+export { addMessages, SOURCE } from './messages';
 export const BUNDLED: Record<string, Catalog> = {
 	en,
 	cs,
@@ -63,24 +64,13 @@ export type TranslateFor<Args> = <K extends keyof Args & string>(
 	...values: ValuesIn<Args, K>
 ) => string;
 
-/**
- * Joins a plugin's messages, by language, to the bundled catalogs. Each key starts with the
- * plugin's name and a dot (`music.play`), so no plugin takes another's words or the app's.
- */
-export function addMessages(
-	plugin: string,
-	messages: Record<string, Record<string, string>>
-) {
-	for (const [locale, catalog] of Object.entries(messages)) {
-		const wrong = Object.keys(catalog).find((k) => !k.startsWith(`${plugin}.`));
-		if (wrong)
-			throw new Error(
-				`${plugin}: message ${wrong} doesn't start with "${plugin}."`
-			);
-		// In place: translators made before this read the same catalogs.
+// Joins the plugins' messages (i18n/messages.ts), by language, to the bundled catalogs: those installed
+// before this module loaded at once, each later one as it installs. In place: translators made
+// before read the same catalogs.
+joinMessages((messages) => {
+	for (const [locale, catalog] of Object.entries(messages))
 		Object.assign((BUNDLED[locale] ??= {}), catalog);
-	}
-}
+});
 
 /**
  * Returns a reader's catalog without the messages whose placeholders English doesn't have (`{totl}`

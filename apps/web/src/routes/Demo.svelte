@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { exampleFile } from '#web/example-files.ts';
-	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { resolve } from '$app/paths';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
@@ -11,7 +10,7 @@
 	import FileBar from './FileBar.svelte';
 	import { jsonTokens, type Token } from './json-tokens';
 	import { backlog, LIVE, logLine } from './live-log';
-	import { loadTag, tagThemes, type TagTheme } from './tag';
+	import { inBackground, loadTag, tagThemes, type TagTheme } from './tag';
 	import TagView from './TagView.svelte';
 
 	/**

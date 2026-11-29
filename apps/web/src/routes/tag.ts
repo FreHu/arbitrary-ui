@@ -21,6 +21,14 @@ export interface TagTheme {
 	description?: string;
 }
 
+/**
+ * Runs work nobody waits on, as the viewer's `inBackground` does, a failure to the console: the
+ * site's pages have no toast, and the viewer's would bring the UI's words with it.
+ */
+export function inBackground(work: Promise<unknown>) {
+	work.catch((e: unknown) => console.error(e));
+}
+
 let loading: Promise<void> | undefined;
 
 /** Adds the tag's script to the page once; resolves when `<arbitrary-ui>` is defined. */

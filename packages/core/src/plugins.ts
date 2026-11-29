@@ -1,5 +1,5 @@
 import type { Extension, HtmlExtension } from 'micromark-util-types';
-import { addMessages } from './i18n/index';
+import { addMessages } from './i18n/messages';
 import { folderPrefix } from './infer/guards';
 import type { FieldOptions, AuiOptions } from './infer/aui';
 import type { Formatted, FormatOptions } from './infer/values';
