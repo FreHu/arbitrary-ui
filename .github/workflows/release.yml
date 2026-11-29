@@ -22,6 +22,10 @@ on:
         description: Release without the checks passing
         type: boolean
         default: false
+      ovsx-registration-code:
+        description: Open VSX's one-time code that completes a pending trusted publisher (its first publish only)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -123,13 +127,14 @@ jobs:
         if: vars.MARKETPLACE_PUBLISH == 'true'
         run: npx vsce publish --oidc --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
       # Open VSX trusts this workflow the same way, through a trusted publisher on the extension.
-      # For a private repository, registering one gives a code that its first publish passes:
-      # OVSX_REGISTRATION_CODE, a secret to delete once that release is through.
+      # For a private repository, registering one gives a code that its first publish passes: the
+      # ovsx-registration-code input of that one run. Read from the event file and masked before use,
+      # as an input in an expression or a step's env would print in the log.
       - name: Publish to Open VSX
         if: vars.OPENVSX_PUBLISH == 'true'
-        env:
-          REGISTRATION_CODE: ${{ secrets.OVSX_REGISTRATION_CODE }}
         run: |
+          REGISTRATION_CODE=$(jq -r '.inputs["ovsx-registration-code"] // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$REGISTRATION_CODE" ]; then echo "::add-mask::$REGISTRATION_CODE"; fi
           npm install -g ovsx@1.4.0
           ovsx publish --trusted-publishing --skip-duplicate \
             ${REGISTRATION_CODE:+--registrationCode "$REGISTRATION_CODE"} \
