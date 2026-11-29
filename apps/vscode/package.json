@@ -5,6 +5,7 @@
 	"publisher": "frehu",
 	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
 	"private": true,
+	"type": "module",
 	"version": "0.2.1",
 	"icon": "icon.png",
 	"homepage": "https://ui.arbitrary.one/",
