@@ -492,7 +492,12 @@ The same orders, arranged with a few clicks, each saved to the aui file beside t
 			...json(nested),
 			name: 'arranged',
 			auiOptions: {
-				add: ['customer.name', 'customer.email', 'lineItems[].total:sum']
+				columns: [
+					'...',
+					'customer.name',
+					'customer.email',
+					'lineItems[].total:sum'
+				]
 			},
 			columns: {
 				orderNumber: { pinned: 'start' },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
 import { auiSchema } from './aui-schema';
+import { REST } from './shape';
 import {
 	EACH,
 	patternPath,
@@ -423,22 +424,33 @@ describe('parseAui', () => {
 	});
 });
 
-describe('add and width options', () => {
-	it('add names fields to pull up; width is whole pixels', () => {
+describe('columns and width options', () => {
+	it('columns names columns, worked-out ones and "..." for the rest; width is whole pixels', () => {
 		const { auiOptions, errors } = parseAui(
-			'{ "$": { "add": ["customer.name"] }, "status": { "width": 120 } }'
+			'{ "$": { "columns": ["id", "...", "customer.name"] }, "status": { "width": 120 } }'
 		);
 		expect(errors).toEqual([]);
 		expect(auiOptions).toEqual({
-			$: { add: ['customer.name'] },
+			$: { columns: ['id', REST, 'customer.name'] },
 			status: { width: 120 }
 		});
 		for (const bad of [
 			'{ "a": { "width": 0 } }',
 			'{ "a": { "width": 12.5 } }',
-			'{ "a": { "add": "x" } }'
+			'{ "a": { "columns": "x" } }'
 		])
 			expect(parseAui(bad).errors, bad).toHaveLength(1);
+	});
+
+	it('says what "columns" now does for "order" and "add", which it replaced', () => {
+		const { auiOptions, errors } = parseAui(
+			'{ "$": { "order": ["id"], "add": ["customer.name"] } }'
+		);
+		expect(errors).toEqual([
+			t('aui.errorOrderGone', { pattern: '$' }),
+			t('aui.errorAddGone', { pattern: '$' })
+		]);
+		expect(auiOptions).toEqual({ $: {} });
 	});
 });
 

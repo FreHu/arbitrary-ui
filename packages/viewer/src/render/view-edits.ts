@@ -20,7 +20,9 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import {
+	columnKey,
 	KEY_COLUMN,
+	REST,
 	VALUE_COLUMN,
 	type ColumnKey
 } from '@arbitrary-ui/core/infer/shape';
@@ -188,14 +190,20 @@ export function tableViewEdits(
 			choices.cardsPerRow,
 			fieldOptions?.cardsPerRow
 		),
-		// Fields pulled up from the menu, beside what the options already add.
+		// Fields pulled up from the menu, after what the options already list: after "...", each stays
+		// beside its source, as it shows.
 		...edit(
 			path,
-			'add',
+			'columns',
 			cm.userProjections.some((p) => !cm.projectionsFromOptions.includes(p))
-				? [...new Set([...(fieldOptions?.add ?? []), ...cm.userProjections])]
+				? [
+						...new Set([
+							...(fieldOptions?.columns ?? [REST]),
+							...cm.userProjections.map(columnKey)
+						])
+					]
 				: undefined,
-			fieldOptions?.add
+			fieldOptions?.columns
 		),
 		...own.flatMap((c) => {
 			const at = [...path, EACH, c];

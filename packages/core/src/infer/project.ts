@@ -1,5 +1,11 @@
 import { t } from '../i18n/language.svelte';
-import { columnKey, isPrimitive, type ColumnKey, type Row } from './shape';
+import {
+	columnKey,
+	isPrimitive,
+	REST,
+	type ColumnKey,
+	type Row
+} from './shape';
 import { amountOf, extent, isEmpty, isPlainObject, valueAt } from './guards';
 import { sumOfAmounts } from './exact-sum';
 import { toDate } from './dates';
@@ -363,24 +369,17 @@ export function addProjectedColumns(
 }
 
 /**
- * Lists the fields a table's option pulls up as columns (`columns` and `add`), with `extra` ones (the
+ * Lists the columns a table's `columns` option works out from others, with `extra` ones (the
  * reader's), each once: those the data lacks and can be read from one of its columns.
  */
 export function projectionsFromOptions(
-	fieldOptions:
-		{ columns?: readonly string[]; add?: readonly string[] } | undefined,
+	fieldOptions: { columns?: readonly string[] } | undefined,
 	base: readonly ColumnKey[],
 	extra: readonly string[] = []
 ): ColumnKey[] {
-	return [
-		...new Set([
-			...(fieldOptions?.columns ?? []),
-			...(fieldOptions?.add ?? []),
-			...extra
-		])
-	]
+	return [...new Set([...(fieldOptions?.columns ?? []), ...extra])]
 		.map(columnKey)
-		.filter((p) => !base.includes(p) && projectionRoot(p, base));
+		.filter((p) => p !== REST && !base.includes(p) && projectionRoot(p, base));
 }
 
 /** Orders the source columns with each projection right after its root column. */

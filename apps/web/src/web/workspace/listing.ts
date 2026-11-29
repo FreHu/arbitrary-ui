@@ -6,7 +6,7 @@ import {
 	type TileIcon
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
-import { columnKey } from '@arbitrary-ui/core/infer/shape';
+import { columnKey, REST } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
@@ -259,13 +259,14 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 	const kinds = fileColumns();
 	return {
 		$: {
-			order: [
+			columns: [
 				'path',
 				'type',
 				'modified',
 				'size',
 				'ignored',
-				...kinds.map((c) => c.key)
+				...kinds.map((c) => c.key),
+				REST
 			].map(columnKey),
 			// No pages in a table of files: it scrolls, as a file manager's list does. Tiles still page,
 			// their controls under them, where a file manager's status bar sits.

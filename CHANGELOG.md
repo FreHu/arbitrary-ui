@@ -11,6 +11,7 @@
 - A column's menu opened from its filter's More no longer offers Filter again.
 - A column's Sort fits on one line: Asc, Desc and an icon that clears it.
 - A comparison's column no longer offers a graph, histogram or scatter of the values compared.
+- One `columns` option orders, picks and works out a table's columns: `"..."` in it stands for the rest, so `["id", "..."]` puts id first. `order` and `add` are gone, and the aui file says what to write instead.
 - A min or max total is for numbers and dates; on a text column it shows nothing.
 - A key written twice in one object is marked beside it, saying how many times, instead of in a strip above the document.
 - A file that doesn't read shows nothing of the file open before it; only an edit that breaks the same file keeps its last view.

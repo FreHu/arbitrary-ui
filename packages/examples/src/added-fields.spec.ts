@@ -84,7 +84,7 @@ describe('a copy with the added fields, of the examples', () => {
 	it('a CSV export: its lines as written, a column of days between dates', async () => {
 		const { name, text } = await example('csv-export');
 		const copy = copyWithAddedFields(text, name, {
-			$: { add: cols('Placed:since') }
+			$: { columns: cols('...', 'Placed:since') }
 		})!;
 		const lines = text.trimEnd().split(/\r?\n/);
 		const out = copy.text.trimEnd().split(/\r?\n/);
@@ -104,7 +104,7 @@ describe('a copy with the added fields, of the examples', () => {
 	it('a JSON-lines log: each line as written, the time since the one before', async () => {
 		const { name, text } = await example('json-lines');
 		const copy = copyWithAddedFields(text, name, {
-			$: { add: cols('time:since') }
+			$: { columns: cols('...', 'time:since') }
 		})!;
 		const lines = text.trimEnd().split('\n');
 		const out = copy.text.trimEnd().split('\n');

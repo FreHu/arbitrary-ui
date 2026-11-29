@@ -21,14 +21,14 @@ const orders = JSON.stringify([
 ]);
 
 describe('addFieldsFile', () => {
-	it('adds the columns the options beside the data add, and the caller’s', async () => {
+	it('adds the columns the options name; the caller’s list wins over the file’s, as any option does', async () => {
 		const path = write({
 			'orders.json': orders,
-			'orders.aui.json': '{ "$": { "add": ["customer.name"] } }'
+			'orders.aui.json': '{ "$": { "columns": ["...", "customer.name"] } }'
 		});
 		const { copy, warnings } = await addFieldsFile(
 			path,
-			o({ auiText: '{ "$": { "columns": ["id", "lines[].total:sum"] } }' })
+			o({ auiText: '{ "$": { "columns": ["...", "lines[].total:sum"] } }' })
 		);
 		expect(warnings).toEqual([]);
 		expect(copy.name).toBe('orders.with-fields.json');
@@ -36,19 +36,17 @@ describe('addFieldsFile', () => {
 			{
 				id: 1,
 				customer: { name: 'Ann' },
-				'customer.name': 'Ann',
 				lines: [{ total: 2 }, { total: 3 }],
 				'lines[].total:sum': 5
 			},
 			{
 				id: 2,
 				customer: { name: 'Ben' },
-				'customer.name': 'Ben',
 				lines: [{ total: 4 }],
 				'lines[].total:sum': 4
 			}
 		]);
-		expect(addedLines(copy)).toEqual(['$: customer.name, lines[].total:sum']);
+		expect(addedLines(copy)).toEqual(['$: lines[].total:sum']);
 	});
 
 	it('says what the copy leaves out, and when no option adds anything', async () => {
@@ -70,7 +68,9 @@ describe('addFieldsFile', () => {
 		});
 		const { copy } = await addFieldsFile(
 			path,
-			o({ auiText: '{ "$.orders[].lines": { "add": ["at:since"] } }' })
+			o({
+				auiText: '{ "$.orders[].lines": { "columns": ["...", "at:since"] } }'
+			})
 		);
 		expect(addedLines(copy)).toEqual(['$.orders[].lines: at:since']);
 	});

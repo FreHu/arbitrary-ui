@@ -1150,6 +1150,10 @@ aui:
   errorSelect: '"$".select: nie je dotaz JSONPath: {message} (znak {at}).'
   # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
   errorUnknownOption: '"{pattern}": neznáma možnosť "{option}".'
+  # The aui file uses "order", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
+  errorOrderGone: '"{pattern}".order: stĺpce teraz patria do "columns" a zoznam končí "...", aby ostatné nasledovali.'
+  # The aui file uses "add", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
+  errorAddGone: '"{pattern}".add: stĺpce teraz patria do "columns" za "...", ktoré zastupuje ostatné.'
   # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: nepodporovaná hodnota {value}.'

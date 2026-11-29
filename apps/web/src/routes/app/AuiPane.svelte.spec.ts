@@ -40,7 +40,7 @@ describe("the aui file's tab", () => {
 		await expect.element(page.getByText(t('app.auiIntroTitle'))).toBeVisible();
 		const starters = page.getByRole('button', { name: /Show|Total|Hide/ });
 		expect(starters.elements().map((b) => b.textContent?.trim())).toEqual([
-			`${t('app.starterColumns')} "$.orders": { "columns": ["id", "customer", "total"] }`,
+			`${t('app.starterColumns')} "$.orders": { "columns": ["id", "customer", "total", "..."] }`,
 			`${t('app.starterTotal')} "total": { "aggregate": "sum" }`,
 			`${t('app.starterHidden')} "shop": { "hidden": true }`
 		]);

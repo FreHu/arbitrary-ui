@@ -2,7 +2,7 @@ import { isPlainObject } from './guards';
 import { setOwn } from './record';
 import type { FieldOptions, AuiOptions } from './aui';
 import { parseJson, stringify } from './json';
-import { columnKey } from './shape';
+import { columnKey, REST } from './shape';
 import { parsedFiles } from './schema-refs';
 import { isEnumLike, schemaResolver } from './schema-walk';
 
@@ -78,7 +78,10 @@ export function schemaOptions(
 			// A table's columns follow the schema's property order; fields it doesn't list follow.
 			if (items && isPlainObject(items.properties))
 				add(pattern, {
-					order: Object.keys(items.properties).filter(plainKey).map(columnKey)
+					columns: [
+						...Object.keys(items.properties).filter(plainKey).map(columnKey),
+						REST
+					]
 				});
 			visit(s.items, `${pattern}[]`, depth + 1, new Set(seen));
 		}

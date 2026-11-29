@@ -185,10 +185,12 @@ export interface MessageArgs {
 	'app.themeSystem': never;
 	'app.timeZone': never;
 	'app.viewNotInOptions': never;
+	'aui.errorAddGone': { pattern: string | number };
 	'aui.errorCompareInPart': { pattern: string | number };
 	'aui.errorEntryNotObject': { pattern: string | number };
 	'aui.errorFolderFieldName': { pattern: string | number };
 	'aui.errorNotObject': never;
+	'aui.errorOrderGone': { pattern: string | number };
 	'aui.errorRootOnly': { option: string | number; pattern: string | number };
 	'aui.errorSelect': { at: string | number; message: string | number };
 	'aui.errorUnknownOption': { option: string | number; pattern: string | number };

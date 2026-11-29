@@ -36,6 +36,7 @@ import {
 	isComparedColumn,
 	KEY_COLUMN,
 	NOTE_COLUMN,
+	REST,
 	VALUE_COLUMN,
 	type ColumnKey,
 	type PivotKind,
@@ -193,11 +194,10 @@ export class ColumnModel {
 		)
 	);
 
-	/** Lists the projections pulled up by the options rather than the menu. */
-	readonly projectionsFromOptions: string[] = $derived.by(() => {
-		const fieldOptions = this.#host.fieldOptions();
-		return [...(fieldOptions?.columns ?? []), ...(fieldOptions?.add ?? [])];
-	});
+	/** Lists the columns the options name, rather than the menu: the worked-out ones among them are pulled up. */
+	readonly projectionsFromOptions: string[] = $derived.by(() =>
+		(this.#host.fieldOptions()?.columns ?? []).filter((c) => c !== REST)
+	);
 
 	readonly projected = $derived.by(() =>
 		addProjectedColumns(this.#host.rows(), this.projections)
@@ -342,7 +342,7 @@ export class ColumnModel {
 			this.allColumns,
 			fieldOptions?.columns,
 			this.converted.columns,
-			fieldOptions?.order
+			new Set(this.projections)
 		);
 		return ordered.filter(
 			(c) =>

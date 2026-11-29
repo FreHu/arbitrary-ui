@@ -41,7 +41,9 @@ const rows = (v: unknown) => v as Record<string, unknown>[];
 describe('fields the options add, written into the data', () => {
 	it('a nested field and a list total follow the field they come from; the rest stays', () => {
 		const { value, added } = addFields(orders, {
-			$: { add: ['customer.name', 'lines[].total:sum', 'lines[]:count'] }
+			$: {
+				columns: ['...', 'customer.name', 'lines[].total:sum', 'lines[]:count']
+			}
 		});
 		expect(keys(rows(value)[0])).toEqual([
 			'id',
@@ -79,7 +81,7 @@ describe('fields the options add, written into the data', () => {
 	});
 
 	it('a column the data already has is not written again: a copy of a copy is the same', () => {
-		const auiOptions = { $: { add: ['customer.name'] } };
+		const auiOptions = { $: { columns: ['...', 'customer.name'] } };
 		const once = addFields(orders, auiOptions);
 		const twice = addFields(once.value, auiOptions);
 		expect(twice.value).toEqual(once.value);
@@ -89,7 +91,7 @@ describe('fields the options add, written into the data', () => {
 	it('converted money and time between dates, as the table computes them', () => {
 		const { value } = addFields(orders, {
 			amount: { convert: { to: 'EUR', rate: 'rate' } },
-			$: { add: ['placedAt→paidAt'] }
+			$: { columns: ['...', 'placedAt→paidAt'] }
 		});
 		const [a, b] = rows(value);
 		expect(keys(a).slice(-4)).toEqual([
@@ -112,8 +114,8 @@ describe('fields the options add, written into the data', () => {
 			orders: orders.map((o) => ({ id: o.id, lines: o.lines }))
 		};
 		const { value, added } = addFields(doc, {
-			'$.orders': { add: ['lines[]:count'] },
-			'$.orders[].lines': { add: ['sku'] },
+			'$.orders': { columns: ['...', 'lines[]:count'] },
+			'$.orders[].lines': { columns: ['...', 'sku'] },
 			'$.orders[].lines[].total': { convert: { to: 'EUR', rates: {} } }
 		});
 		const out = value as { orders: Record<string, unknown>[] };
@@ -146,7 +148,7 @@ describe('fields the options add, written into the data', () => {
 		};
 		const { value } = addFields(
 			{ ...byId, C: third },
-			{ $: { add: ['customer.name'] } }
+			{ $: { columns: ['...', 'customer.name'] } }
 		);
 		const out = value as Record<string, Record<string, unknown>>;
 		expect(['A', 'B', 'C'].map((k) => out[k]['customer.name'])).toEqual([
@@ -159,7 +161,7 @@ describe('fields the options add, written into the data', () => {
 	it('a masked field stays masked, also where a column pulls it up', () => {
 		const { value } = addFields(orders, {
 			name: { mask: 'redact' },
-			$: { add: ['customer.name'] }
+			$: { columns: ['...', 'customer.name'] }
 		});
 		expect(rows(value)[0].customer).toEqual({ name: '••••••••', city: 'Brno' });
 		expect(rows(value)[0]['customer.name']).toBe('••••••••');
@@ -168,8 +170,8 @@ describe('fields the options add, written into the data', () => {
 	it("a schema's options apply beneath the reader's", () => {
 		const { value } = addFields(
 			orders,
-			{ $: { add: ['customer.city'] } },
-			{ $: { add: ['customer.name'] } }
+			{ $: { columns: ['...', 'customer.city'] } },
+			{ $: { columns: ['...', 'customer.name'] } }
 		);
 		expect(keys(rows(value)[0])).toContain('customer.city');
 		expect(keys(rows(value)[0])).not.toContain('customer.name');
@@ -178,7 +180,7 @@ describe('fields the options add, written into the data', () => {
 	it('a value shown some other way than a table gains nothing', () => {
 		const translations = { en: { hi: 'Hi' }, cs: { hi: 'Ahoj' } };
 		const { value, added } = addFields(translations, {
-			$: { add: ['hi.x'] }
+			$: { columns: ['...', 'hi.x'] }
 		});
 		expect(value).toBe(translations);
 		expect(added).toEqual([]);

@@ -17,6 +17,7 @@ import {
 	isComparedColumn,
 	KEY_COLUMN,
 	NOTE_COLUMN,
+	REST,
 	type ColumnKey,
 	type PivotKind,
 	type Row
@@ -197,33 +198,45 @@ function convertedOptions(
 }
 
 /**
- * Lists the columns a `columns` option allows, in its order (the key column first; a converted column
- * after its source even when the option lists only the source), or all of them.
+ * Lists the columns a `columns` option allows, in its order, or all of them. The key column comes
+ * first, and a converted column after its source even when the option lists only the source. `REST`
+ * in the option stands for the columns it doesn't name, in `all`'s order; a worked-out column
+ * (`workedOut`) named after it stays there, beside its source, where a plain one comes last. Only the
+ * first `REST` counts; a later one is ignored, and so is a column named again.
  */
 export function orderFromOptions(
 	all: ColumnKey[],
 	fromOptions: ColumnKey[] | undefined,
 	converted: ReadonlyMap<string, ColumnKey>,
-	/** Names columns to lead with, the rest following rather than hidden. */
-	order?: ColumnKey[]
+	workedOut: ReadonlySet<ColumnKey> = new Set()
 ): ColumnKey[] {
-	if (!fromOptions && order?.length) {
-		const first = order.filter((c) => all.includes(c) && c !== KEY_COLUMN);
-		return [
-			...all.filter((c) => c === KEY_COLUMN),
-			...first,
-			...all.filter((c) => c !== KEY_COLUMN && !first.includes(c))
-		];
-	}
 	if (!fromOptions) return all;
+	const named = (cs: ColumnKey[]) =>
+		cs.filter((c) => c !== KEY_COLUMN && c !== REST && all.includes(c));
+	const withConverted = (cs: ColumnKey[]) =>
+		cs.flatMap((c) => {
+			const key = converted.get(c);
+			return key && !fromOptions.includes(key) ? [c, key] : [c];
+		});
+	const keyColumn = all.filter((c) => c === KEY_COLUMN);
+	const rest = fromOptions.indexOf(REST);
+	if (rest < 0)
+		return [...new Set([...keyColumn, ...withConverted(named(fromOptions))])];
+	const lead = withConverted(named(fromOptions.slice(0, rest)));
+	const tail = withConverted(
+		named(fromOptions.slice(rest + 1)).filter(
+			(c) => !lead.includes(c) && !workedOut.has(c)
+		)
+	);
+	const taken = new Set([...lead, ...tail]);
+	// A column named twice shows once, where first named: the table keys its columns by name.
 	return [
-		...all.filter((c) => c === KEY_COLUMN),
-		...fromOptions
-			.filter((c) => all.includes(c))
-			.flatMap((c) => {
-				const key = converted.get(c);
-				return key && !fromOptions.includes(key) ? [c, key] : [c];
-			})
+		...new Set([
+			...keyColumn,
+			...lead,
+			...all.filter((c) => c !== KEY_COLUMN && !taken.has(c)),
+			...tail
+		])
 	];
 }
 

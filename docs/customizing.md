@@ -216,12 +216,21 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
 #### Tables
 
-- **`columns`**: the only columns the table has, in this order. The others aren't in its column list either, and `order` is ignored beside it. A dotted path (`"customer.name"`) pulls a nested field up as a column, as **Show as a column** in the right-click menu does.
-- **`add`**, on the table: nested fields to pull up as columns (`["customer.name"]`). Each one goes beside the field it comes from. Unlike with `columns`, the other columns still show.
+- **`columns`**, on the table: its columns, in the order they show.
+  - `"..."` stands for the columns you don't name, in their own order. `["id", "..."]` puts `id` first and keeps the rest; `["...", "notes"]` moves `notes` to the end.
+  - Without `"..."`, the list is the only columns the table has. The others aren't in its column list either.
+  - Only the first `"..."` counts, and a column you name twice shows once, where you first named it. `"…"` counts as `"..."` too, as some editors turn three dots into it. A field the data itself names `...` or `…` can't be listed: it shows among the rest.
+  - A column can be worked out from others. One you list after `"..."` shows beside the column it comes from:
+    - `"customer.name"`: a nested field, as **Show as a column** in the right-click menu pulls it up.
+    - `"lineItems[].sku"`: every item's field, joined in one cell. `"lineItems[].total:sum"` adds them up, and `"lineItems[]:count"` counts the items.
+    - `"events[].at:span"`: the time from the earliest date in the list to the latest.
+    - `"placedAt→deliveredAt"`: the time from one date to the other.
+    - `"time:since"`: the time since the item before, in time order, such as the gaps in an event log.
+  - A currency conversion (`convert`) adds its own column, such as `amount_EUR`, which you can list too.
+  - To start a column hidden but keep it in the column list, set `hidden` on it instead.
 - **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
 - Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
-- **`order`**: the columns to lead with. The others follow instead of hiding.
 - **`pinned`**: keep a column at an edge while the table scrolls sideways. `"start"` pins it to the edge the table starts from, the left, and `"end"` to the other, for example a total or a status. Without the option a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned at the start. You can also set it from the column's menu.
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
 - **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and **Save view** writes it so. A column's own `"detail": false` keeps it a column.

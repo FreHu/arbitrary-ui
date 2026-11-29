@@ -27,7 +27,7 @@ describe('the first options over an empty tab', () => {
 			{ id: 2, orderId: 8, name: 'b', price: 4 }
 		]);
 		expect(shown(auiStarters(rows))).toEqual([
-			'"$": { "columns": ["id", "orderId", "name"] }',
+			'"$": { "columns": ["id", "orderId", "name", "..."] }',
 			'"price": { "aggregate": "sum" }',
 			'"name": { "hidden": true }'
 		]);

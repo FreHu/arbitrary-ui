@@ -1,4 +1,5 @@
 import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
+import { REST } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Field } from '@arbitrary-ui/core/infer/structure';
 
@@ -86,7 +87,7 @@ export function auiStarters(root: Field | undefined): Starter[] {
 	if (at.table)
 		starters.push(
 			auiStarter(t('app.starterColumns'), pathPattern(at.table.path), {
-				columns: at.table.columns
+				columns: [...at.table.columns, REST]
 			})
 		);
 	if (at.amount)

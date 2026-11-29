@@ -440,6 +440,8 @@
 	"aui.errorRootOnly": "\"{pattern}\".{option}: лише в \"$\", для всього документа.",
 	"aui.errorSelect": "\"$\".select: це не запит JSONPath: {message} (символ {at}).",
 	"aui.errorUnknownOption": "\"{pattern}\": невідомий параметр \"{option}\".",
+	"aui.errorOrderGone": "\"{pattern}\".order: тепер стовпці пишуться в \"columns\", а список закінчується \"...\", щоб решта йшла за ними.",
+	"aui.errorAddGone": "\"{pattern}\".add: тепер стовпці пишуться в \"columns\" після \"...\", що позначає решту.",
 	"aui.errorUnsupportedValue": "\"{pattern}\".{option}: непідтримуване значення {value}.",
 	"notes.addValue": "Додати примітку до цього значення…",
 	"notes.editValue": "Змінити примітку до цього значення…",

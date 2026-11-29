@@ -289,8 +289,8 @@ describe('the view as edits to the options', () => {
 			.toEqual([
 				{
 					pattern: '$',
-					option: 'add',
-					value: ['customer.tier']
+					option: 'columns',
+					value: ['...', 'customer.tier']
 				},
 				{
 					pattern: '$[].status',

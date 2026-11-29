@@ -1,6 +1,11 @@
 {
 	"$.blocks.arranged": {
-		"add": ["customer.name", "customer.email", "lineItems[].total:sum"]
+		"columns": [
+			"...",
+			"customer.name",
+			"customer.email",
+			"lineItems[].total:sum"
+		]
 	},
 	"$.blocks.arranged[].orderNumber": {
 		"pinned": "start"

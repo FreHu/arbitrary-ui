@@ -17,7 +17,7 @@ import { queryError } from './jsonpath';
 import { t, uiLanguage } from '../i18n/language.svelte';
 import { fallbackChain, SOURCE } from '../i18n/index';
 import { pluginViews, valueKinds } from '../plugins';
-import { columnKey, type ColumnKey } from './shape';
+import { columnKey, REST, type ColumnKey } from './shape';
 import { AGGREGATES, type Aggregate, type SortDir } from './table';
 import {
 	DATE_FORMATS,
@@ -242,10 +242,12 @@ export interface FieldOptions {
 	 */
 	sourceDecimals?: number;
 	view?: View;
-	/** Lists the table columns to show, in this order. */
+	/**
+	 * Lists the table columns to show, in this order: a column, or one worked out from others
+	 * (`customer.name`, `items[].price:sum`). `REST` stands for the columns it doesn't name, in their
+	 * own order; without it, they don't show.
+	 */
 	columns?: ColumnKey[];
-	/** Pulls nested fields up as table columns, beside the field they come from; the rest still show. */
-	add?: ColumnKey[];
 	/**
 	 * Splits a table into the objects of its nested lists, one row each, beside what it sits under: the
 	 * lists named in turn, `["departments", "projects"]` for a row per project of each department.
@@ -311,8 +313,6 @@ export interface FieldOptions {
 	 * that matches one exactly, from and to, isn't counted as a change; any other change to the value is.
 	 */
 	expected?: ExpectedChanges;
-	/** Puts table columns first, in this order; columns it doesn't name follow, unlike `columns`. */
-	order?: ColumnKey[];
 	/**
 	 * Draws a table's rows as dots: one number column across, another up, optionally colored by a
 	 * third. With `quadrants`, split into four at the middle of each axis's scale (or at `split`),
@@ -975,6 +975,15 @@ export function readAui(
 		}
 		const fieldOptions: WrittenOptions = {};
 		for (const [name, v] of Object.entries(h)) {
+			// What "columns" took over: the error says how to write it now.
+			if (name === 'order' || name === 'add') {
+				errors.push(
+					t(name === 'order' ? 'aui.errorOrderGone' : 'aui.errorAddGone', {
+						pattern
+					})
+				);
+				continue;
+			}
 			// Every option of FieldOptions has its case: one without fails to compile at `default`, where
 			// any other name lands.
 			const k = name as keyof WrittenOptions;
@@ -1186,10 +1195,11 @@ export function readAui(
 					break;
 				}
 				case 'columns':
-				case 'order':
-				case 'add':
+					// "…" is "..." as an editor that turns three dots into one character writes it.
 					if (Array.isArray(v) && v.every((c) => typeof c === 'string'))
-						fieldOptions[k] = v.map(columnKey);
+						fieldOptions.columns = v.map((c) =>
+							c === '…' ? REST : columnKey(c)
+						);
 					else bad();
 					break;
 				case 'unnest':

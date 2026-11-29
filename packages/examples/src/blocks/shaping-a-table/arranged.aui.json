@@ -1,6 +1,11 @@
 {
 	"$": {
-		"add": ["customer.name", "customer.email", "lineItems[].total:sum"]
+		"columns": [
+			"...",
+			"customer.name",
+			"customer.email",
+			"lineItems[].total:sum"
+		]
 	},
 	"$[].orderNumber": {
 		"pinned": "start"

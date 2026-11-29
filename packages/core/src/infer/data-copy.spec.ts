@@ -3,7 +3,7 @@ import { copyWithAddedFields } from './data-copy';
 import type { AuiOptions } from './aui';
 import { cols } from './testing';
 
-const add: AuiOptions = { $: { add: cols('customer.name') } };
+const add: AuiOptions = { $: { columns: cols('...', 'customer.name') } };
 
 describe('a copy of a data file with the added fields', () => {
 	it('JSON keeps its indent and its final line break', () => {
@@ -35,7 +35,7 @@ describe('a copy of a data file with the added fields', () => {
 		const copy = copyWithAddedFields(
 			'<orders><order id="1"><n>Ann</n></order></orders>',
 			'orders.xml',
-			{ '$.orders.order': { add: cols('n.length') } }
+			{ '$.orders.order': { columns: cols('...', 'n.length') } }
 		)!;
 		expect(copy).toMatchObject({
 			format: 'json',
@@ -83,7 +83,7 @@ describe('a copy of a data file with the added fields', () => {
 		const text =
 			'﻿id;placed;tags;zip\r\n007;2026-04-01;"gift|x";01000\r\n8;2026-04-03;a|b|c;02000\r\n';
 		const copy = copyWithAddedFields(text, 'o.csv', {
-			$: { add: cols('tags[]:count', 'placed:since') }
+			$: { columns: cols('...', 'tags[]:count', 'placed:since') }
 		})!;
 		expect(copy.text).toBe(
 			'﻿id;placed;placed:since;tags;tags[]:count;zip\r\n007;2026-04-01;;gift|x;2;01000\r\n8;2026-04-03;172800000;a|b|c;3;02000\r\n'
@@ -115,7 +115,7 @@ describe('a copy of a data file with the added fields', () => {
 		const text =
 			'{"level":30,"time":1793091701000,"req":{"url":"/a"}}\n{"level":50,"time":1793091704000,"req":{"url":"/b"}}\n';
 		const copy = copyWithAddedFields(text, 'app.log', {
-			$: { add: cols('req.url', 'time:since') }
+			$: { columns: cols('...', 'req.url', 'time:since') }
 		})!;
 		expect(copy.text).toBe(
 			'{"level":30,"time":1793091701000,"time:since":null,"req":{"url":"/a"},"req.url":"/a"}\n{"level":50,"time":1793091704000,"time:since":3000,"req":{"url":"/b"},"req.url":"/b"}\n'

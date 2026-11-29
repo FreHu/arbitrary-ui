@@ -62,9 +62,9 @@ describe('the options schema', () => {
 		expect(unexplained).toEqual([]);
 	});
 	it('writes quoted names and JSON in a description as code, in its markdown', () => {
-		const { order, tones } = auiSchema().additionalProperties
+		const { columns, tones } = auiSchema().additionalProperties
 			.properties as Record<string, { markdownDescription?: string }>;
-		expect(order.markdownDescription).toContain('unlike `"columns"`');
+		expect(columns.markdownDescription).toContain('`["id", "..."]`');
 		expect(tones.markdownDescription).toContain('`{ "on hold": "warn" }`');
 	});
 	it('finds a property left undescribed, however deep', () => {

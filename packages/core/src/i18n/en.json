@@ -440,6 +440,8 @@
 	"aui.errorRootOnly": "\"{pattern}\".{option}: only on \"$\", the whole document.",
 	"aui.errorSelect": "\"$\".select: not a JSONPath query: {message} (character {at}).",
 	"aui.errorUnknownOption": "\"{pattern}\": unknown option \"{option}\".",
+	"aui.errorOrderGone": "\"{pattern}\".order: write the columns in \"columns\" instead, and end the list with \"...\" so the rest follow.",
+	"aui.errorAddGone": "\"{pattern}\".add: write the columns in \"columns\" instead, after \"...\", which stands for the rest.",
 	"aui.errorUnsupportedValue": "\"{pattern}\".{option}: unsupported value {value}.",
 	"notes.addValue": "Add a note on this value…",
 	"notes.editValue": "Edit the note on this value…",

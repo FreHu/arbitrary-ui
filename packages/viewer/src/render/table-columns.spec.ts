@@ -69,6 +69,64 @@ describe('column order', () => {
 		expect(orderFromOptions(all, undefined, converted)).toBe(all);
 	});
 
+	it('"..." stands for the columns not named: those before it lead, plain ones after it trail, worked-out ones stay beside their source', () => {
+		const all = [
+			KEY_COLUMN,
+			...cols(
+				'id',
+				'customer',
+				'customer.name',
+				'amount',
+				'amount_EUR',
+				'notes'
+			)
+		];
+		const converted = new Map([['amount', columnKey('amount_EUR')]]);
+		const workedOut = new Set(cols('customer.name'));
+		const order = (...named: string[]) =>
+			orderFromOptions(all, cols(...named), converted, workedOut);
+		expect(order('amount', '...')).toEqual([
+			KEY_COLUMN,
+			...cols(
+				'amount',
+				'amount_EUR',
+				'id',
+				'customer',
+				'customer.name',
+				'notes'
+			)
+		]);
+		expect(order('...', 'notes', 'customer.name')).toEqual([
+			KEY_COLUMN,
+			...cols(
+				'id',
+				'customer',
+				'customer.name',
+				'amount',
+				'amount_EUR',
+				'notes'
+			)
+		]);
+		// Without "...", the list is the only columns.
+		expect(order('notes', 'id')).toEqual([KEY_COLUMN, ...cols('notes', 'id')]);
+		// Only the first "..." counts, and a column named again shows once, where first named.
+		expect(order('notes', '...', 'id', '...', 'notes')).toEqual([
+			KEY_COLUMN,
+			...cols(
+				'notes',
+				'customer',
+				'customer.name',
+				'amount',
+				'amount_EUR',
+				'id'
+			)
+		]);
+		expect(order('id', 'id', 'amount')).toEqual([
+			KEY_COLUMN,
+			...cols('id', 'amount', 'amount_EUR')
+		]);
+	});
+
 	it('columns pinned at the start lead and those pinned at the end trail, in their own order', () => {
 		const sides = new Map<string, PinSide>([
 			['d', 'end'],

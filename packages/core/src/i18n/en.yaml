@@ -288,15 +288,15 @@ app:
   # Heading over an empty aui file tab: the options that decide how the open data file shows.
   auiIntroTitle: 'Options for how this file shows'
   # Under it. 'Save view' and 'Reference' are the buttons of those names; Ctrl+Space opens the editor's suggestions.
-  auiIntro: 'Change the view in the preview, such as a column''s sort, width or total, and Save view writes it here. Or write options yourself: Ctrl+Space offers this file''s fields, and Reference explains each option.'
+  auiIntro: "Change the view in the preview, such as a column's sort, width or total, and Save view writes it here. Or write options yourself: Ctrl+Space offers this file's fields, and Reference explains each option."
   # Heading over an empty CSS tab: CSS that styles the open data file in the preview.
-  cssIntroTitle: 'CSS for this file''s preview'
+  cssIntroTitle: "CSS for this file's preview"
   # Under it. [data-key="…"], .au-, .au-label and .au-td are code and stay as written; Ctrl+Space opens the editor's suggestions.
   cssIntro: 'It styles this file''s preview and nothing else. Each field carries its key as [data-key="…"], which Ctrl+Space completes. The preview''s own classes start with .au-, such as .au-label and .au-td.'
   # Over the buttons that put a first option or CSS rule, naming the file's own fields, into the tab.
-  startersIntro: 'Start from this file''s fields:'
+  startersIntro: "Start from this file's fields:"
   # One of those buttons: the option lists a table's first columns, in the order shown.
-  starterColumns: 'Show a table''s first columns, in this order'
+  starterColumns: "Show a table's first columns, in this order"
   # One of those buttons: the option totals a table's column of amounts, under the table.
   starterTotal: 'Total a column'
   # One of those buttons: the option gives a field a description, shown on hover over its name.
@@ -304,7 +304,7 @@ app:
   # One of those buttons: the option hides a field.
   starterHidden: 'Hide a field'
   # One of those buttons: the CSS rule makes a field's value bold.
-  starterBold: 'Make a field''s value bold'
+  starterBold: "Make a field's value bold"
   # One of those buttons: the CSS rule makes the names of fields darker.
   starterLabels: 'Make field names darker'
   # One of those buttons: the CSS rule makes a table column's cells bold.
@@ -1126,6 +1126,10 @@ aui:
   errorSelect: '"$".select: not a JSONPath query: {message} (character {at}).'
   # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
   errorUnknownOption: '"{pattern}": unknown option "{option}".'
+  # The aui file uses "order", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
+  errorOrderGone: '"{pattern}".order: write the columns in "columns" instead, and end the list with "..." so the rest follow.'
+  # The aui file uses "add", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
+  errorAddGone: '"{pattern}".add: write the columns in "columns" instead, after "...", which stands for the rest.'
   # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: unsupported value {value}.'

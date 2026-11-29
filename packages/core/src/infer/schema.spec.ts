@@ -3,6 +3,7 @@ import { resolveOptions } from './aui';
 import { formatValue } from './values';
 import { schemaFiles } from './schema-refs';
 import { schemaOptions, schemaOptionsOf } from './schema';
+import { REST } from './shape';
 
 describe('references to other files', () => {
 	// orders.schema.json beside the data, its definitions split as generated schemas split them.
@@ -41,7 +42,7 @@ describe('references to other files', () => {
 		expect(h['$[].total']).toEqual({ label: 'Total', description: 'In euros' });
 		expect(h['$[].placed']).toEqual({ label: 'Placed', format: 'date' });
 		expect(h['$[].owner']).toEqual({ label: 'Owner' });
-		expect(h.$.order).toEqual(['total', 'placed', 'owner']);
+		expect(h.$.columns).toEqual(['total', 'placed', 'owner', REST]);
 	});
 
 	it('leaves a file it can’t read, and URLs, unresolved without losing the rest', async () => {
@@ -217,14 +218,15 @@ describe('schemaOptions', () => {
 		expect(at('customer', 'email')).toEqual({ format: 'email' });
 	});
 	it('orders a table’s columns by its properties, without keys an option path can’t name', () => {
-		expect(auiOptions['$'].order).toEqual([
+		expect(auiOptions['$'].columns).toEqual([
 			'id',
 			'status',
 			'placedAt',
 			'channel',
 			'priority',
 			'site',
-			'customer'
+			'customer',
+			REST
 		]);
 	});
 	it('reads the fields of each form a oneOf allows, without naming the value by a form’s title', () => {

@@ -440,6 +440,8 @@
 	"aui.errorRootOnly": "\"{pattern}\".{option}: len pri \"$\", celom dokumente.",
 	"aui.errorSelect": "\"$\".select: nie je dotaz JSONPath: {message} (znak {at}).",
 	"aui.errorUnknownOption": "\"{pattern}\": neznáma možnosť \"{option}\".",
+	"aui.errorOrderGone": "\"{pattern}\".order: stĺpce teraz patria do \"columns\" a zoznam končí \"...\", aby ostatné nasledovali.",
+	"aui.errorAddGone": "\"{pattern}\".add: stĺpce teraz patria do \"columns\" za \"...\", ktoré zastupuje ostatné.",
 	"aui.errorUnsupportedValue": "\"{pattern}\".{option}: nepodporovaná hodnota {value}.",
 	"notes.addValue": "Pridať poznámku k tejto hodnote…",
 	"notes.editValue": "Upraviť poznámku k tejto hodnote…",

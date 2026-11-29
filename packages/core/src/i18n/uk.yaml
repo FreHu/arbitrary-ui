@@ -1158,6 +1158,10 @@ aui:
   errorSelect: '"$".select: це не запит JSONPath: {message} (символ {at}).'
   # {pattern} is a field name or path, e.g. orders.total; {option} is the option name the user typed.
   errorUnknownOption: '"{pattern}": невідомий параметр "{option}".'
+  # The aui file uses "order", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
+  errorOrderGone: '"{pattern}".order: тепер стовпці пишуться в "columns", а список закінчується "...", щоб решта йшла за ними.'
+  # The aui file uses "add", which "columns" with "..." (the rest) replaced. {pattern} is the key it is on.
+  errorAddGone: '"{pattern}".add: тепер стовпці пишуться в "columns" після "...", що позначає решту.'
   # {pattern} is a field name or path, {option} an option name such as currency, {value} the rejected
   # JSON value, e.g. 42 or "abc".
   errorUnsupportedValue: '"{pattern}".{option}: непідтримуване значення {value}.'

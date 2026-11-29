@@ -77,6 +77,8 @@ export interface Row {
 export type ColumnKey = Brand<string, 'ColumnKey'>;
 /** Marks a string as naming a column: field names from the data or the options, derived keys. */
 export const columnKey = (key: string) => key as ColumnKey;
+/** Stands, in a `columns` option, for the columns it doesn't name, in their own order. */
+export const REST = columnKey('...');
 
 export const KEY_COLUMN = columnKey(internalKey('key'));
 export const VALUE_COLUMN = columnKey(internalKey('value'));
