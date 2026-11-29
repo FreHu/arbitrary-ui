@@ -13,6 +13,7 @@ import {
 	pageEntries,
 	SCRIPT_SELECTOR,
 	type PageEntry,
+	type PageHead,
 	type PageScript
 } from '@arbitrary-ui/core/infer/page-data';
 
@@ -39,6 +40,8 @@ export interface Capture {
 	code?: boolean;
 	/** Holds why a page's JSON-LD block isn't JSON (core's PageEntry `error`): shown in place of its data. */
 	invalidJson?: string;
+	/** Holds options for showing it, such as a field's description on hover (core's PageEntry `options`). */
+	options?: AuiOptions;
 }
 
 /**
@@ -249,10 +252,12 @@ function readName(c: Capture): string | undefined {
 export interface PageScripts {
 	url: string;
 	scripts: PageScript[];
+	/** Holds what its markup says about it without showing it: title, meta tags, links (core's PageHead). */
+	head?: PageHead;
 	at: number;
 }
 
-export type { PageScript };
+export type { PageHead, PageScript };
 
 /** Holds the selector relay.js reads the blocks by; capture.spec.ts checks it has the same. */
 export { SCRIPT_SELECTOR };
@@ -261,6 +266,8 @@ export { SCRIPT_SELECTOR };
 export const STRUCTURED_ID = -2;
 /** Holds the id of Next.js' page state, `__NEXT_DATA__`. */
 export const NEXT_DATA_ID = -3;
+/** Holds the id of the page's own metadata, the `Page` entry. */
+export const PAGE_HEAD_ID = -4;
 /** Starts the ids, counting down, for a page's other entries, in the order it wrote them. */
 const PAGE_IDS = -10;
 
@@ -273,17 +280,21 @@ const fromPage = (c: Capture) => c.id < 0;
  */
 export function pageCaptures(p: PageScripts): Capture[] {
 	const FIXED: Partial<Record<PageEntry['kind'], number>> = {
+		page: PAGE_HEAD_ID,
 		'json-ld': STRUCTURED_ID,
 		next: NEXT_DATA_ID
 	};
 	let next = PAGE_IDS;
-	return pageEntries(p.url, p.scripts).map(({ kind, error, ...e }) => ({
-		...e,
-		...(error !== undefined && { invalidJson: error }),
-		id: FIXED[kind] ?? next--,
-		at: p.at,
-		count: 1
-	}));
+	return pageEntries(p.url, p.scripts, p.head).map(
+		({ kind, error, options, ...e }) => ({
+			...e,
+			...(error !== undefined && { invalidJson: error }),
+			...(options && { options }),
+			id: FIXED[kind] ?? next--,
+			at: p.at,
+			count: 1
+		})
+	);
 }
 
 /**
@@ -416,7 +427,7 @@ export function summarize(c: Capture, options: ReadOptions = {}): Summary {
 			rows: rowCount(value),
 			framing,
 			log: !!log,
-			auiOptions: comments
+			auiOptions: c.options ? { ...comments, ...c.options } : comments
 		};
 	} catch (e) {
 		if (c.picked) return pickedText(c);
@@ -454,11 +465,12 @@ export function pick(
 	const best = (list: Capture[]) =>
 		list.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
 		?? list.find((c) => !summaries.get(c.id)?.positional);
-	const last = [NEXT_DATA_ID, STRUCTURED_ID];
+	const last = [NEXT_DATA_ID, STRUCTURED_ID, PAGE_HEAD_ID];
 	return (
 		best(newest.filter((c) => !last.includes(c.id)))
 		?? captures.find((c) => c.id === NEXT_DATA_ID)
 		?? captures.find((c) => c.id === STRUCTURED_ID)
+		?? captures.find((c) => c.id === PAGE_HEAD_ID)
 	);
 }
 

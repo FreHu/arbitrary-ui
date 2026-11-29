@@ -1,6 +1,8 @@
 // Reads the data an HTML page writes into itself: its JSON-LD, the responses SvelteKit's server fetched
 // for it, Next.js' page state and the TanStack Query cache inside that. The browser extension's side
 // panel lists these beside the responses a page loads; the command line reads them from a saved page.
+import { t } from '../i18n/language.svelte';
+import type { AuiOptions } from './aui';
 import { isPlainObject, messageOf } from './guards';
 import { stringify } from './json';
 
@@ -15,12 +17,24 @@ export const SCRIPT_SELECTOR =
 	'script[type="application/ld+json" i], script[type="application/json" i]';
 
 /**
+ * Holds what a page's markup says about it without showing it, as found in the page: its language,
+ * every `<title>`, each `<meta>` with a name or property, and each `<link>` with a rel. Read by the
+ * browser extension from the live page and by the command line from a saved one.
+ */
+export interface PageHead {
+	lang?: string;
+	titles: string[];
+	metas: { name?: string; property?: string; content: string }[];
+	links: { rel: string; href: string; hreflang?: string }[];
+}
+
+/**
  * Describes one thing a page carries, as a response would be listed: `method` names what it is
- * (`JSON-LD`, `Next.js`, `Query`, or `GET` for a fetch SvelteKit kept), `text` is its data.
+ * (`Page`, `JSON-LD`, `Next.js`, `Query`, or `GET` for a fetch SvelteKit kept), `text` is its data.
  */
 export interface PageEntry {
 	/** Says what it is; `broken-json-ld` is a JSON-LD block that isn't JSON, its text as written. */
-	kind: 'json-ld' | 'broken-json-ld' | 'next' | 'query' | 'fetched';
+	kind: 'page' | 'json-ld' | 'broken-json-ld' | 'next' | 'query' | 'fetched';
 	method: string;
 	url: string;
 	status: number;
@@ -33,6 +47,8 @@ export interface PageEntry {
 	 * reader forgives comments and trailing commas, which search engines don't.
 	 */
 	error?: string;
+	/** Holds options for showing it: a field's description, shown on hover over its name. */
+	options?: AuiOptions;
 }
 
 /**
@@ -44,9 +60,15 @@ export interface PageEntry {
  * - Next.js' page state (`__NEXT_DATA__`) as one entry, and each query in a TanStack Query cache
  *   in it as its own, named by its key.
  */
-export function pageEntries(url: string, scripts: PageScript[]): PageEntry[] {
+export function pageEntries(
+	url: string,
+	scripts: PageScript[],
+	head?: PageHead
+): PageEntry[] {
 	const type = (s: PageScript) => s.attributes.type?.toLowerCase();
 	const out: PageEntry[] = [];
+	const page = head && headEntry(url, head);
+	if (page) out.push(page);
 	out.push(
 		...structuredEntries(
 			url,
@@ -81,6 +103,113 @@ export function pageEntries(url: string, scripts: PageScript[]): PageEntry[] {
 		}
 	}
 	return out;
+}
+
+/** Counts a text's characters as a person sees them: an emoji or an accented letter is one. */
+function length(text: string): number {
+	return [...new Intl.Segmenter().segment(text)].length;
+}
+
+/** Gives one value, or the list when the page wrote it more than once (two titles are worth seeing). */
+const oneOrAll = (values: string[]) =>
+	values.length === 1 ? values[0] : values;
+
+/**
+ * Makes the page's own metadata one entry, the `Page`: what a search engine or a shared link reads
+ * from its markup, grouped as a person doing SEO looks for it. Lengths are stated, not judged; a
+ * tooltip on their names says loosely what search results usually do. None when the head has none.
+ */
+export function headEntry(url: string, head: PageHead): PageEntry | undefined {
+	const named = (name: string) =>
+		head.metas
+			.filter((m) => m.name?.toLowerCase() === name)
+			.map((m) => m.content);
+	const prefixed = (prefix: string, by: 'name' | 'property') => {
+		const out: Record<string, unknown> = {};
+		for (const m of head.metas) {
+			const key = m[by]?.toLowerCase();
+			if (!key?.startsWith(prefix)) continue;
+			const short = key.slice(prefix.length);
+			const had = out[short];
+			out[short] =
+				had === undefined
+					? m.content
+					: [...(Array.isArray(had) ? had : [had]), m.content];
+		}
+		return Object.keys(out).length ? out : undefined;
+	};
+	const links = (rel: string) =>
+		head.links.filter((l) => l.rel.toLowerCase().split(/\s+/).includes(rel));
+	const titles = head.titles.map((t) => t.trim()).filter(Boolean);
+	const descriptions = named('description');
+	const keywords = named('keywords');
+	const alternates = links('alternate').filter((l) => l.hreflang);
+	const KNOWN = new Set([
+		'description',
+		'keywords',
+		'robots',
+		'googlebot',
+		'viewport'
+	]);
+	const other: Record<string, string> = {};
+	for (const m of head.metas)
+		if (
+			m.name
+			&& !KNOWN.has(m.name.toLowerCase())
+			&& !/^twitter:/i.test(m.name)
+		)
+			other[m.name] = m.content;
+	const value: Record<string, unknown> = {
+		...(titles.length && {
+			title: oneOrAll(titles),
+			titleLength: length(titles[0])
+		}),
+		...(descriptions.length && {
+			description: oneOrAll(descriptions),
+			descriptionLength: length(descriptions[0])
+		}),
+		...(head.lang && { language: head.lang }),
+		...(links('canonical').length && {
+			canonical: oneOrAll(links('canonical').map((l) => l.href))
+		}),
+		...(named('robots').length && { robots: oneOrAll(named('robots')) }),
+		...(named('googlebot').length && {
+			googlebot: oneOrAll(named('googlebot'))
+		}),
+		...(alternates.length && {
+			alternates: alternates.map((l) => ({
+				hreflang: l.hreflang,
+				href: l.href
+			}))
+		}),
+		...(prefixed('og:', 'property') && {
+			openGraph: prefixed('og:', 'property')
+		}),
+		...(prefixed('twitter:', 'name') && {
+			twitter: prefixed('twitter:', 'name')
+		}),
+		...(named('viewport').length && { viewport: named('viewport')[0] }),
+		...(keywords.length && {
+			keywords: keywords
+				.flatMap((k) => k.split(','))
+				.map((k) => k.trim())
+				.filter(Boolean)
+		}),
+		...(Object.keys(other).length && { other })
+	};
+	if (!Object.keys(value).length) return undefined;
+	return {
+		kind: 'page',
+		method: 'Page',
+		url,
+		status: 200,
+		text: stringify(value, 2),
+		options: {
+			titleLength: { description: t('extension.titleLengthNote') },
+			descriptionLength: { description: t('extension.descriptionLengthNote') },
+			keywords: { description: t('extension.keywordsNote') }
+		}
+	};
 }
 
 function parsed(text: string): unknown {

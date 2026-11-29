@@ -877,6 +877,12 @@ extension:
   # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
   # parser's own message (in English), such as where it stopped.
   invalidJsonLd: "This JSON-LD block isn't valid JSON, so search engines ignore it: {message}"
+  # Hover on the Page entry's title length: a count, with loose context, never a verdict.
+  titleLengthNote: 'Characters, counted as a person reads them. Search results usually cut a title somewhere around 60.'
+  # Hover on the Page entry's description length, as the title's.
+  descriptionLengthNote: 'Characters, counted as a person reads them. Search results usually show somewhere around 150 to 160 of a description.'
+  # Hover on the Page entry's meta keywords: why it has no checks.
+  keywordsNote: 'Search engines have ignored this tag for years. It shows because the page has it.'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

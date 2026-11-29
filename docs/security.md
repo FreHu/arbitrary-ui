@@ -266,12 +266,13 @@ A small script in the page wraps `fetch` and XHR, to copy each JSON or XML respo
 
 This script runs in the page's own context. So the page can see it, and could post messages that look like the script's own. At most, a page can put fake captures into its own list. The extension takes only well-formed messages, and a malformed one breaks nothing after it.
 
-Besides responses, the extension's own script reads two things from the page itself, for a panel that watches it. It reads up to 20 MB of each:
+Besides responses, the extension's own script reads three things from the page itself, for a panel that watches it. It reads up to 20 MB of the first two:
 
 - the text of a tab that shows a file instead of a page
 - an HTML page's JSON blocks (`<script type="application/json">` and `application/ld+json`). These hold the state and data a server-rendered page wrote into itself.
+- what the page's markup says about it: its `<title>`, `<meta>` tags with a name or property, `<link>` tags with a rel, and its language, up to 500 tags of each kind
 
-Neither is kept. Each is read again for the next panel.
+None of it is kept. Each is read again for the next panel.
 
 **Show in Arbitrary UI…** also puts in a third script, the picker, on that one tab and only then. It never runs by itself, not even on sites you granted.
 

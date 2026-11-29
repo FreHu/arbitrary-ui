@@ -373,6 +373,7 @@ export interface MessageArgs {
 	'extension.alwaysOnFor': { site: string | number };
 	'extension.captureFromStartTitle': { site: string | number };
 	'extension.captured': never;
+	'extension.descriptionLengthNote': never;
 	'extension.devtoolsEmpty': never;
 	'extension.everySite': never;
 	'extension.everySiteTitle': never;
@@ -380,6 +381,7 @@ export interface MessageArgs {
 	'extension.framing': { framing: string | number };
 	'extension.invalidJsonLd': { message: string | number };
 	'extension.items': { count: number };
+	'extension.keywordsNote': never;
 	'extension.loadedBefore': never;
 	'extension.loadedTimes': { count: number };
 	'extension.missed': { count: number; n: string | number };
@@ -401,6 +403,7 @@ export interface MessageArgs {
 	'extension.reloadToCaptureTitle': never;
 	'extension.text': never;
 	'extension.thisTab': never;
+	'extension.titleLengthNote': never;
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };
 	'extension.unreadable': never;

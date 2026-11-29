@@ -896,6 +896,12 @@ extension:
   # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
   # parser's own message (in English), such as where it stopped.
   invalidJsonLd: 'Цей блок JSON-LD не є коректним JSON, тож пошукові системи його ігнорують: {message}'
+  # Hover on the Page entry's title length: a count, with loose context, never a verdict.
+  titleLengthNote: 'Символи, пораховані так, як їх читає людина. Результати пошуку зазвичай обрізають заголовок десь на 60.'
+  # Hover on the Page entry's description length, as the title's.
+  descriptionLengthNote: 'Символи, пораховані так, як їх читає людина. Результати пошуку зазвичай показують десь 150–160 символів опису.'
+  # Hover on the Page entry's meta keywords: why it has no checks.
+  keywordsNote: 'Пошукові системи вже роками ігнорують цей тег. Він показаний, бо є на сторінці.'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'текст'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

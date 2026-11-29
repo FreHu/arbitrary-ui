@@ -893,6 +893,12 @@ extension:
   # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
   # parser's own message (in English), such as where it stopped.
   invalidJsonLd: 'Tento blok JSON-LD nie je platný JSON, takže ho vyhľadávače ignorujú: {message}'
+  # Hover on the Page entry's title length: a count, with loose context, never a verdict.
+  titleLengthNote: 'Znaky, počítané tak, ako ich človek číta. Výsledky vyhľadávania zvyčajne skrátia titulok niekde okolo 60.'
+  # Hover on the Page entry's description length, as the title's.
+  descriptionLengthNote: 'Znaky, počítané tak, ako ich človek číta. Výsledky vyhľadávania zvyčajne ukážu zhruba 150 až 160 znakov popisu.'
+  # Hover on the Page entry's meta keywords: why it has no checks.
+  keywordsNote: 'Vyhľadávače tento tag už roky ignorujú. Zobrazuje sa, lebo ho stránka obsahuje.'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

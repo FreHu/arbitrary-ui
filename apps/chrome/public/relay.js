@@ -4,7 +4,7 @@
 // reads response bodies only while one watches: other pages pay for a URL and a status, not a copy.
 // capture.ts holds the types and the same rules (withCapture and trimCaptures, withMissed);
 // capture.spec.ts runs both, and `npm run check` holds this file to the types.
-/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageScript, PageScripts, PickedBlock, RelayHandle, RelayMessage } from '../src/capture' */
+/** @import { Capture, CapturedResponse, Missed, MissedResponse, PageDocument, PageMessage, PageHead, PageScript, PageScripts, PickedBlock, RelayHandle, RelayMessage } from '../src/capture' */
 (() => {
 	// Put in a second time, it would answer every panel twice. The handle is how pick.js reaches it:
 	// this window is the extension's isolated world, which the page's scripts can't see.
@@ -100,12 +100,58 @@
 			for (const a of s.attributes ?? []) attributes[a.name] = a.value;
 			scripts.push({ attributes, text });
 		}
-		if (!scripts.length) return undefined;
+		const head = pageHead(doc);
+		if (!scripts.length && !head) return undefined;
 		return {
 			url: location.href,
 			scripts,
+			...(head && { head }),
 			at: Date.now()
 		};
+	}
+
+	/** Caps how many meta tags and links are read: a page's head holds dozens, not thousands. */
+	const MAX_HEAD_TAGS = 500;
+
+	/**
+	 * Reads what a page's markup says about it without showing it: its language, every `<title>`
+	 * outside a drawing, each `<meta>` with a name or property, each `<link>` with a rel. As written;
+	 * core's headEntry decides what it means.
+	 * @param {Document} doc
+	 * @returns {PageHead | undefined}
+	 */
+	function pageHead(doc) {
+		const titles = [...doc.querySelectorAll('title')]
+			.filter((t) => !t.closest('svg'))
+			.map((t) => t.textContent ?? '');
+		/** @type {PageHead['metas']} */
+		const metas = [];
+		for (const m of [...doc.querySelectorAll('meta[content]')].slice(
+			0,
+			MAX_HEAD_TAGS
+		)) {
+			const name = m.getAttribute('name') ?? undefined;
+			const property = m.getAttribute('property') ?? undefined;
+			if (!name && !property) continue;
+			metas.push({ name, property, content: m.getAttribute('content') ?? '' });
+		}
+		/** @type {PageHead['links']} */
+		const links = [];
+		for (const l of [...doc.querySelectorAll('link[rel][href]')].slice(
+			0,
+			MAX_HEAD_TAGS
+		)) {
+			const a = /** @type {HTMLLinkElement} */ (l);
+			links.push({
+				rel: a.rel,
+				href: a.href,
+				hreflang: a.hreflang || undefined
+			});
+		}
+		const lang = doc.documentElement?.lang || undefined;
+		if (!titles.length && !metas.length && !links.length && !lang)
+			return undefined;
+		return { lang, titles, metas, links };
 	}
 
 	/** @param {Iterable<chrome.runtime.Port>} to */
