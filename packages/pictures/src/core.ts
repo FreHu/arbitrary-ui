@@ -1,7 +1,8 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import { messages, t } from './i18n/index';
 import { pictureColumn } from './infer/gallery';
-import { pictureColumns, pictureDocument } from './infer/picture';
+// Reads a picture file's headers and EXIF when one is opened or its columns shown.
+const picture = () => import('./infer/picture');
 import { isPicture } from './infer/picture-format';
 
 /** Lists picture files' extensions: the formats a browser shows and their metadata is read from. */
@@ -28,7 +29,8 @@ export const picturesCore = {
 			extensions: PICTURE_EXTENSIONS,
 			mime: 'image/*',
 			sniff: isPicture,
-			document: (name, bytes) => pictureDocument(name, bytes),
+			document: async (name, bytes) =>
+				(await picture()).pictureDocument(name, bytes),
 			columns: {
 				columns: [
 					{
@@ -42,7 +44,7 @@ export const picturesCore = {
 					},
 					{ key: 'camera', label: () => t('pictures.column.camera') }
 				],
-				read: pictureColumns
+				read: async (file) => (await picture()).pictureColumns(file)
 			},
 			// Makes pictures opened together a gallery, in the order their names give.
 			together: {

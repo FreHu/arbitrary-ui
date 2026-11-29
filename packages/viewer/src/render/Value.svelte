@@ -7,6 +7,7 @@
 	const DiffView = lazy(() => import('./DiffView.svelte'));
 	const Heatmap = lazy(() => import('./Heatmap.svelte'));
 	const GraphView = lazy(() => import('./GraphView.svelte'));
+	const TilesView = lazy(() => import('./TilesView.svelte'));
 </script>
 
 <script lang="ts">
@@ -50,7 +51,6 @@
 	} from './context';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import ListView from './ListView.svelte';
-	import TilesView from './TilesView.svelte';
 	import ObjectView from './ObjectView.svelte';
 	import Primitive from './Primitive.svelte';
 	import { pathKey } from './schema-index';

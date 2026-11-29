@@ -6,6 +6,8 @@
 	import { lazy } from './lazy';
 	const TableCharts = lazy(() => import('./TableCharts.svelte'));
 	const CandleChart = lazy(() => import('./CandleChart.svelte'));
+	const TreemapChart = lazy(() => import('./TreemapChart.svelte'));
+	const ColumnSummary = lazy(() => import('./ColumnSummary.svelte'));
 </script>
 
 <script lang="ts">
@@ -85,7 +87,7 @@
 		type Formatted
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
-	import TreemapChart, { type TreemapNode } from './TreemapChart.svelte';
+	import type { TreemapNode } from './TreemapChart.svelte';
 	import ValueStrip, { type StripPick } from './ValueStrip.svelte';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
@@ -113,7 +115,6 @@
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
 	import GroupedTable from './GroupedTable.svelte';
-	import ColumnSummary from './ColumnSummary.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import Pager from './Pager.svelte';

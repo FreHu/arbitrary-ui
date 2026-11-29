@@ -3,7 +3,10 @@ import { markShownLarge } from '@arbitrary-ui/viewer/render/context';
 import IconImages from '~icons/lucide/images';
 import { picturesCore } from './core';
 import { subjectPicture } from './infer/subject';
-import GalleryView from './render/GalleryView.svelte';
+import { lazy } from '@arbitrary-ui/viewer/render/lazy';
+
+/** Shows a gallery, loaded when a document first shows one. */
+const GalleryView = lazy(() => import('./render/GalleryView.svelte'));
 
 /**
  * Shows picture files as the picture and what their file says about it: the document names the file,

@@ -5,6 +5,7 @@
 	// Loads views only some documents need when one first shows (lazy.ts).
 	import { lazy } from './render/lazy';
 	const DocumentDiagram = lazy(() => import('./render/DocumentDiagram.svelte'));
+	const Outline = lazy(() => import('./render/Outline.svelte'));
 </script>
 
 <script lang="ts">
@@ -18,7 +19,6 @@
 	import type { OpenLink } from './render/links';
 	import type { DocSource } from './render/doc-source';
 	import Preview from './render/Preview.svelte';
-	import Outline from './render/Outline.svelte';
 	import type { DocumentView } from './render/views';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
