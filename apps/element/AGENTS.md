@@ -9,8 +9,9 @@
 ## Where things are
 
 - **Tag's properties, attributes, event**: `src/element.ts`.
-  - properties: `text`, `value`, `name`, `options`, `css`, `brand`, `licenseKey`, `localFile`
-  - attributes: `theme`, `lang`, `mode`, `locale`, `time-zone`, `fonts`, `brand`, `brand-link`, `no-brand`, `license-key`
+  - properties: `text`, `value`, `name`, `options`, `css`, `schema`, `schemaFiles`, `brand`, `licenseKey`, `localFile`
+  - attributes: `theme`, `lang`, `mode`, `locale`, `time-zone`, `dates`, `keys`, `fonts`, `text-size`, `view`, `missing`, `web-media`, `brand`, `brand-link`, `no-brand`, `license-key`
+  - web media's "Always" is kept in memory for every tag on the page (`webMediaAlways`), never in the page's storage
   - brand attributes obey the license key (core's `brandUnder`), checked in `#render`; the product's own line shows while a key is checked. specs check keys against their own pair through `checkKeysWith`, which the built script doesn't expose.
   - event: `show-in-source`
   - `observedAttributes` lists attributes, `#doc()` turns state into `ViewerDoc`, `#render()` mounts viewer once + updates after.

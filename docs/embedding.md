@@ -28,15 +28,17 @@ The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:elem
 
 Set properties from script. The data never goes in an attribute, because 20 MB of markup is wrong.
 
-| Property    | What it takes                                                                                                                                                                                                       |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `text`      | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                                                                                                      |
-| `value`     | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                      |
-| `name`      | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                    |
-| `options`   | The options an aui file holds, as an object or its JSON text ([customizing.md](customizing.md#the-aui-file)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console |
-| `css`       | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                                                                                                   |
-| `brand`     | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                       |
-| `localFile` | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                    |
+| Property      | What it takes                                                                                                                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `text`        | The document's text: JSON, JSONC, YAML, CSV, NDJSON, a log. Markdown when `name` ends in `.md`                                                                                                                      |
+| `value`       | Data already read (`await response.json()`), shown as it is. Setting it clears `text`, and the other way round                                                                                                      |
+| `name`        | The file's name, when there is one. `notes.md` reads as markdown                                                                                                                                                    |
+| `options`     | The options an aui file holds, as an object or its JSON text ([customizing.md](customizing.md#the-aui-file)). Labels may be worded per language, and the tag's `lang` picks one. A mistake is logged to the console |
+| `css`         | CSS for the view, as a data file's own CSS: nested under `.au-root` ([customizing.md](customizing.md#custom-css))                                                                                                   |
+| `brand`       | The line under the document: `{ text, link }`, or `false` ([below](#the-line-under-the-document)). The attributes win over it                                                                                       |
+| `localFile`   | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                    |
+| `schema`      | The data's JSON Schema, as an object or its JSON text. Values that break it are flagged, and its titles, descriptions and formats show as options would                                                             |
+| `schemaFiles` | The files the schema's `$ref`s reach: their JSON text by path from the schema, `{ "defs/money.json": "…" }`                                                                                                         |
 
 `localFile` is for data and markdown that name sounds and images beside them.
 
@@ -45,18 +47,24 @@ Set properties from script. The data never goes in an attribute, because 20 MB o
 
 ### Attributes
 
-Attributes hold small settings in the markup. Changing one updates the view.
+Attributes hold small settings in the markup. Changing one updates the view. Tables page as they do in the app; `pageSize` and `pager` in `options` change that, on `$` for every table.
 
-| Attribute                         | Values                                                                                                         |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `theme`                           | `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look                                |
-| `mode`                            | `light`, `dark`. Unset: the reader's                                                                           |
-| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                               |
-| `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                          |
-| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                      |
-| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                              |
-| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                            |
-| `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property |
+| Attribute                         | Values                                                                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`                           | `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look                                                               |
+| `mode`                            | `light`, `dark`. Unset: the reader's                                                                                                          |
+| `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                                                              |
+| `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                                                         |
+| `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                                                     |
+| `dates`                           | `relative`: "3 days ago". Unset: the date itself                                                                                              |
+| `keys`                            | `names`: field names as written (`unit_price`). Unset: as headings (Unit price)                                                               |
+| `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                                                             |
+| `text-size`                       | `small`, `large`, `larger`. Unset: the page's own size                                                                                        |
+| `view`                            | `outline`: the data as a tree; `structure`: a diagram of its kinds of objects. Unset: the preview                                             |
+| `missing`                         | Words that mean no value in a column of numbers or dates, separated by spaces: `NULL NA`. Unset: the usual ones                               |
+| `web-media`                       | `on`: images and sounds from the web load without asking. Unset: the reader is asked, and "Always" holds for every tag until the page reloads |
+| `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                           |
+| `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property                                |
 
 ### Events
 
@@ -87,7 +95,7 @@ style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:
 - `style-src 'unsafe-inline'` is needed because the viewer writes styles into the shadow root as it shows. These are the theme, the `css` property, and components' own styles.
 - `worker-src blob:` is needed because some work runs in workers carried inside the script: search, JSONPath selection, the schema check and a song's quality check.
 
-Data that links to media on the web asks the reader before loading it. To allow them, add `https:` to `img-src` and `media-src`.
+Data that links to media on the web asks the reader before loading it, unless `web-media="on"`. To allow them, add `https:` to `img-src` and `media-src`.
 
 ### Not yet
 

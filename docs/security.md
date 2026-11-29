@@ -125,6 +125,7 @@ The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else
 - Its workers are `blob:` URLs made from code inside the script. Its fonts are `data:` URLs.
 - It renders and searches with no violation reported under this policy, checked in Chromium against the built script: `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:`.
 - It writes two kinds of rule into the page's document: fonts and registered CSS properties. It writes nothing else outside its shadow root.
+- Web media asks the reader first, as in the app. The page can turn that off with `web-media="on"`: it chose to show the data, and it decides what its own page loads. The reader's "Always" lasts until the page reloads, because the tag keeps nothing in the page's storage.
 
 ## The web app
 

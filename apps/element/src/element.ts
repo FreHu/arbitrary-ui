@@ -9,6 +9,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
 import {
 	brandUnder,
 	siteAllowed,
@@ -18,9 +19,17 @@ import {
 } from '@arbitrary-ui/core/license/key';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
-import type { LocalFile } from '@arbitrary-ui/viewer/render/context';
+import {
+	type LocalFile,
+	type WebMedia
+} from '@arbitrary-ui/viewer/render/context';
+import { DOCUMENT_VIEWS } from '@arbitrary-ui/viewer/render/views';
 import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
-import type { Brand, ViewerDoc } from '@arbitrary-ui/viewer/types';
+import {
+	TEXT_SIZES,
+	type Brand,
+	type ViewerDoc
+} from '@arbitrary-ui/viewer/types';
 import css from './element.css?inline';
 import { documentRules, PAGE_CLASS, scoped } from './styles';
 
@@ -57,6 +66,13 @@ function viewerSheet(): CSSStyleSheet {
 const oneOf = <T extends string>(v: string | null, allowed: readonly T[]) =>
 	isOneOf(allowed, v) ? v : undefined;
 
+/**
+ * Remembers the reader's "Always" in the web media dialog for every tag on the page, until it reloads.
+ * The tag keeps nothing in the page's storage: that is the page's, not ours.
+ */
+let webMediaAlways = false;
+const tags = new Set<ArbitraryUiElement>();
+
 export class ArbitraryUiElement extends HTMLElement {
 	static observedAttributes = [
 		'theme',
@@ -64,7 +80,13 @@ export class ArbitraryUiElement extends HTMLElement {
 		'mode',
 		'locale',
 		'time-zone',
+		'dates',
+		'keys',
 		'fonts',
+		'text-size',
+		'view',
+		'missing',
+		'web-media',
 		'brand',
 		'brand-link',
 		'no-brand',
@@ -76,6 +98,8 @@ export class ArbitraryUiElement extends HTMLElement {
 	#name: string | undefined;
 	#auiFile: AuiFile = {};
 	#css = '';
+	#schema = '';
+	#schemaFiles: Record<string, string> | undefined;
 	#brand: Brand | false | undefined;
 	#licenseKey = '';
 	/** Holds the key last checked and what the check found; the brand waits while one runs. */
@@ -163,6 +187,30 @@ export class ArbitraryUiElement extends HTMLElement {
 	}
 
 	/**
+	 * Holds the data's JSON Schema, as an object or its JSON text: values that break it are flagged,
+	 * and its titles, descriptions and formats show as an aui file's would.
+	 */
+	get schema(): string {
+		return this.#schema;
+	}
+
+	set schema(schema: object | string | undefined) {
+		this.#schema =
+			typeof schema === 'string' ? schema : (JSON.stringify(schema) ?? '');
+		this.#changed();
+	}
+
+	/** Holds the files the schema's `$ref`s reach, as their JSON text by path from the schema (`defs/money.json`). */
+	get schemaFiles(): Record<string, string> | undefined {
+		return this.#schemaFiles;
+	}
+
+	set schemaFiles(files: Record<string, string> | undefined) {
+		this.#schemaFiles = files;
+		this.#changed();
+	}
+
+	/**
 	 * Sets the line under the document: `{ text, link }`, `false` for none; unset, the product's name.
 	 * The `brand`, `brand-link` and `no-brand` attributes win over it.
 	 */
@@ -194,6 +242,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	}
 
 	connectedCallback() {
+		tags.add(this);
 		this.#changed();
 	}
 
@@ -201,6 +250,7 @@ export class ArbitraryUiElement extends HTMLElement {
 		// Moved, not removed, when it is back before the microtask: the view keeps its state.
 		queueMicrotask(() => {
 			if (this.isConnected) return;
+			tags.delete(this);
 			const gone = this.#viewer?.destroy();
 			if (gone) inBackground(gone);
 			this.#viewer = undefined;
@@ -287,18 +337,50 @@ export class ArbitraryUiElement extends HTMLElement {
 		const attr = (name: string) => this.getAttribute(name) ?? undefined;
 		const language =
 			this.lang || document.documentElement.lang || navigator.language;
+		const missing = attr('missing')?.split(/\s+/).filter(Boolean);
+		const view = oneOf(this.getAttribute('view'), DOCUMENT_VIEWS);
 		return {
 			text: this.#text,
 			value: this.#value,
 			name: this.#name,
 			auiOptions: inLanguage(this.#auiFile, language),
-			format: { locale: attr('locale'), timeZone: attr('time-zone') },
+			...(this.#schema && {
+				schema: this.#schema,
+				schemaFiles: this.#schemaFiles,
+				schemaOptions: schemaOptionsOf(this.#schema, this.#schemaFiles)
+			}),
+			format: {
+				locale: attr('locale'),
+				timeZone: attr('time-zone'),
+				dates: oneOf(this.getAttribute('dates'), ['absolute', 'relative']),
+				keys: oneOf(this.getAttribute('keys'), ['labels', 'names'])
+			},
+			...(missing && { missing }),
 			theme: scoped(builtInTheme(attr('theme') ?? '')?.css ?? ''),
 			css: scoped(this.#css),
 			language,
 			mode: oneOf(this.getAttribute('mode'), ['light', 'dark']),
 			fonts: oneOf(this.getAttribute('fonts'), ['app', 'system']),
+			textSize: oneOf(this.getAttribute('text-size'), TEXT_SIZES),
+			webMedia: this.#webMedia(),
+			...(view && { view }),
 			...this.#brandShown()
+		};
+	}
+
+	/**
+	 * Gives the web media choice: `web-media="on"` loads without asking; unset, the reader is asked,
+	 * and "Always" holds for every tag until the page reloads.
+	 */
+	#webMedia(): WebMedia {
+		if (this.getAttribute('web-media') === 'on')
+			return { on: true, turnOn() {} };
+		return {
+			on: webMediaAlways,
+			turnOn() {
+				webMediaAlways = true;
+				for (const tag of tags) tag.#changed();
+			}
 		};
 	}
 }

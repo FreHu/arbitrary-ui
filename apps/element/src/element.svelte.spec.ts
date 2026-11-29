@@ -127,6 +127,49 @@ describe('<arbitrary-ui>', () => {
 		await expect.poll(headings).toEqual(['Code', 'Price']);
 	});
 
+	it('flags values that break the schema set on it, and takes its titles', async () => {
+		const el = tag();
+		el.schema = {
+			type: 'array',
+			items: {
+				properties: {
+					sku: { title: 'Code' },
+					price: { type: 'number', maximum: 15 }
+				}
+			}
+		};
+		el.text = JSON.stringify(ORDERS);
+		await expect
+			.poll(() =>
+				[...shadow(el).querySelectorAll('.au-table thead th')].map((th) =>
+					th.textContent?.trim()
+				)
+			)
+			.toContain('Code');
+		await expect
+			.poll(() => shadow(el).querySelectorAll('td.au-invalid').length)
+			.toBe(1);
+	});
+
+	it('shows keys as written, and the outline, when its attributes say so', async () => {
+		const el = tag({ keys: 'names' });
+		el.text = JSON.stringify([
+			{ sku: 'A-1', unit_price: 1 },
+			{ sku: 'B-2', unit_price: 2 }
+		]);
+		await expect
+			.poll(() =>
+				[...shadow(el).querySelectorAll('.au-table thead th')].map((th) =>
+					th.textContent?.trim()
+				)
+			)
+			.toEqual(['sku', 'unit_price']);
+		el.setAttribute('view', 'outline');
+		await expect
+			.poll(() => shadow(el).querySelector('.au-outline'))
+			.not.toBeNull();
+	});
+
 	it("keeps the page's styles out and its own in", async () => {
 		const style = add(document.createElement('style'));
 		style.textContent = HOSTILE;
