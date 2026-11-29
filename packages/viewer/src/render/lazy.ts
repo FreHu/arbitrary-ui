@@ -6,13 +6,13 @@ import type { Component, ComponentInternals } from 'svelte';
 import Lazy from './Lazy.svelte';
 
 /** Holds a lazy component's loader, and the component once it has loaded. */
-export interface Loaded<P extends Record<string, unknown>> {
+export interface Loaded<P extends object> {
 	component?: Component<P>;
 	load(): Promise<Component<P>>;
 }
 
 /** Makes a component that loads `load`'s module the first time it shows, then draws its default export. */
-export function lazy<P extends Record<string, unknown>>(
+export function lazy<P extends object>(
 	load: () => Promise<{ default: Component<P> }>
 ): Component<P> {
 	let loading: Promise<Component<P>> | undefined;

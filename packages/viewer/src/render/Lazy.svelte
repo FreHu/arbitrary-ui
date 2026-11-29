@@ -1,6 +1,6 @@
 <script
 	lang="ts"
-	generics="P extends Record<string, unknown>"
+	generics="P extends object"
 >
 	// Draws a component whose code loads when it first shows (see lazy.ts): nothing until its chunk
 	// has arrived, then the component with the props it was given, as they change.
