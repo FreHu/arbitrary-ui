@@ -1,7 +1,7 @@
 // Reads the data an HTML page writes into itself: its JSON-LD, the responses SvelteKit's server fetched
 // for it, Next.js' page state and the TanStack Query cache inside that. The browser extension's side
 // panel lists these beside the responses a page loads; the command line reads them from a saved page.
-import { isPlainObject } from './guards';
+import { isPlainObject, messageOf } from './guards';
 import { stringify } from './json';
 
 /** Holds one of a page's JSON `<script>` blocks: its attributes as written (`type`, `id`, `data-url`…) and its text. */
@@ -19,7 +19,8 @@ export const SCRIPT_SELECTOR =
  * (`JSON-LD`, `Next.js`, `Query`, or `GET` for a fetch SvelteKit kept), `text` is its data.
  */
 export interface PageEntry {
-	kind: 'json-ld' | 'next' | 'query' | 'fetched';
+	/** Says what it is; `broken-json-ld` is a JSON-LD block that isn't JSON, its text as written. */
+	kind: 'json-ld' | 'broken-json-ld' | 'next' | 'query' | 'fetched';
 	method: string;
 	url: string;
 	status: number;
@@ -27,11 +28,17 @@ export interface PageEntry {
 	/** Names a query by its key, short; `tooltip` holds the key written out whole. */
 	label?: string;
 	tooltip?: string;
+	/**
+	 * Holds why a `broken-json-ld` block isn't JSON, in the strict parser's words. The app's own
+	 * reader forgives comments and trailing commas, which search engines don't.
+	 */
+	error?: string;
 }
 
 /**
- * Lists the entries a page's JSON scripts give, leaving out any that don't parse:
- * - its JSON-LD (schema.org data for search engines), as one entry;
+ * Lists the entries a page's JSON scripts give:
+ * - its JSON-LD (schema.org data for search engines), as one entry, and each block of it that isn't
+ *   JSON as its own: a search engine ignores such a block, and nothing on the page says so;
  * - each response SvelteKit's server fetched for the page (`data-sveltekit-fetched`), as the
  *   response it was;
  * - Next.js' page state (`__NEXT_DATA__`) as one entry, and each query in a TanStack Query cache
@@ -40,11 +47,12 @@ export interface PageEntry {
 export function pageEntries(url: string, scripts: PageScript[]): PageEntry[] {
 	const type = (s: PageScript) => s.attributes.type?.toLowerCase();
 	const out: PageEntry[] = [];
-	const ld = structuredEntry(
-		url,
-		scripts.filter((s) => type(s) === 'application/ld+json')
+	out.push(
+		...structuredEntries(
+			url,
+			scripts.filter((s) => type(s) === 'application/ld+json')
+		)
 	);
-	if (ld) out.push(ld);
 	for (const s of scripts) {
 		if (type(s) !== 'application/json') continue;
 		if ('data-sveltekit-fetched' in s.attributes) {
@@ -154,30 +162,42 @@ function tanstackQueries(
 }
 
 /**
- * Makes the page's JSON-LD one entry. One block as written; several as one `@graph` of all their
+ * Makes the page's JSON-LD one entry: one block as written; several as one `@graph` of all their
  * nodes, as a page's blocks are one dataset, with the `@context` they share on top (a node whose
- * block said another keeps its own). A block that isn't JSON is left out; none left, no entry.
+ * block said another keeps its own). Each block that isn't JSON follows as an entry of its own, its
+ * text as written, for the reader to see why it doesn't read.
  */
-function structuredEntry(
-	url: string,
-	blocks: PageScript[]
-): PageEntry | undefined {
+function structuredEntries(url: string, blocks: PageScript[]): PageEntry[] {
 	const valid: { text: string; value: unknown }[] = [];
+	const broken: PageEntry[] = [];
 	for (const { text } of blocks) {
-		const value = parsed(text);
-		if (value !== undefined) valid.push({ text: text.trim(), value });
+		try {
+			valid.push({ text: text.trim(), value: JSON.parse(text) });
+		} catch (e) {
+			broken.push({
+				kind: 'broken-json-ld',
+				method: 'JSON-LD',
+				url,
+				status: 200,
+				text: text.trim(),
+				error: messageOf(e)
+			});
+		}
 	}
-	if (!valid.length) return undefined;
-	return {
-		kind: 'json-ld',
-		method: 'JSON-LD',
-		url,
-		status: 200,
-		text:
-			valid.length === 1
-				? valid[0].text
-				: stringify(oneGraph(valid.map((b) => b.value)), 2)
-	};
+	if (!valid.length) return broken;
+	return [
+		{
+			kind: 'json-ld',
+			method: 'JSON-LD',
+			url,
+			status: 200,
+			text:
+				valid.length === 1
+					? valid[0].text
+					: stringify(oneGraph(valid.map((b) => b.value)), 2)
+		},
+		...broken
+	];
 }
 
 /** Lists a block's nodes: its `@graph`, the list it is, or itself. */

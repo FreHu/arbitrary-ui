@@ -666,13 +666,19 @@ describe("an HTML page's JSON-LD", () => {
 	const listed = (blocks: string[]) =>
 		fromScripts(blocks.map(ldJson)).find((c) => c.id === STRUCTURED_ID);
 
-	it("is one entry: a block as written, what isn't JSON left out", () => {
-		const one = listed([` ${ORG}\n`, '{"@type": "Broken",}'])!;
-		expect(one).toMatchObject({
-			id: STRUCTURED_ID,
+	it("is one entry, a block as written; one that isn't JSON is listed apart and says why", () => {
+		const all = fromScripts([` ${ORG}\n`, '{"@type": "Broken",}'].map(ldJson));
+		expect(all.find((c) => c.id === STRUCTURED_ID)).toMatchObject({
 			method: 'JSON-LD',
 			text: ORG
 		});
+		const broken = all.find((c) => c.invalidJson !== undefined)!;
+		expect(broken).toMatchObject({
+			method: 'JSON-LD',
+			text: '{"@type": "Broken",}'
+		});
+		// The panel's own reader would take the trailing comma; search engines don't, nor does it here.
+		expect(summarize(broken).error).toContain(broken.invalidJson);
 		expect(listed(['not json'])).toBeUndefined();
 	});
 

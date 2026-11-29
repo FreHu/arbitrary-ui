@@ -345,6 +345,7 @@
 	"extension.picking": "Klikněte na stránce na blok a zobrazí se tady. Esc výběr ukončí.",
 	"extension.noMatch": "Žádná odpověď s odpovídající URL.",
 	"extension.unreadable": "nečitelné",
+	"extension.invalidJsonLd": "Tento blok JSON-LD není platný JSON, takže ho vyhledávače ignorují: {message}",
 	"extension.text": "text",
 	"extension.object": "objekt",
 	"extension.openInApp": "Otevřít v aplikaci",

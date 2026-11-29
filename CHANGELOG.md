@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Browser extension
+
+- A JSON-LD block that isn't valid JSON is listed with why, instead of left out.
+
 ## [0.2.1] - 2026-11-29
 
 ### Everywhere

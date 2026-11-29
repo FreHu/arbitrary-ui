@@ -345,6 +345,7 @@
 	"extension.picking": "Click a block on the page to show it here. Esc stops.",
 	"extension.noMatch": "No response's URL matches.",
 	"extension.unreadable": "unreadable",
+	"extension.invalidJsonLd": "This JSON-LD block isn't valid JSON, so search engines ignore it: {message}",
 	"extension.text": "text",
 	"extension.object": "object",
 	"extension.openInApp": "Open in app",

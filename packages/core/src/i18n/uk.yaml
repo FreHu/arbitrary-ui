@@ -893,6 +893,9 @@ extension:
   noMatch: 'Жодна URL-адреса відповіді не збігається.'
   # Short label on a captured response whose body could not be read as data.
   unreadable: 'не читається'
+  # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
+  # parser's own message (in English), such as where it stopped.
+  invalidJsonLd: 'Цей блок JSON-LD не є коректним JSON, тож пошукові системи його ігнорують: {message}'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'текст'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

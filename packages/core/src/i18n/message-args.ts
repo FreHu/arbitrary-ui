@@ -378,6 +378,7 @@ export interface MessageArgs {
 	'extension.everySiteTitle': never;
 	'extension.filter': never;
 	'extension.framing': { framing: string | number };
+	'extension.invalidJsonLd': { message: string | number };
 	'extension.items': { count: number };
 	'extension.loadedBefore': never;
 	'extension.loadedTimes': { count: number };

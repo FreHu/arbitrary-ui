@@ -1,3 +1,4 @@
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
@@ -36,6 +37,8 @@ export interface Capture {
 	picked?: boolean;
 	/** Marks a pick from a code block or text box (PickedBlock's `code`). */
 	code?: boolean;
+	/** Holds why a page's JSON-LD block isn't JSON (core's PageEntry `error`): shown in place of its data. */
+	invalidJson?: string;
 }
 
 /**
@@ -274,8 +277,9 @@ export function pageCaptures(p: PageScripts): Capture[] {
 		next: NEXT_DATA_ID
 	};
 	let next = PAGE_IDS;
-	return pageEntries(p.url, p.scripts).map(({ kind, ...e }) => ({
+	return pageEntries(p.url, p.scripts).map(({ kind, error, ...e }) => ({
 		...e,
+		...(error !== undefined && { invalidJson: error }),
 		id: FIXED[kind] ?? next--,
 		at: p.at,
 		count: 1
@@ -386,6 +390,13 @@ const pickedText = (c: Capture): Summary => ({
 });
 
 export function summarize(c: Capture, options: ReadOptions = {}): Summary {
+	// The app's reader would forgive what search engines don't: the strict parser's verdict stands.
+	if (c.invalidJson !== undefined)
+		return {
+			value: undefined,
+			rows: 0,
+			error: t('extension.invalidJsonLd', { message: c.invalidJson })
+		};
 	try {
 		const { value, framing, log, comments } = parseResponse(
 			c.text,

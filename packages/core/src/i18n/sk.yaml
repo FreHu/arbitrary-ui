@@ -890,6 +890,9 @@ extension:
   noMatch: 'Žiadna odpoveď so zodpovedajúcou URL.'
   # Short label on a captured response whose body could not be read as data.
   unreadable: 'nečitateľné'
+  # Shown in place of a page's JSON-LD block that doesn't parse as strict JSON. {message} is the
+  # parser's own message (in English), such as where it stopped.
+  invalidJsonLd: 'Tento blok JSON-LD nie je platný JSON, takže ho vyhľadávače ignorujú: {message}'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.
