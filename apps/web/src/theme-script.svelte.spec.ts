@@ -6,6 +6,7 @@ import {
 	THEME_KEY
 } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import script from '../static/theme.js?raw';
+import { SITE_THEME_KEY } from './routes/site-theme';
 
 afterEach(() => {
 	localStorage.removeItem(THEME_KEY);
@@ -20,6 +21,10 @@ function themeFor(choice: string) {
 }
 
 describe('the theme script', () => {
+	it("keeps the choice the site's toggle writes under the app's key", () => {
+		expect(SITE_THEME_KEY).toBe(THEME_KEY);
+	});
+
 	it('reads every choice DisplaySettings keeps, as DisplaySettings applies it', () => {
 		const system = matchMedia('(prefers-color-scheme: dark)').matches
 			? 'dark'

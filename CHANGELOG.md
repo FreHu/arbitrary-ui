@@ -28,6 +28,7 @@
 ### Site
 
 - The landing page's examples run in the `<arbitrary-ui>` tag, with a theme picker.
+- The site's pages have a light and dark switch, which the app follows too.
 
 ## [0.2.1] - 2026-11-29
 

@@ -27,13 +27,20 @@
 
 	let tag = $state<Tag>();
 	let loaded = $state(false);
-	/** Holds the page's light or dark, which the tag follows: the site has no switch of its own. */
+	/** Holds the page's light or dark, which the tag follows, also when the header's toggle switches it. */
 	let mode = $state<'light' | 'dark'>();
 
 	onMount(() => {
-		const theme = document.documentElement.dataset.theme;
-		mode = theme === 'dark' || theme === 'light' ? theme : undefined;
+		const html = document.documentElement;
+		const follow = () => {
+			const theme = html.dataset.theme;
+			mode = theme === 'dark' || theme === 'light' ? theme : undefined;
+		};
+		follow();
+		const watch = new MutationObserver(follow);
+		watch.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
 		inBackground(loadTag().then(() => (loaded = true)));
+		return () => watch.disconnect();
 	});
 
 	$effect(() => {
