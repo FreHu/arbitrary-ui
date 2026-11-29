@@ -18,6 +18,7 @@ import {
 	type ShowInSourceDetail
 } from './element';
 import './main';
+import { documentRules } from './styles';
 
 // Gives the page rules of its own, some hostile: none of them may reach inside the tag, and the
 // viewer's reset the tag carries (`@arbitrary-ui/viewer/render/reset.css`) may not reach out.
@@ -223,6 +224,26 @@ describe('<arbitrary-ui>', () => {
 		await expect
 			.poll(() => shadow(el).querySelector('.au-outline'))
 			.not.toBeNull();
+	});
+
+	it('adds its fonts to the document, but none of a family the page declares itself', () => {
+		const sheet = new CSSStyleSheet();
+		sheet.replaceSync(`
+			@font-face { font-family: 'Inter Variable'; src: url(a.woff2); }
+			@font-face { font-family: "JetBrains Mono Variable"; src: url(b.woff2); }
+			@property --x { syntax: '*'; inherits: false; }
+			.cell { color: red; }
+		`);
+		const families = (rules: string[]) =>
+			rules.map((r) => /font-family: "?([^";]+)/.exec(r)?.[1] ?? r.slice(0, 9));
+		expect(families(documentRules(sheet.cssRules))).toEqual([
+			'Inter Variable',
+			'JetBrains Mono Variable',
+			'@property'
+		]);
+		expect(
+			families(documentRules(sheet.cssRules, new Set(['Inter Variable'])))
+		).toEqual(['JetBrains Mono Variable', '@property']);
 	});
 
 	it("keeps the page's styles out and its own in", async () => {

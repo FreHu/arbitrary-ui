@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { scoped } from './styles';
+import { familyName, scoped } from './styles';
+
+describe('familyName', () => {
+	it('reads a family as written, quoted either way or not', () => {
+		expect(familyName('"Inter Variable"')).toBe('Inter Variable');
+		expect(familyName(" 'Inter Variable' ")).toBe('Inter Variable');
+		expect(familyName('Georgia')).toBe('Georgia');
+	});
+});
 
 describe('scoped', () => {
 	it("makes a page's :root the viewer's element, in every form the stylesheets write it", () => {

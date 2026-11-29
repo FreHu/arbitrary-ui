@@ -10,15 +10,29 @@ export const scoped = (css: string) =>
 
 /**
  * Picks out the rules that only count in the document: `@font-face` and `@property`, which Chromium ignores
- * in a shadow root.
+ * in a shadow root. A font of a family in `pageHas` is left out: the page's own faces serve, and the
+ * browser fetches the files once.
  */
-export function documentRules(rules: CSSRuleList): string[] {
+export function documentRules(
+	rules: CSSRuleList,
+	pageHas: ReadonlySet<string> = new Set()
+): string[] {
 	const out: string[] = [];
 	for (const rule of rules) {
-		if (rule instanceof CSSFontFaceRule || rule instanceof CSSPropertyRule)
-			out.push(rule.cssText);
+		if (rule instanceof CSSFontFaceRule) {
+			if (!pageHas.has(familyName(rule.style.getPropertyValue('font-family'))))
+				out.push(rule.cssText);
+		} else if (rule instanceof CSSPropertyRule) out.push(rule.cssText);
 		else if (rule instanceof CSSGroupingRule)
-			out.push(...documentRules(rule.cssRules));
+			out.push(...documentRules(rule.cssRules, pageHas));
 	}
 	return out;
 }
+
+/** Gives a font family's name as written, without its quotes: `"Inter Variable"` is `Inter Variable`. */
+export const familyName = (family: string) =>
+	family.trim().replace(/^(["'])(.*)\1$/, '$2');
+
+/** Lists the font families the page declares itself (its stylesheets' `@font-face`), by name. */
+export const pageFamilies = (fonts: Iterable<FontFace>): Set<string> =>
+	new Set([...fonts].map((f) => familyName(f.family)));

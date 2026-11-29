@@ -25,7 +25,7 @@
 
 - Viewer lives in a shadow root: page's CSS must not reach it, its reset must not reach page.
   - CSS written for a page goes through `scoped`.
-  - `@font-face` must be adopted into document too - Chromium ignores it in a shadow root.
+  - `@font-face` must be adopted into document too - Chromium ignores it in a shadow root. a family the page declares itself (`document.fonts`, `pageFamilies`) is left out: the page's faces serve, fetched once.
 - Sheet built once, shared by every tag (`viewerSheet`). Only document-wide rules added to page, once.
 - An ES module (`vite.config.ts`): each `import()` becomes a chunk in `chunks/`, fetched when a document needs it. Module scripts don't load from a page opened as a file; that is accepted (the exported page is what works from disk, a renderer of its own).
 - A module script runs after the page's own: properties set before the tag was defined sit on the element and hide the tag's. `#takeOverProperties` sets them again; a new property goes into `PROPERTIES`, as an accessor (a class field would wipe what the page set).

@@ -94,7 +94,7 @@ The tag draws in a **shadow root**: a private part of the page. The page's style
 - A page's `table { … }` rule or CSS reset can't break the view.
 - The viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
 - Properties that inherit, such as font, color and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
-- Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A page that declares its own `Inter Variable` font shares the name.
+- Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A family the page already declares (`Inter Variable`, `JetBrains Mono Variable`) is left to the page's own faces, so the browser fetches those files once.
 - Your own fonts: declare them in your page's stylesheet, then name them in the `css` property: `& { --font-sans: 'Acme Sans', sans-serif; --font-mono: 'Acme Mono', monospace; }`. The tag's own font files are then never fetched. `fonts="system"` uses the reader's system fonts.
 - Light or dark is set on the tag's own element inside the shadow root. The page's `<html>` keeps its own `data-theme`.
 - The page can style the tag's box (`arbitrary-ui { border: … }`) and the line under the document (`arbitrary-ui::part(brand)`), but nothing inside. The tag is a block unless the page says otherwise.

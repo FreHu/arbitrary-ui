@@ -41,7 +41,7 @@ import {
 	type ViewerDoc
 } from '@arbitrary-ui/viewer/types';
 import css from './element.css?inline';
-import { documentRules, PAGE_CLASS, scoped } from './styles';
+import { documentRules, PAGE_CLASS, pageFamilies, scoped } from './styles';
 
 export const TAG = 'arbitrary-ui';
 
@@ -95,7 +95,11 @@ function viewerSheet(): CSSStyleSheet {
 	sheet = new CSSStyleSheet();
 	sheet.replaceSync(scoped(css));
 	const page = new CSSStyleSheet();
-	page.replaceSync(documentRules(sheet.cssRules).join('\n'));
+	// A page that declares the viewer's fonts itself (the site's own pages) keeps its faces: the files
+	// are fetched once, not once per name's owner.
+	page.replaceSync(
+		documentRules(sheet.cssRules, pageFamilies(document.fonts)).join('\n')
+	);
 	document.adoptedStyleSheets = [...document.adoptedStyleSheets, page];
 	return sheet;
 }
