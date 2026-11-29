@@ -1,3 +1,12 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from './render/lazy';
+	const DocumentDiagram = lazy(() => import('./render/DocumentDiagram.svelte'));
+</script>
+
 <script lang="ts">
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type {
@@ -10,7 +19,6 @@
 	import type { DocSource } from './render/doc-source';
 	import Preview from './render/Preview.svelte';
 	import Outline from './render/Outline.svelte';
-	import DocumentDiagram from './render/DocumentDiagram.svelte';
 	import type { DocumentView } from './render/views';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';

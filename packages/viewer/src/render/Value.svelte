@@ -1,3 +1,13 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from './lazy';
+	const DiffView = lazy(() => import('./DiffView.svelte'));
+	const Heatmap = lazy(() => import('./Heatmap.svelte'));
+</script>
+
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
@@ -19,7 +29,6 @@
 	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 	import { isSeries } from '@arbitrary-ui/core/infer/shape';
 	import Sparkline from './Sparkline.svelte';
-	import DiffView from './DiffView.svelte';
 	import RenderFailed from './RenderFailed.svelte';
 	import PivotView from './PivotView.svelte';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
@@ -28,7 +37,6 @@
 	import { axisTable } from '@arbitrary-ui/core/infer/axes';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import GraphView from './GraphView.svelte';
-	import Heatmap from './Heatmap.svelte';
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';
 	import RefLink from './RefLink.svelte';

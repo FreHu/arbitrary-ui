@@ -1,10 +1,18 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from './lazy';
+	const GraphView = lazy(() => import('./GraphView.svelte'));
+	const HistogramChart = lazy(() => import('./HistogramChart.svelte'));
+	const ScatterChart = lazy(() => import('./ScatterChart.svelte'));
+</script>
+
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
-	import GraphView from './GraphView.svelte';
-	import HistogramChart from './HistogramChart.svelte';
-	import ScatterChart from './ScatterChart.svelte';
 	import type { TableChartState } from './table-charts.svelte';
 
 	let {

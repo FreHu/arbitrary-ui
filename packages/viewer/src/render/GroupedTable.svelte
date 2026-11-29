@@ -1,3 +1,15 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from './lazy';
+	const BarChart = lazy(() => import('./BarChart.svelte'));
+	const BoxPlot = lazy(() => import('./BoxPlot.svelte'));
+	const LineChart = lazy(() => import('./LineChart.svelte'));
+	const TreemapChart = lazy(() => import('./TreemapChart.svelte'));
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { setOwn } from '@arbitrary-ui/core/infer/record';
@@ -29,14 +41,10 @@
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { spread } from '@arbitrary-ui/core/infer/spread';
-	import BarChart from './BarChart.svelte';
-	import BoxPlot from './BoxPlot.svelte';
 	import { countFormatter, settings } from './context';
 	import GroupToolbar from './GroupToolbar.svelte';
-	import LineChart from './LineChart.svelte';
 	import PieChart, { foldSlices, type Slice } from './PieChart.svelte';
 	import TableView from './TableView.svelte';
-	import TreemapChart from './TreemapChart.svelte';
 	import {
 		aggregatedColumns,
 		byCurrency,

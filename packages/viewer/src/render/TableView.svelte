@@ -1,3 +1,13 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from './lazy';
+	const TableCharts = lazy(() => import('./TableCharts.svelte'));
+	const CandleChart = lazy(() => import('./CandleChart.svelte'));
+</script>
+
 <script lang="ts">
 	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
@@ -218,8 +228,6 @@
 	} from './context';
 	import Primitive from './Primitive.svelte';
 	import { branchNames, openBranch } from './variants';
-	import TableCharts from './TableCharts.svelte';
-	import CandleChart from './CandleChart.svelte';
 	import { candlesOf } from '@arbitrary-ui/core/infer/candles';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';

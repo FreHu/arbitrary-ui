@@ -138,7 +138,10 @@ describe('grouped tables', () => {
 		await show(stacked, auiOf(stackedOptions));
 		await expect.element(groupedBy()).toHaveDisplayValue('Product');
 		expect(groups('product')).toBe(6);
-		expect(document.querySelectorAll('figure.au-bars li')).toHaveLength(3);
+		// The chart's code loads when it first shows (lazy.ts).
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-bars li').length)
+			.toBe(3);
 		await userEvent.hover(document.querySelector('figure.au-bars .seg')!);
 		expect(tooltip('.au-bars')).toBe(
 			`Wireless Headphones Online · €10,497.12 · 52% ${t('chart.total', { total: '€20,024.07' })}`
