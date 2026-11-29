@@ -9,7 +9,8 @@
 ## Where things are
 
 - **Tag's properties, attributes, event**: `src/element.ts`.
-  - properties: `text`, `value`, `name`, `options`, `css`, `schema`, `schemaFiles`, `brand`, `licenseKey`, `localFile`
+  - properties: `text`, `value`, `name`, `options`, `css`, `schema`, `schemaFiles`, `files` (compared through core's `combineFiles`; an Alt+click names its file, `#inFile`), `brand`, `licenseKey`, `localFile`
+  - static `themes`: the built-in themes, for a page's own picker (the landing's).
   - attributes: `theme`, `lang`, `mode`, `locale`, `time-zone`, `dates`, `keys`, `fonts`, `text-size`, `view`, `missing`, `web-media`, `brand`, `brand-link`, `no-brand`, `license-key`
   - web media's "Always" is kept in memory for every tag on the page (`webMediaAlways`), never in the page's storage
   - brand attributes obey the license key (core's `brandUnder`), checked in `#render`; the product's own line shows while a key is checked. specs check keys against their own pair through `checkKeysWith`, which the built script doesn't expose.
@@ -18,7 +19,7 @@
 - **Registering the tag**: `src/main.ts` (what built script runs; installs shipped plugins).
 - **Page's styles out, viewer's in**: `src/element.css` (reset on `.au-page`, default display) + `src/styles.ts` (`scoped` rewrites `:root` to page element; `documentRules` picks `@font-face` rules that must also sit in document).
 - **Demo page** (page with hostile styles around a tag): `demo/index.html`, copied into `build/` as it is.
-- **Build** (single script, palette folded into sheet, component styles injected into shadow root): `vite.config.ts`.
+- **Build** (single script, palette folded into sheet, component styles injected into shadow root): `vite.config.ts`. `--mode site` (the web app's `build:tag`) leaves the demo page out.
 
 ## Rules here
 

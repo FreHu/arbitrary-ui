@@ -39,6 +39,7 @@ Set properties from script. The data never goes in an attribute, because 20 MB o
 | `localFile`   | A function `(path) => Promise<Blob \| undefined>` that reads a file by its path. Set it before `text`. See below                                                                                                                                       |
 | `schema`      | The data's JSON Schema, as an object or its JSON text. Values that break it are flagged, and its titles, descriptions and formats show as options would                                                                                                |
 | `schemaFiles` | The files the schema's `$ref`s reach: their JSON text by path from the schema, `{ "defs/money.json": "…" }`                                                                                                                                            |
+| `files`       | Several files to compare, `[{ name, text }]`, as the app compares files opened together: `en.json` and `cs.json` side by side. An aui file among them holds the comparison's options; `options` applies over it. Setting it clears `text` and `value`  |
 
 `localFile` is for data and markdown that name sounds and images beside them.
 
@@ -66,12 +67,15 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 | `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                           |
 | `license-key`                     | The license key the brand attributes need ([below](#a-license-key-on-the-tag)). Also the `licenseKey` property                                |
 
+For a theme picker of your own, `customElements.get('arbitrary-ui').themes` lists the built-in themes: each `name` (what `theme` takes), `label` and `description`.
+
 ### Events
 
 An Alt+click on a value fires `show-in-source`, which bubbles out of the tag. Its `detail` holds:
 
 - `range`: where the value sits in `text`, as `{ start, end }`. It is unset for a value the text doesn't have, such as a column the options add.
 - `path`: the value's keys and indexes, such as `[1, "sku"]`.
+- `file`: with `files`, the file the value is in, and `path` is its place in that file. There is no `range` then. A row of a comparison is in every file, so it has a `path` alone.
 
 ### Styles
 

@@ -151,6 +151,44 @@ describe('<arbitrary-ui>', () => {
 			.toBe(1);
 	});
 
+	it('compares the files set on it, and says where an Alt+click is without a place in a text the page never wrote', async () => {
+		const el = tag();
+		el.files = [
+			{ name: 'en.json', text: '{"save": "Save", "quit": "Quit"}' },
+			{ name: 'cs.json', text: '{"save": "Uložit"}' }
+		];
+		await expect
+			.poll(() =>
+				[...shadow(el).querySelectorAll('.au-table thead th')].map((th) =>
+					th.textContent?.trim()
+				)
+			)
+			.toEqual(['Key', 'English (en)', 'Czech (cs)']);
+
+		el.files = [
+			{ name: 'monday.json', text: JSON.stringify(ORDERS) },
+			{ name: 'tuesday.json', text: JSON.stringify(ORDERS.slice(1)) }
+		];
+		const heard: ShowInSourceDetail[] = [];
+		el.addEventListener('show-in-source', (e) =>
+			heard.push((e as CustomEvent<ShowInSourceDetail>).detail)
+		);
+		// Two lists of the same records compare row by row: the one Tuesday lacks is marked.
+		const sku = () =>
+			shadow(el).querySelector<HTMLElement>('[data-path=\'["A-1","sku"]\']');
+		await expect.poll(sku).not.toBeNull();
+		sku()!.dispatchEvent(
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				composed: true,
+				altKey: true
+			})
+		);
+		// A place in the text the files make together would mean nothing to the page: no range.
+		expect(heard).toEqual([{ path: ['A-1', 'sku'] }]);
+	});
+
 	it('shows keys as written, and the outline, when its attributes say so', async () => {
 		const el = tag({ keys: 'names' });
 		el.text = JSON.stringify([

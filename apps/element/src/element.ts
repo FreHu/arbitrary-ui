@@ -4,11 +4,17 @@
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import {
 	inLanguage,
+	mergeAui,
 	readAui,
 	type AuiFile,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
+import {
+	combineFiles,
+	type Combined,
+	type InputFile
+} from '@arbitrary-ui/core/input/combine';
 import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
 import {
 	brandUnder,
@@ -24,7 +30,11 @@ import {
 	type WebMedia
 } from '@arbitrary-ui/viewer/render/context';
 import { DOCUMENT_VIEWS } from '@arbitrary-ui/viewer/render/views';
-import { builtInTheme } from '@arbitrary-ui/viewer/themes/index';
+import {
+	builtInName,
+	builtInTheme,
+	builtInThemes
+} from '@arbitrary-ui/viewer/themes/index';
 import {
 	TEXT_SIZES,
 	type Brand,
@@ -44,11 +54,23 @@ export function checkKeysWith(key: string | undefined) {
 	publicKey = key;
 }
 
-/** Tells the page what an Alt+click on a value means: where it sits in `text`, and its path. */
+/**
+ * Tells the page what an Alt+click on a value means: where it sits in `text`, and its path. In files
+ * compared (`files`), the file it is in and its path there, with no range.
+ */
 export interface ShowInSourceDetail {
 	/** Marks a value the text doesn't have (a column the options add). */
 	range?: TextRange;
 	path: Path;
+	/** Names the file of `files` the value is in. */
+	file?: string;
+}
+
+/** Describes a built-in theme, as `ArbitraryUiElement.themes` lists them. */
+export interface TagTheme {
+	name: string;
+	label: string;
+	description?: string;
 }
 
 /** Holds one stylesheet for every tag on the page; the rules only the document honours go there once. */
@@ -74,6 +96,18 @@ let webMediaAlways = false;
 const tags = new Set<ArbitraryUiElement>();
 
 export class ArbitraryUiElement extends HTMLElement {
+	/**
+	 * Lists the built-in themes, for a page's own picker: `name` is what the `theme` attribute takes,
+	 * `label` and `description` what the app's picker says of it.
+	 */
+	static get themes(): TagTheme[] {
+		return builtInThemes.map((t) => ({
+			name: builtInName(t) ?? t.id,
+			label: t.name,
+			description: t.description
+		}));
+	}
+
 	static observedAttributes = [
 		'theme',
 		'lang',
@@ -95,6 +129,10 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	#text = '';
 	#value: unknown;
+	/** Holds the files set, the document they make together, and the options their aui files give. */
+	#files:
+		| { input: readonly InputFile[]; combined: Combined; aui: AuiFile }
+		| undefined;
 	#name: string | undefined;
 	#auiFile: AuiFile = {};
 	#css = '';
@@ -135,6 +173,7 @@ export class ArbitraryUiElement extends HTMLElement {
 	set text(text: string) {
 		this.#text = text;
 		this.#value = undefined;
+		this.#files = undefined;
 		this.#changed();
 	}
 
@@ -146,6 +185,36 @@ export class ArbitraryUiElement extends HTMLElement {
 	set value(value: unknown) {
 		this.#value = value;
 		this.#text = '';
+		this.#files = undefined;
+		this.#changed();
+	}
+
+	/**
+	 * Holds files to show together, `{ name, text }` each, as the app shows files opened together:
+	 * several data files compared side by side by what tells their names apart (`en.json`, `cs.json`),
+	 * an aui file among them for the comparison's options, a file's own (`en.aui.json`) for its part.
+	 * The `options` property applies over them. Setting it clears `text` and `value`.
+	 */
+	get files(): readonly InputFile[] | undefined {
+		return this.#files?.input;
+	}
+
+	set files(files: readonly InputFile[] | undefined) {
+		this.#text = '';
+		this.#value = undefined;
+		this.#files = undefined;
+		if (files?.length) {
+			const combined = combineFiles([...files]);
+			for (const p of [...combined.skipped, ...combined.problems])
+				console.warn(`<${TAG}> files: ${p.name}: ${p.error}`);
+			const own = readAui(combined.auiText ?? '{}');
+			for (const e of own.errors) console.warn(`<${TAG}> files: ${e}`);
+			this.#files = {
+				input: files,
+				combined,
+				aui: mergeAui([combined.parts ?? {}, own.file])
+			};
+		}
 		this.#changed();
 	}
 
@@ -273,7 +342,7 @@ export class ArbitraryUiElement extends HTMLElement {
 
 	#render() {
 		if (!this.isConnected) return;
-		if (!this.#text && this.#value === undefined) return;
+		if (!this.#text && this.#value === undefined && !this.#files) return;
 		const key = this.licenseKey.trim();
 		if (this.#checked?.key !== key) {
 			const checking = { key, check: undefined };
@@ -294,7 +363,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			showInSource: (range, path) =>
 				this.dispatchEvent(
 					new CustomEvent<ShowInSourceDetail>('show-in-source', {
-						detail: { range, path },
+						detail: this.#inFile(path) ?? { range, path },
 						bubbles: true,
 						composed: true
 					})
@@ -304,6 +373,22 @@ export class ArbitraryUiElement extends HTMLElement {
 					this.localFile?.(path) ?? Promise.resolve(undefined)
 			})
 		});
+	}
+
+	/**
+	 * Says where a value of files compared is: the file a path of the document they make leads into,
+	 * and the path in it; else (a row of a comparison, in every file) the path alone. Never a range: the
+	 * text they make together is the tag's, not the page's.
+	 */
+	#inFile(path: Path): ShowInSourceDetail | undefined {
+		const files = this.#files;
+		if (!files) return undefined;
+		for (const s of files.combined.sources) {
+			const file = files.input[s.index].name;
+			if (s.key === undefined) return { path, file };
+			if (String(path[0]) === s.key) return { path: path.slice(1), file };
+		}
+		return { path };
 	}
 
 	/**
@@ -340,10 +425,15 @@ export class ArbitraryUiElement extends HTMLElement {
 		const missing = attr('missing')?.split(/\s+/).filter(Boolean);
 		const view = oneOf(this.getAttribute('view'), DOCUMENT_VIEWS);
 		return {
-			text: this.#text,
+			text: this.#files?.combined.text ?? this.#text,
 			value: this.#value,
-			name: this.#name,
-			auiOptions: inLanguage(this.#auiFile, language),
+			name: this.#files ? undefined : this.#name,
+			auiOptions: inLanguage(
+				this.#files
+					? mergeAui([this.#files.aui, this.#auiFile])
+					: this.#auiFile,
+				language
+			),
 			...(this.#schema && {
 				schema: this.#schema,
 				schemaFiles: this.#schemaFiles,
