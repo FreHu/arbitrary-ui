@@ -8,6 +8,7 @@
 	import { examples, loadExample } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
 	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
+	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
 	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import { onMount, untrack } from 'svelte';
 	import CrossFade from './CrossFade.svelte';
@@ -51,6 +52,11 @@
 	const LIVE_LINES = 300;
 
 	let current = $state<(typeof DEMOS)[number]['id']>(DEMOS[0].id);
+	/** Holds the built-in theme picked, by id; empty is the default look. Each follows the page's light or dark. */
+	let themeId = $state('');
+	const themeCss = $derived(
+		builtInThemes.find((t) => t.id === themeId)?.css ?? ''
+	);
 	let doc = $state.raw<ViewerDoc>();
 	/** Holds the example on show, whose files beside it (a song, its lyrics) its page names. */
 	let shownExample = $state.raw<(typeof ALL)[number]>();
@@ -198,6 +204,20 @@
 				</button>
 			{/each}
 		</div>
+		<label class="theme">
+			Theme
+			<select bind:value={themeId}>
+				<option value="">Default</option>
+				{#each builtInThemes as theme (theme.id)}
+					<option
+						value={theme.id}
+						title={theme.description}
+					>
+						{theme.name}
+					</option>
+				{/each}
+			</select>
+		</label>
 		{#if current === LIVE}
 			<span class="aside status">
 				{inView && pageShown ? 'A new line every second' : 'Paused'}
@@ -229,7 +249,7 @@
 				{#snippet page()}
 					{#if doc}
 						<Viewer
-							{doc}
+							doc={{ ...doc, theme: themeCss }}
 							{host}
 						/>
 					{/if}
@@ -283,8 +303,23 @@
 				}
 			}
 		}
-		.aside {
+		.theme {
+			display: flex;
+			align-items: center;
+			gap: 0.375rem;
 			margin-left: auto;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-muted);
+			select {
+				padding: 0.25rem 0.5rem;
+				border: 1px solid var(--color-line);
+				border-radius: var(--radius-md);
+				background-color: var(--color-surface);
+				color: var(--color-ink);
+			}
+		}
+		.aside {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}
