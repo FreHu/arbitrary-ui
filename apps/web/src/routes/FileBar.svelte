@@ -30,7 +30,8 @@
 			gap: 0.5rem;
 			padding: 0.375rem 1rem;
 			border-bottom: 1px solid var(--color-line-faint);
-			background-color: var(--color-subtle);
+			/* The box's own surface, as the tabs above it have. */
+			background-color: var(--color-surface);
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}
