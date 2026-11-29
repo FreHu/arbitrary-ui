@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { exampleFile } from '#web/example-files.ts';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
-	import { resolve } from '$app/paths';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
 	import { examples, type Example } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
@@ -47,9 +46,9 @@
 	const DEMOS = [
 		{ id: 'orders-with-nested-objects', label: 'Tables' },
 		{ id: 'charts', label: 'Charts' },
-		{ id: 'what-tools-get-wrong', label: 'What tools get wrong' },
 		{ id: 'translations', label: 'Comparisons' },
-		{ id: 'songs-and-notes', label: 'Songs and notes' },
+		{ id: 'what-tools-get-wrong', label: 'Values that mislead tools' },
+		{ id: 'songs-and-notes', label: 'Music' },
 		{ id: LIVE, label: 'Live data' }
 	] as const;
 	const ALL = examples(Object.values(shippedExamples).flat());
@@ -224,13 +223,6 @@
 			<span class="aside status">
 				{inView && pageShown ? 'A new line every second' : 'Paused'}
 			</span>
-		{:else}
-			<a
-				class="link aside"
-				href="{resolve('/app')}?example={current}"
-			>
-				Open this in the app
-			</a>
 		{/if}
 	</div>
 	<div
@@ -243,6 +235,7 @@
 			<FileBar
 				name={fileName}
 				bind:showText
+				example={current === LIVE ? undefined : current}
 			/>
 		{/if}
 		<!-- Both stay in place and cross-fade: the page keeps its sort and paging while the file shows. -->

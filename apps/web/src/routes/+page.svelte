@@ -2,7 +2,9 @@
 	import ContactLink from './ContactLink.svelte';
 	import { browser } from '$app/env';
 	import { resolve } from '$app/paths';
+	import IconCode from '~icons/lucide/code';
 	import IconGlobe from '~icons/lucide/globe';
+	import IconTerminal from '~icons/lucide/terminal';
 	import IconLock from '~icons/lucide/lock';
 	import Demo from './Demo.svelte';
 	import Descent from './Descent.svelte';
@@ -10,11 +12,17 @@
 	import './house.css';
 	import PageMeta from './PageMeta.svelte';
 	import SiteFooter from './SiteFooter.svelte';
+	import AuiDiff from './AuiDiff.svelte';
 	import Prose from './Prose.svelte';
 	import SiteHeader from './SiteHeader.svelte';
 	import { PREVIEW_IMAGE, SITE } from './site';
 
 	const APP = resolve('/app');
+	/** Holds where the VS Code extension and the command line are published. */
+	const VSCODE_MARKETPLACE =
+		'https://marketplace.visualstudio.com/items?itemName=frehu.arbitrary-ui';
+	const OPEN_VSX = 'https://open-vsx.org/extension/frehu/arbitrary-ui';
+	const NPM = 'https://www.npmjs.com/package/arbitrary-ui';
 
 	const DESCRIPTION =
 		'Drop in JSON, YAML, CSV, XML or a log and read it like a page: tables that sort, charts, diffs. All in your browser. Your data never leaves it.';
@@ -45,10 +53,7 @@
 		'CSV',
 		'TSV',
 		'JSON lines',
-		'logfmt',
-		'Access logs',
-		'syslog',
-		'Markdown',
+		'Log files',
 		'Sound files'
 	];
 
@@ -72,7 +77,11 @@
 		},
 		{
 			title: 'Or use both.',
-			text: 'An AI can drive it from the command line, a local model too if the data must stay in the building. It doesn’t write a page: to turn a bar chart into a pie, it changes `"chart": "bars"` to `"chart": "pie"` in the aui file beside the data. The AI decides what to show; code does the counting and the drawing. Less for it to get wrong, less to pay for, and a mistake costs a wrong look, never a broken page.'
+			// The answer to the section's question, and the longest: the grid's whole width.
+			wide: true,
+			// Shows the one-word change it describes, under it.
+			diff: true,
+			text: 'An AI can drive it from the command line, a local model too if the data must stay in the building. To turn a bar chart into a pie, it needs to change one word in the aui file beside the data, not the whole page. The AI decides what to show; code does the counting and the drawing. Less for it to get wrong, less to pay for, and a mistake costs a wrong look, never a broken page.'
 		}
 	];
 </script>
@@ -129,11 +138,12 @@
 					>
 						Open your worst file
 					</a>
+					<!-- Into the story below, the demo after it: not past it. -->
 					<a
-						href="#demo"
+						href="#descent"
 						class="link"
 					>
-						Or try ours
+						Or watch one get that bad
 					</a>
 				</div>
 			</div>
@@ -146,7 +156,7 @@
 			id="demo"
 			class="site-section demo-section"
 		>
-			<h2 class="site-heading">Or try ours</h2>
+			<!-- Under the slogan above it, as its own next line: the story ends where the demo starts. -->
 			<p class="demo-note">
 				This is an embed, not a screenshot. Click around. The full version has
 				more examples, a full text editor and can be tried on your own files.
@@ -167,6 +177,10 @@
 						</li>
 					{/each}
 				</ul>
+				<!-- Markdown holds the others: a line of its own, not one format among them. -->
+				<p class="markdown-row">
+					And all of it inside<span class="format wrapper">Markdown</span>
+				</p>
 			</div>
 		</section>
 
@@ -182,9 +196,12 @@
 				</p>
 				<dl class="answers">
 					{#each AI as a (a.title)}
-						<div>
+						<div class:wide={'wide' in a}>
 							<dt class="answer-title">{a.title}</dt>
-							<dd class="answer"><Prose text={a.text} /></dd>
+							<dd class="answer">
+								<Prose text={a.text} />
+								{#if 'diff' in a}<AuiDiff />{/if}
+							</dd>
 						</div>
 					{/each}
 				</dl>
@@ -198,32 +215,86 @@
 			<div class="site-section">
 				<h2 class="site-heading">Wherever you need it</h2>
 				<p class="site-lead">
-					Browser, phone, desktop: the web app runs on all of them.
+					Browser, phone, desktop: the web app runs on all of them. Your editor
+					and your terminal have one of their own.
 				</p>
-				<article class="site-card surface">
-					<div class="site-card-head">
-						<IconGlobe />
-						<h3 class="card-title">Web app</h3>
-					</div>
-					<p class="site-card-text">
-						Your data and a live page, side by side. Your folders a click away
-						on the home page. A pile of examples to play with.
-					</p>
-					<ul class="site-points points">
-						<li>Install it and it works offline, laptop or phone</li>
-						<li>Opens folders and saves your files in Chrome and Edge</li>
-					</ul>
-					<a
-						href={APP}
-						class="link surface-link"
-					>
-						Open the app
-					</a>
-				</article>
+				<div class="hosts">
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconGlobe />
+							<h3 class="card-title">Web app</h3>
+						</div>
+						<p class="site-card-text">
+							Your data and a live page, side by side. Your folders a click away
+							on the home page. A pile of examples to play with.
+						</p>
+						<ul class="site-points points">
+							<li>Install it and it works offline, laptop or phone</li>
+							<li>Opens folders and saves your files in Chrome and Edge</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={APP}
+								class="link surface-link"
+							>
+								Open the app
+							</a>
+						</p>
+					</article>
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconCode />
+							<h3 class="card-title">VS Code</h3>
+						</div>
+						<p class="site-card-text">
+							A preview beside the file you edit, following it as you switch
+							files and the value under your cursor.
+						</p>
+						<ul class="site-points points">
+							<li>Alt+click a value to find it in the text</li>
+							<li>Compare several files, or a folder</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={VSCODE_MARKETPLACE}
+								class="link surface-link"
+							>
+								Install from the Marketplace
+							</a>
+							<a
+								href={OPEN_VSX}
+								class="link surface-link"
+							>
+								Open VSX
+							</a>
+						</p>
+					</article>
+					<article class="site-card surface">
+						<div class="site-card-head">
+							<IconTerminal />
+							<h3 class="card-title">Command line</h3>
+						</div>
+						<p class="site-card-text">
+							For your scripts and your agent: a data file as a page, totals and
+							groups as JSON, what a query selects, two files compared.
+						</p>
+						<ul class="site-points points">
+							<li>An agent picks how it looks; the page does the counting</li>
+							<li>Runs on Node, reads nothing from the web</li>
+						</ul>
+						<p class="host-links">
+							<a
+								href={NPM}
+								class="link surface-link"
+							>
+								npm install -g arbitrary-ui
+							</a>
+						</p>
+					</article>
+				</div>
 				<p class="coming">
-					Coming next: a browser extension, a preview inside VS Code, a CLI for
-					your scripts and agent, and a version you can embed in your own
-					product.
+					Coming next: a browser extension, and a version you can embed in your
+					own product.
 					<br /><br />The embedded version already powers the
 					<a
 						href="#demo"
@@ -359,7 +430,7 @@
 
 		.demo-section {
 			scroll-margin-top: 4rem;
-			padding-top: 1rem;
+			padding-top: 0;
 		}
 		.demo-note {
 			margin-top: 0.75rem;
@@ -373,10 +444,13 @@
 			border-radius: var(--radius-xl);
 			background-color: var(--color-surface);
 		}
+		/* Centered, so the Markdown line under the formats reads as holding all of them. */
 		.formats {
 			display: grid;
+			justify-items: center;
 			gap: 1rem;
 			margin-top: 2.5rem;
+			text-align: center;
 		}
 		.formats-heading {
 			margin-top: 0.75rem;
@@ -384,6 +458,7 @@
 		.format-list {
 			display: flex;
 			flex-wrap: wrap;
+			justify-content: center;
 			gap: 0.5rem;
 			margin-top: 1rem;
 		}
@@ -394,6 +469,20 @@
 			background-color: var(--color-surface);
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
+			/* Markdown, which holds the others: in the accent's line. */
+			&.wrapper {
+				border-color: var(--color-accent-line);
+				color: var(--color-ink);
+				font-weight: 500;
+			}
+		}
+		/* The words, then the Markdown badge on a line of its own under them. */
+		.markdown-row {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 0.5rem;
+			color: var(--color-ink-soft);
 		}
 
 		.ai {
@@ -406,6 +495,9 @@
 			margin-top: 2.5rem;
 			@media (width >= 48rem) {
 				grid-template-columns: repeat(2, minmax(0, 1fr));
+			}
+			& .wide {
+				grid-column: 1 / -1;
 			}
 		}
 		.answer-title {
@@ -437,6 +529,26 @@
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 			font-weight: 500;
+		}
+		/* The web app, VS Code and the command line side by side; one under another where narrow. */
+		.hosts {
+			display: grid;
+			gap: 1rem;
+			margin-top: 2rem;
+			@media (width >= 56rem) {
+				grid-template-columns: repeat(3, minmax(0, 1fr));
+			}
+			& > .site-card {
+				display: flex;
+				flex-direction: column;
+			}
+		}
+		/* A card's links at its foot, in a row. */
+		.host-links {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem 1.25rem;
+			margin-top: auto;
 		}
 		.coming {
 			margin-top: 1.5rem;

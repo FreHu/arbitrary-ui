@@ -7,16 +7,25 @@
 	let {
 		showText,
 		page,
-		file
+		file,
+		fit = false
 	}: {
 		/** Tells whether the file shows rather than the page. */
 		showText: boolean;
 		page: Snippet;
 		file: Snippet;
+		/**
+		 * Grows to the taller of the two instead of filling its box and scrolling inside it: the page
+		 * scrolls as a page does, and nothing in it can be scrolled past unseen.
+		 */
+		fit?: boolean;
 	} = $props();
 </script>
 
-<div class="stage">
+<div
+	class="stage"
+	class:fit
+>
 	<div
 		class="layer page"
 		class:off={showText}
@@ -55,6 +64,16 @@
 			}
 			@media (prefers-reduced-motion: reduce) {
 				transition: none;
+			}
+		}
+		/* Both in one grid cell, the cell as tall as the taller: no scrolling inside. */
+		.stage.fit {
+			display: grid;
+			height: auto;
+			& > .layer {
+				position: static;
+				grid-area: 1 / 1;
+				overflow: visible;
 			}
 		}
 		/* The viewer fills the window as a page of its own; here its brand line follows the document. */

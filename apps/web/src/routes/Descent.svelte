@@ -1,6 +1,7 @@
 <script lang="ts">
-	// Shows the landing page's descent: one record taken down six circles of a mangled export, a
-	// floor of the drawn house per circle, then the app reading the last one whole.
+	// Shows the landing page's descent: one record taken down five circles of a mangled export, a
+	// floor of the drawn house per circle, the stairs giving way on the last, then the app reading
+	// the last one whole.
 	import { browser } from '$app/env';
 	import IconFileText from '~icons/lucide/file-text';
 	import CirclesNote from './CirclesNote.svelte';
@@ -9,7 +10,7 @@
 
 	/**
 	 * Draws one floor's flight of stairs corner to corner, so the flights of all floors join into one
-	 * stairwell; a broken flight stops halfway.
+	 * stairwell; a broken flight, the last floor's, stops halfway and falls.
 	 */
 	function flight(broken: boolean): string {
 		const steps = broken ? 5 : 10;
@@ -55,8 +56,8 @@
 							viewBox="0 0 160 100"
 							preserveAspectRatio="none"
 						>
-							<path d={flight(!!c.cut)} />
-							{#if c.cut}
+							<path d={flight(i === CIRCLES.length - 1)} />
+							{#if i === CIRCLES.length - 1}
 								<path
 									class="drop"
 									d="M80 50V96M66 58v30M94 62v24"
@@ -109,10 +110,7 @@
 
 		<div class="arrival">
 			<h2 class="site-heading">But you have Arbitrary UI</h2>
-			<p class="house-voice">
-				So you drop the <span class="file-word">file</span> in and scroll past the
-				slop.
-			</p>
+			<p class="house-voice">Which opens it like nothing happened.</p>
 			<figure
 				id="opened"
 				class="note"
@@ -123,14 +121,12 @@
 					<div class="note-placeholder"></div>
 				{/if}
 				<figcaption>
-					Yes, it shows the same thing multiple times. Here, it is the point.
-					The data was different in representation, but not in meaning. And the
-					meaning is what you care about.
+					Arbitrary UI decodes the base64, reads the CSV with truncated JSON in
+					its cells, and shows the records down to where the export stops.
 				</figcaption>
 			</figure>
-			<!-- The punchline, once the reader has seen all six undone. -->
+			<!-- The punchline, once the reader has seen all five undone. -->
 			<h2 class="site-heading slogan">Arbitrary input, reasonable output.</h2>
-			<p class="house-voice">And one Markdown to show them all.</p>
 		</div>
 	</div>
 </section>
@@ -141,6 +137,10 @@
 		.descent {
 			scroll-margin-top: 4rem;
 			border-top: 1px solid var(--color-line);
+			/* Ends on the slogan, the demo's note right under it as its next line. */
+			& > .site-section {
+				padding-bottom: 0;
+			}
 		}
 		.circles {
 			margin-top: 3rem;

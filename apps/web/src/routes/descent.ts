@@ -1,6 +1,6 @@
-// Takes one help-desk record down six circles, the way real exports mangle data: a JSON object,
-// stored in a CSV cell, the rows multiplied, the export cut short, the result base64-encoded,
-// then pasted into a Markdown note. Each step is computed from the one before, so the landing
+// Takes one help-desk record down five circles, the way real exports mangle data: a JSON object,
+// stored in a CSV cell beside other rows, the result base64-encoded, the export cut short, then
+// pasted into a Markdown note. Each step is computed from the one before, so the landing
 // page shows real escaping, a real cut and real base64, not text typed to look like them.
 
 /** Holds one record of the help desk's log. Made up for the landing page. */
@@ -52,12 +52,11 @@ const CUT_AFTER = 'There was no man';
 /** Writes a value as one CSV field: quoted, every quote inside doubled. */
 const csvField = (text: string) => `"${text.replaceAll('"', '""')}"`;
 
-const [followedId, followed] = ROWS[ROWS.length - 1];
+const [, followed] = ROWS[ROWS.length - 1];
 const csvRow = ([id, fact]: [number, Fact]) =>
 	`${id},${csvField(JSON.stringify(fact))}`;
 
 const json = JSON.stringify(followed, null, 2);
-const oneRow = `id,fact\n${csvRow([followedId, followed])}`;
 const allRows = `id,fact\n${ROWS.map(csvRow).join('\n')}`;
 const base64 = btoa(allRows);
 /**
@@ -91,8 +90,8 @@ export interface Circle {
 	};
 }
 
-/** Lists the five circles the export goes through before the note. */
-const FIVE: Circle[] = [
+/** Lists the four circles the export goes through before the note. */
+const FOUR: Circle[] = [
 	{
 		title: 'A JSON of a fact',
 		text: 'One record from a help desk: who said what, and when.',
@@ -102,12 +101,6 @@ const FIVE: Circle[] = [
 	{
 		title: 'Goes into a CSV',
 		text: 'As the quote marks double, Excel starts to struggle.',
-		file: oneRow,
-		lang: 'csv'
-	},
-	{
-		title: 'Times three',
-		text: 'There is rarely just one row in a CSV.',
 		file: allRows,
 		lang: 'csv',
 		long: true
@@ -121,7 +114,7 @@ const FIVE: Circle[] = [
 	},
 	{
 		title: 'Gets truncated at some point',
-		text: 'Maybe it went through a VARCHAR column on the way out.',
+		text: 'Maybe it went through a VARCHAR column.',
 		file: cut,
 		lang: 'text',
 		cut: true
@@ -129,9 +122,9 @@ const FIVE: Circle[] = [
 ];
 
 /**
- * Opens the sixth circle's note, the one the boss's chatbot writes: an upbeat overview of the process that
+ * Opens the last circle's note, the one the boss's chatbot writes: an upbeat overview of the process that
  * says nothing, and then the raw dump. Labels in bold, not headings, so the viewer's outline lists only
- * the dump's five sections.
+ * the dump.
  */
 const CHATBOT = `# Help desk, 10 November
 
@@ -139,7 +132,7 @@ Certainly! Here's a clear, structured overview of the help desk export issue, so
 
 **Summary**
 
-The nightly export appears to have encountered a data formatting challenge. As records moved through several systems (JSON, CSV, database storage and export), encoding and length-related inconsistencies may have been introduced.
+The nightly export appears to have encountered a data formatting challenge.
 
 **Recommended next steps**
 
@@ -148,30 +141,20 @@ The nightly export appears to have encountered a data formatting challenge. As r
 3. Implement a robust, scalable fix.
 
 Let me know if you'd like me to draft a summary for stakeholders! 😊
-
-**Raw data**
 `;
 
-/** Names each of the five dumps as the chatbot labels them. */
-const DUMP_LABELS = [
-	'Original record (JSON)',
-	'CSV export (single row)',
-	'CSV export (all rows)',
-	'Database value (base64)',
-	'Exported value'
-];
-
 /**
- * Holds the sixth circle's file: the chatbot's Markdown note, the five above dumped below it, each a
- * section of its own (so the viewer's outline lists them all), its file in a fenced block.
+ * Holds the last circle's file: the chatbot's Markdown note, and under it only what the export
+ * left, cut short, in a fenced block. The earlier forms never reach whoever gets the email: had
+ * they, there would be nothing to untangle.
  */
-export const NOTE = [
-	CHATBOT,
-	...FIVE.map(
-		(c, i) =>
-			`## ${i + 1}. ${DUMP_LABELS[i]}\n\n\`\`\`${c.lang}\n${c.file}\n\`\`\`\n`
-	)
-].join('\n');
+export const NOTE = `${CHATBOT}
+## Exported value
+
+\`\`\`text
+${cut}
+\`\`\`
+`;
 
 /** Names the note as a file: attached to the email, and opened in the viewer. */
 export const NOTE_NAME = 'help-desk.md';
@@ -183,18 +166,16 @@ const KB = new Intl.NumberFormat('en', {
 });
 
 /**
- * Holds the note's options, as a file beside it would: each table of records as cards, every field under
- * its row. Its blocks: the text, then a fence's data after each heading (1, 3, 5, 7, 9).
+ * Holds the note's options, as a file beside it would: the records the export still holds as cards,
+ * every field under its row, three side by side (fewer where they don't fit). Its blocks: the text,
+ * then the fence's data (1).
  */
 export const NOTE_OPTIONS = JSON.stringify({
-	'$.blocks[3].value': { cards: true },
-	'$.blocks[5].value': { cards: true },
-	'$.blocks[7].value': { cards: true },
-	'$.blocks[9].value': { cards: true }
+	'$.blocks[1].value': { cards: true, cardsPerRow: 3 }
 });
 
 export const CIRCLES: Circle[] = [
-	...FIVE,
+	...FOUR,
 	{
 		title: 'And now it is your problem.',
 		text: 'Dana has a chatbot doing her e-mails now. So you get it as a markdown file.',

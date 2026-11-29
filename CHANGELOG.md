@@ -18,17 +18,12 @@
 
 ### `<arbitrary-ui>` tag
 
-- Takes a JSON Schema (`schema`) and flags values that break it.
-- New attributes: `dates`, `keys`, `text-size`, `missing`, `view` (the outline or structure instead of the preview) and `web-media`. The web media dialog's "Always" now holds for every tag until the page reloads.
-- Compares several files (`files`), as the app compares files opened together.
-- Lists its built-in themes (`themes`), for a theme picker of your own.
-- Is now an ES module (`<script type="module">`) that loads what only some documents need, such as the math renderer, when one does. A page opened from disk can't load it: serve the page.
-- Its fonts are files beside the script, fetched only for the alphabets a page uses. A page's security policy now allows `font-src` from where the tag is, in place of `data:`.
+- Much leaner: it loads what a document needs only when it needs it, fonts included.
+- Takes a schema, several files to compare and more of the app's display settings.
 
 ### Site
 
-- The landing page's examples run in the `<arbitrary-ui>` tag, with a theme picker.
-- The site's pages have a light and dark switch, which the app follows too.
+- Improved landing page, which now really runs on the `<arbitrary-ui>` tag.
 
 ## [0.2.1] - 2026-11-29
 

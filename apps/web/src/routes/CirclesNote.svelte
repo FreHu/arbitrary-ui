@@ -1,7 +1,7 @@
 <script lang="ts">
-	// Shows the landing page's last circle as read in the app: the Markdown note that holds the five
-	// circles above, in the <arbitrary-ui> tag, its tables of records as cards by the note's options;
-	// the bar over it shows the note as written instead, colored, the two cross-fading as the demo's do.
+	// Shows the landing page's last circle as read in the app: the Markdown note with the cut export,
+	// in the <arbitrary-ui> tag, which decodes it down to its records, shown as cards by the note's
+	// options; the bar over it shows the note as written instead, colored, the two cross-fading as the demo's do.
 	import CodeText from './CodeText.svelte';
 	import CrossFade from './CrossFade.svelte';
 	import { NOTE, NOTE_OPTIONS, NOTE_NAME } from './descent';
@@ -16,8 +16,11 @@
 		name={NOTE_NAME}
 		bind:showText
 	/>
-	<div class="stage">
-		<CrossFade {showText}>
+	<div>
+		<CrossFade
+			{showText}
+			fit
+		>
 			{#snippet page()}
 				<div class="inset">
 					<TagView
@@ -44,9 +47,6 @@
 			overflow: hidden;
 			border-radius: var(--radius-xl);
 			background-color: var(--color-surface);
-		}
-		.stage {
-			height: 46rem;
 		}
 		.inset {
 			padding: 1rem;
