@@ -7,7 +7,7 @@ Built-in example documents the app lists in its picker.
 - specs that hold them to what they claim
 - web app lists them. core's, viewer's, other packages' specs use them as fixtures.
 
-front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`).
+front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`). `loadExample` imports its parsers when it runs: a page that only lists examples (the landing) loads none.
 
 ## Where things are
 

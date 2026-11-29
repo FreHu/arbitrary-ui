@@ -20,10 +20,12 @@
 
 - Takes a JSON Schema (`schema`) and flags values that break it.
 - New attributes: `dates`, `keys`, `text-size`, `missing`, `view` (the outline or structure instead of the preview) and `web-media`. The web media dialog's "Always" now holds for every tag until the page reloads.
+- Compares several files (`files`), as the app compares files opened together.
+- Lists its built-in themes (`themes`), for a theme picker of your own.
 
 ### Site
 
-- The landing page's demo has a theme picker.
+- The landing page's examples run in the `<arbitrary-ui>` tag, with a theme picker.
 
 ## [0.2.1] - 2026-11-29
 

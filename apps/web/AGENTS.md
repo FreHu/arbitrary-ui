@@ -68,11 +68,12 @@ running + building: [docs/development.md](../../docs/development.md).
 
 **Site pages (`src/routes/`)**
 
-- landing: `+page.svelte` + `Demo.svelte` (live viewer demos) + `live-log.ts` (made-up growing log). `FileBar.svelte`: the bar over a live viewer, its file name and Show the file; `CrossFade.svelte` fades between that page and the file; `CodeText.svelte` colors a file by its language. `json-tokens.ts` colors its JSON. its preview image: `scripts/og-image.ts` (repo root).
-  - the descent: `FileHouse.svelte` (opening drawing), `Descent.svelte` (one record down six circles of a mangled export, the sixth an email with the other five attached as one Markdown note), `CirclesNote.svelte` (the real viewer reading that note, its options making cards, before the slogan), `descent.ts` (computes each circle: real escaping, cut, base64, the note and its hints). paper + ink colors: `house.css`, imported by the landing page alone.
+- the site's pages show data through the `<arbitrary-ui>` tag, never the viewer: `TagView.svelte` (one tag, its props set as its properties + attributes), `tag.ts` (loads the tag's script once from `static/embed/`, which `build:tag` writes; its themes). the viewer's code then loads only in `/app`.
+- landing: `+page.svelte` + `Demo.svelte` (live demos in the tag, a theme picker over the tag's themes; examples read as written, the tag parses them) + `live-log.ts` (made-up growing log). `FileBar.svelte`: the bar over a live viewer, its file name and Show the file; `CrossFade.svelte` fades between that page and the file; `CodeText.svelte` colors a file by its language. `json-tokens.ts` colors its JSON. its preview image: `scripts/og-image.ts` (repo root).
+  - the descent: `FileHouse.svelte` (opening drawing), `Descent.svelte` (one record down six circles of a mangled export, the sixth an email with the other five attached as one Markdown note), `CirclesNote.svelte` (the tag reading that note, its options making cards, before the slogan), `descent.ts` (computes each circle: real escaping, cut, base64, the note and its hints). paper + ink colors: `house.css`, imported by the landing page alone.
 - business: `business/+page.svelte`. shared: `SiteHeader.svelte`, `SiteFooter.svelte`, `PageMeta.svelte` (title + previews), `Prose.svelte`, `ContactLink.svelte`, `site.css`.
 - pages search engines should find: `site.ts` (`publicPages`, read by `routes/sitemap.xml/+server.ts`). robots file: `routes/robots.txt/+server.ts`. page is public only when its `+page.ts` sets both `ssr` + `prerender`.
-- page-wide setup: `+layout.ts` (server rendering off, installs shipped plugins), `+layout.svelte` (stylesheets).
+- page-wide setup: `+layout.ts` (server rendering off), `+layout.svelte` (stylesheets). the app's own: `app/+layout.ts` installs the shipped plugins.
 
 **Build + head**
 

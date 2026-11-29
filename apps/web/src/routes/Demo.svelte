@@ -4,17 +4,45 @@
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { resolve } from '$app/paths';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
-	import { parseAui } from '@arbitrary-ui/core/infer/aui';
-	import { examples, loadExample } from '@arbitrary-ui/examples';
+	import { examples, type Example } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
-	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
-	import { builtInThemes } from '@arbitrary-ui/viewer/themes/index';
-	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 	import { onMount, untrack } from 'svelte';
 	import CrossFade from './CrossFade.svelte';
 	import FileBar from './FileBar.svelte';
 	import { jsonTokens, type Token } from './json-tokens';
 	import { backlog, LIVE, logLine } from './live-log';
+	import { loadTag, tagThemes, type TagTheme } from './tag';
+	import TagView from './TagView.svelte';
+
+	/**
+	 * Describes what the demo hands the tag: a file, its options as an aui file's, its CSS; or the files
+	 * of a folder example, which the tag compares itself.
+	 */
+	interface Shown {
+		text: string;
+		name?: string;
+		options: object | string;
+		css: string;
+		files?: { name: string; text: string }[];
+	}
+
+	/** Reads an example's files as they are written, for the tag to read: nothing here parses them. */
+	async function shown(e: Example): Promise<Shown> {
+		const [text, options, css, files] = await Promise.all([
+			e.load?.() ?? '',
+			e.aui?.() ?? '{}',
+			e.css?.() ?? '',
+			e.files
+				? Promise.all(
+						Object.entries(e.files).map(async ([name, load]) => ({
+							name,
+							text: await load()
+						}))
+					)
+				: undefined
+		]);
+		return { text, name: e.file, options, css, ...(files && { files }) };
+	}
 
 	/** Lists the app's own examples by their link names, shown as in the app, and a log that grows. */
 	const DEMOS = [
@@ -30,42 +58,35 @@
 	 * Holds options that sort newest first, so a new line shows at the top and not on the last page; to the second, as
 	 * lines arrive seconds apart; without the fields every line shares.
 	 */
-	const LIVE_OPTIONS = parseAui(
-		JSON.stringify({
-			$: {
-				sort: { by: 'time', dir: 'desc' },
-				columns: [
-					'level',
-					'time',
-					'msg',
-					'method',
-					'url',
-					'statusCode',
-					'responseTime',
-					'reqId'
-				]
-			},
-			'$[].time': { dateFormat: 'relative' },
-			'$[].responseTime': { format: 'duration' }
-		})
-	).auiOptions;
+	const LIVE_OPTIONS = {
+		$: {
+			sort: { by: 'time', dir: 'desc' },
+			columns: [
+				'level',
+				'time',
+				'msg',
+				'method',
+				'url',
+				'statusCode',
+				'responseTime',
+				'reqId'
+			]
+		},
+		'$[].time': { dateFormat: 'relative' },
+		'$[].responseTime': { format: 'duration' }
+	};
 	const LIVE_LINES = 300;
 
 	let current = $state<(typeof DEMOS)[number]['id']>(DEMOS[0].id);
-	/** Holds the built-in theme picked, by id; empty is the default look. Each follows the page's light or dark. */
-	let themeId = $state('');
-	const themeCss = $derived(
-		builtInThemes.find((t) => t.id === themeId)?.css ?? ''
-	);
-	let doc = $state.raw<ViewerDoc>();
+	/** Holds the built-in theme picked, as the tag's `theme` attribute takes it; empty is the default look. */
+	let theme = $state('');
+	/** Lists the tag's built-in themes, once its script has loaded. */
+	let themes = $state<TagTheme[]>([]);
+	let doc = $state.raw<Shown>();
 	/** Holds the example on show, whose files beside it (a song, its lyrics) its page names. */
 	let shownExample = $state.raw<(typeof ALL)[number]>();
 	/** Reads a file the example names by its path, from the files beside it: the app's example folder, here. */
-	const host = {
-		localFile: async (path: string) => exampleFile(shownExample, path)
-	};
-	/** Holds the page's light or dark, read before the viewer sets its own on the html element. */
-	let mode = $state<'light' | 'dark'>();
+	const localFile = async (path: string) => exampleFile(shownExample, path);
 	const tabs = $state<HTMLButtonElement[]>([]);
 	let panel = $state<HTMLElement>();
 	/** Tells whether the box is on screen and the page's tab shown: the live log only grows while someone can see it. */
@@ -73,8 +94,7 @@
 	let pageShown = $state(true);
 
 	onMount(() => {
-		const theme = document.documentElement.dataset.theme;
-		mode = theme === 'dark' || theme === 'light' ? theme : undefined;
+		inBackground(loadTag().then(() => (themes = tagThemes())));
 		const onVisibility = () => (pageShown = !document.hidden);
 		document.addEventListener('visibilitychange', onVisibility);
 		const observer = new IntersectionObserver(([e]) => {
@@ -87,30 +107,18 @@
 		};
 	});
 
-	const docOf = (
-		d: Pick<ViewerDoc, 'text' | 'name' | 'auiOptions' | 'css'>
-	): ViewerDoc => ({
-		...d,
-		format: {},
-		theme: '',
-		language: 'en',
-		// The page around it is the brand.
-		brand: false,
-		mode
-	});
-
 	let lines: string[] = [];
 	/**
-	 * Hands the viewer the log as it is. From the timer, not an effect over `lines`: an effect
+	 * Hands the tag the log as it is. From the timer, not an effect over `lines`: an effect
 	 * that writes `doc` makes Svelte walk everything that reads it, on every line.
 	 */
 	const showLive = () =>
-		(doc = docOf({
+		(doc = {
 			text: lines.join('\n'),
 			name: 'service.log',
-			auiOptions: LIVE_OPTIONS,
+			options: LIVE_OPTIONS,
 			css: ''
-		}));
+		});
 
 	$effect(() => {
 		const id = current;
@@ -123,15 +131,10 @@
 		if (!example) return;
 		let stale = false;
 		inBackground(
-			loadExample(example).then((l) => {
+			shown(example).then((s) => {
 				if (stale) return;
 				shownExample = example;
-				doc = docOf({
-					text: l.text,
-					name: example.file,
-					auiOptions: parseAui(l.auiText || '{}').auiOptions,
-					css: l.css
-				});
+				doc = s;
 			})
 		);
 		return () => {
@@ -206,14 +209,14 @@
 		</div>
 		<label class="theme">
 			Theme
-			<select bind:value={themeId}>
+			<select bind:value={theme}>
 				<option value="">Default</option>
-				{#each builtInThemes as theme (theme.id)}
+				{#each themes as t (t.name)}
 					<option
-						value={theme.id}
-						title={theme.description}
+						value={t.name}
+						title={t.description}
 					>
-						{theme.name}
+						{t.label}
 					</option>
 				{/each}
 			</select>
@@ -248,9 +251,10 @@
 			<CrossFade {showText}>
 				{#snippet page()}
 					{#if doc}
-						<Viewer
-							doc={{ ...doc, theme: themeCss }}
-							{host}
+						<TagView
+							{...doc}
+							{theme}
+							{localFile}
 						/>
 					{/if}
 				{/snippet}

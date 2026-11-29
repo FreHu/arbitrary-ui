@@ -40,6 +40,9 @@ packages/examples/src/tables/huge-table.json
 # Written by `npm run build:export`: the renderer an exported page carries
 /apps/web/static/export
 
+# Written by apps/web's `build:tag`: the <arbitrary-ui> script the site's own pages use
+/apps/web/static/embed
+
 # Downloaded by scripts that measure against public corpora
 /scripts/.cache
 

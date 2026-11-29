@@ -1,38 +1,14 @@
 <script lang="ts">
 	// Shows the landing page's last circle as read in the app: the Markdown note that holds the five
-	// circles above, in the real viewer, its tables of records as cards by the note's options; the bar
-	// over it shows the note as written instead, colored, the two cross-fading as the demo's do.
-	import { parseAui } from '@arbitrary-ui/core/infer/aui';
-	import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
-	import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
-	import { onMount } from 'svelte';
+	// circles above, in the <arbitrary-ui> tag, its tables of records as cards by the note's options;
+	// the bar over it shows the note as written instead, colored, the two cross-fading as the demo's do.
 	import CodeText from './CodeText.svelte';
 	import CrossFade from './CrossFade.svelte';
 	import { NOTE, NOTE_OPTIONS, NOTE_NAME } from './descent';
 	import FileBar from './FileBar.svelte';
+	import TagView from './TagView.svelte';
 
-	/** Holds the page's light or dark, read before the viewer sets its own on the html element. */
-	let mode = $state<'light' | 'dark'>();
-	let ready = $state(false);
 	let showText = $state(false);
-	onMount(() => {
-		const theme = document.documentElement.dataset.theme;
-		mode = theme === 'dark' || theme === 'light' ? theme : undefined;
-		ready = true;
-	});
-
-	const doc = $derived<ViewerDoc>({
-		text: NOTE,
-		name: NOTE_NAME,
-		auiOptions: parseAui(NOTE_OPTIONS).auiOptions,
-		css: '',
-		format: {},
-		theme: '',
-		language: 'en',
-		// The page around it is the brand.
-		brand: false,
-		mode
-	});
 </script>
 
 <div class="note-box">
@@ -44,9 +20,11 @@
 		<CrossFade {showText}>
 			{#snippet page()}
 				<div class="inset">
-					{#if ready}
-						<Viewer {doc} />
-					{/if}
+					<TagView
+						text={NOTE}
+						name={NOTE_NAME}
+						options={NOTE_OPTIONS}
+					/>
 				</div>
 			{/snippet}
 			{#snippet file()}

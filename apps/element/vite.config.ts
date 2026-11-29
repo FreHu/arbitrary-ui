@@ -15,17 +15,18 @@ const paletteInSheet: Plugin = {
 	transform: (_, id) => (/[\\/]palette\.css$/.test(id) ? '' : undefined)
 };
 
-export default defineConfig({
+// `--mode site` builds the script the web app's site serves (apps/web's build:tag): without the demo page.
+export default defineConfig(({ mode }) => ({
 	...iifeBundle({
 		dir: import.meta.dirname,
 		entry: 'src/main.ts',
 		name: 'arbitraryUiElement',
 		fileName: 'arbitrary-ui.js'
 	}),
-	publicDir: join(import.meta.dirname, 'demo'),
+	publicDir: mode === 'site' ? false : join(import.meta.dirname, 'demo'),
 	plugins: appPlugins({
 		before: [paletteInSheet],
 		// Components' own styles go where each is mounted, the shadow root, not into a file.
 		compilerOptions: { css: 'injected' }
 	})
-});
+}));

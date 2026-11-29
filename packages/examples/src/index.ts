@@ -1,8 +1,8 @@
+// Reading an example (combining files, decoding bytes, following a schema's `$ref`s) imports what it
+// needs when it runs: a page that only lists the examples, such as the landing page, loads no parser.
 import { SOURCE } from '@arbitrary-ui/core/i18n/index';
-import { schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
-import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
+import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import type { AuiFile, AuiOptions } from '@arbitrary-ui/core/infer/aui';
-import { readFile } from '@arbitrary-ui/core/input/decode';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
@@ -192,6 +192,7 @@ export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
  * file states about how it shows.
  */
 async function readOpened(name: string, bytes: () => Promise<Blob>) {
+	const { readFile } = await import('@arbitrary-ui/core/input/decode');
 	const read = await readFile(new File([await bytes()], name));
 	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
@@ -210,6 +211,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 				text: await load()
 			}))
 		);
+		const { combineFiles } = await import('@arbitrary-ui/core/input/combine');
 		const c = combineFiles(files);
 		return {
 			text: c.text,
@@ -232,6 +234,7 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		above
 	]);
 	// Only what the schema refers to loads, each file in its own chunk.
+	const { schemaFiles } = await import('@arbitrary-ui/core/infer/schema-refs');
 	const reached = await schemaFiles(schema, async (p) =>
 		e.schemaFiles?.[p]?.()
 	);
