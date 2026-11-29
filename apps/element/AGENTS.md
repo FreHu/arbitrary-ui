@@ -2,7 +2,7 @@
 
 `<arbitrary-ui>` tag: the viewer as an ES module for someone else's page, its chunks loaded when a document needs them.
 
-- nothing imports it. `vite.config.ts` builds `src/main.ts` into `build/arbitrary-ui.js` + `build/chunks/` (ES module), stylesheet, fonts, workers inside.
+- nothing imports it. `vite.config.ts` builds `src/main.ts` into `build/arbitrary-ui.js` + `build/chunks/` (ES module) + `build/assets/` (the fonts, as files: library mode would inline them, so it is an app build with `base: './'`), stylesheet + workers inside.
 - front door: `src/element.ts`, class `ArbitraryUiElement`.
 - use: [docs/embedding.md](../../docs/embedding.md). building + demo: [docs/development.md](../../docs/development.md).
 

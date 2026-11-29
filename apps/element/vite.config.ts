@@ -1,7 +1,11 @@
 // Builds <arbitrary-ui> into build/ as an ES module, arbitrary-ui.js (`<script type="module">`), its
-// stylesheet, fonts and workers inside it, nothing fetched from elsewhere. What only some documents
-// need, such as the math renderer, loads when one does, from chunks/ beside it. The demo page beside
-// them (demo/) is copied in as it is.
+// stylesheet and workers inside it, nothing fetched from elsewhere:
+// - what only some documents need, such as the math renderer, loads when one does, from chunks/;
+// - its fonts are files in assets/, which the browser fetches by the alphabets a page uses (their
+//   `unicode-range`), and not at all for a page that sets fonts of its own.
+// An app build, not library mode, which inlines every asset; `base: './'` makes each file's address
+// relative to the script, wherever the folder is hosted. The demo page beside them (demo/) is copied
+// in as it is.
 import { join } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import { appPlugins } from '../../scripts/vite-common.ts';
@@ -20,20 +24,23 @@ const paletteInSheet: Plugin = {
 // `--mode site` builds the script the web app's site serves (apps/web's build:tag): without the demo page.
 export default defineConfig(({ mode }) => ({
 	root: import.meta.dirname,
+	base: './',
 	publicDir: mode === 'site' ? false : join(import.meta.dirname, 'demo'),
 	build: {
 		outDir: join(import.meta.dirname, 'build'),
 		emptyOutDir: true,
-		assetsInlineLimit: Number.POSITIVE_INFINITY,
+		// Fonts are files; everything else small enough stays inside.
+		assetsInlineLimit: (file: string) => !file.endsWith('.woff2'),
 		cssCodeSplit: false,
-		lib: {
-			entry: join(import.meta.dirname, 'src/main.ts'),
-			formats: ['es'],
-			fileName: () => 'arbitrary-ui.js'
-		},
 		rollupOptions: {
-			// Library mode leaves an ES build's whitespace for a bundler to minify; this one ships to pages as it is.
-			output: { chunkFileNames: 'chunks/[name]-[hash].js', minify: true }
+			input: join(import.meta.dirname, 'src/main.ts'),
+			// Keeps the script's own side effect (defining the tag) with nothing exported.
+			preserveEntrySignatures: 'strict',
+			output: {
+				entryFileNames: 'arbitrary-ui.js',
+				chunkFileNames: 'chunks/[name]-[hash].js',
+				assetFileNames: 'assets/[name]-[hash][extname]'
+			}
 		}
 	},
 	plugins: appPlugins({

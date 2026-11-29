@@ -23,6 +23,7 @@
 - Compares several files (`files`), as the app compares files opened together.
 - Lists its built-in themes (`themes`), for a theme picker of your own.
 - Is now an ES module (`<script type="module">`) that loads what only some documents need, such as the math renderer, when one does. A page opened from disk can't load it: serve the page.
+- Its fonts are files beside the script, fetched only for the alphabets a page uses. A page's security policy now allows `font-src` from where the tag is, in place of `data:`.
 
 ### Site
 

@@ -229,7 +229,7 @@ npm run build:element   # apps/element/build/arbitrary-ui.js and its chunks/, th
 npm run demo:element    # the same, then serves the demo at http://localhost:5331/
 ```
 
-The build is an ES module, its stylesheet, fonts and workers inside it. Code a plugin loads with `import()` (a file reader, the math renderer) becomes a chunk in `chunks/`, fetched when a document needs it. [embedding.md](embedding.md#the-arbitrary-ui-tag) says how to use it.
+The build is an ES module, its stylesheet and workers inside it. Its fonts are files in `assets/`, fetched by the alphabets a page uses. Code a plugin loads with `import()` (a file reader, the math renderer) becomes a chunk in `chunks/`, fetched when a document needs it. [embedding.md](embedding.md#the-arbitrary-ui-tag) says how to use it.
 
 ## Browser extension
 

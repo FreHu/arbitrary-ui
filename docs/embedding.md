@@ -25,7 +25,10 @@ You need one script and one tag. They work in any page, whatever framework it is
 </script>
 ```
 
-The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:element`. Keep the `chunks/` folder beside it. What only some data needs, such as the math renderer, loads from there when a document needs it.
+The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:element`. Keep the `chunks/` and `assets/` folders beside it.
+
+- What only some data needs, such as the math renderer, loads from `chunks/` when a document needs it.
+- The fonts are files in `assets/`. The browser fetches only the alphabets a page uses, and none when you set fonts of your own ([below](#styles)).
 
 The tag takes the data you set before its script ran, so your own scripts can run first.
 
@@ -92,16 +95,19 @@ The tag draws in a **shadow root**: a private part of the page. The page's style
 - The viewer's own reset (`reset.css`, which restyles every element it reaches; see [styling.md](styling.md)) can't restyle the page.
 - Properties that inherit, such as font, color and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
 - Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A page that declares its own `Inter Variable` font shares the name.
+- Your own fonts: declare them in your page's stylesheet, then name them in the `css` property: `& { --font-sans: 'Acme Sans', sans-serif; --font-mono: 'Acme Mono', monospace; }`. The tag's own font files are then never fetched. `fonts="system"` uses the reader's system fonts.
 - Light or dark is set on the tag's own element inside the shadow root. The page's `<html>` keeps its own `data-theme`.
 - The page can style the tag's box (`arbitrary-ui { border: … }`) and the line under the document (`arbitrary-ui::part(brand)`), but nothing inside. The tag is a block unless the page says otherwise.
 
 ### What the page's security policy must allow
 
-The view fetches nothing. Under a Content Security Policy, the page needs this beside the script itself:
+The view fetches nothing from elsewhere: only its own chunks and fonts, from where its script is. Under a Content Security Policy, the page needs this beside the script itself:
 
 ```
-style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:
+style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; worker-src blob:
 ```
+
+- `script-src` and `font-src` name where the tag's folder is: `'self'` when you host it, the CDN's address when you load it from one.
 
 - `style-src 'unsafe-inline'` is needed because the viewer writes styles into the shadow root as it shows. These are the theme, the `css` property, and components' own styles.
 - `worker-src blob:` is needed because some work runs in workers carried inside the script: search, JSONPath selection, the schema check and a song's quality check.

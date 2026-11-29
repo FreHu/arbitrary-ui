@@ -120,10 +120,10 @@ The line under an exported page links to the web app's address, or to a licensee
 
 ### The `<arbitrary-ui>` tag
 
-The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else's page, under that page's policy. It makes no requests: the page hands it the data.
+The tag ([embedding.md](embedding.md#the-arbitrary-ui-tag)) runs on someone else's page, under that page's policy. It requests only its own files, from where its script is: the page hands it the data.
 
-- Its workers are `blob:` URLs made from code inside the script. Its fonts are `data:` URLs.
-- It renders and searches with no violation reported under this policy, checked in Chromium against the built script: `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; worker-src blob:`.
+- Its workers are `blob:` URLs made from code inside the script. Its chunks and fonts are files beside it, from where the page loads it.
+- It renders and searches with no violation reported under this policy, checked in Chromium against the built script, its chunks and fonts loading: `default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; font-src 'self'; img-src data: blob:; worker-src blob:`.
 - It writes two kinds of rule into the page's document: fonts and registered CSS properties. It writes nothing else outside its shadow root.
 - Web media asks the reader first, as in the app. The page can turn that off with `web-media="on"`: it chose to show the data, and it decides what its own page loads. The reader's "Always" lasts until the page reloads, because the tag keeps nothing in the page's storage.
 
