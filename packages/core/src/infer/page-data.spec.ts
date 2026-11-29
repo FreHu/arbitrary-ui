@@ -163,3 +163,66 @@ describe("a page's JSON-LD", () => {
 		});
 	});
 });
+
+describe("a framework's page state", () => {
+	const json = (id: string, text: string): PageScript => ({
+		attributes: { type: 'application/json', id },
+		text
+	});
+	const apolloCache = {
+		ROOT_QUERY: { __typename: 'Query', theme: { __ref: 'Theme:1' } },
+		'Theme:1': { __typename: 'Theme', name: 'Star Wars' }
+	};
+
+	it("lists Nuxt's state read back, and each useAsyncData result by its key", () => {
+		const payload = JSON.stringify([
+			['ShallowReactive', 1],
+			{ data: 2, state: 5 },
+			['ShallowReactive', 3],
+			{ cart: 4, later: -1 },
+			{ items: 6 },
+			{},
+			0
+		]);
+		const entries = pageEntries(URL, [json('__NUXT_DATA__', payload)]);
+		expect(entries.map((e) => [e.method, e.label])).toEqual([
+			['Nuxt', undefined],
+			// A lazy result not fetched yet holds nothing: no entry.
+			['Query', 'cart']
+		]);
+		expect(JSON.parse(entries[0].text)).toEqual({
+			data: { cart: { items: 0 }, later: null },
+			state: {}
+		});
+	});
+
+	it('lists an Apollo cache in Next.js or Nuxt state on its own, named by where it is', () => {
+		const next = pageEntries(URL, [
+			json(
+				'__NEXT_DATA__',
+				JSON.stringify({
+					props: { pageProps: { __APOLLO_STATE__: apolloCache } }
+				})
+			)
+		]);
+		expect(next.map((e) => [e.method, e.label])).toEqual([
+			['Next.js', undefined],
+			['Apollo', 'props.pageProps.__APOLLO_STATE__']
+		]);
+		expect(JSON.parse(next[1].text)).toEqual(apolloCache);
+		const nuxt = pageEntries(URL, [
+			json(
+				'__NUXT_DATA__',
+				JSON.stringify([{ state: 1 }, { apollo: 2 }, { ROOT_QUERY: 3 }, {}])
+			)
+		]);
+		expect(nuxt.map((e) => [e.method, e.label])).toEqual([
+			['Nuxt', undefined],
+			['Apollo', 'state.apollo']
+		]);
+	});
+
+	it("lists nothing for a Nuxt block that isn't a payload", () => {
+		expect(pageEntries(URL, [json('__NUXT_DATA__', '{"a":1}')])).toEqual([]);
+	});
+});

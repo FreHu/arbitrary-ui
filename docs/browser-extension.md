@@ -24,7 +24,7 @@ After a click, it lists what the page loads until you leave the page. It reads w
 
 - the data responses the page loads
 - what a page's markup says without showing it, as one Page entry: title, description and their length in characters, language, canonical, robots, hreflang alternates, Open Graph, Twitter cards and its other meta tags. A mark beside a field says what is plainly so about it, and a line above the fields says when the page has no title: two titles or descriptions, a canonical link to another address, hreflang alternates that leave out the page itself or an x-default
-- the data a server-rendered page writes into its HTML: its JSON-LD, Next.js state and SvelteKit's fetched responses. A JSON-LD block that isn't valid JSON is listed too, with why, since search engines ignore it
+- the data a server-rendered page writes into its HTML: its JSON-LD, Next.js and Nuxt state, an Apollo cache in either, and SvelteKit's fetched responses. A JSON-LD block that isn't valid JSON is listed too, with why, since search engines ignore it
 - a part of the page you pick yourself
 
 The panel opens the newest item in the list. It follows new ones until you pick one.

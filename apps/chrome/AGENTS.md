@@ -20,7 +20,7 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
   - `public/dev-reload.js`: reloads loaded extension after watch rebuild.
 - **What a capture is + how it is listed** (`src/capture.ts`): `Capture`, `Missed`, `withCapture`, `withMissed`, `withRelayed`; `summarize` + `pick` (what picker lists + opens first); `sitePattern`, `siteName`, `EVERY_SITE` (grants).
 - **Messages between parts** (`src/capture.ts`): `PageMessage` (hook -> relay), `RelayMessage` (relay -> panel, over `WATCH_PORT`), `BackgroundMessage`, `PanelMessage`.
-- **Data a page carries in itself** (`src/capture.ts`): `documentCapture` (file shown as text), `pageCaptures`, which numbers for the list what core's `infer/page-data.ts` reads (JSON-LD, SvelteKit's fetched copies, Next.js state + its TanStack Query cache).
+- **Data a page carries in itself** (`src/capture.ts`): `documentCapture` (file shown as text), `pageCaptures`, which numbers for the list what core's `infer/page-data.ts` reads (JSON-LD, SvelteKit's fetched copies, Next.js + Nuxt state, the TanStack Query + Apollo caches and Nuxt's `useAsyncData` results in them). Nuxt's state at its own fixed id, beside Next.js'.
 - **Side panel** (`src/SidePanel.svelte`, page `sidepanel.html`, entry `src/main.ts`): the tab, its grants (`grant`, `captureFromStart`), putting scripts in (`putIn`), the port (`watch`).
 - **DevTools tab** (`src/DevtoolsPanel.svelte`, page `panel.html`, entry `src/panel.ts`; `devtools.html` + `src/devtools.ts` only register the tab): reads DevTools' network log, needs nothing in page.
 - **List + picked view, shared by both panels** (`src/CaptureBrowser.svelte`): picker, viewer, open-in-app buttons. Change to what reader sees of a capture goes here.

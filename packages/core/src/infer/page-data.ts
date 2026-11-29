@@ -1,10 +1,12 @@
 // Reads the data an HTML page writes into itself: its JSON-LD, the responses SvelteKit's server fetched
-// for it, Next.js' page state and the TanStack Query cache inside that. The browser extension's side
-// panel lists these beside the responses a page loads; the command line reads them from a saved page.
+// for it, Next.js' and Nuxt's page state, and the TanStack Query and Apollo caches inside those. The
+// browser extension's side panel lists these beside the responses a page loads; the command line reads
+// them from a saved page.
 import { t } from '../i18n/language.svelte';
 import type { AuiOptions, Path } from './aui';
 import { isPlainObject, messageOf } from './guards';
 import { stringify } from './json';
+import { nuxtPayload } from './nuxt-payload';
 
 /** Holds one of a page's JSON `<script>` blocks: its attributes as written (`type`, `id`, `data-url`…) and its text. */
 export interface PageScript {
@@ -30,11 +32,20 @@ export interface PageHead {
 
 /**
  * Describes one thing a page carries, as a response would be listed: `method` names what it is
- * (`Page`, `JSON-LD`, `Next.js`, `Query`, or `GET` for a fetch SvelteKit kept), `text` is its data.
+ * (`Page`, `JSON-LD`, `Next.js`, `Nuxt`, `Query`, `Apollo`, or `GET` for a fetch SvelteKit kept),
+ * `text` is its data.
  */
 export interface PageEntry {
 	/** Says what it is; `broken-json-ld` is a JSON-LD block that isn't JSON, its text as written. */
-	kind: 'page' | 'json-ld' | 'broken-json-ld' | 'next' | 'query' | 'fetched';
+	kind:
+		| 'page'
+		| 'json-ld'
+		| 'broken-json-ld'
+		| 'next'
+		| 'nuxt'
+		| 'query'
+		| 'apollo'
+		| 'fetched';
 	method: string;
 	url: string;
 	status: number;
@@ -63,7 +74,10 @@ export interface PageEntry {
  * - each response SvelteKit's server fetched for the page (`data-sveltekit-fetched`), as the
  *   response it was;
  * - Next.js' page state (`__NEXT_DATA__`) as one entry, and each query in a TanStack Query cache
- *   in it as its own, named by its key.
+ *   in it as its own, named by its key;
+ * - Nuxt's page state (`__NUXT_DATA__`) as one entry, read back from devalue's flattened form, and
+ *   each `useAsyncData` or `useFetch` result in it as its own, named by its key;
+ * - an Apollo cache in either state as its own entry, its objects linked by `__ref`.
  */
 export function pageEntries(
 	url: string,
@@ -72,6 +86,26 @@ export function pageEntries(
 ): PageEntry[] {
 	const type = (s: PageScript) => s.attributes.type?.toLowerCase();
 	const out: PageEntry[] = [];
+	const entry = (
+		kind: PageEntry['kind'],
+		method: string,
+		text: string,
+		label?: string,
+		tooltip?: string
+	) =>
+		out.push({
+			kind,
+			method,
+			url,
+			status: 200,
+			text,
+			...(label !== undefined && { label }),
+			...(tooltip !== undefined && { tooltip })
+		});
+	const apollo = (state: unknown) => {
+		for (const c of apolloCaches(state))
+			entry('apollo', 'Apollo', stringify(c.cache), c.where || undefined);
+	};
 	const page = head && headEntry(url, head);
 	if (page) out.push(page);
 	out.push(
@@ -88,23 +122,18 @@ export function pageEntries(
 		} else if (s.attributes.id === '__NEXT_DATA__') {
 			const state = parsed(s.text);
 			if (state === undefined) continue;
-			out.push({
-				kind: 'next',
-				method: 'Next.js',
-				url,
-				status: 200,
-				text: s.text.trim()
-			});
+			entry('next', 'Next.js', s.text.trim());
 			for (const q of tanstackQueries(state))
-				out.push({
-					kind: 'query',
-					method: 'Query',
-					url,
-					status: 200,
-					text: stringify(q.data),
-					label: q.key,
-					tooltip: q.full
-				});
+				entry('query', 'Query', stringify(q.data), q.key, q.full);
+			apollo(state);
+		} else if (s.attributes.id === '__NUXT_DATA__') {
+			const payload = nuxtPayload(s.text);
+			if (!payload) continue;
+			entry('nuxt', 'Nuxt', stringify(payload.state));
+			for (const d of payload.data)
+				if (d.value !== null)
+					entry('query', 'Query', stringify(d.value), d.key, d.key);
+			apollo(payload.state);
 		}
 	}
 	return out;
@@ -343,6 +372,29 @@ const MAX_KEY_PART = 40;
  * Lists the queries a TanStack Query cache carries into the page (`dehydrate()`, put in Next.js' props
  * or page props as `dehydratedState`): each key, short and written out whole, with its data.
  */
+/** Bounds how deep in a page's state an Apollo cache is looked for: Next.js puts it in `props.pageProps`. */
+const APOLLO_DEPTH = 4;
+
+/**
+ * Finds the Apollo caches in a page's state: an object holding `ROOT_QUERY`, the cache Apollo Client
+ * keeps normalized (one object per `Type:id`, linked by `{ "__ref": "Type:id" }`). `where` names its
+ * place (`props.pageProps.__APOLLO_STATE__`). Lists aren't searched.
+ */
+function apolloCaches(state: unknown): { where: string; cache: unknown }[] {
+	const out: { where: string; cache: unknown }[] = [];
+	const walk = (v: unknown, path: string[]) => {
+		if (!isPlainObject(v)) return;
+		if (isPlainObject(v.ROOT_QUERY)) {
+			out.push({ where: path.join('.'), cache: v });
+			return;
+		}
+		if (path.length < APOLLO_DEPTH)
+			for (const k of Object.keys(v)) walk(v[k], [...path, k]);
+	};
+	walk(state, []);
+	return out;
+}
+
 function tanstackQueries(
 	state: unknown
 ): { key: string; full: string; data: unknown }[] {

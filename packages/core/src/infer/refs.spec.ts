@@ -200,3 +200,29 @@ describe('JSON-LD node references', () => {
 		});
 	});
 });
+
+describe("Apollo's normalized cache", () => {
+	// The shape lego.com's Next.js state carries under pageProps.__APOLLO_STATE__.
+	const cache = {
+		ROOT_QUERY: {
+			__typename: 'Query',
+			'product({"slug":"falcon"})': { __ref: 'Product:75192' }
+		},
+		'Product:75192': {
+			__typename: 'Product',
+			name: 'Millennium Falcon',
+			theme: { __ref: 'Theme:star-wars' }
+		},
+		'Theme:star-wars': { __typename: 'Theme', name: 'Star Wars' }
+	};
+
+	it('an object that is only a __ref refers to an object of the cache by its key', () => {
+		const { value, ids } = normalizeRefs({ props: { apollo: cache } });
+		expect(refOf({ __ref: 'Product:75192' })).toBe('Product:75192');
+		expect(resolveRef('Theme:star-wars', value, ids)).toMatchObject({
+			found: true,
+			value: { name: 'Star Wars' },
+			label: 'Theme:star-wars'
+		});
+	});
+});

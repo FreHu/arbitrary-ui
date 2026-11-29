@@ -2,14 +2,20 @@
 
 ## [Unreleased]
 
+### Everywhere
+
+- An Apollo cache's `__ref` links open what they point to, as `$ref` does.
+
 ### Browser extension
+
+- Lists a Nuxt page's state with each of its `useAsyncData` results, and an Apollo cache in Next.js or Nuxt state as its own entry.
 
 - A Page entry shows what a page's markup says without showing it: title and description with their length, canonical, robots, hreflang, Open Graph, Twitter cards and the other meta tags. It marks a missing title or two of them, a canonical link to another page, and hreflang links missing the page itself or an x-default.
 - A JSON-LD block that isn't valid JSON is listed with why, instead of left out.
 
 ### Command line
 
-- `arbitrary-ui page` reads a saved web page as the browser extension's side panel reads a live one: its metadata, JSON-LD, and Next.js and SvelteKit data.
+- `arbitrary-ui page` reads a saved web page as the browser extension's side panel reads a live one: its metadata, JSON-LD, and Next.js, Nuxt, Apollo and SvelteKit data.
 
 ## [0.2.1] - 2026-11-29
 

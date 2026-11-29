@@ -104,6 +104,7 @@ export function pageReport(html: string, url: string): Record<string, unknown> {
 	const page = first('page');
 	const ld = first('json-ld');
 	const next = first('next');
+	const nuxt = first('nuxt');
 	return {
 		...(page && { page: data(page.text) }),
 		...(page?.notes && {
@@ -121,8 +122,12 @@ export function pageReport(html: string, url: string): Record<string, unknown> {
 			}))
 		}),
 		...(next && { nextData: data(next.text) }),
+		...(nuxt && { nuxtData: data(nuxt.text) }),
 		...(of('query').length && {
 			queries: of('query').map((e) => ({ key: e.tooltip, data: data(e.text) }))
+		}),
+		...(of('apollo').length && {
+			apollo: of('apollo').map((e) => ({ at: e.label, cache: data(e.text) }))
 		}),
 		...(of('fetched').length && {
 			fetched: of('fetched').map((e) => ({

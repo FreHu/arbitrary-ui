@@ -299,7 +299,8 @@ It prints JSON with what the page has of these, leaving out the rest:
 - **`pageNotes`**: what the side panel marks beside the Page entry's fields, each as `field` and `note`: no title (a note with no field), two titles or descriptions, a canonical link to another address, hreflang alternates that leave out the page itself or an x-default.
 - **`jsonLd`**: its JSON-LD, the blocks joined into one `@graph` when there are several.
 - **`invalidJsonLd`**: each block that isn't valid JSON, as written, with the parser's error. Search engines ignore such a block.
-- **`nextData`** and **`queries`**: a Next.js page's state, and each query in a TanStack Query cache inside it, by its key.
+- **`nextData`**, **`nuxtData`** and **`queries`**: a Next.js or Nuxt page's state, and each query in a TanStack Query cache or each `useAsyncData` result inside it, by its key.
+- **`apollo`**: each Apollo cache in that state, with `at`, where in the state it is. Its objects link to each other by `__ref`.
 - **`fetched`**: what a SvelteKit page's server fetched for it, each with its address, status and body.
 
 `--url` gives the page's address, which its relative links resolve against. Without it, they resolve against the file's own. `-o` writes the JSON to a file.

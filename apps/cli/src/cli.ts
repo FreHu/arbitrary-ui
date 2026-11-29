@@ -31,7 +31,7 @@ const HELP = `Usage:
   arbitrary-ui page <saved page.html> [options]
                                    What a web page says about itself, as JSON: its title,
                                    meta tags, canonical and hreflang links, its JSON-LD (and
-                                   blocks of it that aren't valid JSON), Next.js and SvelteKit data
+                                   blocks of it that aren't valid JSON), Next.js, Nuxt and SvelteKit data
   arbitrary-ui select <data file> <jsonpath> [options]
                                    What a JSONPath query (RFC 9535) selects, as JSON: each
                                    match's path, line and value

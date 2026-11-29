@@ -86,4 +86,24 @@ describe('a saved web page, read as the side panel reads a live one', () => {
 		expect(next.queries).toEqual([{ key: 'orders', data: [{ id: 1 }] }]);
 		expect(next.nextData).toBeTruthy();
 	});
+
+	it("reads Nuxt's state, its results and an Apollo cache in it", () => {
+		const payload = [
+			{ data: 1, state: 3 },
+			{ orders: 2 },
+			[],
+			{ apollo: 4 },
+			{ ROOT_QUERY: 5 },
+			{}
+		];
+		const nuxt = pageReport(
+			`<html><body><script id="__NUXT_DATA__" type="application/json" data-ssr="true">${JSON.stringify(payload)}</script></body></html>`,
+			'https://shop.test/'
+		);
+		expect(Object.keys(nuxt)).toEqual(['nuxtData', 'queries', 'apollo']);
+		expect(nuxt.queries).toEqual([{ key: 'orders', data: [] }]);
+		expect(nuxt.apollo).toEqual([
+			{ at: 'state.apollo', cache: { ROOT_QUERY: {} } }
+		]);
+	});
 });

@@ -270,6 +270,8 @@ export const STRUCTURED_ID = -2;
 export const NEXT_DATA_ID = -3;
 /** Holds the id of the page's own metadata, the `Page` entry. */
 export const PAGE_HEAD_ID = -4;
+/** Holds the id of Nuxt's page state, `__NUXT_DATA__`. */
+export const NUXT_DATA_ID = -5;
 /** Starts the ids, counting down, for a page's other entries, in the order it wrote them. */
 const PAGE_IDS = -10;
 
@@ -278,13 +280,14 @@ const fromPage = (c: Capture) => c.id < 0;
 
 /**
  * Makes the entries a page's JSON scripts give, as core's pageEntries reads them, numbered for the
- * panel's list: the JSON-LD and Next.js' state at fixed ids, the rest counting down in page order.
+ * panel's list: the JSON-LD and Next.js' and Nuxt's state at fixed ids, the rest counting down in page order.
  */
 export function pageCaptures(p: PageScripts): Capture[] {
 	const FIXED: Partial<Record<PageEntry['kind'], number>> = {
 		page: PAGE_HEAD_ID,
 		'json-ld': STRUCTURED_ID,
-		next: NEXT_DATA_ID
+		next: NEXT_DATA_ID,
+		nuxt: NUXT_DATA_ID
 	};
 	let next = PAGE_IDS;
 	return pageEntries(p.url, p.scripts, p.head).map(
@@ -453,7 +456,7 @@ export function rowCount(value: unknown): number {
 
 /**
  * Chooses what the picker should open: the block the person picked last on the page, else the newest
- * list, else the newest response with field names. The page's whole state (`__NEXT_DATA__`) only when
+ * list, else the newest response with field names. The page's whole state (`__NEXT_DATA__`, `__NUXT_DATA__`) only when
  * no response or query is worth it, its JSON-LD only when nothing else is there: they describe the
  * page, the responses fill it.
  */
@@ -467,10 +470,11 @@ export function pick(
 	const best = (list: Capture[]) =>
 		list.find((c) => (summaries.get(c.id)?.rows ?? 0) >= 2)
 		?? list.find((c) => !summaries.get(c.id)?.positional);
-	const last = [NEXT_DATA_ID, STRUCTURED_ID, PAGE_HEAD_ID];
+	const last = [NEXT_DATA_ID, NUXT_DATA_ID, STRUCTURED_ID, PAGE_HEAD_ID];
 	return (
 		best(newest.filter((c) => !last.includes(c.id)))
 		?? captures.find((c) => c.id === NEXT_DATA_ID)
+		?? captures.find((c) => c.id === NUXT_DATA_ID)
 		?? captures.find((c) => c.id === STRUCTURED_ID)
 		?? captures.find((c) => c.id === PAGE_HEAD_ID)
 	);

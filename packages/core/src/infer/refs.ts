@@ -11,14 +11,19 @@ import { t } from '../i18n/language.svelte';
  *   is `{ "$ref": "1" }`; lists come wrapped as `{ "$id": "2", "$values": [...] }`.
  * - JSON-LD node references: a node carries `"@id": "#org"` (an IRI), and `{ "@id": "#org" }`
  *   alone elsewhere refers to it.
+ * - Apollo Client's normalized cache: an object holding `ROOT_QUERY` keeps each object under its
+ *   `Type:id` key, and `{ "__ref": "Type:id" }` elsewhere refers to it.
  */
 
-/** Returns the `$ref` or JSON-LD `@id` of an object that is only a reference, else undefined. */
+/** Lists the keys an object made only of a reference has: `$ref`, JSON-LD's `@id`, Apollo's `__ref`. */
+const REF_KEYS = new Set(['$ref', '@id', '__ref']);
+
+/** Returns the `$ref`, JSON-LD `@id` or Apollo `__ref` of an object that is only a reference, else undefined. */
 export function refOf(v: unknown): string | undefined {
 	if (!isPlainObject(v)) return undefined;
 	const keys = Object.keys(v);
 	if (keys.length !== 1) return undefined;
-	const ref = keys[0] === '$ref' || keys[0] === '@id' ? v[keys[0]] : undefined;
+	const ref = REF_KEYS.has(keys[0]) ? v[keys[0]] : undefined;
 	return typeof ref === 'string' ? ref : undefined;
 }
 
@@ -115,7 +120,8 @@ export function resolveRef(
 /**
  * Makes .NET preserved references readable: `{ "$id", "$values": [...] }` becomes the list
  * itself, and `ids` maps each `$id` to its object (or list) for `{ "$ref": "1" }` to find.
- * Each JSON-LD node goes in `ids` by its `@id` too, the first where one is written twice.
+ * Each JSON-LD node goes in `ids` by its `@id` too, the first where one is written twice, and each
+ * object of an Apollo cache by its key.
  * Documents without either come back as they are, uncopied.
  */
 export function normalizeRefs(root: unknown): {
@@ -148,7 +154,11 @@ export function normalizeRefs(root: unknown): {
 			for (let i = 0; i < node.length; i++)
 				stack.push((node[i] = fix(node[i])));
 		} else if (isPlainObject(node)) {
-			for (const k of Object.keys(node)) stack.push((node[k] = fix(node[k])));
+			const cache = isApolloCache(node);
+			for (const k of Object.keys(node)) {
+				stack.push((node[k] = fix(node[k])));
+				if (cache && !ids.has(k)) ids.set(k, node[k]);
+			}
 		}
 	}
 	return { value, ids };
@@ -157,6 +167,10 @@ export function normalizeRefs(root: unknown): {
 /** .NET numbers its ids "1", "2", …; JSON Schema's `$id` is a URI and is left alone. */
 export const isDotnetId = (v: unknown): v is string =>
 	typeof v === 'string' && /^\d+$/.test(v);
+
+/** Tells whether an object is Apollo Client's normalized cache: it holds the `ROOT_QUERY` object. */
+const isApolloCache = (o: Record<string, unknown>) =>
+	isPlainObject(o.ROOT_QUERY);
 
 const isIdOnly = (o: Record<string, unknown>) =>
 	Object.keys(o).every((k) => k === '$id' || k === '$values');
@@ -169,7 +183,8 @@ function hasIds(root: unknown): boolean {
 		const v = stack.pop();
 		if (Array.isArray(v)) stack.push(...v.slice(0, 200));
 		else if (isPlainObject(v)) {
-			if (isDotnetId(v.$id) || nodeId(v) !== undefined) return true;
+			if (isDotnetId(v.$id) || nodeId(v) !== undefined || isApolloCache(v))
+				return true;
 			stack.push(...Object.values(v));
 		}
 	}
