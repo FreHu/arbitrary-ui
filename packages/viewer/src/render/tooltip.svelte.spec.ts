@@ -86,7 +86,10 @@ describe('a tooltip', () => {
 	});
 
 	it('shows none while the page scrolls under a still pointer, then the one it rests on', async () => {
-		const { button, tip } = setup('Under the pointer');
+		const { button, away, tip } = setup('Under the pointer');
+		// The real pointer away from it first: one an earlier test left over that spot sends the new
+		// button a real leave a frame later, which ends the hover this test drives itself.
+		await userEvent.hover(away);
 		// The pointer is over it as the page starts to scroll.
 		scroll();
 		enter(button);
