@@ -22,7 +22,8 @@ export default {
 
 			const panel = await openSidePanel(ctx, worker, {
 				width: PANEL,
-				height: HEIGHT
+				height: HEIGHT,
+				asInstalled: true
 			});
 			await panel.emulateMedia({ colorScheme: 'dark' });
 			// What loaded before the panel opened is listed as missed, unless the page was quicker

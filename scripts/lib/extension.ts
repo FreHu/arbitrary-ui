@@ -92,7 +92,7 @@ export async function launchExtension(
 export async function openSidePanel(
 	ctx: BrowserContext,
 	worker: Worker,
-	o: { width?: number; height?: number } = {}
+	o: { width?: number; height?: number; asInstalled?: boolean } = {}
 ): Promise<Page> {
 	const tabId = await activeTabId(worker);
 	const panel = await ctx.newPage();
@@ -101,6 +101,13 @@ export async function openSidePanel(
 	await panel.goto(
 		`chrome-extension://${new URL(worker.url()).host}/sidepanel.html?tab=${tabId}`
 	);
+	// An unpacked extension shows the developer's choice of app (web or local); an installed one
+	// never does, so a picture of the panel leaves it out.
+	if (o.asInstalled)
+		await panel.addStyleTag({
+			content:
+				'select[aria-label="Which app to open it in"] { display: none !important; }'
+		});
 	return panel;
 }
 

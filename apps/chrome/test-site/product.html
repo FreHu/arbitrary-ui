@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+	A made-up shop's public product page, served by scripts/lib/test-site.ts. It shows a few facts and
+	carries the rest as JSON-LD for search engines, as shops do: the side panel lists that block by
+	itself (pageCaptures in src/capture.ts). The store screenshot chrome-page-data.ts uses it.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Blue mug · Orbit Shop</title>
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "Product",
+				"name": "Blue mug",
+				"sku": "MUG-BLUE",
+				"gtin13": "8590000123457",
+				"brand": { "@type": "Brand", "name": "Orbit Ceramics" },
+				"description": "Stoneware mug, 350 ml, dishwasher safe.",
+				"offers": {
+					"@type": "Offer",
+					"price": 12.5,
+					"priceCurrency": "EUR",
+					"availability": "https://schema.org/InStock",
+					"priceValidUntil": "2026-12-31",
+					"shippingDetails": {
+						"@type": "OfferShippingDetails",
+						"shippingRate": {
+							"@type": "MonetaryAmount",
+							"value": 4.9,
+							"currency": "EUR"
+						},
+						"deliveryTime": {
+							"@type": "ShippingDeliveryTime",
+							"transitTime": {
+								"@type": "QuantitativeValue",
+								"minValue": 2,
+								"maxValue": 4,
+								"unitCode": "DAY"
+							}
+						}
+					}
+				},
+				"aggregateRating": {
+					"@type": "AggregateRating",
+					"ratingValue": 4.6,
+					"reviewCount": 128
+				},
+				"review": [
+					{
+						"@type": "Review",
+						"author": { "@type": "Person", "name": "Ann Berg" },
+						"datePublished": "2026-10-02",
+						"reviewRating": { "@type": "Rating", "ratingValue": 5 }
+					},
+					{
+						"@type": "Review",
+						"author": { "@type": "Person", "name": "Jan Horvat" },
+						"datePublished": "2026-11-14",
+						"reviewRating": { "@type": "Rating", "ratingValue": 4 }
+					}
+				]
+			}
+		</script>
+		<style>
+			body {
+				margin: 0;
+				font:
+					15px/1.5 system-ui,
+					sans-serif;
+				color: #1f2328;
+				background: #fff;
+			}
+			header {
+				padding: 14px 32px;
+				border-bottom: 1px solid #d0d7de;
+				font-weight: 700;
+				font-size: 18px;
+			}
+			main {
+				display: flex;
+				gap: 32px;
+				padding: 32px;
+			}
+			.photo {
+				width: 260px;
+				height: 260px;
+				border-radius: 12px;
+				background: radial-gradient(circle at 40% 40%, #60a5fa, #1d4ed8);
+			}
+			h1 {
+				margin: 0 0 8px;
+				font-size: 26px;
+			}
+			.price {
+				margin: 12px 0;
+				font-size: 22px;
+				font-weight: 700;
+			}
+			button {
+				padding: 10px 20px;
+				border: 0;
+				border-radius: 8px;
+				color: #fff;
+				background: #1f2328;
+				font: inherit;
+			}
+		</style>
+	</head>
+	<body>
+		<header>Orbit Shop</header>
+		<main>
+			<div
+				class="photo"
+				role="img"
+				aria-label="A blue mug"
+			></div>
+			<div>
+				<h1>Blue mug</h1>
+				<div>Stoneware, 350 ml</div>
+				<div class="price">€12.50</div>
+				<button type="button">Add to cart</button>
+			</div>
+		</main>
+	</body>
+</html>

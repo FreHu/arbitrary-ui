@@ -1,0 +1,79 @@
+<!doctype html>
+<!--
+	A made-up shop's webhook log, served by scripts/lib/test-site.ts: one failed delivery, its request
+	body shown as text in a code block, as admin pages show a payload. For trying the right-click
+	picker on, which reads such a block as data (the store screenshot chrome-pick.ts).
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Webhooks · Orbit Shop admin</title>
+		<style>
+			body {
+				margin: 0;
+				font:
+					14px/1.5 system-ui,
+					sans-serif;
+				color: #1f2328;
+				background: #f6f8fa;
+			}
+			header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				padding: 12px 24px;
+				color: #fff;
+				background: #24292f;
+			}
+			header b {
+				font-size: 16px;
+			}
+			main {
+				padding: 24px;
+			}
+			h1 {
+				margin: 0 0 16px;
+				font-size: 20px;
+			}
+			.delivery {
+				padding: 16px;
+				background: #fff;
+				border: 1px solid #d0d7de;
+				border-radius: 6px;
+			}
+			.status {
+				display: inline-block;
+				margin-bottom: 12px;
+				padding: 2px 8px;
+				border-radius: 12px;
+				color: #82071e;
+				background: #ffebe9;
+				font-weight: 600;
+			}
+			pre {
+				margin: 0;
+				padding: 12px;
+				overflow: hidden;
+				font:
+					12px/1.45 ui-monospace,
+					monospace;
+				background: #f6f8fa;
+				border: 1px solid #d0d7de;
+				border-radius: 6px;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<b>Orbit Shop admin</b>
+			<span>Mira Svoboda</span>
+		</header>
+		<main>
+			<h1>Webhook deliveries</h1>
+			<div class="delivery">
+				<span class="status">500 · order.updated · retried 3 times</span>
+				<pre><code>{"event":"order.updated","id":"evt_7Qx2","created":"2026-11-27T14:03:11Z","order":{"number":"ORD-202600006","customer":{"name":"Ann Silva","email":"ann.silva@example.com"},"currency":"EUR","lines":[{"sku":"MUG-BLUE","name":"Blue mug","quantity":2,"price":12.5},{"sku":"TEA-GREEN","name":"Green tea, 100 g","quantity":3,"price":8.9},{"sku":"SPOON-SET","name":"Tea spoons, set of 4","quantity":1,"price":14},{"sku":"GIFT-WRAP","name":"Gift wrapping","quantity":1,"price":3.5}],"total":69.2,"status":"paid"}}</code></pre>
+			</div>
+		</main>
+	</body>
+</html>
