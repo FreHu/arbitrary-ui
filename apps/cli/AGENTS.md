@@ -20,6 +20,7 @@
 - **How a data file is read** (files beside the data, `--options` laid over them, labels, themes, `--select`, schema warnings): `src/export-file.ts`. `ReadOptions` = what every reading command takes, `readDocument` = shared reader, `exportFile` builds page's document from it.
 - **Exported page itself**: page template = `packages/viewer/src/export/page.ts`, renderer = `apps/web/src/export/`, not here. CLI calls `exportHtml` with renderer text built in.
 - **`report`**: computed by `reportOf` in `packages/viewer/src/report.ts`, called from `reportCommand`.
+- **`page`**: `src/page-file.ts`. `pageFacts` parses a saved page with parse5 into the facts core's `infer/page-data.ts` reads, the same the browser extension's `relay.js` gathers from a live page; `pageReport` groups core's entries as JSON.
 - **`select` + `search`**: `src/query-file.ts` (`selectFile`, `searchFile`: path, line, value of each match). Matching is core's (`jsonpath`, `value-search`).
 - **`add-fields`**: `src/add-fields-file.ts` (copy's logic is core's `infer/data-copy`).
 - **`diff`**: `src/diff-files.ts` (`DIFF_FORMATS`, `diffFiles`).

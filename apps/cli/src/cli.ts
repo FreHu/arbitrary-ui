@@ -3,6 +3,7 @@
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs, type ParseArgsOptionsConfig } from 'node:util';
 import '@arbitrary-ui/shipped/install-core';
 import { exportHtml } from '@arbitrary-ui/viewer/export/page';
@@ -18,6 +19,7 @@ import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { isOneOf, messageOf } from '@arbitrary-ui/core/infer/guards';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
 import { stringify } from '@arbitrary-ui/core/infer/json';
+import { pageReport } from './page-file';
 import pkg from '../package.json' with { type: 'json' };
 
 const HELP = `Usage:
@@ -26,6 +28,10 @@ const HELP = `Usage:
                                    What the page counts, as JSON: each table's rows, the rows
                                    the filters its options set keep, its totals, its groups and the
                                    chart's measure per group
+  arbitrary-ui page <saved page.html> [options]
+                                   What a web page says about itself, as JSON: its title,
+                                   meta tags, canonical and hreflang links, its JSON-LD (and
+                                   blocks of it that aren't valid JSON), Next.js and SvelteKit data
   arbitrary-ui select <data file> <jsonpath> [options]
                                    What a JSONPath query (RFC 9535) selects, as JSON: each
                                    match's path, line and value
@@ -63,6 +69,11 @@ report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options, --schema, --no-sidecars, --root, --lang, --locale, --tz, --keys, --select
                          As for export: the numbers are the page's export would write
+
+page options:
+  --url <address>        The page's address, which its relative links resolve against
+                         (default: the file's own)
+  -o, --out <file>       Write it there and print its path (default: to stdout)
 
 select options:
   --values               Print the values only, without paths and lines
@@ -314,6 +325,23 @@ async function reportCommand(args: string[]) {
 	emit(`${stringify({ file: basename(path), tables }, 2)}\n`, values.out);
 }
 
+/**
+ * Reports what a saved web page says about itself, as JSON: what the browser extension's side panel
+ * shows of a live page. Relative addresses in it resolve against --url, else the file's own.
+ */
+async function pageCommand(args: string[]) {
+	const { values, positionals } = parse(args, {
+		...OUT_FLAG,
+		url: { type: 'string' }
+	});
+	const path = oneFile('page', positionals);
+	const report = pageReport(
+		readFileSync(path, 'utf8'),
+		values.url ?? pathToFileURL(path).href
+	);
+	emit(`${stringify({ file: basename(path), ...report }, 2)}\n`, values.out);
+}
+
 async function inferSchemaCommand(args: string[]) {
 	const { values, positionals } = parse(args, {
 		...OUT_FLAG,
@@ -462,6 +490,7 @@ const printVersion = async () =>
 const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
 	export: exportCommand,
 	report: reportCommand,
+	page: pageCommand,
 	select: selectCommand,
 	search: searchCommand,
 	'add-fields': addFieldsCommand,

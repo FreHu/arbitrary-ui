@@ -7,6 +7,10 @@
 - A Page entry shows what a page's markup says without showing it: title and description with their length, canonical, robots, hreflang, Open Graph, Twitter cards and the other meta tags.
 - A JSON-LD block that isn't valid JSON is listed with why, instead of left out.
 
+### Command line
+
+- `arbitrary-ui page` reads a saved web page as the browser extension's side panel reads a live one: its metadata, JSON-LD, and Next.js and SvelteKit data.
+
 ## [0.2.1] - 2026-11-29
 
 ### Everywhere

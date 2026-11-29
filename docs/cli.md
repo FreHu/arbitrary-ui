@@ -12,6 +12,7 @@ arbitrary-ui export shop.json --select '$.data.products' --open
 arbitrary-ui select shop.json '$.data.products[?@.price > 100].name'
 arbitrary-ui search shop.json "nováková"
 arbitrary-ui diff config.test.json config.prod.json --format patch
+arbitrary-ui page saved-page.html
 arbitrary-ui schema > aui.schema.json
 ```
 
@@ -282,6 +283,25 @@ arbitrary-ui report sales.json --options sales.aui.json
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
 - **Grouping by date** uses the `period` option. Without one, it uses the period the page picks from the dates' span, and says which.
 - **Output.** It prints the JSON, or with `-o` writes it and prints the path. Warnings go to stderr, as export's do.
+
+## What a web page says about itself
+
+`arbitrary-ui page` reads a saved web page the way the browser extension's side panel reads a live one. It doesn't fetch: save the page first, with your browser or `curl -o page.html <address>`.
+
+```sh
+curl -sL -o mug.html https://shop.test/mug
+arbitrary-ui page mug.html --url https://shop.test/mug
+```
+
+It prints JSON with what the page has of these, leaving out the rest:
+
+- **`page`**: what its markup says without showing it. That's its title and description with their length in characters, language, canonical link, robots and googlebot, hreflang alternates, Open Graph, Twitter cards, viewport, keywords and its other named meta tags. Two titles come out as a list.
+- **`jsonLd`**: its JSON-LD, the blocks joined into one `@graph` when there are several.
+- **`invalidJsonLd`**: each block that isn't valid JSON, as written, with the parser's error. Search engines ignore such a block.
+- **`nextData`** and **`queries`**: a Next.js page's state, and each query in a TanStack Query cache inside it, by its key.
+- **`fetched`**: what a SvelteKit page's server fetched for it, each with its address, status and body.
+
+`--url` gives the page's address, which its relative links resolve against. Without it, they resolve against the file's own. `-o` writes the JSON to a file.
 
 ## Parts of a file as data
 
