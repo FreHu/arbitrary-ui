@@ -6,6 +6,7 @@
 	import { lazy } from './lazy';
 	const DiffView = lazy(() => import('./DiffView.svelte'));
 	const Heatmap = lazy(() => import('./Heatmap.svelte'));
+	const GraphView = lazy(() => import('./GraphView.svelte'));
 </script>
 
 <script lang="ts">
@@ -36,7 +37,6 @@
 	import { viewComponentFor } from '../plugins';
 	import { axisTable } from '@arbitrary-ui/core/infer/axes';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-	import GraphView from './GraphView.svelte';
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';
 	import RefLink from './RefLink.svelte';
