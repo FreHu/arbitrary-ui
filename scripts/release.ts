@@ -1,9 +1,11 @@
 /**
  * Prepares a release of every part: the site, the VS Code extension, the browser extension and the
- * command line. `version` and `tag` are run by hand; the release workflow
+ * command line. `release` and `ship` are run by hand; the release workflow
  * (.github/workflows/release.yml) runs `check`, `pack` and `notes` when dispatched from the tag.
  * See "Releasing" in docs/development.md.
  *
+ *   node scripts/release.ts release 0.2.0   # version, commit, then tag: nothing leaves the machine (npm run release -- 0.2.0)
+ *   node scripts/release.ts ship            # pushes, waits for the tag's checks, runs the release workflow (npm run ship)
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
  *   node scripts/release.ts tag             # runs check, lint and the suite, then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
@@ -48,15 +50,16 @@ function releaseProblems(tag: string): string[] {
 
 /** Runs a command from the repository's root, or exits with its status when it fails. */
 function run(command: string, args: string[]) {
-	// `npm` is a .cmd file on Windows, which only a shell runs. The shell gets one command line,
-	// not arguments it would join unescaped; none of the arguments here holds a space.
+	// `npm` is a .cmd file on Windows, which only a shell runs. The shell gets one command line, not
+	// arguments it would join unescaped: none of npm's here holds a space. git and gh run without one,
+	// so a commit message keeps its spaces.
 	const options: SpawnSyncOptionsWithStringEncoding = {
 		cwd: root,
 		stdio: 'inherit',
 		encoding: 'utf8'
 	};
 	const done =
-		process.platform === 'win32'
+		process.platform === 'win32' && command === 'npm'
 			? spawnSync([command, ...args].join(' '), { ...options, shell: true })
 			: spawnSync(command, args, options);
 	if (done.status !== 0) process.exit(done.status ?? 1);
@@ -102,7 +105,7 @@ function setVersion(version: string) {
 	const problems = releaseProblems(`v${version}`);
 	if (problems.length) fail(problems);
 	console.log(
-		`Every artifact is now ${version}, and CHANGELOG.md lists it under ${today}. Read its lines, commit, then tag v${version} and push the tag.`
+		`Every artifact is now ${version}, and CHANGELOG.md lists it under ${today}.`
 	);
 }
 
@@ -191,14 +194,85 @@ function tag() {
 	console.log(
 		[
 			`Tests passed. Tagged ${name} on ${git('rev-parse', '--short', 'HEAD').out}.`,
-			`Push it, which runs the checks:   git push origin main ${name}`,
-			`Then release it, which publishes and puts the site live:   gh workflow run release.yml --ref ${name}`
+			`Publish it, which pushes, waits for the tag's checks and runs the release:   npm run ship`
 		].join('\n')
 	);
 }
 
+/**
+ * Prepares a release on this machine, as `npm run release -- 1.2.3`: stamps the version, commits the
+ * release's files, then tags once check, lint and the suite pass. Nothing leaves the machine.
+ */
+function release(version: string) {
+	setVersion(version);
+	const releaseFiles = ['CHANGELOG.md', 'package-lock.json', ...VERSION_FILES];
+	run('git', ['add', '--', ...releaseFiles]);
+	run('git', ['commit', '-m', `Release ${version}`, '--', ...releaseFiles]);
+	tag();
+}
+
+/** Waits `ms` without spinning: ship polls GitHub between runs. */
+const wait = (ms: number) =>
+	Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/** Finds the id of a run of release.yml that `filter` names, waiting while GitHub queues it. */
+function findRun(filter: string[]): string {
+	for (let tries = 0; tries < 30; tries++) {
+		const found = spawnSync(
+			'gh',
+			[
+				'run',
+				'list',
+				'--workflow',
+				'release.yml',
+				...filter,
+				'--limit',
+				'1',
+				'--json',
+				'databaseId',
+				'--jq',
+				'.[0].databaseId'
+			],
+			{ cwd: root, encoding: 'utf8' }
+		).stdout?.trim();
+		if (found) return found;
+		wait(5000);
+	}
+	fail([`No run of release.yml showed up for ${filter.join(' ')}`]);
+}
+
+/**
+ * Publishes the tagged release, as `npm run ship`: pushes main and the tag, waits for the tag's checks,
+ * then runs the release workflow from the tag and follows it. `extra` goes to `gh workflow run`, such
+ * as `-f ovsx-registration-code=<code>`.
+ */
+function ship(extra: string[]) {
+	const name = `v${readVersions(root)['package.json']}`;
+	const sha = git('rev-parse', '-q', '--verify', `refs/tags/${name}^{commit}`);
+	if (!sha.ok)
+		fail([`${name} isn't tagged: run npm run release -- <version> first`]);
+	run('git', ['push', 'origin', 'main', name]);
+	console.log(`Waiting for ${name}'s checks…`);
+	const checks = findRun(['--event', 'push', '--commit', sha.out]);
+	run('gh', ['run', 'watch', checks, '--exit-status']);
+	const before = new Date().toISOString();
+	run('gh', ['workflow', 'run', 'release.yml', '--ref', name, ...extra]);
+	const released = findRun([
+		'--event',
+		'workflow_dispatch',
+		'--branch',
+		name,
+		'--created',
+		`>=${before}`
+	]);
+	run('gh', ['run', 'watch', released, '--exit-status']);
+	console.log(`Released ${name}.`);
+}
+
 const [command, arg] = process.argv.slice(2);
 if (command === 'version' && arg) setVersion(arg);
+else if (command === 'release' && arg) release(arg);
+else if (command === 'ship') ship(process.argv.slice(3));
 else if (command === 'tag') tag();
 else if (command === 'check' && arg) {
 	const problems = releaseProblems(arg);
@@ -210,5 +284,5 @@ else if (command === 'check' && arg) {
 else if (command === 'notes' && arg) notes(arg);
 else
 	fail([
-		'Usage: node scripts/release.ts version <1.2.3> | tag | check <v1.2.3> | pack | notes <v1.2.3>'
+		'Usage: node scripts/release.ts release <1.2.3> | ship [gh workflow run options] | version <1.2.3> | tag | check <v1.2.3> | pack | notes <v1.2.3>'
 	]);

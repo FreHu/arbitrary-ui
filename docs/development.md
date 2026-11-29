@@ -106,22 +106,35 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 The site, the VS Code extension, the browser extension and the command line ship together, all with one version, from a `v*` tag. The extensions and the command line also go to the stores set up below ([The stores](#the-stores)).
 
 ```sh
-node scripts/release.ts version 0.2.0   # writes 0.2.0 into each manifest and into CHANGELOG.md
+npm run release -- 0.2.0   # writes 0.2.0 into each manifest and CHANGELOG.md, commits, checks, tags v0.2.0
+npm run ship               # pushes main and the tag, waits for the tag's checks, runs the release
+```
+
+1. **`npm run release`** does everything on this machine and nothing else.
+   - It writes the version into each manifest and turns CHANGELOG.md's Unreleased into it.
+   - It commits those files alone as "Release 0.2.0".
+   - It runs `npm run check`, `npm run lint` and `npm test` (through the browser lock), then tags the commit.
+   - It refuses when CHANGELOG.md has nothing under Unreleased, or when the tag exists.
+   - You can read the commit and the tag before anything is pushed.
+2. **`npm run ship`** publishes what is tagged.
+   - It pushes `main` and the tag. Pushing the tag runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
+   - It waits for those checks, and stops if they fail.
+   - It runs the workflow from the tag, which is the decision to release, and follows it. The workflow confirms the checks passed for that commit, without running them again. Then one job builds every artifact, attaches them to a GitHub Release of this repository, moves `production` to the tag, which puts the site live, and publishes the extensions to the stores. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
+   - Options after `--` go to the workflow: `npm run ship -- -f ovsx-registration-code=<code>`.
+
+The steps it takes by hand, for a release that needs one of them alone:
+
+```sh
+node scripts/release.ts version 0.2.0
 git commit -am "Release 0.2.0"
-npm run tag                             # runs check, lint and the suite, then tags v0.2.0
-git push origin main v0.2.0             # runs the checks on the tag
+npm run tag
+git push origin main v0.2.0
 gh workflow run release.yml --ref v0.2.0
 ```
 
-1. **`npm run tag`** runs `npm run check`, `npm run lint` and `npm test` (through the browser lock), then tags the committed version. It refuses when the release's files aren't committed, when the tag exists, or when CHANGELOG.md has no lines for the version.
-2. **Pushing the tag** runs CI's checks on it ([`.github/workflows/release.yml`](../.github/workflows/release.yml)), and nothing else.
-3. **Running the workflow from the tag** is the decision to release. It confirms that the tag push's checks passed for that commit, without running them again, then one job builds every artifact, attaches them to a GitHub Release of this repository, moves `production` to the tag, which puts the site live, and publishes the extensions to the stores. The job runs in the `release` environment (Settings → Environments), which only `v*` tags may use.
-
-Pushing the tag and running the workflow are separate on purpose: you can push a tag, see its checks, and release it later or never.
-
 ### The changelog
 
-[CHANGELOG.md](../CHANGELOG.md) is one file for every part. A change you can see adds its line under `## [Unreleased]` at the top. `version` turns that heading into `## [0.2.0] - <today>`, and refuses when nothing is under it. Read the lines before you commit: this is the moment to merge lines about one feature and drop what a later line undid.
+[CHANGELOG.md](../CHANGELOG.md) is one file for every part. A change you can see adds its line under `## [Unreleased]` at the top. `npm run release` turns that heading into `## [0.2.0] - <today>`, and refuses when nothing is under it. Read the lines before you run it: this is the moment to merge lines about one feature and drop what a later line undid.
 
 What reads it:
 
@@ -158,12 +171,12 @@ The workflow stops when the tag and any of them differ, or when CHANGELOG.md has
 
 The release job publishes the files it attached to the release, so each store gets exactly what `SHA256SUMS.txt` lists. A store that isn't set up yet, with no token or no switch variable, is skipped. npm and the Marketplace take no token: each trusts this workflow through a policy on its side.
 
-| Store                                 | What goes there                                                 | Set in the `release` environment                                                                                                                                                                                                                                                                                                                        |
-| ------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| VS Code Marketplace                   | the `.vsix`                                                     | no secret: a Trusted Publishing policy on publisher `frehu` (Marketplace publisher page) naming owner `FreHu`, repository `arbitrary-ui`, workflow `release.yml`, environment `release`; then the variable `MARKETPLACE_PUBLISH` set to `true`. For a private repository, release within 48 hours of creating the policy: its first use activates it    |
-| Open VSX (Cursor, Windsurf, VSCodium) | the same `.vsix`                                                | no token: a trusted publisher on the extension at open-vsx.org naming `FreHu/arbitrary-ui`, `release.yml`, environment `release`, then the variable `OPENVSX_PUBLISH` set to `true`. A private repository gets a one-time registration code: pass it to the first release as `gh workflow run release.yml --ref <tag> -f ovsx-registration-code=<code>` |
-| Microsoft Edge Add-ons                | `arbitrary-ui-chrome-<version>.zip`, submitted for review       | secret `EDGE_API_KEY`, variables `EDGE_CLIENT_ID` and `EDGE_PRODUCT_ID`, from Partner Center's Publish API page                                                                                                                                                                                                                                         |
-| npm                                   | `arbitrary-ui-cli-<version>.tgz`, as the package `arbitrary-ui` | no secret: a trusted publisher on the package's npmjs.com settings naming this repository, `release.yml` and the `release` environment; then the variable `NPM_PUBLISH` set to `true`                                                                                                                                                                   |
+| Store                                 | What goes there                                                 | Set in the `release` environment                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| VS Code Marketplace                   | the `.vsix`                                                     | no secret: a Trusted Publishing policy on publisher `frehu` (Marketplace publisher page) naming owner `FreHu`, repository `arbitrary-ui`, workflow `release.yml`, environment `release`; then the variable `MARKETPLACE_PUBLISH` set to `true`. For a private repository, release within 48 hours of creating the policy: its first use activates it |
+| Open VSX (Cursor, Windsurf, VSCodium) | the same `.vsix`                                                | no token: a trusted publisher on the extension at open-vsx.org naming `FreHu/arbitrary-ui`, `release.yml`, environment `release`, then the variable `OPENVSX_PUBLISH` set to `true`. A private repository gets a one-time registration code: pass it to the first release as `npm run ship -- -f ovsx-registration-code=<code>`                      |
+| Microsoft Edge Add-ons                | `arbitrary-ui-chrome-<version>.zip`, submitted for review       | secret `EDGE_API_KEY`, variables `EDGE_CLIENT_ID` and `EDGE_PRODUCT_ID`, from Partner Center's Publish API page                                                                                                                                                                                                                                      |
+| npm                                   | `arbitrary-ui-cli-<version>.tgz`, as the package `arbitrary-ui` | no secret: a trusted publisher on the package's npmjs.com settings naming this repository, `release.yml` and the `release` environment; then the variable `NPM_PUBLISH` set to `true`                                                                                                                                                                |
 
 - **The first Edge submission is made by hand** in Partner Center, with its listing and privacy answers. The API only updates a product that exists. `scripts/publish-edge.ts` uploads the zip and submits it, and fails with Edge's own message when either step fails.
 - **The first Open VSX publish is made by hand** (`npx ovsx publish <vsix> -p <token>`, a token from open-vsx.org's settings, once the `frehu` namespace is claimed): its trusted publisher is set on an extension that exists.

@@ -26,6 +26,8 @@
 		"package:vscode": "npm run package -w arbitrary-ui-vscode",
 		"install:vscode": "node scripts/install-vscode.ts",
 		"tag": "node scripts/release.ts tag",
+		"release": "node scripts/release.ts release",
+		"ship": "node scripts/release.ts ship",
 		"test:vscode": "npm run test:ui -w arbitrary-ui-vscode",
 		"dev:vscode": "npm run dev -w arbitrary-ui-vscode",
 		"try:extension": "npm run build:extension && node scripts/try-extension.ts",
