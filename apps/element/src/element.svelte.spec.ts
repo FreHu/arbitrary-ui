@@ -230,6 +230,22 @@ describe('<arbitrary-ui>', () => {
 		}
 	});
 
+	it("takes a theme file of the page's own as its css, dark values included", async () => {
+		const el = tag({ mode: 'light' });
+		el.css = `
+			& { --color-accent: #0b5cad; }
+			:root[data-theme='dark'] & { --color-accent: #6fb0f0; }
+		`;
+		el.text = JSON.stringify(ORDERS);
+		await expect.poll(() => rows(el)).toBe(2);
+		const root = shadow(el).querySelector<HTMLElement>('.au-root')!;
+		const accent = () =>
+			getComputedStyle(root).getPropertyValue('--color-accent').trim();
+		expect(accent()).toBe('#0b5cad');
+		el.setAttribute('mode', 'dark');
+		await expect.poll(accent).toBe('#6fb0f0');
+	});
+
 	it('keeps its own line, Free, when brand attributes come without a license key, and says why', async () => {
 		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 		try {
