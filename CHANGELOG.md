@@ -5,29 +5,30 @@
 ### Everywhere
 
 - In the Color-blind safe theme, function names and true or false in highlighted code meet AA contrast on a code block too.
-- Picking rows no longer makes them taller, and each checkbox sits on its row's first line. The row the keyboard is on is outlined more quietly; its cell keeps a clear box. Column headings sit at the top of the heading row.
-- A box that scrolls shows its scrollbar, thin and faint, instead of an empty strip until the pointer is over it.
-- On a narrow page, a markdown file's Contents stays at the top as you scroll; picking a heading folds it and shows the heading just under it.
+- Tables in selection mode now have things properly aligned with each other instead of everything being slightly off (checkbox, header). Borders of selected cells are also less intrusive.
+- Scrollbars now show thin and faint, instead of an empty strip until the pointer is over it.
+- On a narrow page, a markdown file's Contents is now sticky.
 - A column's menu opened from its filter's More no longer offers Filter again.
 - A column's Sort fits on one line: Asc, Desc and an icon that clears it.
 - A comparison's column no longer offers a graph, histogram or scatter of the values compared.
-- One `columns` option orders, picks and works out a table's columns: `"..."` in it stands for the rest, so `["id", "..."]` puts id first. `order` and `add` are gone, and the aui file says what to write instead.
-- A min or max total is for numbers and dates; on a text column it shows nothing.
-- A key written twice in one object is marked beside it, saying how many times, instead of in a strip above the document.
-- A file that doesn't read shows nothing of the file open before it; only an edit that breaks the same file keeps its last view.
+- Simplified column configuration in the aui file - one `columns` option orders, picks and works out a table's columns: `"..."` in it stands for the rest, so `["id", "..."]` puts id first.
+- The aui file schema was reworded from incomprehensibly dense claudish to something more readable
+- A min or max total is gone as an option on text columns (used to show alphabetically first/last value which is mostly useless).
+- A duplicate object key in the source file is marked beside it, saying how many times, instead of in a strip above the document.
+- Opening a file that doesn't read correctly clears the view of the file that was open before.
 
 ### Web app
 
-- Opening one example after another no longer flashes an error for a moment.
-- A file too complex to read shows as its text, saying so, as in VS Code, instead of an error.
+- Opening one example after another no longer flashes an error for a split second.
+- A file too complex to read (eg yaml bomb) shows as its text, saying so, as in VS Code, instead of an error.
 - Make from the data in the Schema tab shows a bar only for values the schema leaves out as likely mistakes.
 - The editor's hover text wraps instead of running across the page.
-- An empty aui file or CSS tab says what it is for and offers first options that name the file's own fields, instead of a sample about other data.
+- An empty aui file or CSS tab says what it is for and offers first options that name the file's own fields, instead of a fixed placeholder text.
 - A markdown file's outline toggle no longer sticks out of the preview and makes it scroll sideways.
 
 ### VS Code
 
-- The extension's page on the Marketplace, and in VS Code's Extensions view, shows its pictures.
+- Fixed broken images in marketplace page
 
 ### Browser extension
 
