@@ -118,20 +118,23 @@ jobs:
         run: echo "edge=${EDGE_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
       # Each store gets the file this job built and attached to the release, so what ships matches
       # SHA256SUMS.txt. --skip-duplicate lets a re-run of the same tag pass the stores that already
-      # have it.
+      # have it. Each store runs when everything before the stores passed, whatever another store did:
+      # one store refusing doesn't keep the release from the rest, and the run still fails.
+      # Every store's trusted publisher names this file as `release.yml`: a registration that says
+      # `release.yaml` never matches the run's token.
       # No token for the Marketplace: its trusted publishing takes this job's OIDC token, as npm's
       # does, through a policy on the publisher naming this repository, release.yml and the
       # `release` environment (Azure DevOps' global tokens, which vsce needed, end on 2026-12-01).
       # MARKETPLACE_PUBLISH (a variable) turns the step on once the policy exists.
       - name: Publish to the VS Code Marketplace
-        if: vars.MARKETPLACE_PUBLISH == 'true'
+        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.MARKETPLACE_PUBLISH == 'true' }}
         run: npx vsce publish --oidc --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
       # Open VSX trusts this workflow the same way, through a trusted publisher on the extension.
       # For a private repository, registering one gives a code that its first publish passes: the
       # ovsx-registration-code input of that one run. Read from the event file and masked before use,
       # as an input in an expression or a step's env would print in the log.
       - name: Publish to Open VSX
-        if: vars.OPENVSX_PUBLISH == 'true'
+        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.OPENVSX_PUBLISH == 'true' }}
         run: |
           REGISTRATION_CODE=$(jq -r '.inputs["ovsx-registration-code"] // empty' "$GITHUB_EVENT_PATH")
           if [ -n "$REGISTRATION_CODE" ]; then echo "::add-mask::$REGISTRATION_CODE"; fi
@@ -143,7 +146,7 @@ jobs:
       # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
       # that is set up. npm never takes a version twice, so a re-run skips one it has.
       - name: Publish the command line to npm
-        if: vars.NPM_PUBLISH == 'true'
+        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.NPM_PUBLISH == 'true' }}
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -155,7 +158,7 @@ jobs:
       # Edge reviews each submission before it goes live; a re-run submits the same version again,
       # which Edge refuses once that version is under review or published.
       - name: Submit to Edge Add-ons
-        if: steps.stores.outputs.edge
+        if: ${{ !cancelled() && steps.stores.outcome == 'success' && steps.stores.outputs.edge }}
         env:
           EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
           EDGE_CLIENT_ID: ${{ vars.EDGE_CLIENT_ID }}
