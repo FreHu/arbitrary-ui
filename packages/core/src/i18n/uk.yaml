@@ -902,6 +902,13 @@ extension:
   descriptionLengthNote: 'Символи, пораховані так, як їх читає людина. Результати пошуку зазвичай показують десь 150–160 символів опису.'
   # Hover on the Page entry's meta keywords: why it has no checks.
   keywordsNote: 'Пошукові системи вже роками ігнорують цей тег. Він показаний, бо є на сторінці.'
+  pageTitlesNote: 'Сторінка має {count, plural, one {{n} заголовок} few {{n} заголовки} other {{n} заголовків}}. Браузери показують перший.'
+  pageDescriptionsNote: 'Сторінка має {count, plural, one {{n} опис} few {{n} описи} other {{n} описів}}. Пошукові системи можуть прочитати лише один із них.'
+  pageCanonicalsNote: 'Сторінка вказує {count, plural, one {{n} канонічну адресу} few {{n} канонічні адреси} other {{n} канонічних адрес}}. Пошукові системи можуть ігнорувати їх усі.'
+  canonicalElsewhere: 'Вказує іншу адресу, ніж адреса цієї сторінки. Пошукові системи вважають цю сторінку копією тієї.'
+  noXDefault: 'Жодне не позначене x-default, сторінка для мов, яких немає у списку. Пошукові системи не поводитимуться з відвідувачами іншими мовами послідовно.'
+  pageNoTitle: 'Без заголовка. Браузери показують у вкладці адресу, а результати пошуку вигадують заголовок зі сторінки.'
+  noSelfAlternate: 'Жодне не веде на цю сторінку. Пошукові системи очікують, що список назве й саму сторінку.'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'текст'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

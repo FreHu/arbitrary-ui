@@ -883,6 +883,20 @@ extension:
   descriptionLengthNote: 'Characters, counted as a person reads them. Search results usually show somewhere around 150 to 160 of a description.'
   # Hover on the Page entry's meta keywords: why it has no checks.
   keywordsNote: 'Search engines have ignored this tag for years. It shows because the page has it.'
+  # Mark beside the Page entry's title when the page writes several <title> elements.
+  pageTitlesNote: 'The page writes {count, plural, one {{n} title} other {{n} titles}}. Browsers show the first.'
+  # Mark beside the Page entry's description when the page writes several description meta tags.
+  pageDescriptionsNote: 'The page writes {count, plural, one {{n} description} other {{n} descriptions}}. Search engines may read only one of them.'
+  # Mark beside the Page entry's canonical link when the page names several.
+  pageCanonicalsNote: 'The page names {count, plural, one {{n} canonical address} other {{n} canonical addresses}}. Search engines may ignore them all.'
+  # Mark beside the Page entry's canonical link when it names another address than the page's.
+  canonicalElsewhere: 'Names another address than this page''s. Search engines treat this page as a copy of that one.'
+  # Mark beside the Page entry's language alternates (hreflang links) when none is the default.
+  noXDefault: 'None is marked x-default, the page for languages not listed. Search engines won''t treat visitors in other languages consistently.'
+  # Line above the Page entry's fields when the page has no <title>: what browsers and search results do then.
+  pageNoTitle: 'No title. Browsers show the address in the tab, and search results make one up from the page.'
+  # Mark beside the Page entry's language alternates when none points to the page itself.
+  noSelfAlternate: 'None points to this page. Search engines expect the list to name the page itself too.'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

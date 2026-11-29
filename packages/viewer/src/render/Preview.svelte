@@ -37,7 +37,8 @@
 		type LocalFile,
 		type Paging,
 		type WebMedia,
-		type Reveal
+		type Reveal,
+		type KeyMark
 	} from './context';
 	import DocumentSearch from './DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
@@ -106,6 +107,7 @@
 		onviewedits,
 		onschemaerrors,
 		duplicates,
+		keyNotes,
 		openLink,
 		rowCommands,
 		pickedCommands,
@@ -177,6 +179,8 @@
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
 		/** Lists the keys the text writes more than once in an object: each is marked beside it. */
 		duplicates?: DuplicateKey[];
+		/** Lists what the host points out about keys, such as a page's two titles: each is marked beside its key. */
+		keyNotes?: { path: Path; text: string }[];
 		/**
 		 * Hands a link inside the document to a path (`setup.md#install`) to the host: it opens it and says what
 		 * it did, which the preview tells the reader when it kept the file shut. Without it the
@@ -297,11 +301,28 @@
 	});
 	$effect(() => () => check.stop());
 	$effect(() => onschemaerrors?.(check.result));
-	const repeatedKeys = $derived(
-		duplicates?.length
-			? new Map(duplicates.map((d) => [pathKey([...d.path, d.key]), d.count]))
-			: undefined
-	);
+	/** Holds the marks beside keys: each key the text repeats, then the host's notes (on one key, both said). */
+	const keyMarks = $derived.by(() => {
+		if (!duplicates?.length && !keyNotes?.length) return undefined;
+		// Built whole, then read only: a plain map, not reactive state.
+		const marks: Record<string, KeyMark> = {};
+		for (const d of duplicates ?? [])
+			marks[pathKey([...d.path, d.key])] = {
+				kind: 'repeated',
+				text: t('document.keyRepeated', {
+					count: d.count,
+					n: formatCount(d.count, format?.locale)
+				})
+			};
+		for (const n of keyNotes ?? []) {
+			const key = pathKey(n.path);
+			const had = Object.hasOwn(marks, key) ? marks[key] : undefined;
+			marks[key] = had
+				? { ...had, text: `${had.text}\n${n.text}` }
+				: { kind: 'note', text: n.text };
+		}
+		return new Map(Object.entries(marks));
+	});
 
 	markOpenApi(() => isOpenApi(doc.value));
 	const rendering: RenderSettings = {
@@ -329,8 +350,8 @@
 		get schemaErrors() {
 			return listed ? undefined : check.result;
 		},
-		get repeatedKeys() {
-			return listed ? undefined : repeatedKeys;
+		get keyMarks() {
+			return listed ? undefined : keyMarks;
 		},
 		get schemaVariants() {
 			return check.variants;

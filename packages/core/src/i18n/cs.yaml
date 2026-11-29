@@ -899,6 +899,13 @@ extension:
   descriptionLengthNote: 'Znaky, počítané tak, jak je člověk čte. Výsledky vyhledávání obvykle ukážou zhruba 150 až 160 znaků popisu.'
   # Hover on the Page entry's meta keywords: why it has no checks.
   keywordsNote: 'Vyhledávače tuto značku už léta ignorují. Zobrazuje se, protože ji stránka obsahuje.'
+  pageTitlesNote: 'Stránka má {count, plural, one {{n} titulek} few {{n} titulky} other {{n} titulků}}. Prohlížeče ukazují první.'
+  pageDescriptionsNote: 'Stránka má {count, plural, one {{n} popis} few {{n} popisy} other {{n} popisů}}. Vyhledávače mohou číst jen jeden z nich.'
+  pageCanonicalsNote: 'Stránka uvádí {count, plural, one {{n} kanonickou adresu} few {{n} kanonické adresy} other {{n} kanonických adres}}. Vyhledávače je mohou ignorovat všechny.'
+  canonicalElsewhere: 'Uvádí jinou adresu než tuto stránku. Vyhledávače ji berou jako kopii té stránky.'
+  noXDefault: 'Žádná není označená x-default, stránka pro neuvedené jazyky. Vyhledávače nebudou s návštěvníky v jiných jazycích zacházet jednotně.'
+  pageNoTitle: 'Bez titulku. Prohlížeče ukazují v kartě adresu a výsledky vyhledávání si titulek vymyslí ze stránky.'
+  noSelfAlternate: 'Žádná nevede na tuto stránku. Vyhledávače čekají, že seznam uvede i stránku samotnou.'
   # Short label on a block picked on the page that isn't data: shown as the text it is.
   text: 'text'
   # Short label on a captured response whose JSON is a single object, shown instead of a row count.

@@ -296,6 +296,7 @@ arbitrary-ui page mug.html --url https://shop.test/mug
 It prints JSON with what the page has of these, leaving out the rest:
 
 - **`page`**: what its markup says without showing it. That's its title and description with their length in characters, language, canonical link, robots and googlebot, hreflang alternates, Open Graph, Twitter cards, viewport, keywords and its other named meta tags. Two titles come out as a list.
+- **`pageNotes`**: what the side panel marks beside the Page entry's fields, each as `field` and `note`: no title (a note with no field), two titles or descriptions, a canonical link to another address, hreflang alternates that leave out the page itself or an x-default.
 - **`jsonLd`**: its JSON-LD, the blocks joined into one `@graph` when there are several.
 - **`invalidJsonLd`**: each block that isn't valid JSON, as written, with the parser's error. Search engines ignore such a block.
 - **`nextData`** and **`queries`**: a Next.js page's state, and each query in a TanStack Query cache inside it, by its key.

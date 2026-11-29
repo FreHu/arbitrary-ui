@@ -24,7 +24,8 @@
 	import {
 		optionsAt,
 		invalidTitle,
-		repeatedTitle,
+		keyMarkAt,
+		keyMarkClass,
 		missingTitle,
 		objectInvalidTitle,
 		pathAttr,
@@ -51,6 +52,8 @@
 	const s = settings();
 	/** Holds the document's own missing fields: nested objects show theirs on their title instead. */
 	const rootMissing = $derived(path.length ? undefined : missingTitle(s, path));
+	/** Holds a host's note on the document itself, such as a page with no title: no key to mark, so a line says it. */
+	const rootNote = $derived(path.length ? undefined : keyMarkAt(s, path)?.text);
 	/** Holds the forms a schema's `oneOf` offers this object: tabs above its fields. */
 	const variant = $derived(variantAt(s, path));
 	const open = $derived(variant && openBranch(variant));
@@ -79,15 +82,16 @@
 	}
 
 	const isCode = (v: unknown) => typeof v === 'string' && !!detectCode(v);
-	/** Builds the tooltip on hover over a field's name: what it means, when options or a schema say, then its key, then that the text repeats it. */
+	/** Builds the tooltip on hover over a field's name: what it means, when options or a schema say, then its key, then its mark's text. */
 	const fieldTip = (f: Field, key: string | undefined) =>
-		[f.fieldOptions?.description, key, repeatedOf(f)].filter(Boolean).join('\n')
-		|| undefined;
-	/** Says the text writes the field's key, or a folded level's on the way to it, more than once in its object. */
-	function repeatedOf(f: Field) {
+		[f.fieldOptions?.description, key, markOf(f)?.text]
+			.filter(Boolean)
+			.join('\n') || undefined;
+	/** Finds the mark on the field's key, or on a folded level's on the way to it: a repeated key, a host's note. */
+	function markOf(f: Field) {
 		for (let i = path.length + 1; i <= f.path.length; i++) {
-			const said = repeatedTitle(s, f.path.slice(0, i));
-			if (said) return said;
+			const mark = keyMarkAt(s, f.path.slice(0, i));
+			if (mark) return mark;
 		}
 		return undefined;
 	}
@@ -274,6 +278,9 @@
 			{rootMissing}
 		</p>
 	{/if}
+	{#if rootNote}
+		<p class="au-key-note note">{rootNote}</p>
+	{/if}
 	{#if hiddenCount}
 		<p class="all-hidden">
 			{t('value.allFieldsHidden', {
@@ -291,8 +298,7 @@
 				data-path={pathAttr(s, [...path, aside.key])}
 			>
 				<h3
-					class="au-label"
-					class:au-repeated={!!repeatedOf(aside)}
+					class={['au-label', keyMarkClass(markOf(aside))]}
 					use:tooltip={fieldTip(aside, keyTooltip(aside.key, aside.label))}
 				>
 					{@render hiddenText(aside.label)}
@@ -333,7 +339,7 @@
 							class={[
 								'au-label',
 								(whole || heading) && 'sr-only',
-								repeatedOf(f) && 'au-repeated'
+								keyMarkClass(markOf(f))
 							]}
 							data-key={f.key}
 							use:tooltip={fieldTip(f, keyTooltip(f.key, f.label))}
@@ -400,7 +406,7 @@
 					<FieldIcon kind={asText} />
 				{/if}
 				<span
-					class:au-repeated={!!repeatedOf(f)}
+					class={keyMarkClass(markOf(f))}
 					use:tooltip={fieldTip(
 						f,
 						f.labels.length > 1
@@ -506,6 +512,20 @@
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 			color: var(--color-bad);
+		}
+		/* The warning mark leads the line, as the schema's flag leads the missing fields' line. */
+		.note {
+			display: flex;
+			align-items: baseline;
+			margin-bottom: 0.5rem;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			color: var(--color-warn-ink);
+		}
+		.note::after {
+			order: -1;
+			align-self: center;
+			margin-inline: 0 0.4em;
 		}
 		.section {
 			position: relative;

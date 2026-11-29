@@ -2,7 +2,7 @@
 // for it, Next.js' page state and the TanStack Query cache inside that. The browser extension's side
 // panel lists these beside the responses a page loads; the command line reads them from a saved page.
 import { t } from '../i18n/language.svelte';
-import type { AuiOptions } from './aui';
+import type { AuiOptions, Path } from './aui';
 import { isPlainObject, messageOf } from './guards';
 import { stringify } from './json';
 
@@ -49,6 +49,11 @@ export interface PageEntry {
 	error?: string;
 	/** Holds options for showing it: a field's description, shown on hover over its name. */
 	options?: AuiOptions;
+	/**
+	 * Lists what is plainly so about its fields and worth knowing, each by the field's path in the
+	 * entry's value: two titles, a canonical link to another address. Facts, never a verdict on a length.
+	 */
+	notes?: { path: Path; text: string }[];
 }
 
 /**
@@ -198,18 +203,100 @@ export function headEntry(url: string, head: PageHead): PageEntry | undefined {
 		...(Object.keys(other).length && { other })
 	};
 	if (!Object.keys(value).length) return undefined;
+	const notes = headNotes(
+		url,
+		titles.length,
+		descriptions.length,
+		links('canonical').map((l) => l.href),
+		alternates
+	);
 	return {
 		kind: 'page',
 		method: 'Page',
 		url,
 		status: 200,
 		text: stringify(value, 2),
+		...(notes.length && { notes }),
 		options: {
 			titleLength: { description: t('extension.titleLengthNote') },
 			descriptionLength: { description: t('extension.descriptionLengthNote') },
 			keywords: { description: t('extension.keywordsNote') }
 		}
 	};
+}
+
+/** Gives an address's origin and path, a trailing slash dropped, to tell two addresses of one page apart; none when it isn't a web address. */
+function pageAddress(href: string, base?: string): string | undefined {
+	try {
+		const u = new URL(href, base);
+		if (u.protocol !== 'http:' && u.protocol !== 'https:') return undefined;
+		return u.origin + u.pathname.replace(/\/$/, '');
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * Lists what is plainly so about the head and worth a mark beside the field: no title (on the entry
+ * itself, path `[]`), a title, description or canonical link written more than once, a canonical link
+ * to another address, language alternates that leave out the page itself or a default.
+ */
+function headNotes(
+	url: string,
+	titles: number,
+	descriptions: number,
+	canonicals: string[],
+	alternates: { href: string; hreflang?: string }[]
+): { path: Path; text: string }[] {
+	const notes: { path: Path; text: string }[] = [];
+	// A field that isn't there has no key to mark: the note is on the entry itself.
+	if (!titles) notes.push({ path: [], text: t('extension.pageNoTitle') });
+	if (titles > 1)
+		notes.push({
+			path: ['title'],
+			text: t('extension.pageTitlesNote', { count: titles, n: String(titles) })
+		});
+	if (descriptions > 1)
+		notes.push({
+			path: ['description'],
+			text: t('extension.pageDescriptionsNote', {
+				count: descriptions,
+				n: String(descriptions)
+			})
+		});
+	const here = pageAddress(url);
+	if (canonicals.length > 1)
+		notes.push({
+			path: ['canonical'],
+			text: t('extension.pageCanonicalsNote', {
+				count: canonicals.length,
+				n: String(canonicals.length)
+			})
+		});
+	else if (canonicals.length === 1 && here) {
+		const canonical = pageAddress(canonicals[0], url);
+		if (canonical && canonical !== here)
+			notes.push({
+				path: ['canonical'],
+				text: t('extension.canonicalElsewhere')
+			});
+	}
+	if (alternates.length) {
+		if (!alternates.some((l) => l.hreflang?.toLowerCase() === 'x-default'))
+			notes.push({ path: ['alternates'], text: t('extension.noXDefault') });
+		const own = new Set(
+			[
+				here,
+				canonicals.length === 1 ? pageAddress(canonicals[0], url) : undefined
+			].filter(Boolean)
+		);
+		if (here && !alternates.some((l) => own.has(pageAddress(l.href, url))))
+			notes.push({
+				path: ['alternates'],
+				text: t('extension.noSelfAlternate')
+			});
+	}
+	return notes;
 }
 
 function parsed(text: string): unknown {

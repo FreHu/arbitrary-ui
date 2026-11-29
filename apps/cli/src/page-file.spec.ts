@@ -38,6 +38,13 @@ describe('a saved web page, read as the side panel reads a live one', () => {
 		});
 	});
 
+	it('names the fields the side panel marks, with what it says', () => {
+		expect(report.pageNotes).toEqual([
+			{ field: 'alternates', note: expect.stringContaining('x-default') },
+			{ field: 'alternates', note: expect.stringContaining('this page') }
+		]);
+	});
+
 	it("gives its JSON-LD, and a block that isn't valid JSON apart with why", () => {
 		expect(report.jsonLd).toEqual({
 			'@context': 'https://schema.org',
@@ -51,7 +58,12 @@ describe('a saved web page, read as the side panel reads a live one', () => {
 	});
 
 	it("leaves out what the page doesn't have, and ignores scripts that are code", () => {
-		expect(Object.keys(report)).toEqual(['page', 'jsonLd', 'invalidJsonLd']);
+		expect(Object.keys(report)).toEqual([
+			'page',
+			'pageNotes',
+			'jsonLd',
+			'invalidJsonLd'
+		]);
 	});
 
 	it('reads Next.js state and its queries from a server-rendered page', () => {

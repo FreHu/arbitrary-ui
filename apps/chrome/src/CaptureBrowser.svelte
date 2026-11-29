@@ -288,6 +288,7 @@
 					value={summary.value}
 					log={summary.log}
 					auiOptions={summary.auiOptions}
+					keyNotes={current?.notes}
 					{format}
 					webMedia={settings.webMedia}
 					paging={settings.paging}

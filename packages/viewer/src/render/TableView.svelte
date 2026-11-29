@@ -208,7 +208,7 @@
 		keyNoteAt,
 		inTable,
 		invalidTitle,
-		repeatedTitle,
+		keyMarkAt,
 		layoutKey,
 		markInTable,
 		pathAttr,
@@ -1447,7 +1447,7 @@
 			pos,
 			pins: pins.attrs(c),
 			invalid: at && invalidTitle(s, at),
-			repeated: at && repeatedTitle(s, at),
+			keyMark: at ? keyMarkAt(s, at) : undefined,
 			dataPath: at && pathAttr(s, at),
 			scaleBg: cellScale(c, v, pos, cm.colorRanges[i]),
 			scaled: !!scaleOf(c) && pos !== undefined,
@@ -3134,7 +3134,7 @@
 						? String(row.cells[NOTE_COLUMN])
 						: undefined,
 					f.invalid,
-					f.repeated,
+					f.keyMark?.text,
 					f.passed,
 					f.expected,
 					f.note
@@ -3142,7 +3142,8 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 				class:au-invalid={!!f.invalid}
-				class:au-repeated={!!f.repeated}
+				class:au-repeated={f.keyMark?.kind === 'repeated'}
+				class:au-key-note={f.keyMark?.kind === 'note'}
 				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells, row.key)}
 				style:--value={f.pos === undefined ? undefined : String(v)}
 				style:--t={f.pos === undefined ? undefined : f.pos.toFixed(4)}

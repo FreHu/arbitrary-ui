@@ -4,7 +4,7 @@
 
 ### Browser extension
 
-- A Page entry shows what a page's markup says without showing it: title and description with their length, canonical, robots, hreflang, Open Graph, Twitter cards and the other meta tags.
+- A Page entry shows what a page's markup says without showing it: title and description with their length, canonical, robots, hreflang, Open Graph, Twitter cards and the other meta tags. It marks a missing title or two of them, a canonical link to another page, and hreflang links missing the page itself or an x-default.
 - A JSON-LD block that isn't valid JSON is listed with why, instead of left out.
 
 ### Command line

@@ -42,6 +42,8 @@ export interface Capture {
 	invalidJson?: string;
 	/** Holds options for showing it, such as a field's description on hover (core's PageEntry `options`). */
 	options?: AuiOptions;
+	/** Lists plain facts about its fields, each marked beside the field (core's PageEntry `notes`). */
+	notes?: PageEntry['notes'];
 }
 
 /**

@@ -63,6 +63,66 @@ describe("a page's own metadata, the Page entry", () => {
 			title: ['Café 🍵', 'Other'],
 			titleLength: 6
 		});
+		expect(page.notes).toEqual([
+			{
+				path: ['title'],
+				text: 'The page writes 2 titles. Browsers show the first.'
+			}
+		]);
+	});
+
+	it('marks plain facts beside their fields: alternates without the page or a default', () => {
+		const [page] = pageEntries(URL, [], head);
+		expect(page.notes?.map((n) => n.path)).toEqual([
+			['alternates'],
+			['alternates']
+		]);
+	});
+
+	it('marks a canonical link to another page, and finds the page among alternates by it', () => {
+		const [page] = pageEntries(`${URL}/?utm_source=x`, [], {
+			titles: ['Mug'],
+			metas: [
+				{ name: 'description', content: 'a' },
+				{ name: 'description', content: 'b' }
+			],
+			links: [
+				{ rel: 'canonical', href: '/mugs' },
+				{ rel: 'alternate', href: '/mugs', hreflang: 'en' },
+				{ rel: 'alternate', href: '/', hreflang: 'x-default' }
+			]
+		});
+		expect(page.notes).toEqual([
+			{
+				path: ['description'],
+				text: expect.stringContaining('2 descriptions')
+			},
+			{ path: ['canonical'], text: expect.stringContaining('another address') }
+		]);
+	});
+
+	it('says nothing of a canonical link to the page itself, written another way', () => {
+		const [page] = pageEntries(`${URL}?ref=1`, [], {
+			titles: ['Mug'],
+			metas: [],
+			links: [
+				{ rel: 'canonical', href: '/mug/' },
+				{ rel: 'alternate', href: '/mug', hreflang: 'en' },
+				{ rel: 'alternate', href: '/', hreflang: 'x-default' }
+			]
+		});
+		expect(page.notes).toBeUndefined();
+	});
+
+	it('notes a page with no title on the entry itself, saying what shows instead', () => {
+		const [page] = pageEntries(URL, [], {
+			titles: ['  '],
+			metas: [{ name: 'description', content: 'A mug.' }],
+			links: []
+		});
+		expect(page.notes).toEqual([
+			{ path: [], text: expect.stringContaining('show the address') }
+		]);
 	});
 
 	it('makes no entry for a page whose head says nothing', () => {

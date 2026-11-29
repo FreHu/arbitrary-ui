@@ -1016,6 +1016,23 @@
 	.au-label.au-repeated {
 		color: var(--color-warn-ink);
 	}
+	/* What a host points out about a key (a page's two titles, a canonical link elsewhere): a warning sign
+	   after its name, the note in its tooltip. */
+	.au-key-note::after {
+		content: '';
+		display: inline-block;
+		flex: none;
+		width: 0.9em;
+		height: 0.9em;
+		margin-inline-start: 0.3em;
+		vertical-align: calc(0.5cap - 0.45em);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+		background-color: var(--color-warn);
+	}
+	.au-label.au-key-note {
+		color: var(--color-warn-ink);
+	}
 
 	/* An object whose fields break the schema, or leave required ones out: its title in red too.
    Heavier than the section's own title color. */

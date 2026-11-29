@@ -371,6 +371,7 @@ export interface MessageArgs {
 	'encoding.savedAsUtf8': { char: string | number; code: string | number; encoding: string | number; file: string | number };
 	'encoding.savesAs': never;
 	'extension.alwaysOnFor': { site: string | number };
+	'extension.canonicalElsewhere': never;
 	'extension.captureFromStartTitle': { site: string | number };
 	'extension.captured': never;
 	'extension.descriptionLengthNote': never;
@@ -391,12 +392,18 @@ export interface MessageArgs {
 	'extension.noAccess': never;
 	'extension.noCaptures': never;
 	'extension.noMatch': never;
+	'extension.noSelfAlternate': never;
+	'extension.noXDefault': never;
 	'extension.notCaptured': { count: number; n: string | number };
 	'extension.object': never;
 	'extension.openInApp': never;
 	'extension.openInAppTitle': { url: string | number };
 	'extension.openRaw': never;
 	'extension.openRawTitle': never;
+	'extension.pageCanonicalsNote': { count: number; n: string | number };
+	'extension.pageDescriptionsNote': { count: number; n: string | number };
+	'extension.pageNoTitle': never;
+	'extension.pageTitlesNote': { count: number; n: string | number };
 	'extension.picking': never;
 	'extension.positional': never;
 	'extension.reloadToCapture': never;

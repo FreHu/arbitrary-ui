@@ -9,7 +9,6 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
-import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import type { PinSide } from './table-columns';
 import type {
@@ -68,8 +67,8 @@ export interface RenderSettings {
 	readonly schemaOptions?: AuiOptions;
 	/** Holds where the document breaks its JSON Schema, by pathKey; unset until checked, or without a schema. */
 	readonly schemaErrors?: SchemaErrors;
-	/** Counts, by the key's pathKey, how many times the text writes a key in its object, where it does more than once. */
-	readonly repeatedKeys?: ReadonlyMap<string, number>;
+	/** Holds the marks beside keys, by their pathKey: that the text writes one more than once, or a host's note. */
+	readonly keyMarks?: ReadonlyMap<string, KeyMark>;
 	/** Holds the values under a `oneOf`, with the branches they match, by pathKey; unset like schemaErrors. */
 	readonly schemaVariants?: SchemaVariants;
 	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
@@ -173,22 +172,22 @@ export function invalidTitle(
 }
 
 /**
- * Says that the text writes the key at `path` more than once in its object, and only the last value
- * shows; returns undefined where it writes it once. The label it goes on takes `au-repeated`
- * (hooks.css draws the mark).
+ * Holds a mark beside a key, `text` shown on hover: `repeated` where the text writes the key more than
+ * once in its object (class `au-repeated`), `note` for what a host points out about it, such as a
+ * page's two titles (class `au-key-note`). hooks.css draws each.
  */
-export function repeatedTitle(
-	s: RenderSettings,
-	path: Path
-): string | undefined {
-	const count = s.repeatedKeys?.get(pathKey(path));
-	return count
-		? t('document.keyRepeated', {
-				count,
-				n: formatCount(count, s.format.locale)
-			})
-		: undefined;
+export interface KeyMark {
+	text: string;
+	kind: 'repeated' | 'note';
 }
+
+/** Finds the mark on the key at `path`; undefined where it has none. */
+export const keyMarkAt = (s: RenderSettings, path: Path) =>
+	s.keyMarks?.get(pathKey(path));
+
+/** Names the class a key's mark gives its label or cell. */
+export const keyMarkClass = (mark: KeyMark | undefined) =>
+	mark && (mark.kind === 'repeated' ? 'au-repeated' : 'au-key-note');
 
 /**
  * Words what an object's title says about it: its own schema errors, and the required fields it

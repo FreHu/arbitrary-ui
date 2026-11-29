@@ -106,6 +106,13 @@ export function pageReport(html: string, url: string): Record<string, unknown> {
 	const next = first('next');
 	return {
 		...(page && { page: data(page.text) }),
+		...(page?.notes && {
+			// A note on the page as a whole (no title) names no field.
+			pageNotes: page.notes.map((n) => ({
+				...(n.path.length && { field: n.path.join('.') }),
+				note: n.text
+			}))
+		}),
 		...(ld && { jsonLd: data(ld.text) }),
 		...(of('broken-json-ld').length && {
 			invalidJsonLd: of('broken-json-ld').map((e) => ({
