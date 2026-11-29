@@ -169,6 +169,10 @@ describe('a music block in markdown', () => {
 		await expect
 			.poll(() => document.querySelectorAll('.au-music .au-track').length)
 			.toBe(2);
+		// The song's player loads apart from the list (lazy.ts).
+		await expect
+			.poll(() => document.querySelector('.au-music .au-audio'))
+			.not.toBeNull();
 		// In the text's column, narrower than the page: the song keeps its width, the list goes
 		// above it, and the page's own list style stays out of the song list.
 		const song = document.querySelector('.au-music .au-audio')!;

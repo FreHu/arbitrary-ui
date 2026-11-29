@@ -3,7 +3,9 @@
 // `read-excel-file` is patched (`patches/read-excel-file+*.patch` at the repo root) to return the
 // formats and to round dates to the millisecond, until upstream ships both. The `universal` entry
 // parses on the page's own thread: the `browser` one starts a worker from a `blob:` URL.
-import readXlsxFile from 'read-excel-file/universal';
+// Loaded when a workbook is read: a page that shows no workbook loads none of the reader.
+const readXlsxFile = async () =>
+	(await import('read-excel-file/universal')).default;
 
 /** Holds a cell's value as stored in the workbook: dates as `Date`, formulas as their saved result. */
 export type CellValue = string | number | boolean | Date | null;
@@ -20,7 +22,7 @@ export interface Sheet {
 export async function readWorkbook(
 	bytes: ArrayBuffer | Uint8Array
 ): Promise<Sheet[]> {
-	const sheets = await readXlsxFile(bytes, { formats: true });
+	const sheets = await (await readXlsxFile())(bytes, { formats: true });
 	return sheets.map(({ sheet, data, formats }) => ({
 		name: sheet,
 		rows: data,
