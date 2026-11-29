@@ -186,8 +186,8 @@ The release job publishes the files it attached to the release, so each store ge
 
 ### Notes and re-runs
 
-- You can release a tag again, or release while the checks fail for reasons that aren't the release's: run the workflow from the tag again, with **skip-checks** ticked if needed (`gh workflow run release.yml --ref v0.2.0 -f skip-checks=true`). An existing release gets its files replaced.
-- `production` only moves forward. Releasing an older tag again replaces its files but fails at the step that moves the site; roll the site back in Pages instead (above).
+- You can release a tag again, or release while the checks fail for reasons that aren't the release's: run the workflow from the tag again, with **skip-checks** ticked if needed (`gh workflow run release.yml --ref v0.2.0 -f skip-checks=true`). Releases are immutable: an existing release keeps its files, and the stores get those same files.
+- `production` only moves forward. Releasing an older tag again fails at the step that moves the site; roll the site back in Pages instead (above).
 - As with the site, a release is built in CI only. A local `pack` is for trying the files.
 
 ### Installing from a release
