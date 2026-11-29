@@ -37,7 +37,9 @@ const docs = tracked.filter(
 
 /** Lists what is named but not in the repository, on purpose: what a build writes. */
 const BUILT: Record<string, string> = {
-	'cli.mjs': 'npm run build:cli writes apps/cli/build/cli.mjs'
+	'cli.mjs': 'npm run build:cli writes apps/cli/build/cli.mjs',
+	'arbitrary-ui.js':
+		'npm run build:element writes apps/element/build/arbitrary-ui.js'
 };
 
 /**

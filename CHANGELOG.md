@@ -22,6 +22,7 @@
 - New attributes: `dates`, `keys`, `text-size`, `missing`, `view` (the outline or structure instead of the preview) and `web-media`. The web media dialog's "Always" now holds for every tag until the page reloads.
 - Compares several files (`files`), as the app compares files opened together.
 - Lists its built-in themes (`themes`), for a theme picker of your own.
+- Is now an ES module (`<script type="module">`) that loads what only some documents need, such as the math renderer, when one does. A page opened from disk can't load it: serve the page.
 
 ### Site
 

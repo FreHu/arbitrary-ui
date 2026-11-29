@@ -225,11 +225,11 @@ npm run pack:cli    # the same, and apps/cli/build/arbitrary-ui-cli-<version>.tg
 ## The `<arbitrary-ui>` tag
 
 ```sh
-npm run build:element   # apps/element/build/arbitrary-ui.js, with the demo page beside it
+npm run build:element   # apps/element/build/arbitrary-ui.js and its chunks/, the demo page
 npm run demo:element    # the same, then serves the demo at http://localhost:5331/
 ```
 
-The build is one classic script, so it runs from a page opened as a file too. Its stylesheet, fonts and workers are inside it. [embedding.md](embedding.md#the-arbitrary-ui-tag) says how to use it.
+The build is an ES module, its stylesheet, fonts and workers inside it. Code a plugin loads with `import()` (a file reader, the math renderer) becomes a chunk in `chunks/`, fetched when a document needs it. [embedding.md](embedding.md#the-arbitrary-ui-tag) says how to use it.
 
 ## Browser extension
 

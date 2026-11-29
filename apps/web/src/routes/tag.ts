@@ -35,6 +35,7 @@ let loading: Promise<void> | undefined;
 export function loadTag(): Promise<void> {
 	loading ??= new Promise<void>((done, fail) => {
 		const script = document.createElement('script');
+		script.type = 'module';
 		script.src = asset('embed/arbitrary-ui.js');
 		script.onerror = () =>
 			fail(new Error('The <arbitrary-ui> script did not load'));

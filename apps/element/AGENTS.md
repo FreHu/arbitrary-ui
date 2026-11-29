@@ -1,8 +1,8 @@
 # apps/element
 
-`<arbitrary-ui>` tag: viewer as one classic script for someone else's page.
+`<arbitrary-ui>` tag: the viewer as an ES module for someone else's page, its chunks loaded when a document needs them.
 
-- nothing imports it. `vite.config.ts` builds `src/main.ts` into `build/arbitrary-ui.js` (IIFE with stylesheet, fonts, workers inside).
+- nothing imports it. `vite.config.ts` builds `src/main.ts` into `build/arbitrary-ui.js` + `build/chunks/` (ES module), stylesheet, fonts, workers inside.
 - front door: `src/element.ts`, class `ArbitraryUiElement`.
 - use: [docs/embedding.md](../../docs/embedding.md). building + demo: [docs/development.md](../../docs/development.md).
 
@@ -19,7 +19,7 @@
 - **Registering the tag**: `src/main.ts` (what built script runs; installs shipped plugins).
 - **Page's styles out, viewer's in**: `src/element.css` (reset on `.au-page`, default display) + `src/styles.ts` (`scoped` rewrites `:root` to page element; `documentRules` picks `@font-face` rules that must also sit in document).
 - **Demo page** (page with hostile styles around a tag): `demo/index.html`, copied into `build/` as it is.
-- **Build** (single script, palette folded into sheet, component styles injected into shadow root): `vite.config.ts`. `--mode site` (the web app's `build:tag`) leaves the demo page out.
+- **Build** (ES module + chunks, palette folded into sheet, component styles injected into shadow root): `vite.config.ts`. `--mode site` (the web app's `build:tag`) leaves the demo page out.
 
 ## Rules here
 
@@ -27,9 +27,10 @@
   - CSS written for a page goes through `scoped`.
   - `@font-face` must be adopted into document too - Chromium ignores it in a shadow root.
 - Sheet built once, shared by every tag (`viewerSheet`). Only document-wide rules added to page, once.
-- Built script is a classic script (`formats: ['iife']`) so it runs from page opened as a file -> nothing that splits it into chunks.
+- An ES module (`vite.config.ts`): each `import()` becomes a chunk in `chunks/`, fetched when a document needs it. Module scripts don't load from a page opened as a file; that is accepted (the exported page is what works from disk, a renderer of its own).
+- A module script runs after the page's own: properties set before the tag was defined sit on the element and hide the tag's. `#takeOverProperties` sets them again; a new property goes into `PROPERTIES`, as an accessor (a class field would wipe what the page set).
 - `main.ts` defines tag only if name is free - second bundle defining it would throw.
-- No import of `@arbitrary-ui/shipped/examples` - single-file build ([shipped's rule](../../packages/shipped/AGENTS.md#rules-here)).
+- No import of `@arbitrary-ui/shipped/examples` - the tag has no example library ([shipped's rule](../../packages/shipped/AGENTS.md#rules-here)).
 - Properties set in one turn make one update (`#changed` batches in a microtask).
 - Disconnected tag destroys its viewer only if still gone after the microtask -> moved tag keeps its state.
 

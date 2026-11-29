@@ -22,7 +22,7 @@ List of plugins every build ships, in the forms hosts need.
 
 ## Rules here
 
-- **no import of `./examples` from a single-file build** (exported page, VS Code webview, CLI, tag) - code can't split -> every example would ride along inlined.
+- **no import of `./examples` where nothing lists them** (exported page, VS Code webview, CLI: single files that can't split code, every example would ride along inlined; the tag: no library to list them in).
   - ESLint holds `apps/web/src/export`, `apps/vscode/src`, `apps/cli/src`, `apps/element/src` to it (`eslint.config.js`).
   - only web app lists the examples.
 - **two plugin lists stay alike**: same names, same order, same `files` (`plugins.spec.ts`).

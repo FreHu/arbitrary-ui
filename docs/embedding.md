@@ -7,7 +7,10 @@ Say a company shows its customers JSON, in a webhook inspector, an API console o
 You need one script and one tag. They work in any page, whatever framework it is built with (React, Angular, Vue, plain HTML):
 
 ```html
-<script src="arbitrary-ui.js"></script>
+<script
+	type="module"
+	src="arbitrary-ui.js"
+></script>
 <arbitrary-ui
 	id="view"
 	theme="paper"
@@ -22,7 +25,11 @@ You need one script and one tag. They work in any page, whatever framework it is
 </script>
 ```
 
-The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:element`. The demo page beside it embeds the tag in a page with hostile styles.
+The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:element`. Keep the `chunks/` folder beside it. What only some data needs, such as the math renderer, loads from there when a document needs it.
+
+The tag takes the data you set before its script ran, so your own scripts can run first.
+
+The demo page beside it embeds the tag in a page with hostile styles.
 
 ### Properties
 
@@ -105,6 +112,7 @@ Data that links to media on the web asks the reader before loading it, unless `w
 
 - **One language for every tag on a page.** The UI's language is the page's. Two tags with different `lang` both show in whichever was set last.
 - **No `src` attribute.** The tag doesn't fetch, because the page already has the data in hand.
+- **Not from a page opened from disk.** Browsers don't load module scripts from `file://`. Serve the page, even from a local server.
 - **A sound from the web asks in a dialog in the page's body.** The dialog sits outside the shadow root, where the viewer's styles don't reach it.
 
 ## From script: `mountViewer`

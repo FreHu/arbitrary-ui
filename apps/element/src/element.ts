@@ -73,6 +73,21 @@ export interface TagTheme {
 	description?: string;
 }
 
+/** Lists the tag's properties, which a page may set before the tag is defined (see #takeOverProperties). */
+const PROPERTIES = [
+	'localFile',
+	'name',
+	'options',
+	'css',
+	'schema',
+	'schemaFiles',
+	'brand',
+	'licenseKey',
+	'files',
+	'value',
+	'text'
+] as const;
+
 /** Holds one stylesheet for every tag on the page; the rules only the document honours go there once. */
 let sheet: CSSStyleSheet | undefined;
 function viewerSheet(): CSSStyleSheet {
@@ -150,11 +165,19 @@ export class ArbitraryUiElement extends HTMLElement {
 	#viewer: ReturnType<typeof mountViewer> | undefined;
 	#queued = false;
 
+	#localFile: LocalFile | undefined;
+
 	/**
 	 * Reads a file by its path relative to the document, for data that names sounds and images
 	 * beside it. Set it before the text: the viewer asks once, as it starts.
 	 */
-	localFile: LocalFile | undefined;
+	get localFile(): LocalFile | undefined {
+		return this.#localFile;
+	}
+
+	set localFile(read: LocalFile | undefined) {
+		this.#localFile = read;
+	}
 
 	constructor() {
 		super();
@@ -163,6 +186,21 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#page = document.createElement('div');
 		this.#page.className = PAGE_CLASS;
 		root.append(this.#page);
+		this.#takeOverProperties();
+	}
+
+	/**
+	 * Takes over the properties a page set before the tag was defined, as a module script that runs
+	 * after the page's own scripts: each sits on the element as a plain property, hiding the tag's
+	 * own. Set again, it goes through the tag.
+	 */
+	#takeOverProperties() {
+		for (const key of PROPERTIES) {
+			if (!Object.hasOwn(this, key)) continue;
+			const value: unknown = Reflect.get(this, key);
+			Reflect.deleteProperty(this, key);
+			Reflect.set(this, key, value);
+		}
 	}
 
 	/** Holds the document's text: JSON, JSONC, YAML, CSV, NDJSON, a log; markdown with a `.md` `name`. */

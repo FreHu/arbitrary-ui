@@ -14,7 +14,7 @@ import {
 } from '@arbitrary-ui/core/license/key-testing';
 import {
 	checkKeysWith,
-	type ArbitraryUiElement,
+	ArbitraryUiElement,
 	type ShowInSourceDetail
 } from './element';
 import './main';
@@ -149,6 +149,23 @@ describe('<arbitrary-ui>', () => {
 		await expect
 			.poll(() => shadow(el).querySelectorAll('td.au-invalid').length)
 			.toBe(1);
+	});
+
+	it('takes over the data a page set before the tag was defined, as a module script runs after the page', async () => {
+		const el = add(document.createElement('arbitrary-ui-late'));
+		Object.assign(el, {
+			text: JSON.stringify(ORDERS),
+			options: { sku: { label: 'Code' } }
+		});
+		customElements.define(
+			'arbitrary-ui-late',
+			class extends ArbitraryUiElement {}
+		);
+		const late = el as ArbitraryUiElement;
+		await expect.poll(() => rows(late)).toBe(2);
+		expect(
+			late.shadowRoot!.querySelector('.au-table thead th')?.textContent?.trim()
+		).toBe('Code');
 	});
 
 	it('compares the files set on it, and says where an Alt+click is without a place in a text the page never wrote', async () => {

@@ -254,8 +254,9 @@ export default defineConfig(
 		}
 	},
 	{
-		// Single-file builds (the exported page, the VS Code webview, the CLI, the tag) can't split
-		// code: the plugins' examples would ride along inlined. Only the web app's library lists them.
+		// Builds with no example library: the exported page, the VS Code webview and the CLI are single
+		// files, which would carry every plugin's examples inlined; the tag has nowhere to list them.
+		// Only the web app's library lists them.
 		files: [
 			'apps/web/src/export/**',
 			'apps/vscode/src/**',
@@ -269,7 +270,8 @@ export default defineConfig(
 					paths: [
 						{
 							name: '@arbitrary-ui/shipped/examples',
-							message: 'a single-file build would carry every example inlined.'
+							message:
+								'only the web app lists examples: a single-file build would carry them all inlined, and the tag has nowhere to list them.'
 						}
 					]
 				}
