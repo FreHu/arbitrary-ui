@@ -64,6 +64,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 2. **Export the plugin twice.** Music's are `packages/music/src/core.ts` and `viewer.ts`.
    - its core half (`Plugin`): kinds of value, views, file types, messages
    - the whole of it (`ViewerPlugin`): the same, plus components, icons and object layout
+   - what only some documents need goes behind `import()` where it is used: pictures' EXIF reader (`exifr`), math's renderer (`temml`). The web app and the `<arbitrary-ui>` tag then load it only when a document needs it. The registration itself stays small, because every page loads it.
 3. **Give it a README** for readers, and its examples in `src/examples/category/`. For the examples:
    - Core's `examplesFrom` lists them, in the order its `order` gives: each category's examples, and the app's category a new one of its own follows (`after`).
    - An example's name is its id and its link, so it can't be one the app or another plugin uses.

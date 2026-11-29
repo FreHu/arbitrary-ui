@@ -6,7 +6,8 @@
 import { finiteNumber } from '@arbitrary-ui/core/infer/guards';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '../i18n/index';
-import exifr from 'exifr/dist/full.esm.mjs';
+/** Loads exifr when a picture's file is read: a page that only shows data loads none of it. */
+const exifr = async () => (await import('exifr/dist/full.esm.mjs')).default;
 import { pictureFormat, type PictureFormat } from './picture-format';
 
 type Tags = Record<string, unknown>;
@@ -137,7 +138,7 @@ export async function whyUndrawn(
 	const { format } = await pictureFormat(bytes);
 	if (!UNDRAWN.has(format)) return { damaged: true };
 	try {
-		return { format, preview: await exifr.thumbnail(bytes) };
+		return { format, preview: await (await exifr()).thumbnail(bytes) };
 	} catch {
 		return { format };
 	}
@@ -167,7 +168,7 @@ export async function pictureDocument(
 		if (f[k] !== undefined) doc[k] = f[k];
 	let tags: Tags | undefined;
 	try {
-		tags = await exifr.parse(f.exif ?? bytes, READ);
+		tags = await (await exifr()).parse(f.exif ?? bytes, READ);
 	} catch {
 		// No EXIF, or not readable: the headers' facts stand.
 	}
