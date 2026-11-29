@@ -1234,12 +1234,9 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 }
 
 /**
- * Reads a data file's text in the encoding it is in (a BOM, UTF-8, else the likeliest), as every host
- * reads one, or why it can't be read: for the files a reader asked to see.
- */
-/**
- * Reads a compared file as the web app reads files opened together: text in its encoding, a file a
- * plugin opens from its bytes (a workbook) as the document it makes, as JSON.
+ * Reads a compared file as the web app reads files opened together, or why it can't be read: text in
+ * the encoding it is in (a BOM, UTF-8, else the likeliest), a file a plugin opens from its bytes (a
+ * workbook) as the document it makes, as JSON.
  */
 const readDataOrWhy = (uri: vscode.Uri) =>
 	readOrWhy(uri, async (u) => {
