@@ -23,8 +23,6 @@ import IconListOrdered from '~icons/lucide/list-ordered';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
 import IconPanelBottom from '~icons/lucide/panel-bottom';
-import IconPencil from '~icons/lucide/pencil';
-import IconInfo from '~icons/lucide/info';
 import IconUnfold from '~icons/lucide/unfold-vertical';
 import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
@@ -230,33 +228,8 @@ export function columnHeaderActions(o: {
 	pin: (side: PinSide | false) => void;
 	detail: boolean;
 	toggleDetail: () => void;
-	/** Opens the heading as a field to rename the column; unset where nothing can save it. */
-	rename?: () => void;
-	/** Opens a box to say what the column means; unset where nothing can save it. */
-	describe?: { described: boolean; open: () => void };
 }): MenuOption[] {
 	return [
-		...(o.rename
-			? [
-					{
-						label: t('menu.rename'),
-						icon: IconPencil,
-						title: t('menu.renameTitle'),
-						onclick: o.rename
-					}
-				]
-			: []),
-		...(o.describe
-			? [
-					{
-						label: t('menu.describe'),
-						icon: IconInfo,
-						title: t('menu.describeTitle'),
-						checked: o.describe.described,
-						onclick: o.describe.open
-					}
-				]
-			: []),
 		{
 			label: o.pinned === 'start' ? t('menu.unpin') : t('menu.pinStart'),
 			icon: IconArrowLeftToLine,
@@ -466,6 +439,8 @@ export function formatItem(o: {
 	/** Gives the value formatted so, undefined where the format can't show it; unset, there is no value to show. */
 	preview: ((format: FormatKind | undefined) => string | undefined) | undefined;
 	set: (format: FormatKind | undefined) => void;
+	/** Names the kind the value is read as without a format, for the Auto line: "Date and time". */
+	detected: string | undefined;
 	/** Sets the code's language, offered under Code while it is the format. */
 	language: {
 		current: string | undefined;
@@ -512,7 +487,14 @@ export function formatItem(o: {
 		group: t('menu.format'),
 		key: 'format',
 		items: [
-			line(undefined, t('menu.formatAuto')).item,
+			// Auto names what it reads the value as; the value itself is in the cell already.
+			{
+				label: o.detected
+					? t('menu.formatAutoKind', { kind: o.detected })
+					: t('menu.formatAuto'),
+				checked: o.current === undefined,
+				onclick: () => o.set(undefined)
+			},
 			...fitting,
 			...(rest.length ? [{ separator: true } as const, ...rest] : [])
 		]

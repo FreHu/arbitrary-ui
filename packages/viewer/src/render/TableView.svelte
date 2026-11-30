@@ -105,7 +105,7 @@
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
-	import type { FieldKind } from './field-kinds';
+	import { fieldKind, type FieldKind } from './field-kinds';
 	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
 	import { totalText } from './table-figures';
 	import {
@@ -117,6 +117,8 @@
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu, { type ValueNaming } from './FilterMenu.svelte';
+	import ColumnSettings from './ColumnSettings.svelte';
+	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import GroupedTable from './GroupedTable.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
@@ -800,25 +802,30 @@
 		const shown = formatSample(column, row);
 		const formatted = (options: FieldOptions) =>
 			formatValue(column, shown!.value, shown!.cells, s.format, options);
-		const items: MenuItem[] = [
-			formatItem({
-				current: own?.format,
-				preview:
-					shown
-					&& ((format) => {
-						const f = formatted({ ...own, format });
-						// A format that can't show the value leaves it as detected, of another kind.
-						return format === undefined || f.kind === format
-							? f.text
-							: undefined;
-					}),
-				set: (format) => set('format', format),
-				language: {
-					current: own?.language,
-					set: (lang) => set('language', lang)
-				}
-			})
-		];
+		// A column of lists or objects: no format or text style shows a structure; a mask still redacts it.
+		const structure = shown !== undefined && !isPrimitive(shown.value);
+		const items: MenuItem[] = [];
+		if (!structure || own?.format)
+			items.push(
+				formatItem({
+					current: own?.format,
+					preview:
+						shown
+						&& ((format) => {
+							const f = formatted({ ...own, format });
+							// A format that can't show the value leaves it as detected, of another kind.
+							return format === undefined || f.kind === format
+								? f.text
+								: undefined;
+						}),
+					set: (format) => set('format', format),
+					detected: detectedName(column, shown, own),
+					language: {
+						current: own?.language,
+						set: (lang) => set('language', lang)
+					}
+				})
+			);
 		if (chartsNumbers(column))
 			items.push(
 				numberItem({
@@ -840,28 +847,91 @@
 					set: (value) => set(settle.option, value)
 				})
 			);
-		const title = fieldOptions?.title;
+		if (!structure || own?.text || own?.ellipsis)
+			items.push(
+				textItem({
+					styles: own?.text ?? [],
+					ellipsis: own?.ellipsis,
+					set: (styles) => set('text', styles),
+					setEllipsis: (e) => set('ellipsis', e)
+				})
+			);
 		items.push(
-			textItem({
-				styles: own?.text ?? [],
-				ellipsis: own?.ellipsis,
-				set: (styles) => set('text', styles),
-				setEllipsis: (e) => set('ellipsis', e)
-			}),
 			maskItem({
 				current: own?.mask,
 				sample: maskSample(column, row),
 				set: (mask) => set('mask', mask)
-			}),
-			{
-				label: t('menu.namesItems'),
-				checked: title === column,
-				onclick: () =>
-					optionSetter(path)('title', title === column ? undefined : column)
-			}
+			})
 		);
 		return items;
 	}
+	/** Lists how the column's values look in the table: its colors and its dates' style. Every host has them. */
+	function lookItems(column: ColumnKey): MenuItem[] {
+		const items: MenuItem[] = [];
+		const range = cm.ranges[cm.columns.indexOf(column)];
+		if (range && kindOf(column) === 'measure')
+			items.push(
+				colorItem(
+					range,
+					scaleOf(column),
+					(sc) => userScales.set(column, sc),
+					spanSetter(column)
+				)
+			);
+		if (isDateColumn(column))
+			items.push(
+				datesItem(cm.columnOptions.get(column)?.dateFormat ?? 'auto', (style) =>
+					userDateFormats.set(column, style)
+				)
+			);
+		return items;
+	}
+	/** Holds the column whose settings panel is open, and the row it was opened on, for the previews. */
+	let settingsOf = $state<{ column: ColumnKey; row?: Row['key'] }>();
+	/** Builds the settings panel of a column: its name, then how its values read, then its part in the table. */
+	const settingsPanel = $derived.by(() => {
+		if (!settingsOf) return undefined;
+		const { column, row } = settingsOf;
+		if (!cm.available.includes(column)) return undefined;
+		const set = fieldSetter(column);
+		const title = fieldOptions?.title;
+		const own = cm.columnOptions.get(column);
+		return {
+			column,
+			title: labelOf(column),
+			kind: cm.fieldKindOf(column),
+			label: set && {
+				value: labelOf(column),
+				set: (text: string) => set('label', text || undefined)
+			},
+			description: set && {
+				value: own?.description ?? '',
+				set: (text: string) => set('description', text.trim() || undefined)
+			},
+			sections: [
+				{
+					heading: t('columnSettings.shows'),
+					items: [...fieldItems(column, row), ...lookItems(column)]
+				},
+				{
+					heading: t('columnSettings.inTable'),
+					items: set
+						? [
+								{
+									label: t('menu.namesItems'),
+									checked: title === column,
+									onclick: () =>
+										optionSetter(path)(
+											'title',
+											title === column ? undefined : column
+										)
+								}
+							]
+						: []
+				}
+			].filter((section) => section.items.length)
+		};
+	});
 	/**
 	 * Lets the column's filter rename its values and color its chips, through the `values` and `tones`
 	 * options, where fieldSetter allows them.
@@ -916,6 +986,23 @@
 			return { option: 'sourceUnit', values: unitsLike(own.sourceUnit) };
 		return undefined;
 	}
+	/** Names the kind a column's value is read as without a format option, as its icon names it: "Date and time". */
+	function detectedName(
+		column: ColumnKey,
+		shown: { value: unknown; cells: Row['cells'] } | undefined,
+		own: FieldOptions | undefined
+	): string | undefined {
+		if (!shown) return undefined;
+		const kind = fieldKind(column, shown.value, shown.cells, s.format, {
+			...own,
+			format: undefined
+		});
+		// The `other` kind takes the message's own `other` line, which its arguments' type doesn't list.
+		return (
+			kind
+			&& t('value.fieldKind', { kind: kind as Exclude<FieldKind, 'other'> })
+		);
+	}
 	/**
 	 * Finds a value of the column as it shows, with its row, for the formats' previews: the right-clicked
 	 * row's, else the first filled one among the first rows shown.
@@ -953,8 +1040,6 @@
 	let editing = $state<{ row: Row['key']; edit: RowEdit }>();
 	/** Holds the column whose heading shows as a field to rename it. */
 	let renaming = $state<ColumnKey>();
-	/** Holds the column whose description is being written: where its box opens. */
-	let describing = $state<{ x: number; y: number; column: ColumnKey }>();
 	/**
 	 * Makes the edit that renames a column from its heading, as the `label` option: empty text gives the
 	 * name back. None where fieldSetter allows no options.
@@ -1029,24 +1114,18 @@
 						pinned: pinSide(column),
 						pin: (side) => userPins.set(column, side),
 						detail: isDetail(column),
-						toggleDetail: () => userDetails.set(column, !isDetail(column)),
-						rename: renameEdit(column) && (() => (renaming = column)),
-						describe: fieldSetter(column) && {
-							described: !!cm.columnOptions.get(column)?.description,
-							open: () =>
-								(describing = {
-									x: menu?.x ?? 0,
-									y: menu?.y ?? 0,
-									column
-								})
-						}
+						toggleDetail: () => userDetails.set(column, !isDetail(column))
 					})
 				},
 				// First under the title: the one click a right-clicked value is most often for.
 				...(filterHere ? [filterHere] : []),
 				...(compareItems?.(column, row) ?? []),
 				...columnSections(column, kind, unique),
-				...fieldItems(column, row),
+				{
+					label: t('columnSettings.open'),
+					icon: IconSettings,
+					onclick: () => (settingsOf = { column, row })
+				},
 				...noteItems(column, row)
 			);
 		}
@@ -1191,22 +1270,6 @@
 						: undefined
 			})
 		];
-		const range = cm.ranges[cm.columns.indexOf(column)];
-		if (range && kindOf(column) === 'measure')
-			items.push(
-				colorItem(
-					range,
-					scaleOf(column),
-					(s) => userScales.set(column, s),
-					spanSetter(column)
-				)
-			);
-		if (isDateColumn(column))
-			items.push(
-				datesItem(cm.columnOptions.get(column)?.dateFormat ?? 'auto', (style) =>
-					userDateFormats.set(column, style)
-				)
-			);
 		if (
 			cm.rateField
 			&& column !== cm.rateField
@@ -3168,21 +3231,11 @@
 		/>
 	{/if}
 
-	{#if describing}
-		{@const d = describing}
-		<!-- What a column means, in the same small box a note is written in: its heading's tooltip shows it. -->
-		<NoteEditor
-			x={d.x}
-			y={d.y}
-			title={t('menu.describeHeading', { column: labelOf(d.column) })}
-			text={cm.columnOptions.get(d.column)?.description ?? ''}
-			onsave={(text) => {
-				fieldSetter(d.column)?.('description', text.trim() || undefined);
-				describing = undefined;
-				refocus();
-			}}
+	{#if settingsPanel}
+		<ColumnSettings
+			panel={settingsPanel}
 			onclose={() => {
-				describing = undefined;
+				settingsOf = undefined;
 				refocus();
 			}}
 		/>

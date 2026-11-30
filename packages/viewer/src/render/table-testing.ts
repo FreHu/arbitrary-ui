@@ -2,6 +2,7 @@
 import { afterAll, expect } from 'vitest';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { page, userEvent } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
@@ -247,6 +248,68 @@ export async function fromMore(item: string, within?: Element) {
 export async function closeMenu() {
 	await userEvent.keyboard('{Escape}');
 	await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+}
+
+/** Finds the open column settings panel. */
+export const settingsPanel = () =>
+	document.querySelector<HTMLElement>('.au-column-settings');
+
+/**
+ * Right-clicks `target` (a heading or a cell) and opens its column's settings panel from the menu;
+ * resolves once the panel shows.
+ */
+export async function openSettings(target: Element) {
+	rightClick(target);
+	await expect.element(page.getByRole('menu')).toBeVisible();
+	await userEvent.click(
+		page.getByRole('menuitem', { name: t('columnSettings.open') })
+	);
+	await expect.poll(settingsPanel).toBeTruthy();
+	await settled();
+}
+
+/** Opens the panel's group `name`, unless it is open already. */
+export async function openPanelGroup(name: string) {
+	const button = [
+		...settingsPanel()!.querySelectorAll<HTMLButtonElement>('.summary')
+	].find((b) => b.querySelector('.name')?.textContent?.trim() === name);
+	if (!button) throw new Error(`no group "${name}" in the panel`);
+	if (button.getAttribute('aria-expanded') !== 'true')
+		await userEvent.click(button);
+}
+
+/** Lists the panel's choices, in the open group `group` or everywhere, as "label preview [x]" or "(off)". */
+export function panelChoices(group?: string): string[] {
+	const within = group
+		? [...settingsPanel()!.querySelectorAll('.field')].find(
+				(f) => f.querySelector('.summary .name')?.textContent?.trim() === group
+			)
+		: settingsPanel();
+	return [
+		...(within?.querySelectorAll<HTMLButtonElement>('.choice-line') ?? [])
+	].map((b) =>
+		[
+			b.querySelector('.label')?.textContent?.trim(),
+			b.querySelector('.out')?.textContent?.trim(),
+			b.getAttribute('aria-pressed') === 'true' ? '[x]' : '',
+			b.disabled ? '(off)' : ''
+		]
+			.filter(Boolean)
+			.join(' ')
+	);
+}
+
+/** Clicks the panel's button named `name`: a choice, a pick on a row, or a switch. */
+export async function panelClick(name: string) {
+	const button = [
+		...settingsPanel()!.querySelectorAll<HTMLButtonElement>(
+			'button[aria-pressed]'
+		)
+	].find(
+		(b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === name
+	);
+	if (!button) throw new Error(`no button "${name}" in the panel`);
+	await userEvent.click(button);
 }
 
 /** Fires a pointer event of `pointerType` (`mouse`, `touch`) at the middle of `target`. */

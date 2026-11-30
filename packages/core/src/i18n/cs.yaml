@@ -1285,6 +1285,7 @@ menu:
   maskEmail: 'Ponechat doménu'
   format: 'Formát'
   formatAuto: 'Automaticky'
+  formatAutoKind: 'Automaticky: {kind}'
   # Shown beside a format that can't show the right-clicked value.
   formatCant: 'nehodí se'
   formatName: |-
@@ -1343,12 +1344,7 @@ menu:
   colorRangeTitle: 'Hodnoty, mezi kterými barvy přecházejí, od nejnižší, například 1 – 5. Prázdné: nejnižší a nejvyšší hodnota sloupce.'
   namesItems: 'Pojmenovává položky'
   namesItemsTitle: 'Pojmenovat každou položku podle tohoto sloupce v souhrnech a grafech.'
-  rename: 'Přejmenovat'
-  renameTitle: 'Přejmenovat tento sloupec. Totéž udělá F2 na jeho záhlaví.'
   renameLabel: 'Nový název pro „{column}“'
-  describe: 'Popsat'
-  describeTitle: 'Napsat, co tento sloupec znamená. Ukáže se po najetí na jeho záhlaví.'
-  describeHeading: 'Co znamená „{column}“'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stáhnout'
   # Tooltip of the Download item in the Copy submenu.
@@ -1816,6 +1812,19 @@ structure:
   fit: 'Přizpůsobit panelu'
 
 # Language and number/date format dropdowns in the display settings.
+# The panel beside a table with one column’s settings.
+columnSettings:
+  open: 'Nastavení sloupce…'
+  title: 'Nastavení sloupce „{column}“'
+  close: 'Zavřít nastavení'
+  name: 'Název'
+  label: 'Popisek'
+  description: 'Popis'
+  descriptionPlaceholder: 'Co tento sloupec znamená'
+  shows: 'Jak se hodnoty čtou'
+  inTable: 'V tabulce'
+  unchanged: 'Automaticky'
+
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Jazyk prohlížeče'
@@ -1893,6 +1902,7 @@ folders:
   nameTaken: '„{name}“ už tu je: zvolte jiný název.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Přejmenovat…'
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
   # name. {name} is the current name.
   renameTo: 'Nový název pro „{name}“'

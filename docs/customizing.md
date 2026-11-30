@@ -43,7 +43,7 @@ Most of what a table's menus set can also go into the aui file:
 - what an unclear value means: its unit, its clock, or the time zone its times were written in, offered where the column's heading marks it unclear
 - the column that names the items (`title`)
 
-The menu offers these where the view can be saved, and each choice shows the value you right-clicked as it would read.
+A column's settings panel holds how its values read and its name: **Column settings…** in its menu opens it beside the table, where it stays while you work, and each choice there shows the value you right-clicked as it would read. Options only the aui file keeps show where the view can be saved.
 
 A column hidden or shown is written only where it differs from the default, which hides the columns that few items fill.
 
@@ -115,11 +115,11 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
   - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the option and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
   - An export carries the whole document and selects again when it opens. The command line's `--select`, or this option read there, carries only what it finds.
-- **`label`**: the name shown instead of the key. **Rename** in a column's menu, or F2 on its heading, writes it; an empty name gives the key's back.
+- **`label`**: the name shown instead of the key. The column's settings panel, or F2 on its heading, sets it; an empty name gives the key's back.
   - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
   - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).
   - A CSV header shaped like a key (`unit_price`) reads as a key does.
-- **`description`**: what the field means, shown on hover over its name. **Describe** in a column's menu writes it.
+- **`description`**: what the field means, shown on hover over its name. The column's settings panel sets it.
 - **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
   - in a table of 2 items or more, a column that no item fills, except in a log
@@ -132,7 +132,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
   A list or object is redacted whole, whatever the mask. An empty value stays empty.
 
-  A column's menu sets it too, under **Mask**. Picking one masks the whole document at once.
+  The column's settings panel sets it too, under **Mask**. Picking one masks the whole document at once.
 
 - **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
 - **`title`**: the field that names these objects in summaries, such as `"method"` for payments. Without it, the first of these wins:
@@ -158,7 +158,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
   Under `email`, only an address shows as a mail link; anything else shows as detected.
 
-  A column's menu sets it too, under **Format**. The formats that can show the value you right-clicked come first.
+  The column's settings panel sets it too, under **Format**. The formats that can show the value you right-clicked come first.
 
 - **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
   - `{value}` is the value as written, not as shown: `1234`, not `1,234`. A number counts by its value, so `1.50` goes in as `1.5`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.
@@ -190,7 +190,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - `decimals` wins over it.
   - JSON and YAML numbers don't set it. Once read, they are values, and most writers drop a trailing zero anyway.
 - **`multiplier`**: multiply a number before showing it, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover shows the value as written, as `1234 × 10000`.
-- **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column from its right-click menu.
+- **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column in its settings panel.
 - **`sourceClock`**: what a two-part clock under a duration counts.
   - `h:mm`, such as a flight's `2:15` or a timesheet's `7:30`.
   - `m:ss`, such as a track's `3:45`.
@@ -828,7 +828,7 @@ The music player's hooks are in [its README](../packages/music/README.md#css-hoo
 
 ## Color scales
 
-A number column's right-click menu has **Color**:
+A number column's settings panel has **Color**:
 
 - **Shade**: light to dark, low to high.
 - **Bar**: a bar behind each value, from zero.

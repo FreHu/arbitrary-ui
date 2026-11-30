@@ -258,6 +258,16 @@ export interface MessageArgs {
 	'column.listCount': { list: string | number };
 	'column.listSpan': { field: string | number; list: string | number };
 	'column.sincePrevious': { column: string | number };
+	'columnSettings.close': never;
+	'columnSettings.description': never;
+	'columnSettings.descriptionPlaceholder': never;
+	'columnSettings.inTable': never;
+	'columnSettings.label': never;
+	'columnSettings.name': never;
+	'columnSettings.open': never;
+	'columnSettings.shows': never;
+	'columnSettings.title': { column: string | number };
+	'columnSettings.unchanged': never;
 	'common.aui': never;
 	'common.copy': never;
 	'common.copyFailed': never;
@@ -618,9 +628,6 @@ export interface MessageArgs {
 	'menu.dates': never;
 	'menu.decimals': never;
 	'menu.decimalsAuto': never;
-	'menu.describe': never;
-	'menu.describeHeading': { column: string | number };
-	'menu.describeTitle': never;
 	'menu.detail': never;
 	'menu.detailField': { field: string | number };
 	'menu.detailOffTitle': never;
@@ -638,6 +645,7 @@ export interface MessageArgs {
 	'menu.filterWithoutTitle': { value: string | number };
 	'menu.format': never;
 	'menu.formatAuto': never;
+	'menu.formatAutoKind': { kind: string | number };
 	'menu.formatCant': never;
 	'menu.formatName': { format: 'bool' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'json' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' | 'url' };
 	'menu.graphTitle': never;
@@ -665,9 +673,7 @@ export interface MessageArgs {
 	'menu.pinStartTitle': never;
 	'menu.projectColumn': never;
 	'menu.remove': never;
-	'menu.rename': never;
 	'menu.renameLabel': { column: string | number };
-	'menu.renameTitle': never;
 	'menu.scatter': never;
 	'menu.scatterTitle': never;
 	'menu.select': never;

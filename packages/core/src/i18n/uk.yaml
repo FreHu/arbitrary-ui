@@ -1293,6 +1293,7 @@ menu:
   maskEmail: 'Залишити домен'
   format: 'Формат'
   formatAuto: 'Автоматично'
+  formatAutoKind: 'Автоматично: {kind}'
   # Shown beside a format that can't show the right-clicked value.
   formatCant: 'не підходить'
   formatName: |-
@@ -1351,12 +1352,7 @@ menu:
   colorRangeTitle: 'Значення, між якими змінюються кольори, від меншого, наприклад 1 – 5. Порожньо: найменше й найбільше значення стовпця.'
   namesItems: 'Називає елементи'
   namesItemsTitle: 'Називати кожен елемент за цим стовпцем у підсумках і графіках.'
-  rename: 'Перейменувати'
-  renameTitle: 'Перейменувати цей стовпець. Те саме робить F2 на його заголовку.'
   renameLabel: 'Нова назва для «{column}»'
-  describe: 'Описати'
-  describeTitle: 'Написати, що означає цей стовпець. Показується, коли навести на його заголовок.'
-  describeHeading: 'Що означає «{column}»'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'
   # Tooltip of the Download item in the Copy submenu.
@@ -1822,6 +1818,19 @@ structure:
   fit: 'Вмістити в панель'
 
 # Language and number/date format dropdowns in the display settings.
+# The panel beside a table with one column’s settings.
+columnSettings:
+  open: 'Налаштування стовпця…'
+  title: 'Налаштування стовпця «{column}»'
+  close: 'Закрити налаштування'
+  name: 'Назва'
+  label: 'Підпис'
+  description: 'Опис'
+  descriptionPlaceholder: 'Що означає цей стовпець'
+  shows: 'Як читаються значення'
+  inTable: 'У таблиці'
+  unchanged: 'Автоматично'
+
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Мова браузера'
@@ -1899,6 +1908,7 @@ folders:
   nameTaken: '«{name}» уже існує: виберіть іншу назву.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Перейменувати…'
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
   # name. {name} is the current name.
   renameTo: 'Нова назва для «{name}»'

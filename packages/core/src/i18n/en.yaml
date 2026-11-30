@@ -1267,7 +1267,9 @@ menu:
   maskPrefix: 'Keep the start'
   maskEmail: 'Keep the domain'
   format: 'Format'
-  formatAuto: 'As detected'
+  formatAuto: 'Auto'
+  # The same, naming what the value is read as without a format. {kind} is a kind's name, e.g. Date and time.
+  formatAutoKind: 'Auto: {kind}'
   # Shown beside a format that can't show the right-clicked value.
   formatCant: "doesn't fit"
   formatName: |-
@@ -1326,12 +1328,7 @@ menu:
   colorRangeTitle: 'The values the colors run between, low to high, such as 1 – 5. Empty: the column’s lowest and highest.'
   namesItems: 'Names the items'
   namesItemsTitle: 'Name each item by this column in summaries and charts.'
-  rename: 'Rename'
-  renameTitle: 'Rename this column. F2 on its heading does the same.'
   renameLabel: 'New name for “{column}”'
-  describe: 'Describe'
-  describeTitle: 'Say what this column means. It shows when you hover its heading.'
-  describeHeading: 'What “{column}” means'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'
   # Tooltip of the Download item in the Copy submenu.
@@ -1783,6 +1780,29 @@ structure:
   fit: 'Fit to the pane'
 
 # Language and number/date format dropdowns in the display settings.
+# The panel beside a table with one column’s settings.
+columnSettings:
+  # Line in a column’s menu: opens its settings panel.
+  open: 'Column settings…'
+  # Screen-reader name of the panel. {column} is the column’s name.
+  title: 'Settings of “{column}”'
+  # Button that closes the panel.
+  close: 'Close settings'
+  # Heading of the panel’s first part: the column’s name and description.
+  name: 'Name'
+  # Field: the name the column shows instead of its key.
+  label: 'Label'
+  # Field: what the column means, shown when hovering its heading.
+  description: 'Description'
+  # Placeholder of the description field.
+  descriptionPlaceholder: 'What this column means'
+  # Heading of the panel’s part on how the column’s values read: format, number, text, mask, colors, dates.
+  shows: 'How values read'
+  # Heading of the panel’s part on the column’s role in its table.
+  inTable: 'In the table'
+  # What a closed field in the panel says while every choice in it is at its default.
+  unchanged: 'Auto'
+
 settings:
   # Option in the language dropdown: use the language the browser is set to.
   browserLanguage: 'Browser language'
@@ -1860,6 +1880,7 @@ folders:
   nameTaken: '“{name}” is already here: pick another name.'
   # Context menu item on a file or folder: its name turns into a field to type a new one.
   rename: 'Rename…'
+  # Context menu item on a file or folder: its name turns into a field to type a new one.
   # Screen-reader name of the field a file or folder's new name is typed into, in place of its
   # name. {name} is the current name.
   renameTo: 'New name for “{name}”'
