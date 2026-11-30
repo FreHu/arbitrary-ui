@@ -7,7 +7,8 @@
 	import { undecodedPicture } from '../infer/video';
 	import type { SubtitleTrack } from '../infer/subtitles';
 	import { PlayerSubtitles } from './player-subtitles.svelte';
-	import { displayName, numberFormat } from '@arbitrary-ui/core/i18n/intl';
+	import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
+	import { subtitleLabel as labelOf } from './subtitle-label';
 
 	/**
 	 * Plays a video file from the opened folder: the browser streams it as it plays, the
@@ -48,36 +49,17 @@
 	});
 
 	let player = $state<HTMLVideoElement>();
+	const subtitleLabel = (
+		track: SubtitleTrack,
+		i: number,
+		all: SubtitleTrack[]
+	) => labelOf(s.format.locale, track, i, all);
 	const subtitles = new PlayerSubtitles(
 		() => file.blob,
 		() => player,
 		subtitleLabel
 	);
 	const percent = $derived(numberFormat(s.format.locale, { style: 'percent' }));
-
-	/** Returns the name the captions menu shows: the track's own, else its language's, else its number. */
-	const nameOf = (track: SubtitleTrack, i: number) =>
-		track.name
-		?? (track.language
-			&& displayName(s.format.locale, 'language', track.language))
-		?? track.language
-		?? t('video.player.subtitleTrack', { n: i + 1 });
-
-	/** Returns its name, numbered when another track has the same (two "English", one with sound effects). */
-	function subtitleLabel(
-		track: SubtitleTrack,
-		i: number,
-		all: SubtitleTrack[]
-	) {
-		const name = nameOf(track, i);
-		const same = all.filter((other, k) => nameOf(other, k) === name);
-		return same.length > 1
-			? t('video.player.subtitleTrackNumbered', {
-					name,
-					n: same.indexOf(track) + 1
-				})
-			: name;
-	}
 </script>
 
 {#if clamp}
