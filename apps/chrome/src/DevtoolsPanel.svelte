@@ -6,6 +6,7 @@
 	import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import { isCaptured, MAX_BYTES, withCapture, type Capture } from './capture';
 	import CaptureBrowser from './CaptureBrowser.svelte';
+	import { TakenRequests } from './devtools-log';
 
 	/**
 	 * Adds a tab to DevTools that lists the inspected page's JSON responses from DevTools' own network log. It
@@ -25,16 +26,11 @@
 	/** A navigation starts the list afresh, as DevTools' Network tab does. */
 	let loads = $state(0);
 	let next = 0;
-	/** Holds the log's entries already taken: a request can come both from the log and as it finishes. */
-	// Not state: nothing renders from it.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const seen = new Set<string>();
+	const taken = new TakenRequests();
 
 	function record(r: chrome.devtools.Request) {
 		if (!isCaptured(r.response.content.mimeType)) return;
-		const key = `${r.startedDateTime} ${r.request.method} ${r.request.url}`;
-		if (seen.has(key)) return;
-		seen.add(key);
+		if (!taken.take(r)) return;
 		r.getContent((content, encoding) => {
 			if (!content || content.length > MAX_BYTES) return;
 			const text =
@@ -61,7 +57,7 @@
 		const onNavigated = (url: string) => {
 			page = url;
 			captures = [];
-			seen.clear();
+			taken.clear();
 			loads++;
 		};
 		chrome.devtools.inspectedWindow.eval<string>(
