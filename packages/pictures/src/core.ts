@@ -1,5 +1,6 @@
-import type { Plugin } from '@arbitrary-ui/core/plugins';
+import { withOptions, type Plugin } from '@arbitrary-ui/core/plugins';
 import { messages, t } from './i18n/index';
+import { framesOf } from './infer/frames';
 import { pictureColumn } from './infer/gallery';
 // Reads a picture file's headers and EXIF when one is opened or its columns shown.
 const picture = () => import('./infer/picture');
@@ -29,8 +30,18 @@ export const picturesCore = {
 			extensions: PICTURE_EXTENSIONS,
 			mime: 'image/*',
 			sniff: isPicture,
-			document: async (name, bytes) =>
-				(await picture()).pictureDocument(name, bytes),
+			// An animation's times are in milliseconds by their keys; its headings say what they are.
+			document: async (name, bytes, _end, file) => {
+				const doc = await (
+					await picture()
+				).pictureDocument(name, bytes, file?.modified);
+				return doc.animation
+					? withOptions(doc, {
+							startMs: { label: t('pictures.animation.start') },
+							durationMs: { label: t('pictures.animation.duration') }
+						})
+					: doc;
+			},
 			columns: {
 				columns: [
 					{
@@ -64,6 +75,14 @@ export const picturesCore = {
 			description:
 				'Thumbnails of rows that each hold a picture (a path in the opened folder, or one in the data), with their details in a table under them',
 			placement: 'instead'
+		},
+		{
+			name: 'frames',
+			detect: framesOf,
+			fromOptions: framesOf,
+			description:
+				"An animated picture's frames, each as a thumbnail, above their table: a click shows one large, the arrow keys step through them",
+			placement: 'above'
 		}
 	]
 } satisfies Plugin;

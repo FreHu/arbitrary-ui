@@ -177,7 +177,9 @@ describe('readFile: the bytes decide, the name proposes', () => {
 			files: [
 				kind('red', 1),
 				kind('blue', 2),
-				kind('tail', 3, { head: 10, tail: 5 })
+				kind('tail', 3, { head: 10, tail: 5 }),
+				// Knows its own by a first byte of 0xff, as an MPEG audio frame starts.
+				kind('frame', 0xff)
 			]
 		})
 	);
@@ -198,6 +200,17 @@ describe('readFile: the bytes decide, the name proposes', () => {
 		const text = await readFile(new File(['plain words'], 'notes.txt'));
 		expect(text.value).toBeUndefined();
 		expect(text.misnamed).toBeUndefined();
+	});
+
+	it('keeps a file that starts with a byte-order mark as text, though a kind sniffs its first bytes as its own', async () => {
+		// UTF-16 LE: FF FE, then the text.
+		const utf16 = Uint8Array.from([
+			0xff, 0xfe, 0x61, 0, 0x2c, 0, 0x62, 0, 0x0a, 0
+		]);
+		const read = await readFile(new File([utf16], 'prices.csv'));
+		expect(read.value).toBeUndefined();
+		expect(read.misnamed).toBeUndefined();
+		expect(read.decoded.text).toBe('a,b\n');
 	});
 
 	it("reads a large file's start and end only, for a kind that asks so", async () => {

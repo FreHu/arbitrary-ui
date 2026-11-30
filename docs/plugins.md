@@ -72,6 +72,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
    - A generator in `scripts/generate-examples.ts` runs with `npm run examples`.
    - Add the folder to `.vscode/examples.code-workspace`, for the VS Code extension's F5 window.
    - A binary file that opens through the plugin's own kind of file, such as a workbook, goes to `examplesFrom` as `opened` (`?url`). It is read as an opened file is, and its document shows as JSON.
+   - A folder of such files, opened together as one example (two pictures compared), goes to `examplesFrom` as `openedFolders` (`?url`).
    - Files an example names by path go in a folder of its category, such as music's `audio/claude-md/`. Give that folder to `examplesFrom` as `beside` (`?url`). The web app reads them as an opened folder's files.
 4. **List it in `packages/shipped`:**
    - the whole plugin in `plugins.ts`
@@ -126,7 +127,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
 - **`PluginView`**: `detect` for data whose options ask for no view, and `fromOptions` for `"view": name`. Its `description` goes into the aui file's JSON Schema. The view is drawn `above` the data or `instead` of it. Both return the view's model.
 - **`FileType`**: extensions, and the MIME type the open dialog offers them under.
   - A text type opens as its text, for the plugin's value kinds to recognize (lyrics).
-  - A type with `document` opens as what its bytes say (a sound file), and is never saved back.
+  - A type with `document` opens as what its bytes say (a sound file), and is never saved back. It also gets when the file last changed, where the host knows (`FileFacts`). Browsers don't tell when a file was made.
   - `document` may return `withOptions(document, auiOptions)`: options its file states (a workbook's number formats). They reach `ReadFile.auiOptions`, and every host lays them under the rest (`withComments` in `packages/viewer/src/source.ts`).
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
   - `together` gives the options (`rootOptions`) for several files opened at once (a playlist).

@@ -18,6 +18,7 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`). `
 - **picker's order**: `src/order.ts` lists the categories, then each category's examples, by id. one it leaves out shows after them, alphabetically.
 - **new example**: file in a category folder, `name.<ext>` (`json`, `yaml`, `csv`, `tsv`, `log`, `jsonl`, `ndjson`, `xml`, `md`). folder of files inside a category = one example, opened as comparison.
   - plugin's binary file read through its kind of file (`.xlsx`): `examplesFrom`'s `opened` glob. `loadExample` reads it as an opened file + gives its document's JSON.
+  - folder of such files, opened together (two pictures): `openedFolders` glob. each file also goes `beside` the document, so the pictures it names show.
   - beside it: `name.aui.json` (options, labels by language), `name.css`, `name.schema.json`.
   - options + words shared by many: `aui.json` beside `src/index.ts` (every example), in a category folder, or in an example's folder, keyed by field name. nearest wins; example's own `name.aui.json` wins over all. plugin's examples folder reads its own the same way.
   - `src/globs.spec.ts` holds the globs to core's `sidecar.ts` names, and every aui file to read without errors.

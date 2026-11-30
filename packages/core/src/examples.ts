@@ -29,6 +29,11 @@ export interface Example {
 	bytes?: () => Promise<Blob>;
 	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
+	/**
+	 * Holds a folder example's files read from their bytes by a plugin's file type (two pictures), by
+	 * name, combined as if opened together. `beside` holds them too, for the document naming them.
+	 */
+	openedFiles?: Record<string, () => Promise<Blob>>;
 	/** Loads its aui file: `name.aui.json`. */
 	aui?: Loader;
 	css?: Loader;
@@ -42,7 +47,8 @@ export interface Example {
 	schemaFiles?: Record<string, Loader>;
 	/**
 	 * Holds files in folders of its category that its data names by path (`claude-md/song.wav`, a music
-	 * block's), read as an opened folder's would be.
+	 * block's), read as an opened folder's would be; for one read from its bytes, its own file, which
+	 * its document names (a picture's).
 	 */
 	beside?: Record<string, () => Promise<Blob>>;
 }
@@ -119,10 +125,42 @@ export function sortExamples<E extends Example>(
 	);
 }
 
+/** Makes a loader of a file's bytes from a loader of its URL (`?url`). */
+const blobAt =
+	(url: Loader): (() => Promise<Blob>) =>
+	async () =>
+		(await fetch(await url())).blob();
+
+/**
+ * Groups the files of folder examples (`./category/folder/file`) by `category/folder`, each by its
+ * name, as `load` makes their loaders.
+ */
+function byFolder<T>(
+	glob: Record<string, Loader>,
+	load: (l: Loader) => T
+): Map<string, Record<string, T>>;
+function byFolder(
+	glob: Record<string, Loader>
+): Map<string, Record<string, Loader>>;
+function byFolder(
+	glob: Record<string, Loader>,
+	load: (l: Loader) => unknown = (l) => l
+) {
+	const out = new Map<string, Record<string, unknown>>();
+	for (const [path, l] of Object.entries(glob)) {
+		const [, category, dir, name] = path.split('/');
+		const key = `${category}/${dir}`;
+		if (!out.has(key)) out.set(key, {});
+		out.get(key)![name] = load(l);
+	}
+	return out;
+}
+
 /**
  * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./category/…`:
  * every data file is an example, `name.aui.json`, `name.css` and `name.schema.json` beside it its
- * sidecars; a folder of data files inside a category is one example, its files opened together. An
+ * sidecars; a folder of data files inside a category is one example, its files opened together, and so
+ * is a folder of files a plugin reads from their bytes (`openedFolders`, two pictures). An
  * `aui.json` in a category applies to its examples, one beside the categories (`./aui.json`) to every
  * example, as a folder's does to the files below it.
  */
@@ -139,6 +177,8 @@ export function examplesFrom(
 		beside?: Record<string, Loader>;
 		/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./tables/workbook.xlsx`. */
 		opened?: Record<string, Loader>;
+		/** Holds folder examples of such files, as URLs (`?url`): `./pictures/two-screenshots/light.png`. */
+		openedFolders?: Record<string, Loader>;
 	},
 	order: ExampleOrder = {}
 ): Example[] {
@@ -157,23 +197,13 @@ export function examplesFrom(
 		const prefix = `./${category}/`;
 		const found = Object.entries(globs.beside ?? {}).flatMap(([path, url]) =>
 			path.startsWith(prefix)
-				? [
-						[
-							path.slice(prefix.length),
-							async () => (await fetch(await url())).blob()
-						] as const
-					]
+				? [[path.slice(prefix.length), blobAt(url)] as const]
 				: []
 		);
 		return found.length ? { beside: Object.fromEntries(found) } : {};
 	};
-	const folders = new Map<string, Record<string, Loader>>();
-	for (const [path, load] of Object.entries(globs.folders ?? {})) {
-		const [, category, dir, name] = path.split('/');
-		const key = `${category}/${dir}`;
-		if (!folders.has(key)) folders.set(key, {});
-		folders.get(key)![name] = load;
-	}
+	const folders = byFolder(globs.folders ?? {});
+	const openedFolders = byFolder(globs.openedFolders ?? {}, blobAt);
 	return [
 		...Object.entries(globs.data).flatMap(([path, load]) => {
 			if (!isDataFile(baseName(path))) return [];
@@ -204,12 +234,15 @@ export function examplesFrom(
 		...Object.entries(globs.opened ?? {}).map(([path, url]) => {
 			const [, category, file] = path.split('/');
 			const id = fileStem(file);
+			const bytes = blobAt(url);
+			// Its document may name the file itself (a picture's), for the viewer to read back.
 			return {
 				id,
 				file,
 				name: displayName(id),
 				category,
-				bytes: async () => (await fetch(await url())).blob(),
+				bytes,
+				beside: { [file]: bytes },
 				...foldersAbove(category, id)
 			};
 		}),
@@ -220,6 +253,17 @@ export function examplesFrom(
 				name: displayName(id),
 				category,
 				files,
+				...foldersAbove(category, id)
+			};
+		}),
+		...[...openedFolders].map(([key, files]) => {
+			const [category, id] = key.split('/');
+			return {
+				id,
+				name: displayName(id),
+				category,
+				openedFiles: files,
+				beside: files,
 				...foldersAbove(category, id)
 			};
 		})

@@ -201,6 +201,8 @@ export function examplesKind(
 		g.examples.map((e) => ({
 			path: `${g.name}/${e.name}`,
 			name: e.file ?? e.id,
+			// A folder of files compared has no extension of its own to name its type.
+			...((e.files || e.openedFiles) && { type: 'diff' }),
 			id: e.id
 		}))
 	);

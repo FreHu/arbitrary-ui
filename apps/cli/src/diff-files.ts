@@ -63,7 +63,8 @@ export async function diffFiles(
 			const text = await fsReader(dirname(p)).read(name);
 			if (text !== undefined) files.push({ name, text });
 		}
-	const c = combineFiles(files);
+	// Files of one kind that open as a list together (pictures: a gallery) are compared here.
+	const c = combineFiles(files, { keyed: true });
 	warnings.push(...c.skipped.map((s) => `${s.name}: ${s.error}`));
 	if (c.sources.length !== 2)
 		throw new Error(

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
+import type { FrameLocator } from 'playwright';
 import {
 	answerSaveDialog,
 	clickOpenPreview,
@@ -12,6 +13,7 @@ import {
 	explorerRow,
 	headings,
 	jsonOnceHolding,
+	openWithArbitraryUi,
 	openFile,
 	pickContextMenu,
 	preview,
@@ -30,6 +32,29 @@ const workbook = new Uint8Array(
 		)
 	)
 );
+
+/** Reads a picture of the extension's own (its icon, a Marketplace screenshot) by its path from here. */
+const picture = (path: string) =>
+	new Uint8Array(readFileSync(join(import.meta.dirname, path)));
+
+/**
+ * Waits until `count` pictures at `selector` are drawn: read from their files, not shown as missing.
+ * An img is decoded; a canvas (a gallery's thumbnail) has its picture's pixels.
+ */
+async function drawn(view: FrameLocator, selector: string, count: number) {
+	const pictures = view.locator(selector);
+	await pictures.nth(count - 1).waitFor();
+	await pictures.evaluateAll((all) =>
+		Promise.all(
+			all.map((p) =>
+				p instanceof HTMLImageElement
+					? p.decode()
+					: (p as HTMLCanvasElement).width > 0 || Promise.reject(p)
+			)
+		)
+	);
+	assert.equal(await pictures.count(), count);
+}
 
 describe('comparing files, and files saved as UTF-16', () => {
 	const vs = session('compare', {
@@ -53,7 +78,12 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'deliveries/monday.json': '{ "parcel": "p1", "status": "Late" }',
 			'deliveries/tuesday.json': '{ "parcel": "p2", "status": "LATE" }',
 			'workbooks/may.xlsx': workbook,
-			'workbooks/june.xlsx': workbook
+			'workbooks/june.xlsx': workbook,
+			'shots/icon.png': picture('../icon.png'),
+			'shots/compare-folder.png': picture('../media/compare-folder.png'),
+			'album/icon.png': picture('../icon.png'),
+			'album/compare-folder.png': picture('../media/compare-folder.png'),
+			'album/follow-cursor.gif': picture('../media/follow-cursor.gif')
 		}
 	});
 
@@ -78,6 +108,106 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await page
 				.locator('.tab', { hasText: 'Compare package.before + package.after' })
 				.waitFor();
+		}));
+
+	test("VS Code's Compare Selected on two pictures shows one over the other, their details compared", () =>
+		vs.run('compare-pictures', async ({ page, step }) => {
+			await step('pick both pictures, right-click → Compare Selected');
+			await explorerRow(page, 'shots').click();
+			await explorerRow(page, 'compare-folder.png').click();
+			await explorerRow(page, 'icon.png').click({ modifiers: ['Control'] });
+			await explorerRow(page, 'icon.png').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare Selected');
+
+			await step(
+				'one panel in place of the diff: the slider, and the details side by side'
+			);
+			await page
+				.locator('.tab', { hasText: 'Compare compare-folder.png ↔ icon.png' })
+				.waitFor();
+			const view = preview(page);
+			await view.getByRole('slider').waitFor();
+			await drawn(view, '.au-picture-compare img', 2);
+			await previewShows(view, 'Differences only');
+
+			await step('Highlight counts the pixels that differ');
+			await view
+				.getByRole('combobox', { name: 'Show the two pictures' })
+				.selectOption({ label: 'Highlight' });
+			await previewShows(view, 'pixels differ');
+			assert.deepEqual(await headings(view), [
+				'Key',
+				'compare-folder.png',
+				'icon.png'
+			]);
+		}));
+
+	test("Alt+click on an animated GIF's frame row focuses the frame; nothing tries to open the GIF as text", () =>
+		vs.run('gif-frame-alt-click', async ({ page, step }) => {
+			await step('album → follow-cursor.gif, Open With… Arbitrary UI');
+			await explorerRow(page, 'album').click();
+			await openWithArbitraryUi(page, 'follow-cursor.gif');
+			const view = preview(page);
+			await view.locator('.au-frames-thumb').nth(2).waitFor();
+
+			await step("Alt+click the third frame's row in the table");
+			await view
+				.locator('tr', { has: view.getByText('Disposal') })
+				.locator('xpath=ancestor::table//tbody/tr')
+				.nth(2)
+				.locator('td')
+				.first()
+				.click({ modifiers: ['Alt'] });
+
+			await step('the third frame is picked in the strip, and no warning');
+			await view.locator('.au-frames-thumb.picked').waitFor();
+			assert.match(
+				(await view
+					.locator('.au-frames-thumb.picked')
+					.getAttribute('aria-label')) ?? '',
+				/^Frame 3,/
+			);
+			await page.waitForTimeout(1000);
+			assert.equal(
+				await page
+					.locator('.notifications-toasts', { hasText: 'failed' })
+					.count(),
+				0
+			);
+		}));
+
+	test('a diff of two pictures keeps its sides: the one selected for compare first, whatever the names', () =>
+		vs.run('compare-pictures-order', async ({ page, step }) => {
+			await step(
+				'icon.png → Select for Compare, compare-folder.png → Compare with Selected'
+			);
+			await explorerRow(page, 'shots').click();
+			await explorerMenu(page, 'icon.png', 'Select for Compare');
+			await explorerMenu(page, 'compare-folder.png', 'Compare with Selected');
+
+			await step('icon.png stays the first side, though its name sorts after');
+			await page
+				.locator('.tab', { hasText: 'Compare icon.png ↔ compare-folder.png' })
+				.waitFor();
+			const view = preview(page);
+			await view.getByRole('slider').waitFor();
+			assert.deepEqual(await headings(view), [
+				'Key',
+				'icon.png',
+				'compare-folder.png'
+			]);
+		}));
+
+	test('Compare Folder in Arbitrary UI on a folder of pictures shows each in the gallery', () =>
+		vs.run('compare-folder-pictures', async ({ page, step }) => {
+			await step('right-click album → Compare Folder in Arbitrary UI');
+			await explorerMenu(page, 'album', 'Compare Folder in Arbitrary UI');
+
+			await step('the three thumbnails drawn from the files');
+			await drawn(preview(page), '.au-gallery-thumb canvas', 3);
+
+			await step('the table under them says when each file last changed');
+			await previewShows(preview(page), 'Modified');
 		}));
 
 	test('Compare Folder in Arbitrary UI combines the files of a folder', () =>

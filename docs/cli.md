@@ -214,6 +214,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **Which comes first.**
   - Two lists of rows are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
+- **Two pictures, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.
 - **Two lists of rows**, such as two CSV exports, match rows by their key column. That is the rules' `by` when it names one. A column only one side has is mentioned once in the list, and the patch adds or removes it on every row.
 - **Expected changes** ([customizing.md](customizing.md#expected-changes)) aren't differences. The list names them apart, under **Expected changes**, each with its reason. The patch leaves them out.
@@ -312,11 +313,12 @@ Two commands print parts of a file as JSON:
 - `arbitrary-ui select` prints what a JSONPath query selects.
 - `arbitrary-ui search` prints every key and value that the app's search box would match.
 
-Both read any file `export` reads, with the options beside it. An agent can take the part of a file it needs, and its place in the file, without reading the rest.
+Both read any file `export` reads, with the options beside it. An agent can take the part of a file it needs, and its place in the file, without reading the rest. A picture or a sound reads as what the app shows of it, so an animated GIF's frames, each with when it starts and how long it shows, are a query away.
 
 ```sh
 arbitrary-ui select shop.json '$.orders[?@.total > 100].customer'
 arbitrary-ui select shop.json '$..sku' --values --lines | sort -u
+arbitrary-ui select demo.gif '$.animation.frames[?@.durationMs > 2000]'
 arbitrary-ui search shop.json "nováková"
 arbitrary-ui search app.log 'timeout|refused' --regex --lines
 ```

@@ -1,14 +1,31 @@
 // Written by `npm run i18n` from en.yaml: each message's arguments, `never` for none.
 export interface MessageArgs {
+	'pictures.animation.duration': never;
+	'pictures.animation.start': never;
 	'pictures.column.camera': never;
 	'pictures.column.dimensions': never;
 	'pictures.column.taken': never;
+	'pictures.compare.colors': never;
+	'pictures.compare.colorsLegend': { first: string | number; second: string | number };
+	'pictures.compare.comparing': never;
+	'pictures.compare.differ': { count: number; n: string | number; share: string | number };
+	'pictures.compare.difference': never;
+	'pictures.compare.fade': never;
+	'pictures.compare.fadeHandle': { first: string | number; second: string | number };
+	'pictures.compare.handle': { first: string | number; second: string | number };
+	'pictures.compare.highlight': never;
+	'pictures.compare.modes': never;
+	'pictures.compare.slider': never;
 	'pictures.folder.mode': never;
 	'pictures.folder.showFolder': { name: string | number };
 	'pictures.folder.showFolderTitle': never;
+	'pictures.frames.frame': { n: string | number; time: string | number };
+	'pictures.frames.next': never;
+	'pictures.frames.position': { at: string | number; total: string | number };
+	'pictures.frames.previous': never;
+	'pictures.gallery.byDate': never;
+	'pictures.gallery.byDateTitle': never;
 	'pictures.gallery.byName': never;
-	'pictures.gallery.byTaken': never;
-	'pictures.gallery.byTakenTitle': never;
 	'pictures.gallery.camera': never;
 	'pictures.gallery.cantShow': { format: string | number };
 	'pictures.gallery.close': never;
@@ -20,6 +37,7 @@ export interface MessageArgs {
 	'pictures.gallery.fileSize': never;
 	'pictures.gallery.location': never;
 	'pictures.gallery.missing': never;
+	'pictures.gallery.modified': never;
 	'pictures.gallery.name': never;
 	'pictures.gallery.next': never;
 	'pictures.gallery.nextTitle': never;

@@ -82,20 +82,25 @@ describe('the gallery view', () => {
 			{ picture: 'IMG_2.jpg' },
 			{ picture: 'IMG_1.jpg', taken: '2024-05-03T08:00:00+02:00' },
 			{ picture: 'IMG_3.jpg', taken: '2023-12-31T23:00:00' },
-			{ picture: 'IMG_0.jpg' }
+			{ picture: 'IMG_0.jpg' },
+			// A screenshot: no EXIF, only when its file last changed.
+			{ picture: 'shot.png', modified: '2024-05-02T22:00:00.000Z' }
 		];
-		const names = (order: 'name' | 'taken') =>
+		const names = (order: 'name' | 'date') =>
 			galleryOrder(rows, 'picture', order).map((i) => rows[i].picture);
 		expect(names('name')).toEqual([
 			'IMG_0.jpg',
 			'IMG_1.jpg',
 			'IMG_2.jpg',
 			'IMG_3.jpg',
-			'IMG_10.jpg'
+			'IMG_10.jpg',
+			'shot.png'
 		]);
-		expect(names('taken')).toEqual([
+		// The screenshot by when its file changed, among the dates taken.
+		expect(names('date')).toEqual([
 			'IMG_3.jpg',
 			'IMG_10.jpg',
+			'shot.png',
 			'IMG_1.jpg',
 			'IMG_0.jpg',
 			'IMG_2.jpg'

@@ -129,13 +129,22 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
  * they're all objects: opening files together means "compare these". Aui files among them aren't
  * data: a data file's own words its part (see partsAui), any other is the document's options, how
  * the files compare among them, given the view it doesn't name. One data file's own is the
- * document's options too.
+ * document's options too. The files are ordered by their names, the base file first, unless
+ * `inOrder` keeps the order given (a diff's old side, then its new one). Files of one plugin type
+ * that open together as a list (a gallery, a playlist) are compared instead when `keyed`, each under
+ * its key, without the field that names its own file (a picture's): that always differs.
  */
-export function combineFiles(files: InputFile[]): Combined {
+export function combineFiles(
+	files: InputFile[],
+	{
+		inOrder = false,
+		keyed = false
+	}: { inOrder?: boolean; keyed?: boolean } = {}
+): Combined {
 	const data = files.flatMap((f, index) =>
 		isAuiFile(f.name) ? [] : [{ ...f, index }]
 	);
-	const c = combineData(data);
+	const c = combineData(data, inOrder, keyed);
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
 	const dataNames = data.map((f) => f.name);
 	const alone = sources.length === 1 && sources[0].key === undefined;
@@ -222,7 +231,11 @@ export function partsAui(
 		problems
 	};
 }
-function combineData(files: InputFile[]): Omit<Combined, 'parts' | 'problems'> {
+function combineData(
+	files: InputFile[],
+	inOrder: boolean,
+	keyed: boolean
+): Omit<Combined, 'parts' | 'problems'> {
 	// A lone CSV goes in as it is and the page parses it once, as a table or, when it doesn't read
 	// as one, as its text with why: a full parse here only to check it doubled the wait on a large file.
 	if (files.length === 1 && isDelimitedName(files[0].name))
@@ -289,10 +302,12 @@ function combineData(files: InputFile[]): Omit<Combined, 'parts' | 'problems'> {
 	// All of one plugin's type, opened together: a list, in the order their names give
 	// (`01 Intro`, `02 …`, `10 …`), as the type says.
 	const type = fileTypeOf(ok[0].name);
-	if (type?.together && ok.every((f) => fileTypeOf(f.name) === type)) {
-		ok.sort((a, b) =>
-			a.name.localeCompare(b.name, undefined, { numeric: true })
-		);
+	const oneType = ok.every((f) => fileTypeOf(f.name) === type);
+	if (!keyed && type?.together && oneType) {
+		if (!inOrder)
+			ok.sort((a, b) =>
+				a.name.localeCompare(b.name, undefined, { numeric: true })
+			);
 		return {
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
 			auiText: `${JSON.stringify({ $: type.together.rootOptions }, null, '\t')}\n`,
@@ -300,6 +315,16 @@ function combineData(files: InputFile[]): Omit<Combined, 'parts' | 'problems'> {
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};
 	}
+	// Compared, a document read from its bytes leaves out the field naming its own file.
+	if (keyed && type?.document && oneType)
+		for (const f of ok)
+			if (isPlainObject(f.value)) {
+				const own = f.name;
+				f.value = Object.fromEntries(
+					Object.entries(f.value).filter(([, v]) => v !== own)
+				);
+				f.converted = true;
+			}
 
 	// Two files of rows (two exports of a table): compared row by row, the earlier name as
 	// before, so `prices.2026-09` comes ahead of `prices.2026-10` however they were picked.
@@ -311,14 +336,14 @@ function combineData(files: InputFile[]): Omit<Combined, 'parts' | 'problems'> {
 				&& f.value.length > 0
 				&& f.value.every(isPlainObject)
 		);
-	if (twoTables)
+	if (twoTables && !inOrder)
 		ok.sort((a, b) =>
 			a.name.localeCompare(b.name, undefined, { numeric: true })
 		);
 	// A base file (`appsettings.json` beside `appsettings.Production.json`) comes first.
 	const isBase = (f: InputFile) =>
 		ok.some((g) => g !== f && stem(g.name).startsWith(`${stem(f.name)}.`));
-	ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
+	if (!inOrder) ok.sort((a, b) => Number(isBase(b)) - Number(isBase(a)));
 	const keys = fileKeys(ok.map((f) => f.name));
 	// YAML files stay YAML, each indented under its key, so their comments still explain their
 	// keys. A file of several documents (---) can't be indented under one key: JSON then.

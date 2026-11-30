@@ -130,32 +130,30 @@ describe('a gallery of the folder', () => {
 	});
 
 	// After the test above, which leaves them sorted by name.
-	it('shows the pictures from the folder as thumbnails, by name or by date taken, the undated last', async () => {
+	it('shows the pictures from the folder as thumbnails, by name or by date, the undated last', async () => {
 		expect(names()).toEqual(['IMG_1.jpg', 'IMG_2.jpg', 'IMG_10.jpg']);
+		// Each drawn once from its file into a canvas, not the full picture scaled by CSS.
 		await expect
 			.poll(
 				() =>
 					[
-						...document.querySelectorAll<HTMLImageElement>(
-							'.au-gallery-thumb img'
+						...document.querySelectorAll<HTMLCanvasElement>(
+							'.au-gallery-thumb canvas'
 						)
-					].filter(
-						(i) => i.src.startsWith('blob:') && i.complete && i.naturalWidth
-					).length
+					].filter((c) => c.width === 48 && c.height === 36).length
 			)
 			.toBe(3);
+		expect(document.querySelectorAll('.au-gallery-thumb img')).toHaveLength(0);
 		expect(document.querySelector('.au-gallery')?.textContent).toContain(
 			t('pictures.gallery.count', { count: 3, n: '3' })
 		);
 
 		await page
-			.getByRole('button', { name: t('pictures.gallery.byTaken') })
+			.getByRole('button', { name: t('pictures.gallery.byDate') })
 			.click();
 		expect(names()).toEqual(['IMG_10.jpg', 'IMG_1.jpg', 'IMG_2.jpg']);
 		await expect
-			.element(
-				page.getByRole('button', { name: t('pictures.gallery.byTaken') })
-			)
+			.element(page.getByRole('button', { name: t('pictures.gallery.byDate') }))
 			.toHaveAttribute('aria-pressed', 'true');
 
 		// The details below, a row per picture, the location as text.

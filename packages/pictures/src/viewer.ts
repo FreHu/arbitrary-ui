@@ -7,6 +7,8 @@ import { lazy } from '@arbitrary-ui/viewer/render/lazy';
 
 /** Shows a gallery, loaded when a document first shows one. */
 const GalleryView = lazy(() => import('./render/GalleryView.svelte'));
+/** Shows an animation's frames, loaded when a document first shows one. */
+const FramesView = lazy(() => import('./render/FramesView.svelte'));
 
 /**
  * Shows picture files as the picture and what their file says about it: the document names the file,
@@ -14,7 +16,7 @@ const GalleryView = lazy(() => import('./render/GalleryView.svelte'));
  */
 export const pictures: ViewerPlugin = {
 	...picturesCore,
-	components: { gallery: GalleryView },
+	components: { gallery: GalleryView, frames: FramesView },
 	icons: { gallery: IconImages },
 	objectLayout: () => {
 		// The picture a document is about (an opened picture file's) shows large, in a row of

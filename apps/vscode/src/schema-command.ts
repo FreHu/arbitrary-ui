@@ -16,7 +16,9 @@ const NAMED = 3;
 /** Reads the data file's text with readWithCompanion. */
 async function readData(uri: vscode.Uri): Promise<string> {
 	const bytes = await vscode.workspace.fs.readFile(uri);
-	const file = new File([bytes as Uint8Array<ArrayBuffer>], fileName(uri));
+	const file = new File([bytes as Uint8Array<ArrayBuffer>], fileName(uri), {
+		lastModified: (await vscode.workspace.fs.stat(uri)).mtime
+	});
 	const beside = async (name: string) => {
 		const at = vscode.Uri.joinPath(uri, '..', name);
 		return (await exists(at))

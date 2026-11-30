@@ -2,6 +2,7 @@ import { analyse } from 'chardet';
 import { fileTypeOfBytes, openedParts, SNIFF_BYTES } from '../plugins';
 import type { AuiOptions } from '../infer/aui';
 import type { SkippedFile } from './combine';
+import { bomEncoding } from './bom';
 import { settleAll } from './settle';
 import { companionName } from './sidecar';
 import { stringify } from '../infer/json';
@@ -23,9 +24,6 @@ export interface Candidate {
 	/** Holds the language the detector matched, e.g. `cs`. */
 	lang?: string;
 }
-
-/** Holds the UTF-8 byte-order mark, read and written. */
-export const UTF8_BOM = [0xef, 0xbb, 0xbf];
 
 /**
  * Lists the encodings a locale's files are written in when they aren't Unicode: the GB family for
@@ -71,12 +69,6 @@ function withScriptFirst(
 		...candidates.slice(at + 1)
 	];
 }
-
-const BOMS: [number[], string][] = [
-	[UTF8_BOM, 'utf-8'],
-	[[0xfe, 0xff], 'utf-16be'],
-	[[0xff, 0xfe], 'utf-16le']
-];
 
 /** The detector reads this much; a guess from the first megabyte is as good as from all of it. */
 const SAMPLE = 1 << 20;
@@ -178,7 +170,9 @@ const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
 /**
  * Reads a file; `companion` is the text of the file beside it that joins its document (FileType.companion).
  * Its first bytes decide its type, its name proposing (fileTypeOfBytes); a type that reads only
- * a large file's ends (FileType.reads) gets those, never the whole.
+ * a large file's ends (FileType.reads) gets those, never the whole. Its `lastModified` is when it
+ * last changed: a host that makes a File from bytes alone sets it from the file system, or to 0
+ * where it doesn't know (the File constructor's default, now, would be wrong).
  */
 export async function readFile(
 	file: File,
@@ -190,6 +184,7 @@ export async function readFile(
 	if (type?.document) {
 		const reads = type.reads;
 		const partly = reads && file.size > reads.head + reads.tail;
+		const facts = file.lastModified > 0 ? { modified: file.lastModified } : {};
 		const opened = partly
 			? await type.document(
 					file.name,
@@ -197,9 +192,10 @@ export async function readFile(
 					{
 						tail: await bytesOf(file.slice(file.size - reads.tail)),
 						size: file.size
-					}
+					},
+					facts
 				)
-			: await type.document(file.name, await bytesOf(file));
+			: await type.document(file.name, await bytesOf(file), undefined, facts);
 		const { document, auiOptions } = openedParts(opened);
 		const doc =
 			companion && type.companion
@@ -275,13 +271,13 @@ export const uncertain = (d: Decoded) => d.by === 'guess' || d.by === 'chosen';
  * reader's `locale` breaks a tie the detector can't (see withScriptFirst).
  */
 export function decodeBytes(bytes: Uint8Array, locale?: string): Decoded {
-	for (const [mark, encoding] of BOMS)
-		if (mark.every((b, i) => bytes[i] === b))
-			return {
-				text: decodeAs(bytes, encoding),
-				encoding,
-				by: 'bom'
-			};
+	const marked = bomEncoding(bytes);
+	if (marked)
+		return {
+			text: decodeAs(bytes, marked),
+			encoding: marked,
+			by: 'bom'
+		};
 	try {
 		const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 		return {

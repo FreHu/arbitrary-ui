@@ -8,7 +8,11 @@ import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '../i18n/index';
 /** Loads exifr when a picture's file is read: a page that only shows data loads none of it. */
 const exifr = async () => (await import('exifr/dist/full.esm.mjs')).default;
-import { pictureFormat, type PictureFormat } from './picture-format';
+import {
+	pictureFormat,
+	type Animation,
+	type PictureFormat
+} from './picture-format';
 
 type Tags = Record<string, unknown>;
 
@@ -145,18 +149,40 @@ export async function whyUndrawn(
 }
 
 /**
- * Turns an opened picture file into a document. EXIF that won't parse leaves what the headers said:
- * a damaged tag never keeps the picture from opening.
+ * Turns an animation into what its document says of it: how long one play lasts, how often it
+ * plays, and its frames as a table, each with its number, when it starts and how long it shows,
+ * and the part of the picture it draws.
+ */
+function animationDocument(a: Animation): Record<string, unknown> {
+	let startMs = 0;
+	const frames = a.frames.map((f, i) => {
+		const row = { frame: i + 1, startMs, ...f };
+		startMs += f.durationMs;
+		return row;
+	});
+	return {
+		durationMs: startMs,
+		plays: a.plays === 0 ? 'forever' : a.plays,
+		frames
+	};
+}
+
+/**
+ * Turns an opened picture file into a document, with when its file last changed (`modified`, in ms)
+ * where the host knows: for a screenshot, which carries no EXIF, that is when it was taken. EXIF
+ * that won't parse leaves what the headers said: a damaged tag never keeps the picture from opening.
  */
 export async function pictureDocument(
 	name: string,
-	bytes: Uint8Array
+	bytes: Uint8Array,
+	modified?: number
 ): Promise<Record<string, unknown>> {
 	const f = await pictureFormat(bytes);
 	const doc: Record<string, unknown> = { picture: name, format: f.format };
 	// Stated, so the viewer shows it as a picture whatever its name says (holiday.mp3).
 	if (f.format !== 'unknown') doc.mimeType = MEDIA_TYPES[f.format];
 	doc.fileSize = bytes.length;
+	if (modified) doc.modified = new Date(modified).toISOString();
 	for (const k of [
 		'width',
 		'height',
@@ -166,6 +192,7 @@ export async function pictureDocument(
 		'dpi'
 	] as const)
 		if (f[k] !== undefined) doc[k] = f[k];
+	if (f.animation) doc.animation = animationDocument(f.animation);
 	let tags: Tags | undefined;
 	try {
 		tags = await (await exifr()).parse(f.exif ?? bytes, READ);

@@ -11,7 +11,7 @@ import type { LinkOpened } from '@arbitrary-ui/viewer/render/links';
  */
 export type PanelState =
 	| { kind: 'follow'; uri: string }
-	| { kind: 'compare'; uris: string[]; title: string };
+	| { kind: 'compare'; uris: string[]; title: string; inOrder?: boolean };
 
 /** Tells whether a value is a state VS Code hands back, from whichever version of the extension saved it. */
 export function isPanelState(v: unknown): v is PanelState {
@@ -35,6 +35,7 @@ const PANEL_STATES: {
 		typeof s.title === 'string'
 		&& Array.isArray(s.uris)
 		&& s.uris.every((u) => typeof u === 'string')
+		&& (s.inOrder === undefined || typeof s.inOrder === 'boolean')
 };
 
 /** Carries, host → webview, one data file's text and what lies beside it, whenever any of it changes. */
@@ -47,6 +48,8 @@ export interface DocMessage {
 	text: string | Uint8Array<ArrayBuffer>;
 	/** Holds the file's name: a `.md` file reads as markdown by it. */
 	name: string;
+	/** Says when the file last changed, in ms; 0 where unknown (an untitled one). A picture's document shows it. */
+	modified: number;
 	/** Holds its aui file beside it, `name.aui.json`, if there is one. */
 	auiText?: string;
 	/** Holds the `.css` beside the data, if there is one. */
@@ -76,6 +79,8 @@ export interface FilesMessage {
 	type: 'files';
 	/** Holds the files compared, then the data files' own aui files beside them (combineFiles sets those aside). */
 	files: InputFile[];
+	/** Keeps the files in the order sent instead of by name: a diff's old side, then its new one. */
+	inOrder?: boolean;
 	/** Holds the `aui.json` of the folders above them, up to their workspace folder, nearest first. */
 	folderAui?: FolderAui[];
 	/** Tells whether table changes go into the rules file at once: the setting, and a rules file known. */

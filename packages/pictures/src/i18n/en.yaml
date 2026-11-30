@@ -15,11 +15,11 @@ pictures:
     countOf: '{n} of {total} pictures'
     # Label before the two buttons that order the thumbnails.
     sortBy: 'Sort by'
-    # The buttons: by the file's name, or by when the picture was taken.
+    # The buttons: by the file's name, or by date: when the picture was taken, else when its file last changed.
     byName: 'Name'
-    byTaken: 'Date taken'
-    # Tooltip on the Date taken button.
-    byTakenTitle: 'Earliest first; pictures without a date come last.'
+    byDate: 'Date'
+    # Tooltip on the Date button.
+    byDateTitle: 'When each was taken, else when its file last changed; earliest first. Pictures without either come last.'
     # Tooltips on a thumbnail or the large picture when it doesn't show, saying why.
     # The file isn't in the opened folder, or no folder is open.
     missing: "This picture isn't in the opened folder, or no folder is open: open the folder it's in to see it."
@@ -44,6 +44,8 @@ pictures:
     # The table of the pictures' details under the thumbnails: its column headings.
     name: 'Name'
     taken: 'Taken'
+    # When the picture's file last changed: a screenshot's only date.
+    modified: 'Modified'
     camera: 'Camera'
     fileSize: 'Size'
     dimensions: 'Dimensions'
@@ -52,6 +54,44 @@ pictures:
     pixels: '{width} × {height}'
     # Where it was taken in that table. {latitude} and {longitude} are degrees, e.g. 50.08333.
     place: '{latitude}, {longitude}'
+  # Two pictures opened together (two screenshots of one page), one over the other.
+  compare:
+    # Screen-reader name of the dropdown that picks how the two show.
+    modes: 'Show the two pictures'
+    # A mode: the first on the left of a handle dragged across, the second on its right.
+    slider: 'Slider'
+    # A mode: the first over the second, as see-through as a slider beside the dropdown sets.
+    fade: 'Fade'
+    # A mode: only where they differ shows; equal pixels go black.
+    difference: 'Difference'
+    # A mode: every pixel that differs marked red over a faded copy, counted.
+    highlight: 'Highlight'
+    # A mode: what stands out in the first picture red, in the second cyan, what both have gray.
+    colors: 'Two colors'
+    # Screen-reader name of the Slider's handle. {first} and {second} are the files' names.
+    handle: 'Where “{first}” ends and “{second}” starts'
+    # Screen-reader name of Fade's slider. {first} and {second} as above.
+    fadeHandle: 'How much of “{first}” shows over “{second}”'
+    # Under the pictures while Highlight or Two colors works out the pixels.
+    comparing: 'Comparing the pixels…'
+    # Under the pictures in Highlight. {n} is the count, e.g. 1,204; {share} its share of the picture, e.g. 0.3%.
+    differ: '{count, plural, =0 {No pixels differ.} one {{n} pixel differs, {share} of the picture.} other {{n} pixels differ, {share} of the picture.}}'
+    # Under the pictures in Two colors. {first} and {second} as above.
+    colorsLegend: 'What stands out in “{first}” is red, in “{second}” cyan; what both have is gray.'
+  # An animated picture (GIF, PNG, WebP): its frames.
+  animation:
+    # An animated picture's table of frames: the heading over when each frame starts.
+    start: 'Starts'
+    # The heading over how long a frame shows, and beside how long the whole animation lasts.
+    duration: 'Duration'
+  frames:
+    # Screen-reader name of a frame's thumbnail in the filmstrip. {n} is its number, e.g. 3; {time} when it starts, e.g. 1.2 s.
+    frame: 'Frame {n}, at {time}'
+    # Over a frame shown large. {at} is its number, {total} how many there are.
+    position: 'Frame {at} of {total}'
+    # Icon buttons beside the frame shown large.
+    previous: 'Previous frame'
+    next: 'Next frame'
   # Column headings a folder's table can show for pictures, hidden until shown: what their headers and EXIF say.
   column:
     dimensions: 'Dimensions'

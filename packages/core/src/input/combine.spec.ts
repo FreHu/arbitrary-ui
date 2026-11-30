@@ -87,6 +87,23 @@ describe('combineFiles', () => {
 			{ index: 2, key: 'appsettings.Development' }
 		]);
 	});
+	it('in order, the files keep the order given: a diff old side first, whatever the names', () => {
+		const keys = (names: string[], text: string) =>
+			Object.keys(
+				JSON.parse(
+					combineFiles(
+						names.map((name) => ({ name, text })),
+						{ inOrder: true }
+					).text
+				)
+			);
+		expect(
+			keys(['appsettings.Production.json', 'appsettings.json'], '{}')
+		).toEqual(['appsettings.Production', 'appsettings']);
+		expect(
+			keys(['prices.2026-10.json', 'prices.2026-09.json'], '[{ "a": 1 }]')
+		).toEqual(['prices.2026-10', 'prices.2026-09']);
+	});
 	it('non-JSON files are skipped and reported; arrays get no pivot option', () => {
 		const c = combineFiles([prod, { name: 'notes.txt', text: 'hello' }]);
 		expect(c.skipped.map((s) => s.name)).toEqual(['notes.txt']);

@@ -45,7 +45,11 @@ const mode = (): 'light' | 'dark' =>
 
 let viewer: ReturnType<typeof mountViewer> | undefined;
 
-/** Selects the range an Alt+click points at: in the one file's text, or for a comparison, in one of its files. */
+/**
+ * Selects the range an Alt+click points at: in the one file's text, or for a comparison, in one of its
+ * files. A file read from its bytes (a picture, a sound) has no text to select it in: the value is
+ * revealed in the preview instead, where a view may show it (a frame in the filmstrip).
+ */
 let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
 
 new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
@@ -175,6 +179,9 @@ async function openLink(href: string): Promise<LinkOpened> {
 	};
 }
 
+/** Tells whether a file opens as what its bytes say (a picture, a sound), not as its text. */
+const fromBytes = (name: string) => !!fileTypeOf(name)?.document;
+
 /** Holds the shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
 let shown: { name: string; bytes: Uint8Array<ArrayBuffer> } | undefined;
 let asked = 0;
@@ -204,12 +211,13 @@ function localFile(path: string): Promise<Blob | undefined> {
 async function textOf(
 	name: string,
 	bytes: Uint8Array<ArrayBuffer>,
+	modified: number,
 	companion?: string
 ): Promise<{ text: string; auiOptions?: AuiOptions }> {
-	if (!fileTypeOf(name)?.document)
+	if (!fromBytes(name))
 		return { text: decodeBytes(bytes, navigator.language).text };
 	const read = await readFile(
-		new File([bytes], name),
+		new File([bytes], name, { lastModified: modified }),
 		companion,
 		navigator.language
 	);
@@ -261,11 +269,12 @@ async function receive(m: ToWebview) {
 		const { text, auiOptions: fileOptions } =
 			typeof m.text === 'string'
 				? { text: m.text, auiOptions: undefined }
-				: await textOf(m.name, m.text, m.companion);
+				: await textOf(m.name, m.text, m.modified, m.companion);
 		// A newer one came while this was read.
 		if (doc !== docs) return;
-		showInSource = (range) => {
-			if (range) host.postMessage({ type: 'showInSource', ...range });
+		showInSource = (range, path) => {
+			if (fromBytes(m.name)) viewer?.reveal(path);
+			else if (range) host.postMessage({ type: 'showInSource', ...range });
 		};
 		const { problems, ...fromSidecars } = sidecarOptions({
 			aui: m.auiText,
@@ -301,12 +310,13 @@ async function receive(m: ToWebview) {
 			m.state
 		);
 	} else if (m.type === 'files') {
-		const combined = combineFiles(m.files);
+		const combined = combineFiles(m.files, { inOrder: m.inOrder });
 		if (combined.skipped.length)
 			host.postMessage({ type: 'skipped', files: combined.skipped });
 		showInSource = (_, path) => {
 			const hit = sourceAt(combined, m.files, path);
-			if (hit?.range)
+			if (hit && fromBytes(m.files[hit.index].name)) viewer?.reveal(path);
+			else if (hit?.range)
 				host.postMessage({
 					type: 'showInSource',
 					file: hit.index,

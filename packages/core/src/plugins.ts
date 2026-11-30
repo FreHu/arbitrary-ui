@@ -1,5 +1,6 @@
 import type { Extension, HtmlExtension } from 'micromark-util-types';
 import { addMessages } from './i18n/messages';
+import { bomEncoding } from './input/bom';
 import { folderPrefix } from './infer/guards';
 import type { FieldOptions, AuiOptions } from './infer/aui';
 import type { Formatted, FormatOptions } from './infer/values';
@@ -58,6 +59,12 @@ export interface PluginView<Model = unknown> {
 	placement: 'above' | 'instead';
 }
 
+/** Holds what the file system says of an opened file, beside its bytes. */
+export interface FileFacts {
+	/** Says when it last changed, in ms since 1970; unset where the host doesn't know. */
+	modified?: number;
+}
+
 /**
  * Describes a kind of file the app opens. A text one opens as its text, unparsed, for the plugin's own
  * value kinds to recognize; one with `document` opens as what its bytes say about it.
@@ -71,12 +78,14 @@ export interface FileType {
 	 * Reads from its bytes, never as text (a 150 MB FLAC never passes through the editor), and
 	 * returns the document it opens as. It is never saved back. Naming the file itself in the document lets
 	 * the viewer read it again (ViewerHost.localFile). With `reads`, a file larger than it asks
-	 * for comes as its start, `end` holding its last bytes and its size.
+	 * for comes as its start, `end` holding its last bytes and its size. `file` says when the file
+	 * last changed, in ms, where the host knows (FileFacts).
 	 */
 	document?(
 		name: string,
 		bytes: Uint8Array,
-		end?: { tail: Uint8Array; size: number }
+		end?: { tail: Uint8Array; size: number },
+		file?: FileFacts
 	): OpenedDocument | Promise<OpenedDocument>;
 	/**
 	 * Reads no more than these bytes from its start and its end: a video's headers sit at either,
@@ -262,7 +271,11 @@ export function fileTypeOfBytes(
 	const named = fileTypesNamed(name);
 	const agrees = named.find((t) => !t.sniff || t.sniff(head));
 	if (agrees) return { type: agrees, misnamed: false };
-	const other = fileTypes().find((t) => !named.includes(t) && t.sniff?.(head));
+	// A byte-order mark says it is text, whatever else its first bytes might be: UTF-16's reads as
+	// an MPEG audio frame's header.
+	const other = bomEncoding(head)
+		? undefined
+		: fileTypes().find((t) => !named.includes(t) && t.sniff?.(head));
 	if (other) return { type: other, misnamed: true };
 	return { type: named[0], misnamed: false };
 }

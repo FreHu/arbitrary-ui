@@ -53,11 +53,16 @@ export function pictureName(row: Picture, key: string, i: number): string {
 const takenOf = (row: Picture) =>
 	typeof row.taken === 'string' ? row.taken : undefined;
 
-export type GalleryOrder = 'name' | 'taken';
+/** Returns when its file last changed, as written: ISO 8601 in UTC (pictureDocument). */
+const modifiedOf = (row: Picture) =>
+	typeof row.modified === 'string' ? row.modified : undefined;
+
+export type GalleryOrder = 'name' | 'date';
 
 /**
  * Returns the rows' indices in the order asked: by the file's name (`IMG_2` before `IMG_10`), or by
- * when each was taken, the ones without a date last, by name.
+ * date: when each was taken, else when its file last changed (a screenshot's only date), the ones
+ * without either last, by name.
  */
 export function galleryOrder(
 	rows: Picture[],
@@ -69,7 +74,7 @@ export function galleryOrder(
 	const byName = (a: number, b: number) =>
 		name(a).localeCompare(name(b), undefined, { numeric: true });
 	const at = (i: number) => {
-		const s = takenOf(rows[i]);
+		const s = takenOf(rows[i]) ?? modifiedOf(rows[i]);
 		const ms = s === undefined ? NaN : Date.parse(s);
 		return Number.isNaN(ms) ? undefined : ms;
 	};
@@ -89,6 +94,7 @@ export function galleryOrder(
 export const DETAIL_COLUMNS = [
 	'name',
 	'taken',
+	'modified',
 	'camera',
 	'fileSize',
 	'dimensions',
@@ -117,6 +123,7 @@ export function detailRows(
 			if (v !== undefined) cells[k] = v;
 		};
 		set('taken', takenOf(row));
+		set('modified', modifiedOf(row));
 		set('camera', typeof row.camera === 'string' ? row.camera : undefined);
 		set('fileSize', num(row.fileSize));
 		set(
@@ -141,10 +148,32 @@ export function detailRows(
 	});
 }
 
+/**
+ * Builds what two pictures compare by: everything each row holds but the picture itself, under its
+ * name. Two of one name (a file against its earlier version) are told apart by their number.
+ */
+export function comparedDetails(
+	rows: Picture[],
+	key: string,
+	names: string[]
+): Record<string, Picture> {
+	const keys =
+		new Set(names).size === names.length
+			? names
+			: names.map((n, i) => `${n} (${i + 1})`);
+	return Object.fromEntries(
+		rows.map((row, i) => [
+			keys[i],
+			Object.fromEntries(Object.entries(row).filter(([k]) => k !== key))
+		])
+	);
+}
+
 /** Returns the table's column headings, in the reader's language. */
 export const detailLabels = (): Record<string, string> => ({
 	name: t('pictures.gallery.name'),
 	taken: t('pictures.gallery.taken'),
+	modified: t('pictures.gallery.modified'),
 	camera: t('pictures.gallery.camera'),
 	fileSize: t('pictures.gallery.fileSize'),
 	dimensions: t('pictures.gallery.dimensions'),

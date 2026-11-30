@@ -26,6 +26,15 @@ describe('rare columns', () => {
 		expect(rareColumns(rows, columns)).toEqual(['cpu']);
 		expect(rareColumns(rows.slice(0, 20), columns)).toEqual([]);
 	});
+	it('a column no row fills starts hidden in any table of two rows or more', () => {
+		const rows = rowsOf([
+			{ name: 'a.png', camera: '' },
+			{ name: 'b.png', camera: null }
+		]);
+		const columns = cols('name', 'camera');
+		expect(rareColumns(rows, columns)).toEqual(['camera']);
+		expect(rareColumns(rows.slice(0, 1), columns)).toEqual([]);
+	});
 });
 
 const context = (o: Partial<OptionsContext> = {}): OptionsContext => ({

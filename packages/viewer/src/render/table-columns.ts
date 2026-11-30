@@ -288,15 +288,16 @@ const RARE_MIN_ROWS = 50;
 const RARE_SHARE = 0.05;
 
 /**
- * Finds the columns only a few rows fill, as `cpu` or `bin` in a package lock: hidden to start with,
- * so the columns most rows have fit; the column menu still lists them.
+ * Finds the columns only a few rows fill, as `cpu` or `bin` in a package lock, and in a table of two
+ * rows or more those no row fills (a gallery's Camera, for screenshots): hidden to start with, so the
+ * columns most rows have fit; the column menu still lists them.
  */
 export function rareColumns(rows: Row[], columns: ColumnKey[]): ColumnKey[] {
-	if (rows.length < RARE_MIN_ROWS) return [];
+	if (rows.length < 2) return [];
+	const limit = rows.length < RARE_MIN_ROWS ? 1 : rows.length * RARE_SHARE;
 	return columns.filter(
 		(c) =>
 			isComparedColumn(c)
-			&& rows.filter((r) => !isEmpty(r.cells[c])).length
-				< rows.length * RARE_SHARE
+			&& rows.filter((r) => !isEmpty(r.cells[c])).length < limit
 	);
 }

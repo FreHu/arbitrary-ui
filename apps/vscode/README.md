@@ -13,7 +13,7 @@ A JSON file opened beside its text:
 - **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview. Rename the file, or a folder holding it, in VS Code and the preview follows it. You find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
 - The preview updates when you save. Changes you haven't saved yet don't show.
 - A new file you haven't saved (Ctrl+N) shows as you type. Its language mode says how it reads: pick YAML or Markdown with **Change Language Mode**. As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log. **Save view** on it asks where to save the file first, then writes the view beside it.
-- The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor.
+- The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor. A picture, sound or workbook has no text to select in, so there the value is shown in the preview instead, and on an animation's frame, the frame.
 - **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings.
 - **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
   - as the preview
@@ -26,6 +26,8 @@ A JSON file opened beside its text:
   - A sound file opens as a player with its waveform, spectrogram, tags, and the lyrics of the `.lrc` file beside it.
 
   VS Code keeps its own editor as the default. The first time, it asks whether to open every file of that kind this way.
+
+- **Compare Selected** on two pictures, or a changed picture in Source Control, opens one over the other with a handle to drag across, and their details compared below. VS Code's own diff would show them as two separate previews.
 
 - Sounds and images that the data names in its workspace folder play and show in the preview, for example `clips/intro.mp3` or `../assets/logo.png`.
 

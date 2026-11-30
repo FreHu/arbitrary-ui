@@ -5,6 +5,23 @@
 ### Everywhere
 
 - An Apollo cache's `__ref` links open what they point to, as `$ref` does.
+- A UTF-16 file opens as its text again (used to open as a sound when the music plugin took its first bytes for an MP3's).
+- Two pictures opened together (two screenshots of one page) show one over the other with a handle to drag across, faded over each other, only where they differ, every differing pixel marked and counted, or each one's content in its own color; their details compared below.
+- New Pictures examples: a screenshot, two screenshots compared, and an animated GIF with its frames.
+- A picture shows when its file last changed, and a gallery's Date sort uses it for pictures without a date taken, such as screenshots.
+- An animated GIF, PNG or WebP lists its frames, when each starts and how long it shows, with a filmstrip of them to step through.
+- A gallery scrolls smoothly: its thumbnails are made small once, and an animated GIF plays only when opened.
+- A table column that no item fills starts hidden, as a rarely filled one does in a long table: a gallery of screenshots no longer shows empty Taken, Camera and Location.
+
+### Web app
+
+- Examples that compare several files say "diff" as their type (used to be blank).
+
+### VS Code
+
+- Compare Selected on two pictures, and a changed picture in Source Control, open that comparison instead of two previews side by side.
+- Compare Folder on a folder of pictures shows their thumbnails (used to show each as missing).
+- Alt+click in a picture, sound or workbook shows the value in the preview, and on an animation's frame row, that frame (used to warn that the file can't be opened as text).
 
 ### Browser extension
 
@@ -14,6 +31,7 @@
 
 ### Command line
 
+- `arbitrary-ui diff` compares two pictures, or two sounds: what the app shows of each, such as size, colors and tags.
 - `arbitrary-ui page` reads a saved web page as the browser extension's side panel reads a live one: its metadata, JSON-LD, and Next.js, Nuxt, Apollo and SvelteKit data.
 
 ### `<arbitrary-ui>` tag

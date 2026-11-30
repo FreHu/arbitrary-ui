@@ -29,6 +29,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
 	readBeside,
@@ -98,6 +99,8 @@ export function activate(context: vscode.ExtensionContext) {
 				resolveCustomEditor: (document, panel) => {
 					editors.add(new Following(context, document.uri, panel, true));
 					inBackground(offerAsDefault(context, document.uri));
+					if (fileTypeOf(fileName(document.uri))?.mime === 'image/*')
+						diffSides.opened(context, document.uri);
 				}
 			} satisfies vscode.CustomReadonlyEditorProvider,
 			{
@@ -179,7 +182,7 @@ export function activate(context: vscode.ExtensionContext) {
 				if (state?.kind === 'follow' && files.length && !preview)
 					preview = new Following(context, files[0], panel);
 				else if (state?.kind === 'compare' && files.length)
-					compare(context, files, state.title, panel);
+					compare(context, files, state.title, panel, state.inOrder);
 				else panel.dispose();
 			}
 		}),
@@ -404,7 +407,8 @@ function compare(
 	context: vscode.ExtensionContext,
 	files: vscode.Uri[],
 	title: string,
-	restored?: vscode.WebviewPanel
+	restored?: vscode.WebviewPanel,
+	inOrder = false
 ) {
 	if (!files.some((u) => isDataFile(fileName(u)))) {
 		restored?.dispose();
@@ -413,14 +417,74 @@ function compare(
 		);
 		return;
 	}
-	const key = files.map(String).sort().join('\n');
+	// Files kept in order are another comparison than the same ones by name, or the other way round.
+	const uris = files.map(String);
+	const key = inOrder ? `in order\n${uris.join('\n')}` : uris.sort().join('\n');
 	const open = comparisons.get(key);
 	if (open) {
 		restored?.dispose();
 		open.panel.reveal(undefined, true);
 	} else
-		comparisons.set(key, new Comparison(context, files, title, key, restored));
+		comparisons.set(
+			key,
+			new Comparison(context, files, title, key, restored, inOrder)
+		);
 }
+
+/**
+ * Turns VS Code's diff of two pictures (Compare Selected, a changed picture in Source Control) into a
+ * comparison in the same place: VS Code shows the two sides of a custom editor's diff as two
+ * separate previews side by side, never one over the other.
+ */
+const diffSides = new (class {
+	/** Holds the pictures whose editor just opened, for a moment: two at once may be a diff's sides. */
+	private recent: vscode.Uri[] = [];
+	private timer: ReturnType<typeof setTimeout> | undefined;
+
+	opened(context: vscode.ExtensionContext, uri: vscode.Uri) {
+		this.recent.push(uri);
+		clearTimeout(this.timer);
+		this.timer = setTimeout(() => {
+			const sides = this.recent;
+			this.recent = [];
+			if (sides.length === 2) inBackground(this.replace(context, sides));
+		}, DIFF_SIDES_MS);
+	}
+
+	/**
+	 * Closes the diff showing `sides` and compares them in its group. VS Code's API tells a custom
+	 * editor's diff tab only by its label (`a.png ↔ b.png`) and by having no input it can describe.
+	 */
+	private async replace(context: vscode.ExtensionContext, sides: vscode.Uri[]) {
+		const names = sides.map(fileName);
+		const tab = vscode.window.tabGroups.all
+			.flatMap((g) => g.tabs)
+			.find(
+				(t) => t.input === undefined && names.every((n) => t.label.includes(n))
+			);
+		if (!tab) return;
+		// The label names the old side first (`old.png ↔ new.png`). A changed file's diff in Source
+		// Control has one name on both sides: there the old side is the version from git, not on disk.
+		const [left] = tab.label.split(' ↔ ');
+		const rank = (u: vscode.Uri) =>
+			(u.scheme === 'file' ? 2 : 0) + (fileName(u) === left ? 0 : 1);
+		const ordered = [...sides].sort((a, b) => rank(a) - rank(b));
+		const column = tab.group.viewColumn;
+		await vscode.window.tabGroups.close(tab);
+		compare(
+			context,
+			ordered,
+			tab.label,
+			vscode.window.createWebviewPanel(VIEW_TYPE, tab.label, column, {
+				retainContextWhenHidden: true
+			}),
+			true
+		);
+	}
+})();
+
+/** Sets how close together a diff's two sides open: VS Code opens them in the same moment. */
+const DIFF_SIDES_MS = 100;
 
 /** Shows the viewer in a webview panel and keeps it up to date. */
 abstract class Panel {
@@ -571,7 +635,9 @@ abstract class Panel {
 			inBackground(this.send(early));
 		} else if (m.type === 'showInSource') {
 			const uri = this.fileAt(m.file);
-			if (uri) inBackground(select(uri, m.start, m.end));
+			// A file read from its bytes (a picture) has no text to select in: the webview reveals there.
+			if (uri && !fileTypeOf(fileName(uri))?.document)
+				inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
 			inBackground(this.readBeside(m.id, m.path));
 		else if (m.type === 'openLink')
@@ -627,21 +693,32 @@ abstract class Panel {
 		};
 	}
 
-	/** Reads a file by the data's path to it (folderPath), within `within()`. */
+	/** Lists the shown files the data may name by their names alone (a compared picture's own document); none by default. */
+	protected namedFiles(): { name: string; uri: vscode.Uri }[] {
+		return [];
+	}
+
+	/** Reads a file by the data's path to it (folderPath): a shown file it names, else one within `within()`. */
 	private async readBeside(id: number, path: string) {
+		const name = path.replace(/^\.\//, '');
+		const own = this.namedFiles().find((f) => f.name === name)?.uri;
 		const at = this.within();
-		const bytes =
-			at
-			&& (await readInFolder(
-				at.fileDir,
-				path,
-				(p) =>
-					readBytes(vscode.Uri.joinPath(at.root, ...p.split('/'))).then(
-						(b) => b,
-						() => undefined
-					),
-				namesIn(at.root)
-			));
+		const bytes = own
+			? await readBytes(own).then(
+					(b) => b,
+					() => undefined
+				)
+			: at
+				&& (await readInFolder(
+					at.fileDir,
+					path,
+					(p) =>
+						readBytes(vscode.Uri.joinPath(at.root, ...p.split('/'))).then(
+							(b) => b,
+							() => undefined
+						),
+					namesIn(at.root)
+				));
 		this.post({
 			type: 'beside',
 			id,
@@ -937,16 +1014,18 @@ class Following extends Panel {
 		const { text } = read;
 		this.watchNamedSchema(head(text));
 		const { companion: companionUri } = this.sidecars;
-		const [beside, folderAui, companion] = await Promise.all([
+		const [beside, folderAui, companion, modified] = await Promise.all([
 			readBeside(folderOf(uri), fileName(uri), head(text)),
 			readFolderAuiAt(this.sidecars.folderAui),
-			companionUri && readText(companionUri)
+			companionUri && readText(companionUri),
+			isUntitled(uri) ? 0 : modifiedOf(uri)
 		]);
 		if (!same(uri, this.uri)) return undefined;
 		return {
 			type: 'doc',
 			text,
 			name: readName(uri),
+			modified,
 			auiText: beside.auiText,
 			css: beside.css,
 			schema: beside.schema,
@@ -982,18 +1061,25 @@ class Comparison extends Panel {
 	private readonly files: vscode.Uri[];
 	private readonly title: string;
 	private readonly key: string;
+	/** Keeps the files in the order given instead of by name: a diff's old side, then its new one. */
+	private readonly inOrder: boolean;
+	/** Names each file as the comparison does, `files` in order: two of one name told apart (distinctNames). */
+	private readonly names: string[];
 
 	constructor(
 		context: vscode.ExtensionContext,
 		files: vscode.Uri[],
 		title: string,
 		key: string,
-		restored?: vscode.WebviewPanel
+		restored?: vscode.WebviewPanel,
+		inOrder = false
 	) {
 		super(context, vscode.l10n.t('Compare {title}', { title }), restored);
 		this.files = files;
 		this.title = title;
 		this.key = key;
+		this.inOrder = inOrder;
+		this.names = distinctNames(files);
 		this.ownAui = ownAuiOf(files);
 		this.folderAui = folderAuiOf(files);
 		this.state = context.workspaceState;
@@ -1031,6 +1117,10 @@ class Comparison extends Panel {
 	/** Holds the compared files that could be read, in the order sent: an Alt+click's index is into these. */
 	private sent: vscode.Uri[] = [];
 
+	protected override namedFiles() {
+		return this.files.map((uri, i) => ({ name: this.names[i], uri }));
+	}
+
 	protected fileAt(index: number | undefined) {
 		return index === undefined ? undefined : this.sent[index];
 	}
@@ -1065,7 +1155,7 @@ class Comparison extends Panel {
 	protected async message(): Promise<ToWebview> {
 		const picked = this.rules && !this.rulesAmong ? [this.rules] : [];
 		const [reads, ownAui, folderAui, rules] = await Promise.all([
-			Promise.all(this.files.map(readDataOrWhy)),
+			Promise.all(this.files.map((u, i) => readDataOrWhy(u, this.names[i]))),
 			readNamed(this.ownAui),
 			readFolderAuiAt(this.folderAui),
 			readNamed(picked)
@@ -1073,7 +1163,7 @@ class Comparison extends Panel {
 		// A file gone from disk, or locked, is left out and said, not compared as empty.
 		const read = this.files.flatMap((uri, i) => {
 			const r = reads[i];
-			return 'text' in r ? [{ uri, text: r.text }] : [];
+			return 'text' in r ? [{ uri, name: this.names[i], text: r.text }] : [];
 		});
 		const unreadable = this.files.flatMap((uri, i) => {
 			const r = reads[i];
@@ -1092,10 +1182,11 @@ class Comparison extends Panel {
 		return {
 			type: 'files',
 			files: [
-				...read.map((r) => ({ name: fileName(r.uri), text: r.text })),
+				...read.map((r) => ({ name: r.name, text: r.text })),
 				...rules,
 				...ownAui
 			],
+			...(this.inOrder && { inOrder: true }),
 			folderAui,
 			savesView: savesViewSetting() && !!this.rules,
 			...(this.rules && {
@@ -1112,7 +1203,8 @@ class Comparison extends Panel {
 			state: {
 				kind: 'compare',
 				uris: this.files.map(String),
-				title: this.title
+				title: this.title,
+				...(this.inOrder && { inOrder: true })
 			}
 		};
 	}
@@ -1236,21 +1328,41 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 /**
  * Reads a compared file as the web app reads files opened together, or why it can't be read: text in
  * the encoding it is in (a BOM, UTF-8, else the likeliest), a file a plugin opens from its bytes (a
- * workbook) as the document it makes, as JSON.
+ * workbook) as the document it makes, as JSON, under `name` (a picture's document names its file).
  */
-const readDataOrWhy = (uri: vscode.Uri) =>
+const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 	readOrWhy(uri, async (u) => {
 		const bytes = await readBytes(u);
-		const name = fileName(u);
 		if (!fileTypeOf(name)?.document)
 			return decodeBytes(bytes, vscode.env.language).text;
 		const read = await readFile(
-			new File([bytes], name),
+			new File([bytes], name, { lastModified: await modifiedOf(u) }),
 			undefined,
 			vscode.env.language
 		);
 		return read.decoded.text;
 	});
+
+/** Finds when a file last changed, in ms, or 0 where its file system doesn't say (see readFile). */
+const modifiedOf = (uri: vscode.Uri) =>
+	vscode.workspace.fs.stat(uri).then(
+		(s) => s.mtime,
+		() => 0
+	);
+
+/**
+ * Names compared files by their names, two of one name numbered in order (`logo (1).png`,
+ * `logo (2).png`): a changed file's diff in Source Control compares a file with its own old version.
+ */
+function distinctNames(uris: vscode.Uri[]): string[] {
+	const names = uris.map(fileName);
+	return names.map((n, i) => {
+		const same = names.flatMap((m, j) => (m === n ? [j] : []));
+		if (same.length < 2) return n;
+		const dot = extensionStart(n);
+		return `${n.slice(0, dot)} (${same.indexOf(i) + 1})${n.slice(dot)}`;
+	});
+}
 
 /** Reads those of `uris` that exist, each with its name, in order. */
 async function readNamed(

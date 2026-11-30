@@ -193,7 +193,10 @@ export const exampleGroups = (extra: Example[] = []): ExampleGroup[] =>
  */
 async function readOpened(name: string, bytes: () => Promise<Blob>) {
 	const { readFile } = await import('@arbitrary-ui/core/input/decode');
-	const read = await readFile(new File([await bytes()], name));
+	// An example's file has no date of its own: 0 says so (see readFile).
+	const read = await readFile(
+		new File([await bytes()], name, { lastModified: 0 })
+	);
 	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 
@@ -204,13 +207,17 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 			text: await load()
 		}))
 	);
-	if (e.files) {
-		const files = await Promise.all(
-			Object.entries(e.files).map(async ([name, load]) => ({
+	if (e.files || e.openedFiles) {
+		const files = await Promise.all([
+			...Object.entries(e.files ?? {}).map(async ([name, load]) => ({
 				name,
 				text: await load()
+			})),
+			...Object.entries(e.openedFiles ?? {}).map(async ([name, bytes]) => ({
+				name,
+				text: (await readOpened(name, bytes)).text
 			}))
-		);
+		]);
 		const { combineFiles } = await import('@arbitrary-ui/core/input/combine');
 		const c = combineFiles(files);
 		return {

@@ -31,12 +31,34 @@ export interface PictureFormat {
 	color?: string;
 	/** Counts the frames, more than one for an animation. */
 	frames?: number;
+	/** Holds an animation's frames as its headers lay them out, and how often it plays. */
+	animation?: Animation;
 	/** Holds the pixels per inch the file asks to be printed at. */
 	dpi?: number;
 	/** Holds a PNG's text chunks (tEXt, zTXt, iTXt), by keyword. */
 	text?: Record<string, string>;
 	/** Holds a block of EXIF (TIFF) data where exifr wouldn't find it itself: a WebP's EXIF chunk. */
 	exif?: Uint8Array;
+}
+
+/**
+ * Describes one frame of an animation: how long it shows, the part of the picture it draws (a frame
+ * often redraws only what changed), and what is left of it before the next: `keep` it, clear it to
+ * the `background`, or put back the `previous` picture.
+ */
+export interface AnimationFrame {
+	durationMs: number;
+	left: number;
+	top: number;
+	width: number;
+	height: number;
+	disposal: 'keep' | 'background' | 'previous';
+}
+
+/** Holds an animation: its frames, and how many times it plays (0: forever). */
+export interface Animation {
+	plays: number;
+	frames: AnimationFrame[];
 }
 
 const PNG_COLOR: Record<number, string> = {
@@ -90,6 +112,8 @@ async function inflate(data: Uint8Array): Promise<Uint8Array | undefined> {
 
 async function png(bytes: Uint8Array): Promise<PictureFormat> {
 	const out: PictureFormat = { format: 'PNG' };
+	const frames: AnimationFrame[] = [];
+	let plays = 0;
 	const text: Record<string, string> = {};
 	const latin1 = new TextDecoder('latin1');
 	const utf8 = new TextDecoder();
@@ -102,7 +126,22 @@ async function png(bytes: Uint8Array): Promise<PictureFormat> {
 			out.height = u32be(data, 4);
 			out.bitDepth = data[8];
 			out.color = PNG_COLOR[data[9]];
-		} else if (type === 'acTL') out.frames = u32be(data, 0);
+		} else if (type === 'acTL') {
+			out.frames = u32be(data, 0);
+			plays = u32be(data, 4);
+		} else if (type === 'fcTL' && length >= 26) {
+			// The delay is a fraction of a second; a denominator of 0 means hundredths.
+			const den = u16be(data, 22) || 100;
+			frames.push({
+				width: u32be(data, 4),
+				height: u32be(data, 8),
+				left: u32be(data, 12),
+				top: u32be(data, 16),
+				durationMs: shownMs(Math.round((u16be(data, 20) * 1000) / den)),
+				// APNG numbers its disposals one lower than GIF.
+				disposal: DISPOSAL[data[24] + 1] ?? 'keep'
+			});
+		}
 		// Pixels per metre, when the unit says metres: 2835 is 72 dpi.
 		else if (type === 'pHYs' && data[8] === 1)
 			out.dpi = Math.round(u32be(data, 0) * 0.0254);
@@ -123,7 +162,8 @@ async function png(bytes: Uint8Array): Promise<PictureFormat> {
 		p += 12 + length;
 	}
 	if (Object.keys(text).length) out.text = text;
-	return out;
+	// acTL's count stands where the frames' own chunks lie beyond what was read.
+	return frames.length > 1 ? animated(out, frames, plays) : out;
 }
 
 /** Reads a text chunk's text after its keyword: tEXt as written, zTXt inflated, iTXt as its flag says. */
@@ -200,7 +240,36 @@ function jpeg(bytes: Uint8Array): PictureFormat {
 	return out;
 }
 
-/** Reads GIF: the screen's size, and its frames counted by their image descriptors. */
+/** Names GIF's and APNG's disposal methods by their number; anything else keeps the frame. */
+const DISPOSAL: Record<number, AnimationFrame['disposal']> = {
+	2: 'background',
+	3: 'previous'
+};
+
+/**
+ * Holds how long a frame shows as browsers play it: they show one asking for 10 ms or less for
+ * 100 ms (Chromium's and Firefox's rule), as GIFs written with no delay expect.
+ */
+const shownMs = (ms: number) => (ms <= 10 ? 100 : ms);
+
+/** Adds an animation of more than one frame to `out`, with its count. */
+function animated(
+	out: PictureFormat,
+	frames: AnimationFrame[],
+	plays: number
+): PictureFormat {
+	if (frames.length > 1) {
+		out.frames = frames.length;
+		out.animation = { plays, frames };
+	}
+	return out;
+}
+
+/**
+ * Reads GIF: the screen's size, and its frames by their image descriptors, each with the delay
+ * and disposal its graphic control extension gives it; how often it plays from the NETSCAPE2.0
+ * extension (none: once).
+ */
 function gif(bytes: Uint8Array): PictureFormat {
 	const out: PictureFormat = {
 		format: 'GIF',
@@ -210,7 +279,10 @@ function gif(bytes: Uint8Array): PictureFormat {
 	};
 	const flags = bytes[10];
 	let p = 13 + (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
-	let frames = 0;
+	const frames: AnimationFrame[] = [];
+	let plays = 1;
+	/** Holds the graphic control extension read last: it governs the image after it. */
+	let control = { delayMs: 0, disposal: 'keep' as AnimationFrame['disposal'] };
 	const skipBlocks = () => {
 		while (p < bytes.length && bytes[p] !== 0) p += bytes[p] + 1;
 		p++;
@@ -219,22 +291,45 @@ function gif(bytes: Uint8Array): PictureFormat {
 		const block = bytes[p];
 		if (block === 0x3b) break;
 		if (block === 0x21) {
+			const label = bytes[p + 1];
+			if (label === 0xf9 && bytes[p + 2] === 4)
+				control = {
+					delayMs: u16le(bytes, p + 4) * 10,
+					disposal: DISPOSAL[(bytes[p + 3] >> 2) & 7] ?? 'keep'
+				};
+			else if (
+				label === 0xff
+				&& ascii(bytes, p + 3, 11) === 'NETSCAPE2.0'
+				&& bytes[p + 15] === 1
+			) {
+				// 0 loops forever; n loops n times after the first play.
+				const loops = u16le(bytes, p + 16);
+				plays = loops === 0 ? 0 : loops + 1;
+			}
 			p += 2;
 			skipBlocks();
 		} else if (block === 0x2c) {
-			frames++;
+			frames.push({
+				durationMs: shownMs(control.delayMs),
+				left: u16le(bytes, p + 1),
+				top: u16le(bytes, p + 3),
+				width: u16le(bytes, p + 5),
+				height: u16le(bytes, p + 7),
+				disposal: control.disposal
+			});
+			control = { delayMs: 0, disposal: 'keep' };
 			const local = bytes[p + 9];
 			p += 10 + (local & 0x80 ? 3 * 2 ** ((local & 7) + 1) : 0) + 1;
 			skipBlocks();
 		} else break;
 	}
-	if (frames > 1) out.frames = frames;
-	return out;
+	return animated(out, frames, plays);
 }
 
 function webp(bytes: Uint8Array): PictureFormat {
 	const out: PictureFormat = { format: 'WebP' };
-	let frames = 0;
+	const frames: AnimationFrame[] = [];
+	let plays = 0;
 	for (let p = 12; p + 8 <= bytes.length;) {
 		const type = ascii(bytes, p, 4);
 		const length = u32le(bytes, p + 4);
@@ -251,7 +346,17 @@ function webp(bytes: Uint8Array): PictureFormat {
 			out.width = (bits & 0x3fff) + 1;
 			out.height = ((bits >> 14) & 0x3fff) + 1;
 			out.color = (bits >> 28) & 1 ? 'RGB with alpha' : 'RGB';
-		} else if (type === 'ANMF') frames++;
+		} else if (type === 'ANIM' && length >= 6) plays = u16le(bytes, at + 4);
+		// Its offsets are halved, its sizes less one; bit 0 of its flags clears it to the background.
+		else if (type === 'ANMF' && length >= 16)
+			frames.push({
+				left: u24le(bytes, at) * 2,
+				top: u24le(bytes, at + 3) * 2,
+				width: u24le(bytes, at + 6) + 1,
+				height: u24le(bytes, at + 9) + 1,
+				durationMs: shownMs(u24le(bytes, at + 12)),
+				disposal: bytes[at + 15] & 1 ? 'background' : 'keep'
+			});
 		else if (type === 'EXIF') {
 			const block = bytes.subarray(at, at + length);
 			// Some writers keep JPEG's "Exif\0\0" before the TIFF header.
@@ -259,8 +364,7 @@ function webp(bytes: Uint8Array): PictureFormat {
 		}
 		p = at + length + (length & 1);
 	}
-	if (frames > 1) out.frames = frames;
-	return out;
+	return animated(out, frames, plays);
 }
 
 /** Reads AVIF and HEIC: the brand in `ftyp`, the size in the image's `ispe` property. */

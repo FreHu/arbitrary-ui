@@ -166,12 +166,12 @@
 				{t('pictures.gallery.byName')}
 			</button>
 			<button
-				class={['tool-button compact', order === 'taken' && 'on']}
-				aria-pressed={order === 'taken'}
-				use:tooltip={t('pictures.gallery.byTakenTitle')}
-				onclick={() => (order = 'taken')}
+				class={['tool-button compact', order === 'date' && 'on']}
+				aria-pressed={order === 'date'}
+				use:tooltip={t('pictures.gallery.byDateTitle')}
+				onclick={() => (order = 'date')}
 			>
-				{t('pictures.gallery.byTaken')}
+				{t('pictures.gallery.byDate')}
 			</button>
 		</div>
 	</div>
@@ -188,6 +188,7 @@
 						<PictureImage
 							{source}
 							wanted={!!near[i]}
+							thumbnail
 							class="image"
 						/>
 					{/if}

@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import { install, uninstall } from '@arbitrary-ui/core/plugins';
+import { install, openedParts, uninstall } from '@arbitrary-ui/core/plugins';
+import { t } from '../i18n/index';
 import { picturesCore } from '../core';
 import {
 	bytes,
@@ -131,12 +132,22 @@ describe('pictureFormat', () => {
 			gifFrame,
 			[0x3b]
 		);
+		// No delay written: shown for 100 ms, as browsers play it. No NETSCAPE2.0 extension: once.
+		const still = {
+			durationMs: 100,
+			left: 0,
+			top: 0,
+			width: 2,
+			height: 2,
+			disposal: 'keep'
+		};
 		expect(await pictureFormat(gif)).toEqual({
 			format: 'GIF',
 			width: 120,
 			height: 80,
 			color: 'palette',
-			frames: 2
+			frames: 2,
+			animation: { plays: 1, frames: [still, still] }
 		});
 		const vp8x = bytes(
 			'VP8X',
@@ -145,14 +156,129 @@ describe('pictureFormat', () => {
 			u24le(1919),
 			u24le(1079)
 		);
-		const anmf = bytes('ANMF', u32le(2), [0, 0]);
-		const body = bytes('WEBP', vp8x, anmf, anmf, anmf);
+		// 40 ms each, the last clearing to the background; offsets halved, sizes less one.
+		const anmf = (flags: number) =>
+			bytes(
+				'ANMF',
+				u32le(16),
+				u24le(5),
+				u24le(10),
+				u24le(99),
+				u24le(49),
+				u24le(40),
+				[flags]
+			);
+		const anim = bytes('ANIM', u32le(6), [0, 0, 0, 0], u16le(3));
+		const body = bytes('WEBP', vp8x, anim, anmf(0), anmf(0), anmf(1));
 		const webp = bytes('RIFF', u32le(body.length), body);
+		const frame = {
+			durationMs: 40,
+			left: 10,
+			top: 20,
+			width: 100,
+			height: 50,
+			disposal: 'keep'
+		};
 		expect(await pictureFormat(webp)).toEqual({
 			format: 'WebP',
 			width: 1920,
 			height: 1080,
-			frames: 3
+			frames: 3,
+			animation: {
+				plays: 3,
+				frames: [frame, frame, { ...frame, disposal: 'background' }]
+			}
+		});
+	});
+
+	it("lists an animation's frames: when each starts, how long it shows, what it draws, and how often it plays", async () => {
+		const loopForever = bytes(
+			[0x21, 0xff, 11],
+			'NETSCAPE2.0',
+			[3, 1],
+			u16le(0),
+			[0]
+		);
+		// Graphic control: disposal in bits 2-4 of its flags, the delay in hundredths.
+		const frame = (disposal: number, delay: number, at: number, size: number) =>
+			bytes(
+				[0x21, 0xf9, 4, disposal << 2],
+				u16le(delay),
+				[0, 0, 0x2c],
+				u16le(at),
+				u16le(at),
+				u16le(size),
+				u16le(size),
+				[0],
+				[2, 2, 0x4c, 0x01, 0]
+			);
+		const gif = bytes(
+			'GIF89a',
+			u16le(4),
+			u16le(4),
+			[0x80, 0, 0],
+			new Array(6).fill(0),
+			loopForever,
+			frame(2, 5, 0, 4),
+			frame(3, 20, 1, 2),
+			[0x3b]
+		);
+		expect((await pictureDocument('wave.gif', gif)).animation).toEqual({
+			durationMs: 250,
+			plays: 'forever',
+			frames: [
+				{
+					frame: 1,
+					startMs: 0,
+					durationMs: 50,
+					left: 0,
+					top: 0,
+					width: 4,
+					height: 4,
+					disposal: 'background'
+				},
+				{
+					frame: 2,
+					startMs: 50,
+					durationMs: 200,
+					left: 1,
+					top: 1,
+					width: 2,
+					height: 2,
+					disposal: 'previous'
+				}
+			]
+		});
+
+		// APNG: a delay as a fraction, a denominator of 0 meaning hundredths.
+		const fcTL = (num: number, den: number, dispose: number) =>
+			chunk('fcTL', [
+				...u32be(0),
+				...u32be(8),
+				...u32be(6),
+				...u32be(2),
+				...u32be(1),
+				...u16be(num),
+				...u16be(den),
+				dispose,
+				0
+			]);
+		const apng = png(
+			10,
+			8,
+			8,
+			6,
+			chunk('acTL', [...u32be(2), ...u32be(2)]),
+			fcTL(1, 10, 0),
+			fcTL(3, 0, 2)
+		);
+		const at = { left: 2, top: 1, width: 8, height: 6 };
+		expect((await pictureFormat(apng)).animation).toEqual({
+			plays: 2,
+			frames: [
+				{ durationMs: 100, ...at, disposal: 'keep' },
+				{ durationMs: 30, ...at, disposal: 'previous' }
+			]
 		});
 	});
 
@@ -182,6 +308,42 @@ describe('isPicture', () => {
 		// A CSV of cars starts with the same two letters.
 		expect(isPicture(bytes('BMW,320d,2019\nAudi,A4,2020\n'))).toBe(false);
 		expect(isPicture(bytes('{"a":1}'))).toBe(false);
+	});
+});
+
+describe('the picture file type', () => {
+	install(picturesCore);
+	afterAll(() => uninstall('pictures'));
+
+	it("opens an animation with its table's headings in words, and the file's date", async () => {
+		const fcTL = chunk('fcTL', [
+			...new Array(20).fill(0),
+			...u16be(1),
+			...u16be(10),
+			0,
+			0
+		]);
+		const apng = png(
+			4,
+			4,
+			8,
+			6,
+			chunk('acTL', [...u32be(2), ...u32be(0)]),
+			fcTL,
+			fcTL
+		);
+		const opened = await picturesCore.files[0].document(
+			'spin.png',
+			apng,
+			undefined,
+			{ modified: Date.UTC(2026, 10, 30, 12) }
+		);
+		const { document, auiOptions } = openedParts(opened);
+		expect(document.modified).toBe('2026-11-30T12:00:00.000Z');
+		expect(auiOptions).toEqual({
+			startMs: { label: t('pictures.animation.start') },
+			durationMs: { label: t('pictures.animation.duration') }
+		});
 	});
 });
 

@@ -7,19 +7,24 @@
 	import { t } from '../i18n/index';
 	import type { PictureSource } from '../infer/gallery';
 	import { whyUndrawn } from '../infer/picture';
+	import { thumbnailOf } from './thumbnail';
 
 	/**
 	 * Shows one picture as an image: from the data, or read from the opened folder as a blob: URL once
 	 * `wanted` (a thumbnail scrolled near), never from the web. One the browser doesn't draw (HEIC,
-	 * TIFF) shows the preview its EXIF carries; one that can't show says why.
+	 * TIFF) shows the preview its EXIF carries; one that can't show says why. As a `thumbnail`, a file's
+	 * picture is made small once and drawn still: a full picture scaled down by CSS is decoded again
+	 * whenever it is drawn, and an animated GIF draws every frame.
 	 */
 	let {
 		source,
 		wanted = true,
+		thumbnail = false,
 		class: className
 	}: {
 		source: PictureSource;
 		wanted?: boolean;
+		thumbnail?: boolean;
 		class?: string;
 	} = $props();
 
@@ -39,6 +44,38 @@
 		broken = false;
 		undrawn = undefined;
 	});
+
+	/** Holds the thumbnail made from the file; `failed` where the browser couldn't decode it (the img then says why). */
+	let small = $state.raw<ImageBitmap | 'failed'>();
+	$effect(() => {
+		const blob = thumbnail ? file.blob : undefined;
+		if (!blob) return;
+		let gone = false;
+		let made: ImageBitmap | undefined;
+		inBackground(
+			thumbnailOf(blob).then(
+				(b) => {
+					if (gone) b.close();
+					else small = made = b;
+				},
+				() => {
+					if (!gone) small = 'failed';
+				}
+			)
+		);
+		return () => {
+			gone = true;
+			made?.close();
+			small = undefined;
+		};
+	});
+
+	/** Draws the thumbnail into its canvas, at the bitmap's own size: CSS fits it to the box. */
+	function draw(canvas: HTMLCanvasElement, bitmap: ImageBitmap) {
+		canvas.width = bitmap.width;
+		canvas.height = bitmap.height;
+		canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+	}
 	$effect(() => {
 		const blob = file.blob;
 		if (!broken) return;
@@ -103,6 +140,13 @@
 	>
 		<IconImageOff aria-hidden="true" />
 	</span>
+{:else if small instanceof ImageBitmap}
+	<canvas
+		class={className}
+		use:draw={small}
+	></canvas>
+{:else if thumbnail && file.blob && !small}
+	<span class={['pending', className]}></span>
 {:else if src && !broken}
 	<img
 		{src}

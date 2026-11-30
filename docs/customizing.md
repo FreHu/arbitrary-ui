@@ -117,6 +117,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 - **`description`**: what the field means, shown on hover over its name.
 - **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
+  - in a table of 2 items or more, a column that no item fills, except in a log
   - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the items' types differ.
 - **`mask`**: hide the value itself. It is masked in the data, not just on screen: search, copies, charts and exported pages only ever get the mask. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). By contrast, `hidden` only stops showing a field, and an exported page still carries it. The masks are:
   - `"redact"`: a fixed-length `••••••••`, however long the value was.

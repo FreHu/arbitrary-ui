@@ -3,7 +3,7 @@
 // go over the sidecars'.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { resolvedCatalog } from '@arbitrary-ui/core/i18n/index';
 import {
@@ -148,7 +148,9 @@ export async function readDataFile(
 	path: string,
 	locale?: string
 ): Promise<{ text: string; auiOptions?: AuiOptions }> {
-	const file = new File([readFileSync(path)], basename(path));
+	const file = new File([readFileSync(path)], basename(path), {
+		lastModified: statSync(path).mtimeMs
+	});
 	const beside = async (name: string) =>
 		textOf(join(dirname(path), name)) || undefined;
 	const read = await readWithCompanion(file, beside, locale);

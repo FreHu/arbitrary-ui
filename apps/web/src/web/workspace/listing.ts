@@ -46,11 +46,17 @@ export interface FileRow {
  */
 export type FileDetails = Map<string, Record<string, unknown>>;
 
-/** Holds a file in a listing: its path from the folder's root, and its name, which gives its type. */
+/**
+ * Holds a file in a listing: its path from the folder's root, and its name, which gives its type
+ * unless `type` says it (an example of files compared: "diff").
+ */
 export interface ListedFile {
 	path: string;
 	name: string;
+	type?: string;
 }
+
+const typeOf = (f: ListedFile) => f.type ?? extensionOf(f.name);
 
 /**
  * Holds a folder's listing: an opened folder's files as far as its folders are listed, or the
@@ -124,7 +130,7 @@ export function fileRows(
 				key: f.path,
 				path,
 				...details.get(f.path),
-				type: extensionOf(f.name),
+				type: typeOf(f),
 				...unopened(f.name),
 				folder: slash < 0 ? '' : path.slice(0, slash)
 			};
@@ -150,7 +156,7 @@ export function levelRows(
 				key: f.path,
 				path: rest,
 				...details.get(f.path),
-				type: extensionOf(f.name),
+				type: typeOf(f),
 				...unopened(f.name)
 			});
 		else folders.add(rest.slice(0, slash));

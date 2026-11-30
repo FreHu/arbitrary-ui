@@ -77,6 +77,19 @@
 		"configurationDefaults": {
 			"workbench.editor.autoLockGroups": {
 				"mainThreadWebview-arbitraryUi.preview": true
+			},
+			"workbench.diffEditorAssociations": {
+				"*.jpg": "arbitraryUi.file",
+				"*.jpeg": "arbitraryUi.file",
+				"*.png": "arbitraryUi.file",
+				"*.webp": "arbitraryUi.file",
+				"*.gif": "arbitraryUi.file",
+				"*.avif": "arbitraryUi.file",
+				"*.heic": "arbitraryUi.file",
+				"*.heif": "arbitraryUi.file",
+				"*.tif": "arbitraryUi.file",
+				"*.tiff": "arbitraryUi.file",
+				"*.bmp": "arbitraryUi.file"
 			}
 		},
 		"jsonValidation": [
