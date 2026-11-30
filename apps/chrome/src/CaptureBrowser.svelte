@@ -21,7 +21,7 @@
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
-	import { everyWordIn } from '@arbitrary-ui/core/infer/fold';
+	import { filterCaptures } from './capture-filter';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import {
 		lastPick,
@@ -83,13 +83,7 @@
 
 	/** Holds the words the URL (or method) must all contain, any case or accent: `orders get` finds GET …/orders. */
 	let query = $state('');
-	const listed = $derived.by(() => {
-		const holds = everyWordIn(query);
-		const newest = [...captures].reverse();
-		return holds
-			? newest.filter((c) => holds(`${c.method} ${c.url} ${c.tooltip ?? ''}`))
-			: newest;
-	});
+	const listed = $derived(filterCaptures(captures, query));
 
 	const current = $derived(captures.find((c) => c.id === chosen));
 	const summary = $derived(current && summaries.get(current.id));
