@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headedRows } from './csv-item';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
 	import type { Candles } from '@arbitrary-ui/core/infer/candles';
@@ -109,17 +110,14 @@
 		const names = [time, open, high, low, close, volume].filter(
 			(c): c is string => c !== undefined
 		);
-		return [
-			names.map(labelOf),
-			...candles.candles.map((c) => [
-				...(time ? [rawText(c.time)] : []),
-				c.open,
-				c.high,
-				c.low,
-				c.close,
-				...(volume ? [c.volume ?? ''] : [])
-			])
-		];
+		return headedRows(names.map(labelOf), candles.candles, (c) => [
+			...(time ? [rawText(c.time)] : []),
+			c.open,
+			c.high,
+			c.low,
+			c.close,
+			...(volume ? [c.volume ?? ''] : [])
+		]);
 	};
 </script>
 

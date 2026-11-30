@@ -17,7 +17,7 @@
 		slotColor,
 		type GraphLayout
 	} from './graph-layout';
-	import { csvItem } from './csv-item';
+	import { csvItem, headedRows } from './csv-item';
 	import { openAt, type MenuItem } from './menu';
 	import PointerMenu from './PointerMenu.svelte';
 	import { overlaps, type Box } from './point-labels';
@@ -75,18 +75,20 @@
 	];
 
 	/** Turns its links into CSV: where each goes from and to, and the rows it stands for when merged. */
-	const csvRows = () => [
-		[
-			t('chart.csvFrom'),
-			t('chart.csvTo'),
-			...(graph.weights ? [t('common.items')] : [])
-		],
-		...graph.edges.map(([a, b], i) => [
-			nameOfId(a),
-			nameOfId(b),
-			...(graph.weights ? [graph.weights[i]] : [])
-		])
-	];
+	const csvRows = () =>
+		headedRows(
+			[
+				t('chart.csvFrom'),
+				t('chart.csvTo'),
+				...(graph.weights ? [t('common.items')] : [])
+			],
+			graph.edges,
+			([a, b], i) => [
+				nameOfId(a),
+				nameOfId(b),
+				...(graph.weights ? [graph.weights[i]] : [])
+			]
+		);
 	const names = $derived(
 		new Map(graph.nodes.map((n) => [n.id, n.label ?? String(n.id)]))
 	);

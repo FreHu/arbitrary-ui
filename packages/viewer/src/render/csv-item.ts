@@ -31,6 +31,34 @@ export function stackRows(
 	];
 }
 
+/** Holds what a CSV cell takes. */
+export type CsvCell = string | number;
+
+/** Turns the items into CSV: `header`, then a line an item that `lineOf` writes. */
+export const headedRows = <T>(
+	header: readonly CsvCell[],
+	items: readonly T[],
+	lineOf: (item: T, i: number) => readonly CsvCell[]
+): CsvCell[][] => [
+	[...header],
+	...items.map((item, i) => [...lineOf(item, i)])
+];
+
+/**
+ * Turns a pie's or treemap's parts into CSV: each one's name, amount and share of the whole, under
+ * `nameHeader` for the name's column.
+ */
+export const shareRows = (
+	nameHeader: string,
+	parts: readonly { label: string; value: number }[],
+	shareOf: (value: number) => string
+): CsvCell[][] =>
+	headedRows(
+		[nameHeader, t('chart.pieValue'), t('chart.pieShare')],
+		parts,
+		(p) => [p.label, p.value, shareOf(p.value)]
+	);
+
 /**
  * Builds the line `CSV: Copy · Download` for what a chart shows: its header and rows, asked for when
  * clicked; `name` names the downloaded file.

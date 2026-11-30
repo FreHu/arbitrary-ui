@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { shareRows } from './csv-item';
 	import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, share } from './chart.svelte';
@@ -160,10 +161,7 @@
 	};
 
 	/** Turns the cells on show into CSV: each one's name, amount and share of the whole. */
-	const csvRows = () => [
-		[t('chart.csvGroup'), t('chart.pieValue'), t('chart.pieShare')],
-		...shown.map((c) => [c.label, c.value, pct(c.value)])
-	];
+	const csvRows = () => shareRows(t('chart.csvGroup'), shown, pct);
 
 	const tip = new PointerTip<Box>();
 </script>

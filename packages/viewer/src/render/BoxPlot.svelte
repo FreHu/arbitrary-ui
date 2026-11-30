@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headedRows } from './csv-item';
 	import { ChartRows, ROW, rowY } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
@@ -57,26 +58,28 @@
 	const tip = new PointerTip<number>();
 
 	/** Turns its figures into CSV: a line a group. */
-	const csvRows = () => [
-		[
-			t('chart.csvGroup'),
-			t('chart.csvCount'),
-			t('chart.csvLowest'),
-			t('chart.csvLowerQuartile'),
-			t('chart.csvMedian'),
-			t('chart.csvUpperQuartile'),
-			t('chart.csvHighest')
-		],
-		...groups.map(({ label, spread: s }) => [
-			label,
-			s.count,
-			s.min,
-			s.q1,
-			s.median,
-			s.q3,
-			s.max
-		])
-	];
+	const csvRows = () =>
+		headedRows(
+			[
+				t('chart.csvGroup'),
+				t('chart.csvCount'),
+				t('chart.csvLowest'),
+				t('chart.csvLowerQuartile'),
+				t('chart.csvMedian'),
+				t('chart.csvUpperQuartile'),
+				t('chart.csvHighest')
+			],
+			groups,
+			({ label, spread: s }) => [
+				label,
+				s.count,
+				s.min,
+				s.q1,
+				s.median,
+				s.q3,
+				s.max
+			]
+		);
 </script>
 
 <ChartMenu

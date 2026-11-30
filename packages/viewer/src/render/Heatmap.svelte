@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headedRows } from './csv-item';
 	import type { GridAxes } from '@arbitrary-ui/core/infer/axes';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
@@ -35,7 +36,8 @@
 
 	/** Picks fills diverging around zero when the values cross it, one hue from the smallest otherwise. */
 	const fills = $derived.by(() => {
-		const { min, max } = extentOrZero(grid.flat());
+		const range = extentOrZero(grid.flat());
+		const { min, max } = range;
 		const scale = min < 0 && max > 0 ? 'diverge' : 'shade';
 		return grid.map((r) =>
 			r.map((n) => {
@@ -69,10 +71,12 @@
 
 	let figure = $state<HTMLElement>();
 	/** Turns its grid into CSV: the columns' values across the top, each row's down the side. */
-	const csvRows = () => [
-		[`${rowLabel} \\ ${columnLabel}`, ...axes.columns.values],
-		...grid.map((row, i) => [axes.rows.values[i], ...row])
-	];
+	const csvRows = () =>
+		headedRows(
+			[`${rowLabel} \\ ${columnLabel}`, ...axes.columns.values],
+			grid,
+			(row, i) => [axes.rows.values[i], ...row]
+		);
 </script>
 
 <ChartMenu

@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { headedRows } from './csv-item';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import {
 		axis,
@@ -238,15 +239,11 @@
 	/** Turns its dots into CSV: a line a dot, with the color column's value when there is one. */
 	const csvRows = () => {
 		const by = colorOptions.find((o) => o.key === color)?.label;
-		return [
+		return headedRows(
 			[t('chart.csvName'), xLabel, yLabel, ...(by ? [by] : [])],
-			...points.map((p) => [
-				p.label,
-				p.x,
-				p.y,
-				...(by ? [series[p.series] ?? ''] : [])
-			])
-		];
+			points,
+			(p) => [p.label, p.x, p.y, ...(by ? [series[p.series] ?? ''] : [])]
+		);
 	};
 </script>
 

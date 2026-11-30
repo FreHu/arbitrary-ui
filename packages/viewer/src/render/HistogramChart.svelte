@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { headedRows } from './csv-item';
 	import ChartCloseButton from './ChartCloseButton.svelte';
 	import { niceStep, type Histogram } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -116,10 +117,12 @@
 
 	let figure = $state<HTMLElement>();
 	/** Turns its bins into CSV: where each starts and ends, and how many values fall in it. */
-	const csvRows = () => [
-		[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
-		...data.counts.map((n, i) => [data.edges[i], data.edges[i + 1], n])
-	];
+	const csvRows = () =>
+		headedRows(
+			[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
+			data.counts,
+			(n, i) => [data.edges[i], data.edges[i + 1], n]
+		);
 </script>
 
 <ChartMenu

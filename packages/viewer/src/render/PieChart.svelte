@@ -44,6 +44,7 @@
 </script>
 
 <script lang="ts">
+	import { shareRows } from './csv-item';
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartMenu from './ChartMenu.svelte';
@@ -87,10 +88,7 @@
 	);
 
 	/** Turns the slices into CSV: each one's name, amount and share of the whole. */
-	const csvRows = () => [
-		[t('chart.pieSlice'), t('chart.pieValue'), t('chart.pieShare')],
-		...slices.map((s) => [s.label, s.value, pct(s.value)])
-	];
+	const csvRows = () => shareRows(t('chart.pieSlice'), slices, pct);
 
 	const menuItems = (): MenuItem[] => [
 		...(extra?.() ?? []),
