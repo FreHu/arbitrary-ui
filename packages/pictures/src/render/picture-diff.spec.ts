@@ -1,5 +1,19 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { highlight, twoColors, type PixelPair } from './picture-diff';
+
+// Node has no ImageData; the specs read only its pixels.
+beforeAll(() =>
+	vi.stubGlobal(
+		'ImageData',
+		class {
+			data: Uint8ClampedArray;
+			constructor(data: Uint8ClampedArray) {
+				this.data = data;
+			}
+		}
+	)
+);
+afterAll(() => vi.unstubAllGlobals());
 
 /** Builds two 4×4 pictures of one color, the second with `changed` pixels (by index) in another. */
 function pair(
