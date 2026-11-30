@@ -28,7 +28,12 @@ import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { Conversion } from '@arbitrary-ui/core/infer/convert';
-import type { ColorScale } from '@arbitrary-ui/core/infer/aui';
+import {
+	MASKS,
+	type ColorScale,
+	type Mask
+} from '@arbitrary-ui/core/infer/aui';
+import { maskOne } from '@arbitrary-ui/core/infer/mask';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { RawText } from '@arbitrary-ui/core/infer/table';
@@ -372,6 +377,41 @@ export function datesItem(
 			checked: current === style,
 			onclick: () => set(style)
 		}))
+	};
+}
+
+/**
+ * Builds the Mask group: no mask, then each, the current one ticked. Each shows `sample` (a value as the
+ * file writes it) masked that way, so the reader picks by what they'll see; no sample, no preview.
+ */
+export function maskItem(o: {
+	current: Mask | undefined;
+	sample: string | number | undefined;
+	set: (mask: Mask | undefined) => void;
+}): MenuItem {
+	const labels = {
+		redact: t('menu.maskRedact'),
+		ends: t('menu.maskEnds'),
+		prefix: t('menu.maskPrefix'),
+		email: t('menu.maskEmail')
+	} satisfies Record<Mask, string>;
+	const preview = (mask: Mask | undefined) => {
+		if (o.sample === undefined) return undefined;
+		return mask ? maskOne(o.sample, mask) : String(o.sample);
+	};
+	const line = (mask: Mask | undefined, label: string): MenuItem => ({
+		label,
+		checked: o.current === mask,
+		note: preview(mask),
+		onclick: () => o.set(mask)
+	});
+	return {
+		group: t('menu.mask'),
+		key: 'mask',
+		items: [
+			line(undefined, t('menu.maskNone')),
+			...MASKS.map((m) => line(m, labels[m]))
+		]
 	};
 }
 

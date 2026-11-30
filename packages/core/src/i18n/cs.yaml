@@ -1263,6 +1263,12 @@ menu:
   dateTime: 'Čas'
   # Option under the Convert heading: show amounts in their own currency.
   dontConvert: 'Nepřevádět'
+  mask: 'Maskování'
+  maskNone: 'Nemaskovat'
+  maskRedact: 'Skrýt celé'
+  maskEnds: 'Ponechat konec'
+  maskPrefix: 'Ponechat začátek'
+  maskEmail: 'Ponechat doménu'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stáhnout'
   # Tooltip of the Download item in the Copy submenu.

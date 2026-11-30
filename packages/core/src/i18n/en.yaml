@@ -890,9 +890,9 @@ extension:
   # Mark beside the Page entry's canonical link when the page names several.
   pageCanonicalsNote: 'The page names {count, plural, one {{n} canonical address} other {{n} canonical addresses}}. Search engines may ignore them all.'
   # Mark beside the Page entry's canonical link when it names another address than the page's.
-  canonicalElsewhere: 'Names another address than this page''s. Search engines treat this page as a copy of that one.'
+  canonicalElsewhere: "Names another address than this page's. Search engines treat this page as a copy of that one."
   # Mark beside the Page entry's language alternates (hreflang links) when none is the default.
-  noXDefault: 'None is marked x-default, the page for languages not listed. Search engines won''t treat visitors in other languages consistently.'
+  noXDefault: "None is marked x-default, the page for languages not listed. Search engines won't treat visitors in other languages consistently."
   # Line above the Page entry's fields when the page has no <title>: what browsers and search results do then.
   pageNoTitle: 'No title. Browsers show the address in the tab, and search results make one up from the page.'
   # Mark beside the Page entry's language alternates when none points to the page itself.
@@ -1246,6 +1246,12 @@ menu:
   dateTime: 'Time'
   # Option under the Convert heading: show amounts in their own currency.
   dontConvert: "Don't convert"
+  mask: 'Mask'
+  maskNone: "Don't mask"
+  maskRedact: 'Hide all'
+  maskEnds: 'Keep the end'
+  maskPrefix: 'Keep the start'
+  maskEmail: 'Keep the domain'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'
   # Tooltip of the Download item in the Copy submenu.

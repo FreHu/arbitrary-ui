@@ -1271,6 +1271,12 @@ menu:
   dateTime: 'Час'
   # Option under the Convert heading: show amounts in their own currency.
   dontConvert: 'Не конвертувати'
+  mask: 'Маскування'
+  maskNone: 'Не маскувати'
+  maskRedact: 'Приховати повністю'
+  maskEnds: 'Залишити кінець'
+  maskPrefix: 'Залишити початок'
+  maskEmail: 'Залишити домен'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'
   # Tooltip of the Download item in the Copy submenu.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- A column's menu masks its values (a card number as `•••• 4242`), each mask previewing the value you right-clicked; Save view keeps it.
+
 ## [0.3.0] - 2026-11-30
 
 ### Everywhere

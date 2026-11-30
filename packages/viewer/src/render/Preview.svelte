@@ -1,11 +1,16 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import {
+		resolveOptions,
 		selectQuery,
 		type AuiOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+	import {
+		withAuiEdits,
+		type AuiEdit
+	} from '@arbitrary-ui/core/infer/aui-edit';
+	import { valueAt } from '@arbitrary-ui/core/infer/guards';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { codeViewEdits, auiEdit } from './view-edits';
 	import { styleParent } from './shadow';
@@ -31,6 +36,7 @@
 		setSettings,
 		type CodeView,
 		type SplitChoice,
+		type MaskChoice,
 		type DocumentText,
 		type RenderSettings,
 		type RulesFrom,
@@ -206,6 +212,27 @@
 			: givenOptions
 	);
 
+	/** Holds the masks the reader picked in a column's menu: a document's own, so another starts with none. */
+	const masks = $derived.by(() => {
+		void value;
+		return new SvelteMap<string, MaskChoice>();
+	});
+	const maskEdits = $derived(
+		[...masks.values()].flatMap(({ path, mask }) =>
+			auiEdit(
+				auiOptions,
+				path,
+				'mask',
+				mask,
+				resolveOptions(auiOptions, path)?.mask
+			)
+		)
+	);
+	/** Holds the options as the views read them: the reader's masks over the file's, before anything saves them. */
+	const shownOptions = $derived(
+		maskEdits.length ? withAuiEdits(auiOptions, maskEdits) : auiOptions
+	);
+
 	/** Holds the reader's heading for the whole document, whatever the data holds. */
 	const heading = $derived(auiOptions.$?.heading?.trim());
 
@@ -238,7 +265,7 @@
 			const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
 			// Each of several masked by its path in the document, which the list no longer knows.
 			const one = selectedValue(within, (m) =>
-				maskValue(m.value, auiOptions, m.path)
+				maskValue(m.value, shownOptions, m.path)
 			);
 			return { ...one, count: matches.length };
 		}
@@ -248,15 +275,19 @@
 	/** Tells whether there are several matches: their list has no place in the document to point back to. */
 	const listed = $derived('value' in shown && shown.path === undefined);
 
+	/** Holds the value with the masks applied: itself where nothing is masked. */
+	const masked = $derived(maskValue(shownValue, shownOptions, shownPath));
+	/** Makes a value what the views show: wrappers off, `$ref`s resolved. */
+	const readied = (v: unknown) =>
+		v instanceof MarkdownDoc
+			? { value: v, ids: new Map<string, unknown>() }
+			: normalizeRefs(normalize(v));
 	// GraphQL connections and .NET `$values` wrappers become plain lists; `$ref`s resolve against
 	// the result.
-	const doc = $derived(
-		shownValue instanceof MarkdownDoc
-			? {
-					value: maskValue(shownValue, auiOptions, shownPath),
-					ids: new Map<string, unknown>()
-				}
-			: normalizeRefs(normalize(maskValue(shownValue, auiOptions, shownPath)))
+	const doc = $derived(readied(masked));
+	/** Holds the document as `doc` but unmasked, for a mask's preview: made only once something asks. */
+	const unmaskedDoc = $derived(
+		masked === shownValue ? doc : readied(shownValue)
 	);
 	/** Tells whether the document is a markdown page with an outline, which the corner shows or hides. */
 	const outlined = $derived(
@@ -268,9 +299,9 @@
 			? (shownPath.at(-1) as string)
 			: undefined
 	);
-	/** Column layouts belong to one document; another starts with none. */
+	/** Column layouts belong to one document; another starts with none. A mask picked keeps them. */
 	const layouts = $derived.by(() => {
-		void doc;
+		void shownValue;
 		return newLayouts();
 	});
 
@@ -330,7 +361,7 @@
 			return layouts;
 		},
 		get auiOptions() {
-			return auiOptions;
+			return shownOptions;
 		},
 		get format() {
 			return format;
@@ -389,6 +420,14 @@
 		get splits() {
 			return splits;
 		},
+		// A mask picked here is kept only where Save view can write it, as notes are.
+		get masks() {
+			return onviewedits && masks;
+		},
+		unmasked(at: Path) {
+			if (listed || !pathStartsWith(at, shownPath)) return undefined;
+			return valueAt(unmaskedDoc.value, at.slice(shownPath.length));
+		},
 		get rowCommands() {
 			return rowCommands;
 		},
@@ -410,7 +449,7 @@
 	const viewEdits = new SvelteMap<object, readonly AuiEdit[]>();
 	/** Like layouts, the switches belong to one document. */
 	const codeViews = $derived.by(() => {
-		void doc;
+		void shownValue;
 		return new SvelteMap<string, CodeView>();
 	});
 	const codeEdits = $derived(
@@ -420,7 +459,7 @@
 	);
 	/** Holds the lists each table was split along, a document's own as the switches are. */
 	const splits = $derived.by(() => {
-		void doc;
+		void shownValue;
 		return new SvelteMap<string, SplitChoice>();
 	});
 	const splitEdits = $derived(
@@ -437,7 +476,12 @@
 	// A markdown file's block is saved under the key its options already use, else by its name, which editing
 	// the text can't move.
 	$effect(() => {
-		const edits = [...viewEdits.values(), codeEdits, splitEdits].flat();
+		const edits = [
+			...viewEdits.values(),
+			codeEdits,
+			splitEdits,
+			maskEdits
+		].flat();
 		onviewedits?.(
 			value instanceof MarkdownDoc
 				? edits.map((e) => ({

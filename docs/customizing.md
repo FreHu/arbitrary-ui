@@ -127,6 +127,8 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
   A list or object is redacted whole, whatever the mask. An empty value stays empty.
 
+  A column's menu sets it too, under **Mask**. Each mask there shows the value you right-clicked as it would read. Picking one masks the whole document at once, and **Save view** writes it. The menu offers masks only where the view can be saved.
+
 - **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
 - **`title`**: the field that names these objects in summaries, such as `"method"` for payments. Without it, the first of these wins:
   1. a name-like field (`name`, `displayName`…)

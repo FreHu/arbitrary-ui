@@ -58,8 +58,8 @@ function keepEmail(s: string): string {
 	return `${[...s][0]}•••${s.slice(at)}`;
 }
 
-/** Masks one value as its mask says; not called on an empty one. */
-function maskOne(v: unknown, mask: Mask): string {
+/** Masks one value as its mask says; not for an empty one, which hides nothing. */
+export function maskOne(v: unknown, mask: Mask): string {
 	const s =
 		typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint'
 			? String(v)

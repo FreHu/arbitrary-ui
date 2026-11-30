@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { editAui, editableAui, formatAui, optionAt } from './aui-edit';
+import {
+	editAui,
+	editableAui,
+	formatAui,
+	optionAt,
+	withAuiEdits
+} from './aui-edit';
 import { parseAui } from './aui';
 
 describe('formatAui', () => {
@@ -157,5 +163,24 @@ describe('editableAui', () => {
 		expect(editableAui('{ "$": { "sort": "age" }, }')).toBe(true);
 		expect(editableAui('[]')).toBe(false);
 		expect(editableAui('{ "$": ')).toBe(false);
+	});
+});
+
+describe('withAuiEdits', () => {
+	it('says what the options will once the edits are saved, as editAui writes them', () => {
+		const text = '{ "card": { "mask": "redact" }, "$": { "sort": "id" } }';
+		const edits = [
+			{ pattern: 'card', option: 'mask', value: undefined },
+			{ pattern: '$[].email', option: 'mask', value: 'email' }
+		] as const;
+		const before = parseAui(text).auiOptions;
+		expect(withAuiEdits(before, edits)).toEqual(
+			parseAui(editAui(text, edits)).auiOptions
+		);
+		expect(withAuiEdits(before, edits)).toEqual({
+			$: { sort: { by: 'id', dir: 'asc' } },
+			'$[].email': { mask: 'email' }
+		});
+		expect(before.card).toEqual({ mask: 'redact' });
 	});
 });

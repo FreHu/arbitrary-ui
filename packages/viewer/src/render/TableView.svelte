@@ -67,7 +67,9 @@
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
+		EACH,
 		measureParts,
+		type Mask,
 		type ChartKind,
 		type GroupPeriod,
 		type FieldOptions,
@@ -154,6 +156,7 @@
 		convertItems,
 		copyItem,
 		datesItem,
+		maskItem,
 		rowsItem,
 		sortItem,
 		totalItems
@@ -235,7 +238,7 @@
 	import { hiddenColumnsTitle } from './table-columns';
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
-	import { tableViewEdits } from './view-edits';
+	import { everyRowPattern, tableViewEdits } from './view-edits';
 	import { offerViewEdits } from './view-edits-offer.svelte';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 	import { followPointer } from './drag';
@@ -732,6 +735,55 @@
 		];
 	}
 
+	/**
+	 * Lists the column's Mask group, where the host can save it: a column of the data's own, not one
+	 * pulled up, calculated or converted, which has no field of its own to mask.
+	 */
+	function maskItems(
+		column: ColumnKey,
+		row: Row['key'] | undefined
+	): MenuItem[] {
+		const masks = s.masks;
+		if (
+			!masks
+			|| !s.viewEdits
+			|| pivot
+			|| !groupable
+			|| column === KEY_COLUMN
+			|| column === VALUE_COLUMN
+			|| cm.projections.includes(column)
+			|| cm.convertedFrom.has(column)
+			|| calculated?.includes(column)
+		)
+			return [];
+		const at: Path = [...path, EACH, column];
+		return [
+			maskItem({
+				current: cm.columnOptions.get(column)?.mask,
+				sample: maskSample(column, row),
+				set: (mask: Mask | undefined) =>
+					masks.set(everyRowPattern(at), { path: at, mask: mask ?? null })
+			})
+		];
+	}
+	/**
+	 * Finds a value of the column as the file writes it, for the masks' previews: the right-clicked row's,
+	 * else the first filled one among the first rows shown.
+	 */
+	function maskSample(
+		column: ColumnKey,
+		row: Row['key'] | undefined
+	): string | number | undefined {
+		const keys =
+			row === undefined ? rv.sorted.slice(0, 50).map((r) => r.key) : [row];
+		for (const key of keys) {
+			const v = s.unmasked?.([...path, key, column]);
+			if ((typeof v === 'string' && v !== '') || typeof v === 'number')
+				return v;
+		}
+		return undefined;
+	}
+
 	/** Holds a row's cell turned into a field by a host's command (a file renamed in place). */
 	let editing = $state<{ row: Row['key']; edit: RowEdit }>();
 	/** Opens a host's edit in the row `row`. */
@@ -798,6 +850,7 @@
 				...(filterHere ? [filterHere] : []),
 				...(compareItems?.(column, row) ?? []),
 				...columnSections(column, kind, unique),
+				...maskItems(column, row),
 				...noteItems(column, row)
 			);
 		}

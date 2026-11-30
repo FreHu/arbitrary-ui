@@ -13,7 +13,7 @@ import {
 } from 'jsonc-parser';
 import { isPlainObject } from './guards';
 import { stringify } from './json';
-import type { FieldOptions } from './aui';
+import type { AuiOptions, FieldOptions } from './aui';
 
 /** Sets one option of one options key to a value, or removes it with `undefined`. */
 export interface AuiEdit {
@@ -44,6 +44,26 @@ export function editableAui(text: string): boolean {
 	const errors: ParseError[] = [];
 	const root: unknown = parse(text, errors, { allowTrailingComma: true });
 	return !errors.length && isPlainObject(root);
+}
+
+/**
+ * Makes the edits in parsed options, as editAui does in their text: what the options will say once
+ * the edits are saved. A key left with no options goes. Returns new options; `auiOptions` stays as
+ * it was.
+ */
+export function withAuiEdits(
+	auiOptions: AuiOptions,
+	edits: readonly AuiEdit[]
+): AuiOptions {
+	const out: AuiOptions = { ...auiOptions };
+	for (const { pattern, option, value } of edits) {
+		const entry: Record<string, unknown> = { ...out[pattern] };
+		if (value === undefined) delete entry[option];
+		else entry[option] = value;
+		if (Object.keys(entry).length) out[pattern] = entry;
+		else delete out[pattern];
+	}
+	return out;
 }
 
 /**
