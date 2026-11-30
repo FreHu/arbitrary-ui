@@ -6,8 +6,8 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import first from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.first-call.json?raw';
-import second from '@arbitrary-ui/examples/comparisons/api-responses-with-comparison-rules/get-order.second-call.json?raw';
+import first from '@arbitrary-ui/examples/comparisons/api-responses-without-rules/get-order.first-call.json?raw';
+import second from '@arbitrary-ui/examples/comparisons/api-responses-without-rules/get-order.second-call.json?raw';
 import {
 	auiOf,
 	closeMenu,

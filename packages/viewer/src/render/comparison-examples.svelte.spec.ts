@@ -1,5 +1,6 @@
-// The comparison examples that show notes, expected changes, what the comparison offers to leave out and
-// a config whose keys moved: each opened as the app opens files together, held to what it is there to show.
+// The comparison examples that show notes, expected changes and a config whose keys moved: each opened as
+// the app opens files together, held to what it is there to show. The API responses without rules are
+// compare-field-items.svelte.spec.ts's "fields that always differ".
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
@@ -7,19 +8,9 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import payOctober from '@arbitrary-ui/examples/comparisons/payroll-runs/pay.2026-10.csv?raw';
 import payNovember from '@arbitrary-ui/examples/comparisons/payroll-runs/pay.2026-11.csv?raw';
 import payrollRules from '@arbitrary-ui/examples/comparisons/payroll-runs/payroll.aui.json?raw';
-import firstCall from '@arbitrary-ui/examples/comparisons/api-responses-without-rules/get-order.first-call.json?raw';
-import secondCall from '@arbitrary-ui/examples/comparisons/api-responses-without-rules/get-order.second-call.json?raw';
 import configBefore from '@arbitrary-ui/examples/comparisons/pipeline-config-reordered/pipeline.before.yaml?raw';
 import configAfter from '@arbitrary-ui/examples/comparisons/pipeline-config-reordered/pipeline.after.yaml?raw';
-import { page } from 'vitest/browser';
-import {
-	auiOf,
-	menuLines,
-	rightClick,
-	settled,
-	show,
-	text
-} from './table-testing';
+import { auiOf, show, text } from './table-testing';
 
 /** Opens files together, as the app does, and shows them. */
 function opened(files: { name: string; text: string }[]) {
@@ -48,26 +39,6 @@ describe('the payroll runs', () => {
 			document.querySelector('.au-expected-missed')?.textContent
 		).toContain('E20');
 		expect(document.querySelectorAll('.au-note-mark')).toHaveLength(2);
-	});
-});
-
-describe('the API responses without rules', () => {
-	it('offer to leave out the request’s id and time, and letter case for the status', async () => {
-		await opened([
-			{ name: 'get-order.first-call.json', text: firstCall },
-			{ name: 'get-order.second-call.json', text: secondCall }
-		]);
-		const strip = () => document.querySelector('.au-always-differ');
-		await expect.poll(strip).toBeTruthy();
-		expect(strip()!.textContent).toMatch(/request/i);
-		expect(strip()!.textContent).toMatch(/timestamp/i);
-		const line = [...document.querySelectorAll('.au-table tbody tr')].find(
-			(r) => /status/i.test(r.querySelector('td')?.textContent ?? '')
-		)!;
-		rightClick(line.querySelector('td:last-child')!);
-		await expect.element(page.getByRole('menu')).toBeVisible();
-		await settled();
-		expect(menuLines().join('\n')).toContain(t('compare.ruleIgnoreCase'));
 	});
 });
 

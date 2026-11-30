@@ -73,12 +73,6 @@ describe('expected changes in a diff', () => {
 		expect(text()).toContain(t('diff.count.changed', { count: 1, n: '1' }));
 	});
 
-	it('an expected change that didn’t happen is said', () => {
-		expect(
-			document.querySelector('.au-expected-missed')?.textContent
-		).toContain('E20');
-	});
-
 	it('a change marked as expected from its menu, with its reason, is no longer counted, for Save view', async () => {
 		await fromSalaryMenu('E04', t('compare.expectedAdd'));
 		const box = page.getByRole('dialog').getByRole('textbox');
