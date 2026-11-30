@@ -93,6 +93,7 @@
 	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
 	import { stripFilter } from './strip-filter';
+	import { browseKey, type CursorLayout } from './cursor-keys';
 
 	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
 	const STRIP_MIN_ROWS = 20;
@@ -1898,25 +1899,8 @@
 	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
 	const cursorOn = $derived(sel.on || browsing);
 
-	/** Moves the cursor row without picking: arrows, the page keys, Home and End. */
-	function browseKey(e: KeyboardEvent): boolean {
-		if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return false;
-		switch (e.key) {
-			case 'ArrowDown':
-				sel.step(1);
-				return true;
-			case 'ArrowUp':
-				sel.step(-1);
-				return true;
-			case 'PageDown':
-			case 'PageUp':
-			case 'Home':
-			case 'End':
-				sel.jump(e.key);
-				return true;
-		}
-		return false;
-	}
+	/** Lays the rows out for the cursor's keys: Up and Down, the page keys, Home and End. */
+	const ROWS: CursorLayout = { perLine: 1, sideways: false, pages: true };
 
 	/**
 	 * Reads selection keys first (see RowSelection.handleKey), or, not picking, the cursor's keys on the
@@ -1927,7 +1911,7 @@
 		if (!sel.on) {
 			// A key on a link or button in a row is that line's (treeKey).
 			if (e.target !== grid) return;
-			if (browseKey(e)) {
+			if (browseKey(e, ROWS, sel)) {
 				e.preventDefault();
 				return;
 			}

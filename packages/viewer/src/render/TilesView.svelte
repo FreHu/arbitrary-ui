@@ -40,6 +40,7 @@
 		runKey,
 		type RowEdit
 	} from './row-commands';
+	import { browseKey, cursorMove, type CursorLayout } from './cursor-keys';
 	import RenameField from './RenameField.svelte';
 	import { RowSelection } from './selection.svelte';
 	import SelectionActions from './SelectionActions.svelte';
@@ -211,6 +212,12 @@
 		const n = tiles.findIndex((t) => (t as HTMLElement).offsetTop !== top);
 		return n < 0 ? tiles.length || 1 : n;
 	}
+	/** Lays the tiles out for the cursor's keys: Left and Right a tile, Up and Down a line, Home and End. */
+	const tiles = (): CursorLayout => ({
+		perLine: perLine(),
+		sideways: true,
+		pages: false
+	});
 	/** Marks that the grid itself has focus, not picking: its arrows move a cursor tile. */
 	let browsing = $state(false);
 	/** Tells whether a tile is the cursor's: while picking, or while the grid has focus. */
@@ -226,32 +233,17 @@
 				return;
 			}
 			if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-			const move = {
-				ArrowLeft: -1,
-				ArrowRight: 1,
-				ArrowUp: -perLine(),
-				ArrowDown: perLine()
-			}[e.key];
-			if (move !== undefined) sel.step(move);
-			else if (e.key === 'Home' || e.key === 'End') sel.jump(e.key);
-			else {
-				// The host's keys on the cursor's tile (Enter opens it).
-				if (sel.activeRow) {
-					const i = Number(sel.activeRow.key);
-					runKey(e, commandsOn(i), editOn(i));
-				}
-				return;
+			if (browseKey(e, tiles(), sel)) e.preventDefault();
+			// The host's keys on the cursor's tile (Enter opens it).
+			else if (sel.activeRow) {
+				const i = Number(sel.activeRow.key);
+				runKey(e, commandsOn(i), editOn(i));
 			}
-			e.preventDefault();
 			return;
 		}
-		const step = {
-			ArrowLeft: -1,
-			ArrowRight: 1,
-			ArrowUp: -perLine(),
-			ArrowDown: perLine()
-		}[e.key];
-		if (step !== undefined) sel.step(step, e.shiftKey);
+		// Picking, the arrows step along the tiles; the selection reads the rest (Shift+Home, Space).
+		const move = cursorMove(e.key, tiles());
+		if (move && 'step' in move) sel.step(move.step, e.shiftKey);
 		else if (!sel.handleKey(e)) {
 			// The host's keys: on the picked tiles together, else on the active one.
 			if (sel.rows.length) runKey(e, pickedOn(sel.rows));
