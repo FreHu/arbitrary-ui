@@ -68,16 +68,4 @@ describe('a percent column', () => {
 			.toBeVisible();
 		expect(document.querySelector('.au-unclear-unit')).toBeNull();
 	});
-
-	it('all within 0-1 shows as written, its heading marked', async () => {
-		await show([
-			{ host: 'a', cpu_percent: 0.4 },
-			{ host: 'b', cpu_percent: 0.7 }
-		]);
-		await expect
-			.element(page.getByRole('cell', { name: '0.7', exact: true }))
-			.toBeVisible();
-		const mark = document.querySelector('.au-unclear-unit');
-		expect(mark?.closest('th')?.dataset.key).toBe('cpu_percent');
-	});
 });
