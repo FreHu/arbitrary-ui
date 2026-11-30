@@ -45,10 +45,10 @@ Tables:
 
 Charts:
 
-- bars across or columns, histogram, box plot, line, scatter, candles, pie, heatmap: `BarChart.svelte`, `HistogramChart.svelte`, `BoxPlot.svelte`, `LineChart.svelte`, `ScatterChart.svelte`, `CandleChart.svelte`, `PieChart.svelte`, `Heatmap.svelte`.
+- bars across or columns, histogram, box plot, line, scatter, candles, pie, heatmap: `BarChart.svelte`, `HistogramChart.svelte`, `BoxPlot.svelte`, `LineChart.svelte`, `ScatterChart.svelte`, `CandleChart.svelte`, `PieChart.svelte` (its slices, the tail folded into "Other": `pie-slices.ts`), `Heatmap.svelte`.
 - shared maths + layout: `chart.svelte.ts` (axes, shares), `chart-rows.svelte.ts` (row-style charts), `canvas.ts`, `ChartRowText.svelte`. palette slot's color + where the neutral "Other" starts: `palette.ts` (`seriesVar`, `tailStart`); an overlay line's color: `overlayFill` in `chart.svelte.ts`.
 - shared parts: `ChartTip.svelte`, `ChartMenu.svelte`, `PointerMenu.svelte`, `ChartCloseButton.svelte`, `ChartLegend.svelte` (what each color stands for: bars, lines, scatter, graphs), `ValueAxis.svelte` (value ticks + gridlines: candles, scatter, histogram).
-- taking a chart along: `chart-image.ts` (SVG/PNG with title + legend), `svg-file.ts` (styles written onto the SVG), `csv-item.ts` (values as CSV).
+- taking a chart along: `chart-image.ts` (SVG/PNG with title + legend), `svg-file.ts` (styles written onto the SVG), `csv-item.ts` (values as CSV: `headedRows` for a header and a line per item, `shareRows` for a pie's or treemap's shares, `stackRows` for bars and lines).
 
 Markdown:
 
@@ -74,7 +74,7 @@ Workers + background work:
 Web media + links:
 
 - ask before loading from the web: `web-media.ts`, `WebMediaDialog.svelte`, `web-images.svelte.ts`, `WebImagesOffer.svelte`, `web-css.ts` (strips what would load).
-- files beside the data: `file-beside.svelte.ts`. links to paths + what a host did with them: `links.ts`, `LinkNote.svelte`. views for hosts without panes: `views.ts`, `ViewPicker.svelte`.
+- files beside the data: `file-beside.svelte.ts`; what a value, a markdown image or a sound says when its file is missing or unreadable: `local-file-note.ts`. links to paths + what a host did with them: `links.ts`, `LinkNote.svelte`. views for hosts without panes: `views.ts`, `ViewPicker.svelte`.
 
 Shared UI plumbing:
 
@@ -84,7 +84,7 @@ Shared UI plumbing:
 - failure shown in place: `RenderFailed.svelte`.
 - clock for "3 days ago": `clock.svelte.ts`.
 - shadow root support, where focus is + goes back to: `shadow.ts`.
-- clamping an index or share, stepping round the ends: `clamp.ts`.
+- clamping an index or share, stepping round the ends, the slot or point under the pointer (`slotAt`, `nearestAt`): `clamp.ts`.
 
 Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styling.md)):
 
@@ -121,5 +121,5 @@ Styles (`src/render/*.css`; classes listed in [docs/styling.md](../../docs/styli
 - `render/FenceTesting.svelte`: fence view printing its code, language, whether page's context reached it. `render/ThrowsTesting.svelte`: view that always throws, for render-failed spec.
 - `render/CounterTesting.svelte`: a plugin's value view that counts its own clicks, for `reused-cells.svelte.spec.ts`: a reused table cell must not carry it to another row or column.
 - `render/schema-check-testing.svelte.ts`: `proxied(value, files)` holds a document in deep `$state`, as a host might.
-- `render/worker-channel.test.worker.ts`: worker behind `worker-channel.svelte.spec.ts`.
+- `render/worker-channel.test.worker.ts`: worker behind `worker-channel.svelte.spec.ts`. `worker-channel.spec.ts` covers the channel with no worker, in Node.
 - snapshots in `render/__snapshots__/`.
