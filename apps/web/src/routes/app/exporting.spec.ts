@@ -66,7 +66,8 @@ describe('Exporting', () => {
 			breaks: [{ path: '$[7].status' }]
 		});
 
-		const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
+		const ask = vi.fn(() => false);
+		vi.stubGlobal('confirm', ask);
 		try {
 			const had = new Exporting(
 				{} as Workspace,
@@ -78,7 +79,7 @@ describe('Exporting', () => {
 			expect(saved).toHaveBeenCalledTimes(1);
 			expect(had.schemaMade).toBeUndefined();
 		} finally {
-			ask.mockRestore();
+			vi.unstubAllGlobals();
 		}
 	});
 
