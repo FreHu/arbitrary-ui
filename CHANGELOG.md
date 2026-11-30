@@ -12,6 +12,10 @@
 - A list or object under a `format` option shows as it would without one (used to read "[object Object]").
 - `"format": "bool"` reads only a yes or no (`true`, `1`, `yes`, `on` and their opposites) and `"format": "color"` only a color; anything else shows as it would without the format (used to read "Yes", or show an empty swatch).
 
+### Web app
+
+- Export shows the view as you left it, changes not yet saved included: a mask picked masks the export too (used to export as the aui file says).
+
 ## [0.3.0] - 2026-11-30
 
 ### Everywhere

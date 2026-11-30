@@ -62,7 +62,11 @@
 		sameAui,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import { editAui, type AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+	import {
+		editAui,
+		withAuiEdits,
+		type AuiEdit
+	} from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
@@ -1391,6 +1395,14 @@
 	const exportName = $derived(
 		shown.dataName ?? `${shown.docName}.${parsed.format}`
 	);
+	/**
+	 * Holds the options an export goes by: the file's with what the reader changed in the view and hasn't
+	 * saved, so it shows what the preview shows, and a mask picked there masks the export too. Only the
+	 * export's: the preview's own options stay the file's, against which it works out those changes.
+	 */
+	const exportOptions = $derived(
+		viewEdits.length ? withAuiEdits(shownOptions, viewEdits) : shownOptions
+	);
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
 		ws,
@@ -1399,16 +1411,16 @@
 				name: exportName,
 				text,
 				value: parsed.value,
-				auiOptions: shownOptions,
+				auiOptions: exportOptions,
 				auiText,
 				css,
 				schema: schemaText,
 				schemaFiles: schemaRefFiles,
 				folderAui: auiAround.folderAui
 			},
-			title: pageTitle(shownOptions, shown.docName),
+			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
-			settings,
+			settings: { ...settings, auiOptions: exportOptions },
 			format: parsed.format,
 			error: parsed.error,
 			underOptions,
