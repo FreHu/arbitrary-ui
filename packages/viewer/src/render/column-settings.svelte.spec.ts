@@ -96,6 +96,7 @@ describe('the column settings panel', () => {
 		});
 	});
 
+	// Which formats are listed and what each previews is value-settings.spec.ts's: here, the wiring.
 	it('lists only the formats that can show the value, each previewing it', async () => {
 		await openSettings(firstCell('amount'));
 		await openPanelGroup(t('menu.format'));
@@ -103,8 +104,6 @@ describe('the column settings panel', () => {
 		// Auto names what it reads the value as, without the value: the cell shows that.
 		expect(choices[0]).toBe(`${autoNumber()} [x]`);
 		expect(choices).toContain(`${formatName('percent')} 30%`);
-		expect(choices).toContain(`${formatName('bytes')} 30 B`);
-		expect(choices.some((c) => c.startsWith(formatName('email')))).toBe(false);
 		await panelClick(formatName('percent'));
 		await expect.poll(() => cells('amount')).toEqual(['30%', '10%']);
 		expect(edits).toContainEqual({
