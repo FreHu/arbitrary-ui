@@ -2,16 +2,15 @@
 	lang="ts"
 	module
 >
-	import type { Slice } from './pie-slices';
+	import type { TreemapNode as Cell } from './treemap-cells';
 
-	/** Describes a treemap's cell: a group's share, and the cells inside it where it has any (a folder's). */
-	export interface TreemapNode extends Slice {
-		children?: TreemapNode[];
-	}
+	/** Describes a treemap's cell, for callers that build them. */
+	export type TreemapNode = Cell;
 </script>
 
 <script lang="ts">
 	import { shareRows } from './csv-item';
+	import { cellsAt, tidyCells } from './treemap-cells';
 	import { hierarchy, treemap, treemapSquarify } from 'd3-hierarchy';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, share } from './chart.svelte';
@@ -51,26 +50,12 @@
 	/** Holds the groups opened, from the top: their labels, the last the one on show. */
 	let path = $state<string[]>([]);
 
-	/** Keeps the cells worth a rectangle (a positive amount), biggest first, at every level. */
-	const tidy = (nodes: TreemapNode[]): TreemapNode[] =>
-		nodes
-			.filter((c) => Number.isFinite(c.value) && c.value > 0)
-			.sort((a, b) => b.value - a.value)
-			.map((c) => (c.children ? { ...c, children: tidy(c.children) } : c));
-	const top = $derived(tidy(given));
+	const top = $derived(tidyCells(given));
 	/** Tells whether there is anything to open: cells with cells of their own. */
 	const nested = $derived(top.some((c) => c.children?.length));
 
 	/** Lists the cells of the group on show, following `path` as far as it still leads. */
-	const shown = $derived.by(() => {
-		let level = top;
-		for (const label of path) {
-			const next = level.find((c) => c.label === label)?.children;
-			if (!next?.length) break;
-			level = next;
-		}
-		return level;
-	});
+	const shown = $derived(cellsAt(top, path));
 	const total = $derived(shown.reduce((n, c) => n + c.value, 0));
 	/** Sets the plot's height by its width: wide, but tall enough for the small cells to read. */
 	const height = $derived(
