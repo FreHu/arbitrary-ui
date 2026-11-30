@@ -10,6 +10,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import readingOptions from '@arbitrary-ui/examples/aui-schema.aui.json?raw';
+	import { markedValue, type OptionEntry } from './option-reference.ts';
 
 	let {
 		text,
@@ -25,15 +26,11 @@
 		theme: string;
 	} = $props();
 
-	interface Entry {
-		markdownDescription?: string;
-	}
-
 	// Made once the plugins are installed (the page's layout installs them), with their formats and views.
 	const schema = auiSchema();
 	const options = schema.additionalProperties.properties as Record<
 		string,
-		Entry
+		OptionEntry
 	>;
 	const auiOptions = parseAui(readingOptions).auiOptions;
 
@@ -44,24 +41,10 @@
 		at && Object.hasOwn(options, at.option) ? options[at.option] : undefined
 	);
 
-	/** Puts the value's line in the option's list of values in bold. */
-	function marked(e: Entry, value: unknown): Entry {
-		const line = `- \`${JSON.stringify(value)}\`:`;
-		const md = e.markdownDescription;
-		if (value === undefined || !md?.includes(line)) return e;
-		return {
-			...e,
-			markdownDescription: md.replace(
-				line,
-				`- **\`${JSON.stringify(value)}\`**:`
-			)
-		};
-	}
-
 	const shown = $derived(
 		entry && at
 			? {
-					value: marked(entry, at.value),
+					value: markedValue(entry, at.value),
 					auiOptions: { ...auiOptions, $: { heading: at.option } }
 				}
 			: { value: schema, auiOptions }
