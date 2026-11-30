@@ -5,7 +5,8 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings } from './context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
-	import MarkdownContents, { hasContents } from './MarkdownContents.svelte';
+	import MarkdownContents from './MarkdownContents.svelte';
+	import { hasContents } from './markdown-contents';
 	import { outline } from './outline-shown.svelte';
 	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';

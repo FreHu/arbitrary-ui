@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { hiddenText } from './HiddenText.svelte';
-	import { fold } from '@arbitrary-ui/core/infer/fold';
+	import { headingRows, topLevel } from './markdown-contents';
 	import type { MarkdownHeading } from '@arbitrary-ui/core/infer/markdown';
 	import { tick } from 'svelte';
 	import { inBackground } from './in-background';
@@ -39,13 +39,8 @@
 	} = $props();
 
 	let query = $state('');
-	const folded = $derived(fold(query.trim()));
-	const rows = $derived(
-		folded ? all.filter((i) => fold(headings[i].text).includes(folded)) : listed
-	);
-	const top = $derived(
-		Math.min(...all.filter((i) => i !== title).map((i) => headings[i].level))
-	);
+	const rows = $derived(headingRows(headings, listed, all, query));
+	const top = $derived(topLevel(headings, all, title));
 
 	let list = $state<HTMLElement>();
 	// The entry being read stays in view in the list, which scrolls on its own: scrollIntoView

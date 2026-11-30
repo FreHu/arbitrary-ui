@@ -1,31 +1,10 @@
-<script
-	lang="ts"
-	module
->
+<script lang="ts">
 	import {
 		markdownHeadings,
 		type MarkdownDoc
 	} from '@arbitrary-ui/core/infer/markdown';
-	import { titleIndex } from '@arbitrary-ui/core/infer/markdown-sections';
-
-	/** Sets how many headings past the title a document needs before it gets an outline: two read at a glance. */
-	const AT_LEAST = 3;
-	/** Sets the entry count past which the outline has a box to filter them. */
-	const FILTER_FROM = 10;
-
-	/** Picks the headings under the title, by their place in `markdownHeadings`: the title is listed apart, first. */
-	export function contentsOf(doc: MarkdownDoc): number[] {
-		const headings = markdownHeadings(doc);
-		const title = titleIndex(headings);
-		return headings.flatMap((_, i) => (i === title ? [] : [i]));
-	}
-
-	export const hasContents = (doc: MarkdownDoc) =>
-		contentsOf(doc).length >= AT_LEAST;
-</script>
-
-<script lang="ts">
 	import IconChevronRight from '~icons/lucide/chevron-right';
+	import { contentsLists, contentsOf } from './markdown-contents';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import HeadingList from './HeadingList.svelte';
 	import { pathAttr, settings } from './context';
@@ -52,44 +31,10 @@
 	const s = settings();
 	const headings = $derived(markdownHeadings(doc));
 	const all = $derived(contentsOf(doc));
-	const top = $derived(Math.min(...all.map((i) => headings[i].level)));
-	/** Holds the listed levels' headings; deeper ones are found by filtering. */
-	const candidates = $derived(all.filter((i) => headings[i].level <= top + 1));
-	/** Finds each heading's section at the top level, by its place: the nearest top-level heading up to it. */
-	const topOf = $derived.by(() => {
-		const out: number[] = [];
-		let last = -1;
-		const listed = new Set(all);
-		headings.forEach((h, i) => {
-			if (listed.has(i) && h.level === top) last = i;
-			out.push(last);
-		});
-		return out;
-	});
-
-	/** Holds the document's title: listed first, it takes the reader back to the top. */
-	const title = $derived(titleIndex(headings));
-	/** Lists the title, when there is one, before the headings under it. */
-	const withTitle = (entries: number[]) =>
-		title >= 0 ? [title, ...entries] : entries;
 
 	/** Holds the heading whose section is being read, by its place in `headings`. */
 	let reading = $state(-1);
-	/** Finds the listed entry for it: itself, or the heading it sits under; the title while its text is read. */
-	const marked = $derived.by(() => {
-		const listed = new Set(withTitle(candidates));
-		for (let i = reading; i >= 0; i--) if (listed.has(i)) return i;
-		return -1;
-	});
-	const listed = $derived(
-		withTitle(
-			candidates.filter(
-				(i) =>
-					headings[i].level === top
-					|| (marked >= 0 && marked !== title && topOf[i] === topOf[marked])
-			)
-		)
-	);
+	const lists = $derived(contentsLists(headings, all, reading));
 
 	/** Finds the element a heading renders as, by its place among its block's elements. */
 	function headingElement(i: number): HTMLElement | undefined {
@@ -187,11 +132,11 @@
 {#snippet list(label: string)}
 	<HeadingList
 		{headings}
-		{listed}
-		all={withTitle(candidates.length >= FILTER_FROM ? all : candidates)}
-		current={marked}
-		{title}
-		filterable={candidates.length >= FILTER_FROM}
+		listed={lists.listed}
+		all={lists.searched}
+		current={lists.marked}
+		title={lists.title}
+		filterable={lists.filterable}
 		{pathOf}
 		onpick={pick}
 		{label}

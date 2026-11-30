@@ -49,7 +49,7 @@
 	} from './context';
 	import DocumentSearch from './DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
-	import { hasContents } from './MarkdownContents.svelte';
+	import { hasContents } from './markdown-contents';
 	import { outline } from './outline-shown.svelte';
 	import { tooltip } from './tooltip';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
