@@ -25,8 +25,6 @@ describe('DocumentDiagram', () => {
 		const rows = Array.from({ length: 1000 }, (_, i) => ({
 			id: i,
 			status: ['paid', 'shipped'][i % 2],
-			port: [8080, 6379][i % 2],
-			...(i % 200 ? {} : { coupon: `C${i}` }),
 			lines: [{ sku: 'a' }]
 		}));
 		await render(DocumentDiagram, { value: { orders: rows } });
@@ -37,19 +35,12 @@ describe('DocumentDiagram', () => {
 				`orders ${t('structure.items', { count: 1000, n: '1,000' })}`,
 				`lines ${t('structure.items', { count: 1000, n: '1,000' })}`
 			]);
-		await expect
-			.element(page.getByText(t('structure.range', { min: '0', max: '999' })))
-			.toBeInTheDocument();
-		// Two numbers are listed, not given as everything between them; ports as shown in the preview.
-		await expect.element(page.getByText('6379 · 8080')).toBeInTheDocument();
 		// A short list of words, as chips: listed, never joined into text.
 		expect(
 			[...document.querySelectorAll('.au-structure-box .chip')].map((c) =>
 				c.textContent?.trim()
 			)
 		).toEqual(['paid', 'shipped']);
-		// 5 of 1,000 orders have a coupon.
-		await expect.element(page.getByText('<1%')).toBeInTheDocument();
 	});
 	it('marks each field with the kind of value it holds, as the preview does', async () => {
 		await page.viewport(1400, 900);

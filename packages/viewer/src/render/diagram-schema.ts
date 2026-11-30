@@ -13,6 +13,7 @@ import {
 	type SchemaPlace
 } from '@arbitrary-ui/core/infer/schema-walk';
 import type { RenderSettings } from './context';
+import type { Counter } from './diagram-text';
 import type { SchemaVariants } from './schema-index';
 import {
 	matchAt,
@@ -26,9 +27,6 @@ import { branchNames } from './variants';
 
 /** Finds what the schema says at a pattern in the data. */
 export type SchemaPlaceAt = (pattern: Path) => SchemaPlace | undefined;
-
-/** Writes a count the way the page writes numbers. */
-export type Counter = (x: number) => string;
 
 /** Holds the forms a shape's `oneOf` offers (named, with their fields) and which of them the data takes. */
 export interface Forms {

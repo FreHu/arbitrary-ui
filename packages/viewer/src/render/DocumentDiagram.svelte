@@ -15,11 +15,7 @@
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
-	import {
-		readInPart,
-		structureOf,
-		type Field
-	} from '@arbitrary-ui/core/infer/structure';
+	import { readInPart, structureOf } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { optionsAt, settings, type Reveal } from './context';
@@ -44,6 +40,7 @@
 	} from '@arbitrary-ui/core/input/storage';
 	import { SchemaCheck } from './schema-check.svelte';
 	import { countByBoxRow } from './diagram-counts';
+	import { fill, headline, summary, valueClass } from './diagram-text';
 	import {
 		formsByShape,
 		formsNote,
@@ -284,122 +281,11 @@
 		return { list: held.map((text) => ({ text, tone: tone(text) })) };
 	}
 
-	/** Writes what a box is, after its key: `object`, `100,000 items`, `map · 1,042 keys`. */
-	function headline(box: Box): string {
-		const s = box.shape;
-		if (s.kind === 'list')
-			return t('structure.items', { count: s.items, n: n(s.items) });
-		if (s.kind === 'map')
-			return t('structure.mapKeys', { count: s.keys, n: n(s.keys) });
-		return s.count > 1
-			? t('structure.objects', { count: s.count, n: n(s.count) })
-			: t('structure.object');
-	}
-
 	/** Says what a chip the schema set apart means; nothing for one of the data's own. */
 	function chipTip(c: ChipSpec) {
 		if (c.unused) return t('structure.chipUnused');
 		if (c.stray) return t('structure.chipStray');
 		return undefined;
-	}
-
-	/** Colors a row's values by what they are, as code is colored: numbers, true or false, dates, a few words. */
-	function valueClass(f: Field) {
-		const v = f.values;
-		if (v.number && !v.string && !v.boolean) return 'number';
-		if (v.boolean && !v.string && !v.number) return 'boolean';
-		if (v.dates) return 'date';
-		if (v.string && v.top && v.top.size <= 5) return 'string';
-		return '';
-	}
-
-	/** Describes what a field's values look like: its types, and a range or a few values. */
-	function summary(f: Field, key: string | undefined): string {
-		const v = f.values;
-		const parts: string[] = [];
-		if (f.object)
-			parts.push(
-				t('structure.fields', {
-					count: f.object.fields.size,
-					n: n(f.object.fields.size)
-				})
-			);
-		if (f.list)
-			parts.push(
-				t('structure.items', { count: f.list.items, n: n(f.list.items) })
-			);
-		if (f.map)
-			parts.push(
-				t('structure.mapKeys', { count: f.map.keys, n: n(f.map.keys) })
-			);
-		// One value says itself; several are described, not listed: a list of names or titles doesn't
-		// fit a box's row. A short list of categories shows as chips instead (chipsOf).
-		const one = v.top?.size === 1 ? [...v.top.keys()][0] : undefined;
-		if (v.string) {
-			if (v.dates) parts.push(t('structure.dates'));
-			else if (one !== undefined && v.number === 0 && v.boolean === 0)
-				parts.push(one);
-			else
-				parts.push(
-					v.minLength === v.maxLength
-						? t('structure.textOf', {
-								count: v.minLength!,
-								n: n(v.minLength!)
-							})
-						: t('structure.text', {
-								min: n(v.minLength!),
-								max: n(v.maxLength!)
-							})
-				);
-		}
-		// Numbers read as in the preview: a port, year or id unseparated.
-		const plain =
-			v.number > 0
-			&& key !== undefined
-			&& formatValue(key, v.min, v.sample?.parent, s.format).kind === 'plain';
-		const num = (x: number) => (plain ? String(x) : n(x));
-		const few = fewNumbers(v);
-		if (few) parts.push(few.map(num).join(' · '));
-		else if (v.number)
-			parts.push(
-				v.min === v.max
-					? num(v.min!)
-					: t('structure.range', { min: num(v.min!), max: num(v.max!) })
-			);
-		// One boolean says itself, as one text or number does.
-		const sampled = v.sample?.value;
-		if (v.boolean === 1 && typeof sampled === 'boolean')
-			parts.push(String(sampled));
-		else if (v.boolean) parts.push(t('structure.booleans'));
-		if (v.null) parts.push('null');
-		// Only where some values repeat: "6 unique" of 6 says nothing.
-		if (!few && v.top && v.top.size > 1 && v.top.size < v.string + v.number)
-			parts.push(
-				t('structure.distinct', { count: v.top.size, n: n(v.top.size) })
-			);
-		return parts.join(' · ');
-	}
-
-	/** Most numbers a field may hold to be listed rather than given as a range. */
-	const FEW_NUMBERS = 3;
-
-	/**
-	 * Lists a numbers-only field's values in order where there are two or three: two ports are two
-	 * ports, not every number between them.
-	 */
-	function fewNumbers(v: Field['values']): number[] | undefined {
-		if (!v.number || v.string || !v.top) return undefined;
-		if (v.top.size < 2 || v.top.size > FEW_NUMBERS) return undefined;
-		return [...v.top.keys()].map(Number).sort((a, b) => a - b);
-	}
-
-	/** Gives the share of the box's objects holding a field, where not all do. */
-	function fill(f: Field, over: number) {
-		if (f.count >= over) return undefined;
-		// A rare field isn't 0%.
-		return f.count / over < 0.01
-			? `<${percent.format(0.01)}`
-			: percent.format(f.count / over);
 	}
 
 	// Lets the drawing pan and zoom: it is moved and scaled as a whole.
@@ -1274,7 +1160,7 @@
 								: t('structure.formNotInDataTitle')}
 						>
 							{box.form === undefined
-								? headline(box)
+								? headline(box, n)
 								: t('structure.formNotInData', { name: box.form })}
 						</span>
 						{#if referrers.length}
@@ -1308,7 +1194,9 @@
 						{/if}
 					</div>
 					{#each box.rows as row, r (r)}
-						{@const share = row.absent ? undefined : fill(row.field, box.over)}
+						{@const share = row.absent
+							? undefined
+							: fill(row.field, box.over, percent)}
 						{@const hits = hitsAt(box, row.key)}
 						{@const rowBreaks = breaksAt(box, row.key)}
 						{@const note = schemaNote(schemaPlace, boxes, box, row, n)}
@@ -1364,7 +1252,7 @@
 										aria-label={row.target && refersTo(row.target.name)}
 										use:tooltip={row.target
 											? targetTip(row.target)
-											: summary(row.field, row.key || box.key)}
+											: summary(row.field, row.key || box.key, n, s.format)}
 										onclick={() => show(target)}
 									>
 										{#if row.target}
@@ -1382,14 +1270,14 @@
 										aria-label={row.target && refersTo(row.target.name)}
 										use:tooltip={row.target
 											? targetTip(row.target)
-											: summary(row.field, row.key || box.key)}
+											: summary(row.field, row.key || box.key, n, s.format)}
 										onclick={() =>
 											row.closed ? open.add(shape) : open.delete(shape)}
 									>
 										{#if row.target}
 											{@render pointsTo(row.target.name)}
 										{:else}
-											{summary(row.field, row.key || box.key)}
+											{summary(row.field, row.key || box.key, n, s.format)}
 										{/if}
 									</button>
 								{:else if row.target}
@@ -1412,9 +1300,14 @@
 								{:else if !row.chips}
 									<span
 										class="values {valueClass(row.field)}"
-										use:tooltip={summary(row.field, row.key || box.key)}
+										use:tooltip={summary(
+											row.field,
+											row.key || box.key,
+											n,
+											s.format
+										)}
 									>
-										{summary(row.field, row.key || box.key)}
+										{summary(row.field, row.key || box.key, n, s.format)}
 									</span>
 								{/if}
 								{#if hits}

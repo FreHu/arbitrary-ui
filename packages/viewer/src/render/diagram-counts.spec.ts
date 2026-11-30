@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
 import { countByBoxRow } from './diagram-counts';
 import { matchAt } from './structure-layout';
@@ -11,7 +12,7 @@ const doc = {
 	]
 };
 const structure = structureOf(doc);
-const matchFor = (path: (string | number)[]) => matchAt(structure, path);
+const matchFor = (path: Path) => matchAt(structure, path);
 
 describe('countByBoxRow', () => {
 	it('adds up what is found per row of the box that draws it', () => {
