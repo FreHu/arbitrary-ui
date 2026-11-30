@@ -1,10 +1,12 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import type { MessageArgs } from '@arbitrary-ui/core/i18n/message-args';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { describe, expect, it, vi } from 'vitest';
 import type { MenuItem } from './menu';
 import { valueSettings, type ValueField } from './value-settings';
 
-const formatName = (format: string) => t('menu.formatName', { format });
+const formatName = (format: MessageArgs['menu.formatName']['format']) =>
+	t('menu.formatName', { format });
 
 const field = (over: Partial<ValueField> = {}): ValueField => ({
 	key: 'amount',
