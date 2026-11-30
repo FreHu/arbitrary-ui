@@ -31,11 +31,21 @@ import { parseYaml } from './yaml';
 // A cycle: wire reads a markdown file through this module. Each only calls the other, never at load.
 import { parseResponse } from './wire';
 import type { AuiOptions } from './aui';
+import {
+	EMBED_TITLE,
+	embedTarget,
+	linkDefinitions,
+	linkParts,
+	loneLink,
+	type LinkDefinition,
+	type MarkdownEmbed
+} from './markdown-embeds';
 
 /**
  * Reads a markdown file for its data: the front matter's fields, and its text in order, with
- * each GFM table as rows to sort, filter and chart, and each fenced block of JSON or CSV as the data
- * it holds. The rest is CommonMark, shown as written.
+ * each GFM table as rows to sort, filter and chart, each fenced block of JSON or CSV as the data
+ * it holds, and each link that embeds a file beside it (markdown-embeds.ts) as the path the viewer
+ * reads. The rest is CommonMark, shown as written.
  */
 export class MarkdownDoc {
 	/** Holds the `---` YAML block a file may open with (Jekyll, Hugo, Obsidian, docs sites). */
@@ -83,7 +93,8 @@ export type MarkdownBlock =
 			 * heading as written), rooted at the block itself: `$[].Price`.
 			 */
 			comments?: AuiOptions;
-	  };
+	  }
+	| MarkdownEmbed;
 
 /**
  * Names the file a fence's language stands for (`yaml` → `block.yaml`), when the viewer reads such
@@ -455,7 +466,7 @@ export function parseMarkdown(
  * Lays a markdown file out for the search: each text block's text as a list of its top-level elements'
  * text (a heading, a paragraph, a list, a quote), so a match names the element it is in, at the path
  * that element carries when rendered (`['blocks', 2, 'text', 1]`). Tables and the front matter stay as
- * they are.
+ * they are; an embed is its caption alone, as the file it shows is read on the page, not here.
  */
 export function markdownSearchShape(doc: MarkdownDoc): {
 	frontMatter: unknown;
@@ -464,14 +475,15 @@ export function markdownSearchShape(doc: MarkdownDoc): {
 	const parts = markdownParts(doc);
 	return {
 		frontMatter: doc.frontMatter,
-		blocks: doc.blocks.map((b, i) =>
-			b.kind === 'text' && parts[i]?.length
+		blocks: doc.blocks.map((b, i) => {
+			if (b.kind === 'embed') return { caption: b.caption };
+			return b.kind === 'text' && parts[i]?.length
 				? {
 						kind: 'text',
 						text: parts[i].map((p) => b.text.slice(p.start, p.end))
 					}
-				: b
-		)
+				: b;
+		})
 	};
 }
 
@@ -730,6 +742,40 @@ function shownText(text: string) {
 	};
 }
 
+/**
+ * Reads the paragraph whose enter is `events[at]` as an embed, when it is a link and nothing else, titled
+ * exactly `embed`, to a file beside the document the viewer reads by its name (embedTarget); else undefined,
+ * and it stays a link.
+ */
+function embedAt(
+	events: ReturnType<typeof tokenize>,
+	at: number,
+	text: string,
+	definitions: () => Map<string, LinkDefinition>
+): MarkdownEmbed | undefined {
+	const link = loneLink(events, at, text);
+	if (!link) return undefined;
+	const parts = linkParts(events, link.from, link.to, text, definitions);
+	if (parts?.title !== EMBED_TITLE) return undefined;
+	const target = embedTarget(parts.href);
+	if (!target) return undefined;
+	const shown = shownText(text);
+	let inLabel = 0;
+	let caption = '';
+	for (let i = link.from; i <= link.to; i++) {
+		const [kind, token] = events[i];
+		const seen = shown(kind, token);
+		if (token.type === 'labelText') inLabel += kind === 'enter' ? 1 : -1;
+		else if (inLabel && seen !== undefined) caption += seen;
+	}
+	return {
+		kind: 'embed',
+		...target,
+		href: parts.href,
+		caption: caption.trim() || target.path
+	};
+}
+
 /** Matches elements that have no closing tag. */
 const VOID =
 	/^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
@@ -775,7 +821,8 @@ const SHOWN = new Set([
  * Reads the text in order: what lies between tables as markdown, each table as rows of the text its
  * cells show, so sorting and filtering read `GitLens`, not `**GitLens**`. Only a table at the
  * start of its line is lifted out; one inside a list or a quote stays where it is. A fenced block
- * of data at the top (dataFence) that reads as its language is lifted out as that data.
+ * of data at the top (dataFence) that reads as its language is lifted out as that data, and a
+ * paragraph at the top that is one link titled `embed` (embedAt) as an embed.
  */
 function blocks(
 	text: string,
@@ -838,7 +885,11 @@ function blocks(
 	/** Holds where the data block last lifted out ends: the tokens inside it are its own. */
 	let dataEnd: number | undefined;
 	const events = tokenize(text);
-	for (const [kind, token] of events) {
+	/** Holds the text's link definitions, read when a lone link first asks: a reference may name one below it. */
+	let definitions: Map<string, LinkDefinition> | undefined;
+	const embeds = text.includes(EMBED_TITLE);
+	for (let e = 0; e < events.length; e++) {
+		const [kind, token] = events[e];
 		const start = token.start.offset;
 		const end = token.end.offset;
 		// Fed everywhere, in tables or not, so every exit has its enter.
@@ -877,12 +928,26 @@ function blocks(
 		if (atTop && !table && htmlOpen === 0 && token.type === 'codeFenced') {
 			const data = dataFence(text.slice(start, end), options);
 			if (data) {
-				textBlock(start);
-				layout.push({ range: at(start, end) });
-				outParts.push(undefined);
-				out.push(data);
-				from = end;
-				dataEnd = end;
+				lift(data, start, end);
+				continue;
+			}
+		}
+		// A link alone in its paragraph at the top, titled `embed`, is lifted out to show its file.
+		if (
+			embeds
+			&& top
+			&& !table
+			&& htmlOpen === 0
+			&& token.type === 'paragraph'
+		) {
+			const embed = embedAt(
+				events,
+				e,
+				text,
+				() => (definitions ??= linkDefinitions(events, text))
+			);
+			if (embed) {
+				lift(embed, start, end);
 				continue;
 			}
 		}
@@ -939,6 +1004,16 @@ function blocks(
 		parts: outParts,
 		events
 	};
+
+	/** Puts a block lifted out of the text in its place, the text before it a block of its own. */
+	function lift(block: MarkdownBlock, start: number, end: number) {
+		textBlock(start);
+		layout.push({ range: at(start, end) });
+		outParts.push(undefined);
+		out.push(block);
+		from = end;
+		dataEnd = end;
+	}
 
 	/** Takes the text from the last table or data block to `end`, if there is any. */
 	function textBlock(end: number) {

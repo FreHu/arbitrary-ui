@@ -9,6 +9,7 @@
 	import { hasContents } from './markdown-contents';
 	import { outline } from './outline-shown.svelte';
 	import MarkdownData from './MarkdownData.svelte';
+	import MarkdownEmbed from './MarkdownEmbed.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
 	import { pageWebImages } from './web-images.svelte';
@@ -94,6 +95,8 @@
 					table={block}
 					path={['blocks', i, 'rows']}
 				/>
+			{:else if block.kind === 'embed'}
+				<MarkdownEmbed {block} />
 			{:else}
 				<MarkdownData
 					{block}

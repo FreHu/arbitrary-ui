@@ -1,5 +1,6 @@
 // Lets options reach a markdown file's data by a name rather than by its place among the blocks:
-// ` ```csv #sales ` is `$.blocks.sales`, the first table or data block under `## Over time` is
+// ` ```csv #sales ` is `$.blocks.sales`, `[Timings](timings.csv "embed")` is `$.blocks.timings`,
+// the first table or data block under `## Over time` is
 // `$.blocks["#over-time"]`. A place (`$.blocks[3].value`) moves whenever the text above it
 // gains a paragraph; a name doesn't. The viewer still walks the blocks by place, so names are
 // turned into places when the options are read, and places back into names when the view is saved.
@@ -53,7 +54,10 @@ interface BlockNames {
 
 const NAMES = new WeakMap<MarkdownDoc, BlockNames>();
 
-/** Names each table and data block: by its fence's name, and the first under a heading by that heading's numbered anchor (headingAnchors). */
+/**
+ * Names each table, data block and embed: by its fence's name or its file's (`timings.csv` → `timings`), the
+ * first block of a name taking it, and the first under a heading by that heading's numbered anchor (headingAnchors).
+ */
 function blockNames(doc: MarkdownDoc): BlockNames {
 	let found = NAMES.get(doc);
 	if (found) return found;
@@ -65,7 +69,7 @@ function blockNames(doc: MarkdownDoc): BlockNames {
 	doc.blocks.forEach((b, i) => {
 		while (h + 1 < headings.length && headings[h + 1].block < i) h++;
 		if (b.kind === 'text') return;
-		if (b.kind === 'data' && b.name && !places.has(b.name)) {
+		if (b.kind !== 'table' && b.name && !places.has(b.name)) {
 			places.set(b.name, i);
 			names.set(i, b.name);
 		}
@@ -80,7 +84,7 @@ function blockNames(doc: MarkdownDoc): BlockNames {
 	return found;
 }
 
-/** Holds the field a block's data sits in: a table's rows, a data block's value. */
+/** Holds the field a block's data sits in: a table's rows, a data block's or an embedded file's value. */
 const fieldOf = (doc: MarkdownDoc, i: number) =>
 	doc.blocks[i]?.kind === 'table' ? 'rows' : 'value';
 
