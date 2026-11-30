@@ -1,12 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Example } from '@arbitrary-ui/examples';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 import { ParsedText } from './parsed-text.svelte.ts';
 import { FORGOTTEN, ShownDoc } from './shown-doc.svelte.ts';
-
-let stop: (() => void) | undefined;
-afterEach(() => stop?.());
 
 const orders = {
 	id: 'orders',
@@ -17,12 +14,9 @@ const folderExample = { id: 'shop', name: 'A shop' } as Example;
 
 /** Starts a ShownDoc with nothing open on disk, over the examples above. */
 function start(example?: Example) {
-	const ws = $state({ current: undefined }) as unknown as Workspace;
+	const ws = { current: undefined } as unknown as Workspace;
 	const parsed = new ParsedText();
-	let shown!: ShownDoc;
-	stop = $effect.root(() => {
-		shown = new ShownDoc(ws, [orders, folderExample], parsed, example);
-	});
+	const shown = new ShownDoc(ws, [orders, folderExample], parsed, example);
 	return { shown, parsed, ws };
 }
 
