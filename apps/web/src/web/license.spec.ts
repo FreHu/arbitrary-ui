@@ -1,4 +1,12 @@
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi
+} from 'vitest';
 import {
 	ACME,
 	signedKey,
@@ -16,7 +24,19 @@ beforeAll(async () => {
 		signer.pair.privateKey
 	);
 });
-beforeEach(() => localStorage.clear());
+
+/** Keeps what the page keeps between visits, in memory. */
+const kept = new Map<string, string>();
+beforeAll(() => {
+	vi.stubGlobal('localStorage', {
+		getItem: (k: string) => kept.get(k) ?? null,
+		setItem: (k: string, v: string) => void kept.set(k, v),
+		removeItem: (k: string) => void kept.delete(k)
+	});
+	vi.stubGlobal('location', { origin: 'http://localhost' });
+});
+afterAll(() => vi.unstubAllGlobals());
+beforeEach(() => kept.clear());
 
 /** Answers the key file's request with `body`, as a static host would. */
 const serving =
@@ -27,7 +47,7 @@ const nothing: typeof fetch = () =>
 	Promise.resolve(new Response('', { status: 404 }));
 
 describe('the web app’s license', () => {
-	it('checks a pasted key in Chromium, and keeps it for the next visit', async () => {
+	it('checks a pasted key, and keeps it for the next visit', async () => {
 		const license = new License(signer.publicKey);
 		await license.start(nothing);
 		expect(license.checked).toBe(true);
