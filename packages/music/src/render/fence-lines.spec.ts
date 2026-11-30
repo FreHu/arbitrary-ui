@@ -67,9 +67,7 @@ describe('namedLyrics', () => {
 	});
 
 	it('leaves several lyrics beside one song unpaired unless a name matches', () => {
-		expect(
-			namedLyrics(of('a.mp3', 'x.lrc', 'y.lrc'), 'a.mp3')
-		).toBeUndefined();
+		expect(namedLyrics(of('a.mp3', 'x.lrc', 'y.lrc'), 'a.mp3')).toBeUndefined();
 	});
 });
 

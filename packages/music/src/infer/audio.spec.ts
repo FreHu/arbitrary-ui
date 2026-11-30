@@ -244,7 +244,9 @@ describe('notesOf', () => {
 
 describe('webSongTitle', () => {
 	it('names a song by its file, decoded and without its extension', () => {
-		expect(webSongTitle('https://m.example.invalid/songs/Night%20Drive.mp3')).toBe('Night Drive');
+		expect(
+			webSongTitle('https://m.example.invalid/songs/Night%20Drive.mp3')
+		).toBe('Night Drive');
 		expect(webSongTitle('https://m.example.invalid/a.b.flac?x=1')).toBe('a.b');
 	});
 
@@ -253,6 +255,8 @@ describe('webSongTitle', () => {
 	});
 
 	it('names a song with no file name by its host', () => {
-		expect(webSongTitle('https://m.example.invalid/')).toBe('m.example.invalid');
+		expect(webSongTitle('https://m.example.invalid/')).toBe(
+			'm.example.invalid'
+		);
 	});
 });

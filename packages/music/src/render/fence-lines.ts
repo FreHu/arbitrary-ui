@@ -1,10 +1,5 @@
 import { siteOf } from '@arbitrary-ui/core/infer/links';
-import {
-	lyricsFile,
-	shaderFile,
-	songFile,
-	webSong
-} from '../infer/audio';
+import { lyricsFile, shaderFile, songFile, webSong } from '../infer/audio';
 import { stem } from './song-files';
 
 /** Holds what a ```music block's lines name, sorted by what each is. */
