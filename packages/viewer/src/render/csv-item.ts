@@ -1,7 +1,7 @@
 // Takes a chart's values along as CSV, from its right-click menu.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Stack } from '@arbitrary-ui/core/infer/bars';
-import { rowsToCsv } from '@arbitrary-ui/core/infer/table';
+import { rowsToCsv, type Histogram } from '@arbitrary-ui/core/infer/table';
 import { copyText } from './clipboard';
 import { downloadCsvFile } from './download';
 import { takeAlong, type MenuItem } from './menu';
@@ -57,6 +57,16 @@ export const shareRows = (
 		[nameHeader, t('chart.pieValue'), t('chart.pieShare')],
 		parts,
 		(p) => [p.label, p.value, shareOf(p.value)]
+	);
+
+/** Turns a histogram into CSV: where each bin starts and ends, and how many values fall in it. */
+export const binRows = (
+	bins: Pick<Histogram, 'edges' | 'counts'>
+): CsvCell[][] =>
+	headedRows(
+		[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
+		bins.counts,
+		(n, i) => [bins.edges[i], bins.edges[i + 1], n]
 	);
 
 /**

@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { headedRows, shareRows } from './csv-item';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { binRows, headedRows, shareRows } from './csv-item';
+
+describe('binRows: a histogram as CSV', () => {
+	it('writes where each bin starts and ends, and its count', () => {
+		expect(binRows({ edges: [0, 10, 20, 30], counts: [4, 0, 7] })).toEqual([
+			[t('chart.csvFrom'), t('chart.csvTo'), t('chart.csvCount')],
+			[0, 10, 4],
+			[10, 20, 0],
+			[20, 30, 7]
+		]);
+	});
+});
 
 describe('headedRows: a chart’s items as CSV lines under a header', () => {
 	it('writes the header, then a line an item', () => {
