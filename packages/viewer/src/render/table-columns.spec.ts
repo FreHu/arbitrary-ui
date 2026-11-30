@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
-import { KEY_COLUMN, columnKey } from '@arbitrary-ui/core/infer/shape';
+import { KEY_COLUMN, REST, columnKey } from '@arbitrary-ui/core/infer/shape';
 import { cols, rowsOf } from '@arbitrary-ui/core/infer/testing';
 import { withConversions } from '@arbitrary-ui/core/infer/convert';
 import { withProjections } from '@arbitrary-ui/core/infer/project';
@@ -133,6 +133,14 @@ describe('column order', () => {
 		expect(order('id', 'id', 'amount')).toEqual([
 			KEY_COLUMN,
 			...cols('id', 'amount', 'amount_EUR')
+		]);
+	});
+
+	it('"..." stays the rest where the data has a field of that name, which shows among them', () => {
+		const all = [KEY_COLUMN, ...cols('id', 'name', 'city', '...', '…')];
+		expect(orderFromOptions(all, [...cols('city'), REST], new Map())).toEqual([
+			KEY_COLUMN,
+			...cols('city', 'id', 'name', '...', '…')
 		]);
 	});
 

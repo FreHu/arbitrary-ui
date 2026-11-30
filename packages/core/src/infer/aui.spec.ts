@@ -436,6 +436,10 @@ describe('columns and width options', () => {
 			$: { columns: ['id', REST, 'customer.name'] },
 			status: { width: 120 }
 		});
+		// "…" is "..." as an editor that turns three dots into one character writes it.
+		expect(
+			parseAui('{ "$": { "columns": ["city", "…"] } }').auiOptions
+		).toEqual({ $: { columns: ['city', REST] } });
 		for (const bad of [
 			'{ "a": { "width": 0 } }',
 			'{ "a": { "width": 12.5 } }',
