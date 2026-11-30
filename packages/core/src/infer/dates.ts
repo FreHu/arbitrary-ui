@@ -208,7 +208,8 @@ function dateText(
 			...shown,
 			text: s === 'iso' ? shown.text.replace(/Z$/, '') : shown.text,
 			title: `${shown.title} · ${unclear}`,
-			unclear
+			unclear,
+			unclearFix: { option: 'sourceZone' }
 		};
 	}
 	return {
@@ -574,5 +575,8 @@ export function dateFromOptions(
 	const d = epochFromOptions(n, words, fieldOptions);
 	return d
 		? dateText(d, true, raw, o, fieldOptions.dateFormat)
-		: asWritten(n, t('value.dateUnitUnclear'), o);
+		: asWritten(n, t('value.dateUnitUnclear'), o, {
+				option: 'sourceUnit',
+				values: ['s', 'ms']
+			});
 }

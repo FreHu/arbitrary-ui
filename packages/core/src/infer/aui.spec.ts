@@ -18,7 +18,9 @@ import {
 	readAui,
 	mergeAui,
 	inLanguage,
-	writeAui
+	writeAui,
+	rangeFromText,
+	unitsLike
 } from './aui';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
 import { EN_UTC } from './testing';
@@ -704,5 +706,27 @@ describe('fieldNamesOf', () => {
 			'customer',
 			'name'
 		]);
+	});
+});
+
+describe('rangeFromText', () => {
+	it('reads two numbers low to high, a dash between them or a sign before them', () => {
+		expect(rangeFromText('1 – 5')).toEqual([1, 5]);
+		expect(rangeFromText('1-5')).toEqual([1, 5]);
+		expect(rangeFromText('-3 - 4')).toEqual([-3, 4]);
+		expect(rangeFromText('10 to 0,5')).toEqual([0.5, 10]);
+	});
+	it('clears on empty text, and takes nothing that isn’t two different numbers', () => {
+		expect(rangeFromText('  ')).toBeUndefined();
+		expect(rangeFromText('5')).toBeNull();
+		expect(rangeFromText('2 – 2')).toBeNull();
+		expect(rangeFromText('1, 2, 3')).toBeNull();
+	});
+});
+
+describe('unitsLike', () => {
+	it('gives the units of the same kind', () => {
+		expect(unitsLike('min')).toEqual(['ms', 's', 'min', 'h']);
+		expect(unitsLike('fraction')).toEqual(['fraction', 'percent']);
 	});
 });

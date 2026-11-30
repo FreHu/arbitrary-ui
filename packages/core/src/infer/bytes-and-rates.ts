@@ -185,7 +185,10 @@ export function bitrateOf(
 		last === 'bitrate'
 		|| (last === 'rate' && words.some((w) => BIT_ANY.has(w)))
 	) {
-		return asWritten(n, t('value.bitrateUnitUnclear'), o);
+		return asWritten(n, t('value.bitrateUnitUnclear'), o, {
+			option: 'sourceUnit',
+			values: ['bps', 'kbps', 'Mbps']
+		});
 	}
 	return undefined;
 }

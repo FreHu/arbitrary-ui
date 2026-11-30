@@ -69,6 +69,7 @@
 	import {
 		EACH,
 		measureParts,
+		unitsLike,
 		type ChartKind,
 		type GroupPeriod,
 		type FieldOptions,
@@ -85,7 +86,8 @@
 		keyTooltip,
 		nestedJson,
 		opensBelow,
-		type Formatted
+		type Formatted,
+		type UnclearFix
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import type { TreemapNode } from './TreemapChart.svelte';
@@ -156,6 +158,9 @@
 		copyItem,
 		datesItem,
 		formatItem,
+		numberItem,
+		settleItem,
+		textItem,
 		maskItem,
 		rowsItem,
 		sortItem,
@@ -240,6 +245,7 @@
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
 	import { everyRowPattern, tableViewEdits } from './view-edits';
+	import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/durations';
 	import { offerViewEdits } from './view-edits-offer.svelte';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 	import { followPointer } from './drag';
@@ -765,7 +771,11 @@
 			|| calculated?.includes(column)
 		)
 			return undefined;
-		const at: Path = [...path, EACH, column];
+		return optionSetter([...path, EACH, column]);
+	}
+	/** Makes the setter of options at `at` (a column of every row, or the table), kept until Save view writes them. */
+	function optionSetter(at: Path) {
+		const choices = s.fieldChoices!;
 		return <O extends keyof FieldOptions>(
 			option: O,
 			value: FieldOptions[O] | undefined
@@ -776,7 +786,10 @@
 				value: value ?? null
 			});
 	}
-	/** Lists the column's Format and Mask groups, where fieldSetter allows them. */
+	/**
+	 * Lists the column's settings for how its values read, where fieldSetter allows them: Format, Number,
+	 * what its unclear values mean, Text, Mask, and whether it names the items.
+	 */
 	function fieldItems(
 		column: ColumnKey,
 		row: Row['key'] | undefined
@@ -785,29 +798,96 @@
 		if (!set) return [];
 		const own = cm.columnOptions.get(column);
 		const shown = formatSample(column, row);
-		return [
+		const formatted = (options: FieldOptions) =>
+			formatValue(column, shown!.value, shown!.cells, s.format, options);
+		const items: MenuItem[] = [
 			formatItem({
 				current: own?.format,
 				preview:
 					shown
 					&& ((format) => {
-						const f = formatValue(column, shown.value, shown.cells, s.format, {
-							...own,
-							format
-						});
+						const f = formatted({ ...own, format });
 						// A format that can't show the value leaves it as detected, of another kind.
 						return format === undefined || f.kind === format
 							? f.text
 							: undefined;
 					}),
-				set: (format) => set('format', format)
+				set: (format) => set('format', format),
+				language: {
+					current: own?.language,
+					set: (lang) => set('language', lang)
+				}
+			})
+		];
+		if (chartsNumbers(column))
+			items.push(
+				numberItem({
+					own,
+					money: cm.fieldKindOf(column) === 'money',
+					preview: shown && ((options) => formatted(options).text),
+					set
+				})
+			);
+		const settle = settleFor(column, own);
+		if (settle)
+			items.push(
+				settleItem({
+					fix: settle,
+					current: own?.[settle.option],
+					zone:
+						s.format?.timeZone
+						?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+					set: (value) => set(settle.option, value)
+				})
+			);
+		const title = fieldOptions?.title;
+		items.push(
+			textItem({
+				styles: own?.text ?? [],
+				ellipsis: own?.ellipsis,
+				set: (styles) => set('text', styles),
+				setEllipsis: (e) => set('ellipsis', e)
 			}),
 			maskItem({
 				current: own?.mask,
 				sample: maskSample(column, row),
 				set: (mask) => set('mask', mask)
-			})
-		];
+			}),
+			{
+				label: t('menu.namesItems'),
+				checked: title === column,
+				onclick: () =>
+					optionSetter(path)('title', title === column ? undefined : column)
+			}
+		);
+		return items;
+	}
+	/** Makes the Color line's range field, where fieldSetter allows it: numbers bare, so typing them back reads them. */
+	function spanSetter(column: ColumnKey) {
+		const set = fieldSetter(column);
+		if (!set) return undefined;
+		return {
+			current: cm.columnOptions.get(column)?.range,
+			text: (n: number) => String(Number(n.toPrecision(6))),
+			set: (span: [number, number] | undefined) => set('range', span)
+		};
+	}
+	/**
+	 * Names what settles the column's values where the data doesn't: what its heading's mark asks for,
+	 * or the option that already settles it, so it can be changed back.
+	 */
+	function settleFor(
+		column: ColumnKey,
+		own: FieldOptions | undefined
+	): UnclearFix | undefined {
+		const fix = cm.unclearFix[cm.columns.indexOf(column)];
+		if (fix) return fix;
+		if (own?.sourceZone) return { option: 'sourceZone' };
+		if (own?.sourceClock)
+			return { option: 'sourceClock', values: CLOCK_READINGS };
+		if (own?.sourceUnit)
+			return { option: 'sourceUnit', values: unitsLike(own.sourceUnit) };
+		return undefined;
 	}
 	/**
 	 * Finds a value of the column as it shows, with its row, for the formats' previews: the right-clicked
@@ -1056,7 +1136,12 @@
 		const range = cm.ranges[cm.columns.indexOf(column)];
 		if (range && kindOf(column) === 'measure')
 			items.push(
-				colorItem(range, scaleOf(column), (s) => userScales.set(column, s))
+				colorItem(
+					range,
+					scaleOf(column),
+					(s) => userScales.set(column, s),
+					spanSetter(column)
+				)
 			);
 		if (isDateColumn(column))
 			items.push(

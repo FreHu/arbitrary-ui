@@ -32,9 +32,14 @@ import {
 	formats,
 	isBuiltInFormat,
 	MASKS,
+	rangeFromText,
 	type ColorScale,
 	type FormatKind,
-	type Mask
+	type Ellipsis,
+	type FieldOptions,
+	type Mask,
+	type SourceUnit,
+	type TextStyle
 } from '@arbitrary-ui/core/infer/aui';
 import { valueKinds } from '@arbitrary-ui/core/plugins';
 import { maskOne } from '@arbitrary-ui/core/infer/mask';
@@ -46,7 +51,7 @@ import {
 	type Aggregate,
 	type SortDir
 } from '@arbitrary-ui/core/infer/table';
-import type { DateFormat } from '@arbitrary-ui/core/infer/values';
+import type { DateFormat, UnclearFix } from '@arbitrary-ui/core/infer/values';
 import type { MenuItem, MenuOption } from './menu';
 import type { PinSide } from './table-columns';
 import { DATE_STYLES } from './table-view';
@@ -339,7 +344,13 @@ export function columnItem(o: {
 export function colorItem(
 	range: Extent,
 	scale: ColorScale | undefined,
-	set: (scale: ColorScale | null) => void
+	set: (scale: ColorScale | null) => void,
+	/** Sets the values the colors run between, typed beside the choices while a scale is on. */
+	span?: {
+		current: [number, number] | undefined;
+		text: (n: number) => string;
+		set: (span: [number, number] | undefined) => void;
+	}
 ): MenuItem {
 	const options: MenuOption[] = [
 		{
@@ -367,7 +378,25 @@ export function colorItem(
 			checked: scale === 'diverge',
 			onclick: () => set('diverge')
 		});
-	return { label: t('menu.color'), options };
+	const shown = (r: readonly [number, number]) =>
+		`${span!.text(r[0])} – ${span!.text(r[1])}`;
+	return {
+		label: t('menu.color'),
+		options,
+		...(span
+			&& scale && {
+				input: {
+					label: t('menu.colorRange'),
+					value: span.current ? shown(span.current) : '',
+					placeholder: shown([range.min, range.max]),
+					title: t('menu.colorRangeTitle'),
+					onchange: (text) => {
+						const r = rangeFromText(text);
+						if (r !== null) span.set(r);
+					}
+				}
+			})
+	};
 }
 
 export function datesItem(
@@ -410,6 +439,11 @@ export function formatItem(o: {
 	/** Gives the value formatted so, undefined where the format can't show it; unset, there is no value to show. */
 	preview: ((format: FormatKind | undefined) => string | undefined) | undefined;
 	set: (format: FormatKind | undefined) => void;
+	/** Sets the code's language, offered under Code while it is the format. */
+	language: {
+		current: string | undefined;
+		set: (lang: string | undefined) => void;
+	};
 }): MenuItem {
 	const line = (format: FormatKind | undefined, label: string) => {
 		const shown = o.preview?.(format);
@@ -425,8 +459,28 @@ export function formatItem(o: {
 	};
 	// The formats that fit first, so the list starts with real choices; those that don't after a line.
 	const lines = formats().map((f) => line(f, formatName(f)));
-	const fitting = lines.filter((l) => l.fits).map((l) => l.item);
+	const fitting: MenuItem[] = lines.filter((l) => l.fits).map((l) => l.item);
 	const rest = lines.filter((l) => !l.fits).map((l) => l.item);
+	// Under Code, while it is the format: the languages the viewer colors, by their names.
+	if (o.current === 'code') {
+		const lang = o.language.current?.toLowerCase();
+		const at = fitting.findIndex((i) => 'checked' in i && i.checked);
+		fitting.splice(at + 1, 0, {
+			label: t('menu.language'),
+			options: [
+				{
+					label: t('menu.languageGuess'),
+					checked: !lang,
+					onclick: () => o.language.set(undefined)
+				},
+				...CODE_LANGUAGES.map((l) => ({
+					label: l.toUpperCase(),
+					checked: lang === l,
+					onclick: () => o.language.set(l)
+				}))
+			]
+		});
+	}
 	return {
 		group: t('menu.format'),
 		key: 'format',
@@ -434,6 +488,204 @@ export function formatItem(o: {
 			line(undefined, t('menu.formatAuto')).item,
 			...fitting,
 			...(rest.length ? [{ separator: true } as const, ...rest] : [])
+		]
+	};
+}
+
+/** Lists the languages a code value is colored in, by the extension the `language` option names them by. */
+const CODE_LANGUAGES = ['css', 'html', 'xml', 'sql'] as const;
+
+/** Lists the currencies the Number group offers beside the data's own; others are the aui file's. */
+const CURRENCIES = ['EUR', 'USD', 'GBP', 'JPY'] as const;
+
+/** Lists what a column's numbers may be written in: the multiplier that shows them as meant. */
+const WRITTEN_IN = [
+	[undefined, 'menu.writtenUnits'],
+	[0.01, 'menu.writtenHundredths'],
+	[1000, 'menu.writtenThousands'],
+	[1_000_000, 'menu.writtenMillions']
+] as const;
+
+/**
+ * Builds the Number group of a column of numbers: decimals, what they're written in, and the currency
+ * of money. Each choice's tooltip shows the right-clicked number so.
+ */
+export function numberItem(o: {
+	own: FieldOptions | undefined;
+	money: boolean;
+	/** Gives the right-clicked number shown with these options over the column's; unset, no value to show. */
+	preview: ((options: FieldOptions) => string) | undefined;
+	set: <K extends 'decimals' | 'multiplier' | 'currency'>(
+		option: K,
+		value: FieldOptions[K] | undefined
+	) => void;
+}): MenuItem {
+	const tip = (options: FieldOptions) => o.preview?.({ ...o.own, ...options });
+	const currencies = [
+		...new Set([...CURRENCIES, ...(o.own?.currency ? [o.own.currency] : [])])
+	];
+	return {
+		group: t('menu.number'),
+		key: 'number',
+		items: [
+			{
+				label: t('menu.decimals'),
+				options: [undefined, 0, 1, 2, 3, 4].map((d) => ({
+					label: d === undefined ? t('menu.decimalsAuto') : String(d),
+					title: tip({ decimals: d }),
+					checked: o.own?.decimals === d,
+					onclick: () => o.set('decimals', d)
+				}))
+			},
+			{
+				label: t('menu.writtenIn'),
+				options: WRITTEN_IN.map(([m, label]) => ({
+					label: t(label),
+					title: tip({ multiplier: m }),
+					checked: o.own?.multiplier === m,
+					onclick: () => o.set('multiplier', m)
+				}))
+			},
+			...(o.money || o.own?.currency
+				? [
+						{
+							label: t('menu.currency'),
+							options: [
+								{
+									label: t('menu.currencyFromData'),
+									checked: !o.own?.currency,
+									onclick: () => o.set('currency', undefined)
+								},
+								// ISO 4217 codes read the same in every language.
+								...currencies.map((c) => ({
+									label: c,
+									title: tip({ currency: c }),
+									checked: o.own?.currency === c,
+									onclick: () => o.set('currency', c)
+								}))
+							]
+						}
+					]
+				: [])
+		]
+	};
+}
+
+/**
+ * Builds the line that settles what a column's values mean, where the data doesn't say: the zone its
+ * times were written in, what its clocks count, or its numbers' unit. Shown while the column's
+ * heading marks it unclear, and while an option settles it, so it can be changed back.
+ */
+export function settleItem(o: {
+	fix: UnclearFix;
+	current: string | undefined;
+	/** Names the reader's own time zone, offered beside UTC. */
+	zone: string | undefined;
+	set: (value: string | undefined) => void;
+}): MenuItem {
+	const choice = (
+		value: string,
+		label = value,
+		title?: string
+	): MenuOption => ({
+		label,
+		title,
+		checked: o.current === value,
+		onclick: () => o.set(o.current === value ? undefined : value)
+	});
+	if (o.fix.option === 'sourceZone') {
+		const zones = [
+			...new Set(['UTC', o.zone, o.current].filter((z) => z !== undefined))
+		];
+		return {
+			label: t('menu.writtenInZone'),
+			options: zones.map((z) => choice(z)),
+			note: t('menu.writtenInZoneNote')
+		};
+	}
+	if (o.fix.option === 'sourceClock')
+		return {
+			label: t('menu.clock'),
+			options: [
+				choice('h:mm', 'h:mm', t('menu.clockHours')),
+				choice('m:ss', 'm:ss', t('menu.clockMinutes'))
+			]
+		};
+	const words: Partial<Record<SourceUnit, string>> = {
+		fraction: t('menu.unitFraction'),
+		percent: t('menu.unitPercent')
+	};
+	return {
+		label: t('menu.unit'),
+		// Units keep their symbols (ms, kbps) in every language; scales are said in words.
+		options: o.fix.values.map((u) => choice(u, words[u] ?? u))
+	};
+}
+
+/** Builds the Text group: bold, italic, underline, a heading level, and where long text is cut. */
+export function textItem(o: {
+	styles: readonly TextStyle[];
+	ellipsis: Ellipsis | undefined;
+	set: (styles: TextStyle[] | undefined) => void;
+	setEllipsis: (ellipsis: Ellipsis | undefined) => void;
+}): MenuItem {
+	const level = o.styles.find((s) => /^h\d$/.test(s));
+	const others = o.styles.filter((s) => s !== level);
+	const write = (styles: TextStyle[]) =>
+		o.set(styles.length ? styles : undefined);
+	const names = {
+		bold: t('menu.textBold'),
+		italic: t('menu.textItalic'),
+		underline: t('menu.textUnderline')
+	};
+	const toggle = (s: 'bold' | 'italic' | 'underline'): MenuOption => ({
+		label: names[s],
+		checked: o.styles.includes(s),
+		keepOpen: true,
+		onclick: () =>
+			write(
+				o.styles.includes(s)
+					? o.styles.filter((x) => x !== s)
+					: [...o.styles, s]
+			)
+	});
+	const cuts = [
+		[undefined, 'menu.cutAuto'],
+		['middle', 'menu.cutMiddle'],
+		['end', 'menu.cutEnd'],
+		['none', 'menu.cutNone']
+	] as const;
+	return {
+		group: t('menu.text'),
+		key: 'text',
+		items: [
+			{
+				label: t('menu.textStyle'),
+				options: [toggle('bold'), toggle('italic'), toggle('underline')]
+			},
+			{
+				label: t('menu.heading'),
+				options: [
+					{
+						label: t('menu.headingNone'),
+						checked: !level,
+						onclick: () => write(others)
+					},
+					...(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((h) => ({
+						label: h.slice(1),
+						checked: level === h,
+						onclick: () => write([h, ...others])
+					}))
+				]
+			},
+			{
+				label: t('menu.cut'),
+				options: cuts.map(([e, label]) => ({
+					label: t(label),
+					checked: o.ellipsis === e,
+					onclick: () => o.setEllipsis(e)
+				}))
+			}
 		]
 	};
 }

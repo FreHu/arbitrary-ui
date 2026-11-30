@@ -5,7 +5,7 @@ import {
 	type AriaNode
 } from './aria';
 import { valueKinds, type ValueContext } from '../plugins';
-import type { FormatKind, FieldOptions, PercentScale } from './aui';
+import type { FormatKind, FieldOptions, PercentScale, SourceUnit } from './aui';
 import {
 	basisPointsOf,
 	bitrateOf,
@@ -18,7 +18,8 @@ import {
 	durationFromOptions,
 	numberAsDuration,
 	SPAN_ANY,
-	stringAsDuration
+	stringAsDuration,
+	type ClockReading
 } from './durations';
 import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
 import { groupedId, shortHash, shortIntegrity } from './identifiers';
@@ -99,6 +100,12 @@ export const NAMED_TONES = ['good', 'bad', 'warn', 'neutral'] as const;
 /** Names a tone, or a category hue for values that are just different from each other. */
 export type Tone = (typeof NAMED_TONES)[number] | number;
 
+/** Names the option that settles what an unclear value means, with the values it may take. */
+export type UnclearFix =
+	| { option: 'sourceZone' }
+	| { option: 'sourceClock'; values: readonly ClockReading[] }
+	| { option: 'sourceUnit'; values: readonly SourceUnit[] };
+
 export interface Formatted {
 	kind: Kind;
 	text: string;
@@ -145,6 +152,8 @@ export interface Formatted {
 	 * The viewer marks its column.
 	 */
 	unclear?: string;
+	/** Names the option that would say what an unclear value means, and the values it takes. */
+	unclearFix?: UnclearFix;
 	/**
 	 * The value came damaged, and `text` is what could be read of it (the start of base64 JSON
 	 * a tool cut short): why, for a warning mark beside it.
@@ -623,7 +632,10 @@ function percentOf(
 	if (scale) return percentText(n, scale, raw, o, digits);
 	if (n === 0)
 		return { ...percentText(0, 'fraction', raw, o, digits), scale: undefined };
-	return asWritten(n, t('value.percentScaleUnclear'), o);
+	return asWritten(n, t('value.percentScaleUnclear'), o, {
+		option: 'sourceUnit',
+		values: ['fraction', 'percent']
+	});
 }
 
 /**
@@ -664,6 +676,7 @@ export function formatDerived(
 							).format(n),
 				title: settled.unclear,
 				unclear: settled.unclear,
+				unclearFix: settled.unclearFix,
 				align: 'right'
 			};
 		case 'bytes':

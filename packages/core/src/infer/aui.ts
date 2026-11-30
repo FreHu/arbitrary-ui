@@ -83,7 +83,7 @@ export function headingLevel(
 	return h && Number(h.slice(1));
 }
 
-const ELLIPSES = ['middle', 'end', 'none'] as const;
+export const ELLIPSES = ['middle', 'end', 'none'] as const;
 export type Ellipsis = (typeof ELLIPSES)[number];
 /** Names what a duration's number counts: the data rarely says, and 180 is 3 minutes or 0.18 s. */
 export const DURATION_UNITS = ['ms', 's', 'min', 'h'] as const;
@@ -99,6 +99,28 @@ export const BASIS_POINT_UNITS = ['bp'] as const;
 export type BasisPointUnit = (typeof BASIS_POINT_UNITS)[number];
 export type SourceUnit =
 	DurationUnit | PercentScale | BitrateUnit | BasisPointUnit;
+/** Lists the units a `sourceUnit` can be swapped for: those of the same kind (durations, bitrates…). */
+export function unitsLike(unit: SourceUnit): readonly SourceUnit[] {
+	return (
+		[DURATION_UNITS, PERCENT_SCALES, BITRATE_UNITS, BASIS_POINT_UNITS] as const
+	).find((units) => (units as readonly string[]).includes(unit))!;
+}
+
+/**
+ * Reads a color range typed as two numbers, low and high, in either order: `1 – 5`, `-3 to 3`,
+ * `0,5 - 2`. Undefined for empty text, which clears it; null for text that isn't two numbers.
+ */
+export function rangeFromText(
+	text: string
+): [number, number] | undefined | null {
+	if (!text.trim()) return undefined;
+	// A minus right after a digit is the dash between the two, not a sign: "1-5".
+	const found = text
+		.match(/(?<!\d)-?\d+(?:[.,]\d+)?/g)
+		?.map((n) => Number(n.replace(',', '.')));
+	if (found?.length !== 2 || found[0] === found[1]) return null;
+	return found[0] < found[1] ? [found[0], found[1]] : [found[1], found[0]];
+}
 /** Lists the views an option can name, before plugins add theirs. */
 const VIEWS = [
 	'auto',

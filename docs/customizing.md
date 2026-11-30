@@ -38,7 +38,12 @@ Most of what a table's menus set can also go into the aui file:
 - the page size
 - hidden, pinned and below-the-row columns, and their widths
 - fields pulled up from nested objects
-- color scales, date styles and conversions
+- color scales and their range, date styles and conversions
+- how a column's values read: format, the code's language, decimals, what the numbers are written in, currency, text style and where long text is cut, mask
+- what an unclear value means: its unit, its clock, or the time zone its times were written in, offered where the column's heading marks it unclear
+- the column that names the items (`title`)
+
+The menu offers these where the view can be saved, and each choice shows the value you right-clicked as it would read.
 
 A column hidden or shown is written only where it differs from the default, which hides the columns that few items fill.
 
@@ -127,7 +132,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
   A list or object is redacted whole, whatever the mask. An empty value stays empty.
 
-  A column's menu sets it too, under **Mask**. Each mask there shows the value you right-clicked as it would read. Picking one masks the whole document at once, and **Save view** writes it. The menu offers masks only where the view can be saved.
+  A column's menu sets it too, under **Mask**. Picking one masks the whole document at once.
 
 - **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
 - **`title`**: the field that names these objects in summaries, such as `"method"` for payments. Without it, the first of these wins:
@@ -153,7 +158,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
   Under `email`, only an address shows as a mail link; anything else shows as detected.
 
-  A column's menu sets it too, under **Format**. Each format there shows the value you right-clicked as it would read, and one that can't show it is off. **Save view** writes it. The menu offers formats only where the view can be saved.
+  A column's menu sets it too, under **Format**. The formats that can show the value you right-clicked come first.
 
 - **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
   - `{value}` is the value as written, not as shown: `1234`, not `1,234`. A number counts by its value, so `1.50` goes in as `1.5`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.

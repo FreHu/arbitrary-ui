@@ -1,6 +1,6 @@
 // Formats numbers for a cell: grouped decimals, digits the options set, percentages, and as written.
 import type { FieldOptions, PercentScale } from './aui';
-import type { Formatted, FormatOptions } from './values';
+import type { Formatted, FormatOptions, UnclearFix } from './values';
 import { amountOf } from './guards';
 import { numberFormat } from '../i18n/intl';
 import type { DecimalText } from './written-digits';
@@ -57,16 +57,18 @@ export function decimalsOf(
 	return { minimumFractionDigits: d, maximumFractionDigits: d };
 }
 
-/** Shows a number as written, marking its column with why. */
+/** Shows a number as written, marking its column with why and the option that would settle it. */
 export const asWritten = (
 	n: number,
 	unclear: string,
-	o: FormatOptions
+	o: FormatOptions,
+	unclearFix?: UnclearFix
 ): Formatted => ({
 	kind: 'number',
 	text: numberFormat(o.locale, {}).format(n),
 	title: unclear,
 	unclear,
+	unclearFix,
 	align: 'right'
 });
 

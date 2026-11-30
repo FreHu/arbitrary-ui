@@ -703,17 +703,24 @@ export class ColumnModel {
 		})
 	);
 
-	/**
-	 * Explains, per shown column, why its values show only as written, when they may mean more (a duration
-	 * without a unit): its heading says so once, rather than every cell. Judged on the first value.
-	 */
-	readonly unclear = $derived(
+	/** Formats each shown column's first filled value, for unclear and unclearFix. */
+	readonly #firstFormatted = $derived(
 		this.columns.map((c) => {
 			const r = this.rows.find(
 				(x) => x.cells[c] !== null && x.cells[c] !== undefined
 			);
-			return r ? this.formatted(c, r.cells[c], r.cells).unclear : undefined;
+			return r ? this.formatted(c, r.cells[c], r.cells) : undefined;
 		})
+	);
+
+	/**
+	 * Explains, per shown column, why its values show only as written, when they may mean more (a duration
+	 * without a unit): its heading says so once, rather than every cell. Judged on the first value.
+	 */
+	readonly unclear = $derived(this.#firstFormatted.map((f) => f?.unclear));
+	/** Names, per shown column, the option that would settle its unclear values: what its menu offers. */
+	readonly unclearFix = $derived(
+		this.#firstFormatted.map((f) => f?.unclearFix)
 	);
 
 	/**

@@ -56,7 +56,7 @@ describe('picking a format from a column’s menu', () => {
 		const all = menuLines();
 		const lines = all.slice(
 			all.findIndex((l) => l.startsWith(t('menu.formatAuto'))),
-			all.findIndex((l) => l.startsWith(t('menu.mask')))
+			all.indexOf(t('menu.number'))
 		);
 		const firstOff = lines.findIndex((l) => l.endsWith('(off)'));
 		expect(lines[firstOff - 1]).toBe('—');

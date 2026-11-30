@@ -248,6 +248,7 @@ function clockAsWritten(s: string): Formatted {
 		text: s,
 		title: unclear,
 		unclear,
+		unclearFix: { option: 'sourceClock', values: ['h:mm', 'm:ss'] },
 		align: 'right'
 	};
 }
@@ -301,7 +302,10 @@ export function numberAsDuration(
 	const unitMs = statedUnitMs(words);
 	if (unitMs !== undefined) return durationText(n * unitMs, o, unitMs);
 	if (UNITLESS_DURATION.has(words.at(-1) ?? '')) {
-		return asWritten(n, t('value.durationUnitUnclear'), o);
+		return asWritten(n, t('value.durationUnitUnclear'), o, {
+			option: 'sourceUnit',
+			values: ['ms', 's', 'min', 'h']
+		});
 	}
 	return undefined;
 }
@@ -350,5 +354,8 @@ export function durationFromOptions(
 				o,
 				UNIT_MS[fieldOptions.sourceUnit]
 			)
-		: asWritten(n, t('value.durationUnitUnclear'), o);
+		: asWritten(n, t('value.durationUnitUnclear'), o, {
+				option: 'sourceUnit',
+				values: ['ms', 's', 'min', 'h']
+			});
 }
