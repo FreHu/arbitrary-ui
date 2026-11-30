@@ -1,11 +1,12 @@
 /**
- * Makes the license signing key and issues license keys. `checkLicenseKey` in
+ * Makes license signing keys and issues license keys. `checkLicenseKey` in
  * packages/core/src/license/key.ts reads what this writes.
  *
  *   node scripts/license-key.ts keygen <private-key.pem>
  *       makes a new Ed25519 key pair: the private key into that file, which must be outside the
- *       repository, and the public key into packages/core/src/license/key.ts. Refuses to
- *       overwrite either file's key: every key issued under the old one would stop counting.
+ *       repository, and the public key added to LICENSE_PUBLIC_KEYS in key.ts. The keys issued so
+ *       far keep counting. Run it once for the pair you issue with, and once more for a spare that
+ *       waits apart from it, in case the first leaks (key.ts says how a leak is handled).
  *
  *   node scripts/license-key.ts issue <private-key.pem> --licensee "Acme Inc." --kind company \
  *       --expires 2027-11-30 [--product "Acme Console"] [--site acme.example --site "*.acme.example"]
@@ -14,7 +15,10 @@
  *       the hosts the <arbitrary-ui> tag may run on under the key. --issued defaults to
  *       today, --id to a random one; give the invoice number so a key leads back to its sale.
  *
- * The private key never enters the repository, CI or a build: keys are issued on this machine.
+ * Retiring a pair takes no command: delete its line from LICENSE_PUBLIC_KEYS, and its keys stop
+ * counting in every copy released after that.
+ *
+ * The private keys never enter the repository, CI or a build: keys are issued on this machine.
  */
 import {
 	createPrivateKey,
@@ -35,8 +39,9 @@ import {
 
 const root = join(import.meta.dirname, '..');
 const keyModule = join(root, 'packages/core/src/license/key.ts');
-const PUBLIC_KEY_LINE =
-	/^export const LICENSE_PUBLIC_KEY = '([A-Za-z0-9_-]*)';$/m;
+/** Finds the LICENSE_PUBLIC_KEYS list in key.ts: its opening line, its entries, its closing line. */
+const PUBLIC_KEYS_LIST =
+	/^(export const LICENSE_PUBLIC_KEYS: readonly string\[\] = \[\n)((?:.*\n)*?)(\];)$/m;
 
 function fail(message: string): never {
 	console.error(message);
@@ -45,6 +50,31 @@ function fail(message: string): never {
 
 const base64url = (bytes: Uint8Array) =>
 	Buffer.from(bytes).toString('base64url');
+
+/**
+ * Adds a public key to the end of key.ts's LICENSE_PUBLIC_KEYS, with the month it was made, and
+ * returns the module's new text; undefined when the module has no such list. Exported for specs.
+ */
+export function withPublicKey(
+	module: string,
+	raw: string,
+	made: Date
+): string | undefined {
+	const list = PUBLIC_KEYS_LIST.exec(module);
+	if (!list) return undefined;
+	const [whole, open, entries, close] = list;
+	// Each entry is a quoted key and its comment; written again as prettier keeps them, a comma after
+	// every key but the last.
+	const keys = [...entries.matchAll(/'([\w-]+)',?\s*(\/\/.*)?/g)].map(
+		([, key, comment]) => ({ key, comment: comment?.trim() })
+	);
+	keys.push({ key: raw, comment: `// made ${made.toISOString().slice(0, 7)}` });
+	const lines = keys.map(
+		({ key, comment }, i) =>
+			`\t'${key}'${i < keys.length - 1 ? ',' : ''}${comment ? ` ${comment}` : ''}\n`
+	);
+	return module.replace(whole, `${open}${lines.join('')}${close}`);
+}
 
 function keygen(path: string | undefined) {
 	if (!path)
@@ -56,32 +86,26 @@ function keygen(path: string | undefined) {
 		);
 	if (existsSync(target))
 		fail(`${target} exists: not overwriting a signing key.`);
-	const module = readFileSync(keyModule, 'utf8');
-	const current = PUBLIC_KEY_LINE.exec(module);
-	if (!current) fail(`${keyModule} has no LICENSE_PUBLIC_KEY line to write.`);
-	if (current[1])
-		fail(
-			`${keyModule} already holds a public key. Replacing it voids every key issued; empty its value first if that is meant.`
-		);
 	const { publicKey, privateKey } = generateKeyPairSync('ed25519');
-	writeFileSync(target, privateKey.export({ type: 'pkcs8', format: 'pem' }), {
-		mode: 0o600
-	});
 	// The raw key is the last 32 bytes of its SPKI encoding.
 	const spki = publicKey.export({ type: 'spki', format: 'der' });
 	const raw = base64url(spki.subarray(spki.length - 32));
-	writeFileSync(
-		keyModule,
-		module.replace(
-			PUBLIC_KEY_LINE,
-			`export const LICENSE_PUBLIC_KEY = '${raw}';`
-		)
+	const module = withPublicKey(
+		readFileSync(keyModule, 'utf8'),
+		raw,
+		new Date()
 	);
+	if (!module)
+		fail(`${keyModule} has no LICENSE_PUBLIC_KEYS list to add the key to.`);
+	writeFileSync(target, privateKey.export({ type: 'pkcs8', format: 'pem' }), {
+		mode: 0o600
+	});
+	writeFileSync(keyModule, module);
 	console.log(
 		`Wrote the private key to ${target}. Move it into your password manager.`
 	);
 	console.log(
-		`Wrote the public key into ${relative(root, keyModule)}. Commit it.`
+		`Added the public key to LICENSE_PUBLIC_KEYS in ${relative(root, keyModule)}. Commit it, and release: copies of the app accept its keys from that release on.`
 	);
 }
 
@@ -145,7 +169,7 @@ async function issue(path: string | undefined, args: string[]) {
 	if (!check.valid)
 		fail(
 			check.reason === 'signature'
-				? 'The key does not verify against the public key in key.ts: this private key is not its pair.'
+				? 'The key does not verify against any public key in key.ts: this private key is not one of their pairs.'
 				: `The key would not be accepted: ${check.reason}. Check --kind, --product and the dates.`
 		);
 	console.log(key);

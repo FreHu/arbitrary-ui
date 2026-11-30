@@ -11,8 +11,19 @@
  *
  * Imports nothing: `scripts/license-key.ts` loads it under plain Node.
  */
-/** Holds the raw Ed25519 public key, base64url, that keys are checked against. `node scripts/license-key.ts keygen` writes it; its private key is kept outside the repository. */
-export const LICENSE_PUBLIC_KEY = 'qaXBiygMunL85gtBHTAvlpPv31QLiDrcFx5nzekJ6H8';
+/**
+ * Lists the raw Ed25519 public keys, base64url, that keys are checked against: a key counts when any
+ * of them verifies it. `node scripts/license-key.ts keygen` adds one; each private key is kept outside
+ * the repository.
+ *
+ * More than one is how a leaked private key gets replaced. A spare pair is made ahead of time and its
+ * public key ships here beside the one in use, so every copy of the app already accepts the keys it
+ * signs. After a leak, delete the leaked key's line, issue the customers' keys again with the spare,
+ * and release: the leaked key's keys stop counting in every copy from that release on.
+ */
+export const LICENSE_PUBLIC_KEYS: readonly string[] = [
+	'qaXBiygMunL85gtBHTAvlpPv31QLiDrcFx5nzekJ6H8' // made 2026-11
+];
 
 export const KEY_PREFIX = 'aui1';
 
@@ -151,20 +162,33 @@ async function verifies(
 	}
 }
 
+/** Tells whether any of `publicKeys` verifies the signature; a public key it can't read verifies nothing. */
+async function signedByAny(
+	publicKeys: readonly string[],
+	signature: Uint8Array<ArrayBuffer>,
+	data: Uint8Array<ArrayBuffer>
+): Promise<boolean> {
+	for (const publicKey of publicKeys) {
+		const rawKey = fromBase64url(publicKey);
+		if (rawKey && (await verifies(rawKey, signature, data))) return true;
+	}
+	return false;
+}
+
 /** Tells whether `day` (`YYYY-MM-DD`) has ended by `now`, in UTC. */
 const isPast = (day: string, now: Date) =>
 	now.getTime() >= Date.parse(`${day}T00:00:00Z`) + 24 * 60 * 60 * 1000;
 
 /**
  * Checks a key as pasted: spaces and line breaks anywhere in it are ignored, since a key may arrive
- * wrapped in an email. `publicKey` is the raw 32-byte Ed25519 key; specs pass their own.
+ * wrapped in an email. `publicKeys` are raw 32-byte Ed25519 keys; specs pass their own.
  */
 export async function checkLicenseKey(
 	key: string,
 	{
 		now = new Date(),
-		publicKey = LICENSE_PUBLIC_KEY
-	}: { now?: Date; publicKey?: string } = {}
+		publicKeys = LICENSE_PUBLIC_KEYS
+	}: { now?: Date; publicKeys?: readonly string[] } = {}
 ): Promise<LicenseCheck> {
 	const parts = key.replace(/\s+/g, '').split('.');
 	if (parts.length !== 3 || parts[0] !== KEY_PREFIX)
@@ -172,15 +196,13 @@ export async function checkLicenseKey(
 	const [, encoded, sig] = parts;
 	const payloadBytes = fromBase64url(encoded);
 	const signature = fromBase64url(sig);
-	const rawKey = fromBase64url(publicKey);
-	if (!payloadBytes || !signature || !rawKey)
-		return { valid: false, reason: 'malformed' };
+	if (!payloadBytes || !signature) return { valid: false, reason: 'malformed' };
 
 	const license = readPayload(payloadBytes);
 	if (!license) return { valid: false, reason: 'malformed' };
 	// A payload that fails its signature is never shown: anyone can write any name into one.
 	const signed = new TextEncoder().encode(`${KEY_PREFIX}.${encoded}`);
-	if (!(await verifies(rawKey, signature, signed)))
+	if (!(await signedByAny(publicKeys, signature, signed)))
 		return { valid: false, reason: 'signature' };
 	if (isPast(license.expires, now))
 		return { valid: false, reason: 'expired', license };

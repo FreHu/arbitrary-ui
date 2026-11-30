@@ -28,11 +28,11 @@ export class License {
 	/** Says the first check has finished: until then nothing is known, and the notice waits. */
 	checked = $state(false);
 	#checking = 0;
-	#publicKey: string | undefined;
+	#publicKeys: readonly string[] | undefined;
 
-	/** Takes the public key keys are checked against; unset, the built-in one. Specs pass their own. */
+	/** Takes the public key keys are checked against; unset, the built-in ones. Specs pass their own. */
 	constructor(publicKey?: string) {
-		this.#publicKey = publicKey;
+		this.#publicKeys = publicKey === undefined ? undefined : [publicKey];
 	}
 
 	get typed() {
@@ -80,7 +80,7 @@ export class License {
 		const run = ++this.#checking;
 		const key = this.#typed.trim() || this.#fromFile;
 		const check = key
-			? await checkLicenseKey(key, { publicKey: this.#publicKey })
+			? await checkLicenseKey(key, { publicKeys: this.#publicKeys })
 			: undefined;
 		if (run !== this.#checking) return;
 		this.check = check;

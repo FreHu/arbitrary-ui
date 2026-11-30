@@ -46,12 +46,12 @@ import { documentRules, PAGE_CLASS, pageFamilies, scoped } from './styles';
 export const TAG = 'arbitrary-ui';
 
 /**
- * Holds the public key license keys are checked against; unset, the built-in one. Only specs set it,
- * through `checkKeysWith`: the built script exposes the tag, not this module.
+ * Holds the public keys license keys are checked against; unset, the built-in ones. Only specs set
+ * it, through `checkKeysWith`: the built script exposes the tag, not this module.
  */
-let publicKey: string | undefined;
+let publicKeys: readonly string[] | undefined;
 export function checkKeysWith(key: string | undefined) {
-	publicKey = key;
+	publicKeys = key === undefined ? undefined : [key];
 }
 
 /**
@@ -391,7 +391,7 @@ export class ArbitraryUiElement extends HTMLElement {
 			this.#checked = checking;
 			if (key)
 				inBackground(
-					checkLicenseKey(key, { publicKey }).then((check) => {
+					checkLicenseKey(key, { publicKeys }).then((check) => {
 						if (this.#checked !== checking) return;
 						this.#checked = { key, check };
 						this.#changed();

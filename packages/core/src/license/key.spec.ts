@@ -4,7 +4,7 @@ import {
 	brandUnder,
 	siteAllowed,
 	checkLicenseKey,
-	LICENSE_PUBLIC_KEY,
+	LICENSE_PUBLIC_KEYS,
 	licensedTo,
 	type LicenseCheck,
 	type LicensePayload
@@ -29,7 +29,7 @@ const keyFor = (payload: unknown, key = signer.pair.privateKey) =>
 
 const during = { now: new Date('2027-06-01T12:00:00Z') };
 const check = (key: string, now = during.now) =>
-	checkLicenseKey(key, { now, publicKey });
+	checkLicenseKey(key, { now, publicKeys: [publicKey] });
 
 describe('checkLicenseKey', () => {
 	it('accepts a key signed by the pair, and gives what it says', async () => {
@@ -102,11 +102,59 @@ describe('checkLicenseKey', () => {
 		});
 	});
 
-	it('refuses every key while no public key is built in', async () => {
-		if (LICENSE_PUBLIC_KEY) return expect(LICENSE_PUBLIC_KEY).toHaveLength(43);
+	it('builds in public keys of 32 bytes each, and no key twice', () => {
+		for (const key of LICENSE_PUBLIC_KEYS) expect(key).toMatch(/^[\w-]{43}$/);
+		expect(new Set(LICENSE_PUBLIC_KEYS).size).toBe(LICENSE_PUBLIC_KEYS.length);
+	});
+
+	it('refuses every key while no public key is listed', async () => {
 		expect(
-			await checkLicenseKey(await keyFor(acme), { now: during.now })
+			await checkLicenseKey(await keyFor(acme), {
+				now: during.now,
+				publicKeys: []
+			})
 		).toEqual({ valid: false, reason: 'signature' });
+	});
+});
+
+describe('more than one public key', () => {
+	it('accepts a key signed by any listed pair, the spare included', async () => {
+		const spare = await testSigner();
+		const publicKeys = [publicKey, spare.publicKey];
+		for (const signing of [signer, spare])
+			expect(
+				await checkLicenseKey(await keyFor(acme, signing.pair.privateKey), {
+					...during,
+					publicKeys
+				})
+			).toEqual({ valid: true, license: acme });
+	});
+
+	it('refuses the keys of a pair taken off the list, and still accepts the spare’s', async () => {
+		const spare = await testSigner();
+		const publicKeys = [spare.publicKey];
+		expect(
+			await checkLicenseKey(await keyFor(acme), { ...during, publicKeys })
+		).toEqual({ valid: false, reason: 'signature' });
+		expect(
+			(
+				await checkLicenseKey(await keyFor(acme, spare.pair.privateKey), {
+					...during,
+					publicKeys
+				})
+			).valid
+		).toBe(true);
+	});
+
+	it('skips a listed public key it can’t read', async () => {
+		expect(
+			(
+				await checkLicenseKey(await keyFor(acme), {
+					...during,
+					publicKeys: ['not=base64url', 'AAAA', publicKey]
+				})
+			).valid
+		).toBe(true);
 	});
 });
 
