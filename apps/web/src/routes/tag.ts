@@ -1,6 +1,5 @@
 // Loads the <arbitrary-ui> tag the site's pages show data with: the same script a customer's page
 // loads (docs/embedding.md), built into static/embed by `build:tag`, not the viewer bundled in.
-import { asset } from '$app/paths';
 
 /** Describes what the site's pages set on a tag: its properties, as docs/embedding.md lists them. */
 export interface Tag extends HTMLElement {
@@ -36,7 +35,10 @@ export function loadTag(): Promise<void> {
 	loading ??= new Promise<void>((done, fail) => {
 		const script = document.createElement('script');
 		script.type = 'module';
-		script.src = asset('embed/arbitrary-ui.js');
+		// Not `asset()`: it types its argument from the files in static/ at sync time, and static/embed
+		// is build output, missing from a fresh clone, so the check would pass only after a build.
+		// The site has no base path.
+		script.src = '/embed/arbitrary-ui.js';
 		script.onerror = () =>
 			fail(new Error('The <arbitrary-ui> script did not load'));
 		document.head.append(script);
