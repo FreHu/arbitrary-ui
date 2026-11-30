@@ -43,6 +43,7 @@
 		save as saveSetting
 	} from '@arbitrary-ui/core/input/storage';
 	import { SchemaCheck } from './schema-check.svelte';
+	import { countByBoxRow } from './diagram-counts';
 	import {
 		formsByShape,
 		formsNote,
@@ -507,24 +508,9 @@
 		untrack(() => find.setDocument(v));
 	});
 	/** Counts matches per row, by the shape of its box ('' for a box's own key), and the rows in the order found. */
-	const tally = $derived.by(() => {
-		// Made anew with each reply and not changed after: not state.
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byBox = new Map<MergedShape, Map<string, number>>();
-		const rows: StructureMatch[] = [];
-		for (const p of find.found?.places.values() ?? []) {
-			const m = matchFor(p.path);
-			if (!m) continue;
-			const box = m.path.at(-1)!;
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const counts = byBox.get(box) ?? new Map<string, number>();
-			byBox.set(box, counts);
-			const row = m.row ?? '';
-			if (!counts.has(row)) rows.push(m);
-			counts.set(row, (counts.get(row) ?? 0) + p.count);
-		}
-		return { byBox, rows };
-	});
+	const tally = $derived(
+		countByBoxRow(find.found?.places.values() ?? [], matchFor)
+	);
 	const hitsAt = (box: Box, row: string) =>
 		tally.byBox.get(box.shape)?.get(row) ?? 0;
 	/** Holds this view's own match in view, by its place in `tally.rows`. */
@@ -619,22 +605,17 @@
 	}
 
 	/** Counts the values that break the schema, by the shape of the box that lists them and its row ('' for the box's own). */
-	const breaks = $derived.by(() => {
-		// Made anew with each check and not changed after: not state.
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byBox = new Map<MergedShape, Map<string, number>>();
-		const found = schemaPlace ? check.result : undefined;
-		for (const [key, errors] of found?.at ?? []) {
-			const m = matchAt(structure, JSON.parse(key) as Path);
-			const box = m?.path.at(-1);
-			if (!m || !box) continue;
-			// eslint-disable-next-line svelte/prefer-svelte-reactivity
-			const counts = byBox.get(box) ?? new Map<string, number>();
-			byBox.set(box, counts);
-			counts.set(m.row ?? '', (counts.get(m.row ?? '') ?? 0) + errors.length);
-		}
-		return byBox;
-	});
+	const breaks = $derived(
+		countByBoxRow(
+			[...((schemaPlace ? check.result : undefined)?.at ?? [])].map(
+				([key, errors]) => ({
+					path: JSON.parse(key) as Path,
+					count: errors.length
+				})
+			),
+			(path) => matchAt(structure, path)
+		).byBox
+	);
 	const breaksAt = (box: Box, row: string) =>
 		breaks.get(box.shape)?.get(row) ?? 0;
 
