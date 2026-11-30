@@ -1,0 +1,9 @@
+step,started,seconds,cached,result
+install,2026-11-28T09:00:04Z,41.2,false,ok
+types,2026-11-28T09:00:46Z,13.7,false,ok
+lint,2026-11-28T09:01:00Z,22.9,true,ok
+web app,2026-11-28T09:01:23Z,58.4,false,ok
+VS Code extension,2026-11-28T09:02:22Z,31.0,false,ok
+Chrome extension,2026-11-28T09:02:53Z,19.6,false,warning
+command line,2026-11-28T09:03:13Z,8.1,true,ok
+licenses,2026-11-28T09:03:21Z,2.4,true,ok

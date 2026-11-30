@@ -1,0 +1,8 @@
+[
+	{ "suite": "core", "tests": 1461, "failed": 0, "skipped": 16, "durationMs": 6004 },
+	{ "suite": "viewer", "tests": 912, "failed": 0, "skipped": 3, "durationMs": 4310 },
+	{ "suite": "rendering", "tests": 2240, "failed": 2, "skipped": 0, "durationMs": 187220 },
+	{ "suite": "web app", "tests": 388, "failed": 0, "skipped": 1, "durationMs": 3920 },
+	{ "suite": "VS Code", "tests": 41, "failed": 1, "skipped": 0, "durationMs": 241800 },
+	{ "suite": "command line", "tests": 97, "failed": 0, "skipped": 0, "durationMs": 2150 }
+]

@@ -104,6 +104,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 		'other-diagrams',
 		'obsidian-notes',
 		'documentation-sites',
-		'stock-movements-table'
+		'stock-movements-table',
+		'release-check-report'
 	]
 };

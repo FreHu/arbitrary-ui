@@ -1,0 +1,4 @@
+{"time":"2026-11-28T09:20:11Z","level":"info","message":"Reading the rendering failures"}
+{"time":"2026-11-28T09:21:40Z","level":"warn","message":"markdown-contents spec failed once, passed on the third run"}
+{"time":"2026-11-28T09:24:02Z","level":"error","message":"VS Code preview blank after Developer: Reload Window"}
+{"time":"2026-11-28T09:25:30Z","level":"info","message":"Chrome source map 6.1 MB, over the 5 MB warning"}

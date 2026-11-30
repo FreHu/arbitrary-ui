@@ -11,7 +11,7 @@
 - A column's filter renames its values (`P` as "Paid") and colors its chips; Save view keeps them.
 - A field with `"format": "email"` whose value isn't an address shows as text (used to become a mail link to nowhere).
 - A list or object under a `format` option shows as it would without one (used to read "[object Object]").
-- A markdown link titled `embed`, alone on its line (`[Timings](timings.csv "embed")`), shows the data file or markdown file beside it in place, so a report can list files several people or agents write.
+- A markdown link titled `embed`, alone on its line (`[Timings](timings.csv "embed")`), shows the data file or markdown file beside it in place, so a report can list files several people or agents write (example: Release check report).
 - `"format": "bool"` reads only a yes or no (`true`, `1`, `yes`, `on` and their opposites) and `"format": "color"` only a color; anything else shows as it would without the format (used to read "Yes", or show an empty swatch).
 
 ### Web app

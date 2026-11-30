@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { examples, loadExample } from '@arbitrary-ui/examples';
 import { localFileProblem } from './local-file-note';
 import Preview from './Preview.svelte';
 import { renderOnce, renderView } from './table-testing';
@@ -102,6 +104,25 @@ describe('a markdown file embedding the files beside it', () => {
 			.toHaveAttribute('href', 'timings.csv');
 		expect(figure.getByRole('table').elements()).toHaveLength(0);
 	});
+});
+
+it('shows the release check example’s files, as the web app reads them beside it', async () => {
+	const e = examples().find((x) => x.id === 'release-check-report')!;
+	const l = await loadExample(e);
+	await renderView(Preview, {
+		value: parseResponse(l.text, e.file).value,
+		localFile: (path: string) =>
+			e.beside?.[path]?.() ?? Promise.resolve(undefined)
+	});
+	await expect
+		.poll(() => headings('Build steps'))
+		.toEqual(['Step', 'Started', 'Time', 'Cached', 'Result']);
+	await expect.poll(() => headings('Test suites')).toContain('Suite');
+	const notes = embed("Reviewer's notes");
+	await expect.element(notes.getByText(/blocks the release/)).toBeVisible();
+	await expect
+		.element(notes.getByRole('link', { name: "Reviewer's log", exact: true }))
+		.toBeVisible();
 });
 
 it('leaves every embed a link saying the file is missing on a host that reads no files beside the document', async () => {

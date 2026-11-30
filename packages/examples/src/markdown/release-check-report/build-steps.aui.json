@@ -1,0 +1,16 @@
+{
+	"seconds": {
+		"label": { "en": "Time", "cs": "Čas", "sk": "Čas", "uk": "Час" },
+		"format": "duration",
+		"sourceUnit": "s"
+	},
+	"result": {
+		"label": {
+			"en": "Result",
+			"cs": "Výsledek",
+			"sk": "Výsledok",
+			"uk": "Результат"
+		},
+		"tones": { "ok": "good", "warning": "warn" }
+	}
+}

@@ -86,9 +86,16 @@ const folderAuiFiles = import.meta.glob<string>(
 		import: 'default'
 	}
 );
-// `blocks/` holds the files markdown pages' blocks are made from, for specs: not examples.
+// `blocks/` holds the files markdown pages' blocks are made from, for specs, and a folder in
+// `markdown/` the files a page beside it embeds: not examples.
 const folderFiles = import.meta.glob<string>(
-	['./*/*/*.json', './*/*/*.yaml', './*/*/*.csv', '!./blocks/**'],
+	[
+		'./*/*/*.json',
+		'./*/*/*.yaml',
+		'./*/*/*.csv',
+		'!./blocks/**',
+		'!./markdown/**'
+	],
 	{
 		query: '?raw',
 		import: 'default'
@@ -118,7 +125,12 @@ const own: Example[] = [
 			css: cssFiles,
 			schemas: schemaGlob,
 			folders: folderFiles,
-			folderAui: folderAuiFiles
+			folderAui: folderAuiFiles,
+			// Holds the files a markdown page embeds, in a folder beside it: `release-check-report/`.
+			beside: import.meta.glob<string>('./markdown/*/*', {
+				query: '?url',
+				import: 'default'
+			})
 		},
 		{ examples: EXAMPLES }
 	),
