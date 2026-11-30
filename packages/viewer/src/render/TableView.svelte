@@ -100,7 +100,6 @@
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
-	import type { FieldKind } from './field-kinds';
 	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
 	import { totalText } from './table-figures';
 	import {
@@ -111,10 +110,9 @@
 	} from '@arbitrary-ui/core/infer/copy-formats';
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
-	import FilterMenu, { type ValueNaming } from './FilterMenu.svelte';
+	import FilterMenu from './FilterMenu.svelte';
 	import ColumnSettings from './ColumnSettings.svelte';
 	import { valueSettings } from './value-settings';
-	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import GroupedTable from './GroupedTable.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
@@ -143,22 +141,22 @@
 
 	import TotalsRow from './TotalsRow.svelte';
 
-	import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+	import { columnsItems, uniqueAmong, type Uniqueness } from './table-menu';
 	import {
-		addColumnItems,
-		uniqueAmong,
-		filterItem,
-		colorItem,
-		columnHeaderActions,
-		columnItem,
-		columnsItems,
-		convertItems,
-		copyItem,
-		datesItem,
-		rowsItem,
-		sortItem,
-		totalItems
-	} from './table-menu';
+		columnMenuItems,
+		columnPanel,
+		columnSections,
+		filterFooter,
+		groupItems,
+		lookItems,
+		moreItems,
+		noteItems,
+		ownsFieldOptions,
+		valueNaming,
+		type ColumnFacts,
+		type ValueNaming
+	} from './column-menu';
+	import type { PinSide } from './table-columns';
 	import ContextMenu from './ContextMenu.svelte';
 	import { numbered, type MenuItem } from './menu';
 	import {
@@ -192,12 +190,7 @@
 	import CutMark from './CutMark.svelte';
 	import IconChevronUp from '~icons/lucide/chevron-up';
 	import IconColumns from '~icons/lucide/columns-3';
-	import IconBraces from '~icons/lucide/braces';
 	import IconEllipsis from '~icons/lucide/ellipsis';
-	import IconListChecks from '~icons/lucide/list-checks';
-	import IconSigma from '~icons/lucide/sigma';
-	import IconMaximize from '~icons/lucide/maximize';
-	import IconMinimize from '~icons/lucide/minimize';
 	import IconSearch from '~icons/lucide/search';
 	import IconTriangleAlert from '~icons/lucide/triangle-alert';
 	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
@@ -538,69 +531,6 @@
 		/** Marks a heading menu opened from its filter's More: it leaves out Filter, open already. */
 		fromFilter?: true;
 	}>();
-	/**
-	 * Lists the … button's menu: what the toolbar has no room for. Picking items, showing the table as
-	 * code, filling the window with it; a small table's toolbar only the way to code.
-	 */
-	function moreItems(which: 'all' | 'code'): MenuItem[] {
-		// Each item has the check slot, Select items' alone ever marked: their icons line up.
-		const code: MenuItem[] = oncode
-			? [
-					{
-						label: t('menu.showAsCode'),
-						icon: IconBraces,
-						checked: false,
-						onclick: oncode
-					}
-				]
-			: [];
-		if (which === 'code') return code;
-		return [
-			{
-				label: t('table.selectItems'),
-				icon: IconListChecks,
-				checked: sel.on,
-				onclick: () => sel.setOn(!sel.on)
-			},
-			// A table made from the data: a summary's or a grouped view's table has nothing more to sum up.
-			...(groupable
-				? [
-						{
-							label: t('table.summarizeColumns'),
-							icon: IconSigma,
-							checked: summarizing,
-							onclick: () => (summarizing = !summarizing)
-						}
-					]
-				: []),
-			...code,
-			{
-				label: maximized ? t('table.restoreSize') : t('common.maximize'),
-				icon: maximized ? IconMinimize : IconMaximize,
-				checked: false,
-				shortcut: 'Shift+F11',
-				onclick: () => setMaximized(!maximized)
-			}
-		];
-	}
-	/** Lists a group line's menu: the host's commands on it, then opening or closing all below it. */
-	function groupItems(g: TreeGroup): MenuItem[] {
-		const own = commandItems(s.groupCommands?.(path, groupSegments(g)) ?? []);
-		return [
-			...own,
-			...(own.length ? [{ separator: true } as const] : []),
-			{
-				label: t('table.expandAll'),
-				icon: IconChevronsUpDown,
-				onclick: () => rv.setOpenBelow(g, true)
-			},
-			{
-				label: t('table.collapseAll'),
-				icon: IconChevronsDownUp,
-				onclick: () => rv.setOpenBelow(g, false)
-			}
-		];
-	}
 	/** Opens a group line's menu where it was clicked, or under its button from the keyboard. */
 	function openGroupMenu(e: MouseEvent, g: TreeGroup) {
 		e.preventDefault();
@@ -614,9 +544,24 @@
 	// Derives the items so check marks follow toggles while the menu stays open.
 	const menuItems = $derived.by(() => {
 		if (!menu) return [];
-		if (menu.group) return groupItems(menu.group);
+		const { group } = menu;
+		if (group)
+			return groupItems(
+				commandItems(s.groupCommands?.(path, groupSegments(group)) ?? []),
+				(open) => rv.setOpenBelow(group, open)
+			);
 		if (menu.columns) return columnList();
-		if (menu.more) return moreItems(menu.more);
+		if (menu.more)
+			return moreItems(menu.more, {
+				code: oncode,
+				selecting: sel.on,
+				setSelecting: (on) => sel.setOn(on),
+				summarizable: groupable,
+				summarizing,
+				toggleSummarizing: () => (summarizing = !summarizing),
+				maximized,
+				setMaximized
+			});
 		if (menu.copyAs) return copyAsItems();
 		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
 		const host = hostRowItems(menu.row);
@@ -683,35 +628,14 @@
 			? itemNote(notes, key, noteKeyField)
 			: noteOn(notes, key, String(c));
 	}
-	/**
-	 * Lists a right-clicked row's Note line: a button for the value, one for the item, marked where a
-	 * note is there to edit. Only where the host can save them; a table without a key field says why
-	 * it takes none.
-	 */
-	function noteItems(
-		column: ColumnKey,
-		row: Row['key'] | undefined
-	): MenuItem[] {
+	/** Lists a right-clicked row's Note line, only where the host can save notes (noteItems). */
+	function rowNotes(column: ColumnKey, row: Row['key'] | undefined) {
 		if (row === undefined || !s.viewEdits || pivot || !groupable) return [];
 		const line = cm.rows.find((r) => r.key === row);
 		if (!line) return [];
-		if (noteKeyField === undefined)
-			return [
-				{
-					label: t('notes.note'),
-					options: [
-						{
-							label: t('notes.onThisItem'),
-							onclick: () => {},
-							disabled: true
-						}
-					],
-					note: t('notes.noKey')
-				}
-			];
+		if (noteKeyField === undefined) return noteItems({ keyed: false });
 		const at = { x: menu?.x ?? 0, y: menu?.y ?? 0 };
 		const key = itemKeyOf(line)!;
-		const onValue = column !== noteKeyField;
 		const open = (field?: string) =>
 			(noteEditing = {
 				...at,
@@ -721,52 +645,27 @@
 					? t('notes.onValue', { field: labelOf(column), item: key })
 					: t('notes.onItem', { item: key })
 			});
-		const valueNote = noteOn(notes, key, String(column));
-		const itemHas = itemNote(notes, key, noteKeyField);
-		return [
-			{
-				label: t('notes.note'),
-				options: [
-					...(onValue
-						? [
-								{
-									label: t('notes.onThisValue'),
-									title: valueNote ? t('notes.editValue') : t('notes.addValue'),
-									checked: !!valueNote,
-									onclick: () => open(String(column))
-								}
-							]
-						: []),
-					{
-						label: t('notes.onThisItem'),
-						title: itemHas ? t('notes.editItem') : t('notes.addItem'),
-						checked: !!itemHas,
-						onclick: () => open()
-					}
-				]
-			}
-		];
+		return noteItems({
+			keyed: true,
+			onValue: column !== noteKeyField,
+			valueNote: noteOn(notes, key, String(column)),
+			itemNote: itemNote(notes, key, noteKeyField),
+			openValue: () => open(String(column)),
+			openItem: () => open()
+		});
 	}
 
-	/**
-	 * Makes the setter of the column's field options from its menu, where the host can save them: a column
-	 * of the data's own, not one pulled up, calculated or converted, which has no field of its own.
-	 */
+	/** Makes the setter of the column's field options from its menu, where ownsFieldOptions allows one. */
 	function fieldSetter(column: ColumnKey) {
-		const choices = s.fieldChoices;
-		if (
-			!choices
-			|| !s.viewEdits
-			|| pivot
-			|| !groupable
-			|| column === KEY_COLUMN
-			|| column === VALUE_COLUMN
-			|| cm.projections.includes(column)
-			|| cm.convertedFrom.has(column)
-			|| calculated?.includes(column)
-		)
-			return undefined;
-		return optionSetter([...path, EACH, column]);
+		const owns = ownsFieldOptions(column, {
+			saves: !!s.fieldChoices && !!s.viewEdits,
+			pivot: !!pivot,
+			groupable,
+			pulledUp: cm.projections.includes(column),
+			converted: cm.convertedFrom.has(column),
+			calculated: !!calculated?.includes(column)
+		});
+		return owns ? optionSetter([...path, EACH, column]) : undefined;
 	}
 	/** Makes the setter of options at `at` (a column of every row, or the table), kept until Save view writes them. */
 	function optionSetter(at: Path) {
@@ -803,98 +702,45 @@
 		});
 	}
 	/** Lists how the column's values look in the table: its colors and its dates' style. Every host has them. */
-	function lookItems(column: ColumnKey): MenuItem[] {
-		const items: MenuItem[] = [];
-		const range = cm.ranges[cm.columns.indexOf(column)];
-		if (range && kindOf(column) === 'measure')
-			items.push(
-				colorItem(
-					range,
-					scaleOf(column),
-					(sc) => userScales.set(column, sc),
-					spanSetter(column)
-				)
-			);
-		if (isDateColumn(column))
-			items.push(
-				datesItem(cm.columnOptions.get(column)?.dateFormat ?? 'auto', (style) =>
-					userDateFormats.set(column, style)
-				)
-			);
-		return items;
-	}
+	const columnLooks = (column: ColumnKey) =>
+		lookItems({
+			range: cm.ranges[cm.columns.indexOf(column)],
+			measure: kindOf(column) === 'measure',
+			scale: scaleOf(column),
+			setScale: (sc) => userScales.set(column, sc),
+			span: spanSetter(column),
+			date: isDateColumn(column),
+			dateFormat: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
+			setDateFormat: (style) => userDateFormats.set(column, style)
+		});
 	/** Holds the column whose settings panel is open, and the row it was opened on, for the previews. */
 	let settingsOf = $state<{ column: ColumnKey; row?: Row['key'] }>();
-	/** Builds the settings panel of a column: its name, then how its values read, then its part in the table. */
 	const settingsPanel = $derived.by(() => {
 		if (!settingsOf) return undefined;
 		const { column, row } = settingsOf;
 		if (!cm.available.includes(column)) return undefined;
-		const set = fieldSetter(column);
 		const title = fieldOptions?.title;
-		const own = cm.columnOptions.get(column);
-		return {
+		return columnPanel({
 			column,
-			title: labelOf(column),
+			label: labelOf(column),
 			kind: cm.fieldKindOf(column),
-			label: set && {
-				value: labelOf(column),
-				set: (text: string) => set('label', text || undefined)
-			},
-			description: set && {
-				value: own?.description ?? '',
-				set: (text: string) => set('description', text.trim() || undefined)
-			},
-			sections: [
-				{
-					heading: t('columnSettings.shows'),
-					items: [...fieldItems(column, row), ...lookItems(column)]
-				},
-				{
-					heading: t('columnSettings.inTable'),
-					items: set
-						? [
-								{
-									label: t('menu.namesItems'),
-									checked: title === column,
-									onclick: () =>
-										optionSetter(path)(
-											'title',
-											title === column ? undefined : column
-										)
-								}
-							]
-						: []
-				}
-			].filter((section) => section.items.length)
-		};
+			set: fieldSetter(column),
+			description: cm.columnOptions.get(column)?.description,
+			shows: [...fieldItems(column, row), ...columnLooks(column)],
+			namesItems: {
+				on: title === column,
+				toggle: () =>
+					optionSetter(path)('title', title === column ? undefined : column)
+			}
+		});
 	});
-	/**
-	 * Lets the column's filter rename its values and color its chips, through the `values` and `tones`
-	 * options, where fieldSetter allows them.
-	 */
-	function valueNaming(column: ColumnKey): ValueNaming | undefined {
+	/** Lets the column's filter rename its values and color its chips, where fieldSetter allows them. */
+	function namingOf(column: ColumnKey): ValueNaming | undefined {
 		const set = fieldSetter(column);
-		if (!set) return undefined;
-		const own = cm.columnOptions.get(column);
-		const kind = cm.fieldKindOf(column);
-		/** Gives `map` with `key` set to `value`, or without it; no map once it's empty. */
-		const withKey = <V,>(
-			map: Record<string, V> | undefined,
-			key: string,
-			value: V | undefined
-		) => {
-			const next = { ...map };
-			if (value === undefined) delete next[key];
-			else next[key] = value;
-			return Object.keys(next).length ? next : undefined;
-		};
-		return {
-			tones: kind === 'chip' || kind === 'bool' || own?.format === 'chip',
-			toneOf: (key) => own?.tones?.[key],
-			rename: (key, name) => set('values', withKey(own?.values, key, name)),
-			setTone: (key, tone) => set('tones', withKey(own?.tones, key, tone))
-		};
+		return (
+			set
+			&& valueNaming(cm.fieldKindOf(column), cm.columnOptions.get(column), set)
+		);
 	}
 	/** Makes the Color line's range field, where fieldSetter allows it: numbers bare, so typing them back reads them. */
 	function spanSetter(column: ColumnKey) {
@@ -977,71 +823,33 @@
 		return row === undefined ? [] : commandItems(commandsOn(row), editOn(row));
 	}
 
-	/**
-	 * Lists the column's actions, sort and display choices first; copying after; columns to project
-	 * from it last, as the list can run long. A small table has no toolbar, so selecting,
-	 * maximizing and the column list come here instead.
-	 */
+	/** Reads what the column's menus go by from its rows (ColumnFacts). */
+	function factsOf(column: ColumnKey, found: Uniqueness): ColumnFacts {
+		return {
+			kind: cm.fieldKindOf(column),
+			unique: found === 'all',
+			amounts: !!chartsNumbers(column),
+			date: isDateColumn(column)
+		};
+	}
+
+	/** Lists the right-clicked column's menu, or the table's where no column was (columnMenuItems). */
 	function buildMenu(
 		column: ColumnKey | undefined,
 		cell: unknown,
 		cells: Row['cells'] | undefined,
 		row?: Row['key']
 	): MenuItem[] {
-		const items: MenuItem[] = [];
-		// Named once at the top, so the actions below don't each repeat it.
-		if (column) {
-			const line = filters.menuLine(column, cell, cells);
-			const filterHere = line && filterItem(line);
-			const kind = cm.fieldKindOf(column);
-			// Read up to SAMPLE_SIZE rows as the menu opens, never more: all of a smaller table,
-			// certain; a bigger table's first rows, only an option.
-			const found = uniqueAmong(cm.rows, column);
-			const unique = found === 'all';
-			const uniqueNote = found && uniqueSaid(found);
-			items.push(
-				{
-					title: labelOf(column),
-					kind,
-					subtitle:
-						kind
-						&& [
-							t('value.fieldKind', {
-								kind: kind as Exclude<FieldKind, 'other'>
-							}),
-							...(uniqueNote ? [uniqueNote] : [])
-						].join(' · '),
-					actions: columnHeaderActions({
-						canHide: cm.columns.length > 1,
-						hide: () => userHidden.set(column, true),
-						pinned: pinSide(column),
-						pin: (side) => userPins.set(column, side),
-						detail: isDetail(column),
-						toggleDetail: () => userDetails.set(column, !isDetail(column))
-					})
-				},
-				// First under the title: the one click a right-clicked value is most often for.
-				...(filterHere ? [filterHere] : []),
-				...(compareItems?.(column, row) ?? []),
-				...columnSections(column, kind, unique),
-				{
-					label: t('columnSettings.open'),
-					icon: IconSettings,
-					onclick: () => (settingsOf = { column, row })
-				},
-				...noteItems(column, row)
-			);
-		}
 		// The column's values from the rows on offer: the selection if any, else all matching.
 		const of = sel.on && sel.rows.length ? sel.rows : rv.sorted;
-		const cellText = isPrimitive(cell)
-			? String(cell ?? '')
-			: stringify(cell, 2);
-		items.push(
-			{ separator: true },
-			copyItem({
-				value: cell === undefined ? undefined : cellText,
-				copy: (s) => {
+		return columnMenuItems({
+			heading:
+				column === undefined
+					? undefined
+					: columnHeading(column, cell, cells, row),
+			cell,
+			copy: {
+				text: (s) => {
 					copyText(s, box);
 				},
 				column:
@@ -1055,35 +863,51 @@
 					},
 					download: () => downloadCsv()
 				}
-			})
-		);
-		if (oncode) items.push({ label: t('menu.showAsCode'), onclick: oncode });
-		if (!toolbar)
-			items.push(
-				rowsItem({
-					selecting: sel.on,
-					onselecting: () => sel.setOn(!sel.on),
-					maximized,
-					onmaximized: () => setMaximized(!maximized)
-				}),
-				{ separator: true },
-				...columnList()
-			);
-		if (column) items.push(...addColumnItems(cm.addableFields(column)));
-		return items;
+			},
+			code: oncode,
+			toolbar,
+			rows: {
+				selecting: sel.on,
+				onselecting: () => sel.setOn(!sel.on),
+				maximized,
+				onmaximized: () => setMaximized(!maximized)
+			},
+			columns: columnList
+		});
 	}
 
-	/** Says what reading a column found unique: every value, or the first ones read of a bigger table. */
-	function uniqueSaid(found: 'all' | 'first'): string {
-		if (found === 'all')
-			return t('filter.allUnique', {
-				n: fmtCount(cm.rows.length),
-				count: cm.rows.length
-			});
-		return t('filter.firstUnique', {
-			n: fmtCount(SAMPLE_SIZE),
-			count: SAMPLE_SIZE
-		});
+	/** Gathers the right-clicked column's own part of its menu: heading, filter, sections, notes. */
+	function columnHeading(
+		column: ColumnKey,
+		cell: unknown,
+		cells: Row['cells'] | undefined,
+		row: Row['key'] | undefined
+	) {
+		// Read up to SAMPLE_SIZE rows as the menu opens, never more: all of a smaller table,
+		// certain; a bigger table's first rows, only an option.
+		const found = uniqueAmong(cm.rows, column);
+		const facts = factsOf(column, found);
+		return {
+			label: labelOf(column),
+			kind: facts.kind,
+			found,
+			rowCount: cm.rows.length,
+			count: fmtCount,
+			header: {
+				canHide: cm.columns.length > 1,
+				hide: () => userHidden.set(column, true),
+				pinned: pinSide(column),
+				pin: (side: PinSide | false) => userPins.set(column, side),
+				detail: isDetail(column),
+				toggleDetail: () => userDetails.set(column, !isDetail(column))
+			},
+			filter: filters.menuLine(column, cell, cells),
+			compare: compareItems?.(column, row) ?? [],
+			sections: sectionsOf(column, facts),
+			openSettings: () => (settingsOf = { column, row }),
+			notes: rowNotes(column, row),
+			addable: cm.addableFields(column)
+		};
 	}
 
 	function columnList(): MenuItem[] {
@@ -1124,83 +948,50 @@
 		return !pivot && cm.numeric[cm.columns.indexOf(column)];
 	}
 
-	/**
-	 * Lists the menu's sections about one column: actions, sort, color, dates, conversion, totals. A
-	 * column counted `unique` (every value filled, no two the same) has no Group, each group one row,
-	 * unless it holds dates, which group by a period. It has no counting total either: that gives
-	 * the rows. An identifier's has no Histogram or scatter: its numbers are names, not amounts.
-	 */
-	function columnSections(
-		column: ColumnKey,
-		kind: FieldKind | undefined,
-		unique: boolean
-	): MenuItem[] {
-		const uniqueId = unique && kind === 'id';
-		const isNumber = chartsNumbers(column);
-		const columnActions = columnItem({
+	/** Lists the menu's sections about one column (columnSections), wired to this table. */
+	function sectionsOf(column: ColumnKey, facts: ColumnFacts): MenuItem[] {
+		const rate = cm.rateField;
+		return columnSections({
+			column,
+			facts,
+			groupable,
+			pivot: !!pivot,
 			filtered: filters.shown.has(column),
+			fromFilter: !!menu?.fromFilter,
 			// Opens where the menu was; the menu closes on click.
-			filter: menu?.fromFilter
-				? undefined
-				: () => menu && filters.open(column, menu.x, menu.y),
-			// Dates group by a period (a month, a quarter): unique ones group too.
-			group:
-				groupable && (!unique || isDateColumn(column))
-					? () => groupOn(column)
-					: undefined,
+			filter: () => menu && filters.open(column, menu.x, menu.y),
+			group: () => groupOn(column),
 			expand: expandAll(column),
-			histogram:
-				isNumber && !uniqueId ? charts.histogramMenu(column) : undefined,
-			graph: pivot ? undefined : charts.graphMenu(column),
-			scatter: isNumber && !uniqueId ? charts.scatterMenu(column) : undefined,
-			split:
-				onsplit && !pivot && holdsObjectLists(column)
-					? () => onsplit(column)
-					: undefined,
+			charts,
+			split: onsplit && (() => onsplit(column)),
+			objectLists: () => holdsObjectLists(column),
 			remove: cm.userProjections.includes(column)
 				? () => cm.removeProjection(column)
-				: undefined
-		});
-		const items: MenuItem[] = [
-			...(columnActions ? [columnActions] : []),
-			sortItem({
+				: undefined,
+			sort: {
 				dir: rv.sortKeys.find((k) => k.column === column)?.dir,
 				sortedBy: rv.activeSort && labelOf(rv.activeSort.column),
-				sort: (dir) => (dir ? setSort(column, dir) : setSort(undefined)),
-				thenBy:
-					rv.activeSort && !rv.sortKeys.some((k) => k.column === column)
-						? () => rv.addSort(column)
-						: undefined
-			})
-		];
-		if (
-			cm.rateField
-			&& column !== cm.rateField
-			&& !cm.convertedFrom.has(column)
-			&& isNumber
-		) {
-			const current = conversionOf(column);
-			items.push(
-				...convertItems({
-					to: baseCurrency(cm.rows, cm.rateField),
-					rateLabel: labelOf(cm.rateField),
-					current,
-					viaRate: current?.rate === cm.rateField,
-					rate: cm.rateField,
-					set: (c) => userConversions.set(column, c)
-				})
-			);
-		}
-		items.push(
-			...totalItems({
+				inSort: rv.sortKeys.some((k) => k.column === column),
+				set: (dir) => (dir ? setSort(column, dir) : setSort(undefined)),
+				add: () => rv.addSort(column)
+			},
+			rate: rate
+				? {
+						field: rate,
+						label: labelOf(rate),
+						currency: () => baseCurrency(cm.rows, rate),
+						converted: cm.convertedFrom.has(column),
+						current: conversionOf(column),
+						set: (c) => userConversions.set(column, c)
+					}
+				: undefined,
+			total: {
 				current: aggregateOf(column),
 				allowed: aggregatesFor(kindOf(column)),
 				label: (fn) => aggLabel(fn, column),
-				set: (fn) => userAggregates.set(column, fn),
-				unique
-			})
-		);
-		return items;
+				set: (fn) => userAggregates.set(column, fn)
+			}
+		});
 	}
 
 	/** Holds the scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
@@ -2243,37 +2034,22 @@
 		rv.page = 0;
 	}
 
-	function filterFooter(column: ColumnKey) {
-		const kind = cm.fieldKindOf(column);
-		const unique = uniqueAmong(cm.rows, column) === 'all';
-		const uniqueId = unique && kind === 'id';
-		const isNumber = chartsNumbers(column);
-		const chart =
-			isNumber && !uniqueId ? charts.histogramMenu(column) : undefined;
-		const aggCurrent = aggregateOf(column);
-		const aggOptions = aggregatesFor(kindOf(column)).filter(
-			(a) => !(unique && (a === 'count' || a === 'distinct'))
-		);
-		const defaultAgg = aggOptions.includes('sum') ? 'sum' : aggOptions[0];
-		return {
-			ongroup:
-				groupable && (!unique || isDateColumn(column))
-					? () => groupOn(column)
-					: undefined,
-			ontotal:
-				aggCurrent || defaultAgg
-					? {
-							on: !!aggCurrent,
-							toggle: () =>
-								userAggregates.set(column, aggCurrent ? null : defaultAgg)
-						}
-					: undefined,
-			onchart: chart && { on: chart.shown, toggle: chart.toggle },
-			onmore: (mx: number, my: number) => {
-				menu = { x: mx, y: my, column, fromFilter: true };
+	/** Builds the column's filter footer (filterFooter), wired to this table. */
+	const footerOf = (column: ColumnKey) =>
+		filterFooter({
+			facts: factsOf(column, uniqueAmong(cm.rows, column)),
+			groupable,
+			group: () => groupOn(column),
+			histogram: () => charts.histogramMenu(column),
+			total: {
+				current: aggregateOf(column),
+				allowed: aggregatesFor(kindOf(column)),
+				set: (fn) => userAggregates.set(column, fn)
+			},
+			more: (x, y) => {
+				menu = { x, y, column, fromFilter: true };
 			}
-		};
-	}
+		});
 
 	/**
 	 * Scrolls the column's heading into view and returns it. A wide table renders a window of its
@@ -3163,8 +2939,8 @@
 				filters.close();
 				refocus();
 			}}
-			{...filterFooter(c)}
-			naming={valueNaming(c)}
+			{...footerOf(c)}
+			naming={namingOf(c)}
 		/>
 	{/if}
 </div>

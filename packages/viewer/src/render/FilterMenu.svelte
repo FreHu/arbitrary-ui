@@ -1,21 +1,6 @@
-<script
-	lang="ts"
-	module
->
-	import type { NamedTone as Tone } from '@arbitrary-ui/core/infer/aui';
-
-	/** Renames a column's values and colors its chips, by each value's key as written. */
-	export interface ValueNaming {
-		/** Tells whether the values show as chips or yes/no marks, the only ones a color applies to. */
-		tones: boolean;
-		toneOf: (key: string) => Tone | undefined;
-		/** Names the value; undefined gives it back its own text. */
-		rename: (key: string, name: string | undefined) => void;
-		setTone: (key: string, tone: Tone | undefined) => void;
-	}
-</script>
-
 <script lang="ts">
+	import type { NamedTone as Tone } from '@arbitrary-ui/core/infer/aui';
+	import type { ValueNaming } from './column-menu';
 	import { tooltip } from './tooltip';
 	import { tick, untrack } from 'svelte';
 	import { inBackground } from './in-background';

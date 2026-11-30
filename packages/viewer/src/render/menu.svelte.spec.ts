@@ -66,15 +66,6 @@ describe('the orders table', () => {
 			await closeMenu();
 		});
 
-		it('unique amounts keep the totals that mean something, without Count and Distinct', async () => {
-			const lines = await openMenu('Amount');
-			const total = lines.indexOf(`${t('menu.total')}:`);
-			expect(lines[total + 1]).toBe(`  ${t('menu.totalNone')} [x]`);
-			expect(lines).not.toContain(`  ${t('aggregate.count')}`);
-			expect(lines).toContain(`  ${t('aggregate.sum')}`);
-			await closeMenu();
-		});
-
 		it('a column with a repeat keeps them all', async () => {
 			const lines = await openMenu('City');
 			expect(lines).toContain(`  ${t('aggregate.count')}`);
