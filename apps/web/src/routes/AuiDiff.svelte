@@ -26,7 +26,7 @@
 	] as const;
 </script>
 
-<figure class="diff">
+<figure class="diff house-card">
 	<figcaption class="file">sales.aui.json</figcaption>
 	<div class="sides">
 		{#each SIDES as side (side.label)}
@@ -48,13 +48,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.diff {
-			margin-top: 1rem;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-lg);
-			background-color: var(--color-surface);
-			overflow: hidden;
-		}
 		.file {
 			padding: 0.375rem 1rem;
 			border-bottom: 1px solid var(--color-line);

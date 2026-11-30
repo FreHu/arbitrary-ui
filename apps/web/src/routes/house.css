@@ -91,6 +91,14 @@
 		line-height: 1.3;
 		color: var(--house-ink);
 	}
+	/* A framed box on the paper: the aui file's diff, the email of the last circle. */
+	.house-card {
+		margin-top: 1rem;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface);
+		overflow: hidden;
+	}
 	/* The one word that is always in ink. */
 	.file-word {
 		color: var(--house-ink);

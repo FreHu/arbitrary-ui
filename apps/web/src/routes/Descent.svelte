@@ -69,7 +69,7 @@
 						<h3 class="circle-title">{c.title}</h3>
 						<p class="circle-text">{c.text}</p>
 						{#if c.email}
-							<div class="mail">
+							<div class="mail house-card">
 								<p class="mail-subject">{c.email.subject}</p>
 								<dl class="mail-head">
 									<dt>From</dt>
@@ -220,12 +220,7 @@
 		}
 		/* The email the last file arrives in, as in a mail client: subject, sender, one line, the file attached. */
 		.mail {
-			margin-top: 1rem;
 			padding-bottom: 1rem;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-lg);
-			background-color: var(--color-surface);
-			overflow: hidden;
 		}
 		.mail-subject {
 			padding: 0.75rem 1rem;
