@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { asLabel } from '@arbitrary-ui/core/infer/keys';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
-import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { mixedCurrencyRows } from './currency-testing';
+import { rowsOf, TEST_FORMAT } from './row-testing';
 import { TableChartState, type ChartsHost } from './table-charts.svelte';
 
-const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const amount = columnKey('amount');
-const rowsOf = (list: Record<string, unknown>[]): Row[] =>
-	list.map((cells, key) => ({ key, cells }));
 
 /** Builds the host of a table showing `rows`, where `amount` is a measure. */
 const hostOf = (rows: Row[], mixedMoney: boolean): ChartsHost => ({
@@ -22,7 +19,7 @@ const hostOf = (rows: Row[], mixedMoney: boolean): ChartsHost => ({
 	kindOf: () => 'measure',
 	labelOf: () => asLabel('Amount'),
 	optionsForColumn: () => undefined,
-	format: () => FORMAT,
+	format: () => TEST_FORMAT,
 	mixedMoney: () => mixedMoney
 });
 

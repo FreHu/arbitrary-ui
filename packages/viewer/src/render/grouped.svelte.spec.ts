@@ -27,6 +27,7 @@ import {
 	csvRows
 } from './table-testing';
 import { mixedCurrencyOrders } from './currency-testing';
+import { salesWithRefunds } from './row-testing';
 const overTime = csvRows(overTimeCsv);
 
 const groupedBy = () =>
@@ -475,17 +476,8 @@ describe('a pie with too many groups', () => {
 
 describe('a line chart split by a column', () => {
 	it('draws a series that sums below zero where it falls, not at zero', async () => {
-		const rows = [
-			{ date: '2026-01-05', channel: 'Shop', amount: 100 },
-			{ date: '2026-01-05', channel: 'Refunds', amount: 2 },
-			{ date: '2026-02-05', channel: 'Shop', amount: 100 },
-			{ date: '2026-02-05', channel: 'Refunds', amount: -8 },
-			{ date: '2026-02-05', channel: 'Refunds', amount: 3 },
-			{ date: '2026-03-05', channel: 'Shop', amount: 100 },
-			{ date: '2026-03-05', channel: 'Refunds', amount: 2 }
-		];
 		await show(
-			rows,
+			salesWithRefunds,
 			auiOf(
 				JSON.stringify({
 					$: {

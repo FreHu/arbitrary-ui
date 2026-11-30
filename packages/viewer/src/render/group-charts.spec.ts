@@ -19,6 +19,7 @@ import {
 	type GroupChartInputs
 } from './group-charts';
 import { mixedCurrencyOrders } from './currency-testing';
+import { salesWithRefunds } from './row-testing';
 import {
 	aggregatedColumns,
 	groupedRows,
@@ -240,19 +241,7 @@ describe('bars and lines', () => {
 	});
 
 	it('keeps a split series that nets below zero at its sum, period by period', () => {
-		const daily = inputsOf(
-			[
-				{ date: '2026-01-05', channel: 'Shop', amount: 100 },
-				{ date: '2026-01-05', channel: 'Refunds', amount: 2 },
-				{ date: '2026-02-05', channel: 'Shop', amount: 100 },
-				{ date: '2026-02-05', channel: 'Refunds', amount: -8 },
-				{ date: '2026-02-05', channel: 'Refunds', amount: 3 },
-				{ date: '2026-03-05', channel: 'Shop', amount: 100 },
-				{ date: '2026-03-05', channel: 'Refunds', amount: 2 }
-			],
-			'date',
-			['amount']
-		);
+		const daily = inputsOf(salesWithRefunds, 'date', ['amount']);
 		const refunds = {
 			...daily,
 			bucket: 'month' as const,
