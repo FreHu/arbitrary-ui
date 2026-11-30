@@ -943,6 +943,14 @@ files:
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
+  renameValue: 'Rename “{value}”'
+  renameValueLabel: 'New name for “{value}”'
+  toneOf: 'Color of “{value}”'
+  toneNone: 'No color'
+  toneGood: 'Good'
+  toneWarn: 'Warning'
+  toneBad: 'Bad'
+  toneNeutral: 'Neutral'
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'all but {count, plural, one {# value} other {# values}}'
   # Note that no value repeats, e.g. All 120 values are unique. {n} is the number of distinct

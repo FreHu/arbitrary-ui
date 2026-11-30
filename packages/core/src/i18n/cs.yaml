@@ -953,6 +953,14 @@ files:
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
+  renameValue: 'Přejmenovat „{value}“'
+  renameValueLabel: 'Nový název pro „{value}“'
+  toneOf: 'Barva „{value}“'
+  toneNone: 'Bez barvy'
+  toneGood: 'Dobré'
+  toneWarn: 'Varování'
+  toneBad: 'Špatné'
+  toneNeutral: 'Neutrální'
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'kromě {count, plural, one {# hodnoty} few {# hodnot} other {# hodnot}}'
   # Note that no value repeats, e.g. All 120 values are unique. {n} is the number of distinct

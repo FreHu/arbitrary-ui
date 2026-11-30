@@ -116,7 +116,7 @@
 	} from '@arbitrary-ui/core/infer/copy-formats';
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
-	import FilterMenu from './FilterMenu.svelte';
+	import FilterMenu, { type ValueNaming } from './FilterMenu.svelte';
 	import GroupedTable from './GroupedTable.svelte';
 	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
@@ -861,6 +861,33 @@
 			}
 		);
 		return items;
+	}
+	/**
+	 * Lets the column's filter rename its values and color its chips, through the `values` and `tones`
+	 * options, where fieldSetter allows them.
+	 */
+	function valueNaming(column: ColumnKey): ValueNaming | undefined {
+		const set = fieldSetter(column);
+		if (!set) return undefined;
+		const own = cm.columnOptions.get(column);
+		const kind = cm.fieldKindOf(column);
+		/** Gives `map` with `key` set to `value`, or without it; no map once it's empty. */
+		const withKey = <V,>(
+			map: Record<string, V> | undefined,
+			key: string,
+			value: V | undefined
+		) => {
+			const next = { ...map };
+			if (value === undefined) delete next[key];
+			else next[key] = value;
+			return Object.keys(next).length ? next : undefined;
+		};
+		return {
+			tones: kind === 'chip' || kind === 'bool' || own?.format === 'chip',
+			toneOf: (key) => own?.tones?.[key],
+			rename: (key, name) => set('values', withKey(own?.values, key, name)),
+			setTone: (key, tone) => set('tones', withKey(own?.tones, key, tone))
+		};
 	}
 	/** Makes the Color line's range field, where fieldSetter allows it: numbers bare, so typing them back reads them. */
 	function spanSetter(column: ColumnKey) {
@@ -3188,6 +3215,7 @@
 				refocus();
 			}}
 			{...filterFooter(c)}
+			naming={valueNaming(c)}
 		/>
 	{/if}
 </div>

@@ -953,6 +953,14 @@ files:
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
+  renameValue: 'Premenovať „{value}“'
+  renameValueLabel: 'Nový názov pre „{value}“'
+  toneOf: 'Farba „{value}“'
+  toneNone: 'Bez farby'
+  toneGood: 'Dobré'
+  toneWarn: 'Upozornenie'
+  toneBad: 'Zlé'
+  toneNeutral: 'Neutrálne'
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'okrem {count, plural, one {# hodnoty} few {# hodnôt} other {# hodnôt}}'
   # Note that no value repeats, e.g. All 120 values are unique. {n} is the number of distinct

@@ -957,6 +957,14 @@ files:
 
 # Filter popup opened from a column heading, and the chips that summarize active filters.
 filter:
+  renameValue: 'Перейменувати «{value}»'
+  renameValueLabel: 'Нова назва для «{value}»'
+  toneOf: 'Колір «{value}»'
+  toneNone: 'Без кольору'
+  toneGood: 'Добре'
+  toneWarn: 'Попередження'
+  toneBad: 'Погано'
+  toneNeutral: 'Нейтрально'
   # Filter chip text: every value is kept except {count} of them, e.g. all but 3 values.
   allBut: 'усі, крім {count, plural, one {# значення} few {# значень} many {# значень} other {# значення}}'
   # Note that no value repeats, e.g. All 120 values are unique. {n} is the number of distinct

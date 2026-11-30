@@ -201,7 +201,7 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - Without it, such a time (`2024-03-05T14:30:00`) shows as written, whatever your time zone, and never as "in 5 hours". Its column heading is marked.
   - With it, the time is a moment, like one with an offset.
 - **`values`**: what a value reads as, such as `{ "P": "Paid" }`. The value as written shows on hover. `tones` and CSS keep using the value as written. A number counts by its value: `1.50` and `1.5` are the same value, and the key is written `"1.5"`. The same goes for `tones`, `icons`, `filter` and comparisons.
-- **`tones`**: a chip's color per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip, or a yes/no mark, takes it. Give another value `"format": "chip"`.
+- **`tones`**: a chip's color per value: `good`, `bad`, `warn`, `neutral`. Only a value shown as a chip, or a yes/no mark, takes it. Give another value `"format": "chip"`. A column's filter sets both: each value in its list can be renamed, and on chips given a color.
 
 ##### Units (`sourceUnit`)
 

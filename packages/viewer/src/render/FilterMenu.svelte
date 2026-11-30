@@ -1,7 +1,26 @@
+<script
+	lang="ts"
+	module
+>
+	import type { NamedTone as Tone } from '@arbitrary-ui/core/infer/aui';
+
+	/** Renames a column's values and colors its chips, by each value's key as written. */
+	export interface ValueNaming {
+		/** Tells whether the values show as chips or yes/no marks, the only ones a color applies to. */
+		tones: boolean;
+		toneOf: (key: string) => Tone | undefined;
+		/** Names the value; undefined gives it back its own text. */
+		rename: (key: string, name: string | undefined) => void;
+		setTone: (key: string, tone: Tone | undefined) => void;
+	}
+</script>
+
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { inBackground } from './in-background';
 	import IconCheck from '~icons/lucide/check';
+	import IconPencil from '~icons/lucide/pencil';
 	import {
 		asChecklist,
 		EMPTY_KINDS,
@@ -46,7 +65,8 @@
 		ongroup,
 		ontotal,
 		onchart,
-		onmore
+		onmore,
+		naming
 	}: {
 		/** Holds how a number or date column spreads, for picking a span by dragging across it. */
 		bins?: Extract<ValueStrip, { kind: 'bins' }>;
@@ -79,7 +99,40 @@
 		ontotal?: { on: boolean; toggle: () => void };
 		onchart?: { on: boolean; toggle: () => void };
 		onmore?: (x: number, y: number) => void;
+		/**
+		 * Lets each listed value be renamed (the `values` option) and, on chips, colored (`tones`), by its
+		 * key as written. Unset where nothing can save them.
+		 */
+		naming?: ValueNaming;
 	} = $props();
+
+	/** Holds the value whose name shows as a field to change it. */
+	let renamingKey = $state<string>();
+	const TONES = ['good', 'warn', 'bad', 'neutral'] as const;
+	const toneNames = $derived({
+		good: t('filter.toneGood'),
+		warn: t('filter.toneWarn'),
+		bad: t('filter.toneBad'),
+		neutral: t('filter.toneNeutral')
+	});
+	/** Keeps what was typed as the value's name; its own text, or nothing, takes the name away. */
+	function keepName(key: string, field: HTMLInputElement) {
+		const name = field.value.trim();
+		const list = field.closest('ul');
+		naming?.rename(key, name && name !== key ? name : undefined);
+		closeRename(key, list);
+	}
+	/** Takes the field away and puts focus on the value's rename button: focus left on nothing would close the popup. */
+	function closeRename(key: string, list: Element | null) {
+		renamingKey = undefined;
+		inBackground(
+			tick().then(() =>
+				list
+					?.querySelector<HTMLElement>(`[data-rename="${CSS.escape(key)}"]`)
+					?.focus()
+			)
+		);
+	}
 
 	/**
 	 * Holds the filter as edited here. The table takes it when the menu closes, so unticking five
@@ -104,6 +157,9 @@
 		fn?.(mx, my);
 	}
 	function keys(e: KeyboardEvent) {
+		// A value's new name takes its own Enter and Esc: they keep or drop the name, not the filter.
+		if (e.target instanceof Element && e.target.matches('.rename-value'))
+			return;
 		if (e.key === 'Escape') cancelled = true;
 		// Enter in the box of terms starts a new line; anywhere else it applies.
 		else if (
@@ -425,22 +481,81 @@
 		</div>
 		<ul class="values">
 			{#each matching.slice(0, SHOWN) as v (v.key)}
+				{@const shown = v.key === '' ? t('common.empty') : format(v)}
 				<li>
-					<label class="check-label value">
+					{#if renamingKey === v.key}
+						<!-- Enter keeps the name, Esc leaves it as it was; the popup stays open either way. -->
 						<input
-							type="checkbox"
-							checked={kept(v.key)}
-							onchange={(e) => toggleValue(v.key, e.currentTarget.checked)}
-							class="checkbox"
+							class="form-control field rename-value"
+							value={shown}
+							aria-label={t('filter.renameValueLabel', { value: v.key })}
+							{@attach (el) => {
+								el.focus();
+								el.select();
+							}}
+							onkeydowncapture={(e) => {
+								if (e.key === 'Enter') {
+									e.preventDefault();
+									e.stopPropagation();
+									keepName(v.key, e.currentTarget);
+								} else if (e.key === 'Escape') {
+									e.stopPropagation();
+									closeRename(v.key, e.currentTarget.closest('ul'));
+								}
+							}}
+							onblur={(e) => {
+								// Esc took the field away first: nothing to keep.
+								if (renamingKey === v.key) keepName(v.key, e.currentTarget);
+							}}
 						/>
-						<span
-							class="name"
-							class:empty={v.key === ''}
+					{:else}
+						<label class="check-label value">
+							<input
+								type="checkbox"
+								checked={kept(v.key)}
+								onchange={(e) => toggleValue(v.key, e.currentTarget.checked)}
+								class="checkbox"
+							/>
+							<span
+								class="name"
+								class:empty={v.key === ''}
+							>
+								{shown}
+							</span>
+							<span class="hint count">{v.count}</span>
+						</label>
+					{/if}
+					{#if naming && v.key !== '' && renamingKey !== v.key}
+						<button
+							data-rename={v.key}
+							class="tool-button compact rename"
+							aria-label={t('filter.renameValue', { value: shown })}
+							use:tooltip={t('filter.renameValue', { value: shown })}
+							onclick={() => (renamingKey = v.key)}
 						>
-							{v.key === '' ? t('common.empty') : format(v)}
-						</span>
-						<span class="hint count">{v.count}</span>
-					</label>
+							<IconPencil
+								class="icon"
+								aria-hidden="true"
+							/>
+						</button>
+						{#if naming.tones}
+							<select
+								class="form-control tone"
+								aria-label={t('filter.toneOf', { value: shown })}
+								value={naming.toneOf(v.key) ?? ''}
+								onchange={(e) =>
+									naming.setTone(
+										v.key,
+										(e.currentTarget.value || undefined) as Tone | undefined
+									)}
+							>
+								<option value="">{t('filter.toneNone')}</option>
+								{#each TONES as tone (tone)}
+									<option value={tone}>{toneNames[tone]}</option>
+								{/each}
+							</select>
+						{/if}
+					{/if}
 					<button
 						class="link small only"
 						aria-label={t('filter.onlyValue', {
@@ -662,6 +777,25 @@
 		}
 		.only {
 			padding-inline: 0.5rem;
+		}
+		.rename-value {
+			flex: 1;
+			min-width: 0;
+		}
+		/* Faint until its line is under the pointer or the keyboard, as Only is. */
+		.rename {
+			opacity: 0.5;
+			&:focus-visible {
+				opacity: 1;
+			}
+		}
+		.values li:hover .rename {
+			opacity: 1;
+		}
+		.tone {
+			width: auto;
+			padding-block: 0;
+			font-size: var(--text-small, 0.85em);
 		}
 		/* With a pointer: over the count, while the pointer or the keyboard is on its line. */
 		@media (hover: hover) {
