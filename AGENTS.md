@@ -63,7 +63,7 @@ Keep in step with code:
 ## Commands
 
 ```sh
-npm run dev                        # http://localhost:5317, the app at /app (scripts/lib/app.ts expects this port); Svelte DevTools in the Vite DevTools dock (handle bottom-left) and at /.svelte-devtools/
+npm run dev                        # http://localhost:5317, the app at /app (scripts/lib/app.ts expects this port); Svelte DevTools at /.svelte-devtools/
 npm test                           # every project: node specs, and rendering specs in headless Chromium
 npm run test:node                  # node specs only: fast, no Chromium
 npm run test:browser               # rendering specs only
