@@ -424,6 +424,9 @@ export interface MessageArgs {
 	'extension.turnOff': never;
 	'extension.turnOffTitle': { site: string | number };
 	'extension.unreadable': never;
+	'fieldSettings.open': never;
+	'fieldSettings.scope': { list: string | number };
+	'fieldSettings.scopeAny': never;
 	'files.pickerData': never;
 	'filter.allBut': { count: number };
 	'filter.allUnique': { count: number; n: string | number };

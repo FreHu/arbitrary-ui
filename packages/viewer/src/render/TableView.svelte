@@ -634,6 +634,8 @@
 		cells?: Row['cells'],
 		row?: Row['key']
 	) {
+		// Something inside the cell opened its own menu: an object's field, a table in it.
+		if (e.defaultPrevented) return;
 		e.preventDefault();
 		menu = {
 			x: e.clientX,

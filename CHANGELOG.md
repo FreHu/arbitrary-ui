@@ -5,6 +5,7 @@
 ### Everywhere
 
 - A column's settings panel, opened from its menu, sets how its values read: name and description, format, decimals, currency, text style, a mask (a card number as `•••• 4242`), colors and dates, and what an unclear value means (a duration's unit, a time's zone), each choice previewing the value you right-clicked; it stays open beside the table, and Save view keeps what it sets.
+- An object's field, in a card or an object view, has its own right-click and settings (a customer's name, not the whole customer), applying to it in every item of its list.
 - F2 on a column's heading renames the column in place.
 - A value's menu puts its notes on one Note line, marking the one that's there to edit.
 - A column's filter renames its values (`P` as "Paid") and colors its chips; Save view keeps them.

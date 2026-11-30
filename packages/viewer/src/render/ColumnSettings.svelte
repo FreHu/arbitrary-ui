@@ -33,6 +33,8 @@
 		panel: {
 			column: string;
 			title: string;
+			/** Says what its settings apply to: "In every item of Orders". */
+			subtitle?: string;
 			kind: FieldKind | undefined;
 			/** Renames the column (the `label` option); unset where nothing can save it. */
 			label?: { value: string; set: (text: string) => void };
@@ -103,7 +105,10 @@
 		{#if panel.kind}
 			<FieldIcon kind={panel.kind} />
 		{/if}
-		<span class="title">{panel.title}</span>
+		<span class="title">
+			{panel.title}
+			{#if panel.subtitle}<span class="subtitle">{panel.subtitle}</span>{/if}
+		</span>
 		<button
 			class="tool-button compact close"
 			aria-label={t('columnSettings.close')}
@@ -313,6 +318,14 @@
 			font-weight: 600;
 			text-overflow: ellipsis;
 			white-space: nowrap;
+		}
+		.subtitle {
+			display: block;
+			overflow: hidden;
+			color: var(--color-muted);
+			font-size: var(--text-xs, 0.75rem);
+			font-weight: 400;
+			text-overflow: ellipsis;
 		}
 		.section {
 			margin: 0;

@@ -110,6 +110,11 @@ export interface RenderSettings {
 	 * Unset, nothing offers them.
 	 */
 	readonly fieldChoices?: SvelteMap<string, FieldChoice>;
+	/**
+	 * Opens the menu of a field that is no column (an object's), right-clicked at `at`: its settings for
+	 * every item of the list it is in. Unset where nothing can save them.
+	 */
+	readonly fieldMenu?: (at: { x: number; y: number }, path: Path) => void;
 	/** Reads a value as the file writes it, before any mask, by its path; undefined where that can't be told. */
 	readonly unmasked?: (path: Path) => unknown;
 	/** Holds the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link (see row-commands.ts). */

@@ -136,7 +136,7 @@ describe('the column settings panel', () => {
 	it('opening another column’s settings switches the panel to it', async () => {
 		await openSettings(heading('Duration'));
 		expect(document.querySelectorAll('.au-column-settings')).toHaveLength(1);
-		expect(settingsPanel()!.querySelector('.title')?.textContent).toBe(
+		expect(settingsPanel()!.querySelector('.title')?.textContent?.trim()).toBe(
 			'Duration'
 		);
 	});

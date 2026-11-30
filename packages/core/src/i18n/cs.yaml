@@ -1812,6 +1812,12 @@ structure:
 
 # Language and number/date format dropdowns in the display settings.
 # The panel beside a table with one column’s settings.
+# The menu and settings of a field that is no column: an object’s, in a card or a detail row.
+fieldSettings:
+  open: 'Nastavení pole…'
+  scope: 'V každé položce {list}'
+  scopeAny: 'V každé položce seznamu'
+
 columnSettings:
   open: 'Nastavení sloupce…'
   title: 'Nastavení sloupce „{column}“'

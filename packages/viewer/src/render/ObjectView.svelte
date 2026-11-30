@@ -50,6 +50,20 @@
 	}: { value: Record<string, unknown>; path?: Path; depth?: number } = $props();
 
 	const s = settings();
+	/**
+	 * Opens the menu of the field at `at` when its name or value is right-clicked, unless something inside
+	 * it opened its own already: a field of an object in it, a table in it. The innermost field wins.
+	 * A native listener, so it runs before a table cell's around it, which then sees the menu taken.
+	 */
+	const fieldMenuOn = (at: Path) => (el: HTMLElement) => {
+		const open = (e: MouseEvent) => {
+			if (e.defaultPrevented || !s.fieldMenu) return;
+			e.preventDefault();
+			s.fieldMenu({ x: e.clientX, y: e.clientY }, at);
+		};
+		el.addEventListener('contextmenu', open);
+		return () => el.removeEventListener('contextmenu', open);
+	};
 	/** Holds the document's own missing fields: nested objects show theirs on their title instead. */
 	const rootMissing = $derived(path.length ? undefined : missingTitle(s, path));
 	/** Holds a host's note on the document itself, such as a page with no title: no key to mark, so a line says it. */
@@ -296,6 +310,7 @@
 				class="au-aside"
 				data-key={aside.key}
 				data-path={pathAttr(s, [...path, aside.key])}
+				{@attach fieldMenuOn([...path, aside.key])}
 			>
 				<h3
 					class={['au-label', keyMarkClass(markOf(aside))]}
@@ -334,6 +349,7 @@
 						class:au-field-block={isCode(f.value) || whole || heading}
 						data-key={f.key}
 						data-path={pathAttr(s, [...path, f.key])}
+						{@attach fieldMenuOn([...path, f.key])}
 					>
 						<dt
 							class={[
@@ -396,6 +412,7 @@
 				class:roomy={isOpen(f) && numberable(f)}
 				use:tooltip={sectionInvalid}
 				class="au-section-title title"
+				{@attach fieldMenuOn(f.path)}
 			>
 				<!-- Turned by its own section only: `group-open` would follow any open section around it. -->
 				<IconChevronRight

@@ -45,6 +45,8 @@ Most of what a table's menus set can also go into the aui file:
 
 A column's settings panel holds how its values read and its name: **Column settings…** in its menu opens it beside the table, where it stays while you work, and each choice there shows the value you right-clicked as it would read. Options only the aui file keeps show where the view can be saved.
 
+An object's field, in a card, a detail row or an object view, takes its own right-click: **Field settings…** opens the same panel for it. What it sets applies to that field in every item of its list (`"$.orders[].customer.name"`), never to one item alone. Right-click the field's name for the field itself, or inside its value for the deepest field there.
+
 A column hidden or shown is written only where it differs from the default, which hides the columns that few items fill.
 
 ### Saving what you set in a table

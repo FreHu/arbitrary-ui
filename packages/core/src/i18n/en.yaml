@@ -1780,6 +1780,15 @@ structure:
 
 # Language and number/date format dropdowns in the display settings.
 # The panel beside a table with one column’s settings.
+# The menu and settings of a field that is no column: an object’s, in a card or a detail row.
+fieldSettings:
+  # Line in a field’s menu: opens its settings panel.
+  open: 'Field settings…'
+  # Under the field’s name: its settings apply to it in every item of that list. {list} is the list’s name.
+  scope: 'In every item of {list}'
+  # The same, where the list has no name of its own (a list in a list).
+  scopeAny: 'In every item of the list'
+
 columnSettings:
   # Line in a column’s menu: opens its settings panel.
   open: 'Column settings…'

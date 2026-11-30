@@ -12,7 +12,7 @@
 	} from '@arbitrary-ui/core/infer/aui-edit';
 	import { valueAt } from '@arbitrary-ui/core/infer/guards';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { codeViewEdits, auiEdit } from './view-edits';
+	import { codeViewEdits, auiEdit, everyRowPattern } from './view-edits';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
 	import { maskValue } from '@arbitrary-ui/core/infer/mask';
@@ -36,6 +36,7 @@
 		setSettings,
 		type CodeView,
 		type SplitChoice,
+		fieldChoiceKey,
 		type FieldChoice,
 		type DocumentText,
 		type RenderSettings,
@@ -52,6 +53,14 @@
 	import { outline } from './outline-shown.svelte';
 	import { tooltip } from './tooltip';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
+	import IconSettings from '~icons/lucide/sliders-horizontal';
+	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
+	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import ContextMenu from './ContextMenu.svelte';
+	import ColumnSettings from './ColumnSettings.svelte';
+	import { fieldKind } from './field-kinds';
+	import type { MenuItem } from './menu';
+	import { valueSettings, type OptionSetter } from './value-settings';
 	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
 	import { showScrollbarsOnHover } from './scrollbars';
 	import IconSprite from './IconSprite.svelte';
@@ -436,6 +445,9 @@
 		get fieldChoices() {
 			return onviewedits && fieldChoices;
 		},
+		get fieldMenu() {
+			return onviewedits ? openFieldMenu : undefined;
+		},
 		unmasked(at: Path) {
 			if (listed || !pathStartsWith(at, shownPath)) return undefined;
 			return valueAt(unmaskedDoc.value, at.slice(shownPath.length));
@@ -454,6 +466,119 @@
 		}
 	};
 	setSettings(rendering);
+
+	/** Holds the menu of a field that is no column (an object's): where it opened, on which field. */
+	let fieldMenuAt = $state<{ x: number; y: number; path: Path }>();
+	/** Holds the field whose settings panel is open. */
+	let fieldPanelAt = $state<Path>();
+	function openFieldMenu(at: { x: number; y: number }, path: Path) {
+		fieldMenuAt = { ...at, path };
+	}
+	/** Reads the value at a path of the document as it shows, with the object it sits in. */
+	function shownAt(at: Path) {
+		if (listed || !pathStartsWith(at, shownPath)) return undefined;
+		const inside = at.slice(shownPath.length);
+		return {
+			value: valueAt(doc.value, inside),
+			parent: valueAt(doc.value, inside.slice(0, -1))
+		};
+	}
+	/** Gives a key's label at `at` as the views show it: its option's label, else a readable one. */
+	const labelAt = (at: Path, key: string) =>
+		keyLabel(key, format, optionsAt(rendering, at)?.label);
+	/** Names a field by its keys from the document down, list positions left out: "Orders › Customer › Name". */
+	function fieldTitle(at: Path): string {
+		const names: string[] = [];
+		for (let i = shownPath.length; i < at.length; i++) {
+			const k = at[i];
+			if (typeof k === 'string') names.push(labelAt(at.slice(0, i + 1), k));
+		}
+		return names.join(' › ');
+	}
+	/**
+	 * Says what the field's settings apply to: the field in every item of the nearest list above it, as
+	 * the options name it (`$.orders[].customer.name`). Nothing where no list is above it.
+	 */
+	function fieldScope(at: Path): string | undefined {
+		const i = at.findLastIndex((k) => typeof k === 'number');
+		if (i < 0) return undefined;
+		const list = at.slice(0, i);
+		const k = list.at(-1);
+		return typeof k === 'string'
+			? t('fieldSettings.scope', { list: labelAt(list, k) })
+			: t('fieldSettings.scopeAny');
+	}
+	/** Makes the setter of the field's options, for every item of the list it is in, kept until Save view writes them. */
+	function fieldSetter(at: Path): OptionSetter {
+		return (option, value) =>
+			fieldChoices.set(fieldChoiceKey(everyRowPattern(at), option), {
+				path: at,
+				option,
+				value: value ?? null
+			});
+	}
+	const fieldMenuItems = $derived.by((): MenuItem[] => {
+		const m = fieldMenuAt;
+		if (!m) return [];
+		return [
+			{ title: fieldTitle(m.path), subtitle: fieldScope(m.path) },
+			{
+				label: t('fieldSettings.open'),
+				icon: IconSettings,
+				onclick: () => (fieldPanelAt = m.path)
+			}
+		];
+	});
+	/** Builds the settings panel of a field that is no column: its name, and how its values read. */
+	const fieldPanel = $derived.by(() => {
+		const at = fieldPanelAt;
+		if (!at) return undefined;
+		const shown = shownAt(at);
+		const filled = shown && !isEmpty(shown.value) ? shown : undefined;
+		const own = optionsAt(rendering, at);
+		const last = at.at(-1);
+		const key = typeof last === 'string' ? last : undefined;
+		const set = fieldSetter(at);
+		const kind =
+			filled && fieldKind(key, filled.value, filled.parent, format, own);
+		const written = rendering.unmasked?.(at);
+		return {
+			column: pathKey(at),
+			title: fieldTitle(at),
+			subtitle: fieldScope(at),
+			kind,
+			label:
+				key === undefined
+					? undefined
+					: {
+							value: labelAt(at, key),
+							set: (text: string) => set('label', text || undefined)
+						},
+			description: {
+				value: own?.description ?? '',
+				set: (text: string) => set('description', text.trim() || undefined)
+			},
+			sections: [
+				{
+					heading: t('columnSettings.shows'),
+					items: valueSettings({
+						key,
+						own,
+						sample: filled,
+						writtenSample:
+							(typeof written === 'string' && written !== '')
+							|| typeof written === 'number'
+								? written
+								: undefined,
+						format,
+						numbers: typeof filled?.value === 'number',
+						money: kind === 'money',
+						set
+					})
+				}
+			]
+		};
+	});
 	// Scrollbars show on the box under the pointer only, across the page (scrollbars.ts).
 	$effect(showScrollbarsOnHover);
 
@@ -854,6 +979,20 @@
 			/>
 		{/if}
 	{/key}
+	{#if fieldMenuAt}
+		<ContextMenu
+			x={fieldMenuAt.x}
+			y={fieldMenuAt.y}
+			items={fieldMenuItems}
+			onclose={() => (fieldMenuAt = undefined)}
+		/>
+	{/if}
+	{#if fieldPanel}
+		<ColumnSettings
+			panel={fieldPanel}
+			onclose={() => (fieldPanelAt = undefined)}
+		/>
+	{/if}
 </div>
 
 <style>
