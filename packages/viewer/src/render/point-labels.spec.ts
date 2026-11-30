@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeLabels } from './point-labels';
+import { overlaps, placeLabels } from './point-labels';
 
 const bounds = {
 	left: 0,
@@ -95,5 +95,26 @@ describe('names beside dots', () => {
 			width: 40
 		}));
 		expect(placeLabels(crowd, bounds, { radius: 0 }).length).toBeLessThan(5);
+	});
+});
+
+describe('overlaps: whether two boxes cover common ground', () => {
+	const a = { left: 0, top: 0, right: 10, bottom: 10 };
+
+	it('finds boxes that cross', () => {
+		expect(overlaps(a, { left: 5, top: 5, right: 15, bottom: 15 })).toBe(true);
+	});
+
+	it('lets boxes that only touch be', () => {
+		expect(overlaps(a, { left: 10, top: 0, right: 20, bottom: 10 })).toBe(
+			false
+		);
+		expect(overlaps(a, { left: 0, top: 10, right: 10, bottom: 20 })).toBe(
+			false
+		);
+	});
+
+	it('finds a box inside another', () => {
+		expect(overlaps(a, { left: 2, top: 2, right: 4, bottom: 4 })).toBe(true);
 	});
 });

@@ -20,6 +20,7 @@
 	import { csvItem } from './csv-item';
 	import { openAt, type MenuItem } from './menu';
 	import PointerMenu from './PointerMenu.svelte';
+	import { overlaps, type Box } from './point-labels';
 
 	let {
 		graph,
@@ -213,7 +214,7 @@
 		g.font = `11px ${css.fontFamily}`;
 		g.textBaseline = 'middle';
 		g.lineJoin = 'round';
-		const taken: [number, number, number, number][] = [];
+		const taken: Box[] = [];
 		let drawn = 0;
 		for (const i of order) {
 			if (drawn >= MAX_LABELS) break;
@@ -221,16 +222,9 @@
 			const x = px(i) + radii[i] + 3;
 			const y = py(i);
 			const w = g.measureText(text).width;
-			const box: [number, number, number, number] = [x, y - 7, x + w, y + 7];
-			if (box[2] > width) continue;
-			if (
-				taken.some(
-					(t) =>
-						box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]
-				)
-			)
-				continue;
-			taken.push(box);
+			const spot: Box = { left: x, top: y - 7, right: x + w, bottom: y + 7 };
+			if (spot.right > width || taken.some((t) => overlaps(spot, t))) continue;
+			taken.push(spot);
 			drawn++;
 			// A halo in the background color keeps the text readable over edges.
 			g.strokeStyle = css.getPropertyValue('--graph-ring');

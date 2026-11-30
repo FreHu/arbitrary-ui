@@ -21,7 +21,7 @@ export interface PlacedLabel {
 /** Describes a box on the chart, in pixels. */
 export type Box = { left: number; top: number; right: number; bottom: number };
 
-const overlaps = (a: Box, b: Box) =>
+export const overlaps = (a: Box, b: Box) =>
 	a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /**
