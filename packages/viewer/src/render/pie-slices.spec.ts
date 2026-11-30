@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
-import { foldSlices, type Slice } from './pie-slices';
+import { foldSlices, largestSlicesFirst, type Slice } from './pie-slices';
 
 const slice = (label: string, value: number): Slice => ({
 	label,
@@ -51,5 +51,29 @@ describe('foldSlices', () => {
 			display: '#6',
 			other: true
 		});
+	});
+});
+
+describe('largestSlicesFirst', () => {
+	it('orders by value and keeps "Other" last even when it is the largest', () => {
+		const other = { ...slice('rest', 500), other: true };
+		const given = [
+			slice('small', 10),
+			other,
+			slice('big', 90),
+			slice('mid', 40)
+		];
+		expect(largestSlicesFirst(given).map((s) => s.label)).toEqual([
+			'big',
+			'mid',
+			'small',
+			'rest'
+		]);
+	});
+
+	it('leaves the given list as it was', () => {
+		const given = [slice('a', 1), slice('b', 2)];
+		largestSlicesFirst(given);
+		expect(given.map((s) => s.label)).toEqual(['a', 'b']);
 	});
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { OTHER_WARN, type Slice } from './pie-slices';
+	import { OTHER_WARN, largestSlicesFirst, type Slice } from './pie-slices';
 	import { shareRows } from './csv-item';
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
@@ -36,13 +36,7 @@
 	let figure = $state<HTMLElement>();
 
 	/** Lists the slices in the order the reader chose, "Other" last whatever the order. */
-	const slices = $derived(
-		largestFirst
-			? [...given].sort(
-					(a, b) => Number(!!a.other) - Number(!!b.other) || b.value - a.value
-				)
-			: given
-	);
+	const slices = $derived(largestFirst ? largestSlicesFirst(given) : given);
 
 	/** Turns the slices into CSV: each one's name, amount and share of the whole. */
 	const csvRows = () => shareRows(t('chart.pieSlice'), slices, pct);

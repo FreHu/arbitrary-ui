@@ -38,3 +38,10 @@ export function foldSlices(
 		}
 	];
 }
+
+/** Lists the slices largest first, leaving the folded "Other" last whatever its size. */
+export function largestSlicesFirst(slices: Slice[]): Slice[] {
+	return [...slices].sort(
+		(a, b) => Number(!!a.other) - Number(!!b.other) || b.value - a.value
+	);
+}
