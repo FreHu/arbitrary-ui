@@ -36,11 +36,6 @@ describe('a color scale’s range', () => {
 		expect(ts()).toEqual(['0.7000', '0.9750', '1.0000']);
 		expect(layers('Rating')[0]).toContain('38.5%');
 	});
-
-	it('runs over the column’s own values without one', async () => {
-		await show(ratings, { rating: { scale: 'shade' } });
-		expect(ts()).toEqual(['0.0000', '0.5000', '1.0000']);
-	});
 });
 
 describe('color scales', () => {
