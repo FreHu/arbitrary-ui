@@ -203,15 +203,21 @@ const OPTION_PROPERTIES = {
 				],
 				[
 					'bool',
-					'Shows a yes/no mark. `false`, `0`, `no`, `off` and `""` read as no, anything else as yes.'
+					'Shows a yes/no mark. `true`, `1`, `yes`, `y` and `on` read as yes, `false`, `0`, `no`, `n` and `off` as no, in any case. Anything else shows as it would without the format.'
 				],
 				['url', 'Shows an http(s) link'],
 				[
 					'image',
 					'Shows an image from base64, a data URI or an http(s) URL. A URL shows as a link until the reader turns on web media.'
 				],
-				['email', 'Shows a mailto link'],
-				['color', 'Shows a CSS color with its swatch'],
+				[
+					'email',
+					'Shows a mailto link for an address. Anything else shows as it would without the format.'
+				],
+				[
+					'color',
+					'Shows a CSS color with its swatch: a hex code, a color function such as `rgb()`, or a color name. Anything else shows as it would without the format.'
+				],
 				['json', 'Shows a string holding JSON as the structure it holds'],
 				['markdown', 'Renders a string as markdown'],
 				[

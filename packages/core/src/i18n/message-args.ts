@@ -665,7 +665,6 @@ export interface MessageArgs {
 	'menu.maskPrefix': never;
 	'menu.maskRedact': never;
 	'menu.namesItems': never;
-	'menu.namesItemsTitle': never;
 	'menu.number': never;
 	'menu.pinEnd': never;
 	'menu.pinEndTitle': never;

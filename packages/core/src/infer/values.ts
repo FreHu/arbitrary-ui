@@ -43,6 +43,7 @@ import {
 	percentText
 } from './number-format';
 import { isPrimitive, summarize } from './shape';
+import { CSS_COLOR_NAMES } from './css-colors';
 import { keyWords } from './keys';
 import {
 	coordinateDivisor,
@@ -603,6 +604,10 @@ export function keyTooltip(key: string, label: string): string | undefined {
 	return squash(key) === squash(label) ? undefined : key;
 }
 
+/** Lists what `"format": "bool"` reads as yes and as no, lowercase: a boolean, 1 or 0, the usual words. */
+const YES_WORDS = new Set(['true', '1', 'yes', 'y', 'on']);
+const NO_WORDS = new Set(['false', '0', 'no', 'n', 'off']);
+
 const boolText = (b: boolean): Formatted => ({
 	kind: 'bool',
 	text: b ? t('value.yes') : t('value.no'),
@@ -785,9 +790,11 @@ function formatAs(
 			};
 		}
 		case 'bool': {
-			return boolText(
-				!['false', '0', 'no', 'off', ''].includes(raw.trim().toLowerCase())
-			);
+			// Only a yes or no as written: "delivered" is no answer to either.
+			const word = raw.trim().toLowerCase();
+			if (YES_WORDS.has(word)) return boolText(true);
+			if (NO_WORDS.has(word)) return boolText(false);
+			return undefined;
 		}
 		case 'url':
 		case 'image':
@@ -806,8 +813,13 @@ function formatAs(
 		case 'email':
 			// Only an address: anything else would become a mailto link nobody can write to.
 			return EMAIL_RE.test(raw.trim()) ? emailText(raw.trim()) : undefined;
-		case 'color':
-			return { kind: 'color', text: raw };
+		case 'color': {
+			// A color CSS reads: anything else would show an empty swatch.
+			const c = raw.trim();
+			return COLOR_RE.test(c) || CSS_COLOR_NAMES.has(c.toLowerCase())
+				? { kind: 'color', text: c }
+				: undefined;
+		}
 		case 'json': {
 			const parsed =
 				typeof value === 'string' ? parseJsonString(value) : undefined;

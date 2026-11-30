@@ -1351,7 +1351,6 @@ menu:
   colorRange: 'Діапазон кольорів'
   colorRangeTitle: 'Значення, між якими змінюються кольори, від меншого, наприклад 1 – 5. Порожньо: найменше й найбільше значення стовпця.'
   namesItems: 'Називає елементи'
-  namesItemsTitle: 'Називати кожен елемент за цим стовпцем у підсумках і графіках.'
   renameLabel: 'Нова назва для «{column}»'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'

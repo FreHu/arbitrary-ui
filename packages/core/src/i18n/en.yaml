@@ -1327,7 +1327,6 @@ menu:
   colorRange: 'Range of the colors'
   colorRangeTitle: 'The values the colors run between, low to high, such as 1 – 5. Empty: the column’s lowest and highest.'
   namesItems: 'Names the items'
-  namesItemsTitle: 'Name each item by this column in summaries and charts.'
   renameLabel: 'New name for “{column}”'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'

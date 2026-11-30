@@ -10,6 +10,7 @@
 - A column's filter renames its values (`P` as "Paid") and colors its chips; Save view keeps them.
 - A field with `"format": "email"` whose value isn't an address shows as text (used to become a mail link to nowhere).
 - A list or object under a `format` option shows as it would without one (used to read "[object Object]").
+- `"format": "bool"` reads only a yes or no (`true`, `1`, `yes`, `on` and their opposites) and `"format": "color"` only a color; anything else shows as it would without the format (used to read "Yes", or show an empty swatch).
 
 ## [0.3.0] - 2026-11-30
 

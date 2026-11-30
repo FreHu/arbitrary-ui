@@ -550,7 +550,6 @@
 	"menu.colorRange": "Rozsah barev",
 	"menu.colorRangeTitle": "Hodnoty, mezi kterými barvy přecházejí, od nejnižší, například 1 – 5. Prázdné: nejnižší a nejvyšší hodnota sloupce.",
 	"menu.namesItems": "Pojmenovává položky",
-	"menu.namesItemsTitle": "Pojmenovat každou položku podle tohoto sloupce v souhrnech a grafech.",
 	"menu.renameLabel": "Nový název pro „{column}“",
 	"menu.download": "Stáhnout",
 	"menu.downloadTitle": "Stáhnout odpovídající položky jako soubor CSV",

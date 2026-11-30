@@ -661,6 +661,23 @@ describe('formatValue strings', () => {
 				formatValue('customer', person, undefined, EN_UTC, { format }).text
 			).toBe(detected);
 	});
+	it('format "bool" takes a yes or no as written, in any case, and leaves anything else as detected', () => {
+		const as = (v: unknown) =>
+			formatValue('x', v, undefined, EN_UTC, { format: 'bool' });
+		for (const yes of [true, 1, 'Yes', 'y', 'ON', 'true'])
+			expect(as(yes)).toMatchObject({ kind: 'bool', bool: true });
+		for (const no of [false, 0, 'No', 'n', 'off', 'FALSE'])
+			expect(as(no)).toMatchObject({ kind: 'bool', bool: false });
+		expect(as('delivered').kind).not.toBe('bool');
+		expect(as(42).kind).not.toBe('bool');
+	});
+	it('format "color" takes a CSS color and leaves anything else as detected', () => {
+		const as = (v: string) =>
+			formatValue('x', v, undefined, EN_UTC, { format: 'color' }).kind;
+		for (const c of ['#f80', 'rgb(255 136 0)', 'RebeccaPurple', 'transparent'])
+			expect(as(c)).toBe('color');
+		expect(as('delivered')).not.toBe('color');
+	});
 	it('format "email" takes an address and leaves anything else as detected', () => {
 		const as = (v: string) =>
 			formatValue('x', v, undefined, EN_UTC, { format: 'email' });

@@ -1343,7 +1343,6 @@ menu:
   colorRange: 'Rozsah barev'
   colorRangeTitle: 'Hodnoty, mezi kterými barvy přecházejí, od nejnižší, například 1 – 5. Prázdné: nejnižší a nejvyšší hodnota sloupce.'
   namesItems: 'Pojmenovává položky'
-  namesItemsTitle: 'Pojmenovat každou položku podle tohoto sloupce v souhrnech a grafech.'
   renameLabel: 'Nový název pro „{column}“'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stáhnout'
