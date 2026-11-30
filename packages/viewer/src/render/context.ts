@@ -6,7 +6,6 @@ import {
 	resolveOptions,
 	type FieldOptions,
 	type AuiOptions,
-	type Mask,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
@@ -106,8 +105,11 @@ export interface RenderSettings {
 	readonly codeViews?: SvelteMap<string, CodeView>;
 	/** Holds the lists the reader split each table along ("Split into rows"), by pathKey; none, back to the table as it was. Unset, nothing offers it. */
 	readonly splits?: SvelteMap<string, SplitChoice>;
-	/** Holds the masks the reader picked in a column's menu, by the column's pattern. Unset, nothing offers them. */
-	readonly masks?: SvelteMap<string, MaskChoice>;
+	/**
+	 * Holds the field options the reader set in a column's menu (a mask, a format), by fieldChoiceKey.
+	 * Unset, nothing offers them.
+	 */
+	readonly fieldChoices?: SvelteMap<string, FieldChoice>;
 	/** Reads a value as the file writes it, before any mask, by its path; undefined where that can't be told. */
 	readonly unmasked?: (path: Path) => unknown;
 	/** Holds the host's commands on a table's or tiles' row: first in its menu, on their keys, on its link (see row-commands.ts). */
@@ -118,6 +120,10 @@ export interface RenderSettings {
 	readonly groupCommands?: GroupCommands;
 }
 
+/** Names a field choice by its option and the pattern it is written at, for RenderSettings.fieldChoices. */
+export const fieldChoiceKey = (pattern: string, option: keyof FieldOptions) =>
+	`${option} ${pattern}`;
+
 export interface CodeView {
 	readonly path: Path;
 	readonly code: boolean;
@@ -125,13 +131,19 @@ export interface CodeView {
 	readonly cards?: boolean;
 }
 
-/** Holds the lists a table was split along, as an `unnest` option names them: none takes the option off. */
-/** Holds a mask the reader picked for a column, at a path every row's value shares; `null` turns one off. */
-export interface MaskChoice {
+/**
+ * Holds an option the reader set on a field in a column's menu, at a path every row's value shares;
+ * `null` turns it off.
+ */
+export interface FieldChoice<
+	O extends keyof FieldOptions = keyof FieldOptions
+> {
 	readonly path: Path;
-	readonly mask: Mask | null;
+	readonly option: O;
+	readonly value: FieldOptions[O] | null;
 }
 
+/** Holds the lists a table was split along, as an `unnest` option names them: none takes the option off. */
 export interface SplitChoice {
 	readonly path: Path;
 	readonly lists: readonly string[];

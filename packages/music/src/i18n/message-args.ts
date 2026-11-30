@@ -24,6 +24,7 @@ export interface MessageArgs {
 	'music.folder.mode': never;
 	'music.folder.playFolder': { name: string | number };
 	'music.folder.playFolderTitle': never;
+	'music.formatAudio': never;
 	'music.fullScreen': never;
 	'music.fullScreenTitle': never;
 	'music.linkLostTitle': never;

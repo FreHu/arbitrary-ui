@@ -25,6 +25,7 @@
 	"music.refusedTitle": "Táto skladba je na webe a načíta sa, až keď súhlasíte: pustite ju znova a aplikácia sa opýta.",
 	"music.blockedTitle": "Prehliadač nedovolil, aby sa spustil sám: pustite ho znova.",
 	"music.linkTitle": "Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí.",
+	"music.formatAudio": "Zvuk",
 	"music.pause": "Pozastaviť",
 	"music.pianoRoll": "Piano roll · {count, plural, one {{n} nota} few {{n} noty} other {{n} nôt}} · {length}",
 	"music.play": "Prehrať",

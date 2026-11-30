@@ -49,6 +49,11 @@ const FORMATS = [
 	'markdown',
 	'code'
 ] as const satisfies readonly FormatKind[];
+/** Tells whether a format is one of the built-in ones, not a plugin's. */
+export const isBuiltInFormat = (
+	format: string
+): format is (typeof FORMATS)[number] =>
+	(FORMATS as readonly string[]).includes(format);
 /** Lists the formats an option can name: the built-in ones and those installed plugins format on request. */
 export const formats = (): FormatKind[] => [
 	...FORMATS,

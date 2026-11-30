@@ -60,6 +60,7 @@ music:
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'Посилання відтворюється звідти, де розміщене; нічого не завантажується, щоб намалювати форму хвилі.'
   # Name of the play button while audio plays. A verb.
+  formatAudio: 'Звук'
   pause: 'Призупинити'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
   # {count} the raw number for plurals, {length} the duration, e.g. 1:32.

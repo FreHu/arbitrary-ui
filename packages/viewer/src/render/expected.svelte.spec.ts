@@ -34,7 +34,11 @@ const fromSalaryMenu = async (id: string, item: string) => {
 	rightClick(row.querySelector('td[data-key="salary"]')!);
 	await expect.element(page.getByRole('menu')).toBeVisible();
 	await settled();
-	await userEvent.click(page.getByRole('menuitem', { name: item }));
+	await userEvent.click(
+		page
+			.getByRole('menuitem', { name: item })
+			.or(page.getByRole('menuitemradio', { name: item }))
+	);
 };
 
 describe('expected changes in a diff', () => {
@@ -107,7 +111,7 @@ describe('notes in a diff', () => {
 		const marks = () => [...document.querySelectorAll('.au-note-mark')];
 		await expect.poll(() => marks().length).toBe(1);
 		expect(marks()[0].closest('tr')!.textContent).toContain('E04');
-		await fromSalaryMenu('E17', t('notes.addItem'));
+		await fromSalaryMenu('E17', t('notes.onThisItem'));
 		await userEvent.fill(
 			page.getByRole('dialog').getByRole('textbox'),
 			'Raise.'

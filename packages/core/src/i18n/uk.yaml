@@ -1185,6 +1185,12 @@ aui:
 # Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
 notes:
   # Item in a value's menu: writes a note on this value. Opens a small box to type it in.
+  # Line in a value's menu: notes, with a button for each of the two below.
+  note: 'Примітка'
+  # Button on that line: writes a note on this value. Opens a small box to type it in.
+  onThisValue: 'До значення…'
+  # Button on that line: writes a note on the whole item.
+  onThisItem: 'До елемента…'
   addValue: 'Додати примітку до цього значення…'
   # The same, when the value has a note.
   editValue: 'Змінити примітку до цього значення…'
@@ -1277,6 +1283,30 @@ menu:
   maskEnds: 'Залишити кінець'
   maskPrefix: 'Залишити початок'
   maskEmail: 'Залишити домен'
+  format: 'Формат'
+  formatAuto: 'Автоматично'
+  # Shown beside a format that can't show the right-clicked value.
+  formatCant: 'не підходить'
+  formatName: |-
+    {format, select,
+      text {Текст}
+      plain {Як записано}
+      number {Число}
+      money {Гроші}
+      percent {Відсотки}
+      bytes {Байти}
+      duration {Тривалість}
+      date {Дата}
+      chip {Категорія}
+      url {Посилання}
+      image {Зображення}
+      email {Ел. пошта}
+      color {Колір}
+      bool {Так чи ні}
+      json {JSON}
+      markdown {Markdown}
+      code {Код}
+      other {{format}}}
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Завантажити'
   # Tooltip of the Download item in the Copy submenu.

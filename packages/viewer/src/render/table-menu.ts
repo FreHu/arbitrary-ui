@@ -29,10 +29,14 @@ import IconX from '~icons/lucide/x';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import type { Conversion } from '@arbitrary-ui/core/infer/convert';
 import {
+	formats,
+	isBuiltInFormat,
 	MASKS,
 	type ColorScale,
+	type FormatKind,
 	type Mask
 } from '@arbitrary-ui/core/infer/aui';
+import { valueKinds } from '@arbitrary-ui/core/plugins';
 import { maskOne } from '@arbitrary-ui/core/infer/mask';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
@@ -377,6 +381,60 @@ export function datesItem(
 			checked: current === style,
 			onclick: () => set(style)
 		}))
+	};
+}
+
+/** Cuts a preview to one short line, so a long text or a JSON value doesn't widen the menu. */
+function previewLine(text: string): string {
+	const line = text.replace(/\s+/g, ' ').trim();
+	return line.length > 40 ? `${line.slice(0, 39)}…` : line;
+}
+
+/** Names a format as the menu offers it: the built-in ones from the catalog, a plugin's by its own label. */
+function formatName(format: FormatKind): string {
+	if (isBuiltInFormat(format)) return t('menu.formatName', { format });
+	return (
+		valueKinds()
+			.find((k) => k.kind === format)
+			?.label?.() ?? format
+	);
+}
+
+/**
+ * Builds the Format group: as detected, then each format, the current one ticked. Each shows the
+ * right-clicked value formatted that way; a format that can't show it is off. No `preview`, no
+ * previews and nothing off.
+ */
+export function formatItem(o: {
+	current: FormatKind | undefined;
+	/** Gives the value formatted so, undefined where the format can't show it; unset, there is no value to show. */
+	preview: ((format: FormatKind | undefined) => string | undefined) | undefined;
+	set: (format: FormatKind | undefined) => void;
+}): MenuItem {
+	const line = (format: FormatKind | undefined, label: string) => {
+		const shown = o.preview?.(format);
+		const off = o.preview !== undefined && shown === undefined;
+		const item: MenuItem = {
+			label,
+			checked: o.current === format,
+			disabled: off && o.current !== format,
+			note: off ? t('menu.formatCant') : shown && previewLine(shown),
+			onclick: () => o.set(format)
+		};
+		return { item, fits: !off || o.current === format };
+	};
+	// The formats that fit first, so the list starts with real choices; those that don't after a line.
+	const lines = formats().map((f) => line(f, formatName(f)));
+	const fitting = lines.filter((l) => l.fits).map((l) => l.item);
+	const rest = lines.filter((l) => !l.fits).map((l) => l.item);
+	return {
+		group: t('menu.format'),
+		key: 'format',
+		items: [
+			line(undefined, t('menu.formatAuto')).item,
+			...fitting,
+			...(rest.length ? [{ separator: true } as const, ...rest] : [])
+		]
 	};
 }
 

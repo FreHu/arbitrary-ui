@@ -99,6 +99,7 @@ export const musicCore = {
 	values: [
 		{
 			kind: 'audio',
+			label: () => t('music.formatAudio'),
 			string: (s, c) => audioFormatted(audioOf(s, c.words, c.parent), c.o),
 			// Plays any link when the options ask for sound, as well as what's recognized anyway.
 			fromOptions: (value, c) =>

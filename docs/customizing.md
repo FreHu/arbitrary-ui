@@ -151,6 +151,10 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
 
   Under `date`, a string must be ISO 8601, or `/Date(ms)/` as old ASP.NET and OData v2 write it. `05/03/2024` is March 5 or May 3, depending on the country.
 
+  Under `email`, only an address shows as a mail link; anything else shows as detected.
+
+  A column's menu sets it too, under **Format**. Each format there shows the value you right-clicked as it would read, and one that can't show it is off. **Save view** writes it. The menu offers formats only where the view can be saved.
+
 - **`linkTemplate`**: make every value the key matches a link, for example `"https://store.steampowered.com/app/{value}"`.
   - `{value}` is the value as written, not as shown: `1234`, not `1,234`. A number counts by its value, so `1.50` goes in as `1.5`. The app URL-encodes it, so a space becomes `%20` and a slash stays inside one path segment. The value itself still reads as it did.
   - A template without a scheme is a path to a file beside the data (`"{value}"`, `"docs/{value}.md"`). It opens the way a markdown link to that file does. There, a slash in the value stays a folder. A path that climbs out with `..` or starts at `/` gets no link.
@@ -357,7 +361,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   }
   ```
 
-## Notes on items and values
+Right-click a value and pick **This value…** or **This item…** on the **Note** line. A button is marked where a note is there to edit. Type it and press Enter. **Save view** writes it into the aui file.
 
 A note says what a value or an item is about, where the data can't: "Test record, created for the refund flow", "Corrected by hand on 3 Nov". It shows as a small mark in the cell, and its text on hover.
 

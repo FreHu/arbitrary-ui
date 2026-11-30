@@ -25,6 +25,7 @@
 	"music.refusedTitle": "This song is on the web and loads only once you agree: play it again to be asked.",
 	"music.blockedTitle": "The browser didn't let it start on its own: play it again.",
 	"music.linkTitle": "A link plays from where it lives; nothing is downloaded to draw its waveform.",
+	"music.formatAudio": "Sound",
 	"music.pause": "Pause",
 	"music.pianoRoll": "Piano roll · {count, plural, one {{n} note} other {{n} notes}} · {length}",
 	"music.play": "Play",

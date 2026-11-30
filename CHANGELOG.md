@@ -4,7 +4,8 @@
 
 ### Everywhere
 
-- A column's menu masks its values (a card number as `•••• 4242`), each mask previewing the value you right-clicked; Save view keeps it.
+- A column's menu sets how its values show, a format or a mask (a card number as `•••• 4242`), each choice previewing the value you right-clicked; Save view keeps it.
+- A value's menu puts its notes on one Note line, marking the one that's there to edit.
 - A field with `"format": "email"` whose value isn't an address shows as text (used to become a mail link to nowhere).
 
 ## [0.3.0] - 2026-11-30

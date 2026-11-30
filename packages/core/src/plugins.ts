@@ -26,6 +26,8 @@ export interface ValueKind {
 	string?(s: string, c: ValueContext): Formatted | undefined;
 	/** Claims a finite number, after money, units, bitrates, counts and percentages. */
 	number?(n: number, c: ValueContext): Formatted | undefined;
+	/** Names the kind in the reader's language, where a column's menu offers it as a format. */
+	label?(): string;
 	/** Formats the value under `"format": kind`; undefined shows it as guessed. */
 	fromOptions?(value: unknown, c: ValueContext): Formatted | undefined;
 	/** Says, for the options schema, what `"format": kind` does. */

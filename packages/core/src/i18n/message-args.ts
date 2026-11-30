@@ -611,6 +611,10 @@ export interface MessageArgs {
 	'menu.filterOnlyTitle': { value: string | number };
 	'menu.filterWithout': never;
 	'menu.filterWithoutTitle': { value: string | number };
+	'menu.format': never;
+	'menu.formatAuto': never;
+	'menu.formatCant': never;
+	'menu.formatName': { format: 'bool' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'json' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' | 'url' };
 	'menu.graphTitle': never;
 	'menu.group': never;
 	'menu.groupTitle': never;
@@ -658,7 +662,10 @@ export interface MessageArgs {
 	'notes.editValue': never;
 	'notes.mark': never;
 	'notes.noKey': never;
+	'notes.note': never;
 	'notes.onItem': { item: string | number };
+	'notes.onThisItem': never;
+	'notes.onThisValue': never;
 	'notes.onValue': { field: string | number; item: string | number };
 	'notes.remove': never;
 	'outline.collapseAll': never;

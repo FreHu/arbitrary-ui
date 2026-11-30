@@ -69,7 +69,6 @@
 	import {
 		EACH,
 		measureParts,
-		type Mask,
 		type ChartKind,
 		type GroupPeriod,
 		type FieldOptions,
@@ -156,6 +155,7 @@
 		convertItems,
 		copyItem,
 		datesItem,
+		formatItem,
 		maskItem,
 		rowsItem,
 		sortItem,
@@ -219,6 +219,7 @@
 	} from './table-view';
 	import {
 		countFormatter,
+		fieldChoiceKey,
 		keyNoteAt,
 		inTable,
 		invalidTitle,
@@ -682,8 +683,9 @@
 			: noteOn(notes, key, String(c));
 	}
 	/**
-	 * Lists a right-clicked row's note lines: on the value, on the item. Only where the host can save
-	 * them, and a table without a key field says why it takes none.
+	 * Lists a right-clicked row's Note line: a button for the value, one for the item, marked where a
+	 * note is there to edit. Only where the host can save them; a table without a key field says why
+	 * it takes none.
 	 */
 	function noteItems(
 		column: ColumnKey,
@@ -694,11 +696,15 @@
 		if (!line) return [];
 		if (noteKeyField === undefined)
 			return [
-				{ separator: true },
 				{
-					label: t('notes.addItem'),
-					onclick: () => {},
-					disabled: true,
+					label: t('notes.note'),
+					options: [
+						{
+							label: t('notes.onThisItem'),
+							onclick: () => {},
+							disabled: true
+						}
+					],
 					note: t('notes.noKey')
 				}
 			];
@@ -714,38 +720,41 @@
 					? t('notes.onValue', { field: labelOf(column), item: key })
 					: t('notes.onItem', { item: key })
 			});
+		const valueNote = noteOn(notes, key, String(column));
+		const itemHas = itemNote(notes, key, noteKeyField);
 		return [
-			{ separator: true },
-			...(onValue
-				? [
-						{
-							label: noteOn(notes, key, String(column))
-								? t('notes.editValue')
-								: t('notes.addValue'),
-							onclick: () => open(String(column))
-						}
-					]
-				: []),
 			{
-				label: itemNote(notes, key, noteKeyField)
-					? t('notes.editItem')
-					: t('notes.addItem'),
-				onclick: () => open()
+				label: t('notes.note'),
+				options: [
+					...(onValue
+						? [
+								{
+									label: t('notes.onThisValue'),
+									title: valueNote ? t('notes.editValue') : t('notes.addValue'),
+									checked: !!valueNote,
+									onclick: () => open(String(column))
+								}
+							]
+						: []),
+					{
+						label: t('notes.onThisItem'),
+						title: itemHas ? t('notes.editItem') : t('notes.addItem'),
+						checked: !!itemHas,
+						onclick: () => open()
+					}
+				]
 			}
 		];
 	}
 
 	/**
-	 * Lists the column's Mask group, where the host can save it: a column of the data's own, not one
-	 * pulled up, calculated or converted, which has no field of its own to mask.
+	 * Makes the setter of the column's field options from its menu, where the host can save them: a column
+	 * of the data's own, not one pulled up, calculated or converted, which has no field of its own.
 	 */
-	function maskItems(
-		column: ColumnKey,
-		row: Row['key'] | undefined
-	): MenuItem[] {
-		const masks = s.masks;
+	function fieldSetter(column: ColumnKey) {
+		const choices = s.fieldChoices;
 		if (
-			!masks
+			!choices
 			|| !s.viewEdits
 			|| pivot
 			|| !groupable
@@ -755,16 +764,65 @@
 			|| cm.convertedFrom.has(column)
 			|| calculated?.includes(column)
 		)
-			return [];
+			return undefined;
 		const at: Path = [...path, EACH, column];
+		return <O extends keyof FieldOptions>(
+			option: O,
+			value: FieldOptions[O] | undefined
+		) =>
+			choices.set(fieldChoiceKey(everyRowPattern(at), option), {
+				path: at,
+				option,
+				value: value ?? null
+			});
+	}
+	/** Lists the column's Format and Mask groups, where fieldSetter allows them. */
+	function fieldItems(
+		column: ColumnKey,
+		row: Row['key'] | undefined
+	): MenuItem[] {
+		const set = fieldSetter(column);
+		if (!set) return [];
+		const own = cm.columnOptions.get(column);
+		const shown = formatSample(column, row);
 		return [
+			formatItem({
+				current: own?.format,
+				preview:
+					shown
+					&& ((format) => {
+						const f = formatValue(column, shown.value, shown.cells, s.format, {
+							...own,
+							format
+						});
+						// A format that can't show the value leaves it as detected, of another kind.
+						return format === undefined || f.kind === format
+							? f.text
+							: undefined;
+					}),
+				set: (format) => set('format', format)
+			}),
 			maskItem({
-				current: cm.columnOptions.get(column)?.mask,
+				current: own?.mask,
 				sample: maskSample(column, row),
-				set: (mask: Mask | undefined) =>
-					masks.set(everyRowPattern(at), { path: at, mask: mask ?? null })
+				set: (mask) => set('mask', mask)
 			})
 		];
+	}
+	/**
+	 * Finds a value of the column as it shows, with its row, for the formats' previews: the right-clicked
+	 * row's, else the first filled one among the first rows shown.
+	 */
+	function formatSample(column: ColumnKey, row: Row['key'] | undefined) {
+		const rows =
+			row === undefined
+				? rv.sorted.slice(0, 50)
+				: cm.rows.filter((r) => r.key === row);
+		for (const r of rows) {
+			const value = r.cells[column];
+			if (!isEmpty(value)) return { value, cells: r.cells };
+		}
+		return undefined;
 	}
 	/**
 	 * Finds a value of the column as the file writes it, for the masks' previews: the right-clicked row's,
@@ -850,7 +908,7 @@
 				...(filterHere ? [filterHere] : []),
 				...(compareItems?.(column, row) ?? []),
 				...columnSections(column, kind, unique),
-				...maskItems(column, row),
+				...fieldItems(column, row),
 				...noteItems(column, row)
 			);
 		}

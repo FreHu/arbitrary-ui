@@ -1159,15 +1159,21 @@ aui:
 
 # Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
 notes:
-  # Item in a value's menu: writes a note on this value. Opens a small box to type it in.
+  # Line in a value's menu: notes, with a button for each of the two below.
+  note: 'Note'
+  # Button on that line: writes a note on this value. Opens a small box to type it in.
+  onThisValue: 'This value…'
+  # Button on that line: writes a note on the whole item.
+  onThisItem: 'This item…'
+  # Tooltip of onThisValue.
   addValue: 'Add a note on this value…'
   # The same, when the value has a note.
   editValue: 'Edit the note on this value…'
-  # Item in a row's menu: writes a note on the whole item.
+  # Tooltip of onThisItem.
   addItem: 'Add a note on this item…'
   # The same, when the item has a note.
   editItem: 'Edit the note on this item…'
-  # Beside addItem, which is off: notes are kept by a column whose values are all different, which this
+  # Under onThisItem, which is off: notes are kept by a column whose values are all different, which this
   # table has none of.
   noKey: 'needs an ID column'
   # Heading of the box a note is written in. {field} is the column's name, {item} the item's key, e.g. E17.
@@ -1252,6 +1258,30 @@ menu:
   maskEnds: 'Keep the end'
   maskPrefix: 'Keep the start'
   maskEmail: 'Keep the domain'
+  format: 'Format'
+  formatAuto: 'As detected'
+  # Shown beside a format that can't show the right-clicked value.
+  formatCant: "doesn't fit"
+  formatName: |-
+    {format, select,
+      text {Text}
+      plain {As written}
+      number {Number}
+      money {Money}
+      percent {Percent}
+      bytes {Bytes}
+      duration {Duration}
+      date {Date}
+      chip {Category}
+      url {Link}
+      image {Picture}
+      email {Email}
+      color {Color}
+      bool {Yes or no}
+      json {JSON}
+      markdown {Markdown}
+      code {Code}
+      other {{format}}}
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'
   # Tooltip of the Download item in the Copy submenu.

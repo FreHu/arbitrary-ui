@@ -60,6 +60,7 @@ music:
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'A link plays from where it lives; nothing is downloaded to draw its waveform.'
   # Name of the play button while audio plays. A verb.
+  formatAudio: 'Sound'
   pause: 'Pause'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
   # {count} the raw number for plurals, {length} the duration, e.g. 1:32.

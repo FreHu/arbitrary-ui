@@ -65,7 +65,7 @@ describe('notes on items and values', () => {
 	it('a note on a value, written from its menu, is kept by the item’s key for Save view', async () => {
 		await cellMenu('E1', 'salary');
 		await userEvent.click(
-			page.getByRole('menuitem', { name: t('notes.addValue') })
+			page.getByRole('menuitemradio', { name: t('notes.onThisValue') })
 		);
 		await write('Corrected by hand.');
 		await expect.poll(() => marks().length).toBe(2);
@@ -84,7 +84,7 @@ describe('notes on items and values', () => {
 	it('a note on the item sits beside the value’s, and empty text takes a note away', async () => {
 		await cellMenu('E1', 'name');
 		await userEvent.click(
-			page.getByRole('menuitem', { name: t('notes.addItem') })
+			page.getByRole('menuitemradio', { name: t('notes.onThisItem') })
 		);
 		await write('Test record.');
 		expect(edits[0].value).toEqual({
@@ -93,7 +93,10 @@ describe('notes on items and values', () => {
 		});
 		await cellMenu('E2', 'name');
 		await userEvent.click(
-			page.getByRole('menuitem', { name: t('notes.editItem') })
+			page.getByRole('menuitemradio', {
+				name: t('notes.onThisItem'),
+				checked: true
+			})
 		);
 		await write('');
 		expect(edits[0].value).toEqual({
@@ -118,7 +121,10 @@ describe('a table without a key', () => {
 		rightClick(document.querySelector('.au-table tbody td[data-key="team"]')!);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
-		expect(menuLines().join('\n')).toContain(t('notes.noKey'));
+		// The reason sits under the Note line's buttons, which menuLines doesn't read.
+		expect(document.querySelector('[role=menu]')?.textContent).toContain(
+			t('notes.noKey')
+		);
 		await closeMenu();
 	});
 });
@@ -141,7 +147,7 @@ describe('notes on an exported page', () => {
 		);
 		await expect.element(page.getByRole('menu')).toBeVisible();
 		await settled();
-		expect(menuLines().join('\n')).not.toContain(t('notes.addValue'));
+		expect(menuLines().join('\n')).not.toContain(t('notes.onThisValue'));
 		await closeMenu();
 	});
 });

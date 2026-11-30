@@ -1177,6 +1177,12 @@ aui:
 # Notes on a table's items and values, kept in the aui file by each item's key (the notes option).
 notes:
   # Item in a value's menu: writes a note on this value. Opens a small box to type it in.
+  # Line in a value's menu: notes, with a button for each of the two below.
+  note: 'Poznámka'
+  # Button on that line: writes a note on this value. Opens a small box to type it in.
+  onThisValue: 'K hodnote…'
+  # Button on that line: writes a note on the whole item.
+  onThisItem: 'K položke…'
   addValue: 'Pridať poznámku k tejto hodnote…'
   # The same, when the value has a note.
   editValue: 'Upraviť poznámku k tejto hodnote…'
@@ -1269,6 +1275,30 @@ menu:
   maskEnds: 'Ponechať koniec'
   maskPrefix: 'Ponechať začiatok'
   maskEmail: 'Ponechať doménu'
+  format: 'Formát'
+  formatAuto: 'Automaticky'
+  # Shown beside a format that can't show the right-clicked value.
+  formatCant: 'nehodí sa'
+  formatName: |-
+    {format, select,
+      text {Text}
+      plain {Ako je zapísané}
+      number {Číslo}
+      money {Peniaze}
+      percent {Percentá}
+      bytes {Bajty}
+      duration {Čas trvania}
+      date {Dátum}
+      chip {Kategória}
+      url {Odkaz}
+      image {Obrázok}
+      email {E-mail}
+      color {Farba}
+      bool {Áno alebo nie}
+      json {JSON}
+      markdown {Markdown}
+      code {Kód}
+      other {{format}}}
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Stiahnuť'
   # Tooltip of the Download item in the Copy submenu.

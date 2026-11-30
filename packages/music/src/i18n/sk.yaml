@@ -60,6 +60,7 @@ music:
   # waveform (the graph of loudness over time) is drawn.
   linkTitle: 'Odkaz sa prehráva zo svojho zdroja; nič sa nesťahuje, a preto sa priebeh vlny nekreslí.'
   # Name of the play button while audio plays. A verb.
+  formatAudio: 'Zvuk'
   pause: 'Pozastaviť'
   # Caption of a piano roll (notes drawn as bars over time). {n} is the formatted note count,
   # {count} the raw number for plurals, {length} the duration, e.g. 1:32.

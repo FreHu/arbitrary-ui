@@ -36,7 +36,7 @@
 		setSettings,
 		type CodeView,
 		type SplitChoice,
-		type MaskChoice,
+		type FieldChoice,
 		type DocumentText,
 		type RenderSettings,
 		type RulesFrom,
@@ -212,26 +212,38 @@
 			: givenOptions
 	);
 
-	/** Holds the masks the reader picked in a column's menu: a document's own, so another starts with none. */
-	const masks = $derived.by(() => {
+	/** Holds the field options the reader set in a column's menu: a document's own, so another starts with none. */
+	const fieldChoices = $derived.by(() => {
 		void value;
-		return new SvelteMap<string, MaskChoice>();
+		return new SvelteMap<string, FieldChoice>();
 	});
-	const maskEdits = $derived(
-		[...masks.values()].flatMap(({ path, mask }) =>
+	const fieldEdits = $derived(
+		[...fieldChoices.values()].flatMap(({ path, option, value }) =>
 			auiEdit(
 				auiOptions,
 				path,
-				'mask',
-				mask,
-				resolveOptions(auiOptions, path)?.mask
+				option,
+				value,
+				resolveOptions(auiOptions, path)?.[option]
 			)
 		)
 	);
-	/** Holds the options as the views read them: the reader's masks over the file's, before anything saves them. */
+	/** Holds the options as the views read them: the reader's choices over the file's, before anything saves them. */
 	const shownOptions = $derived(
-		maskEdits.length ? withAuiEdits(auiOptions, maskEdits) : auiOptions
+		fieldEdits.length ? withAuiEdits(auiOptions, fieldEdits) : auiOptions
 	);
+	/**
+	 * Holds the mask edits as text, so masking (a walk over the whole document) runs again only when a
+	 * mask changes, not when another choice does.
+	 */
+	const maskEdits = $derived(
+		JSON.stringify(fieldEdits.filter((e) => e.option === 'mask'))
+	);
+	/** Holds the options masking reads: the file's with the reader's masks over them. */
+	const maskOptions = $derived.by(() => {
+		const edits = JSON.parse(maskEdits) as AuiEdit[];
+		return edits.length ? withAuiEdits(auiOptions, edits) : auiOptions;
+	});
 
 	/** Holds the reader's heading for the whole document, whatever the data holds. */
 	const heading = $derived(auiOptions.$?.heading?.trim());
@@ -265,7 +277,7 @@
 			const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
 			// Each of several masked by its path in the document, which the list no longer knows.
 			const one = selectedValue(within, (m) =>
-				maskValue(m.value, shownOptions, m.path)
+				maskValue(m.value, maskOptions, m.path)
 			);
 			return { ...one, count: matches.length };
 		}
@@ -276,7 +288,7 @@
 	const listed = $derived('value' in shown && shown.path === undefined);
 
 	/** Holds the value with the masks applied: itself where nothing is masked. */
-	const masked = $derived(maskValue(shownValue, shownOptions, shownPath));
+	const masked = $derived(maskValue(shownValue, maskOptions, shownPath));
 	/** Makes a value what the views show: wrappers off, `$ref`s resolved. */
 	const readied = (v: unknown) =>
 		v instanceof MarkdownDoc
@@ -420,9 +432,9 @@
 		get splits() {
 			return splits;
 		},
-		// A mask picked here is kept only where Save view can write it, as notes are.
-		get masks() {
-			return onviewedits && masks;
+		// A choice made here is kept only where Save view can write it, as notes are.
+		get fieldChoices() {
+			return onviewedits && fieldChoices;
 		},
 		unmasked(at: Path) {
 			if (listed || !pathStartsWith(at, shownPath)) return undefined;
@@ -480,7 +492,7 @@
 			...viewEdits.values(),
 			codeEdits,
 			splitEdits,
-			maskEdits
+			fieldEdits
 		].flat();
 		onviewedits?.(
 			value instanceof MarkdownDoc
