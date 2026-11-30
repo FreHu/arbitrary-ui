@@ -2,7 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { install, togetherIn, uninstall } from '@arbitrary-ui/core/plugins';
 import { viewsOf } from '@arbitrary-ui/core/infer/views';
 import { musicCore } from '../core';
-import { audioOf, midiOf, notesOf, peaksOf } from './audio';
+import { audioOf, midiOf, notesOf, peaksOf, webSongTitle } from './audio';
 import { imageOf } from '@arbitrary-ui/core/infer/encoded';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
@@ -239,5 +239,20 @@ describe('notesOf', () => {
 				}))
 			)
 		).toBeUndefined();
+	});
+});
+
+describe('webSongTitle', () => {
+	it('names a song by its file, decoded and without its extension', () => {
+		expect(webSongTitle('https://m.example.invalid/songs/Night%20Drive.mp3')).toBe('Night Drive');
+		expect(webSongTitle('https://m.example.invalid/a.b.flac?x=1')).toBe('a.b');
+	});
+
+	it('keeps a name with a stray percent sign as written', () => {
+		expect(webSongTitle('https://m.example.invalid/100%.mp3')).toBe('100%');
+	});
+
+	it('names a song with no file name by its host', () => {
+		expect(webSongTitle('https://m.example.invalid/')).toBe('m.example.invalid');
 	});
 });

@@ -3,14 +3,8 @@
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { siteOf } from '@arbitrary-ui/core/infer/links';
-	import {
-		lyricsFile,
-		shaderFile,
-		songFile,
-		webSong,
-		webSongTitle
-	} from '../infer/audio';
+	import { songFile, webSong, webSongTitle } from '../infer/audio';
+	import { fenceLines, namedLyrics, songTitle } from './fence-lines';
 	import { parseLrc, type Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';
 	import { player } from './player.svelte';
@@ -32,21 +26,9 @@
 	let { code }: FenceProps = $props();
 
 	const s = settings();
-	const lines = $derived(
-		code
-			.split('\n')
-			.map((l) => l.trim())
-			.filter(Boolean)
-	);
+	const fence = $derived(fenceLines(code));
+	const { paths, web, skipped, hosts } = $derived(fence);
 	const songOf = (line: string) => songFile(line) ?? webSong(line);
-	const paths = $derived(lines.filter((l) => songOf(l)));
-	const web = $derived(paths.filter((l) => webSong(l)));
-	const lrcs = $derived(lines.filter((l) => lyricsFile(l)));
-	const skipped = $derived(
-		lines.filter((l) => !songOf(l) && !lyricsFile(l) && !shaderFile(l))
-	);
-	/** Names the sites the block's web songs are on, for the note on why they wait. */
-	const hosts = $derived([...new Set(web.map((u) => siteOf(u) ?? u))]);
 	/** Is true while the page's player plays one of them: the reader agreed to load it. */
 	const webPlaying = $derived(
 		!!player.song?.onWeb && !player.failed && web.includes(player.song.src)
@@ -54,7 +36,7 @@
 	const webWaits = $derived(web.length > 0 && !s.webMedia?.on && !webPlaying);
 
 	/** Finds the visualizer the block names, read as text: the first one it lists. */
-	const shaderPath = $derived(lines.find((l) => shaderFile(l)));
+	const shaderPath = $derived(fence.shaderPath);
 	let shader = $state.raw<ShaderSource>();
 	// For every sound under the block: its one song, or each track of its playlist.
 	provideShader(() => shader);
@@ -75,15 +57,10 @@
 		};
 	});
 
-	/** Finds a song's lyrics the block names: by the song's name, or the only ones beside the only song. */
-	function namedLyrics(path: string): string | undefined {
-		const named = lrcs.find((l) => stem(l) === stem(path));
-		if (named) return named;
-		return paths.length === 1 && lrcs.length === 1 ? lrcs[0] : undefined;
-	}
+	const lyricsOf = (path: string) => namedLyrics(fence, path);
 	/** Holds lyrics the block names for no song of its own, shown on their own. */
 	const alone = $derived(
-		lrcs.filter((l) => !paths.some((p) => namedLyrics(p) === l))
+		fence.lrcs.filter((l) => !paths.some((p) => lyricsOf(p) === l))
 	);
 
 	let rows = $state.raw<Record<string, unknown>[]>([]);
@@ -96,12 +73,12 @@
 		rows = want.map((p) =>
 			webSong(p)
 				? onWeb(p)
-				: (knownSong(s.localFile, p, namedLyrics(p)) ?? { sound: p })
+				: (knownSong(s.localFile, p, lyricsOf(p)) ?? { sound: p })
 		);
 		Promise.all(
 			want.map(async (p) => {
-				if (!webSong(p)) return songRow(s.localFile, p, namedLyrics(p));
-				const lrc = namedLyrics(p);
+				if (!webSong(p)) return songRow(s.localFile, p, lyricsOf(p));
+				const lrc = lyricsOf(p);
 				const lyrics = lrc && (await readLyrics(s.localFile, lrc));
 				return lyrics ? { ...onWeb(p), lyrics } : onWeb(p);
 			})
@@ -145,13 +122,7 @@
 		start: () => page.play(0)
 	};
 	const sound = $derived(paths.length === 1 ? songOf(paths[0]) : undefined);
-	const title = $derived(
-		text(song?.title)
-			?? paths[0]
-				?.split('/')
-				.at(-1)
-				?.replace(/\.\w+$/, '')
-	);
+	const title = $derived(songTitle(text(song?.title), paths[0]));
 	const byline = $derived(
 		[text(song?.artist), text(song?.album)].filter(Boolean).join(' · ')
 	);
@@ -164,7 +135,7 @@
 		return lrc ? parseLrc(lrc) : undefined;
 	});
 	/** The block names the song's lyrics: all their lines show, not only the one being sung. */
-	const full = $derived(!!paths[0] && !!namedLyrics(paths[0]));
+	const full = $derived(!!paths[0] && !!lyricsOf(paths[0]));
 
 	// The line being sung, under the waveform, whenever the song has lyrics.
 	const playback = providePlayback();
