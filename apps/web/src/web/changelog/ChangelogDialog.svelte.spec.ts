@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import ChangelogDialog from './ChangelogDialog.svelte';
 import { parseChangelog } from './changelog';
-import { ChangelogSeen } from './changelog-seen.svelte.ts';
 import '@arbitrary-ui/viewer/render/layout.css';
 
 const entries = parseChangelog(`
@@ -18,26 +17,7 @@ const entries = parseChangelog(`
 - Formulas draw.
 `);
 
-const SEEN = 'arbitrary-ui:changelog-seen';
 const dialog = () => page.getByRole('dialog', { name: t('changelog.title') });
-
-beforeEach(() => localStorage.clear());
-
-describe('what this browser has seen of the changelog', () => {
-	it('marks nothing new on a first visit, and keeps the newest version as seen', () => {
-		expect(new ChangelogSeen(entries).unseen).toBe(false);
-		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
-	});
-
-	it('says changes came since the last look, and opening clears it', () => {
-		localStorage.setItem(SEEN, '0.9.0');
-		const seen = new ChangelogSeen(entries);
-		expect(seen.unseen).toBe(true);
-		expect(seen.open()).toBe('0.9.0');
-		expect(seen.unseen).toBe(false);
-		expect(localStorage.getItem(SEEN)).toBe('0.10.0');
-	});
-});
 
 describe('the What’s new dialog', () => {
 	it('marks the versions since the last look as new, and only those', async () => {

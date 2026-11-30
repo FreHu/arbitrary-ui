@@ -4,7 +4,7 @@
 	import { safeHtml } from '@arbitrary-ui/viewer/render/safe-html';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import IconX from '~icons/lucide/x';
-	import { compareVersions, type ChangelogEntry } from './changelog';
+	import { entriesAfter, type ChangelogEntry } from './changelog';
 
 	/**
 	 * Lists every released version's changes in a dialog, those after `since` marked new. The home
@@ -21,8 +21,7 @@
 		onclose: () => void;
 	} = $props();
 
-	const isNew = (e: ChangelogEntry) =>
-		since !== null && compareVersions(e.version, since) > 0;
+	const fresh = $derived(new Set(entriesAfter(entries, since)));
 
 	const uid = $props.id();
 	// A version's parts (### Web app) sit one level below its own heading, an h3 here.
@@ -74,7 +73,7 @@
 				<h3 class="entry-date">
 					{entry.version}
 					<span class="released">{entry.date}</span>
-					{#if isNew(entry)}
+					{#if fresh.has(entry)}
 						<span class="badge info">{t('changelog.newBadge')}</span>
 					{/if}
 				</h3>
