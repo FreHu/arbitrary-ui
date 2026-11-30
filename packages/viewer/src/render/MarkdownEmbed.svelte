@@ -10,6 +10,7 @@
 		type MarkdownEmbed
 	} from '@arbitrary-ui/core/infer/markdown-embeds';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+	import { untrack } from 'svelte';
 	import { setSettings, settings, type RenderSettings } from './context';
 	import { inBackground } from './in-background';
 	import { localFileProblem } from './local-file-note';
@@ -31,19 +32,27 @@
 
 	const s = settings();
 	let read = $state.raw<EmbedState>({ kind: 'loading' });
-	/** Holds the place as text: the effect reads the file again only when the place or the file changes. */
+	/**
+	 * Holds the place and the file's path as text: the effect reads the file again only when either
+	 * changes, not each time the document is read again (each edit to its text makes new blocks).
+	 */
 	const place = $derived(JSON.stringify(path));
+	const file = $derived(block.path);
 	$effect(() => {
 		const under = JSON.parse(place) as Path;
-		const embed = { path: block.path };
+		const embed = { path: file };
 		read = { kind: 'loading' };
 		if (link) return;
 		let gone = false;
+		// The host's reader, the document's text and the locale are read as they are now: a host may
+		// pass them anew with each reading of the document.
+		const [localFile, own, locale] = untrack(() => [
+			s.localFile,
+			s.text?.text,
+			s.format.locale
+		]);
 		inBackground(
-			loadEmbed(s.localFile, embed, under, {
-				own: s.text?.text,
-				locale: s.format.locale
-			}).then((r) => {
+			loadEmbed(localFile, embed, under, { own, locale }).then((r) => {
 				if (!gone) read = r;
 			})
 		);

@@ -125,6 +125,31 @@ it('shows the release check example’s files, as the web app reads them beside 
 		.toBeVisible();
 });
 
+it('reads the file once while the document is read again as its text is edited, again when the link names another', async () => {
+	const asked: string[] = [];
+	const localFile = (path: string) => {
+		asked.push(path);
+		return Promise.resolve(
+			path in FOLDER ? new Blob([FOLDER[path]]) : undefined
+		);
+	};
+	const { rerender } = await renderView(Preview, {
+		value: parseMarkdown('[Timings](timings.csv "embed")'),
+		localFile
+	});
+	await expect.poll(() => headings('Timings')).toEqual(['Stage', 'Ms']);
+	await rerender({
+		value: parseMarkdown('[Timings](timings.csv "embed")\n\nEdited.'),
+		localFile: (path: string) => localFile(path)
+	});
+	await expect.element(page.getByText('Edited.')).toBeVisible();
+	expect(asked.filter((p) => p === 'timings.csv')).toHaveLength(1);
+	await rerender({
+		value: parseMarkdown('[Timings](data/orders.json "embed")')
+	});
+	await expect.poll(() => headings('Timings')).toEqual(['ID', 'City']);
+});
+
 it('leaves every embed a link saying the file is missing on a host that reads no files beside the document', async () => {
 	await renderView(Preview, {
 		value: parseMarkdown('[Timings](timings.csv "embed")')
