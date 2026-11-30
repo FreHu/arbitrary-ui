@@ -1,0 +1,35 @@
+// Where a table's page controls sit, for TableView: above in its toolbar, below its rows, or both.
+import type { PagerPlace } from '@arbitrary-ui/core/infer/aui';
+
+/** Describes what decides where the page controls go. */
+export interface PagerContext {
+	/** Holds the table's `pager` option; `none` leaves it unpaged. */
+	option: PagerPlace | 'none' | undefined;
+	/** Holds where the reader wants the controls, from the display settings. */
+	pick: PagerPlace | undefined;
+	/** Tells whether the table has a toolbar to hold the controls above: a small table has none. */
+	toolbar: boolean;
+	/** Tells whether the search covers the toolbar. */
+	searchOpen: boolean;
+	pageCount: number;
+}
+
+/**
+ * Places the page controls: where the table's `pager` option says, else where the reader wants them
+ * (both by default). Without a toolbar, or with the search covering it, they sit below whatever the
+ * pick, so no table is left unpageable. Below, they show only past one page, unless they are below
+ * alone: then a one-page table shows its rows and page size there too. An unpaged table has none.
+ */
+export function pagerPlaces(o: PagerContext): {
+	above: boolean;
+	below: boolean;
+} {
+	if (o.option === 'none') return { above: false, below: false };
+	const at = o.option ?? o.pick ?? 'both';
+	const below = at !== 'top' || !o.toolbar || o.searchOpen;
+	const always = at === 'bottom' && o.toolbar;
+	return {
+		above: at !== 'bottom' && !o.searchOpen,
+		below: below && (o.pageCount > 1 || always)
+	};
+}

@@ -54,20 +54,12 @@ describe('the reader’s default page size', () => {
 	});
 });
 
+// Each case of the placement is pager-places.spec.ts's: here, that each input reaches it.
 describe('where the page controls sit', () => {
 	it('above and below by default, as before', async () => {
 		await render(Preview, { value: orders });
 		await expect.poll(above).toBe(1);
 		expect(below()).toBe(1);
-	});
-
-	it('only below', async () => {
-		await render(Preview, {
-			value: orders,
-			paging: paging({ controls: 'bottom' })
-		});
-		await expect.poll(below).toBe(1);
-		expect(above()).toBe(0);
 	});
 
 	it('where the table’s pager option says, over the reader’s pick', async () => {

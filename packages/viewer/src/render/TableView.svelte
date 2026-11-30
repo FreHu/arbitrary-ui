@@ -86,6 +86,7 @@
 	import type { TreemapNode } from './TreemapChart.svelte';
 	import ValueStrip from './ValueStrip.svelte';
 	import { chipTone, type StripPick } from './value-strip';
+	import { pagerPlaces } from './pager-places';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
 	import { stripFilter } from './strip-filter';
@@ -1239,18 +1240,16 @@
 	const fill = $derived(!!pivot && depth === 0);
 
 	let searchOpen = $state(false);
-	/**
-	 * Holds where the page controls go: where the table's `pager` option says, else where the reader
-	 * wants them. Without a toolbar (a small table) or with the search covering it, the controls sit
-	 * below whatever the pick, so no table is left unpageable. An unpaged table (`pager: none`) has none.
-	 */
-	const pagerAt = $derived(fieldOptions?.pager ?? s.paging?.controls ?? 'both');
-	const pagerAbove = $derived(pagerAt !== 'bottom' && !rv.unpaged);
-	const pagerBelow = $derived(
-		!rv.unpaged && (pagerAt !== 'top' || !toolbar || searchOpen)
+	/** Holds where the page controls go (pagerPlaces). */
+	const pagerAt = $derived(
+		pagerPlaces({
+			option: fieldOptions?.pager,
+			pick: s.paging?.controls,
+			toolbar,
+			searchOpen,
+			pageCount: rv.pageCount
+		})
 	);
-	/** Below-only shows the rows and the page size of a one-page table too, where above-and-below needn't. */
-	const pagerAlways = $derived(pagerAt === 'bottom' && toolbar);
 	let searchInput = $state<HTMLInputElement>();
 	function closeSearch() {
 		rv.query = '';
@@ -2167,7 +2166,7 @@
 						{#if hasModes}{@render modes()}{/if}
 						{@render moreButton('all')}
 					{/if}
-					{#if !searchOpen && pagerAbove}{@render pager()}{/if}
+					{#if pagerAt.above}{@render pager()}{/if}
 					{#if pivot}
 						<button
 							class="{BUTTON} differences"
@@ -2708,7 +2707,7 @@
 				</p>
 			{/if}
 
-			{#if (pagerBelow && (rv.pageCount > 1 || pagerAlways)) || pickFigures}<div
+			{#if pagerAt.below || pickFigures}<div
 					class="screen-only pager-row"
 					bind:offsetHeight={pagerRowHeight}
 				>
@@ -2732,7 +2731,7 @@
 							].join(' · ')}
 						</p>
 					{/if}
-					{#if pagerBelow && (rv.pageCount > 1 || pagerAlways)}
+					{#if pagerAt.below}
 						{@render pager()}
 					{/if}
 				</div>{/if}
