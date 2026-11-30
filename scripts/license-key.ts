@@ -14,6 +14,12 @@
  *       prints a key. --product and --site are required for embedded and white-label; --site names
  *       the hosts the <arbitrary-ui> tag may run on under the key. --issued defaults to
  *       today, --id to a random one; give the invoice number so a key leads back to its sale.
+ *       `-` in place of the file reads the private key from stdin, so it can come straight out of a
+ *       password manager and never sit on disk. From a KeePass vault, through KeePassXC's CLI (it
+ *       asks for the vault's password in the terminal):
+ *
+ *         keepassxc-cli attachment-export --stdout vault.kdbx "Arbitrary UI signing key" key.pem \
+ *           | node scripts/license-key.ts issue - --licensee …
  *
  * Retiring a pair takes no command: delete its line from LICENSE_PUBLIC_KEYS, and its keys stop
  * counting in every copy released after that.
@@ -127,7 +133,7 @@ export function signKey(
 async function issue(path: string | undefined, args: string[]) {
 	if (!path)
 		fail(
-			'Usage: node scripts/license-key.ts issue <private-key.pem> --licensee … --kind … --expires …'
+			'Usage: node scripts/license-key.ts issue <private-key.pem | -> --licensee … --kind … --expires …'
 		);
 	const { values } = parseArgs({
 		args,
@@ -163,7 +169,9 @@ async function issue(path: string | undefined, args: string[]) {
 			? { sites: values.site.map((s) => s.trim().toLowerCase()) }
 			: {})
 	};
-	const key = signKey(payload, readFileSync(resolve(path), 'utf8'));
+	// File descriptor 0 is stdin.
+	const pem = readFileSync(path === '-' ? 0 : resolve(path), 'utf8');
+	const key = signKey(payload, pem);
 	// Checked the way every host checks it, so a key this prints is one they accept.
 	const check = await checkLicenseKey(key);
 	if (!check.valid)
