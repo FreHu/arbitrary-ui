@@ -653,6 +653,14 @@ describe('formatValue numbers', () => {
 });
 
 describe('formatValue strings', () => {
+	it('a format leaves a list or object as detected, never "[object Object]"', () => {
+		const person = { name: 'Dan Berg', id: 7 };
+		const detected = formatValue('customer', person, undefined, EN_UTC).text;
+		for (const format of ['text', 'plain', 'chip', 'color', 'code'] as const)
+			expect(
+				formatValue('customer', person, undefined, EN_UTC, { format }).text
+			).toBe(detected);
+	});
 	it('format "email" takes an address and leaves anything else as detected', () => {
 		const as = (v: string) =>
 			formatValue('x', v, undefined, EN_UTC, { format: 'email' });

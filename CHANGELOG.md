@@ -9,6 +9,7 @@
 - A value's menu puts its notes on one Note line, marking the one that's there to edit.
 - A column's filter renames its values (`P` as "Paid") and colors its chips; Save view keeps them.
 - A field with `"format": "email"` whose value isn't an address shows as text (used to become a mail link to nowhere).
+- A list or object under a `format` option shows as it would without one (used to read "[object Object]").
 
 ## [0.3.0] - 2026-11-30
 

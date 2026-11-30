@@ -42,7 +42,7 @@ import {
 	ownDecimals,
 	percentText
 } from './number-format';
-import { summarize } from './shape';
+import { isPrimitive, summarize } from './shape';
 import { keyWords } from './keys';
 import {
 	coordinateDivisor,
@@ -490,8 +490,13 @@ export function formatValue(
 	const written =
 		key !== undefined && scaled === value ? writtenAt(parent, key) : undefined;
 	// Nothing to format: an empty string reads `""` whatever its option (an OpenAPI description's markdown).
+	// A list or object has no format to take: as text it would read "[object Object]".
 	const f =
-		(shown?.format && scaled !== null && scaled !== undefined && scaled !== ''
+		(shown?.format
+		&& isPrimitive(scaled)
+		&& scaled !== null
+		&& scaled !== undefined
+		&& scaled !== ''
 			? formatAs(shown.format, scaled, words, parent, o, shown, written)
 			: undefined) ?? guess(words, scaled, parent, o, shown, written);
 	const raw =
