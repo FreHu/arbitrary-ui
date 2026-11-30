@@ -4,7 +4,7 @@
 	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
-	import { clampIndex } from './clamp';
+	import { nearestAt } from './clamp';
 	import './palette.css';
 	import { stackRows } from './csv-item';
 	import ChartMenu from './ChartMenu.svelte';
@@ -45,10 +45,7 @@
 	const tip = new PointerTip<number>();
 	const periodAt = (e: PointerEvent) => {
 		const r = tip.box!.getBoundingClientRect();
-		const i = Math.round(
-			((e.clientX - r.left) / r.width) * (points.length - 1)
-		);
-		return clampIndex(i, points.length);
+		return nearestAt(e.clientX - r.left, r.width, points.length);
 	};
 	const on = (e: PointerEvent) => tip.on(periodAt(e));
 	const active = $derived(tip.active);

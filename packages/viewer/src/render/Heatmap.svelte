@@ -6,7 +6,7 @@
 	import { scaleFill } from './scale';
 	import { labelStride, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
-	import { clampIndex } from './clamp';
+	import { slotAt } from './clamp';
 	import { gridNumberFormat, settings } from './context';
 	import ChartMenu from './ChartMenu.svelte';
 
@@ -60,8 +60,8 @@
 	const cellAt = (e: PointerEvent) => {
 		const box = (e.currentTarget as SVGRectElement).getBoundingClientRect();
 		return {
-			r: clampIndex(Math.floor((e.clientY - box.top) / ch), grid.length),
-			c: clampIndex(Math.floor((e.clientX - box.left) / cw), grid[0].length)
+			r: slotAt(e.clientY - box.top, ch, grid.length),
+			c: slotAt(e.clientX - box.left, cw, grid[0].length)
 		};
 	};
 	const at = (e: PointerEvent) => tip.on(cellAt(e));
