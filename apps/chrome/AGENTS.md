@@ -51,6 +51,6 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
   - loads `hook.js`, `relay.js`, `background.js` as text, runs them on stand-in `window`, `chrome`, `document` objects.
   - checks `manifest.json`.
 - `npx vitest run --project browser apps/chrome`: `src/DevtoolsPanel.svelte.spec.ts`, DevTools tab in Chromium with fake `chrome.devtools` (`devtools(log)`) that fires network events from the spec; `src/pick.svelte.spec.ts`, `pick.js` in a real page with a stand-in `RelayHandle`, driven by mouse + key events.
-- Types: `npx tsc --noEmit -p apps/chrome/tsconfig.json` (from repo root); covers plain scripts too.
+- Types: `npm run check` covers the extension, plain scripts too.
 - Whole extension in Chromium against fake sites: `npm run try:extension` (`scripts/try-extension.ts`, `scripts/lib/extension.ts`). Toolbar click + browser's permission prompt checked by hand.
 - `test-site/`: made-up shop: admin page (orders + signed-in user as JSON), its webhook log (a payload as text, for the picker), a public product page (JSON-LD), served at `https://orbit-shop.test` by `serveTestSite` (`scripts/lib/test-site.ts`) inside a Playwright context. store screenshots use it (`scripts/screenshots/scenes/chrome-*.ts`; the panel shown as installed from the store, `openSidePanel`'s `asInstalled`); a check that needs an ordinary site can too.

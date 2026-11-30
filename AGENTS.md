@@ -90,10 +90,8 @@ npm run i18n                       # write the UI catalogs' JSON from their YAML
 ```
 
 ```sh
-# iterating: the one spec, the touched package's types, the files' style
+# iterating: the one spec
 npx vitest run --project core packages/core/src/infer/infer.spec.ts
-npx tsc -p packages/core/tsconfig.json --noEmit
-npx eslint packages/core/src/infer/values.ts && npx prettier --check packages/core/src/infer/values.ts
 
 # before a commit: the pair; no test run unless behavior changed
 npm run check && npm run lint
