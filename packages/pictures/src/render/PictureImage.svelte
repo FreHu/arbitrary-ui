@@ -4,10 +4,10 @@
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import IconImageOff from '~icons/lucide/image-off';
-	import { t } from '../i18n/index';
 	import type { PictureSource } from '../infer/gallery';
 	import { whyUndrawn } from '../infer/picture';
 	import { thumbnailOf } from './thumbnail';
+	import { whyNotShown, type Undrawn } from './thumbnail-why';
 
 	/**
 	 * Shows one picture as an image: from the data, or read from the opened folder as a blob: URL once
@@ -34,9 +34,7 @@
 	);
 	const src = $derived('inline' in source ? source.inline : file.url);
 	/** Says why the browser couldn't draw it, once it tried and the file was looked at. */
-	let undrawn = $state<
-		{ format: string; preview?: string } | { damaged: true }
-	>();
+	let undrawn = $state<Undrawn>();
 	let broken = $state(false);
 
 	$effect(() => {
@@ -105,21 +103,7 @@
 		};
 	});
 
-	const why = $derived.by(() => {
-		if (file.missing) return t('pictures.gallery.missing');
-		if (file.failed)
-			return t('pictures.gallery.readFailed', { reason: file.failed });
-		if (!undrawn) return undefined;
-		if ('damaged' in undrawn) return t('pictures.gallery.damaged');
-		return t(
-			undrawn.preview
-				? 'pictures.gallery.preview'
-				: 'pictures.gallery.cantShow',
-			{
-				format: undrawn.format
-			}
-		);
-	});
+	const why = $derived(whyNotShown(file, undrawn));
 	const preview = $derived(
 		undrawn && 'preview' in undrawn ? undrawn.preview : undefined
 	);
