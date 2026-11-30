@@ -5,6 +5,7 @@
 	import type { SchemaBreaks } from '@arbitrary-ui/core/infer/schema-file';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Banner from './Banner.svelte';
+	import { schemaWentText, type SchemaWent } from './schema-went.ts';
 
 	/**
 	 * Reports, after Export or the Schema tab made a schema from the data, where it went, and the values it leaves outside as
@@ -21,7 +22,7 @@
 			/** Holds the schema file's name. */
 			name: string;
 			/** Says where it went: beside the data, where the page reads it; the downloads; the Schema tab alone. */
-			went: 'beside' | 'downloads' | 'tab';
+			went: SchemaWent;
 		};
 		locale?: string;
 		onreveal: (path: Path, from: Element) => void;
@@ -29,15 +30,7 @@
 	} = $props();
 
 	const total = $derived(made.breaks.length + made.more);
-	/** Says where the schema went; nothing for the Schema tab, which the reader watched it fill. */
-	function wentTo() {
-		if (made.went === 'beside')
-			return t('app.schemaWritten', { name: made.name });
-		if (made.went === 'downloads')
-			return t('app.schemaDownloaded', { name: made.name });
-		return undefined;
-	}
-	const went = $derived(wentTo());
+	const went = $derived(schemaWentText(made.went, made.name));
 </script>
 
 <Banner
