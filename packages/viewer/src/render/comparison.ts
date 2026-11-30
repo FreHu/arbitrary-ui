@@ -5,6 +5,12 @@ import { differingCells } from '@arbitrary-ui/core/infer/table';
 import { sameUnder, type CompareRules } from '@arbitrary-ui/core/infer/compare';
 import type { Delta } from './table-view';
 
+/** Finds where a line sits in each side of the comparison: its `segments` entry, else its key alone. */
+export const segmentsOf = (
+	segments: Map<string, string[]> | undefined,
+	key: RowKey
+): string[] => segments?.get(String(key)) ?? [String(key)];
+
 /**
  * Finds, per row, the cells worth a look. A `differs` pivot flags values that disagree with the
  * majority, under the comparison's `rules` (a row's place in each side from `segments`); a
@@ -23,7 +29,7 @@ export function pivotDiffs(
 			if (kind === 'missing')
 				return [r.key, new Set(valueColumns.filter((c) => !(c in r.cells)))];
 			if (!rules) return [r.key, differingCells(r, valueColumns)];
-			const at = segments?.get(String(r.key)) ?? [String(r.key)];
+			const at = segmentsOf(segments, r.key);
 			if (!rules(at).compared) return [r.key, none];
 			return [
 				r.key,
@@ -40,9 +46,7 @@ export const notCompared = (
 	row: Row,
 	rules: CompareRules | undefined,
 	segments: Map<string, string[]> | undefined
-) =>
-	!!rules
-	&& !rules(segments?.get(String(row.key)) ?? [String(row.key)]).compared;
+) => !!rules && !rules(segmentsOf(segments, row.key)).compared;
 
 /** Counts the rows with at least one flagged cell. */
 export const flaggedCount = (diffs: Map<RowKey, Set<string>>) =>

@@ -1,6 +1,11 @@
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { describe, expect, it } from 'vitest';
-import { flaggedCount, pivotDiffs, signedChange } from './comparison';
+import {
+	flaggedCount,
+	pivotDiffs,
+	segmentsOf,
+	signedChange
+} from './comparison';
 
 const [DEV, STAGING, PROD] = ['dev', 'staging', 'prod'].map(columnKey);
 const row = (key: string, cells: Record<string, unknown>): Row => ({
@@ -61,5 +66,19 @@ describe('signedChange', () => {
 	it('says nothing when it did not move or is not a number', () => {
 		expect(signedChange(5, 5, format)).toBeUndefined();
 		expect(signedChange('5', 6, format)).toBeUndefined();
+	});
+});
+
+describe('segmentsOf', () => {
+	it('gives the line its segments entry', () => {
+		expect(segmentsOf(new Map([['a.b', ['a', 'b']]]), 'a.b')).toEqual([
+			'a',
+			'b'
+		]);
+	});
+
+	it('falls back to the key alone, without segments or without an entry', () => {
+		expect(segmentsOf(undefined, 'x')).toEqual(['x']);
+		expect(segmentsOf(new Map(), 'x')).toEqual(['x']);
 	});
 });

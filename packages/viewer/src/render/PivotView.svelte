@@ -27,7 +27,7 @@
 		sameCellValue,
 		type MissedChange
 	} from '@arbitrary-ui/core/infer/diff';
-	import { notCompared, pivotDiffs } from './comparison';
+	import { notCompared, pivotDiffs, segmentsOf } from './comparison';
 	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
 		alwaysDiffering,
@@ -85,7 +85,7 @@
 	 */
 	function compareItems(column: ColumnKey, row: Row['key'] | undefined) {
 		if (row === undefined) return [];
-		const at = shape.segments?.get(String(row)) ?? [String(row)];
+		const at = segmentsOf(shape.segments, row);
 		const field = at.at(-1);
 		if (field === undefined || /^\d+$/.test(field)) return [];
 		const line = shape.rows.find((r) => r.key === row);
@@ -130,7 +130,7 @@
 	/** Counts the places a field name is at among the lines, a list's items counted as one place. */
 	function placesOf(field: string): number {
 		const places = shape.rows.flatMap((line) => {
-			const at = shape.segments?.get(String(line.key)) ?? [String(line.key)];
+			const at = segmentsOf(shape.segments, line.key);
 			return at.at(-1) === field ? [sidePattern([], at)] : [];
 		});
 		return new Set(places).size;
@@ -142,7 +142,7 @@
 		if (!others.length) return [];
 		const places: ComparedPlace[] = [];
 		for (const line of shape.rows) {
-			const at = shape.segments?.get(String(line.key)) ?? [String(line.key)];
+			const at = segmentsOf(shape.segments, line.key);
 			const field = at.at(-1);
 			if (field === undefined || /^\d+$/.test(field)) continue;
 			const a = line.cells[first];
@@ -204,7 +204,7 @@
 		if (!expected || sides.length !== 2) return { met, missed };
 		const [first, second] = sides;
 		for (const line of shape.rows) {
-			const at = shape.segments?.get(String(line.key)) ?? [String(line.key)];
+			const at = segmentsOf(shape.segments, line.key);
 			const { key, field } = placeOf(at);
 			const e = expected[key]?.[field];
 			if (!e || !sameCellValue(line.cells[first], e.from)) continue;
