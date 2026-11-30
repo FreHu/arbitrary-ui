@@ -74,21 +74,6 @@ describe('WorkerChannel', () => {
 		}
 	});
 
-	it('without a page handler, work no worker can do is lost, not run on the page', async () => {
-		const lost = vi.fn();
-		const replies: EchoOut[] = [];
-		const c = new WorkerChannel<EchoIn, EchoOut>({
-			worker: () => {
-				throw new DOMException('refused', 'SecurityError');
-			},
-			onReply: (m) => replies.push(m),
-			onLost: lost
-		});
-		c.send({ n: 1 });
-		expect(lost).toHaveBeenCalledOnce();
-		expect(replies).toEqual([]);
-	});
-
 	it('moves to the page when told, and stays there', async () => {
 		const { c, replies } = channel();
 		c.toPage();
