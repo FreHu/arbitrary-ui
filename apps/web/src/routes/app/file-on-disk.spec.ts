@@ -1,9 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Loaded, Workspace } from '#web/workspace/workspace.svelte.ts';
 import { FileOnDisk } from './file-on-disk.svelte.ts';
-
-let stop: (() => void) | undefined;
-afterEach(() => stop?.());
 
 /** Starts a FileOnDisk over a workspace whose open file reads `onDisk` next, the editor holding `text`. */
 function fileOnDisk(
@@ -16,13 +13,10 @@ function fileOnDisk(
 		refreshThemes: () => Promise.resolve()
 	} as unknown as Workspace;
 	const show = vi.fn<(d: Loaded) => void>();
-	let file!: FileOnDisk;
-	stop = $effect.root(() => {
-		file = new FileOnDisk(ws, {
-			text: () => text.now,
-			show,
-			guessed: () => {}
-		});
+	const file = new FileOnDisk(ws, {
+		text: () => text.now,
+		show,
+		guessed: () => {}
 	});
 	return { file, show };
 }
