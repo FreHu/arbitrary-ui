@@ -22,7 +22,8 @@
  * and release: the leaked key's keys stop counting in every copy from that release on.
  */
 export const LICENSE_PUBLIC_KEYS: readonly string[] = [
-	'qaXBiygMunL85gtBHTAvlpPv31QLiDrcFx5nzekJ6H8' // made 2026-11
+	'qaXBiygMunL85gtBHTAvlpPv31QLiDrcFx5nzekJ6H8', // made 2026-11
+	'aJwxGE2BYkjfq61y9FCKix-nOIDeISLNe4DZbbHMaGw' // made 2026-11
 ];
 
 export const KEY_PREFIX = 'aui1';
