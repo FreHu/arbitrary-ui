@@ -64,7 +64,7 @@ Loading one tells its site that someone opened the file, with the IP address, br
 - **By default, a web image shows as its link.** A web sound asks in a dialog before it plays, naming the site. A music block with songs on the web says which sites they're on until you agree. You answer "once", "always" or "no".
 - **Markdown says how many images from the web it holds.** It offers to show them on that page, or always. Until then, an image inside a link shows as its alt text in that link.
 - **Load media from URLs in opened files**, in the display settings, loads them without asking. In VS Code this is the `arbitraryUi.loadWebMedia` setting. It is off by default. It is your own setting, and a document can't turn it on ([`web-media.ts`](../packages/viewer/src/render/web-media.ts)).
-- **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show.
+- **Images inside the data** (base64, `data:` URIs) and files the data names within the folder you opened are read locally. They always show. A markdown file's embedded files are read the same way, and only from beside the file or below it. An embed that names a URL stays a link and fetches nothing.
 
 A request for web media carries no data from the file beyond the URL the file already contains. `connect-src` keeps scripts from reading the response.
 
@@ -113,6 +113,7 @@ Without the sanitizer, in a host with no DOM, the text's HTML shows as written.
 - A field that is only hidden is still in the file.
 - An exported page has no CSP of its own. What keeps it local is that its code makes no requests. `scripts/check-export.ts` opens one with the network cut off.
 - Web images in it stay links, and web sounds ask first, as in the app. It has no setting to load them without asking.
+- It carries no files from beside the data: a markdown file's images by a path and its embedded files show as missing.
 
 The command line ([cli.md](cli.md)) writes the same page from a terminal. It reads the data file and the files beside it, and writes one file. It makes no network requests.
 

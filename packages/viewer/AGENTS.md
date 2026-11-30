@@ -52,7 +52,7 @@ Charts:
 
 Markdown:
 
-- `MarkdownDocument.svelte` (front matter, then blocks), `Markdown.svelte` (CommonMark/GFM text), `MarkdownTable.svelte`, `MarkdownContents.svelte` + `MarkdownOutline.svelte` (outline beside the text; which headings it lists and what its filter keeps: `markdown-contents.ts`), `HeadingList.svelte`, `markdown-names.ts`.
+- `MarkdownDocument.svelte` (front matter, then blocks), `Markdown.svelte` (CommonMark/GFM text), `MarkdownTable.svelte`, `MarkdownData.svelte` (a fenced block of data), `MarkdownEmbed.svelte` (a file a link embeds: read through the host by `markdown-embed.ts`, shown as a fenced block of data would be, a markdown file through `MarkdownDocument` one level deep), `MarkdownContents.svelte` + `MarkdownOutline.svelte` (outline beside the text; which headings it lists and what its filter keeps: `markdown-contents.ts`), `HeadingList.svelte`, `markdown-names.ts`.
 - allowed HTML: `safe-html.ts` (DOMPurify rules). code blocks: `code-blocks.ts`, `CodeBlockTools.svelte`, `decoded.ts` (base64 JSON badges).
 
 Find + search:
@@ -74,7 +74,7 @@ Workers + background work:
 Web media + links:
 
 - ask before loading from the web: `web-media.ts`, `WebMediaDialog.svelte`, `web-images.svelte.ts`, `WebImagesOffer.svelte`, `web-css.ts` (strips what would load).
-- files beside the data: `file-beside.svelte.ts`; what a value, a markdown image or a sound says when its file is missing or unreadable: `local-file-note.ts`. links to paths + what a host did with them: `links.ts`, `LinkNote.svelte`. views for hosts without panes: `views.ts`, `ViewPicker.svelte`.
+- files beside the data: `file-beside.svelte.ts`; what a value, a markdown image, an embedded file or a sound says when its file is missing or unreadable: `local-file-note.ts`. links to paths + what a host did with them: `links.ts`, `LinkNote.svelte`. views for hosts without panes: `views.ts`, `ViewPicker.svelte`.
 
 Shared UI plumbing:
 

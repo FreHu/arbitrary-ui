@@ -97,13 +97,14 @@ A table opened inside a list's item is written for every item (`"$.orders[].line
 
 ### Keys in a markdown file
 
-A markdown file's tables and code blocks of data are reached by name. That way, editing the text around them doesn't move their options off them. There are three ways to name a block:
+A markdown file's tables, code blocks of data and embedded files are reached by name. That way, editing the text around them doesn't move their options off them. There are four ways to name a block:
 
 - **The name on the fence**, after the language. ` ```csv #sales ` (or Pandoc's `{#sales}`) is `"$.blocks.sales"`, and its column is `"$.blocks.sales[].city"`. GitHub and other renderers show the language alone and ignore the name.
+- **The embedded file's name**, without its extension. `[Timings](data/timings.csv "embed")` is `"$.blocks.timings"`, and its column is `"$.blocks.timings[].ms"`. When two blocks have the same name, the first one takes it. The embedded file's own aui file applies too, and the document's options win over it.
 - **The heading above it.** The first table or code block under `## Over time` is `"$.blocks[\"#over-time\"]"`. That is the heading's anchor, as GitHub links to it. A heading written twice is numbered from its second, `#over-time-1`, as on GitHub. A renamed heading loses its options.
 - **Its place**, counting the text between blocks as blocks too. `"$.blocks[3].value"` is a code block, and `"$.blocks[5].rows"` a table. Adding a paragraph above it moves it.
 
-**Save view** names a block by its fence name, else by its heading. It uses the block's place only when it has neither.
+**Save view** names a block by its fence name or its embedded file's name, else by its heading. It uses the block's place only when it has neither.
 
 ### Options
 

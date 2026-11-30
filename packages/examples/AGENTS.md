@@ -20,6 +20,7 @@ front door: `src/index.ts` (`examples()`, `exampleGroups()`, `loadExample()`). `
   - plugin's binary file read through its kind of file (`.xlsx`): `examplesFrom`'s `opened` glob. `loadExample` reads it as an opened file + gives its document's JSON.
   - folder of such files, opened together (two pictures): `openedFolders` glob. each file also goes `beside` the document, so the pictures it names show.
   - beside it: `name.aui.json` (options, labels by language), `name.css`, `name.schema.json`.
+  - files a markdown page embeds (`markdown/release-check-report.md`): in a folder beside it, `markdown/<page>/`, read through the `beside` glob, as the web app reads files beside an example. never folder examples or listed.
   - options + words shared by many: `aui.json` beside `src/index.ts` (every example), in a category folder, or in an example's folder, keyed by field name. nearest wins; example's own `name.aui.json` wins over all. plugin's examples folder reads its own the same way.
   - `src/globs.spec.ts` holds the globs to core's `sidecar.ts` names, and every aui file to read without errors.
   - a schema's `$ref` targets (`common.schema.json`, `shipping-api.schema.json`) sit in the category, aren't examples.

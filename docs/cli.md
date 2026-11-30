@@ -361,6 +361,7 @@ It is the app's search, using the same code.
   | a table's cell       | `$.blocks[1].rows[4].day`                                                                                                                            |
   | the front matter     | `$.frontMatter`                                                                                                                                      |
   | a code block of data | `$.blocks[3].value`. Options also reach it by the name on its fence (`$.blocks.sales`, see [customizing.md](customizing.md#keys-in-a-markdown-file)) |
+  | an embedded file     | `$.blocks[4]`: its `path` and `caption`. The command line doesn't read the file: query it on its own                                                 |
 
 - **`section`**, in a markdown file, is the headings a match sits under, outermost first, without the document's title. For example: `"section": "[3.4.2] - 2026-11-11 › Fixed"`.
   - A text block can hold the end of one section and the start of the next. So a search's match is named by where in the block it lies.

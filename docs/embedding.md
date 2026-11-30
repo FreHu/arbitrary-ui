@@ -51,7 +51,7 @@ Set properties from script. The data never goes in an attribute, because 20 MB o
 | `schemaFiles` | The files the schema's `$ref`s reach: their JSON text by path from the schema, `{ "defs/money.json": "…" }`                                                                                                                                            |
 | `files`       | Several files to compare, `[{ name, text }]`, as the app compares files opened together: `en.json` and `cs.json` side by side. An aui file among them holds the comparison's options; `options` applies over it. Setting it clears `text` and `value`  |
 
-`localFile` is for data and markdown that name sounds and images beside them.
+`localFile` is for data and markdown that name sounds and images beside them, and for the files a markdown file embeds.
 
 - It gets the path as written, including `..` and a leading `/` (from the folder's root).
 - The path is resolved with core's `folderPath`, which refuses anything outside the folder.
