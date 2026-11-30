@@ -22,7 +22,7 @@
 	} from '@arbitrary-ui/core/infer/markdown-options';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { selectedValue } from '@arbitrary-ui/core/infer/jsonpath';
+	import { selectShown } from './select-shown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -263,33 +263,15 @@
 	$effect(() => querySelect.run(value, query, source));
 	$effect(() => () => querySelect.stop());
 
-	/**
-	 * Picks what shows, and where it sits in the document. Several matches are a list with no place in
-	 * it (`path` unset): paths inside it are the list's own. A query that failed for any other reason
-	 * than the document's depth is a bug, logged by `QuerySelect`: the whole document shows.
-	 */
-	const shown = $derived.by(
-		():
-			| { value: unknown; path?: Path; count?: number }
-			| { pending: true }
-			| { deeperThan: number }
-			| { none: true } => {
-			if (!query) return { value, path };
-			const r = querySelect.result;
-			if (r?.query !== query) return { pending: true };
-			if ('error' in r.result) {
-				const { deeperThan } = r.result.error;
-				return deeperThan === undefined ? { value, path } : { deeperThan };
-			}
-			const { matches } = r.result;
-			if (!matches.length) return { none: true };
-			const within = matches.map((m) => ({ ...m, path: [...path, ...m.path] }));
-			// Each of several masked by its path in the document, which the list no longer knows.
-			const one = selectedValue(within, (m) =>
-				maskValue(m.value, maskOptions, m.path)
-			);
-			return { ...one, count: matches.length };
-		}
+	/** Holds what the select option leaves to show, and where it sits in the document. */
+	const shown = $derived(
+		selectShown(
+			value,
+			path,
+			query,
+			query ? querySelect.result : undefined,
+			(v, at) => maskValue(v, maskOptions, at)
+		)
 	);
 	const shownValue = $derived('value' in shown ? shown.value : undefined);
 	const shownPath = $derived('value' in shown ? (shown.path ?? []) : []);
