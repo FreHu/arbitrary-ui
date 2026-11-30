@@ -14,7 +14,9 @@ npm run examples   # once on a fresh clone: writes the gitignored huge example
 npm run dev        # http://localhost:5317: the landing page, the app at /app
 ```
 
-While it runs, Svelte DevTools sit at http://localhost:5317/.svelte-devtools/: the mounted components, their state, renders, routes. The first visit asks for a code the dev server prints. `claude mcp add svelte-devtools -- npx @sveltejs/vite-devtools-svelte mcp` lets an agent read the same panels. Nothing of it goes into a build.
+While it runs, Svelte DevTools sit at http://localhost:5317/.svelte-devtools/: the mounted components, their state, renders, routes. The first visit asks for a code the dev server prints. Nothing of it goes into a build.
+
+An agent reads the same data through the `svelte-devtools` MCP server and `scripts/svelte-trace.ts`. How to register the server, and what each is for: `.claude/skills/svelte-devtools/SKILL.md`.
 
 `npm run dev:phone` starts the same server on 127.0.0.1, where a phone plugged in over USB can reach it ([testing.md](testing.md#performance)).
 
