@@ -15,6 +15,21 @@ export interface FromBytes {
 	value: unknown;
 }
 
+/** Holds what a read of the text went by: reading the same again gives the same document. */
+interface LastRead {
+	src: string;
+	name: string | undefined;
+	fromBytes: FromBytes | undefined;
+	/** Holds the missing-value words, one per line. */
+	missing: string | undefined;
+}
+
+const sameRead = (a: LastRead, b: LastRead) =>
+	a.src === b.src
+	&& a.name === b.name
+	&& a.fromBytes === b.fromBytes
+	&& a.missing === b.missing;
+
 /**
  * Holds what the editor's text reads as: the value the panes show, how it was written, and what the
  * reader is told about it. Half-typed text that fails to read keeps the last value and says why.
@@ -68,8 +83,23 @@ export class ParsedText {
 		again: () => void,
 		options: ReadOptions = {}
 	) {
+		const read: LastRead = {
+			src,
+			name,
+			fromBytes,
+			missing: options.missing?.join('\n')
+		};
+		// Read once already: the page reads its text as it starts, and again once the text has stopped
+		// changing. Reading it anew would make a new document of the same one, which every view then
+		// draws again, and a picture's file is read again.
+		if (this.#last && sameRead(this.#last, read)) {
+			// Back to the text it read after an edit that didn't read: what was wrong is gone.
+			this.error = undefined;
+			return;
+		}
 		if (src === fromBytes?.text) {
 			this.#show(fromBytes.value);
+			this.#last = read;
 			return;
 		}
 		if (!src.trim()) {
@@ -100,6 +130,7 @@ export class ParsedText {
 			this.hasValue = true;
 			this.error = undefined;
 			this.#opened = false;
+			this.#last = read;
 		} catch (e) {
 			this.error = messageOf(e);
 			// Kept for an edit that breaks the text, not for another document that doesn't read.
@@ -116,10 +147,15 @@ export class ParsedText {
 	 */
 	forget() {
 		this.#opened = true;
+		this.#last = undefined;
 	}
+
+	/** Remembers what the value shown was last read from, so the same read isn't done twice. */
+	#last: LastRead | undefined;
 
 	/** Shows no document. */
 	#drop() {
+		this.#last = undefined;
 		this.value = undefined;
 		this.hasValue = false;
 		this.readFrom = undefined;

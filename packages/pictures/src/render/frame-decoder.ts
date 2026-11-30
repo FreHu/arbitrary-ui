@@ -12,22 +12,38 @@ export async function decodesFrames(type: string): Promise<boolean> {
 	);
 }
 
-/** Decodes one animated picture's frames, on request, by number. */
+/**
+ * Decodes one animated picture's frames, on request, by number. Once closed, a decode gives
+ * undefined, also one that was under way: the view closes its decoder whenever its file changes,
+ * and the frames it was waiting for are no longer wanted. That is no failure to tell the reader.
+ */
 export class FrameDecoder {
 	readonly #decoder: ImageDecoder;
+	#closed = false;
 
 	constructor(blob: Blob, type: string) {
 		this.#decoder = new ImageDecoder({ data: blob.stream(), type });
 	}
 
-	/** Decodes frame `index` (from 0) at its full size; the caller closes it. */
-	async frame(index: number): Promise<VideoFrame> {
-		return (await this.#decoder.decode({ frameIndex: index })).image;
+	/** Decodes frame `index` (from 0) at its full size; the caller closes it. Undefined once closed. */
+	async frame(index: number): Promise<VideoFrame | undefined> {
+		if (this.#closed) return undefined;
+		try {
+			const { image } = await this.#decoder.decode({ frameIndex: index });
+			if (!this.#closed) return image;
+			image.close();
+			return undefined;
+		} catch (e) {
+			// Closing rejects the decodes under way (Chrome: "AbortError: Aborted by failure").
+			if (this.#closed) return undefined;
+			throw e;
+		}
 	}
 
-	/** Decodes frame `index` as a thumbnail THUMBNAIL_HEIGHT high, never larger than it is. */
-	async thumbnail(index: number): Promise<ImageBitmap> {
+	/** Decodes frame `index` as a thumbnail THUMBNAIL_HEIGHT high, never larger than it is. Undefined once closed. */
+	async thumbnail(index: number): Promise<ImageBitmap | undefined> {
 		const frame = await this.frame(index);
+		if (!frame) return undefined;
 		try {
 			const height = Math.min(THUMBNAIL_HEIGHT, frame.displayHeight);
 			return await createImageBitmap(frame, {
@@ -44,6 +60,7 @@ export class FrameDecoder {
 	}
 
 	close() {
+		this.#closed = true;
 		this.#decoder.close();
 	}
 }

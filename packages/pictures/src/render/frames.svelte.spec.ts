@@ -9,6 +9,7 @@ import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 import { pictures } from '../viewer';
 import { pictureDocument } from '../infer/picture';
 import { t } from '../i18n/index';
+import { FrameDecoder } from './frame-decoder';
 
 withPlugin(pictures);
 
@@ -96,5 +97,18 @@ describe("an animated picture's frames", () => {
 			.toBe(true);
 		expect(document.activeElement).toBe(buttons()[1]);
 		expect(buttons()[0].classList.contains('picked')).toBe(false);
+	});
+});
+
+describe('FrameDecoder', () => {
+	it('gives nothing for the decodes under way when it closes, instead of failing them', async () => {
+		const decoder = new FrameDecoder(
+			new Blob([blink()], { type: 'image/gif' }),
+			'image/gif'
+		);
+		const pending = [decoder.frame(0), decoder.thumbnail(1)];
+		decoder.close();
+		expect(await Promise.all(pending)).toEqual([undefined, undefined]);
+		expect(await decoder.frame(0)).toBeUndefined();
 	});
 });

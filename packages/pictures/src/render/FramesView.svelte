@@ -66,6 +66,7 @@
 		try {
 			while (d === decoder && thumbs.length <= Math.min(wanted, count - 1)) {
 				const b = await d.thumbnail(thumbs.length);
+				if (!b) return;
 				if (d !== decoder) b.close();
 				else thumbs = [...thumbs, b];
 			}
@@ -165,6 +166,7 @@
 		let gone = false;
 		inBackground(
 			d.frame(i).then((frame) => {
+				if (!frame) return;
 				if (!gone) {
 					canvas.width = frame.displayWidth;
 					canvas.height = frame.displayHeight;
