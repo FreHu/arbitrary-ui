@@ -27,12 +27,14 @@
 		sameCellValue,
 		type MissedChange
 	} from '@arbitrary-ui/core/infer/diff';
-	import { notCompared, pivotDiffs, segmentsOf } from './comparison';
-	import ComparisonNotes from './ComparisonNotes.svelte';
 	import {
-		alwaysDiffering,
-		type ComparedPlace
-	} from '@arbitrary-ui/core/infer/compare-suggest';
+		fieldsAlwaysDiffering,
+		notCompared,
+		pivotDiffs,
+		segmentsOf
+	} from './comparison';
+	import ComparisonNotes from './ComparisonNotes.svelte';
+	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 
@@ -155,9 +157,7 @@
 				values: [a, line.cells[others[0]]]
 			});
 		}
-		return alwaysDiffering(places).filter(
-			(f) => rules.fieldRule(f.field) === undefined
-		);
+		return fieldsAlwaysDiffering(places, rules);
 	});
 
 	/** Holds, per line, the cells a rule lets pass, each with the value on the side it is set against. */

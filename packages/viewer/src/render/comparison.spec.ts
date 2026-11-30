@@ -1,6 +1,7 @@
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import { describe, expect, it } from 'vitest';
 import {
+	fieldsAlwaysDiffering,
 	flaggedCount,
 	pivotDiffs,
 	segmentsOf,
@@ -66,6 +67,26 @@ describe('signedChange', () => {
 	it('says nothing when it did not move or is not a number', () => {
 		expect(signedChange(5, 5, format)).toBeUndefined();
 		expect(signedChange('5', 6, format)).toBeUndefined();
+	});
+});
+
+describe('fieldsAlwaysDiffering', () => {
+	const stamps = ['2024-01-01T10:00:00Z', '2024-02-02T11:00:00Z'] as const;
+	const places = ['a', 'b', 'c'].map(() => ({
+		field: 'synced',
+		differs: true,
+		values: stamps
+	}));
+
+	it('lists a field that differs everywhere and looks like a moment', () => {
+		const found = fieldsAlwaysDiffering(places, { fieldRule: () => undefined });
+		expect(found.map((f) => f.field)).toEqual(['synced']);
+	});
+
+	it('leaves out a field that already has a rule', () => {
+		expect(fieldsAlwaysDiffering(places, { fieldRule: () => false })).toEqual(
+			[]
+		);
 	});
 });
 

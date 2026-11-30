@@ -3,6 +3,10 @@
 import type { ColumnKey, Row, RowKey } from '@arbitrary-ui/core/infer/shape';
 import { differingCells } from '@arbitrary-ui/core/infer/table';
 import { sameUnder, type CompareRules } from '@arbitrary-ui/core/infer/compare';
+import {
+	alwaysDiffering,
+	type ComparedPlace
+} from '@arbitrary-ui/core/infer/compare-suggest';
 import type { Delta } from './table-view';
 
 /** Finds where a line sits in each side of the comparison: its `segments` entry, else its key alone. */
@@ -47,6 +51,16 @@ export const notCompared = (
 	rules: CompareRules | undefined,
 	segments: Map<string, string[]> | undefined
 ) => !!rules && !rules(segmentsOf(segments, row.key)).compared;
+
+/**
+ * Lists the fields that differ wherever they are compared and look like what changes by itself,
+ * leaving out those `rules` already has a rule for.
+ */
+export const fieldsAlwaysDiffering = (
+	places: readonly ComparedPlace[],
+	rules: { fieldRule(name: string): unknown }
+) =>
+	alwaysDiffering(places).filter((f) => rules.fieldRule(f.field) === undefined);
 
 /** Counts the rows with at least one flagged cell. */
 export const flaggedCount = (diffs: Map<RowKey, Set<string>>) =>

@@ -32,10 +32,8 @@
 	import type { MenuItem } from './menu';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
 	import ComparisonNotes from './ComparisonNotes.svelte';
-	import {
-		alwaysDiffering,
-		type ComparedPlace
-	} from '@arbitrary-ui/core/infer/compare-suggest';
+	import { fieldsAlwaysDiffering } from './comparison';
+	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions } from '@arbitrary-ui/core/infer/compare';
 
 	/**
@@ -244,9 +242,7 @@
 					values: [r.before?.[c.name], r.after?.[c.name]] as const
 				}))
 			);
-		return alwaysDiffering(places).filter(
-			(f) => rules.fieldRule(f.field) === undefined
-		);
+		return fieldsAlwaysDiffering(places, rules);
 	});
 
 	/** Holds the field names found inside the items' values: a rule on such a name reaches there too. */
