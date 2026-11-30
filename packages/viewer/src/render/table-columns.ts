@@ -31,6 +31,7 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import { columnKind, type ColumnKind } from '@arbitrary-ui/core/infer/table';
+import { odataColumns } from '@arbitrary-ui/core/infer/odata';
 
 /** Sets how many of the first rows a column's look is judged by. */
 export const SAMPLE_ROWS = 200;
@@ -300,4 +301,20 @@ export function rareColumns(rows: Row[], columns: ColumnKey[]): ColumnKey[] {
 			isComparedColumn(c)
 			&& rows.filter((r) => !isEmpty(r.cells[c])).length < limit
 	);
+}
+
+/**
+ * Finds the columns hidden before anyone picks: the rare ones (rareColumns) and OData's own fields
+ * (odataColumns), from the first rows. A log keeps its rare fields: one is often what it was opened
+ * for, `err` on the lines that failed.
+ */
+export function hiddenAtStart(
+	rows: Row[],
+	columns: ColumnKey[],
+	log: boolean
+): Set<ColumnKey> {
+	return new Set([
+		...(log ? [] : rareColumns(rows, columns)),
+		...odataColumns(rows, columns)
+	]);
 }

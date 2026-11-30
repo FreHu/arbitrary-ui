@@ -60,7 +60,6 @@ import {
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
 import { moneyOf } from '@arbitrary-ui/core/infer/money';
-import { odataColumns } from '@arbitrary-ui/core/infer/odata';
 import { own } from '@arbitrary-ui/core/infer/record';
 import { optionsAt, missingColumnsTitle, type RenderSettings } from './context';
 import { scaleFill, scaleLayer } from './scale';
@@ -74,7 +73,7 @@ import {
 	kindFromFirst,
 	mixedChipColumns,
 	pinnedToEdges,
-	rareColumns,
+	hiddenAtStart,
 	SAMPLE_ROWS,
 	type OptionsContext,
 	type PinSide
@@ -135,12 +134,10 @@ export class ColumnModel {
 	/** Holds color scales from the menu; `null` turns off one an option set. */
 	readonly userScales = new SvelteMap<string, ColorScale | null>();
 	/**
-	 * Holds the data's own columns that few rows fill, hidden to start with (rareColumns); added ones
-	 * (conversions, projections) aren't in the rows yet.
+	 * Holds the data's own columns hidden to start with (hiddenAtStart); added ones (conversions,
+	 * projections) aren't in the rows yet.
 	 */
-	readonly #rare: Set<ColumnKey>;
-	/** Holds the columns of OData's own fields, hidden to start with (odataColumns). */
-	readonly #odata: Set<ColumnKey>;
+	readonly #atStart: Set<ColumnKey>;
 
 	constructor(host: ColumnModelHost) {
 		this.#host = host;
@@ -151,17 +148,12 @@ export class ColumnModel {
 		this.userDetails = new SvelteMap(saved?.details);
 		this.userWidths = new SvelteMap(saved?.widths);
 		this.userCardsPerRow = saved?.cardsPerRow;
-		// A log's rare field is often the one it was opened for: `err` on the lines that failed.
-		this.#rare = untrack(
-			() =>
-				new Set(
-					host.settings.log
-						? []
-						: rareColumns(firstSample(host.rows()), host.columns())
-				)
-		);
-		this.#odata = untrack(
-			() => new Set(odataColumns(firstSample(host.rows()), host.columns()))
+		this.#atStart = untrack(() =>
+			hiddenAtStart(
+				firstSample(host.rows()),
+				host.columns(),
+				!!host.settings.log
+			)
 		);
 		// Kept outside the table, so it survives the table being closed and opened again.
 		$effect(() => {
@@ -353,10 +345,10 @@ export class ColumnModel {
 	});
 
 	/**
-	 * Tells whether a column starts hidden before anyone picks: few rows fill it (rareColumns), or it
-	 * holds OData's own fields (odataColumns).
+	 * Tells whether a column starts hidden before anyone picks: few rows fill it, or it holds OData's
+	 * own fields (hiddenAtStart).
 	 */
-	startsHidden = (c: ColumnKey) => this.#rare.has(c) || this.#odata.has(c);
+	startsHidden = (c: ColumnKey) => this.#atStart.has(c);
 	/** Tells whether a column is hidden: by the menu, else by the options, else as it starts. Listed in the menu either way. */
 	isHidden = (c: ColumnKey) =>
 		this.userHidden.get(c)

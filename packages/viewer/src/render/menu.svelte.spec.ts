@@ -318,11 +318,8 @@ describe('the column menu', () => {
 	it('in a log, a field few lines have shows from the start', async () => {
 		const parsed = parseResponse(jsonLines, 'json-lines.log');
 		await show(parsed.value, {}, undefined, { log: !!parsed.log });
+		// Outside a log the same field starts hidden: table-columns.spec.ts (hiddenAtStart).
 		expect(document.querySelector('th[data-key="err"]')).not.toBe(null);
-		document.body.replaceChildren();
-		// The same lines as plain data: the rule holds outside a log.
-		await show(parsed.value);
-		expect(document.querySelector('th[data-key="err"]')).toBe(null);
 	});
 
 	it('a small table, with no toolbar, has selecting, maximizing and the columns in the menu', async () => {

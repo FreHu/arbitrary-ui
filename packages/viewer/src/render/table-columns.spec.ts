@@ -6,6 +6,7 @@ import { cols, rowsOf } from '@arbitrary-ui/core/infer/testing';
 import { withConversions } from '@arbitrary-ui/core/infer/convert';
 import { withProjections } from '@arbitrary-ui/core/infer/project';
 import {
+	hiddenAtStart,
 	hiddenColumnsTitle,
 	optionsForColumn,
 	orderFromOptions,
@@ -36,6 +37,29 @@ describe('rare columns', () => {
 		const columns = cols('name', 'camera');
 		expect(rareColumns(rows, columns)).toEqual(['camera']);
 		expect(rareColumns(rows.slice(0, 1), columns)).toEqual([]);
+	});
+});
+
+describe('columns hidden at the start', () => {
+	const rows = rowsOf(
+		Array.from({ length: 60 }, (_, i) => ({
+			'@odata.etag': 'W/"1"',
+			msg: 'ok',
+			...(i < 2 && { err: 'timeout' })
+		}))
+	);
+	const columns = cols('@odata.etag', 'msg', 'err');
+
+	it('are the rare ones and OData’s own fields', () => {
+		expect(hiddenAtStart(rows, columns, false)).toEqual(
+			new Set(['@odata.etag', 'err'])
+		);
+	});
+
+	it('in a log, leave out the rare ones: one is often what it was opened for', () => {
+		expect(hiddenAtStart(rows, columns, true)).toEqual(
+			new Set(['@odata.etag'])
+		);
 	});
 });
 
