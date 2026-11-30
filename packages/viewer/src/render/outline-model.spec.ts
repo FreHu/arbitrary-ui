@@ -5,15 +5,14 @@ import {
 	shownText,
 	STEP,
 	type Line,
-	type More
+	type More,
+	type Spellings
 } from './outline-model.svelte';
+import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { EXPAND_LEVELS } from './expand-levels';
 
 /** Makes a model over `value`, started as the outline starts it. */
-function modelOf(
-	value: unknown,
-	spellings?: ConstructorParameters<typeof OutlineModel>[1]
-) {
+function modelOf(value: unknown, spellings?: Spellings) {
 	const model = new OutlineModel(
 		() => value,
 		() => spellings
@@ -73,7 +72,7 @@ describe('lines', () => {
 
 	it('reads the spelling of numbers among the shown entries, once per limit', () => {
 		const asked: unknown[][] = [];
-		const m = modelOf({ n: 1, s: 'x' }, (path, limit) => {
+		const m = modelOf({ n: 1, s: 'x' }, (path: Path, limit: number) => {
 			asked.push([path, limit]);
 			return new Map([['n', '1.0']]);
 		});
