@@ -6,7 +6,6 @@
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { onDestroy, tick } from 'svelte';
 	import type { Peaks, Sound } from '../infer/audio';
-	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { t } from '../i18n/index';
 	import {
 		audioContext,
@@ -32,6 +31,7 @@
 	import LyricText from './LyricText.svelte';
 	import QualityButton from './QualityButton.svelte';
 	import { failureTitle, mediaFailure, type PlayFailure } from './play-failure';
+	import { localFileTitle } from '@arbitrary-ui/viewer/render/local-file-note';
 
 	let {
 		sound,
@@ -116,12 +116,8 @@
 
 	/** Says why there's nothing to draw: a file not in the folder or unreadable, why it didn't play, or a link played from where it lives. */
 	const captionTitle = $derived.by(() => {
-		if (beside.missing) return appT('value.localMissing', { path: sound.src });
-		if (beside.failed)
-			return appT('value.localUnreadable', {
-				path: sound.src,
-				reason: beside.failed
-			});
+		const local = localFileTitle(sound.src, beside);
+		if (local) return local;
 		if (failure) return failureTitle(failure, sound.src, onWeb);
 		if (playedLink) return t('music.linkTitle');
 		return undefined;

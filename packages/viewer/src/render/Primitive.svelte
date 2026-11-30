@@ -41,6 +41,7 @@
 	import JsonDocument from './JsonDocument.svelte';
 	import Markdown from './Markdown.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { localFileTitle } from './local-file-note';
 	import RefLink from './RefLink.svelte';
 	import { hiddenText } from './HiddenText.svelte';
 	import { markHiddenHtml, markTips } from './hidden-marks';
@@ -147,14 +148,7 @@
 	/** Says why an image beside the data isn't shown: not there, or there but unreadable. */
 	const besideTitle = $derived.by(() => {
 		if (f.kind !== 'image' || !f.local) return undefined;
-		if (beside.failed)
-			return t('value.localUnreadable', {
-				path: f.local,
-				reason: beside.failed
-			});
-		return beside.missing
-			? t('value.localMissing', { path: f.local })
-			: undefined;
+		return localFileTitle(f.local, beside);
 	});
 	/** It wouldn't load: shown as the link it is. Another value gets its own try. */
 	let webFailed = $derived.by(() => {

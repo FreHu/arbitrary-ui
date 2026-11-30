@@ -1,6 +1,6 @@
 // Says why a sound didn't play, from what the code knows: the file beside the data, the browser's
 // media error, or what play() rejected with.
-import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
+import { localFileProblem } from '@arbitrary-ui/viewer/render/local-file-note';
 import { t } from '../i18n/index';
 
 /** Names why a sound didn't play. */
@@ -45,9 +45,9 @@ export function failureTitle(
 ): string {
 	switch (f.cause) {
 		case 'missing':
-			return appT('value.localMissing', { path: src });
+			return localFileProblem(src);
 		case 'unreadable':
-			return appT('value.localUnreadable', { path: src, reason: f.reason });
+			return localFileProblem(src, f.reason);
 		case 'refused':
 			return t('music.refusedTitle');
 		case 'blocked':

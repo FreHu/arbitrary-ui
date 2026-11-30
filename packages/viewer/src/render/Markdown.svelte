@@ -4,6 +4,7 @@
 >
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { localFileProblem, localImageCaption } from './local-file-note';
 	import {
 		DRAWN_FENCES,
 		type DrawnFence,
@@ -158,12 +159,8 @@
 			const path = urlPath(raw) ?? raw;
 			const name = img.alt || path;
 			box.classList.add('au-image-missing');
-			box.title = why
-				? t('value.localUnreadable', { path, reason: why })
-				: t('value.localMissing', { path });
-			box.textContent = why
-				? t('value.markdownImageUnreadable', { name })
-				: t('value.markdownImageMissing', { name });
+			box.title = localFileProblem(path, why || undefined);
+			box.textContent = localImageCaption(name, !!why);
 		};
 		for (const box of node.querySelectorAll<HTMLElement>('.au-local-image')) {
 			const img = box.querySelector<HTMLImageElement>('img[data-au-local]');
