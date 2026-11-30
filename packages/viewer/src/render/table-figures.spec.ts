@@ -8,6 +8,7 @@ import {
 	groupFiguresPerCurrency,
 	totalText
 } from './table-figures';
+import { mixedCurrencyOrders } from './currency-testing';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const amount = columnKey('amount');
@@ -15,13 +16,7 @@ const rowsOf = (list: Record<string, unknown>[]): Row[] =>
 	list.map((cells, key) => ({ key, cells }));
 const squash = (s: string) => s.replace(/\s+/g, ' ');
 
-const mixed = rowsOf([
-	{ city: 'Prague', amount: 900, currency: 'CZK' },
-	{ city: 'Prague', amount: 20, currency: 'EUR' },
-	{ city: 'Prague', amount: 30, currency: 'CZK' },
-	{ city: 'Prague', amount: 50, currency: 'EUR' },
-	{ city: 'Brno', amount: 40, currency: 'EUR' }
-]);
+const mixed = rowsOf(mixedCurrencyOrders);
 
 /** Writes the sum `v` of `amount` over `rows` as the footer does. */
 const sumText = (rows: Row[], v: number) =>

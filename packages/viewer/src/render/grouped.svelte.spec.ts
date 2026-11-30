@@ -26,6 +26,7 @@ import {
 	show,
 	csvRows
 } from './table-testing';
+import { mixedCurrencyOrders } from './currency-testing';
 const overTime = csvRows(overTimeCsv);
 
 const groupedBy = () =>
@@ -70,13 +71,7 @@ describe('grouped tables', () => {
 	});
 
 	it("a group's sum of amounts in several currencies gives one total per currency", async () => {
-		const rows = [
-			{ city: 'Prague', amount: 900, currency: 'CZK' },
-			{ city: 'Prague', amount: 20, currency: 'EUR' },
-			{ city: 'Prague', amount: 30, currency: 'CZK' },
-			{ city: 'Prague', amount: 50, currency: 'EUR' },
-			{ city: 'Brno', amount: 40, currency: 'EUR' }
-		];
+		const rows = mixedCurrencyOrders;
 		const options = auiOf(
 			JSON.stringify({
 				amount: { aggregate: 'sum' },

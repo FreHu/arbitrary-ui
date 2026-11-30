@@ -2,44 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Preview from './Preview.svelte';
+import { EXPECTED, order } from './field-kinds-testing';
 import { show, table } from './table-testing';
 import './layout.css';
-
-const order = {
-	orderId: 'ORD-5000',
-	name: 'Ann Novak',
-	markdownDescription: 'Ships **today**',
-	placedAt: '2026-04-13T18:28:47.376Z',
-	paid: true,
-	status: 'delivered',
-	email: 'ann.novak@example.com',
-	website: 'https://example.com/orders/5000',
-	quantity: 3,
-	amount: 387,
-	currency: 'EUR',
-	deliveryTime: 'PT36H',
-	customer: { city: 'Brno', country: 'CZ' },
-	tags: ['gift', 'express'],
-	notes: null
-};
-
-/** Reads each field's kind, as shown by its icon; `''` for one that shows none. */
-const EXPECTED = {
-	orderId: 'id',
-	name: 'text',
-	markdownDescription: 'markdown',
-	placedAt: 'date',
-	paid: 'bool',
-	status: 'chip',
-	email: 'email',
-	website: 'link',
-	quantity: 'number',
-	amount: 'money',
-	currency: 'chip',
-	deliveryTime: 'duration',
-	customer: 'object',
-	tags: 'list'
-};
 
 /** Reads, per field in `within`, the kind its icon shows. */
 const kinds = (within: Element, field: string) =>

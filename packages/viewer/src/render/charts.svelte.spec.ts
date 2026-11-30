@@ -17,9 +17,9 @@ import {
 	renderOnce,
 	rightClick,
 	show,
-	csvRows,
-	mixedCurrencyRows
+	csvRows
 } from './table-testing';
+import { mixedCurrencyRows } from './currency-testing';
 const flats = csvRows(flatsCsv);
 
 const tooltip = () =>

@@ -15,9 +15,9 @@ import {
 	rightClick,
 	show,
 	showReporting,
-	csvRows,
-	mixedCurrencyRows
+	csvRows
 } from './table-testing';
+import { euroGroupMeasures, mixedCurrencyRows } from './currency-testing';
 const overTime = csvRows(overTimeCsv);
 
 /** Right-clicks a body cell of the column keyed `key` and clicks the menu choice `label`. */
@@ -231,10 +231,9 @@ describe('the view as edits to the options', () => {
 				{ locale: 'en-US', timeZone: 'UTC' }
 			);
 			expect(table.groups!.measure).toEqual(written);
-			expect(table.groups!.list.map((g) => g.measure)).toEqual([
-				{ value: 20, text: '€20.00' },
-				{ value: 50, text: '€50.00' }
-			]);
+			expect(table.groups!.list.map((g) => g.measure)).toEqual(
+				euroGroupMeasures
+			);
 		});
 	});
 

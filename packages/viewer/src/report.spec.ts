@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { reportOf } from './report';
+import {
+	euroGroupMeasures,
+	mixedCurrencyRows as mixed
+} from './render/currency-testing';
 
 const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
 const squash = (s: string) => s.replace(/\s+/g, ' ');
@@ -15,13 +19,6 @@ function auiOf(options: object): AuiOptions {
 
 const report = (value: unknown, options: object = {}) =>
 	reportOf(value, auiOf(options), FORMAT);
-
-const mixed = [
-	{ city: 'Prague', amount: 900, currency: 'CZK' },
-	{ city: 'Prague', amount: 20, currency: 'EUR' },
-	{ city: 'Brno', amount: 30, currency: 'CZK' },
-	{ city: 'Brno', amount: 50, currency: 'EUR' }
-];
 
 describe('reportOf', () => {
 	it('reports a table with its rows, and no totals or groups the options don’t ask for', () => {
@@ -103,10 +100,7 @@ describe('reportOf', () => {
 		const measure = { column: 'amount', currency: 'EUR' };
 		const [table] = report(mixed, { $: { groupBy: 'city', measure } });
 		expect(table.groups!.measure).toEqual(measure);
-		expect(table.groups!.list.map((g) => g.measure)).toEqual([
-			{ value: 20, text: '€20.00' },
-			{ value: 50, text: '€50.00' }
-		]);
+		expect(table.groups!.list.map((g) => g.measure)).toEqual(euroGroupMeasures);
 	});
 
 	it('measures groups by their count when the options name no measure', () => {

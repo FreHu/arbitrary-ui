@@ -324,11 +324,3 @@ export function pointer(target: Element, type: string, pointerType: string) {
 		})
 	);
 }
-
-/** Holds four orders in two currencies, the rows the amount-in-several-currencies specs share. */
-export const mixedCurrencyRows = [
-	{ city: 'Prague', amount: 900, currency: 'CZK' },
-	{ city: 'Prague', amount: 20, currency: 'EUR' },
-	{ city: 'Brno', amount: 30, currency: 'CZK' },
-	{ city: 'Brno', amount: 50, currency: 'EUR' }
-];

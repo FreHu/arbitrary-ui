@@ -2,29 +2,10 @@ import { watchCopies } from './clipboard-testing';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import type { ComponentProps } from 'svelte';
-import type { Stack } from '@arbitrary-ui/core/infer/bars';
 import BarChart from './BarChart.svelte';
 import { chartSvg } from './chart-image';
+import { stackOf } from './stack-testing';
 import { pointer, renderOnce, renderView, rightClick } from './table-testing';
-
-/** Groups `labels` with a series per entry of `series`, its values in the groups' order. */
-function stackOf(labels: string[], series: Record<string, number[]>): Stack {
-	const names = Object.keys(series);
-	return {
-		series: names.map((label) => ({ key: label, label })),
-		bars: labels.map((label, i) => {
-			const values = names.map((n) => series[n][i]);
-			return {
-				label,
-				values,
-				total: values.reduce((a, b) => a + b, 0)
-			};
-		}),
-		other: false,
-		clipped: false,
-		notAmounts: false
-	};
-}
 
 const MONTHS = ['Jul', 'Aug', 'Sep'];
 const format = (n: number) => String(n);
