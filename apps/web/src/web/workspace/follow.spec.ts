@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { followDisk } from './follow';
+
+beforeAll(() => {
+	vi.stubGlobal('requestAnimationFrame', (f: () => void) => setTimeout(f, 0));
+	vi.stubGlobal('document', { visibilityState: 'visible' });
+});
+afterAll(() => vi.unstubAllGlobals());
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
