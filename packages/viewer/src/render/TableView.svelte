@@ -237,6 +237,7 @@
 	import { candlesOf } from '@arbitrary-ui/core/infer/candles';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
+	import { segmentsOf } from './comparison';
 	import { hiddenColumnsTitle } from './table-columns';
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
@@ -396,7 +397,7 @@
 			return segments
 				? {
 						column: KEY_COLUMN,
-						segments: (r) => segments.get(String(r.key)) ?? [String(r.key)]
+						segments: (r) => segmentsOf(segments, r.key)
 					}
 				: undefined;
 		const column = fieldOptions?.tree;
