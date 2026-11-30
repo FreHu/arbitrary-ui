@@ -34,20 +34,22 @@
 	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
 	import { refersElsewhere, refOf } from '@arbitrary-ui/core/infer/refs';
 	import {
-		allowedRange,
 		allowedValues,
 		declaredFields,
-		namesFields,
-		requiredFields,
-		schemaAt,
-		takesOthers
+		schemaAt
 	} from '@arbitrary-ui/core/infer/schema-walk';
 	import {
 		load as loadSetting,
 		save as saveSetting
 	} from '@arbitrary-ui/core/input/storage';
 	import { SchemaCheck } from './schema-check.svelte';
-	import { branchNames } from './variants';
+	import {
+		formsByShape,
+		formsNote,
+		requiredGap,
+		schemaNote,
+		unusedForms
+	} from './diagram-schema';
 	import IconFit from '~icons/lucide/shrink';
 	import IconMinus from '~icons/lucide/minus';
 	import IconPlus from '~icons/lucide/plus';
@@ -61,7 +63,6 @@
 		firstPlace,
 		rowPattern,
 		shapesUnder,
-		shapeOfMatch,
 		type Row,
 		type ChipSpec,
 		firstShapes,
@@ -209,37 +210,10 @@
 	const n = (x: number) => formatCount(x, numbersIn);
 	const percent = $derived(numberFormat(numbersIn, { style: 'percent' }));
 
-	/** Lists, for each shape drawn under a `oneOf`, the forms the schema offers there (named, with their fields) and those the data takes. */
-	const kinds = $derived.by(() => {
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		const byShape = new Map<
-			MergedShape,
-			{ names: string[]; fields: string[][]; used: Set<number> }
-		>();
-		const variants = schemaPlace ? check.variants : undefined;
-		for (const [key, v] of variants ?? []) {
-			const path = JSON.parse(key) as Path;
-			const m = matchAt(structure, path);
-			const shape = m && shapeOfMatch(m);
-			if (!shape) continue;
-			const k = byShape.get(shape) ?? {
-				names: branchNames(s, path, v.branches),
-				fields: v.branches.map((b) => b.fields),
-				used: new Set<number>()
-			};
-			for (const i of v.matched) k.used.add(i);
-			byShape.set(shape, k);
-		}
-		return byShape;
-	});
-	/** Lists the forms of a shape's `oneOf` no value takes, each drawn beside it, faded. */
-	const unusedForms = (shape: MergedShape) => {
-		const k = kinds.get(shape);
-		if (!k) return [];
-		return k.names.flatMap((name, i) =>
-			k.used.has(i) ? [] : [{ name, fields: k.fields[i] }]
-		);
-	};
+	/** Lists the forms of each `oneOf` the schema offers, and those the data takes. */
+	const kinds = $derived(
+		formsByShape(structure, schemaPlace ? check.variants : undefined, s)
+	);
 
 	const boxes = $derived(
 		mode === 'data'
@@ -257,7 +231,7 @@
 							const at = schemaPlace(p);
 							return at ? declaredFields(at) : [];
 						}),
-					forms: schemaPlace && unusedForms,
+					forms: schemaPlace && ((shape) => unusedForms(kinds, shape)),
 					chips: chipsOf
 				})
 	);
@@ -663,96 +637,6 @@
 	});
 	const breaksAt = (box: Box, row: string) =>
 		breaks.get(box.shape)?.get(row) ?? 0;
-
-	/** Says how many of its forms a box's values take, and names the rest. */
-	function kindsOf(box: Box) {
-		const k = kinds.get(box.shape);
-		if (!k) return undefined;
-		const used = k.names.filter((_, i) => k.used.has(i));
-		const rest = k.names.filter((_, i) => !k.used.has(i));
-		return {
-			text: t('structure.kinds', {
-				count: k.names.length,
-				n: n(k.names.length),
-				used: n(used.length)
-			}),
-			tip: rest.length
-				? t('structure.kindsTitle', {
-						used: used.join(', '),
-						unused: rest.join(', ')
-					})
-				: t('structure.kindsAllTitle', { used: used.join(', ') })
-		};
-	}
-
-	/** Says what the schema says of a row that the data alone doesn't: not named by it, or how much of what it allows the data uses. */
-	function schemaNote(
-		box: Box,
-		row: Row
-	): { text: string; tip: string; warn?: boolean } | undefined {
-		if (!schemaPlace || row.absent || !row.key) return undefined;
-		const own = schemaPlace(rowPattern(boxes, box));
-		if (
-			own
-			&& namesFields(own)
-			&& !takesOthers(own)
-			&& !declaredFields(own).includes(row.key)
-		)
-			return {
-				text: t('structure.unnamed'),
-				tip: t('structure.unnamedTitle'),
-				warn: true
-			};
-		const at = schemaPlace(rowPattern(boxes, box, row.key));
-		if (!at) return undefined;
-		const v = row.field.values;
-		const allowed = allowedValues(at);
-		if (allowed && v.top) {
-			const names = allowed.map(String);
-			const unused = names.filter((a) => !v.top!.has(a));
-			return {
-				text: t('structure.allowedUsed', {
-					count: names.length,
-					n: n(names.length),
-					used: n(names.length - unused.length)
-				}),
-				tip: unused.length
-					? t('structure.allowedTitle', {
-							allowed: names.join(', '),
-							unused: unused.join(', ')
-						})
-					: t('structure.allowedAllTitle', { allowed: names.join(', ') })
-			};
-		}
-		const range = allowedRange(at);
-		if (range && v.number) {
-			const end = (x: number | undefined) => (x === undefined ? '…' : n(x));
-			return {
-				text: t('structure.allowedRange', {
-					min: end(range.min),
-					max: end(range.max)
-				}),
-				tip: t('structure.rangeTitle', {
-					min: end(range.min),
-					max: end(range.max),
-					from: n(v.min!),
-					to: n(v.max!)
-				})
-			};
-		}
-		return undefined;
-	}
-
-	/** Says that the schema requires a row's field, and how many objects lack it; undefined where none do. */
-	function requiredGap(box: Box, row: Row): string | undefined {
-		if (!schemaPlace || !row.key) return undefined;
-		const own = schemaPlace(rowPattern(boxes, box));
-		if (!own || !requiredFields(own).includes(row.key)) return undefined;
-		const lack = box.over - row.field.count;
-		return lack > 0
-			? t('structure.requiredMissing', { count: lack, n: n(lack) })
-			: undefined;
-	}
 
 	/** Holds the row pointed at from elsewhere (reveal), marked until the next click on the drawing. */
 	let pointed = $state.raw<StructureMatch>();
@@ -1373,7 +1257,7 @@
 			</svg>
 			{#each boxes as box (box.id)}
 				{@const headHits = hitsAt(box, '')}
-				{@const forms = kindsOf(box)}
+				{@const forms = formsNote(kinds.get(box.shape), n)}
 				{@const headBreaks = breaksAt(box, '')}
 				{@const referrers = referrersOf(box)}
 				<div
@@ -1446,8 +1330,8 @@
 						{@const share = row.absent ? undefined : fill(row.field, box.over)}
 						{@const hits = hitsAt(box, row.key)}
 						{@const rowBreaks = breaksAt(box, row.key)}
-						{@const note = schemaNote(box, row)}
-						{@const gap = requiredGap(box, row)}
+						{@const note = schemaNote(schemaPlace, boxes, box, row, n)}
+						{@const gap = requiredGap(schemaPlace, boxes, box, row, n)}
 						{@const refs = refsOf(row)}
 						<div
 							class="row {tint(box, row.key, '')}"

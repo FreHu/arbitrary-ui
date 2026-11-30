@@ -11,6 +11,7 @@ import {
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import DocumentDiagram from './DocumentDiagram.svelte';
+import { orders, ordersSchema as schema } from './diagram-schema-testing';
 import './layout.css';
 
 const heads = () =>
@@ -498,59 +499,6 @@ describe('DocumentDiagram', () => {
 	});
 
 	describe('with the schema laid over it', () => {
-		const orders = [
-			{
-				id: 1,
-				status: 'paid',
-				amount: 49.9,
-				currency: 'EUR',
-				payment: { method: 'card', last4: '4242' },
-				giftNote: 'Hi'
-			},
-			{
-				id: 2,
-				status: 'shipped',
-				amount: 12.5,
-				currency: 'EUR',
-				payment: { method: 'transfer', iban: 'CZ65' }
-			},
-			{
-				id: 3,
-				status: 'paid',
-				amount: -5,
-				payment: { method: 'card', last4: '1881' }
-			}
-		];
-		const form = (title: string, method: string, field: string) => ({
-			title,
-			type: 'object',
-			required: ['method', field],
-			properties: { method: { const: method }, [field]: { type: 'string' } }
-		});
-		const schema = JSON.stringify({
-			type: 'array',
-			items: {
-				type: 'object',
-				required: ['id', 'status', 'amount', 'currency'],
-				properties: {
-					id: { type: 'integer' },
-					status: {
-						enum: ['pending', 'paid', 'shipped', 'delivered', 'refunded']
-					},
-					amount: { type: 'number', minimum: 0, maximum: 10000 },
-					currency: { enum: ['EUR', 'CZK', 'USD'] },
-					coupon: { type: 'string' },
-					payment: {
-						oneOf: [
-							form('Card', 'card', 'last4'),
-							form('Bank transfer', 'transfer', 'iban'),
-							form('PayPal', 'paypal', 'email')
-						]
-					}
-				},
-				additionalProperties: false
-			}
-		});
 		const rowText = (box: string, row: string) =>
 			[...document.querySelectorAll<HTMLElement>('.au-structure-box')]
 				.find((b) => b.querySelector('.key')?.textContent?.trim() === box)
@@ -589,10 +537,6 @@ describe('DocumentDiagram', () => {
 			await expect
 				.poll(() => rowText('$', 'coupon'))
 				.toBe(`coupon ${t('structure.notInData')}`);
-			// Every value the schema allows, those the data doesn't hold faded.
-			expect(rowText('$', 'status')).toContain(
-				t('structure.allowedUsed', { used: '2', n: '5', count: 5 })
-			);
 			expect(chipsAt('$', 'status')).toEqual([
 				'pending (unused)',
 				'paid',
@@ -600,20 +544,12 @@ describe('DocumentDiagram', () => {
 				'delivered (unused)',
 				'refunded (unused)'
 			]);
-			expect(rowText('$', 'giftNote')).toContain(t('structure.unnamed'));
 			expect(rowText('$', 'payment')).toBeDefined();
 			expect(rowText('payment', 'email')).toBe(
 				`email ${t('structure.notInData')}`
 			);
-			expect(rowText('payment', 'method')).toContain(
-				t('structure.allowedUsed', { used: '2', n: '3', count: 3 })
-			);
 			// From the check, in its worker: what breaks the schema, and the forms the data takes.
-			await expect
-				.poll(() => rowText('$', 'amount'))
-				.toContain(
-					`${t('structure.allowedRange', { min: '0', max: '10,000' })} ✕ 1`
-				);
+			await expect.poll(() => rowText('$', 'amount')).toContain('✕ 1');
 			await expect.poll(() => rowText('$', 'currency')).toContain('✕ 1');
 			await expect
 				.poll(() => headText('payment'))
