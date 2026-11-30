@@ -1,14 +1,21 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import IconChevronRight from '~icons/lucide/chevron-right';
-	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
-	import { isBranch, leafText } from '@arbitrary-ui/core/infer/find';
+	import { isBranch } from '@arbitrary-ui/core/infer/find';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { inBackground } from './in-background';
 	import { clampIndex } from './clamp';
-	import { EXPAND_LEVELS } from './expand-levels';
+	import {
+		OutlineModel,
+		pathOf,
+		shownText,
+		STEP,
+		LONG,
+		MAX_INDENT,
+		type Line
+	} from './outline-model.svelte';
 	import { copyText } from './clipboard';
 	import { DocumentFind } from './document-find.svelte';
 	import DocumentFindBox from './DocumentFindBox.svelte';
@@ -18,7 +25,6 @@
 	import type { MenuItem } from './menu';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import MarkdownOutline from './MarkdownOutline.svelte';
-	import { toggleIn } from './table-view';
 
 	/**
 	 * Shows the document as it is: keys and values, indented, each object and list closed until opened.
@@ -56,232 +62,19 @@
 		ongo?: (path: Path) => void;
 	} = $props();
 
-	/** Counts the items a list or object shows before "Show more", and how many each click adds. */
-	const STEP = 100;
-	/** A top level this small opens its children too. */
-	const SMALL_TOP = 20;
-	/** Longer values show this many characters until opened in full. */
-	const LONG = 280;
-	/** Caps the levels of indent drawn; deeper lines indent no further, or they'd run off the pane. */
-	const MAX_INDENT = 48;
-
-	/** Holds opened objects and lists. A parsed document holds no object twice, so each is one place. */
-	const open = new SvelteSet<object>();
-	/** Holds how many entries an opened object or list shows; STEP when it isn't here. */
-	const shown = new SvelteMap<object, number>();
-	/** Holds long values shown in full, by line id. */
-	const full = new SvelteSet<string>();
-	/**
-	 * Holds spellings already read, by object and how many entries were asked for. A cache, not state:
-	 * filled while the lines are worked out, so it must not make them work out again.
-	 */
-	let written = new WeakMap<
-		object,
-		Map<number, Map<string, string> | undefined>
-	>();
-	/** Holds a number for each object and list, for short line ids. */
-	let ids = new WeakMap<object, number>();
-	let nextId = 1;
-	function idOf(o: object) {
-		let id = ids.get(o);
-		if (id === undefined) ids.set(o, (id = nextId++));
-		return id;
-	}
-
-	/** Counts the entries an object or list has; 0 for anything else. */
-	function sizeOf(v: unknown) {
-		if (!isBranch(v)) return 0;
-		return Array.isArray(v) ? v.length : Object.keys(v).length;
-	}
-	/** Returns an object's or list's first `limit` entries. */
-	function firstEntries(
-		v: object,
-		limit: number
-	): [string | number, unknown][] {
-		if (Array.isArray(v))
-			return v.slice(0, limit).map((x, i) => [i, x] as [number, unknown]);
-		return Object.keys(v)
-			.slice(0, limit)
-			.map((k) => [k, (v as Record<string, unknown>)[k]]);
-	}
-	function childAt(v: unknown, segment: string | number): unknown {
-		if (!isBranch(v)) return undefined;
-		if (Array.isArray(v)) return v[Number(segment)];
-		return Object.hasOwn(v, segment)
-			? (v as Record<string, unknown>)[segment]
-			: undefined;
-	}
-	const indexIn = (v: object, segment: string | number) =>
-		Array.isArray(v)
-			? Number(segment)
-			: Object.keys(v).indexOf(String(segment));
-
+	const model = new OutlineModel(
+		() => value,
+		() => spellings
+	);
 	// A new document starts closed again, its top level open.
 	$effect.pre(() => {
 		const v = value;
-		untrack(() => reset(v));
-	});
-	function reset(v: unknown) {
-		open.clear();
-		shown.clear();
-		full.clear();
-		written = new WeakMap();
-		ids = new WeakMap();
-		if (!isBranch(v)) return;
-		open.add(v);
-		if (sizeOf(v) <= SMALL_TOP)
-			for (const [, child] of firstEntries(v, SMALL_TOP))
-				if (sizeOf(child)) open.add(child as object);
-	}
-
-	interface Line {
-		/** Holds a short, unique id: the parent's number and the key. */
-		id: string;
-		parent?: Line;
-		depth: number;
-		key?: string | number;
-		value: unknown;
-		/** Holds the number as written in the text. */
-		spelled?: string;
-		/** Counts entries, for an object or list with any. */
-		size: number;
-		opened: boolean;
-	}
-	interface More {
-		more: true;
-		id: string;
-		of: object;
-		depth: number;
-		limit: number;
-		left: number;
-	}
-
-	function pathOf(line: Line): Path {
-		const path: (string | number)[] = [];
-		for (let l: Line | undefined = line; l?.parent; l = l.parent)
-			path.push(l.key!);
-		return path.reverse();
-	}
-
-	/** Finds how the numbers of an object's shown entries are written, if any of them is a number. */
-	function spellingsOf(line: Line, limit: number) {
-		if (!spellings) return undefined;
-		const o = line.value as object;
-		let byLimit = written.get(o);
-		// Part of the cache above, not state.
-		// eslint-disable-next-line svelte/prefer-svelte-reactivity
-		if (!byLimit) written.set(o, (byLimit = new Map()));
-		if (!byLimit.has(limit)) {
-			const numbers = firstEntries(o, limit).some(
-				([, v]) => typeof v === 'number' || typeof v === 'bigint'
-			);
-			byLimit.set(limit, numbers ? spellings(pathOf(line), limit) : undefined);
-		}
-		return byLimit.get(limit);
-	}
-
-	/** Lists every line to draw, in order: a stack of what is still to visit, last pushed first out. */
-	const lines = $derived.by(() => {
-		const out: (Line | More)[] = [];
-		const size = sizeOf(value);
-		const todo: (Line | More)[] = [
-			{
-				id: '0:',
-				depth: 0,
-				value,
-				size,
-				opened: size > 0 && open.has(value as object)
-			}
-		];
-		while (todo.length) {
-			const line = todo.pop()!;
-			out.push(line);
-			if ('more' in line || !line.opened) continue;
-			const o = line.value as object;
-			const id = idOf(o);
-			const limit = shown.get(o) ?? STEP;
-			const spelled = spellingsOf(line, limit);
-			const children: (Line | More)[] = firstEntries(o, limit).map(([k, v]) => {
-				const size = sizeOf(v);
-				return {
-					id: `${id}:${k}`,
-					parent: line,
-					depth: line.depth + 1,
-					key: k,
-					value: v,
-					spelled: spelled?.get(String(k)),
-					size,
-					opened: size > 0 && open.has(v as object)
-				};
-			});
-			if (line.size > limit)
-				children.push({
-					more: true,
-					id: `${id}+`,
-					of: o,
-					depth: line.depth + 1,
-					limit,
-					left: line.size - limit
-				});
-			for (let i = children.length - 1; i >= 0; i--) todo.push(children[i]);
-		}
-		return out;
+		untrack(() => model.reset(v));
 	});
 
-	/**
-	 * Yields the objects and lists below `v`, as far as each one's shown entries reach, `v` included;
-	 * given `levels`, only that many levels down from `v`.
-	 */
-	function* below(v: unknown, levels = Infinity) {
-		const todo: [unknown, number][] = [[v, 0]];
-		while (todo.length) {
-			const [o, level] = todo.pop()!;
-			if (!sizeOf(o) || level >= levels) continue;
-			yield o as object;
-			for (const [, child] of firstEntries(
-				o as object,
-				shown.get(o as object) ?? STEP
-			))
-				todo.push([child, level + 1]);
-		}
-	}
-	const expandAll = (v: unknown) => {
-		for (const o of below(v, EXPAND_LEVELS)) open.add(o);
-	};
-	const collapseAll = (v: unknown) => {
-		for (const o of below(v)) open.delete(o);
-	};
-
-	const lineById = (id: string | undefined) =>
-		lines.find((l): l is Line => !('more' in l) && l.id === id);
-
-	/** Holds the line under the pointer, by its place in `lines`. */
-	let hover = $state<number>();
-	/**
-	 * Finds the guide to light up for the hovered line: its own children's when it is opened, else its
-	 * parent's. A block's lines follow its own line without a gap, so it runs until the depth
-	 * drops back.
-	 */
-	const lit = $derived.by(() => {
-		if (hover === undefined || !lines[hover]) return undefined;
-		const here = lines[hover];
-		let owner = hover;
-		if ('more' in here || !here.opened)
-			while (owner > 0 && lines[owner].depth >= here.depth) owner--;
-		const depth = lines[owner].depth;
-		// Past the drawn indent the guides stop, and there's none to light.
-		if (depth >= MAX_INDENT) return undefined;
-		let to = owner + 1;
-		while (to < lines.length && lines[to].depth > depth) to++;
-		return {
-			from: owner + 1,
-			to,
-			column: depth
-		};
-	});
 	function onpointerover(e: PointerEvent) {
 		const li = (e.target as Element).closest<HTMLElement>('li[data-i]');
-		hover = li ? Number(li.dataset.i) : undefined;
+		model.hover = li ? Number(li.dataset.i) : undefined;
 	}
 
 	let menu = $state.raw<{ x: number; y: number; line: Line; el: Element }>();
@@ -295,11 +88,11 @@
 				? [
 						{
 							label: t('outline.expandAll'),
-							onclick: () => expandAll(line.value)
+							onclick: () => model.expandAll(line.value)
 						},
 						{
 							label: t('outline.collapseAll'),
-							onclick: () => collapseAll(line.value)
+							onclick: () => model.collapseAll(line.value)
 						},
 						{ separator: true as const }
 					]
@@ -328,7 +121,7 @@
 		(e.target as Element).closest<HTMLElement>('[data-outline]');
 	function oncontextmenu(e: MouseEvent) {
 		const el = lineEl(e);
-		const line = lineById(el?.dataset.outline);
+		const line = model.lineById(el?.dataset.outline);
 		if (!el || !line) return;
 		e.preventDefault();
 		menu = {
@@ -342,7 +135,7 @@
 	function onpointerdown(e: PointerEvent) {
 		if (!markPaths || !e.altKey) return;
 		const el = lineEl(e);
-		const line = lineById(el?.dataset.outline);
+		const line = model.lineById(el?.dataset.outline);
 		if (el && line) el.dataset.path = JSON.stringify(pathOf(line));
 	}
 
@@ -352,30 +145,8 @@
 		const { path } = reveal;
 		untrack(() => revealPath(path));
 	});
-	/**
-	 * Walks `path` through the document as far as it goes; `each` gets every object or list on the
-	 * way and the entry's position in it. Returns the id of the line it ends on.
-	 */
-	function walk(path: Path, each?: (o: object, at: number) => void) {
-		let node: unknown = value;
-		let id = '0:';
-		for (const segment of path) {
-			if (!isBranch(node)) break;
-			const at = indexIn(node, segment);
-			if (at < 0 || at >= sizeOf(node)) break;
-			each?.(node, at);
-			id = `${idOf(node)}:${Array.isArray(node) ? at : String(segment)}`;
-			node = childAt(node, segment);
-		}
-		return id;
-	}
 	function revealPath(path: Path) {
-		// Open the way and page far enough, as far as the path runs through the document.
-		const target = walk(path, (o, at) => {
-			open.add(o);
-			if (at >= (shown.get(o) ?? STEP))
-				shown.set(o, Math.ceil((at + 1) / STEP) * STEP);
-		});
+		const target = model.reveal(path);
 		inBackground(
 			tick().then(() => {
 				const el = root?.querySelector<HTMLElement>(
@@ -403,9 +174,11 @@
 	const found = $derived(find.found);
 	/** Holds the lines that match, by id, for the shown matches. */
 	const paths = $derived(found?.paths);
-	const matched = $derived(new Set(paths?.map((p) => walk(p)) ?? []));
+	const matched = $derived(new Set(paths?.map((p) => model.walk(p)) ?? []));
 	const current = $derived(
-		find.at !== undefined && find.current ? walk(find.current.path) : undefined
+		find.at !== undefined && find.current
+			? model.walk(find.current.path)
+			: undefined
 	);
 	// The match gone to comes into view, its line the keyboard's.
 	$effect(() => {
@@ -413,7 +186,7 @@
 		if (c)
 			untrack(() => {
 				revealPath(c.path);
-				active = walk(c.path);
+				active = model.walk(c.path);
 			});
 	});
 	/** Picks a line's background: the match in view, another match, or none but on hover. */
@@ -429,7 +202,7 @@
 	 */
 	let active = $state<string>();
 	const tabStop = $derived(
-		lines.some((l) => l.id === active) ? active : lines[0]?.id
+		model.lines.some((l) => l.id === active) ? active : model.lines[0]?.id
 	);
 	function focusLine(id: string | undefined) {
 		if (id === undefined) return;
@@ -458,11 +231,12 @@
 	 */
 	function onkeydown(e: KeyboardEvent) {
 		if (e.target instanceof HTMLInputElement) return;
-		const i = lines.findIndex((l) => l.id === tabStop);
-		const line = lines[i];
+		const i = model.lines.findIndex((l) => l.id === tabStop);
+		const line = model.lines[i];
 		if (!line) return;
 		const branch = !('more' in line) && line.size > 0;
-		const to = (j: number) => focusLine(lines[clampIndex(j, lines.length)]?.id);
+		const to = (j: number) =>
+			focusLine(model.lines[clampIndex(j, model.lines.length)]?.id);
 		switch (e.key) {
 			case 'ArrowDown':
 				to(i + 1);
@@ -480,27 +254,24 @@
 				to(0);
 				break;
 			case 'End':
-				to(lines.length - 1);
+				to(model.lines.length - 1);
 				break;
 			case 'ArrowRight':
-				if (branch && !line.opened) open.add(line.value as object);
+				if (branch && !line.opened) model.open.add(line.value as object);
 				else if (branch) to(i + 1);
 				break;
 			case 'ArrowLeft': {
 				if (branch && line.opened) {
-					open.delete(line.value as object);
+					model.open.delete(line.value as object);
 					break;
 				}
-				let parent = i - 1;
-				while (parent >= 0 && lines[parent].depth >= line.depth) parent--;
+				const parent = model.parentIndex(i);
 				if (parent >= 0) to(parent);
 				break;
 			}
 			case 'Enter':
 			case ' ':
-				if ('more' in line) shown.set(line.of, line.limit + STEP);
-				else if (branch) toggleIn(open, line.value as object);
-				else toggleIn(full, line.id);
+				model.activate(line);
 				break;
 			case 'ContextMenu':
 			case 'F10': {
@@ -522,12 +293,6 @@
 		e.preventDefault();
 	}
 
-	/** Writes a value with nothing to open with core's leafText, a string quoted and an empty object or list as in JSON. */
-	function shownText(v: unknown) {
-		if (typeof v === 'string') return JSON.stringify(v);
-		// A function or a symbol has no text: its kind stands in.
-		return leafText(v) ?? JSON.stringify(v) ?? typeof v;
-	}
 	/** Gives each kind of value its own color, so text, numbers and the rest tell apart at a glance. */
 	function leafClass(v: unknown) {
 		if (typeof v === 'string' || v instanceof Date)
@@ -575,9 +340,10 @@
 				{onfocusin}
 				onpointerdowncapture={onpointerdown}
 				{onpointerover}
-				onpointerleave={() => (hover = undefined)}
+				onpointerleave={() => (model.hover = undefined)}
 			>
-				{#each lines as line, i (line.id)}
+				{#each model.lines as line, i (line.id)}
+					{@const lit = model.lit}
 					{@const lights = lit && i >= lit.from && i < lit.to}
 					<li
 						role="none"
@@ -600,7 +366,7 @@
 								<button
 									class="link more"
 									tabindex={-1}
-									onclick={() => shown.set(line.of, line.limit + STEP)}
+									onclick={() => model.showMore(line)}
 								>
 									{t('value.showMoreOf', {
 										step: String(Math.min(STEP, line.left)),
@@ -624,7 +390,7 @@
 									<button
 										class="opener"
 										tabindex={-1}
-										onclick={() => toggleIn(open, line.value as object)}
+										onclick={() => model.toggle(line)}
 									>
 										<IconChevronRight
 											class="chevron line-icon {line.opened ? 'open' : ''}"
@@ -649,14 +415,14 @@
 									{/if}
 									<!-- An empty object or list has nothing to open: a value of its own, `{}` or `[]`. -->
 									{@const text = line.spelled ?? shownText(line.value)}
-									{@const cut = text.length > LONG && !full.has(line.id)}
+									{@const cut = text.length > LONG && !model.full.has(line.id)}
 									<span class="au-outline-value value {leafClass(line.value)}">
 										{cut ? `${text.slice(0, LONG)}…` : text}
 										{#if text.length > LONG}
 											<button
 												class="link chars"
 												tabindex={-1}
-												onclick={() => toggleIn(full, line.id)}
+												onclick={() => model.toggleFull(line.id)}
 											>
 												{cut
 													? t('value.moreChars', {
