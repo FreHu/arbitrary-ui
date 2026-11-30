@@ -138,13 +138,24 @@ jobs:
       # as an input in an expression or a step's env would print in the log.
       - name: Publish to Open VSX
         if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.OPENVSX_PUBLISH == 'true' }}
+        # Open VSX answers any mismatch with the same "No trusted publisher matches the presented
+        # token", so the log says whether a code came and what the token claims, to compare with the
+        # registration at open-vsx.org/user-settings/trusted-publishers. The claims aren't secret;
+        # the token is, and only its payload is printed.
         run: |
-          REGISTRATION_CODE=$(jq -r '.inputs["ovsx-registration-code"] // empty' "$GITHUB_EVENT_PATH")
-          if [ -n "$REGISTRATION_CODE" ]; then echo "::add-mask::$REGISTRATION_CODE"; fi
+          OVSX_REGISTRATION_CODE=$(jq -r '.inputs["ovsx-registration-code"] // empty' "$GITHUB_EVENT_PATH")
+          if [ -n "$OVSX_REGISTRATION_CODE" ]; then
+            echo "::add-mask::$OVSX_REGISTRATION_CODE"
+            echo "Registration code: given"
+          else
+            echo "Registration code: none"
+          fi
+          export OVSX_REGISTRATION_CODE
+          payload=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -r '.value' | cut -d. -f2 | tr '_-' '/+')
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          echo "$payload" | base64 -d | jq '{repository_owner, repository_owner_id, repository, repository_id, workflow_ref, environment}'
           npm install -g ovsx@1.4.0
-          ovsx publish --trusted-publishing --skip-duplicate \
-            ${REGISTRATION_CODE:+--registrationCode "$REGISTRATION_CODE"} \
-            release/arbitrary-ui-vscode-*.vsix
+          ovsx publish --trusted-publishing --skip-duplicate release/arbitrary-ui-vscode-*.vsix
       # npm has no token here: the package's trusted publisher on npmjs.com names this repository,
       # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
       # that is set up. npm never takes a version twice, so a re-run skips one it has.
