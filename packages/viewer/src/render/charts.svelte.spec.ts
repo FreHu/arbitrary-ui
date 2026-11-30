@@ -130,26 +130,16 @@ describe('pie chart', () => {
 
 describe('amounts in several currencies', () => {
 	const rows = mixedCurrencyRows;
-	const inCurrency = (currency: string) =>
-		t('table.inCurrency', { measure: 'amount', currency });
-
 	it('a histogram draws one chart per currency', async () => {
 		await show(rows);
 		rightClick(heading('Amount'));
 		await page
 			.getByRole('menuitemradio', { name: t('menu.histogram') })
 			.click();
-		const titles = () =>
-			[...document.querySelectorAll('figure.au-histogram')].map(
-				(f) => f.textContent
-			);
-		await expect.poll(() => titles().length).toBe(2);
-		expect(titles()[0]).toContain(
-			t('table.distribution', { column: inCurrency('CZK') })
-		);
-		expect(titles()[1]).toContain(
-			t('table.distribution', { column: inCurrency('EUR') })
-		);
+		// Which chart gets which title is table-charts.spec.ts's.
+		await expect
+			.poll(() => document.querySelectorAll('figure.au-histogram').length)
+			.toBe(2);
 	});
 
 	it('a grouped chart sums each currency on its own', async () => {
