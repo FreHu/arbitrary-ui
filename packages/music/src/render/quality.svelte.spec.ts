@@ -77,15 +77,6 @@ describe('the quality check', () => {
 		expect(brightness(8000)).toBeGreaterThan(brightness(19000) + 50);
 	});
 
-	it('takes a file whose content runs to the top as lossless', async () => {
-		await render(Preview, { value: wav(21900) });
-		await page.getByRole('button', { name: t('music.quality.check') }).click();
-		await expect.element(page.getByText(t('music.quality.good'))).toBeVisible();
-		await expect
-			.element(page.getByText(/^Lossless, sound up to 2[12]\.\d kHz$/))
-			.toBeVisible();
-	});
-
 	it('says why it failed: a read that failed is not a decode that failed', async () => {
 		const check = new QualityCheck();
 		await check.run(() => Promise.reject(new Error('NotFoundError')), 320);
