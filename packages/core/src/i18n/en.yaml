@@ -2333,6 +2333,16 @@ value:
   markdownImageMissing: 'Missing image: {name}'
   # The same for an image that is there but couldn't be read.
   markdownImageUnreadable: "Couldn't read image: {name}"
+  # A link in Markdown text that shows a data file beside it in place (`[Timings](timings.csv "embed")`),
+  # when the file isn't in the opened folder. The link stays, reading this. {name} is the link's text.
+  markdownEmbedMissing: 'Missing file: {name}'
+  # The same for a file that is there but couldn't be read, or isn't what its name says.
+  markdownEmbedUnreadable: "Couldn't read file: {name}"
+  # The same for a file too large to show inside the text.
+  markdownEmbedTooLarge: 'Too large to show here: {name}'
+  # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
+  # place, both as "12.5 MB".
+  markdownEmbedTooLargeTitle: '{path} is {size}, more than the {limit} shown inside the text: open it on its own.'
   # Title of a callout box in Markdown text (`> [!WARNING]`, GitHub's alerts and Obsidian's
   # callouts) when its author gave none. {kind} is its type; each line names one.
   markdownCallout: |-

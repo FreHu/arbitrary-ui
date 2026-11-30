@@ -11,8 +11,10 @@ import { urlPath } from '../input/folder-path';
 export const EMBED_TITLE = 'embed';
 
 /**
- * Limits the size of a file shown in place, in bytes. The 100,000-row example (20 MB of JSON, 9 MB as
- * CSV) reads in 56 ms and 190 ms; laying it out on the page costs more (see the commit that set it).
+ * Limits the size of a file shown in place, in bytes: the reader didn't open it, so it may not freeze
+ * the page for long. Embedded whole on a fast laptop, the 100,000-row example shows in 0.8 s as 9 MB of
+ * CSV and as 20 MB of JSON, with the page frozen up to 0.6 s; its first 50,000 rows as JSON (10 MB) in
+ * 0.4 s. Under this limit: all of it as CSV, half of it as JSON.
  */
 export const EMBED_MAX_BYTES = 10 * 1024 * 1024;
 

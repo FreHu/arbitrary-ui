@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
+import { localFileProblem } from './local-file-note';
+import Preview from './Preview.svelte';
+import { renderOnce, renderView } from './table-testing';
+import './layout.css';
+
+/** Holds a folder like a host: its files' text by their path from the document's folder. */
+const FOLDER: Record<string, string> = {
+	'timings.csv': 'step,ms\nbuild,1200\ntest,3400\n',
+	'timings.aui.json': '{ "step": { "label": "Stage" } }',
+	'data/orders.json':
+		'[{ "id": 1, "city": "Brno" }, { "id": 2, "city": "Vienna" }]',
+	'part.md': [
+		'Notes from the second agent.',
+		'',
+		'[Inner](timings.csv "embed")'
+	].join('\n')
+};
+
+const REPORT = [
+	'# Report',
+	'',
+	'[Timings](timings.csv "embed")',
+	'',
+	'[Orders][o]',
+	'',
+	'[Gone](gone.csv "embed")',
+	'',
+	'[Plain](timings.csv "a tooltip")',
+	'',
+	'[Part](part.md "embed")',
+	'',
+	'[o]: data/orders.json "embed"'
+].join('\n');
+
+/** Finds the figure an embed shows its file in, by its caption. */
+const embed = (caption: string) =>
+	page.getByRole('figure').filter({ hasText: caption }).first();
+
+/** Reads the headings of the table an embed shows, by its caption. */
+const headings = (caption: string) =>
+	[
+		...([...document.querySelectorAll('figure.au-markdown-embed')]
+			.find((f) => f.querySelector('figcaption')?.textContent === caption)
+			?.querySelectorAll('th[data-key] .au-th-sort') ?? [])
+	].map((b) => b.textContent?.trim());
+
+describe('a markdown file embedding the files beside it', () => {
+	renderOnce(() =>
+		renderView(Preview, {
+			value: parseMarkdown(REPORT),
+			auiOptions: { '$.blocks.orders[].city': { label: 'Town' } },
+			localFile: (path: string) =>
+				Promise.resolve(path in FOLDER ? new Blob([FOLDER[path]]) : undefined)
+		})
+	);
+
+	it('shows a CSV as a table under its caption, its own aui file applied', async () => {
+		const figure = embed('Timings');
+		await expect
+			.element(figure.getByRole('link', { name: 'Timings', exact: true }))
+			.toHaveAttribute('href', 'timings.csv');
+		await expect.poll(() => headings('Timings')).toEqual(['Stage', 'Ms']);
+		await expect
+			.element(figure.getByRole('cell', { name: 'build' }))
+			.toBeVisible();
+	});
+
+	it('shows a JSON list as a table, reached by a reference link, the document’s options naming it', async () => {
+		await expect.poll(() => headings('Orders')).toEqual(['ID', 'Town']);
+		await expect
+			.element(embed('Orders').getByRole('cell', { name: 'Vienna' }))
+			.toBeVisible();
+	});
+
+	it('leaves a missing file a link that says so', async () => {
+		const link = page.getByRole('link', {
+			name: t('value.markdownEmbedMissing', { name: 'Gone' })
+		});
+		await expect.element(link).toHaveAttribute('href', 'gone.csv');
+		await expect
+			.element(link)
+			.toHaveAttribute('title', localFileProblem('gone.csv'));
+	});
+
+	it('leaves a link with another title a link in its sentence', async () => {
+		await expect
+			.element(page.getByRole('link', { name: 'Plain', exact: true }))
+			.toHaveAttribute('title', 'a tooltip');
+	});
+
+	it('shows an embedded markdown file’s text, its own embed a link', async () => {
+		const figure = embed('Part');
+		await expect
+			.element(figure.getByText('Notes from the second agent.'))
+			.toBeVisible();
+		await expect
+			.element(figure.getByRole('link', { name: 'Inner', exact: true }))
+			.toHaveAttribute('href', 'timings.csv');
+		expect(figure.getByRole('table').elements()).toHaveLength(0);
+	});
+});
+
+it('leaves every embed a link saying the file is missing on a host that reads no files beside the document', async () => {
+	await renderView(Preview, {
+		value: parseMarkdown('[Timings](timings.csv "embed")')
+	});
+	await expect
+		.element(
+			page.getByRole('link', {
+				name: t('value.markdownEmbedMissing', { name: 'Timings' })
+			})
+		)
+		.toBeVisible();
+});

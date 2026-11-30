@@ -12,7 +12,8 @@
 	import MarkdownEmbed from './MarkdownEmbed.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
 	import Value from './Value.svelte';
-	import { pageWebImages } from './web-images.svelte';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
+	import { enclosingWebImages, pageWebImages } from './web-images.svelte';
 	import WebImagesOffer from './WebImagesOffer.svelte';
 
 	/**
@@ -21,18 +22,33 @@
 	 * (MarkdownData), the rest rendered, in one pass: references reach
 	 * definitions across tables, and footnotes number through the file and list at its end. Text
 	 * keeps a reading width. A document with a few headings has an outline of them, beside the
-	 * text or above it (MarkdownContents).
+	 * text or above it (MarkdownContents). A link that embeds a file beside it shows that file
+	 * (MarkdownEmbed); in a file shown that way (`embedded`), it stays a link.
 	 */
-	let { doc }: { doc: MarkdownDoc } = $props();
+	let {
+		doc,
+		path = [],
+		embedded = false
+	}: {
+		doc: MarkdownDoc;
+		/** Holds where the document sits: nothing for the page's own, the embed's place for a file it embeds. */
+		path?: Path;
+		/** Marks a markdown file another embeds: no outline of its own, and its own embeds stay links. */
+		embedded?: boolean;
+	} = $props();
 
 	const s = settings();
 	const uid = $props.id();
-	/** Holds its images from the web, counted over every piece of it, offered once. */
-	const images = pageWebImages();
+	/** Holds its images from the web, counted over every piece of it, offered once: the enclosing page's offer for an embedded file. */
+	// A document is embedded or not for its whole life: contexts are read once.
+	// svelte-ignore state_referenced_locally
+	const enclosing = embedded ? enclosingWebImages() : undefined;
+	const images = enclosing ?? pageWebImages();
 	const html = $derived(
 		markdownDocHtml(doc, markdownOptions(s, `${uid}-`, images.shown))
 	);
-	const contents = $derived(hasContents(doc));
+	const contents = $derived(!embedded && hasContents(doc));
+	const at = (...rest: Path) => [...path, ...rest];
 
 	/** Sets the width at which the outline moves beside the text, in rem. */
 	const WIDE = 50;
@@ -71,36 +87,41 @@
 		/>
 	{/if}
 	<div class="body">
-		<WebImagesOffer {images} />
+		{#if !enclosing}<WebImagesOffer {images} />{/if}
 		{#if doc.frontMatter !== undefined && doc.frontMatter !== null}
 			<Value
 				value={doc.frontMatter}
-				path={['frontMatter']}
+				path={at('frontMatter')}
 			/>
 		{/if}
 		{#each doc.blocks as block, i (i)}
 			{#if block.kind === 'text'}
+				<!-- The outline finds a heading's block by its number: an embedded file's would be found in its place. -->
 				<div
 					class="text"
-					data-block={i}
-					data-path={pathAttr(s, ['blocks', i, 'text'])}
+					data-block={embedded ? undefined : i}
+					data-path={pathAttr(s, at('blocks', i, 'text'))}
 				>
 					<Markdown
 						text={{ html: html.blocks[i] ?? '' }}
-						path={['blocks', i, 'text']}
+						path={at('blocks', i, 'text')}
 					/>
 				</div>
 			{:else if block.kind === 'table'}
 				<MarkdownTable
 					table={block}
-					path={['blocks', i, 'rows']}
+					path={at('blocks', i, 'rows')}
 				/>
 			{:else if block.kind === 'embed'}
-				<MarkdownEmbed {block} />
+				<MarkdownEmbed
+					{block}
+					path={at('blocks', i, 'value')}
+					link={embedded}
+				/>
 			{:else}
 				<MarkdownData
 					{block}
-					path={['blocks', i, 'value']}
+					path={at('blocks', i, 'value')}
 				/>
 			{/if}
 		{/each}
