@@ -1,15 +1,11 @@
 <script lang="ts">
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import {
-		spokenLength,
-		t as appT
-	} from '@arbitrary-ui/core/i18n/language.svelte';
+	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import { t } from '../i18n/index';
 	import IconAudioLines from '~icons/lucide/audio-lines';
-	import { clock } from './audio';
+	import { playlistCaption } from './playlist-caption';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import ClockTime from './ClockTime.svelte';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
@@ -131,29 +127,7 @@
 	const percent = $derived(percentText(album.check.progress, s.format.locale));
 
 	const anyCover = $derived(tracks.some((r) => coverOf(r)));
-	/** Builds the caption as shown, and its words for a screen reader: "48:10" read as a length. */
-	const caption = $derived.by(() => {
-		const count = tracks.length;
-		const n = formatCount(count, s.format.locale);
-		const lengths = tracks.map(lengthOf);
-		if (!lengths.every((l) => l !== undefined)) {
-			const text = t('music.songs', { count, n });
-			return { shown: text, said: text };
-		}
-		const total = lengths.reduce((a, b) => a + b, 0);
-		return {
-			shown: t('music.songsLength', {
-				count,
-				n,
-				length: clock(total, false)
-			}),
-			said: t('music.songsLength', {
-				count,
-				n,
-				length: spokenLength(total, false)
-			})
-		};
-	});
+	const caption = $derived(playlistCaption(tracks, s.format.locale));
 </script>
 
 <!-- Puts the songs right of the track where there is room, else under it. -->
