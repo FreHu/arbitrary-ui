@@ -73,6 +73,7 @@ npx vitest run --project core      # one package's node specs, project named aft
 npx vitest run --project browser packages/viewer   # rendering specs, all packages in one Chromium; a path narrows them
 npm run check                      # svelte-check over everything, and the packages again without Node's types (tsconfig.browser.json)
 npm run lint                       # prettier, ESLint with type-aware rules, jscpd (copied code)
+npm run lint:fast                  # the same without the rules that need types (eslint.fast.config.js): ~4x faster cold
 npm run audit                      # npm audit less the advisories audit-reviewed.json says don't apply here
 npm run format                     # prettier --write over everything, the examples included
 npm run build:extension            # apps/chrome/build/extension, loadable unpacked

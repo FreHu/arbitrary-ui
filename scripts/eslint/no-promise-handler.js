@@ -22,13 +22,15 @@ function returnsPromise(checker, type) {
 	);
 }
 
-/** @type {import('eslint').Rule.RuleModule} */
+/** @type {import('eslint').Rule.RuleModule & { meta: { docs: { requiresTypeChecking: true } } }} */
 export default {
 	meta: {
 		type: 'problem',
 		docs: {
 			description:
-				'An on* attribute or prop must not be given a function that returns a promise.'
+				'An on* attribute or prop must not be given a function that returns a promise.',
+			// Read by eslint.fast.config.js, which leaves out what needs types.
+			requiresTypeChecking: true
 		},
 		messages: {
 			promise:

@@ -2,7 +2,7 @@
  * Runs `npm run check` and `npm run lint`: their steps run at once, each timed, then the total. A step's
  * own output shows only when it found something (an error, a warning, a file to format).
  *
- *   node scripts/check.ts types | lint
+ *   node scripts/check.ts types | lint | lint:fast
  */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
@@ -78,7 +78,14 @@ const STEPS: Record<string, Step[]> = {
 			'.'
 		].map(tscStep)
 	],
-	lint: [
+	lint: lintSteps('eslint.config.js', 'eslint'),
+	// Without the rules that need types: cheap enough for several agents at once.
+	'lint:fast': lintSteps('eslint.fast.config.js', 'eslint-fast')
+};
+
+/** Lists the lint steps, ESLint with `config` and a cache of its own (a cache is per config). */
+function lintSteps(config: string, cache: string): Step[] {
+	return [
 		{
 			name: 'prettier',
 			args: [bin('prettier/bin/prettier.cjs'), '--check', '--cache', '.'],
@@ -88,11 +95,13 @@ const STEPS: Record<string, Step[]> = {
 			name: 'eslint',
 			args: [
 				bin('eslint/bin/eslint.js'),
+				'--config',
+				config,
 				'--cache',
 				'--cache-strategy',
 				'content',
 				'--cache-location',
-				'node_modules/.cache/eslint/',
+				`node_modules/.cache/${cache}/`,
 				'.'
 			]
 		},
@@ -102,8 +111,8 @@ const STEPS: Record<string, Step[]> = {
 			args: [bin('jscpd/run-jscpd.js')],
 			quietWhenPassing: true
 		}
-	]
-};
+	];
+}
 
 interface Result {
 	step: Step;

@@ -34,6 +34,7 @@
 		"check": "node scripts/check.ts types",
 		"check:watch": "npm run check:watch -w @arbitrary-ui/web",
 		"lint": "node scripts/check.ts lint",
+		"lint:fast": "node scripts/check.ts lint:fast",
 		"audit": "node scripts/audit.ts",
 		"format": "prettier --write --cache .",
 		"examples": "node scripts/generate-examples.ts",
