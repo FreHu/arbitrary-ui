@@ -69,7 +69,6 @@
 	import {
 		EACH,
 		measureParts,
-		unitsLike,
 		type ChartKind,
 		type GroupPeriod,
 		type FieldOptions,
@@ -86,8 +85,7 @@
 		keyTooltip,
 		nestedJson,
 		opensBelow,
-		type Formatted,
-		type UnclearFix
+		type Formatted
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import type { TreemapNode } from './TreemapChart.svelte';
@@ -105,7 +103,7 @@
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
-	import { fieldKind, type FieldKind } from './field-kinds';
+	import type { FieldKind } from './field-kinds';
 	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
 	import { totalText } from './table-figures';
 	import {
@@ -118,6 +116,7 @@
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu, { type ValueNaming } from './FilterMenu.svelte';
 	import ColumnSettings from './ColumnSettings.svelte';
+	import { valueSettings } from './value-settings';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import GroupedTable from './GroupedTable.svelte';
 	import JsonDocument from './JsonDocument.svelte';
@@ -159,11 +158,6 @@
 		convertItems,
 		copyItem,
 		datesItem,
-		formatItem,
-		numberItem,
-		settleItem,
-		textItem,
-		maskItem,
 		rowsItem,
 		sortItem,
 		totalItems
@@ -247,7 +241,6 @@
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
 	import { everyRowPattern, tableViewEdits } from './view-edits';
-	import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/durations';
 	import { offerViewEdits } from './view-edits-offer.svelte';
 	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
 	import { followPointer } from './drag';
@@ -788,82 +781,26 @@
 				value: value ?? null
 			});
 	}
-	/**
-	 * Lists the column's settings for how its values read, where fieldSetter allows them: Format, Number,
-	 * what its unclear values mean, Text, Mask, and whether it names the items.
-	 */
+	/** Lists the column's settings for how its values read (value-settings.ts), where fieldSetter allows them. */
 	function fieldItems(
 		column: ColumnKey,
 		row: Row['key'] | undefined
 	): MenuItem[] {
 		const set = fieldSetter(column);
 		if (!set) return [];
-		const own = cm.columnOptions.get(column);
 		const shown = formatSample(column, row);
-		const formatted = (options: FieldOptions) =>
-			formatValue(column, shown!.value, shown!.cells, s.format, options);
-		// A column of lists or objects: no format or text style shows a structure; a mask still redacts it.
-		const structure = shown !== undefined && !isPrimitive(shown.value);
-		const items: MenuItem[] = [];
-		if (!structure || own?.format)
-			items.push(
-				formatItem({
-					current: own?.format,
-					preview:
-						shown
-						&& ((format) => {
-							const f = formatted({ ...own, format });
-							// A format that can't show the value leaves it as detected, of another kind.
-							return format === undefined || f.kind === format
-								? f.text
-								: undefined;
-						}),
-					set: (format) => set('format', format),
-					detected: detectedName(column, shown, own),
-					language: {
-						current: own?.language,
-						set: (lang) => set('language', lang)
-					}
-				})
-			);
-		if (chartsNumbers(column))
-			items.push(
-				numberItem({
-					own,
-					money: cm.fieldKindOf(column) === 'money',
-					preview: shown && ((options) => formatted(options).text),
-					set
-				})
-			);
-		const settle = settleFor(column, own);
-		if (settle)
-			items.push(
-				settleItem({
-					fix: settle,
-					current: own?.[settle.option],
-					zone:
-						s.format?.timeZone
-						?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-					set: (value) => set(settle.option, value)
-				})
-			);
-		if (!structure || own?.text || own?.ellipsis)
-			items.push(
-				textItem({
-					styles: own?.text ?? [],
-					ellipsis: own?.ellipsis,
-					set: (styles) => set('text', styles),
-					setEllipsis: (e) => set('ellipsis', e)
-				})
-			);
-		items.push(
-			maskItem({
-				current: own?.mask,
-				sample: maskSample(column, row),
-				set: (mask) => set('mask', mask)
-			})
-		);
-		return items;
+		return valueSettings({
+			key: column,
+			own: cm.columnOptions.get(column),
+			sample: shown && { value: shown.value, parent: shown.cells },
+			writtenSample: maskSample(column, row),
+			format: s.format,
+			numbers: !!chartsNumbers(column),
+			money: cm.fieldKindOf(column) === 'money',
+			// What the heading's mark says, judged on the column's first value, not the sample's.
+			unclearFix: cm.unclearFix[cm.columns.indexOf(column)],
+			set
+		});
 	}
 	/** Lists how the column's values look in the table: its colors and its dates' style. Every host has them. */
 	function lookItems(column: ColumnKey): MenuItem[] {
@@ -968,40 +905,6 @@
 			text: (n: number) => String(Number(n.toPrecision(6))),
 			set: (span: [number, number] | undefined) => set('range', span)
 		};
-	}
-	/**
-	 * Names what settles the column's values where the data doesn't: what its heading's mark asks for,
-	 * or the option that already settles it, so it can be changed back.
-	 */
-	function settleFor(
-		column: ColumnKey,
-		own: FieldOptions | undefined
-	): UnclearFix | undefined {
-		const fix = cm.unclearFix[cm.columns.indexOf(column)];
-		if (fix) return fix;
-		if (own?.sourceZone) return { option: 'sourceZone' };
-		if (own?.sourceClock)
-			return { option: 'sourceClock', values: CLOCK_READINGS };
-		if (own?.sourceUnit)
-			return { option: 'sourceUnit', values: unitsLike(own.sourceUnit) };
-		return undefined;
-	}
-	/** Names the kind a column's value is read as without a format option, as its icon names it: "Date and time". */
-	function detectedName(
-		column: ColumnKey,
-		shown: { value: unknown; cells: Row['cells'] } | undefined,
-		own: FieldOptions | undefined
-	): string | undefined {
-		if (!shown) return undefined;
-		const kind = fieldKind(column, shown.value, shown.cells, s.format, {
-			...own,
-			format: undefined
-		});
-		// The `other` kind takes the message's own `other` line, which its arguments' type doesn't list.
-		return (
-			kind
-			&& t('value.fieldKind', { kind: kind as Exclude<FieldKind, 'other'> })
-		);
 	}
 	/**
 	 * Finds a value of the column as it shows, with its row, for the formats' previews: the right-clicked
