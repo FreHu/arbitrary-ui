@@ -1,5 +1,6 @@
 // Finds what a table cell points at, where it sits in the document, and the key its value formats by.
-import type { Path } from '@arbitrary-ui/core/infer/aui';
+import type { Ellipsis, Path } from '@arbitrary-ui/core/infer/aui';
+import { middleTail } from '@arbitrary-ui/core/infer/identifiers';
 import { refOf } from '@arbitrary-ui/core/infer/refs';
 import {
 	columnKey,
@@ -61,4 +62,24 @@ export function formatKey(
 	if (c === NOTE_COLUMN) return undefined;
 	if (pivot && c !== KEY_COLUMN) return String(row);
 	return c === VALUE_COLUMN ? undefined : c;
+}
+
+/**
+ * Counts the characters a value too wide for its column keeps after the "…": a path's, an address's
+ * or an ID's end unless the `ellipsis` option says otherwise, none for `end`; undefined where the
+ * value wraps instead (`none`, a value that isn't a plain one or an address, a link, text that
+ * isn't clamped or is open).
+ */
+export function cellTail(
+	f: { kind: string; href?: unknown; text: string },
+	ellipsis: Ellipsis | undefined,
+	clamp: boolean,
+	open: boolean
+): number | undefined {
+	const cuts =
+		f.kind === 'url' || (!f.href && (f.kind === 'plain' || f.kind === 'text'));
+	if (!clamp || open || !cuts) return undefined;
+	if (ellipsis === 'none') return undefined;
+	if (ellipsis === 'end') return 0;
+	return middleTail(f.text, ellipsis === 'middle');
 }

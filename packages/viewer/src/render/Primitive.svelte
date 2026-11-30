@@ -14,7 +14,7 @@
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import { formatValue, type Tone } from '@arbitrary-ui/core/infer/values';
-	import { middleTail } from '@arbitrary-ui/core/infer/identifiers';
+	import { cellTail } from './cells';
 	import { ellipsis } from './ellipsis';
 	import { clamped } from './clamped';
 	import { copyText } from './clipboard';
@@ -170,15 +170,7 @@
 	 * where the value wraps instead. An address's end is the record's own part (`…/Orders(10248)`),
 	 * where a column of them all start the same.
 	 */
-	const tail = $derived.by(() => {
-		const cuts =
-			f.kind === 'url'
-			|| (!f.href && (f.kind === 'plain' || f.kind === 'text'));
-		if (!clamp || open || !cuts) return undefined;
-		if (fieldOptions?.ellipsis === 'none') return undefined;
-		if (fieldOptions?.ellipsis === 'end') return 0;
-		return middleTail(f.text, fieldOptions?.ellipsis === 'middle');
-	});
+	const tail = $derived(cellTail(f, fieldOptions?.ellipsis, clamp, open));
 	/** Holds code in the string, laid out and colored: escaped HTML, built only once it's shown. */
 	const codeHtml = $derived.by(() => {
 		if (f.kind !== 'code' || !f.code || !(showFull || codeOpen)) return '';
