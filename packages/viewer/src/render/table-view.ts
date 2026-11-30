@@ -64,6 +64,31 @@ export interface Total {
 	delta?: Delta;
 }
 
+/**
+ * Says why a footer total isn't the plain sum of what shows above it: one per currency, cells left
+ * out; or why a percentile shows none. `figure` names the total as its column does.
+ */
+export function totalTitle(
+	total: Total,
+	figure: string,
+	count: (n: number) => string
+): string | undefined {
+	if (total.needs)
+		return t('table.totalNeedsValues', {
+			figure,
+			needed: count(total.needs.needed),
+			n: count(total.needs.count),
+			count: total.needs.count
+		});
+	if (total.perCurrency) return t('table.mixedCurrenciesTotal');
+	if (total.leftOut)
+		return t('table.totalLeftOut', {
+			count: total.leftOut,
+			n: count(total.leftOut)
+		});
+	return undefined;
+}
+
 /** Describes a signed change, formatted as its column formats values. */
 export interface Delta {
 	text: string;

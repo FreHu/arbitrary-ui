@@ -127,6 +127,24 @@ describe('a tree’s group lines', () => {
 	});
 });
 
+describe('the footer’s totals', () => {
+	it('show a dash for a percentile without enough values, and say how many it needs', () => {
+		const rv = treeOf(files, { size: 'p99' });
+		expect(rv.totals).toEqual([
+			undefined,
+			{ fn: 'p99', text: '—', needs: { needed: 100, count: 4 } }
+		]);
+	});
+
+	it('show a dash alone where there is nothing to total', () => {
+		const rv = treeOf(
+			files.map((f) => ({ ...f, size: null })),
+			{ size: 'median' }
+		);
+		expect(rv.totals?.[1]).toEqual({ fn: 'median', text: '—' });
+	});
+});
+
 describe('a tree sorted by a column it totals', () => {
 	it('ranks each level’s groups by their totals beside its rows, ties as they came', () => {
 		const rv = treeOf(
