@@ -430,9 +430,9 @@ function formatName(format: FormatKind): string {
 }
 
 /**
- * Builds the Format group: as detected, then each format, the current one ticked. Each shows the
- * right-clicked value formatted that way; a format that can't show it is off. No `preview`, no
- * previews and nothing off.
+ * Builds the Format group: Auto, then the formats that can show the right-clicked value, each showing it
+ * so, the current one ticked. One that can't show it isn't listed, unless it is the current one, so it
+ * can be taken off. No `preview`, every format and no previews.
  */
 export function formatItem(o: {
 	current: FormatKind | undefined;
@@ -447,22 +447,20 @@ export function formatItem(o: {
 		set: (lang: string | undefined) => void;
 	};
 }): MenuItem {
-	const line = (format: FormatKind | undefined, label: string) => {
+	const fitting: MenuItem[] = formats().flatMap((format) => {
 		const shown = o.preview?.(format);
-		const off = o.preview !== undefined && shown === undefined;
-		const item: MenuItem = {
-			label,
-			checked: o.current === format,
-			disabled: off && o.current !== format,
-			note: off ? t('menu.formatCant') : shown && previewLine(shown),
-			onclick: () => o.set(format)
-		};
-		return { item, fits: !off || o.current === format };
-	};
-	// The formats that fit first, so the list starts with real choices; those that don't after a line.
-	const lines = formats().map((f) => line(f, formatName(f)));
-	const fitting: MenuItem[] = lines.filter((l) => l.fits).map((l) => l.item);
-	const rest = lines.filter((l) => !l.fits).map((l) => l.item);
+		const fits = o.preview === undefined || shown !== undefined;
+		return fits || o.current === format
+			? [
+					{
+						label: formatName(format),
+						checked: o.current === format,
+						note: shown && previewLine(shown),
+						onclick: () => o.set(format)
+					}
+				]
+			: [];
+	});
 	// Under Code, while it is the format: the languages the viewer colors, by their names.
 	if (o.current === 'code') {
 		const lang = o.language.current?.toLowerCase();
@@ -495,8 +493,7 @@ export function formatItem(o: {
 				checked: o.current === undefined,
 				onclick: () => o.set(undefined)
 			},
-			...fitting,
-			...(rest.length ? [{ separator: true } as const, ...rest] : [])
+			...fitting
 		]
 	};
 }

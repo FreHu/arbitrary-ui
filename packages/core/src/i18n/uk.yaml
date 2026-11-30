@@ -1294,8 +1294,6 @@ menu:
   format: 'Формат'
   formatAuto: 'Автоматично'
   formatAutoKind: 'Автоматично: {kind}'
-  # Shown beside a format that can't show the right-clicked value.
-  formatCant: 'не підходить'
   formatName: |-
     {format, select,
       text {Текст}

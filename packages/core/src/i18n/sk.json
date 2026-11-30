@@ -513,7 +513,6 @@
 	"menu.format": "Formát",
 	"menu.formatAuto": "Automaticky",
 	"menu.formatAutoKind": "Automaticky: {kind}",
-	"menu.formatCant": "nehodí sa",
 	"menu.formatName": "{format, select,\n  text {Text}\n  plain {Ako je zapísané}\n  number {Číslo}\n  money {Peniaze}\n  percent {Percentá}\n  bytes {Bajty}\n  duration {Čas trvania}\n  date {Dátum}\n  chip {Kategória}\n  url {Odkaz}\n  image {Obrázok}\n  email {E-mail}\n  color {Farba}\n  bool {Áno alebo nie}\n  json {JSON}\n  markdown {Markdown}\n  code {Kód}\n  other {{format}}}",
 	"menu.language": "Jazyk",
 	"menu.languageGuess": "Odhadnúť",

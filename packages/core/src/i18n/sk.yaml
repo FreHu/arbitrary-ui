@@ -1286,8 +1286,6 @@ menu:
   format: 'Formát'
   formatAuto: 'Automaticky'
   formatAutoKind: 'Automaticky: {kind}'
-  # Shown beside a format that can't show the right-clicked value.
-  formatCant: 'nehodí sa'
   formatName: |-
     {format, select,
       text {Text}

@@ -649,7 +649,6 @@ export interface MessageArgs {
 	'menu.format': never;
 	'menu.formatAuto': never;
 	'menu.formatAutoKind': { kind: string | number };
-	'menu.formatCant': never;
 	'menu.formatName': { format: 'bool' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'json' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' | 'url' };
 	'menu.graphTitle': never;
 	'menu.group': never;

@@ -1270,8 +1270,6 @@ menu:
   formatAuto: 'Auto'
   # The same, naming what the value is read as without a format. {kind} is a kind's name, e.g. Date and time.
   formatAutoKind: 'Auto: {kind}'
-  # Shown beside a format that can't show the right-clicked value.
-  formatCant: "doesn't fit"
   formatName: |-
     {format, select,
       text {Text}

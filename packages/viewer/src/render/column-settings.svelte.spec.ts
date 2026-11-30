@@ -96,7 +96,7 @@ describe('the column settings panel', () => {
 		});
 	});
 
-	it('formats that fit come first, previewed; those that don’t follow, off', async () => {
+	it('lists only the formats that can show the value, each previewing it', async () => {
 		await openSettings(firstCell('amount'));
 		await openPanelGroup(t('menu.format'));
 		const choices = panelChoices(t('menu.format'));
@@ -104,13 +104,7 @@ describe('the column settings panel', () => {
 		expect(choices[0]).toBe(`${autoNumber()} [x]`);
 		expect(choices).toContain(`${formatName('percent')} 30%`);
 		expect(choices).toContain(`${formatName('bytes')} 30 B`);
-		expect(choices).toContain(
-			`${formatName('email')} ${t('menu.formatCant')} (off)`
-		);
-		const firstOff = choices.findIndex((c) => c.endsWith('(off)'));
-		expect(choices.slice(firstOff).every((c) => c.endsWith('(off)'))).toBe(
-			true
-		);
+		expect(choices.some((c) => c.startsWith(formatName('email')))).toBe(false);
 		await panelClick(formatName('percent'));
 		await expect.poll(() => cells('amount')).toEqual(['30%', '10%']);
 		expect(edits).toContainEqual({
