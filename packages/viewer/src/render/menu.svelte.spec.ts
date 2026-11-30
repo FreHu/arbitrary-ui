@@ -315,39 +315,6 @@ describe('the column menu', () => {
 		await expect.element(button).not.toHaveAttribute('data-tooltip');
 	});
 
-	it('past ten hidden columns, the tooltip names ten and counts the rest', async () => {
-		const row = Object.fromEntries(
-			Array.from({ length: 14 }, (_, i) => [`field${i + 1}`, i])
-		);
-		await show(
-			Array.from({ length: 30 }, (_, id) => ({ id, ...row })),
-			auiOf(
-				JSON.stringify(
-					Object.fromEntries(Object.keys(row).map((k) => [k, { hidden: true }]))
-				)
-			)
-		);
-		await expect
-			.element(
-				page.getByRole('button', {
-					name: t('table.chooseColumns'),
-					exact: false
-				})
-			)
-			.toHaveAttribute(
-				'data-tooltip',
-				t('table.chooseColumnsHidden', {
-					columns: listOf(
-						[
-							...Array.from({ length: 10 }, (_, i) => `Field${i + 1}`),
-							t('table.chooseColumnsMore', { n: '4', count: 4 })
-						],
-						'conjunction'
-					)
-				})
-			);
-	});
-
 	it('in a log, a field few lines have shows from the start', async () => {
 		const parsed = parseResponse(jsonLines, 'json-lines.log');
 		await show(parsed.value, {}, undefined, { log: !!parsed.log });

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { KEY_COLUMN, REST, columnKey } from '@arbitrary-ui/core/infer/shape';
 import { cols, rowsOf } from '@arbitrary-ui/core/infer/testing';
 import { withConversions } from '@arbitrary-ui/core/infer/convert';
 import { withProjections } from '@arbitrary-ui/core/infer/project';
 import {
+	hiddenColumnsTitle,
 	optionsForColumn,
 	orderFromOptions,
 	mixedChipColumns,
@@ -34,6 +36,35 @@ describe('rare columns', () => {
 		const columns = cols('name', 'camera');
 		expect(rareColumns(rows, columns)).toEqual(['camera']);
 		expect(rareColumns(rows.slice(0, 1), columns)).toEqual([]);
+	});
+});
+
+describe('the columns button’s tooltip', () => {
+	const fields = (n: number) =>
+		Array.from({ length: n }, (_, i) => `Field${i + 1}`);
+	const hidden = (columns: string[]) =>
+		t('table.chooseColumnsHidden', {
+			columns: listOf(columns, 'conjunction')
+		});
+
+	it('names every hidden column up to eleven: “1 more” would take as long', () => {
+		expect(hiddenColumnsTitle(['City', 'Fax'], String)).toBe(
+			hidden(['City', 'Fax'])
+		);
+		expect(hiddenColumnsTitle(fields(11), String)).toBe(hidden(fields(11)));
+	});
+
+	it('past that, names ten and counts the rest', () => {
+		expect(hiddenColumnsTitle(fields(14), (n) => `#${n}`)).toBe(
+			hidden([
+				...fields(10),
+				t('table.chooseColumnsMore', { n: '#4', count: 4 })
+			])
+		);
+	});
+
+	it('says nothing while every column shows', () => {
+		expect(hiddenColumnsTitle([], String)).toBeUndefined();
 	});
 });
 
