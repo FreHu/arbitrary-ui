@@ -168,9 +168,10 @@ describe('sparklines', () => {
 			.toBe(8);
 		const first = document.querySelector<HTMLElement>('td .au-sparkline')!;
 		expect(first.textContent?.trim()).toMatch(/^€[\d,]+\.\d\d$/);
-		expect(first.dataset.tooltip?.split(', ')).toHaveLength(30);
-		expect(first.querySelector('svg')?.getAttribute('aria-label')).toMatch(
-			/^30 values from €[\d.,]+ to €[\d.,]+, between/
+		// What the label and tooltip say is sparkline.spec.ts's.
+		expect(first.dataset.tooltip).toContain('€');
+		expect(first.querySelector('svg')?.getAttribute('aria-label')).toContain(
+			'€'
 		);
 	});
 

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
+	import { SPARK_H, SPARK_W, sparkline } from './sparkline';
 	import './palette.css';
 
 	let {
@@ -15,27 +14,8 @@
 		last?: boolean;
 	} = $props();
 
-	const W = 80;
-	const H = 20;
-	const { min: lo, max: hi } = $derived(extentOrZero(values));
-	const at = (v: number, i: number) => {
-		const x = (i / (values.length - 1)) * (W - 4) + 2;
-		const y = hi === lo ? H / 2 : H - 2 - ((v - lo) / (hi - lo)) * (H - 4);
-		return [x, y] as const;
-	};
-	const points = $derived(values.map((v, i) => at(v, i).join(',')).join(' '));
-	const end = $derived(at(values.at(-1)!, values.length - 1));
-	/** Sets how many values show on hover: every value, up to a screenful. */
-	const SHOWN = 60;
-	const listed = $derived(
-		values.slice(0, SHOWN).map(format).join(', ')
-			+ (values.length > SHOWN
-				? `, ${t('value.moreItems', {
-						n: values.length - SHOWN,
-						count: values.length - SHOWN
-					})}`
-				: '')
-	);
+	const shape = $derived(sparkline(values, format));
+	const { points, end, listed } = $derived(shape);
 </script>
 
 <span
@@ -43,16 +23,10 @@
 	use:tooltip={listed}
 >
 	<svg
-		width={W}
-		height={H}
+		width={SPARK_W}
+		height={SPARK_H}
 		role="img"
-		aria-label={t('value.sparkline', {
-			count: values.length,
-			first: format(values[0]),
-			last: format(values.at(-1)!),
-			min: format(lo),
-			max: format(hi)
-		})}
+		aria-label={shape.label}
 	>
 		<polyline
 			{points}
@@ -70,7 +44,7 @@
 		/>
 	</svg>
 	{#if last}
-		<span class="last">{format(values.at(-1)!)}</span>
+		<span class="last">{shape.lastText}</span>
 	{/if}
 </span>
 

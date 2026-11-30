@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { asLabel } from '@arbitrary-ui/core/infer/keys';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { mixedCurrencyRows } from './currency-testing';
@@ -19,7 +20,7 @@ const hostOf = (rows: Row[], mixedMoney: boolean): ChartsHost => ({
 	columns: () => [amount],
 	numberColumns: () => [amount],
 	kindOf: () => 'measure',
-	labelOf: () => 'Amount',
+	labelOf: () => asLabel('Amount'),
 	optionsForColumn: () => undefined,
 	format: () => FORMAT,
 	mixedMoney: () => mixedMoney
