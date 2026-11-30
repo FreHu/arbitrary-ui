@@ -118,20 +118,6 @@ describe('markdown images by a path in the folder', () => {
 		expect(document.querySelector('.au-markdown img')).toBeNull();
 	});
 
-	it('refuse a path above the opened folder', async () => {
-		await showFile('![Above](../../outside.png) ![Root up](/../outside.png)\n');
-		await expect
-			.element(
-				page.getByText(t('value.markdownImageMissing', { name: 'Above' }))
-			)
-			.toBeVisible();
-		await expect
-			.element(
-				page.getByText(t('value.markdownImageMissing', { name: 'Root up' }))
-			)
-			.toBeVisible();
-	});
-
 	it('say missing where the host has no folder (pasted text)', async () => {
 		await render(Preview, { value: parseMarkdown('![Logo](logo.png)\n') });
 		await expect

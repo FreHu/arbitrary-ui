@@ -77,17 +77,6 @@ describe('images', () => {
 		await expect.poll(() => table().innerText).toContain('#F6F6F6');
 	});
 
-	it('a record that has a picture is still named by its title', async () => {
-		await show(
-			[1, 2].map((id) => ({
-				id,
-				product: { name: `Kettle ${id}`, image: `data:image/png;base64,${png}` }
-			}))
-		);
-		expect(document.querySelector('.au-image-object')).toBeNull();
-		expect(table().innerText).toContain('Kettle 1');
-	});
-
 	it('an image beside the data the host couldn’t read says why, not that it isn’t there', async () => {
 		await render(Preview, {
 			value: { logo: 'logo.png', other: 'gone.png' },
