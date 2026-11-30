@@ -2372,10 +2372,10 @@ value:
   # The same for a file that is there but couldn't be read, or isn't what its name says.
   markdownEmbedUnreadable: 'Soubor se nepodařilo přečíst: {name}'
   # The same for a file too large to show inside the text.
-  markdownEmbedTooLarge: 'Příliš velký soubor na zobrazení v textu: {name}'
+  markdownEmbedTooLarge: 'Soubor je příliš velký na zobrazení v textu: {name}'
   # Tooltip on that link. {path} is the file's path, {size} its size, {limit} the largest shown in
   # place, both as "12.5 MB".
-  markdownEmbedTooLargeTitle: '{path} má {size}, víc než {limit}, které se ukážou přímo v textu: otevřete ho samostatně.'
+  markdownEmbedTooLargeTitle: 'Přímo v textu se zobrazí soubory do {limit} a {path} má {size}: otevřete ho samostatně.'
   # Title of a callout box in Markdown text (`> [!WARNING]`, GitHub's alerts and Obsidian's
   # callouts) when its author gave none. {kind} is its type; each line names one.
   markdownCallout: |-
