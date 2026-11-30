@@ -3,12 +3,12 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { bucketKey } from '@arbitrary-ui/core/infer/buckets';
 	import {
-		addDays,
 		readTypedDay,
 		spelledDay,
 		typedDay
 	} from '@arbitrary-ui/core/infer/typed-date';
 	import { settings } from './context';
+	import { steppedDay } from './date-field';
 	import { tooltip } from './tooltip';
 
 	/**
@@ -62,12 +62,11 @@
 		if (!next.trim()) set(undefined);
 		else if (read) set(read);
 	}
-	/** Steps a day, from the day typed, else the nearest end of the column's days. */
+	/** Steps a day on Up or Down (steppedDay) and writes it in. */
 	function step(e: KeyboardEvent) {
-		if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+		const day = steppedDay(e.key, read, { min, max, today });
+		if (!day) return;
 		e.preventDefault();
-		const by = e.key === 'ArrowUp' ? 1 : -1;
-		const day = read ? addDays(read, by) : ((by > 0 ? min : max) ?? today);
 		text = typedDay(day, locale);
 		set(day);
 	}
