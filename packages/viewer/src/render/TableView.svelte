@@ -19,7 +19,6 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
-	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import {
 		listProjection,
 		timeProjection
@@ -51,12 +50,9 @@
 	import {
 		GROUP_COUNT,
 		GROUP_ROWS,
-		aggregate,
 		aggregatesFor,
-		commonFields,
 		columnText,
 		toCsv,
-		toTsv,
 		type SortDir
 	} from '@arbitrary-ui/core/infer/table';
 	import {
@@ -84,8 +80,7 @@
 		formatValue,
 		keyTooltip,
 		nestedJson,
-		opensBelow,
-		type Formatted
+		opensBelow
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import type { TreemapNode } from './TreemapChart.svelte';
@@ -94,6 +89,7 @@
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
 	import { stripFilter } from './strip-filter';
 	import { browseKey, type CursorLayout } from './cursor-keys';
+	import * as picking from './picked-copy';
 
 	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
 	const STRIP_MIN_ROWS = 20;
@@ -101,14 +97,7 @@
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
-	import { copyFormats, copyText, fillCopy, type Copied } from './clipboard';
-	import { totalText } from './table-figures';
-	import {
-		toHtmlTable,
-		numberFormatOf,
-		toMarkdownTable,
-		type ShownCell
-	} from '@arbitrary-ui/core/infer/copy-formats';
+	import { copyFormats, copyText, fillCopy } from './clipboard';
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
 	import FilterMenu from './FilterMenu.svelte';
@@ -159,7 +148,7 @@
 	} from './column-menu';
 	import type { PinSide } from './table-columns';
 	import ContextMenu from './ContextMenu.svelte';
-	import { numbered, type MenuItem } from './menu';
+	import type { MenuItem } from './menu';
 	import {
 		commandItems,
 		commandsOn as hostCommandsOn,
@@ -1511,109 +1500,41 @@
 		downloadCsvFile('table.csv', csvText(of));
 	}
 
-	/** Lists the columns copying takes while picking: the picked ones as shown, else every one shown. */
-	const pickedColumns = $derived.by(() => {
-		const columns = sel.columns.size
-			? cm.columns.filter((c) => sel.columns.has(c))
-			: cm.columns;
-		return {
-			columns,
-			headers: columns.map((c) => cm.headers[cm.columns.indexOf(c)])
-		};
-	});
-	/** Lists the rows copying takes while picking: the picked ones, else, with columns picked, every match. */
+	/** Lists the columns copying takes while picking (picked-copy.ts). */
+	const pickedColumns = $derived(
+		picking.pickedColumns(sel.columns, cm.columns, cm.headers)
+	);
+	/** Lists the rows copying takes while picking. */
 	const pickedRows = $derived(
-		sel.rows.length || !sel.columns.size ? sel.rows : rv.sorted
+		picking.pickedRows(sel.rows, sel.columns.size > 0, rv.sorted)
 	);
 	const pickedCsv = () =>
 		toCsv(pickedColumns.columns, pickedColumns.headers, pickedRows);
 
-	/**
-	 * Sums up the picked cells, as a spreadsheet's status bar does: how many hold a value, and, when the
-	 * block holds one column of amounts, their sum, average, lowest and highest, written as that column
-	 * writes its totals. Amounts of several columns don't add up to anything, so they get the count
-	 * alone. Undefined while nothing is picked.
-	 */
-	const pickFigures = $derived.by(() => {
-		if (!sel.rows.length && !sel.columns.size) return undefined;
-		const rows = pickedRows;
-		const { columns } = pickedColumns;
-		let cells = 0;
-		for (const r of rows)
-			for (const c of columns) if (!isEmpty(r.cells[c])) cells++;
-		const measures = columns.filter((c) => kindOf(c) === 'measure');
-		if (measures.length !== 1 || !cells) return { cells, figures: [] };
-		const [c] = measures;
-		const shared = commonFields(rows);
-		let mixed = false;
-		const figures = (['sum', 'avg', 'min', 'max'] as const).flatMap((fn) => {
-			const v = aggregate(rows, c, fn);
-			if (v === undefined) return [];
-			const total = totalText(
-				c,
-				fn,
-				v,
-				rows,
-				shared,
-				s.format,
-				cm.columnOptions.get(c)
-			);
-			mixed ||= !!total.mixed;
-			return [{ label: aggLabel(fn, c), text: total.text }];
-		});
-		return { cells, figures, mixed };
-	});
+	/** Sums up the picked cells, as a spreadsheet's status bar does; undefined while nothing is picked. */
+	const pickFigures = $derived(
+		sel.rows.length || sel.columns.size
+			? picking.pickFigures(pickedRows, pickedColumns.columns, {
+					kindOf,
+					optionsOf: (c) => cm.columnOptions.get(c),
+					label: aggLabel,
+					format: s.format
+				})
+			: undefined
+	);
 
 	/** Lists the rows a copy takes: the picked ones, else the keyboard's row. */
-	const copyRows = () =>
-		pickedRows.length
-			? pickedRows
-			: [sel.activeRow].filter((r): r is Row => !!r);
+	const copyRows = () => picking.copyRows(pickedRows, sel.activeRow);
 
-	/** Lists the picked rows' cells in the picked columns as they show, for an HTML or Markdown table. */
-	function shownCells(of: Row[]): ShownCell[][] {
-		const { columns } = pickedColumns;
-		const numeric = columns.map((c) => cm.numeric[cm.columns.indexOf(c)]);
-		return of.map((r) =>
-			columns.map((c, i) => {
-				const v = r.cells[c];
-				if (isEmpty(v)) return { text: '', numeric: !!numeric[i] };
-				const f = cm.formatted(c, v, r.cells);
-				const value = spreadsheetValueOf(v, f);
-				return {
-					text: f.text,
-					numeric: !!numeric[i],
-					value,
-					// A number shows in the spreadsheet as it shows here: decimals, currency.
-					format:
-						typeof value === 'number'
-							? numberFormatOf(f.text, value, s.format.locale)
-							: undefined
-				};
-			})
-		);
-	}
-
-	/**
-	 * Gives the value a spreadsheet should hold for a cell rather than its text: its moment, true or
-	 * false, or its number (an amount of money's amount). Digits written as text (a ZIP code, an id
-	 * with leading zeros) stay text.
-	 */
-	function spreadsheetValueOf(v: unknown, f: Formatted): ShownCell['value'] {
-		if (f.moment) return f.moment;
-		if (typeof f.bool === 'boolean') return f.bool;
-		if (typeof v === 'number') return v;
-		return moneyOf(v)?.amount;
-	}
-
-	/**
-	 * Gives what a plain copy of `of` holds: an HTML table of the cells as they show, for apps that
-	 * paste tables, and TSV of the raw values, which spreadsheets and plain text take.
-	 */
-	const copied = (of: Row[]): Copied => ({
-		text: toTsv(pickedColumns.columns, pickedColumns.headers, of),
-		html: toHtmlTable(pickedColumns.headers, shownCells(of))
-	});
+	/** Lists the rows' cells in the picked columns as they show, for an HTML or Markdown table. */
+	const shownCells = (of: Row[]) =>
+		picking.shownCells(of, pickedColumns.columns, {
+			numeric: (c) => !!cm.numeric[cm.columns.indexOf(c)],
+			formatted: (c, v, cells) => cm.formatted(c, v, cells),
+			locale: s.format.locale
+		});
+	/** Gives what a plain copy of `of` holds: an HTML table as shown, and TSV. */
+	const copied = (of: Row[]) => picking.copied(of, pickedColumns, shownCells);
 
 	/** Copies the picked block (or the keyboard's row) on Ctrl+C; text selected with the mouse copies as usual. */
 	function onTableCopy(e: ClipboardEvent) {
@@ -1622,46 +1543,17 @@
 		if (of.length) fillCopy(e, copied(of));
 	}
 
-	/** Lists the Copy as… menu: the formats to copy the picked block in, each as plain text. */
-	function copyAsItems(): MenuItem[] {
-		const of = copyRows();
-		const { columns, headers } = pickedColumns;
-		const copy = (text: () => string) => () => {
-			copyText(text(), box);
-		};
-		return numbered([
-			{ heading: t('table.copyAs') },
-			{
-				label: t('table.copyTable'),
-				shortcut: 'Ctrl+C',
-				onclick: () => {
-					copyFormats(copied(of), box);
-				}
+	/** Lists the Copy as… menu: the formats to copy the picked block in. */
+	const copyAsItems = () =>
+		picking.copyAsItems(copyRows(), pickedColumns, {
+			shown: shownCells,
+			copyTable: (c) => {
+				copyFormats(c, box);
 			},
-			{ separator: true },
-			{ label: 'CSV', onclick: copy(() => toCsv(columns, headers, of)) },
-			{ label: 'TSV', onclick: copy(() => toTsv(columns, headers, of)) },
-			{
-				label: 'Markdown',
-				onclick: copy(() => toMarkdownTable(headers, shownCells(of)))
-			},
-			{
-				label: 'JSON',
-				onclick: copy(() =>
-					stringify(
-						of.map((r) =>
-							Object.fromEntries(columns.map((c) => [c, r.cells[c] ?? null]))
-						),
-						2
-					)
-				)
-			},
-			{
-				label: 'HTML',
-				onclick: copy(() => toHtmlTable(headers, shownCells(of)))
+			copyText: (text) => {
+				copyText(text, box);
 			}
-		]);
-	}
+		});
 
 	/** Opens Copy as… at the keyboard's cell, else at the top of the table: Ctrl+Shift+C. */
 	function openCopyAs(at?: Element) {
