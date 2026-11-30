@@ -14,9 +14,10 @@ export const EMBED_TITLE = 'embed';
  * Limits the size of a file shown in place, in bytes: the reader didn't open it, so it may not freeze
  * the page for long. Embedded whole on a fast laptop, the 100,000-row example shows in 0.8 s as 9 MB of
  * CSV and as 20 MB of JSON, with the page frozen up to 0.6 s; its first 50,000 rows as JSON (10 MB) in
- * 0.4 s. Under this limit: all of it as CSV, half of it as JSON.
+ * 0.4 s. Under this limit: all of it as CSV, just under half of it as JSON. In decimal units, as
+ * formatBytes writes sizes, so the note reads "10 MB".
  */
-export const EMBED_MAX_BYTES = 10 * 1024 * 1024;
+export const EMBED_MAX_BYTES = 10_000_000;
 
 /** Holds a link that shows the file it names in place of itself. */
 export interface MarkdownEmbed {
