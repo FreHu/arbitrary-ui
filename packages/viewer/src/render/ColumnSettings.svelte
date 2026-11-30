@@ -123,7 +123,6 @@
 
 	{#if panel.label || panel.description}
 		<section>
-			<h3 class="section">{t('columnSettings.name')}</h3>
 			{#if panel.label}
 				{@const label = panel.label}
 				<label class="row">

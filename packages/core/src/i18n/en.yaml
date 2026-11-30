@@ -1794,14 +1794,12 @@ columnSettings:
   title: 'Settings of “{column}”'
   # Button that closes the panel.
   close: 'Close settings'
-  # Heading of the panel’s first part: the column’s name and description.
-  name: 'Name'
   # Field: the name the column shows instead of its key.
   label: 'Label'
   # Field: what the column means, shown when hovering its heading.
   description: 'Description'
   # Placeholder of the description field.
-  descriptionPlaceholder: 'What this column means'
+  descriptionPlaceholder: 'What its values mean'
   # Heading of the panel’s part on how the column’s values read: format, number, text, mask, colors, dates.
   shows: 'How values read'
   # Heading of the panel’s part on the column’s role in its table.

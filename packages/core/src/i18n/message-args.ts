@@ -263,7 +263,6 @@ export interface MessageArgs {
 	'columnSettings.descriptionPlaceholder': never;
 	'columnSettings.inTable': never;
 	'columnSettings.label': never;
-	'columnSettings.name': never;
 	'columnSettings.open': never;
 	'columnSettings.shows': never;
 	'columnSettings.title': { column: string | number };
