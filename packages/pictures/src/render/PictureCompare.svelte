@@ -45,7 +45,14 @@
 		'colors'
 	] as const;
 	type Mode = (typeof MODES)[number];
-	const modeLabel = (m: Mode) => t(`pictures.compare.${m}`);
+	const MODE_LABELS = {
+		slider: () => t('pictures.compare.slider'),
+		fade: () => t('pictures.compare.fade'),
+		difference: () => t('pictures.compare.difference'),
+		highlight: () => t('pictures.compare.highlight'),
+		colors: () => t('pictures.compare.colors')
+	} satisfies Record<Mode, () => string>;
+	const modeLabel = (m: Mode) => MODE_LABELS[m]();
 	/** Marks the modes computed from the pixels, drawn into a canvas over the pictures. */
 	const computed = (m: Mode) => m === 'highlight' || m === 'colors';
 
