@@ -9,7 +9,7 @@
 ## Where things are
 
 - **Tag's properties, attributes, event**: `src/element.ts`.
-  - properties: `text`, `value`, `name`, `options`, `css`, `schema`, `schemaFiles`, `files` (compared through core's `combineFiles`; an Alt+click names its file, `#inFile`), `brand`, `licenseKey`, `localFile`
+  - properties: `text`, `value`, `name`, `options`, `css`, `schema`, `schemaFiles`, `files` (compared through core's `combineFiles`; an Alt+click names its file, `inFile` in `src/show-in-source.ts`), `brand`, `licenseKey`, `localFile`
   - static `themes`: the built-in themes, for a page's own picker (the landing's).
   - attributes: `theme`, `lang`, `mode`, `locale`, `time-zone`, `dates`, `keys`, `fonts`, `text-size`, `view`, `missing`, `web-media`, `brand`, `brand-link`, `no-brand`, `license-key`
   - web media's "Always" is kept in memory for every tag on the page (`webMediaAlways`), never in the page's storage

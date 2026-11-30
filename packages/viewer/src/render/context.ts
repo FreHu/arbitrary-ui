@@ -73,7 +73,7 @@ export interface RenderSettings {
 	readonly schemaVariants?: SchemaVariants;
 	/** Values carry their path (`data-path`), for a host that maps them to its text and back. */
 	readonly markPaths: boolean;
-	/** Marks a document read as a log: no column starts hidden for being rare (see rareColumns). */
+	/** Marks a document read as a log: no column starts hidden for being rare (see hiddenAtStart). */
 	readonly log?: boolean;
 	/** Reads a file in the data's opened folder by its path from the data (see ViewerHost.localFile). */
 	readonly localFile?: LocalFile;

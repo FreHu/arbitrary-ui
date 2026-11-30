@@ -22,8 +22,8 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 - **Messages between parts** (`src/capture.ts`): `PageMessage` (hook -> relay), `RelayMessage` (relay -> panel, over `WATCH_PORT`), `BackgroundMessage`, `PanelMessage`.
 - **Data a page carries in itself** (`src/capture.ts`): `documentCapture` (file shown as text), `pageCaptures`, which numbers for the list what core's `infer/page-data.ts` reads (JSON-LD, SvelteKit's fetched copies, Next.js + Nuxt state, the TanStack Query + Apollo caches and Nuxt's `useAsyncData` results in them). Nuxt's state at its own fixed id, beside Next.js'.
 - **Side panel** (`src/SidePanel.svelte`, page `sidepanel.html`, entry `src/main.ts`): the tab, its grants (`grant`, `captureFromStart`), putting scripts in (`putIn`), the port (`watch`).
-- **DevTools tab** (`src/DevtoolsPanel.svelte`, page `panel.html`, entry `src/panel.ts`; `devtools.html` + `src/devtools.ts` only register the tab): reads DevTools' network log, needs nothing in page.
-- **List + picked view, shared by both panels** (`src/CaptureBrowser.svelte`): picker, viewer, open-in-app buttons. Change to what reader sees of a capture goes here.
+- **DevTools tab** (`src/DevtoolsPanel.svelte`, page `panel.html`, entry `src/panel.ts`; `devtools.html` + `src/devtools.ts` only register the tab; which network log entries it takes: `TakenRequests` in `src/devtools-log.ts`): reads DevTools' network log, needs nothing in page.
+- **List + picked view, shared by both panels** (`src/CaptureBrowser.svelte`; what the list's filter box leaves: `filterCaptures` in `src/capture-filter.ts`): picker, viewer, open-in-app buttons. Change to what reader sees of a capture goes here.
 - **Panel styles**: `src/panel.css`.
 - **Extension API types**: `src/chrome.d.ts` declares only calls used. Add a call there when one is used.
 - **Build**: `vite.config.ts` (three pages, watch-mode reload stamp, DevTools-only manifest), `public/` copied as is.
@@ -47,7 +47,7 @@ loading it, what it may read, dev reload loop: [docs/development.md](../../docs/
 
 ## Testing
 
-- `npx vitest run --project chrome`: `src/capture.spec.ts`, in Node.
+- `npx vitest run --project chrome`: `src/capture.spec.ts`, `src/devtools-log.spec.ts`, `src/capture-filter.spec.ts`, in Node.
   - loads `hook.js`, `relay.js`, `background.js` as text, runs them on stand-in `window`, `chrome`, `document` objects.
   - checks `manifest.json`.
 - `npx vitest run --project browser apps/chrome`: `src/DevtoolsPanel.svelte.spec.ts`, DevTools tab in Chromium with fake `chrome.devtools` (`devtools(log)`) that fires network events from the spec; `src/pick.svelte.spec.ts`, `pick.js` in a real page with a stand-in `RelayHandle`, driven by mouse + key events.
