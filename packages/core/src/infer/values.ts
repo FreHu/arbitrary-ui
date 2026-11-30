@@ -786,7 +786,8 @@ function formatAs(
 					}
 				: undefined;
 		case 'email':
-			return emailText(raw);
+			// Only an address: anything else would become a mailto link nobody can write to.
+			return EMAIL_RE.test(raw.trim()) ? emailText(raw.trim()) : undefined;
 		case 'color':
 			return { kind: 'color', text: raw };
 		case 'json': {

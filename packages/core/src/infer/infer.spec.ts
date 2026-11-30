@@ -653,6 +653,15 @@ describe('formatValue numbers', () => {
 });
 
 describe('formatValue strings', () => {
+	it('format "email" takes an address and leaves anything else as detected', () => {
+		const as = (v: string) =>
+			formatValue('x', v, undefined, EN_UTC, { format: 'email' });
+		expect(as(' ann@example.com ')).toMatchObject({
+			kind: 'email',
+			text: 'ann@example.com'
+		});
+		expect(as('4242 4242 4242 4242').kind).not.toBe('email');
+	});
 	it.each([
 		['x', '2024-03-05', 'Mar 5, 2024'],
 		['x', '2024-03-05T14:30:00Z', 'Mar 5, 2024, 2:30 PM']
