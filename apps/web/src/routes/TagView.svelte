@@ -2,6 +2,7 @@
 	// Shows a file on the site's pages through the <arbitrary-ui> tag, as a customer's page would: the
 	// script loads on first use (tag.ts), then each prop goes onto the tag as its property or attribute.
 	import { onMount } from 'svelte';
+	import { SITE_LICENSE_KEY } from './site-license';
 	import { inBackground, loadTag, type Tag } from './tag';
 
 	let {
@@ -61,4 +62,5 @@
 	{mode}
 	lang="en"
 	no-brand
+	license-key={SITE_LICENSE_KEY}
 ></arbitrary-ui>
