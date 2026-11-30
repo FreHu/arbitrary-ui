@@ -239,6 +239,47 @@ describe('bars and lines', () => {
 		expect(bars.format(2)).toBe('2');
 	});
 
+	it('keeps a split series that nets below zero at its sum, period by period', () => {
+		const daily = inputsOf(
+			[
+				{ date: '2026-01-05', channel: 'Shop', amount: 100 },
+				{ date: '2026-01-05', channel: 'Refunds', amount: 2 },
+				{ date: '2026-02-05', channel: 'Shop', amount: 100 },
+				{ date: '2026-02-05', channel: 'Refunds', amount: -8 },
+				{ date: '2026-02-05', channel: 'Refunds', amount: 3 },
+				{ date: '2026-03-05', channel: 'Shop', amount: 100 },
+				{ date: '2026-03-05', channel: 'Refunds', amount: 2 }
+			],
+			'date',
+			['amount']
+		);
+		const refunds = {
+			...daily,
+			bucket: 'month' as const,
+			groups: groupedRows(
+				daily.rows,
+				daily.group,
+				aggregatedColumns(daily.columns, daily.aggregateOf),
+				'month',
+				FORMAT
+			).rows
+		};
+		const bars = barsOf(
+			refunds,
+			numberColumnsOf(refunds)[0],
+			columnKey('channel'),
+			'line'
+		);
+		const at = (label: string) =>
+			bars.stack.series.findIndex((s) => s.label === label);
+		expect(bars.stack.bars.map((b) => b.values[at('Refunds')])).toEqual([
+			2, -5, 2
+		]);
+		expect(bars.stack.bars.map((b) => b.values[at('Shop')])).toEqual([
+			100, 100, 100
+		]);
+	});
+
 	it('offers a split only by a column with a handful of values, and only when the measure is in the rows', () => {
 		expect(splitsOf(i, m)).toContain('channel');
 		expect(splitsOf(i, measuresOf(i, [])[0])).toContain('channel');
