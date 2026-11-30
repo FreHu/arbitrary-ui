@@ -1318,6 +1318,12 @@ menu:
   colorRangeTitle: 'The values the colors run between, low to high, such as 1 – 5. Empty: the column’s lowest and highest.'
   namesItems: 'Names the items'
   namesItemsTitle: 'Name each item by this column in summaries and charts.'
+  rename: 'Rename'
+  renameTitle: 'Rename this column. F2 on its heading does the same.'
+  renameLabel: 'New name for “{column}”'
+  describe: 'Describe'
+  describeTitle: 'Say what this column means. It shows when you hover its heading.'
+  describeHeading: 'What “{column}” means'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'
   # Tooltip of the Download item in the Copy submenu.

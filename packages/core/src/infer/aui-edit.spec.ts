@@ -4,7 +4,8 @@ import {
 	editableAui,
 	formatAui,
 	optionAt,
-	withAuiEdits
+	withAuiEdits,
+	type AuiEdit
 } from './aui-edit';
 import { parseAui } from './aui';
 
@@ -163,6 +164,43 @@ describe('editableAui', () => {
 		expect(editableAui('{ "$": { "sort": "age" }, }')).toBe(true);
 		expect(editableAui('[]')).toBe(false);
 		expect(editableAui('{ "$": ')).toBe(false);
+	});
+});
+
+describe('editAui on words given per language', () => {
+	const file =
+		'{ "status": { "label": { "en": "Status", "cs": "Stav" }, "values": { "P": { "en": "Paid", "cs": "Zaplaceno" }, "R": "Refunded" } } }';
+	const edited = (edits: AuiEdit[], language: string) =>
+		JSON.parse(editAui(file, edits, language)) as Record<string, unknown>;
+
+	it('a label changes in the reader’s language alone, a new language added beside the others', () => {
+		expect(
+			edited(
+				[{ pattern: 'status', option: 'label', value: 'Stav platby' }],
+				'cs-CZ'
+			).status
+		).toMatchObject({ label: { en: 'Status', cs: 'Stav platby' } });
+		expect(
+			edited([{ pattern: 'status', option: 'label', value: 'Stav' }], 'sk')
+				.status
+		).toMatchObject({ label: { en: 'Status', cs: 'Stav', sk: 'Stav' } });
+	});
+
+	it('values keep their other languages; a value taken out goes in every language', () => {
+		const status = edited(
+			[
+				{
+					pattern: 'status',
+					option: 'values',
+					value: { P: 'Zaplacená', X: 'Zrušená' }
+				}
+			],
+			'cs'
+		).status as Record<string, unknown>;
+		expect(status.values).toEqual({
+			P: { en: 'Paid', cs: 'Zaplacená' },
+			X: 'Zrušená'
+		});
 	});
 });
 

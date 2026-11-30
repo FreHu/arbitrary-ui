@@ -115,11 +115,11 @@ A markdown file's tables and code blocks of data are reached by name. That way, 
   - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
   - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the option and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
   - An export carries the whole document and selects again when it opens. The command line's `--select`, or this option read there, carries only what it finds.
-- **`label`**: the name shown instead of the key.
+- **`label`**: the name shown instead of the key. **Rename** in a column's menu, or F2 on its heading, writes it; an empty name gives the key's back.
   - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
   - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).
   - A CSV header shaped like a key (`unit_price`) reads as a key does.
-- **`description`**: what the field means, shown on hover over its name.
+- **`description`**: what the field means, shown on hover over its name. **Describe** in a column's menu writes it.
 - **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
   - in a table of 2 items or more, a column that no item fills, except in a log

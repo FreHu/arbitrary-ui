@@ -23,6 +23,8 @@ import IconListOrdered from '~icons/lucide/list-ordered';
 import IconMaximize from '~icons/lucide/maximize';
 import IconMinimize from '~icons/lucide/minimize';
 import IconPanelBottom from '~icons/lucide/panel-bottom';
+import IconPencil from '~icons/lucide/pencil';
+import IconInfo from '~icons/lucide/info';
 import IconUnfold from '~icons/lucide/unfold-vertical';
 import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
@@ -228,8 +230,33 @@ export function columnHeaderActions(o: {
 	pin: (side: PinSide | false) => void;
 	detail: boolean;
 	toggleDetail: () => void;
+	/** Opens the heading as a field to rename the column; unset where nothing can save it. */
+	rename?: () => void;
+	/** Opens a box to say what the column means; unset where nothing can save it. */
+	describe?: { described: boolean; open: () => void };
 }): MenuOption[] {
 	return [
+		...(o.rename
+			? [
+					{
+						label: t('menu.rename'),
+						icon: IconPencil,
+						title: t('menu.renameTitle'),
+						onclick: o.rename
+					}
+				]
+			: []),
+		...(o.describe
+			? [
+					{
+						label: t('menu.describe'),
+						icon: IconInfo,
+						title: t('menu.describeTitle'),
+						checked: o.describe.described,
+						onclick: o.describe.open
+					}
+				]
+			: []),
 		{
 			label: o.pinned === 'start' ? t('menu.unpin') : t('menu.pinStart'),
 			icon: IconArrowLeftToLine,

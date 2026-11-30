@@ -924,6 +924,27 @@
 
 	/** Holds a row's cell turned into a field by a host's command (a file renamed in place). */
 	let editing = $state<{ row: Row['key']; edit: RowEdit }>();
+	/** Holds the column whose heading shows as a field to rename it. */
+	let renaming = $state<ColumnKey>();
+	/** Holds the column whose description is being written: where its box opens. */
+	let describing = $state<{ x: number; y: number; column: ColumnKey }>();
+	/**
+	 * Makes the edit that renames a column from its heading, as the `label` option: empty text gives the
+	 * name back. None where fieldSetter allows no options.
+	 */
+	function renameEdit(c: ColumnKey): RowEdit | undefined {
+		const set = fieldSetter(c);
+		if (!set) return undefined;
+		return {
+			column: String(c),
+			value: labelOf(c),
+			label: t('menu.renameLabel', { column: labelOf(c) }),
+			save: (text) => {
+				set('label', text || undefined);
+				return Promise.resolve(undefined);
+			}
+		};
+	}
 	/** Opens a host's edit in the row `row`. */
 	const editOn = (row: Row['key']) => (edit: RowEdit) =>
 		(editing = { row, edit });
@@ -981,7 +1002,17 @@
 						pinned: pinSide(column),
 						pin: (side) => userPins.set(column, side),
 						detail: isDetail(column),
-						toggleDetail: () => userDetails.set(column, !isDetail(column))
+						toggleDetail: () => userDetails.set(column, !isDetail(column)),
+						rename: renameEdit(column) && (() => (renaming = column)),
+						describe: fieldSetter(column) && {
+							described: !!cm.columnOptions.get(column)?.description,
+							open: () =>
+								(describing = {
+									x: menu?.x ?? 0,
+									y: menu?.y ?? 0,
+									column
+								})
+						}
 					})
 				},
 				// First under the title: the one click a right-clicked value is most often for.
@@ -2773,90 +2804,100 @@
 												aria-label={cm.missingColumns}
 											></span>
 										{/if}
-										<button
-											class="au-th-sort"
-											onclick={(e) =>
-												e.shiftKey ? rv.addSort(c) : toggleSort(c)}
-											use:tooltip={[
-												cm.columnOptions.get(c)?.description,
-												keyTooltip(c, cm.headers[i]),
-												derivedNote(c)
-											]
-												.filter(Boolean)
-												.join('\n') || undefined}
-										>
-											{#if cm.projections.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
-												<!-- Not in the data as such: pulled up from inside a field, calculated, or converted. -->
-												{@const Mark =
-													cm.convertedFrom.has(c)
-													|| calculated?.includes(c)
-													|| listProjection(c)
-													|| timeProjection(c)
-														? IconCalculator
-														: IconCornerDownRight}
-												<Mark
-													class="au-derived derived line-icon"
-													aria-label={Mark === IconCalculator
-														? t('table.calculated')
-														: t('table.fromNestedField')}
-												/>
-											{/if}
-											{@render hiddenText(cm.headers[i])}
-											{#if cm.unclear[i]}
-												<span
-													class="au-unclear-unit"
-													role="img"
-													use:tooltip={cm.unclear[i]}
-													aria-label={cm.unclear[i]}
-												>
-													<IconCircleQuestionMark
-														class="unclear line-icon"
-														aria-hidden="true"
+										{#if renaming === c && renameEdit(c)}
+											<RenameField
+												edit={renameEdit(c)!}
+												ondone={() => (renaming = undefined)}
+											/>
+										{:else}
+											<button
+												class="au-th-sort"
+												onkeydown={(e) => {
+													if (e.key === 'F2' && renameEdit(c)) renaming = c;
+												}}
+												onclick={(e) =>
+													e.shiftKey ? rv.addSort(c) : toggleSort(c)}
+												use:tooltip={[
+													cm.columnOptions.get(c)?.description,
+													keyTooltip(c, cm.headers[i]),
+													derivedNote(c)
+												]
+													.filter(Boolean)
+													.join('\n') || undefined}
+											>
+												{#if cm.projections.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
+													<!-- Not in the data as such: pulled up from inside a field, calculated, or converted. -->
+													{@const Mark =
+														cm.convertedFrom.has(c)
+														|| calculated?.includes(c)
+														|| listProjection(c)
+														|| timeProjection(c)
+															? IconCalculator
+															: IconCornerDownRight}
+													<Mark
+														class="au-derived derived line-icon"
+														aria-label={Mark === IconCalculator
+															? t('table.calculated')
+															: t('table.fromNestedField')}
 													/>
-												</span>
-											{/if}
-											{#if sortPlace(c) >= 0}
-												{@const sortAt = sortPlace(c)}
-												{@const Arrow =
-													rv.sortKeys[sortAt].dir === 'asc'
-														? IconChevronUp
-														: IconChevronDown}
-												<Arrow
-													class="sort-arrow line-icon"
-													aria-hidden="true"
-												/>
-												<!-- Sorted by several columns: each one's place in the sort. -->
-												{#if rv.sortKeys.length > 1}
-													<span
-														class="au-sort-place"
-														use:tooltip={sortAt > 0
-															? t('table.sortsTies')
-															: undefined}
-													>
-														{fmtCount(sortAt + 1)}
-													</span>
 												{/if}
-												{#if rv.mixedMoney(c)}
+												{@render hiddenText(cm.headers[i])}
+												{#if cm.unclear[i]}
 													<span
-														class="au-sorted-by-currency"
+														class="au-unclear-unit"
 														role="img"
-														use:tooltip={t('table.sortedByCurrency')}
-														aria-label={t('table.sortedByCurrency')}
+														use:tooltip={cm.unclear[i]}
+														aria-label={cm.unclear[i]}
 													>
-														<IconTriangleAlert
-															class="currency-warning line-icon"
+														<IconCircleQuestionMark
+															class="unclear line-icon"
 															aria-hidden="true"
 														/>
 													</span>
 												{/if}
-											{:else}
-												<!-- Unsorted: both arrows, shown while the heading is hovered or focused. -->
-												<SpriteIcon
-													name="chevrons-up-down"
-													class="au-th-sort-icon line-icon"
-												/>
-											{/if}
-										</button>
+												{#if sortPlace(c) >= 0}
+													{@const sortAt = sortPlace(c)}
+													{@const Arrow =
+														rv.sortKeys[sortAt].dir === 'asc'
+															? IconChevronUp
+															: IconChevronDown}
+													<Arrow
+														class="sort-arrow line-icon"
+														aria-hidden="true"
+													/>
+													<!-- Sorted by several columns: each one's place in the sort. -->
+													{#if rv.sortKeys.length > 1}
+														<span
+															class="au-sort-place"
+															use:tooltip={sortAt > 0
+																? t('table.sortsTies')
+																: undefined}
+														>
+															{fmtCount(sortAt + 1)}
+														</span>
+													{/if}
+													{#if rv.mixedMoney(c)}
+														<span
+															class="au-sorted-by-currency"
+															role="img"
+															use:tooltip={t('table.sortedByCurrency')}
+															aria-label={t('table.sortedByCurrency')}
+														>
+															<IconTriangleAlert
+																class="currency-warning line-icon"
+																aria-hidden="true"
+															/>
+														</span>
+													{/if}
+												{:else}
+													<!-- Unsorted: both arrows, shown while the heading is hovered or focused. -->
+													<SpriteIcon
+														name="chevrons-up-down"
+														class="au-th-sort-icon line-icon"
+													/>
+												{/if}
+											</button>
+										{/if}
 										<!-- A funnel: faint until the header is hovered, blue while it filters. -->
 										<button
 											class="au-th-filter"
@@ -3095,6 +3136,26 @@
 			}}
 			onclose={() => {
 				noteEditing = undefined;
+				refocus();
+			}}
+		/>
+	{/if}
+
+	{#if describing}
+		{@const d = describing}
+		<!-- What a column means, in the same small box a note is written in: its heading's tooltip shows it. -->
+		<NoteEditor
+			x={d.x}
+			y={d.y}
+			title={t('menu.describeHeading', { column: labelOf(d.column) })}
+			text={cm.columnOptions.get(d.column)?.description ?? ''}
+			onsave={(text) => {
+				fieldSetter(d.column)?.('description', text.trim() || undefined);
+				describing = undefined;
+				refocus();
+			}}
+			onclose={() => {
+				describing = undefined;
 				refocus();
 			}}
 		/>

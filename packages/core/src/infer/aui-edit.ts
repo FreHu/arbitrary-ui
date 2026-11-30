@@ -12,6 +12,7 @@ import {
 	type ParseError
 } from 'jsonc-parser';
 import { isPlainObject } from './guards';
+import { uiLanguage } from '../i18n/language.svelte';
 import { stringify } from './json';
 import type { AuiOptions, FieldOptions } from './aui';
 
@@ -67,19 +68,68 @@ export function withAuiEdits(
 }
 
 /**
+ * Picks the key a wording is written under in `language`: the language with its region if the wording
+ * has it (`pt-br`), else the language alone, added when the reader saw another language's fallback.
+ */
+function languageKey(keys: readonly string[], language: string): string {
+	const full = language.toLowerCase();
+	return keys.includes(full) ? full : full.split('-')[0];
+}
+
+/**
  * Makes the edits in the options text and returns it, the rest of it (comments, order, layout) as it was. A key
  * left with no options goes; a key edited is laid out a property per line, as aui files are,
  * unless a comment inside it would be lost. Text that isn't a JSON object is left as it is, as
  * nothing could be written into it without losing it.
+ *
+ * A label or a value's text the file gives per language (`{ "en": "Paid", "cs": "Zaplaceno" }`) changes
+ * only in `language`, the one the reader saw it in: the other languages' stay.
  */
-export function editAui(text: string, edits: readonly AuiEdit[]): string {
+export function editAui(
+	text: string,
+	edits: readonly AuiEdit[],
+	language: string = uiLanguage()
+): string {
 	if (!editableAui(text)) return text;
 	let out = text.trim() ? text : '{}\n';
 	const formattingOptions = formattingOf(out);
-	const write = (path: string[], value: unknown) =>
+	const write = (path: (string | number)[], value: unknown) =>
 		(out = applyEdits(out, modify(out, path, value, { formattingOptions })));
+	const written = (path: string[]): unknown =>
+		path.reduce<unknown>(
+			(at, k) =>
+				isPlainObject(at) && Object.hasOwn(at, k) ? at[k] : undefined,
+			parse(out, [], { allowTrailingComma: true })
+		);
+	/** Writes one wording at `path`: in its language alone where the file gives it per language. */
+	const writeWording = (path: string[], value: string | undefined) => {
+		const was = written(path);
+		if (!isPlainObject(was)) return write(path, value);
+		const lang = languageKey(Object.keys(was), language);
+		write([...path, lang], value);
+		const left = written(path);
+		if (isPlainObject(left) && !Object.keys(left).length)
+			write(path, undefined);
+	};
 	for (const e of edits) {
-		write([e.pattern, e.option], e.value);
+		if (
+			e.option === 'label'
+			&& (typeof e.value === 'string' || e.value === undefined)
+		)
+			writeWording([e.pattern, 'label'], e.value);
+		else if (
+			e.option === 'values'
+			&& isPlainObject(written([e.pattern, 'values']))
+		) {
+			const was = written([e.pattern, 'values']) as Record<string, unknown>;
+			const now = (e.value ?? {}) as Record<string, string>;
+			for (const key of Object.keys(was))
+				if (!Object.hasOwn(now, key))
+					write([e.pattern, 'values', key], undefined);
+			for (const [key, text] of Object.entries(now))
+				writeWording([e.pattern, 'values', key], text);
+			if (!Object.keys(now).length) write([e.pattern, 'values'], undefined);
+		} else write([e.pattern, e.option], e.value);
 		const entry: unknown = parse(out, [], { allowTrailingComma: true })[
 			e.pattern
 		];

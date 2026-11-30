@@ -159,3 +159,57 @@ describe('settings in a column’s menu', () => {
 			.toContainEqual({ pattern: '$[].cost', option: 'range', value: [0, 20] });
 	});
 });
+
+describe('naming and describing a column', () => {
+	let edits: AuiEdit[] = [];
+	renderOnce(() =>
+		show(jobs, {}, undefined, { onviewedits: (e) => (edits = e) })
+	);
+
+	it('Rename turns the heading into a field, and Enter keeps the new name', async () => {
+		await headingMenu('Cost');
+		await userEvent.click(
+			page.getByRole('menuitemcheckbox', { name: t('menu.rename') })
+		);
+		const field = page.getByRole('textbox', {
+			name: t('menu.renameLabel', { column: 'Cost' })
+		});
+		await expect.element(field).toHaveFocus();
+		await userEvent.fill(field, 'Price');
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(() => heading('Price').textContent).toContain('Price');
+		expect(edits).toContainEqual({
+			pattern: '$[].cost',
+			option: 'label',
+			value: 'Price'
+		});
+	});
+
+	it('F2 on a heading renames it too', async () => {
+		heading('Name').querySelector<HTMLButtonElement>('.au-th-sort')!.focus();
+		await userEvent.keyboard('{F2}');
+		await expect
+			.element(
+				page.getByRole('textbox', {
+					name: t('menu.renameLabel', { column: 'Name' })
+				})
+			)
+			.toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+	});
+
+	it('Describe writes what the column means', async () => {
+		await headingMenu('Price');
+		await userEvent.click(
+			page.getByRole('menuitemcheckbox', { name: t('menu.describe') })
+		);
+		const box = page.getByRole('dialog').getByRole('textbox');
+		await userEvent.fill(box, 'Before tax.');
+		await userEvent.keyboard('{Enter}');
+		expect(edits).toContainEqual({
+			pattern: '$[].cost',
+			option: 'description',
+			value: 'Before tax.'
+		});
+	});
+});
