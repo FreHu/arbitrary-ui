@@ -4,7 +4,7 @@
 	import { axis } from '@arbitrary-ui/core/infer/scatter';
 	import type { Spread } from '@arbitrary-ui/core/infer/spread';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { extent } from '@arbitrary-ui/core/infer/guards';
+	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { percentScale, PointerTip } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import { countFormatter } from './context';
@@ -33,16 +33,10 @@
 	 * squash every box into a sliver. Outliers past it sit at the edge as an arrow.
 	 */
 	const whiskers = $derived(
-		extent(shown.flatMap((g) => [g.spread.low, g.spread.high])) ?? {
-			min: 0,
-			max: 0
-		}
+		extentOrZero(shown.flatMap((g) => [g.spread.low, g.spread.high]))
 	);
 	const ends = $derived(
-		extent(shown.flatMap((g) => [g.spread.min, g.spread.max])) ?? {
-			min: 0,
-			max: 0
-		}
+		extentOrZero(shown.flatMap((g) => [g.spread.min, g.spread.max]))
 	);
 	const lows = $derived(whiskers.min);
 	const highs = $derived(whiskers.max);

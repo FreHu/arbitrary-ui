@@ -187,6 +187,10 @@ export function extent(nums: Iterable<number>): Extent | undefined {
 	return min <= max ? { min, max } : undefined;
 }
 
+/** Finds the smallest and largest of the numbers, or 0 and 0 when there are none. */
+export const extentOrZero = (nums: Iterable<number>): Extent =>
+	extent(nums) ?? { min: 0, max: 0 };
+
 /** Decides whether a value is a number that isn't NaN or an infinity; a bigint isn't one. */
 export const isFiniteNumber = (v: unknown): v is number =>
 	typeof v === 'number' && Number.isFinite(v);

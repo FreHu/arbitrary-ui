@@ -9,7 +9,7 @@ import {
 import { stratify, tree } from 'd3-hierarchy';
 import dagre from '@dagrejs/dagre';
 import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
-import { extent } from '@arbitrary-ui/core/infer/guards';
+import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 import { seriesVar, tailStart } from './palette';
 
 /** Past this many nodes without positions, a layout takes longer than the page should freeze for. */
@@ -123,8 +123,8 @@ export function place(
 		slot[i] = node.group === undefined ? -1 : (slotOf.get(node.group) ?? kept);
 	});
 
-	const xs = extent(x) ?? { min: 0, max: 0 };
-	const ys = extent(y) ?? { min: 0, max: 0 };
+	const xs = extentOrZero(x);
+	const ys = extentOrZero(y);
 	return {
 		x,
 		y,

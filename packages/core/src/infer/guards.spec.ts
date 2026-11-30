@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NUMBER, NUMBER_TEXT, numberOfText } from './guards';
+import { extentOrZero, NUMBER, NUMBER_TEXT, numberOfText } from './guards';
 
 describe('numberOfText: a number written as text in a place that holds one', () => {
 	it.each([
@@ -43,5 +43,15 @@ describe('numberOfText: a number written as text in a place that holds one', () 
 			if (NUMBER.test(text)) expect(NUMBER_TEXT.test(text)).toBe(true);
 		expect(NUMBER.test('1234567890123456')).toBe(false);
 		expect(NUMBER.test('007')).toBe(false);
+	});
+});
+
+describe('extentOrZero: the range of some numbers, flat at zero when there are none', () => {
+	it('finds the smallest and largest', () => {
+		expect(extentOrZero([3, -1, 2])).toEqual({ min: -1, max: 3 });
+	});
+
+	it('falls back to zero for nothing', () => {
+		expect(extentOrZero([])).toEqual({ min: 0, max: 0 });
 	});
 });

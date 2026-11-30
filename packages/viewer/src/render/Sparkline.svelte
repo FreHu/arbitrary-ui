@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { extent } from '@arbitrary-ui/core/infer/guards';
+	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import './palette.css';
 
 	let {
@@ -17,7 +17,7 @@
 
 	const W = 80;
 	const H = 20;
-	const { min: lo, max: hi } = $derived(extent(values) ?? { min: 0, max: 0 });
+	const { min: lo, max: hi } = $derived(extentOrZero(values));
 	const at = (v: number, i: number) => {
 		const x = (i / (values.length - 1)) * (W - 4) + 2;
 		const y = hi === lo ? H / 2 : H - 2 - ((v - lo) / (hi - lo)) * (H - 4);

@@ -15,7 +15,7 @@
 	} from '@arbitrary-ui/core/infer/scatter';
 	import { textWidth } from './chart-rows.svelte';
 	import { placeLabels, type Box } from './point-labels';
-	import { extent } from '@arbitrary-ui/core/infer/guards';
+	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, seriesFill } from './chart.svelte';
 	import ValueAxis from './ValueAxis.svelte';
@@ -111,7 +111,7 @@
 
 	/** Spread into Math.min, a column's every value overflows the stack. */
 	const axisOver = (values: number[]) => {
-		const e = extent(values) ?? { min: 0, max: 0 };
+		const e = extentOrZero(values);
 		return axis(e.min, e.max);
 	};
 	const xs = $derived(points.map((p) => p.x));

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { GridAxes } from '@arbitrary-ui/core/infer/axes';
-	import { extent } from '@arbitrary-ui/core/infer/guards';
+	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { scaleFill } from './scale';
@@ -35,8 +35,7 @@
 
 	/** Picks fills diverging around zero when the values cross it, one hue from the smallest otherwise. */
 	const fills = $derived.by(() => {
-		const range = extent(grid.flat()) ?? { min: 0, max: 0 };
-		const { min, max } = range;
+		const { min, max } = extentOrZero(grid.flat());
 		const scale = min < 0 && max > 0 ? 'diverge' : 'shade';
 		return grid.map((r) =>
 			r.map((n) => {
