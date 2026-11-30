@@ -8,8 +8,8 @@
 	import { t } from '../i18n/index';
 	import {
 		comparedDetails,
-		pictureName,
-		pictureSource
+		pictureNames,
+		pictureSources
 	} from '../infer/gallery';
 	import IconGrip from '~icons/lucide/chevrons-left-right';
 	import PictureImage from './PictureImage.svelte';
@@ -56,12 +56,8 @@
 	/** Holds how much of the first picture shows over the second in Fade, in percent. */
 	let fade = $state(50);
 
-	const names = $derived(
-		pictures.map((row, i) => pictureName(row, pictureKey, i))
-	);
-	const sources = $derived(
-		pictures.map((row) => pictureSource(row, pictureKey))
-	);
+	const names = $derived(pictureNames(pictures, pictureKey));
+	const sources = $derived(pictureSources(pictures, pictureKey));
 	const size = (row: Record<string, unknown>) =>
 		typeof row.width === 'number' && typeof row.height === 'number'
 			? { width: row.width, height: row.height }

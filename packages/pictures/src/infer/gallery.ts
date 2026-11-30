@@ -49,6 +49,14 @@ export function pictureName(row: Picture, key: string, i: number): string {
 	return String(i + 1);
 }
 
+/** Names each row's picture, as `pictureName` does one. */
+export const pictureNames = (rows: Picture[], key: string) =>
+	rows.map((row, i) => pictureName(row, key, i));
+
+/** Finds each row's picture, as `pictureSource` does one. */
+export const pictureSources = (rows: Picture[], key: string) =>
+	rows.map((row) => pictureSource(row, key));
+
 /** Returns when it was taken, as written: ISO 8601, which sorts as text but for the offset. */
 const takenOf = (row: Picture) =>
 	typeof row.taken === 'string' ? row.taken : undefined;

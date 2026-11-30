@@ -6,19 +6,17 @@
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
 	import TableView from '@arbitrary-ui/viewer/render/TableView.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import IconChevronLeft from '~icons/lucide/chevron-left';
-	import IconChevronRight from '~icons/lucide/chevron-right';
-	import IconX from '~icons/lucide/x';
 	import { t } from '../i18n/index';
 	import {
 		DETAIL_COLUMNS,
 		detailLabels,
 		detailRows,
 		galleryOrder,
-		pictureName,
-		pictureSource,
+		pictureNames,
+		pictureSources,
 		type GalleryOrder
 	} from '../infer/gallery';
+	import LargeView from './LargeView.svelte';
 	import PictureImage from './PictureImage.svelte';
 
 	/**
@@ -46,12 +44,8 @@
 	/** Holds the rows the table's search and filters leave; unset while they leave every one. */
 	let matched = $state.raw<ReadonlySet<number>>();
 
-	const names = $derived(
-		pictures.map((row, i) => pictureName(row, pictureKey, i))
-	);
-	const sources = $derived(
-		pictures.map((row) => pictureSource(row, pictureKey))
-	);
+	const names = $derived(pictureNames(pictures, pictureKey));
+	const sources = $derived(pictureSources(pictures, pictureKey));
 	const ordered = $derived(galleryOrder(pictures, pictureKey, order));
 	const shown = $derived(
 		matched ? ordered.filter((i) => matched!.has(i)) : ordered
@@ -107,34 +101,13 @@
 		};
 	}
 
-	let dialog = $state<HTMLDialogElement>();
 	/** Holds the picture shown large, by its index among the rows. */
 	let open = $state<number>();
 	const at = $derived(open === undefined ? -1 : shown.indexOf(open));
 
-	function show(i: number) {
-		open = i;
-		if (!dialog?.open) dialog?.showModal();
-	}
-
 	function step(by: number) {
 		if (at < 0 || !shown.length) return;
 		open = shown[(at + by + shown.length) % shown.length];
-	}
-
-	/** Gives focus back to the thumbnail it shows when Esc, the button or the form closes it. */
-	function closed() {
-		const i = open;
-		open = undefined;
-		if (i !== undefined) thumbs[i]?.focus();
-	}
-
-	function onkeydown(e: KeyboardEvent) {
-		if (e.altKey || e.ctrlKey || e.metaKey) return;
-		if (e.key === 'ArrowLeft') step(-1);
-		else if (e.key === 'ArrowRight') step(1);
-		else return;
-		e.preventDefault();
 	}
 
 	/** Returns what the large picture's details show: everything its row holds but the picture itself. */
@@ -180,9 +153,9 @@
 			{@const source = sources[i]}
 			<li>
 				<button
-					class="au-gallery-thumb thumb"
+					class="au-gallery-thumb thumb-button thumb"
 					use:thumb={i}
-					onclick={() => show(i)}
+					onclick={() => (open = i)}
 				>
 					{#if source}
 						<PictureImage
@@ -209,51 +182,29 @@
 	/>
 </section>
 
-<dialog
-	bind:this={dialog}
-	class="au-gallery-picture modal large"
-	aria-label={open === undefined ? undefined : names[open]}
-	onclose={closed}
-	{onkeydown}
+<LargeView
+	bind:open
+	class="au-gallery-picture"
+	label={open === undefined ? undefined : names[open]}
+	previous={t('pictures.gallery.previous')}
+	next={t('pictures.gallery.next')}
+	{step}
+	thumbOf={(i) => thumbs[i]}
 >
-	{#if open !== undefined}
-		{@const source = sources[open]}
-		<div class="bar">
-			<h2 class="title">{names[open]}</h2>
-			{#if at >= 0}
-				<span class="position readout">
-					{t('pictures.gallery.position', {
-						at: formatCount(at + 1, s.format.locale),
-						total: formatCount(shown.length, s.format.locale)
-					})}
-				</span>
-			{/if}
-			<button
-				class="tool-button tool-icon-button compact"
-				aria-label={t('pictures.gallery.previous')}
-				use:tooltip={t('pictures.gallery.previousTitle')}
-				onclick={() => step(-1)}
-			>
-				<IconChevronLeft aria-hidden="true" />
-			</button>
-			<button
-				class="tool-button tool-icon-button compact"
-				aria-label={t('pictures.gallery.next')}
-				use:tooltip={t('pictures.gallery.nextTitle')}
-				onclick={() => step(1)}
-			>
-				<IconChevronRight aria-hidden="true" />
-			</button>
-			<button
-				class="tool-button tool-icon-button compact"
-				aria-label={t('pictures.gallery.close')}
-				use:tooltip={t('pictures.gallery.closeTitle')}
-				onclick={() => dialog?.close()}
-			>
-				<IconX aria-hidden="true" />
-			</button>
-		</div>
-		{#key open}
+	{#snippet title(i)}
+		<h2 class="title">{names[i]}</h2>
+		{#if at >= 0}
+			<span class="position readout">
+				{t('pictures.gallery.position', {
+					at: formatCount(at + 1, s.format.locale),
+					total: formatCount(shown.length, s.format.locale)
+				})}
+			</span>
+		{/if}
+	{/snippet}
+	{#snippet children(i)}
+		{@const source = sources[i]}
+		{#key i}
 			<div class="body">
 				<div class="frame">
 					{#if source}
@@ -265,15 +216,15 @@
 				</div>
 				<div class="details">
 					<ObjectView
-						value={details(open)}
-						path={[...path, open]}
+						value={details(i)}
+						path={[...path, i]}
 						depth={depth + 1}
 					/>
 				</div>
 			</div>
 		{/key}
-	{/if}
-</dialog>
+	{/snippet}
+</LargeView>
 
 <style>
 	@layer reset, base, components;
@@ -304,18 +255,8 @@
 			gap: 0.75rem;
 		}
 		.thumb {
-			display: flex;
-			flex-direction: column;
 			gap: 0.25rem;
 			width: 100%;
-			padding: 0.25rem;
-			border-radius: var(--radius-md);
-			text-align: left;
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-tint);
-				}
-			}
 		}
 		.thumb :global(.image) {
 			width: 100%;
@@ -330,23 +271,6 @@
 			overflow: hidden;
 			text-overflow: ellipsis;
 			white-space: nowrap;
-		}
-		.large {
-			width: calc(100vw - 2rem);
-			max-width: none;
-			height: calc(100vh - 2rem);
-			max-height: none;
-			padding: 0.75rem 1rem 1rem;
-			&[open] {
-				display: flex;
-				flex-direction: column;
-				gap: 0.75rem;
-			}
-		}
-		.bar {
-			display: flex;
-			align-items: center;
-			gap: 0.375rem;
 		}
 		.title {
 			flex: 1;

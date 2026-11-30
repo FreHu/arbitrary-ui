@@ -5,14 +5,11 @@
 	import { revealBelow, settings } from '@arbitrary-ui/viewer/render/context';
 	import { FileBeside } from '@arbitrary-ui/viewer/render/file-beside.svelte.ts';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
-	import IconChevronLeft from '~icons/lucide/chevron-left';
-	import IconChevronRight from '~icons/lucide/chevron-right';
 	import { tick, untrack } from 'svelte';
-	import IconX from '~icons/lucide/x';
 	import { t } from '../i18n/index';
 	import type { FramesModel } from '../infer/frames';
 	import { decodesFrames, FrameDecoder } from './frame-decoder';
+	import LargeView from './LargeView.svelte';
 
 	/**
 	 * Shows an animated picture's frames as a filmstrip above their table, each whole (the frames
@@ -114,8 +111,12 @@
 	}
 
 	const time = (ms: number) => durationText(ms, s.format).text;
+	const position = (i: number) =>
+		t('pictures.frames.position', {
+			at: formatCount(i + 1, s.format.locale),
+			total: formatCount(count, s.format.locale)
+		});
 
-	let dialog = $state<HTMLDialogElement>();
 	let large = $state<HTMLCanvasElement>();
 	/** Holds the frame shown large, by its index. */
 	let open = $state<number>();
@@ -148,11 +149,6 @@
 		);
 	});
 
-	function show(i: number) {
-		open = i;
-		if (!dialog?.open) dialog?.showModal();
-	}
-
 	function step(by: number) {
 		if (open === undefined) return;
 		open = (open + by + count) % count;
@@ -179,21 +175,6 @@
 			gone = true;
 		};
 	});
-
-	/** Gives focus back to the frame's thumbnail when the large view closes. */
-	function closed() {
-		const i = open;
-		open = undefined;
-		if (i !== undefined) thumbButtons[i]?.focus();
-	}
-
-	function onkeydown(e: KeyboardEvent) {
-		if (e.altKey || e.ctrlKey || e.metaKey) return;
-		if (e.key === 'ArrowLeft') step(-1);
-		else if (e.key === 'ArrowRight') step(1);
-		else return;
-		e.preventDefault();
-	}
 </script>
 
 {#if decoder}
@@ -205,13 +186,16 @@
 		{#each model.startsMs as startMs, i (i)}
 			<li>
 				<button
-					class={['au-frames-thumb thumb', picked === i && 'picked']}
+					class={[
+						'au-frames-thumb thumb-button thumb',
+						picked === i && 'picked'
+					]}
 					aria-label={t('pictures.frames.frame', {
 						n: formatCount(i + 1, s.format.locale),
 						time: time(startMs)
 					})}
 					use:near={i}
-					onclick={() => show(i)}
+					onclick={() => (open = i)}
 				>
 					{#if thumbs[i]}
 						<canvas
@@ -230,60 +214,28 @@
 		{/each}
 	</ul>
 
-	<dialog
-		bind:this={dialog}
-		class="au-frames-large modal large"
-		aria-label={open === undefined
-			? undefined
-			: t('pictures.frames.position', {
-					at: formatCount(open + 1, s.format.locale),
-					total: formatCount(count, s.format.locale)
-				})}
-		onclose={closed}
-		{onkeydown}
+	<LargeView
+		bind:open
+		class="au-frames-large"
+		label={open === undefined ? undefined : position(open)}
+		previous={t('pictures.frames.previous')}
+		next={t('pictures.frames.next')}
+		{step}
+		thumbOf={(i) => thumbButtons[i]}
 	>
-		{#if open !== undefined}
-			<div class="bar">
-				<h2 class="title">
-					{t('pictures.frames.position', {
-						at: formatCount(open + 1, s.format.locale),
-						total: formatCount(count, s.format.locale)
-					})}
-					<span class="readout">{time(model.startsMs[open])}</span>
-				</h2>
-				<button
-					class="tool-button tool-icon-button compact"
-					aria-label={t('pictures.frames.previous')}
-					use:tooltip={t('pictures.gallery.previousTitle')}
-					onclick={() => step(-1)}
-				>
-					<IconChevronLeft aria-hidden="true" />
-				</button>
-				<button
-					class="tool-button tool-icon-button compact"
-					aria-label={t('pictures.frames.next')}
-					use:tooltip={t('pictures.gallery.nextTitle')}
-					onclick={() => step(1)}
-				>
-					<IconChevronRight aria-hidden="true" />
-				</button>
-				<button
-					class="tool-button tool-icon-button compact"
-					aria-label={t('pictures.gallery.close')}
-					use:tooltip={t('pictures.gallery.closeTitle')}
-					onclick={() => dialog?.close()}
-				>
-					<IconX aria-hidden="true" />
-				</button>
-			</div>
-			<div class="frame">
-				<canvas
-					class="whole"
-					bind:this={large}
-				></canvas>
-			</div>
-		{/if}
-	</dialog>
+		{#snippet title(i)}
+			<h2 class="title">
+				{position(i)}
+				<span class="readout">{time(model.startsMs[i])}</span>
+			</h2>
+		{/snippet}
+		<div class="frame">
+			<canvas
+				class="whole"
+				bind:this={large}
+			></canvas>
+		</div>
+	</LargeView>
 {/if}
 
 <style>
@@ -296,17 +248,7 @@
 			padding-bottom: 0.25rem;
 		}
 		.thumb {
-			display: flex;
-			flex-direction: column;
 			gap: 0.125rem;
-			padding: 0.25rem;
-			border-radius: var(--radius-md);
-			text-align: left;
-			@media (hover: hover) {
-				&:hover {
-					background-color: var(--color-tint);
-				}
-			}
 		}
 		.picked {
 			outline: 2px solid var(--color-accent);
@@ -331,23 +273,6 @@
 		}
 		.number {
 			font-weight: 600;
-		}
-		.large {
-			width: calc(100vw - 2rem);
-			max-width: none;
-			height: calc(100vh - 2rem);
-			max-height: none;
-			padding: 0.75rem 1rem 1rem;
-			&[open] {
-				display: flex;
-				flex-direction: column;
-				gap: 0.75rem;
-			}
-		}
-		.bar {
-			display: flex;
-			align-items: center;
-			gap: 0.375rem;
 		}
 		.title {
 			flex: 1;
