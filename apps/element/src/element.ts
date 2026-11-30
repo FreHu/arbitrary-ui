@@ -6,8 +6,7 @@ import {
 	inLanguage,
 	mergeAui,
 	readAui,
-	type AuiFile,
-	type Path
+	type AuiFile
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -23,7 +22,7 @@ import {
 	licensedTo,
 	type LicenseCheck
 } from '@arbitrary-ui/core/license/key';
-import type { TextRange } from '@arbitrary-ui/core/infer/locate';
+import { inFile, type ShowInSourceDetail } from './show-in-source';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import {
 	type LocalFile,
@@ -54,17 +53,7 @@ export function checkKeysWith(key: string | undefined) {
 	publicKeys = key === undefined ? undefined : [key];
 }
 
-/**
- * Tells the page what an Alt+click on a value means: where it sits in `text`, and its path. In files
- * compared (`files`), the file it is in and its path there, with no range.
- */
-export interface ShowInSourceDetail {
-	/** Marks a value the text doesn't have (a column the options add). */
-	range?: TextRange;
-	path: Path;
-	/** Names the file of `files` the value is in. */
-	file?: string;
-}
+export type { ShowInSourceDetail };
 
 /** Describes a built-in theme, as `ArbitraryUiElement.themes` lists them. */
 export interface TagTheme {
@@ -405,7 +394,10 @@ export class ArbitraryUiElement extends HTMLElement {
 			showInSource: (range, path) =>
 				this.dispatchEvent(
 					new CustomEvent<ShowInSourceDetail>('show-in-source', {
-						detail: this.#inFile(path) ?? { range, path },
+						detail: (this.#files && inFile(path, this.#files)) ?? {
+							range,
+							path
+						},
 						bubbles: true,
 						composed: true
 					})
@@ -415,22 +407,6 @@ export class ArbitraryUiElement extends HTMLElement {
 					this.localFile?.(path) ?? Promise.resolve(undefined)
 			})
 		});
-	}
-
-	/**
-	 * Says where a value of files compared is: the file a path of the document they make leads into,
-	 * and the path in it; else (a row of a comparison, in every file) the path alone. Never a range: the
-	 * text they make together is the tag's, not the page's.
-	 */
-	#inFile(path: Path): ShowInSourceDetail | undefined {
-		const files = this.#files;
-		if (!files) return undefined;
-		for (const s of files.combined.sources) {
-			const file = files.input[s.index].name;
-			if (s.key === undefined) return { path, file };
-			if (String(path[0]) === s.key) return { path: path.slice(1), file };
-		}
-		return { path };
 	}
 
 	/**
