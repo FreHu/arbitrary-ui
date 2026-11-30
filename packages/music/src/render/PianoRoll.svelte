@@ -19,6 +19,7 @@
 	import '@arbitrary-ui/viewer/render/palette.css';
 	import { countFormatter } from '@arbitrary-ui/viewer/render/context';
 	import ClockTime from './ClockTime.svelte';
+	import { tickLabel as axisLabel, timeTicks } from './time-axis';
 	import PlayButton from './PlayButton.svelte';
 	import Spectrogram from './Spectrogram.svelte';
 
@@ -86,24 +87,8 @@
 			});
 	});
 
-	/** Lists round steps for the time axis, in seconds. */
-	const STEPS = [
-		0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600
-	];
-	/** Lists the times under the roll, at least 64 px apart: the first round step that leaves room. */
-	const ticks = $derived.by(() => {
-		if (!width) return [];
-		const step = STEPS.find((s) => (s / end) * width >= 64) ?? end;
-		const out: number[] = [];
-		// None so near the end that its label would run off the roll.
-		for (let s = 0; s <= end - step * 0.4; s += step)
-			out.push(Math.round(s * 10) / 10);
-		return out;
-	});
-	/** Formats a time as "2.5 s" under a minute, else "1:30". */
-	const tickLabel = (s: number) =>
-		end < 60 ? `${Number(s.toFixed(1))} s` : clock(s, false);
-
+	const ticks = $derived(timeTicks(end, width));
+	const tickLabel = (s: number) => axisLabel(end, s);
 	$effect(() => {
 		void redraw;
 		const c = canvas;
