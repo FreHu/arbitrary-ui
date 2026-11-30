@@ -92,10 +92,7 @@
 	import ValueStrip, { type StripPick } from './ValueStrip.svelte';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
-	import {
-		sameFilter,
-		type ColumnFilter
-	} from '@arbitrary-ui/core/infer/filters';
+	import { stripFilter } from './strip-filter';
 
 	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
 	const STRIP_MIN_ROWS = 20;
@@ -2224,21 +2221,14 @@
 	 * column is already filtered to clears it; the folded rest opens the filter menu.
 	 */
 	function pickFromStrip(c: ColumnKey, p: StripPick) {
-		const current = filters.active.get(c);
-		let next: ColumnFilter;
 		if (p.kind === 'rest') {
 			const th = box?.querySelector(`th[data-key="${CSS.escape(c)}"]`);
 			if (!th) return;
 			const { x, y } = below(th);
 			filters.open(c, x, y);
 			return;
-		} else if (p.kind === 'share') {
-			next = { kind: 'values', keep: new Set([p.key]) };
-		} else if (p.dates) {
-			next = { kind: 'dates', from: edgeDay(p.from), to: edgeDay(p.to - 1) };
-		} else
-			next = { kind: 'range', min: p.from, max: p.discrete ? p.to - 1 : p.to };
-		filters.set(c, sameFilter(current, next) ? undefined : next);
+		}
+		filters.set(c, stripFilter(filters.active.get(c), p));
 		rv.page = 0;
 	}
 

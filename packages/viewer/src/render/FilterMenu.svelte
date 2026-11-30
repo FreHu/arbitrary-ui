@@ -38,7 +38,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
-	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
+	import { spanFilter } from './strip-filter';
 	import { DAY_MS } from '@arbitrary-ui/core/infer/time-units';
 	import { countFormatter } from './context';
 	import { floating } from './floating';
@@ -266,26 +266,22 @@
 
 	/** Keeps the days from bar `first`'s start to bar `last`'s end, dragged across the bars: whole days each. */
 	function setDays(first: number, last: number) {
-		if (!bins) return;
-		const dates = current?.kind === 'dates' ? current : undefined;
-		onchange({
-			kind: 'dates',
-			from: edgeDay(bins.edges[first]),
-			to: edgeDay(bins.edges[last + 1] - 1),
-			except: dates?.except
-		});
+		pickSpan(first, last, true);
 	}
 	/** Keeps the amounts from bar `first`'s start to bar `last`'s end; whole numbers stop one below the next. */
 	function setSpan(first: number, last: number) {
+		pickSpan(first, last, false);
+	}
+	/** Keeps bars `first` to `last`, the values ticked off here staying off. */
+	function pickSpan(first: number, last: number, dates: boolean) {
 		if (!bins) return;
-		const range = current?.kind === 'range' ? current : undefined;
-		const top = bins.edges[last + 1];
-		onchange({
-			kind: 'range',
-			min: bins.edges[first],
-			max: bins.discrete ? top - 1 : top,
-			except: range?.except
-		});
+		const span = {
+			from: bins.edges[first],
+			to: bins.edges[last + 1],
+			dates,
+			discrete: bins.discrete
+		};
+		onchange(spanFilter(span, current));
 	}
 	/** Gives the span the filter keeps in the bars' units: amounts, or a day's midnight in UTC for dates (see edgeDay). */
 	const picked = $derived.by(() => {
