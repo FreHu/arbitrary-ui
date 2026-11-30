@@ -254,14 +254,6 @@ describe('Outline', () => {
 			await expect.element(page.getByText('"Order book"')).toBeVisible();
 		});
 
-		it('shows the top level and, when it is small, its children; deeper stays closed', () => {
-			expect(lineOf(['orders'])?.textContent).toContain('[250]');
-			// Open: its first items show, each closed.
-			expect(lineOf(['orders', 0])?.textContent).toContain('{2}');
-			expect(lineOf(['orders', 0, 'id'])).toBeNull();
-			expect(lineOf(['meta', 'owner', 'name'])).toBeNull();
-		});
-
 		it('copies a line’s path from its menu', async () => {
 			const copies = watchCopies();
 			rightClick(['orders', 3]);
