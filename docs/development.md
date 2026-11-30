@@ -96,7 +96,7 @@ The site goes live with a release ([Releasing](#releasing)), not with a push to 
 
 - **Pages builds `production`**, its production branch. The release workflow moves that branch to the release's tag once you run it from the tag and the checks pass. Nobody pushes to it by hand.
 - **A push to `main` builds a preview**: Pages builds every other branch as a preview deployment, at `main.arbitrary-ui.pages.dev`. It doesn't wait for CI.
-- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. The release workflow runs it again as its gate.
+- **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) runs on every push to `main`. It runs `npm run check`, `npm run lint`, `npm test` (the browser specs in Chromium) and `npm run audit`, and reports. The release workflow runs it again as its gate. A push to `main` whose commit carries a `v*` tag skips the checks, because the tag's own run checks that commit.
 - **Pages runs the build command** set in its project settings (`npm run build`). It serves `apps/web/build`, which it reads from `wrangler.jsonc` at the repo's root.
 - **Nothing uploads a build from this machine.** A local build would carry whatever sits in the examples folder, gitignored or not.
 - **Error-reporting headers:** Pages adds Cloudflare's `NEL` and `Report-To` headers to every response. A Response Header Transform Rule on the `arbitrary.one` zone removes them. `arbitrary-ui.pages.dev`, Cloudflare's own domain, still sends them, so link only the custom domain.
