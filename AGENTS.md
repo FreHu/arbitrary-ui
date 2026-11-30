@@ -80,6 +80,9 @@ npm run build:vscode               # apps/vscode/build; F5 ("VS Code extension")
 npm run install:vscode             # packs the extension and installs it into this machine's VS Code (reload its windows after)
 npm run test:vscode                # the extension in a real VS Code, each test recorded to screenshots/vscode-ui-tests/
 npm run dev:phone                  # dev server on 127.0.0.1, for scripts/phone.ts on a USB phone (skill: phone-testing)
+# open a file in the running app by its address, without the file picker (automation can't operate it):
+#   http://localhost:5317/app?devfile=../.scratch/claude/orders.json   (repeat devfile= for several)
+# dev server only (scripts/dev-files.ts); paths from the repo root, inside .scratch/, ../.scratch/ or packages/examples/
 npm run build:cli                  # apps/cli/build/cli.mjs
 npm run build:element              # apps/element/build/arbitrary-ui.js, the <arbitrary-ui> tag
 npm run examples                   # rewrite generated examples, incl. the gitignored huge one

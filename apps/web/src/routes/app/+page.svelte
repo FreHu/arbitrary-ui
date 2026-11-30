@@ -12,6 +12,7 @@
 	import EditorTabs from './EditorTabs.svelte';
 	import FreezeReport from './FreezeReport.svelte';
 	import LicenseNotice from './LicenseNotice.svelte';
+	import { devFiles } from './dev-files';
 	import StatusBar from './StatusBar.svelte';
 	import FilesPane from './FilesPane.svelte';
 	import HeaderName from './HeaderName.svelte';
@@ -519,6 +520,9 @@
 				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId)
 					await openDoc(lastFile);
 				linkWait.wait(waiting);
+				// Dev only: the files the address names with ?devfile=, over whatever came back.
+				const dev = await devFiles(location.search);
+				if (dev.length) await openFiles(dev);
 			})().finally(() => (restoring = false))
 		);
 		return () => {

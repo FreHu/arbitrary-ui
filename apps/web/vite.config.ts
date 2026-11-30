@@ -4,6 +4,7 @@ import { defineConfig, searchForWorkspaceRoot, type Plugin } from 'vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
+import { devFiles } from '../../scripts/dev-files.ts';
 import { freezeSink } from '../../scripts/freeze-sink.ts';
 import { appPlugins } from '../../scripts/vite-common.ts';
 import { CSP_DIRECTIVES } from './src/csp.ts';
@@ -32,7 +33,7 @@ const vscodeMedia: Plugin = {
 export default defineConfig({
 	plugins: appPlugins({
 		// Svelte DevTools at /.svelte-devtools/ while serving; adds nothing to a build.
-		before: [freezeSink(), vscodeMedia, svelteDevtools()],
+		before: [freezeSink(), devFiles(), vscodeMedia, svelteDevtools()],
 		framework: sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
