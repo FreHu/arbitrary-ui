@@ -29,7 +29,7 @@
 	import { floating } from './floating';
 	import DateField from './DateField.svelte';
 	import RangeBars from './RangeBars.svelte';
-	import { binText } from './ValueStrip.svelte';
+	import { binText } from './value-strip';
 
 	let {
 		x,

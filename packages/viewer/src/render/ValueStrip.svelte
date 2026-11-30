@@ -1,65 +1,18 @@
-<script
-	lang="ts"
-	module
->
-	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
-	import type { RawText } from '@arbitrary-ui/core/infer/table';
-	import type { Tone } from '@arbitrary-ui/core/infer/values';
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-
-	/** Names what a click on the strip picked: a value, the folded rest, or a bin of numbers or dates. */
-	export type StripPick =
-		| { kind: 'share'; key: RawText }
-		| { kind: 'rest' }
-		| {
-				kind: 'bin';
-				from: number;
-				to: number;
-				dates: boolean;
-				discrete: boolean;
-		  };
-
-	/** Returns a chip tone's color: the one its chip is tinted with (hooks.css), at full strength. */
-	export const toneColor = (tone: Tone) =>
-		typeof tone === 'number'
-			? `oklch(0.6 0.14 ${tone})`
-			: {
-					good: 'var(--color-good)',
-					bad: 'var(--color-bad)',
-					warn: 'var(--color-warn)',
-					neutral: 'var(--color-muted)'
-				}[tone];
-
-	/**
-	 * Writes bar `i`'s span and rows, for its tooltip: `100 – 200 · 1,204`. Whole numbers hold the
-	 * bar's start up to the next edge less one, and a bar of one value is named alone: `3 · 99`.
-	 */
-	export function binText(
-		bins: Extract<ValueStrip, { kind: 'bins' }>,
-		i: number,
-		edgeText: (n: number, dates: boolean) => string,
-		count: (n: number) => string
-	): string {
-		const from = bins.edges[i];
-		const last = bins.discrete ? bins.edges[i + 1] - 1 : bins.edges[i + 1];
-		const n = count(bins.counts[i]);
-		return last === from
-			? t('table.stripValue', { value: edgeText(from, bins.dates), n })
-			: t('table.stripBin', {
-					from: edgeText(from, bins.dates),
-					to: edgeText(last, bins.dates),
-					n
-				});
-	}
-</script>
-
 <script lang="ts">
 	import type { ValueCount } from '@arbitrary-ui/core/infer/filters';
-	import type { Aggregate } from '@arbitrary-ui/core/infer/table';
-	import { aggregateLabel } from './table-view';
-	import { share } from './chart.svelte';
+	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
+	import type { Tone } from '@arbitrary-ui/core/infer/values';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter } from './context';
-	import { seriesVar, slotVar } from './palette';
+	import { slotVar } from './palette';
+	import {
+		binFigures,
+		binText,
+		quartileTicks,
+		shareColors,
+		shareText,
+		type StripPick
+	} from './value-strip';
 	import { tooltip } from './tooltip';
 	import './palette.css';
 
@@ -89,102 +42,20 @@
 	const name = (v: ValueCount) =>
 		v.key === '' ? t('common.empty') : valueText(v);
 	const tip = (label: string, n: number, kept: number, of: number) =>
-		kept
-			? t('table.stripShare', {
-					value: label,
-					n: count(n),
-					share: share(n, of)
-				})
-			: t('table.stripDropped', { value: label, n: count(n) });
+		shareText(label, n, kept, of, count);
 
-	/**
-	 * Colors each value as its chip in the cells: "cancelled" red in both. In a column of chips, a
-	 * value shown as none (an empty cell) is neutral; a column with no chips takes the palette.
-	 */
-	const colors = $derived.by(() => {
-		if (strip.kind !== 'shares') return [];
-		const tones = strip.shares.map((v) => toneOf?.(v));
-		return tones.some((t) => t !== undefined)
-			? tones.map((t) => toneColor(t ?? 'neutral'))
-			: strip.shares.map((_, i) => `var(${seriesVar(i)})`);
-	});
+	const colors = $derived(
+		strip.kind === 'shares' ? shareColors(strip.shares, toneOf) : []
+	);
 
 	const peak = $derived(
 		strip.kind === 'bins' ? Math.max(1, ...strip.counts) : 1
 	);
 
-	/**
-	 * Sums up a column of numbers or dates for every bar's tooltip, under the bar's own line: how many,
-	 * how many empty, then where the values lie and how far they spread. Dates give their earliest, median
-	 * and latest alone: an average or a deviation of moments isn't a date.
-	 */
-	const figures = $derived.by(() => {
-		if (strip.kind !== 'bins') return '';
-		const { summary: s, dates } = strip;
-		// A computed figure keeps one decimal more than the values have (summarize), not every digit.
-		const rounded = (v: number | undefined) =>
-			v === undefined || dates ? v : Number(v.toFixed(s.decimals));
-		const figure = (fn: Aggregate, v: number | undefined) =>
-			v === undefined
-				? []
-				: [
-						t('table.figure', {
-							figure: aggregateLabel(fn, dates),
-							value: edgeText(v, dates)
-						})
-					];
-		const counts = [
-			t('table.figure', {
-				figure: aggregateLabel('count', dates),
-				value: count(s.count)
-			}),
-			...(s.empty
-				? [
-						t('table.figure', {
-							figure: t('table.emptyCount'),
-							value: count(s.empty)
-						})
-					]
-				: [])
-		];
-		const where = [
-			...figure('min', s.min),
-			...figure('median', rounded(s.median)),
-			...(dates ? [] : figure('avg', rounded(s.mean))),
-			...figure('max', s.max)
-		];
-		const spread = dates
-			? []
-			: [
-					...figure('stdev', rounded(s.stdev)),
-					...figure('p95', rounded(s.percentiles[95]))
-				];
-		return [counts, where, spread]
-			.filter((l) => l.length)
-			.map((l) => l.join(' · '))
-			.join('\n');
-	});
-
-	/**
-	 * Places the quartiles over the bars, 0 to 1 across the strip, the median strongest: the strip reads
-	 * as a box plot too. Each bar is as wide as the next, so a value sits in its bar's share of the width.
-	 */
-	const ticks = $derived.by(() => {
-		if (strip.kind !== 'bins') return [];
-		const { edges, summary: s } = strip;
-		const bars = edges.length - 1;
-		const at = (v: number) => {
-			let i = 0;
-			while (i < bars - 1 && v >= edges[i + 1]) i++;
-			const width = edges[i + 1] - edges[i] || 1;
-			return (i + Math.min(1, Math.max(0, (v - edges[i]) / width))) / bars;
-		};
-		return [
-			{ at: at(s.q1), median: false },
-			{ at: at(s.median), median: true },
-			{ at: at(s.q3), median: false }
-		];
-	});
+	const figures = $derived(
+		strip.kind === 'bins' ? binFigures(strip, edgeText, count) : ''
+	);
+	const ticks = $derived(strip.kind === 'bins' ? quartileTicks(strip) : []);
 </script>
 
 <!-- Pointer only: the filter menu holds every value, counted alike, for the keyboard and screen readers. -->

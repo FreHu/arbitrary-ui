@@ -948,6 +948,7 @@ describe('value strips', () => {
 		expect(document.querySelector('.au-value-strip')).toBeNull();
 	});
 
+	// What the figures say, for numbers and dates, is value-strip.spec.ts's: here, that a bar shows them.
 	it('a column of numbers says how they spread on hover, and marks its quartiles; dates their median', async () => {
 		await show(
 			Array.from({ length: 20 }, (_, i) => ({
@@ -956,18 +957,9 @@ describe('value strips', () => {
 			}))
 		);
 		const tip = strip('score', '.bin')[0].dataset.tooltip!;
-		const [bar, ...figures] = tip.split('\n');
+		const [bar, count] = tip.split('\n');
 		expect(bar).toBe(t('table.stripBin', { from: '0', to: '4', n: '4' }));
-		expect(figures).toEqual([
-			figure('count', '20'),
-			[
-				figure('min', '1'),
-				figure('median', '10.5'),
-				figure('average', '10.5'),
-				figure('max', '20')
-			].join(' · '),
-			[figure('stdev', '5.9'), figure('p95', '19.1')].join(' · ')
-		]);
+		expect(count).toBe(figure('count', '20'));
 		const ticks = [
 			...document.querySelectorAll<HTMLElement>(
 				'th[data-key="score"] .au-value-strip .tick'
@@ -976,10 +968,8 @@ describe('value strips', () => {
 		expect(ticks).toHaveLength(3);
 		expect(ticks.filter((t) => t.classList.contains('median'))).toHaveLength(1);
 
-		const dates = strip('day', '.bin')[0].dataset.tooltip!.split('\n').slice(1);
-		expect(dates[0]).toBe(figure('count', '20'));
-		expect(dates[1]).toMatch(/^Earliest .+ · Median .+ · Latest .+$/);
-		expect(dates).toHaveLength(2);
+		const dates = strip('day', '.bin')[0].dataset.tooltip!.split('\n');
+		expect(dates[2]).toMatch(/^Earliest .+ · Median .+ · Latest .+$/);
 	});
 
 	it('a click keeps one value, the others faint and counted; again clears it', async () => {

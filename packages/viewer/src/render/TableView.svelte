@@ -84,7 +84,8 @@
 	} from '@arbitrary-ui/core/infer/values';
 	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
 	import type { TreemapNode } from './TreemapChart.svelte';
-	import ValueStrip, { type StripPick } from './ValueStrip.svelte';
+	import ValueStrip from './ValueStrip.svelte';
+	import { chipTone, type StripPick } from './value-strip';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
 	import { stripFilter } from './strip-filter';
@@ -2567,13 +2568,7 @@
 														? cm.formatted(c, v.sample).text
 														: v.key}
 												edgeText={(n, dates) => stripEdge(c, n, dates)}
-												toneOf={(v) => {
-													const f = cm.formatted(c, v.sample);
-													// A chip with no tone of its own is drawn neutral (Chip.svelte).
-													return f.kind === 'chip'
-														? (f.tone ?? 'neutral')
-														: undefined;
-												}}
+												toneOf={(v) => chipTone(cm.formatted(c, v.sample))}
 												onpick={(p) => pickFromStrip(c, p)}
 											/>
 										{/if}
