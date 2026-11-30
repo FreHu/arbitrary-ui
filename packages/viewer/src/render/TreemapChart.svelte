@@ -2,7 +2,7 @@
 	lang="ts"
 	module
 >
-	import type { Slice } from './PieChart.svelte';
+	import type { Slice } from './pie-slices';
 
 	/** Describes a treemap's cell: a group's share, and the cells inside it where it has any (a folder's). */
 	export interface TreemapNode extends Slice {

@@ -43,7 +43,8 @@
 	import { spread } from '@arbitrary-ui/core/infer/spread';
 	import { countFormatter, settings } from './context';
 	import GroupToolbar from './GroupToolbar.svelte';
-	import PieChart, { foldSlices, type Slice } from './PieChart.svelte';
+	import PieChart from './PieChart.svelte';
+	import { foldSlices, type Slice } from './pie-slices';
 	import TableView from './TableView.svelte';
 	import {
 		aggregatedColumns,

@@ -1,49 +1,6 @@
-<script
-	lang="ts"
-	module
->
-	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
-
-	export interface Slice {
-		label: string;
-		value: number;
-		/** Holds the value formatted for the legend and tooltip. */
-		display: string;
-		/** Marks the folded tail, drawn neutral. */
-		other?: boolean;
-	}
-
-	/** Above this share, "Other" swallows the answer and a pie that can offer a treemap says so. */
-	export const OTHER_WARN = 0.25;
-
-	export function foldSlices(
-		slices: Slice[],
-		format: (n: number) => string
-	): Slice[] {
-		const positive = slices.filter(
-			(s) => Number.isFinite(s.value) && s.value > 0
-		);
-		// One slice per palette slot. Folding is for a small tail only, so it waits until the
-		// slots run out; a big "Other" is reported, not hidden.
-		if (positive.length <= MAX_SERIES) return positive;
-		const sorted = [...positive].sort((a, b) => b.value - a.value);
-		const kept = sorted.slice(0, MAX_SERIES - 1);
-		const rest = sorted.slice(MAX_SERIES - 1);
-		const value = rest.reduce((n, s) => n + s.value, 0);
-		return [
-			...kept,
-			{
-				label: t('group.other', { count: rest.length }),
-				value,
-				display: format(value),
-				other: true
-			}
-		];
-	}
-</script>
-
 <script lang="ts">
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { OTHER_WARN, type Slice } from './pie-slices';
 	import { shareRows } from './csv-item';
 	import { PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
