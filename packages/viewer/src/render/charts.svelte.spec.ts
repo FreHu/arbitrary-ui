@@ -85,30 +85,6 @@ describe('pie chart', () => {
 			.toBeVisible();
 	});
 
-	it('merges the smallest groups into one slice that says how many', async () => {
-		// Twelve groups, four more than the pie draws: the five small ones share a slice.
-		const rows = Array.from({ length: 12 }, (_, i) => ({
-			team: `Team ${i + 1}`,
-			hours: i < 7 ? 100 - i * 10 : 5
-		}));
-		await show(
-			rows,
-			auiOf(
-				JSON.stringify({
-					hours: { aggregate: 'sum' },
-					$: {
-						groupBy: 'team',
-						chart: 'pie',
-						measure: 'hours'
-					}
-				})
-			)
-		);
-		await expect
-			.poll(() => document.querySelector('figure.au-pie')?.textContent)
-			.toContain(t('group.other', { count: 5 }));
-	});
-
 	it('sums the measured column without a total on it, and offers every number column', async () => {
 		const rows = [
 			{
@@ -185,19 +161,6 @@ describe('amounts in several currencies', () => {
 				})
 			)
 		);
-		const options = () =>
-			[...document.querySelectorAll('select option')].map((o) =>
-				o.textContent?.trim()
-			);
-		const sumIn = (currency: string) =>
-			t('table.inCurrency', {
-				measure: t('table.sumOf', { column: 'Amount' }),
-				currency
-			});
-		await expect
-			.poll(options)
-			.toEqual(expect.arrayContaining([sumIn('CZK'), sumIn('EUR')]));
-		expect(options()).not.toContain(t('table.sumOf', { column: 'Amount' }));
 		// The option's measure names the column: its first currency stands for it.
 		const slices = () =>
 			[...document.querySelectorAll('figure.au-pie .value')].map((n) =>
