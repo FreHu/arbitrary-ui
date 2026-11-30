@@ -27,7 +27,7 @@ const groups = () =>
 	);
 
 describe('a tree option', () => {
-	it('nests the rows by their paths, each folder shut until opened', async () => {
+	it('nests the rows by their paths, each folder shut until opened, each row named by its last segment and linked by the whole path', async () => {
 		await show(files, tree, undefined, {
 			openLink: (href) => {
 				opened.push(href);
@@ -43,16 +43,6 @@ describe('a tree option', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'notes.md' }))
 			.toBeVisible();
-	});
-
-	it('names each row by its last segment, its link the whole path', async () => {
-		await show(files, tree, undefined, {
-			openLink: (href) => {
-				opened.push(href);
-				return { opened: true };
-			}
-		});
-		await page.getByRole('button', { name: /docs/ }).click();
 		await page.getByRole('button', { name: /guide/ }).click();
 		await page.getByRole('link', { name: 'setup.md' }).click();
 		expect(opened.at(-1)).toBe('docs/guide/setup.md');
