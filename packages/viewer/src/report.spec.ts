@@ -1,0 +1,171 @@
+// What the report counts, case by case. report.svelte.spec.ts holds it to what the page shows.
+import { describe, expect, it } from 'vitest';
+import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import { reportOf } from './report';
+
+const FORMAT: FormatOptions = { locale: 'en-US', timeZone: 'UTC' };
+const squash = (s: string) => s.replace(/\s+/g, ' ');
+
+function auiOf(options: object): AuiOptions {
+	const { auiOptions, errors } = parseAui(JSON.stringify(options));
+	expect(errors).toEqual([]);
+	return auiOptions;
+}
+
+const report = (value: unknown, options: object = {}) =>
+	reportOf(value, auiOf(options), FORMAT);
+
+const mixed = [
+	{ city: 'Prague', amount: 900, currency: 'CZK' },
+	{ city: 'Prague', amount: 20, currency: 'EUR' },
+	{ city: 'Brno', amount: 30, currency: 'CZK' },
+	{ city: 'Brno', amount: 50, currency: 'EUR' }
+];
+
+describe('reportOf', () => {
+	it('reports a table with its rows, and no totals or groups the options don’t ask for', () => {
+		expect(
+			report([
+				{ a: 1, b: 'x' },
+				{ a: 2, b: 'y' }
+			])
+		).toEqual([{ path: '$', rows: 2, shown: 2, filters: [], totals: [] }]);
+	});
+
+	it('counts the rows a filter the options set keeps, and totals those alone', () => {
+		const [table] = report(
+			[
+				{ status: 'paid', amount: 10 },
+				{ status: 'paid', amount: 15 },
+				{ status: 'refunded', amount: 100 }
+			],
+			{ status: { filter: ['paid'] }, amount: { aggregate: 'sum' } }
+		);
+		expect(table).toMatchObject({
+			rows: 3,
+			shown: 2,
+			filters: [{ column: 'status', filter: ['paid'] }],
+			totals: [
+				{
+					column: 'amount',
+					label: 'Amount',
+					aggregate: 'sum',
+					value: 25,
+					text: '25'
+				}
+			]
+		});
+	});
+
+	it("gives a total over several currencies as each currency's, by its code", () => {
+		const [table] = report(mixed, { amount: { aggregate: 'sum' } });
+		expect(table.totals[0].value).toEqual({ CZK: 930, EUR: 70 });
+		expect(squash(table.totals[0].text)).toBe('CZK 930.00 · €70.00');
+	});
+
+	it('groups as the options say, each group with its rows, its measure and its totals', () => {
+		const [table] = report(mixed, {
+			amount: { aggregate: 'sum' },
+			$: { groupBy: 'city', measure: 'amount', chart: 'pie' }
+		});
+		const groups = table.groups!;
+		expect(groups).toMatchObject({
+			by: 'city',
+			label: 'City',
+			chart: 'pie',
+			measure: 'amount'
+		});
+		expect(
+			groups.list.map((g) => ({
+				label: g.label,
+				rows: g.rows,
+				measure: g.measure.value,
+				total: g.totals[0].value
+			}))
+		).toEqual([
+			{
+				label: 'Prague',
+				rows: 2,
+				measure: { CZK: 900, EUR: 20 },
+				total: { CZK: 900, EUR: 20 }
+			},
+			{
+				label: 'Brno',
+				rows: 2,
+				measure: { CZK: 30, EUR: 50 },
+				total: { CZK: 30, EUR: 50 }
+			}
+		]);
+	});
+
+	it("measures groups in one currency's amounts alone, when the options name one", () => {
+		const measure = { column: 'amount', currency: 'EUR' };
+		const [table] = report(mixed, { $: { groupBy: 'city', measure } });
+		expect(table.groups!.measure).toEqual(measure);
+		expect(table.groups!.list.map((g) => g.measure)).toEqual([
+			{ value: 20, text: '€20.00' },
+			{ value: 50, text: '€50.00' }
+		]);
+	});
+
+	it('measures groups by their count when the options name no measure', () => {
+		const [table] = report(mixed, { $: { groupBy: 'city' } });
+		expect(table.groups!.measure).toBe('count');
+		expect(table.groups!.list.map((g) => g.measure)).toEqual([
+			{ value: 2, text: '2' },
+			{ value: 2, text: '2' }
+		]);
+	});
+
+	it('groups a date column by the period the options set, in time order', () => {
+		const [table] = report(
+			[
+				{ date: '2025-05-20', units: 5 },
+				{ date: '2025-01-10', units: 1 },
+				{ date: '2025-02-11', units: 2 },
+				{ date: '2025-11-03', units: 3 }
+			],
+			{ $: { groupBy: 'date', period: 'quarter', measure: 'units' } }
+		);
+		expect(table.groups!.period).toBe('quarter');
+		expect(table.groups!.list.map((g) => [g.rows, g.measure.value])).toEqual([
+			[2, 3],
+			[1, 5],
+			[1, 3]
+		]);
+	});
+
+	it('leaves out groups by a column the table lacks', () => {
+		const [table] = report(mixed, { $: { groupBy: 'country' } });
+		expect(table.groups).toBeUndefined();
+	});
+
+	it('reports each table at the top of the nesting, by its path, not the tables inside its rows', () => {
+		const tables = report({
+			orders: [
+				{ id: 1, lines: [{ sku: 'A' }, { sku: 'B' }] },
+				{ id: 2, lines: [{ sku: 'C' }] }
+			],
+			customers: [
+				{ name: 'Ann', city: 'Brno' },
+				{ name: 'Bo', city: 'Praha' }
+			]
+		});
+		expect(tables.map((t) => [t.path, t.rows])).toEqual([
+			['$.orders', 2],
+			['$.customers', 2]
+		]);
+	});
+
+	it("carries the table's notes by item key", () => {
+		const [table] = report(
+			[
+				{ id: 'E1', salary: 3000 },
+				{ id: 'E2', salary: 3100 }
+			],
+			{ $: { notes: { E1: 'Test record.' } } }
+		);
+		expect(table.notes).toEqual({ E1: 'Test record.' });
+	});
+});
