@@ -1,0 +1,246 @@
+// Lays out a bar chart's geometry from plain numbers: scale, slots, boxes and their parts, line points.
+import type { Stack } from '@arbitrary-ui/core/infer/bars';
+import { labelStride, percentScale } from './chart.svelte';
+import { ROW, ROW_GAP } from './chart-rows.svelte';
+
+/** Sets the room between a bar's parts, its rounded end, between bars side by side. */
+export const PART_GAP = 2;
+export const RADIUS = 4;
+export const SIDE_GAP = 1;
+/** Sets the columns' height, the line above them for the top value, the line under them for labels. */
+export const PLOT = 192;
+export const TOP = 16;
+export const BOTTOM = 18;
+/** Sets the height of a line of axis title. */
+export const TITLE_LINE = 16;
+/** Sets how thick each of several bars across is. */
+export const SIDE = 10;
+
+export interface BarLayoutInput {
+	/** Holds the groups to draw, already cut to the most that are drawn. */
+	bars: Stack['bars'];
+	/** Holds the values of each line drawn over the bars, in the bars' order. */
+	lines: { values: number[] }[];
+	vertical: boolean;
+	/** Counts the bars side by side in each group. */
+	of: number;
+	/** Sets the value axis' ends, in place of ones fitted to the values; ignored when a value falls outside. */
+	range?: { min: number; max: number };
+	valueTitle: string;
+	categoryTitle: string;
+	/** Holds the chart's width in pixels. */
+	width: number;
+	/** Holds where the track starts and how wide it is, for bars across. */
+	trackX: number;
+	trackW: number;
+	/** Measures how wide axis text is, in pixels. */
+	measure: (text: string) => number;
+	/** Formats a value for the axis. */
+	format: (n: number) => string;
+}
+
+export interface BarPart {
+	j: number;
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+}
+
+export interface BarBox {
+	x: number;
+	y: number;
+	w: number;
+	h: number;
+	clip: { x: number; y: number; w: number; h: number };
+	parts: BarPart[];
+}
+
+/**
+ * Lays out a bar's parts along its length from where it starts, each sized by its value, gaps between:
+ * `[offset, length]` for each part that isn't zero, under its series' index.
+ */
+export function barParts(values: number[], length: number) {
+	const shown = values
+		.map((v, j) => ({ v: Math.abs(v), j }))
+		.filter((p) => p.v !== 0);
+	const sum = shown.reduce((n, p) => n + p.v, 0) || 1;
+	const room = Math.max(0, length - PART_GAP * (shown.length - 1));
+	let offset = 0;
+	return shown.map((p) => {
+		const size = (room * p.v) / sum;
+		const part = { j: p.j, offset, size };
+		offset += size + PART_GAP;
+		return part;
+	});
+}
+
+/** Finds every position a bar chart draws at, from its values and its room. */
+export function barLayout(input: BarLayoutInput) {
+	const {
+		bars,
+		lines,
+		vertical,
+		of,
+		range,
+		valueTitle,
+		categoryTitle,
+		width,
+		trackX,
+		trackW,
+		measure,
+		format
+	} = input;
+
+	const values = [
+		...bars.flatMap((b) => (of > 1 ? b.values : [b.total])),
+		...lines.flatMap((l) => l.values.slice(0, bars.length))
+	];
+	const fixed =
+		range
+		&& range.max > range.min
+		&& values.every((v) => v >= range.min && v <= range.max)
+			? range
+			: undefined;
+	const { lo, at, span, hi } = fixed
+		? percentScale(fixed.min, fixed.max)
+		: percentScale(Math.min(0, ...values), Math.max(0, ...values));
+	/** Holds where bars start: zero, or the range's end nearest to it. */
+	const base = Math.min(hi, Math.max(lo, 0));
+
+	// Reserves room, for columns, for the value axis' title and, when a set range doesn't start at zero, both its ends at the left.
+	const titleRoom = vertical && valueTitle ? TITLE_LINE : 0;
+	const scaleRoom =
+		vertical && fixed && lo !== 0
+			? Math.max(measure(format(lo)), measure(format(hi))) + 6
+			: 0;
+	const plotX = titleRoom + scaleRoom;
+	const plotW = Math.max(1, width - plotX);
+	// Gives each column a slot, with labels under them.
+	const slot = (plotW + PART_GAP) / Math.max(1, bars.length);
+	const columnW = Math.max(1, slot - PART_GAP);
+	/** Labels under columns thin out so they don't run into each other: every one that fits, with a gap. */
+	const every = vertical
+		? labelStride(slot, Math.max(...bars.map((b) => measure(b.label))) + 8)
+		: 1;
+	const columnY = (percent: number) => TOP + PLOT * (1 - percent / 100);
+
+	// Reserves room, for bars across, for the groups' title above them and the values' axis under them.
+	const head = !vertical && categoryTitle ? TITLE_LINE : 0;
+	const band = of > 1 ? of * SIDE + (of - 1) * SIDE_GAP : ROW;
+	const bandY = (i: number) => head + i * (band + ROW_GAP);
+	const rowsEnd = bandY(bars.length) - ROW_GAP;
+	const foot = !vertical && (valueTitle || fixed) ? TITLE_LINE + 2 : 0;
+	const height = vertical
+		? TOP + PLOT + BOTTOM + (categoryTitle ? TITLE_LINE : 0)
+		: rowsEnd + foot;
+
+	/** Finds where `percent` of the track is, for bars across. */
+	const x = (percent: number) => trackX + (trackW * percent) / 100;
+
+	/**
+	 * Builds bar `k` of group `i`, from the base to `value`, its box and its parts (`values`, stacked);
+	 * `series` is the series a lone part stands for.
+	 */
+	function barBox(
+		i: number,
+		k: number,
+		value: number,
+		partValues: number[],
+		series?: number
+	): BarBox {
+		const start = at(Math.min(base, value));
+		const length = span(Math.abs(value - base));
+		const below = value < base;
+		const partOf = (j: number) => series ?? j;
+		if (vertical) {
+			const w = Math.max(1, (columnW - SIDE_GAP * (of - 1)) / of);
+			const bx = plotX + i * slot + k * (w + SIDE_GAP);
+			const h = (PLOT * length) / 100;
+			const y = columnY(start) - h;
+			return {
+				x: bx,
+				y,
+				w,
+				h,
+				// The end away from the base is rounded: above it for one above, below for one below.
+				clip: { x: bx, y: below ? y - RADIUS : y, w, h: h + RADIUS },
+				parts: barParts(partValues, h).map((p) => ({
+					j: partOf(p.j),
+					x: bx,
+					y: y + h - p.offset - p.size,
+					w,
+					h: p.size
+				}))
+			};
+		}
+		const bx = x(start);
+		const w = (trackW * length) / 100;
+		const h = of > 1 ? SIDE : ROW;
+		const y = bandY(i) + k * (SIDE + SIDE_GAP);
+		return {
+			x: bx,
+			y,
+			w,
+			h,
+			clip: { x: below ? bx : bx - RADIUS, y, w: w + RADIUS, h },
+			parts: barParts(partValues, w).map((p) => ({
+				j: partOf(p.j),
+				x: bx + p.offset,
+				y,
+				w: p.size,
+				h
+			}))
+		};
+	}
+
+	/** Builds each group's bars: one with its stacked parts, or one a series side by side. */
+	const boxes = bars.flatMap((b, i) =>
+		of > 1
+			? b.values.map((v, k) => ({
+					key: `${i}-${k}`,
+					group: i,
+					...barBox(i, k, v, [v], k)
+				}))
+			: [{ key: `${i}`, group: i, ...barBox(i, 0, b.total, b.values) }]
+	);
+
+	/** Finds the middle of group `i` across the bars. */
+	const middle = (i: number) =>
+		vertical ? plotX + i * slot + columnW / 2 : bandY(i) + band / 2;
+	/** Finds where value `v` falls along the bars. */
+	const along = (v: number) => (vertical ? columnY(at(v)) : x(at(v)));
+	const point = (i: number, v: number) =>
+		vertical ? { x: middle(i), y: along(v) } : { x: along(v), y: middle(i) };
+	/** Gives a line's points as an SVG `points` value. */
+	const linePoints = (l: { values: number[] }) =>
+		l.values
+			.slice(0, bars.length)
+			.map((v, i) => point(i, v))
+			.map((p) => `${p.x},${p.y}`)
+			.join(' ');
+
+	return {
+		fixed,
+		lo,
+		hi,
+		at,
+		base,
+		scaleRoom,
+		plotX,
+		plotW,
+		slot,
+		every,
+		head,
+		band,
+		bandY,
+		rowsEnd,
+		foot,
+		height,
+		x,
+		boxes,
+		middle,
+		point,
+		linePoints
+	};
+}

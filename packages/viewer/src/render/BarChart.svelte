@@ -12,16 +12,18 @@
 <script lang="ts">
 	import { stackable, type Stack } from '@arbitrary-ui/core/infer/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { ChartRows, ROW, ROW_GAP, textWidth } from './chart-rows.svelte';
-	import ChartRowText from './ChartRowText.svelte';
 	import {
-		labelStride,
-		overlayFill,
-		percentScale,
-		PointerTip,
-		seriesFill,
-		share
-	} from './chart.svelte';
+		barLayout,
+		BOTTOM,
+		PART_GAP,
+		PLOT,
+		RADIUS,
+		TITLE_LINE,
+		TOP
+	} from './bar-layout';
+	import { ChartRows, ROW_GAP, textWidth } from './chart-rows.svelte';
+	import ChartRowText from './ChartRowText.svelte';
+	import { overlayFill, PointerTip, seriesFill, share } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';
 	import ChartLegend from './ChartLegend.svelte';
 	import './palette.css';
@@ -79,42 +81,8 @@
 	/** The pointer picks a whole group, its tooltip naming every series, when there's more than one figure per group. */
 	const byGroup = $derived(of > 1 || lines.length > 0);
 
-	/** Gives what a bar's height stands for: each value side by side, else the total. */
-	const heights = (b: Stack['bars'][number]) => (of > 1 ? b.values : [b.total]);
-	const values = $derived([
-		...bars.flatMap(heights),
-		...lines.flatMap((l) => l.values.slice(0, bars.length))
-	]);
-	const fixed = $derived(
-		range
-			&& range.max > range.min
-			&& values.every((v) => v >= range.min && v <= range.max)
-			? range
-			: undefined
-	);
-	const { lo, at, span, hi } = $derived(
-		fixed
-			? percentScale(fixed.min, fixed.max)
-			: percentScale(Math.min(0, ...values), Math.max(0, ...values))
-	);
-	/** Holds where bars start: zero, or the range's end nearest to it. */
-	const base = $derived(Math.min(hi, Math.max(lo, 0)));
-
 	const fill = (j: number) => seriesFill(j, stack.series.length, stack.other);
 	const lineColor = (k: number) => overlayFill(k, stack.series.length);
-
-	/** Sets the room between a bar's parts, its rounded end, between bars side by side. */
-	const PART_GAP = 2;
-	const RADIUS = 4;
-	const SIDE_GAP = 1;
-	/** Sets the columns' height, the line above them for the top value, the line under them for labels. */
-	const PLOT = 192;
-	const TOP = 16;
-	const BOTTOM = 18;
-	/** Sets the height of a line of axis title. */
-	const TITLE_LINE = 16;
-	/** Sets how thick each of several bars across is. */
-	const SIDE = 10;
 
 	// Lays out bars across: the label, the track, the value.
 	const rows = new ChartRows(() => bars.map((b) => b.label));
@@ -124,161 +92,44 @@
 	let axisText = $state<HTMLElement>();
 	const axisWidth = $derived(textWidth(axisText));
 
-	// Reserves room, for columns, for the value axis' title and, when a set range doesn't start at zero, both its ends at the left.
-	const titleRoom = $derived(vertical && valueTitle ? TITLE_LINE : 0);
-	const scaleRoom = $derived(
-		vertical && fixed && lo !== 0
-			? Math.max(axisWidth(format(lo)), axisWidth(format(hi))) + 6
-			: 0
+	const layout = $derived(
+		barLayout({
+			bars,
+			lines,
+			vertical,
+			of,
+			range,
+			valueTitle,
+			categoryTitle,
+			width,
+			trackX: rows.trackX,
+			trackW: rows.trackW,
+			measure: axisWidth,
+			format
+		})
 	);
-	const plotX = $derived(titleRoom + scaleRoom);
-	const plotW = $derived(Math.max(1, width - plotX));
-	// Gives each column a slot, with labels under them.
-	const slot = $derived((plotW + PART_GAP) / Math.max(1, bars.length));
-	const columnW = $derived(Math.max(1, slot - PART_GAP));
-	/** Labels under columns thin out so they don't run into each other: every one that fits, with a gap. */
-	const every = $derived(
-		vertical
-			? labelStride(slot, Math.max(...bars.map((b) => axisWidth(b.label))) + 8)
-			: 1
-	);
-	const columnY = (percent: number) => TOP + PLOT * (1 - percent / 100);
-
-	// Reserves room, for bars across, for the groups' title above them and the values' axis under them.
-	const head = $derived(!vertical && categoryTitle ? TITLE_LINE : 0);
-	const band = $derived(of > 1 ? of * SIDE + (of - 1) * SIDE_GAP : ROW);
-	const bandY = (i: number) => head + i * (band + ROW_GAP);
-	const rowsEnd = $derived(bandY(bars.length) - ROW_GAP);
-	const foot = $derived(
-		!vertical && (valueTitle || fixed) ? TITLE_LINE + 2 : 0
-	);
-
-	const height = $derived(
-		vertical
-			? TOP + PLOT + BOTTOM + (categoryTitle ? TITLE_LINE : 0)
-			: rowsEnd + foot
-	);
-
-	/**
-	 * Lays out a bar's parts along its length from where it starts, each sized by its value, gaps between:
-	 * `[offset, length]` for each part that isn't zero, under its series' index.
-	 */
-	function parts(values: number[], length: number) {
-		const shown = values
-			.map((v, j) => ({ v: Math.abs(v), j }))
-			.filter((p) => p.v !== 0);
-		const sum = shown.reduce((n, p) => n + p.v, 0) || 1;
-		const room = Math.max(0, length - PART_GAP * (shown.length - 1));
-		let offset = 0;
-		return shown.map((p) => {
-			const size = (room * p.v) / sum;
-			const part = {
-				j: p.j,
-				offset,
-				size
-			};
-			offset += size + PART_GAP;
-			return part;
-		});
-	}
-
-	/**
-	 * Builds bar `k` of group `i`, from the base to `value`, its box and its parts (`values`, stacked);
-	 * `series` is the series a lone part stands for.
-	 */
-	function barBox(
-		i: number,
-		k: number,
-		value: number,
-		values: number[],
-		series?: number
-	) {
-		const start = at(Math.min(base, value));
-		const length = span(Math.abs(value - base));
-		const below = value < base;
-		const partOf = (j: number) => series ?? j;
-		if (vertical) {
-			const w = Math.max(1, (columnW - SIDE_GAP * (of - 1)) / of);
-			const x = plotX + i * slot + k * (w + SIDE_GAP);
-			const h = (PLOT * length) / 100;
-			const y = columnY(start) - h;
-			return {
-				x,
-				y,
-				w,
-				h,
-				// The end away from the base is rounded: above it for one above, below for one below.
-				clip: {
-					x,
-					y: below ? y - RADIUS : y,
-					w,
-					h: h + RADIUS
-				},
-				parts: parts(values, h).map((p) => ({
-					j: partOf(p.j),
-					x,
-					y: y + h - p.offset - p.size,
-					w,
-					h: p.size
-				}))
-			};
-		}
-		const x = rows.x(start);
-		const w = (rows.trackW * length) / 100;
-		const h = of > 1 ? SIDE : ROW;
-		const y = bandY(i) + k * (SIDE + SIDE_GAP);
-		return {
-			x,
-			y,
-			w,
-			h,
-			clip: {
-				x: below ? x : x - RADIUS,
-				y,
-				w: w + RADIUS,
-				h
-			},
-			parts: parts(values, w).map((p) => ({
-				j: partOf(p.j),
-				x: x + p.offset,
-				y,
-				w: p.size,
-				h
-			}))
-		};
-	}
-
-	/** Builds each group's bars: one with its stacked parts, or one a series side by side. */
-	const boxes = $derived(
-		bars.flatMap((b, i) =>
-			of > 1
-				? b.values.map((v, k) => ({
-						key: `${i}-${k}`,
-						group: i,
-						...barBox(i, k, v, [v], k)
-					}))
-				: [
-						{
-							key: `${i}`,
-							group: i,
-							...barBox(i, 0, b.total, b.values)
-						}
-					]
-		)
-	);
-
-	/** Finds the middle of group `i` across the bars, and where value `v` falls along them. */
-	const middle = (i: number) =>
-		vertical ? plotX + i * slot + columnW / 2 : bandY(i) + band / 2;
-	const along = (v: number) => (vertical ? columnY(at(v)) : rows.x(at(v)));
-	const point = (i: number, v: number) =>
-		vertical ? { x: middle(i), y: along(v) } : { x: along(v), y: middle(i) };
-	const linePoints = (l: BarLine) =>
-		l.values
-			.slice(0, bars.length)
-			.map((v, i) => point(i, v))
-			.map((p) => `${p.x},${p.y}`)
-			.join(' ');
+	const {
+		lo,
+		hi,
+		at,
+		base,
+		scaleRoom,
+		plotX,
+		plotW,
+		slot,
+		every,
+		head,
+		band,
+		bandY,
+		rowsEnd,
+		foot,
+		height,
+		x,
+		boxes,
+		middle,
+		point,
+		linePoints
+	} = $derived(layout);
 
 	const STROKE = 2;
 
@@ -458,8 +309,8 @@
 					{#if lo < 0}
 						<line
 							class="baseline"
-							x1={rows.x(at(base))}
-							x2={rows.x(at(base))}
+							x1={x(at(base))}
+							x2={x(at(base))}
 							y1={head}
 							y2={rowsEnd}
 						/>
@@ -468,7 +319,7 @@
 						<g class="scale">
 							<text
 								class="axis"
-								x={rows.x(0)}
+								x={x(0)}
 								y={rowsEnd + foot / 2 + 2}
 								dominant-baseline="central"
 							>
@@ -477,7 +328,7 @@
 							{#if valueTitle}
 								<text
 									class="axis-title"
-									x={rows.x(50)}
+									x={x(50)}
 									y={rowsEnd + foot / 2 + 2}
 									text-anchor="middle"
 									dominant-baseline="central"
@@ -487,7 +338,7 @@
 							{/if}
 							<text
 								class="axis"
-								x={rows.x(100)}
+								x={x(100)}
 								y={rowsEnd + foot / 2 + 2}
 								text-anchor="end"
 								dominant-baseline="central"
