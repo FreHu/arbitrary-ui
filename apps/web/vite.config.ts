@@ -30,8 +30,11 @@ const vscodeMedia: Plugin = {
 };
 
 export default defineConfig({
+	// Vite DevTools: a floating handle that opens a dock, with Svelte DevTools as one of its panels.
+	devtools: { apply: 'serve' },
 	plugins: appPlugins({
-		// Svelte DevTools at /.svelte-devtools/ while serving; adds nothing to a build.
+		// Svelte DevTools, in the Vite DevTools dock and at /.svelte-devtools/ while serving; adds
+		// nothing to a build.
 		before: [freezeSink(), vscodeMedia, svelteDevtools()],
 		framework: sveltekit({
 			compilerOptions: {
