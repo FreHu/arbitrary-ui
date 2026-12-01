@@ -2,7 +2,7 @@
 // order, numbers within a tolerance, text whatever its case or the spaces at its ends. Every kind
 // of comparison asks here: files opened together and pivots (differingCells), diffs of two lists
 // (diffRows), and the differences handed on (patch.ts).
-import { isPlainObject } from './guards';
+import { isNumeric, isPlainObject } from './guards';
 import {
 	EACH,
 	resolveOptions,
@@ -90,11 +90,38 @@ function textOf(s: string, r: CompareOption): string {
 	return r.ignoreCase ? t.toUpperCase().toLowerCase() : t;
 }
 
-function closeEnough(a: number, b: number, r: CompareOption): boolean {
-	const d = Math.abs(a - b);
+/**
+ * Returns how far apart two numbers are, and whether exactly: an integer past 2^53 beside another
+ * integer by their exact difference, anything else as doubles subtract.
+ */
+function distance(
+	a: number | bigint,
+	b: number | bigint
+): { d: number; exact: boolean } {
+	const whole = (n: number | bigint) =>
+		typeof n === 'bigint' || Number.isInteger(n);
+	if (
+		(typeof a === 'bigint' || typeof b === 'bigint')
+		&& whole(a)
+		&& whole(b)
+	) {
+		const d = BigInt(a) - BigInt(b);
+		return { d: Number(d < 0n ? -d : d), exact: true };
+	}
+	return { d: Math.abs(Number(a) - Number(b)), exact: false };
+}
+
+function closeEnough(
+	x: number | bigint,
+	y: number | bigint,
+	r: CompareOption
+): boolean {
+	const { d, exact } = distance(x, y);
 	if (d === 0) return true;
-	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes.
-	const slack = 1e-9 * Math.max(Math.abs(a), Math.abs(b));
+	const a = Number(x);
+	const b = Number(y);
+	// A hair over the tolerance, as 10.001 − 10 is in binary, still passes. An exact difference needs none.
+	const slack = exact ? 0 : 1e-9 * Math.max(Math.abs(a), Math.abs(b));
 	return (
 		r.tolerance !== undefined
 		&& d <= toleranceBetween(r.tolerance, a, b) + slack
@@ -118,8 +145,7 @@ export function sameUnder(
 	if (!r.compared) return true;
 	if (a === b) return true;
 	if (a === undefined || b === undefined) return false;
-	if (typeof a === 'number' && typeof b === 'number')
-		return closeEnough(a, b, r);
+	if (isNumeric(a) && isNumeric(b)) return closeEnough(a, b, r);
 	if (typeof a === 'string' && typeof b === 'string')
 		return textOf(a, r) === textOf(b, r);
 	if (Array.isArray(a) && Array.isArray(b)) {

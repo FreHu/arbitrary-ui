@@ -106,6 +106,23 @@ describe('sameUnder', () => {
 		expect(sameUnder(1000, 1009, rel)).toBe(true);
 		expect(sameUnder(1, 1.02, rel)).toBe(false);
 	});
+	it('applies the tolerance to integers past 2^53 by their exact difference', () => {
+		const abs = rulesOf({ $: { compare: { tolerance: 5 } } });
+		expect(sameUnder(12345678901234567890n, 12345678901234567893n, abs)).toBe(
+			true
+		);
+		expect(sameUnder(12345678901234567890n, 12345678901234567896n, abs)).toBe(
+			false
+		);
+		const none = rulesOf({ $: { compare: { ignoreCase: true } } });
+		expect(sameUnder(12345678901234567890n, 12345678901234567891n, none)).toBe(
+			false
+		);
+		const rel = rulesOf({ $: { compare: { tolerance: '1%' } } });
+		expect(sameUnder(10000000000000000000n, 10050000000000000000n, rel)).toBe(
+			true
+		);
+	});
 	it('reads a tolerance typed as the reader writes numbers', () => {
 		expect(toleranceFromText('0,01')).toBe(0.01);
 		expect(toleranceFromText(' 1 % ')).toBe('1%');
