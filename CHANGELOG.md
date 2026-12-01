@@ -4,27 +4,25 @@
 
 ### Everywhere
 
-- A column's settings panel, opened from its menu, sets how its values read: name and description, format, decimals, currency, text style, a mask (a card number as `•••• 4242`), colors and dates, and what an unclear value means (a duration's unit, a time's zone), each choice previewing the value you right-clicked; it stays open beside the table, and Save view keeps what it sets.
-- An object's field, in a card or an object view, has its own right-click and settings (a customer's name, not the whole customer), applying to it in every item of its list.
+- A column's settings panel, opened from its menu, now allows setting: name and description, format, decimals, currency, text style, a mask (a card number as `•••• 4242`), colors and dates, and what an unclear value means (a duration's unit, a time zone), with a preview of the value
+- An object's field, in a card or an object view, has its own right-click and settings
 - F2 on a column's heading renames the column in place.
-- A value's menu puts its notes on one Note line, marking the one that's there to edit.
-- A column's filter renames its values (`P` as "Paid") and colors its chips; Save view keeps them.
-- A field with `"format": "email"` whose value isn't an address shows as text (used to become a mail link to nowhere).
+- A column's filter can set labels for its enum values (`P` as "Paid") and colors for its chips.
+- A field with `"format": "email"` whose value isn't an address is no longer a mail link to nowhere.
 - A list or object under a `format` option shows as it would without one (used to read "[object Object]").
-- A markdown link titled `embed`, alone on its line (`[Timings](timings.csv "embed")`), shows the data file or markdown file beside it in place, so a report can list files several people or agents write (example: Release check report).
-- A click in a table after dragging across its cells lets go of the whole block (one row used to stay marked).
-- TOML files (`Cargo.toml`, `pyproject.toml`, Hugo's settings) open as their tables, their comments as notes on their keys, colored in the web app's editor, with Alt+click and the cursor finding each key, and Hugo's `+++` front matter reads in markdown; new example: Python project.
+- A markdown link titled `embed`, alone on its line (`[Timings](timings.csv "embed")`), shows the data file or markdown file beside it in place (example: Release check report).
+- A click in a table after dragging across its cells no longer keeps one row selected.
+- TOML files (`Cargo.toml`, `pyproject.toml`, Hugo's settings) are now supported, and Hugo's `+++` front matter reads in markdown; new example: Python project.
 - Obsidian's links between notes work in markdown: `[[Note]]`, `[[Note#Heading|text]]`, `![[picture.png|300]]`, and `![[Note]]` or `![[data.csv]]` on its own line shows that file in place; block ids (`^id`) no longer show.
-- `"format": "bool"` reads only a yes or no (`true`, `1`, `yes`, `on` and their opposites) and `"format": "color"` only a color; anything else shows as it would without the format (used to read "Yes", or show an empty swatch).
-
+  
 ### Web app
 
-- Export shows the view as you left it, changes not yet saved included: a mask picked masks the export too (used to export as the aui file says).
+- Export shows the view as you left it, including changes not yet saved to the aui file
 
 ### VS Code
 
 - The preview's lines, tables and surfaces are drawn against your color theme's background, so a heading's underline and a table's borders show in every theme (used to be near invisible in most).
-- A markdown file's preview keeps settings, search and the outline button in one row at the top as you scroll, on a narrow pane and a wide one, with the Contents box or the outline's filter box beside them (the outline button used to cover the settings, and showed only while the pointer was over the page); the dark bar above the folded Contents is gone.
+- A markdown file's preview keeps settings, search and the outline button sticky. The dark bar above the folded Contents is gone.
 
 ## [0.3.0] - 2026-11-30
 
