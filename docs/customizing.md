@@ -113,8 +113,9 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`heading`**, on `$` only: the document's title, in big letters above everything. It is also an exported page's title and file name. It doesn't touch a `title` field in the data, or the `title` option below.
 - **`select`**, on `$` only: a JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)). Only what it finds shows, for example `"$.data.products"` or `"$..orders[?@.total > 100]"`.
   - **One match** shows as that value, still at its place in the document. So the other options name it by its paths in the document (`$.data.products[].price`), and Alt+click still finds it in the editor.
-  - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other options name from `$` (`$[*].price`). It has no Alt+click and no schema flags, because the list has no place in the file.
+  - **Several matches** show as a list of them, under a caption that counts them. The list is a document of its own, which other options name from `$` (`$[*].price`). Alt+click still finds a value in the editor. Schema flags don't show, because the schema describes the file, not the list.
   - Field names apply either way, and so do masks.
+  - Search covers what shows: a match outside what the query finds isn't listed.
   - When nothing is found, or the query isn't JSONPath, a message says so where the document would be.
   - The query runs in the background, so a slow one never freezes the page. An example is a filter's `match()` or `search()` with a pattern like `(a+)+$`. Change the option and it stops. The Chromium extension's pages can't start a background worker, so there it runs on the page.
   - An export carries the whole document and selects again when it opens. The command line's `--select`, or this option read there, carries only what it finds.

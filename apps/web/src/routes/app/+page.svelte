@@ -126,7 +126,10 @@
 	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 	import DocumentDiagram from '@arbitrary-ui/viewer/render/diagram/DocumentDiagram.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+	import {
+		DocumentFind,
+		type FindScope
+	} from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
@@ -981,9 +984,13 @@
 	 * structure mark its matches and follow the one gone to. The editor keeps its own Ctrl+F.
 	 */
 	const find = new DocumentFind();
+	/** Holds the part of the document the preview shows (the select option), for the document it is in. */
+	let findScope = $state.raw<{ of: unknown; scope: FindScope | undefined }>();
 	$effect(() => {
 		const v = parsed.value;
-		untrack(() => find.setDocument(v));
+		// The find covers what the preview shows: a match outside the selected part couldn't be shown.
+		const scope = findScope && findScope.of === v ? findScope.scope : undefined;
+		untrack(() => find.setDocument(v, undefined, scope));
 	});
 	$effect(() => {
 		const c = find.current;
@@ -1790,6 +1797,7 @@
 						maximizable={false}
 						onviewedits={(e) => (viewEdits = e)}
 						onschemaerrors={(e) => (schemaErrors = e)}
+						onscope={(scope) => (findScope = { of: parsed.value, scope })}
 						duplicates={parsed.duplicates}
 						openLink={(href) => followLink(ws, href, openLinked)}
 						atHeading={shown.linkedHeading}

@@ -220,6 +220,63 @@ describe('searching the whole document', () => {
 		stop();
 	});
 
+	it('a host’s find covers what the select option shows, one match or a list of several', async () => {
+		await page.viewport(1200, 800);
+		const value = {
+			shop: { name: 'Brno Lamps', city: 'Brno' },
+			orders: [
+				{ id: 1, city: 'Brno', total: 4 },
+				{ id: 2, city: 'Praha', total: 9 },
+				{ id: 3, city: 'Brno', total: 12 }
+			]
+		};
+		let find!: DocumentFind;
+		const stop = $effect.root(() => {
+			find = new DocumentFind();
+		});
+		find.setDocument(value);
+		const markedAll = () =>
+			[...(CSS.highlights.get('au-find') ?? [])].map(
+				(r) =>
+					(r as Range).startContainer.parentElement?.closest<HTMLElement>(
+						'[data-path]'
+					)?.dataset.path
+			);
+		const shown = await render(Preview, {
+			value,
+			find,
+			markPaths: true,
+			ownSearch: false,
+			auiOptions: { $: { select: '$.orders' } },
+			onscope: (scope) => find.setDocument(value, undefined, scope),
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect.poll(() => document.querySelector('.au-table')).toBeTruthy();
+		find.query = 'brno';
+		flushSync();
+		// The shop's two are outside what shows: only the orders' are found, by their paths in the document.
+		await expect.poll(() => find.found?.total).toBe(2);
+		expect(find.found?.paths).toEqual([
+			['orders', 0, 'city'],
+			['orders', 2, 'city']
+		]);
+		await expect
+			.poll(markedAll)
+			.toEqual([
+				JSON.stringify(['orders', 0, 'city']),
+				JSON.stringify(['orders', 2, 'city'])
+			]);
+
+		// Several matches show as a list of them: a match is marked at its place in the list.
+		await shown.rerender({
+			auiOptions: { $: { select: '$.orders[?@.total > 5]' } }
+		});
+		await expect.poll(() => find.found?.total).toBe(1);
+		expect(find.found?.paths).toEqual([['orders', 2, 'city']]);
+		await expect.poll(markedAll).toEqual([JSON.stringify([1, 'city'])]);
+		stop();
+	});
+
 	it('marks and goes to a match in JSON written in a string, shown as its fields', async () => {
 		await page.viewport(1200, 800);
 		const fact = (what: string, by: string) =>

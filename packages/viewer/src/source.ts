@@ -139,6 +139,18 @@ export function altClickedValue(
 	if (!e.altKey) return undefined;
 	const at = (e.target as Element).closest<HTMLElement>('[data-path]');
 	if (!at?.dataset.path) return undefined;
-	const path = readPath(value, JSON.parse(at.dataset.path) as Path);
+	const shown = JSON.parse(at.dataset.path) as Path;
+	const path = readPath(value, listedPath(at, shown));
 	return { path, range: locate(text, path, format) };
+}
+
+/**
+ * Turns a path in the list several matches of the select option show as into the path in the
+ * document: its first step is the match's place in the list (the preview's `data-listed`).
+ */
+function listedPath(at: Element, path: Path): Path {
+	const listed = at.closest<HTMLElement>('[data-listed]')?.dataset.listed;
+	if (!listed || typeof path[0] !== 'number') return path;
+	const match = (JSON.parse(listed) as Path[])[path[0]];
+	return match ? [...match, ...path.slice(1)] : path;
 }

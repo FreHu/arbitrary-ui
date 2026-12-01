@@ -94,8 +94,19 @@ describe('the select option', () => {
 		);
 		expect(text()).toContain('Pen');
 		expect(text()).not.toContain('sk-');
-		// The list has no place in the document to point back to.
-		expect(document.querySelector('[data-path]')).toBeNull();
+		// Its values carry their places in the list, and the preview names each match's place in the
+		// document, for an Alt+click to read back.
+		expect(
+			document.querySelector<HTMLElement>('tbody [data-path]')?.dataset.path
+		).toBe(JSON.stringify([0]));
+		expect(
+			JSON.parse(
+				document.querySelector<HTMLElement>('[data-listed]')!.dataset.listed!
+			)
+		).toEqual([
+			['data', 'products', 0],
+			['data', 'products', 1]
+		]);
 	});
 
 	it('says so when nothing matches; a query that isn’t JSONPath, which the aui file drops, shows the whole document', async () => {

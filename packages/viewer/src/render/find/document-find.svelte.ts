@@ -62,6 +62,19 @@ export interface Found {
 	more?: MoreHits;
 }
 
+/**
+ * Holds the part of a document the views show, when it's not all of it (the select option): the value
+ * to search, and how a path in it reads in the document.
+ */
+export interface FindScope {
+	value: unknown;
+	toDocument: (path: Path) => Path;
+}
+
+/** Gives a hit its path in the document, where the search ran over a part of it. */
+const inDocument = (hit: ValueHit, scope: FindScope | undefined): ValueHit =>
+	scope ? { ...hit, path: scope.toDocument(hit.path) } : hit;
+
 export class DocumentFind {
 	query = $state('');
 	regex = $state(false);
@@ -88,10 +101,12 @@ export class DocumentFind {
 		const q = this.query.trim();
 		if (!q || this.#searched !== `${this.regex} ${q}`) return undefined;
 		const s = this.#search;
+		const scope = this.#scope;
+		const hits = scope ? s.hits.map((h) => inDocument(h, scope)) : s.hits;
 		let n = 0;
 		return {
-			hits: s.hits,
-			paths: s.hits.map((h) => h.path),
+			hits,
+			paths: hits.map((h) => h.path),
 			total: s.total,
 			occurrences: s.occurrences,
 			before: s.hits.map((h) => (n += h.times) - h.times),
@@ -149,12 +164,17 @@ export class DocumentFind {
 	 * DocSource). A markdown file is searched element by element (markdownSearchShape), so a match
 	 * names the paragraph or list it is in, not the run of text between two tables.
 	 */
-	setDocument(value: unknown, source?: DocSource) {
+	setDocument(value: unknown, source?: DocSource, scope?: FindScope) {
 		this.document = value;
-		if (value instanceof MarkdownDoc)
+		this.#scope = scope;
+		if (scope) this.#search.setDocument(scope.value);
+		else if (value instanceof MarkdownDoc)
 			this.#search.setDocument(markdownSearchShape(value));
 		else this.#search.setDocument(value, source);
 	}
+
+	/** Holds the part searched, where the views show only a part of the document (FindScope). */
+	#scope = $state.raw<FindScope>();
 
 	/** Holds the document searched, for naming where its matches are. */
 	document = $state.raw<unknown>();
@@ -168,7 +188,10 @@ export class DocumentFind {
 		const more = found.more;
 		const k = i - (more?.from ?? 0);
 		if (!more || k < 0 || k >= more.hits.length) return undefined;
-		return { hit: more.hits[k], before: more.before[k] };
+		return {
+			hit: inDocument(more.hits[k], this.#scope),
+			before: more.before[k]
+		};
 	}
 
 	/**

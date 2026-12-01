@@ -95,7 +95,7 @@
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
 	import { FindHighlights } from './find/find-highlights';
-	import type { DocumentFind } from './find/document-find.svelte';
+	import type { DocumentFind, FindScope } from './find/document-find.svelte';
 	import { pathKey, type SchemaErrors } from './schema-index';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import type { DocSource } from './doc-source';
@@ -132,6 +132,7 @@
 		actionTiles,
 		onviewedits,
 		onschemaerrors,
+		onscope,
 		duplicates,
 		keyNotes,
 		openLink,
@@ -203,6 +204,11 @@
 		onviewedits?: (edits: AuiEdit[]) => void;
 		/** Reports where the value breaks its schema, each time a check finishes: for a host that marks them in its text. */
 		onschemaerrors?: (errors: SchemaErrors | undefined) => void;
+		/**
+		 * Reports the part of the document the views show, where the select option leaves only a part: for
+		 * a host whose find searches what shows (FindScope), and undefined for all of it.
+		 */
+		onscope?: (scope: FindScope | undefined) => void;
 		/** Lists the keys the text writes more than once in an object: each is marked beside it. */
 		duplicates?: DuplicateKey[];
 		/** Lists what the host points out about keys, such as a page's two titles: each is marked beside its key. */
@@ -289,6 +295,46 @@
 	/** Tells whether there are several matches: their list has no place in the document to point back to. */
 	const listed = $derived('value' in shown && shown.path === undefined);
 
+	/**
+	 * Lists what the select option found, unmasked, each by its path in the document; undefined where
+	 * the whole document shows (no query, or one that failed and leaves it).
+	 */
+	const selected = $derived.by(() => {
+		const done = querySelect.result;
+		if (!query || done?.query !== query || 'error' in done.result)
+			return undefined;
+		return done.result.matches.map((m) => ({
+			value: m.value,
+			path: [...path, ...m.path]
+		}));
+	});
+	/**
+	 * Holds, where several matches show as a list, each one's path in the document, as JSON: a value's
+	 * path in the list starts with its place in it, which listedPath reads back (an Alt+click).
+	 */
+	const listedPaths = $derived(
+		listed && selected ? stringify(selected.map((m) => m.path)) : undefined
+	);
+	/** Holds what a host's find searches: the part shown, its paths read in the document. */
+	const scope = $derived.by((): FindScope | undefined => {
+		const parts = selected;
+		if (!parts) return undefined;
+		if (parts.length === 1) {
+			const [{ value: one, path: at }] = parts;
+			return { value: one, toDocument: (p) => [...at, ...p] };
+		}
+		return {
+			value: parts.map((m) => m.value),
+			toDocument: (p) =>
+				p.length ? [...parts[Number(p[0])].path, ...p.slice(1)] : p
+		};
+	});
+	// Untracked: what the host reads to take it in is no part of this effect.
+	$effect(() => {
+		const s = scope;
+		untrack(() => onscope?.(s));
+	});
+
 	/** Holds the value with the masks applied: itself where nothing is masked. */
 	const masked = $derived(maskValue(shownValue, maskOptions, shownPath));
 	/** Makes a value what the views show: wrappers off, `$ref`s resolved. */
@@ -340,6 +386,13 @@
 	 * show it unwrapped (normalize), a Firestore field's `fields.items.integerValue` as `items`.
 	 */
 	function asShown(at: Path): Path {
+		// Several matches show as a list of them: a path in one is its place in the list.
+		if (listed && selected) {
+			const i = selected.findIndex((m) => pathStartsWith(at, m.path));
+			if (i < 0) return at;
+			const m = selected[i];
+			return [i, ...pathAsShown(m.value, at.slice(m.path.length))];
+		}
 		if (!pathStartsWith(at, path)) return at;
 		return [...path, ...pathAsShown(value, at.slice(path.length))];
 	}
@@ -399,7 +452,7 @@
 			return doc.ids;
 		},
 		get reveal() {
-			return listed ? undefined : revealed;
+			return revealed;
 		},
 		get schemaOptions() {
 			return schemaOptions;
@@ -414,7 +467,7 @@
 			return check.variants;
 		},
 		get markPaths() {
-			return (markPaths || searched) && !listed;
+			return markPaths || searched;
 		},
 		get log() {
 			return log;
@@ -918,6 +971,7 @@
      color would be resolved there, before the theme. -->
 <div
 	bind:this={root}
+	data-listed={listedPaths}
 	class="au-root root {className}"
 	lang={format.locale}
 	use:maximize={maximized}

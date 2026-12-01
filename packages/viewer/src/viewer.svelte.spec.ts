@@ -242,6 +242,34 @@ describe('a viewer', () => {
 		]);
 	});
 
+	it('says where an Alt+clicked value of several select matches sits in the file, not in their list', async () => {
+		const json =
+			'{"orders": [{"city": "Brno", "total": 4}, {"city": "Praha", "total": 9}, {"city": "Plzen", "total": 12}]}';
+		const shown: string[] = [];
+		await render(Viewer, {
+			doc: doc(json, {
+				auiOptions: { $: { select: '$.orders[?@.total > 5]' } }
+			}),
+			host: {
+				showInSource: (r: TextRange | undefined) =>
+					shown.push(r ? json.slice(r.start, r.end) : '')
+			}
+		});
+		await expect.element(page.getByText('Plzen')).toBeVisible();
+		page
+			.getByText('Plzen')
+			.element()
+			.dispatchEvent(
+				new MouseEvent('click', {
+					bubbles: true,
+					cancelable: true,
+					altKey: true
+				})
+			);
+		// Second in the list, third in the file.
+		expect(shown).toEqual(['"city": "Plzen"']);
+	});
+
 	it('shows a markdown file: front matter as fields, text rendered, tables as tables', async () => {
 		const md = `---\ntitle: Release notes\n---\n# Changes\n\n| Id | Name |\n|---:|------|\n| 10 | Ann |\n| 2 | Bob |\n\nDone.\n`;
 		await render(Viewer, { doc: doc(md, { name: 'notes.md' }) });
