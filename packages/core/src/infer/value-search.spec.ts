@@ -98,8 +98,23 @@ describe('searchValues', () => {
 		expect(searchValues(['x', 'y'], { text: 'z*', regex: true }).total).toBe(2);
 	});
 
+	it('reads a regular expression in Unicode: \\p{…} classes, and . as a whole character', () => {
+		expect(
+			marked(searchValues(['Žofie 42'], { text: '\\p{Lu}', regex: true }).hits)
+		).toEqual(['[Ž]ofie 42']);
+		expect(searchValues(['😀x'], { text: '^.x$', regex: true }).total).toBe(1);
+		// An empty match steps past an emoji whole: from its middle, `\uDE00` would match its second half.
+		expect(
+			marked(searchValues(['😀'], { text: 'x*|\\uDE00', regex: true }).hits)
+		).toEqual(['😀']);
+	});
+
 	it('refuses a pattern that is no regular expression, and has nothing to look for in an empty one', () => {
 		expect(() => valueMatcher({ text: '(', regex: true })).toThrow(SyntaxError);
+		// Unicode mode is strict: escapes and braces that mean nothing are refused, not read literally.
+		expect(() => valueMatcher({ text: 'a\\-b', regex: true })).toThrow(
+			SyntaxError
+		);
 		expect(valueMatcher({ text: '', regex: true })).toBeUndefined();
 		expect(valueMatcher({ text: '   ' })).toBeUndefined();
 	});

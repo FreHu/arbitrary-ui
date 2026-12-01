@@ -269,8 +269,9 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 	if (q.regex) {
 		if (!q.text) return undefined;
 		// As written: case matters, as it does in every other regular expression the reader knows.
-		const re = new RegExp(q.text);
-		const all = new RegExp(q.text, 'g');
+		// Unicode mode: `\p{L}` is any letter and `.` a whole character (an emoji is two code units).
+		const re = new RegExp(q.text, 'u');
+		const all = new RegExp(q.text, 'gu');
 		return {
 			test: (list, i) => re.test(list.texts[i]),
 			name: (text) => re.test(text),
@@ -285,7 +286,10 @@ export function valueMatcher(q: ValueQuery): ValueMatcher | undefined {
 					m = all.exec(text)
 				) {
 					if (m[0].length) out.push([m.index, m.index + m[0].length]);
-					else all.lastIndex++;
+					// Past an empty match by a whole character, not into the middle of an emoji.
+					else
+						all.lastIndex +=
+							(text.codePointAt(all.lastIndex) ?? 0) > 0xffff ? 2 : 1;
 				}
 				return out;
 			}
