@@ -7,6 +7,17 @@ import {
 	type ObjectShape
 } from './structure';
 
+describe('a field’s range', () => {
+	it('keeps integers past 2^53 exact and leaves NaN out', () => {
+		const values = structureOf(
+			[12345678901234567891n, NaN, 5, 12345678901234567890n].map((a) => ({
+				a
+			}))
+		).list!.item.object!.fields.get('a')!.values;
+		expect([values.min, values.max]).toEqual([5, 12345678901234567891n]);
+	});
+});
+
 describe('reading part of a long list', () => {
 	const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i }));
 

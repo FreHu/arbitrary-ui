@@ -69,9 +69,9 @@ export interface ValueStats {
 	number: number;
 	boolean: number;
 	null: number;
-	/** Holds the smallest and largest number. */
-	min?: number;
-	max?: number;
+	/** Holds the smallest and largest number, an integer past 2^53 as a bigint. */
+	min?: number | bigint;
+	max?: number | bigint;
 	/** Holds the shortest and longest text, in characters. */
 	minLength?: number;
 	maxLength?: number;
@@ -104,6 +104,21 @@ const newStats = (): ValueStats => ({
 });
 const newField = (): Field => ({ count: 0, values: newStats() });
 
+/**
+ * Widens the range to take `min` and `max` in: compared as they are, so integers past 2^53 stay
+ * exact and two of them stay apart. NaN has no place in a range.
+ */
+function widenRange(
+	s: ValueStats,
+	min: number | bigint | undefined,
+	max: number | bigint | undefined
+) {
+	if (min !== undefined && !Number.isNaN(min))
+		if (s.min === undefined || min < s.min) s.min = min;
+	if (max !== undefined && !Number.isNaN(max))
+		if (s.max === undefined || max > s.max) s.max = max;
+}
+
 function noteValue(s: ValueStats, v: unknown, parent: unknown) {
 	if (v !== null && v !== undefined) s.sample ??= { value: v, parent };
 	let text: string;
@@ -114,10 +129,8 @@ function noteValue(s: ValueStats, v: unknown, parent: unknown) {
 		s.minLength = Math.min(s.minLength ?? Infinity, text.length);
 		s.maxLength = Math.max(s.maxLength ?? 0, text.length);
 	} else if (typeof v === 'number' || typeof v === 'bigint') {
-		const n = Number(v);
 		s.number++;
-		s.min = Math.min(s.min ?? Infinity, n);
-		s.max = Math.max(s.max ?? -Infinity, n);
+		widenRange(s, v, v);
 		text = String(v);
 	} else if (typeof v === 'boolean') {
 		s.boolean++;
@@ -335,8 +348,7 @@ function mergeStats(a: ValueStats, b: ValueStats) {
 	a.number += b.number;
 	a.boolean += b.boolean;
 	a.null += b.null;
-	if (b.min !== undefined) a.min = Math.min(a.min ?? Infinity, b.min);
-	if (b.max !== undefined) a.max = Math.max(a.max ?? -Infinity, b.max);
+	widenRange(a, b.min, b.max);
 	if (b.minLength !== undefined)
 		a.minLength = Math.min(a.minLength ?? Infinity, b.minLength);
 	if (b.maxLength !== undefined)

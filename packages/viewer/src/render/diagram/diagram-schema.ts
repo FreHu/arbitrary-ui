@@ -13,7 +13,7 @@ import {
 	type SchemaPlace
 } from '@arbitrary-ui/core/infer/schema/schema-walk';
 import type { RenderSettings } from '../context';
-import type { Counter } from './diagram-text';
+import { rangeTexts, type Counter } from './diagram-text';
 import type { SchemaVariants } from '../schema-index';
 import {
 	matchAt,
@@ -96,7 +96,9 @@ export function schemaNote(
 	boxes: Box[],
 	box: Box,
 	row: Row,
-	n: Counter
+	n: Counter,
+	/** Writes the data's numbers in this language, as the boxes do. */
+	locale?: string
 ): { text: string; tip: string; warn?: boolean } | undefined {
 	if (!schemaPlace || row.absent || !row.key) return undefined;
 	const own = schemaPlace(rowPattern(boxes, box));
@@ -135,6 +137,7 @@ export function schemaNote(
 	const range = allowedRange(at);
 	if (range && v.number) {
 		const end = (x: number | undefined) => (x === undefined ? '…' : n(x));
+		const [from, to] = rangeTexts(v, locale);
 		return {
 			text: t('structure.allowedRange', {
 				min: end(range.min),
@@ -143,8 +146,8 @@ export function schemaNote(
 			tip: t('structure.rangeTitle', {
 				min: end(range.min),
 				max: end(range.max),
-				from: n(v.min!),
-				to: n(v.max!)
+				from,
+				to
 			})
 		};
 	}

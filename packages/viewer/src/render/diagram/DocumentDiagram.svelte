@@ -206,6 +206,8 @@
 
 	const s = settings();
 	const numbersIn = $derived(locale ?? s.format.locale);
+	/** Holds how the boxes write values: the page's formats, in the language their numbers take. */
+	const numbersFormat = $derived({ ...s.format, locale: numbersIn });
 	const n = (x: number) => formatCount(x, numbersIn);
 	const percent = $derived(numberFormat(numbersIn, { style: 'percent' }));
 
@@ -1200,7 +1202,14 @@
 							: fill(row.field, box.over, percent)}
 						{@const hits = hitsAt(box, row.key)}
 						{@const rowBreaks = breaksAt(box, row.key)}
-						{@const note = schemaNote(schemaPlace, boxes, box, row, n)}
+						{@const note = schemaNote(
+							schemaPlace,
+							boxes,
+							box,
+							row,
+							n,
+							numbersIn
+						)}
 						{@const gap = requiredGap(schemaPlace, boxes, box, row, n)}
 						{@const refs = refsOf(row)}
 						<div
@@ -1253,7 +1262,12 @@
 										aria-label={row.target && refersTo(row.target.name)}
 										use:tooltip={row.target
 											? targetTip(row.target)
-											: summary(row.field, row.key || box.key, n, s.format)}
+											: summary(
+													row.field,
+													row.key || box.key,
+													n,
+													numbersFormat
+												)}
 										onclick={() => show(target)}
 									>
 										{#if row.target}
@@ -1271,14 +1285,19 @@
 										aria-label={row.target && refersTo(row.target.name)}
 										use:tooltip={row.target
 											? targetTip(row.target)
-											: summary(row.field, row.key || box.key, n, s.format)}
+											: summary(
+													row.field,
+													row.key || box.key,
+													n,
+													numbersFormat
+												)}
 										onclick={() =>
 											row.closed ? open.add(shape) : open.delete(shape)}
 									>
 										{#if row.target}
 											{@render pointsTo(row.target.name)}
 										{:else}
-											{summary(row.field, row.key || box.key, n, s.format)}
+											{summary(row.field, row.key || box.key, n, numbersFormat)}
 										{/if}
 									</button>
 								{:else if row.target}
@@ -1305,10 +1324,10 @@
 											row.field,
 											row.key || box.key,
 											n,
-											s.format
+											numbersFormat
 										)}
 									>
-										{summary(row.field, row.key || box.key, n, s.format)}
+										{summary(row.field, row.key || box.key, n, numbersFormat)}
 									</span>
 								{/if}
 								{#if hits}

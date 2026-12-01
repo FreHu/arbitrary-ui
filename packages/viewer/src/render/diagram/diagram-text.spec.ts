@@ -44,6 +44,32 @@ describe('a row summary', () => {
 		expect(said([{ a: 7 }, { a: 7 }], 'a')).toBe('7');
 	});
 
+	it('writes small decimals with the places that tell them apart, not as 0', () => {
+		const small = [0.0001, 0.0002, 0.0003, 0.0004].map((a) => ({ a }));
+		expect(said(small, 'a')).toBe('0.0001 to 0.0004');
+		expect(said([{ a: 0.00012 }, { a: 0.00013 }], 'a')).toBe(
+			'0.00012 · 0.00013'
+		);
+		expect(said([{ a: 0 }, { a: 0.5 }, { a: 1 }, { a: 2 }], 'a')).toBe(
+			'0 to 2'
+		);
+	});
+
+	it('keeps integers past 2^53 apart, in a range and as a few values', () => {
+		const big = [
+			12345678901234567890n,
+			12345678901234567891n,
+			12345678901234567892n,
+			12345678901234567893n
+		].map((a) => ({ a }));
+		expect(said(big, 'a')).toBe(
+			'12,345,678,901,234,567,890 to 12,345,678,901,234,567,893'
+		);
+		expect(said(big.slice(0, 2), 'a')).toBe(
+			'12,345,678,901,234,567,890 · 12,345,678,901,234,567,891'
+		);
+	});
+
 	it('writes a number the way the preview does: an id or a year is not separated', () => {
 		expect(said([{ price: 12000 }, { price: 13000 }], 'price')).toBe(
 			'12,000 · 13,000'

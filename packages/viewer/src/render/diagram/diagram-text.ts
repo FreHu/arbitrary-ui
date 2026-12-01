@@ -1,6 +1,7 @@
 // The words a Diagram box says about itself and its rows: what a box is, what a field's values
 // look like, how many of a box's objects hold a field.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { numberFormat } from '@arbitrary-ui/core/i18n/intl';
 
 import type { Field } from '@arbitrary-ui/core/infer/structure';
 import {
@@ -81,15 +82,14 @@ export function summary(
 		v.number > 0
 		&& key !== undefined
 		&& formatValue(key, v.min, v.sample?.parent, format).kind === 'plain';
-	const num = (x: number) => (plain ? String(x) : n(x));
 	const few = fewNumbers(v);
-	if (few) parts.push(few.map(num).join(' · '));
-	else if (v.number)
-		parts.push(
-			v.min === v.max
-				? num(v.min!)
-				: t('structure.range', { min: num(v.min!), max: num(v.max!) })
-		);
+	const texts = (xs: (number | bigint)[]) =>
+		plain ? xs.map(String) : numberTexts(xs, format.locale);
+	if (few) parts.push(texts(few).join(' · '));
+	else if (v.number) {
+		const [min, max] = rangeTexts(v, format.locale, plain);
+		parts.push(min === max ? min : t('structure.range', { min, max }));
+	}
 	// One boolean says itself, as one text or number does.
 	const sampled = v.sample?.value;
 	if (v.boolean === 1 && typeof sampled === 'boolean')
@@ -111,10 +111,53 @@ const FEW_NUMBERS = 3;
  * Lists a numbers-only field's values in order where there are two or three: two ports are two
  * ports, not every number between them.
  */
-function fewNumbers(v: Field['values']): number[] | undefined {
+function fewNumbers(v: Field['values']): (number | bigint)[] | undefined {
 	if (!v.number || v.string || !v.top) return undefined;
 	if (v.top.size < 2 || v.top.size > FEW_NUMBERS) return undefined;
-	return [...v.top.keys()].map(Number).sort((a, b) => a - b);
+	return [...v.top.keys()]
+		.map(numberOfKey)
+		.sort((a, b) => Number(a > b) - Number(a < b));
+}
+
+/** Reads a number back from its text in `top`: an integer past 2^53 as a bigint, so it stays exact. */
+const numberOfKey = (s: string): number | bigint => {
+	const n = Number(s);
+	return /^-?\d+$/.test(s) && !Number.isSafeInteger(n) ? BigInt(s) : n;
+};
+
+/**
+ * Writes numbers in the locale with the fewest decimals, 3 at least, that keep different numbers
+ * apart and show none but 0 as 0: a range from 0.0001 to 0.0004 isn't "0 to 0". Integers past 2^53
+ * are written exactly.
+ */
+export function numberTexts(
+	xs: (number | bigint)[],
+	locale: string | undefined
+): string[] {
+	const distinct = new Set(xs).size;
+	for (let places = 3; ; places++) {
+		const f = numberFormat(locale, { maximumFractionDigits: places });
+		const out = xs.map((x) => f.format(x));
+		const zero = f.format(0);
+		const told =
+			new Set(out).size === distinct
+			&& out.every((s, i) => Number(xs[i]) === 0 || s !== zero);
+		if (told || places >= MOST_PLACES) return out;
+	}
+}
+
+/** Stops numberTexts here: Intl takes at most 100 decimals, and past 20 nobody reads them. */
+const MOST_PLACES = 20;
+
+/** Writes a field's smallest and largest number (numberTexts); `plain` as written, unseparated. */
+export function rangeTexts(
+	v: Field['values'],
+	locale: string | undefined,
+	plain = false
+): [string, string] {
+	const ends = [v.min!, v.max!];
+	const [min, max] = plain ? ends.map(String) : numberTexts(ends, locale);
+	return [min, max];
 }
 
 /** Gives the share of the box's objects holding a field, where not all do. */
