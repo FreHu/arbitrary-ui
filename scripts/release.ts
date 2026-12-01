@@ -7,7 +7,7 @@
  *   node scripts/release.ts release 0.2.0   # version, commit, then tag: nothing leaves the machine (npm run release -- 0.2.0)
  *   node scripts/release.ts ship            # pushes, waits for the tag's checks, runs the release workflow (npm run ship)
  *   node scripts/release.ts version 0.2.0   # stamps every manifest, turns CHANGELOG.md's Unreleased into 0.2.0
- *   node scripts/release.ts tag             # runs check, lint and the suite, then tags the committed version (npm run tag)
+ *   node scripts/release.ts tag             # runs CI's checks (audit, examples, check, lint, suite), then tags the committed version (npm run tag)
  *   node scripts/release.ts check v0.2.0    # fails unless every manifest holds 0.2.0 and CHANGELOG.md lists it
  *   node scripts/release.ts pack            # builds each artifact into release/, with SHA256SUMS.txt
  *   node scripts/release.ts notes v0.2.0    # prints the notes: CHANGELOG.md's lines for 0.2.0
@@ -169,7 +169,7 @@ function git(...args: string[]) {
 }
 
 /**
- * Tags the committed version once types, lint and the suite pass, as `npm run tag`. Pushing the tag and
+ * Tags the committed version once the checks CI runs pass here, as `npm run tag`. Pushing the tag and
  * dispatching the release stay separate steps: they are what publish.
  */
 function tag() {
@@ -187,6 +187,8 @@ function tag() {
 	if (problems.length) fail(problems);
 
 	// What CI checks, so a tag doesn't fail there on what a minute here would have found.
+	run('npm', ['run', 'audit']);
+	run('npm', ['run', 'examples']);
 	run('npm', ['run', 'check']);
 	run('npm', ['run', 'lint']);
 	run('node', ['scripts/browser-lock.ts', '--wait', '15', '--', 'npm', 'test']);
@@ -201,7 +203,7 @@ function tag() {
 
 /**
  * Prepares a release on this machine, as `npm run release -- 1.2.3`: stamps the version, commits the
- * release's files, then tags once check, lint and the suite pass. Nothing leaves the machine.
+ * release's files, then tags once CI's checks pass here. Nothing leaves the machine.
  */
 function release(version: string) {
 	setVersion(version);
