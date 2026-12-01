@@ -7,6 +7,7 @@
 - An embedded markdown file reads as a section of the document: its title stands in for the link's caption, its headings sit under the section it's in, and the outline lists them.
 - A table of contents written as `[[_TOC_]]`, `[TOC]` or `[[toc]]` on its own line now lists the page's headings there, and Azure DevOps' `[[_TOSP_]]` shows as written (used to lose its underscores to italics).
 - A Serilog (CLEF) log whose message fills in a whole number past 2^53 no longer fails to open.
+- A JWT whose header holds a whole number past 2^53 now shows (used to show an error in its place).
 
 ## [0.4.0] - 2026-12-01
 

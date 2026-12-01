@@ -5,6 +5,7 @@
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
 	import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
 	import { decodedToggles } from './decoded';
 	import { codeBlockTools } from './code-blocks';
@@ -224,7 +225,7 @@
 			return {
 				text: t('value.jwtBadge', { alg: String(alg) }),
 				title: t('value.jwtTitle', {
-					header: JSON.stringify({
+					header: stringify({
 						alg,
 						typ,
 						kid
