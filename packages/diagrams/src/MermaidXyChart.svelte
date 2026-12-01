@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Stack } from '@arbitrary-ui/core/infer/bars';
+	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import BarChart from '@arbitrary-ui/viewer/render/charts/BarChart.svelte';
 	import { countFormatter } from '@arbitrary-ui/viewer/render/context';
 	import { codeToggle } from './code-toggle.svelte';

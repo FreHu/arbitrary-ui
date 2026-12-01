@@ -6,7 +6,7 @@
 	import {
 		DATE_BUCKETS,
 		type DateBucket
-	} from '@arbitrary-ui/core/infer/buckets';
+	} from '@arbitrary-ui/core/infer/shapes/buckets';
 	import type { ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { ICON_BUTTON, SELECT } from './table-view';

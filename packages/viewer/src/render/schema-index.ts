@@ -2,8 +2,11 @@
 // and missing required fields by their object's. The forms values under a `oneOf` take, by path.
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
-import type { SchemaError } from '@arbitrary-ui/core/infer/validate';
-import type { Branch, Variants } from '@arbitrary-ui/core/infer/variants';
+import type { SchemaError } from '@arbitrary-ui/core/infer/schema/validate';
+import type {
+	Branch,
+	Variants
+} from '@arbitrary-ui/core/infer/schema/variants';
 
 /** Turns a path into the key the errors are found by: segments as text, so a list index matches either way. */
 export const pathKey = (path: Path) => stringify(path.map(String));

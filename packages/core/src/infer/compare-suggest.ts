@@ -3,7 +3,7 @@
 import { isPlainObject } from './guards';
 import type { CompareOption, Tolerance } from './aui';
 import { sameUnder, type CompareRule } from './compare';
-import { isDateText, msDateMoment } from './date-text';
+import { isDateText, msDateMoment } from './values/date-text';
 
 /** Holds two values that differ under the rules in force: before and after, or two files' values. */
 export type ValuePair = readonly [unknown, unknown];

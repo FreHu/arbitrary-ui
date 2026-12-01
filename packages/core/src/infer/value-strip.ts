@@ -1,10 +1,10 @@
 // Counts what a column holds for the strip under its heading: shares of its values, or how its
 // numbers or dates spread. The same rows as the column's filter menu (every other filter applied),
 // so the two give the same numbers; what the column's own filter drops is counted apart.
-import { MAX_SERIES } from './bars';
-import { bucketKey } from './buckets';
-import { toDate } from './dates';
-import { DAY_MS } from './time-units';
+import { MAX_SERIES } from './shapes/bars';
+import { bucketKey } from './shapes/buckets';
+import { toDate } from './values/dates';
+import { DAY_MS } from './values/time-units';
 import {
 	isMostlyUnique,
 	valueCounts,

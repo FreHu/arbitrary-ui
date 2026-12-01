@@ -27,8 +27,8 @@ import {
 	visibleNodes,
 	type TreeGroup,
 	type TreeNode
-} from '@arbitrary-ui/core/infer/tree';
-import { currencyOf } from '@arbitrary-ui/core/infer/money';
+} from '@arbitrary-ui/core/infer/shapes/tree';
+import { currencyOf } from '@arbitrary-ui/core/infer/values/money';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnModel } from './column-model.svelte';
 import type { CompareRules } from '@arbitrary-ui/core/infer/compare';

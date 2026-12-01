@@ -27,7 +27,7 @@ import IconUnfold from '~icons/lucide/unfold-vertical';
 import IconWaypoints from '~icons/lucide/waypoints';
 import IconX from '~icons/lucide/x';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
-import type { Conversion } from '@arbitrary-ui/core/infer/convert';
+import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import {
 	formats,
 	isBuiltInFormat,
@@ -42,7 +42,7 @@ import {
 	type TextStyle
 } from '@arbitrary-ui/core/infer/aui';
 import { valueKinds } from '@arbitrary-ui/core/plugins';
-import { maskOne } from '@arbitrary-ui/core/infer/mask';
+import { maskOne } from '@arbitrary-ui/core/infer/values/mask';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import type { RawText } from '@arbitrary-ui/core/infer/table';

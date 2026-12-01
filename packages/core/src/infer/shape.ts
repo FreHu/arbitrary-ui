@@ -1,5 +1,9 @@
-import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
-import { repairCutJson } from './cut-json';
+import {
+	cutShortBase64Json,
+	parseBase64Json,
+	parseJwt
+} from './formats/encoded';
+import { repairCutJson } from './formats/cut-json';
 import { recordOf, setOwn } from './record';
 import {
 	internalKey,
@@ -10,8 +14,8 @@ import {
 	type Brand
 } from './guards';
 import { displayName, formatCount } from '../i18n/intl';
-import { refLabel, refOf } from './refs';
-import { isVersionSpec } from './semver';
+import { refLabel, refOf } from './schema/refs';
+import { isVersionSpec } from './values/semver';
 import type { View } from './aui';
 import type { CompareRules } from './compare';
 import { stringify } from './json';
@@ -19,7 +23,7 @@ import { keyWords } from './keys';
 import { t } from '../i18n/language.svelte';
 import { formatMoneyObject, formatValue, isChipListKey } from './values';
 import { parseJsonString } from './json';
-import { moneyOf } from './money';
+import { moneyOf } from './values/money';
 
 export type Primitive = string | number | boolean | null;
 

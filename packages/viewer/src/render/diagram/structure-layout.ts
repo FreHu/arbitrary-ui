@@ -1,6 +1,6 @@
 import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
 import { placesMatching } from '@arbitrary-ui/core/infer/unnest';
-import { refersElsewhere } from '@arbitrary-ui/core/infer/refs';
+import { refersElsewhere } from '@arbitrary-ui/core/infer/schema/refs';
 import {
 	pointerSegments,
 	valueAtPointer

@@ -3,7 +3,7 @@ import { install, togetherIn, uninstall } from '@arbitrary-ui/core/plugins';
 import { viewsOf } from '@arbitrary-ui/core/infer/views';
 import { musicCore } from '../core';
 import { audioOf, midiOf, notesOf, peaksOf, webSongTitle } from './sounds';
-import { imageOf } from '@arbitrary-ui/core/infer/encoded';
+import { imageOf } from '@arbitrary-ui/core/infer/formats/encoded';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { formatValue } from '@arbitrary-ui/core/infer/values';

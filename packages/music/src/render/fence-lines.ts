@@ -1,4 +1,4 @@
-import { siteOf } from '@arbitrary-ui/core/infer/links';
+import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import { lyricsFile, shaderFile, songFile, webSong } from '../infer/sounds';
 import { stem } from './song-files';
 

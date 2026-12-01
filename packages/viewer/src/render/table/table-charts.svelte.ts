@@ -1,8 +1,14 @@
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { SPLIT_SAMPLE, splitCandidates } from '@arbitrary-ui/core/infer/bars';
-import { edgeTable, pairedColumns } from '@arbitrary-ui/core/infer/graph';
+import {
+	SPLIT_SAMPLE,
+	splitCandidates
+} from '@arbitrary-ui/core/infer/shapes/bars';
+import {
+	edgeTable,
+	pairedColumns
+} from '@arbitrary-ui/core/infer/shapes/graph';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { inSentence, type Label } from '@arbitrary-ui/core/infer/keys';

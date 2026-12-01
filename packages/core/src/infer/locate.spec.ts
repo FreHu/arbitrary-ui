@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delimitedLayout, fieldRanges } from './csv';
+import { delimitedLayout, fieldRanges } from './formats/csv';
 import { locate, pathAt, sourceOf, type TextFormat } from './locate';
 
 const at = (

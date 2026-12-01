@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { REDACTED } from '@arbitrary-ui/core/infer/mask';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { show } from './table-testing';
 
 const customers = Array.from({ length: 30 }, (_, i) => ({

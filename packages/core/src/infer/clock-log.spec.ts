@@ -1,6 +1,6 @@
 // Logs that start each line with a clock time and no date, as dev tools write them.
 import { describe, expect, it } from 'vitest';
-import { parseLog } from './logs';
+import { parseLog } from './formats/logs';
 import { parseResponse } from './wire';
 
 describe('a log of clock times', () => {

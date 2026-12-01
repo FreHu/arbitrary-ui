@@ -2,8 +2,8 @@
 	import { headedRows } from './csv-item';
 	import { ChartRows, ROW, rowY } from './chart-rows.svelte';
 	import ChartRowText from './ChartRowText.svelte';
-	import { axis } from '@arbitrary-ui/core/infer/scatter';
-	import type { Spread } from '@arbitrary-ui/core/infer/spread';
+	import { axis } from '@arbitrary-ui/core/infer/shapes/scatter';
+	import type { Spread } from '@arbitrary-ui/core/infer/shapes/spread';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { percentScale, PointerTip } from './chart.svelte';

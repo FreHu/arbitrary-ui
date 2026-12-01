@@ -3,7 +3,10 @@
 // are small and specified: ID3v2 (id3.org, v2.2 to v2.4) and ID3v1 in MP3s, metadata blocks in
 // FLAC (xiph.org/flac/format.html) with Vorbis comments, Vorbis comments in Ogg Vorbis and Opus,
 // iTunes atoms in MP4/M4A, and chunks in WAV (RIFF INFO).
-import { base64ToBytes, bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
+import {
+	base64ToBytes,
+	bytesToBase64
+} from '@arbitrary-ui/core/infer/formats/base64';
 import {
 	ascii,
 	find,

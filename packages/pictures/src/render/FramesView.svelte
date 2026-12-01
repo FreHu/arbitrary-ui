@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { durationText } from '@arbitrary-ui/core/infer/durations';
+	import { durationText } from '@arbitrary-ui/core/infer/values/durations';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import type { ViewProps } from '@arbitrary-ui/viewer/plugins';
 	import { revealBelow, settings } from '@arbitrary-ui/viewer/render/context';

@@ -3,8 +3,8 @@ import {
 	stackable,
 	stackBars,
 	type Stack
-} from '@arbitrary-ui/core/infer/bars';
-import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
+} from '@arbitrary-ui/core/infer/shapes/bars';
+import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
 import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { sumOfAmounts } from '@arbitrary-ui/core/infer/exact-sum';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { inSentence } from '@arbitrary-ui/core/infer/keys';
-import { currencyIn } from '@arbitrary-ui/core/infer/money';
+import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	commonFields,
@@ -26,7 +26,7 @@ import {
 	formatValue,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
-import { spread } from '@arbitrary-ui/core/infer/spread';
+import { spread } from '@arbitrary-ui/core/infer/shapes/spread';
 import { foldSlices, type Slice } from '../charts/pie-slices';
 import { byCurrency } from './table-figures';
 

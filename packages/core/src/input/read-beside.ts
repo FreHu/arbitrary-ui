@@ -1,6 +1,6 @@
 // Decides which files beside a data file are read, and in what order: every host reads the same ones, each
 // through its own file API.
-import { besideSchema, schemaFiles } from '../infer/schema-refs';
+import { besideSchema, schemaFiles } from '../infer/schema/schema-refs';
 import { folderAuiPaths, localSchemaPath, sidecarNames } from './sidecar';
 
 /**

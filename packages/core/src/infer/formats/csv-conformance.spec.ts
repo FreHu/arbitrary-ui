@@ -1,0 +1,617 @@
+/**
+ * CSV against its specs: RFC 4180, the cases of the public test suites (csv-spectrum, csv-test-data,
+ * JavaCsvComparison, which also covers what the 4180bis draft adds), and what exporters write where
+ * the RFC is silent. Each case is written here in our own words; the suite it comes from is named.
+ *
+ * Where the product reads a case differently from a suite on purpose, the spec says so and why.
+ * `it.fails` marks a gap still open: a fix makes it fail, and it becomes `it`.
+ */
+import { describe, expect, it } from 'vitest';
+import { delimitedCells, parseDelimited, readsAsDelimitedFile } from './csv';
+import { toCsv } from '../table';
+import { cols, labels } from '../infer-testing';
+import { parseResponse } from '../wire';
+
+/** Returns the cells as written, header first: the product always reads the first row as one. */
+function cells(text: string): string[][] {
+	const { head, body } = delimitedCells(text);
+	// Copies leave out which fields were quoted (QuotedRow), which the suites don't say.
+	return (head.length ? [head, ...body] : body).map((row) => [...row]);
+}
+
+const ENDINGS = [
+	['LF', '\n'],
+	['CRLF', '\r\n'],
+	['CR', '\r']
+] as const;
+
+/** Runs `test` once per line ending, `⏎` in a case standing for it. */
+const eachEnding = (
+	cases: [string, string[][]][],
+	name = '%s'
+): [string, string, string[][]][] =>
+	ENDINGS.flatMap(([ending, eol]) =>
+		cases.map(
+			([text, rows]) =>
+				[
+					`${name.replace('%s', JSON.stringify(text))} (${ending})`,
+					text.replaceAll('⏎', eol),
+					rows.map((r) => r.map((c) => c.replaceAll('⏎', eol)))
+				] as [string, string, string[][]]
+		)
+	);
+
+describe('RFC 4180 (csv-spectrum, csv-test-data)', () => {
+	it.each([
+		[
+			'a comma inside quotes',
+			'a,b\r\n1,"x, y"\r\n',
+			[
+				['a', 'b'],
+				['1', 'x, y']
+			]
+		],
+		[
+			'a doubled quote inside quotes',
+			'a,b\r\n1,"ha ""ha"" ha"\r\n',
+			[
+				['a', 'b'],
+				['1', 'ha "ha" ha']
+			]
+		],
+		[
+			'JSON in a quoted field',
+			'key,val\r\n1,"{""type"": ""Point"", ""c"": [102.0, 0.5]}"\r\n',
+			[
+				['key', 'val'],
+				['1', '{"type": "Point", "c": [102.0, 0.5]}']
+			]
+		],
+		[
+			'quoted empty fields',
+			'a,b,c\r\n1,"",""\r\n2,3,4',
+			[
+				['a', 'b', 'c'],
+				['1', '', ''],
+				['2', '3', '4']
+			]
+		],
+		[
+			'an unquoted empty field',
+			'a,b,c\r\n1,,3',
+			[
+				['a', 'b', 'c'],
+				['1', '', '3']
+			]
+		],
+		[
+			'a quoted field of spaces',
+			'a,b\r\n"Field with spaces",1',
+			[
+				['a', 'b'],
+				['Field with spaces', '1']
+			]
+		],
+		[
+			'spaces are part of a field',
+			'a,b,c\r\n1, lead,trail ',
+			[
+				['a', 'b', 'c'],
+				['1', ' lead', 'trail ']
+			]
+		],
+		[
+			'UTF-8 past ASCII',
+			'a,b,c\r\n4,ʤ,😎',
+			[
+				['a', 'b', 'c'],
+				['4', 'ʤ', '😎']
+			]
+		],
+		[
+			'no line break after the last record',
+			'a,b\r\n1,2',
+			[
+				['a', 'b'],
+				['1', '2']
+			]
+		],
+		[
+			'a line break after the last record',
+			'a,b\r\n1,2\r\n',
+			[
+				['a', 'b'],
+				['1', '2']
+			]
+		],
+		['one column', 'a\r\n1\r\n', [['a'], ['1']]],
+		[
+			'LF line endings',
+			'a,b\n1,2',
+			[
+				['a', 'b'],
+				['1', '2']
+			]
+		]
+	])('%s', (_, text, rows) => {
+		expect(cells(text)).toEqual(rows);
+	});
+
+	// The suites write a line break inside quotes as \n; the RFC makes CR LF inside quotes part of the
+	// field, and the product keeps what the file wrote.
+	it.each([
+		[
+			'CRLF in a CRLF file',
+			'a,b\r\n"Once upon \r\na time",5\r\n',
+			'Once upon \r\na time'
+		],
+		['LF in a CRLF file', 'a,b\r\n"x\ny",1\r\n', 'x\ny'],
+		['a lone CR', 'a,b\n"x\ry",1\n', 'x\ry'],
+		[
+			'several, with doubled quotes',
+			'a,b\r\n1,"ha \r\n""ha"" \r\nha"\r\n',
+			'ha \r\n"ha" \r\nha'
+		]
+	])('a line break inside quotes is kept as written: %s', (_, text, field) => {
+		expect(cells(text)[1]).toContain(field);
+	});
+
+	it('a file with only a header has no rows, and shows as an empty table with its headings', () => {
+		expect(cells('a,b,c')).toEqual([['a', 'b', 'c']]);
+		expect(readsAsDelimitedFile('a,b,c')).toBe(true);
+		expect(parseResponse('a,b,c\n', 'empty.csv')).toEqual({
+			value: [],
+			csv: ',',
+			comments: { $: { columns: ['a', 'b', 'c'] } }
+		});
+	});
+
+	// The RFC reads a blank line as a record of one empty field; the product drops it, as FastCSV and
+	// Python's csv do: a blank line in a table is never a row someone meant.
+	it.each([
+		['\r\n\r\n', []],
+		['a\r\n\r\n', [['a']]],
+		[
+			'a,b\n1,2\n\n3,4\n',
+			[
+				['a', 'b'],
+				['1', '2'],
+				['3', '4']
+			]
+		],
+		[
+			'\na,b\n1,2\n',
+			[
+				['a', 'b'],
+				['1', '2']
+			]
+		]
+	])('blank lines are no rows: %j', (text, rows) => {
+		expect(cells(text)).toEqual(rows);
+	});
+});
+
+describe('invalid by RFC 4180, read leniently and named (csv-test-data)', () => {
+	it('a quote never closed: the rest in one cell, the row named', () => {
+		const text = 'a,b,c\r\n1,"I forgot to close this one,3';
+		expect(cells(text)).toEqual([
+			['a', 'b', 'c'],
+			['1', 'I forgot to close this one,3']
+		]);
+		expect(parseDelimited(text).problems?.unclosedQuote).toEqual({
+			row: 0,
+			line: 2
+		});
+	});
+
+	it.each([
+		[
+			'inside a quoted field',
+			'a,b,c\r\n1,"Hey, I missed " it",3',
+			'Hey, I missed " it'
+		],
+		[
+			'inside an unquoted field',
+			'a,b,c\r\n1,This "quotes" must be escaped,3',
+			'This "quotes" must be escaped'
+		],
+		['ending an unquoted field', 'a,b\n5\'3",1\nx,2\n', '5\'3"']
+	])('a quote not doubled %s stays in its cell', (_, text, field) => {
+		expect(cells(text)[1]).toContain(field);
+	});
+
+	it('a row longer than the header is read and named', () => {
+		const text = 'a,b,c\r\n1,2,3,4';
+		expect(cells(text)).toEqual([
+			['a', 'b', 'c'],
+			['1', '2', '3', '4']
+		]);
+		expect(parseDelimited(text).problems?.longRows).toEqual([
+			{ row: 0, line: 2, fields: 4 }
+		]);
+	});
+
+	it('fields past the header show under columns named by their place, as spreadsheets name them', () => {
+		const { names, rows } = parseDelimited('a,b,column 4\n1,2,3,4,5\n6,7\n');
+		expect(names).toEqual(['a', 'b', 'column 4', 'column 4 (2)', 'column 5']);
+		expect(rows).toEqual([
+			{ a: 1, b: 2, 'column 4': 3, 'column 4 (2)': 4, 'column 5': 5 },
+			{ a: 6, b: 7 }
+		]);
+	});
+
+	it('a row shorter than the header is read, its missing fields left out', () => {
+		expect(parseDelimited('a,b,c\r\n1,2\r\n3,4,5').rows[0]).toEqual({
+			a: 1,
+			b: 2
+		});
+	});
+
+	it('a file whose rows mostly leave off empty fields at their end is a table, and nothing is out of place', () => {
+		const text = 'id,name,note,tag\n1,a\n2,b,c\n3,d\n4,e,f,g\n5,h\n';
+		const read = parseResponse(text, 'export.csv');
+		expect(read.value).toEqual([
+			{ id: 1, name: 'a' },
+			{ id: 2, name: 'b', note: 'c' },
+			{ id: 3, name: 'd' },
+			{ id: 4, name: 'e', note: 'f', tag: 'g' },
+			{ id: 5, name: 'h' }
+		]);
+		expect(read).not.toHaveProperty('csvProblems');
+	});
+
+	it('text after a closing quote: the row as written, named as a stray quote', () => {
+		const text = 'a,b\n"x"y,1\nz,2\n';
+		expect(cells(text)).toEqual([
+			['a', 'b'],
+			['"x"y', '1'],
+			['z', '2']
+		]);
+		expect(parseDelimited(text).problems?.strayQuotes).toEqual([
+			{ row: 0, line: 2 }
+		]);
+	});
+
+	it('quotes escaped with a backslash (MySQL) are no CSV: read as written, named', () => {
+		const text = 'a,b\n"say \\"hi\\"",1\n"x",2\n';
+		expect(cells(text)[1]).toEqual(['"say \\"hi\\""', '1']);
+		expect(parseDelimited(text).problems?.strayQuotes).toHaveLength(1);
+	});
+});
+
+describe('what RFC 4180 leaves open (JavaCsvComparison)', () => {
+	it.each(
+		eachEnding([
+			['"D"', [['D']]],
+			['" D "', [[' D ']]],
+			['"A",B', [['A', 'B']]],
+			['A,"B"', [['A', 'B']]],
+			['"""D"', [['"D']]],
+			['"D"""', [['D"']]],
+			['"A""B"', [['A"B']]],
+			['"A⏎B"', [['A⏎B']]],
+			['A⏎B', [['A'], ['B']]],
+			['D⏎', [['D']]],
+			['D', [['D']]],
+			['A,B', [['A', 'B']]],
+			[',D', [['', 'D']]],
+			['A,"B', [['A', 'B']]],
+			['"A,B', [['A,B']]],
+			['A,B"', [['A', 'B"']]],
+			['A⏎B,C', [['A'], ['B', 'C']]],
+			['A,B⏎C', [['A', 'B'], ['C']]],
+			[' D', [[' D']]],
+			[' A , B ', [[' A ', ' B ']]],
+			['D,', [['D', '']]],
+			[
+				'A,⏎B,C',
+				[
+					['A', ''],
+					['B', 'C']
+				]
+			],
+			[' "D"', [[' "D"']]],
+			[' "D" ', [[' "D" ']]],
+			[' "A,B" ', [[' "A', 'B" ']]],
+			['⏎A⏎B⏎', [['A'], ['B']]],
+			['', []]
+		])
+	)('%s', (_, text, rows) => {
+		expect(cells(text)).toEqual(rows);
+	});
+
+	// A row of only empty or blank fields is dropped, where the suite keeps it: spreadsheets export
+	// their empty rows as `,,,`.
+	it.each(
+		eachEnding([
+			[' ', []],
+			[' , ', []],
+			[', ', []],
+			[',', []],
+			[' ,⏎A,B', [['A', 'B']]],
+			[',⏎A,B', [['A', 'B']]],
+			['⏎A⏎ ⏎', [['A']]]
+		])
+	)('a row of only blank fields is no row: %s', (_, text, rows) => {
+		expect(cells(text)).toEqual(rows);
+	});
+
+	it('a space after a closing quote, followed by a delimiter or line break, is dropped', () => {
+		expect(cells('a,b\n"x" ,1\n"y",2\n')).toEqual([
+			['a', 'b'],
+			['x', '1'],
+			['y', '2']
+		]);
+	});
+
+	// PapaParse keeps the closing quote when a quoted field and a space end the file.
+	it.fails(
+		'a space after a closing quote at the end of the file keeps the value, not the quote',
+		() => {
+			expect(cells('"D" ')).toEqual([['D ']]);
+			expect(cells('"A,B" ')).toEqual([['A,B ']]);
+		}
+	);
+
+	it.fails.each(
+		eachEnding([
+			['A⏎#B,C⏎D', [['A'], ['D']]],
+			['#A⏎#B⏎C', [['C']]],
+			['#A⏎ #B⏎C', [[' #B'], ['C']]]
+		])
+	)('a line starting with # is a comment (4180bis): %s', (_, text, rows) => {
+		expect(cells(text)).toEqual(rows);
+	});
+});
+
+describe('what exporters write', () => {
+	it.each([
+		['a tab', 'a\tb\n1\t2\n', '\t'],
+		['a pipe', 'a|b\n1|2\n', '|'],
+		['a semicolon, with comma decimals', 'a;b\n1,5;2\n3,25;4\n', ';'],
+		[
+			'a comma, with semicolons in the data',
+			'name,tags\nx,a;b;c\ny,d;e;f\nz,g;h;i\n',
+			','
+		]
+	])('the delimiter is guessed: %s', (_, text, delimiter) => {
+		expect(delimitedCells(text).delimiter).toBe(delimiter);
+	});
+
+	it('one column of quoted values holding commas stays one column', () => {
+		expect(cells('name\n"Smith, John"\n"Doe, Jane"\n"Roe, Rick"\n')).toEqual([
+			['name'],
+			['Smith, John'],
+			['Doe, Jane'],
+			['Roe, Rick']
+		]);
+	});
+
+	it.each([
+		['before a plain header', '﻿a,b\n1,2\n'],
+		['before a quoted header', '﻿"a","b"\n1,2\n']
+	])('a byte-order mark is no part of the header: %s', (_, text) => {
+		expect(cells(text)[0]).toEqual(['a', 'b']);
+	});
+
+	it('a header holding the delimiter or a line break, quoted', () => {
+		expect(cells('"a,b",c\n1,2\n')[0]).toEqual(['a,b', 'c']);
+		expect(cells('"first\nname",b\n1,2\n')[0]).toEqual(['first\nname', 'b']);
+	});
+
+	it('a trailing delimiter on every line names an empty column', () => {
+		expect(parseDelimited('a,b,\n1,2,\n3,4,\n').names).toEqual([
+			'a',
+			'b',
+			'column 3'
+		]);
+	});
+
+	it('repeated and blank header names are numbered and named', () => {
+		expect(parseDelimited('a,a,b\n1,2,3\n').names).toEqual(['a', 'a (2)', 'b']);
+		expect(parseDelimited('a,,c\n1,2,3\n').names).toEqual([
+			'a',
+			'column 2',
+			'c'
+		]);
+	});
+
+	it('a formula is text as written', () => {
+		expect(parseDelimited('a,b\n"=SUM(1,2)",1\n').rows[0]).toEqual({
+			a: '=SUM(1,2)',
+			b: 1
+		});
+	});
+
+	it('quoted leading zeros stay text', () => {
+		expect(parseDelimited('zip,n\n"007",1\n"010",2\n').rows[0]).toEqual({
+			zip: '007',
+			n: 1
+		});
+	});
+
+	it.fails('Excel’s sep= line names the delimiter and is no header', () => {
+		expect(cells('sep=;\na;b\n1;2\n3;4\n')).toEqual([
+			['a', 'b'],
+			['1', '2'],
+			['3', '4']
+		]);
+	});
+
+	it.fails('# comment lines before the header are no rows', () => {
+		expect(cells('# exported 2024-01-01\na,b\n1,2\n3,4\n')).toEqual([
+			['a', 'b'],
+			['1', '2'],
+			['3', '4']
+		]);
+	});
+
+	it('a header named # is a header, not a comment', () => {
+		expect(cells('#,name\n1,a\n2,b\n')).toEqual([
+			['#', 'name'],
+			['1', 'a'],
+			['2', 'b']
+		]);
+	});
+
+	it.fails('a space before an opening quote still opens a quoted field', () => {
+		expect(cells('a,b\n1, "x,y"\n2,z\n')).toEqual([
+			['a', 'b'],
+			['1', 'x,y'],
+			['2', 'z']
+		]);
+	});
+
+	it.fails('a file with no header keeps its first row', () => {
+		expect(parseDelimited('1,2,3\n4,5,6\n7,8,9\n').rows).toHaveLength(3);
+	});
+});
+
+describe('missing values', () => {
+	const NUMBERS = (cell: string) =>
+		`id,amount,day\n1,12.5,2024-03-01\n2,${cell},${cell}\n3,7,2024-03-03\n`;
+
+	it('an empty cell is missing, and the column still reads', () => {
+		expect(parseDelimited(NUMBERS('')).rows).toEqual([
+			{ id: 1, amount: 12.5, day: '2024-03-01' },
+			{ id: 2 },
+			{ id: 3, amount: 7, day: '2024-03-03' }
+		]);
+	});
+
+	it.each(['NULL', '\\N', 'NA', 'N/A', '#N/A'])(
+		'%s among numbers or ISO dates is missing, and the column still reads',
+		(word) => {
+			const { rows } = parseDelimited(NUMBERS(word));
+			expect(rows[0].amount).toBe(12.5);
+			expect(rows[1]).toEqual({ id: 2 });
+		}
+	);
+
+	it('among dates written as digits, and true and false', () => {
+		expect(
+			parseDelimited('d,ok\n15.03.2024,true\nNULL,NULL\n16.03.2024,false\n')
+				.rows
+		).toEqual([
+			{ d: '2024-03-15', ok: true },
+			{},
+			{ d: '2024-03-16', ok: false }
+		]);
+	});
+
+	it('a column of nothing but NA stays text: it may be Namibia', () => {
+		expect(parseDelimited('country,n\nNA,1\nNA,2\n').rows[0]).toEqual({
+			country: 'NA',
+			n: 1
+		});
+	});
+
+	it('text quoted and the word bare, as R writes them: the bare word is missing, the quoted one text', () => {
+		const text =
+			'"country","code","pop"\n"Namibia","NA",2.6\n"Norway",NA,5.5\n"Nepal","NP",NA\n';
+		expect(parseDelimited(text).rows).toEqual([
+			{ country: 'Namibia', code: 'NA', pop: 2.6 },
+			{ country: 'Norway', pop: 5.5 },
+			{ country: 'Nepal', code: 'NP' }
+		]);
+	});
+
+	it('a word in a column of text not all quoted stays: nothing tells it from text', () => {
+		expect(parseDelimited('code,n\nNA,1\n"NO",2\nNP,3\n').rows[0]).toEqual({
+			code: 'NA',
+			n: 1
+		});
+	});
+
+	it('a column of text keeps the words as written: None is an answer', () => {
+		expect(parseDelimited('allergies,n\nNone,1\nNuts,2\n').rows[0]).toEqual({
+			allergies: 'None',
+			n: 1
+		});
+	});
+
+	it('reads the words given in place of the usual ones', () => {
+		const dash = 'a,b\n1,-\n2,3\n';
+		expect(parseDelimited(dash, { missing: ['-'] }).rows).toEqual([
+			{ a: 1 },
+			{ a: 2, b: 3 }
+		]);
+		expect(parseDelimited(dash).rows[1]).toEqual({ a: 2, b: '3' });
+		// NA left out of the words: a column with it is text.
+		expect(
+			parseDelimited('a,b\n1,NA\n2,3\n', { missing: ['-'] }).rows[1]
+		).toEqual({ a: 2, b: '3' });
+	});
+
+	it('a file that quotes every field means nothing by "": empty cells are missing', () => {
+		expect(parseDelimited('"a","b"\n"1",""\n"2","x"\n').rows[0]).toEqual({
+			a: 1
+		});
+	});
+
+	it.each([
+		['commas', 'a,b,c\n1,"",\n2,x,y\n'],
+		['semicolons, CRLF', 'a;b;c\r\n1;"";\r\n2;x;y\r\n']
+	])(
+		'a file writing both "" and empty fields: "" is an empty text, empty is missing (PostgreSQL): %s',
+		(_, text) => {
+			expect(parseDelimited(text).rows).toEqual([
+				{ a: 1, b: '' },
+				{ a: 2, b: 'x', c: 'y' }
+			]);
+		}
+	);
+
+	it('a "" inside a quoted field is a quote, not an empty field', () => {
+		expect(parseDelimited('a,b,c\n1,"say "",""hi",\n2,x,y\n').rows[0]).toEqual({
+			a: 1,
+			b: 'say ","hi'
+		});
+	});
+
+	it('a column of numbers with an empty text in it is text; one with a missing value still numbers', () => {
+		expect(parseDelimited('a,b\n1,""\n,2\n3,4\n').rows).toEqual([
+			{ a: 1, b: '' },
+			{ b: '2' },
+			{ a: 3, b: '4' }
+		]);
+	});
+
+	it('what the writer writes reads back: an empty text, a missing value', () => {
+		const csv = toCsv(cols('a', 'b', 'c'), labels('a', 'b', 'c'), [
+			{ key: 0, cells: { a: 'x', b: '', c: null } },
+			{ key: 1, cells: { a: 'y', b: 'z', c: 'w' } }
+		]);
+		expect(parseDelimited(csv).rows).toEqual([
+			{ a: 'x', b: '' },
+			{ a: 'y', b: 'z', c: 'w' }
+		]);
+	});
+});
+
+describe('writing', () => {
+	it('quotes a field holding a comma, a quote, a line break or edge spaces; CRLF ends each line', () => {
+		expect(
+			toCsv(cols('a', 'b', 'c', 'd'), labels('A', 'B', 'C', 'D'), [
+				{
+					key: 0,
+					cells: { a: 'x,y', b: 'say "hi"', c: 'two\nlines', d: ' pad ' }
+				}
+			])
+		).toBe('A,B,C,D\r\n"x,y","say ""hi""","two\nlines"," pad "\r\n');
+	});
+
+	it('writes an empty string as "" and a missing value as nothing, as PostgreSQL does', () => {
+		expect(
+			toCsv(cols('a', 'b', 'c'), labels('A', 'B', 'C'), [
+				{ key: 0, cells: { a: '', b: null } }
+			])
+		).toBe('A,B,C\r\n"",,\r\n');
+	});
+
+	it('a formula is written as it is', () => {
+		expect(
+			toCsv(cols('a'), labels('A'), [{ key: 0, cells: { a: '=1+1' } }])
+		).toBe('A\r\n=1+1\r\n');
+	});
+});

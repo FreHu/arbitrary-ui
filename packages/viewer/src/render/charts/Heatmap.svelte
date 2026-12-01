@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { headedRows } from './csv-item';
-	import type { GridAxes } from '@arbitrary-ui/core/infer/axes';
+	import type { GridAxes } from '@arbitrary-ui/core/infer/shapes/axes';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';

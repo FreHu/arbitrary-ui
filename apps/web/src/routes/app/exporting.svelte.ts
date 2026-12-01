@@ -9,7 +9,7 @@ import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import {
 	schemaFile,
 	type SchemaBreaks
-} from '@arbitrary-ui/core/infer/schema-file';
+} from '@arbitrary-ui/core/infer/schema/schema-file';
 import type { InputFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';

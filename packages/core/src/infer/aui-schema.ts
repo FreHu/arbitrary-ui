@@ -1,6 +1,6 @@
 // Defines the JSON Schema of aui files, which the web app's editor and VS Code validate and complete against.
 import { stringify } from './json';
-import type { ClockReading } from './durations';
+import type { ClockReading } from './values/durations';
 import { isPlainObject } from './guards';
 import {
 	DAY,
@@ -21,7 +21,7 @@ import {
 	type TileSize,
 	type SourceUnit
 } from './aui';
-import { MAX_DECIMALS } from './number-format';
+import { MAX_DECIMALS } from './values/number-format';
 import type { Aggregate } from './table';
 import type { DateFormat } from './values';
 import { pluginViews, valueKinds } from '../plugins';

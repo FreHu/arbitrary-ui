@@ -10,12 +10,12 @@ import {
 	type Peaks,
 	type Sound
 } from './infer/sounds';
-import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
-import { durationText } from '@arbitrary-ui/core/infer/durations';
+import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
+import { durationText } from '@arbitrary-ui/core/infer/values/durations';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
-import { parseClock } from '@arbitrary-ui/core/infer/durations';
+import { parseClock } from '@arbitrary-ui/core/infer/values/durations';
 import { parseLrc, type Lyrics } from './infer/lrc';
 import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 import { soundDocument } from './infer/sound-tags';

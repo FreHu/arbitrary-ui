@@ -1,6 +1,6 @@
 import { stringify } from './json';
 import { listOf, t } from '../i18n/language.svelte';
-import { bucketKey } from './buckets';
+import { bucketKey } from './shapes/buckets';
 import { fold } from './fold';
 import { isEmpty } from './guards';
 import { isPrimitive, summarize, type Row } from './shape';
@@ -17,7 +17,7 @@ import {
 	type ColumnKind,
 	type RawText
 } from './table';
-import { toDate } from './dates';
+import { toDate } from './values/dates';
 
 /**
  * Describes per-column filters, like a spreadsheet's AutoFilter: a checklist of values for text, a range

@@ -4,7 +4,7 @@
  * show what it does.
  */
 import { describe, expect, it } from 'vitest';
-import { parseDelimited } from './csv';
+import { parseDelimited } from './formats/csv';
 import { parseJson } from './json';
 import { formatValue } from './values';
 import { parseResponse } from './wire';

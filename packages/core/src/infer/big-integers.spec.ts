@@ -8,12 +8,12 @@ import { filterFromOption } from './filters';
 import { parseAui } from './aui';
 import { parseJson, parseJsonStringFresh, stringify } from './json';
 import { runQuery } from './jsonpath';
-import { tokenAmount } from './money';
+import { tokenAmount } from './values/money';
 import { jsonPatch, valueChanges } from './patch';
-import { schemaFromData } from './schema-from-data';
+import { schemaFromData } from './schema/schema-from-data';
 import { rawText } from './table';
 import { EN_UTC } from './infer-testing';
-import { validate } from './validate';
+import { validate } from './schema/validate';
 import { formatValue } from './values';
 
 const ID = 12345678901234567890n;

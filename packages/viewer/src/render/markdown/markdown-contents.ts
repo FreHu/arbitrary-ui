@@ -3,7 +3,7 @@ import {
 	type MarkdownDoc,
 	type MarkdownHeading
 } from '@arbitrary-ui/core/infer/markdown';
-import { titleIndex } from '@arbitrary-ui/core/infer/markdown-sections';
+import { titleIndex } from '@arbitrary-ui/core/infer/markdown/markdown-sections';
 import { fold } from '@arbitrary-ui/core/infer/fold';
 
 /** Sets how many headings past the title a document needs before it gets an outline: two read at a glance. */

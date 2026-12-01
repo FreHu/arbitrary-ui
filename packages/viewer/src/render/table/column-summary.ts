@@ -1,6 +1,6 @@
 import { amountOf, isEmpty } from '@arbitrary-ui/core/infer/guards';
-import { toDate } from '@arbitrary-ui/core/infer/dates';
-import { moneyOf } from '@arbitrary-ui/core/infer/money';
+import { toDate } from '@arbitrary-ui/core/infer/values/dates';
+import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import {
 	columnKey,
 	type ColumnKey,

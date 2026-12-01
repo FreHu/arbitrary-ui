@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Stack } from '@arbitrary-ui/core/infer/bars';
+	import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { PointerTip, percentScale, seriesFill } from './chart.svelte';
 	import ChartTip from './ChartTip.svelte';

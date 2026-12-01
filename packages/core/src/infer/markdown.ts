@@ -14,14 +14,14 @@ import {
 	looksDelimited,
 	typedRows,
 	type ReadOptions
-} from './csv';
+} from './formats/csv';
 import { MISSING_WORDS } from './missing-words';
-import { base64ToBytes } from './base64';
+import { base64ToBytes } from './formats/base64';
 import { readerKindOf } from './file-names';
-import { decodeBase64 } from './encoded';
+import { decodeBase64 } from './formats/encoded';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
-import { calloutContainersHtml } from './callout-containers';
+import { calloutContainersHtml } from './markdown/callout-containers';
 import {
 	isContentsMarker,
 	isWikiPicture,
@@ -29,14 +29,14 @@ import {
 	wikiLinksHtml,
 	wikiShown,
 	wikiTarget
-} from './wiki-links-html';
-import { markdownSyntax, markdownTokens } from './markdown-tokens';
-import { calloutsHtml, type CalloutKind } from './callouts';
+} from './markdown/wiki-links-html';
+import { markdownSyntax, markdownTokens } from './markdown/markdown-tokens';
+import { calloutsHtml, type CalloutKind } from './markdown/callouts';
 import { markdownSyntaxes } from '../plugins';
-import { escapeHtml } from './escape-html';
-import { syntaxHtml } from './highlight';
-import { parseYaml } from './yaml';
-import { readToml } from './toml';
+import { escapeHtml } from './values/escape-html';
+import { syntaxHtml } from './values/highlight';
+import { parseYaml } from './formats/yaml';
+import { readToml } from './formats/toml';
 // A cycle: wire reads a markdown file through this module. Each only calls the other, never at load.
 import { parseResponse } from './wire';
 import type { AuiOptions } from './aui';
@@ -48,7 +48,7 @@ import {
 	loneLink,
 	type LinkDefinition,
 	type MarkdownEmbed
-} from './markdown-embeds';
+} from './markdown/markdown-embeds';
 
 /**
  * Reads a markdown file for its data: the front matter's fields, and its text in order, with

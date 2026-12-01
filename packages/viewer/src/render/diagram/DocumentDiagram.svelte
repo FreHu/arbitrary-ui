@@ -10,7 +10,7 @@
 	import Chip from '../Chip.svelte';
 	import { slotVar } from '../charts/palette';
 	import '../palette.css';
-	import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+	import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import { DocumentFind, findStatus } from '../find/document-find.svelte';
 	import { tick, untrack } from 'svelte';
@@ -28,13 +28,13 @@
 	import { EACH, pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 	import { parseJson } from '@arbitrary-ui/core/infer/json';
 	import { objectsUnder, type Unnested } from '@arbitrary-ui/core/infer/unnest';
-	import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
-	import { refersElsewhere, refOf } from '@arbitrary-ui/core/infer/refs';
+	import { parsedFiles } from '@arbitrary-ui/core/infer/schema/schema-refs';
+	import { refersElsewhere, refOf } from '@arbitrary-ui/core/infer/schema/refs';
 	import {
 		allowedValues,
 		declaredFields,
 		schemaAt
-	} from '@arbitrary-ui/core/infer/schema-walk';
+	} from '@arbitrary-ui/core/infer/schema/schema-walk';
 	import {
 		load as loadSetting,
 		save as saveSetting

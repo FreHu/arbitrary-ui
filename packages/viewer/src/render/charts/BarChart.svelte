@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-	import { stackable, type Stack } from '@arbitrary-ui/core/infer/bars';
+	import { stackable, type Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		barLayout,

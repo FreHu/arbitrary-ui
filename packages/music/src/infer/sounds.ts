@@ -3,7 +3,7 @@ import {
 	base64Bytes,
 	base64DataUri,
 	base64Head
-} from '@arbitrary-ui/core/infer/base64';
+} from '@arbitrary-ui/core/infer/formats/base64';
 import {
 	HTTP_URL,
 	hasScheme,
@@ -12,7 +12,7 @@ import {
 	localPath
 } from '@arbitrary-ui/core/infer/guards';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
-import { asFile, statedType } from '@arbitrary-ui/core/infer/media';
+import { asFile, statedType } from '@arbitrary-ui/core/infer/values/media';
 
 export interface Sound {
 	/** Holds something an <audio> can play: a link, a data URI, or one built for bare base64. */

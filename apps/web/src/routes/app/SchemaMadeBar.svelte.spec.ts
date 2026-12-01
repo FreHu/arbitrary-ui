@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
-import { schemaFile } from '@arbitrary-ui/core/infer/schema-file';
+import { schemaFile } from '@arbitrary-ui/core/infer/schema/schema-file';
 import SchemaMadeBar from './SchemaMadeBar.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 

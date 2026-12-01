@@ -22,7 +22,7 @@ import {
 	missingColumnText,
 	missingFieldsText,
 	schemaErrorText
-} from '@arbitrary-ui/core/infer/schema-errors';
+} from '@arbitrary-ui/core/infer/schema/schema-errors';
 import {
 	pathKey,
 	type SchemaErrors,

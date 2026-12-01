@@ -11,7 +11,7 @@ import {
 	requiredFields,
 	takesOthers,
 	type SchemaPlace
-} from '@arbitrary-ui/core/infer/schema-walk';
+} from '@arbitrary-ui/core/infer/schema/schema-walk';
 import type { RenderSettings } from '../context';
 import type { Counter } from './diagram-text';
 import type { SchemaVariants } from '../schema-index';

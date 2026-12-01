@@ -4,7 +4,7 @@
 import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 import { isBranch } from '@arbitrary-ui/core/infer/find';
 import { EACH, type Path } from '@arbitrary-ui/core/infer/aui';
-import { refOf } from '@arbitrary-ui/core/infer/refs';
+import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 import {
 	pointerSegments,
 	valueAtPointer

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REDACTED } from '@arbitrary-ui/core/infer/mask';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { type ReadOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
 import { searchFile, selectFile, type SearchOptions } from './query-file';

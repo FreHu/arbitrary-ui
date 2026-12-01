@@ -3,7 +3,7 @@ import {
 	ariaGlimpse,
 	parseAriaSnapshot,
 	type AriaNode
-} from './aria';
+} from './formats/aria';
 import { valueKinds, type ValueContext } from '../plugins';
 import type { FormatKind, FieldOptions, PercentScale, SourceUnit } from './aui';
 import {
@@ -11,20 +11,24 @@ import {
 	bitrateOf,
 	bytesText,
 	namesBytes
-} from './bytes-and-rates';
-import { codeAs, codeIn, type CodeLang } from './code';
-import { repairCutJson } from './cut-json';
+} from './values/bytes-and-rates';
+import { codeAs, codeIn, type CodeLang } from './values/code';
+import { repairCutJson } from './formats/cut-json';
 import {
 	durationFromOptions,
 	numberAsDuration,
 	SPAN_ANY,
 	stringAsDuration,
 	type ClockReading
-} from './durations';
-import { cutShortBase64Json, parseBase64Json, parseJwt } from './encoded';
-import { groupedId, shortHash, shortIntegrity } from './identifiers';
-import { edmTimeOfDay, isODataRecord, ODATA_DECIMAL } from './odata';
-import { globalId } from './graphql';
+} from './values/durations';
+import {
+	cutShortBase64Json,
+	parseBase64Json,
+	parseJwt
+} from './formats/encoded';
+import { groupedId, shortHash, shortIntegrity } from './values/identifiers';
+import { edmTimeOfDay, isODataRecord, ODATA_DECIMAL } from './formats/odata';
+import { globalId } from './formats/graphql';
 import { displayName, formatCount, numberFormat } from '../i18n/intl';
 import {
 	HTTP_URL,
@@ -33,7 +37,12 @@ import {
 	NUMERIC_STRING
 } from './guards';
 import { parseJsonString } from './json';
-import { imageFormatted, isImageLink, localImage, MIME_RE } from './media';
+import {
+	imageFormatted,
+	isImageLink,
+	localImage,
+	MIME_RE
+} from './values/media';
 import {
 	asWritten,
 	decimalsOf,
@@ -41,9 +50,9 @@ import {
 	numericOf,
 	ownDecimals,
 	percentText
-} from './number-format';
+} from './values/number-format';
 import { isPrimitive, summarize } from './shape';
-import { CSS_COLOR_NAMES } from './css-colors';
+import { CSS_COLOR_NAMES } from './values/css-colors';
 import { keyWords } from './keys';
 import {
 	coordinateDivisor,
@@ -52,25 +61,34 @@ import {
 	shortUrl,
 	siteLink,
 	telLink
-} from './links';
+} from './values/links';
 import {
 	dateFromOptions,
 	numberAsMoment,
 	stringAsDate,
 	zoneNow
-} from './dates';
-import { httpStatusOf } from './http-status';
+} from './values/dates';
+import { httpStatusOf } from './values/http-status';
 import {
 	formatMoney,
 	MONEY_ANY,
 	namesAmount,
 	namesRate,
 	tokenAmount
-} from './money';
-import { CHANGE_WORDS, digitsFor, marketNumber, PRICE_WORDS } from './markets';
-import { localNumbers } from './numerals';
-import { decimalPlacesIn, writtenAt, type DecimalText } from './written-digits';
-import { unitOf } from './units';
+} from './values/money';
+import {
+	CHANGE_WORDS,
+	digitsFor,
+	marketNumber,
+	PRICE_WORDS
+} from './values/markets';
+import { localNumbers } from './values/numerals';
+import {
+	decimalPlacesIn,
+	writtenAt,
+	type DecimalText
+} from './values/written-digits';
+import { unitOf } from './values/units';
 import { t } from '../i18n/language.svelte';
 
 type BuiltinKind =

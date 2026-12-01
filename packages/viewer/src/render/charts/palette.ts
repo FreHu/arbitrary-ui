@@ -1,6 +1,6 @@
 // Names the chart palette's slots (palette.css) by number.
 
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 
 /** Returns a slot's color as the custom property palette.css sets: 0 is `--cat-1`. */
 export const slotVar = (slot: number | 'other') =>

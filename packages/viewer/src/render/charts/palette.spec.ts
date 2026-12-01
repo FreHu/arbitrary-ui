@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 import { overlayFill, seriesFill } from './chart.svelte';
 import { place } from '../diagram/graph-layout';
 import { seriesVar, tailStart } from './palette';

@@ -1,7 +1,7 @@
 // Recognizes an animated picture's frames in its document (pictureDocument's `animation`), for the
 // filmstrip that shows each one above their table.
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import { statedType } from '@arbitrary-ui/core/infer/media';
+import { statedType } from '@arbitrary-ui/core/infer/values/media';
 import type { PluginViewContext } from '@arbitrary-ui/core/plugins';
 import { pictureSource, type PictureSource } from './gallery';
 import { subjectPicture } from './subject';

@@ -1,9 +1,12 @@
-import { base64ToBytes, bytesToBase64 } from '@arbitrary-ui/core/infer/base64';
-import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+import {
+	base64ToBytes,
+	bytesToBase64
+} from '@arbitrary-ui/core/infer/formats/base64';
+import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import { maskValue } from '@arbitrary-ui/core/infer/mask';
+import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
 import { resolvedLanguage } from '@arbitrary-ui/core/i18n/index';
 import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 import { withoutFonts, withUsedFonts } from './fonts';

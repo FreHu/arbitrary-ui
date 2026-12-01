@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
-import { markHidden } from '@arbitrary-ui/core/infer/hidden-chars';
+import { markHidden } from '@arbitrary-ui/core/infer/values/hidden-chars';
 import { medianMs } from '@arbitrary-ui/core/examples-testing';
 import { markHiddenHtml } from './hidden-marks';
 

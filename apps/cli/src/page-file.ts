@@ -8,7 +8,7 @@ import {
 	type PageEntry,
 	type PageHead,
 	type PageScript
-} from '@arbitrary-ui/core/infer/page-data';
+} from '@arbitrary-ui/core/infer/formats/page-data';
 
 /** Describes the parts of parse5's tree this reads. */
 interface HtmlNode {

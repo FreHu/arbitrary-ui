@@ -18,7 +18,7 @@ import type {
 	FieldOptions,
 	NamedTone
 } from '@arbitrary-ui/core/infer/aui';
-import type { Conversion } from '@arbitrary-ui/core/infer/convert';
+import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';

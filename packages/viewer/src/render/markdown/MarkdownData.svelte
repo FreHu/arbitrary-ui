@@ -2,8 +2,8 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { MarkdownBlock } from '@arbitrary-ui/core/infer/markdown';
-	import { normalize } from '@arbitrary-ui/core/infer/normalize';
-	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
+	import { normalize } from '@arbitrary-ui/core/infer/formats/normalize';
+	import { normalizeRefs } from '@arbitrary-ui/core/infer/schema/refs';
 	import {
 		optionsAt,
 		setSettings,

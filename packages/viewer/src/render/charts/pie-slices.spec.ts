@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 import { foldSlices, largestSlicesFirst, type Slice } from './pie-slices';
 
 const slice = (label: string, value: number): Slice => ({

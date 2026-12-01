@@ -1,7 +1,7 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
-import { moneyOf } from '@arbitrary-ui/core/infer/money';
-import { refOf } from '@arbitrary-ui/core/infer/refs';
+import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
+import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 import {
 	encodedKind,
 	imageField,
@@ -16,7 +16,7 @@ import {
 	type Row,
 	type RowKey
 } from '@arbitrary-ui/core/infer/shape';
-import type { TreeNode } from '@arbitrary-ui/core/infer/tree';
+import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import { nestedJson, opensBelow } from '@arbitrary-ui/core/infer/values';
 import { SvelteMap } from 'svelte/reactivity';
 import { cellPath as cellPathIn, cellRef, formatKey } from './cells';

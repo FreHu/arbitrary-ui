@@ -1,6 +1,6 @@
 import { isPlainObject } from './guards';
 import { setOwn } from './record';
-import { rememberWritten, writtenAt } from './written-digits';
+import { rememberWritten, writtenAt } from './values/written-digits';
 
 /**
  * Returns an array or object with each child replaced by `f(child, key)`; the same one when no child

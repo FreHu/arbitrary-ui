@@ -1,6 +1,6 @@
 // Takes a chart's values along as CSV, from its right-click menu.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { Stack } from '@arbitrary-ui/core/infer/bars';
+import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 import { rowsToCsv, type Histogram } from '@arbitrary-ui/core/infer/table';
 import { copyText } from '../clipboard';
 import { downloadCsvFile } from '../download';

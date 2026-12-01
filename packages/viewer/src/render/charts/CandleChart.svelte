@@ -2,9 +2,9 @@
 	import { headedRows } from './csv-item';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extent } from '@arbitrary-ui/core/infer/guards';
-	import type { Candles } from '@arbitrary-ui/core/infer/candles';
+	import type { Candles } from '@arbitrary-ui/core/infer/shapes/candles';
 	import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
-	import { axis } from '@arbitrary-ui/core/infer/scatter';
+	import { axis } from '@arbitrary-ui/core/infer/shapes/scatter';
 	import { rawText } from '@arbitrary-ui/core/infer/table';
 	import {
 		formatValue,

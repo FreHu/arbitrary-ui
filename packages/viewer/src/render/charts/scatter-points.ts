@@ -1,5 +1,5 @@
 // Turns a table's rows into a scatter's dots: what TableView hands ScatterChart.
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 

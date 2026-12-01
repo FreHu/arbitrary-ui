@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Graph } from '@arbitrary-ui/core/infer/graph';
+import type { Graph } from '@arbitrary-ui/core/infer/shapes/graph';
 import { LAYERED_MAX_NODES, layoutsOf, place } from './graph-layout';
 
 const graph = (edges: [string, string][], more: Partial<Graph> = {}): Graph => {

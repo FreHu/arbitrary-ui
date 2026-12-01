@@ -1,7 +1,7 @@
 import {
 	headingAnchor,
 	headingAnchors
-} from '@arbitrary-ui/core/infer/heading-anchors';
+} from '@arbitrary-ui/core/infer/markdown/heading-anchors';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { shadowOf } from './shadow';
 

@@ -6,7 +6,7 @@ import { runnerImport } from 'vite';
 // Writes a JSON Schema from data, as `arbitrary-ui infer-schema` does.
 export const { schemaFromData } = (
 	await runnerImport<
-		typeof import('../../packages/core/src/infer/schema-from-data.ts')
+		typeof import('../../packages/core/src/infer/schema/schema-from-data.ts')
 	>('./packages/core/src/infer/schema-from-data.ts', {
 		configFile: false,
 		logLevel: 'silent',

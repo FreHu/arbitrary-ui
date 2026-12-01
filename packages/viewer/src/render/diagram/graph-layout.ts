@@ -8,7 +8,7 @@ import {
 } from 'd3-force';
 import { stratify, tree } from 'd3-hierarchy';
 import dagre from '@dagrejs/dagre';
-import type { Graph, NodeId } from '@arbitrary-ui/core/infer/graph';
+import type { Graph, NodeId } from '@arbitrary-ui/core/infer/shapes/graph';
 import { extentOrZero } from '@arbitrary-ui/core/infer/guards';
 import { seriesVar, tailStart } from '../charts/palette';
 

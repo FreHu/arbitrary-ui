@@ -2,7 +2,7 @@
 // problems found marked where they are, what a value reads as on hover.
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import type { CsvProblems } from '@arbitrary-ui/core/infer/csv';
+import type { CsvProblems } from '@arbitrary-ui/core/infer/formats/csv';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
 import {
@@ -25,7 +25,7 @@ import {
 import {
 	schemaErrorText,
 	missingFieldsText
-} from '@arbitrary-ui/core/infer/schema-errors';
+} from '@arbitrary-ui/core/infer/schema/schema-errors';
 import { structureOf, type Field } from '@arbitrary-ui/core/infer/structure';
 import {
 	formatValue,

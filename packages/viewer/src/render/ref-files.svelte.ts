@@ -1,7 +1,10 @@
 // Follows `$ref`s to other files in the data's folder, read through the host (RenderSettings.localFile).
 import { valueAtPointer } from '@arbitrary-ui/core/infer/guards';
-import { resolveRef, type Resolved } from '@arbitrary-ui/core/infer/refs';
-import { withCanonicalRefs } from '@arbitrary-ui/core/infer/schema-refs';
+import {
+	resolveRef,
+	type Resolved
+} from '@arbitrary-ui/core/infer/schema/refs';
+import { withCanonicalRefs } from '@arbitrary-ui/core/infer/schema/schema-refs';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import type { LocalFile } from './context';

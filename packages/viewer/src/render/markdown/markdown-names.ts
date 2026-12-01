@@ -5,7 +5,7 @@ import {
 	markdownSection,
 	matchOffset,
 	SECTION_SEPARATOR
-} from '@arbitrary-ui/core/infer/markdown-sections';
+} from '@arbitrary-ui/core/infer/markdown/markdown-sections';
 
 /** Lists the languages that are formats, named in capitals as formats are: `sql` is SQL. */
 const FORMATS = new Set([

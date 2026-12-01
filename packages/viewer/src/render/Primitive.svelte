@@ -3,10 +3,10 @@
 	import { LONG_TEXT } from './table/table-view';
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
-	import { formatCode } from '@arbitrary-ui/core/infer/code';
-	import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+	import { formatCode } from '@arbitrary-ui/core/infer/values/code';
+	import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
-	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
+	import { syntaxHtml } from '@arbitrary-ui/core/infer/values/highlight';
 	import { decodedToggles } from './markdown/decoded';
 	import { codeBlockTools } from './markdown/code-blocks';
 	import {
@@ -38,7 +38,7 @@
 		shownLarge
 	} from './context';
 	import { markdownGlimpse } from '@arbitrary-ui/core/infer/markdown';
-	import { openApiOptions } from '@arbitrary-ui/core/infer/openapi';
+	import { openApiOptions } from '@arbitrary-ui/core/infer/formats/openapi';
 	import JsonDocument from './JsonDocument.svelte';
 	import Markdown from './markdown/Markdown.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -46,7 +46,7 @@
 	import RefLink from './RefLink.svelte';
 	import { hiddenText } from './HiddenText.svelte';
 	import { markHiddenHtml, markTips } from './hidden-marks';
-	import { markHidden } from '@arbitrary-ui/core/infer/hidden-chars';
+	import { markHidden } from '@arbitrary-ui/core/infer/values/hidden-chars';
 	import { everyMinute } from './clock.svelte';
 
 	let {

@@ -1,4 +1,4 @@
-import type { Stack } from '@arbitrary-ui/core/infer/bars';
+import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 
 /** Groups `labels` with a series per entry of `series`, its values in the groups' order. */
 export function stackOf(

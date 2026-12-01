@@ -5,9 +5,9 @@ import {
 	type PluginView,
 	type PluginViewContext
 } from '../plugins';
-import { gridAxes, type GridAxes } from './axes';
+import { gridAxes, type GridAxes } from './shapes/axes';
 import { rowLists } from './diff';
-import { graphOf, type Graph } from './graph';
+import { graphOf, type Graph } from './shapes/graph';
 import { isBranch } from './find';
 import type { FieldOptions, Path } from './aui';
 import { shapeFor, type ViewShape } from './shape';

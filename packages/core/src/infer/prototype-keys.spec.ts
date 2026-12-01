@@ -5,15 +5,15 @@
  * showing it, a unit or a language that isn't one.
  */
 import { describe, expect, it } from 'vitest';
-import { calloutKind } from './callouts';
-import { codeAs } from './code';
-import { isDurationUnit } from './durations';
-import { imageOf } from './encoded';
-import { syntaxLanguage } from './highlight';
+import { calloutKind } from './markdown/callouts';
+import { codeAs } from './values/code';
+import { isDurationUnit } from './values/durations';
+import { imageOf } from './formats/encoded';
+import { syntaxLanguage } from './values/highlight';
 import { humanizeKey } from './keys';
 import { valueAt } from './guards';
 import { detectShape } from './shape';
-import { unitOf } from './units';
+import { unitOf } from './values/units';
 import { formatValue } from './values';
 
 const INHERITED = ['constructor', 'toString', 'valueOf', 'hasOwnProperty'];

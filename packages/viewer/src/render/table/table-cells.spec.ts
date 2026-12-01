@@ -9,7 +9,7 @@ import {
 	type PivotKind,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
-import type { TreeNode } from '@arbitrary-ui/core/infer/tree';
+import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import {
 	formatValue,
 	type FormatOptions

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown-embeds';
+import { EMBED_MAX_BYTES } from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import { loadEmbed, readerFrom } from './markdown-embed';
 

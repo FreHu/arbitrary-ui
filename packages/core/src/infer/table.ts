@@ -9,12 +9,12 @@ import {
 	type Brand,
 	type Extent
 } from './guards';
-import { csvField } from './csv-field';
+import { csvField } from './formats/csv-field';
 import { exactAmountOf, exactSum, sumOfDecimalTexts } from './exact-sum';
-import { anyWritten, writtenAt } from './written-digits';
-import { isTwoPartClock, parseClock, parseDuration } from './durations';
+import { anyWritten, writtenAt } from './values/written-digits';
+import { isTwoPartClock, parseClock, parseDuration } from './values/durations';
 import { stringify } from './json';
-import { compareSemver, parseSemver, type Semver } from './semver';
+import { compareSemver, parseSemver, type Semver } from './values/semver';
 import {
 	columnKey,
 	isPrimitive,
@@ -26,9 +26,9 @@ import {
 import type { FieldOptions } from './aui';
 import type { Label } from './keys';
 import { formatValue, type FormatOptions } from './values';
-import { isoMoment, toDate } from './dates';
-import { isDateText, msDateMoment } from './date-text';
-import { moneyOf } from './money';
+import { isoMoment, toDate } from './values/dates';
+import { isDateText, msDateMoment } from './values/date-text';
+import { moneyOf } from './values/money';
 import {
 	summarize as summarizeNumbers,
 	valuesFor,

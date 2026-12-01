@@ -4,7 +4,7 @@ import {
 	losesDigits,
 	rememberWritten,
 	writtenAt
-} from './written-digits';
+} from './values/written-digits';
 
 const INT_SOURCE = /^-?\d+$/;
 /** Matches how JSONC starts: an object, a list, or a comment before one. */

@@ -1,5 +1,8 @@
 import { SvelteMap } from 'svelte/reactivity';
-import { bucketKey, bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+import {
+	bucketKey,
+	bucketLabel
+} from '@arbitrary-ui/core/infer/shapes/buckets';
 import {
 	applyFilters,
 	columnValueKeys,
@@ -31,7 +34,7 @@ import {
 	type ColumnKind
 } from '@arbitrary-ui/core/infer/table';
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
-import { toDate } from '@arbitrary-ui/core/infer/dates';
+import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	valueStrip,
 	type ValueStrip

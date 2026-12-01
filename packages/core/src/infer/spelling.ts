@@ -1,9 +1,9 @@
 import { createScanner, type JSONScanner, type SyntaxKind } from 'jsonc-parser';
-import { Token } from './json-tokens';
+import { Token } from './formats/json-tokens';
 import { isMap, isScalar, isSeq } from 'yaml';
 import type { Path } from './aui';
 import { yamlNodeAt } from './locate';
-import { yamlKeyName } from './yaml-keys';
+import { yamlKeyName } from './formats/yaml-keys';
 
 /**
  * Finds how the numbers among an object's or list's first `limit` entries are written in the text, by

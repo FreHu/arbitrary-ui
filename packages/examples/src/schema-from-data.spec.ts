@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { schemaFromData } from '@arbitrary-ui/core/infer/schema-from-data';
-import { validate } from '@arbitrary-ui/core/infer/validate';
+import { schemaFromData } from '@arbitrary-ui/core/infer/schema/schema-from-data';
+import { validate } from '@arbitrary-ui/core/infer/schema/validate';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { TooComplexError } from '@arbitrary-ui/core/infer/too-complex';
+import { TooComplexError } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { examples, loadExample } from './index';
 
 const valueOf = async (id: string) => {

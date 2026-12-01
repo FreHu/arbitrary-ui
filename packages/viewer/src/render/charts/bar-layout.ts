@@ -1,5 +1,5 @@
 // Lays out a bar chart's geometry from plain numbers: scale, slots, boxes and their parts, line points.
-import type { Stack } from '@arbitrary-ui/core/infer/bars';
+import type { Stack } from '@arbitrary-ui/core/infer/shapes/bars';
 import { labelStride, percentScale } from './chart.svelte';
 import { ROW, ROW_GAP } from './chart-rows.svelte';
 

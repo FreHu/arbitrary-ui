@@ -15,7 +15,7 @@ import {
 	type FormatOptions
 } from './values';
 import { parseJsonString } from './json';
-import { isoMoment } from './dates';
+import { isoMoment } from './values/dates';
 import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './infer-testing';
 import {
 	columnKey,

@@ -5,7 +5,7 @@
  */
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { unitsLike, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
-import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/durations';
+import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/values/durations';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
 import {
 	formatValue,

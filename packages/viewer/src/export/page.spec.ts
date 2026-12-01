@@ -1,6 +1,6 @@
-import { REDACTED } from '@arbitrary-ui/core/infer/mask';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
+import { parseYaml } from '@arbitrary-ui/core/infer/formats/yaml';
 import {
 	MarkdownDoc,
 	markdownHeadings,

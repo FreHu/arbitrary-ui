@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
-import { REDACTED } from '@arbitrary-ui/core/infer/mask';
+import { REDACTED } from '@arbitrary-ui/core/infer/values/mask';
 import { exportFile, type ExportOptions } from './export-file';
 import { options, TempFolder } from './files-testing';
 // The command installs the shipped plugins (cli.ts); a workbook needs its file type.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
-import type { Branch } from '@arbitrary-ui/core/infer/variants';
+import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
 import type { RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
 import { branchNames, openBranch } from './variants';

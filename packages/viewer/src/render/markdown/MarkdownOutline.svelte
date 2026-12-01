@@ -6,7 +6,7 @@
 		markdownHeadings,
 		type MarkdownDoc
 	} from '@arbitrary-ui/core/infer/markdown';
-	import { headingIndexAt } from '@arbitrary-ui/core/infer/markdown-sections';
+	import { headingIndexAt } from '@arbitrary-ui/core/infer/markdown/markdown-sections';
 	import HeadingList from './HeadingList.svelte';
 	import type { Reveal } from '../context';
 

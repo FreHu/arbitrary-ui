@@ -3,7 +3,10 @@
 // once and flags the values it leaves out; the message names the first of them.
 import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
-import { breakLines, schemaFile } from '@arbitrary-ui/core/infer/schema-file';
+import {
+	breakLines,
+	schemaFile
+} from '@arbitrary-ui/core/infer/schema/schema-file';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';

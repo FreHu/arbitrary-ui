@@ -24,7 +24,7 @@
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
 	import { spanFilter } from './strip-filter';
-	import { DAY_MS } from '@arbitrary-ui/core/infer/time-units';
+	import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 	import { countFormatter } from '../context';
 	import { floating } from '../floating';
 	import DateField from './DateField.svelte';

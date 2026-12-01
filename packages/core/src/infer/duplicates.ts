@@ -1,7 +1,7 @@
 import { visit } from 'jsonc-parser';
 import { isMap, isScalar, isSeq, type Document } from 'yaml';
 import type { Path } from './aui';
-import { yamlKeyName } from './yaml-keys';
+import { yamlKeyName } from './formats/yaml-keys';
 
 /**
  * Describes a key written more than once in one object. Parsers keep the last and drop the rest without a

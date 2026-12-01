@@ -1,0 +1,1317 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- the declaration is no module to import: this brings it into every program that reads csv.ts
+/// <reference path="./papaparse.d.ts" />
+import Papa, { type QuotedRow } from 'papaparse';
+import { isDateText } from '../values/date-text';
+import { readerKindOf } from '../file-names';
+import { BOOLEAN, NUMBER } from '../guards';
+import {
+	EACH,
+	pathPattern,
+	type FieldOptions,
+	type AuiOptions,
+	type Path
+} from '../aui';
+import { humanizeKey, keyWords } from '../keys';
+import { numericDates } from '../values/numeric-dates';
+import { MISSING_WORDS } from '../missing-words';
+import { localNumbers } from '../values/numerals';
+import { recordOf } from '../record';
+import { losesDigits, rememberWritten } from '../values/written-digits';
+
+/**
+ * Holds CSV and TSV as rows of objects keyed by the header. Every cell arrives as text, so each column
+ * converts as a whole and only when all its values agree: numbers that are plainly numbers (not
+ * `007`, a ZIP code, a 20-digit ID, versions or codes like `7412.20`), `true`/`false`, dates
+ * written as digits (`15.03.2024`) as ISO ones. ISO dates and JSON in a cell stay text: the
+ * renderer reads those already. An empty cell is a missing value: no field, not a written `null`.
+ */
+export interface Delimited extends TypedRows {
+	delimiter: string;
+	/** Holds what in the text a reader should be told about; none, no field. */
+	problems?: CsvProblems;
+	/** Holds the details written before the table (preambleOf), by name; none, no field. */
+	details?: Record<string, unknown>;
+	/** Names the field the rows go under beside the details (tableKey); no details, no field. */
+	table?: string;
+}
+
+/** Holds what in a CSV's text is out of place, each by the rows it touches; a kind with none, no field. */
+export interface CsvProblems {
+	/** Lists the rows read as written past a stray quote (strayQuote). */
+	strayQuotes?: QuoteLine[];
+	/** Names the row whose quote is never closed, its last cell holding the rest of the text. */
+	unclosedQuote?: QuoteLine;
+	/**
+	 * Lists the rows with more fields than the header: the values past its last column show in columns
+	 * named by their place (widenedHead), and the ones before may sit in the wrong columns (an unquoted
+	 * `Smith, John`). Rows with fewer
+	 * fields aren't listed: exporters leave off empty fields at a row's end.
+	 */
+	longRows?: LongRow[];
+	/**
+	 * Lists where the header is written again, as two exports joined into one file write it: each by
+	 * the row after it, read into the same table. A header written at the very end names no row.
+	 */
+	repeatedHeaders?: QuoteLine[];
+	/**
+	 * Names the field the rows are under, when details come before the table (Delimited.table): a
+	 * row named above is that field's row, not the document's.
+	 */
+	table?: string;
+	/** Says the file is shown as its text, not as a table: it doesn't read as one (readsAsDelimitedFile). */
+	asText?: AsText;
+}
+
+/**
+ * Says why a file named as CSV is shown as its text: how many fields its header has, and the first row
+ * that isn't as wide (its index among the rows, the line it starts on, from 1), when one is.
+ */
+export interface AsText {
+	header: number;
+	row?: number;
+	line?: number;
+}
+
+/** Names a row by a quote in it: the row's index among the rows, and the line the quote is on, from 1. */
+export interface QuoteLine {
+	row: number;
+	line: number;
+}
+
+/** Names a row with more fields than the header: its index among the rows, the line it starts on, from 1, and how many fields it has. */
+export interface LongRow {
+	row: number;
+	line: number;
+	fields: number;
+}
+
+/** Spreadsheet exports start with a byte-order mark, which would end up in the first header. */
+const withoutBom = (text: string) =>
+	text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+
+/**
+ * Returns the delimiter Papa guesses from the first ten rows. Guessed once for the whole text: it is
+ * then read a window at a time, too little for Papa's own guess. Patched, Papa reads only those
+ * rows to guess (`patches/papaparse+*.patch`).
+ */
+export const delimiterOf = (text: string): string =>
+	Papa.parse<string[]>(text, { skipEmptyLines: 'greedy', preview: 11 }).meta
+		.delimiter;
+
+/** Tells whether a row is one Papa's `skipEmptyLines: 'greedy'` drops. */
+const isBlankRow = (row: string[]) => row.every((c) => !c.trim());
+
+/**
+ * Reads the last cell of a file cut off inside a quoted field as the text it holds: Papa drops the
+ * opening quote of a field never closed but leaves its quotes doubled (`{""at"":""…`). A quoted
+ * field runs to the file's end once it isn't closed, so it is always the last row's last cell.
+ */
+function unquoteCutField(rows: string[][]) {
+	const last = rows.at(-1);
+	if (last?.length)
+		last[last.length - 1] = last[last.length - 1].replaceAll('""', '"');
+}
+
+/**
+ * Sets how much text is read at once. A quote never closed takes the rest of what is read into its field
+ * before Papa says so; read a window at a time, a file of them stays linear.
+ */
+const WINDOW = 1024 * 1024;
+
+/**
+ * Sets the window read past a stray quote, doubled with each window read without one up to WINDOW: the
+ * next stray quote swallows to its window's end before Papa says so, so a file of them costs what lies
+ * between them, not a window each.
+ */
+const AFTER_STRAY = 256;
+
+/** Returns where a window from `from` ends: past the first line break `size` characters on, else at the text's end. */
+function windowEnd(input: string, from: number, size: number) {
+	if (from + size >= input.length) return input.length;
+	const lineEnd = input.indexOf('\n', from + size);
+	return lineEnd < 0 ? input.length : lineEnd + 1;
+}
+
+/** Tells whether Papa found a quote out of place: a field never closed, or one closed where no field ends. */
+const isQuoteError = (e: { code: string }) =>
+	e.code === 'MissingQuotes' || e.code === 'InvalidQuotes';
+
+/**
+ * Finds the opening quote of the first field of a row that holds a line break, on the row's first line,
+ * where the row starts at `start`: the quote that took the lines after it into its field.
+ */
+function openingQuote(
+	input: string,
+	start: number,
+	cells: string[],
+	delimiter: string
+): number | undefined {
+	const k = cells.findIndex((c) => c.includes('\n'));
+	const lineEnd = input.indexOf('\n', start);
+	if (k < 0 || lineEnd < 0) return undefined;
+	const field = fieldRanges(input, { start, end: lineEnd }, delimiter)[k];
+	return field && input[field.start] === '"' ? field.start : undefined;
+}
+
+/**
+ * Reads a row whose quote took the lines after it into one field as written, when those lines read as
+ * rows of the header's width: a stray quote. Papa then reads to the end of the text (MissingQuotes) or
+ * to the next quote that ends a field (InvalidQuotes). Else undefined, and the field stays as Papa read
+ * it: a file cut off inside its quotes, or a quote out of place on one line.
+ *
+ * `start` is where the row starts in `input`, `cells` the row as Papa read it. Returns the row's cells,
+ * those from the quote on split at the delimiter as written, where the quote is and where the next line
+ * starts.
+ */
+function strayQuote(
+	input: string,
+	start: number,
+	cells: string[],
+	delimiter: string,
+	width: number
+): { cells: string[]; quote: number; end: number } | undefined {
+	const quote = openingQuote(input, start, cells, delimiter);
+	if (quote === undefined) return undefined;
+	const lineEnd = input.indexOf('\n', quote);
+	const written = [
+		...cells.slice(
+			0,
+			cells.findIndex((c) => c.includes('\n'))
+		),
+		...input.slice(quote, lineEnd).replace(/\r$/, '').split(delimiter)
+	];
+	if (written.length !== width) return undefined;
+	// The next 50 lines, 64 KB at most: another stray quote among them swallows only that far.
+	let sampleEnd = lineEnd + 1;
+	for (let n = 0; n < 50 && sampleEnd < input.length; n++) {
+		const next = input.indexOf('\n', sampleEnd);
+		sampleEnd = next < 0 ? input.length : next + 1;
+	}
+	const sample = input.slice(
+		lineEnd + 1,
+		Math.min(sampleEnd, lineEnd + 1 + 64_000)
+	);
+	const r = Papa.parse<string[]>(sample, {
+		delimiter,
+		skipEmptyLines: 'greedy'
+	});
+	// Rows up to one holding a line break: that one, and what it swallowed, may be another stray quote's.
+	const odd = r.data.findIndex((row) => row.some((c) => c.includes('\n')));
+	const cut = sample.length < input.length - lineEnd - 1;
+	const whole = r.data.slice(0, odd >= 0 ? odd : r.data.length - (cut ? 1 : 0));
+	return whole.length && whole.every((row) => row.length === width)
+		? {
+				cells: written,
+				quote,
+				end: lineEnd + 1
+			}
+		: undefined;
+}
+
+/** Marks a row read past a quote: a stray one (its row as written) or one never closed (the rest of the text in its field). */
+interface QuoteMark {
+	kind: 'stray' | 'open';
+	/** Holds where the quote is in the text read. */
+	quote: number;
+}
+
+/**
+ * Reads the rows of `input`, a window at a time. A window Papa reads without a quote out of place goes
+ * to `visit.window` whole when given, the fast way. Otherwise its rows go to `visit.row` one by one,
+ * each with where it ends in `input` (past its line break), and a quote that took lines into its field
+ * is resolved: a stray quote's row as written (strayQuote), the rows after it read again from the next
+ * line; a field never closed before the window's end read again with a window twice as big, as a quoted
+ * line break may cross the window's end; one never closed at the text's end left as Papa read it.
+ * `visit.row` returning true stops the reading; `first` sizes the first window, for a caller that
+ * wants only the first rows. Returns the delimiter.
+ */
+function walkRows(
+	input: string,
+	options: {
+		delimiter?: string;
+		skipEmptyLines?: 'greedy';
+		markQuoted?: boolean;
+	},
+	visit: {
+		window?: (rows: string[][]) => void;
+		row: (cells: string[], end: number, mark?: QuoteMark) => boolean | void;
+	},
+	first = WINDOW
+): string {
+	let delimiter = options.delimiter;
+	let width: number | undefined;
+	let from = 0;
+	let size = first;
+	while (from < input.length) {
+		const end = windowEnd(input, from, size);
+		const text =
+			from === 0 && end === input.length ? input : input.slice(from, end);
+		if (visit.window) {
+			const r = Papa.parse<string[]>(text, { ...options, delimiter });
+			delimiter = r.meta.delimiter;
+			if (!r.errors.some(isQuoteError)) {
+				width ??= r.data.find((row) => !isBlankRow(row))?.length;
+				visit.window(r.data);
+				from = end;
+				size = Math.min(size * 2, WINDOW);
+				continue;
+			}
+		}
+		let next = end;
+		let further = false;
+		let strayed = false;
+		let stop = false;
+		let rowStart = from;
+		Papa.parse<string[]>(text, {
+			...options,
+			delimiter,
+			step: (r, parser) => {
+				delimiter = r.meta.delimiter;
+				const rowEnd = from + r.meta.cursor;
+				const odd = r.errors.find(isQuoteError);
+				// The header, the first row that isn't blank, sets how many fields a row has.
+				const header = width === undefined && !isBlankRow(r.data);
+				if (header) width = r.data.length;
+				const stray =
+					odd && width !== undefined && !header
+						? strayQuote(input, rowStart, r.data, delimiter, width)
+						: undefined;
+				if (stray) {
+					stop = !!visit.row(stray.cells, stray.end, {
+						kind: 'stray',
+						quote: stray.quote
+					});
+					next = stray.end;
+					strayed = true;
+					parser.abort();
+					return;
+				}
+				if (odd?.code === 'MissingQuotes' && end < input.length) {
+					// Perhaps a quoted line break across the window's end: read on from this row, further.
+					further = true;
+					next = rowStart;
+					parser.abort();
+					return;
+				}
+				const mark: QuoteMark | undefined =
+					odd?.code === 'MissingQuotes'
+						? {
+								kind: 'open',
+								quote:
+									openingQuote(input, rowStart, r.data, delimiter) ?? rowStart
+							}
+						: undefined;
+				stop = !!visit.row(r.data, rowEnd, mark);
+				if (stop) parser.abort();
+				rowStart = rowEnd;
+			}
+		});
+		if (stop) break;
+		from = next;
+		if (further) size *= 2;
+		else if (strayed) size = AFTER_STRAY;
+		else size = Math.min(size * 2, WINDOW);
+	}
+	return delimiter ?? ',';
+}
+
+/** Counts the lines up to a place in `text`, on from where the last count stopped. */
+function lineCounter(text: string) {
+	let at = 0;
+	const counter = {
+		line: 1,
+		count(to: number) {
+			for (
+				let i = text.indexOf('\n', at);
+				i >= 0 && i < to;
+				i = text.indexOf('\n', i + 1)
+			)
+				counter.line++;
+			at = to;
+		}
+	};
+	return counter;
+}
+
+/**
+ * Returns the cells as written, the header apart and blank rows left out: one row each of `rows`. The
+ * header written again further down is no row either: `repeatedHeaders` says where each stood.
+ */
+export function delimitedCells(text: string): {
+	head: string[];
+	body: QuotedRow[];
+	delimiter: string;
+	/** Lists, for each time the header is written again, the index of the row after it. */
+	repeatedHeaders: number[];
+	strayQuotes: QuoteLine[];
+	unclosedQuote?: QuoteLine;
+	/** Holds the details written before the table, when there are some (preambleOf). */
+	preamble?: Preamble;
+} {
+	const preamble = preambleOf(text);
+	const whole = withoutBom(text);
+	// The table alone, past the details; a quote's line still counts from the top of the file.
+	const from = preamble ? preamble.at - (text.length - whole.length) : 0;
+	const input = whole.slice(from);
+	let rows: QuotedRow[] = [];
+	const marked = new Map<string[], { kind: QuoteMark['kind']; line: number }>();
+	const lines = lineCounter(whole);
+	const delimiter = walkRows(
+		input,
+		{ delimiter: delimiterOf(input), markQuoted: true },
+		{
+			// A file read in one window, nearly every one, keeps Papa's rows uncopied.
+			window: (data) => {
+				if (!rows.length) rows = data;
+				else for (const row of data) rows.push(row);
+			},
+			row: (cells, _, mark) => {
+				rows.push(cells);
+				if (!mark) return;
+				if (mark.kind === 'open') unquoteCutField([cells]);
+				lines.count(from + mark.quote);
+				marked.set(cells, { kind: mark.kind, line: lines.line });
+			}
+		}
+	);
+	// Copied only to drop blank rows; most files have none, and the header comes off in place.
+	const body = rows.some(isBlankRow)
+		? rows.filter((r) => !isBlankRow(r))
+		: rows;
+	const head = body.shift() ?? [];
+	const repeatedHeaders = dropRepeatedHeaders(head, body);
+	const found = marked.size ? markedRows(body, marked) : [];
+	return {
+		head,
+		body,
+		delimiter,
+		repeatedHeaders,
+		strayQuotes: found
+			.filter((f) => f.kind === 'stray')
+			.map(({ row, line }) => ({ row, line })),
+		...unclosed(found),
+		...(preamble ? { preamble } : {})
+	};
+}
+
+/**
+ * Holds the details a CSV writes before its table, as a bank statement writes its account and
+ * balances: each line's name and value as written, where the line sits in the text; and where the
+ * table's header starts.
+ */
+export interface Preamble {
+	details: { name: string; value: string; start: number; end: number }[];
+	/** Says where the table's header starts, an offset into the text. */
+	at: number;
+}
+
+/** Sets how many detail lines a CSV may write before its table: more is a table of two columns. */
+const MOST_DETAILS = 100;
+
+/**
+ * Finds the `name;value` lines a CSV writes before its table, as Fio's and DKB's bank statements do:
+ * every line up to the table is two fields with a name, or blank, there are two such lines at
+ * least, a blank line comes before the table's header, and that header has more than two fields.
+ * Returns undefined for anything else, a plain CSV first among them.
+ */
+export function preambleOf(text: string): Preamble | undefined {
+	const input = withoutBom(text);
+	const bom = text.length - input.length;
+	const details: Preamble['details'] = [];
+	let start = 0;
+	let blank = false;
+	let at: number | undefined;
+	walkRows(
+		input,
+		{ delimiter: delimiterOf(input) },
+		{
+			row: (cells, end) => {
+				const filled = withoutTrailingBlanks(cells);
+				if (!filled.length) {
+					blank = true;
+				} else if (
+					filled.length === 2
+					&& filled[0].trim()
+					&& details.length < MOST_DETAILS
+				) {
+					details.push({
+						name: filled[0].trim(),
+						value: filled[1],
+						start: start + bom,
+						end: end + bom
+					});
+					blank = false;
+				} else {
+					if (filled.length > 2 && blank && details.length >= 2) at = start;
+					return true;
+				}
+				start = end;
+			}
+		},
+		64_000
+	);
+	if (at === undefined || !readsAsTable(input.slice(at))) return;
+	return { details, at: at + bom };
+}
+
+/** Returns a row's cells up to its last filled one: `key;value;` is two fields. */
+function withoutTrailingBlanks(cells: string[]): string[] {
+	let n = cells.length;
+	while (n > 0 && !cells[n - 1].trim()) n--;
+	return n === cells.length ? cells : cells.slice(0, n);
+}
+
+/** Finds the rows read past a quote, by the cells walkRows gave them, with their lines. */
+function markedRows(
+	body: string[][],
+	marked: Map<string[], { kind: QuoteMark['kind']; line: number }>
+) {
+	const found: (QuoteLine & { kind: QuoteMark['kind'] })[] = [];
+	body.forEach((cells, row) => {
+		const mark = marked.get(cells);
+		if (mark) found.push({ row, ...mark });
+	});
+	return found;
+}
+
+/** Returns the row whose quote is never closed, as a field: none, no field. */
+function unclosed(found: (QuoteLine & { kind: QuoteMark['kind'] })[]) {
+	const open = found.find((f) => f.kind === 'open');
+	return open ? { unclosedQuote: { row: open.row, line: open.line } } : {};
+}
+
+export function parseDelimited(
+	text: string,
+	options: ReadOptions = {}
+): Delimited {
+	const { head, body, delimiter, strayQuotes, unclosedQuote, ...cells } =
+		delimitedCells(text);
+	const { preamble } = cells;
+	// A separator the whole text lacks no column packs lists with: one search, not one a cell.
+	const separators = LIST_SEPARATORS.filter((s) => text.includes(s));
+	const longRows = longRowsOf(text, head, body);
+	const repeatedHeaders = linesOfRows(text, cells.repeatedHeaders);
+	const problems: CsvProblems = {
+		...(strayQuotes.length ? { strayQuotes } : {}),
+		...(unclosedQuote ? { unclosedQuote } : {}),
+		...(longRows.length ? { longRows } : {}),
+		...(repeatedHeaders.length ? { repeatedHeaders } : {})
+	};
+	const table = preamble && tableKey(preamble);
+	if (table && Object.keys(problems).length) problems.table = table;
+	const quoted = body.some((cells) => cells.quoted)
+		? (r: number, c: number) => !!body[r].quoted?.includes(c)
+		: undefined;
+	return {
+		...typedRows(widenedHead(head, body), body, delimiter, {
+			...options,
+			separators,
+			quoted,
+			emptyText: quoted && writesBothEmpties(body) ? quoted : undefined
+		}),
+		delimiter,
+		...(Object.keys(problems).length ? { problems } : {}),
+		...(preamble && {
+			details: detailsOf(preamble, delimiter, options),
+			table
+		})
+	};
+}
+
+/**
+ * Tells whether the rows write an empty cell both as `""` and as nothing: such a file writes an
+ * empty text as `""` and a missing value as nothing, as PostgreSQL's `COPY … CSV` and Python's
+ * `QUOTE_NOTNULL` do. A file that writes only one kind means nothing by it (one that quotes every
+ * field writes `""` for every empty cell). Read from Papa's marks (QuotedRow).
+ */
+function writesBothEmpties(body: QuotedRow[]): boolean {
+	let quoted = false;
+	let unquoted = false;
+	for (const cells of body) {
+		if (!cells.includes('')) continue;
+		for (let i = 0; i < cells.length; i++) {
+			if (cells[i] !== '') continue;
+			if (cells.quoted?.includes(i)) quoted = true;
+			else unquoted = true;
+			if (quoted && unquoted) return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Reads the details written before a table as one record, each value read as a column's would be:
+ * `12894,79` a number, `01.07.2024` a date.
+ */
+function detailsOf(
+	preamble: Preamble,
+	delimiter: string,
+	options: ReadOptions
+): Record<string, unknown> {
+	const { details } = preamble;
+	return typedRows(
+		details.map((d) => d.name),
+		[details.map((d) => d.value)],
+		delimiter,
+		{ ...options, separators: [] }
+	).rows[0];
+}
+
+/** Finds the rows with more fields than the header, with the lines they start on. */
+function longRowsOf(text: string, head: string[], body: string[][]): LongRow[] {
+	const long: number[] = [];
+	body.forEach((cells, row) => {
+		if (cells.length > head.length) long.push(row);
+	});
+	return linesOfRows(text, long).map((r) => ({
+		...r,
+		fields: body[r.row].length
+	}));
+}
+
+/**
+ * Names each row of `rows` (indexes, in order) by the line it starts on. A row past the last, as where
+ * a header written at the end stood, has none and is left out. Where each row starts is read only when
+ * there are rows to name: most files have none.
+ */
+function linesOfRows(text: string, rows: number[]): QuoteLine[] {
+	if (!rows.length) return [];
+	const ranges = rowRanges(text);
+	const lines = lineCounter(text);
+	return rows
+		.filter((row) => row < ranges.length)
+		.map((row) => {
+			lines.count(ranges[row].start);
+			return { row, line: lines.line };
+		});
+}
+
+/** Lists what a column may pack lists with (`gift;priority`, `a | b`). */
+const LIST_SEPARATORS = [';', '|'];
+
+export interface TypedRows {
+	rows: Record<string, unknown>[];
+	/** Holds the columns' names, as the rows key them (headerNames). */
+	names: string[];
+	/**
+	 * Holds the columns of numbers all written with the same digits after the decimal point, by name:
+	 * `1004.40` and `148.00` are 2. What parsing them as numbers loses.
+	 */
+	decimals: Record<string, number>;
+}
+
+/** Says how a table's text cells are read; each unset as for a CSV nobody configured. */
+export interface ReadOptions {
+	/**
+	 * Lists the cells that mean a missing value in a column of numbers, dates or true and false, beside
+	 * an empty one (MISSING_WORDS). A column of text keeps them as written.
+	 */
+	missing?: readonly string[];
+}
+
+/**
+ * Says how typedRows reads cells: `separators`, the list separators a column may use; `emptyText`, the
+ * empty cells that hold an empty text rather than nothing (writesBothEmpties); `quoted`, the cells
+ * written in quotes, which tell a text from a word for no value.
+ */
+export interface TypingOptions extends ReadOptions {
+	separators?: readonly string[];
+	emptyText?: (row: number, column: number) => boolean;
+	/** Tells whether a cell was written in quotes; unset where none was, or nothing says (a markdown table). */
+	quoted?: (row: number, column: number) => boolean;
+}
+
+/**
+ * Turns text cells under a header into rows of objects, each column typed as a whole (see Delimited):
+ * a CSV's, a markdown table's. `delimiter` is what separated the cells, never a list separator.
+ */
+export function typedRows(
+	head: string[],
+	body: (string | undefined)[][],
+	delimiter: string,
+	{
+		separators = LIST_SEPARATORS,
+		emptyText,
+		quoted,
+		missing = MISSING_WORDS
+	}: TypingOptions = {}
+): TypedRows {
+	const names = headerNames(head);
+	const cells = trimmedColumns(body, names.length, emptyText);
+	const lists = separators.filter((s) => s !== delimiter);
+	const words = new Set(missing);
+	const decimals: Record<string, number> = {};
+	const columns = cells.map((c, i) => {
+		const { values, filled } = convert(
+			c,
+			body,
+			i,
+			delimiter,
+			lists,
+			namesWrittenAsIs(names[i]),
+			words,
+			quoted && ((r) => quoted(r, i))
+		);
+		const d = writtenDecimals(filled, values);
+		if (d !== undefined) decimals[names[i]] = d;
+		return values;
+	});
+	const rows = body.map((_, r) => recordOf(names, (c) => columns[c][r]));
+	// A number written with more digits than its double holds keeps them beside it (written-digits.ts).
+	cells.forEach((c, i) => {
+		if (!c.filled.some((t) => t.length > 16)) return;
+		for (let r = 0; r < rows.length; r++) {
+			const v = columns[i][r];
+			const text = body[r][i]?.trim();
+			if (typeof v === 'number' && text && losesDigits(text, v))
+				rememberWritten(rows[r], names[i], text);
+		}
+	});
+	return {
+		rows,
+		names,
+		decimals
+	};
+}
+
+/**
+ * Finds the digits after the decimal point every cell of a column read as numbers is written with, when
+ * they all have the same and some: `1004.40`, `148.00` are 2; `12.5` beside `3.25`, or whole
+ * numbers, none. Counted as the digits a cell has past its number's whole part, which holds for
+ * every convention localNumbers reads (`1 004,40`, `1,004.40`) and isn't fooled by a group's.
+ */
+function writtenDecimals(
+	filled: string[],
+	typed: unknown[]
+): number | undefined {
+	let d: number | undefined;
+	let i = 0;
+	for (const v of typed) {
+		if (v === undefined) continue;
+		if (typeof v !== 'number') return undefined;
+		const n = digitCount(filled[i++]) - String(Math.trunc(Math.abs(v))).length;
+		if (n < 1 || (d !== undefined && n !== d)) return undefined;
+		d = n;
+	}
+	return d;
+}
+
+const DIGIT = /\p{Nd}/u;
+
+/** Counts the digits in `s`, of any numbering system. */
+function digitCount(s: string): number {
+	let n = 0;
+	for (const c of s) {
+		const code = c.charCodeAt(0);
+		if (code >= 48 && code <= 57) n++;
+		else if (code > 127 && DIGIT.test(c)) n++;
+	}
+	return n;
+}
+
+/**
+ * Decides whether a header is written for readers, not a field name: it has a space or something keys don't hold
+ * (`Value (CZK)`, `Unit price`, `% change`), so it shows as written. `unit_price`, `UnitPrice`
+ * and `Date` are names, read as keys are.
+ */
+export const readsAsProse = (header: string) => /[^\w.:@#$-]/.test(header);
+
+/**
+ * Builds the options a table's own text states, for its rows at `rows`: each heading in `asWritten` as its label,
+ * each column's written decimals as its `sourceDecimals`.
+ */
+export function tableOptions(
+	rows: Path,
+	{ names, decimals }: Pick<TypedRows, 'names' | 'decimals'>,
+	asWritten: (name: string) => boolean
+): AuiOptions {
+	const out: AuiOptions = {};
+	for (const [i, name] of names.entries()) {
+		const fieldOptions: FieldOptions = {};
+		if (name !== unnamed(i) && asWritten(name) && humanizeKey(name) !== name)
+			fieldOptions.label = name;
+		if (decimals[name] !== undefined)
+			fieldOptions.sourceDecimals = decimals[name];
+		if (
+			fieldOptions.label !== undefined
+			|| fieldOptions.sourceDecimals !== undefined
+		)
+			out[pathPattern([...rows, EACH, name])] = fieldOptions;
+	}
+	return out;
+}
+
+/** Holds a column's cells trimmed, a blank as undefined (a missing value); the filled ones apart. */
+interface Cells {
+	trimmed: unknown[];
+	filled: string[];
+	/** Marks that some cell had spaces around it, which text keeps. */
+	padded: boolean;
+}
+
+/**
+ * Reads the cells of `width` columns, each read once, row by row: column by column read every row ten
+ * times. An empty cell `emptyText` names is an empty text, filled, not missing.
+ */
+function trimmedColumns(
+	body: (string | undefined)[][],
+	width: number,
+	emptyText?: (row: number, column: number) => boolean
+): Cells[] {
+	const columns: Cells[] = Array.from({ length: width }, () => ({
+		trimmed: new Array<unknown>(body.length),
+		filled: [],
+		padded: false
+	}));
+	for (let r = 0; r < body.length; r++) {
+		const row = body[r];
+		for (let i = 0; i < width; i++) {
+			const c = row[i];
+			const t = c?.trim() || (c === '' && emptyText?.(r, i) ? '' : undefined);
+			const col = columns[i];
+			col.trimmed[r] = t;
+			if (t === undefined) continue;
+			col.filled.push(t);
+			if (t !== c) col.padded = true;
+		}
+	}
+	return columns;
+}
+
+/** Gives a blank header its name, and a field past the header's last column: no one wrote it. */
+const unnamed = (i: number) => `column ${i + 1}`;
+
+/**
+ * Widens a header to its widest row with blank headings, which headerNames names by place: a field
+ * past the header's last column shows in a column of its own instead of going unseen.
+ */
+export function widenedHead(head: string[], body: string[][]): string[] {
+	let width = head.length;
+	for (const cells of body) if (cells.length > width) width = cells.length;
+	return width === head.length
+		? head
+		: [...head, ...Array<string>(width - head.length).fill('')];
+}
+
+/**
+ * Names the field at `index` of a row, `names` being the header's (headerNames): past its last column,
+ * by its place, as widenedHead names it.
+ */
+export const fieldName = (names: string[], index: number) =>
+	names[index] ?? unnamed(index);
+
+/** Finds which field of a row a column's name stands for (fieldName), or -1. */
+export function fieldIndex(names: string[], name: string): number {
+	const i = names.indexOf(name);
+	if (i >= 0) return i;
+	const place = /^column (\d+)$/.exec(name);
+	const past = place ? Number(place[1]) - 1 : -1;
+	return past >= names.length ? past : -1;
+}
+
+/** Turns header cells into keys: blanks named by position, repeats numbered, as spreadsheets do. */
+export const headerNames = (head: string[]): string[] =>
+	numberRepeats(head.map((h, i) => h.trim() || unnamed(i)));
+
+/** Numbers each repeat of a name, as spreadsheets do: `total`, `total (2)`, `total (3)`. */
+export function numberRepeats(names: string[]): string[] {
+	const seen = new Map<string, number>();
+	return names.map((name) => {
+		const n = (seen.get(name) ?? 0) + 1;
+		seen.set(name, n);
+		return n === 1 ? name : `${name} (${n})`;
+	});
+}
+
+/** Lists the last words of a header whose digits name something rather than count it. */
+const WRITTEN_AS_IS = new Set(['version', 'ver', 'revision', 'rev', 'code']);
+
+/**
+ * Decides whether a header is like `version`, `api_ver`, `Rev.`, `Customs code`, `zipCode`: its `1.10` is not `1.1`
+ * and its `7412.20` not `7412.2`, so no number is read in it.
+ */
+export function namesWrittenAsIs(header: string): boolean {
+	return WRITTEN_AS_IS.has(keyWords(header).at(-1) ?? '');
+}
+
+/**
+ * Decides whether the cells are numbers with a trailing zero after two or more decimals, and not all with the same count of
+ * decimals: `1.10`, `2.0`, `3.00` are versions, whatever the header says. A writer that pads
+ * prices pads them all alike (`12.50`, `3.00`).
+ */
+function versionsByValue(filled: string[]): boolean {
+	let decimals: number | undefined;
+	let varies = false;
+	let trailingZero = false;
+	for (const c of filled) {
+		// `1,234.50` beside `12,345,678` is a spreadsheet's amounts, not versions.
+		if (!NUMBER.test(c)) return false;
+		const point = c.indexOf('.');
+		const n = point < 0 ? 0 : c.length - point - 1;
+		// Not `12.0`: Python and pandas write every whole float that way, beside `13.5`.
+		if (n > 1 && c.endsWith('0')) trailingZero = true;
+		if (decimals === undefined) decimals = n;
+		else if (n !== decimals) varies = true;
+		if (trailingZero && varies) return true;
+	}
+	return false;
+}
+
+const COMMA_DECIMAL = /^-?(0|[1-9]\d{0,14}),\d{1,300}$/;
+
+/** Reads each filled cell of `trimmed` with `f`, in place; blanks stay missing. */
+function eachFilled(
+	trimmed: unknown[],
+	f: (c: string, r: number) => unknown
+): unknown[] {
+	for (let r = 0; r < trimmed.length; r++)
+		if (trimmed[r] !== undefined) trimmed[r] = f(trimmed[r] as string, r);
+	return trimmed;
+}
+
+/**
+ * Reads a column as numbers, dates or true and false when every filled cell reads as one; else
+ * undefined, `trimmed` untouched. Read, `trimmed` may hold the values.
+ */
+function typedColumn(
+	{ trimmed, filled }: Pick<Cells, 'trimmed' | 'filled'>,
+	delimiter: string,
+	asWritten: boolean
+): unknown[] | undefined {
+	if (!asWritten && !versionsByValue(filled)) {
+		const numbers = readAll(trimmed, (c) => (NUMBER.test(c) ? Number(c) : NO));
+		if (numbers) return numbers;
+		// A comma decimal only where commas don't separate the fields.
+		const commaDecimals =
+			delimiter !== ','
+			&& readAll(trimmed, (c) =>
+				COMMA_DECIMAL.test(c) ? Number(c.replace(',', '.')) : NO
+			);
+		if (commaDecimals) return commaDecimals;
+		const local = localNumbers(filled, { commaDecimal: delimiter !== ',' });
+		if (local) {
+			let i = 0;
+			return eachFilled(trimmed, () => local[i++]);
+		}
+	}
+	if (!asWritten) {
+		const dates = numericDates(filled);
+		if (dates) {
+			let i = 0;
+			return eachFilled(trimmed, () => dates[i++]);
+		}
+	}
+	return readAll(trimmed, (c) =>
+		BOOLEAN.test(c) ? c.toLowerCase() === 'true' : NO
+	);
+}
+
+/**
+ * Types column `i` of `body` as a whole (see Delimited); overwrites `cells.trimmed`. A column that
+ * reads as numbers, dates or true and false once the cells in `missing` are left out reads so, those
+ * cells missing; one with nothing else stays text (`NA` is Namibia too). Returns the values, and the
+ * filled cells they were read from.
+ */
+function convert(
+	{ trimmed, filled, padded }: Cells,
+	body: (string | undefined)[][],
+	i: number,
+	delimiter: string,
+	separators: readonly string[],
+	asWritten: boolean,
+	missing: ReadonlySet<string>,
+	quotedAt?: (row: number) => boolean
+): { values: unknown[]; filled: string[] } {
+	// Written over only where a reading succeeds: a failed one leaves `trimmed` for the next.
+	const typed = typedColumn({ trimmed, filled }, delimiter, asWritten);
+	if (typed) return { values: typed, filled };
+	const known = missing.size ? filled.filter((c) => !missing.has(c)) : filled;
+	if (known.length && known.length < filled.length) {
+		const blanked = trimmed.map((c) =>
+			typeof c === 'string' && missing.has(c) ? undefined : c
+		);
+		const values = typedColumn(
+			{ trimmed: blanked, filled: known },
+			delimiter,
+			asWritten
+		);
+		if (values) return { values, filled: known };
+		// ISO dates stay text, which the renderer reads as dates: the words among them are missing too.
+		if (known.every(isDateText)) return { values: blanked, filled: known };
+		// Text quoted, the words not, as R's write.csv writes them: the words are missing, `"NA"` Namibia.
+		const words = quotedAt && unquotedWords(trimmed, missing, quotedAt);
+		if (words)
+			return {
+				values: textColumn(
+					{ trimmed: words, filled: known, padded },
+					body,
+					i,
+					separators
+				),
+				filled: known
+			};
+	}
+	return {
+		values: textColumn({ trimmed, filled, padded }, body, i, separators),
+		filled
+	};
+}
+
+/**
+ * Returns `trimmed` with the words for no value left out, in a column whose other cells are all
+ * written in quotes and some word isn't: a file that quotes text and writes no value as a bare word
+ * (R's `write.csv`, Python's `QUOTE_NONNUMERIC`). A quoted word stays: it is text. Undefined for any
+ * other column.
+ */
+function unquotedWords(
+	trimmed: unknown[],
+	missing: ReadonlySet<string>,
+	quotedAt: (row: number) => boolean
+): unknown[] | undefined {
+	let bare = false;
+	for (let r = 0; r < trimmed.length; r++) {
+		const c = trimmed[r];
+		if (typeof c !== 'string') continue;
+		if (!missing.has(c)) {
+			if (!quotedAt(r)) return undefined;
+		} else if (!quotedAt(r)) bare = true;
+	}
+	return bare
+		? trimmed.map((c, r) =>
+				typeof c === 'string' && missing.has(c) && !quotedAt(r) ? undefined : c
+			)
+		: undefined;
+}
+
+/** Reads a column that is no numbers, dates or true and false: lists, else text. Overwrites `trimmed`. */
+function textColumn(
+	{ trimmed, filled, padded }: Cells,
+	body: (string | undefined)[][],
+	i: number,
+	separators: readonly string[]
+): unknown[] {
+	const each = (f: (c: string, r: number) => unknown) => eachFilled(trimmed, f);
+	const sep = listSeparator(filled, separators);
+	if (sep)
+		return each((c) =>
+			c
+				.split(sep)
+				.map((s) => s.trim())
+				.filter(Boolean)
+		);
+	// Text as written, its spaces kept: read again only where some cell had them.
+	return padded ? each((_, r) => body[r][i]) : trimmed;
+}
+
+/** Marks what a reader in readAll returns for a cell it doesn't read. */
+const NO = Symbol('no');
+
+/**
+ * Reads every filled cell with `read`, in one pass (a second pass over the same strings cost as
+ * much as the first); returns undefined at the first it doesn't read, or when no cell is filled.
+ */
+function readAll(
+	trimmed: unknown[],
+	read: (c: string) => unknown
+): unknown[] | undefined {
+	const out: unknown[] = new Array(trimmed.length);
+	let any = false;
+	for (let r = 0; r < trimmed.length; r++) {
+		const c = trimmed[r];
+		if (c === undefined) continue;
+		const v = read(c as string);
+		if (v === NO) return undefined;
+		out[r] = v;
+		any = true;
+	}
+	return any ? out : undefined;
+}
+
+/** Limits a list item's length: longer than this, a piece reads as prose a semicolon happens to split, not a list item. */
+const ITEM_MAX = 30;
+/** Matches any of LIST_SEPARATORS. */
+const ANY_SEPARATOR = /[;|]/;
+
+/**
+ * Finds the one of `separators` a column packs lists with, when every cell splits on it into short
+ * items and some hold more than one.
+ */
+function listSeparator(
+	filled: string[],
+	separators: readonly string[]
+): string | undefined {
+	if (filled.length < 2 || !separators.length) return undefined;
+	// How many cells hold each, in one pass that stops once none can reach a fifth: most
+	// columns hold none, which one search per cell says.
+	const needed = filled.length / 5;
+	const several = separators.map(() => 0);
+	let most = 0;
+	for (let k = 0; k < filled.length; k++) {
+		if (most + filled.length - k < needed) break;
+		const c = filled[k];
+		if (!ANY_SEPARATOR.test(c)) continue;
+		for (let j = 0; j < separators.length; j++)
+			if (c.includes(separators[j])) most = Math.max(most, ++several[j]);
+	}
+	return separators.find(
+		(sep, j) =>
+			several[j] * 5 >= filled.length
+			&& filled.every((c) =>
+				c.split(sep).every((s) => s.trim() && s.trim().length <= ITEM_MAX)
+			)
+	);
+}
+
+/** Tells whether a name says CSV or TSV. */
+export const isDelimitedName = (name: string) =>
+	readerKindOf(name) === 'delimited';
+
+/** Finds where each data row sits in the text, header left out; a quoted line break stays in its row. */
+export const rowRanges = (text: string) => delimitedLayout(text).rows;
+
+/**
+ * Finds where each row sits in the text, and what the header calls its fields, as parseDelimited does.
+ * `until`: read only as far as needed, through the row that reaches `offset` or the first `rows`
+ * data rows; a cursor near the start of a 90 MB file needs its first rows, not all of them.
+ */
+export function delimitedLayout(
+	text: string,
+	until: { offset?: number; rows?: number } = {}
+): {
+	rows: { start: number; end: number }[];
+	names: string[];
+	delimiter: string;
+	/** Holds the details written before the table, each by its name and line (preambleOf). */
+	details?: { name: string; start: number; end: number }[];
+	/** Names the field the rows are under when there are details (tableKey). */
+	table?: string;
+} {
+	const preamble = preambleOf(text);
+	const whole = withoutBom(text);
+	const bom = text.length - whole.length;
+	const from = preamble ? preamble.at - bom : 0;
+	const ends: { start: number; end: number }[] = [];
+	let head: string[] | undefined;
+	let previous = bom + from;
+	const input = whole.slice(from);
+	// Past its line break by at most two characters: the row reaches `offset`. A data row
+	// at least, which an offset in the header names.
+	const enough = (end: number) =>
+		ends.length > 0
+		&& ((until.offset !== undefined && end >= until.offset + 2)
+			|| (until.rows !== undefined && ends.length >= until.rows));
+	// Row by row, as delimitedCells reads them: a stray quote's row ends at its own line, and the
+	// header written again is no row.
+	const delimiter = walkRows(
+		input,
+		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
+		{
+			row: (cells, end) => {
+				const at = end + bom + from;
+				if (!head) head = cells;
+				else if (!repeatsHeader(cells, head))
+					ends.push({ start: previous, end: at });
+				previous = at;
+				return enough(at);
+			}
+		}
+	);
+	// The cursor stops past the line break that ends a row: its row goes up to the break.
+	const trimmed = (end: number) =>
+		end
+		- (/\r?\n$/.exec(text.slice(Math.max(0, end - 2), end))?.[0].length ?? 0);
+	return {
+		rows: ends.map(({ start, end }) => ({ start, end: trimmed(end) })),
+		names: headerNames(head ?? []),
+		delimiter,
+		...(preamble && {
+			details: preamble.details.map(({ name, start, end }) => ({
+				name,
+				start,
+				end: trimmed(end)
+			})),
+			table: tableKey(preamble)
+		})
+	};
+}
+
+/**
+ * Names the field a CSV's rows go under when details come before them (preambleOf): `rows`, unless
+ * a detail is named that.
+ */
+export function tableKey(preamble: Preamble): string {
+	const taken = new Set(preamble.details.map((d) => d.name));
+	let key = 'rows';
+	for (let n = 2; taken.has(key); n++) key = `rows ${n}`;
+	return key;
+}
+
+/**
+ * Tells whether a row is the header written again, as two exports joined into one file write it. A
+ * header of one field doesn't count: a value can be its name.
+ */
+function repeatsHeader(cells: string[], head: string[]): boolean {
+	return (
+		head.length >= 2
+		&& cells.length === head.length
+		&& cells.every((c, i) => c === head[i])
+	);
+}
+
+/**
+ * Takes the rows that repeat the header out of `body`, in place; returns where each stood among the
+ * rows left, the index of the row after it.
+ */
+function dropRepeatedHeaders(head: string[], body: string[][]): number[] {
+	const at: number[] = [];
+	let kept = 0;
+	for (const cells of body) {
+		if (repeatsHeader(cells, head)) at.push(kept);
+		else body[kept++] = cells;
+	}
+	body.length = kept;
+	return at;
+}
+
+/** Finds where a row's fields sit, quotes included: a delimiter or line break inside quotes is the field's. */
+export function fieldRanges(
+	text: string,
+	row: { start: number; end: number },
+	delimiter: string
+): { start: number; end: number }[] {
+	const fields = [];
+	let start = row.start;
+	let quoted = false;
+	for (let i = row.start; i < row.end; i++) {
+		if (text[i] === '"') quoted = !quoted;
+		else if (!quoted && text.startsWith(delimiter, i)) {
+			fields.push({ start, end: i });
+			start = i + delimiter.length;
+			i = start - 1;
+		}
+	}
+	fields.push({ start, end: row.end });
+	return fields;
+}
+
+/**
+ * Decides whether pasted text reads as CSV or TSV: a header and rows with the same number of fields, at
+ * least two, and not lines of `key: value` (YAML, which some CSV-like text also passes for).
+ */
+export function looksDelimited(text: string): boolean {
+	const sample = withoutBom(text).slice(0, 64_000);
+	const lines = sample.split(/\r?\n/).filter((l) => l.trim());
+	if (lines.length < 2) return false;
+	if (lines.filter((l) => /^\s*[\w"'-]+:\s/.test(l)).length * 2 >= lines.length)
+		return false;
+	const rows = sampleRows(withoutBom(text));
+	const widths = new Set(rows.map((row) => row.length));
+	return widths.size === 1 && rows[0].length >= 2 && rows.length >= 2;
+}
+
+/**
+ * Says why a file named as CSV doesn't read as one (AsText): how wide its header is and the first row
+ * that doesn't fit under it (fitsUnder), read row by row and stopped there.
+ */
+export function asTextReason(text: string): AsText {
+	const input = withoutBom(text);
+	const bom = text.length - input.length;
+	let header: number | undefined;
+	let start = 0;
+	let row = -1;
+	let found: { row: number; start: number } | undefined;
+	walkRows(
+		input,
+		{ delimiter: delimiterOf(input), skipEmptyLines: 'greedy' },
+		{
+			row: (cells, end) => {
+				if (header === undefined) header = cells.length;
+				else if (!fitsUnder(cells, header)) found = { row, start };
+				row++;
+				start = end;
+				return !!found;
+			}
+		},
+		64_000
+	);
+	if (!found) return { header: header ?? 0 };
+	const lines = lineCounter(text);
+	lines.count(found.start + bom);
+	return {
+		header: header ?? 0,
+		row: found.row,
+		line: lines.line
+	};
+}
+
+/**
+ * Decides whether a file named as CSV or TSV reads as one: a header of two fields or more, and most of
+ * the first rows fitting under it (fitsUnder), or none. Its name already says what it is, so a row or
+ * two wider (a value with an unquoted comma) doesn't make it text, as it does pasted text (looksDelimited); one that
+ * doesn't read as one shows as its text (asTextReason says why). Details written before the table
+ * (preambleOf) leave it a table too.
+ */
+export function readsAsDelimitedFile(text: string): boolean {
+	return (
+		readsAsTable(text)
+		|| preambleOf(text) !== undefined
+		|| readsAsOneColumn(text)
+	);
+}
+
+/**
+ * Tells whether the text is one column: a header and rows of one field each, as RFC 4180 allows (a
+ * list of e-mails exported with its heading). Only for a file named as CSV: in text nobody named,
+ * a column of lines is no evidence of a table.
+ */
+function readsAsOneColumn(text: string): boolean {
+	const [head, ...body] = sampleRows(withoutBom(text));
+	return (
+		head?.length === 1
+		&& body.length > 0
+		&& body.every((row) => row.length === 1)
+	);
+}
+
+/**
+ * Tells whether the text, from its first row, is a header of two fields or more and rows that mostly
+ * fit under it (fitsUnder); or that header alone, an empty table.
+ */
+function readsAsTable(text: string): boolean {
+	const [head, ...body] = sampleRows(withoutBom(text));
+	if (!head || head.length < 2) return false;
+	const fit = body.filter((row) => fitsUnder(row, head.length)).length;
+	return !body.length || fit * 2 > body.length;
+}
+
+/**
+ * Tells whether a row fits under a header `width` fields wide: as wide, or narrower, as exporters
+ * write a row whose last fields are empty; its missing fields are missing values. A row of one field
+ * fits only a header of one: under a wider one it is more likely a line of prose, or a row split by
+ * another delimiter.
+ */
+const fitsUnder = (row: string[], width: number) =>
+	row.length === width || (row.length >= 2 && row.length < width);
+
+/**
+ * Reads the first 50 rows, whole, as parseDelimited reads them: a stray quote's row as written, a long
+ * quoted JSON column whole however far it runs. Read row by row and stopped there: parsing the whole
+ * text instead cost ~100x on the 100k-row example, preview or not.
+ */
+function sampleRows(text: string): string[][] {
+	const rows: string[][] = [];
+	// Guessed from the sample, and read from a window its size: Papa guesses line endings from what it
+	// reads, and a megabyte cost 20 times the rest of this check.
+	const sample = 64_000;
+	const delimiter = Papa.parse<string[]>(text.slice(0, sample), {
+		skipEmptyLines: 'greedy',
+		preview: 50
+	}).meta.delimiter;
+	walkRows(
+		text,
+		{ delimiter, skipEmptyLines: 'greedy' },
+		{ row: (cells) => rows.push(cells) >= 50 },
+		sample
+	);
+	return rows;
+}

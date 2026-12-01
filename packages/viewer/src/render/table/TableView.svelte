@@ -39,7 +39,7 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { refOf } from '@arbitrary-ui/core/infer/refs';
+	import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 	import {
 		GROUP_COUNT,
 		GROUP_ROWS,
@@ -49,7 +49,7 @@
 		groupSegments,
 		type TreeGroup,
 		type TreeNode
-	} from '@arbitrary-ui/core/infer/tree';
+	} from '@arbitrary-ui/core/infer/shapes/tree';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
@@ -68,7 +68,7 @@
 	} from '../charts/treemap-cells';
 	import type { StripPick } from './value-strip';
 	import { pagerPlaces } from './pager-places';
-	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+	import { bucketLabel } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
 	import { stripFilter } from './strip-filter';
 	import { browseKey, type CursorLayout } from './cursor-keys';
@@ -130,7 +130,7 @@
 		settings
 	} from '../context';
 	import Primitive from '../Primitive.svelte';
-	import { candlesOf } from '@arbitrary-ui/core/infer/candles';
+	import { candlesOf } from '@arbitrary-ui/core/infer/shapes/candles';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
 	import { segmentsOf } from './comparison';

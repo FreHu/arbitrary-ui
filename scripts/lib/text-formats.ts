@@ -1,6 +1,6 @@
 // Writes text formats as their standards do: CSV, logfmt, and the timestamps of common logs.
-import { escapeHtml } from '../../packages/core/src/infer/escape-html.ts';
-import { csvField } from '../../packages/core/src/infer/csv-field.ts';
+import { escapeHtml } from '../../packages/core/src/infer/values/escape-html.ts';
+import { csvField } from '../../packages/core/src/infer/formats/csv-field.ts';
 
 /** Writes CSV of rows of fields, quoted as RFC 4180 says; lines end in `\n`, which git keeps as is. */
 export function csv(rows: (string | number)[][]) {

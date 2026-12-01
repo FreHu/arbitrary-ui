@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { headingAnchors } from '@arbitrary-ui/core/infer/heading-anchors';
+	import { headingAnchors } from '@arbitrary-ui/core/infer/markdown/heading-anchors';
 	import {
 		contentsTree,
 		headingElement,

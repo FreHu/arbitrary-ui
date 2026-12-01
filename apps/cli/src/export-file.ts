@@ -13,7 +13,7 @@ import {
 	type AuiOptions
 } from '@arbitrary-ui/core/infer/aui';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { maskValue } from '@arbitrary-ui/core/infer/mask';
+import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
 import {
 	pointAt,
 	runQuery,
@@ -25,8 +25,11 @@ import {
 	breakLines,
 	schemaBreaks,
 	type SchemaBreaks
-} from '@arbitrary-ui/core/infer/schema-file';
-import { parsedFiles, schemaFiles } from '@arbitrary-ui/core/infer/schema-refs';
+} from '@arbitrary-ui/core/infer/schema/schema-file';
+import {
+	parsedFiles,
+	schemaFiles
+} from '@arbitrary-ui/core/infer/schema/schema-refs';
 import { parseResponse, type Parsed } from '@arbitrary-ui/core/infer/wire';
 import { readWithCompanion } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';

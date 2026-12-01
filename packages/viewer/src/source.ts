@@ -12,11 +12,14 @@ import {
 import type { DocSource } from './render/doc-source';
 import type { DocumentText } from './render/context';
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import type { CsvProblems, ReadOptions } from '@arbitrary-ui/core/infer/csv';
+import type {
+	CsvProblems,
+	ReadOptions
+} from '@arbitrary-ui/core/infer/formats/csv';
 import {
 	complexityOf,
 	type Complexity
-} from '@arbitrary-ui/core/infer/too-complex';
+} from '@arbitrary-ui/core/infer/formats/too-complex';
 
 /** Holds a document's text read the same for every host, for the viewer. */
 export interface ReadText {

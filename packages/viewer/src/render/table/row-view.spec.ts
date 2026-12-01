@@ -8,7 +8,7 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import type { Aggregate } from '@arbitrary-ui/core/infer/table';
-import type { TreeGroup, TreeNode } from '@arbitrary-ui/core/infer/tree';
+import type { TreeGroup, TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import {
 	formatValue,
 	type FormatOptions

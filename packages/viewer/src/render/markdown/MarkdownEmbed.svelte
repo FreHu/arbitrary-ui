@@ -3,13 +3,13 @@
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
-	import { maskValue } from '@arbitrary-ui/core/infer/mask';
+	import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
+	import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
 	import type { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import {
 		EMBED_MAX_BYTES,
 		type MarkdownEmbed
-	} from '@arbitrary-ui/core/infer/markdown-embeds';
+	} from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 	import { untrack } from 'svelte';
 	import { setSettings, settings, type RenderSettings } from '../context';

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { axisTable, type GridAxes } from './axes';
+import { axisTable, type GridAxes } from './shapes/axes';
 import { detectShape, type Row } from './shape';
 import { filterRows } from './search';
 import { sortRows } from './table';

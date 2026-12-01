@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
+import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { sidecarOptions } from '@arbitrary-ui/core/input/sidecar-options';

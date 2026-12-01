@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
-	import { isOpenApi } from '@arbitrary-ui/core/infer/openapi';
+	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
 	import { markOpenApi } from './context';
 	import Value from './Value.svelte';
 

@@ -3,7 +3,7 @@
 	import IconArrowRight from '~icons/lucide/arrow-right';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import { idLabel } from '@arbitrary-ui/core/infer/refs';
+	import { idLabel } from '@arbitrary-ui/core/infer/schema/refs';
 	import { resolveAnyRef } from './ref-files.svelte';
 	import { summarize } from '@arbitrary-ui/core/infer/shape';
 	import { settings } from './context';

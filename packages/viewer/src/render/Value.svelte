@@ -13,7 +13,7 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
 	import type { FieldOptions, Path } from '@arbitrary-ui/core/infer/aui';
-	import { refOf } from '@arbitrary-ui/core/infer/refs';
+	import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 	import {
 		shapeFor,
 		withNotes,
@@ -28,7 +28,7 @@
 		isChipListKey,
 		toneOf
 	} from '@arbitrary-ui/core/infer/values';
-	import { moneyOf } from '@arbitrary-ui/core/infer/money';
+	import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 	import { isSeries } from '@arbitrary-ui/core/infer/shape';
 	import Sparkline from './charts/Sparkline.svelte';
 	import RenderFailed from './RenderFailed.svelte';
@@ -36,7 +36,7 @@
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { shapeView, viewsOf } from '@arbitrary-ui/core/infer/views';
 	import { viewComponentFor } from '../plugins';
-	import { axisTable } from '@arbitrary-ui/core/infer/axes';
+	import { axisTable } from '@arbitrary-ui/core/infer/shapes/axes';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import Chip from './Chip.svelte';
 	import EmptyValue from './EmptyValue.svelte';

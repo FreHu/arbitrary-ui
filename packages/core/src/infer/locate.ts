@@ -1,13 +1,18 @@
 import { getLocation, parseTree, type Node as JsonNode } from 'jsonc-parser';
 import { isMap, isSeq, parseAllDocuments, type Node } from 'yaml';
-import { delimitedLayout, fieldIndex, fieldName, fieldRanges } from './csv';
-import { parseLog } from './logs';
+import {
+	delimitedLayout,
+	fieldIndex,
+	fieldName,
+	fieldRanges
+} from './formats/csv';
+import { parseLog } from './formats/logs';
 import { markdownLayout } from './markdown';
 import { memoLong } from './memo';
-import { yamlKeyName } from './yaml-keys';
+import { yamlKeyName } from './formats/yaml-keys';
 import type { Path } from './aui';
-import { locateXml, xmlPathAt } from './xml';
-import { locateToml, tomlPathAt } from './toml';
+import { locateXml, xmlPathAt } from './formats/xml';
+import { locateToml, tomlPathAt } from './formats/toml';
 
 /** Holds offsets into the document's text, end exclusive. */
 export interface TextRange {

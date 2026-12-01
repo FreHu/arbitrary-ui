@@ -14,7 +14,7 @@ import {
 	type Combined,
 	type InputFile
 } from '@arbitrary-ui/core/input/combine';
-import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema';
+import { schemaOptionsOf } from '@arbitrary-ui/core/infer/schema/schema';
 import {
 	brandUnder,
 	siteAllowed,

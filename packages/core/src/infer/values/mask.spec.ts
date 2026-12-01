@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import { parseAui } from '../aui';
+import { maskValue, REDACTED } from './mask';
+import { MarkdownDoc, parseMarkdown } from '../markdown';
+
+const auiOptions = (text: string) => parseAui(text).auiOptions;
+
+describe('maskValue', () => {
+	it('masks a field by its name, at any depth, and nothing beside it', () => {
+		const doc = {
+			owner: { name: 'Ann', card: '4242 4242 4242 4242' },
+			payments: [
+				{ card: '5555 5555 5555 4444', amount: 12 },
+				{ card: '4000 0566 5566 5556', amount: 7 }
+			]
+		};
+		expect(maskValue(doc, auiOptions('{"card": {"mask": "redact"}}'))).toEqual({
+			owner: { name: 'Ann', card: REDACTED },
+			payments: [
+				{ card: REDACTED, amount: 12 },
+				{ card: REDACTED, amount: 7 }
+			]
+		});
+	});
+
+	it('masks the data in a markdown file: a code block by its path, a table and front matter by name', () => {
+		const doc = parseMarkdown(
+			[
+				'---',
+				'email: owner@example.com',
+				'---',
+				'Orders:',
+				'```json',
+				'[{ "email": "ann@example.com" }]',
+				'```',
+				'| email |',
+				'| --- |',
+				'| bob@example.com |',
+				''
+			].join('\n')
+		);
+		const byPath = maskValue(
+			doc,
+			auiOptions('{"$.blocks[1].value[].email": {"mask": "redact"}}')
+		) as MarkdownDoc;
+		expect(byPath).toBeInstanceOf(MarkdownDoc);
+		expect(byPath.blocks[1]).toMatchObject({ value: [{ email: REDACTED }] });
+		expect(byPath.blocks[2]).toBe(doc.blocks[2]);
+		const byName = maskValue(
+			doc,
+			auiOptions('{"email": {"mask": "redact"}}')
+		) as MarkdownDoc;
+		expect(byName.frontMatter).toEqual({ email: REDACTED });
+		expect(byName.blocks[2]).toMatchObject({ rows: [{ email: REDACTED }] });
+		expect(byName.blocks[0]).toBe(doc.blocks[0]);
+		// Nothing masked: the same document, not a copy.
+		expect(maskValue(doc, auiOptions('{"card": {"mask": "redact"}}'))).toBe(
+			doc
+		);
+	});
+
+	it('masks by path only where the path says', () => {
+		const doc = {
+			users: [{ email: 'ann@example.com' }],
+			support: { email: 'help@example.com' }
+		};
+		expect(
+			maskValue(doc, auiOptions('{"$.users[].email": {"mask": "redact"}}'))
+		).toEqual({
+			users: [{ email: REDACTED }],
+			support: { email: 'help@example.com' }
+		});
+	});
+
+	it('masks a part selected from a document by the document’s paths, the part itself too', () => {
+		const masks = auiOptions(
+			'{"$.users[].email": {"mask": "redact"}, "$.token": {"mask": "redact"}}'
+		);
+		expect(maskValue([{ email: 'ann@example.com' }], masks, ['users'])).toEqual(
+			[{ email: REDACTED }]
+		);
+		expect(maskValue('abc', masks, ['token'])).toBe(REDACTED);
+		expect(maskValue({ email: 'a@b.c' }, masks, ['support'])).toEqual({
+			email: 'a@b.c'
+		});
+	});
+
+	it('masks a list or object whole, keeps empty values empty, and every mask one length', () => {
+		const doc = [
+			{ secret: { key: 'abc', scopes: ['read'] } },
+			{ secret: [1, 2, 3] },
+			{ secret: null },
+			{ secret: '' },
+			{ secret: 1234 },
+			{ secret: 'a very long secret indeed, forty characters' }
+		];
+		expect(
+			maskValue(doc, auiOptions('{"secret": {"mask": "redact"}}'))
+		).toEqual([
+			{ secret: REDACTED },
+			{ secret: REDACTED },
+			{ secret: null },
+			{ secret: '' },
+			{ secret: REDACTED },
+			{ secret: REDACTED }
+		]);
+	});
+
+	it('leaves the value as it was: untouched without a mask, and never changed in place', () => {
+		const doc = {
+			a: { b: 1 },
+			card: 'x',
+			c: [{ d: 2 }]
+		};
+		const copy = structuredClone(doc);
+		expect(maskValue(doc, auiOptions('{"a": {"label": "A"}}'))).toBe(doc);
+		const masked = maskValue(
+			doc,
+			auiOptions('{"card": {"mask": "redact"}}')
+		) as typeof doc;
+		expect(doc).toEqual(copy);
+		// What no mask reaches is the same object, not a copy.
+		expect(masked.a).toBe(doc.a);
+		expect(masked.c).toBe(doc.c);
+	});
+
+	const one = (mask: string, v: unknown) =>
+		(
+			maskValue({ v }, auiOptions(`{"v": {"mask": "${mask}"}}`)) as {
+				v: unknown;
+			}
+		).v;
+
+	it('ends: the last letters and digits, a quarter of them at most 4, separators kept', () => {
+		expect(one('ends', '4242 4242 4242 4242')).toBe('•••• •••• •••• 4242');
+		expect(one('ends', 'CZ65 0800 0000 1920 0014 5400')).toBe(
+			'•••• •••• •••• •••• •••• 5400'
+		);
+		expect(one('ends', '+420 777 123 456')).toBe('+••• ••• ••• 456');
+		// A short code shows next to nothing: never most of a value.
+		expect(one('ends', '123456')).toBe('•••••6');
+		expect(one('ends', '123')).toBe('•••');
+		expect(one('ends', 4242424242424242)).toBe('••••••••••••4242');
+	});
+
+	it('prefix: the kind of secret and its first few, then a fixed ending', () => {
+		expect(one('prefix', 'sk_live_51Hx9ZqA7bCdEfGh')).toBe('sk_live_51Hx…');
+		expect(one('prefix', 'ghp_16C7e42F292c6912E7710c838347Ae178B4a')).toBe(
+			'ghp_16C7…'
+		);
+		expect(one('prefix', 'xoxb-1234-5678-abcdefgh')).toBe('xoxb-1234…');
+		// No kind: just the first few; a short one, next to nothing.
+		expect(one('prefix', 'a1b2c3d4e5f6g7h8')).toBe('a1b2…');
+		expect(one('prefix', 'abc')).toBe('…');
+	});
+
+	it('email: the first letter and the domain; anything else redacted', () => {
+		expect(one('email', 'zofie.dvorakova@example.com')).toBe(
+			'z•••@example.com'
+		);
+		expect(one('email', 'Ž@x.cz')).toBe('Ž•••@x.cz');
+		expect(one('email', 'not an email')).toBe(REDACTED);
+		expect(one('email', '@example.com')).toBe(REDACTED);
+	});
+
+	it('a list or object is redacted whole, whatever the mask', () => {
+		for (const mask of ['ends', 'prefix', 'email'])
+			expect(one(mask, { card: '4242' })).toBe(REDACTED);
+	});
+
+	it('takes only masks it knows', () => {
+		const { auiOptions: h, errors } = parseAui('{"card": {"mask": "shuffle"}}');
+		expect(h.card?.mask).toBeUndefined();
+		expect(errors).toHaveLength(1);
+	});
+});

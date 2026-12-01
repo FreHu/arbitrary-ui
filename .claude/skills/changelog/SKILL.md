@@ -1,6 +1,7 @@
 ---
 name: changelog
-description: Draft or rewrite CHANGELOG.md's ## [Unreleased] section from commit history before publishing a new version. Use when preparing a release or when the user asks to draft, update, or rewrite the changelog.
+description: >-
+  Draft or rewrite CHANGELOG.md's ## [Unreleased] section from commit history before publishing a new version. Use when preparing a release or when the user asks to draft, update, or rewrite the changelog.
 ---
 
 # Drafting the changelog from commit history

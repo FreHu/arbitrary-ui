@@ -8,7 +8,7 @@ import {
 	detectRateField,
 	withConversions,
 	type Conversion
-} from '@arbitrary-ui/core/infer/convert';
+} from '@arbitrary-ui/core/infer/values/convert';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import {
 	EACH,
@@ -59,7 +59,7 @@ import {
 	type DateFormat,
 	formatDerived
 } from '@arbitrary-ui/core/infer/values';
-import { moneyOf } from '@arbitrary-ui/core/infer/money';
+import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import { own } from '@arbitrary-ui/core/infer/record';
 import {
 	optionsAt,

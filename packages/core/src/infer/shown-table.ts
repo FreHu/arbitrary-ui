@@ -5,7 +5,7 @@ import {
 	addConvertedColumns,
 	withConversions,
 	type Conversion
-} from './convert';
+} from './values/convert';
 import { isPlainObject } from './guards';
 import {
 	EACH,
@@ -15,16 +15,16 @@ import {
 	type AuiOptions,
 	type Path
 } from './aui';
-import { maskValue } from './mask';
+import { maskValue } from './values/mask';
 import { MarkdownDoc } from './markdown';
-import { placeBlockOptions } from './markdown-options';
-import { normalize } from './normalize';
+import { placeBlockOptions } from './markdown/markdown-options';
+import { normalize } from './formats/normalize';
 import {
 	addProjectedColumns,
 	projectionsFromOptions,
 	withProjections
 } from './project';
-import { normalizeRefs } from './refs';
+import { normalizeRefs } from './schema/refs';
 import type { ColumnKey, Row, Shape } from './shape';
 import { shapeView, viewsOf } from './views';
 

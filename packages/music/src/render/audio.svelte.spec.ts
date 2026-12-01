@@ -11,7 +11,7 @@ import {
 import { page } from 'vitest/browser';
 import { flushSync, mount, unmount } from 'svelte';
 import { cleanup, render } from 'vitest-browser-svelte';
-import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
+import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { install } from '@arbitrary-ui/viewer/plugins';
 import { music } from '../viewer';

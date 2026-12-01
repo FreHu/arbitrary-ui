@@ -254,7 +254,8 @@ export async function loadExample(e: Example): Promise<LoadedExample> {
 		above
 	]);
 	// Only what the schema refers to loads, each file in its own chunk.
-	const { schemaFiles } = await import('@arbitrary-ui/core/infer/schema-refs');
+	const { schemaFiles } =
+		await import('@arbitrary-ui/core/infer/schema/schema-refs');
 	const reached = await schemaFiles(schema, async (p) =>
 		e.schemaFiles?.[p]?.()
 	);

@@ -1,5 +1,5 @@
 // What DateField's keys do to its day, apart from the field itself.
-import { addDays } from '@arbitrary-ui/core/infer/typed-date';
+import { addDays } from '@arbitrary-ui/core/infer/values/typed-date';
 
 /**
  * Finds the day Up or Down steps to: a day on from the day typed, else the nearest end of the

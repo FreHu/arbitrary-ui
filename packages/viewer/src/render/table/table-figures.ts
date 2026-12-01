@@ -8,8 +8,8 @@ import {
 	bucketLabel,
 	pickBucket,
 	type DateBucket
-} from '@arbitrary-ui/core/infer/buckets';
-import { toDate } from '@arbitrary-ui/core/infer/dates';
+} from '@arbitrary-ui/core/infer/shapes/buckets';
+import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 import {
 	columnValueKeys,
 	filterFromOption,
@@ -17,7 +17,7 @@ import {
 } from '@arbitrary-ui/core/infer/filters';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { order } from '@arbitrary-ui/core/infer/guards';
-import { currencyIn } from '@arbitrary-ui/core/infer/money';
+import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,

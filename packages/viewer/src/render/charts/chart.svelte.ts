@@ -1,4 +1,4 @@
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 import { seriesVar, tailStart } from './palette';
 
 /** Turns `v` into a share of `of`: one decimal under 10%, none above; a dash when there is no total. */

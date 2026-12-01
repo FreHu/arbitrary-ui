@@ -3,15 +3,15 @@
 // JSON lines. A CSV's and a JSON-lines file's own cells are kept as written.
 import { fileTypeOf } from '../plugins';
 import { withAddedFields, withFields, type AddedFields } from './added-fields';
-import { delimitedCells, headerNames, widenedHead } from './csv';
-import { delimitedField } from './csv-field';
+import { delimitedCells, headerNames, widenedHead } from './formats/csv';
+import { delimitedField } from './formats/csv-field';
 import { isPlainObject } from './guards';
 import type { AuiOptions } from './aui';
 import { parseJson, stringify } from './json';
 import { isMarkdownName } from './markdown';
 import { rawText } from './table';
 import { parseResponse, type Parsed } from './wire';
-import { stringifyYaml, yamlDocumentCount } from './yaml';
+import { stringifyYaml, yamlDocumentCount } from './formats/yaml';
 
 export type CopyFormat = 'json' | 'yaml' | 'csv' | 'ndjson';
 

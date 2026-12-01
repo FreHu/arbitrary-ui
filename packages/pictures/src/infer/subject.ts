@@ -1,7 +1,7 @@
 // Finds the picture an object is about, as an opened picture file's document is: shown large, not
 // as a thumbnail among its details.
 import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
-import { statedType } from '@arbitrary-ui/core/infer/media';
+import { statedType } from '@arbitrary-ui/core/infer/values/media';
 import { pictureSource } from './gallery';
 
 /**

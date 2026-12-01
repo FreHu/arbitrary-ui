@@ -1,6 +1,6 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import type { Formatted } from '@arbitrary-ui/core/infer/values';
-import { durationText } from '@arbitrary-ui/core/infer/durations';
+import { durationText } from '@arbitrary-ui/core/infer/values/durations';
 import { messages } from './i18n/index';
 import { isVideo } from './infer/video-format';
 import {

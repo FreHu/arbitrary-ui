@@ -8,8 +8,8 @@ import {
 } from './shape';
 import { amountOf, extent, isEmpty, isPlainObject, valueAt } from './guards';
 import { sumOfAmounts } from './exact-sum';
-import { toDate } from './dates';
-import { CURRENCY_KEYS, currencyOf } from './money';
+import { toDate } from './values/dates';
+import { CURRENCY_KEYS, currencyOf } from './values/money';
 
 /**
  * Lists the dotted paths of primitive fields inside a column's object values, e.g. `customer.name`,

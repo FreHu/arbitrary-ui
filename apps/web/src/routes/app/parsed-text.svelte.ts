@@ -1,12 +1,15 @@
 import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
-import type { CsvProblems, ReadOptions } from '@arbitrary-ui/core/infer/csv';
+import type {
+	CsvProblems,
+	ReadOptions
+} from '@arbitrary-ui/core/infer/formats/csv';
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocumentText } from '@arbitrary-ui/viewer/render/context';
 import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
-import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
+import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { readDocument } from '@arbitrary-ui/viewer/source';
 
 /** Holds a document shown as a value rather than read from the editor's text (see ParsedText.read). */

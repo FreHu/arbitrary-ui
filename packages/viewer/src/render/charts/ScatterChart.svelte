@@ -13,7 +13,7 @@
 		axis,
 		correlation,
 		quadrantScale
-	} from '@arbitrary-ui/core/infer/scatter';
+	} from '@arbitrary-ui/core/infer/shapes/scatter';
 	import { textWidth } from './chart-rows.svelte';
 	import { placeLabels, type Box } from './point-labels';
 	import { extentOrZero } from '@arbitrary-ui/core/infer/guards';

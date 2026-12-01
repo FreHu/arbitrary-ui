@@ -9,10 +9,15 @@ import {
 	tableOptions,
 	type CsvProblems,
 	type ReadOptions
-} from './csv';
+} from './formats/csv';
 import { isPlainObject } from './guards';
-import { clefEvents, parseLog, pinoLevels, type LogFormat } from './logs';
-import { readYaml, yamlComments } from './yaml';
+import {
+	clefEvents,
+	parseLog,
+	pinoLevels,
+	type LogFormat
+} from './formats/logs';
+import { readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import { pathPattern, rootPattern, type AuiOptions } from './aui';
 import { columnKey } from './shape';
@@ -20,9 +25,9 @@ import { parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
 import { isDataName, readerKindOf } from './file-names';
-import { complexityOf, TooComplexError } from './too-complex';
-import { hasXmlDeclaration, looksXml, parseXml } from './xml';
-import { readToml, tomlComments } from './toml';
+import { complexityOf, TooComplexError } from './formats/too-complex';
+import { hasXmlDeclaration, looksXml, parseXml } from './formats/xml';
+import { readToml, tomlComments } from './formats/toml';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =

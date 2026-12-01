@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { TooComplexError } from '@arbitrary-ui/core/infer/too-complex';
+import { TooComplexError } from '@arbitrary-ui/core/infer/formats/too-complex';
 import { examples, loadExample } from './index';
 
 /** Parses an example of the Messy data category as the app opens it. */

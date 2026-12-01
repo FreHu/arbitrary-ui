@@ -13,13 +13,13 @@ import {
 	embedOptions,
 	embedsMarkdown,
 	type MarkdownEmbed
-} from '@arbitrary-ui/core/infer/markdown-embeds';
-import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown-options';
+} from '@arbitrary-ui/core/infer/markdown/markdown-embeds';
+import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown/markdown-options';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
-import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import type { LocalFile } from '../context';
 
 /** Matches a block's HTML that opens with a heading, its words apart. */

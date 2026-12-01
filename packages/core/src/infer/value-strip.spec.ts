@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_SERIES } from './bars';
+import { MAX_SERIES } from './shapes/bars';
 import type { Row } from './shape';
-import { DAY_MS } from './time-units';
+import { DAY_MS } from './values/time-units';
 import { valueStrip } from './value-strip';
 
 const rows = (values: unknown[]): Row[] =>

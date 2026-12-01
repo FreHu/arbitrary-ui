@@ -1,5 +1,5 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
+import { baseCurrency } from '@arbitrary-ui/core/infer/values/convert';
 import { isEmpty, isPlainObject } from '@arbitrary-ui/core/infer/guards';
 import {
 	itemKeyField,
@@ -20,7 +20,10 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import { aggregatesFor, columnText } from '@arbitrary-ui/core/infer/table';
-import { groupSegments, type TreeGroup } from '@arbitrary-ui/core/infer/tree';
+import {
+	groupSegments,
+	type TreeGroup
+} from '@arbitrary-ui/core/infer/shapes/tree';
 import { copyText } from '../clipboard';
 import {
 	columnMenuItems,

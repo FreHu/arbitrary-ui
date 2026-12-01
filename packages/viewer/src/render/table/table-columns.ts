@@ -22,7 +22,7 @@ import {
 	type PivotKind,
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
-import type { Conversion } from '@arbitrary-ui/core/infer/convert';
+import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import {
 	formatValue,
@@ -31,7 +31,7 @@ import {
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import { columnKind, type ColumnKind } from '@arbitrary-ui/core/infer/table';
-import { odataColumns } from '@arbitrary-ui/core/infer/odata';
+import { odataColumns } from '@arbitrary-ui/core/infer/formats/odata';
 
 /** Sets how many of the first rows a column's look is judged by. */
 export const SAMPLE_ROWS = 200;

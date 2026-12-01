@@ -2,7 +2,7 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
-import type { Branch } from '@arbitrary-ui/core/infer/variants';
+import type { Branch } from '@arbitrary-ui/core/infer/schema/variants';
 import { optionsAt, type RenderSettings } from './context';
 import type { VariantAt } from './schema-index';
 

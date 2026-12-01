@@ -13,7 +13,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { setOwn } from '@arbitrary-ui/core/infer/record';
-	import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
+	import type { DateBucket } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import type {
 		ChartKind,
 		FieldOptions,

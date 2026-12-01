@@ -1,4 +1,4 @@
-import { siteOf } from '@arbitrary-ui/core/infer/links';
+import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import { mount, unmount } from 'svelte';
 import type { RenderSettings } from './context';
 import WebMediaDialog from './WebMediaDialog.svelte';

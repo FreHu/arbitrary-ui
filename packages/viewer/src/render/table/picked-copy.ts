@@ -11,7 +11,7 @@ import {
 import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Label } from '@arbitrary-ui/core/infer/keys';
-import { moneyOf } from '@arbitrary-ui/core/infer/money';
+import { moneyOf } from '@arbitrary-ui/core/infer/values/money';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	aggregate,

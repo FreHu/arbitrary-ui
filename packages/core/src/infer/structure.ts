@@ -6,7 +6,7 @@
  *
  * Works in one pass over the document with a stack, not by recursion: depth costs nothing.
  */
-import { isDateText } from './date-text';
+import { isDateText } from './values/date-text';
 import { isBranch } from './find';
 import { SAMPLE_SIZE } from './sample';
 

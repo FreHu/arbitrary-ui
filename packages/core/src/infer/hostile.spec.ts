@@ -4,7 +4,7 @@
  * Budgets are generous (CI machines are slow); the point is catching quadratic work.
  */
 import { describe, expect, it } from 'vitest';
-import { parseBase64Json, parseJwt } from './encoded';
+import { parseBase64Json, parseJwt } from './formats/encoded';
 import { detectShape, pivotShape, summarize } from './shape';
 import { formatValue } from './values';
 

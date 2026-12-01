@@ -1,6 +1,6 @@
 // Turns nested lists into one table of their deepest objects, each row saying what it sits under: the
 // `unnest` option, a table column's "Split into rows", and the diagram's "Open as table".
-import { isDateText } from './date-text';
+import { isDateText } from './values/date-text';
 import { isBranch } from './find';
 import { isPlainObject } from './guards';
 import { EACH, type Path } from './aui';

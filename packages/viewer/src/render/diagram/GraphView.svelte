@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ChartCloseButton from '../charts/ChartCloseButton.svelte';
-	import type { Graph } from '@arbitrary-ui/core/infer/graph';
+	import type { Graph } from '@arbitrary-ui/core/infer/shapes/graph';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extent } from '@arbitrary-ui/core/infer/guards';

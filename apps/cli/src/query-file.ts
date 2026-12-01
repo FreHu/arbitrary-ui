@@ -11,8 +11,8 @@ import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 import {
 	markdownSection,
 	matchOffset
-} from '@arbitrary-ui/core/infer/markdown-sections';
-import { maskValue } from '@arbitrary-ui/core/infer/mask';
+} from '@arbitrary-ui/core/infer/markdown/markdown-sections';
+import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
 import {
 	searchValues,
 	type ValueHit,

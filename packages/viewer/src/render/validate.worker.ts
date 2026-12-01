@@ -3,14 +3,17 @@
 // about a third of one more. Imports no UI, so the inline bundle stays small.
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
-import { parsedFiles } from '@arbitrary-ui/core/infer/schema-refs';
-import { validate, type SchemaError } from '@arbitrary-ui/core/infer/validate';
+import { parsedFiles } from '@arbitrary-ui/core/infer/schema/schema-refs';
+import {
+	validate,
+	type SchemaError
+} from '@arbitrary-ui/core/infer/schema/validate';
 import { documentOf, type DocSource } from './doc-source';
 import { serve } from './worker-channel';
 import {
 	matchVariants,
 	type Variants
-} from '@arbitrary-ui/core/infer/variants';
+} from '@arbitrary-ui/core/infer/schema/variants';
 
 export interface CheckRequest {
 	id: number;

@@ -16,18 +16,18 @@
 	import { codeViewEdits, auiEdit, everyRowPattern } from './view-edits';
 	import { styleParent } from './shadow';
 	import { cssForPage } from './web-css';
-	import { maskValue } from '@arbitrary-ui/core/infer/mask';
+	import { maskValue } from '@arbitrary-ui/core/infer/values/mask';
 	import {
 		blockEditPattern,
 		placeBlockOptions
-	} from '@arbitrary-ui/core/infer/markdown-options';
-	import { normalize } from '@arbitrary-ui/core/infer/normalize';
+	} from '@arbitrary-ui/core/infer/markdown/markdown-options';
+	import { normalize } from '@arbitrary-ui/core/infer/formats/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { selectShown } from './table/select-shown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
+	import { normalizeRefs } from '@arbitrary-ui/core/infer/schema/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
-	import { isOpenApi } from '@arbitrary-ui/core/infer/openapi';
+	import { isOpenApi } from '@arbitrary-ui/core/infer/formats/openapi';
 	import {
 		MarkdownDoc,
 		markdownHeadings

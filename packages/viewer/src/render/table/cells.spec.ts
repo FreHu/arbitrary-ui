@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
-import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
+import { normalizeRefs } from '@arbitrary-ui/core/infer/schema/refs';
 import { cellRef, cellTail } from './cells';
 
 describe('cellRef', () => {

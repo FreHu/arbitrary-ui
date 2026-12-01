@@ -2,7 +2,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import type { SchemaBreaks } from '@arbitrary-ui/core/infer/schema-file';
+	import type { SchemaBreaks } from '@arbitrary-ui/core/infer/schema/schema-file';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import Banner from './Banner.svelte';
 	import { schemaWentText, type SchemaWent } from './schema-went.ts';

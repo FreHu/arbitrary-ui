@@ -1,7 +1,7 @@
 import { exactSum } from '@arbitrary-ui/core/infer/exact-sum';
 import { amountOf } from '@arbitrary-ui/core/infer/guards';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
-import type { TreeNode } from '@arbitrary-ui/core/infer/tree';
+import type { TreeNode } from '@arbitrary-ui/core/infer/shapes/tree';
 import type { Slice } from './pie-slices';
 
 /** Describes a treemap's cell: a group's share, and the cells inside it where it has any (a folder's). */

@@ -2,7 +2,7 @@
 // its own color, delimiters muted. A quoted field may hold delimiters and line breaks (RFC 4180).
 import { StreamLanguage, type StringStream } from '@codemirror/language';
 import { Tag, tags } from '@lezer/highlight';
-import { delimiterOf } from '@arbitrary-ui/core/infer/csv';
+import { delimiterOf } from '@arbitrary-ui/core/infer/formats/csv';
 
 /** Holds a tag per column color; columns past the last take them again from the first. */
 export const COLUMN_TAGS = Array.from({ length: 5 }, () => Tag.define());

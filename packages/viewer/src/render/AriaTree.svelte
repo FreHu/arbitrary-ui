@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
-	import type { AriaNode } from '@arbitrary-ui/core/infer/aria';
+	import type { AriaNode } from '@arbitrary-ui/core/infer/formats/aria';
 	import { HTTP_URL } from '@arbitrary-ui/core/infer/guards';
 
 	/**

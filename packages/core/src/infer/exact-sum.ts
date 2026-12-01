@@ -2,7 +2,7 @@
 // integers past 2^53 exact. A plain floating-point sum drifts (100k prices of two decimals came to
 // 49999499.99999999, not 49999500), and cutting the drift at a fixed decimal loses small amounts.
 import { amountOf } from './guards';
-import { losesDigits, type DecimalText } from './written-digits';
+import { losesDigits, type DecimalText } from './values/written-digits';
 
 /** Holds the most decimal places a sum is rounded back to: a double's 17 significant digits. */
 const MAX_PLACES = 17;

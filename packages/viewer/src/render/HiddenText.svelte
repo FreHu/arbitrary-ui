@@ -10,7 +10,7 @@
 	//
 	// A snippet, not a component: every cell, key and heading goes through it, and a component per
 	// cell cost about 20 µs each where clean text, nearly all of it, needs one regular-expression test.
-	import { markHidden } from '@arbitrary-ui/core/infer/hidden-chars';
+	import { markHidden } from '@arbitrary-ui/core/infer/values/hidden-chars';
 	import { badgeOf, tipOf } from './hidden-marks';
 	import { tooltip } from './tooltip';
 

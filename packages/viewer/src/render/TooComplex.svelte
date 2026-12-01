@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
+	import type { Complexity } from '@arbitrary-ui/core/infer/formats/too-complex';
 	import { tooltip } from './tooltip';
 
 	/**

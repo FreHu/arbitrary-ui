@@ -27,7 +27,7 @@ import {
 	linkInFolder,
 	readInFolder
 } from '@arbitrary-ui/core/input/folder-path';
-import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';

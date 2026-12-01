@@ -1,7 +1,7 @@
 // Finds what a table cell points at, where it sits in the document, and the key its value formats by.
 import type { Ellipsis, Path } from '@arbitrary-ui/core/infer/aui';
-import { middleTail } from '@arbitrary-ui/core/infer/identifiers';
-import { refOf } from '@arbitrary-ui/core/infer/refs';
+import { middleTail } from '@arbitrary-ui/core/infer/values/identifiers';
+import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
 import {
 	columnKey,
 	KEY_COLUMN,

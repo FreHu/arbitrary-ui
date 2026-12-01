@@ -1,12 +1,12 @@
 <script lang="ts">
 	import IconCalendar from '~icons/lucide/calendar';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { bucketKey } from '@arbitrary-ui/core/infer/buckets';
+	import { bucketKey } from '@arbitrary-ui/core/infer/shapes/buckets';
 	import {
 		readTypedDay,
 		spelledDay,
 		typedDay
-	} from '@arbitrary-ui/core/infer/typed-date';
+	} from '@arbitrary-ui/core/infer/values/typed-date';
 	import { settings } from '../context';
 	import { steppedDay } from './date-field';
 	import { tooltip } from '../tooltip';

@@ -1,7 +1,7 @@
-import { DATE_BUCKETS, type DateBucket } from './buckets';
+import { DATE_BUCKETS, type DateBucket } from './shapes/buckets';
 import { setOwn } from './record';
-import type { Conversion } from './convert';
-import { CLOCK_READINGS, type ClockReading } from './durations';
+import type { Conversion } from './values/convert';
+import { CLOCK_READINGS, type ClockReading } from './values/durations';
 import {
 	internalKey,
 	isOneOf,
@@ -10,8 +10,8 @@ import {
 	messageOf,
 	order
 } from './guards';
-import { isLinkTemplate } from './links';
-import { MAX_DECIMALS } from './number-format';
+import { isLinkTemplate } from './values/links';
+import { MAX_DECIMALS } from './values/number-format';
 import { parseJson, stringify } from './json';
 import { queryError } from './jsonpath';
 import { t, uiLanguage } from '../i18n/language.svelte';
@@ -26,7 +26,7 @@ import {
 	type Kind,
 	type Tone
 } from './values';
-import { isTimeZone } from './dates';
+import { isTimeZone } from './values/dates';
 
 export type FormatKind = Exclude<Kind, 'null' | 'multiline'>;
 /** Lists the formats an option can name, before plugins add theirs. */

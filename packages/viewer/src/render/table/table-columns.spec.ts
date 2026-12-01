@@ -3,7 +3,7 @@ import { listOf, t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { KEY_COLUMN, REST, columnKey } from '@arbitrary-ui/core/infer/shape';
 import { cols, rowsOf } from '@arbitrary-ui/core/infer/infer-testing';
-import { withConversions } from '@arbitrary-ui/core/infer/convert';
+import { withConversions } from '@arbitrary-ui/core/infer/values/convert';
 import { withProjections } from '@arbitrary-ui/core/infer/project';
 import {
 	hiddenAtStart,

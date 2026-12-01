@@ -1,5 +1,5 @@
 // Makes sound for the browser specs: PCM WAV made in the page, as a data: URI the player reads.
-import { base64ToBytes } from '@arbitrary-ui/core/infer/base64';
+import { base64ToBytes } from '@arbitrary-ui/core/infer/formats/base64';
 
 /** Makes a 440 Hz tone, 8-bit at 8 kHz, `seconds` long at `volume` (0 to 1), as a data: URI. */
 export function toneUri(seconds: number, volume: number): string {

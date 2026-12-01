@@ -1,13 +1,17 @@
 import { isPlainObject, messageOf } from '../infer/guards';
 import { setOwn } from '../infer/record';
 import { parseJson, stringify } from '../infer/json';
-import { isYamlName, parseYaml } from '../infer/yaml';
-import { isDelimitedName, numberRepeats, parseDelimited } from '../infer/csv';
+import { isYamlName, parseYaml } from '../infer/formats/yaml';
+import {
+	isDelimitedName,
+	numberRepeats,
+	parseDelimited
+} from '../infer/formats/csv';
 import { t } from '../i18n/language.svelte';
-import { isLogName } from '../infer/logs';
+import { isLogName } from '../infer/formats/logs';
 import { editAui } from '../infer/aui-edit';
 import { parseResponse } from '../infer/wire';
-import { parseXml } from '../infer/xml';
+import { parseXml } from '../infer/formats/xml';
 import { readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
 import { fileTypeOf } from '../plugins';

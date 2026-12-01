@@ -1,5 +1,5 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { MAX_SERIES } from '@arbitrary-ui/core/infer/bars';
+import { MAX_SERIES } from '@arbitrary-ui/core/infer/shapes/bars';
 
 export interface Slice {
 	label: string;

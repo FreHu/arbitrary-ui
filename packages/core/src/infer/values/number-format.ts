@@ -1,0 +1,89 @@
+// Formats numbers for a cell: grouped decimals, digits the options set, percentages, and as written.
+import type { FieldOptions, PercentScale } from '../aui';
+import type { Formatted, FormatOptions, UnclearFix } from '../values';
+import { amountOf } from '../guards';
+import { numberFormat } from '../../i18n/intl';
+import type { DecimalText } from './written-digits';
+
+/** Reads a number from a number or a string that is only one; a bigint past a double's range is Infinity. */
+export const numericOf = (value: unknown): number | undefined =>
+	typeof value === 'bigint' ? Number(value) : amountOf(value);
+
+/**
+ * Counts the digits after the point a number has, to the 15 significant digits a double holds: 0.000135
+ * has 6, 1.5e-7 has 8, and a sum's float noise (28424.850000000002) is 28424.85's 2.
+ */
+export function ownDecimals(n: number): number {
+	const s = String(Number(Math.abs(n).toPrecision(15)));
+	const m = /^\d+(?:\.(\d+))?(?:e-(\d+))?$/.exec(s);
+	return m ? Math.min(12, (m[1]?.length ?? 0) + Number(m[2] ?? 0)) : 0;
+}
+
+/**
+ * Formats a number as grouped decimals, or scientific notation where fixed digits would show 0 or hundreds
+ * of digits. Given as text (digits a double doesn't hold all of), Intl formats the text digit for digit.
+ */
+export function formatNumber(
+	n: number | DecimalText,
+	o: FormatOptions,
+	fieldOptions: FieldOptions | undefined
+): string {
+	const abs = Math.abs(Number(n));
+	if (
+		fieldOptions?.decimals === undefined
+		&& (abs >= 1e21 || (abs > 0 && abs < 1e-6))
+	)
+		return numberFormat(o.locale, {
+			notation: 'scientific',
+			maximumFractionDigits: 4
+		}).format(n);
+	return numberFormat(o.locale, decimalsOf(fieldOptions, 6)).format(n);
+}
+
+/** Holds the most fraction digits Intl.NumberFormat takes; more throws a RangeError. */
+export const MAX_DECIMALS = 100;
+
+export function decimalsOf(
+	fieldOptions: FieldOptions | undefined,
+	max: number
+): Intl.NumberFormatOptions {
+	if (fieldOptions?.decimals === undefined)
+		return { maximumFractionDigits: max };
+	// Hosts and sidecars hand options over without parseAui: held to the range here too.
+	const d = Math.min(
+		Math.max(Math.trunc(fieldOptions.decimals) || 0, 0),
+		MAX_DECIMALS
+	);
+	return { minimumFractionDigits: d, maximumFractionDigits: d };
+}
+
+/** Shows a number as written, marking its column with why and the option that would settle it. */
+export const asWritten = (
+	n: number,
+	unclear: string,
+	o: FormatOptions,
+	unclearFix?: UnclearFix
+): Formatted => ({
+	kind: 'number',
+	text: numberFormat(o.locale, {}).format(n),
+	title: unclear,
+	unclear,
+	unclearFix,
+	align: 'right'
+});
+
+export const percentText = (
+	n: number,
+	scale: PercentScale,
+	raw: string,
+	o: FormatOptions,
+	digits: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
+): Formatted => ({
+	kind: 'percent',
+	text: numberFormat(o.locale, { style: 'percent', ...digits }).format(
+		scale === 'fraction' ? n : n / 100
+	),
+	title: raw,
+	align: 'right',
+	scale
+});

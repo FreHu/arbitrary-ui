@@ -1,0 +1,154 @@
+// Masks a document's values as its `mask` options say, in the value itself rather than in how
+// it's drawn: what's masked is then masked everywhere downstream, in search, copies, charts and
+// exported pages, which carry the document as JSON.
+import { mapChildren } from '../children';
+import { MarkdownDoc, type MarkdownBlock } from '../markdown';
+import { placeBlockOptions } from '../markdown/markdown-options';
+import {
+	parsePattern,
+	resolveOptions,
+	type AuiOptions,
+	type Mask,
+	type Path
+} from '../aui';
+
+/**
+ * Holds what a redacted value becomes: always the same length, so the mask says nothing of the
+ * value's own (a 4-digit PIN and a 40-character key look alike).
+ */
+export const REDACTED = '••••••••';
+
+const ALNUM = /[\p{L}\p{N}]/u;
+
+/** Gives a quarter of the letters and digits, at most 4: a card or IBAN shows 4, a short code next to none. */
+const shown = (n: number) => Math.min(4, Math.floor(n / 4));
+
+/**
+ * Turns a value into `•••• •••• •••• 4242`: the last letters and digits kept (see shown), the rest bulleted, the
+ * separators where they were, so the value is still recognizable by its end and its layout.
+ */
+function keepEnd(s: string): string {
+	const chars = [...s];
+	let keep = shown(chars.filter((c) => ALNUM.test(c)).length);
+	for (let i = chars.length - 1; i >= 0; i--)
+		if (ALNUM.test(chars[i])) {
+			if (keep > 0) keep--;
+			else chars[i] = '•';
+		}
+	return chars.join('');
+}
+
+/** Matches a secret's kind, as services write it before the secret: `sk_live_`, `ghp_`, `xoxb-`. */
+const SECRET_KIND = /^(?:[A-Za-z]{1,12}[_-])+/;
+
+/**
+ * Turns a secret into `sk_live_51Hx…`: the kind of secret and its first few characters (see shown), then a fixed
+ * ending, so which key it is shows and how long it is doesn't. Without a kind, just the first few.
+ */
+function keepPrefix(s: string): string {
+	const kind = SECRET_KIND.exec(s)?.[0] ?? '';
+	const body = [...s.slice(kind.length)];
+	return `${kind}${body.slice(0, shown(body.length)).join('')}…`;
+}
+
+/** Turns an email into `j•••@example.com`: the first letter and the domain; anything else that isn't an email is redacted. */
+function keepEmail(s: string): string {
+	const at = s.lastIndexOf('@');
+	if (at < 1 || at === s.length - 1) return REDACTED;
+	return `${[...s][0]}•••${s.slice(at)}`;
+}
+
+/** Masks one value as its mask says; not for an empty one, which hides nothing. */
+export function maskOne(v: unknown, mask: Mask): string {
+	const s =
+		typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint'
+			? String(v)
+			: undefined;
+	// A list or object, a boolean: there's no end or prefix to keep of it.
+	if (s === undefined || mask === 'redact') return REDACTED;
+	if (mask === 'ends') return keepEnd(s);
+	if (mask === 'prefix') return keepPrefix(s);
+	return keepEmail(s);
+}
+
+/**
+ * Returns `value` with every value a `mask` option covers replaced, a list or object whole; an empty value
+ * (null, missing, '') stays empty, as it hides nothing. A new value where anything is masked;
+ * `value` itself, untouched, where nothing is. `path`: where `value` sits in the document the
+ * options name, when it is a part selected from one.
+ */
+export function maskValue(
+	value: unknown,
+	auiOptions: AuiOptions | undefined,
+	path: Path = []
+): unknown {
+	if (!auiOptions) return value;
+	// A markdown file's blocks named in the options (`$.blocks.sales`) are masked at their places.
+	if (value instanceof MarkdownDoc)
+		auiOptions = placeBlockOptions(auiOptions, value);
+	const names = new Set<string>();
+	let byPath = false;
+	for (const [pattern, fieldOptions] of Object.entries(auiOptions)) {
+		if (!fieldOptions.mask) continue;
+		const segments = parsePattern(pattern);
+		if (segments?.length === 1 && segments[0] !== '$') names.add(segments[0]);
+		else byPath = true;
+	}
+	if (!names.size && !byPath) return value;
+
+	const maskAt = (path: Path): Mask | undefined => {
+		const last = path[path.length - 1];
+		if (!byPath && !(typeof last === 'string' && names.has(last)))
+			return undefined;
+		return resolveOptions(auiOptions, path)?.mask;
+	};
+	const walk = (
+		v: unknown,
+		path: (string | number)[],
+		depth: number
+	): unknown => {
+		if (depth > 500) return v;
+		if (v instanceof MarkdownDoc) return markdown(v, path, depth);
+		return mapChildren(v, (x, k) => visit(x, [...path, k], depth));
+	};
+	/**
+	 * Masks a markdown file's data where the options name it: its front matter, a data block's value,
+	 * a table's rows (`$.blocks[3].value[].email`). The text around them has no paths to mask.
+	 */
+	const markdown = (
+		doc: MarkdownDoc,
+		path: (string | number)[],
+		depth: number
+	): MarkdownDoc => {
+		const frontMatter = visit(doc.frontMatter, [...path, 'frontMatter'], depth);
+		let changed = frontMatter !== doc.frontMatter;
+		const blocks = doc.blocks.map((b, i): MarkdownBlock => {
+			const at = [...path, 'blocks', i];
+			if (b.kind === 'data') {
+				const value = visit(b.value, [...at, 'value'], depth);
+				if (value === b.value) return b;
+				changed = true;
+				return { ...b, value };
+			}
+			if (b.kind === 'table') {
+				const rows = visit(b.rows, [...at, 'rows'], depth);
+				if (rows === b.rows) return b;
+				changed = true;
+				return { ...b, rows: rows as typeof b.rows };
+			}
+			return b;
+		});
+		return changed ? new MarkdownDoc(frontMatter, blocks) : doc;
+	};
+	const visit = (
+		v: unknown,
+		path: (string | number)[],
+		depth: number
+	): unknown => {
+		const mask = path.length ? maskAt(path) : undefined;
+		if (mask)
+			return v === null || v === undefined || v === '' ? v : maskOne(v, mask);
+		return walk(v, path, depth + 1);
+	};
+	return visit(value, [...path], 0);
+}

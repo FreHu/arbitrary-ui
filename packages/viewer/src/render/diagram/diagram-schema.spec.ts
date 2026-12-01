@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { structureOf } from '@arbitrary-ui/core/infer/structure';
-import { schemaAt } from '@arbitrary-ui/core/infer/schema-walk';
-import { matchVariants } from '@arbitrary-ui/core/infer/variants';
+import { schemaAt } from '@arbitrary-ui/core/infer/schema/schema-walk';
+import { matchVariants } from '@arbitrary-ui/core/infer/schema/variants';
 import type { RenderSettings } from '../context';
 import {
 	formsByShape,

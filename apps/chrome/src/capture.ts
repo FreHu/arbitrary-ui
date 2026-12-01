@@ -1,10 +1,10 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { isPositional } from '@arbitrary-ui/core/infer/shape';
-import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
-import { siteOf } from '@arbitrary-ui/core/infer/links';
+import { formatBytes } from '@arbitrary-ui/core/infer/values/bytes-and-rates';
+import { siteOf } from '@arbitrary-ui/core/infer/values/links';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import type { ReadOptions } from '@arbitrary-ui/core/infer/csv';
+import type { ReadOptions } from '@arbitrary-ui/core/infer/formats/csv';
 import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { baseName } from '@arbitrary-ui/core/input/file-name';
 import { isDataFile } from '@arbitrary-ui/core/input/sidecar';
@@ -15,7 +15,7 @@ import {
 	type PageEntry,
 	type PageHead,
 	type PageScript
-} from '@arbitrary-ui/core/infer/page-data';
+} from '@arbitrary-ui/core/infer/formats/page-data';
 
 export interface Capture {
 	id: number;

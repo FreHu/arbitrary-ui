@@ -10,7 +10,7 @@ import {
 } from '../infer/aui';
 import { messageOf } from '../infer/guards';
 import { parseJson } from '../infer/json';
-import { schemaOptionsOf } from '../infer/schema';
+import { schemaOptionsOf } from '../infer/schema/schema';
 import type { FolderAui } from './read-beside';
 import { FOLDER_AUI, sidecarNames } from './sidecar';
 

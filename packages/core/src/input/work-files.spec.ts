@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseDelimited } from '../infer/csv';
+import { parseDelimited } from '../infer/formats/csv';
 import { parseJson } from '../infer/json';
 import { combineFiles } from './combine';
 import { comparisonFiles, workFiles, type WorkDoc } from './work-files';

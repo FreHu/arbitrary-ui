@@ -8,7 +8,7 @@
 		type FieldOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import { detectCode } from '@arbitrary-ui/core/infer/code';
+	import { detectCode } from '@arbitrary-ui/core/infer/values/code';
 	import { keyLabel, prefixNeeded } from '@arbitrary-ui/core/infer/keys';
 	import {
 		fieldsSummary,

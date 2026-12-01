@@ -1,6 +1,6 @@
 import { type AuiOptions } from '../infer/aui';
 import { stringify } from '../infer/json';
-import { maskValue } from '../infer/mask';
+import { maskValue } from '../infer/values/mask';
 import type { FolderAui } from './read-beside';
 import { dataStem, sidecarNames } from './sidecar';
 import { extensionStart } from './file-name';

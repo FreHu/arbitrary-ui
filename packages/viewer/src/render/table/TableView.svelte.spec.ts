@@ -7,7 +7,7 @@ import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { render } from 'vitest-browser-svelte';
 import legacy from '@arbitrary-ui/examples/tables/orders-with-schema.json';
 import legacySchema from '@arbitrary-ui/examples/tables/orders-with-schema.schema.json?raw';
-import { schemaOptions } from '@arbitrary-ui/core/infer/schema';
+import { schemaOptions } from '@arbitrary-ui/core/infer/schema/schema';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import shopCsv from '@arbitrary-ui/examples/tables/csv-export.csv?raw';
 import Preview from '../Preview.svelte';

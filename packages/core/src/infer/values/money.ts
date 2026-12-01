@@ -1,0 +1,397 @@
+// Formats money: an amount's currency (its key, a field beside it, the row's), its stated scale, money
+// objects and token amounts, and the amount in its currency's digits.
+import type { FieldOptions } from '../aui';
+import type { Formatted, FormatOptions } from '../values';
+import { isFiniteNumber, isPlainObject, NUMERIC_STRING } from '../guards';
+import { keyWords } from '../keys';
+import { decimalsOf, formatNumber, ownDecimals } from './number-format';
+import { decimalPlacesIn, type DecimalText } from './written-digits';
+import { numberFormat } from '../../i18n/intl';
+
+export const MONEY_ANY = new Set([
+	'amount',
+	'amt',
+	'price',
+	'cost',
+	'costs',
+	'total',
+	'subtotal',
+	'balance',
+	'salary',
+	'fee',
+	'fees',
+	'revenue',
+	'tax',
+	'vat',
+	'paid',
+	'payment',
+	'discount',
+	'income',
+	'spend',
+	'spent',
+	'budget',
+	'charge',
+	'refund',
+	'wage',
+	'profit',
+	'notional',
+	'pnl',
+	'mrr',
+	'arr'
+]);
+
+const CURRENCY_CODE = /^[A-Z]{3}$/;
+
+/** Returns a string naming a currency code in any case, upper-cased. */
+function currencyCode(v: unknown): string | undefined {
+	if (typeof v !== 'string') return undefined;
+	const code = v.toUpperCase();
+	return CURRENCY_CODE.test(code) ? code : undefined;
+}
+
+/** Lists sibling fields that name a row's currency. */
+export const CURRENCY_KEYS = [
+	'currency',
+	'currencyCode',
+	'currency_code',
+	'curr',
+	'ccy'
+];
+
+/** Finds the ISO code a row's currency field holds, if any. */
+export function currencyOf(parent: unknown): string | undefined {
+	if (!isPlainObject(parent)) return undefined;
+	for (const k of CURRENCY_KEYS) {
+		const c = currencyCode(parent[k]);
+		if (c) return c;
+	}
+	return undefined;
+}
+
+/** Matches a field beside an amount whose name ends in a currency word: `priceCurrency`, `price_currency`. */
+const CURRENCY_FIELD = /(?:^|_)(?:currency|currency_code)$|currency(?:code)?$/i;
+
+/**
+ * Finds fields beside an amount that name its own currency, as schema.org writes an Offer's
+ * `priceCurrency` beside its `price` and money-rails a `price_currency` beside `price_cents`.
+ * The field's words start the amount key's: the scale word may follow.
+ */
+function pairedCurrency(
+	words: readonly string[],
+	parent: unknown
+): string | undefined {
+	if (!isPlainObject(parent)) return undefined;
+	for (const key in parent) {
+		if (!CURRENCY_FIELD.test(key)) continue;
+		const code = currencyCode(parent[key]);
+		if (!code) continue;
+		const field = keyWords(key.replace(CURRENCY_FIELD, ''));
+		if (field.length === 0 || field.length > words.length) continue;
+		if (field.every((w, i) => words[i] === w)) return code;
+	}
+	return undefined;
+}
+
+/** Finds the key's own currency (`total_price_usd`) first: it names that amount's, over the row's. */
+export function currencyFor(
+	words: readonly string[],
+	parent: unknown
+): string | undefined {
+	const suffix = words.at(-1)?.toUpperCase();
+	if (
+		suffix
+		&& words.length > 1
+		&& CURRENCY_CODE.test(suffix)
+		&& KNOWN_CURRENCIES.has(suffix)
+	)
+		return suffix;
+	return pairedCurrency(words, parent) ?? currencyOf(parent);
+}
+
+/**
+ * Finds the currency column `key`'s amount is in, in a row with `cells`, as formatting it would: a money
+ * object's own, the option's, the key's suffix, a field beside it, the row's.
+ */
+export function currencyIn(
+	key: string,
+	cells: Record<string, unknown>,
+	fieldOptions?: FieldOptions
+): string | undefined {
+	return (
+		moneyOf(cells[key])?.currency
+		?? fieldOptions?.currency?.toUpperCase()
+		?? currencyFor(keyWords(key.replace(/:(sum|count)$/, '')), cells)
+	);
+}
+
+/** Lists key words stating an amount's scale: money-rails' `price_cents`, Google Ads' `cost_micros`. */
+export const CENTS_LAST = new Set(['cents', 'pence']);
+export const MICROS_LAST = new Set(['micros']);
+/** Decides whether a key names a rate (VAT, interest): a currency beside it is the row's, not this number's. */
+export const namesRate = (last: string) => last === 'rate';
+/** Decides whether a number is an amount by its key (`total`, not `taxRate`) or an option's currency. */
+export const namesAmount = (
+	words: readonly string[],
+	fieldOptions?: FieldOptions
+): boolean =>
+	(words.some((w) => MONEY_ANY.has(w)) && !namesRate(words.at(-1) ?? ''))
+	|| !!fieldOptions?.currency;
+
+/**
+ * Lists Stripe's objects, by their `object` field: Stripe documents every amount on them as an
+ * integer in the currency's smallest unit (2000 is $20.00).
+ */
+const STRIPE_OBJECTS = new Set([
+	'charge',
+	'payment_intent',
+	'price',
+	'plan',
+	'invoice',
+	'invoiceitem',
+	'line_item',
+	'refund',
+	'payout',
+	'balance_transaction',
+	'checkout.session',
+	'credit_note',
+	'application_fee',
+	'transfer',
+	'topup',
+	'coupon'
+]);
+
+const minorUnits = new Map<string, number | undefined>();
+
+/** Gives the digits a currency's minor unit has: 2 for USD, 0 for JPY, 3 for KWD; `fallback` for none or an unknown code. */
+export function minorDigits(
+	currency: string | undefined,
+	fallback = 2
+): number {
+	if (!currency) return fallback;
+	if (!minorUnits.has(currency)) {
+		let d: number | undefined;
+		try {
+			d = new Intl.NumberFormat('en', {
+				style: 'currency',
+				currency
+			}).resolvedOptions().maximumFractionDigits;
+		} catch {
+			d = undefined;
+		}
+		minorUnits.set(currency, d);
+	}
+	return minorUnits.get(currency) ?? fallback;
+}
+
+/**
+ * Finds what a stated scale divides an amount by, and the words saying so; none when the amount is
+ * in whole units, or nothing states otherwise.
+ */
+function amountScale(
+	words: readonly string[],
+	parent: unknown,
+	currency: string | undefined
+): { by: number; as: string } | undefined {
+	const last = words.at(-1) ?? '';
+	if (MICROS_LAST.has(last)) return { by: 1e6, as: 'micros' };
+	// Cents are hundredths by the word itself; "minor" needs the currency's own digits.
+	if (CENTS_LAST.has(last)) return { by: 100, as: last };
+	if (last === 'minor' && currency)
+		return { by: 10 ** minorDigits(currency), as: last };
+	if (
+		isPlainObject(parent)
+		&& typeof parent.object === 'string'
+		&& STRIPE_OBJECTS.has(parent.object)
+		&& currency
+	)
+		return {
+			by: 10 ** minorDigits(currency),
+			as: 'minor units, as Stripe sends them'
+		};
+	return undefined;
+}
+
+/** Remembers the currencies the browser can format as such; BTC, ETH and the like it can't, and rounds to cents. */
+let currencies: Set<string> | undefined;
+export function isCurrency(code: string): boolean {
+	currencies ??= new Set(
+		typeof Intl.supportedValuesOf === 'function'
+			? Intl.supportedValuesOf('currency')
+			: []
+	);
+	return currencies.size === 0 || currencies.has(code);
+}
+
+/**
+ * Lists currencies a key may end in: `priceUsd`. Not every ISO code: ALL, TOP, PEN and MAD are words,
+ * and `totalAll` isn't in Albanian lek.
+ */
+const KNOWN_CURRENCIES = new Set(
+	'USD EUR GBP CZK CHF JPY CNY PLN HUF SEK NOK DKK ISK CAD AUD NZD INR BRL MXN ARS CLP COP RUB TRY UAH RON BGN ZAR EGP NGN KES ILS AED SAR QAR KRW SGD HKD TWD THB IDR MYR VND PHP'.split(
+		' '
+	)
+);
+
+const MONEY_FIELDS = new Set([
+	'amount',
+	'value',
+	'currencyCode',
+	'currency',
+	'__typename'
+]);
+
+/**
+ * Reads an amount with its currency as one object, as GraphQL APIs send money (Shopify's MoneyV2:
+ * `{ amount: "24.90", currencyCode: "EUR" }`) and schema.org its MonetaryAmount
+ * (`{ value: 19.99, currency: "USD" }`). Nothing else may ride along.
+ */
+export function moneyOf(
+	v: unknown
+): { amount: number; currency: string } | undefined {
+	if (!isPlainObject(v) || !Object.keys(v).every((k) => MONEY_FIELDS.has(k)))
+		return undefined;
+	const code = currencyCode(v.currencyCode ?? v.currency);
+	if (!code) return undefined;
+	const amount = v.amount ?? v.value;
+	const n =
+		typeof amount === 'string' && NUMERIC_STRING.test(amount)
+			? Number(amount)
+			: amount;
+	return isFiniteNumber(n) ? { amount: n, currency: code } : undefined;
+}
+
+/** Writes `906569258119962241` at 18 decimals exactly: 0.906569258119962241. */
+function tokenAmountText(
+	amount: string,
+	decimals: number,
+	locale?: string
+): string {
+	const negative = amount.startsWith('-');
+	const value = BigInt(negative ? amount.slice(1) : amount);
+	const scale = 10n ** BigInt(decimals);
+	const whole = value / scale;
+	const rest = value % scale;
+	const wholeText = numberFormat(locale, { maximumFractionDigits: 0 }).format(
+		negative ? -whole : whole
+	);
+	if (rest === 0n) return wholeText;
+	const fraction = rest.toString().padStart(decimals, '0').replace(/0+$/, '');
+	// -0.5: Intl formats -0n as 0, so the sign goes on the text.
+	const sign = negative && whole === 0n ? '-' : '';
+	return `${sign}${wholeText}.${fraction}`;
+}
+
+/** Reads the token a `{ amount, decimals }` object means: a symbol when it names one, `uiAmountString` when Solana sends it. */
+export function tokenAmount(
+	value: Record<string, unknown>,
+	o: FormatOptions
+): Formatted | undefined {
+	const decimals = value.decimals;
+	if (
+		typeof decimals !== 'number'
+		|| !Number.isInteger(decimals)
+		|| decimals < 0
+		|| decimals > 36
+	)
+		return undefined;
+	const raw = value.amount;
+	let scaled: string | undefined;
+	if (typeof raw === 'string' && /^-?\d+$/.test(raw.trim()))
+		scaled = tokenAmountText(raw.trim(), decimals, o.locale);
+	// A bare JSON integer past 2^53 arrives as a bigint: the case this is for (906569258119962241).
+	else if (
+		typeof raw === 'bigint'
+		|| (typeof raw === 'number' && Number.isInteger(raw))
+	)
+		scaled = tokenAmountText(String(raw), decimals, o.locale);
+	const human =
+		typeof value.uiAmountString === 'string'
+		&& NUMERIC_STRING.test(value.uiAmountString.trim())
+			? value.uiAmountString.trim()
+			: scaled;
+	if (human === undefined) return undefined;
+	const symbol = ['symbol', 'asset', 'token', 'currency']
+		.map((k) => value[k])
+		.find(
+			(s): s is string =>
+				typeof s === 'string' && /^[A-Za-z0-9.$-]{1,12}$/.test(s)
+		);
+	return {
+		kind: 'number',
+		text: symbol ? `${human} ${symbol}` : human,
+		title: `${String(raw)} × 10^-${decimals}`,
+		align: 'right'
+	};
+}
+
+/**
+ * Formats an amount as money, when a currency is stated for it (an option, the key's suffix, a sibling field,
+ * a money object) or `stated` says the reader asked for money. Nothing stating one, it is a number:
+ * a paginator's `total: 194` is not $194.00, and a stated scale (`price_cents`) still applies.
+ */
+export function formatMoney(
+	n: number,
+	words: readonly string[],
+	parent: unknown,
+	o: FormatOptions,
+	raw: string,
+	fieldOptions?: FieldOptions,
+	stated = false,
+	/** Holds the digits the amount was written with, where its double holds fewer (written-digits.ts). */
+	written?: DecimalText
+): Formatted {
+	const currency =
+		fieldOptions?.currency?.toUpperCase() ?? currencyFor(words, parent);
+	const scale = amountScale(words, parent, currency);
+	if (scale) {
+		n /= scale.by;
+		raw = `${raw} (${scale.as})`;
+	}
+	// Formatted from the digits written, unless a scale divided the amount.
+	const exact = !scale && written !== undefined ? written : n;
+	const own =
+		typeof exact === 'number' ? ownDecimals(exact) : decimalPlacesIn(exact);
+	if (!currency && !stated)
+		return {
+			kind: 'number',
+			text: formatNumber(exact, o, fieldOptions),
+			title: raw,
+			align: 'right'
+		};
+	// Decimals the options set win; else the currency's own, or cents, but never fewer than the amount has:
+	// an LLM call's $0.000135 isn't $0.00.
+	const usual = currency && isCurrency(currency) ? minorDigits(currency) : 2;
+	let digits: Intl.NumberFormatOptions = {
+		minimumFractionDigits: Math.min(usual, 2),
+		maximumFractionDigits: Math.min(Math.max(usual, own), 100)
+	};
+	if (fieldOptions?.decimals !== undefined)
+		digits = decimalsOf(fieldOptions, 2);
+	let text: string;
+	try {
+		if (currency && isCurrency(currency))
+			text = numberFormat(o.locale, {
+				style: 'currency',
+				currency,
+				...digits,
+				minimumFractionDigits: fieldOptions?.decimals ?? usual
+			}).format(exact);
+		// A code the browser has no currency for (BTC): the amount as precise as it is, the code after it.
+		else if (currency && /^[A-Z]{3,5}$/.test(currency))
+			text = `${numberFormat(o.locale, { maximumFractionDigits: Math.min(own, 100) }).format(exact)} ${currency}`;
+		else text = numberFormat(o.locale, digits).format(exact);
+	} catch {
+		// An invalid currency code from an option throws; show the number rather than nothing.
+		text = numberFormat(
+			o.locale,
+			decimalsOf({ decimals: fieldOptions?.decimals ?? 2 }, 2)
+		).format(n);
+	}
+	return {
+		kind: 'money',
+		text,
+		title: raw,
+		align: 'right',
+		tone: n < 0 ? 'bad' : undefined
+	};
+}
