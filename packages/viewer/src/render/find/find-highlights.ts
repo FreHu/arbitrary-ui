@@ -91,15 +91,32 @@ export class FindHighlights {
 		if (!all || !matcher) return undefined;
 		const wanted = new Set(paths.map((p) => stringify(p)));
 		const now = current && stringify(current.path);
-		for (const el of root.querySelectorAll<HTMLElement>('[data-path]')) {
+		if (now) wanted.add(now);
+		const els = [...root.querySelectorAll<HTMLElement>('[data-path]')];
+		const shown = new Set(els.map((el) => el.dataset.path!));
+		// A matched text shown as what it holds (JSON in a string, shown as its fields) has no element
+		// of its own: its occurrences are marked in the elements of the fields below it.
+		// `["a",0]` is above `["a",0,"b"]`: the text up to its `]`, then a comma.
+		const unshown = [...wanted]
+			.filter((p) => !shown.has(p))
+			.map((p) => ({ path: p, below: `${p.slice(0, -1)},` }));
+		const matchOf = (el: HTMLElement) => {
 			const path = el.dataset.path!;
-			if (!wanted.has(path) && path !== now) continue;
+			if (wanted.has(path)) return path;
+			return unshown.find((u) => path.startsWith(u.below))?.path;
+		};
+		const inCurrent: Range[] = [];
+		for (const el of els) {
+			const match = matchOf(el);
+			if (match === undefined) continue;
 			const found = occurrencesIn(el, matcher);
 			for (const r of found) all.add(r);
 			this.#all.push(...found);
-			if (path === now && found.length)
-				this.#current = found[Math.min(current!.occurrence, found.length - 1)];
+			if (match === now) inCurrent.push(...found);
 		}
+		if (inCurrent.length)
+			this.#current =
+				inCurrent[Math.min(current!.occurrence, inCurrent.length - 1)];
 		if (this.#current) shared(CURRENT)?.add(this.#current);
 		return this.#current;
 	}

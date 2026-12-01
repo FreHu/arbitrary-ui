@@ -748,6 +748,14 @@
 		return best;
 	}
 
+	/** Tells whether something below `path` shows, where `path` itself has no element. */
+	function shownBelow(path: Path): boolean {
+		const below = `${stringify(path).slice(0, -1)},`;
+		for (const el of root.querySelectorAll<HTMLElement>('[data-path]'))
+			if (el.dataset.path!.startsWith(below)) return true;
+		return false;
+	}
+
 	/** Holds the find this preview's own search box runs, once the box has made it. */
 	let ownFind = $state.raw<DocumentFind>();
 	/** Holds the find whose words this preview marks: the host's, else its own search box's. */
@@ -804,7 +812,10 @@
 		let frames = 0;
 		let id = requestAnimationFrame(function step() {
 			const el = deepest(path);
-			const whole = el && JSON.parse(el.dataset.path!).length === path.length;
+			// A value shown as what it holds (JSON in a string, as its fields) shows only below its path.
+			const whole =
+				(el && JSON.parse(el.dataset.path!).length === path.length)
+				|| shownBelow(path);
 			if (!whole && ++frames < 20) {
 				id = requestAnimationFrame(step);
 				return;

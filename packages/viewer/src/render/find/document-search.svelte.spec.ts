@@ -159,6 +159,34 @@ describe('searching the whole document', () => {
 			.toBe(JSON.stringify(['blocks', 3, 'rows', 0, 'Table']));
 	});
 
+	it('marks and goes to a match in JSON written in a string, shown as its fields', async () => {
+		await page.viewport(1200, 800);
+		const fact = (what: string, by: string) =>
+			JSON.stringify({ what, by, at: '2026-11-09T16:40:00Z' });
+		await render(Preview, {
+			value: {
+				log: [
+					{ id: 926, fact: fact('Two lamps were backordered.', 'support') },
+					{ id: 946, fact: fact('No instructions in the parcel.', 'courier') }
+				]
+			},
+			auiOptions: { '$.log': { cards: true } },
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect
+			.poll(() => document.body.textContent?.includes('Two lamps'), {
+				timeout: 3000
+			})
+			.toBe(true);
+		await userEvent.keyboard('{Control>}f{/Control}');
+		await expect.poll(() => document.activeElement === box()).toBe(true);
+		await typeQuery('two');
+		await expect.poll(() => hits().length).toBe(1);
+		await userEvent.click(document.querySelectorAll('.au-find-hit')[0]);
+		// The string has no element of its own: the field of it that shows the word is marked.
+		await expect.poll(marked).toBe(JSON.stringify(['log', 0, 'fact', 'what']));
+	});
+
 	it('marks every occurrence in markdown, counts them, and steps through each, two in one paragraph', async () => {
 		await page.viewport(1200, 800);
 		await render(Preview, {
