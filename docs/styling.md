@@ -87,6 +87,12 @@ Components color by role where one fits, so a theme restyles a meaning in light 
 - Only those colors, and the surface, have a dark value, under `:root[data-theme='dark']` in `tokens.css`.
 - There are no scales of steps. `--color-red-500` or `--color-accent-700` draws nothing, and `scripts/repo/color-roles.spec.ts` fails on one.
 
+A few colors ignore the theme on purpose:
+
+- **A sound's moving pictures** (the spectrogram and the visualizations) draw on a fixed dark box with a light blue for guides (`SOUND_BG`, `SOUND_ACCENT` in `packages/music/src/render/sound-frame.ts`). They are artwork, and they read the same in every theme.
+- **`.au-chip-hue`** takes its color from the text's own hue (`--h`), so the same word always gets the same color.
+- **The web app's `theme-color` meta tag** (`apps/web/src/app.html`) is a fixed dark gray: a meta tag can't read CSS variables.
+
 Spacing and sizes are plain `rem` values written in each rule, with no variables. They are mostly in steps of 0.25rem (`padding: 0.75rem`, `gap: 0.375rem`). Font weights and letter spacing are plain values too (`font-weight: 600`, `letter-spacing: -0.025em`).
 
 ## Lining things up in a line of text
@@ -288,7 +294,7 @@ The price cards are written out on each of the two pages, drawn by the `site-*` 
 
 ## Dark mode
 
-In dark mode, the page carries `data-theme='dark'`. In the tag, the element `mountViewer` was given carries it instead. The color roles then switch to their dark steps.
+In dark mode, the page carries `data-theme='dark'`. In the tag, the element `mountViewer` was given carries it instead. The color roles then switch to their dark values.
 
 - A component that colors by role needs nothing more.
 - A component that needs a different rule in dark writes `:global([data-theme='dark']) .x { … }` in its `<style>`.
