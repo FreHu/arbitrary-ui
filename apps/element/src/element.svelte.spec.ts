@@ -207,6 +207,24 @@ describe('<arbitrary-ui>', () => {
 		expect(heard).toEqual([{ path: ['A-1', 'sku'] }]);
 	});
 
+	it('brings a value into view by its path or a place in its text, asked before it shows too', async () => {
+		const el = tag();
+		const items = Array.from({ length: 200 }, (_, i) => ({
+			sku: `S-${i}`,
+			qty: i
+		}));
+		const text = JSON.stringify(items);
+		el.text = text;
+		// Asked in the same task the text is set in: the view shows a microtask later.
+		el.reveal([150, 'sku']);
+		const flashed = () =>
+			shadow(el).querySelector<HTMLElement>('.au-flash')?.dataset.path;
+		await expect.poll(flashed).toBe(JSON.stringify([150, 'sku']));
+
+		el.revealAt(text.indexOf('"S-42"'));
+		await expect.poll(flashed).toBe(JSON.stringify([42, 'sku']));
+	});
+
 	it('shows keys as written, and the outline, when its attributes say so', async () => {
 		const el = tag({ keys: 'names' });
 		el.text = JSON.stringify([

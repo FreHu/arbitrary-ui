@@ -79,6 +79,15 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 
 For a theme picker of your own, `customElements.get('arbitrary-ui').themes` lists the built-in themes: each `name` (what `theme` takes), `label` and `description`.
 
+### Methods
+
+Your own editor beside the tag can bring a value into view as its cursor moves:
+
+- `reveal(path, file)` brings the value at `path` into view, such as `[1, "sku"]`. With `files`, `file` names the file the path is in, as `show-in-source` names it.
+- `revealAt(offset)` brings the value at a place in `text` into view, counted in characters from its start.
+
+Either works right after you set the document. Call them once the tag is defined: `await customElements.whenDefined('arbitrary-ui')`.
+
 ### Events
 
 An Alt+click on a value fires `show-in-source`, which bubbles out of the tag. Its `detail` holds:

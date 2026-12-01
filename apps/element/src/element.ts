@@ -6,7 +6,8 @@ import {
 	inLanguage,
 	mergeAui,
 	readAui,
-	type AuiFile
+	type AuiFile,
+	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import {
@@ -22,7 +23,7 @@ import {
 	licensedTo,
 	type LicenseCheck
 } from '@arbitrary-ui/core/license/key';
-import { inFile, type ShowInSourceDetail } from './show-in-source';
+import { inDocument, inFile, type ShowInSourceDetail } from './show-in-source';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import {
 	type LocalFile,
@@ -341,6 +342,32 @@ export class ArbitraryUiElement extends HTMLElement {
 		this.#changed();
 	}
 
+	/**
+	 * Brings the value at `path` into view, as `show-in-source` names one: a path in the value of
+	 * `text` or `value`, or with `files`, a path in the file named `file`. A page's own editor calls it
+	 * to follow its cursor (see revealAt for a place in `text`).
+	 */
+	reveal(path: Path, file?: string) {
+		const files = this.#files;
+		this.#whenShown((v) =>
+			v.reveal(files ? inDocument(path, file, files) : path)
+		);
+	}
+
+	/** Brings the value at a place in `text` into view, an offset from its start: a page's editor's cursor. */
+	revealAt(offset: number) {
+		this.#whenShown((v) => v.revealAt(offset));
+	}
+
+	/** Holds what was asked of the view before it showed: it shows a microtask after the document is set. */
+	#asked: ((viewer: ReturnType<typeof mountViewer>) => void)[] = [];
+
+	/** Does `ask` on the view now, or once it shows. */
+	#whenShown(ask: (viewer: ReturnType<typeof mountViewer>) => void) {
+		if (this.#viewer) ask(this.#viewer);
+		else this.#asked.push(ask);
+	}
+
 	connectedCallback() {
 		tags.add(this);
 		this.#changed();
@@ -407,6 +434,7 @@ export class ArbitraryUiElement extends HTMLElement {
 					this.localFile?.(path) ?? Promise.resolve(undefined)
 			})
 		});
+		for (const ask of this.#asked.splice(0)) ask(this.#viewer);
 	}
 
 	/**

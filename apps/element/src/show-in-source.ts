@@ -30,3 +30,20 @@ export function inFile(
 	}
 	return { path };
 }
+
+/**
+ * Turns a file's name and a path in it, as show-in-source names a value of files compared, into the
+ * path in the document they make: inFile's way back. Without `file`, or one not among them, the path
+ * is the document's already.
+ */
+export function inDocument(
+	path: Path,
+	file: string | undefined,
+	files: { input: readonly InputFile[]; combined: Combined }
+): Path {
+	if (file === undefined) return path;
+	const s = files.combined.sources.find(
+		(s) => files.input[s.index].name === file
+	);
+	return s?.key === undefined ? path : [s.key, ...path];
+}
