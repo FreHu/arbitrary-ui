@@ -5,9 +5,20 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import { pathAttr, settings } from './context';
 	import Markdown, { markdownOptions } from './Markdown.svelte';
+	import { SvelteMap } from 'svelte/reactivity';
 	import MarkdownContents from './MarkdownContents.svelte';
-	import { hasContents } from './markdown-contents';
-	import { outline } from './outline-shown.svelte';
+	import {
+		hasContents,
+		levelAbove,
+		placedHeadings,
+		type PlacedHeading
+	} from './markdown-contents';
+	import {
+		getOutlineFound,
+		hasOutlineFound,
+		outline
+	} from './outline-shown.svelte';
+	import { linkTitle } from './markdown-embed';
 	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownEmbed from './MarkdownEmbed.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
@@ -23,18 +34,26 @@
 	 * definitions across tables, and footnotes number through the file and list at its end. Text
 	 * keeps a reading width. A document with a few headings has an outline of them, beside the
 	 * text or above it (MarkdownContents). A link that embeds a file beside it shows that file
-	 * (MarkdownEmbed); in a file shown that way (`embedded`), it stays a link.
+	 * (MarkdownEmbed); in a file shown that way (`embedded`), it stays a link. An embedded markdown
+	 * file reads as a section of the document: its headings sit under the one above the embed, and
+	 * the outline lists them.
 	 */
 	let {
 		doc,
 		path = [],
-		embedded = false
+		embedded = false,
+		headingShift = 0,
+		titleHref
 	}: {
 		doc: MarkdownDoc;
 		/** Holds where the document sits: nothing for the page's own, the embed's place for a file it embeds. */
 		path?: Path;
 		/** Marks a markdown file another embeds: no outline of its own, and its own embeds stay links. */
 		embedded?: boolean;
+		/** Moves its headings this many levels deeper. */
+		headingShift?: number;
+		/** Makes the heading it opens with a link here: the embedded file it stands for. */
+		titleHref?: string;
 	} = $props();
 
 	const s = settings();
@@ -44,11 +63,49 @@
 	// svelte-ignore state_referenced_locally
 	const enclosing = embedded ? enclosingWebImages() : undefined;
 	const images = enclosing ?? pageWebImages();
-	const html = $derived(
-		markdownDocHtml(doc, markdownOptions(s, `${uid}-`, images.shown))
-	);
-	const contents = $derived(!embedded && hasContents(doc));
+	const html = $derived.by(() => {
+		const out = markdownDocHtml(doc, {
+			...markdownOptions(s, `${uid}-`, images.shown),
+			headingShift
+		});
+		const first = out.blocks[0];
+		return titleHref && first !== undefined
+			? {
+					...out,
+					blocks: [linkTitle(first, titleHref), ...out.blocks.slice(1)]
+				}
+			: out;
+	});
 	const at = (...rest: Path) => [...path, ...rest];
+
+	/** Holds the markdown files its embeds show, by the embed's block, with where each is rendered. */
+	const shownFiles = new SvelteMap<
+		number,
+		{ doc: MarkdownDoc; root: HTMLElement }
+	>();
+	const headings = $derived(
+		placedHeadings(
+			doc,
+			new Map([...shownFiles].map(([block, f]) => [block, f.doc]))
+		)
+	);
+	const contents = $derived(!embedded && hasContents(headings));
+	const headingPath = (h: PlacedHeading) =>
+		h.embed === undefined
+			? at('blocks', h.block, 'text', h.part)
+			: at('blocks', h.embed, 'value', 'blocks', h.block, 'text', h.part);
+	const rootOf = (block: number) => shownFiles.get(block)?.root;
+
+	// Tells Preview's corner whether there's an outline to show or hide, embedded files' headings counted.
+	// svelte-ignore state_referenced_locally
+	const found = !embedded && hasOutlineFound() ? getOutlineFound() : undefined;
+	$effect(() => {
+		if (!found) return;
+		found.has = contents;
+		return () => {
+			found.has = false;
+		};
+	});
 
 	/** Sets the width at which the outline moves beside the text, in rem. */
 	const WIDE = 50;
@@ -81,8 +138,10 @@
 >
 	{#if contents && article && !wide && outline.shown}
 		<MarkdownContents
-			{doc}
+			{headings}
 			root={article}
+			{rootOf}
+			pathOf={headingPath}
 			wide={false}
 		/>
 	{/if}
@@ -96,10 +155,10 @@
 		{/if}
 		{#each doc.blocks as block, i (i)}
 			{#if block.kind === 'text'}
-				<!-- The outline finds a heading's block by its number: an embedded file's would be found in its place. -->
+				<!-- The outline finds a heading's block by its number, among its own file's blocks. -->
 				<div
 					class="text"
-					data-block={embedded ? undefined : i}
+					data-block={i}
 					data-path={pathAttr(s, at('blocks', i, 'text'))}
 				>
 					<Markdown
@@ -117,6 +176,11 @@
 					{block}
 					path={at('blocks', i, 'value')}
 					link={embedded}
+					above={levelAbove(doc, i)}
+					onshown={(file) => {
+						if (file) shownFiles.set(i, file);
+						else shownFiles.delete(i);
+					}}
 				/>
 			{:else}
 				<MarkdownData
@@ -133,8 +197,10 @@
 	</div>
 	{#if contents && article && wide && outline.shown}
 		<MarkdownContents
-			{doc}
+			{headings}
 			root={article}
+			{rootOf}
+			pathOf={headingPath}
 			wide
 		/>
 	{/if}

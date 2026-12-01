@@ -386,6 +386,15 @@ describe('markdownHtml', () => {
 	const md =
 		'![Logo](https://cdn.example.com/logo.png "Our logo") ![](//cdn.example.com/x.png) ![beside](img/a.png)';
 
+	it('moves headings deeper by headingShift, h6 the deepest, code left as written', () => {
+		const html = markdownHtml('# A\n\n#### B\n\n```html\n<h1>x</h1>\n```', {
+			headingShift: 3
+		});
+		expect(html).toContain('<h4>A</h4>');
+		expect(html).toContain('<h6>B</h6>');
+		expect(html).not.toMatch(/<h\d>x</);
+	});
+
 	it('an image on the web is a link to it, so the page loads nothing from the web', () => {
 		const html = markdownHtml(md);
 		expect(html).toContain(

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Everywhere
+
+- An embedded markdown file reads as a section of the document: its title stands in for the link's caption, its headings sit under the section it's in, and the outline lists them.
+
 ## [0.4.0] - 2026-12-01
 
 ### Everywhere
@@ -14,7 +20,7 @@
 - A click in a table after dragging across its cells no longer keeps one row selected.
 - TOML files (`Cargo.toml`, `pyproject.toml`, Hugo's settings) are now supported, and Hugo's `+++` front matter reads in markdown; new example: Python project.
 - Obsidian's links between notes work in markdown: `[[Note]]`, `[[Note#Heading|text]]`, `![[picture.png|300]]`, and `![[Note]]` or `![[data.csv]]` on its own line shows that file in place; block ids (`^id`) no longer show.
-  
+
 ### Web app
 
 - Export shows the view as you left it, including changes not yet saved to the aui file

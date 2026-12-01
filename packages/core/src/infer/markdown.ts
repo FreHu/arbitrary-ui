@@ -290,6 +290,8 @@ export interface MarkdownHtmlOptions {
 	 * saying what it is ("Mermaid diagram"), for a plugin to draw; the code stays in it.
 	 */
 	fence?: (lang: string) => { caption?: string } | undefined;
+	/** Moves every heading this many levels deeper, down to h6: a file embedded under a section of another. */
+	headingShift?: number;
 }
 
 /**
@@ -414,9 +416,9 @@ function compile(
  */
 const finish = (
 	html: string,
-	{ webImages = false, fence }: MarkdownHtmlOptions
+	{ webImages = false, fence, headingShift = 0 }: MarkdownHtmlOptions
 ) =>
-	html
+	shiftHeadings(html, headingShift)
 		// A note app's block id (`^count-rule`) ends the paragraph or item it names, unseen.
 		.replace(BLOCK_ID, '')
 		.replace(IMG, (img, src: string, alt: string, title: string) => {
@@ -439,6 +441,19 @@ const finish = (
 		.replace(PRE, (pre) =>
 			codeBox(pre.replace('<pre>', '<pre class="code-block">'))
 		);
+
+/** Matches a heading's opening or closing tag; code's `<` is escaped, so only elements match. */
+const HEADING_TAG = /<(\/?)h([1-6])(?=[\s>])/g;
+
+/** Moves each heading `shift` levels deeper, h6 the deepest. */
+const shiftHeadings = (html: string, shift: number) =>
+	shift > 0
+		? html.replace(
+				HEADING_TAG,
+				(_, close: string, level: string) =>
+					`<${close}h${Math.min(6, Number(level) + shift)}`
+			)
+		: html;
 
 /**
  * Wraps a code block for the viewer's buttons (viewer's code-blocks.ts): the frame holds the

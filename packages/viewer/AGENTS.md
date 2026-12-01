@@ -53,7 +53,7 @@ Charts:
 
 Markdown:
 
-- `MarkdownDocument.svelte` (front matter, then blocks), `Markdown.svelte` (CommonMark/GFM text), `MarkdownTable.svelte`, `MarkdownData.svelte` (a fenced block of data), `MarkdownEmbed.svelte` (a file a link embeds: read through the host by `markdown-embed.ts`, shown as a fenced block of data would be, a markdown file through `MarkdownDocument` one level deep), `MarkdownContents.svelte` + `MarkdownOutline.svelte` (outline beside the text; which headings it lists and what its filter keeps: `markdown-contents.ts`), `HeadingList.svelte`, `markdown-names.ts`.
+- `MarkdownDocument.svelte` (front matter, then blocks), `Markdown.svelte` (CommonMark/GFM text), `MarkdownTable.svelte`, `MarkdownData.svelte` (a fenced block of data), `MarkdownEmbed.svelte` (a file a link embeds: read through the host by `markdown-embed.ts`, shown as a fenced block of data would be, a markdown file through `MarkdownDocument` one level deep, as a section: headings under the one above the embed, its opening heading the link), `MarkdownContents.svelte` + `MarkdownOutline.svelte` (outline beside the text; which headings it lists, embedded files' among them (`placedHeadings`), and what its filter keeps: `markdown-contents.ts`; Preview's corner hears of an outline only embeds give from `OutlineFound`), `HeadingList.svelte`, `markdown-names.ts`.
 - allowed HTML: `safe-html.ts` (DOMPurify rules). code blocks: `code-blocks.ts`, `CodeBlockTools.svelte`, `decoded.ts` (base64 JSON badges).
 
 Find + search:

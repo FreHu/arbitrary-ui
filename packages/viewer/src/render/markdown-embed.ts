@@ -19,7 +19,21 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { decodeBytes } from '@arbitrary-ui/core/input/decode';
 import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 import type { LocalFile } from './context';
+
+/** Matches a block's HTML that opens with a heading, its words apart. */
+const OPENING_HEADING = /^(\s*<h[1-6][^>]*>)([\s\S]*?)(<\/h[1-6]>)/;
+
+/**
+ * Makes the heading a block's HTML opens with a link to `href`, the embedded file it stands for. A
+ * heading that holds a link stays as it is: a link can't hold another.
+ */
+export function linkTitle(html: string, href: string): string {
+	const m = OPENING_HEADING.exec(html);
+	if (!m || /<a[\s>]/.test(m[2])) return html;
+	return `${m[1]}<a href="${escapeHtml(href)}">${m[2]}</a>${m[3]}${html.slice(m[0].length)}`;
+}
 
 /** Says what became of an embed's file. */
 export type EmbedState =

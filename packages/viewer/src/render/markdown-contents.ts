@@ -11,15 +11,68 @@ const AT_LEAST = 3;
 /** Sets the entry count past which the outline has a box to filter them. */
 const FILTER_FROM = 10;
 
-/** Picks the headings under the title, by their place in `markdownHeadings`: the title is listed apart, first. */
-export function contentsOf(doc: MarkdownDoc): number[] {
-	const headings = markdownHeadings(doc);
+/** Picks the headings under the title, by their place in `headings`: the title is listed apart, first. */
+export function contentsOf(headings: MarkdownHeading[]): number[] {
 	const title = titleIndex(headings);
 	return headings.flatMap((_, i) => (i === title ? [] : [i]));
 }
 
-export const hasContents = (doc: MarkdownDoc) =>
-	contentsOf(doc).length >= AT_LEAST;
+export const hasContents = (headings: MarkdownHeading[]) =>
+	contentsOf(headings).length >= AT_LEAST;
+
+/** Holds a heading of the document or of a markdown file it embeds, at its level as shown. */
+export interface PlacedHeading extends MarkdownHeading {
+	/** Holds the block of the embed that shows it; none for the document's own. */
+	embed?: number;
+}
+
+/** Finds the level of the last heading above the document's block `block`, or 0 above the first. */
+export function levelAbove(doc: MarkdownDoc, block: number): number {
+	return markdownHeadings(doc).findLast((h) => h.block < block)?.level ?? 0;
+}
+
+/**
+ * Finds how many levels an embedded file's headings move down so they sit under `above`, the level
+ * of the heading over the embed: its shallowest one a level deeper. Never up.
+ */
+export function embedShift(above: number, embedded: MarkdownDoc): number {
+	const levels = markdownHeadings(embedded).map((h) => h.level);
+	return levels.length ? Math.max(0, above + 1 - Math.min(...levels)) : 0;
+}
+
+/**
+ * Lists the document's headings with those of the markdown files it embeds (`embedded`, by the
+ * embed's block) in their places, each at the level it shows at.
+ */
+export function placedHeadings(
+	doc: MarkdownDoc,
+	embedded: ReadonlyMap<number, MarkdownDoc>
+): PlacedHeading[] {
+	const own = markdownHeadings(doc);
+	const embeds = [...embedded].sort(([a], [b]) => a - b);
+	const placed: PlacedHeading[] = [];
+	let next = 0;
+	const addEmbedsBefore = (block: number) => {
+		for (; next < embeds.length && embeds[next][0] < block; next++) {
+			const [at, file] = embeds[next];
+			const shift = embedShift(levelAbove(doc, at), file);
+			for (const h of markdownHeadings(file))
+				placed.push({ ...h, level: Math.min(6, h.level + shift), embed: at });
+		}
+	};
+	for (const h of own) {
+		addEmbedsBefore(h.block);
+		placed.push(h);
+	}
+	addEmbedsBefore(Infinity);
+	return placed;
+}
+
+/** Tells whether a markdown file opens with a heading, which can stand for it where it's embedded. */
+export function opensWithHeading(doc: MarkdownDoc): boolean {
+	const first = markdownHeadings(doc)[0];
+	return first?.block === 0 && first.part === 0;
+}
 
 export interface ContentsLists {
 	/** Holds the document's title, by its place in `headings`, or -1. */

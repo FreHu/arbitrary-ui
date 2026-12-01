@@ -6,8 +6,12 @@ import {
 import {
 	contentsLists,
 	contentsOf,
+	embedShift,
 	hasContents,
 	headingRows,
+	levelAbove,
+	opensWithHeading,
+	placedHeadings,
 	topLevel
 } from './markdown-contents';
 
@@ -31,25 +35,31 @@ const long = (n: number) =>
 describe('which headings a markdown document has contents for', () => {
 	it('lists every heading but the title, which is listed apart', () => {
 		const md = '# Notes\n\n## One\n\n## Two\n\n## Three\n';
-		expect(textsOf(md, contentsOf(read(md)))).toEqual(['One', 'Two', 'Three']);
+		expect(textsOf(md, contentsOf(headingsOf(md)))).toEqual([
+			'One',
+			'Two',
+			'Three'
+		]);
 	});
 
 	it('has none for a document with two headings under its title, some for three', () => {
-		expect(hasContents(read('# Notes\n\n## One\n\n## Two\n'))).toBe(false);
-		expect(hasContents(read('# Notes\n\n## One\n\n## Two\n\n## Three\n'))).toBe(
-			true
+		expect(hasContents(headingsOf('# Notes\n\n## One\n\n## Two\n'))).toBe(
+			false
 		);
+		expect(
+			hasContents(headingsOf('# Notes\n\n## One\n\n## Two\n\n## Three\n'))
+		).toBe(true);
 	});
 
 	it('counts a first heading as an entry when others of its level follow', () => {
-		expect(hasContents(read('# A\n\n# B\n\n# C\n'))).toBe(true);
+		expect(hasContents(headingsOf('# A\n\n# B\n\n# C\n'))).toBe(true);
 	});
 });
 
 describe('the entries an outline lists', () => {
 	const md = long(12);
 	const headings = headingsOf(md);
-	const all = contentsOf(read(md));
+	const all = contentsOf(headingsOf(md));
 	const at = (text: string) => headings.findIndex((h) => h.text === text);
 
 	it('lists the title, then the top level, the level below it only in the section being read', () => {
@@ -69,9 +79,7 @@ describe('the entries an outline lists', () => {
 		);
 		// Beyond the levels listed: the section it is under.
 		const deep = headingsOf('# T\n\n## A\n\n### B\n\n#### C\n\n## D\n\n## E\n');
-		const deepAll = contentsOf(
-			read('# T\n\n## A\n\n### B\n\n#### C\n\n## D\n\n## E\n')
-		);
+		const deepAll = contentsOf(deep);
 		expect(
 			contentsLists(
 				deep,
@@ -96,7 +104,11 @@ describe('the entries an outline lists', () => {
 		expect(lists.filterable).toBe(true);
 		expect(lists.searched).toEqual([0, ...all]);
 		const short = long(3);
-		const few = contentsLists(headingsOf(short), contentsOf(read(short)), -1);
+		const few = contentsLists(
+			headingsOf(short),
+			contentsOf(headingsOf(short)),
+			-1
+		);
 		expect(few.filterable).toBe(false);
 		expect(few.searched.map((i) => headingsOf(short)[i].text)).toEqual([
 			'Release notes',
@@ -112,7 +124,7 @@ describe('the entries an outline lists', () => {
 	it('has no title entry for a document without one', () => {
 		const md2 = '## One\n\n## Two\n\n## Three\n';
 		const h = headingsOf(md2);
-		const lists = contentsLists(h, contentsOf(read(md2)), -1);
+		const lists = contentsLists(h, contentsOf(headingsOf(md2)), -1);
 		expect(lists.title).toBe(-1);
 		expect(lists.listed).toEqual([0, 1, 2]);
 	});
@@ -121,7 +133,7 @@ describe('the entries an outline lists', () => {
 describe("a heading list's filter", () => {
 	const md = long(12);
 	const headings = headingsOf(md);
-	const all = contentsOf(read(md));
+	const all = contentsOf(headingsOf(md));
 	const listed = [0, 1];
 
 	it('shows what is listed while nothing is typed, blanks aside', () => {
@@ -155,5 +167,50 @@ describe('the level a list indents from', () => {
 		const headings = headingsOf('# T\n\n### A\n\n#### B\n');
 		expect(topLevel(headings, [0, 1, 2], 0)).toBe(3);
 		expect(topLevel(headings, [0, 1, 2], -1)).toBe(1);
+	});
+});
+
+describe('an embedded markdown file in the outline', () => {
+	const page = read(
+		'# Backlog\n\nIntro.\n\n## Tracks\n\n[Decisions](decisions.md "embed")\n\n[Views](views.md "embed")\n\n## After\n'
+	);
+	const embeds = page.blocks.flatMap((b, i) => (b.kind === 'embed' ? [i] : []));
+	const decisions = read('# Decisions\n\n## Decided\n\n## Open\n');
+	const views = read('# Views\n\n## Tables\n');
+
+	it('sits a level under the heading above the embed', () => {
+		expect(levelAbove(page, embeds[0])).toBe(2);
+		expect(embedShift(2, decisions)).toBe(2);
+		expect(embedShift(0, decisions)).toBe(0);
+		expect(embedShift(1, read('### Deep\n'))).toBe(0);
+	});
+
+	it("lists its headings in the embed's place, at the levels they show at", () => {
+		const placed = placedHeadings(
+			page,
+			new Map([
+				[embeds[1], views],
+				[embeds[0], decisions]
+			])
+		);
+		expect(placed.map((h) => [h.text, h.level, h.embed])).toEqual([
+			['Backlog', 1, undefined],
+			['Tracks', 2, undefined],
+			['Decisions', 3, embeds[0]],
+			['Decided', 4, embeds[0]],
+			['Open', 4, embeds[0]],
+			['Views', 3, embeds[1]],
+			['Tables', 4, embeds[1]],
+			['After', 2, undefined]
+		]);
+		expect(hasContents(placed)).toBe(true);
+		expect(hasContents(markdownHeadings(page))).toBe(false);
+	});
+
+	it('stands for the file by its heading only when it opens with one', () => {
+		expect(opensWithHeading(decisions)).toBe(true);
+		expect(opensWithHeading(read('Intro first.\n\n# Then a title\n'))).toBe(
+			false
+		);
 	});
 });

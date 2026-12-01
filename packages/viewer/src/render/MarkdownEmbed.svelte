@@ -15,6 +15,7 @@
 	import { inBackground } from './in-background';
 	import { localFileProblem } from './local-file-note';
 	import { loadEmbed, readerFrom, type EmbedState } from './markdown-embed';
+	import { embedShift, opensWithHeading } from './markdown-contents';
 	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownDocument from './MarkdownDocument.svelte';
 
@@ -23,12 +24,25 @@
 	 * it would show opened alone, under the link as its caption, or a markdown file's text. The file's own
 	 * options and its aui file's apply, the document's over them. A file that can't show leaves the link,
 	 * saying why; so does `link`, an embed inside a file another embeds.
+	 *
+	 * A markdown file reads as a section of the document: its headings sit a level under `above`, and
+	 * the heading it opens with, made a link to it, stands in for the caption.
 	 */
 	let {
 		block,
 		path,
-		link = false
-	}: { block: MarkdownEmbed; path: Path; link?: boolean } = $props();
+		link = false,
+		above = 0,
+		onshown
+	}: {
+		block: MarkdownEmbed;
+		path: Path;
+		link?: boolean;
+		/** Holds the level of the document's heading above the embed, 0 for none. */
+		above?: number;
+		/** Hears of the markdown file it shows and where, and of none once it stops, for the outline. */
+		onshown?: (file?: { doc: MarkdownDoc; root: HTMLElement }) => void;
+	} = $props();
 
 	const s = settings();
 	let read = $state.raw<EmbedState>({ kind: 'loading' });
@@ -86,6 +100,19 @@
 			? (maskValue(read.doc, auiOptions, path) as MarkdownDoc)
 			: undefined
 	);
+	const shift = $derived(shownDoc ? embedShift(above, shownDoc) : 0);
+	/** Tells whether the file's own first heading names it, in place of the caption. */
+	const titled = $derived(!!shownDoc && opensWithHeading(shownDoc));
+
+	let figure = $state<HTMLElement>();
+	$effect(() => {
+		const root = figure?.querySelector<HTMLElement>(':scope > article');
+		if (!shownDoc || !root || !onshown) return;
+		const report = onshown;
+		report({ doc: shownDoc, root });
+		return () => report();
+	});
+
 	/** Says why the file doesn't show, and the link's words saying so; none while it loads or shows. */
 	const problem = $derived.by(() => {
 		const name = block.caption;
@@ -131,12 +158,16 @@
 	</p>
 {:else}
 	<figure
+		bind:this={figure}
 		class="au-markdown-embed"
 		aria-busy={read.kind === 'loading'}
+		aria-label={titled ? block.caption : undefined}
 	>
-		<figcaption class="caption">
-			<a href={block.href}>{block.caption}</a>
-		</figcaption>
+		{#if !titled}
+			<figcaption class="caption">
+				<a href={block.href}>{block.caption}</a>
+			</figcaption>
+		{/if}
 		{#if read.kind === 'data'}
 			<MarkdownData
 				block={{
@@ -152,6 +183,8 @@
 				doc={shownDoc}
 				{path}
 				embedded
+				headingShift={shift}
+				titleHref={titled ? block.href : undefined}
 			/>
 		{/if}
 	</figure>

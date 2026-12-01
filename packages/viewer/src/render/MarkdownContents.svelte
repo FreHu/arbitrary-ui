@@ -1,10 +1,11 @@
 <script lang="ts">
-	import {
-		markdownHeadings,
-		type MarkdownDoc
-	} from '@arbitrary-ui/core/infer/markdown';
+	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import IconChevronRight from '~icons/lucide/chevron-right';
-	import { contentsLists, contentsOf } from './markdown-contents';
+	import {
+		contentsLists,
+		contentsOf,
+		type PlacedHeading
+	} from './markdown-contents';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import HeadingList from './HeadingList.svelte';
 	import { pathAttr, settings } from './context';
@@ -15,22 +16,28 @@
 	 * there is room, a "Contents" that opens above it when there isn't. It marks the section being
 	 * read as the text scrolls and goes to a heading on a click. It lists the title, then the two
 	 * levels under it, the second only in the section being read, and every heading once filtered.
+	 * The headings of the markdown files it embeds are listed in their places.
 	 */
 	let {
-		doc,
+		headings,
 		root,
+		rootOf,
+		pathOf: placeOf,
 		wide
 	}: {
-		doc: MarkdownDoc;
+		headings: PlacedHeading[];
 		/** Points at the rendered document, holding the headings. */
 		root: HTMLElement;
+		/** Finds the rendered file an embed shows, by the embed's block. */
+		rootOf: (embed: number) => HTMLElement | undefined;
+		/** Gives where a heading's element is in the document. */
+		pathOf: (h: PlacedHeading) => Path;
 		/** Puts the outline beside the text, else above it. */
 		wide: boolean;
 	} = $props();
 
 	const s = settings();
-	const headings = $derived(markdownHeadings(doc));
-	const all = $derived(contentsOf(doc));
+	const all = $derived(contentsOf(headings));
 
 	/** Holds the heading whose section is being read, by its place in `headings`. */
 	let reading = $state(-1);
@@ -39,7 +46,11 @@
 	/** Finds the element a heading renders as, by its place among its block's elements. */
 	function headingElement(i: number): HTMLElement | undefined {
 		const h = headings[i];
-		const box = root.querySelector(`[data-block="${h.block}"] .au-markdown`);
+		const file = h.embed === undefined ? root : rootOf(h.embed);
+		// The file's own blocks: an embedded file's sit inside one of the document's.
+		const box = file?.querySelector(
+			`:scope > .body > [data-block="${h.block}"] .au-markdown`
+		);
 		if (!box) return undefined;
 		const parts = [...box.children].filter(
 			(el) => !el.matches('section[data-footnotes]')
@@ -47,7 +58,9 @@
 		const el = parts[h.part];
 		if (el?.matches('h1,h2,h3,h4,h5,h6')) return el as HTMLElement;
 		// The text's own HTML numbers the elements differently: the block's nth heading.
-		const nth = headings.filter((o, j) => j < i && o.block === h.block).length;
+		const nth = headings.filter(
+			(o, j) => j < i && o.embed === h.embed && o.block === h.block
+		).length;
 		return parts.filter((p) => p.matches('h1,h2,h3,h4,h5,h6'))[nth] as
 			HTMLElement | undefined;
 	}
@@ -125,8 +138,7 @@
 		reading = i;
 	}
 
-	const pathOf = (i: number) =>
-		pathAttr(s, ['blocks', headings[i].block, 'text', headings[i].part]);
+	const pathOf = (i: number) => pathAttr(s, placeOf(headings[i]));
 </script>
 
 {#snippet list(label: string)}

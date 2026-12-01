@@ -6,7 +6,12 @@ import { parseResponse } from '@arbitrary-ui/core/infer/wire';
 import { examples, loadExample } from '@arbitrary-ui/examples';
 import { localFileProblem } from './local-file-note';
 import Preview from './Preview.svelte';
-import { renderOnce, renderView } from './table-testing';
+import {
+	currentHeading,
+	headingEntries,
+	renderOnce,
+	renderView
+} from './table-testing';
 import './layout.css';
 
 /** Holds a folder like a host: its files' text by their path from the document's folder. */
@@ -161,4 +166,40 @@ it('leaves every embed a link saying the file is missing on a host that reads no
 			})
 		)
 		.toBeVisible();
+});
+
+it("reads an embedded markdown file as a section: its title the link, its headings under the embed's, in the outline", async () => {
+	const files: Record<string, string> = {
+		'decisions.md':
+			'# Decisions\n\nWhat is settled.\n\n## Decided\n\nText.\n\n## Open\n\nText.\n',
+		'views.md': '# Views\n\n## Tables\n\nText.\n'
+	};
+	await renderView(Preview, {
+		value: parseMarkdown(
+			'# Backlog\n\nIntro.\n\n## Tracks\n\n[Decisions](decisions.md "embed")\n\n[Views](views.md "embed")\n'
+		),
+		localFile: (path: string) =>
+			Promise.resolve(path in files ? new Blob([files[path]]) : undefined)
+	});
+	const title = page.getByRole('heading', { name: 'Decisions', level: 3 });
+	await expect
+		.element(title.getByRole('link', { name: 'Decisions' }))
+		.toHaveAttribute('href', 'decisions.md');
+	await expect
+		.element(page.getByRole('heading', { name: 'Decided', level: 4 }))
+		.toBeVisible();
+	expect(
+		document.querySelectorAll('figure.au-markdown-embed figcaption')
+	).toHaveLength(0);
+
+	// Narrow here: the outline opens above the text.
+	await page.getByText(t('document.contents'), { exact: true }).click();
+	await page.getByRole('button', { name: 'Tracks', exact: true }).click();
+	await page.getByText(t('document.contents'), { exact: true }).click();
+	expect(headingEntries()).toEqual(['Backlog', 'Tracks', 'Decisions', 'Views']);
+	await page.getByRole('button', { name: 'Views', exact: true }).click();
+	expect(currentHeading()).toBe('Views');
+	await expect
+		.element(page.getByRole('heading', { name: 'Views', level: 3 }))
+		.toBeInViewport();
 });

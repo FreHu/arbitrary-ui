@@ -27,7 +27,10 @@
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 	import { isOpenApi } from '@arbitrary-ui/core/infer/openapi';
-	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+	import {
+		MarkdownDoc,
+		markdownHeadings
+	} from '@arbitrary-ui/core/infer/markdown';
 	import {
 		markOpenApi,
 		newLayouts,
@@ -50,7 +53,11 @@
 	import DocumentSearch from './DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import { hasContents } from './markdown-contents';
-	import { outline } from './outline-shown.svelte';
+	import {
+		outline,
+		OutlineFound,
+		setOutlineFound
+	} from './outline-shown.svelte';
 	import { tooltip } from './tooltip';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
@@ -292,9 +299,13 @@
 	const unmaskedDoc = $derived(
 		masked === shownValue ? doc : readied(shownValue)
 	);
+	/** Learns from the markdown page whether the files it embeds give it an outline. */
+	const outlineFound = new OutlineFound();
+	setOutlineFound(outlineFound);
 	/** Tells whether the document is a markdown page with an outline, which the corner shows or hides. */
 	const outlined = $derived(
-		doc.value instanceof MarkdownDoc && hasContents(doc.value)
+		doc.value instanceof MarkdownDoc
+			&& (hasContents(markdownHeadings(doc.value)) || outlineFound.has)
 	);
 	/** Holds the field the value is, for what a field's name tells (`tags` as chips). */
 	const key = $derived(
