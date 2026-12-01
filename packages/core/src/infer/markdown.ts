@@ -22,6 +22,13 @@ import { decodeBase64 } from './encoded';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
 import { calloutContainersHtml } from './callout-containers';
+import {
+	isWikiPicture,
+	wikiHref,
+	wikiLinksHtml,
+	wikiShown,
+	wikiTarget
+} from './wiki-links-html';
 import { markdownSyntax, markdownTokens } from './markdown-tokens';
 import { calloutsHtml, type CalloutKind } from './callouts';
 import { markdownSyntaxes } from '../plugins';
@@ -375,6 +382,7 @@ function compile(
 			gfmAutolinkLiteralHtml(),
 			gfmFootnoteHtml({ ...footnotes, clobberPrefix: idPrefix }),
 			calloutContainersHtml(calloutTitle),
+			wikiLinksHtml(),
 			...markdownSyntaxes().map((m) => m.html())
 		]
 	};
@@ -405,6 +413,8 @@ const finish = (
 	{ webImages = false, fence }: MarkdownHtmlOptions
 ) =>
 	html
+		// A note app's block id (`^count-rule`) ends the paragraph or item it names, unseen.
+		.replace(BLOCK_ID, '')
 		.replace(IMG, (img, src: string, alt: string, title: string) => {
 			if (!ON_WEB.test(src)) return img;
 			return webImages
@@ -434,6 +444,9 @@ const finish = (
  */
 const codeBox = (pre: string) =>
 	`<div class="code-box"><div class="code-frame">${pre}</div></div>`;
+
+/** Matches a block id at the end of a paragraph or list item, as Obsidian writes it: ` ^count-rule`. */
+const BLOCK_ID = / \^[A-Za-z0-9-]+(?=<\/(?:p|li)>)/g;
 
 /** Matches a code block, fenced, indented or the text's own `<pre>`. */
 const PRE = /<pre>[\s\S]*?<\/pre>/g;
@@ -672,6 +685,8 @@ export function markdownGlimpse(
 	for (const [kind, token] of tokenize(text)) {
 		const seen = shown(kind, token);
 		if (kind === 'exit') {
+			// A link between notes shows its name as it closes (shownText).
+			if (!table && seen !== undefined) out += seen;
 			if (table && token.type === 'table' && token.end.offset === table.end) {
 				out += tableCaption(table.rows);
 				table = undefined;
@@ -712,6 +727,8 @@ const tokenize = (text: string) => markdownTokens(text, pluginSyntax());
 function shownText(text: string) {
 	/** Counts the tokens open inside a link's `(destination "title")` or a footnote's `[^label]`. */
 	let hidden = 0;
+	/** Holds the name a link between notes shows, until its own text (`|the plan`) takes its place. */
+	let wikiName: string | undefined;
 	/** Holds a numeric reference's base, from its `#` or `#x` marker; named otherwise. */
 	let base: number | undefined;
 	return (
@@ -719,9 +736,23 @@ function shownText(text: string) {
 		token: { type: string; start: { offset: number }; end: { offset: number } }
 	): string | undefined => {
 		if (HIDDEN.has(token.type)) hidden += kind === 'enter' ? 1 : -1;
+		if (
+			kind === 'exit'
+			&& (token.type === 'wikiLink' || token.type === 'wikiEmbed')
+		) {
+			const name = wikiName;
+			wikiName = undefined;
+			return hidden ? undefined : name;
+		}
 		if (kind === 'exit') return undefined;
 		const value = text.slice(token.start.offset, token.end.offset);
 		switch (token.type) {
+			case 'wikiLinkTarget':
+				wikiName = wikiShown(value);
+				return undefined;
+			case 'wikiLinkAlias':
+				wikiName = undefined;
+				return hidden ? undefined : value;
 			case 'characterReference':
 				base = undefined;
 				return undefined;
@@ -753,6 +784,8 @@ function embedAt(
 	text: string,
 	definitions: () => Map<string, LinkDefinition>
 ): MarkdownEmbed | undefined {
+	const wiki = wikiEmbedAt(events, at, text);
+	if (wiki !== null) return wiki;
 	const link = loneLink(events, at, text);
 	if (!link) return undefined;
 	const parts = linkParts(events, link.from, link.to, text, definitions);
@@ -773,6 +806,49 @@ function embedAt(
 		...target,
 		href: parts.href,
 		caption: caption.trim() || target.path
+	};
+}
+
+/**
+ * Reads the paragraph whose enter is `events[at]` as an embed when it is a note app's `![[…]]` and nothing
+ * else, naming a note or a data file beside the document (embedTarget): `![[Shelf plan]]`,
+ * `![[stock.csv|Stock]]`. Undefined for one that stays in the text (a picture, a file of another kind);
+ * null when the paragraph is no such link, for the other kinds of embed to read.
+ */
+function wikiEmbedAt(
+	events: ReturnType<typeof tokenize>,
+	at: number,
+	text: string
+): MarkdownEmbed | undefined | null {
+	const paragraph = events[at][1];
+	const embed = events[at + 1];
+	if (!embed || embed[0] !== 'enter' || embed[1].type !== 'wikiEmbed')
+		return null;
+	const written = text
+		.slice(paragraph.start.offset, paragraph.end.offset)
+		.trim();
+	if (text.slice(embed[1].start.offset, embed[1].end.offset) !== written)
+		return null;
+	let target = '';
+	let alias: string | undefined;
+	for (let i = at + 2; i < events.length && events[i][1] !== embed[1]; i++) {
+		const [kind, token] = events[i];
+		if (kind !== 'enter') continue;
+		const slice = text.slice(token.start.offset, token.end.offset);
+		if (token.type === 'wikiLinkTarget') target = slice;
+		else if (token.type === 'wikiLinkAlias') alias = slice;
+	}
+	const parts = wikiTarget(target);
+	if (!parts.file || isWikiPicture(parts)) return undefined;
+	// The note alone: a heading or a block in it (`#Zone C`, `#^id`) shows the whole note.
+	const href = wikiHref({ file: parts.file });
+	const found = embedTarget(href);
+	if (!found) return undefined;
+	return {
+		kind: 'embed',
+		...found,
+		href,
+		caption: alias?.trim() || wikiShown(target.split('#')[0])
 	};
 }
 
@@ -887,7 +963,7 @@ function blocks(
 	const events = tokenize(text);
 	/** Holds the text's link definitions, read when a lone link first asks: a reference may name one below it. */
 	let definitions: Map<string, LinkDefinition> | undefined;
-	const embeds = text.includes(EMBED_TITLE);
+	const embeds = text.includes(EMBED_TITLE) || text.includes('![[');
 	for (let e = 0; e < events.length; e++) {
 		const [kind, token] = events[e];
 		const start = token.start.offset;
@@ -896,6 +972,12 @@ function blocks(
 		const seen = shown(kind, token);
 		if (kind === 'exit') {
 			depth--;
+			// A link between notes shows its name as it closes (shownText).
+			if (seen === undefined) continue;
+			if (table) {
+				if (cell) cell.text += seen;
+			} else if (inside?.part.text !== undefined && start < inside.end)
+				inside.part.text += seen;
 			continue;
 		}
 		// A paragraph sits in a top-level `content` (with any link definitions, which show

@@ -6,19 +6,19 @@ status: in progress
 
 # Obsidian notes
 
-What a note in an Obsidian vault holds besides markdown: links between notes, embeds, callouts, highlights, tags.
+What a note in an Obsidian vault holds besides markdown: links between notes, embeds, callouts, highlights, tags. The note it links to and the picture it shows sit in [obsidian-notes/](obsidian-notes/).
 
 ## Links between notes
 
-See [[Receiving]], its section [[Receiving#Damaged cartons]], under another name [[Receiving|the receiving page]], and one paragraph of it [[Receiving#^count-rule]].
+See [[obsidian-notes/Receiving]], its section [[obsidian-notes/Receiving#Damaged cartons]], under another name [[obsidian-notes/Receiving|the receiving page]], and one paragraph of it [[obsidian-notes/Receiving#^count-rule]]. A section of this note: [[#Callouts]].
 
 ## Embeds
 
-![[zone-c-floor-plan.png]]
+![[obsidian-notes/zone-c-floor-plan.png]]
 
-![[zone-c-floor-plan.png|300]]
+![[obsidian-notes/zone-c-floor-plan.png|300]]
 
-![[Receiving#Damaged cartons]]
+![[obsidian-notes/Receiving#Damaged cartons]]
 
 ## Callouts
 

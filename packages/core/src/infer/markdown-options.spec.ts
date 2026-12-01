@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown } from './markdown';
+import { headingAnchor, headingAnchors } from './heading-anchors';
 import {
 	blockEditPattern,
-	headingAnchor,
-	headingAnchors,
 	nameBlockPattern,
 	placeBlockOptions
 } from './markdown-options';
