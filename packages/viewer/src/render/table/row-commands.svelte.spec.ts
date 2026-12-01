@@ -194,6 +194,18 @@ describe("a host's commands on a row", () => {
 		expect(ran).toEqual(['Open 0', 'Open 0', 'Beside 0']);
 	});
 
+	it('Ctrl+Enter on the row runs its Enter where it has no command of its own; other keys need theirs', async () => {
+		const ran: string[] = [];
+		await showWithCommands(ran);
+		// The active row, not its link: Enter on a link is a click, which runClick takes.
+		table().focus();
+		await userEvent.keyboard('{ArrowDown}');
+		await userEvent.keyboard('{Control>}{Enter}{/Control}');
+		await userEvent.keyboard('{Control>}{Shift>}{Enter}{/Shift}{/Control}');
+		await userEvent.keyboard('{Control>}{F2}{/Control}');
+		expect(ran).toEqual(['Open 0', 'Beside 0']);
+	});
+
 	it('a middle click on the row’s link runs its Enter too, not the link as a path', async () => {
 		const ran: string[] = [];
 		await showWithCommands(ran);

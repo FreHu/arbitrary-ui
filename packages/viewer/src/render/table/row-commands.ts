@@ -127,14 +127,22 @@ const typingIn = (target: EventTarget | null) =>
 			'input, textarea, select, [role=menu] *, [role=dialog] *'
 		));
 
-/** Runs the command the key names, if the row has one; true when it ran (the key is then used up). */
+/**
+ * Runs the command the key names, if the row has one; true when it ran (the key is then used up).
+ * A Ctrl+Enter the row has no command of its own for runs what Enter would, as a Ctrl-click does.
+ */
 export function runKey(
 	e: KeyboardEvent,
 	commands: readonly RowCommand[],
 	onEdit?: (edit: RowEdit) => void
 ) {
 	if (e.defaultPrevented || typingIn(e.target)) return false;
-	const c = commandOn(commands, keyOf(e, e.key));
+	const key = keyOf(e, e.key);
+	const c =
+		commandOn(commands, key)
+		?? (e.key === 'Enter'
+			? commandOn(commands, key.replace(/^Ctrl\+/, ''))
+			: undefined);
 	if (!c) return false;
 	e.preventDefault();
 	e.stopPropagation();
