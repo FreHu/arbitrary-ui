@@ -22,7 +22,7 @@
 ### VS Code
 
 - The preview's lines, tables and surfaces are drawn against your color theme's background, so a heading's underline and a table's borders show in every theme (used to be near invisible in most).
-- A markdown file's preview keeps settings, search and the outline button in one row at the top as you scroll (the outline button used to cover the settings, and showed only while the pointer was over the page); the dark bar above the folded Contents is gone.
+- A markdown file's preview keeps settings, search and the outline button in one row at the top as you scroll, on a narrow pane and a wide one, with the Contents box or the outline's filter box beside them (the outline button used to cover the settings, and showed only while the pointer was over the page); the dark bar above the folded Contents is gone.
 
 ## [0.3.0] - 2026-11-30
 

@@ -67,9 +67,12 @@
 	/>
 {/snippet}
 
-<!-- `webview-top-line`: webview.css lays it beside a markdown file's folded contents, with the
+<!-- `webview-top-line`, `markdown`: webview.css keeps a markdown file's line at the top, beside its contents, with the
      viewer's outline button after it. A markdown file's line reads settings, search, outline. -->
-<div class="top-line webview-top-line">
+<div
+	class="top-line webview-top-line"
+	class:markdown
+>
 	{#if markdown}{@render displaySettings()}{/if}
 	<!-- The outline has its own find box, the structure nothing to search. -->
 	{#if shown === 'preview'}

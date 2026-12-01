@@ -24,22 +24,33 @@
 	--color-canvas: var(--vscode-editor-background);
 }
 
-/* A markdown file whose contents fold above it (MarkdownContents' narrow box): the top line sits on
-   the box's line, at its right, rather than on a line of its own above it, and stays there as the
-   page scrolls, with the outline button at its end. The box is as tall as the buttons (1.625rem),
-   below the viewer's 1rem padding, and ends short of the three buttons. */
-body:has(.au-markdown-doc > details.au-contents:first-child) {
+/* A markdown file's page (the top line marks it `markdown`): its settings, search and outline
+   buttons stay in one row at the top as the page scrolls, the outline button at its end. Its
+   contents start on that row, left of the buttons: the folded Contents box on a narrow page, the
+   outline's filter box beside a wider one. Each is as tall as the buttons (1.625rem), below the
+   viewer's 1rem padding, and ends a gap short of them. */
+body:has(.webview-top-line.markdown) {
 	--au-viewer-height: 100vh;
 	/* The top line's padding at the side: the outline button keeps to it, the line's buttons
 	   end before it. */
 	--top-line-side: 0.625rem;
 	--top-line-gap: 0.375rem;
+	/* The markdown page's own padding at its sides (MarkdownDocument's .doc). */
+	--doc-side: 0rem;
 	@media (width >= 40rem) {
 		--top-line-gap: 0.5rem;
 	}
 	@media (width >= 48rem) {
 		--top-line-side: 1rem;
+		--doc-side: 0.625rem;
 	}
+	/* How far the contents' first row ends before the page's right edge: past the three buttons
+	   and a gap before them, less the 2rem gutter the viewer keeps at its right for its corner
+	   buttons and the page's own padding. */
+	--before-buttons: calc(
+		var(--top-line-side) + 3 * (1.625rem + var(--top-line-gap)) - 2rem -
+			var(--doc-side)
+	);
 	/* A strip across the top in the page's color, so the text scrolls under it, not between. */
 	& .webview-top-line {
 		--toolbar-height: 1.625rem;
@@ -50,7 +61,7 @@ body:has(.au-markdown-doc > details.au-contents:first-child) {
 		padding-inline-end: calc(
 			var(--top-line-side) + 1.625rem + var(--top-line-gap)
 		);
-		/* Square, as the outline button is: the contents box ends a known width before them. */
+		/* Square, as the outline button is: the contents end a known width before them. */
 		& .tool-icon-button {
 			width: 1.625rem;
 			justify-content: center;
@@ -74,16 +85,39 @@ body:has(.au-markdown-doc > details.au-contents:first-child) {
 			min-height: 1.625rem;
 		}
 	}
+	/* The text starts under the row, not beside it, unless the folded Contents box takes the row:
+	   beside the outline, with no outline, without headings. */
+	&:not(:has(.au-markdown-doc > details.au-contents:first-child))
+		.au-markdown-doc
+		> .body {
+		padding-top: calc(1.625rem + 0.5rem);
+	}
 	& .au-markdown-doc > details.au-contents:first-child {
 		position: sticky;
 		top: 1rem;
 		z-index: 4;
-		/* Past the three buttons and a gap before them, less the 2rem gutter the viewer keeps
-		   at its right for its corner buttons. */
-		margin-inline-end: calc(
-			var(--top-line-side) + 3 * (1.625rem + var(--top-line-gap)) - 2rem
-		);
+		margin-inline-end: var(--before-buttons);
 		background-color: var(--color-canvas);
+	}
+	/* Beside the text, the outline's top on the row; the filter box, its first line, ends before
+	   the buttons and is as tall as they are. */
+	& .au-markdown-doc > nav.au-contents.wide {
+		top: 1rem;
+		/* Over the strip the top line lays across the page, as the Contents box is; its box reaches
+		   under the buttons beside the filter, so only what it holds takes the pointer. */
+		z-index: 4;
+		pointer-events: none;
+		& > * {
+			pointer-events: auto;
+		}
+		max-height: calc(var(--contents-height, 100vh) - 1rem);
+		padding-block-start: 0;
+		& input.form-control {
+			box-sizing: border-box;
+			width: auto;
+			height: 1.625rem;
+			margin-inline-end: var(--before-buttons);
+		}
 	}
 }
 

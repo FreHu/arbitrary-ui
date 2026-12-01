@@ -14,7 +14,7 @@ A JSON file opened beside its text:
 - The preview updates when you save. Changes you haven't saved yet don't show.
 - A new file you haven't saved (Ctrl+N) shows as you type. Its language mode says how it reads: pick YAML or Markdown with **Change Language Mode**. As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log. **Save view** on it asks where to save the file first, then writes the view beside it.
 - The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor. A picture, sound or workbook has no text to select in, so there the value is shown in the preview instead, and on an animation's frame, the frame.
-- **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll.
+- **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll, however wide the pane.
 - **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
   - as the preview
   - as an outline of its keys and values, which also follows the cursor and takes Alt+click
