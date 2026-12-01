@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	editAui,
 	editableAui,
+	auiUneditable,
 	formatAui,
 	optionAt,
 	withAuiEdits,
@@ -164,6 +165,14 @@ describe('editableAui', () => {
 		expect(editableAui('{ "$": { "sort": "age" }, }')).toBe(true);
 		expect(editableAui('[]')).toBe(false);
 		expect(editableAui('{ "$": ')).toBe(false);
+	});
+
+	it('says where text stops reading as JSON, apart from JSON that is no object', () => {
+		expect(auiUneditable('{ "$": { "sort": "age" }, }')).toBeUndefined();
+		expect(auiUneditable('{\n  "a": 1\n  "b": 2\n}')).toEqual({
+			parseErrorAt: 13
+		});
+		expect(auiUneditable('[]')).toEqual({ notObject: true });
 	});
 });
 

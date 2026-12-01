@@ -40,11 +40,20 @@ function formattingOf(text: string): FormattingOptions {
 }
 
 /** Tells whether aui text can take edits: empty, or a JSON object (trailing commas allowed). */
-export function editableAui(text: string): boolean {
-	if (!text.trim()) return true;
+export const editableAui = (text: string): boolean => !auiUneditable(text);
+
+/**
+ * Says why aui text can't take edits: where it stops reading as JSON (an offset into the text), or
+ * that it reads but isn't an object. Undefined when it can take them.
+ */
+export function auiUneditable(
+	text: string
+): { parseErrorAt: number } | { notObject: true } | undefined {
+	if (!text.trim()) return undefined;
 	const errors: ParseError[] = [];
 	const root: unknown = parse(text, errors, { allowTrailingComma: true });
-	return !errors.length && isPlainObject(root);
+	if (errors.length) return { parseErrorAt: errors[0].offset };
+	return isPlainObject(root) ? undefined : { notObject: true };
 }
 
 /**

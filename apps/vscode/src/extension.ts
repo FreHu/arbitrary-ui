@@ -19,7 +19,7 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import {
 	editAui,
-	editableAui,
+	auiUneditable,
 	type AuiEdit
 } from '@arbitrary-ui/core/infer/aui-edit';
 import {
@@ -1280,7 +1280,30 @@ async function writeAui(uri: vscode.Uri, edits: AuiEdit[]): Promise<boolean> {
 	const before = doc.getText();
 	const after = editAui(before, edits);
 	const name = fileName(uri);
-	if (!editableAui(before)) {
+	const why = auiUneditable(before);
+	if (why && 'parseErrorAt' in why) {
+		const at = doc.positionAt(why.parseErrorAt);
+		const open = vscode.l10n.t('Open');
+		inBackground(
+			vscode.window
+				.showWarningMessage(
+					vscode.l10n.t(
+						"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.",
+						{ name, line: at.line + 1 }
+					),
+					open
+				)
+				.then((picked) =>
+					picked === open
+						? vscode.window.showTextDocument(doc, {
+								selection: new vscode.Range(at, at)
+							})
+						: undefined
+				)
+		);
+		return false;
+	}
+	if (why) {
 		vscode.window.showWarningMessage(
 			vscode.l10n.t(
 				"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.",
