@@ -774,6 +774,7 @@
 		}
 		return parsed.format === 'json'
 			|| parsed.format === 'yaml'
+			|| parsed.format === 'toml'
 			|| parsed.format === 'xml'
 			|| parsed.format === 'markdown'
 			|| parsed.format === 'csv'

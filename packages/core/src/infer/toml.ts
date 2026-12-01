@@ -1,7 +1,7 @@
 // Reads TOML (Cargo.toml, pyproject.toml, Hugo's and Netlify's settings) with smol-toml, and finds where
 // a value sits in its text, line by line, as a cursor in the text or an Alt+click on a value asks.
 import { parse, TomlDate, TomlError } from 'smol-toml';
-import type { Path } from './aui';
+import { EVERY, everyPattern, type AuiOptions, type Path } from './aui';
 import type { TextRange } from './locate';
 import { memoLong } from './memo';
 import { setOwn } from './record';
@@ -49,12 +49,18 @@ function written(v: unknown): unknown {
 interface Entry {
 	path: Path;
 	range: TextRange;
+	/** Marks an array of tables' header, `[[sites]]`: its path names one item of the list. */
+	item?: true;
+	/** Holds the comment that describes it: the lines right above it, and one after its value. */
+	comment?: string;
 }
 
 /**
- * Lists where each key and each table header sits, in text order. Each line is read as TOML writes
- * it: `[table]`, `[[array of tables]]` (each one an item of its list), `dotted.key = value`; a
- * value over several lines (a `"""` string, an array) ends where it closes.
+ * Lists where each key and each table header sits, in text order, with the comment that describes
+ * it. Each line is read as TOML writes it: `[table]`, `[[array of tables]]` (each one an item of its
+ * list), `dotted.key = value`; a value over several lines (a `"""` string, an array) ends where it
+ * closes. A comment describes the key or header right under it, a blank line between them sets it
+ * apart; one after a value on its line describes that key.
  */
 const entries = memoLong((text: string): Entry[] => {
 	const out: Entry[] = [];
@@ -62,11 +68,19 @@ const entries = memoLong((text: string): Entry[] => {
 	const items = new Map<string, number>();
 	let table: Path = [];
 	let offset = 0;
+	let above: string[] = [];
 	const lines = text.split('\n');
 	for (let i = 0; i < lines.length; i++) {
-		const line = lines[i];
+		const line = lines[i].replace(/\r$/, '');
 		const start = offset;
-		offset += line.length + 1;
+		offset += lines[i].length + 1;
+		const trimmed = line.trim();
+		if (trimmed.startsWith('#')) {
+			above.push(trimmed.slice(1).trim());
+			continue;
+		}
+		const comment = above.join('\n') || undefined;
+		above = [];
 		const lead = line.length - line.trimStart().length;
 		const at = start + lead;
 		const header = /^\[(\[?)\s*/.exec(line.trimStart());
@@ -81,27 +95,94 @@ const entries = memoLong((text: string): Entry[] => {
 				path.push(n + 1);
 			}
 			table = path;
+			const after = commentIn(line, key.end);
 			out.push({
 				path,
-				range: { start: at, end: start + line.trimEnd().length }
+				range: { start: at, end: start + after.end },
+				...(header[1] && { item: true as const }),
+				...described(comment, after.text)
 			});
 			continue;
 		}
 		const key = readKey(line, lead);
 		if (!key || line[key.end] !== '=') continue;
 		// The value may run on over lines: a multi-line string, an array, an inline table.
-		let end = start + line.trimEnd().length;
 		let open = openAfter(line.slice(key.end + 1));
+		const after = open
+			? { end: line.trimEnd().length }
+			: commentIn(line, key.end + 1);
+		let end = start + after.end;
 		while (open && i + 1 < lines.length) {
 			const next = lines[++i];
 			end = offset + next.trimEnd().length;
 			offset += next.length + 1;
 			open = stillOpen(open, next);
 		}
-		out.push({ path: [...table, ...key.segments], range: { start: at, end } });
+		out.push({
+			path: [...table, ...key.segments],
+			range: { start: at, end },
+			...described(comment, after.text)
+		});
 	}
 	return out;
 });
+
+/** Joins the comment above an entry and the one after it on its line; none when both are empty. */
+const described = (above: string | undefined, after: string | undefined) => {
+	const comment = [above, after].filter(Boolean).join('\n');
+	return comment ? { comment } : {};
+};
+
+/**
+ * Finds where a line's value ends and the comment after it starts, from `from` on, its strings
+ * skipped: `name = "a # b" # the name` ends at the closing quote, its comment `the name`.
+ */
+function commentIn(line: string, from: number): { end: number; text?: string } {
+	const i = codeEnd(line, from);
+	if (i === line.length) return { end: line.trimEnd().length };
+	return {
+		end: line.slice(0, i).trimEnd().length,
+		text: line.slice(i + 1).trim() || undefined
+	};
+}
+
+/**
+ * Finds where a line's comment starts, from `from` on, its strings skipped: the `#` outside quotes, else
+ * the line's length. `visit` sees each character outside strings on the way.
+ */
+function codeEnd(s: string, from: number, visit?: (c: string) => void): number {
+	let quote: string | undefined;
+	for (let i = from; i < s.length; i++) {
+		const c = s[i];
+		if (quote) {
+			if (c === '\\' && quote === '"') i++;
+			else if (c === quote) quote = undefined;
+		} else if (c === '"' || c === "'") quote = c;
+		else if (c === '#') return i;
+		else visit?.(c);
+	}
+	return s.length;
+}
+
+/**
+ * Reads a TOML file's comments as descriptions of what they describe, as a YAML file's are: a comment
+ * above a key or a table, or after a value on its line, describes that key. Keyed by path, as
+ * options. A key inside an array of tables describes that field in every item
+ * (`$.tool.sites[*].zones`), so a table's column heading shows it; one above `[[sites]]` the list.
+ */
+export function tomlComments(text: string): AuiOptions {
+	const out: AuiOptions = {};
+	for (const e of entries(text)) {
+		if (!e.comment) continue;
+		const path = e.item ? e.path.slice(0, -1) : e.path;
+		const pattern = everyPattern(
+			path.map((s) => (typeof s === 'number' ? EVERY : s))
+		);
+		// The first item's comment describes the list; a later item's says the same again or less.
+		out[pattern] ??= { description: e.comment };
+	}
+	return out;
+}
 
 /** Holds what a value left open at its line's end: a multi-line string's quotes, or brackets deep. */
 type Open = { quotes: string } | { depth: number } | undefined;
@@ -126,17 +207,10 @@ function stillOpen(open: NonNullable<Open>, line: string): Open {
 
 /** Counts brackets and braces opened less closed, from `depth`, outside strings and comments. */
 function bracketDepth(s: string, depth: number): number {
-	let quote: string | undefined;
-	for (let i = 0; i < s.length; i++) {
-		const c = s[i];
-		if (quote) {
-			if (c === '\\' && quote === '"') i++;
-			else if (c === quote) quote = undefined;
-		} else if (c === '"' || c === "'") quote = c;
-		else if (c === '#') break;
-		else if (c === '[' || c === '{') depth++;
+	codeEnd(s, 0, (c) => {
+		if (c === '[' || c === '{') depth++;
 		else if (c === ']' || c === '}') depth--;
-	}
+	});
 	return depth;
 }
 

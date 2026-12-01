@@ -2,6 +2,7 @@
 export const EDITOR_LANGUAGES = [
 	'json',
 	'yaml',
+	'toml',
 	'xml',
 	'css',
 	'markdown',

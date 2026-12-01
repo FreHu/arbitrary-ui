@@ -26,6 +26,7 @@ import {
 	indentOnInput,
 	indentUnit,
 	LanguageDescription,
+	StreamLanguage,
 	syntaxHighlighting,
 	LanguageSupport
 } from '@codemirror/language';
@@ -46,7 +47,11 @@ import {
 import { tags } from '@lezer/highlight';
 import type { EditorLanguage } from './languages';
 import { COLUMN_TAGS, csvLanguage } from './csv-language';
+import { toml as tomlMode } from '@codemirror/legacy-modes/mode/toml';
 import { ASSIST_LIMIT, complete, hover, problems } from './json-service';
+
+/** Colors TOML (Cargo.toml, pyproject.toml) with CodeMirror's stream mode for it: keys, tables, strings, dates. */
+const toml = () => new LanguageSupport(StreamLanguage.define(tomlMode));
 
 /** Lists the languages a markdown file's fenced blocks are colored in. */
 const FENCED = [
@@ -56,6 +61,7 @@ const FENCED = [
 		support: json()
 	}),
 	LanguageDescription.of({ name: 'YAML', alias: ['yml'], support: yaml() }),
+	LanguageDescription.of({ name: 'TOML', support: toml() }),
 	LanguageDescription.of({
 		name: 'XML',
 		alias: ['html', 'svg'],
@@ -87,6 +93,8 @@ function languageOf(language: EditorLanguage): LanguageSupport | [] {
 			return json();
 		case 'yaml':
 			return yaml();
+		case 'toml':
+			return toml();
 		case 'xml':
 			return xml();
 		case 'css':

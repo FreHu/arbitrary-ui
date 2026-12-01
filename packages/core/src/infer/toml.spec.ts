@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { locate, pathAt } from './locate';
 import { markdownLayout, parseMarkdown } from './markdown';
-import { readToml } from './toml';
+import { readToml, tomlComments } from './toml';
 import { parseResponse } from './wire';
 
 const cargo = `# The package's own settings.
@@ -150,6 +150,51 @@ describe('where a value sits in TOML text', () => {
 		expect(
 			pathAt(cargo, cargo.indexOf('\n\n[dependencies]') + 1, 'toml')
 		).toEqual(['package']);
+	});
+});
+
+describe("a TOML file's comments", () => {
+	const text = `# Settings of the whole file: a blank line under it.
+
+# The package's own settings.
+[package]
+# What it is called on crates.io.
+name = "shelfwise" # lower case
+url = "https://example.com/#top"   # a # inside the string isn't a comment
+
+# One entry per warehouse.
+[[site]]
+# Shelving zones.
+zones = 4
+
+[[site]]
+# Said again in a later item.
+zones = 6
+`;
+
+	it('describe the key or table under them, and the key they follow on its line', () => {
+		expect(tomlComments(text)).toEqual({
+			'$.package': { description: "The package's own settings." },
+			'$.package.name': {
+				description: 'What it is called on crates.io.\nlower case'
+			},
+			'$.package.url': { description: "a # inside the string isn't a comment" },
+			'$.site': { description: 'One entry per warehouse.' },
+			'$.site[*].zones': { description: 'Shelving zones.' }
+		});
+	});
+
+	it('reach the viewer as options, and leave the value without them', () => {
+		const r = parseResponse(text, 'Cargo.toml');
+		expect(r.comments?.['$.package.name']?.description).toContain('lower case');
+		expect(r.value).toMatchObject({
+			package: { url: 'https://example.com/#top' }
+		});
+	});
+
+	it("end a key's place in the text before its comment", () => {
+		const r = locate(text, ['package', 'name'], 'toml')!;
+		expect(text.slice(r.start, r.end)).toBe('name = "shelfwise"');
 	});
 });
 
