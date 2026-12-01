@@ -2,7 +2,7 @@
 	"name": "arbitrary-ui",
 	"description": "Exports a JSON, JSONC, YAML, CSV, log or markdown file as one self-contained page: tables, charts, graphs, formatted values, as Arbitrary UI shows it.",
 	"license": "PolyForm-Small-Business-1.0.0 OR PolyForm-Noncommercial-1.0.0",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"type": "module",
 	"homepage": "https://ui.arbitrary.one/",
 	"keywords": [
