@@ -17,12 +17,29 @@
 	);
 }
 
+/* The viewer's page on VS Code's editor background: its lines, tables and surfaces are mixed from
+   its canvas, so they show on the theme's background as they do on the viewer's own. A theme
+   picked in arbitraryUi.theme sets its own canvas over it (`:where` weighs nothing). */
+:where(:root, .au-root) {
+	--color-canvas: var(--vscode-editor-background);
+}
+
 /* A markdown file whose contents fold above it (MarkdownContents' narrow box): the top line sits on
    the box's line, at its right, rather than on a line of its own above it, and stays there as the
-   page scrolls. The box is as tall as the buttons (1.625rem), below the viewer's 1rem padding, and
-   ends short of the two buttons. */
+   page scrolls, with the outline button at its end. The box is as tall as the buttons (1.625rem),
+   below the viewer's 1rem padding, and ends short of the three buttons. */
 body:has(.au-markdown-doc > details.au-contents:first-child) {
 	--au-viewer-height: 100vh;
+	/* The top line's padding at the side: the outline button keeps to it, the line's buttons
+	   end before it. */
+	--top-line-side: 0.625rem;
+	--top-line-gap: 0.375rem;
+	@media (width >= 40rem) {
+		--top-line-gap: 0.5rem;
+	}
+	@media (width >= 48rem) {
+		--top-line-side: 1rem;
+	}
 	/* A strip across the top in the page's color, so the text scrolls under it, not between. */
 	& .webview-top-line {
 		--toolbar-height: 1.625rem;
@@ -30,13 +47,43 @@ body:has(.au-markdown-doc > details.au-contents:first-child) {
 		inset: 0 0 auto;
 		height: auto;
 		padding-block: 1rem 0.5rem;
+		padding-inline-end: calc(
+			var(--top-line-side) + 1.625rem + var(--top-line-gap)
+		);
+		/* Square, as the outline button is: the contents box ends a known width before them. */
+		& .tool-icon-button {
+			width: 1.625rem;
+			justify-content: center;
+			padding: 0;
+		}
+	}
+	/* The viewer's outline button, at the end of the top line and shown as its buttons are, not
+	   only while the pointer is over the page. */
+	& .au-doc-tools {
+		position: fixed;
+		top: 1rem;
+		right: var(--top-line-side);
+		z-index: 4;
+		height: auto;
+		margin: 0;
+		flex-direction: row;
+		gap: var(--top-line-gap);
+		opacity: 1;
+		& > .code-tool {
+			width: 1.625rem;
+			min-height: 1.625rem;
+		}
 	}
 	& .au-markdown-doc > details.au-contents:first-child {
 		position: sticky;
 		top: 1rem;
 		z-index: 4;
-		margin-inline-end: 4.25rem;
-		background-color: var(--vscode-editor-background, var(--color-canvas));
+		/* Past the three buttons and a gap before them, less the 2rem gutter the viewer keeps
+		   at its right for its corner buttons. */
+		margin-inline-end: calc(
+			var(--top-line-side) + 3 * (1.625rem + var(--top-line-gap)) - 2rem
+		);
+		background-color: var(--color-canvas);
 	}
 }
 

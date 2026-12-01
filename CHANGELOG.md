@@ -18,6 +18,11 @@
 
 - Export shows the view as you left it, changes not yet saved included: a mask picked masks the export too (used to export as the aui file says).
 
+### VS Code
+
+- The preview's lines, tables and surfaces are drawn against your color theme's background, so a heading's underline and a table's borders show in every theme (used to be near invisible in most).
+- A markdown file's preview keeps settings, search and the outline button in one row at the top as you scroll (the outline button used to cover the settings, and showed only while the pointer was over the page); the dark bar above the folded Contents is gone.
+
 ## [0.3.0] - 2026-11-30
 
 ### Everywhere

@@ -57,8 +57,20 @@
 	);
 </script>
 
-<!-- `webview-top-line`: webview.css lays it beside a markdown file's folded contents. -->
+{#snippet displaySettings()}
+	<!-- VS Code has the rest: its color theme, fonts and display language, arbitraryUi.theme and
+	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
+	<DisplaySettingsMenu
+		{settings}
+		omit={['theme', 'look', 'fonts', 'language', 'webMedia']}
+		class="form-control tool-icon-button top-button"
+	/>
+{/snippet}
+
+<!-- `webview-top-line`: webview.css lays it beside a markdown file's folded contents, with the
+     viewer's outline button after it. A markdown file's line reads settings, search, outline. -->
 <div class="top-line webview-top-line">
+	{#if markdown}{@render displaySettings()}{/if}
 	<!-- The outline has its own find box, the structure nothing to search. -->
 	{#if shown === 'preview'}
 		<button
@@ -75,14 +87,8 @@
 			bind:view
 			class="form-control top-button"
 		/>
+		{@render displaySettings()}
 	{/if}
-	<!-- VS Code has the rest: its color theme, fonts and display language, arbitraryUi.theme and
-	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
-	<DisplaySettingsMenu
-		{settings}
-		omit={['theme', 'look', 'fonts', 'language', 'webMedia']}
-		class="form-control tool-icon-button top-button"
-	/>
 </div>
 
 <style>
