@@ -1,4 +1,5 @@
 import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
+import { readPath } from '@arbitrary-ui/core/infer/formats/normalize';
 import {
 	locate,
 	type TextFormat,
@@ -124,17 +125,20 @@ export function formatOf(r: Parsed): TextFormat {
 }
 
 /**
- * Reads an Alt+click on a rendered value (`data-path`): its path, and where that sits in the text, if
- * anywhere (a converted column's values aren't in it). Undefined for any other click.
+ * Reads an Alt+click on a rendered value (`data-path`): its path in `value`, the document as read, and
+ * where that sits in the text, if anywhere (a converted column's values aren't in it). The preview
+ * shows `value` unwrapped (normalize), so its paths are turned back into the document's (readPath).
+ * Undefined for any other click.
  */
 export function altClickedValue(
 	e: MouseEvent,
 	text: string,
-	format: TextFormat
+	format: TextFormat,
+	value: unknown
 ): { path: Path; range: TextRange | undefined } | undefined {
 	if (!e.altKey) return undefined;
 	const at = (e.target as Element).closest<HTMLElement>('[data-path]');
 	if (!at?.dataset.path) return undefined;
-	const path = JSON.parse(at.dataset.path) as Path;
+	const path = readPath(value, JSON.parse(at.dataset.path) as Path);
 	return { path, range: locate(text, path, format) };
 }

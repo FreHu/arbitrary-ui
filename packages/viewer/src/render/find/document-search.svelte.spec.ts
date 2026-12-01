@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { flushSync } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -7,6 +8,7 @@ import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import Preview from '../Preview.svelte';
 import { renderOnce, renderView } from '../table-testing';
 import { ValueSearch } from './value-search.svelte';
+import { DocumentFind } from './document-find.svelte';
 import '../layout.css';
 
 /** Words the find's position, e.g. "2 of 4". */
@@ -157,6 +159,65 @@ describe('searching the whole document', () => {
 		await expect
 			.poll(marked)
 			.toBe(JSON.stringify(['blocks', 3, 'rows', 0, 'Table']));
+	});
+
+	it('marks a host’s match, found in the document as read, where the preview shows it unwrapped', async () => {
+		await page.viewport(1200, 800);
+		const value = {
+			documents: [
+				{
+					name: 'projects/shop/databases/(default)/documents/orders/ORD-1',
+					fields: {
+						customer: { stringValue: 'Jan Novak' },
+						items: { integerValue: '3' }
+					}
+				}
+			]
+		};
+		let find!: DocumentFind;
+		const stop = $effect.root(() => {
+			find = new DocumentFind();
+		});
+		find.setDocument(value);
+		const shown = await render(Preview, {
+			value,
+			find,
+			markPaths: true,
+			ownSearch: false,
+			format: { locale: 'en-US', timeZone: 'UTC' }
+		});
+		await expect
+			.poll(() => document.body.textContent?.includes('Jan Novak'))
+			.toBe(true);
+		find.query = 'novak';
+		flushSync();
+		await expect.poll(() => find.found?.total).toBe(1);
+		// Found at documents[0].fields.customer.stringValue; shown at documents[0].customer.
+		expect(find.found?.paths[0]).toEqual([
+			'documents',
+			0,
+			'fields',
+			'customer',
+			'stringValue'
+		]);
+		const markedAt = () => {
+			const r = [...(CSS.highlights.get('au-find') ?? [])][0] as
+				Range | undefined;
+			return r?.startContainer.parentElement?.closest<HTMLElement>(
+				'[data-path]'
+			)?.dataset.path;
+		};
+		await expect
+			.poll(markedAt)
+			.toBe(JSON.stringify(['documents', 0, 'customer']));
+		// The host goes to it by the same path as read.
+		await shown.rerender({
+			reveal: { path: find.found!.paths[0], occurrence: 0, seq: 1 }
+		});
+		await expect
+			.poll(marked)
+			.toBe(JSON.stringify(['documents', 0, 'customer']));
+		stop();
 	});
 
 	it('marks and goes to a match in JSON written in a string, shown as its fields', async () => {

@@ -155,7 +155,7 @@
 	);
 
 	function showInSource(e: MouseEvent) {
-		const hit = altClickedValue(e, doc.text, textFormat);
+		const hit = altClickedValue(e, doc.text, textFormat, value);
 		if (!hit || !host.showInSource) return;
 		e.preventDefault();
 		e.stopPropagation();

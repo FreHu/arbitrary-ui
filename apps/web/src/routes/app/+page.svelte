@@ -834,7 +834,7 @@
 	async function showInEditor(e: MouseEvent) {
 		// A document made from files' bytes (a workbook, pictures) has no text to jump to: no jump, no Back step.
 		if (madeFromFiles) return;
-		const hit = altClickedValue(e, text, parsed.format);
+		const hit = altClickedValue(e, text, parsed.format, parsed.value);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();

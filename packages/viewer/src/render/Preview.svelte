@@ -21,7 +21,10 @@
 		blockEditPattern,
 		placeBlockOptions
 	} from '@arbitrary-ui/core/infer/markdown/markdown-options';
-	import { normalize } from '@arbitrary-ui/core/infer/formats/normalize';
+	import {
+		normalize,
+		shownPath as pathAsShown
+	} from '@arbitrary-ui/core/infer/formats/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { selectShown } from './table/select-shown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -329,9 +332,17 @@
 	let searched = $state(false);
 	$effect.pre(() => {
 		if (!reveal) return;
-		revealed = reveal;
+		revealed = { ...reveal, path: asShown(reveal.path) };
 		searched = true;
 	});
+	/**
+	 * Turns a path the host names, in the document as read, into the one the views show it at: they
+	 * show it unwrapped (normalize), a Firestore field's `fields.items.integerValue` as `items`.
+	 */
+	function asShown(at: Path): Path {
+		if (!pathStartsWith(at, path)) return at;
+		return [...path, ...pathAsShown(value, at.slice(path.length))];
+	}
 	function revealFound(path: Path, occurrence?: number) {
 		searched = true;
 		revealed = { path, occurrence, seq: (revealed?.seq ?? 0) + 1 };
@@ -771,10 +782,12 @@
 		return highlights.mark(
 			root,
 			text ? { text, regex: f!.regex } : undefined,
-			f?.found?.paths ?? [],
+			(f === find ? hostFound : f?.found?.paths) ?? [],
 			current
 		);
 	}
+	/** Holds where the host's find matched, as the views show it: it searched the document as read. */
+	const hostFound = $derived(find?.found?.paths.map(asShown));
 	// Marks them again as what shows changes: rows scrolled to or a page turned, a section opened,
 	// the matches growing as the search goes on. Once a frame at most.
 	$effect(() => {
