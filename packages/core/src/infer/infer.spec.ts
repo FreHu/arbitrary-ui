@@ -73,7 +73,10 @@ describe('keys', () => {
 		['schema:name', 'Name'],
 		['@xmlns:atom', 'Xmlns Atom'],
 		['lineItems[].total:sum', 'Line Items[] Total Sum'],
-		['total:sum', 'Total Sum']
+		['total:sum', 'Total Sum'],
+		['gtin13', 'GTIN-13'],
+		['gtin', 'GTIN'],
+		['mpn', 'MPN']
 	])('humanizes %s as %s', (key, label) => {
 		expect(humanizeKey(key)).toBe(label);
 	});

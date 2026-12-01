@@ -15,6 +15,8 @@ const ACRONYMS = new Set([
 	'iban',
 	'ean',
 	'isbn',
+	'gtin',
+	'mpn',
 	'html',
 	'json',
 	'csv',
@@ -38,7 +40,11 @@ const SPELLED: Record<string, string> = {
 	ios: 'iOS',
 	macos: 'macOS',
 	ipv4: 'IPv4',
-	ipv6: 'IPv6'
+	ipv6: 'IPv6',
+	gtin8: 'GTIN-8',
+	gtin12: 'GTIN-12',
+	gtin13: 'GTIN-13',
+	gtin14: 'GTIN-14'
 };
 
 /**
