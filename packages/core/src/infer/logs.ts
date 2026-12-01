@@ -14,7 +14,7 @@
 import { readerKindOf } from './file-names';
 import { setOwn } from './record';
 import { isPlainObject, NUMBER, twoDigits } from './guards';
-import { parseJsonStringFresh } from './json';
+import { parseJsonStringFresh, stringify } from './json';
 
 export type LogFormat =
 	'json' | 'logfmt' | 'access' | 'syslog' | 'plain' | 'clock';
@@ -292,7 +292,7 @@ const HOLE = /\{\{|\}\}|\{([@$]?)([\w.]+)(,-?\d+)?(:[^}]*)?\}/g;
 
 /**
  * Fills a message template from an event's fields, as Serilog renders it. A hole with a format
- * (`{N:x8}`) takes the text Serilog wrote for it in `@r`, in order; text as itself, the rest as JSON.
+ * (`{N:x8}`) takes the text Serilog wrote for it in `@r`, in order; text as itself, the rest as JSON, an integer past 2^53 in its digits.
  */
 function rendered(template: string, event: Record<string, unknown>): string {
 	const renderings = Array.isArray(event['@r']) ? event['@r'] : [];
@@ -304,7 +304,7 @@ function rendered(template: string, event: Record<string, unknown>): string {
 			return String(renderings[formatted++]);
 		if (!(name in event)) return hole;
 		const v = event[name];
-		return typeof v === 'string' ? v : JSON.stringify(v);
+		return typeof v === 'string' ? v : stringify(v);
 	});
 }
 

@@ -34,6 +34,17 @@ describe('CLEF', () => {
 		expect(warmed).toMatchObject({ level: 'Debug', message: 'Cache warmed' });
 	});
 
+	it('fills in an integer past 2^53 with its digits, alone or in an object', () => {
+		const [event] = parseResponse(
+			'{"@t":"2026-10-12T04:20:58.05Z","@mt":"Order {OrderId} for {@Ids}","OrderId":9007199254740993,"Ids":{"a":9007199254740995}}\n'
+				+ '{"@t":"2026-10-12T04:20:58.06Z","@m":"Done"}\n',
+			'app.clef'
+		).value as Record<string, unknown>[];
+		expect(event.message).toBe(
+			'Order 9007199254740993 for {"a":9007199254740995}'
+		);
+	});
+
 	it('a hole with a format takes the text Serilog rendered for it', () => {
 		expect(events()[1].message).toBe('Number 0000002a');
 	});
