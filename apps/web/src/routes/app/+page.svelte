@@ -832,6 +832,8 @@
 	 * and a value Alt+clicked anywhere else marks its row in the structure.
 	 */
 	async function showInEditor(e: MouseEvent) {
+		// A document made from files' bytes (a workbook, pictures) has no text to jump to: no jump, no Back step.
+		if (madeFromFiles) return;
 		const hit = altClickedValue(e, text, parsed.format);
 		if (!hit) return;
 		e.preventDefault();
@@ -867,7 +869,6 @@
 
 	/** Selects `range` in the data editor, opening it beside the pane `from` sits in if it's hidden. */
 	async function selectInEditor(range: TextRange, from: Element) {
-		if (madeFromFiles) return;
 		panes = withJumpTarget(panes, 'editor', slotOf(from), !wide);
 		const pane = dataEditors();
 		pane.tab = 'data';
@@ -884,6 +885,7 @@
 		from: Element,
 		format: TextFormat = parsed.format
 	) {
+		if (madeFromFiles) return;
 		const range = locate(text, path, format);
 		if (!range) return;
 		jumped(path, from);
