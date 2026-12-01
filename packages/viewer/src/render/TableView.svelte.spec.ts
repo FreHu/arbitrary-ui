@@ -462,6 +462,21 @@ describe('selecting rows', () => {
 			await expect.poll(blockCells).toBe(0);
 		});
 
+		it('without selecting items, a click after a drag lets go of the block, and no row stays marked', async () => {
+			await show(data);
+			table().focus();
+			at(cell(1, 'city'), 'mousedown');
+			at(cell(3, 'status'), 'mouseover');
+			at(cell(3, 'status'), 'mouseup');
+			await expect.poll(blockCells).toBe(6);
+			// The release's own click picks nothing more; a click of its own lets go.
+			at(cell(3, 'status'), 'click');
+			await new Promise((r) => setTimeout(r));
+			await userEvent.click(cell(0, 'city'));
+			await expect.poll(blockCells).toBe(0);
+			expect(table().querySelectorAll('tbody .au-active')).toHaveLength(0);
+		});
+
 		it('a drag from one cell to another picks the rows and columns between them', async () => {
 			await show(data);
 			await fromMore(t('table.selectItems'));

@@ -268,8 +268,13 @@ export class RowSelection {
 	/** Selects from a click on a row's cells; links, buttons and inputs in it do their own thing. */
 	clickRow(e: MouseEvent, row: Row) {
 		if (this.#dragged) return;
-		// Not selecting items, a click lets go of a block a drag picked.
-		if (!this.on) return this.clear();
+		// Not selecting items, a click lets go of a block a drag picked, and of the row it ended on,
+		// which the table marks as its cursor while it has focus.
+		if (!this.on) {
+			this.clear();
+			this.active = this.#anchor = this.activeColumn = undefined;
+			return;
+		}
 		if ((e.target as Element).closest('a, button, input, select')) return;
 		this.#pick(e, row);
 		// The keyboard's cell starts where the click was, so Shift+Left and Right pick from there.
