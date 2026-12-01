@@ -145,13 +145,18 @@ describe('settings', () => {
 	});
 });
 
+const CHECK_TRANSLATIONS = import.meta.env.VITE_CHECK_TRANSLATIONS === '1';
+
 describe('package.nls files', () => {
 	it('word every %key% package.json names', () => {
 		const keys = [...read('../package.json').matchAll(/"%([^"%]+)%"/g)].map(
 			(m) => m[1]
 		);
 		expect(keys.length).toBeGreaterThan(0);
-		for (const [file, words] of Object.entries(nls))
+		const checked = CHECK_TRANSLATIONS
+			? Object.entries(nls)
+			: [['package.nls.json', english] as const];
+		for (const [file, words] of checked)
 			expect(
 				keys.filter((k) => !words[k]?.trim()),
 				file
@@ -159,31 +164,34 @@ describe('package.nls files', () => {
 		expect(Object.keys(english).filter((k) => !keys.includes(k))).toEqual([]);
 	});
 
-	it('have the same keys', () => {
-		for (const [file, words] of Object.entries(nls))
-			expect(Object.keys(words).sort(), file).toEqual(
-				Object.keys(english).sort()
-			);
-	});
+	if (CHECK_TRANSLATIONS) {
+		it('have the same keys', () => {
+			for (const [file, words] of Object.entries(nls))
+				expect(Object.keys(words).sort(), file).toEqual(
+					Object.keys(english).sort()
+				);
+		});
 
-	it("are one per language the viewer's words come in", () => {
-		expect(Object.keys(nls).sort()).toEqual(
-			Object.keys(BUNDLED)
-				.map((l) =>
-					l === SOURCE ? 'package.nls.json' : `package.nls.${l}.json`
-				)
-				.sort()
-		);
-	});
-
-	it('word the look without a theme as the app does, in each language', () => {
-		for (const [file, words] of Object.entries(nls)) {
-			const lang = /^package\.nls\.([a-z-]+)\.json$/.exec(file)?.[1] ?? SOURCE;
-			expect(words['config.theme.plain'], file).toBe(
-				BUNDLED[lang]['app.defaultLook']
+		it("are one per language the viewer's words come in", () => {
+			expect(Object.keys(nls).sort()).toEqual(
+				Object.keys(BUNDLED)
+					.map((l) =>
+						l === SOURCE ? 'package.nls.json' : `package.nls.${l}.json`
+					)
+					.sort()
 			);
-		}
-	});
+		});
+
+		it('word the look without a theme as the app does, in each language', () => {
+			for (const [file, words] of Object.entries(nls)) {
+				const lang =
+					/^package\.nls\.([a-z-]+)\.json$/.exec(file)?.[1] ?? SOURCE;
+				expect(words['config.theme.plain'], file).toBe(
+					BUNDLED[lang]['app.defaultLook']
+				);
+			}
+		});
+	}
 });
 
 describe("the host's messages", () => {
@@ -210,7 +218,10 @@ describe("the host's messages", () => {
 	});
 
 	it('are each in every bundle, with the same placeholders, and no others', () => {
-		for (const [file, bundle] of Object.entries(bundles)) {
+		const checked = CHECK_TRANSLATIONS
+			? Object.entries(bundles)
+			: [['bundle.l10n.json', bundles['bundle.l10n.json']] as const];
+		for (const [file, bundle] of checked) {
 			expect(Object.keys(bundle).sort(), file).toEqual(
 				[...new Set(messages)].sort()
 			);
@@ -221,16 +232,17 @@ describe("the host's messages", () => {
 		}
 	});
 
-	it("are one bundle per language the viewer's words come in", () => {
-		expect(manifest.l10n).toBe('./l10n');
-		expect(Object.keys(bundles).sort()).toEqual(
-			Object.keys(BUNDLED)
-				.map((l) =>
-					l === SOURCE ? 'bundle.l10n.json' : `bundle.l10n.${l}.json`
-				)
-				.sort()
-		);
-	});
+	if (CHECK_TRANSLATIONS)
+		it("are one bundle per language the viewer's words come in", () => {
+			expect(manifest.l10n).toBe('./l10n');
+			expect(Object.keys(bundles).sort()).toEqual(
+				Object.keys(BUNDLED)
+					.map((l) =>
+						l === SOURCE ? 'bundle.l10n.json' : `bundle.l10n.${l}.json`
+					)
+					.sort()
+			);
+		});
 });
 
 describe('Open Preview to the Side', () => {

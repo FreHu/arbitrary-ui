@@ -5,6 +5,8 @@ import { argumentKinds, messageArgsModule } from './arguments';
 import { catalogFromYaml } from './catalog-yaml';
 import { SOURCE } from './index';
 
+const CHECK_TRANSLATIONS = import.meta.env.VITE_CHECK_TRANSLATIONS === '1';
+
 /**
  * Defines specs for a package's catalogs: each `xx.yaml` with its `xx.json`, and `message-args.ts`.
  * `files`: their text by path (`./cs.yaml`), as the package's spec globs them.
@@ -17,21 +19,24 @@ export function catalogSpecs(files: Record<string, string>) {
 		JSON.parse(files[`./${lang}.json`]);
 	const source = json(SOURCE);
 
-	describe('catalogs', () => {
-		for (const lang of languages) {
-			if (lang === SOURCE) continue;
-			it(`${lang} has every message, no others, with the same arguments used the same way`, () => {
-				const catalog = json(lang);
-				expect(Object.keys(catalog).sort()).toEqual(Object.keys(source).sort());
-				// Names, what each is used as (counted, chosen by, shown), and a select's options.
-				for (const [key, message] of Object.entries(catalog))
-					expect([key, argumentKinds(message)]).toEqual([
-						key,
-						argumentKinds(source[key])
-					]);
-			});
-		}
-	});
+	if (CHECK_TRANSLATIONS)
+		describe('catalogs', () => {
+			for (const lang of languages) {
+				if (lang === SOURCE) continue;
+				it(`${lang} has every message, no others, with the same arguments used the same way`, () => {
+					const catalog = json(lang);
+					expect(Object.keys(catalog).sort()).toEqual(
+						Object.keys(source).sort()
+					);
+					// Names, what each is used as (counted, chosen by, shown), and a select's options.
+					for (const [key, message] of Object.entries(catalog))
+						expect([key, argumentKinds(message)]).toEqual([
+							key,
+							argumentKinds(source[key])
+						]);
+				});
+			}
+		});
 
 	describe('catalog sources', () => {
 		for (const lang of languages)

@@ -154,9 +154,9 @@ Across packages:
 
 Every visible text goes through `t(key, values)` from `@arbitrary-ui/core/i18n/language.svelte`.
 
-- **Every catalog gets the message**: `en.yaml`, `cs.yaml`, `sk.yaml`, `uk.yaml`.
-  - then `npm run i18n` writes JSON + `message-args.ts`, which `t()` holds every call to.
-  - key picked at run time = `PlainKey`.
+- **Write English only during normal work**: update `en.yaml` (and `apps/vscode/package.nls.json` / `l10n/bundle.l10n.json`) and run `npm run i18n`, which writes `en.json` + `message-args.ts`.
+  - Non-English translations (`cs`, `sk`, `uk`) are added before release via the `translate` skill (`.claude/skills/translate/SKILL.md`); cross-language parity checks run when `VITE_CHECK_TRANSLATIONS=1` (`npm run release`, `npm run tag`, tag CI).
+  - Key picked at run time = `PlainKey`.
 - **Messages are quoted or blocks**: unquoted, YAML cuts an ICU message at `{` or ` #`.
 - **A sentence is one ICU message** with placeholders; plurals are ICU plurals. Never glue translated fragments in code, never compare shown text in logic.
 - **Counts go in twice**: formatted as `n`, raw number as `count` for the plural.
@@ -192,24 +192,6 @@ Copy, the words themselves:
 
 One commit per change, on main. Subject = what user now sees, short, one clause ("Several cells stay open at once"); the detail goes in the body. Body says why + what was measured.
 
-The changelog:
-
-- change a reader sees (feature, fix to what they saw, new format or example) -> line in [CHANGELOG.md](CHANGELOG.md) in same commit.
-- a line is what a user notices, in their words, one short sentence. not the mechanism, not every case: the commit body holds those.
-  - "Scrollbars now show thin and faint", not where and when each box shows its bar.
-  - "On a narrow page, a markdown file's Contents is now sticky", not how picking a heading folds it.
-  - "Fixed broken images in marketplace page", not which views show the pictures.
-  - several small fixes to one thing = one line naming the thing: "Tables in selection mode now have things properly aligned (checkbox, header)", not a sentence per checkbox, row and heading.
-  - say what got better, with the old state when that's what explains it: "Simplified column configuration in the aui file", "(used to show the alphabetically first value)".
-  - an everyday example beats a precise definition: "a file too complex to read (eg yaml bomb)".
-  - plain words: "split second", "sticky", "duplicate key", "clears the view".
-- goes under `## [Unreleased]` at top (added when the first change after a release has none).
-- under its part's heading, in this order: `### Everywhere` (more than one part: the viewer, the aui file, comparisons), `### Web app`, `### VS Code`, `### Browser extension`, `### Command line`, ``### `<arbitrary-ui>` tag``, `### Site`. a part with no lines has no heading. the line doesn't name its part again ("In VS Code, …"). `CHANGELOG_PARTS` in `apps/web/src/web/changelog/changelog.ts` holds the list; `changelog.spec.ts` holds the file to it.
-- refactors, specs, scripts, docs, lint changes get none.
-- small wording gets none: copy edits, punctuation, a message that says the same thing better, a term used more consistently. a rewrite a reader would notice gets one ("The aui file schema was reworded to something more readable"), and so does a name the reader types or looks for: an option, a setting, a command, a theme id.
-- a renamed or removed option: the line says what to use now. the migration details are for the aui file's own error, not the changelog.
-- one line per feature, not per commit or per host: a later change to a feature rewrites its line under Unreleased instead of adding another. a change to several parts = one line under Everywhere.
-- never write a version heading: `npm run release -- <1.2.3>` turns Unreleased into `## [1.2.3] - <date>`. web app's **What's new**, the GitHub Release notes + Marketplace changelog all read those.
-- `changelog.spec.ts` holds file to newest first, newest release = `package.json` version, bullets under the parts.
+`CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
 
 A `v*` tag releases everything at one version, in two commands the owner runs: `npm run release -- <1.2.3>` (version, commit, then CI's checks: audit, examples, check, lint, suite; then tag. nothing leaves the machine), then `npm run ship` (push, wait for the tag's checks, then the release workflow: GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store that is set up). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.

@@ -11,6 +11,7 @@ const shared = import.meta.glob<string>(['./aui.json', './*/aui.json'], {
 	eager: true
 });
 const LANGUAGES = ['cs', 'sk', 'uk'];
+const CHECK_TRANSLATIONS = import.meta.env.VITE_CHECK_TRANSLATIONS === '1';
 
 describe("the examples' shared aui files", () => {
 	it('include the one beside the categories', () => {
@@ -29,9 +30,10 @@ describe("the examples' shared aui files", () => {
 					if (w === undefined) return;
 					expect(typeof w, field).toBe('object');
 					const byLanguage = w as Record<string, string>;
-					expect(Object.keys(byLanguage), field).toEqual(
-						expect.arrayContaining(LANGUAGES)
-					);
+					if (CHECK_TRANSLATIONS)
+						expect(Object.keys(byLanguage), field).toEqual(
+							expect.arrayContaining(LANGUAGES)
+						);
 					if (byLanguage.en !== undefined)
 						expect(byLanguage.en.toLowerCase(), field).not.toBe(
 							humanizeKey(field).toLowerCase()
@@ -39,10 +41,12 @@ describe("the examples' shared aui files", () => {
 				};
 				for (const [field, options] of Object.entries(file)) {
 					check(field, options.label);
-					for (const w of Object.values(options.values ?? {}))
-						expect(Object.keys(typeof w === 'object' ? w : {}), field).toEqual(
-							expect.arrayContaining(LANGUAGES)
-						);
+					if (CHECK_TRANSLATIONS)
+						for (const w of Object.values(options.values ?? {}))
+							expect(
+								Object.keys(typeof w === 'object' ? w : {}),
+								field
+							).toEqual(expect.arrayContaining(LANGUAGES));
 				}
 			});
 		});

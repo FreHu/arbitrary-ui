@@ -61,6 +61,8 @@ jobs:
       - run: npm run check
       - run: npm run lint
       - run: npm test
+        env:
+          VITE_CHECK_TRANSLATIONS: ${{ startsWith(github.ref, 'refs/tags/') && '1' || '' }}
       # Each failing browser spec leaves a screenshot of its page here: what a timeout was waiting on.
       - name: Upload failure screenshots
         if: failure()
