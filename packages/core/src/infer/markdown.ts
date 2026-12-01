@@ -35,6 +35,7 @@ import { markdownSyntaxes } from '../plugins';
 import { escapeHtml } from './escape-html';
 import { syntaxHtml } from './highlight';
 import { parseYaml } from './yaml';
+import { readToml } from './toml';
 // A cycle: wire reads a markdown file through this module. Each only calls the other, never at load.
 import { parseResponse } from './wire';
 import type { AuiOptions } from './aui';
@@ -252,6 +253,9 @@ function dataFence(
 /** Matches `---`, YAML, `---` (or `...`), at the very start: the front matter convention. */
 const FRONT_MATTER =
 	/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
+/** Matches `+++`, TOML, `+++`, at the very start: Hugo's and Zola's front matter. */
+const TOML_FRONT_MATTER =
+	/^\+\+\+[ \t]*\r?\n([\s\S]*?)\r?\n\+\+\+[ \t]*(?:\r?\n|$)/;
 
 /**
  * Lists the syntaxes read: GFM as GitHub reads it (tables, strikethrough, task lists, bare links, footnotes), and the
@@ -501,8 +505,10 @@ export function markdownSearchShape(doc: MarkdownDoc): {
 }
 
 export interface MarkdownLayout {
-	/** Holds the front matter's YAML, without its `---` lines. */
+	/** Holds the front matter's YAML or TOML, without its `---` or `+++` lines. */
 	frontMatter?: TextRange;
+	/** Names what the front matter is written in. */
+	frontMatterFormat?: 'yaml' | 'toml';
 	blocks: BlockLayout[];
 }
 
@@ -557,16 +563,20 @@ function read(
 ): { doc: MarkdownDoc; layout: MarkdownLayout } {
 	let frontMatter: unknown;
 	let frontRange: TextRange | undefined;
+	let frontFormat: MarkdownLayout['frontMatterFormat'];
 	let body = text;
 	const m = FRONT_MATTER.exec(text);
-	if (m) {
+	const toml = m ? undefined : TOML_FRONT_MATTER.exec(text);
+	const found = m ?? toml;
+	if (found) {
 		try {
-			frontMatter = parseYaml(m[1]);
-			body = text.slice(m[0].length);
+			frontMatter = toml ? readToml(found[1]) : parseYaml(found[1]);
+			body = text.slice(found[0].length);
 			const start = text.indexOf('\n') + 1;
-			frontRange = { start, end: start + m[1].length };
+			frontRange = { start, end: start + found[1].length };
+			frontFormat = toml ? 'toml' : 'yaml';
 		} catch {
-			// Not YAML after all: the text shows it as written.
+			// Not YAML or TOML after all: the text shows it as written.
 		}
 	}
 	const parsed = blocks(body, text.length - body.length, options);
@@ -575,7 +585,11 @@ function read(
 	TOKENS.set(doc, { text: body, events: parsed.events });
 	return {
 		doc,
-		layout: { frontMatter: frontRange, blocks: parsed.layout }
+		layout: {
+			frontMatter: frontRange,
+			frontMatterFormat: frontFormat,
+			blocks: parsed.layout
+		}
 	};
 }
 

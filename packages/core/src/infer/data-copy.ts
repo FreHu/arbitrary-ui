@@ -88,8 +88,8 @@ export function copyWithAddedFields(
 			comments ? ['comments'] : []
 		);
 	}
-	// Guarded or chunked JSON, a CSV whose rows the app read as something else, XML.
-	if (parsed.framing || parsed.csv || parsed.xml)
+	// Guarded or chunked JSON, a CSV whose rows the app read as something else, XML, TOML.
+	if (parsed.framing || parsed.csv || parsed.xml || parsed.toml)
 		return copy('json', `${stringify(value, 2)}\n`, ['format'], '.json');
 	return copy(
 		'json',

@@ -18,7 +18,7 @@ Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one 
 
 ## What it does
 
-- **Reads** JSON, YAML, XML, CSV, Excel workbooks, logs and markdown, including files other tools break on.
+- **Reads** JSON, YAML, TOML, XML, CSV, Excel workbooks, logs and markdown, including files other tools break on.
 - **Formats values** as what they are, such as money, dates, sizes, durations, statuses and encoded data.
 - **Shows lists as tables** you can sort, filter, search, group, total and chart.
 - **Compares files.** Configs and translations show side by side, two exports item by item.

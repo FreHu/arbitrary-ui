@@ -50,6 +50,7 @@ export const EXAMPLES: Record<Category, readonly string[]> = {
 	objects: [
 		'ten-levels-deep',
 		'kubernetes-manifests',
+		'python-project',
 		'api-response-with-components',
 		'one-part-of-a-response',
 		'webhook-deliveries'

@@ -1,6 +1,6 @@
 # arbitrary-ui
 
-Open data file -> read as page: JSON, JSONC, YAML, CSV, XML, logs, markdown, picture + sound files become tables, formatted values, charts, graphs, comparisons.
+Open data file -> read as page: JSON, JSONC, YAML, TOML, CSV, XML, logs, markdown, picture + sound files become tables, formatted values, charts, graphs, comparisons.
 
 - hosts: web app, VS Code preview, browser extension, command line, tag for someone else's page - all show same viewer.
 
@@ -113,7 +113,7 @@ npm test
 ## Layout
 
 ```
-text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, logs, CSV, else text; YAML, markdown, code
+text → infer/wire.ts parseResponse   (JSON, JSONC, NDJSON, XML, logs, CSV, else text; YAML, TOML, markdown, code
                                       and text files by name, YAML also by a `%YAML` line)
      → infer/shape.ts detectShape    (table, pivot, keyed table, numbers, chips, list, object, …)
      + infer/aui.ts parseAui         (the aui file's tab; aui-schema.ts's schema drives the editor's validation)

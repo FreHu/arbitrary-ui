@@ -42,7 +42,7 @@ With a local tarball, give npx `--package`. If you give it a bare Windows path i
 
 ### 1. The data
 
-It reads what the app reads: JSON, JSONC, YAML, CSV, Excel workbooks, logs, NDJSON, markdown, and sound, picture and video files.
+It reads what the app reads: JSON, JSONC, YAML, TOML, CSV, Excel workbooks, logs, NDJSON, markdown, and sound, picture and video files.
 
 ### 2. What lies beside it
 
@@ -180,6 +180,7 @@ The copy is in the file's own format. It loses what that format's writer can't c
 | JSON lines (`.jsonl`, `.log`…) | JSON lines, each line's fields as written                                      |
 | Other logs (logfmt, syslog…)   | JSON lines of the entries the app reads (`.ndjson`), with a warning            |
 | JSON with a prefix or chunked  | Plain JSON, with a warning                                                     |
+| XML, TOML                      | JSON, with a warning                                                           |
 
 Wrappers the app reads through are written as shown:
 

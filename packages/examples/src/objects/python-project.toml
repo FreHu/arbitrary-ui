@@ -1,0 +1,56 @@
+# A made-up warehouse tool's project file.
+[project]
+name = "shelfwise"
+version = "0.4.1"
+description = "Counts what a warehouse holds, shelf by shelf"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+  { name = "Jana Nováková", email = "jana@example.com" },
+  { name = "Petr Malý", email = "petr@example.com" },
+]
+dependencies = [
+  "httpx>=0.27",
+  "pydantic>=2.7,<3",
+  "rich>=13.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.2", "ruff>=0.5"]
+
+[project.scripts]
+shelfwise = "shelfwise.cli:main"
+
+[project.urls]
+Homepage = "https://example.com/shelfwise"
+Changelog = "https://example.com/shelfwise/changes"
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+# One entry per warehouse the tool was tried in.
+[[tool.shelfwise.sites]]
+name = "Brno"
+zones = 4
+opened = 2019-03-01
+counted = 2026-11-20T06:00:00+01:00
+
+[[tool.shelfwise.sites]]
+name = "Wien"
+zones = 6
+opened = 2021-09-15
+counted = 2026-11-21T06:30:00+01:00

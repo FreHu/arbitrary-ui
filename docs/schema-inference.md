@@ -32,7 +32,7 @@ arbitrary-ui infer-schema orders.json                          # the schema to s
 arbitrary-ui infer-schema orders.json -o orders.schema.json   # to a file, and prints its path
 ```
 
-- **It reads** whatever the app opens: JSON, JSONC, YAML, CSV and TSV, JSON lines and other logs, XML.
+- **It reads** whatever the app opens: JSON, JSONC, YAML, TOML, CSV and TSV, JSON lines and other logs, XML.
 - **It writes** JSON Schema draft 2020-12, indented with tabs.
 - **Values that break the schema it just wrote** go to stderr as `warning:` lines, by path. It lists the first 20 and a count of the rest. They are the [values that look like mistakes](#values-that-look-like-mistakes).
 - **A file it can't read** stops it with exit code 1.

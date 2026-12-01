@@ -7,6 +7,7 @@ import { memoLong } from './memo';
 import { yamlKeyName } from './yaml-keys';
 import type { Path } from './aui';
 import { locateXml, xmlPathAt } from './xml';
+import { locateToml, tomlPathAt } from './toml';
 
 /** Holds offsets into the document's text, end exclusive. */
 export interface TextRange {
@@ -14,7 +15,8 @@ export interface TextRange {
 	end: number;
 }
 
-export type TextFormat = 'json' | 'yaml' | 'csv' | 'log' | 'markdown' | 'xml';
+export type TextFormat =
+	'json' | 'yaml' | 'toml' | 'csv' | 'log' | 'markdown' | 'xml';
 
 /**
  * Remembers the YAML text last asked about, parsed: a cursor moving through unchanged text walks the same
@@ -44,6 +46,7 @@ export function locate(
 	if (format === 'xml') return locateXml(text, path);
 	if (format === 'csv') return locateDelimited(text, path);
 	if (format === 'log') return logRows(text)[Number(path[0])];
+	if (format === 'toml') return locateToml(text, path);
 	return format === 'yaml' ? locateYaml(text, path) : locateJson(text, path);
 }
 
@@ -63,7 +66,11 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 	if (path[0] === 'frontMatter') {
 		const front = layout.frontMatter;
 		if (!front) return undefined;
-		const inner = locateYaml(text.slice(front.start, front.end), path.slice(1));
+		const inside = text.slice(front.start, front.end);
+		const inner =
+			layout.frontMatterFormat === 'toml'
+				? locateToml(inside, path.slice(1))
+				: locateYaml(inside, path.slice(1));
 		return inner ? shifted(inner, front.start) : front;
 	}
 	if (path[0] !== 'blocks') return undefined;
@@ -105,7 +112,10 @@ function markdownPathAt(text: string, offset: number): Path {
 	if (front && holds(front, offset))
 		return [
 			'frontMatter',
-			...yamlPathAt(text.slice(front.start, front.end), offset - front.start)
+			...(layout.frontMatterFormat === 'toml' ? tomlPathAt : yamlPathAt)(
+				text.slice(front.start, front.end),
+				offset - front.start
+			)
 		];
 	const i = layout.blocks.findIndex((b) => holds(b.range, offset));
 	if (i < 0) return [];
@@ -210,6 +220,7 @@ export function pathAt(
 	if (format === 'markdown') return markdownPathAt(text, offset);
 	if (format === 'xml') return xmlPathAt(text, offset);
 	if (format === 'csv') return delimitedPathAt(text, offset);
+	if (format === 'toml') return tomlPathAt(text, offset);
 	if (format === 'log') {
 		const row = logRows(text).findIndex((r) => offset <= r.end);
 		return row < 0 ? [] : [row];
@@ -381,7 +392,12 @@ function exactRange(
 	if (format !== 'markdown') return undefined;
 	const layout = markdownLayout(text);
 	const front = layout.frontMatter;
-	if (path[0] === 'frontMatter' && front) {
+	// TOML front matter has no exact range of its own (locateToml spans its key's lines).
+	if (
+		path[0] === 'frontMatter'
+		&& front
+		&& layout.frontMatterFormat !== 'toml'
+	) {
 		const r = exactYaml(text.slice(front.start, front.end), path.slice(1));
 		return r && [shifted(r, front.start), 'yaml'];
 	}

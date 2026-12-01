@@ -45,6 +45,7 @@ import {
 	jsonLinesLog,
 	junitReport,
 	KUBERNETES_MANIFESTS,
+	PYTHON_PROJECT,
 	LEGACY_ORDERS_SCHEMA,
 	legacyOrders,
 	metroMap,
@@ -937,6 +938,11 @@ const examples: Example[] = [
 	{
 		file: 'objects/kubernetes-manifests',
 		raw: { ext: 'yaml', text: KUBERNETES_MANIFESTS }
+	},
+	// A Python project's settings, as TOML: tables, arrays of tables, dates.
+	{
+		file: 'objects/python-project',
+		raw: { ext: 'toml', text: PYTHON_PROJECT }
 	},
 	// The GraphQL response with only its products shown (`select`); other options keep the
 	// response's own paths.

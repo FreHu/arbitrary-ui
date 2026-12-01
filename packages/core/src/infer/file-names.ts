@@ -5,7 +5,7 @@ import { extensionOf } from '../input/file-name';
 
 /** Names the reader a file's text goes to. */
 export type ReaderKind =
-	'json' | 'yaml' | 'delimited' | 'log' | 'xml' | 'markdown';
+	'json' | 'yaml' | 'toml' | 'delimited' | 'log' | 'xml' | 'markdown';
 
 /**
  * Lists every extension the app reads by itself: its reader, and the MIME type the file picker
@@ -21,6 +21,7 @@ const FILES: readonly (readonly [string, ReaderKind, string])[] = [
 	['ipynb', 'json', 'application/x-ipynb+json'],
 	['yaml', 'yaml', 'application/yaml'],
 	['yml', 'yaml', 'application/yaml'],
+	['toml', 'toml', 'application/toml'],
 	['csv', 'delimited', 'text/csv'],
 	['tsv', 'delimited', 'text/tab-separated-values'],
 	['log', 'log', 'text/plain'],

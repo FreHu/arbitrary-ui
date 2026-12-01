@@ -114,6 +114,7 @@ export const withComments = (
 export function formatOf(r: Parsed): TextFormat {
 	if (r.markdown) return 'markdown';
 	if (r.yaml) return 'yaml';
+	if (r.toml) return 'toml';
 	if (r.xml) return 'xml';
 	if (r.csv) return 'csv';
 	return r.log ? 'log' : 'json';

@@ -35,7 +35,7 @@ export interface LoadedExample {
 }
 
 /**
- * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.csv`, `.tsv`, log, `.xml` or `.md` in it is an
+ * Each folder next to this file is a category (see examplesFrom); every `name.json`, `.yaml`, `.toml`, `.csv`, `.tsv`, log, `.xml` or `.md` in it is an
  * example, each in its own lazily loaded chunk. `name.aui.json` and `name.css` beside it load into the
  * aui file's and CSS tabs, `name.schema.json` describes it, and the category's other `*.schema.json` files
  * (not examples themselves) are what its `$ref`s may point to. A folder of `.json` files inside a
@@ -51,6 +51,7 @@ const files = import.meta.glob<string>(
 	[
 		'./*/*.json',
 		'./*/*.yaml',
+		'./*/*.toml',
 		'./*/*.csv',
 		'./*/*.tsv',
 		'./*/*.log',

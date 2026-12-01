@@ -22,6 +22,7 @@ import { extensionOf } from '../input/file-name';
 import { isDataName, readerKindOf } from './file-names';
 import { complexityOf, TooComplexError } from './too-complex';
 import { hasXmlDeclaration, looksXml, parseXml } from './xml';
+import { readToml } from './toml';
 
 /** Matches guards some APIs put before JSON so a <script> tag can't run it: Google's `)]}'`, `for(;;);`, `while(1);`. */
 const GUARD =
@@ -35,6 +36,8 @@ export interface Parsed {
 	framing?: string;
 	/** Marks text read as YAML. */
 	yaml?: boolean;
+	/** Marks text read as TOML, by its file's name. */
+	toml?: boolean;
 	/**
 	 * Holds the options the text states itself, under the schema's and the reader's: a YAML or XML file's
 	 * comments as descriptions of the keys they sit above (see yamlComments); a CSV's or markdown
@@ -62,6 +65,7 @@ export interface Parsed {
 export const isPlainJson = (r: Parsed) =>
 	!r.framing
 	&& !r.yaml
+	&& !r.toml
 	&& !r.csv
 	&& !r.log
 	&& !r.markdown
@@ -125,8 +129,8 @@ const asText = (text: string): Parsed => ({
  * it is being typed. So does a file named as JSON (`orders.json`) that isn't.
  *
  * YAML by its file's name (`.yaml`) or its directive (`%YAML 1.2`), never guessed: YAML takes any
- * line with a colon for a field, so that text reads as YAML proves nothing. Markdown only by its
- * file's name (`.md`). XML by its file's name, its declaration
+ * line with a colon for a field, so that text reads as YAML proves nothing. TOML and markdown only by their
+ * files' names (`.toml`, `.md`). XML by its file's name, its declaration
  * (`<?xml`), or text that opens with a tag. A file named as text (`notes.txt`, `LICENSE`) is its
  * text unless it plainly is data (readText).
  *
@@ -157,6 +161,8 @@ function parseAny(
 	const kind = name ? readerKindOf(name) : undefined;
 	if (kind === 'markdown') return readMarkdown(text, options);
 	if (kind === 'xml') return readXml(text);
+	// TOML by its file's name alone: `a = 1` reads as text otherwise. Its errors are TOML's own.
+	if (kind === 'toml') return { value: readToml(text), toml: true };
 	// Named as CSV or TSV: read as one, a ragged row or two allowed (readsAsDelimitedFile); else its
 	// text as it is, with why it isn't a table.
 	if (kind === 'delimited') {

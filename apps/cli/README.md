@@ -1,6 +1,6 @@
 # arbitrary-ui
 
-Turns a data file into a page you can read: tables, charts, graphs and formatted values, as [Arbitrary UI](https://ui.arbitrary.one/) shows it. JSON, YAML, CSV, XML, logs and markdown.
+Turns a data file into a page you can read: tables, charts, graphs and formatted values, as [Arbitrary UI](https://ui.arbitrary.one/) shows it. JSON, YAML, TOML, CSV, XML, logs and markdown.
 
 ```sh
 npx arbitrary-ui export orders.json            # writes orders.html: one file, opens offline

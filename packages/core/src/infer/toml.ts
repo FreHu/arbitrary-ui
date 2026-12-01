@@ -1,0 +1,232 @@
+// Reads TOML (Cargo.toml, pyproject.toml, Hugo's and Netlify's settings) with smol-toml, and finds where
+// a value sits in its text, line by line, as a cursor in the text or an Alt+click on a value asks.
+import { parse, TomlDate, TomlError } from 'smol-toml';
+import type { Path } from './aui';
+import type { TextRange } from './locate';
+import { memoLong } from './memo';
+import { setOwn } from './record';
+
+/**
+ * Reads a TOML text: its tables as objects, an integer past 2^53 as a BigInt (exact, as JSON's are), and
+ * a date or a time as the text it is written as (`1979-05-27T07:32:00-08:00`, `07:32:00`), which the
+ * viewer reads as it would anywhere. Throws TOML's own error, which names the line and column.
+ */
+export function readToml(text: string): Record<string, unknown> {
+	try {
+		return written(
+			parse(text, { integersAsBigInt: 'asNeeded', maxDepth: 500 })
+		) as Record<string, unknown>;
+	} catch (e) {
+		if (!(e instanceof TomlError)) throw e;
+		// Its message carries the line drawn with a caret under it; the editor shows the place itself.
+		const what = e.message
+			.split('\n')[0]
+			.replace(/^Invalid TOML document: /, '');
+		throw new Error(
+			`${what.charAt(0).toUpperCase()}${what.slice(1)} at line ${e.line}, column ${e.column}`,
+			{ cause: e }
+		);
+	}
+}
+
+/**
+ * Turns TOML's dates back into their text, everywhere in the value. TOML writes the milliseconds a time
+ * has; one written without them (`07:32:00`) comes back without them too.
+ */
+function written(v: unknown): unknown {
+	if (v instanceof TomlDate)
+		return v.toISOString().replace(/\.000(?=Z|[+-]\d\d:\d\d|$)/, '');
+	if (Array.isArray(v)) return v.map(written);
+	if (v && typeof v === 'object') {
+		const out: Record<string, unknown> = {};
+		for (const [k, x] of Object.entries(v)) setOwn(out, k, written(x));
+		return out;
+	}
+	return v;
+}
+
+/** Holds a key's line or a table's header: the value's path, and where it is written, key to value's end. */
+interface Entry {
+	path: Path;
+	range: TextRange;
+}
+
+/**
+ * Lists where each key and each table header sits, in text order. Each line is read as TOML writes
+ * it: `[table]`, `[[array of tables]]` (each one an item of its list), `dotted.key = value`; a
+ * value over several lines (a `"""` string, an array) ends where it closes.
+ */
+const entries = memoLong((text: string): Entry[] => {
+	const out: Entry[] = [];
+	/** Counts each array of tables' items so far, by its path with the indexes above it. */
+	const items = new Map<string, number>();
+	let table: Path = [];
+	let offset = 0;
+	const lines = text.split('\n');
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
+		const start = offset;
+		offset += line.length + 1;
+		const lead = line.length - line.trimStart().length;
+		const at = start + lead;
+		const header = /^\[(\[?)\s*/.exec(line.trimStart());
+		if (header) {
+			const key = readKey(line, lead + header[0].length);
+			if (!key) continue;
+			const path = resolve(key.segments, items, !!header[1]);
+			if (header[1]) {
+				const id = JSON.stringify(path);
+				const n = items.get(id) ?? -1;
+				items.set(id, n + 1);
+				path.push(n + 1);
+			}
+			table = path;
+			out.push({
+				path,
+				range: { start: at, end: start + line.trimEnd().length }
+			});
+			continue;
+		}
+		const key = readKey(line, lead);
+		if (!key || line[key.end] !== '=') continue;
+		// The value may run on over lines: a multi-line string, an array, an inline table.
+		let end = start + line.trimEnd().length;
+		let open = openAfter(line.slice(key.end + 1));
+		while (open && i + 1 < lines.length) {
+			const next = lines[++i];
+			end = offset + next.trimEnd().length;
+			offset += next.length + 1;
+			open = stillOpen(open, next);
+		}
+		out.push({ path: [...table, ...key.segments], range: { start: at, end } });
+	}
+	return out;
+});
+
+/** Holds what a value left open at its line's end: a multi-line string's quotes, or brackets deep. */
+type Open = { quotes: string } | { depth: number } | undefined;
+
+/** Reads what a value leaves open at its line's end, its strings skipped. */
+function openAfter(value: string): Open {
+	const quotes = /("""|''')/.exec(value);
+	if (quotes) {
+		const rest = value.slice(quotes.index + 3);
+		return rest.includes(quotes[1]) ? undefined : { quotes: quotes[1] };
+	}
+	const depth = bracketDepth(value, 0);
+	return depth > 0 ? { depth } : undefined;
+}
+
+/** Reads whether a line closes what was left open, or leaves it open still. */
+function stillOpen(open: NonNullable<Open>, line: string): Open {
+	if ('quotes' in open) return line.includes(open.quotes) ? undefined : open;
+	const depth = bracketDepth(line, open.depth);
+	return depth > 0 ? { depth } : undefined;
+}
+
+/** Counts brackets and braces opened less closed, from `depth`, outside strings and comments. */
+function bracketDepth(s: string, depth: number): number {
+	let quote: string | undefined;
+	for (let i = 0; i < s.length; i++) {
+		const c = s[i];
+		if (quote) {
+			if (c === '\\' && quote === '"') i++;
+			else if (c === quote) quote = undefined;
+		} else if (c === '"' || c === "'") quote = c;
+		else if (c === '#') break;
+		else if (c === '[' || c === '{') depth++;
+		else if (c === ']' || c === '}') depth--;
+	}
+	return depth;
+}
+
+/**
+ * Reads a key from `from` on: bare (`name`), quoted (`"a b"`, `'c'`) or dotted (`tool.poetry`), up to
+ * the `=` after it or a header's closing bracket. Undefined on a line that holds no key there.
+ */
+function readKey(
+	line: string,
+	from: number
+): { segments: string[]; end: number } | undefined {
+	const segments: string[] = [];
+	let i = from;
+	for (;;) {
+		while (line[i] === ' ' || line[i] === '\t') i++;
+		const c = line[i];
+		if (c === '"' || c === "'") {
+			let j = i + 1;
+			let value = '';
+			while (j < line.length && line[j] !== c) {
+				if (c === '"' && line[j] === '\\') {
+					value += unescape(line[j + 1]);
+					j += 2;
+				} else value += line[j++];
+			}
+			if (j >= line.length) return undefined;
+			segments.push(value);
+			i = j + 1;
+		} else {
+			const bare = /^[A-Za-z0-9_-]+/.exec(line.slice(i));
+			if (!bare) return undefined;
+			segments.push(bare[0]);
+			i += bare[0].length;
+		}
+		while (line[i] === ' ' || line[i] === '\t') i++;
+		if (line[i] !== '.') return { segments, end: i };
+		i++;
+	}
+}
+
+/** Holds what a quoted key's escapes stand for; any other escaped character is itself. */
+const ESCAPES: Record<string, string> = { n: '\n', t: '\t' };
+const unescape = (c: string | undefined) => (c && ESCAPES[c]) ?? c ?? '';
+
+/**
+ * Turns a header's keys into a path: through an array of tables, its latest item (`[[a]]` then
+ * `[a.b]`). An array of tables' own header (`list`) leaves its last key bare: it gets its next item.
+ */
+function resolve(
+	segments: string[],
+	items: Map<string, number>,
+	list: boolean
+): (string | number)[] {
+	const path: (string | number)[] = [];
+	segments.forEach((s, i) => {
+		path.push(s);
+		const n = items.get(JSON.stringify(path));
+		if (n !== undefined && !(list && i === segments.length - 1)) path.push(n);
+	});
+	return path;
+}
+
+/** Tells whether `prefix` starts `path`, segment by segment, numbers and their text alike. */
+const startsWith = (path: Path, prefix: Path) =>
+	prefix.length <= path.length
+	&& prefix.every((s, i) => String(s) === String(path[i]));
+
+/**
+ * Finds where a value sits in a TOML text: its key's line through its value's end, or its table's
+ * header. A path the text has only part of (an item of an inline array) lands on the deepest part
+ * it has.
+ */
+export function locateToml(text: string, path: Path): TextRange | undefined {
+	let best: Entry | undefined;
+	for (const e of entries(text))
+		if (
+			startsWith(path, e.path)
+			&& (!best || e.path.length >= best.path.length)
+		)
+			best = e;
+	return best?.range;
+}
+
+/** Finds the path of the key or header at `offset`; between them, the table it sits in. */
+export function tomlPathAt(text: string, offset: number): Path {
+	let table: Path = [];
+	for (const e of entries(text)) {
+		if (e.range.start > offset) break;
+		if (offset <= e.range.end) return e.path;
+		if (text[e.range.start] === '[') table = e.path;
+	}
+	return table;
+}
