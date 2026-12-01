@@ -211,6 +211,63 @@ describe('markdown', () => {
 		]);
 	});
 
+	it('finds a value inside a fence of data, and names it the way back', () => {
+		const fenced = [
+			'Orders:',
+			'',
+			'```json',
+			'[{ "id": 1, "item": "lamp" }, { "id": 2, "item": "desk" }]',
+			'```',
+			'',
+			'```csv',
+			'sku,qty',
+			'A-1,4',
+			'B-2,7',
+			'```',
+			'',
+			'```log',
+			'2026-10-27 11:06:46,341 INFO  [main] c.e.App - Started',
+			'2026-10-27 11:07:28,175 WARN  [main] c.e.Stock - Slow: 2357 ms',
+			'```',
+			'',
+			'  ```yaml',
+			'  a: 1',
+			'  ```',
+			''
+		].join('\n');
+		const slice = (path: (string | number)[]) => {
+			const r = locate(fenced, path, 'markdown');
+			return r && fenced.slice(r.start, r.end);
+		};
+		expect(slice(['blocks', 1, 'value', 1, 'item'])).toBe('"item": "desk"');
+		expect(slice(['blocks', 2, 'value', 1, 'qty'])).toBe('7');
+		expect(slice(['blocks', 3, 'value', 1, 'message'])).toBe(
+			'2026-10-27 11:07:28,175 WARN  [main] c.e.Stock - Slow: 2357 ms'
+		);
+		// An indented fence's code keeps its indent, which YAML reads the same.
+		expect(slice(['blocks', 4, 'value', 'a'])).toBe('a: 1');
+		// A path its code doesn't have lands on the whole fence.
+		expect(slice(['blocks', 2, 'value', 9, 'qty'])).toBe(
+			'```csv\nsku,qty\nA-1,4\nB-2,7\n```'
+		);
+
+		const offset = (s: string) => fenced.indexOf(s);
+		expect(pathAt(fenced, offset('desk'), 'markdown')).toEqual([
+			'blocks',
+			1,
+			'value',
+			1,
+			'item'
+		]);
+		expect(pathAt(fenced, offset('7\n'), 'markdown')).toEqual([
+			'blocks',
+			2,
+			'value',
+			1,
+			'qty'
+		]);
+	});
+
 	it('a table as written: its pipes, in markdown', () => {
 		expect(sourceOf(md, ['blocks', 1, 'rows'], 'markdown')).toEqual({
 			text: '| Id | Name |\n|---|---|\n| 781 | Ann \\| Bo |\n| 782 | Cy |',

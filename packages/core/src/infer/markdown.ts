@@ -17,9 +17,9 @@ import {
 } from './formats/csv';
 import { MISSING_WORDS } from './missing-words';
 import { base64ToBytes } from './formats/base64';
-import { readerKindOf } from './file-names';
+import { readerKindOf, type ReaderKind } from './file-names';
 import { decodeBase64 } from './formats/encoded';
-import type { TextRange } from './locate';
+import type { TextFormat, TextRange } from './locate';
 import { memoLong } from './memo';
 import { calloutContainersHtml } from './markdown/callout-containers';
 import {
@@ -546,6 +546,49 @@ export interface BlockLayout {
 
 /** Works out the layout of a text, asked for at every cursor move, from the one reading of it (readOnce). */
 export const markdownLayout = (text: string) => readOnce(text, {}).layout;
+
+/** Names the format a fence's code is located in, by the reader its language goes to. */
+const FENCE_FORMATS: Record<ReaderKind, TextFormat | undefined> = {
+	json: 'json',
+	yaml: 'yaml',
+	toml: 'toml',
+	delimited: 'csv',
+	log: 'log',
+	xml: 'xml',
+	markdown: undefined
+};
+
+/**
+ * Finds where block `i`'s data is written, when it is a fence of data read as written: its code, between
+ * the fences, and the format to find a value in it by. Undefined for any other block, and for data
+ * decoded from base64 (its text isn't the data's). An indented fence's code keeps its indent here,
+ * which JSON and YAML read the same; where it doesn't, the value isn't found in it.
+ */
+export function fenceCode(
+	text: string,
+	i: number
+): { code: TextRange; format: TextFormat } | undefined {
+	const { doc, layout } = readOnce(text, {});
+	const block = doc.blocks[i];
+	const range = layout.blocks[i]?.range;
+	if (block?.kind !== 'data' || block.decoded || !range) return undefined;
+	const written = text.slice(range.start, range.end);
+	const open = FENCE_OPEN.exec(written);
+	if (!open) return undefined;
+	const format = FENCE_FORMATS[readerKindOf(`block.${block.lang}`)!];
+	if (!format) return undefined;
+	const start = range.start + open[0].length;
+	// The closing fence, when there is one, is the last line: the code ends before its line break.
+	const body = written.trimEnd();
+	const lastBreak = body.lastIndexOf('\n');
+	const last = body.slice(lastBreak + 1).trim();
+	const closed =
+		lastBreak >= open[0].length
+		&& last.length >= open[2].length
+		&& [...last].every((c) => c === open[2][0]);
+	const end = range.start + (closed ? lastBreak : body.length);
+	return { code: { start, end: Math.max(start, end) }, format };
+}
 
 /**
  * Reads a long text once for its document and its layout, as both are asked for when it opens:

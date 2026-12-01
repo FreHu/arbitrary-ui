@@ -7,7 +7,7 @@ import {
 	fieldRanges
 } from './formats/csv';
 import { parseLog } from './formats/logs';
-import { markdownLayout } from './markdown';
+import { fenceCode, markdownLayout } from './markdown';
 import { memoLong } from './memo';
 import { yamlKeyName } from './formats/yaml-keys';
 import type { Path } from './aui';
@@ -81,6 +81,17 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 	if (path[0] !== 'blocks') return undefined;
 	const block = layout.blocks[Number(path[1])];
 	if (!block) return undefined;
+	// A fence of data: the value inside its code, found as a file of its language would find it.
+	const fence = path[2] === 'value' && fenceCode(text, Number(path[1]));
+	if (fence) {
+		const { code, format } = fence;
+		const inner = locate(
+			text.slice(code.start, code.end),
+			path.slice(3),
+			format
+		);
+		return inner ? shifted(inner, code.start) : block.range;
+	}
 	if (!block.rows) return block.parts?.[Number(path[3])] ?? block.range;
 	// A table's rows sit under `rows`: `['blocks', 1, 'rows', 0, 'Name']`; its other parts (its
 	// columns' `names`) are the table's.
@@ -125,6 +136,16 @@ function markdownPathAt(text: string, offset: number): Path {
 	const i = layout.blocks.findIndex((b) => holds(b.range, offset));
 	if (i < 0) return [];
 	const block = layout.blocks[i];
+	const fence = fenceCode(text, i);
+	if (fence && holds(fence.code, offset)) {
+		const { code, format } = fence;
+		return [
+			'blocks',
+			i,
+			'value',
+			...pathAt(text.slice(code.start, code.end), offset - code.start, format)
+		];
+	}
 	if (block.rows) {
 		const row = block.rows.findIndex((r) => holds(r, offset));
 		return row < 0 ? ['blocks', i, 'rows'] : ['blocks', i, 'rows', row];
