@@ -177,6 +177,23 @@ export default defineConfig(
 		rules: { 'local/no-promise-handler': 'error' }
 	},
 	{
+		// A value read from a file may hold a BigInt (an integer past 2^53), and JSON.stringify throws on
+		// one. Specs, benchmarks and test helpers write their own fixtures.
+		files: ['packages/*/src/**/*.ts', 'packages/*/src/**/*.svelte'],
+		ignores: ['**/*.spec.ts', '**/*.bench.ts', '**/*-testing.ts'],
+		rules: {
+			'no-restricted-properties': [
+				'error',
+				{
+					object: 'JSON',
+					property: 'stringify',
+					message:
+						'Use stringify from @arbitrary-ui/core/infer/json: it writes a BigInt where JSON.stringify throws.'
+				}
+			]
+		}
+	},
+	{
 		// Applies only outside components: `value = $bindable()` marks a prop bindable, it isn't a default.
 		files: ['**/*.ts'],
 		rules: { '@typescript-eslint/no-useless-default-assignment': 'error' }

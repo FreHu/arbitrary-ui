@@ -1,5 +1,6 @@
 // Reads TOML (Cargo.toml, pyproject.toml, Hugo's and Netlify's settings) with smol-toml, and finds where
 // a value sits in its text, line by line, as a cursor in the text or an Alt+click on a value asks.
+import { stringify } from './json';
 import { parse, TomlDate, TomlError } from 'smol-toml';
 import { EVERY, everyPattern, type AuiOptions, type Path } from './aui';
 import type { TextRange } from './locate';
@@ -89,7 +90,7 @@ const entries = memoLong((text: string): Entry[] => {
 			if (!key) continue;
 			const path = resolve(key.segments, items, !!header[1]);
 			if (header[1]) {
-				const id = JSON.stringify(path);
+				const id = stringify(path);
 				const n = items.get(id) ?? -1;
 				items.set(id, n + 1);
 				path.push(n + 1);
@@ -267,7 +268,7 @@ function resolve(
 	const path: (string | number)[] = [];
 	segments.forEach((s, i) => {
 		path.push(s);
-		const n = items.get(JSON.stringify(path));
+		const n = items.get(stringify(path));
 		if (n !== undefined && !(list && i === segments.length - 1)) path.push(n);
 	});
 	return path;

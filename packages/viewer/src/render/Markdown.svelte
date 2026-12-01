@@ -2,6 +2,7 @@
 	lang="ts"
 	module
 >
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { localFileProblem, localImageCaption } from './local-file-note';
@@ -256,8 +257,7 @@
 			(el) => !el.matches('section[data-footnotes]')
 		);
 		parts.forEach((el, i) => {
-			if (marked)
-				(el as HTMLElement).dataset.path = JSON.stringify([...path, i]);
+			if (marked) (el as HTMLElement).dataset.path = stringify([...path, i]);
 			else delete (el as HTMLElement).dataset.path;
 		});
 	}

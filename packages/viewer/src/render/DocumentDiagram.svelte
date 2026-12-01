@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { inBackground } from './in-background';
 	import { wrapIndex } from './clamp';
 	import { tooltip } from './tooltip';
@@ -533,7 +534,7 @@
 		const p = placeOf(target);
 		if (!p) return undefined;
 		const place = firstPlace(value, rowPattern(boxes, p.box, p.row));
-		if (place) p.el.dataset.path = JSON.stringify(place);
+		if (place) p.el.dataset.path = stringify(place);
 		else delete p.el.dataset.path;
 		return place && p.el;
 	}
@@ -718,8 +719,8 @@
 		if (holder.length)
 			usedByOpen.set(box.shape, [...(usedByOpen.get(box.shape) ?? []), holder]);
 		await tick();
-		const key = JSON.stringify(holder);
-		const at = boxes.find((b) => JSON.stringify(b.place) === key);
+		const key = stringify(holder);
+		const at = boxes.find((b) => stringify(b.place) === key);
 		if (!at) return;
 		if (from) trail.push(from);
 		show(at);

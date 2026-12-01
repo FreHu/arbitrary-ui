@@ -2,6 +2,7 @@
 // matched, each occurrence, and the one gone to more strongly. Through the CSS Custom Highlight API
 // (`::highlight(au-find)` in hooks.css), which colors ranges of text without touching the elements,
 // so the views render, select and copy as they would without it.
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import {
 	valueMatcher,
@@ -88,8 +89,8 @@ export class FindHighlights {
 		const all = shared(ALL);
 		const matcher = matcherOf(query);
 		if (!all || !matcher) return undefined;
-		const wanted = new Set(paths.map((p) => JSON.stringify(p)));
-		const now = current && JSON.stringify(current.path);
+		const wanted = new Set(paths.map((p) => stringify(p)));
+		const now = current && stringify(current.path);
 		for (const el of root.querySelectorAll<HTMLElement>('[data-path]')) {
 			const path = el.dataset.path!;
 			if (!wanted.has(path) && path !== now) continue;

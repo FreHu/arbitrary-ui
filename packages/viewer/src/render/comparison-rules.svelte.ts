@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import {
 	compareRules,
 	type CompareRules
@@ -169,8 +170,8 @@ export class ComparisonRules {
 	readonly edits = $derived.by((): AuiEdit[] => [
 		...this.#comparisonEdits(),
 		...(this.expectedHere === undefined
-		|| JSON.stringify(this.expectedHere)
-			=== JSON.stringify(this.#o.fieldOptions()?.expected ?? {})
+		|| stringify(this.expectedHere)
+			=== stringify(this.#o.fieldOptions()?.expected ?? {})
 			? []
 			: [
 					{
@@ -217,5 +218,5 @@ const sorted = (o: CompareOption) =>
 function written(compare: false | CompareOption | undefined): string {
 	if (compare === false) return 'false';
 	if (compare === undefined || !Object.keys(compare).length) return '';
-	return JSON.stringify(sorted(compare));
+	return stringify(sorted(compare));
 }

@@ -1,5 +1,6 @@
 // Builds a comparison's Compare section in a field's menu: the rules the field has, the rules that
 // would let its differing values pass, each with how many it lets pass, and leaving the field out.
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	formatCount,
@@ -105,10 +106,10 @@ export function compareFieldItems(o: CompareFieldOptions): MenuItem[] {
 		});
 	}
 	const suggested = compareSuggestions(o.pairs, o.under, o.focus, o.loose);
-	const shown = new Set(own.map((r) => JSON.stringify(r)));
+	const shown = new Set(own.map((r) => stringify(r)));
 	for (const s of suggested) {
 		if (s.rule === false || s.rule.tolerance !== undefined) continue;
-		if (shown.has(JSON.stringify(s.rule))) continue;
+		if (shown.has(stringify(s.rule))) continue;
 		const r = s.rule;
 		items.push({
 			label: ruleLabel(r, o.locale),

@@ -1,5 +1,6 @@
 // Finds what an aui file can name in a document: its field names, their paths as options
 // write them, and the values a field holds, for an editor to offer as they're typed.
+import { stringify } from './json';
 import { getLocation } from 'jsonc-parser';
 import { EACH, parsePattern, pathPattern, type Path } from './aui';
 import type { Field } from './structure';
@@ -106,6 +107,6 @@ export function keyPlaceAt(text: string, offset: number): KeyPlace | undefined {
 
 /** Writes a key as it goes in at a key place: inside its quotes, or quoted whole where none are typed. */
 export function keyText(key: string, place: KeyPlace): string {
-	const quoted = JSON.stringify(key);
+	const quoted = stringify(key);
 	return place.quoted ? quoted.slice(1, -1) : quoted;
 }

@@ -192,28 +192,50 @@ function asWrittenJson(this: unknown, key: string, v: unknown): unknown {
 	return v;
 }
 
+/** Turns a value on its way into JSON, as JSON.stringify's replacer does; `this` is the object holding it. */
+export type JsonReplacer = (
+	this: unknown,
+	key: string,
+	value: unknown
+) => unknown;
+
 /**
  * Stringifies like JSON.stringify, but writes BigInt as a bare number instead of throwing, and a number
- * with more digits written than a double holds as written.
+ * with more digits written than a double holds as written. `replacer` turns each value first, as
+ * JSON.stringify's does. Use it in place of JSON.stringify everywhere: a value read from a file may
+ * hold a BigInt, and lint holds the rest of the code to it.
  */
-export function stringify(value: unknown, space?: number | string): string {
-	// Without a replacer first: it's faster, and a replacer overflows the stack on deep nesting.
-	// Plain JSON.stringify throws a TypeError only when it meets a BigInt; written digits are looked
-	// for only once a file has had some.
+export function stringify(
+	value: unknown,
+	space?: number | string,
+	replacer?: JsonReplacer
+): string {
+	// Without the written digits first: it's faster, and a replacer overflows the stack on deep
+	// nesting. Plain JSON.stringify throws a TypeError only when it meets a BigInt; written digits are
+	// looked for only once a file has had some.
 	if (!anyWritten())
 		try {
-			return JSON.stringify(value, null, space);
+			// eslint-disable-next-line no-restricted-properties -- the one place it runs, BigInt caught below
+			return JSON.stringify(value, replacer, space);
 		} catch (e) {
 			if (!(e instanceof TypeError)) throw e;
 		}
+	const then = (inner: JsonReplacer): JsonReplacer =>
+		replacer
+			? function (this: unknown, k, v) {
+					return inner.call(this, k, replacer.call(this, k, v));
+				}
+			: inner;
 	try {
-		return JSON.stringify(value, asWrittenJson, space);
+		// eslint-disable-next-line no-restricted-properties -- see above
+		return JSON.stringify(value, then(asWrittenJson), space);
 	} catch (e) {
 		// Too deep for the replacer: the digits a double holds, still never a thrown BigInt.
 		if (!(e instanceof RangeError)) throw e;
+		// eslint-disable-next-line no-restricted-properties -- see above
 		return JSON.stringify(
 			value,
-			(_k, v: unknown) => (typeof v === 'bigint' ? bigintJson(v) : v),
+			then((_k, v) => (typeof v === 'bigint' ? bigintJson(v) : v)),
 			space
 		);
 	}
@@ -250,9 +272,7 @@ export function compactJson(
 		: [
 				'{',
 				'}',
-				Object.entries(value).map(
-					([k, v]) => `${JSON.stringify(k)}: ${inner(v)}`
-				)
+				Object.entries(value).map(([k, v]) => `${stringify(k)}: ${inner(v)}`)
 			];
 	return `${open}\n${items.map((i) => indent + i).join(',\n')}\n${close}`;
 }

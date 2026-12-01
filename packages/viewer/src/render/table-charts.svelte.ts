@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { SPLIT_SAMPLE, splitCandidates } from '@arbitrary-ui/core/infer/bars';
@@ -68,7 +69,7 @@ export class TableChartState {
 		// The option arrives after the table is made (an example's options load beside it) and changes as
 		// it's edited; re-parsed but the same, it leaves the reader's choice alone.
 		const scatterOptions = $derived(
-			JSON.stringify(host.fieldOptions()?.scatter ?? null)
+			stringify(host.fieldOptions()?.scatter ?? null)
 		);
 		$effect(() => {
 			const sc = JSON.parse(scatterOptions) as Scatter | null;

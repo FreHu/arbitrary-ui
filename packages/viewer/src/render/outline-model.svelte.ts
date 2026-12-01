@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import { isBranch, leafText } from '@arbitrary-ui/core/infer/find';
@@ -80,9 +81,14 @@ export function pathOf(line: Line): Path {
 
 /** Writes a value with nothing to open with core's leafText, a string quoted and an empty object or list as in JSON. */
 export function shownText(v: unknown) {
-	if (typeof v === 'string') return JSON.stringify(v);
-	// A function or a symbol has no text: its kind stands in.
-	return leafText(v) ?? JSON.stringify(v) ?? typeof v;
+	if (typeof v === 'string') return stringify(v);
+	// A function, a symbol or undefined has no JSON: its kind stands in.
+	return (
+		leafText(v)
+		?? (typeof v === 'function' || typeof v === 'symbol' || v === undefined
+			? typeof v
+			: stringify(v))
+	);
 }
 
 /**

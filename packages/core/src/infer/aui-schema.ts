@@ -1,4 +1,5 @@
 // Defines the JSON Schema of aui files, which the web app's editor and VS Code validate and complete against.
+import { stringify } from './json';
 import type { ClockReading } from './durations';
 import { isPlainObject } from './guards';
 import {
@@ -40,7 +41,7 @@ const sentence = (text: string) =>
  * its own after the value, for tools that read only that.
  */
 function choices(intro: string, values: readonly Choice[]) {
-	const shown = (v: Choice[0]) => JSON.stringify(v);
+	const shown = (v: Choice[0]) => stringify(v);
 	return {
 		enum: values.map(([v]) => v),
 		description: [

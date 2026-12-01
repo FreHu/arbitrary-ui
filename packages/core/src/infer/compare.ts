@@ -56,7 +56,7 @@ export function compareRules(
 	const top: CompareRule = layer({ compared: true }, comparison?.compare);
 	const rule = (path: Path): CompareRule => {
 		if (!path.length) return top;
-		const key = JSON.stringify(path);
+		const key = stringify(path);
 		let r = memo.get(key);
 		if (r) return r;
 		const above = rule(path.slice(0, -1));

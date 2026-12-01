@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import {
@@ -48,7 +49,7 @@
 			listed={every}
 			{current}
 			filterable
-			pathOf={markPaths ? (i) => JSON.stringify(pathOf(i)) : undefined}
+			pathOf={markPaths ? (i) => stringify(pathOf(i)) : undefined}
 			onpick={(i) => {
 				current = i;
 				ongo?.(pathOf(i));

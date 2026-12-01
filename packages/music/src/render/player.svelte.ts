@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { isLrc, parseLrc } from '../infer/lrc';
 import {
@@ -46,7 +47,7 @@ const fileOf = (album: Album, src: string): Promise<Blob | PlayFailure> =>
 	);
 
 export const albumId = (songs: Song[]) =>
-	JSON.stringify(songs.map((s) => [s.src, s.title]));
+	stringify(songs.map((s) => [s.src, s.title]));
 
 /** Finds a row's synchronized lyrics: its first text that is LRC. */
 export const lyricsIn = (row: Record<string, unknown>) =>

@@ -132,4 +132,4 @@ function withoutComments(
 
 /** Writes a key in a data path: `.status`, or `["app.kubernetes.io/name"]` when it needs quoting. */
 const key = (k: string) =>
-	/^[A-Za-z_$][\w$-]*$/.test(k) ? `.${k}` : `[${JSON.stringify(k)}]`;
+	/^[A-Za-z_$][\w$-]*$/.test(k) ? `.${k}` : `[${stringify(k)}]`;

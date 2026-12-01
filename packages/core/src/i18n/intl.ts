@@ -3,11 +3,19 @@ const numberFormats = new Map<string, Intl.NumberFormat>();
 const dateFormats = new Map<string, Intl.DateTimeFormat>();
 const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
 
+/**
+ * Writes a formatter's cache key. Plain JSON.stringify: i18n/ imports nothing from infer/, and a
+ * formatter's options hold no BigInt.
+ */
+const keyOf = (locale: string | undefined, o: object) =>
+	// eslint-disable-next-line no-restricted-properties -- see above
+	`${locale}|${JSON.stringify(o)}`;
+
 export function numberFormat(
 	locale: string | undefined,
 	o: Intl.NumberFormatOptions
 ) {
-	const k = `${locale}|${JSON.stringify(o)}`;
+	const k = keyOf(locale, o);
 	let f = numberFormats.get(k);
 	if (!f) numberFormats.set(k, (f = new Intl.NumberFormat(locale, o)));
 	return f;
@@ -29,7 +37,7 @@ export function dateFormat(
 	locale: string | undefined,
 	o: Intl.DateTimeFormatOptions
 ) {
-	const k = `${locale}|${JSON.stringify(o)}`;
+	const k = keyOf(locale, o);
 	let f = dateFormats.get(k);
 	if (!f) {
 		const options = NAMES_CALENDAR.test(locale ?? '')

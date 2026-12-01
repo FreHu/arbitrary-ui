@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { untrack } from 'svelte';
 import { setOwn } from '@arbitrary-ui/core/infer/record';
 
@@ -36,11 +37,9 @@ export class PinOffsets {
 				const cells = [...row.children] as HTMLElement[];
 				const start = offsets(cells, (th) => th.dataset.pinStart);
 				const end = offsets(cells.reverse(), (th) => th.dataset.pinEnd);
-				if (
-					JSON.stringify(start) !== JSON.stringify(untrack(() => this.#start))
-				)
+				if (stringify(start) !== stringify(untrack(() => this.#start)))
 					this.#start = start;
-				if (JSON.stringify(end) !== JSON.stringify(untrack(() => this.#end)))
+				if (stringify(end) !== stringify(untrack(() => this.#end)))
 					this.#end = end;
 			};
 			measure();

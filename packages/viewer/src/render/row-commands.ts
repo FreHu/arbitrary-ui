@@ -1,6 +1,7 @@
 // Runs a host's commands on a table's or tiles' row: the same list fills the row's menu, answers
 // the keys pressed while the row has focus, and runs on a click on the row's link. The viewer does
 // the mechanics; what a command means is the host's (rename the file a row names).
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Component } from 'svelte';
 import type { SVGAttributes } from 'svelte/elements';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
@@ -108,7 +109,7 @@ function keyFor(c: RowCommand): string | undefined {
 	if (!warned.has(c.key)) {
 		warned.add(c.key);
 		console.warn(
-			`Arbitrary UI: the row command "${c.label}" is left off ${JSON.stringify(c.key)}: the table keeps that key for itself.`
+			`Arbitrary UI: the row command "${c.label}" is left off ${stringify(c.key)}: the table keeps that key for itself.`
 		);
 	}
 	return undefined;

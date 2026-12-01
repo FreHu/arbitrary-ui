@@ -136,7 +136,7 @@
 		if (!markPaths || !e.altKey) return;
 		const el = lineEl(e);
 		const line = model.lineById(el?.dataset.outline);
-		if (el && line) el.dataset.path = JSON.stringify(pathOf(line));
+		if (el && line) el.dataset.path = stringify(pathOf(line));
 	}
 
 	let root = $state<HTMLElement>();

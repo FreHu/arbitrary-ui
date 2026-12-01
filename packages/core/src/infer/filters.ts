@@ -1,3 +1,4 @@
+import { stringify } from './json';
 import { listOf, t } from '../i18n/language.svelte';
 import { bucketKey } from './buckets';
 import { fold } from './fold';
@@ -262,7 +263,7 @@ export function sameFilter(
 	b: ColumnFilter | undefined
 ): boolean {
 	const plain = (f: ColumnFilter | undefined) =>
-		JSON.stringify(f, (_, v: unknown) =>
+		stringify(f, undefined, (_, v: unknown) =>
 			v instanceof Set ? [...(v as Set<string>)].sort() : v
 		);
 	return plain(a) === plain(b);

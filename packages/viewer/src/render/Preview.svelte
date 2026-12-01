@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { untrack, type Snippet } from 'svelte';
 	import {
 		resolveOptions,
@@ -253,7 +254,7 @@
 	 * mask changes, not when another choice does.
 	 */
 	const maskEdits = $derived(
-		JSON.stringify(fieldEdits.filter((e) => e.option === 'mask'))
+		stringify(fieldEdits.filter((e) => e.option === 'mask'))
 	);
 	/** Holds the options masking reads: the file's with the reader's masks over them. */
 	const maskOptions = $derived.by(() => {

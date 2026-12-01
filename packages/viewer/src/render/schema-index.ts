@@ -1,11 +1,12 @@
 // Indexes the schema errors a check found for the views: by the path of the value each is at,
 // and missing required fields by their object's. The forms values under a `oneOf` take, by path.
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import type { Path } from '@arbitrary-ui/core/infer/aui';
 import type { SchemaError } from '@arbitrary-ui/core/infer/validate';
 import type { Branch, Variants } from '@arbitrary-ui/core/infer/variants';
 
 /** Turns a path into the key the errors are found by: segments as text, so a list index matches either way. */
-export const pathKey = (path: Path) => JSON.stringify(path.map(String));
+export const pathKey = (path: Path) => stringify(path.map(String));
 
 export interface SchemaErrors {
 	/** Holds the errors at each failing value, by pathKey. */

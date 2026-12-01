@@ -1,3 +1,4 @@
+import { stringify } from '@arbitrary-ui/core/infer/json';
 import { createContext, type Snippet } from 'svelte';
 import type { SvelteMap } from 'svelte/reactivity';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
@@ -290,7 +291,7 @@ export const samePath = (a: Path, b: Path) =>
 
 /** Gives a `data-path` value: the path as JSON when the page marks paths, else nothing. */
 export const pathAttr = (s: RenderSettings, path: Path) =>
-	s.markPaths ? JSON.stringify(path) : undefined;
+	s.markPaths ? stringify(path) : undefined;
 
 /** Finds what of the path to reveal lies below `at`, when it runs through it. */
 export function revealBelow(

@@ -409,7 +409,7 @@ function tanstackQueries(
 			const data = isPlainObject(q.state) ? q.state.data : undefined;
 			if (data === undefined) return [];
 			const written = (k: unknown) =>
-				typeof k === 'string' ? k : JSON.stringify(k);
+				typeof k === 'string' ? k : stringify(k);
 			// A part that is a whole request's variables (target.com's run to 1 KB) is too long to tell
 			// entries apart by.
 			const short = (k: unknown) => {
@@ -483,7 +483,7 @@ function oneGraph(blocks: unknown[]): Record<string, unknown> {
 	);
 	const shared = contexts.find((c) => c !== undefined);
 	const sameContext = (c: unknown) =>
-		c === undefined || JSON.stringify(c) === JSON.stringify(shared);
+		c === undefined || stringify(c) === stringify(shared);
 	const nodes = blocks.flatMap((b, i) => {
 		const own = contexts[i];
 		return nodesOf(b).map((n) => {

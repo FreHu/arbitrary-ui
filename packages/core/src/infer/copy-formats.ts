@@ -4,6 +4,7 @@
  * as it shows, not its raw value: what is pasted reads as what was copied. A spreadsheet pasting the
  * HTML takes the value under the text, where the cell gives one.
  */
+import { stringify } from './json';
 import { dateFormat } from '../i18n/intl';
 
 /**
@@ -122,10 +123,7 @@ function spreadsheetValue({ value, format }: ShownCell): {
 		if (!format) return { attrs };
 		// Excel took a currency's quotes only written plainly in double quotes ('#,##0.00 \"CZK\"' lost
 		// the currency); Sheets takes the same pattern as a number format of type 2.
-		const sheets = JSON.stringify({ 1: 2, 2: format, 3: 1 }).replace(
-			/'/g,
-			'&#39;'
-		);
+		const sheets = stringify({ 1: 2, 2: format, 3: 1 }).replace(/'/g, '&#39;');
 		return {
 			attrs: `${attrs} data-sheets-numberformat='${sheets}'`,
 			css: `mso-number-format:"${format.replace(/"/g, '\\"')}"`

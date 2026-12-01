@@ -1,5 +1,6 @@
 <script lang="ts">
 	/* eslint-disable svelte/no-navigation-without-resolve -- a link the document's text holds, to a file beside it, never an app route */
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
@@ -50,7 +51,7 @@
 	 * Holds the place and the file's path as text: the effect reads the file again only when either
 	 * changes, not each time the document is read again (each edit to its text makes new blocks).
 	 */
-	const place = $derived(JSON.stringify(path));
+	const place = $derived(stringify(path));
 	const file = $derived(block.path);
 	$effect(() => {
 		const under = JSON.parse(place) as Path;

@@ -190,7 +190,7 @@ function layOut(value: unknown, unit: string, depth: number): string {
 	const entries = Object.entries(value);
 	if (!entries.length) return '{}';
 	const lines = entries.map(
-		([k, v]) => `${inner}${JSON.stringify(k)}: ${layOut(v, unit, depth + 1)}`
+		([k, v]) => `${inner}${stringify(k)}: ${layOut(v, unit, depth + 1)}`
 	);
 	return `{\n${lines.join(',\n')}\n${close}}`;
 }

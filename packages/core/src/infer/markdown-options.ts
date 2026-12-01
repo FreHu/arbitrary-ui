@@ -4,6 +4,7 @@
 // `$.blocks["#over-time"]`. A place (`$.blocks[3].value`) moves whenever the text above it
 // gains a paragraph; a name doesn't. The viewer still walks the blocks by place, so names are
 // turned into places when the options are read, and places back into names when the view is saved.
+import { stringify } from './json';
 import {
 	EACH,
 	parsePattern,
@@ -69,7 +70,7 @@ const patternOf = (segments: readonly (string | number)[]): string =>
 	`$${segments
 		.map((s) =>
 			typeof s === 'string' && s.startsWith('#')
-				? `[${JSON.stringify(s)}]`
+				? `[${stringify(s)}]`
 				: pathPattern([pathSegment(s)]).slice(1)
 		)
 		.join('')}`;

@@ -563,7 +563,7 @@ export function pathPattern(path: Path): string {
 		if (typeof p === 'number') return `[${p}]`;
 		if (p === EACH) return '[]';
 		const plain = /^[^.[\]'"*\s]+$/.test(p) && !/^\d+$/.test(p);
-		return plain ? `.${p}` : `[${JSON.stringify(p)}]`;
+		return plain ? `.${p}` : `[${stringify(p)}]`;
 	};
 	return `$${path.map(segment).join('')}`;
 }
@@ -923,7 +923,7 @@ export function sameAui(a: string, b: string): boolean {
 
 /** Writes JSON with every object's keys sorted; a bigint (options are read as data is) as its digits. */
 function canonical(value: unknown): string {
-	return JSON.stringify(value, (_, v: unknown) => {
+	return stringify(value, undefined, (_, v: unknown) => {
 		if (typeof v === 'bigint') return String(v);
 		return isPlainObject(v)
 			? Object.fromEntries(Object.entries(v).sort(([p], [q]) => order(p, q)))

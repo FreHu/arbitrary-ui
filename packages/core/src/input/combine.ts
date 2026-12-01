@@ -310,7 +310,7 @@ function combineData(
 			);
 		return {
 			text: `[\n${ok.map((f) => `\t${indent(f.text, '\t')}`).join(',\n')}\n]\n`,
-			auiText: `${JSON.stringify({ $: type.together.rootOptions }, null, '\t')}\n`,
+			auiText: `${stringify({ $: type.together.rootOptions }, '\t')}\n`,
 			skipped,
 			sources: ok.map((f, i) => ({ index: f.index, key: String(i) }))
 		};
@@ -354,13 +354,13 @@ function combineData(
 		? ok
 				.map(
 					(f, i) =>
-						`${JSON.stringify(keys[i])}:\n${f.text.replace(/^(?=.*\S)/gm, '  ').trimEnd()}`
+						`${stringify(keys[i])}:\n${f.text.replace(/^(?=.*\S)/gm, '  ').trimEnd()}`
 				)
 				.join('\n')
 		: ok
 				.map(
 					(f, i) =>
-						`\t${JSON.stringify(keys[i])}: ${indent(f.converted ? stringify(f.value, '\t') : f.text, '\t')}`
+						`\t${stringify(keys[i])}: ${indent(f.converted ? stringify(f.value, '\t') : f.text, '\t')}`
 				)
 				.join(',\n');
 	const allObjects = ok.every(
@@ -373,9 +373,7 @@ function combineData(
 	return {
 		// The directive says it is YAML: the combined text has no file name to say so.
 		text: asYaml ? `%YAML 1.2\n---\n${body}\n` : `{\n${body}\n}\n`,
-		auiText: view
-			? `${JSON.stringify({ $: { view } }, null, '\t')}\n`
-			: undefined,
+		auiText: view ? `${stringify({ $: { view } }, '\t')}\n` : undefined,
 		skipped,
 		sources: ok.map((f, i) => ({ index: f.index, key: keys[i] }))
 	};

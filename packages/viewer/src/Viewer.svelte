@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { messageOf } from '@arbitrary-ui/core/infer/guards';
 	import { locate, pathAt } from '@arbitrary-ui/core/infer/locate';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
@@ -135,7 +136,7 @@
 	$effect(() => {
 		if (!revealAt) return;
 		const path = pathAt(doc.text, revealAt.offset, textFormat);
-		const key = JSON.stringify(path);
+		const key = stringify(path);
 		if (key === cursorPath) return;
 		cursorPath = key;
 		shown = { path, seq: (untrack(() => shown)?.seq ?? 0) + 1 };
