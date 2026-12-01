@@ -1,0 +1,152 @@
+/*
+ * Builds the settings for how a field's values read (format, number, what an unclear value means, text,
+ * mask) from what is known of one field: its options, a value of it, how to set an option. A table's
+ * column and an object's field both build theirs here, so the two can't drift apart.
+ */
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { unitsLike, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
+import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/durations';
+import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
+import {
+	formatValue,
+	type FormatOptions,
+	type UnclearFix
+} from '@arbitrary-ui/core/infer/values';
+import { fieldKind, type FieldKind } from '../field-kinds';
+import type { MenuItem } from '../menu';
+import {
+	formatItem,
+	maskItem,
+	numberItem,
+	settleItem,
+	textItem
+} from './table-menu';
+
+/** Sets one of a field's options, or takes it away with undefined. */
+export type OptionSetter = <O extends keyof FieldOptions>(
+	option: O,
+	value: FieldOptions[O] | undefined
+) => void;
+
+/** Describes the field whose settings are built. */
+export interface ValueField {
+	/** Names the field, for what its name says of its values (`price_cents`). */
+	key: string | undefined;
+	/** Holds the options that apply to it now, the reader's unsaved ones included. */
+	own: FieldOptions | undefined;
+	/** Holds a value of it as shown, with the object it sits in; none where no value is filled. */
+	sample: { value: unknown; parent: unknown } | undefined;
+	/** Holds a value of it as the file writes it, before any mask, for the masks' previews. */
+	writtenSample: string | number | undefined;
+	format: FormatOptions;
+	/** Tells whether its values are amounts: Number is offered. */
+	numbers: boolean;
+	/** Tells whether they are money: Currency is offered. */
+	money: boolean;
+	/** Names what would settle an unclear value; unset, read from the sample. */
+	unclearFix?: UnclearFix;
+	set: OptionSetter;
+}
+
+/**
+ * Lists the field's settings for how its values read. A field of lists or objects gets no format or
+ * text style, which can't show a structure, unless one is set; a mask still redacts it.
+ */
+export function valueSettings(f: ValueField): MenuItem[] {
+	const { own, sample, set } = f;
+	const formatted = (options: FieldOptions) =>
+		formatValue(f.key, sample!.value, sample!.parent, f.format, options);
+	const structure = sample !== undefined && !isPrimitive(sample.value);
+	const items: MenuItem[] = [];
+	if (!structure || own?.format)
+		items.push(
+			formatItem({
+				current: own?.format,
+				preview:
+					sample
+					&& ((format) => {
+						const shown = formatted({ ...own, format });
+						// A format that can't show the value leaves it as detected, of another kind.
+						return format === undefined || shown.kind === format
+							? shown.text
+							: undefined;
+					}),
+				set: (format) => set('format', format),
+				detected: detectedName(f),
+				language: {
+					current: own?.language,
+					set: (lang) => set('language', lang)
+				}
+			})
+		);
+	if (f.numbers)
+		items.push(
+			numberItem({
+				own,
+				money: f.money,
+				preview: sample && ((options) => formatted(options).text),
+				set
+			})
+		);
+	const fix = settleOf(
+		f.unclearFix ?? (sample && formatted(own ?? {}).unclearFix),
+		own
+	);
+	if (fix)
+		items.push(
+			settleItem({
+				fix,
+				current: own?.[fix.option],
+				zone:
+					f.format.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+				set: (value) => set(fix.option, value)
+			})
+		);
+	if (!structure || own?.text || own?.ellipsis)
+		items.push(
+			textItem({
+				styles: own?.text ?? [],
+				ellipsis: own?.ellipsis,
+				set: (styles) => set('text', styles),
+				setEllipsis: (e) => set('ellipsis', e)
+			})
+		);
+	items.push(
+		maskItem({
+			current: own?.mask,
+			sample: f.writtenSample,
+			set: (mask) => set('mask', mask)
+		})
+	);
+	return items;
+}
+
+/**
+ * Names what settles a field's values where the data doesn't: what its unclear values ask for, or the
+ * option that already settles them, so it can be changed back.
+ */
+function settleOf(
+	fix: UnclearFix | undefined,
+	own: FieldOptions | undefined
+): UnclearFix | undefined {
+	if (fix) return fix;
+	if (own?.sourceZone) return { option: 'sourceZone' };
+	if (own?.sourceClock)
+		return { option: 'sourceClock', values: CLOCK_READINGS };
+	if (own?.sourceUnit)
+		return { option: 'sourceUnit', values: unitsLike(own.sourceUnit) };
+	return undefined;
+}
+
+/** Names the kind a field's value is read as without a format option, as its icon names it: "Date and time". */
+function detectedName(f: ValueField): string | undefined {
+	if (!f.sample) return undefined;
+	const kind = fieldKind(f.key, f.sample.value, f.sample.parent, f.format, {
+		...f.own,
+		format: undefined
+	});
+	// The `other` kind takes the message's own `other` line, which its arguments' type doesn't list.
+	return (
+		kind && t('value.fieldKind', { kind: kind as Exclude<FieldKind, 'other'> })
+	);
+}

@@ -8,7 +8,7 @@
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { iconFor } from '@arbitrary-ui/viewer/plugins';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table-view';
+	import { ICON_BUTTON } from '@arbitrary-ui/viewer/render/table/table-view';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { FOLDER_MODES, type FolderMode } from '#web/workspace/listing.ts';
 	import type { Folders } from './folders.svelte.ts';

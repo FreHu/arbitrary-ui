@@ -11,12 +11,12 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
-import type { PinSide } from './table-columns';
+import type { PinSide } from './table/table-columns';
 import type {
 	GroupCommands,
 	PickedCommands,
 	RowCommands
-} from './row-commands';
+} from './table/row-commands';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
 import {
 	missingColumnText,

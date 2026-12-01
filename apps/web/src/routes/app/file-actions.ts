@@ -4,7 +4,7 @@ import { baseName, extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { badName } from '#web/workspace/folder.ts';
 import { askToDelete } from './ask-delete.svelte';
-import type { RowEdit } from '@arbitrary-ui/viewer/render/row-commands';
+import type { RowEdit } from '@arbitrary-ui/viewer/render/table/row-commands';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
 
 /** Explains why a change to a folder failed, in the reader's words. */

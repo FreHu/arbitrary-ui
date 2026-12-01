@@ -14,7 +14,7 @@ import type {
 	GroupCommands,
 	PickedCommands,
 	RowCommands
-} from './row-commands';
+} from './table/row-commands';
 import type { OpenLink } from './links';
 import type { RulesFrom } from './context';
 import { renderView } from './render-once.svelte';

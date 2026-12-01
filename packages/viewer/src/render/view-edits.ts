@@ -27,7 +27,7 @@ import {
 	type ColumnKey
 } from '@arbitrary-ui/core/infer/shape';
 import { GROUP_COUNT, type SortDir } from '@arbitrary-ui/core/infer/table';
-import type { ColumnModel } from './column-model.svelte';
+import type { ColumnModel } from './table/column-model.svelte';
 import { stringify } from '@arbitrary-ui/core/infer/json';
 
 /**

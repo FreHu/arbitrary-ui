@@ -5,9 +5,9 @@
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 	import CsvWarnings from './render/CsvWarnings.svelte';
-	import MarkdownAsText from './render/MarkdownAsText.svelte';
+	import MarkdownAsText from './render/markdown/MarkdownAsText.svelte';
 	import TooComplex from './render/TooComplex.svelte';
-	import { markdownCheck } from './render/markdown-check.svelte';
+	import { markdownCheck } from './render/markdown/markdown-check.svelte';
 	import { untrack } from 'svelte';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import type { Reveal } from './render/context';

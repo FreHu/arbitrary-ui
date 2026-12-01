@@ -10,7 +10,7 @@
 	} from '@arbitrary-ui/viewer/render/menu';
 	import PointerMenu from '@arbitrary-ui/viewer/render/PointerMenu.svelte';
 	import { codeToggle } from './code-toggle.svelte';
-	import { svgFile } from '@arbitrary-ui/viewer/render/svg-file';
+	import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
 
 	/**
 	 * Frames a drawn diagram: its SVG, the arrowheads its lines end in (`url(#{uid}-arrow-end)`),

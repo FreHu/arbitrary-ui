@@ -6,7 +6,7 @@ import {
 	showMarkdown,
 	withPlugin
 } from '@arbitrary-ui/viewer/render/table-testing';
-import { svgFile } from '@arbitrary-ui/viewer/render/svg-file';
+import { svgFile } from '@arbitrary-ui/viewer/render/charts/svg-file';
 import { diagrams } from './viewer';
 import { t } from './i18n/index';
 import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';

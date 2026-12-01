@@ -1,6 +1,6 @@
 <script lang="ts">
-	import PieChart from '@arbitrary-ui/viewer/render/PieChart.svelte';
-	import { foldSlices } from '@arbitrary-ui/viewer/render/pie-slices';
+	import PieChart from '@arbitrary-ui/viewer/render/charts/PieChart.svelte';
+	import { foldSlices } from '@arbitrary-ui/viewer/render/charts/pie-slices';
 	import { codeToggle } from './code-toggle.svelte';
 	import { t } from './i18n/index';
 	import type { Described } from './source-lines';

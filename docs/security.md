@@ -95,7 +95,7 @@ Markdown's offer to show its images counts only the images in the text. The CSS'
 
 ### HTML inside markdown
 
-A markdown file, or a markdown field, may hold HTML of its own, as READMEs do: `<details>`, `<kbd>`, `<sub>`, `<picture>`, `<img width>`. The viewer shows that subset. It removes the rest with DOMPurify ([`safe-html.ts`](../packages/viewer/src/render/safe-html.ts)), using an allowlist of tags and attributes:
+A markdown file, or a markdown field, may hold HTML of its own, as READMEs do: `<details>`, `<kbd>`, `<sub>`, `<picture>`, `<img width>`. The viewer shows that subset. It removes the rest with DOMPurify ([`safe-html.ts`](../packages/viewer/src/render/markdown/safe-html.ts)), using an allowlist of tags and attributes:
 
 - **Nothing that runs.** No `<script>`, no `on…` attributes, no `javascript:` links. Links open in a new tab with no referrer.
 - **Nothing that restyles the page.** No `style` and no `<style>`. No class except the viewer's own markdown classes. No `id` except the ones the viewer gives footnotes, so the text can't take the page's ids.

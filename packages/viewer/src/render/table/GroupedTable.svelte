@@ -1,0 +1,312 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from '../lazy';
+	const BarChart = lazy(() => import('../charts/BarChart.svelte'));
+	const BoxPlot = lazy(() => import('../charts/BoxPlot.svelte'));
+	const LineChart = lazy(() => import('../charts/LineChart.svelte'));
+	const TreemapChart = lazy(() => import('../charts/TreemapChart.svelte'));
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { setOwn } from '@arbitrary-ui/core/infer/record';
+	import type { DateBucket } from '@arbitrary-ui/core/infer/buckets';
+	import type {
+		ChartKind,
+		FieldOptions,
+		Path
+	} from '@arbitrary-ui/core/infer/aui';
+	import { inSentence } from '@arbitrary-ui/core/infer/keys';
+	import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+	import {
+		GROUP_ROWS,
+		groupAggKey,
+		type Aggregate
+	} from '@arbitrary-ui/core/infer/table';
+	import { calendarUnit, t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { countFormatter, settings } from '../context';
+	import {
+		barsOf,
+		drawnChart,
+		measuresOf,
+		numberColumnsOf,
+		pickedMeasure,
+		pieOf,
+		sharesOf,
+		spreadChartOf,
+		splitsOf,
+		type GroupChartInputs
+	} from './group-charts';
+	import GroupToolbar from './GroupToolbar.svelte';
+	import PieChart from '../charts/PieChart.svelte';
+	import TableView from './TableView.svelte';
+	import {
+		aggregatedColumns,
+		groupBucket,
+		groupedRows,
+		groupFiguresPerCurrency
+	} from './table-figures';
+
+	/**
+	 * Groups a table by one column: one row per value (or per period of a date column), its
+	 * toolbar, a chart of a measure over the groups, and the groups as a table of their own that
+	 * sorts, searches and pages. The choices are the table's, bound here, so they outlast
+	 * ungrouping.
+	 */
+	let {
+		group,
+		rows,
+		filtered,
+		columns,
+		aggregateOf,
+		aggLabel,
+		labelOf,
+		isDateColumn,
+		optionsOf,
+		mixedMoney,
+		overrides,
+		pageSize,
+		path,
+		depth,
+		nested,
+		dateBucket = $bindable(),
+		chart = $bindable(),
+		split = $bindable(),
+		measure = $bindable(),
+		onungroup,
+		ongroup,
+		children
+	}: {
+		group: ColumnKey;
+		/** Holds every row, for counting and for what the bars can stack by. */
+		rows: Row[];
+		/** Holds the rows on show: what's filtered or searched out is in no group. */
+		filtered: Row[];
+		columns: ColumnKey[];
+		aggregateOf: (c: ColumnKey) => Aggregate | null | undefined;
+		aggLabel: (fn: Aggregate, c: ColumnKey) => string;
+		labelOf: (c: ColumnKey) => string;
+		isDateColumn: (c: ColumnKey) => boolean;
+		optionsOf: (c: string) => FieldOptions | undefined;
+		/** Tells whether a money column has rows that don't share one currency. */
+		mixedMoney: (c: ColumnKey) => boolean;
+		/** Holds options the groups' table takes over as its own (see TableView's columnOverrides). */
+		overrides: Record<string, FieldOptions>;
+		/** Holds the page size the table's options set: the groups page by it too. */
+		pageSize: number | undefined;
+		path: Path;
+		depth: number;
+		nested: boolean;
+		/** Holds the user's period; unset picks one from the dates' span. */
+		dateBucket: DateBucket | 'exact' | undefined;
+		chart: ChartKind | undefined;
+		split: ColumnKey | undefined;
+		measure: ColumnKey;
+		onungroup: () => void;
+		/** Groups by another column instead. */
+		ongroup: (c: ColumnKey) => void;
+		/** Adds more of the toolbar's row: maximizing, the filters. */
+		children: Snippet;
+	} = $props();
+
+	const s = settings();
+	const count = countFormatter();
+
+	/** A date column groups by period: by exact timestamp, every row is its own group. */
+	const bucket = $derived(
+		groupBucket(
+			filtered,
+			group,
+			dateBucket,
+			dateBucket !== 'exact' && isDateColumn(group)
+		)
+	);
+
+	const grouped = $derived.by(() => {
+		const aggs = aggregatedColumns(columns, aggregateOf);
+		const b = bucket;
+		const g = groupedRows(filtered, group, aggs, b, s.format);
+		const names: Record<string, string> = {
+			[GROUP_ROWS]: t('common.items')
+		};
+		if (b)
+			setOwn(
+				names,
+				group,
+				t('group.bucketedColumn', {
+					column: labelOf(group),
+					bucket: calendarUnit(b)
+				})
+			);
+		const calculated: ColumnKey[] = [];
+		for (const [c, fn] of aggs) {
+			if (c === group) continue;
+			const key = fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c;
+			calculated.push(key);
+			// A sum reads `Σ Revenue`, as a list's sum pulled up into a column does.
+			names[key] =
+				fn === 'sum'
+					? t('table.sumOf', { column: labelOf(c) })
+					: t('group.aggregateOf', {
+							aggregate: aggLabel(fn, c),
+							column: inSentence(labelOf(c))
+						});
+		}
+		return {
+			...g,
+			labels: names,
+			calculated,
+			perCurrency: groupFiguresPerCurrency(
+				g.rows,
+				aggs.filter(([c]) => c !== group && mixedMoney(c)),
+				s.format,
+				optionsOf
+			)
+		};
+	});
+
+	/** Gives a group's figure over amounts in several currencies as text, one per currency. */
+	const perCurrencyText = (r: Row, c: ColumnKey) => {
+		const text = grouped.perCurrency.get(r.key)?.get(c);
+		return text === undefined
+			? undefined
+			: { text, title: t('table.mixedCurrenciesTotal') };
+	};
+
+	/** Holds what the charts are drawn from; the chart maths is in group-charts.ts. */
+	const inputs: GroupChartInputs = $derived({
+		group,
+		rows,
+		filtered,
+		columns,
+		groups: grouped.rows,
+		bucket,
+		aggregateOf,
+		labelOf,
+		optionsOf,
+		mixedMoney,
+		format: s.format,
+		count
+	});
+
+	const numberColumns = $derived(numberColumnsOf(inputs));
+	const measures = $derived(measuresOf(inputs, numberColumns));
+	const chartMeasure = $derived(
+		pickedMeasure(measures, measure) ?? measures[0]
+	);
+	const spreadColumn = $derived(
+		pickedMeasure(numberColumns, measure) ?? numberColumns[0]
+	);
+	const drawn = $derived(drawnChart(chart, bucket));
+	const spreadChart = $derived(
+		drawn === 'spread' && spreadColumn
+			? spreadChartOf(inputs, spreadColumn)
+			: undefined
+	);
+	const shares = $derived(sharesOf(inputs, chartMeasure));
+	const pie = $derived(pieOf(inputs, chartMeasure, shares));
+	const splits = $derived(
+		drawn === 'bars' || drawn === 'line' ? splitsOf(inputs, chartMeasure) : []
+	);
+	const activeSplit = $derived(
+		split && splits.includes(split) ? split : undefined
+	);
+	const bars = $derived(
+		drawn === 'bars' || drawn === 'line'
+			? barsOf(inputs, chartMeasure, activeSplit, drawn)
+			: undefined
+	);
+	/**
+	 * Draws each group's sums as bars in their own cells, so the table reads as its chart, and its
+	 * count as a bar behind its items: "[3 items]" already says the number. Mixed currencies are
+	 * left alone: their bars would compare what can't be compared. A scale the options or the menu
+	 * chose wins.
+	 */
+	const barred = $derived({
+		...overrides,
+		[GROUP_ROWS]: { scale: 'bar' as const, ...overrides[GROUP_ROWS] },
+		...Object.fromEntries(
+			measures
+				.filter((m) => aggregateOf(m.key) === 'sum' && !mixedMoney(m.key))
+				.map((m) => [m.key, { scale: 'bar' as const, ...overrides[m.key] }])
+		)
+	});
+</script>
+
+<!-- Under the groups' search and paging: what they are grouped by, and their chart. -->
+{#snippet grouping()}
+	<GroupToolbar
+		{group}
+		groupable={columns}
+		{labelOf}
+		{ongroup}
+		groupCount={grouped.rows.length}
+		dated={isDateColumn(group)}
+		bucket={dateBucket ?? bucket ?? 'exact'}
+		onbucket={(b) => (dateBucket = b)}
+		{onungroup}
+		bind:chart
+		columns={!!bucket}
+		spreadable={numberColumns.length > 0}
+		measures={drawn === 'spread' ? numberColumns : measures}
+		bind:measure
+		{splits}
+		bind:split
+		splitLabel={(c) => inSentence(labelOf(c))}
+	>
+		{@render children()}
+	</GroupToolbar>
+	{#if bars && drawn === 'line'}
+		<LineChart
+			stack={bars.stack}
+			title={bars.title}
+			format={bars.format}
+		/>
+	{:else if bars}
+		<BarChart
+			stack={bars.stack}
+			title={bars.title}
+			format={bars.format}
+			vertical={bars.vertical}
+		/>
+	{/if}
+	{#if spreadChart}
+		<BoxPlot
+			groups={spreadChart.groups}
+			title={spreadChart.title}
+			format={spreadChart.format}
+		/>
+	{/if}
+	{#if drawn === 'pie'}
+		<PieChart
+			slices={pie.slices}
+			title={pie.title}
+			ontreemap={() => (chart = 'treemap')}
+		/>
+	{:else if drawn === 'treemap'}
+		<TreemapChart
+			cells={shares.slices}
+			title={shares.title}
+		/>
+	{/if}
+{/snippet}
+<!-- Keyed so a new grouping starts fresh, every group closed. -->
+{#key group}
+	<TableView
+		columns={grouped.columns}
+		rows={grouped.rows}
+		fieldOptions={pageSize ? { pageSize } : undefined}
+		{path}
+		labels={grouped.labels}
+		calculated={grouped.calculated}
+		cellText={perCurrencyText}
+		groupable={false}
+		columnOverrides={barred}
+		{depth}
+		{nested}
+		belowToolbar={grouping}
+	/>
+{/key}

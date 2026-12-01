@@ -8,7 +8,7 @@
 	import { pathPattern, type Path } from '@arbitrary-ui/core/infer/aui';
 	import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';
-	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown-names';
+	import { markdownPlaceName } from '@arbitrary-ui/viewer/render/markdown/markdown-names';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import './top-bar.css';
 

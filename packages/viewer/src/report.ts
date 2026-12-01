@@ -43,14 +43,14 @@ import {
 	kindFromFirst,
 	mixedChipColumns,
 	SAMPLE_ROWS
-} from './render/table-columns';
+} from './render/table/table-columns';
 import {
 	aggregatedColumns,
 	groupBucket,
 	groupedRows,
 	filtersFromOptions,
 	totalText
-} from './render/table-figures';
+} from './render/table/table-figures';
 import { everyRowPattern } from './render/view-edits';
 /** Holds a number twice: the plain number, and as shown. */
 export interface Figure {

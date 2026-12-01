@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
+import { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 import StatusBar from './StatusBar.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 

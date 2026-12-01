@@ -1,0 +1,2400 @@
+<script
+	lang="ts"
+	module
+>
+	// Loads views only some documents need when one first shows (lazy.ts).
+	import { lazy } from '../lazy';
+	const TableCharts = lazy(() => import('./TableCharts.svelte'));
+	const CandleChart = lazy(() => import('../charts/CandleChart.svelte'));
+	const TreemapChart = lazy(() => import('../charts/TreemapChart.svelte'));
+	const ColumnSummary = lazy(() => import('./ColumnSummary.svelte'));
+</script>
+
+<script lang="ts">
+	import { inBackground, startInBackground } from '../in-background';
+	import { tooltip } from '../tooltip';
+	import { treeKey } from '../tab-keys';
+	import { below } from '../floating';
+	import { tick, untrack, type Snippet } from 'svelte';
+	import {
+		listProjection,
+		timeProjection
+	} from '@arbitrary-ui/core/infer/project';
+
+	import {
+		isCutShort,
+		isPrimitive,
+		isComparedColumn,
+		joinNotes,
+		KEY_COLUMN,
+		NOTE_COLUMN,
+		SMALL_TABLE,
+		summarize,
+		unwrap,
+		VALUE_COLUMN,
+		type PivotKind,
+		columnKey,
+		type ColumnKey,
+		type Row,
+		type RowKey
+	} from '@arbitrary-ui/core/infer/shape';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { refOf } from '@arbitrary-ui/core/infer/refs';
+	import {
+		GROUP_COUNT,
+		GROUP_ROWS,
+		toCsv
+	} from '@arbitrary-ui/core/infer/table';
+	import {
+		groupSegments,
+		type TreeGroup,
+		type TreeNode
+	} from '@arbitrary-ui/core/infer/tree';
+	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
+	import {
+		measureParts,
+		type ChartKind,
+		type GroupPeriod,
+		type FieldOptions,
+		type Path
+	} from '@arbitrary-ui/core/infer/aui';
+	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { formatValue } from '@arbitrary-ui/core/infer/values';
+	import {
+		treeCells,
+		treeMeasure as measureOf,
+		type TreemapNode
+	} from '../charts/treemap-cells';
+	import type { StripPick } from './value-strip';
+	import { pagerPlaces } from './pager-places';
+	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
+	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
+	import { stripFilter } from './strip-filter';
+	import { browseKey, type CursorLayout } from './cursor-keys';
+	import * as picking from './picked-copy';
+
+	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
+	const STRIP_MIN_ROWS = 20;
+
+	import EmptyValue from '../EmptyValue.svelte';
+	import FieldIcon from '../FieldIcon.svelte';
+	import { copyFormats, copyText, fillCopy } from '../clipboard';
+	import { downloadCsvFile } from '../download';
+	import FilterChips from './FilterChips.svelte';
+	import TablePopups from './TablePopups.svelte';
+	import GroupedTable from './GroupedTable.svelte';
+	import MaximizeButton from '../MaximizeButton.svelte';
+	import Pager from './Pager.svelte';
+	import TableToolbar from './TableToolbar.svelte';
+	import { toolbarNote } from '../toolbar-note.svelte';
+	import '../palette.css';
+	import { PinOffsets } from './pins.svelte';
+	import { columnStrip, sameStrip } from './column-window';
+	import { ColumnWidths } from './column-widths.svelte';
+	import { TableCells } from './table-cells.svelte';
+	import { PrintedTable, printing } from '../printing.svelte';
+
+	import { RowSelection } from './selection.svelte';
+	import SelectionBar from './SelectionBar.svelte';
+
+	import TotalsRow from './TotalsRow.svelte';
+
+	import { TableMenus } from './table-menus.svelte';
+	import OpenedRow from './OpenedRow.svelte';
+	import type { MenuItem } from '../menu';
+	import { runClick, runKey } from './row-commands';
+	import RenameField from './RenameField.svelte';
+	import HeadCell from './HeadCell.svelte';
+	import IconCircleDashed from '~icons/lucide/circle-dashed';
+	import IconNote from '~icons/lucide/sticky-note';
+	import IconChevronRight from '~icons/lucide/chevron-right';
+	import SpriteIcon from '../SpriteIcon.svelte';
+	import CutMark from '../CutMark.svelte';
+	import { maximize, restoreOnEscape, toggleOnShortcut } from '../maximize';
+	import {
+		PIN_INDEX,
+		PIN_SELECT,
+		type Strip,
+		type TableMode,
+		type Total
+	} from './table-view';
+	import {
+		countFormatter,
+		keyNoteAt,
+		inTable,
+		layoutKey,
+		markInTable,
+		pathAttr,
+		revealBelow,
+		settings
+	} from '../context';
+	import Primitive from '../Primitive.svelte';
+	import { candlesOf } from '@arbitrary-ui/core/infer/candles';
+	import { TableChartState } from './table-charts.svelte';
+	import { ColumnModel } from './column-model.svelte';
+	import { segmentsOf } from './comparison';
+	import { RowView, type TreeSource } from './row-view.svelte';
+	import { RowWindow } from './row-window.svelte';
+	import { tableViewEdits } from '../view-edits';
+	import { offerViewEdits } from '../view-edits-offer.svelte';
+	import Sparkline from '../charts/Sparkline.svelte';
+
+	import Value from '../Value.svelte';
+
+	let {
+		columns: columnsProp,
+		rows: rowsProp,
+		path = [],
+		fieldOptions,
+		depth = 0,
+		labels,
+		groupable = true,
+		columnOverrides,
+		pivot = false,
+		segments,
+		compareRules,
+		comparisonMenu,
+		compareItems,
+		nested: nestedProp,
+		belowToolbar,
+		previous,
+		passed,
+		expected,
+		onlyIn,
+		calculated,
+		cellText,
+		onmatched,
+		oncode,
+		startCards,
+		onstarted,
+		placeOf,
+		onsplit
+	}: {
+		columns: ColumnKey[];
+		rows: Row[];
+		path?: Path;
+		fieldOptions?: FieldOptions;
+		depth?: number;
+		/** Sets header names for synthetic columns, e.g. a grouped view's counts. */
+		labels?: Record<string, string>;
+		/** Is false for a grouped view's own table, which shouldn't be grouped again. */
+		groupable?: boolean;
+		/** Layers options over the resolved ones, e.g. a grouped view's already-converted sums. */
+		columnOverrides?: Record<string, FieldOptions>;
+		/** Rows are key paths and columns e.g. languages: absent cells are "missing", the footer counts coverage. */
+		pivot?: PivotKind | false;
+		/** Pivot only: holds each row key's path segments, for showing keys as a tree. */
+		segments?: Map<string, string[]>;
+		/** Pivot only: holds what the comparison lets pass as the same (the `compare` options). */
+		compareRules?: CompareRules;
+		/** Pivot only: adds the comparison's own controls, beside its differences toggle. */
+		comparisonMenu?: Snippet;
+		/**
+		 * Lists a comparison's lines for a field in its menu: a pivot's for the right-clicked line, a diff's
+		 * for the column. `row` is the right-clicked line, none on a heading.
+		 */
+		compareItems?: (
+			column: ColumnKey,
+			row: Row['key'] | undefined
+		) => MenuItem[];
+		/** Is set by a grouped view for its own table, which sits where the table would, not in a row. */
+		nested?: boolean;
+		/** Shows, between the toolbar and the table, a grouped view's grouping bar and chart. */
+		belowToolbar?: Snippet;
+		/** Holds a diff's changed cells, by row: what each held before, shown struck through. */
+		previous?: Map<RowKey, Record<string, unknown>>;
+		/**
+		 * Holds, per row, the cells whose values differ but that a comparison's rule lets pass, each with the
+		 * value it differs from: shown faintly, so a rule never hides a difference without a trace.
+		 */
+		passed?: Map<RowKey, Record<string, unknown>>;
+		/** Holds, per row, the cells that changed as an expected change says, each with its note. */
+		expected?: Map<RowKey, Record<string, string | undefined>>;
+		/** Marks a diff's rows only one side has: totals count them on that side only. */
+		onlyIn?: Map<RowKey, 'before' | 'after'>;
+		/** Lists columns the caller calculated, e.g. a grouped view's counts and sums: marked as such. */
+		calculated?: ColumnKey[];
+		/**
+		 * Gives the text a cell shows in place of its value's, and its tooltip, where the caller has one:
+		 * a grouped view's sum in several currencies, one total each.
+		 */
+		cellText?: (
+			row: Row,
+			c: ColumnKey
+		) => { text: string; title?: string } | undefined;
+		/** Reports the rows the search and filters leave, each time they change: for a view that shows them too. */
+		onmatched?: (rows: Row[]) => void;
+		/** Shows the table as written in the file instead (`view: "code"`); unset, the menu doesn't offer it. */
+		oncode?: () => void;
+		/** Opens it as cards (`true`) or rows (`false`), as picked above its code; unset, as it was. */
+		startCards?: boolean;
+		/** Says startCards was taken: a table made again later opens as the reader left it. */
+		onstarted?: () => void;
+		/**
+		 * Finds where a cell sits in the document, for rows gathered from many places (a table split into
+		 * its lists' objects); unset, a cell sits at the table's path, its row, its column.
+		 */
+		placeOf?: (row: RowKey, c: ColumnKey) => Path | undefined;
+		/** Splits the table into a row per object of a column's lists; unset, the menu doesn't offer it. */
+		onsplit?: (c: ColumnKey) => void;
+	} = $props();
+
+	/*
+	 * Rows and columns are copied into this table's own state before the derived values read them.
+	 * When the rows a parent passes change, Svelte walks everything that depends on them, path by
+	 * path and without remembering what it has seen. Through a table nested in a table nested in a
+	 * table those paths multiply: a group opened inside a grouped list froze the page for two
+	 * minutes on every re-render. The copy ends each walk at this table's edge.
+	 */
+	let inputRows = $state.raw(untrack(() => rowsProp));
+	let baseColumns = $state.raw(untrack(() => columnsProp));
+	$effect.pre(() => {
+		inputRows = rowsProp;
+	});
+	$effect.pre(() => {
+		baseColumns = columnsProp;
+	});
+
+	const s = settings();
+	/** Marks a table inside another table's opened row: that table scrolls, this one just grows. */
+	const nested = untrack(() => nestedProp) ?? inTable();
+	markInTable();
+
+	const cm = new ColumnModel({
+		rows: () => inputRows,
+		columns: () => baseColumns,
+		fieldOptions: () => fieldOptions,
+		path: () => path,
+		overrides: () => columnOverrides,
+		pivot: () => pivot,
+		labels: () => labels,
+		settings: s,
+		layout: layoutKey(
+			untrack(() => path),
+			untrack(() => groupable) ? '' : 'grouped'
+		)
+	});
+	const fmtCount = countFormatter();
+	/** Builds a pivot's keys as a tree, else the column a `tree` option names, split at its slashes. */
+	const treeSource = $derived.by((): TreeSource | undefined => {
+		if (pivot)
+			return segments
+				? {
+						column: KEY_COLUMN,
+						segments: (r) => segmentsOf(segments, r.key)
+					}
+				: undefined;
+		const column = fieldOptions?.tree;
+		return column
+			? {
+					column,
+					segments: (r) => {
+						const v = r.cells[column];
+						const parts =
+							typeof v === 'string' || typeof v === 'number'
+								? String(v).split('/').filter(Boolean)
+								: [];
+						return parts.length ? parts : [String(r.key)];
+					}
+				}
+			: undefined;
+	});
+	const rv = new RowView({
+		columns: cm,
+		fieldOptions: () => fieldOptions,
+		pivot: () => pivot,
+		segments: () => segments,
+		tree: () => treeSource,
+		compareRules: () => compareRules,
+		expected: () => expected,
+		previous: () => previous,
+		onlyIn: () => onlyIn,
+		settings: s,
+		count: fmtCount
+	});
+	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
+	$effect(() => {
+		const matched = rv.filtered;
+		if (onmatched) untrack(() => onmatched(matched));
+	});
+	const { parentOf, isDateColumn, aggLabel, aggregateOf, labelOf, kindOf } = cm;
+
+	/**
+	 * Holds grouping and chart as the option sets them, until the user picks; a changed option (edited, or
+	 * another document with the same columns) applies again. Primitives, so a new option object
+	 * with the same values leaves the user's choice alone.
+	 */
+	const groupFromOptions = $derived(fieldOptions?.groupBy);
+	const chartFromOptions = $derived(fieldOptions?.chart);
+	const splitFromOptions = $derived(fieldOptions?.split);
+	const measureFromOptions = $derived(fieldOptions?.measure);
+	let groupBy = $derived<ColumnKey | undefined>(groupFromOptions);
+	const activeGroup = $derived(
+		groupBy && cm.available.includes(groupBy) ? groupBy : undefined
+	);
+	/** Holds the period a date column groups by, as the options set it or as picked; unset picks one from the dates' span. */
+	let dateBucket = $derived<GroupPeriod | undefined>(fieldOptions?.period);
+
+	/**
+	 * The grouped table can't resolve a converted column's options by path, so hand them over; its
+	 * group rows carry per-currency rate fields, so their sources must not be converted again.
+	 */
+	const groupOverrides = $derived(
+		Object.fromEntries([
+			...[...cm.convertedFrom.keys()].map((key) => [
+				key,
+				cm.columnOptions.get(key) ?? {}
+			]),
+			...[...cm.conversions.keys()].map((src) => [src, { convert: undefined }])
+		])
+	);
+
+	let chart = $derived<ChartKind | undefined>(chartFromOptions);
+	let split = $derived<ColumnKey | undefined>(splitFromOptions);
+	let pieMeasure = $derived(measureFromOptions ?? GROUP_COUNT);
+	/** Shows the summary of every column in the rows' place (ColumnSummary): the … menu's Summarize columns. */
+	let summarizing = $state(false);
+
+	function groupOn(column: ColumnKey) {
+		groupBy = column;
+		dateBucket = undefined;
+		rv.query = '';
+	}
+
+	/** Holds the scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
+	let boxWidth = $state(0);
+	/** Holds the height of the page controls under the table, 0 when there are none: the box leaves room for them. */
+	let pagerRowHeight = $state(0);
+	const small = $derived(cm.rows.length <= SMALL_TABLE);
+	/** A list of bare values has no field that names its rows, so show the index. */
+	const showIndex = $derived(
+		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
+	);
+	/** Counts the cards side by side, as the `cardsPerRow` option says: one unless cards are on. */
+	const cardsPerRow = $derived(
+		cm.cards ? (cm.userCardsPerRow ?? fieldOptions?.cardsPerRow ?? 1) : 1
+	);
+	// Picked above its code: back in that mode.
+	untrack(() => {
+		if (startCards === undefined) return;
+		if (startCards !== cm.cards) cm.setCards(startCards);
+		onstarted?.();
+	});
+	/** Holds a note the block around offers this table's toolbar (see toolbar-note): a document-level one's only. */
+	const note = untrack(() =>
+		depth === 0 && !nested ? toolbarNote() : undefined
+	);
+	/** Holds the host's layout buttons, for the document's top table alone (RenderSettings.tableTools). */
+	const hostTools = $derived(depth === 0 && !nested ? s.tableTools : undefined);
+	/** Tells whether rows, cards and code are offered: not for a comparison, nor a list of bare values, nor where the host lays it out. */
+	const hasModes = $derived(!pivot && cm.available.length > 1 && !hostTools);
+
+	/**
+	 * Finds the column a tree's treemap sizes its rectangles by (treeMeasure). None for a comparison,
+	 * nor a table that sums nothing.
+	 */
+	const treeMeasure = $derived.by(() => {
+		if (!rv.tree || pivot) return undefined;
+		const measure = fieldOptions?.measure;
+		return measureOf(
+			cm.columns.filter((c) => cm.aggregateOf(c) === 'sum'),
+			measure ? measureParts(measure).column : undefined
+		);
+	});
+	/** Shows the tree as a treemap above the table: from the toolbar, or opened by `chart: "treemap"`. */
+	let treemapOn = $state(untrack(() => fieldOptions?.chart === 'treemap'));
+	/** Turns the tree into the treemap's cells: a row by its amount, a group by its rows' sum. */
+	const treemap = $derived.by((): TreemapNode[] | undefined => {
+		const c = treeMeasure;
+		if (!treemapOn || !rv.tree || !c) return undefined;
+		const own = cm.columnOptions.get(c);
+		return treeCells(rv.tree, c, {
+			keyColumn: treeSource?.column,
+			text: (n, cells) => formatValue(c, n, cells, s.format, own).text
+		});
+	});
+	/** Switches between rows, cards and code, from the toolbar. */
+	function setMode(mode: TableMode) {
+		if (mode === 'code') oncode?.();
+		else cm.setCards(mode === 'cards');
+	}
+	/** Holds the scrolling box around the table. */
+	let box = $state<HTMLDivElement>();
+	/** Holds the table itself: a grid, focused while selecting, so the keys reach it. */
+	let grid = $state<HTMLTableElement>();
+	/** Holds selection mode: a checkbox column, keyboard navigation, actions on the selection. */
+	const sel = new RowSelection({
+		rows: () => navRows,
+		lineOf: (key) => lineIndex.get(key),
+		pageSize: () => (windowed ? win.perScreen : rv.pageSize),
+		showLine,
+		box: () => grid,
+		columns: () => cm.columns,
+		revealColumn: (c) => inBackground(revealColumn(c))
+	});
+	/** Holds a row's id while selecting, for the grid to name its active row to a screen reader. */
+	const gridId = $props.id();
+	const rowId = (key: RowKey) => `${gridId}-${lineIndex.get(key)}`;
+	/**
+	 * Another page from the pager starts at its first row: clicked at the bottom of a page, the
+	 * next one would show its own bottom. Scrolls only as far as it takes, the box first.
+	 */
+	async function toPage(p: number) {
+		rv.page = p;
+		await tick();
+		if (!box) return;
+		box.scrollTop = 0;
+		box.querySelector('tbody .au-row')?.scrollIntoView({ block: 'nearest' });
+	}
+	/** Marks the table as shown over the whole window (see maximize.ts). */
+	let maximized = $state(false);
+	let block = $state<HTMLElement>();
+	/** Remembers the page size before maximizing, given back on restore unless the user picked another. */
+	let sizeBefore = $state<number>();
+	const MAXIMIZED_PAGE = 100;
+	/** Holds the page size the reader chose: maximizing's window of rows is for as long as it lasts, not a choice to keep. */
+	const chosenPageSize = $derived(
+		maximized && sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE
+			? sizeBefore
+			: rv.pageSize
+	);
+	function setMaximized(on: boolean) {
+		if (on === maximized) return;
+		maximized = on;
+		if (on) {
+			sizeBefore = rv.pageSize;
+			// A window's worth of rows rather than the inline view's few.
+			if (rv.pageSize < MAXIMIZED_PAGE) rv.pageSize = MAXIMIZED_PAGE;
+		} else {
+			if (sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE)
+				rv.pageSize = sizeBefore;
+			sizeBefore = undefined;
+		}
+		rv.page = 0;
+	}
+
+	/**
+	 * Every row of a small table is visible, so search and paging would be noise; but columns it
+	 * hides need the columns button to say so.
+	 */
+	const toolbar = $derived(
+		!small
+			|| !!pivot
+			|| filters.shown.size > 0
+			|| sel.on
+			|| maximized
+			|| cm.hiddenCount > 0
+	);
+
+	/**
+	 * Collects what the reader changed here against the options, as edits to them. Not a pivot's or a
+	 * group's table, which are made from the data rather than read from it.
+	 */
+	const viewEdits = $derived.by((): AuiEdit[] =>
+		!s.viewEdits || pivot || !groupable
+			? []
+			: tableViewEdits(s.auiOptions, path, fieldOptions, cm, {
+					sort: rv.sort,
+					groupBy,
+					period: dateBucket,
+					chart,
+					split,
+					measure: pieMeasure,
+					scatter: charts.scatterOf,
+					pageSize:
+						chosenPageSize === rv.defaultPageSize() ? null : chosenPageSize,
+					cardsPerRow: cm.userCardsPerRow === 1 ? null : cm.userCardsPerRow,
+					filters: filters.all,
+					notes: menus.userNotes
+				})
+	);
+	// Runs after the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
+	$effect(() => {
+		void rv.visible;
+		performance.mark('au:table', {
+			detail: { rows: cm.rows.length, nested }
+		});
+	});
+	offerViewEdits(s, () => viewEdits);
+	const numberColumns = $derived(cm.columns.filter((_, i) => cm.numeric[i]));
+	const charts = new TableChartState({
+		fieldOptions: () => fieldOptions,
+		input: () => rowsProp,
+		rows: () => cm.rows,
+		filtered: () => rv.filtered,
+		columns: () => cm.columns,
+		numberColumns: () => numberColumns,
+		kindOf: (c) => kindOf(c),
+		labelOf: (c) => labelOf(c),
+		optionsForColumn: (c) => cm.columnOptions.get(c),
+		format: () => s.format,
+		mixedMoney: (c) => mixedMoney(c)
+	});
+	const menus: TableMenus = new TableMenus({
+		settings: s,
+		columns: cm,
+		rows: rv,
+		selection: sel,
+		charts,
+		count: fmtCount,
+		path: () => path,
+		fieldOptions: () => fieldOptions,
+		pivot: () => pivot,
+		groupable: () => groupable,
+		calculated: () => calculated,
+		compareItems: () => compareItems,
+		code: () => oncode,
+		split: () => onsplit,
+		box: () => box,
+		grid: () => grid,
+		toolbar: () => toolbar,
+		maximized: () => maximized,
+		setMaximized,
+		summarizing: () => summarizing,
+		toggleSummarizing: () => (summarizing = !summarizing),
+		groupOn,
+		expandAll: (c) => cellModel.expandAll(c),
+		csvText: () => csvText(),
+		downloadCsv: () => downloadCsv(),
+		copyAsItems: () => copyAsItems(),
+		revealColumn
+	});
+
+	/** OHLC bars get a chart above the table; the latest 2,000 are enough to read and to draw. */
+	let candlesClosed = $state(false);
+	const candles = $derived(candlesOf(cm.rows.slice(-2000), cm.columns));
+
+	/**
+	 * Sizes a comparison's key column as wide as its longest key, closed sections included (in rem, at
+	 * the key's monospace size, its indent and padding added): opening a section then can't
+	 * reflow the table, and the columns compared share the rest equally.
+	 */
+	const keyColumnRem = $derived.by(() => {
+		if (!pivot || !cm.columns.includes(KEY_COLUMN)) return undefined;
+		let widest = 0;
+		const measure = (chars: number, indent: number) =>
+			(widest = Math.max(widest, indent + chars * 0.5));
+		if (rv.tree) {
+			const walk = (nodes: TreeNode[]) => {
+				for (const n of nodes)
+					if (n.kind === 'leaf')
+						measure(n.label.join(' › ').length, 2.625 + n.depth * 1.25);
+					else walk(n.children);
+			};
+			walk(rv.tree);
+		} else for (const r of cm.rows) measure(String(r.key).length, 1.5);
+		return widest;
+	});
+	/** Builds the tooltip on hover over a group's line: what each column compared says of that part of the keys. */
+	function groupNote(g: TreeGroup): string | undefined {
+		const at = groupSegments(g);
+		return joinNotes(
+			cm.columns
+				.filter(isComparedColumn)
+				.map((c) => [c, keyNoteAt(s, path)(c, at)])
+		);
+	}
+	/** A top-level pivot is the whole document: it takes the pane's full width and height. */
+	const fill = $derived(!!pivot && depth === 0);
+
+	let searchOpen = $state(false);
+	/** Holds where the page controls go (pagerPlaces). */
+	const pagerAt = $derived(
+		pagerPlaces({
+			option: fieldOptions?.pager,
+			pick: s.paging?.controls,
+			toolbar,
+			searchOpen,
+			pageCount: rv.pageCount
+		})
+	);
+	let searchInput = $state<HTMLInputElement>();
+	function closeSearch() {
+		rv.query = '';
+		searchOpen = false;
+		rv.page = 0;
+	}
+
+	/** Says why a column isn't in the data as such: converted, calculated, or pulled up from inside a field. */
+	function derivedNote(c: ColumnKey): string | undefined {
+		if (cm.convertedFrom.has(c))
+			return t('table.convertedHere', {
+				source: labelOf(cm.convertedFrom.get(c) as ColumnKey)
+			});
+		if (calculated?.includes(c)) return t('table.calculatedHere');
+		if (!cm.projections.includes(c)) return undefined;
+		return listProjection(c) || timeProjection(c)
+			? t('table.calculatedHere')
+			: t('table.pulledUpHere');
+	}
+
+	const layoutWidth = $derived.by(() => {
+		// A detail row is laid out at the full width: a table that can open one takes it from
+		// the start, so opening doesn't make it jump.
+		// Maximized, a table keeps its width (see `centered`): stretched over a wide window, its
+		// columns drift apart and a row is hard to follow across.
+		if (fill || cellModel.expandable || cellModel.anyOpen || cm.cards)
+			return 'full';
+		return small ? 'fit' : 'fit roomy';
+	});
+
+	/** Turns the given rows into CSV; by default every row matching the search, in the current sort. */
+	const csvText = (of: Row[] = rv.sorted) => toCsv(cm.columns, cm.headers, of);
+
+	function downloadCsv(of: Row[] = rv.sorted) {
+		downloadCsvFile('table.csv', csvText(of));
+	}
+
+	/** Lists the columns copying takes while picking (picked-copy.ts). */
+	const pickedColumns = $derived(
+		picking.pickedColumns(sel.columns, cm.columns, cm.headers)
+	);
+	/** Lists the rows copying takes while picking. */
+	const pickedRows = $derived(
+		picking.pickedRows(sel.rows, sel.columns.size > 0, rv.sorted)
+	);
+	const pickedCsv = () =>
+		toCsv(pickedColumns.columns, pickedColumns.headers, pickedRows);
+
+	/** Sums up the picked cells, as a spreadsheet's status bar does; undefined while nothing is picked. */
+	const pickFigures = $derived(
+		sel.rows.length || sel.columns.size
+			? picking.pickFigures(pickedRows, pickedColumns.columns, {
+					kindOf,
+					optionsOf: (c) => cm.columnOptions.get(c),
+					label: aggLabel,
+					format: s.format
+				})
+			: undefined
+	);
+
+	/** Lists the rows a copy takes: the picked ones, else the keyboard's row. */
+	const copyRows = () => picking.copyRows(pickedRows, sel.activeRow);
+
+	/** Lists the rows' cells in the picked columns as they show, for an HTML or Markdown table. */
+	const shownCells = (of: Row[]) =>
+		picking.shownCells(of, pickedColumns.columns, {
+			numeric: (c) => !!cm.numeric[cm.columns.indexOf(c)],
+			formatted: (c, v, cells) => cm.formatted(c, v, cells),
+			locale: s.format.locale
+		});
+	/** Gives what a plain copy of `of` holds: an HTML table as shown, and TSV. */
+	const copied = (of: Row[]) => picking.copied(of, pickedColumns, shownCells);
+
+	/** Copies the picked block (or the keyboard's row) on Ctrl+C; text selected with the mouse copies as usual. */
+	function onTableCopy(e: ClipboardEvent) {
+		if (getSelection()?.toString()) return;
+		const of = copyRows();
+		if (of.length) fillCopy(e, copied(of));
+	}
+
+	/** Lists the Copy as… menu: the formats to copy the picked block in. */
+	const copyAsItems = () =>
+		picking.copyAsItems(copyRows(), pickedColumns, {
+			shown: shownCells,
+			copyTable: (c) => {
+				copyFormats(c, box);
+			},
+			copyText: (text) => {
+				copyText(text, box);
+			}
+		});
+
+	const pins = new PinOffsets(
+		() => {
+			void cm.columns;
+			void sel.on;
+			return cm.pinnedStartCount + cm.pinnedEndCount > 0;
+		},
+		() => ({
+			last: cm.pinnedStartCount
+				? cm.columns[cm.pinnedStartCount - 1]
+				: undefined,
+			firstEnd: cm.pinnedEndCount
+				? cm.columns[cm.columns.length - cm.details.length - cm.pinnedEndCount]
+				: undefined
+		})
+	);
+	const pinStart = (k: ColumnKey) => pins.start(k);
+	const pinEnd = (k: ColumnKey) => pins.end(k);
+	/** Decides what the data cells show and holds which one of each row is open. */
+	const cellModel: TableCells = new TableCells({
+		settings: s,
+		columns: cm,
+		rows: rv,
+		pins: () => pins,
+		path: () => path,
+		pivot: () => pivot,
+		placeOf: () => placeOf,
+		previous: () => previous,
+		passed: () => passed,
+		expected: () => expected,
+		cellText: () => cellText,
+		noteText: (row, c) => menus.noteText(row, c)
+	});
+	const { expanded } = cellModel;
+	// A wide table renders the pinned columns and those near the view; spacers stand in for the
+	// rest, so the scrollbar and the scroll position behave as if every column were there.
+	const widths = new ColumnWidths(cm, () => strip.windowed);
+	const { windowing } = widths;
+
+	let lastStrip: Strip | undefined;
+	/** Fits the table to paper as it prints, cutting the columns that don't fit (`printed.cut`). */
+	const printed = new PrintedTable(() => box);
+	/**
+	 * Lists the columns rows render, in one derived value. Column names, not objects, and no block per
+	 * cell to tell a spacer from a column; and one value rather than a chain of them: a re-render
+	 * that writes state walks everything derived from it, path by path, and a chain off `columns`
+	 * made that walk take a second in nested tables. The same object comes back while the window
+	 * stays put, so a scrolled frame doesn't make every row check its cells.
+	 */
+	const strip = $derived.by((): Strip => {
+		// Detail columns come last in `columns` and render on a line of their own.
+		const cells = cm.columns.slice(0, cm.columns.length - cm.details.length);
+		// Printed: every column, or those that fit across the page, from the left.
+		const cut = printing.on && printed.cut ? printed.cut.shown : cells.length;
+		const next = columnStrip(
+			cells.slice(0, cut),
+			Math.min(cm.pinnedStartCount, cut),
+			cut < cells.length ? 0 : cm.pinnedEndCount,
+			(i) => widths.columnWidth(i),
+			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 }),
+			printing.on ? Infinity : undefined
+		);
+		return (lastStrip = sameStrip(lastStrip, next) ? lastStrip : next);
+	});
+	$effect(() => {
+		if (!strip.windowed) return;
+		void boxWidth;
+		untrack(() => windowing.measure(pins.headRow));
+	});
+	/** A wide table keeps its measured widths: columns out of view render as spacers. */
+	const fixedWidths = $derived(keyColumnRem !== undefined && !strip.windowed);
+	/**
+	 * Keeps a comparison no narrower than 10rem per column compared: on a phone the table scrolls
+	 * sideways, rows and all, rather than squeezing each language to a word.
+	 */
+	const fixedMinRem = $derived(
+		(sel.on ? 2.25 : 0)
+			+ (showIndex ? 4 : 0)
+			+ [...strip.lead, ...strip.shown, ...strip.trail].reduce(
+				(sum, c) =>
+					sum
+					+ (c === KEY_COLUMN
+						? Math.min(keyColumnRem ?? 0, ((boxWidth || 1600) * 0.4) / 16)
+						: 10),
+				0
+			)
+	);
+	/** Counts the cells in a row: what a full-width cell spans. */
+	const span = $derived(
+		strip.lead.length
+			+ strip.shown.length
+			+ strip.trail.length
+			+ (strip.before > 0 ? 1 : 0)
+			+ (strip.after > 0 ? 1 : 0)
+			+ (showIndex ? 1 : 0)
+			+ (sel.on ? 1 : 0)
+	);
+
+	/** Holds the table's body: an unpaged table's window measures where it sits. */
+	let body = $state<HTMLTableSectionElement>();
+	/** Holds which lines an unpaged table draws: those on screen (`pager: none`). */
+	const win = new RowWindow(() => rv.visible.length);
+	/** Says the table draws only the lines on screen: unpaged, and not printing, which needs every row. */
+	const windowed = $derived(rv.unpaged && !printing.on);
+	/** Lists the lines drawn: a page, or an unpaged table's window. */
+	const drawn = $derived(windowed ? win.slice(rv.visible) : rv.visible);
+	$effect(() => {
+		if (!windowed || !body) return;
+		return win.attach(body);
+	});
+	// Lines opened, closed, filtered or sorted: the window works out again what is on screen.
+	$effect(() => {
+		void rv.visible;
+		if (windowed) untrack(() => win.update());
+	});
+	/** Names a line for an unpaged table's window: a group by its id, a row by its key. */
+	const lineKey = (line: TreeNode) =>
+		line.kind === 'group' ? `g:${line.id}` : `r:${String(line.row.key)}`;
+	/** Brings line `line` into view: its page, or where an unpaged table's window draws it. */
+	function showLine(line: number) {
+		if (windowed) win.show(line);
+		else rv.page = Math.floor(line / rv.pageSize);
+	}
+
+	/** Lists rows in screen order over all pages; in a pivot tree, the visible leaves. */
+	const navRows = $derived(
+		rv.lines.flatMap((l) => (l.kind === 'leaf' ? [l.row] : []))
+	);
+	const lineIndex = $derived(
+		new Map(
+			rv.lines.flatMap((l, i) => (l.kind === 'leaf' ? [[l.row.key, i]] : []))
+		)
+	);
+
+	// A path to reveal through one of these rows: open the tree's groups above it, page to it, and open
+	// the cell it goes into.
+	$effect(() => {
+		const rest = revealBelow(s.reveal, path);
+		if (!rest?.length || pivot) return;
+		untrack(() => {
+			const row = cm.rows.find((r) => String(r.key) === String(rest[0]));
+			if (row && !lineIndex.has(row.key)) rv.openTo(row.key);
+			const line = row && lineIndex.get(row.key);
+			if (!row || line === undefined) return;
+			showLine(line);
+			const c = cm.columns.find((c) => String(c) === String(rest[1]));
+			if (
+				c !== undefined
+				&& rest.length > 2
+				&& cellModel.isComplex(row.cells[c], c)
+			)
+				expanded.set(row.key, c);
+		});
+	});
+
+	/** Marks that the table itself has focus, not picking: its arrows move a cursor row (browseKey). */
+	let browsing = $state(false);
+	/** Tells whether a row is the cursor's: while picking rows, or while the table has focus. */
+	const cursorOn = $derived(sel.on || browsing);
+
+	/** Lays the rows out for the cursor's keys: Up and Down, the page keys, Home and End. */
+	const ROWS: CursorLayout = { perLine: 1, sideways: false, pages: true };
+
+	/**
+	 * Reads selection keys first (see RowSelection.handleKey), or, not picking, the cursor's keys on the
+	 * table itself (browseKey); then the table's own.
+	 */
+	function onBoxKey(e: KeyboardEvent) {
+		if ((e.target as Element).closest('input, select, textarea')) return;
+		if (!sel.on) {
+			// A key on a link or button in a row is that line's (treeKey).
+			if (e.target !== grid) return;
+			if (browseKey(e, ROWS, sel)) {
+				e.preventDefault();
+				return;
+			}
+		} else if (sel.handleKey(e)) {
+			e.preventDefault();
+			return;
+		}
+		// The host's keys: on the picked rows together, else on the active row.
+		if (
+			sel.rows.length
+				? runKey(e, menus.pickedOn(sel.rows))
+				: sel.activeRow
+					&& runKey(
+						e,
+						menus.commandsOn(sel.activeRow.key),
+						menus.editOn(sel.activeRow.key)
+					)
+		)
+			return;
+		// On a focused button inside a cell, Enter presses the button.
+		const onControl = e.target !== grid;
+		const row = sel.activeRow;
+		switch (e.key) {
+			case 'Escape':
+				// A block a drag picked, outside selection mode; in it, Escape is the selection's.
+				if (!sel.selected.size && !sel.columns.size) return;
+				sel.clear();
+				break;
+			case 'Enter': {
+				if (onControl || !row) return;
+				const c = cm.columns.find((c) => cellModel.isComplex(row.cells[c], c));
+				if (c) cellModel.toggle(row, c);
+				break;
+			}
+			case 'c':
+			case 'C':
+				// Ctrl+C itself copies through the copy event (onTableCopy); with Shift, it asks how.
+				if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || !copyRows().length)
+					return;
+				menus.openCopyAs();
+				break;
+			case 'f':
+				if (e.ctrlKey || e.metaKey || e.altKey) return;
+				searchOpen = true;
+				// Already open (with a query kept): back into it.
+				inBackground(tick().then(() => searchInput?.focus()));
+				break;
+			default:
+				if (/^[1-9]$/.test(e.key) && !(e.ctrlKey || e.metaKey || e.altKey)) {
+					const c = cm.columns[Number(e.key) - 1];
+					if (!c) return;
+					inBackground(menus.headerMenu(c));
+					break;
+				}
+				return;
+		}
+		e.preventDefault();
+	}
+
+	/** Returns focus to the rows after a popup or the search closes, so the keys keep working. */
+	function refocus() {
+		if (sel.on) sel.focus();
+	}
+
+	/** Opens the filter popup under the button or chip that opens it. */
+	function openFilterUnder(e: MouseEvent, column: ColumnKey) {
+		const { x, y } = below(e.currentTarget as Element);
+		filters.open(column, x, y);
+	}
+
+	/**
+	 * Shows the strips under the headings where there are rows enough for a shape to tell anything. A
+	 * pivot has none: its rows are fields and its columns sides of a comparison, so a column holds
+	 * values of unrelated fields that no share or spread compares.
+	 */
+	const stripsShown = $derived(!pivot && cm.rows.length >= STRIP_MIN_ROWS);
+
+	/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */
+	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {
+		if (!dates) return cm.formatted(c, n).text;
+		return bucketLabel(edgeDay(n), 'day', s.format.locale);
+	}
+
+	/**
+	 * Filters to what was clicked in a heading's strip: a value, or a bar's span. Clicking what the
+	 * column is already filtered to clears it; the folded rest opens the filter menu.
+	 */
+	function pickFromStrip(c: ColumnKey, p: StripPick) {
+		if (p.kind === 'rest') {
+			const th = box?.querySelector(`th[data-key="${CSS.escape(c)}"]`);
+			if (!th) return;
+			const { x, y } = below(th);
+			filters.open(c, x, y);
+			return;
+		}
+		filters.set(c, stripFilter(filters.active.get(c), p));
+		rv.page = 0;
+	}
+
+	function removeFilter(column: ColumnKey) {
+		filters.set(column, undefined);
+		rv.page = 0;
+	}
+
+	/** Removes every filter that narrows the rows: the empty table's Clear filters. */
+	function clearFilters() {
+		for (const c of [...filters.shown.keys()]) filters.set(c, undefined);
+		rv.page = 0;
+	}
+
+	/**
+	 * Scrolls the column's heading into view and returns it. A wide table renders a window of its
+	 * columns: one outside it is scrolled to first, then found once it renders.
+	 */
+	async function revealColumn(column: ColumnKey) {
+		const find = () =>
+			box?.querySelector(`th[data-key="${CSS.escape(column)}"]`);
+		let th = find();
+		if (!th && strip.windowed && box) {
+			const i = cm.columns.indexOf(column);
+			let x = 0;
+			for (let j = cm.pinnedStartCount; j < i; j++) x += widths.columnWidth(j);
+			box.scrollLeft = x;
+			windowing.scrollLeft = box.scrollLeft;
+			await tick();
+			th = find();
+		}
+		th?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		return th ?? undefined;
+	}
+</script>
+
+{#snippet pager()}
+	<Pager
+		current={rv.current}
+		pageCount={rv.pageCount}
+		rangeText={rv.rangeText}
+		lineCount={rv.lines.length}
+		pageSizes={rv.pageSizes}
+		bind:pageSize={rv.pageSize}
+		selecting={sel.on}
+		canJump={navRows.length > 0}
+		onpage={startInBackground(toPage)}
+		onjump={(key) => {
+			sel.jump(key);
+			sel.focus();
+		}}
+	/>
+{/snippet}
+
+<svelte:window
+	onkeydown={(e) => {
+		// Not while a menu or a column's filter is open: Esc closes that first.
+		if (maximized && !menus.menu && !filters.popup)
+			restoreOnEscape(e, block, () => setMaximized(false));
+		toggleOnShortcut(e, block, () => setMaximized(!maximized));
+	}}
+/>
+
+<div
+	bind:this={block}
+	class="au-table-block table-block"
+	use:maximize={maximized}
+>
+	{#if activeGroup}
+		<GroupedTable
+			group={activeGroup}
+			rows={cm.rows}
+			filtered={rv.filtered}
+			columns={cm.columns}
+			{aggregateOf}
+			{aggLabel}
+			{labelOf}
+			{isDateColumn}
+			optionsOf={(c) => cm.columnOptions.get(c)}
+			{mixedMoney}
+			overrides={groupOverrides}
+			pageSize={fieldOptions?.pageSize}
+			{path}
+			{depth}
+			{nested}
+			bind:dateBucket
+			bind:chart
+			bind:split
+			bind:measure={pieMeasure}
+			onungroup={() => (groupBy = undefined)}
+			ongroup={groupOn}
+		>
+			<MaximizeButton
+				{maximized}
+				onclick={() => setMaximized(!maximized)}
+			/>
+			<!-- What's filtered out before grouping is in no group: said here, where it can be undone. -->
+			<FilterChips
+				filters={filters.shown}
+				{labelOf}
+				describe={(c, f) => filters.describe(c, f)}
+				onopen={openFilterUnder}
+				onremove={removeFilter}
+			/>
+		</GroupedTable>
+	{:else if summarizing}
+		<ColumnSummary
+			rows={rv.filtered}
+			columns={cm.columns}
+			{labelOf}
+			{kindOf}
+			optionsOf={(c) => cm.columnOptions.get(c)}
+			{path}
+			{depth}
+			{nested}
+			onclose={() => (summarizing = false)}
+		/>
+	{:else}
+		{#if candles && !candlesClosed}
+			<CandleChart
+				{candles}
+				format={s.format}
+				labelOf={(c) => labelOf(c as ColumnKey)}
+				optionsOf={(c) => cm.columnOptions.get(c as ColumnKey)}
+				onclose={() => (candlesClosed = true)}
+			/>
+		{/if}
+		<TableCharts
+			{charts}
+			{labelOf}
+		/>
+		{#if treemap && treeMeasure}
+			<TreemapChart
+				cells={treemap}
+				title={t('table.sumOf', { column: labelOf(treeMeasure) })}
+				onclose={() => (treemapOn = false)}
+			/>
+		{/if}
+		<!-- Sized to content up to the pane width: a full-width table strands narrow columns at the far
+		     edge. Tiny tables stretch to the block's minimum so the toolbar lines up with them. -->
+		<!-- centered: in the middle of the window when over it, this table maximized or the document
+		     it is the whole of; a table further down a maximized document stays with its section. -->
+		<div
+			class="sized-to-table {layoutWidth}"
+			class:centered={maximized || depth === 0}
+		>
+			<!-- Every row of a small table is visible, so search and paging would be noise.
+			     CSV export lives in the right-click menu for all tables. -->
+			{#if toolbar || ((hasModes || hostTools) && depth === 0 && !nested)}
+				<TableToolbar
+					full={toolbar}
+					{rv}
+					{cm}
+					{menus}
+					{hostTools}
+					{searchOpen}
+					bind:searchInput
+					onopensearch={() => (searchOpen = true)}
+					onclosesearch={closeSearch}
+					onleave={refocus}
+					{hasModes}
+					{cardsPerRow}
+					onmode={setMode}
+					moreOn={sel.on || maximized}
+					code={!!oncode}
+					pager={pagerAt.above ? pager : undefined}
+					pivot={!!pivot}
+					{comparisonMenu}
+					treeToggle={!!treeSource && cm.columns.includes(treeSource.column)}
+					{treeMeasure}
+					bind:treemapOn
+					onfilteropen={openFilterUnder}
+					onfilterremove={removeFilter}
+					{note}
+				/>
+			{/if}
+			{@render belowToolbar?.()}
+
+			{#if sel.on}
+				<SelectionBar
+					{sel}
+					total={navRows.length}
+					pickedColumns={pickedColumns.columns.length}
+					canCopy={pickedRows.length > 0}
+					oncopy={() => {
+						copyFormats(copied(pickedRows), box);
+					}}
+					oncopyas={(at) => menus.openCopyAs(at)}
+					ondownload={() => downloadCsvFile('table.csv', pickedCsv())}
+					commands={menus.pickedOn(sel.rows)}
+				/>
+			{/if}
+			<!-- Scrolls both ways so the header and totals can stick: a sticky cell only sticks
+			     inside its nearest scrolling box, and horizontal overflow already makes this one.
+			     The ring shows while the table in it has the keyboard. -->
+			<div
+				bind:this={box}
+				class="au-table-box scroll-box"
+				class:nested
+				class:fill
+				class:maximized
+				style:--below-box={pagerRowHeight
+					? `calc(${pagerRowHeight}px + 0.5rem)`
+					: undefined}
+				bind:clientWidth={boxWidth}
+				onscroll={strip.windowed ? windowing.onscroll : undefined}
+			>
+				<!-- Focusable, so the arrow keys reach its rows: a grid while it has a cursor row
+				     (selecting, or focused itself), its rows its children as a grid's must be, and
+				     the cursor's row named to a screen reader. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<table
+					bind:this={grid}
+					class:windowed
+					onfocus={(e) => {
+						if (e.target === grid) browsing = true;
+					}}
+					onblur={() => (browsing = false)}
+					class="au-table rows-table"
+					class:au-fixed={fixedWidths}
+					class:au-cards={cm.cards}
+					class:au-cards-grid={cardsPerRow > 1}
+					class:au-cell-block={!sel.on}
+					class:au-picking-cells={sel.dragging}
+					style:--cards-per-row={cardsPerRow > 1 ? cardsPerRow : undefined}
+					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
+					tabindex={0}
+					onkeydown={onBoxKey}
+					oncopy={onTableCopy}
+					onmousedown={(e) => sel.startDrag(e)}
+					onmouseover={(e) => sel.dragOver(e)}
+					role={cursorOn ? 'grid' : undefined}
+					aria-multiselectable={sel.on || undefined}
+					aria-activedescendant={cursorOn && sel.activeRow
+						? rowId(sel.activeRow.key)
+						: undefined}
+				>
+					{#if fixedWidths}
+						<!-- A comparison's widths: the key's from every key, at most 40% (a column ignores
+						     a percentage inside min()), the rest shared equally. -->
+						<colgroup>
+							{#if sel.on}<col style:width="2.25rem" />{/if}
+							{#if showIndex}<col style:width="4rem" />{/if}
+							{#each [...strip.lead, ...strip.shown, ...strip.trail] as c (c)}
+								<col
+									style:width={c === KEY_COLUMN
+										? `${Math.min(keyColumnRem!, ((boxWidth || 1600) * 0.4) / 16)}rem`
+										: undefined}
+								/>
+							{/each}
+						</colgroup>
+					{/if}
+					<thead class="head">
+						<tr bind:this={pins.headRow}>
+							<!-- The checkbox column exists only while selecting; the toolbar and the
+							     right-click menu turn it on. -->
+							{#if sel.on}
+								{@const all =
+									navRows.length > 0 && sel.rows.length === navRows.length}
+								{@const pa = pins.attrs(PIN_SELECT)}
+								<th
+									class="au-select select-head {pa.class}"
+									data-pin-start={cm.pinnedStartCount ? PIN_SELECT : undefined}
+									style={pa.style}
+								>
+									<input
+										type="checkbox"
+										aria-label={t('table.selectAllItems')}
+										checked={all}
+										indeterminate={!all && sel.rows.length > 0}
+										onchange={() => {
+											if (all) sel.selected.clear();
+											else sel.selectAll();
+										}}
+										class="checkbox"
+									/>
+								</th>
+							{/if}
+							{#if showIndex}
+								{@const pa = pins.attrs(PIN_INDEX)}
+								<th
+									class="index-head {pa.class}"
+									data-pin-start={cm.pinnedStartCount ? PIN_INDEX : undefined}
+									style={pa.style}
+								>
+									#
+								</th>
+							{/if}
+							{#snippet headCell(c: ColumnKey, i: number)}
+								<HeadCell
+									{c}
+									{i}
+									{cm}
+									{rv}
+									{sel}
+									{menus}
+									{widths}
+									{pins}
+									{calculated}
+									{derivedNote}
+									strips={stripsShown}
+									count={fmtCount}
+									edgeText={stripEdge}
+									onpick={pickFromStrip}
+									onfilter={openFilterUnder}
+								/>
+							{/snippet}
+							{#each strip.lead as c, i (c)}
+								{@render headCell(c, i)}
+							{/each}
+							{#if strip.before > 0}
+								<th
+									class="au-gap gap"
+									aria-hidden="true"
+									style:min-width="{strip.before}px"
+								></th>
+							{/if}
+							{#each strip.shown as c, j (j)}
+								{@render headCell(c, strip.start + j)}
+							{/each}
+							{#if strip.after > 0}
+								<th
+									class="au-gap gap"
+									aria-hidden="true"
+									style:min-width="{strip.after}px"
+								></th>
+							{/if}
+							{#each strip.trail as c, j (c)}
+								{@render headCell(c, strip.trailStart + j)}
+							{/each}
+						</tr>
+					</thead>
+					<!-- The lines move by their toggles and links, whose keys reach it here; picking rows has keys of its own. -->
+					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+					<tbody
+						bind:this={body}
+						onkeydown={(e) => {
+							if (!sel.on) treeKey(e, e.currentTarget);
+						}}
+					>
+						<!-- Keyed by place on the page, not by row: the next page fills the same rows and cells
+						     with its values, which cut the time a page turn takes by about two fifths (2,300 cells)
+						     against building every cell again. What a row keeps for itself (opened values, a
+						     plugin's view, text shown whole) is made again or reset for each row. An unpaged table's window
+						     keys by line instead: scrolling makes only the rows coming into it, and a row it shows
+						     stays that row while it scrolls, as a reveal's flash needs. -->
+						{#if windowed && win.before}
+							{@render spacer(win.before)}
+						{/if}
+						{#each drawn as line, slot (windowed ? lineKey(line) : slot)}
+							{#if line.kind === 'group'}
+								{@const subtotals = rv.groupTotals(line)}
+								<tr
+									class="au-group"
+									data-depth={line.depth}
+									class:au-differs={line.flagged > 0}
+									oncontextmenu={(e) => menus.openGroupMenu(e, line)}
+								>
+									{#if subtotals}
+										{@render groupCells(line, subtotals)}
+									{:else}
+										<td
+											colspan={span}
+											class="group-cell"
+											style:padding-left="{0.75 + line.depth * 1.25}rem"
+										>
+											{@render groupToggle(line)}
+										</td>
+									{/if}
+								</tr>
+							{:else}
+								{@render dataRow(line)}
+							{/if}
+						{:else}
+							<tr>
+								<td
+									colspan={span}
+									class="no-matches"
+								>
+									{cm.rows.length ? t('table.noMatches') : t('table.noItems')}
+									{#if rv.query || filters.shown.size}
+										<span class="no-matches-actions">
+											{#if rv.query}
+												<button
+													class="secondary-button"
+													onclick={closeSearch}
+												>
+													{t('table.clearSearchButton')}
+												</button>
+											{/if}
+											{#if filters.shown.size}
+												<button
+													class="secondary-button"
+													onclick={clearFilters}
+												>
+													{t('table.clearFiltersButton')}
+												</button>
+											{/if}
+										</span>
+									{/if}
+								</td>
+							</tr>
+						{/each}
+						{#if windowed && win.after}
+							{@render spacer(win.after)}
+						{/if}
+					</tbody>
+					{#if rv.totals}
+						<TotalsRow
+							{strip}
+							totals={rv.totals}
+							numeric={cm.numeric}
+							selecting={sel.on}
+							{showIndex}
+							{pins}
+							{aggLabel}
+							oncontextmenu={menus.columnMenu}
+						/>
+					{/if}
+				</table>
+			</div>
+			{#if printed.cut}
+				<p class="print-cut">
+					{t('table.printedColumns', {
+						shown: fmtCount(printed.cut.shown),
+						total: fmtCount(printed.cut.total)
+					})}
+				</p>
+			{/if}
+
+			{#if pagerAt.below || pickFigures}<div
+					class="screen-only pager-row"
+					bind:offsetHeight={pagerRowHeight}
+				>
+					{#if pickFigures}
+						<!-- What the picked cells sum up to, as in a spreadsheet's status bar. -->
+						<p
+							class="pick-figures"
+							aria-live="polite"
+							use:tooltip={pickFigures.mixed
+								? t('table.mixedCurrenciesTotal')
+								: undefined}
+						>
+							{[
+								t('table.pickedCells', {
+									n: fmtCount(pickFigures.cells),
+									count: pickFigures.cells
+								}),
+								...pickFigures.figures.map((f) =>
+									t('table.figure', { figure: f.label, value: f.text })
+								)
+							].join(' · ')}
+						</p>
+					{/if}
+					{#if pagerAt.below}
+						{@render pager()}
+					{/if}
+				</div>{/if}
+		</div>
+	{/if}
+
+	<!-- Inside the block, so they move with it when it's maximized and open above the overlay. -->
+	<!-- Made only while one is open: a table nested in a cell pays nothing for its popups until then. -->
+	{#if menus.menu || menus.noteEditing || menus.settingsOf || filters.popup}
+		<TablePopups
+			{menus}
+			{filters}
+			{labelOf}
+			formatted={(c, v) => cm.formatted(c, v).text}
+			{mixedMoney}
+			edgeText={stripEdge}
+			onfilter={(c, f) => {
+				filters.set(c, f);
+				rv.page = 0;
+			}}
+			onclosed={refocus}
+		/>
+	{/if}
+</div>
+
+{#snippet groupToggle(line: TreeGroup)}
+	{@const open = isOpen(line)}
+	<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
+	<button
+		class="group-toggle"
+		style:left="{0.75 + line.depth * 1.25}rem"
+		aria-expanded={open}
+		onclick={() => toggleGroup(line)}
+	>
+		<span class="group-chevron">
+			<IconChevronRight
+				class="chevron line-icon {open ? 'open' : ''}"
+				aria-hidden="true"
+			/>
+		</span>
+		<span
+			class="key-path group-label"
+			class:flagged={line.flagged}
+			use:tooltip={groupNote(line)}
+		>
+			{line.label.join(' › ')}
+		</span>
+		<span class="group-size">
+			{t(pivot ? 'table.groupKeys' : 'count.items', {
+				count: line.size,
+				n: fmtCount(line.size)
+			})}
+		</span>
+		{#if line.flagged}
+			{@const flagged = { n: fmtCount(line.flagged) }}
+			<span class="badge changed group-flagged">
+				{pivot === 'missing'
+					? t('table.groupMissing', flagged)
+					: t('table.groupDiffer', flagged)}
+			</span>
+		{/if}
+	</button>
+{/snippet}
+
+<!-- A group line with the table's totals over its own rows: its name in the first column, each
+     subtotal under its column, as the footer lays out the totals. -->
+{#snippet groupCells(line: TreeGroup, subtotals: (Total | undefined)[])}
+	{#if sel.on}<td
+			class="group-cell {pins.attrs(PIN_SELECT).class}"
+			style={pins.attrs(PIN_SELECT).style}
+		></td>{/if}
+	{#if showIndex}<td
+			class="group-cell {pins.attrs(PIN_INDEX).class}"
+			style={pins.attrs(PIN_INDEX).style}
+		></td>{/if}
+	{#snippet cell(c: ColumnKey, i: number, first: boolean)}
+		{#if first}
+			<td
+				data-key={c}
+				class="group-cell group-name"
+				class:pinned={!!pinStart(c)}
+				style:left={pinStart(c)}
+				style:padding-left="{0.75 + line.depth * 1.25}rem"
+			>
+				{@render groupToggle(line)}
+			</td>
+		{:else}
+			{@const sub = subtotals[i]}
+			<td
+				data-key={c}
+				data-aggregate={sub?.fn}
+				class="au-subtotal group-cell group-total"
+				class:right={cm.numeric[i]
+					|| sub?.fn === 'count'
+					|| sub?.fn === 'distinct'}
+				class:pinned={!!(pinStart(c) || pinEnd(c))}
+				style:left={pinStart(c)}
+				style:right={pinEnd(c)}
+			>
+				{sub?.text ?? ''}
+			</td>
+		{/if}
+	{/snippet}
+	{#each strip.lead as c, i (c)}
+		{@render cell(c, i, i === 0)}
+	{/each}
+	{#if strip.before > 0}<td
+			class="group-cell"
+			aria-hidden="true"
+		></td>{/if}
+	{#each strip.shown as c, j (j)}
+		{@render cell(c, strip.start + j, !strip.lead.length && j === 0)}
+	{/each}
+	{#if strip.after > 0}<td
+			class="group-cell"
+			aria-hidden="true"
+		></td>{/if}
+	{#each strip.trail as c, j (c)}
+		{@render cell(c, strip.trailStart + j, false)}
+	{/each}
+{/snippet}
+
+{#snippet rowCheckbox(row: Row)}
+	<!-- Picks the row while selecting: in its own cell, or in its card's corner side by side. -->
+	<input
+		type="checkbox"
+		aria-label={t('table.selectItem')}
+		tabindex="-1"
+		checked={sel.selected.has(row.key)}
+		onclick={(e) => sel.clickCheckbox(e, row)}
+		class="checkbox"
+	/>
+{/snippet}
+
+{#snippet spacer(height: number)}
+	<!-- The room lines an unpaged table doesn't draw take, so its scrollbar and scrolling stay true. -->
+	<tr
+		class="au-spacer"
+		aria-hidden="true"
+	>
+		<td
+			colspan={span}
+			style:height="{height}px"
+		></td>
+	</tr>
+{/snippet}
+
+{#snippet dataRow(line: TreeNode & { kind: 'leaf' })}
+	{@const row = line.row}
+	{@const detailed = cm.details.filter((c) => !isEmpty(row.cells[c]))}
+	<tr
+		class="au-row"
+		data-depth={line.depth}
+		class:au-has-detail={detailed.length > 0}
+		class:au-differs={rv.diffs && differs(row)}
+		class:au-selected={sel.selected.has(row.key)}
+		class:au-active={cursorOn && sel.active === row.key}
+		data-row={row.key}
+		data-path={pivot || placeOf ? undefined : pathAttr(s, [...path, row.key])}
+		id={cursorOn ? rowId(row.key) : undefined}
+		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
+		onclickcapture={(e) =>
+			runClick(e, menus.commandsOn(row.key), menus.editOn(row.key))}
+		onauxclickcapture={(e) =>
+			runClick(e, menus.commandsOn(row.key), menus.editOn(row.key))}
+		onmousedown={(e) => sel.holdText(e)}
+		onclick={(e) => sel.clickRow(e, row)}
+		onkeydown={(e) =>
+			runKey(e, menus.commandsOn(row.key), menus.editOn(row.key))}
+	>
+		{#if sel.on}
+			<td
+				class="au-select select-cell {pins.attrs(PIN_SELECT).class}"
+				style={pins.attrs(PIN_SELECT).style}
+			>
+				{@render rowCheckbox(row)}
+			</td>
+		{/if}
+		{#if showIndex}
+			<td
+				class="index-cell readout {pins.attrs(PIN_INDEX).class}"
+				style={pins.attrs(PIN_INDEX).style}
+			>
+				{row.key}
+			</td>
+		{/if}
+		<!-- One cell; the loops below render the pinned columns and the window's, without a block
+		     per cell to tell a column from a spacer (thousands of them, in nested tables). -->
+		{#snippet dataCell(c: ColumnKey, i: number)}
+			{@const f = cellModel.cellFacts(line, c, i)}
+			{@const v = f.v}
+			{@const shows = f.shows}
+			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
+			<td
+				data-key={c}
+				data-path={f.dataPath}
+				use:tooltip={[
+					c === KEY_COLUMN && row.cells[NOTE_COLUMN] !== undefined
+						? String(row.cells[NOTE_COLUMN])
+						: undefined,
+					f.invalid,
+					f.keyMark?.text,
+					f.passed,
+					f.expected,
+					f.note
+				]
+					.filter(Boolean)
+					.join('\n') || undefined}
+				class:au-invalid={!!f.invalid}
+				class:au-repeated={f.keyMark?.kind === 'repeated'}
+				class:au-key-note={f.keyMark?.kind === 'note'}
+				oncontextmenu={(e) =>
+					menus.columnMenu(e, c, v ?? null, row.cells, row.key)}
+				style:--value={f.pos === undefined ? undefined : String(v)}
+				style:--t={f.pos === undefined ? undefined : f.pos.toFixed(4)}
+				style:--scale-bg={f.scaleBg}
+				class:au-scaled={f.scaled}
+				style:padding-left={f.treeIndent}
+				class:au-diff={f.diff}
+				class:au-passed={!!f.passed}
+				class:au-expected={!!f.expected}
+				style={f.pins.style}
+				class="au-td {f.layout} {f.pins.class}"
+				class:au-picked-column={sel.columns.has(c)}
+				class:au-active-cell={sel.on
+					&& sel.active === row.key
+					&& sel.activeColumn === c}
+				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
+				class:au-sized={!!widths.widthOf(c)}
+			>
+				{#if f.was}
+					<!-- What the cell held before, struck through, ahead of what it holds now. -->
+					<span
+						class="au-was was"
+						use:tooltip={t('table.before')}
+					>
+						{cellModel.wasText(row, c)}
+					</span>
+				{/if}
+				{#if menus.editing && menus.editing.row === row.key && c === columnKey(menus.editing.edit.column)}
+					{@const edit = menus.editing.edit}
+					<RenameField
+						{edit}
+						ondone={() => {
+							menus.editing = undefined;
+							refocus();
+						}}
+					/>
+				{:else if shows.as === 'treeKey'}
+					<!-- The group lines above carry the rest of the path. -->
+					<span
+						class="key-path"
+						use:tooltip={String(row.key)}
+					>
+						{line.label.length ? line.label.join(' › ') : t('table.rootValue')}
+					</span>
+				{:else if shows.as === 'missing'}
+					<!-- The cell is tinted (td:has(.missing)); the icon says what the tint means. -->
+					<span
+						class="au-missing missing"
+						role="img"
+						aria-label={t('table.missingCell')}
+						use:tooltip={t('table.missingCellTitle')}
+					>
+						<IconCircleDashed
+							class="line-icon"
+							aria-hidden="true"
+						/>
+					</span>
+				{:else if shows.as === 'absent'}
+					<!-- The row has no such field: a faint dot, unlike null, [] and {} which it does have. -->
+					<span class="absent">·</span>
+				{:else if shows.as === 'empty'}
+					<EmptyValue list={Array.isArray(v)} />
+				{:else if shows.as === 'series'}
+					<!-- A series reads as its shape and where it ended; every value on hover. -->
+					<Sparkline
+						values={shows.values}
+						format={(n) => cm.formatted(c, n, row.cells).text}
+					/>
+				{:else if shows.as === 'ref'}
+					{@const open = cellModel.cellOpen(row, c)}
+					<!-- A reference reads as a link to what it names, and opens it in the row below. -->
+					<button
+						class="au-expand au-ref"
+						aria-expanded={open}
+						use:tooltip={t(
+							open ? 'table.refCloseTitle' : 'table.refOpenTitle',
+							{
+								ref: refOf(v) ?? (typeof v === 'string' ? v : '')
+							}
+						)}
+						onclick={() => cellModel.toggle(row, c)}
+					>
+						<SpriteIcon
+							name="chevron-right"
+							class="au-expand-chevron line-icon"
+						/>
+						{shows.ref.name}
+					</button>
+				{:else if shows.as === 'long'}
+					{@const open = cellModel.cellOpen(row, c)}
+					<!-- Too much for a column: a glimpse here, all of it in the row below. -->
+					<button
+						class="au-expand au-long"
+						aria-expanded={open}
+						use:tooltip={open ? t('cell.close') : t('cell.openText')}
+						onclick={() => cellModel.toggle(row, c)}
+					>
+						<SpriteIcon
+							name="chevron-right"
+							class="au-expand-chevron line-icon"
+						/>
+						<Primitive
+							key={f.key}
+							value={v}
+							parent={f.parent}
+							fieldOptions={f.fieldOptions}
+							summary
+						/>
+					</button>
+				{:else if shows.as === 'image'}
+					{@const open = cellModel.cellOpen(row, c)}
+					{@const o = v as Record<string, unknown>}
+					<!-- An object that wraps an image ({ url, width, height }) shows as the image; the rest
+					     opens below. -->
+					<span class="au-image-object">
+						<Primitive
+							key={`${f.key}.${shows.image}`}
+							value={o[shows.image]}
+							parent={o}
+							clamp
+						/>
+						<button
+							class="au-expand"
+							aria-expanded={open}
+							use:tooltip={open ? t('cell.close') : t('cell.openImageFields')}
+							onclick={() => cellModel.toggle(row, c)}
+						>
+							<SpriteIcon
+								name="chevron-right"
+								class="au-expand-chevron line-icon"
+							/>
+						</button>
+					</span>
+				{:else if shows.as === 'complex'}
+					{@const open = cellModel.cellOpen(row, c)}
+					{@const list = Array.isArray(unwrap(v))}
+					{@const summary =
+						c === GROUP_ROWS && Array.isArray(v)
+							? t('count.items', { count: v.length, n: fmtCount(v.length) })
+							: summarize(v, cm.columnOptions.get(c)?.title, s.format.locale)}
+					{@const form = list ? undefined : cellModel.formOf(row, c, summary)}
+					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->
+					<button
+						class="au-expand"
+						aria-expanded={open}
+						onclick={() => cellModel.toggle(row, c)}
+					>
+						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
+						<span class="au-bracket">{list ? '[' : '{'}</span>
+						<span>
+							{#if isCutShort(v)}<CutMark />{/if}{#if form}<span
+									class="au-variant-name variant-name"
+								>
+									{form} ·
+								</span>{/if}{summary}
+						</span>
+						<span class="au-bracket">{list ? ']' : '}'}</span>
+					</button>
+				{:else if shows.as === 'list'}
+					<!-- A joined list: each item as shown in its field (a date in the reader's format). -->
+					<Primitive
+						value={shows.list}
+						fieldOptions={{ ...f.fieldOptions, format: 'text' }}
+						{depth}
+						clamp
+					/>
+				{:else if shows.as === 'primitive'}
+					<Primitive
+						key={f.key}
+						value={v}
+						text={f.shown?.text}
+						title={f.shown?.title}
+						parent={f.parent}
+						path={f.path}
+						fieldOptions={f.fieldOptions}
+						{depth}
+						clamp
+					/>
+				{:else}
+					<!-- Made again for each row and column: rows are reused from page to page and cells as
+					     the table scrolls sideways, and what a value's view keeps itself belongs to the cell it
+					     was made for. -->
+					{#key `${row.key}\u0001${c}`}
+						<Value
+							value={v}
+							key={pivot && isComparedColumn(c) ? String(row.key) : c}
+							parent={row.cells}
+							path={f.path}
+							fieldOptions={f.fieldOptions}
+							{depth}
+						/>
+					{/key}
+				{/if}
+				{#if f.delta}
+					{@const d = f.delta}
+					<!-- How far a changed number moved: up green, down red. -->
+					<span
+						class="au-delta delta"
+						class:up={d.up}
+					>
+						{d.text}
+					</span>
+				{/if}
+				{#if c === KEY_COLUMN && compareRules && rv.notCompared(row)}
+					<span class="au-not-compared not-compared">
+						{t('compare.notCompared')}
+					</span>
+				{/if}
+				{#if f.note}
+					<span
+						class="au-note-mark note-mark"
+						role="img"
+						aria-label={t('notes.mark')}
+					>
+						<IconNote
+							class="icon"
+							aria-hidden="true"
+						/>
+					</span>
+				{/if}
+			</td>
+		{/snippet}
+		{#each strip.lead as c, i (c)}
+			{@render dataCell(c, i)}
+		{/each}
+		{#if strip.before > 0}
+			<td
+				class="au-gap gap row-gap"
+				aria-hidden="true"
+			></td>
+		{/if}
+		<!-- Keyed by place in the window, as the rows are by place on the page: a step sideways fills the
+		     same cells with the columns scrolled into view, about a quarter faster than building them.
+		     The heading and group lines' windows are keyed the same way. -->
+		{#each strip.shown as c, j (j)}
+			{@render dataCell(c, strip.start + j)}
+		{/each}
+		{#if strip.after > 0}
+			<td
+				class="au-gap gap row-gap"
+				aria-hidden="true"
+			></td>
+		{/if}
+		{#each strip.trail as c, j (c)}
+			{@render dataCell(c, strip.trailStart + j)}
+		{/each}
+	</tr>
+	{@const openCol = cellModel.openColumn(row)}
+	<!-- Made again for each row, as its cells' views are: what opens below belongs to its row. -->
+	{#key row.key}
+		{#if detailed.length}
+			<!-- Detail columns in full, across the table; held to the visible width as it scrolls. -->
+			<tr
+				class="au-detail"
+				class:au-selected={cardsPerRow > 1
+					&& sel.on
+					&& sel.selected.has(row.key)}
+				class:au-active={cardsPerRow > 1 && sel.on && sel.active === row.key}
+				data-row={row.key}
+			>
+				<!-- A detail's column menu, as its heading would open it: the detail has no heading. -->
+				<td
+					colspan={span}
+					style:padding-left={rv.treeOn
+						? `${0.75 + line.depth * 1.25 + 1.125}rem`
+						: undefined}
+					oncontextmenu={(e) => {
+						// A table inside the detail has opened its own menu.
+						if (e.defaultPrevented) return;
+						const c = (e.target as Element)
+							.closest('.details > [data-key]')
+							?.getAttribute('data-key');
+						if (c)
+							menus.columnMenu(
+								e,
+								columnKey(c),
+								row.cells[c] ?? null,
+								row.cells,
+								row.key
+							);
+					}}
+				>
+					{#if cardsPerRow > 1 && (sel.on || showIndex)}
+						<!-- Side by side, a card can't have the row above it: its checkbox and index go in its corner. -->
+						<div class="card-corner">
+							{#if sel.on}
+								{@render rowCheckbox(row)}
+							{/if}
+							{#if showIndex}<span class="readout">{row.key}</span>{/if}
+						</div>
+					{/if}
+					<div
+						class="details"
+						style:max-width={boxWidth && !cm.cards
+							? `${boxWidth - 24}px`
+							: undefined}
+					>
+						{#each detailed as c (c)}
+							<div
+								data-key={c}
+								class:structured={cellModel.isStructure(row.cells[c], c)}
+							>
+								{#if cm.details.length > 1 || cm.cards}
+									<span class="detail-label">
+										<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
+											cm.columns.indexOf(c)
+										]}
+									</span>
+								{/if}
+								<span class="detail-value">
+									{#if isPrimitive(row.cells[c])}
+										<Primitive
+											key={cellModel.primitiveKey(row, c)}
+											value={row.cells[c]}
+											parent={parentOf(row, c)}
+											path={cellModel.cellPath(row, c)}
+											fieldOptions={cm.columnOptions.get(c)}
+											open
+										/>
+									{:else}
+										<Value
+											value={row.cells[c]}
+											key={c}
+											parent={row.cells}
+											path={cellModel.cellPath(row, c)}
+											fieldOptions={cm.columnOptions.get(c)}
+											depth={depth + 1}
+										/>
+									{/if}
+								</span>
+							</div>
+						{/each}
+					</div>
+				</td>
+			</tr>
+		{/if}
+		{#if openCol !== undefined && pivot}
+			<!-- A comparison opens the whole row: each column's value under its own header. -->
+			<OpenedRow
+				{row}
+				{path}
+				{depth}
+				optionsOf={(c) => cm.columnOptions.get(c)}
+				compared={{ strip, selecting: sel.on, pins }}
+			/>
+		{:else if openCol !== undefined}
+			{@const ref = cellModel.refTarget(row.cells[openCol], openCol)}
+			<OpenedRow
+				{row}
+				{path}
+				{depth}
+				optionsOf={(c) => cm.columnOptions.get(c)}
+				open={{
+					column: openCol,
+					span,
+					width: boxWidth,
+					ref,
+					at: ref?.path ?? cellModel.cellPath(row, openCol),
+					long: !ref && cellModel.longText(row.cells[openCol], openCol),
+					key: cellModel.primitiveKey(row, openCol),
+					parent: parentOf(row, openCol)
+				}}
+			/>
+		{/if}
+	{/key}
+{/snippet}
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.table-block {
+			display: flex;
+			min-width: 0;
+			flex-direction: column;
+			gap: 0.5rem;
+		}
+		.sized-to-table {
+			display: flex;
+			max-width: 100%;
+			flex-direction: column;
+			gap: 0.5rem;
+			&.full {
+				width: 100%;
+			}
+			&.fit {
+				width: fit-content;
+			}
+			&.roomy {
+				min-width: min(100%, 20rem);
+			}
+		}
+		:global(.au-maximized) .sized-to-table.centered {
+			margin-inline: auto;
+		}
+		.scroll-box {
+			width: 100%;
+			max-width: 100%;
+			border: 1px solid var(--color-line);
+			border-radius: var(--radius-lg);
+			&:has(> table:focus-visible) {
+				box-shadow: 0 0 0 2px
+					color-mix(in oklab, var(--color-accent-solid) 50%, transparent);
+			}
+			/* Each card has its own frame: none around them all. */
+			&:has(> .au-cards) {
+				border-width: 0;
+				border-radius: 0;
+			}
+		}
+		.rows-table {
+			width: 100%;
+			border-collapse: collapse;
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+			outline: none;
+		}
+		.head {
+			background-color: var(--color-subtle);
+		}
+		/* Over the rows' checkboxes: their padding across, the box on the heading's first line. */
+		/* Over the rows' checkboxes: their padding across, a heading's down, the box on its line. */
+		.select-head {
+			width: 0;
+			padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+			vertical-align: top;
+		}
+		/*
+		 * Every checkbox of the table, the rows', the select-all and the columns': its middle on the
+		 * text's capitals (0.5cap above the baseline), as the icons sit. The box is the browser's 13 px;
+		 * the text's font sets cap.
+		 */
+		:is(.select-head, .select-cell) > :global(.checkbox) {
+			margin: 0;
+			font: inherit;
+			vertical-align: calc(0.5cap - 6.5px);
+		}
+		.index-head {
+			vertical-align: top;
+			padding: 0.5rem 0.75rem;
+			text-align: right;
+			font-weight: 500;
+			color: var(--color-muted);
+		}
+		.gap {
+			padding: 0;
+		}
+		.row-gap {
+			border-bottom: 1px solid var(--color-line-faint);
+		}
+
+		.group-cell {
+			padding-block: 0.125rem;
+			padding-right: 0.75rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			background-color: color-mix(
+				in oklab,
+				var(--color-subtle) 50%,
+				transparent
+			);
+		}
+		/* The name may run past its column into the empty cells beside it. */
+		.group-name {
+			overflow: visible;
+			white-space: nowrap;
+		}
+		.group-total {
+			padding-inline: 0.75rem;
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+			color: var(--color-ink-soft);
+			&.right {
+				text-align: right;
+			}
+		}
+		.group-toggle {
+			position: sticky;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.375rem;
+			/* WCAG 2.5.8's least target, whatever the rows around it. */
+			min-height: 1.5rem;
+			text-align: left;
+		}
+		.group-chevron {
+			color: var(--color-muted);
+			& :global(.chevron) {
+				--line-icon-size: 0.875em;
+			}
+		}
+		@media (hover: hover) {
+			.group-toggle:hover .group-chevron {
+				color: var(--color-ink-soft);
+			}
+		}
+		.key-path {
+			font-family: var(--font-mono);
+			font-size: 0.92em;
+			overflow-wrap: anywhere;
+		}
+		.group-label {
+			color: var(--color-muted);
+			&.flagged {
+				color: var(--color-ink-soft);
+			}
+		}
+		.group-size,
+		.group-flagged {
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			white-space: nowrap;
+			font-variant-numeric: tabular-nums;
+		}
+		.group-size {
+			color: var(--color-muted);
+		}
+		/* The browser keeps a row it picked in place as content moves (scroll anchoring); an unpaged table
+		   moves its drawn rows as it scrolls, so it would keep scrolling. */
+		table.windowed {
+			overflow-anchor: none;
+		}
+		/* Room only: no padding or border of a cell, nothing to hover. */
+		.au-spacer td {
+			padding: 0;
+			border: 0;
+		}
+		.au-spacer:hover td {
+			background: none;
+		}
+		.no-matches {
+			padding: 1.5rem 0.75rem;
+			text-align: center;
+			color: var(--color-muted);
+		}
+		.no-matches-actions {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5rem;
+			margin-top: 0.75rem;
+		}
+		.print-cut {
+			display: none;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			@media print {
+				display: block;
+			}
+		}
+
+		/* The checkbox's cell: a data cell's padding, so picking rows leaves their height as it was;
+		   the box on the first line as .select-head's says. */
+		.select-cell {
+			width: 0;
+			padding: 0.1875rem 0.5rem 0.1875rem 0.75rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			vertical-align: top;
+		}
+		.index-cell {
+			padding: 0.375rem 0.75rem;
+			border-bottom: 1px solid var(--color-line-faint);
+			text-align: right;
+			font-family: var(--font-mono);
+		}
+		/* What the picked cells sum up to, before the pager in the row under the table; wraps on a phone. */
+		.pick-figures {
+			margin: 0;
+			margin-inline-end: auto;
+			padding: 0.375rem 0.25rem;
+			font-size: var(--text-xs);
+			color: var(--color-muted);
+			font-variant-numeric: tabular-nums;
+		}
+		.was {
+			margin-inline-end: 0.375rem;
+			color: var(--color-muted);
+			text-decoration-line: line-through;
+			text-decoration-color: color-mix(
+				in oklab,
+				var(--color-removed) 70%,
+				transparent
+			);
+		}
+		/* A compared value one side lacks: the cell tinted as a change, its icon in the change's ink. */
+		td:has(> .missing) {
+			background-color: var(--color-changed-soft);
+		}
+		.missing {
+			color: var(--color-changed-ink);
+		}
+		.absent {
+			color: var(--color-faint);
+		}
+		.variant-name {
+			margin-inline-end: 0.25rem;
+			color: var(--color-muted);
+		}
+		.delta,
+		.not-compared {
+			margin-inline-start: 0.375rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.delta {
+			font-variant-numeric: tabular-nums;
+			color: var(--color-removed);
+			&.up {
+				color: var(--color-added);
+			}
+		}
+		.not-compared {
+			white-space: nowrap;
+			color: var(--color-muted);
+		}
+
+		.details {
+			position: sticky;
+			left: 0.75rem;
+			display: flex;
+			flex-direction: column;
+			gap: 0.25rem;
+		}
+		.detail-label {
+			margin-right: 0.375rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			font-weight: 500;
+			color: var(--color-muted);
+		}
+		/* A box for the card's grid; on a line it lays out as if it weren't there. */
+		.detail-value {
+			display: contents;
+		}
+
+		/* Cards: no headings, and each row's details as a card of label and value. The row above
+		   them keeps only a checkbox or an index, and shows only for those. */
+		.au-cards {
+			& > thead,
+			& > tbody > tr.au-row:not(:has(.select-cell, .index-cell)) {
+				display: none;
+			}
+			& .au-detail > td {
+				padding-block: 0.375rem;
+				padding-inline: 0;
+				border-bottom-color: transparent;
+				color: inherit;
+			}
+			/* Space between cards, not above the first or under the last: the toolbar's gap does that. */
+			& > tbody > tr:nth-child(1 of .au-detail) > td {
+				padding-top: 0;
+			}
+			& > tbody > tr:nth-last-child(1 of .au-detail) > td {
+				padding-bottom: 0;
+			}
+			& .details {
+				display: grid;
+				grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr);
+				gap: 0.25rem 1rem;
+				padding: 0.625rem 0.875rem;
+				border: 1px solid var(--color-line);
+				border-radius: var(--radius-md);
+				background-color: var(--color-surface);
+				& > div {
+					display: grid;
+					grid-template-columns: subgrid;
+					grid-column: 1 / -1;
+				}
+				/* An object, list or table goes under its label, on a guide line as a nested
+				   section does, rather than squeezed into the value column. */
+				& > div.structured {
+					display: block;
+					& > .detail-value {
+						margin: 0.25rem 0 0.25rem 0.375rem;
+						padding: 0.125rem 0 0.125rem 1rem;
+						border-left: 1px solid var(--color-line);
+					}
+				}
+			}
+			/* Lined up with the toolbar: cards don't scroll sideways, so nothing to stick to. */
+			& .details {
+				left: 0;
+			}
+			& .detail-label {
+				margin-right: 0;
+				padding-top: 0.125rem;
+			}
+			/* A card is as narrow as the line of cards makes it: a date, an ID or a number kept
+			   on one line in a table's column wraps here rather than running out of the card. */
+			& .detail-value {
+				display: block;
+				min-width: 0;
+				overflow-wrap: anywhere;
+				& :global(:is(.au-date, .au-plain, .au-aligned)) {
+					white-space: normal;
+				}
+			}
+		}
+		/* Cards side by side: at most --cards-per-row on a line, fewer where each would be
+		   narrower than 16rem. The rows above the cards, and their own checkbox cells, don't show:
+		   a card carries its checkbox and index in its corner. */
+		.au-cards-grid {
+			--cards-gap: 0.75rem;
+			display: block;
+			& > tbody {
+				display: grid;
+				grid-template-columns: repeat(
+					auto-fill,
+					minmax(
+						max(
+							16rem,
+							calc(
+								(100% - (var(--cards-per-row) - 1) * var(--cards-gap)) /
+									var(--cards-per-row)
+							)
+						),
+						1fr
+					)
+				);
+				gap: var(--cards-gap);
+				& > tr {
+					display: block;
+					grid-column: 1 / -1;
+				}
+				& > tr.au-row {
+					display: none;
+				}
+				& > tr.au-detail {
+					position: relative;
+					grid-column: auto;
+					& > td {
+						display: block;
+						height: 100%;
+						padding: 0;
+					}
+				}
+			}
+			/* As tall as the line's tallest card, its fields at the top rather than spread over it. */
+			& .details {
+				position: static;
+				height: 100%;
+				align-content: start;
+			}
+			& .card-corner {
+				position: absolute;
+				top: 0.5rem;
+				right: 0.625rem;
+				display: flex;
+				align-items: center;
+				gap: 0.375rem;
+				color: var(--color-faint);
+				font-size: var(--text-xs);
+			}
+			& .au-selected .details {
+				border-color: var(--color-accent);
+			}
+			& .au-active .details {
+				outline: 2px solid var(--color-accent);
+				outline-offset: -1px;
+			}
+		}
+	}
+</style>

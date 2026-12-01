@@ -1,0 +1,126 @@
+// Reads the file a markdown embed names (`[Timings](timings.csv "embed")`) through the host, as the
+// viewer would read it opened alone: its text, its own aui file beside it, the options both state
+// moved under the place it shows at. MarkdownEmbed.svelte shows what this finds.
+import {
+	parseAui,
+	type AuiOptions,
+	type Path
+} from '@arbitrary-ui/core/infer/aui';
+import { messageOf } from '@arbitrary-ui/core/infer/guards';
+import { MarkdownDoc } from '@arbitrary-ui/core/infer/markdown';
+import {
+	EMBED_MAX_BYTES,
+	embedOptions,
+	embedsMarkdown,
+	type MarkdownEmbed
+} from '@arbitrary-ui/core/infer/markdown-embeds';
+import { placeBlockOptions } from '@arbitrary-ui/core/infer/markdown-options';
+import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { decodeBytes } from '@arbitrary-ui/core/input/decode';
+import { joinPath, folderOf } from '@arbitrary-ui/core/input/folder-path';
+import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
+import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
+import type { LocalFile } from '../context';
+
+/** Matches a block's HTML that opens with a heading, its words apart. */
+const OPENING_HEADING = /^(\s*<h[1-6][^>]*>)([\s\S]*?)(<\/h[1-6]>)/;
+
+/**
+ * Makes the heading a block's HTML opens with a link to `href`, the embedded file it stands for. A
+ * heading that holds a link stays as it is: a link can't hold another.
+ */
+export function linkTitle(html: string, href: string): string {
+	const m = OPENING_HEADING.exec(html);
+	if (!m || /<a[\s>]/.test(m[2])) return html;
+	return `${m[1]}<a href="${escapeHtml(href)}">${m[2]}</a>${m[3]}${html.slice(m[0].length)}`;
+}
+
+/** Says what became of an embed's file. */
+export type EmbedState =
+	| { kind: 'loading' }
+	/** Not there, or the host reads no files beside the document (the browser extension, an exported page). */
+	| { kind: 'missing' }
+	/** There, but the host couldn't read it, or it doesn't parse: `reason` says why. */
+	| { kind: 'failed'; reason: string }
+	/** Larger than EMBED_MAX_BYTES: `size` in bytes. */
+	| { kind: 'large'; size: number }
+	/** A markdown file embedding itself: it stays a link. */
+	| { kind: 'self' }
+	| {
+			kind: 'data';
+			value: unknown;
+			/** Marks rows read from a CSV or TSV, which stay a table at any size. */
+			table?: true;
+			/** Holds what the file and its aui file say, under the embed's place. */
+			options: AuiOptions;
+	  }
+	| { kind: 'markdown'; doc: MarkdownDoc; options: AuiOptions };
+
+/**
+ * Reads an embed's file for the place `under` (`['blocks', 3, 'value']`): undefined bytes from the host
+ * mean it isn't there. `own` is the document's own text, which a markdown file embedding itself matches.
+ */
+export async function loadEmbed(
+	localFile: LocalFile | undefined,
+	embed: Pick<MarkdownEmbed, 'path'>,
+	under: Path,
+	{ own, locale }: { own?: string; locale?: string } = {}
+): Promise<Exclude<EmbedState, { kind: 'loading' }>> {
+	let blob: Blob | undefined;
+	try {
+		blob = await localFile?.(embed.path);
+	} catch (e) {
+		return { kind: 'failed', reason: messageOf(e) };
+	}
+	if (!blob) return { kind: 'missing' };
+	if (blob.size > EMBED_MAX_BYTES) return { kind: 'large', size: blob.size };
+	const text = decodeBytes(
+		new Uint8Array(await blob.arrayBuffer()),
+		locale
+	).text;
+	const markdown = embedsMarkdown(embed);
+	if (markdown && own !== undefined && text === own) return { kind: 'self' };
+	let parsed;
+	try {
+		parsed = parseResponse(text, embed.path);
+	} catch (e) {
+		return { kind: 'failed', reason: messageOf(e) };
+	}
+	const stated = {
+		...parsed.comments,
+		...(await auiBeside(localFile, embed.path))
+	};
+	if (markdown && parsed.value instanceof MarkdownDoc) {
+		const doc = parsed.value;
+		return {
+			kind: 'markdown',
+			doc,
+			options: embedOptions(placeBlockOptions(stated, doc), under, doc)
+		};
+	}
+	return {
+		kind: 'data',
+		value: parsed.value,
+		...(parsed.csv !== undefined
+			&& Array.isArray(parsed.value) && { table: true as const }),
+		options: embedOptions(stated, under, parsed.value)
+	};
+}
+
+/** Reads the options of the aui file beside the file at `path`; none when it isn't there or can't be read. */
+async function auiBeside(
+	localFile: LocalFile | undefined,
+	path: string
+): Promise<AuiOptions | undefined> {
+	const blob = await localFile?.(sidecarNames(path).aui).catch(() => undefined);
+	return blob && parseAui(await blob.text()).auiOptions;
+}
+
+/**
+ * Makes the host's reader for what an embedded file names: its paths start at its own folder, as
+ * they would were it opened alone. One from the opened folder's root (`/img/a.png`) stays as it is.
+ */
+export const readerFrom =
+	(localFile: LocalFile, path: string): LocalFile =>
+	(p) =>
+		localFile(p.startsWith('/') ? p : joinPath(folderOf(path), p));

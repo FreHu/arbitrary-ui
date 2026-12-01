@@ -1,0 +1,982 @@
+/*
+ * Builds the table's right-click menu, a section at a time. Each builder takes only what its section
+ * shows and does, so table-menus.svelte.ts strings them together and the sections can be read (and tested)
+ * without the table around them.
+ */
+import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';
+import IconArrowLeftToLine from '~icons/lucide/arrow-left-to-line';
+import IconArrowRightToLine from '~icons/lucide/arrow-right-to-line';
+import IconArrowUpNarrowWide from '~icons/lucide/arrow-up-narrow-wide';
+import IconSplit from '~icons/lucide/between-horizontal-start';
+import IconCalculator from '~icons/lucide/calculator';
+import IconChartColumn from '~icons/lucide/chart-column';
+import IconChartScatter from '~icons/lucide/chart-scatter';
+import IconCopy from '~icons/lucide/copy';
+import IconCornerDownRight from '~icons/lucide/corner-down-right';
+import IconDownload from '~icons/lucide/download';
+import IconEyeOff from '~icons/lucide/eye-off';
+import IconFunnel from '~icons/lucide/funnel';
+import IconFunnelX from '~icons/lucide/funnel-x';
+import IconGroup from '~icons/lucide/group';
+import IconListChecks from '~icons/lucide/list-checks';
+import IconListOrdered from '~icons/lucide/list-ordered';
+import IconMaximize from '~icons/lucide/maximize';
+import IconMinimize from '~icons/lucide/minimize';
+import IconPanelBottom from '~icons/lucide/panel-bottom';
+import IconUnfold from '~icons/lucide/unfold-vertical';
+import IconWaypoints from '~icons/lucide/waypoints';
+import IconX from '~icons/lucide/x';
+import type { Extent } from '@arbitrary-ui/core/infer/guards';
+import type { Conversion } from '@arbitrary-ui/core/infer/convert';
+import {
+	formats,
+	isBuiltInFormat,
+	MASKS,
+	rangeFromText,
+	type ColorScale,
+	type FormatKind,
+	type Ellipsis,
+	type FieldOptions,
+	type Mask,
+	type SourceUnit,
+	type TextStyle
+} from '@arbitrary-ui/core/infer/aui';
+import { valueKinds } from '@arbitrary-ui/core/plugins';
+import { maskOne } from '@arbitrary-ui/core/infer/mask';
+import { valueKey } from '@arbitrary-ui/core/infer/filters';
+import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import type { RawText } from '@arbitrary-ui/core/infer/table';
+import {
+	STATISTICS,
+	type Aggregate,
+	type SortDir
+} from '@arbitrary-ui/core/infer/table';
+import type { DateFormat, UnclearFix } from '@arbitrary-ui/core/infer/values';
+import type { MenuItem, MenuOption } from '../menu';
+import type { PinSide } from './table-columns';
+import { DATE_STYLES } from './table-view';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+
+/**
+ * Builds the one line of everything copyable: the right-clicked cell's value, the column's values one per
+ * line or comma separated, and the matching rows as CSV, copied or downloaded.
+ */
+export function copyItem(o: {
+	value?: string;
+	copy: (text: string) => void;
+	column?: (separator: string) => void;
+	csv: { copy: () => void; download: () => void };
+}): MenuItem {
+	const options: MenuOption[] = [];
+	const { value, column } = o;
+	if (value !== undefined)
+		options.push({
+			label: t('menu.copyValue'),
+			icon: IconCopy,
+			onclick: () => o.copy(value)
+		});
+	if (column)
+		options.push(
+			{ label: t('menu.copyOnePerLine'), onclick: () => column('\n') },
+			{ label: t('menu.copyCommaSeparated'), onclick: () => column(', ') }
+		);
+	options.push(
+		{
+			label: t('menu.copyCsv'),
+			icon: IconCopy,
+			title: t('menu.copyCsvTitle'),
+			onclick: o.csv.copy
+		},
+		{
+			label: t('menu.download'),
+			icon: IconDownload,
+			title: t('menu.downloadTitle'),
+			onclick: o.csv.download
+		}
+	);
+	return { label: t('common.copy'), options };
+}
+
+/**
+ * Builds the column's filter in one line: a right-clicked cell's value as one (only rows with it, or
+ * every row but those), and Clear. Returns undefined when there is nothing to offer: a heading on an unfiltered column.
+ */
+export function filterItem(o: {
+	/** Holds the right-clicked value as shown in its cell, and how to filter to it or away from it. */
+	cell?: { value: string; only: () => void; without: () => void };
+	/** Describes this column's filter in words, if it has one, named in Clear's tooltip. */
+	filtered: string | undefined;
+	clear: () => void;
+}): MenuItem | undefined {
+	if (!o.cell && o.filtered === undefined) return undefined;
+	const options: MenuOption[] = [];
+	if (o.cell) {
+		const v = o.cell.value;
+		const value = v.length > 80 ? `${v.slice(0, 79).trimEnd()}…` : v;
+		options.push(
+			{
+				label: t('menu.filterOnly'),
+				icon: IconFunnel,
+				title: t('menu.filterOnlyTitle', { value }),
+				onclick: o.cell.only
+			},
+			{
+				label: t('menu.filterWithout'),
+				icon: IconFunnelX,
+				title: t('menu.filterWithoutTitle', { value }),
+				onclick: o.cell.without
+			}
+		);
+	}
+	options.push({
+		label: t('menu.filterClear'),
+		icon: IconX,
+		title: o.filtered && t('table.filteredBy', { filter: o.filtered }),
+		disabled: o.filtered === undefined,
+		onclick: o.clear
+	});
+	return { label: t('menu.filter'), options };
+}
+
+/** Builds the selection mode and maximizing items, for a small table, which has no toolbar to hold them. */
+export function rowsItem(o: {
+	selecting: boolean;
+	onselecting: () => void;
+	maximized: boolean;
+	onmaximized: () => void;
+}): MenuItem {
+	return {
+		label: t('common.items'),
+		options: [
+			{
+				label: o.selecting ? t('menu.stopSelecting') : t('menu.select'),
+				icon: IconListChecks,
+				title: t('menu.selectTitle'),
+				checked: o.selecting,
+				onclick: o.onselecting
+			},
+			{
+				label: o.maximized ? t('table.restoreSize') : t('common.maximize'),
+				icon: o.maximized ? IconMinimize : IconMaximize,
+				title: t('common.maximizeTitle'),
+				checked: o.maximized,
+				onclick: o.onmaximized
+			}
+		]
+	};
+}
+
+export function sortItem(o: {
+	/** Holds this column's sort direction, if it is the sorted one. */
+	dir: SortDir | undefined;
+	/** Names the column the table is sorted by, in Clear's tooltip. */
+	sortedBy: string | undefined;
+	sort: (dir: SortDir | undefined) => void;
+	/** Adds the column to the sort, to order the rows it leaves tied; while another column leads it. */
+	thenBy?: () => void;
+}): MenuItem {
+	return {
+		label: t('menu.sort'),
+		options: [
+			...(o.thenBy && o.sortedBy
+				? [
+						{
+							label: t('menu.sortThenBy'),
+							icon: IconListOrdered,
+							title: t('menu.sortThenByTitle', { column: o.sortedBy }),
+							onclick: o.thenBy
+						}
+					]
+				: []),
+			{
+				label: t('menu.sortAscending'),
+				title: t('menu.sortAscendingTitle'),
+				icon: IconArrowUpNarrowWide,
+				checked: o.dir === 'asc',
+				onclick: () => o.sort('asc')
+			},
+			{
+				label: t('menu.sortDescending'),
+				title: t('menu.sortDescendingTitle'),
+				icon: IconArrowDownWideNarrow,
+				checked: o.dir === 'desc',
+				onclick: () => o.sort('desc')
+			},
+			{
+				label: t('menu.sortClear'),
+				icon: IconX,
+				iconOnly: true,
+				title: o.sortedBy
+					? t('menu.sortClearTitle', { column: o.sortedBy })
+					: undefined,
+				disabled: o.sortedBy === undefined,
+				onclick: () => o.sort(undefined)
+			}
+		]
+	};
+}
+
+/**
+ * Adds icons that pin to either edge, show below the row and hide, beside the column's name at the
+ * top of its menu.
+ */
+export function columnHeaderActions(o: {
+	canHide: boolean;
+	hide: () => void;
+	pinned: PinSide | undefined;
+	pin: (side: PinSide | false) => void;
+	detail: boolean;
+	toggleDetail: () => void;
+}): MenuOption[] {
+	return [
+		{
+			label: o.pinned === 'start' ? t('menu.unpin') : t('menu.pinStart'),
+			icon: IconArrowLeftToLine,
+			title: o.pinned === 'start' ? undefined : t('menu.pinStartTitle'),
+			checked: o.pinned === 'start',
+			onclick: () => o.pin(o.pinned === 'start' ? false : 'start')
+		},
+		{
+			label: o.pinned === 'end' ? t('menu.unpin') : t('menu.pinEnd'),
+			icon: IconArrowRightToLine,
+			title: o.pinned === 'end' ? undefined : t('menu.pinEndTitle'),
+			checked: o.pinned === 'end',
+			onclick: () => o.pin(o.pinned === 'end' ? false : 'end')
+		},
+		{
+			label: t('menu.detail'),
+			icon: IconPanelBottom,
+			title: o.detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+			checked: o.detail,
+			onclick: o.toggleDetail
+		},
+		{
+			label: t('menu.hide'),
+			icon: IconEyeOff,
+			title: t('menu.hideTitle'),
+			disabled: !o.canHide,
+			onclick: o.hide
+		}
+	];
+}
+
+/** Builds Filter, and the items that apply where they do: group, expand, histogram, graph, remove an added column; nothing when none applies. */
+export function columnItem(o: {
+	filtered: boolean;
+	/** Opens the column's filter; left out where the filter is open already. */
+	filter?: () => void;
+	group?: () => void;
+	/** For a column of objects or lists: opens it on every row at once, or closes them all. */
+	expand?: { all: boolean; toggle: () => void };
+	histogram?: { shown: boolean; toggle: () => void };
+	/** Shows rows as links between this column's values and a column sharing them, e.g. "Graph: Origin → Destination". */
+	graph?: { label: string; shown: boolean; toggle: () => void };
+	/** Plots this number column against another, as dots. */
+	scatter?: { shown: boolean; toggle: () => void };
+	/** For a column of lists of objects: makes a row of each object, beside what it sat in. */
+	split?: () => void;
+	remove?: () => void;
+}): MenuItem | undefined {
+	const actions: MenuOption[] = o.filter
+		? [
+				{
+					label: t('menu.filter'),
+					icon: IconFunnel,
+					checked: o.filtered,
+					onclick: o.filter
+				}
+			]
+		: [];
+	if (o.group)
+		actions.push({
+			label: t('menu.group'),
+			icon: IconGroup,
+			title: t('menu.groupTitle'),
+			onclick: o.group
+		});
+	if (o.expand)
+		actions.push({
+			label: o.expand.all ? t('menu.collapse') : t('menu.expand'),
+			icon: IconUnfold,
+			title: o.expand.all ? t('menu.collapseTitle') : t('menu.expandTitle'),
+			checked: o.expand.all,
+			onclick: o.expand.toggle
+		});
+	if (o.histogram)
+		actions.push({
+			label: t('menu.histogram'),
+			icon: IconChartColumn,
+			checked: o.histogram.shown,
+			onclick: o.histogram.toggle
+		});
+	if (o.scatter)
+		actions.push({
+			label: t('menu.scatter'),
+			icon: IconChartScatter,
+			title: t('menu.scatterTitle'),
+			checked: o.scatter.shown,
+			onclick: o.scatter.toggle
+		});
+	if (o.graph)
+		actions.push({
+			label: o.graph.label,
+			icon: IconWaypoints,
+			title: t('menu.graphTitle'),
+			checked: o.graph.shown,
+			onclick: o.graph.toggle
+		});
+	if (o.split)
+		actions.push({
+			label: t('menu.split'),
+			icon: IconSplit,
+			title: t('menu.splitTitle'),
+			onclick: o.split
+		});
+	// A column added from the menu goes again from here.
+	if (o.remove) actions.push({ label: t('menu.remove'), onclick: o.remove });
+	return actions.length
+		? { label: t('menu.column'), options: actions }
+		: undefined;
+}
+
+/** Builds a number column's color scale; `± around 0` only where zero sits inside the values. */
+export function colorItem(
+	range: Extent,
+	scale: ColorScale | undefined,
+	set: (scale: ColorScale | null) => void,
+	/** Sets the values the colors run between, typed beside the choices while a scale is on. */
+	span?: {
+		current: [number, number] | undefined;
+		text: (n: number) => string;
+		set: (span: [number, number] | undefined) => void;
+	}
+): MenuItem {
+	const options: MenuOption[] = [
+		{
+			label: t('menu.colorOff'),
+			checked: !scale,
+			onclick: () => set(null)
+		},
+		{
+			label: t('menu.colorShade'),
+			title: t('menu.colorShadeTitle'),
+			checked: scale === 'shade',
+			onclick: () => set('shade')
+		},
+		{
+			label: t('menu.colorBar'),
+			title: t('menu.colorBarTitle'),
+			checked: scale === 'bar',
+			onclick: () => set('bar')
+		}
+	];
+	if (range.min < 0 && range.max > 0)
+		options.push({
+			label: t('menu.colorDiverge'),
+			title: t('menu.colorDivergeTitle'),
+			checked: scale === 'diverge',
+			onclick: () => set('diverge')
+		});
+	const shown = (r: readonly [number, number]) =>
+		`${span!.text(r[0])} – ${span!.text(r[1])}`;
+	return {
+		label: t('menu.color'),
+		options,
+		...(span
+			&& scale && {
+				input: {
+					label: t('menu.colorRange'),
+					value: span.current ? shown(span.current) : '',
+					placeholder: shown([range.min, range.max]),
+					title: t('menu.colorRangeTitle'),
+					onchange: (text) => {
+						const r = rangeFromText(text);
+						if (r !== null) span.set(r);
+					}
+				}
+			})
+	};
+}
+
+export function datesItem(
+	current: DateFormat,
+	set: (style: DateFormat) => void
+): MenuItem {
+	return {
+		label: t('menu.dates'),
+		options: DATE_STYLES.map(([style, label]) => ({
+			label: t(label),
+			checked: current === style,
+			onclick: () => set(style)
+		}))
+	};
+}
+
+/** Cuts a preview to one short line, so a long text or a JSON value doesn't widen the menu. */
+function previewLine(text: string): string {
+	const line = text.replace(/\s+/g, ' ').trim();
+	return line.length > 40 ? `${line.slice(0, 39)}…` : line;
+}
+
+/** Names a format as the menu offers it: the built-in ones from the catalog, a plugin's by its own label. */
+function formatName(format: FormatKind): string {
+	if (isBuiltInFormat(format)) return t('menu.formatName', { format });
+	return (
+		valueKinds()
+			.find((k) => k.kind === format)
+			?.label?.() ?? format
+	);
+}
+
+/**
+ * Builds the Format group: Auto, then the formats that can show the right-clicked value, each showing it
+ * so, the current one ticked. One that can't show it isn't listed, unless it is the current one, so it
+ * can be taken off. No `preview`, every format and no previews.
+ */
+export function formatItem(o: {
+	current: FormatKind | undefined;
+	/** Gives the value formatted so, undefined where the format can't show it; unset, there is no value to show. */
+	preview: ((format: FormatKind | undefined) => string | undefined) | undefined;
+	set: (format: FormatKind | undefined) => void;
+	/** Names the kind the value is read as without a format, for the Auto line: "Date and time". */
+	detected: string | undefined;
+	/** Sets the code's language, offered under Code while it is the format. */
+	language: {
+		current: string | undefined;
+		set: (lang: string | undefined) => void;
+	};
+}): MenuItem {
+	const fitting: MenuItem[] = formats().flatMap((format) => {
+		const shown = o.preview?.(format);
+		const fits = o.preview === undefined || shown !== undefined;
+		return fits || o.current === format
+			? [
+					{
+						label: formatName(format),
+						checked: o.current === format,
+						note: shown && previewLine(shown),
+						onclick: () => o.set(format)
+					}
+				]
+			: [];
+	});
+	// Under Code, while it is the format: the languages the viewer colors, by their names.
+	if (o.current === 'code') {
+		const lang = o.language.current?.toLowerCase();
+		const at = fitting.findIndex((i) => 'checked' in i && i.checked);
+		fitting.splice(at + 1, 0, {
+			label: t('menu.language'),
+			options: [
+				{
+					label: t('menu.languageGuess'),
+					checked: !lang,
+					onclick: () => o.language.set(undefined)
+				},
+				...CODE_LANGUAGES.map((l) => ({
+					label: l.toUpperCase(),
+					checked: lang === l,
+					onclick: () => o.language.set(l)
+				}))
+			]
+		});
+	}
+	return {
+		group: t('menu.format'),
+		key: 'format',
+		items: [
+			// Auto names what it reads the value as; the value itself is in the cell already.
+			{
+				label: o.detected
+					? t('menu.formatAutoKind', { kind: o.detected })
+					: t('menu.formatAuto'),
+				checked: o.current === undefined,
+				onclick: () => o.set(undefined)
+			},
+			...fitting
+		]
+	};
+}
+
+/** Lists the languages a code value is colored in, by the extension the `language` option names them by. */
+const CODE_LANGUAGES = ['css', 'html', 'xml', 'sql'] as const;
+
+/** Lists the currencies the Number group offers beside the data's own; others are the aui file's. */
+const CURRENCIES = ['EUR', 'USD', 'GBP', 'JPY'] as const;
+
+/** Lists what a column's numbers may be written in: the multiplier that shows them as meant. */
+const WRITTEN_IN = [
+	[undefined, 'menu.writtenUnits'],
+	[0.01, 'menu.writtenHundredths'],
+	[1000, 'menu.writtenThousands'],
+	[1_000_000, 'menu.writtenMillions']
+] as const;
+
+/**
+ * Builds the Number group of a column of numbers: decimals, what they're written in, and the currency
+ * of money. Each choice's tooltip shows the right-clicked number so.
+ */
+export function numberItem(o: {
+	own: FieldOptions | undefined;
+	money: boolean;
+	/** Gives the right-clicked number shown with these options over the column's; unset, no value to show. */
+	preview: ((options: FieldOptions) => string) | undefined;
+	set: <K extends 'decimals' | 'multiplier' | 'currency'>(
+		option: K,
+		value: FieldOptions[K] | undefined
+	) => void;
+}): MenuItem {
+	const tip = (options: FieldOptions) => o.preview?.({ ...o.own, ...options });
+	const currencies = [
+		...new Set([...CURRENCIES, ...(o.own?.currency ? [o.own.currency] : [])])
+	];
+	return {
+		group: t('menu.number'),
+		key: 'number',
+		items: [
+			{
+				label: t('menu.decimals'),
+				options: [undefined, 0, 1, 2, 3, 4].map((d) => ({
+					label: d === undefined ? t('menu.decimalsAuto') : String(d),
+					title: tip({ decimals: d }),
+					checked: o.own?.decimals === d,
+					onclick: () => o.set('decimals', d)
+				}))
+			},
+			{
+				label: t('menu.writtenIn'),
+				options: WRITTEN_IN.map(([m, label]) => ({
+					label: t(label),
+					title: tip({ multiplier: m }),
+					checked: o.own?.multiplier === m,
+					onclick: () => o.set('multiplier', m)
+				}))
+			},
+			...(o.money || o.own?.currency
+				? [
+						{
+							label: t('menu.currency'),
+							options: [
+								{
+									label: t('menu.currencyFromData'),
+									checked: !o.own?.currency,
+									onclick: () => o.set('currency', undefined)
+								},
+								// ISO 4217 codes read the same in every language.
+								...currencies.map((c) => ({
+									label: c,
+									title: tip({ currency: c }),
+									checked: o.own?.currency === c,
+									onclick: () => o.set('currency', c)
+								}))
+							]
+						}
+					]
+				: [])
+		]
+	};
+}
+
+/**
+ * Builds the line that settles what a column's values mean, where the data doesn't say: the zone its
+ * times were written in, what its clocks count, or its numbers' unit. Shown while the column's
+ * heading marks it unclear, and while an option settles it, so it can be changed back.
+ */
+export function settleItem(o: {
+	fix: UnclearFix;
+	current: string | undefined;
+	/** Names the reader's own time zone, offered beside UTC. */
+	zone: string | undefined;
+	set: (value: string | undefined) => void;
+}): MenuItem {
+	const choice = (
+		value: string,
+		label = value,
+		title?: string
+	): MenuOption => ({
+		label,
+		title,
+		checked: o.current === value,
+		onclick: () => o.set(o.current === value ? undefined : value)
+	});
+	if (o.fix.option === 'sourceZone') {
+		const zones = [
+			...new Set(['UTC', o.zone, o.current].filter((z) => z !== undefined))
+		];
+		return {
+			label: t('menu.writtenInZone'),
+			options: zones.map((z) => choice(z)),
+			note: t('menu.writtenInZoneNote')
+		};
+	}
+	if (o.fix.option === 'sourceClock')
+		return {
+			label: t('menu.clock'),
+			options: [
+				choice('h:mm', 'h:mm', t('menu.clockHours')),
+				choice('m:ss', 'm:ss', t('menu.clockMinutes'))
+			]
+		};
+	const words: Partial<Record<SourceUnit, string>> = {
+		fraction: t('menu.unitFraction'),
+		percent: t('menu.unitPercent')
+	};
+	return {
+		label: t('menu.unit'),
+		// Units keep their symbols (ms, kbps) in every language; scales are said in words.
+		options: o.fix.values.map((u) => choice(u, words[u] ?? u))
+	};
+}
+
+/** Builds the Text group: bold, italic, underline, a heading level, and where long text is cut. */
+export function textItem(o: {
+	styles: readonly TextStyle[];
+	ellipsis: Ellipsis | undefined;
+	set: (styles: TextStyle[] | undefined) => void;
+	setEllipsis: (ellipsis: Ellipsis | undefined) => void;
+}): MenuItem {
+	const level = o.styles.find((s) => /^h\d$/.test(s));
+	const others = o.styles.filter((s) => s !== level);
+	const write = (styles: TextStyle[]) =>
+		o.set(styles.length ? styles : undefined);
+	const names = {
+		bold: t('menu.textBold'),
+		italic: t('menu.textItalic'),
+		underline: t('menu.textUnderline')
+	};
+	const toggle = (s: 'bold' | 'italic' | 'underline'): MenuOption => ({
+		label: names[s],
+		checked: o.styles.includes(s),
+		keepOpen: true,
+		onclick: () =>
+			write(
+				o.styles.includes(s)
+					? o.styles.filter((x) => x !== s)
+					: [...o.styles, s]
+			)
+	});
+	const cuts = [
+		[undefined, 'menu.cutAuto'],
+		['middle', 'menu.cutMiddle'],
+		['end', 'menu.cutEnd'],
+		['none', 'menu.cutNone']
+	] as const;
+	return {
+		group: t('menu.text'),
+		key: 'text',
+		items: [
+			{
+				label: t('menu.textStyle'),
+				options: [toggle('bold'), toggle('italic'), toggle('underline')]
+			},
+			{
+				label: t('menu.heading'),
+				options: [
+					{
+						label: t('menu.headingNone'),
+						checked: !level,
+						onclick: () => write(others)
+					},
+					...(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const).map((h) => ({
+						label: h.slice(1),
+						checked: level === h,
+						onclick: () => write([h, ...others])
+					}))
+				]
+			},
+			{
+				label: t('menu.cut'),
+				options: cuts.map(([e, label]) => ({
+					label: t(label),
+					checked: o.ellipsis === e,
+					onclick: () => o.setEllipsis(e)
+				}))
+			}
+		]
+	};
+}
+
+/**
+ * Builds the Mask group: no mask, then each, the current one ticked. Each shows `sample` (a value as the
+ * file writes it) masked that way, so the reader picks by what they'll see; no sample, no preview.
+ */
+export function maskItem(o: {
+	current: Mask | undefined;
+	sample: string | number | undefined;
+	set: (mask: Mask | undefined) => void;
+}): MenuItem {
+	const labels = {
+		redact: t('menu.maskRedact'),
+		ends: t('menu.maskEnds'),
+		prefix: t('menu.maskPrefix'),
+		email: t('menu.maskEmail')
+	} satisfies Record<Mask, string>;
+	const preview = (mask: Mask | undefined) => {
+		if (o.sample === undefined) return undefined;
+		return mask ? maskOne(o.sample, mask) : String(o.sample);
+	};
+	const line = (mask: Mask | undefined, label: string): MenuItem => ({
+		label,
+		checked: o.current === mask,
+		note: preview(mask),
+		onclick: () => o.set(mask)
+	});
+	return {
+		group: t('menu.mask'),
+		key: 'mask',
+		items: [
+			line(undefined, t('menu.maskNone')),
+			...MASKS.map((m) => line(m, labels[m]))
+		]
+	};
+}
+
+/** Lists the fields a column can lend the table as columns of their own, ticked while shown. */
+export function addColumnItems(
+	fields: {
+		label: string;
+		/** Lists the groups to open first, outermost first: Message, Content, then Text. */
+		groups: string[];
+		/** Tells whether it is shown as a column of its own. */
+		shown: boolean;
+		/** Tells whether it is shown in full on a line under each row. */
+		detail: boolean;
+		/** The column it makes is calculated (a span, sum or count) rather than a field. */
+		calculated: boolean;
+		toggle: () => void;
+		toggleDetail: () => void;
+	}[]
+): MenuItem[] {
+	if (!fields.length) return [];
+	type Node = {
+		children: Map<string, Node>;
+		field?: (typeof fields)[number];
+	};
+	const root: Node = { children: new Map() };
+	for (const f of fields) {
+		let node = root;
+		// A leaf with no groups is a node of its own, named by itself.
+		for (const g of [...f.groups, f.label]) {
+			let next = node.children.get(g);
+			if (!next) {
+				next = { children: new Map() };
+				node.children.set(g, next);
+			}
+			node = next;
+		}
+		node.field = f;
+	}
+	const leaf = (f: (typeof fields)[number]): MenuItem => ({
+		label: f.label,
+		// Either target pulled up checks the line; the button says which one.
+		checked: f.shown || f.detail,
+		keepOpen: true,
+		onclick: f.toggle,
+		mark: f.calculated
+			? { icon: IconCalculator, label: t('table.calculated') }
+			: { icon: IconCornerDownRight, label: t('table.fromNestedField') },
+		action: {
+			label: t('menu.detailField', { field: f.label }),
+			icon: IconPanelBottom,
+			title: f.detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+			checked: f.detail,
+			onclick: f.toggleDetail
+		}
+	});
+	const render = (node: Node, path: string[]): MenuItem[] =>
+		[...node.children].map(([label, child]) => {
+			const key = [...path, label].join('/');
+			if (child.children.size) {
+				const items = render(child, [...path, label]);
+				if (child.field) items.unshift(leaf(child.field));
+				return {
+					group: label,
+					key,
+					items
+				};
+			}
+			if (!child.field)
+				return {
+					separator: true
+				};
+			return leaf(child.field);
+		});
+	return [
+		{ separator: true },
+		{ heading: t('menu.projectColumn') },
+		...render(root, [])
+	];
+}
+
+/** Converts a money column by the rows' rate field; the rate's direction is the user's call. */
+export function convertItems(o: {
+	to: string | undefined;
+	rateLabel: string;
+	current: Conversion | undefined;
+	viaRate: boolean;
+	set: (c: Conversion | null) => void;
+	rate: string;
+}): MenuItem[] {
+	const items: MenuItem[] = [
+		{ separator: true },
+		{
+			heading: o.to
+				? t('menu.convertTo', { currency: o.to })
+				: t('menu.convert')
+		},
+		{
+			label: t('menu.dontConvert'),
+			checked: !o.current,
+			onclick: () => o.set(null)
+		},
+		{
+			label: `× ${o.rateLabel}`,
+			checked: o.viaRate && !o.current?.divide,
+			onclick: () => o.set({ to: o.to, rate: o.rate })
+		},
+		{
+			label: `÷ ${o.rateLabel}`,
+			checked: o.viaRate && !!o.current?.divide,
+			onclick: () =>
+				o.set({
+					to: o.to,
+					rate: o.rate,
+					divide: true
+				})
+		}
+	];
+	if (o.current && !o.viaRate)
+		items.push({
+			label: t('menu.convertedByOptions'),
+			checked: true,
+			disabled: true,
+			onclick: () => {}
+		});
+	return items;
+}
+
+/** Says what reading a column's first rows found: `all` read and none repeated, `first` the rows read, there being more. */
+export type Uniqueness = 'all' | 'first' | false;
+
+const uniqueness = new WeakMap<Row[], Map<ColumnKey, Uniqueness>>();
+
+/**
+ * Tells whether the column's rows, up to SAMPLE_SIZE of them, each hold a value and no two the
+ * same. `all` where that is every row: certain, so what would only count the rows can go. `first`
+ * where there are more, unread: an option, nothing hidden for it. It stops at the first empty or
+ * repeated value.
+ */
+export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
+	if (rows.length < 2) return false;
+	let byColumn = uniqueness.get(rows);
+	const known = byColumn?.get(column);
+	if (known !== undefined) return known;
+	if (!byColumn) uniqueness.set(rows, (byColumn = new Map()));
+	const read = Math.min(rows.length, SAMPLE_SIZE);
+	const seen = new Set<RawText>();
+	let found: Uniqueness = read === rows.length ? 'all' : 'first';
+	for (let i = 0; i < read; i++) {
+		const key = valueKey(rows[i].cells[column]);
+		if (key === '' || seen.has(key)) {
+			found = false;
+			break;
+		}
+		seen.add(key);
+	}
+	byColumn.set(column, found);
+	return found;
+}
+
+/**
+ * Builds the footer total; one set by an option stays listed, checked, so it can be seen and turned off.
+ * Nothing where no total would say anything (a column of unique text: counting it gives the rows).
+ */
+export function totalItems(o: {
+	/** Holds the current total; null: turned off from the menu, over an option. */
+	current: Aggregate | null | undefined;
+	allowed: Aggregate[];
+	label: (fn: Aggregate) => string;
+	set: (fn: Aggregate | null) => void;
+	/**
+	 * Says every row's value is filled and none repeated (the menu's heading says so): counting them,
+	 * or their distinct values, only gives the number of rows, so neither is offered.
+	 */
+	unique?: boolean;
+}): MenuItem[] {
+	const redundant = (a: Aggregate) =>
+		!!o.unique && (a === 'count' || a === 'distinct') && o.current !== a;
+	const listed =
+		o.current && !o.allowed.includes(o.current)
+			? [...o.allowed, o.current]
+			: o.allowed;
+	const options = listed.filter((a) => !redundant(a));
+	if (!options.length && !o.current) return [];
+	const option = (a: Aggregate) => ({
+		label: o.label(a),
+		checked: o.current === a,
+		onclick: () => o.set(a)
+	});
+	// How the values spread gets a row of its own: one row of thirteen choices reads as a wall.
+	const spread = options.filter((a) => STATISTICS.includes(a));
+	return [
+		{ separator: true },
+		{
+			label: t('menu.total'),
+			options: [
+				{
+					label: t('menu.totalNone'),
+					checked: !o.current,
+					onclick: () => o.set(null)
+				},
+				...options.filter((a) => !STATISTICS.includes(a)).map(option)
+			]
+		},
+		...(spread.length
+			? [{ label: t('menu.statistics'), options: spread.map(option) }]
+			: [])
+	];
+}
+
+/**
+ * Lists every column, ticked while shown, with a button that shows it below its row instead; the last
+ * visible one stays. Show all columns also ends cards (`cards`), which the toolbar turns on.
+ */
+export function columnsItems(o: {
+	columns: { key: ColumnKey; label: string; shown: boolean; detail: boolean }[];
+	hiddenCount: number;
+	showAll: () => void;
+	toggle: (c: ColumnKey) => void;
+	toggleDetail: (c: ColumnKey) => void;
+	cards: boolean;
+	visibleCount: number;
+}): MenuItem[] {
+	// Always there, off while nothing is hidden: the list below doesn't jump when it comes and goes.
+	const items: MenuItem[] = [
+		{
+			label: t('menu.showAllColumns'),
+			disabled: !o.hiddenCount && !o.cards,
+			keepOpen: true,
+			onclick: o.showAll
+		}
+	];
+	items.push({ heading: t('menu.columns') });
+	for (const c of o.columns) {
+		const detail = c.shown && c.detail;
+		items.push({
+			label: c.label,
+			checked: c.shown,
+			keepOpen: true,
+			// A table with no columns has nothing to right-click.
+			disabled: c.shown && o.visibleCount <= 1,
+			onclick: () => o.toggle(c.key),
+			action: {
+				label: t('menu.detailField', { field: c.label }),
+				icon: IconPanelBottom,
+				title: detail ? t('menu.detailOffTitle') : t('menu.detailTitle'),
+				checked: detail,
+				onclick: () => o.toggleDetail(c.key)
+			}
+		});
+	}
+	return items;
+}

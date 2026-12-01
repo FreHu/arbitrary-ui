@@ -1,0 +1,232 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import IconChevronDown from '~icons/lucide/chevron-down';
+	import IconChevronUp from '~icons/lucide/chevron-up';
+	import IconSearch from '~icons/lucide/search';
+	import IconX from '~icons/lucide/x';
+	import { tooltip } from '../tooltip';
+
+	/**
+	 * Offers the search box every view finds with: the query, the `.*` switch for a regular expression,
+	 * what was found, previous and next, and the same keys everywhere (Enter, Shift+Enter, Esc).
+	 * Where it sits and what a match is stays the view's.
+	 */
+	let {
+		query = $bindable(''),
+		regex = $bindable(false),
+		label,
+		status,
+		busy = false,
+		problem,
+		canStep,
+		disabled = false,
+		onstep,
+		onescape,
+		ondown,
+		onclose,
+		onstop,
+		controls,
+		input = $bindable(),
+		below
+	}: {
+		query?: string;
+		regex?: boolean;
+		/** Names what the box finds, as its placeholder and name. */
+		label: string;
+		/** Tells what was found so far, shown once something is typed: "3 of 12", "No matches". */
+		status: string;
+		/** More matches may come. */
+		busy?: boolean;
+		/** Says why nothing can be found: a pattern that isn't one, one that ran too long. */
+		problem?: string;
+		canStep: boolean;
+		/** Disables typing in the box when nothing is shown that it could find in. */
+		disabled?: boolean;
+		/** Steps to the next match with Enter, ▼ (+1), and to the previous with Shift+Enter, ▲ (-1). */
+		onstep: (by: 1 | -1) => void;
+		/** Runs on Esc: the view's own; empties the box when not given. */
+		onescape?: () => void;
+		/** Moves ↓ from the box, into what the view shows. */
+		ondown?: () => void;
+		/** Shows a close button, for a box the reader opened. */
+		onclose?: () => void;
+		/** Shows a Stop button while `busy`, for a search that can stop and keep what it found. */
+		onstop?: () => void;
+		/** Holds the id of a list of results the box drives. */
+		controls?: string;
+		input?: HTMLInputElement;
+		/** Shows a list of what was found, under the box. */
+		below?: Snippet;
+	} = $props();
+
+	function onkeydown(e: KeyboardEvent) {
+		// An input method's keys (Enter to commit a Chinese candidate) are not the view's.
+		if (e.isComposing || e.keyCode === 229) return;
+		if (e.key === 'Enter') onstep(e.shiftKey ? -1 : 1);
+		else if (e.key === 'Escape') {
+			if (onescape) onescape();
+			else if (query) query = '';
+			else return;
+		} else if (e.key === 'ArrowDown' && ondown) ondown();
+		else return;
+		e.preventDefault();
+	}
+
+	const typed = $derived(!!query.trim());
+</script>
+
+<div class="au-find-box box">
+	<div class="row">
+		<div
+			class="search-field"
+			class:disabled
+		>
+			<IconSearch aria-hidden="true" />
+			<input
+				type="search"
+				bind:this={input}
+				bind:value={query}
+				{onkeydown}
+				{disabled}
+				placeholder={label}
+				aria-label={label}
+				aria-controls={controls}
+			/>
+			<button
+				class="regex"
+				aria-pressed={regex}
+				{disabled}
+				aria-label={t('find.regex')}
+				use:tooltip={t('find.regexTitle')}
+				onclick={() => {
+					regex = !regex;
+					input?.focus();
+				}}
+			>
+				.*
+			</button>
+		</div>
+		{#if typed}
+			<span
+				class="au-find-status status readout"
+				aria-live="polite"
+				aria-busy={busy}
+			>
+				{status}
+			</span>
+			{#if busy && onstop}
+				<button
+					class="au-find-stop secondary-button stop"
+					onclick={onstop}
+					use:tooltip={t('find.stopTitle')}
+				>
+					{t('find.stop')}
+				</button>
+			{/if}
+			<button
+				class="au-find-step icon-button"
+				disabled={!canStep}
+				aria-label={t('find.previousMatch')}
+				use:tooltip={t('find.previousMatchTitle')}
+				onclick={() => onstep(-1)}
+			>
+				<IconChevronUp
+					class="icon"
+					aria-hidden="true"
+				/>
+			</button>
+			<button
+				class="au-find-step icon-button"
+				disabled={!canStep}
+				aria-label={t('find.nextMatch')}
+				use:tooltip={t('find.nextMatchTitle')}
+				onclick={() => onstep(1)}
+			>
+				<IconChevronDown
+					class="icon"
+					aria-hidden="true"
+				/>
+			</button>
+		{/if}
+		{#if onclose}
+			<button
+				class="icon-button"
+				onclick={onclose}
+				aria-label={t('find.close')}
+				use:tooltip={t('find.close')}
+			>
+				<IconX
+					class="icon"
+					aria-hidden="true"
+				/>
+			</button>
+		{/if}
+	</div>
+	{#if typed && problem}
+		<p
+			class="problem error-note"
+			role="alert"
+		>
+			{problem}
+		</p>
+	{/if}
+	{@render below?.()}
+</div>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.box {
+			display: flex;
+			min-height: 0;
+			min-width: 0;
+			flex-direction: column;
+		}
+		.row {
+			display: flex;
+			min-width: 0;
+			align-items: center;
+			gap: 0.25rem;
+		}
+		.search-field.disabled {
+			opacity: 0.5;
+		}
+		.regex {
+			margin-right: 0.125rem;
+			padding: 0.125rem 0.375rem;
+			border-radius: var(--radius-sm);
+			font-family: var(--font-mono);
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+			color: var(--color-muted);
+			&[aria-pressed='true'] {
+				background-color: var(--color-accent-soft);
+				color: var(--color-ink);
+				box-shadow: 0 0 0 1px var(--color-accent-solid);
+			}
+			@media (hover: hover) {
+				&:not([aria-pressed='true']):hover {
+					background-color: var(--color-tint);
+				}
+			}
+		}
+		.status {
+			flex-shrink: 0;
+		}
+		/* Sits in the box's line beside the count, so smaller than a dialog's button. */
+		.stop {
+			flex-shrink: 0;
+			padding: 0.125rem 0.5rem;
+			font-size: var(--text-xs);
+			line-height: var(--text-xs--line-height);
+		}
+		.row :global(.icon) {
+			width: 0.875rem;
+			height: 0.875rem;
+		}
+		.problem {
+			padding-top: 0.25rem;
+		}
+	}
+</style>

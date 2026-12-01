@@ -10,9 +10,9 @@
 	import { load, save } from '@arbitrary-ui/core/input/storage';
 	import { statusBarItems } from '@arbitrary-ui/viewer/plugins';
 	import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
-	import type { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
-	import DocumentFindBox from '@arbitrary-ui/viewer/render/DocumentFindBox.svelte';
-	import FindResults from '@arbitrary-ui/viewer/render/FindResults.svelte';
+	import type { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
+	import DocumentFindBox from '@arbitrary-ui/viewer/render/find/DocumentFindBox.svelte';
+	import FindResults from '@arbitrary-ui/viewer/render/find/FindResults.svelte';
 	import MaximizeButton from '@arbitrary-ui/viewer/render/MaximizeButton.svelte';
 	import Splitter from '@arbitrary-ui/viewer/render/Splitter.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';

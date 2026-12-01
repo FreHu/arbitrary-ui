@@ -9,7 +9,7 @@ import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import { extensionOf } from '@arbitrary-ui/core/input/file-name';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { toast } from '@arbitrary-ui/viewer/render/toast';
-import type { RowCommand } from '@arbitrary-ui/viewer/render/row-commands';
+import type { RowCommand } from '@arbitrary-ui/viewer/render/table/row-commands';
 import { fileTableOptions, type FileRow } from '#web/workspace/listing.ts';
 import { supported, type Opened } from '#web/workspace/workspace.svelte.ts';
 import { whyClosed, type FolderKind, type KindHost } from './folder-kinds';

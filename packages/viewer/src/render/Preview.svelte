@@ -23,7 +23,7 @@
 	} from '@arbitrary-ui/core/infer/markdown-options';
 	import { normalize } from '@arbitrary-ui/core/infer/normalize';
 	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
-	import { selectShown } from './select-shown';
+	import { selectShown } from './table/select-shown';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { normalizeRefs } from '@arbitrary-ui/core/infer/refs';
 	import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
@@ -51,24 +51,24 @@
 		type Reveal,
 		type KeyMark
 	} from './context';
-	import DocumentSearch from './DocumentSearch.svelte';
+	import DocumentSearch from './find/DocumentSearch.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
-	import { hasContents } from './markdown-contents';
+	import { hasContents } from './markdown/markdown-contents';
 	import {
 		outline,
 		OutlineFound,
 		setOutlineFound
-	} from './outline-shown.svelte';
+	} from './diagram/outline-shown.svelte';
 	import { tooltip } from './tooltip';
 	import IconTableOfContents from '~icons/lucide/table-of-contents';
 	import IconSettings from '~icons/lucide/sliders-horizontal';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from './ContextMenu.svelte';
-	import ColumnSettings from './ColumnSettings.svelte';
+	import ColumnSettings from './table/ColumnSettings.svelte';
 	import { fieldKind } from './field-kinds';
 	import type { MenuItem } from './menu';
-	import { valueSettings, type OptionSetter } from './value-settings';
+	import { valueSettings, type OptionSetter } from './table/value-settings';
 	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
 	import { showScrollbarsOnHover } from './scrollbars';
 	import IconSprite from './IconSprite.svelte';
@@ -86,18 +86,18 @@
 		GroupCommands,
 		PickedCommands,
 		RowCommands
-	} from './row-commands';
+	} from './table/row-commands';
 	import { inBackground } from './in-background';
 	import { toast } from './toast';
 	import { urlFragment, urlPath } from '@arbitrary-ui/core/input/folder-path';
 	import { SchemaCheck } from './schema-check.svelte';
-	import { FindHighlights } from './find-highlights';
-	import type { DocumentFind } from './document-find.svelte';
+	import { FindHighlights } from './find/find-highlights';
+	import type { DocumentFind } from './find/document-find.svelte';
 	import { pathKey, type SchemaErrors } from './schema-index';
 	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 	import type { DocSource } from './doc-source';
-	import { QuerySelect } from './query-select.svelte';
-	import MarkdownDocument from './MarkdownDocument.svelte';
+	import { QuerySelect } from './table/query-select.svelte';
+	import MarkdownDocument from './markdown/MarkdownDocument.svelte';
 	import RenderFailed from './RenderFailed.svelte';
 	import Value from './Value.svelte';
 

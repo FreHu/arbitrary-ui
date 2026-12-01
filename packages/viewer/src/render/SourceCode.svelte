@@ -6,13 +6,13 @@
 	import { sourceOf } from '@arbitrary-ui/core/infer/locate';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { copyText } from './clipboard';
-	import { codeBlockTools } from './code-blocks';
-	import CodeBlockTools from './CodeBlockTools.svelte';
+	import { codeBlockTools } from './markdown/code-blocks';
+	import CodeBlockTools from './markdown/CodeBlockTools.svelte';
 	import { settings } from './context';
-	import { decodedToggles } from './decoded';
+	import { decodedToggles } from './markdown/decoded';
 	import { markHiddenHtml, markTips } from './hidden-marks';
-	import { BUTTON } from './table-view';
-	import TableModes from './TableModes.svelte';
+	import { BUTTON } from './table/table-view';
+	import TableModes from './table/TableModes.svelte';
 	import { toolbarNote } from './toolbar-note.svelte';
 
 	/**

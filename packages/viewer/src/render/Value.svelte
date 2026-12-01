@@ -5,8 +5,8 @@
 	// Loads views only some documents need when one first shows (lazy.ts).
 	import { lazy } from './lazy';
 	const DiffView = lazy(() => import('./DiffView.svelte'));
-	const Heatmap = lazy(() => import('./Heatmap.svelte'));
-	const GraphView = lazy(() => import('./GraphView.svelte'));
+	const Heatmap = lazy(() => import('./charts/Heatmap.svelte'));
+	const GraphView = lazy(() => import('./diagram/GraphView.svelte'));
 	const TilesView = lazy(() => import('./TilesView.svelte'));
 </script>
 
@@ -21,7 +21,7 @@
 		type RowKey
 	} from '@arbitrary-ui/core/infer/shape';
 	import { placeOfCell, type Unnested } from '@arbitrary-ui/core/infer/unnest';
-	import SplitLine from './SplitLine.svelte';
+	import SplitLine from './table/SplitLine.svelte';
 	import {
 		formatMoneyObject,
 		formatValue,
@@ -30,7 +30,7 @@
 	} from '@arbitrary-ui/core/infer/values';
 	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 	import { isSeries } from '@arbitrary-ui/core/infer/shape';
-	import Sparkline from './Sparkline.svelte';
+	import Sparkline from './charts/Sparkline.svelte';
 	import RenderFailed from './RenderFailed.svelte';
 	import PivotView from './PivotView.svelte';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
@@ -55,7 +55,7 @@
 	import Primitive from './Primitive.svelte';
 	import { pathKey } from './schema-index';
 	import SourceCode from './SourceCode.svelte';
-	import TableView from './TableView.svelte';
+	import TableView from './table/TableView.svelte';
 	import Value from './Value.svelte';
 
 	let {

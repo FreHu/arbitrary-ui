@@ -8,19 +8,19 @@
 		type Row,
 		type Shape
 	} from '@arbitrary-ui/core/infer/shape';
-	import { ComparisonRules } from './comparison-rules.svelte';
-	import CompareMenu from './CompareMenu.svelte';
-	import CopyDifferences from './CopyDifferences.svelte';
+	import { ComparisonRules } from './table/comparison-rules.svelte';
+	import CompareMenu from './table/CompareMenu.svelte';
+	import CopyDifferences from './table/CopyDifferences.svelte';
 	import {
 		splitExpected,
 		valueChanges,
 		type Compared
 	} from '@arbitrary-ui/core/infer/patch';
 	import { keyNoteAt, settings } from './context';
-	import TableView from './TableView.svelte';
-	import { compareFieldItems, sidePattern } from './compare-field-items';
-	import ExpectedChangeEditor from './ExpectedChangeEditor.svelte';
-	import { expectItem, type ExpectTarget } from './expected-items';
+	import TableView from './table/TableView.svelte';
+	import { compareFieldItems, sidePattern } from './table/compare-field-items';
+	import ExpectedChangeEditor from './table/ExpectedChangeEditor.svelte';
+	import { expectItem, type ExpectTarget } from './table/expected-items';
 	import type { MenuItem } from './menu';
 	import {
 		placeOf,
@@ -32,8 +32,8 @@
 		notCompared,
 		pivotDiffs,
 		segmentsOf
-	} from './comparison';
-	import ComparisonNotes from './ComparisonNotes.svelte';
+	} from './table/comparison';
+	import ComparisonNotes from './table/ComparisonNotes.svelte';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions, sameUnder } from '@arbitrary-ui/core/infer/compare';
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';

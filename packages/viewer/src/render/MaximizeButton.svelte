@@ -1,7 +1,7 @@
 <script lang="ts">
 	import IconMaximize from '~icons/lucide/maximize';
 	import IconMinimize from '~icons/lucide/minimize';
-	import { ICON_BUTTON } from './table-view';
+	import { ICON_BUTTON } from './table/table-view';
 	import { tooltip } from './tooltip';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 

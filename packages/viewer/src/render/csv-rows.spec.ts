@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { binRows, headedRows, shareRows } from './csv-item';
+import { binRows, headedRows, shareRows } from './charts/csv-item';
 
 describe('binRows: a histogram as CSV', () => {
 	it('writes where each bin starts and ends, and its count', () => {

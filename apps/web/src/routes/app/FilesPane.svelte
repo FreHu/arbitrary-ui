@@ -9,7 +9,7 @@
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
-	import type { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
+	import type { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import type { ViewerSettings } from '@arbitrary-ui/viewer/types';
 	import Banner from './Banner.svelte';
 	import FolderTools from './FolderTools.svelte';

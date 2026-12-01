@@ -16,23 +16,23 @@
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { countFormatter, settings } from './context';
-	import { BUTTON, SELECT } from './table-view';
-	import TableView from './TableView.svelte';
-	import CompareMenu from './CompareMenu.svelte';
-	import CopyDifferences from './CopyDifferences.svelte';
+	import { BUTTON, SELECT } from './table/table-view';
+	import TableView from './table/TableView.svelte';
+	import CompareMenu from './table/CompareMenu.svelte';
+	import CopyDifferences from './table/CopyDifferences.svelte';
 	import { expectedSeen, rowChanges } from '@arbitrary-ui/core/infer/patch';
-	import { ComparisonRules } from './comparison-rules.svelte';
+	import { ComparisonRules } from './table/comparison-rules.svelte';
 	import {
 		compareFieldItems,
 		namesInside,
 		sidePattern
-	} from './compare-field-items';
-	import ExpectedChangeEditor from './ExpectedChangeEditor.svelte';
-	import { expectItem, type ExpectTarget } from './expected-items';
+	} from './table/compare-field-items';
+	import ExpectedChangeEditor from './table/ExpectedChangeEditor.svelte';
+	import { expectItem, type ExpectTarget } from './table/expected-items';
 	import type { MenuItem } from './menu';
 	import { EACH } from '@arbitrary-ui/core/infer/aui';
-	import ComparisonNotes from './ComparisonNotes.svelte';
-	import { fieldsAlwaysDiffering } from './comparison';
+	import ComparisonNotes from './table/ComparisonNotes.svelte';
+	import { fieldsAlwaysDiffering } from './table/comparison';
 	import type { ComparedPlace } from '@arbitrary-ui/core/infer/compare-suggest';
 	import { ruleOptions } from '@arbitrary-ui/core/infer/compare';
 

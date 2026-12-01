@@ -3,7 +3,7 @@
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
-	import { SELECT } from '@arbitrary-ui/viewer/render/table-view';
+	import { SELECT } from '@arbitrary-ui/viewer/render/table/table-view';
 	import Value from '@arbitrary-ui/viewer/render/Value.svelte';
 	import { t } from '../i18n/index';
 	import {

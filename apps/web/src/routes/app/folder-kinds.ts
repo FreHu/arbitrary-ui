@@ -13,7 +13,7 @@ import type {
 	GroupCommands,
 	PickedCommands,
 	RowCommands
-} from '@arbitrary-ui/viewer/render/row-commands';
+} from '@arbitrary-ui/viewer/render/table/row-commands';
 import {
 	fileTableOptions,
 	folderRows,

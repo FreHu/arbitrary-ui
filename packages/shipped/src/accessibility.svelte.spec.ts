@@ -19,9 +19,9 @@ import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import problemChild from '@arbitrary-ui/examples/messy-data/problem-child.json';
 import Viewer from '@arbitrary-ui/viewer/Viewer.svelte';
-import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
+import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
+import DocumentDiagram from '@arbitrary-ui/viewer/render/diagram/DocumentDiagram.svelte';
 import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
 import { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 import {

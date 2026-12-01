@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ScatterChart from '@arbitrary-ui/viewer/render/ScatterChart.svelte';
+	import ScatterChart from '@arbitrary-ui/viewer/render/charts/ScatterChart.svelte';
 	import { codeToggle } from './code-toggle.svelte';
 	import { t } from './i18n/index';
 	import type { Described } from './source-lines';

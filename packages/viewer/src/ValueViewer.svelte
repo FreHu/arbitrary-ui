@@ -4,8 +4,10 @@
 >
 	// Loads views only some documents need when one first shows (lazy.ts).
 	import { lazy } from './render/lazy';
-	const DocumentDiagram = lazy(() => import('./render/DocumentDiagram.svelte'));
-	const Outline = lazy(() => import('./render/Outline.svelte'));
+	const DocumentDiagram = lazy(
+		() => import('./render/diagram/DocumentDiagram.svelte')
+	);
+	const Outline = lazy(() => import('./render/diagram/Outline.svelte'));
 </script>
 
 <script lang="ts">

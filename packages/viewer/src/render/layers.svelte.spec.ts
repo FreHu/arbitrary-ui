@@ -3,7 +3,7 @@
 // stylesheet on purpose, as a host's entry may do.
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount, unmount } from 'svelte';
-import ChartCloseButton from './ChartCloseButton.svelte';
+import ChartCloseButton from './charts/ChartCloseButton.svelte';
 import './layout.css';
 
 let cleanup: (() => void)[] = [];

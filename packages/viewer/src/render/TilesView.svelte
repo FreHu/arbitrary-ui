@@ -29,8 +29,8 @@
 	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import ContextMenu from './ContextMenu.svelte';
 	import { countFormatter, optionsAt, settings } from './context';
-	import { Paged } from './paged.svelte';
-	import Pager from './Pager.svelte';
+	import { Paged } from './table/paged.svelte';
+	import Pager from './table/Pager.svelte';
 	import type { MenuItem } from './menu';
 	import {
 		commandItems,
@@ -39,15 +39,19 @@
 		runClick,
 		runKey,
 		type RowEdit
-	} from './row-commands';
-	import { browseKey, cursorMove, type CursorLayout } from './cursor-keys';
-	import RenameField from './RenameField.svelte';
-	import { RowSelection } from './selection.svelte';
-	import SelectionActions from './SelectionActions.svelte';
-	import SelectionCount from './SelectionCount.svelte';
+	} from './table/row-commands';
+	import {
+		browseKey,
+		cursorMove,
+		type CursorLayout
+	} from './table/cursor-keys';
+	import RenameField from './table/RenameField.svelte';
+	import { RowSelection } from './table/selection.svelte';
+	import SelectionActions from './table/SelectionActions.svelte';
+	import SelectionCount from './table/SelectionCount.svelte';
 	import { tooltip } from './tooltip';
 	import { arrowsBetweenButtons, tileKey } from './tab-keys';
-	import SelectItemsButton from './SelectItemsButton.svelte';
+	import SelectItemsButton from './table/SelectItemsButton.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import Primitive from './Primitive.svelte';
 	import TileThumb from './TileThumb.svelte';

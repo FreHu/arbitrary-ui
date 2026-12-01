@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
-	import { safeHtml } from '@arbitrary-ui/viewer/render/safe-html';
+	import { safeHtml } from '@arbitrary-ui/viewer/render/markdown/safe-html';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import IconX from '~icons/lucide/x';
 	import { entriesAfter, type ChangelogEntry } from './changelog';

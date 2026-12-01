@@ -1,22 +1,22 @@
 <script lang="ts">
 	import { tooltip } from './tooltip';
-	import { LONG_TEXT } from './table-view';
+	import { LONG_TEXT } from './table/table-view';
 	// Links here point at URLs from the user's data, never at app routes.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { formatCode } from '@arbitrary-ui/core/infer/code';
 	import { escapeHtml } from '@arbitrary-ui/core/infer/escape-html';
 	import { stringify } from '@arbitrary-ui/core/infer/json';
 	import { syntaxHtml } from '@arbitrary-ui/core/infer/highlight';
-	import { decodedToggles } from './decoded';
-	import { codeBlockTools } from './code-blocks';
+	import { decodedToggles } from './markdown/decoded';
+	import { codeBlockTools } from './markdown/code-blocks';
 	import {
 		headingLevel,
 		type FieldOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
 	import { formatValue, type Tone } from '@arbitrary-ui/core/infer/values';
-	import { cellTail } from './cells';
-	import { ellipsis } from './ellipsis';
+	import { cellTail } from './table/cells';
+	import { ellipsis } from './table/ellipsis';
 	import { clamped } from './clamped';
 	import { copyText } from './clipboard';
 	import SpriteIcon from './SpriteIcon.svelte';
@@ -40,7 +40,7 @@
 	import { markdownGlimpse } from '@arbitrary-ui/core/infer/markdown';
 	import { openApiOptions } from '@arbitrary-ui/core/infer/openapi';
 	import JsonDocument from './JsonDocument.svelte';
-	import Markdown from './Markdown.svelte';
+	import Markdown from './markdown/Markdown.svelte';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { localFileTitle } from './local-file-note';
 	import RefLink from './RefLink.svelte';

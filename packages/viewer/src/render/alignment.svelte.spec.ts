@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import { parseMarkdown } from '@arbitrary-ui/core/infer/markdown';
 import BrandLine from './BrandLine.svelte';
 import DisplaySettingsMenu from './DisplaySettingsMenu.svelte';
-import Outline from './Outline.svelte';
+import Outline from './diagram/Outline.svelte';
 import Preview from './Preview.svelte';
 import { DisplaySettings } from '../settings.svelte';
 import { builtInTheme } from '../themes/index';

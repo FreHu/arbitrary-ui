@@ -15,9 +15,9 @@
 	} from '@arbitrary-ui/core/input/handoff';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import DisplaySettingsMenu from '@arbitrary-ui/viewer/render/DisplaySettingsMenu.svelte';
-	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
+	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
-	import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
+	import DocumentDiagram from '@arbitrary-ui/viewer/render/diagram/DocumentDiagram.svelte';
 	import ViewPicker from '@arbitrary-ui/viewer/render/ViewPicker.svelte';
 	import { DOCUMENT_VIEWS, VIEW_KEY } from '@arbitrary-ui/viewer/render/views';
 	import { copyText } from '@arbitrary-ui/viewer/render/clipboard';

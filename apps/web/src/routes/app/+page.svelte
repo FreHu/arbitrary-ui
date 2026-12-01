@@ -88,7 +88,7 @@
 		type TextRange
 	} from '@arbitrary-ui/core/infer/locate';
 	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
-	import MarkdownAsText from '@arbitrary-ui/viewer/render/MarkdownAsText.svelte';
+	import MarkdownAsText from '@arbitrary-ui/viewer/render/markdown/MarkdownAsText.svelte';
 	import TooComplex from '@arbitrary-ui/viewer/render/TooComplex.svelte';
 	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
@@ -123,10 +123,10 @@
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import SettingsPage from './SettingsPage.svelte';
-	import Outline from '@arbitrary-ui/viewer/render/Outline.svelte';
-	import DocumentDiagram from '@arbitrary-ui/viewer/render/DocumentDiagram.svelte';
+	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
+	import DocumentDiagram from '@arbitrary-ui/viewer/render/diagram/DocumentDiagram.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
-	import { DocumentFind } from '@arbitrary-ui/viewer/render/document-find.svelte.ts';
+	import { DocumentFind } from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';

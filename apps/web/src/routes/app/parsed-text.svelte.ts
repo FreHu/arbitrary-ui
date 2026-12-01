@@ -5,7 +5,7 @@ import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import { numberSpellings } from '@arbitrary-ui/core/infer/spelling';
 import type { DocumentText } from '@arbitrary-ui/viewer/render/context';
-import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown-check.svelte.ts';
+import { markdownCheck } from '@arbitrary-ui/viewer/render/markdown/markdown-check.svelte.ts';
 import type { Complexity } from '@arbitrary-ui/core/infer/too-complex';
 import { readDocument } from '@arbitrary-ui/viewer/source';
 

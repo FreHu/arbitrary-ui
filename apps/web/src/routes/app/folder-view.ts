@@ -18,7 +18,7 @@ import type {
 	PickedCommands,
 	RowCommand,
 	RowCommands
-} from '@arbitrary-ui/viewer/render/row-commands';
+} from '@arbitrary-ui/viewer/render/table/row-commands';
 import {
 	isFolderRow,
 	type FileRow,

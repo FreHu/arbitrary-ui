@@ -4,7 +4,7 @@
 	import type { Row } from '@arbitrary-ui/core/infer/shape';
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import ObjectView from '@arbitrary-ui/viewer/render/ObjectView.svelte';
-	import TableView from '@arbitrary-ui/viewer/render/TableView.svelte';
+	import TableView from '@arbitrary-ui/viewer/render/table/TableView.svelte';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { t } from '../i18n/index';
 	import {
