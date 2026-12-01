@@ -73,7 +73,7 @@ Other shapes get their own layout:
 
 One search covers every value and field name in the document. It lists where the first 1,000 matches are, and Enter and Shift+Enter step through all of them. On a big file the matches come in as they are found, and **Stop** ends the search, keeping what it found. A table's own search box does the same. It searches once you pause typing, or at once when you press Enter.
 
-The words you search for are marked wherever they show, each time they occur, and the one you are at more strongly. Enter and Shift+Enter step one occurrence at a time, so "3 of 17" counts occurrences, even several in one paragraph or cell. A search of several words finds a value that holds them all, and counts it once. In a markdown file, each match is named by the paragraph, list or heading it is in. A value that matches only as written in the file, such as a date shown in another form, is marked as a whole.
+The words you search for are marked wherever they show, each time they occur, and the one you are at more strongly. Enter and Shift+Enter step one occurrence at a time, so "3 of 17" counts occurrences, even several in one paragraph or cell. A search of several words finds a value that holds them all, and counts it once. In a markdown file, each match is named by the paragraph, list or heading it is in. A value that matches only as written in the file, such as a date shown in another form, is marked as a whole. A masked value is found too, because the file you opened holds it. The list of matches shows it as written; the preview keeps the mask. An exported page doesn't hold the value, so it isn't found there.
 
 ## Maximizing
 

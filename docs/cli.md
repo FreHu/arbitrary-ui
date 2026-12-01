@@ -369,7 +369,7 @@ It is the app's search, using the same code.
   - Above the first heading there is no section.
   - The path beside it stays as it is, so a path from `search` goes straight into `select`.
 - **`line`** counts from 1. It is the line of the file the value starts on, or the line of the match inside a long value. A value the file's text doesn't hold has no line. An example is a sound's tags, in a file type a plugin reads.
-- **The values are the page's.** A field with a `mask` option prints masked.
+- **The values are the page's.** A field with a `mask` option prints masked, and `search` doesn't find it by its value as written, as an exported page wouldn't.
 - **Options.** `--options` lays more options over the ones beside the data. `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
 - **A file the app can't read**, such as JSON cut short, stops both commands with exit code 1. The message names the file and where it stopped. The app still reads JSON cut short _inside_ a value, such as a log's clipped body, and searches it as its text.
 - **Output is JSON** whether or not stdout is a terminal.
