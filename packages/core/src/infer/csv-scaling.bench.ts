@@ -6,7 +6,7 @@
  */
 import Papa from 'papaparse';
 import { expect, test } from 'vitest';
-import { exampleText } from '../testing';
+import { exampleText } from '../examples-testing';
 import { csvField } from './csv-field';
 import { parseDelimited, typedRows } from './csv';
 import { rawText } from './table';

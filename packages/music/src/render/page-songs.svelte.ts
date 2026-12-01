@@ -3,7 +3,7 @@ import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import type { RenderSettings } from '@arbitrary-ui/viewer/render/context';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 import { mayLoad } from '@arbitrary-ui/viewer/render/web-media';
-import { audioOf, type Sound } from '../infer/audio';
+import { audioOf, type Sound } from '../infer/sounds';
 import { albumId, lyricsIn, player, type Song } from './player.svelte';
 
 type Row = Record<string, unknown>;

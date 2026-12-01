@@ -11,7 +11,7 @@ import {
 	type WebMedia
 } from './render/context';
 import { builtInThemes, type Theme } from './themes/index';
-import { pageVariables } from './themes/page';
+import { pageVariables } from './themes/page-variables';
 import { cssForPage } from './render/web-css';
 import { TEXT_SIZES, type Fonts, type TextSize } from './types';
 

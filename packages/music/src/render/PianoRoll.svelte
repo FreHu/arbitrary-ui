@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import { onDestroy, untrack } from 'svelte';
-	import type { Note, Notes } from '../infer/audio';
+	import type { Note, Notes } from '../infer/sounds';
 	import { midiName } from '../core';
 	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { t } from '../i18n/index';

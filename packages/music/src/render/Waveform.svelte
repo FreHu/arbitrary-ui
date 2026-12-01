@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Peaks } from '../infer/audio';
+	import type { Peaks } from '../infer/sounds';
 	import { t } from '../i18n/index';
 	import { drawPeaks } from './audio';
 	import { watchSize } from '@arbitrary-ui/viewer/render/canvas';

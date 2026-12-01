@@ -1,4 +1,4 @@
-import type { Peaks } from '../infer/audio';
+import type { Peaks } from '../infer/sounds';
 import { fitCanvas } from '@arbitrary-ui/viewer/render/canvas';
 import { inBackground } from '@arbitrary-ui/viewer/render/in-background';
 

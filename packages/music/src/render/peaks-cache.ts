@@ -1,4 +1,4 @@
-import type { Peaks } from '../infer/audio';
+import type { Peaks } from '../infer/sounds';
 
 /**
  * Keeps waveforms already drawn, so a sound shown again (its markdown block redrawn as the text is

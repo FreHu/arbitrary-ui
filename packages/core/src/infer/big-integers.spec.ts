@@ -12,7 +12,7 @@ import { tokenAmount } from './money';
 import { jsonPatch, valueChanges } from './patch';
 import { schemaFromData } from './schema-from-data';
 import { rawText } from './table';
-import { EN_UTC } from './testing';
+import { EN_UTC } from './infer-testing';
 import { validate } from './validate';
 import { formatValue } from './values';
 

@@ -16,7 +16,7 @@ import {
 } from './values';
 import { parseJsonString } from './json';
 import { isoMoment } from './dates';
-import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
+import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './infer-testing';
 import {
 	columnKey,
 	detectShape,

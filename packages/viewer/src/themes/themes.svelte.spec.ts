@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { renderOnce, renderView } from '../render/table-testing';
 import Preview from '../render/Preview.svelte';
 import { builtInTheme, builtInThemes } from './index';
-import { pageVariables } from './page';
+import { pageVariables } from './page-variables';
 import '../render/layout.css';
 
 const orders = [

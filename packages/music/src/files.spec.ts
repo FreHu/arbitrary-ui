@@ -6,7 +6,7 @@ import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { readFile } from '@arbitrary-ui/core/input/decode';
 import { isDataFile, sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import { musicCore } from './core';
-import { audioOf } from './infer/audio';
+import { audioOf } from './infer/sounds';
 import { formatValue } from '@arbitrary-ui/core/infer/values';
 
 install(musicCore);

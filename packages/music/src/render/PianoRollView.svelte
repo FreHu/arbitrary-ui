@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Notes } from '../infer/audio';
+	import type { Notes } from '../infer/sounds';
 	import type { ViewProps } from '@arbitrary-ui/viewer/plugins';
 	import PianoRoll from './PianoRoll.svelte';
 

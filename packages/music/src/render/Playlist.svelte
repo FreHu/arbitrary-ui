@@ -22,7 +22,7 @@
 	import IconAudioWaveform from '~icons/lucide/audio-waveform';
 	import IconMusic from '~icons/lucide/music';
 	import Transport from './Transport.svelte';
-	import type { Sound } from '../infer/audio';
+	import type { Sound } from '../infer/sounds';
 	import { AlbumCheck, provideAlbumCheck } from './quality-album.svelte';
 	import { pictureWidth } from './quality-check.svelte';
 	import QualityBadge from './QualityBadge.svelte';

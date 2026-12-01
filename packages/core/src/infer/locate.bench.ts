@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { stringify } from 'yaml';
-import { exampleText, hasExample } from '../testing';
+import { exampleText, hasExample } from '../examples-testing';
 import { pathAt } from './locate';
 
 // What one cursor move costs where the editor shows the path under the cursor: pathAt near the

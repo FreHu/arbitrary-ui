@@ -3,7 +3,7 @@ import { parseJson, stringify } from './json';
 import { detectShape } from './shape';
 import { filterRows } from './search';
 import { sortRows, toCsv } from './table';
-import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './testing';
+import { asTable, cols, EN_UTC, keysOf, labels, rowsOf } from './infer-testing';
 import { formatValue } from './values';
 
 describe('big integers', () => {

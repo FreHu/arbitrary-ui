@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { catalogSpecs } from './catalog-testing';
-import { catalogFromYaml } from './source';
+import { catalogFromYaml } from './catalog-yaml';
 import { argumentKinds } from './arguments';
 import {
 	BUNDLED,

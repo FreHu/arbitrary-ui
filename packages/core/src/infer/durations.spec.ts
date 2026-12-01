@@ -7,7 +7,7 @@ import {
 } from './durations';
 import { clockReadingOf, compareValues } from './table';
 import { columnKey } from './shape';
-import { rowsOf } from './testing';
+import { rowsOf } from './infer-testing';
 import { formatValue } from './values';
 
 const o = { locale: 'en-US' };

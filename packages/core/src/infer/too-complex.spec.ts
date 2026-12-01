@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { complexityOf, TooComplexError } from './too-complex';
-import { aliasBomb } from './testing';
+import { aliasBomb } from './infer-testing';
 import { parseResponse } from './wire';
 
 const deepXml = (levels: number) =>

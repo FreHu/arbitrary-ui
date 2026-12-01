@@ -2,7 +2,7 @@ import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Label } from '@arbitrary-ui/core/infer/keys';
 import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
 import type { ColumnKind } from '@arbitrary-ui/core/infer/table';
-import { EN_UTC } from '@arbitrary-ui/core/infer/testing';
+import { EN_UTC } from '@arbitrary-ui/core/infer/infer-testing';
 import { formatValue, type Formatted } from '@arbitrary-ui/core/infer/values';
 import { describe, expect, it, vi } from 'vitest';
 import {

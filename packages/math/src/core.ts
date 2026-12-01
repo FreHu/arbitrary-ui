@@ -1,6 +1,6 @@
 import type { Plugin } from '@arbitrary-ui/core/plugins';
 import { messages } from './i18n/index';
-import { mathHtml, mathSyntax } from './syntax';
+import { mathHtml, mathSyntax } from './markdown-math';
 
 /** Holds math's core half: reading formulas in markdown, which a host without the viewer leaves as code. */
 export const mathCore = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parsePeriod, periodEnd } from './periods';
-import { EN_UTC } from './testing';
+import { EN_UTC } from './infer-testing';
 import { formatValue } from './values';
 import { toDate } from './dates';
 

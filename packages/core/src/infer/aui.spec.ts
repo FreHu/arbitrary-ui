@@ -23,7 +23,7 @@ import {
 	unitsLike
 } from './aui';
 import { KEY_COLUMN, shapeFor, VALUE_COLUMN } from './shape';
-import { EN_UTC } from './testing';
+import { EN_UTC } from './infer-testing';
 import { formatValue } from './values';
 
 describe('sameAui', () => {

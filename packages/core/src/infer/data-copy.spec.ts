@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from './data-copy';
 import type { AuiOptions } from './aui';
-import { cols } from './testing';
+import { cols } from './infer-testing';
 
 const add: AuiOptions = { $: { columns: cols('...', 'customer.name') } };
 

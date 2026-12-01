@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exampleText } from '../testing';
+import { exampleText } from '../examples-testing';
 import { parseLog } from './logs';
 
 describe('parseLog', () => {

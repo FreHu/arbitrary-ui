@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { copyWithAddedFields } from '@arbitrary-ui/core/infer/data-copy';
 import { parseAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
-import { cols } from '@arbitrary-ui/core/infer/testing';
+import { cols } from '@arbitrary-ui/core/infer/infer-testing';
 import { parseYaml } from '@arbitrary-ui/core/infer/yaml';
 import arranged from './blocks/shaping-a-table/arranged.json?raw';
 import arrangedOptions from './blocks/shaping-a-table/arranged.aui.json?raw';

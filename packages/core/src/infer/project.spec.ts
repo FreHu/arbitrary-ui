@@ -9,7 +9,7 @@ import {
 	projectionRoot
 } from './project';
 import { valueAt } from './guards';
-import { rowsOf } from './testing';
+import { rowsOf } from './infer-testing';
 import { formatValue } from './values';
 
 const rows = [

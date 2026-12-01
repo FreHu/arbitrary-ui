@@ -5,7 +5,7 @@
  *   npx vitest bench --run packages/core/src/infer/csv.bench.ts
  */
 import { expect, test } from 'vitest';
-import { exampleText } from '../testing';
+import { exampleText } from '../examples-testing';
 import { csvField } from './csv-field';
 import Papa from 'papaparse';
 import { looksDelimited, parseDelimited, rowRanges, typedRows } from './csv';

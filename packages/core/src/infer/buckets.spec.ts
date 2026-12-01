@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bucketKey, bucketLabel, pickBucket } from './buckets';
 import { GROUP_COUNT, groupRows } from './table';
-import { at, rowsOf } from './testing';
+import { at, rowsOf } from './infer-testing';
 import { toDate } from './dates';
 
 describe('date buckets', () => {

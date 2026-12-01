@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exampleText } from '../testing';
+import { exampleText } from '../examples-testing';
 import { edgeTable, graphOf, idsIn, PAIR_ROWS, pairedColumns } from './graph';
 
 const example = async (name: string) =>

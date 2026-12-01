@@ -17,7 +17,7 @@ import {
 } from './filters';
 import { parseAui, type FilterOption } from './aui';
 import { useLanguage } from '../i18n/language.svelte';
-import { keysOf as keys, raws, rowsOf } from './testing';
+import { keysOf as keys, raws, rowsOf } from './infer-testing';
 import type { ColumnKind, RawText } from './table';
 
 const rows = rowsOf([

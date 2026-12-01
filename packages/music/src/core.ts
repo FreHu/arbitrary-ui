@@ -9,7 +9,7 @@ import {
 	type Notes,
 	type Peaks,
 	type Sound
-} from './infer/audio';
+} from './infer/sounds';
 import { formatBytes } from '@arbitrary-ui/core/infer/bytes-and-rates';
 import { durationText } from '@arbitrary-ui/core/infer/durations';
 import type { Formatted, FormatOptions } from '@arbitrary-ui/core/infer/values';

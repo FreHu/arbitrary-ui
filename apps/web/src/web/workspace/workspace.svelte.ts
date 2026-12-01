@@ -6,7 +6,7 @@ import {
 	withSourceArguments,
 	type Catalog
 } from '@arbitrary-ui/core/i18n/index';
-import { catalogFromYaml } from '@arbitrary-ui/core/i18n/source';
+import { catalogFromYaml } from '@arbitrary-ui/core/i18n/catalog-yaml';
 import { pickerTypes } from '@arbitrary-ui/core/infer/file-names';
 import { isYamlName } from '@arbitrary-ui/core/infer/yaml';
 import {

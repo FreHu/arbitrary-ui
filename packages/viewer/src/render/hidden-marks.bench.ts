@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { markdownHtml } from '@arbitrary-ui/core/infer/markdown';
 import { markHidden } from '@arbitrary-ui/core/infer/hidden-chars';
-import { medianMs } from '@arbitrary-ui/core/testing';
+import { medianMs } from '@arbitrary-ui/core/examples-testing';
 import { markHiddenHtml } from './hidden-marks';
 
 // What marking hidden characters adds to a markdown page, against turning its markdown into HTML:

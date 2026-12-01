@@ -9,7 +9,7 @@ import {
 	valuesNeeded,
 	type Aggregate
 } from './table';
-import { cols, EN_UTC, labels, rowsOf } from './testing';
+import { cols, EN_UTC, labels, rowsOf } from './infer-testing';
 import { columnKey } from './shape';
 import { formatValue } from './values';
 

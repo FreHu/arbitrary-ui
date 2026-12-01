@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { exampleText, hasExample, medianMs } from '../testing';
+import { exampleText, hasExample, medianMs } from '../examples-testing';
 import { markHidden } from './hidden-chars';
 
 // What looking for hidden characters costs, per string and over every string of the huge example:

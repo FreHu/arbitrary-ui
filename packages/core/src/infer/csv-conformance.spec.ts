@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { delimitedCells, parseDelimited, readsAsDelimitedFile } from './csv';
 import { toCsv } from './table';
-import { cols, labels } from './testing';
+import { cols, labels } from './infer-testing';
 import { parseResponse } from './wire';
 
 /** Returns the cells as written, header first: the product always reads the first row as one. */

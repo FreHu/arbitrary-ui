@@ -3,7 +3,7 @@
 	import { settings } from '@arbitrary-ui/viewer/render/context';
 	import { formatList } from '@arbitrary-ui/core/i18n/intl';
 	import { t as appT } from '@arbitrary-ui/core/i18n/language.svelte';
-	import { songFile, webSong, webSongTitle } from '../infer/audio';
+	import { songFile, webSong, webSongTitle } from '../infer/sounds';
 	import { fenceLines, namedLyrics, songTitle } from './fence-lines';
 	import { parseLrc, type Lyrics } from '../infer/lrc';
 	import { t } from '../i18n/index';

@@ -5,7 +5,7 @@
 		startInBackground
 	} from '@arbitrary-ui/viewer/render/in-background';
 	import { onDestroy, tick } from 'svelte';
-	import type { Peaks, Sound } from '../infer/audio';
+	import type { Peaks, Sound } from '../infer/sounds';
 	import { t } from '../i18n/index';
 	import {
 		audioContext,

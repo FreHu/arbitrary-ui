@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import './render/layout.css';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { tooltipOf } from './render/table-testing';
-import { aliasBomb } from '@arbitrary-ui/core/infer/testing';
+import { aliasBomb } from '@arbitrary-ui/core/infer/infer-testing';
 import Viewer from './Viewer.svelte';
 
 const show = (text: string, name: string) =>

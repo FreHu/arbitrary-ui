@@ -2,7 +2,7 @@
 // what npm run i18n writes stays what the YAML says, and each language has English's messages.
 import { describe, expect, it } from 'vitest';
 import { argumentKinds, messageArgsModule } from './arguments';
-import { catalogFromYaml } from './source';
+import { catalogFromYaml } from './catalog-yaml';
 import { SOURCE } from './index';
 
 /**

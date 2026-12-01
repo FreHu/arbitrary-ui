@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Peaks } from '../infer/audio';
+	import type { Peaks } from '../infer/sounds';
 	import { spokenLength } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { t } from '../i18n/index';
 	import type { ViewProps } from '@arbitrary-ui/viewer/plugins';

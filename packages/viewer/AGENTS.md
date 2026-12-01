@@ -18,7 +18,7 @@ Entry + hosts (`src/`):
 - reader's display settings + where kept: `settings.svelte.ts`. the fields, in sections: `render/DisplaySettingsFields.svelte`, which a host's settings page shows (the web app's) or `render/DisplaySettingsMenu.svelte` puts in a popup (the extension's panels). languages + number/date locales: `locales.ts`. color scheme + fonts attribute: `colorScheme.ts`.
 - plugin hooks (value components, fences, object layouts): `plugins.ts`.
 - document facts as data for agents (rows, totals, groups): `report.ts`.
-- themes: `themes/*.theme.css`, loaded + described by `themes/index.ts`; theme's page colors `themes/page.ts`; contrast + color-vision maths for specs `themes/vision.ts`.
+- themes: `themes/*.theme.css`, loaded + described by `themes/index.ts`; theme's page colors `themes/page-variables.ts`; contrast + color-vision maths for specs `themes/vision.ts`.
 
 Choosing a view (`src/render/`):
 

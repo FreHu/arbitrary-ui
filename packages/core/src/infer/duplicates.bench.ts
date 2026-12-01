@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { exampleText, hasExample } from '../testing';
+import { exampleText, hasExample } from '../examples-testing';
 import { jsonDuplicates } from './duplicates';
 import { parseJson } from './json';
 

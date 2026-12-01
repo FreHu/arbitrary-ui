@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseAui } from './aui';
-import { at, EN_UTC, keysOf, rowsOf } from './testing';
+import { at, EN_UTC, keysOf, rowsOf } from './infer-testing';
 import { formatValue } from './values';
 import { relativeTime, toDate } from './dates';
 import { isDateText } from './date-text';

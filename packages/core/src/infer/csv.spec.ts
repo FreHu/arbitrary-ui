@@ -1,6 +1,6 @@
 import Papa from 'papaparse';
 import { describe, expect, it } from 'vitest';
-import { exampleText } from '../testing';
+import { exampleText } from '../examples-testing';
 import {
 	looksDelimited,
 	parseDelimited,

@@ -4,7 +4,7 @@ What it does for reader: [README.md](README.md). Plugin layout + what a plugin m
 
 ## Where things are
 
-- `src/syntax.ts`: micromark constructs that find formulas, written as code viewer's plugin draws (`<code class="language-math">`).
+- `src/markdown-math.ts`: micromark constructs that find formulas, written as code viewer's plugin draws (`<code class="language-math">`).
 - `src/core.ts`: that syntax - all a host without viewer needs.
 - `src/viewer.ts`, `src/Formula.svelte`: drawing them.
 

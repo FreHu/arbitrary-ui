@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { odataColumns } from './odata';
-import { EN_UTC, rowsOf } from './testing';
+import { EN_UTC, rowsOf } from './infer-testing';
 import { formatValue } from './values';
 import { normalize } from './normalize';
 import { parseXml } from './xml';

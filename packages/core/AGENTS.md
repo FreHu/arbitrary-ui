@@ -86,7 +86,7 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - `i18n/index.ts` (catalogs, `translator`). `i18n/messages.ts` (the source language, plugins' messages as they install; imports nothing, so installing a plugin or listing examples loads no catalog: `index.ts` joins the messages when it loads).
 - `i18n/intl.ts` (numbers, dates, lists, names in reader's locale, through cached `Intl` formatters). `i18n/` imports nothing from `infer/`.
 - `i18n/language.svelte.ts` (current language as state, `t`).
-- `i18n/source.ts` + `i18n/arguments.ts` (read the YAML, find each message's arguments).
+- `i18n/catalog-yaml.ts` + `i18n/arguments.ts` (read the YAML, find each message's arguments).
 - catalogs = `en.yaml` + other languages' `.yaml`. `.json` beside them + `message-args.ts` written by `npm run i18n`.
 - [i18n/README.md](src/i18n/README.md) is for translators.
 
@@ -114,8 +114,8 @@ Paths under `src/`. `infer/` is flat; groups below are by concern.
 - `infer/csv-hostile.spec.ts`: CSV that tools upstream got wrong, by how hostile it is. `it.fails` marks a gap still open; a fix makes it fail, and becomes `it`.
 - `infer/csv-conformance.spec.ts`: CSV against RFC 4180, the public CSV test suites' cases and what exporters write; `it.fails` the same way.
 - helpers:
-  - `infer/testing.ts`: `EN_UTC` (pinned locale + zone), column/row/label builders, `asTable`, `aliasBomb` (YAML whose aliases expand to 9^9 entries).
+  - `infer/infer-testing.ts`: `EN_UTC` (pinned locale + zone), column/row/label builders, `asTable`, `aliasBomb` (YAML whose aliases expand to 9^9 entries).
   - `infer/binary-testing.ts`: `bytes` builds binary files part by part, `box` an MP4 box.
   - `i18n/catalog-testing.ts`: `catalogSpecs`, checks every package's catalogs pass.
-  - `testing.ts`: `exampleText` reads a file from `packages/examples`. huge example exists only after `npm run examples` -> test with `hasExample`.
+  - `examples-testing.ts`: `exampleText` reads a file from `packages/examples`. huge example exists only after `npm run examples` -> test with `hasExample`.
 - benchmarks (`*.bench.ts`): `npx vitest bench --run packages/core/src/infer/infer.bench.ts`; see [docs/development.md](../../docs/development.md).

@@ -1,4 +1,4 @@
-import { audioOf, lyricsFile, songFile, webSong } from './infer/audio';
+import { audioOf, lyricsFile, songFile, webSong } from './infer/sounds';
 import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isLrc } from './infer/lrc';
 import { musicCore } from './core';

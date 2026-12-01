@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { messageArgsModule } from '../packages/core/src/i18n/arguments.ts';
-import { catalogFromYaml } from '../packages/core/src/i18n/source.ts';
+import { catalogFromYaml } from '../packages/core/src/i18n/catalog-yaml.ts';
 
 const PACKAGES = join(import.meta.dirname, '..', 'packages');
 const dirs = readdirSync(PACKAGES)
