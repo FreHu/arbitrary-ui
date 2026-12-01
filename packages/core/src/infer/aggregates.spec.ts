@@ -80,6 +80,13 @@ describe('how values spread', () => {
 		expect(aggregate(money, 'price', 'median')).toBe(20);
 		expect(aggregate(money, 'price', 'range')).toBe(50);
 	});
+
+	it('totals integers past 2^53 and decimals together exactly', () => {
+		const rows = rowsOf(
+			[12345678901234567890n, 0.25, 0.5].map((amount) => ({ amount }))
+		);
+		expect(aggregate(rows, 'amount', 'sum')).toBe('12345678901234567890.75');
+	});
 });
 
 describe('clipboard column', () => {
@@ -87,6 +94,11 @@ describe('clipboard column', () => {
 		const rows = rowsOf([1001, null, 1003, ''].map((id) => ({ id })));
 		expect(columnText(rows, columnKey('id'), '\n')).toBe('1001\n1003');
 		expect(columnText(rows, columnKey('id'), ', ')).toBe('1001, 1003');
+	});
+
+	it('writes -0 as written, as the CSV and TSV copies do', () => {
+		const rows = rowsOf([-0, 0].map((n) => ({ n })));
+		expect(columnText(rows, columnKey('n'), ',')).toBe('-0,0');
 	});
 });
 

@@ -10,7 +10,7 @@ import {
 	type Extent
 } from './guards';
 import { csvField } from './formats/csv-field';
-import { exactAmountOf, exactSum, sumOfDecimalTexts } from './exact-sum';
+import { exactAmountOf, exactTotal, sumOfDecimalTexts } from './exact-sum';
 import { anyWritten, writtenAt } from './values/written-digits';
 import { isTwoPartClock, parseClock, parseDuration } from './values/durations';
 import { stringify } from './json';
@@ -164,8 +164,13 @@ function compareKeys(a: SortKey, b: SortKey): number {
 	if (a.rank === 3) return 0;
 	const x = a.value;
 	const y = b.value;
-	if (a.numeric && b.numeric)
+	if (a.numeric && b.numeric) {
+		// NaN (YAML's `.nan`) after every number: `<` and `>` call it equal to all of them.
+		const nx = Number.isNaN(x);
+		const ny = Number.isNaN(y);
+		if (nx || ny) return Number(nx) - Number(ny);
 		return order<number | bigint>(x as number | bigint, y as number | bigint);
+	}
 	// Money objects by amount; as text "100.00" would sort before "24.90".
 	if (a.money !== undefined && b.money !== undefined) return a.money - b.money;
 	if (a.ms !== undefined && b.ms !== undefined) return a.ms - b.ms;
@@ -270,7 +275,11 @@ export function sortRows(
 	let by: (i: number, j: number) => number;
 	if (filled.every((i) => typeof values[i] === 'number')) {
 		const n = Float64Array.from(values, (v) => (v as number) ?? 0);
-		by = (i, j) => n[i] - n[j];
+		// A difference that is NaN has a NaN in it (or two infinities): NaN goes after every number.
+		by = (i, j) => {
+			const d = n[i] - n[j];
+			return d === d ? d : Number(n[i] !== n[i]) - Number(n[j] !== n[j]);
+		};
 	} else if (times) {
 		by = (i, j) => times[i] - times[j];
 	} else {
@@ -458,8 +467,8 @@ export const MEASURE_KINDS = new Set([
 
 /**
  * Aggregates one column. Sum/avg use amounts only (numbers, and digits in a string), added as the
- * decimals they're written as (exactSum): a sum past 2^53 is a bigint. Min/max use the table's sort
- * order, so dates and text work too. Returns undefined when there is nothing to aggregate.
+ * decimals they're written as (exactTotal): a sum past 2^53 is a bigint, or its text where it has
+ * more digits than a double holds. Min/max use the table's sort order, so dates and text work too. Returns undefined when there is nothing to aggregate.
  */
 export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 	const values = rows.map((r) => r.cells[column]).filter((v) => !isEmpty(v));
@@ -477,8 +486,8 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 			}
 			const nums = values.map(exactAmountOf).filter((n) => n !== undefined);
 			if (nums.length === 0) return undefined;
-			// The decimals as written, integers past 2^53 exact (exactSum).
-			const sum = exactSum(nums);
+			// The decimals as written, integers past 2^53 exact, the two mixed too (exactTotal).
+			const sum = exactTotal(nums);
 			return fn === 'sum' ? sum : Number(sum) / nums.length;
 		}
 		case 'min':
@@ -863,7 +872,7 @@ const line = (
 ) => values.map(cell).join(separator);
 
 /**
- * Writes a cell for an exported file: its raw text, and `-0` as written (`String(-0)` is
+ * Writes a cell for an exported file or a copy: its raw text, and `-0` as written (`String(-0)` is
  * `"0"`; rawText keeps that, so filters and groups take `-0` and `0` as one value).
  */
 const exportText = (v: unknown) => (Object.is(v, -0) ? '-0' : rawText(v));
@@ -881,7 +890,7 @@ export function columnText(
 	for (const r of rows) {
 		const v = r.cells[column];
 		if (isEmpty(v)) continue;
-		out.push(rawText(v));
+		out.push(exportText(v));
 	}
 	return out.join(separator);
 }

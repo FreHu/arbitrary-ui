@@ -1178,6 +1178,12 @@ describe('table ops', () => {
 			expect(keysOf(sortRows(rows, col, dir))).toEqual(expected);
 		}
 	);
+	it('sorts NaN after every number, wherever it starts', () => {
+		const nan = rowsOf([{ n: 3 }, { n: NaN }, { n: 1 }, { n: 2 }]);
+		expect(keysOf(sortRows(nan, 'n', 'asc'))).toEqual([2, 3, 0, 1]);
+		const first = rowsOf([{ n: NaN }, { n: 3 }, { n: 1 }, { n: 2 }]);
+		expect(keysOf(sortRows(first, 'n', 'asc'))).toEqual([2, 3, 1, 0]);
+	});
 	it('keeps equal values in their order both ways; a column of numbers and text sorts as before', () => {
 		const ties = rowsOf([{ n: 2 }, { n: 1 }, { n: 2 }, { n: null }, { n: 1 }]);
 		expect(keysOf(sortRows(ties, 'n', 'asc'))).toEqual([1, 4, 0, 2, 3]);

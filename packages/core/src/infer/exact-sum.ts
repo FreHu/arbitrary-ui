@@ -114,6 +114,20 @@ export function sumOfDecimalTexts(texts: string[]): number | DecimalText {
 	return losesDigits(text, n) ? text : n;
 }
 
+/**
+ * Adds numbers as exactSum does, and a column mixing integers past 2^53 with decimals exactly too: as
+ * their text (sumOfDecimalTexts), where exactSum would add the big integer as a double. A double's
+ * shortest text (`String`) is the number as a file writes it.
+ */
+export function exactTotal(
+	nums: (number | bigint)[]
+): number | bigint | DecimalText {
+	const mixed =
+		nums.some((n) => typeof n === 'bigint')
+		&& nums.some((n) => typeof n === 'number' && !Number.isInteger(n));
+	return mixed ? sumOfDecimalTexts(nums.map(String)) : exactSum(nums);
+}
+
 /** Sums the amounts among `values` exactly (exactSum); undefined when there are none. */
 export function sumOfAmounts(values: unknown[]): number | bigint | undefined {
 	const nums: (number | bigint)[] = [];
