@@ -32,6 +32,7 @@ export const { formatAui } = (
 		typeof import('../../packages/core/src/infer/aui-edit.ts')
 	>('./packages/core/src/infer/aui-edit.ts', {
 		configFile: false,
-		logLevel: 'silent'
+		logLevel: 'silent',
+		plugins: [svelte({ compilerOptions: { runes: true } })]
 	})
 ).module;
