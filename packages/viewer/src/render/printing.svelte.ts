@@ -25,6 +25,47 @@ export function onPrint(fit: Fit): () => void {
 	return () => fits.delete(fit);
 }
 
+/** Limits how far a printed table is scaled down to the page: not below this. */
+const MIN_PRINT_SCALE = 0.6;
+
+/**
+ * Fits a table to paper as it prints: wider than a portrait page, it turns the page landscape and
+ * scales the table down, not below MIN_PRINT_SCALE; still too wide, it keeps the columns that fit,
+ * from the left (`cut`). Make it while the table's component starts: it runs effects.
+ */
+export class PrintedTable {
+	/** Holds how many of the table's columns fit, when it is too wide for the page even scaled down. */
+	cut = $state<{ shown: number; total: number }>();
+
+	/** Takes the table's scrolling box, which holds the table and is scaled. */
+	constructor(box: () => HTMLElement | undefined) {
+		$effect(() => onPrint(() => this.#fit(box())));
+		$effect(() => {
+			if (printing.on) return;
+			this.cut = undefined;
+			const b = box();
+			if (b) b.style.zoom = '';
+		});
+	}
+
+	#fit(box: HTMLElement | undefined) {
+		const table = box?.querySelector('table');
+		if (!box || !table) return;
+		const width = table.scrollWidth;
+		if (width <= PORTRAIT_PX) return;
+		printing.landscape = true;
+		const scale = Math.min(1, Math.max(MIN_PRINT_SCALE, LANDSCAPE_PX / width));
+		box.style.zoom = String(scale);
+		if (width * scale <= LANDSCAPE_PX) return;
+		const left = table.getBoundingClientRect().left;
+		const heads = [...table.querySelectorAll('thead th[data-key]')];
+		const shown = heads.filter(
+			(th) => (th.getBoundingClientRect().right - left) * scale <= LANDSCAPE_PX
+		).length;
+		this.cut = { shown: Math.max(1, shown), total: heads.length };
+	}
+}
+
 /**
  * Puts the sheets' page number at the bottom right. Any margin box replaces the browser's own header and
  * footer, which would print the page's address and title.

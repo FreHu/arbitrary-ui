@@ -1,6 +1,6 @@
 /*
  * Builds the table's right-click menu, a section at a time. Each builder takes only what its section
- * shows and does, so TableView strings them together and the sections can be read (and tested)
+ * shows and does, so table-menus.svelte.ts strings them together and the sections can be read (and tested)
  * without the table around them.
  */
 import IconArrowDownWideNarrow from '~icons/lucide/arrow-down-wide-narrow';

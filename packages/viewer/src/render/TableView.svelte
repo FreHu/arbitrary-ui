@@ -13,29 +13,22 @@
 <script lang="ts">
 	import { inBackground, startInBackground } from './in-background';
 	import { tooltip } from './tooltip';
-	import { hiddenText } from './HiddenText.svelte';
-	import { arrowsBetweenButtons, treeKey } from './tab-keys';
+	import { treeKey } from './tab-keys';
 	import { below } from './floating';
 	import { tick, untrack, type Snippet } from 'svelte';
-	import { SvelteMap } from 'svelte/reactivity';
-	import { baseCurrency } from '@arbitrary-ui/core/infer/convert';
 	import {
 		listProjection,
 		timeProjection
 	} from '@arbitrary-ui/core/infer/project';
 
 	import {
-		encodedKind,
 		isCutShort,
 		isPrimitive,
-		isSeries,
 		isComparedColumn,
 		joinNotes,
-		isShortNumberList,
 		KEY_COLUMN,
 		NOTE_COLUMN,
 		SMALL_TABLE,
-		imageField,
 		summarize,
 		unwrap,
 		VALUE_COLUMN,
@@ -50,10 +43,7 @@
 	import {
 		GROUP_COUNT,
 		GROUP_ROWS,
-		aggregatesFor,
-		columnText,
-		toCsv,
-		type SortDir
+		toCsv
 	} from '@arbitrary-ui/core/infer/table';
 	import {
 		groupSegments,
@@ -63,29 +53,20 @@
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import type { CompareRules } from '@arbitrary-ui/core/infer/compare';
 	import {
-		EACH,
 		measureParts,
 		type ChartKind,
 		type GroupPeriod,
 		type FieldOptions,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
+	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
+	import { formatValue } from '@arbitrary-ui/core/infer/values';
 	import {
-		amountOf,
-		isEmpty,
-		isPlainObject
-	} from '@arbitrary-ui/core/infer/guards';
-	import { exactSum } from '@arbitrary-ui/core/infer/exact-sum';
-	import {
-		formatValue,
-		keyTooltip,
-		nestedJson,
-		opensBelow
-	} from '@arbitrary-ui/core/infer/values';
-	import IconLayoutDashboard from '~icons/lucide/layout-dashboard';
-	import type { TreemapNode } from './TreemapChart.svelte';
-	import ValueStrip from './ValueStrip.svelte';
-	import { chipTone, type StripPick } from './value-strip';
+		treeCells,
+		treeMeasure as measureOf,
+		type TreemapNode
+	} from './treemap-cells';
+	import type { StripPick } from './value-strip';
 	import { pagerPlaces } from './pager-places';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/buckets';
 	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
@@ -95,105 +76,43 @@
 
 	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
 	const STRIP_MIN_ROWS = 20;
-	import { moneyOf } from '@arbitrary-ui/core/infer/money';
 
 	import EmptyValue from './EmptyValue.svelte';
 	import FieldIcon from './FieldIcon.svelte';
 	import { copyFormats, copyText, fillCopy } from './clipboard';
 	import { downloadCsvFile } from './download';
 	import FilterChips from './FilterChips.svelte';
-	import FilterMenu from './FilterMenu.svelte';
-	import ColumnSettings from './ColumnSettings.svelte';
-	import { valueSettings } from './value-settings';
+	import TablePopups from './TablePopups.svelte';
 	import GroupedTable from './GroupedTable.svelte';
-	import JsonDocument from './JsonDocument.svelte';
 	import MaximizeButton from './MaximizeButton.svelte';
 	import Pager from './Pager.svelte';
-	import TableModes from './TableModes.svelte';
+	import TableToolbar from './TableToolbar.svelte';
 	import { toolbarNote } from './toolbar-note.svelte';
 	import './palette.css';
 	import { PinOffsets } from './pins.svelte';
-	import {
-		columnStrip,
-		estimateWidth,
-		MIN_COLUMN_WIDTH,
-		sameStrip
-	} from './column-window';
-	import { WindowedColumns } from './column-window.svelte';
-	import {
-		LANDSCAPE_PX,
-		onPrint,
-		PORTRAIT_PX,
-		printing
-	} from './printing.svelte';
+	import { columnStrip, sameStrip } from './column-window';
+	import { ColumnWidths } from './column-widths.svelte';
+	import { TableCells } from './table-cells.svelte';
+	import { PrintedTable, printing } from './printing.svelte';
 
 	import { RowSelection } from './selection.svelte';
-	import SelectionActions from './SelectionActions.svelte';
-	import SelectionCount from './SelectionCount.svelte';
+	import SelectionBar from './SelectionBar.svelte';
 
 	import TotalsRow from './TotalsRow.svelte';
 
-	import { columnsItems, uniqueAmong, type Uniqueness } from './table-menu';
-	import {
-		columnMenuItems,
-		columnPanel,
-		columnSections,
-		filterFooter,
-		groupItems,
-		lookItems,
-		moreItems,
-		noteItems,
-		ownsFieldOptions,
-		valueNaming,
-		type ColumnFacts,
-		type ValueNaming
-	} from './column-menu';
-	import type { PinSide } from './table-columns';
-	import ContextMenu from './ContextMenu.svelte';
+	import { TableMenus } from './table-menus.svelte';
+	import OpenedRow from './OpenedRow.svelte';
 	import type { MenuItem } from './menu';
-	import {
-		commandItems,
-		commandsOn as hostCommandsOn,
-		pickedOn as hostPickedOn,
-		runClick,
-		runKey,
-		type RowEdit
-	} from './row-commands';
+	import { runClick, runKey } from './row-commands';
 	import RenameField from './RenameField.svelte';
-	import IconChevronsDownUp from '~icons/lucide/chevrons-down-up';
-	import IconChevronsUpDown from '~icons/lucide/chevrons-up-down';
+	import HeadCell from './HeadCell.svelte';
 	import IconCircleDashed from '~icons/lucide/circle-dashed';
-	import IconCalculator from '~icons/lucide/calculator';
 	import IconNote from '~icons/lucide/sticky-note';
-	import NoteEditor from './NoteEditor.svelte';
-	import {
-		itemKeyField,
-		itemNote,
-		noteOn,
-		withNote
-	} from '@arbitrary-ui/core/infer/notes';
-	import type { ItemNotes } from '@arbitrary-ui/core/infer/aui';
-	import IconCopy from '~icons/lucide/copy';
-	import IconDownload from '~icons/lucide/download';
-	import IconCornerDownRight from '~icons/lucide/corner-down-right';
-	import IconChevronDown from '~icons/lucide/chevron-down';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import SpriteIcon from './SpriteIcon.svelte';
 	import CutMark from './CutMark.svelte';
-	import IconChevronUp from '~icons/lucide/chevron-up';
-	import IconColumns from '~icons/lucide/columns-3';
-	import IconEllipsis from '~icons/lucide/ellipsis';
-	import IconSearch from '~icons/lucide/search';
-	import IconTriangleAlert from '~icons/lucide/triangle-alert';
-	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
-	import IconX from '~icons/lucide/x';
 	import { maximize, restoreOnEscape, toggleOnShortcut } from './maximize';
 	import {
-		ARIA_SORT,
-		BUTTON,
-		cellLayout,
-		ICON_BUTTON,
-		LONG_TEXT,
 		PIN_INDEX,
 		PIN_SELECT,
 		type Strip,
@@ -202,31 +121,23 @@
 	} from './table-view';
 	import {
 		countFormatter,
-		fieldChoiceKey,
 		keyNoteAt,
 		inTable,
-		invalidTitle,
-		keyMarkAt,
 		layoutKey,
 		markInTable,
 		pathAttr,
 		revealBelow,
-		settings,
-		variantAt
+		settings
 	} from './context';
 	import Primitive from './Primitive.svelte';
-	import { branchNames, openBranch } from './variants';
 	import { candlesOf } from '@arbitrary-ui/core/infer/candles';
 	import { TableChartState } from './table-charts.svelte';
 	import { ColumnModel } from './column-model.svelte';
 	import { segmentsOf } from './comparison';
-	import { hiddenColumnsTitle } from './table-columns';
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
-	import { everyRowPattern, tableViewEdits } from './view-edits';
+	import { tableViewEdits } from './view-edits';
 	import { offerViewEdits } from './view-edits-offer.svelte';
-	import { cellPath as cellPathIn, cellRef, formatKey } from './cells';
-	import { followPointer } from './drag';
 	import Sparkline from './Sparkline.svelte';
 
 	import Value from './Value.svelte';
@@ -365,14 +276,6 @@
 		)
 	});
 	const fmtCount = countFormatter();
-	/** Names the search box, for a screen reader too: a placeholder alone goes once typed in. */
-	const searchLabel = $derived(
-		t('table.searchPlaceholder', {
-			count: cm.rows.length,
-			n: fmtCount(cm.rows.length)
-		})
-	);
-	const hiddenTitle = $derived(hiddenColumnsTitle(cm.hiddenLabels, fmtCount));
 	/** Builds a pivot's keys as a tree, else the column a `tree` option names, split at its slashes. */
 	const treeSource = $derived.by((): TreeSource | undefined => {
 		if (pivot)
@@ -411,61 +314,11 @@
 		count: fmtCount
 	});
 	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
-	/** Words the search's count beside its box: found so far and how far it got, stopped, or done. */
-	const searchReadout = $derived.by(() => {
-		const counts = {
-			matched: fmtCount(rv.sorted.length),
-			total: fmtCount(cm.rows.length)
-		};
-		const { progress, stopped } = rv.searched;
-		const percent = (p: number) => Math.floor(p * 100) / 100;
-		if (progress !== undefined)
-			return t('table.searchingMatches', {
-				...counts,
-				percent: percent(progress)
-			});
-		if (stopped !== undefined)
-			return t('table.searchStopped', {
-				...counts,
-				percent: percent(stopped)
-			});
-		return t('table.searchMatches', counts);
-	});
 	$effect(() => {
 		const matched = rv.filtered;
 		if (onmatched) untrack(() => onmatched(matched));
 	});
-	const { signed } = cm;
-	const setSort = (c: ColumnKey | undefined, dir?: SortDir) =>
-		rv.setSort(c, dir);
-	const toggleSort = (c: ColumnKey) => rv.toggleSort(c);
-	/** Finds the column's place in the sort, from 0; -1 when the rows aren't sorted by it. */
-	const sortPlace = (c: ColumnKey) =>
-		rv.sortKeys.findIndex((k) => k.column === c);
-	const {
-		userDateFormats,
-		userConversions,
-		userHidden,
-		userPins,
-		userDetails,
-		userWidths,
-		userAggregates,
-		userScales,
-		listShown,
-		parentOf,
-		isDateColumn,
-		conversionOf,
-		isHidden,
-		isDetail,
-		pinSide,
-		aggLabel,
-		scaleOf,
-		cellScale,
-		aggregateOf,
-		labelOf,
-		kindOf,
-		colorPosition
-	} = cm;
+	const { parentOf, isDateColumn, aggLabel, aggregateOf, labelOf, kindOf } = cm;
 
 	/**
 	 * Holds grouping and chart as the option sets them, until the user picks; a changed option (edited, or
@@ -503,487 +356,10 @@
 	/** Shows the summary of every column in the rows' place (ColumnSummary): the … menu's Summarize columns. */
 	let summarizing = $state(false);
 
-	let menu = $state<{
-		x: number;
-		y: number;
-		column?: ColumnKey;
-		cell?: unknown;
-		/** Holds the right-clicked cell's row, which formats its value (a currency beside an amount). */
-		cells?: Row['cells'];
-		/** Holds the right-clicked row, for the host's own actions on it. */
-		row?: Row['key'];
-		/** Marks a menu opened from the toolbar's columns button: the column list. */
-		columns?: true;
-		/** Holds the right-clicked group line of a tree, for the host's actions on it and opening all below. */
-		group?: TreeGroup;
-		/** Marks a menu opened from the toolbar's … button: `all` its tools, `code` only the way to code (a small table's). */
-		more?: 'all' | 'code';
-		/** Marks the Copy as… menu: the formats to copy the picked block in. */
-		copyAs?: true;
-		/** Marks a heading menu opened from its filter's More: it leaves out Filter, open already. */
-		fromFilter?: true;
-	}>();
-	/** Opens a group line's menu where it was clicked, or under its button from the keyboard. */
-	function openGroupMenu(e: MouseEvent, g: TreeGroup) {
-		e.preventDefault();
-		const button = (e.currentTarget as Element).querySelector('.group-toggle');
-		const at =
-			e.clientX || e.clientY || !button
-				? { x: e.clientX, y: e.clientY }
-				: below(button);
-		menu = { ...at, group: g };
-	}
-	// Derives the items so check marks follow toggles while the menu stays open.
-	const menuItems = $derived.by(() => {
-		if (!menu) return [];
-		const { group } = menu;
-		if (group)
-			return groupItems(
-				commandItems(s.groupCommands?.(path, groupSegments(group)) ?? []),
-				(open) => rv.setOpenBelow(group, open)
-			);
-		if (menu.columns) return columnList();
-		if (menu.more)
-			return moreItems(menu.more, {
-				code: oncode,
-				selecting: sel.on,
-				setSelecting: (on) => sel.setOn(on),
-				summarizable: groupable,
-				summarizing,
-				toggleSummarizing: () => (summarizing = !summarizing),
-				maximized,
-				setMaximized
-			});
-		if (menu.copyAs) return copyAsItems();
-		// A row the host acts on (a file) gets its commands alone; its column's menu stays on the heading.
-		const host = hostRowItems(menu.row);
-		return host.length
-			? host
-			: buildMenu(menu.column, menu.cell, menu.cells, menu.row);
-	});
-
-	function columnMenu(
-		e: MouseEvent,
-		column: ColumnKey | undefined,
-		cell?: unknown,
-		cells?: Row['cells'],
-		row?: Row['key']
-	) {
-		// Something inside the cell opened its own menu: an object's field, a table in it.
-		if (e.defaultPrevented) return;
-		e.preventDefault();
-		menu = {
-			x: e.clientX,
-			y: e.clientY,
-			column,
-			cell,
-			cells,
-			row
-		};
-	}
-
-	/**
-	 * Names the field this table's items are told apart by, which notes on them are kept by: the one
-	 * comparing matches them by, else the best key the rows have. None in a pivot or a group's table,
-	 * whose rows aren't the data's items, or where no field's values are all different.
-	 */
-	const noteKeyField = $derived.by(() => {
-		if (pivot || !groupable) return undefined;
-		const by = fieldOptions?.compare ? fieldOptions.compare.by : undefined;
-		return itemKeyField(
-			cm.rows.map((r) => r.cells),
-			by
-		) as ColumnKey | undefined;
-	});
-	/** Holds the notes as the reader changed them here, over the options'; untouched, undefined. */
-	let userNotes = $state<ItemNotes>();
-	const notes = $derived(userNotes ?? fieldOptions?.notes);
-	/** Holds the note being written: where its popup opens, on which item, and on which field (none: the item). */
-	let noteEditing = $state<{
-		x: number;
-		y: number;
-		key: string;
-		field?: string;
-		title: string;
-	}>();
-	/** Gives the key a row's item is kept by in the notes; none where the table has no key field. */
-	function itemKeyOf(row: Row): string | undefined {
-		if (noteKeyField === undefined) return undefined;
-		const v = row.cells[noteKeyField];
-		return isPrimitive(v) && v !== null ? String(v) : undefined;
-	}
-	/** Finds the note a cell shows: the item's on its key field's cell, else the value's. */
-	function noteText(row: Row, c: ColumnKey): string | undefined {
-		const key = itemKeyOf(row);
-		if (!key || noteKeyField === undefined) return undefined;
-		return c === noteKeyField
-			? itemNote(notes, key, noteKeyField)
-			: noteOn(notes, key, String(c));
-	}
-	/** Lists a right-clicked row's Note line, only where the host can save notes (noteItems). */
-	function rowNotes(column: ColumnKey, row: Row['key'] | undefined) {
-		if (row === undefined || !s.viewEdits || pivot || !groupable) return [];
-		const line = cm.rows.find((r) => r.key === row);
-		if (!line) return [];
-		if (noteKeyField === undefined) return noteItems({ keyed: false });
-		const at = { x: menu?.x ?? 0, y: menu?.y ?? 0 };
-		const key = itemKeyOf(line)!;
-		const open = (field?: string) =>
-			(noteEditing = {
-				...at,
-				key,
-				field,
-				title: field
-					? t('notes.onValue', { field: labelOf(column), item: key })
-					: t('notes.onItem', { item: key })
-			});
-		return noteItems({
-			keyed: true,
-			onValue: column !== noteKeyField,
-			valueNote: noteOn(notes, key, String(column)),
-			itemNote: itemNote(notes, key, noteKeyField),
-			openValue: () => open(String(column)),
-			openItem: () => open()
-		});
-	}
-
-	/** Makes the setter of the column's field options from its menu, where ownsFieldOptions allows one. */
-	function fieldSetter(column: ColumnKey) {
-		const owns = ownsFieldOptions(column, {
-			saves: !!s.fieldChoices && !!s.viewEdits,
-			pivot: !!pivot,
-			groupable,
-			pulledUp: cm.projections.includes(column),
-			converted: cm.convertedFrom.has(column),
-			calculated: !!calculated?.includes(column)
-		});
-		return owns ? optionSetter([...path, EACH, column]) : undefined;
-	}
-	/** Makes the setter of options at `at` (a column of every row, or the table), kept until Save view writes them. */
-	function optionSetter(at: Path) {
-		const choices = s.fieldChoices!;
-		return <O extends keyof FieldOptions>(
-			option: O,
-			value: FieldOptions[O] | undefined
-		) =>
-			choices.set(fieldChoiceKey(everyRowPattern(at), option), {
-				path: at,
-				option,
-				value: value ?? null
-			});
-	}
-	/** Lists the column's settings for how its values read (value-settings.ts), where fieldSetter allows them. */
-	function fieldItems(
-		column: ColumnKey,
-		row: Row['key'] | undefined
-	): MenuItem[] {
-		const set = fieldSetter(column);
-		if (!set) return [];
-		const shown = formatSample(column, row);
-		return valueSettings({
-			key: column,
-			own: cm.columnOptions.get(column),
-			sample: shown && { value: shown.value, parent: shown.cells },
-			writtenSample: maskSample(column, row),
-			format: s.format,
-			numbers: !!chartsNumbers(column),
-			money: cm.fieldKindOf(column) === 'money',
-			// What the heading's mark says, judged on the column's first value, not the sample's.
-			unclearFix: cm.unclearFix[cm.columns.indexOf(column)],
-			set
-		});
-	}
-	/** Lists how the column's values look in the table: its colors and its dates' style. Every host has them. */
-	const columnLooks = (column: ColumnKey) =>
-		lookItems({
-			range: cm.ranges[cm.columns.indexOf(column)],
-			measure: kindOf(column) === 'measure',
-			scale: scaleOf(column),
-			setScale: (sc) => userScales.set(column, sc),
-			span: spanSetter(column),
-			date: isDateColumn(column),
-			dateFormat: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
-			setDateFormat: (style) => userDateFormats.set(column, style)
-		});
-	/** Holds the column whose settings panel is open, and the row it was opened on, for the previews. */
-	let settingsOf = $state<{ column: ColumnKey; row?: Row['key'] }>();
-	const settingsPanel = $derived.by(() => {
-		if (!settingsOf) return undefined;
-		const { column, row } = settingsOf;
-		if (!cm.available.includes(column)) return undefined;
-		const title = fieldOptions?.title;
-		return columnPanel({
-			column,
-			label: labelOf(column),
-			kind: cm.fieldKindOf(column),
-			set: fieldSetter(column),
-			description: cm.columnOptions.get(column)?.description,
-			shows: [...fieldItems(column, row), ...columnLooks(column)],
-			namesItems: {
-				on: title === column,
-				toggle: () =>
-					optionSetter(path)('title', title === column ? undefined : column)
-			}
-		});
-	});
-	/** Lets the column's filter rename its values and color its chips, where fieldSetter allows them. */
-	function namingOf(column: ColumnKey): ValueNaming | undefined {
-		const set = fieldSetter(column);
-		return (
-			set
-			&& valueNaming(cm.fieldKindOf(column), cm.columnOptions.get(column), set)
-		);
-	}
-	/** Makes the Color line's range field, where fieldSetter allows it: numbers bare, so typing them back reads them. */
-	function spanSetter(column: ColumnKey) {
-		const set = fieldSetter(column);
-		if (!set) return undefined;
-		return {
-			current: cm.columnOptions.get(column)?.range,
-			text: (n: number) => String(Number(n.toPrecision(6))),
-			set: (span: [number, number] | undefined) => set('range', span)
-		};
-	}
-	/**
-	 * Finds a value of the column as it shows, with its row, for the formats' previews: the right-clicked
-	 * row's, else the first filled one among the first rows shown.
-	 */
-	function formatSample(column: ColumnKey, row: Row['key'] | undefined) {
-		const rows =
-			row === undefined
-				? rv.sorted.slice(0, 50)
-				: cm.rows.filter((r) => r.key === row);
-		for (const r of rows) {
-			const value = r.cells[column];
-			if (!isEmpty(value)) return { value, cells: r.cells };
-		}
-		return undefined;
-	}
-	/**
-	 * Finds a value of the column as the file writes it, for the masks' previews: the right-clicked row's,
-	 * else the first filled one among the first rows shown.
-	 */
-	function maskSample(
-		column: ColumnKey,
-		row: Row['key'] | undefined
-	): string | number | undefined {
-		const keys =
-			row === undefined ? rv.sorted.slice(0, 50).map((r) => r.key) : [row];
-		for (const key of keys) {
-			const v = s.unmasked?.([...path, key, column]);
-			if ((typeof v === 'string' && v !== '') || typeof v === 'number')
-				return v;
-		}
-		return undefined;
-	}
-
-	/** Holds a row's cell turned into a field by a host's command (a file renamed in place). */
-	let editing = $state<{ row: Row['key']; edit: RowEdit }>();
-	/** Holds the column whose heading shows as a field to rename it. */
-	let renaming = $state<ColumnKey>();
-	/**
-	 * Makes the edit that renames a column from its heading, as the `label` option: empty text gives the
-	 * name back. None where fieldSetter allows no options.
-	 */
-	function renameEdit(c: ColumnKey): RowEdit | undefined {
-		const set = fieldSetter(c);
-		if (!set) return undefined;
-		return {
-			column: String(c),
-			value: labelOf(c),
-			label: t('menu.renameLabel', { column: labelOf(c) }),
-			save: (text) => {
-				set('label', text || undefined);
-				return Promise.resolve(undefined);
-			}
-		};
-	}
-	/** Opens a host's edit in the row `row`. */
-	const editOn = (row: Row['key']) => (edit: RowEdit) =>
-		(editing = { row, edit });
-
-	/** Lists the host's commands on a row; none in a pivot, whose rows are no row of the data. */
-	const commandsOn = (row: Row['key']) =>
-		pivot ? [] : hostCommandsOn(s.rowCommands, path, row);
-
-	/** Lists the host's commands on several picked rows at once. */
-	const pickedOn = (rows: readonly Row[]) =>
-		pivot ? [] : hostPickedOn(s.pickedCommands, path, rows);
-
-	/** Lists the host's commands on the right-clicked row, which then make its whole menu. */
-	function hostRowItems(row: Row['key'] | undefined): MenuItem[] {
-		return row === undefined ? [] : commandItems(commandsOn(row), editOn(row));
-	}
-
-	/** Reads what the column's menus go by from its rows (ColumnFacts). */
-	function factsOf(column: ColumnKey, found: Uniqueness): ColumnFacts {
-		return {
-			kind: cm.fieldKindOf(column),
-			unique: found === 'all',
-			amounts: !!chartsNumbers(column),
-			date: isDateColumn(column)
-		};
-	}
-
-	/** Lists the right-clicked column's menu, or the table's where no column was (columnMenuItems). */
-	function buildMenu(
-		column: ColumnKey | undefined,
-		cell: unknown,
-		cells: Row['cells'] | undefined,
-		row?: Row['key']
-	): MenuItem[] {
-		// The column's values from the rows on offer: the selection if any, else all matching.
-		const of = sel.on && sel.rows.length ? sel.rows : rv.sorted;
-		return columnMenuItems({
-			heading:
-				column === undefined
-					? undefined
-					: columnHeading(column, cell, cells, row),
-			cell,
-			copy: {
-				text: (s) => {
-					copyText(s, box);
-				},
-				column:
-					column
-					&& ((sep) => {
-						copyText(columnText(of, column, sep), box);
-					}),
-				csv: {
-					copy: () => {
-						copyText(csvText(), box);
-					},
-					download: () => downloadCsv()
-				}
-			},
-			code: oncode,
-			toolbar,
-			rows: {
-				selecting: sel.on,
-				onselecting: () => sel.setOn(!sel.on),
-				maximized,
-				onmaximized: () => setMaximized(!maximized)
-			},
-			columns: columnList
-		});
-	}
-
-	/** Gathers the right-clicked column's own part of its menu: heading, filter, sections, notes. */
-	function columnHeading(
-		column: ColumnKey,
-		cell: unknown,
-		cells: Row['cells'] | undefined,
-		row: Row['key'] | undefined
-	) {
-		// Read up to SAMPLE_SIZE rows as the menu opens, never more: all of a smaller table,
-		// certain; a bigger table's first rows, only an option.
-		const found = uniqueAmong(cm.rows, column);
-		const facts = factsOf(column, found);
-		return {
-			label: labelOf(column),
-			kind: facts.kind,
-			found,
-			rowCount: cm.rows.length,
-			count: fmtCount,
-			header: {
-				canHide: cm.columns.length > 1,
-				hide: () => userHidden.set(column, true),
-				pinned: pinSide(column),
-				pin: (side: PinSide | false) => userPins.set(column, side),
-				detail: isDetail(column),
-				toggleDetail: () => userDetails.set(column, !isDetail(column))
-			},
-			filter: filters.menuLine(column, cell, cells),
-			compare: compareItems?.(column, row) ?? [],
-			sections: sectionsOf(column, facts),
-			openSettings: () => (settingsOf = { column, row }),
-			notes: rowNotes(column, row),
-			addable: cm.addableFields(column)
-		};
-	}
-
-	function columnList(): MenuItem[] {
-		return columnsItems({
-			columns: cm.available.map((c) => ({
-				key: c,
-				label: labelOf(c),
-				shown: !isHidden(c),
-				detail: isDetail(c)
-			})),
-			hiddenCount: cm.hiddenCount,
-			showAll: () => {
-				if (cm.cards) cm.setCards(false);
-				for (const c of cm.available) userHidden.set(c, false);
-			},
-			toggle: (c) => {
-				// Shown again among cards, it joins them.
-				if (isHidden(c) && cm.cards) cm.toggleDetail(c);
-				else userHidden.set(c, !isHidden(c));
-			},
-			toggleDetail: cm.toggleDetail,
-			cards: cm.cards,
-			visibleCount: cm.columns.length
-		});
-	}
-
 	function groupOn(column: ColumnKey) {
 		groupBy = column;
 		dateBucket = undefined;
 		rv.query = '';
-	}
-
-	/**
-	 * Tells whether a column's numbers are amounts a histogram, a scatter or a conversion takes. Not
-	 * in a comparison: its column holds unrelated fields' values.
-	 */
-	function chartsNumbers(column: ColumnKey) {
-		return !pivot && cm.numeric[cm.columns.indexOf(column)];
-	}
-
-	/** Lists the menu's sections about one column (columnSections), wired to this table. */
-	function sectionsOf(column: ColumnKey, facts: ColumnFacts): MenuItem[] {
-		const rate = cm.rateField;
-		return columnSections({
-			column,
-			facts,
-			groupable,
-			pivot: !!pivot,
-			filtered: filters.shown.has(column),
-			fromFilter: !!menu?.fromFilter,
-			// Opens where the menu was; the menu closes on click.
-			filter: () => menu && filters.open(column, menu.x, menu.y),
-			group: () => groupOn(column),
-			expand: expandAll(column),
-			charts,
-			split: onsplit && (() => onsplit(column)),
-			objectLists: () => holdsObjectLists(column),
-			remove: cm.userProjections.includes(column)
-				? () => cm.removeProjection(column)
-				: undefined,
-			sort: {
-				dir: rv.sortKeys.find((k) => k.column === column)?.dir,
-				sortedBy: rv.activeSort && labelOf(rv.activeSort.column),
-				inSort: rv.sortKeys.some((k) => k.column === column),
-				set: (dir) => (dir ? setSort(column, dir) : setSort(undefined)),
-				add: () => rv.addSort(column)
-			},
-			rate: rate
-				? {
-						field: rate,
-						label: labelOf(rate),
-						currency: () => baseCurrency(cm.rows, rate),
-						converted: cm.convertedFrom.has(column),
-						current: conversionOf(column),
-						set: (c) => userConversions.set(column, c)
-					}
-				: undefined,
-			total: {
-				current: aggregateOf(column),
-				allowed: aggregatesFor(kindOf(column)),
-				label: (fn) => aggLabel(fn, column),
-				set: (fn) => userAggregates.set(column, fn)
-			}
-		});
 	}
 
 	/** Holds the scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
@@ -1005,15 +381,6 @@
 		if (startCards !== cm.cards) cm.setCards(startCards);
 		onstarted?.();
 	});
-	/**
-	 * Tells whether a card's field shows a structure, which goes under its label: an object or list, or
-	 * a string that reads as one (JSON, JSON cut short, base64 JSON, a token), unless the options ask for text.
-	 */
-	const isStructure = (v: unknown, c: ColumnKey) =>
-		!isPrimitive(v)
-		|| (typeof v === 'string'
-			&& cm.columnOptions.get(c)?.format !== 'text'
-			&& (nestedJson(v) !== undefined || !!encodedKind(v)));
 	/** Holds a note the block around offers this table's toolbar (see toolbar-note): a document-level one's only. */
 	const note = untrack(() =>
 		depth === 0 && !nested ? toolbarNote() : undefined
@@ -1024,53 +391,28 @@
 	const hasModes = $derived(!pivot && cm.available.length > 1 && !hostTools);
 
 	/**
-	 * Finds the column a tree's treemap sizes its rectangles by: one the table sums, the `measure`
-	 * option's if it names one, else the first. None for a comparison, nor a table that sums nothing.
+	 * Finds the column a tree's treemap sizes its rectangles by (treeMeasure). None for a comparison,
+	 * nor a table that sums nothing.
 	 */
 	const treeMeasure = $derived.by(() => {
 		if (!rv.tree || pivot) return undefined;
-		const summed = cm.columns.filter((c) => cm.aggregateOf(c) === 'sum');
 		const measure = fieldOptions?.measure;
-		// A measure of one currency's amounts names its column: the treemap sizes by it.
-		const column = measure && measureParts(measure).column;
-		const fromOptions = summed.find((c) => c === column);
-		return fromOptions ?? summed[0];
+		return measureOf(
+			cm.columns.filter((c) => cm.aggregateOf(c) === 'sum'),
+			measure ? measureParts(measure).column : undefined
+		);
 	});
 	/** Shows the tree as a treemap above the table: from the toolbar, or opened by `chart: "treemap"`. */
 	let treemapOn = $state(untrack(() => fieldOptions?.chart === 'treemap'));
 	/** Turns the tree into the treemap's cells: a row by its amount, a group by its rows' sum. */
-	const treeCells = $derived.by((): TreemapNode[] | undefined => {
+	const treemap = $derived.by((): TreemapNode[] | undefined => {
 		const c = treeMeasure;
 		if (!treemapOn || !rv.tree || !c) return undefined;
 		const own = cm.columnOptions.get(c);
-		const text = (n: number, cells?: Record<string, unknown>) =>
-			formatValue(c, n, cells, s.format, own).text;
-		/** Names a cell by its segments; a group's own row has none, and goes by its tree column's value. */
-		const named = (n: TreeNode) => {
-			if (n.label.length || n.kind !== 'leaf' || !treeSource)
-				return n.label.join(' › ');
-			const v = n.row.cells[treeSource.column];
-			return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
-		};
-		const node = (n: TreeNode): TreemapNode => {
-			if (n.kind === 'leaf') {
-				const v = amountOf(n.row.cells[c]) ?? 0;
-				return {
-					label: named(n),
-					value: v,
-					display: text(v, n.row.cells)
-				};
-			}
-			const children = n.children.map(node);
-			const sum = Number(exactSum(children.map((k) => k.value)));
-			return {
-				label: named(n),
-				value: sum,
-				display: text(sum),
-				children
-			};
-		};
-		return rv.tree.map(node);
+		return treeCells(rv.tree, c, {
+			keyColumn: treeSource?.column,
+			text: (n, cells) => formatValue(c, n, cells, s.format, own).text
+		});
 	});
 	/** Switches between rows, cards and code, from the toolbar. */
 	function setMode(mode: TableMode) {
@@ -1131,8 +473,6 @@
 		}
 		rv.page = 0;
 	}
-	/** Holds each row's open cell: several rows can be open at once, each showing one of its cells. */
-	const expanded = new SvelteMap<RowKey, ColumnKey>();
 
 	/**
 	 * Every row of a small table is visible, so search and paging would be noise; but columns it
@@ -1166,7 +506,7 @@
 						chosenPageSize === rv.defaultPageSize() ? null : chosenPageSize,
 					cardsPerRow: cm.userCardsPerRow === 1 ? null : cm.userCardsPerRow,
 					filters: filters.all,
-					notes: userNotes
+					notes: menus.userNotes
 				})
 	);
 	// Runs after the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
@@ -1177,16 +517,6 @@
 		});
 	});
 	offerViewEdits(s, () => viewEdits);
-	/** Finds the row's open column, if it is still shown and still holds something to open. */
-	const openColumn = (row: Row): ColumnKey | undefined => {
-		const c = expanded.get(row.key);
-		return c !== undefined
-			&& cm.columns.includes(c)
-			&& isComplex(row.cells[c], c)
-			? c
-			: undefined;
-	};
-	const anyOpen = $derived(cm.rows.some((r) => openColumn(r) !== undefined));
 	const numberColumns = $derived(cm.columns.filter((_, i) => cm.numeric[i]));
 	const charts = new TableChartState({
 		fieldOptions: () => fieldOptions,
@@ -1200,6 +530,35 @@
 		optionsForColumn: (c) => cm.columnOptions.get(c),
 		format: () => s.format,
 		mixedMoney: (c) => mixedMoney(c)
+	});
+	const menus: TableMenus = new TableMenus({
+		settings: s,
+		columns: cm,
+		rows: rv,
+		selection: sel,
+		charts,
+		count: fmtCount,
+		path: () => path,
+		fieldOptions: () => fieldOptions,
+		pivot: () => pivot,
+		groupable: () => groupable,
+		calculated: () => calculated,
+		compareItems: () => compareItems,
+		code: () => oncode,
+		split: () => onsplit,
+		box: () => box,
+		grid: () => grid,
+		toolbar: () => toolbar,
+		maximized: () => maximized,
+		setMaximized,
+		summarizing: () => summarizing,
+		toggleSummarizing: () => (summarizing = !summarizing),
+		groupOn,
+		expandAll: (c) => cellModel.expandAll(c),
+		csvText: () => csvText(),
+		downloadCsv: () => downloadCsv(),
+		copyAsItems: () => copyAsItems(),
+		revealColumn
 	});
 
 	/** OHLC bars get a chart above the table; the latest 2,000 are enough to read and to draw. */
@@ -1257,47 +616,6 @@
 		rv.page = 0;
 	}
 
-	/** Tells whether any cell (in the first rows) opens a detail row. */
-	const expandable = $derived(
-		cm.rows
-			.slice(0, 100)
-			.some((r) => cm.columns.some((c) => isComplex(r.cells[c], c)))
-	);
-
-	const refTarget = (v: unknown, c: ColumnKey) =>
-		cellRef(v, c, s.root, s.ids, s.format.locale, s.localFile);
-
-	/** Tells whether a diff's row has a changed cell: it has a value from before. */
-	const wasIn = (row: Row, c: ColumnKey) =>
-		!!previous?.get(row.key) && Object.hasOwn(previous.get(row.key)!, c);
-	/** Writes the value from before, as the column shows values; a missing one as a dash. */
-	const wasText = (row: Row, c: ColumnKey) =>
-		otherText(c, previous!.get(row.key)![c], previous!.get(row.key)!);
-
-	/** Writes a value a cell is set against, as the column shows values; a missing one as a dash. */
-	function otherText(c: ColumnKey, v: unknown, cells: Row['cells']): string {
-		if (v === undefined || v === null) return '—';
-		return isPrimitive(v)
-			? cm.formatted(c, v, cells).text
-			: summarize(v, undefined, s.format.locale);
-	}
-
-	/** Says why a cell changed as expected: its reason, or that it was expected. */
-	const expectedTitle = (note: string | undefined) =>
-		note ? t('compare.expectedTitle', { note }) : t('compare.expectedPlain');
-
-	/** Says what a cell a rule let pass differs from; none for a cell no rule let pass. */
-	function passedTitle(row: Row, c: ColumnKey): string | undefined {
-		const other = passed?.get(row.key);
-		if (!other || !Object.hasOwn(other, c)) return undefined;
-		return t('compare.passedTitle', {
-			other: otherText(c, other[c], row.cells)
-		});
-	}
-
-	const deltaOf = (row: Row, c: ColumnKey) =>
-		signed(c, previous?.get(row.key)?.[c], row.cells[c], row.cells);
-
 	/** Says why a column isn't in the data as such: converted, calculated, or pulled up from inside a field. */
 	function derivedNote(c: ColumnKey): string | undefined {
 		if (cm.convertedFrom.has(c))
@@ -1311,185 +629,13 @@
 			: t('table.pulledUpHere');
 	}
 
-	const cellPath = (row: Row, c: ColumnKey) =>
-		placeOf?.(row.key, c) ?? cellPathIn(path, row.key, c);
-
-	/** Tells whether a column holds lists of objects, which "Split into rows" makes rows of. */
-	const holdsObjectLists = (c: ColumnKey) =>
-		cm.rows.some((r) => {
-			const v = r.cells[c];
-			return Array.isArray(v) && v.some(isPlainObject);
-		});
-
-	/**
-	 * Names the form a schema's `oneOf` says a cell's object takes, before its summary; the tabs
-	 * for all of them show when it opens.
-	 */
-	function formOf(row: Row, c: ColumnKey, summary: string): string | undefined {
-		if (pivot) return undefined;
-		const p = cellPath(row, c);
-		const v = variantAt(s, p);
-		const i = v && openBranch(v);
-		if (i === undefined) return undefined;
-		const name = branchNames(s, p, v!.branches)[i];
-		// `bank_transfer` already says Bank transfer.
-		const bare = (text: string) =>
-			text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
-		return bare(summary).startsWith(bare(name)) ? undefined : name;
-	}
-
-	/** Tells whether text is too big for its column (see opensBelow): a glimpse in the cell, all of it below. */
-	function longText(v: unknown, column: ColumnKey): v is string {
-		return (
-			typeof v === 'string'
-			&& v.length >= LONG_TEXT
-			&& opensBelow(cm.formatted(column, v))
-		);
-	}
-
-	/** Cells that hold structure, or too much text, show a summary and expand into a full row below. */
-	function isComplex(v: unknown, column: ColumnKey): boolean {
-		if (refTarget(v, column)) return true;
-		if (typeof v === 'string')
-			return (
-				nestedJson(v) !== undefined || !!encodedKind(v) || longText(v, column)
-			);
-		if (isPrimitive(v)) return false;
-		// `{}` and `[]` show as they are; there is nothing to open.
-		if (Object.keys(v as object).length === 0) return false;
-		if (refOf(v) !== undefined) return false;
-		if (isShortNumberList(v) || isSeries(v) || moneyOf(v)) return false;
-		if (
-			Array.isArray(v)
-			&& v.length <= 5
-			&& v.every((x) => typeof x === 'string' && x.length <= 24)
-		)
-			return false;
-		return true;
-	}
-
-	/**
-	 * Opens every row's cell of a column of objects or lists at once or, when all are open,
-	 * closes them. Undefined for a column with nothing to open, and in a comparison, where a row
-	 * opens whole.
-	 */
-	function expandAll(column: ColumnKey) {
-		if (pivot) return undefined;
-		const openable = cm.rows.filter((r) => isComplex(r.cells[column], column));
-		if (!openable.length) return undefined;
-		const all = openable.every((r) => expanded.get(r.key) === column);
-		return {
-			all,
-			toggle: () => {
-				for (const r of openable)
-					if (all) expanded.delete(r.key);
-					else expanded.set(r.key, column);
-			}
-		};
-	}
-
-	/** Tells whether the cell shows open in the row below; a pivot's row opens whole. */
-	const cellOpen = (row: Row, column: ColumnKey) =>
-		expanded.has(row.key) && (!!pivot || expanded.get(row.key) === column);
-
-	/** Opens the cell, or closes it when open; other rows stay as they are. */
-	function toggle(row: Row, column: ColumnKey) {
-		if (cellOpen(row, column)) expanded.delete(row.key);
-		else expanded.set(row.key, column);
-	}
-
-	const primitiveKey = (row: Row, c: ColumnKey) => formatKey(pivot, row.key, c);
-	/** Finds the field of a cell's object that is the image it wraps (`imageField`). */
-	const imageIn = (v: unknown, row: Row, c: ColumnKey) =>
-		imageField(v, primitiveKey(row, c));
-
-	/** Tells what a data cell shows, in the order the cell checks: the first that holds. */
-	function cellShows(line: TreeNode & { kind: 'leaf' }, c: ColumnKey) {
-		const row = line.row;
-		const v = row.cells[c];
-		if (rv.treeOn && c === KEY_COLUMN) return { as: 'treeKey' } as const;
-		if (v === undefined)
-			return pivot && isComparedColumn(c)
-				? ({ as: 'missing' } as const)
-				: ({ as: 'absent' } as const);
-		if (typeof v === 'object' && v !== null && Object.keys(v).length === 0)
-			return { as: 'empty' } as const;
-		if (isSeries(v)) return { as: 'series', values: v } as const;
-		const ref = refTarget(v, c);
-		if (ref) return { as: 'ref', ref } as const;
-		if (longText(v, c)) return { as: 'long', text: v } as const;
-		if (isComplex(v, c)) {
-			const image = imageIn(v, row, c);
-			return image
-				? ({ as: 'image', image } as const)
-				: ({ as: 'complex' } as const);
-		}
-		const list = listShown(row, c);
-		if (list !== undefined) return { as: 'list', list } as const;
-		return isPrimitive(v)
-			? ({ as: 'primitive' } as const)
-			: ({ as: 'value' } as const);
-	}
-
-	/**
-	 * Works out what a data cell shows and how, in one pass. One derived per cell reads each signal the
-	 * table shares (the column options, the strip, the document, the path) once: a derived per attribute
-	 * subscribed every cell to each several times, and a page turn removed each subscription with a
-	 * scan of every cell's (see `Strip`'s note on measuring).
-	 */
-	function cellFacts(
-		line: TreeNode & { kind: 'leaf' },
-		c: ColumnKey,
-		i: number
-	) {
-		const row = line.row;
-		const v = row.cells[c];
-		const pos = colorPosition(v, i);
-		const at = pivot ? undefined : cellPath(row, c);
-		const was = wasIn(row, c);
-		const expectedHere = expected?.get(row.key);
-		const isExpected = !!expectedHere && Object.hasOwn(expectedHere, c);
-		const diff =
-			!isExpected
-			&& ((pivot !== 'missing' && rv.diffs?.get(row.key)?.has(c)) || was);
-		return {
-			v,
-			pos,
-			pins: pins.attrs(c),
-			invalid: at && invalidTitle(s, at),
-			keyMark: at ? keyMarkAt(s, at) : undefined,
-			dataPath: at && pathAttr(s, at),
-			scaleBg: cellScale(c, v, pos, cm.colorRanges[i]),
-			scaled: !!scaleOf(c) && pos !== undefined,
-			layout: cellLayout(cm.numeric[i], v),
-			treeIndent:
-				c === rv.treeColumn
-					? `${0.75 + line.depth * 1.25 + 1.125}rem`
-					: undefined,
-			shown:
-				c === rv.treeColumn
-					? { text: line.label.join(' › '), title: undefined }
-					: cellText?.(row, c),
-			diff,
-			was,
-			passed: diff ? undefined : passedTitle(row, c),
-			note: noteText(row, c),
-			expected: isExpected ? expectedTitle(expectedHere?.[c]) : undefined,
-			key: primitiveKey(row, c),
-			parent: parentOf(row, c),
-			path: [...path, row.key, c],
-			fieldOptions: cm.columnOptions.get(c),
-			delta: deltaOf(row, c),
-			shows: cellShows(line, c)
-		};
-	}
-
 	const layoutWidth = $derived.by(() => {
 		// A detail row is laid out at the full width: a table that can open one takes it from
 		// the start, so opening doesn't make it jump.
 		// Maximized, a table keeps its width (see `centered`): stretched over a wide window, its
 		// columns drift apart and a row is hard to follow across.
-		if (fill || expandable || anyOpen || cm.cards) return 'full';
+		if (fill || cellModel.expandable || cellModel.anyOpen || cm.cards)
+			return 'full';
 		return small ? 'fit' : 'fit roomy';
 	});
 
@@ -1555,17 +701,6 @@
 			}
 		});
 
-	/** Opens Copy as… at the keyboard's cell, else at the top of the table: Ctrl+Shift+C. */
-	function openCopyAs(at?: Element) {
-		const anchor =
-			at
-			?? grid?.querySelector('.au-active-cell')
-			?? grid?.querySelector('.au-active')
-			?? grid;
-		const r = anchor?.getBoundingClientRect();
-		if (r) menu = { x: r.left, y: r.bottom, copyAs: true };
-	}
-
 	const pins = new PinOffsets(
 		() => {
 			void cm.columns;
@@ -1583,61 +718,30 @@
 	);
 	const pinStart = (k: ColumnKey) => pins.start(k);
 	const pinEnd = (k: ColumnKey) => pins.end(k);
-
-	/** Gives a column's width in px: dragged to, else as the options set it; unset sizes to the content. */
-	const sizedWidth = (c: ColumnKey) =>
-		userWidths.has(c)
-			? (userWidths.get(c) ?? undefined)
-			: cm.columnOptions.get(c)?.width;
-	const widthOf = (c: ColumnKey) => {
-		const w = sizedWidth(c);
-		return w === undefined ? undefined : `${w}px`;
-	};
-	/** Holds the column whose edge is being dragged. */
-	let resizing = $state<ColumnKey>();
-	/** The column follows the pointer from the width it had when the drag began. */
-	function startResize(e: PointerEvent, c: ColumnKey) {
-		if (e.button !== 0) return;
-		e.preventDefault();
-		const th = (e.currentTarget as HTMLElement).parentElement!;
-		const from = th.getBoundingClientRect().width;
-		// A column pinned at the end has its handle on its left side: dragging left widens it.
-		const dir = pinSide(c) === 'end' ? -1 : 1;
-		followPointer(
-			e,
-			(dx) =>
-				userWidths.set(
-					c,
-					Math.max(MIN_COLUMN_WIDTH, Math.round(from + dir * dx))
-				),
-			() => (resizing = undefined)
-		);
-		resizing = c;
-	}
-
+	/** Decides what the data cells show and holds which one of each row is open. */
+	const cellModel: TableCells = new TableCells({
+		settings: s,
+		columns: cm,
+		rows: rv,
+		pins: () => pins,
+		path: () => path,
+		pivot: () => pivot,
+		placeOf: () => placeOf,
+		previous: () => previous,
+		passed: () => passed,
+		expected: () => expected,
+		cellText: () => cellText,
+		noteText: (row, c) => menus.noteText(row, c)
+	});
+	const { expanded } = cellModel;
 	// A wide table renders the pinned columns and those near the view; spacers stand in for the
 	// rest, so the scrollbar and the scroll position behave as if every column were there.
-	const windowing = new WindowedColumns();
-	/** Holds estimated widths by column, for columns not yet measured; only spacers use them. */
-	// A cache, not state: nothing should re-run when it fills.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const estimated = new Map<string, number>();
-	/** Gives a column's width: as sized by the user, else as measured once rendered, estimated before. */
-	function columnWidth(i: number): number {
-		const c = cm.columns[i];
-		const measured = sizedWidth(c) ?? windowing.widths.get(c);
-		if (measured !== undefined) return measured;
-		let w = estimated.get(c);
-		if (w === undefined) {
-			const sample = untrack(() => cm.rows.slice(0, 50)).map((r) => r.cells[c]);
-			estimated.set(c, (w = estimateWidth(cm.headers[i], sample)));
-		}
-		return w;
-	}
+	const widths = new ColumnWidths(cm, () => strip.windowed);
+	const { windowing } = widths;
 
 	let lastStrip: Strip | undefined;
-	/** Holds how many of a printed table's columns fit, when it is too wide for the page even scaled down. */
-	let printCut = $state<{ shown: number; total: number }>();
+	/** Fits the table to paper as it prints, cutting the columns that don't fit (`printed.cut`). */
+	const printed = new PrintedTable(() => box);
 	/**
 	 * Lists the columns rows render, in one derived value. Column names, not objects, and no block per
 	 * cell to tell a spacer from a column; and one value rather than a chain of them: a re-render
@@ -1649,46 +753,16 @@
 		// Detail columns come last in `columns` and render on a line of their own.
 		const cells = cm.columns.slice(0, cm.columns.length - cm.details.length);
 		// Printed: every column, or those that fit across the page, from the left.
-		const cut = printing.on && printCut ? printCut.shown : cells.length;
+		const cut = printing.on && printed.cut ? printed.cut.shown : cells.length;
 		const next = columnStrip(
 			cells.slice(0, cut),
 			Math.min(cm.pinnedStartCount, cut),
 			cut < cells.length ? 0 : cm.pinnedEndCount,
-			columnWidth,
+			(i) => widths.columnWidth(i),
 			() => ({ scrollLeft: windowing.scrollLeft, width: boxWidth || 1600 }),
 			printing.on ? Infinity : undefined
 		);
 		return (lastStrip = sameStrip(lastStrip, next) ? lastStrip : next);
-	});
-
-	/** Limits how far a printed table is scaled down to the page: not below this. */
-	const MIN_PRINT_SCALE = 0.6;
-	$effect(() =>
-		onPrint(() => {
-			const table = box?.querySelector('table');
-			if (!box || !table) return;
-			const width = table.scrollWidth;
-			if (width <= PORTRAIT_PX) return;
-			printing.landscape = true;
-			const scale = Math.min(
-				1,
-				Math.max(MIN_PRINT_SCALE, LANDSCAPE_PX / width)
-			);
-			box.style.zoom = String(scale);
-			if (width * scale <= LANDSCAPE_PX) return;
-			const left = table.getBoundingClientRect().left;
-			const heads = [...table.querySelectorAll('thead th[data-key]')];
-			const shown = heads.filter(
-				(th) =>
-					(th.getBoundingClientRect().right - left) * scale <= LANDSCAPE_PX
-			).length;
-			printCut = { shown: Math.max(1, shown), total: heads.length };
-		})
-	);
-	$effect(() => {
-		if (printing.on) return;
-		printCut = undefined;
-		if (box) box.style.zoom = '';
 	});
 	$effect(() => {
 		if (!strip.windowed) return;
@@ -1723,15 +797,6 @@
 			+ (showIndex ? 1 : 0)
 			+ (sel.on ? 1 : 0)
 	);
-	/**
-	 * A heading keeps the width it was sized to as its minimum too: a width alone lets the table
-	 * squeeze it to fit the box. In a wide table, a rendered heading keeps its measured width.
-	 */
-	const minWidth = (c: ColumnKey) => {
-		const w =
-			sizedWidth(c) ?? (strip.windowed ? windowing.widths.get(c) : undefined);
-		return w === undefined ? undefined : `${w}px`;
-	};
 
 	/** Holds the table's body: an unpaged table's window measures where it sits. */
 	let body = $state<HTMLTableSectionElement>();
@@ -1781,7 +846,11 @@
 			if (!row || line === undefined) return;
 			showLine(line);
 			const c = cm.columns.find((c) => String(c) === String(rest[1]));
-			if (c !== undefined && rest.length > 2 && isComplex(row.cells[c], c))
+			if (
+				c !== undefined
+				&& rest.length > 2
+				&& cellModel.isComplex(row.cells[c], c)
+			)
 				expanded.set(row.key, c);
 		});
 	});
@@ -1814,9 +883,13 @@
 		// The host's keys: on the picked rows together, else on the active row.
 		if (
 			sel.rows.length
-				? runKey(e, pickedOn(sel.rows))
+				? runKey(e, menus.pickedOn(sel.rows))
 				: sel.activeRow
-					&& runKey(e, commandsOn(sel.activeRow.key), editOn(sel.activeRow.key))
+					&& runKey(
+						e,
+						menus.commandsOn(sel.activeRow.key),
+						menus.editOn(sel.activeRow.key)
+					)
 		)
 			return;
 		// On a focused button inside a cell, Enter presses the button.
@@ -1830,8 +903,8 @@
 				break;
 			case 'Enter': {
 				if (onControl || !row) return;
-				const c = cm.columns.find((c) => isComplex(row.cells[c], c));
-				if (c) toggle(row, c);
+				const c = cm.columns.find((c) => cellModel.isComplex(row.cells[c], c));
+				if (c) cellModel.toggle(row, c);
 				break;
 			}
 			case 'c':
@@ -1839,7 +912,7 @@
 				// Ctrl+C itself copies through the copy event (onTableCopy); with Shift, it asks how.
 				if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || !copyRows().length)
 					return;
-				openCopyAs();
+				menus.openCopyAs();
 				break;
 			case 'f':
 				if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1851,7 +924,7 @@
 				if (/^[1-9]$/.test(e.key) && !(e.ctrlKey || e.metaKey || e.altKey)) {
 					const c = cm.columns[Number(e.key) - 1];
 					if (!c) return;
-					inBackground(headerMenu(c));
+					inBackground(menus.headerMenu(c));
 					break;
 				}
 				return;
@@ -1910,23 +983,6 @@
 		rv.page = 0;
 	}
 
-	/** Builds the column's filter footer (filterFooter), wired to this table. */
-	const footerOf = (column: ColumnKey) =>
-		filterFooter({
-			facts: factsOf(column, uniqueAmong(cm.rows, column)),
-			groupable,
-			group: () => groupOn(column),
-			histogram: () => charts.histogramMenu(column),
-			total: {
-				current: aggregateOf(column),
-				allowed: aggregatesFor(kindOf(column)),
-				set: (fn) => userAggregates.set(column, fn)
-			},
-			more: (x, y) => {
-				menu = { x, y, column, fromFilter: true };
-			}
-		});
-
 	/**
 	 * Scrolls the column's heading into view and returns it. A wide table renders a window of its
 	 * columns: one outside it is scrolled to first, then found once it renders.
@@ -1938,7 +994,7 @@
 		if (!th && strip.windowed && box) {
 			const i = cm.columns.indexOf(column);
 			let x = 0;
-			for (let j = cm.pinnedStartCount; j < i; j++) x += columnWidth(j);
+			for (let j = cm.pinnedStartCount; j < i; j++) x += widths.columnWidth(j);
 			box.scrollLeft = x;
 			windowing.scrollLeft = box.scrollLeft;
 			await tick();
@@ -1946,18 +1002,6 @@
 		}
 		th?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 		return th ?? undefined;
-	}
-
-	/** Opens the column's menu under its heading as a right-click there would. */
-	async function headerMenu(column: ColumnKey) {
-		const th = await revealColumn(column);
-		if (!th) return;
-		const r = th.getBoundingClientRect();
-		menu = {
-			x: r.left,
-			y: r.bottom,
-			column
-		};
 	}
 </script>
 
@@ -1982,7 +1026,7 @@
 <svelte:window
 	onkeydown={(e) => {
 		// Not while a menu or a column's filter is open: Esc closes that first.
-		if (maximized && !menu && !filters.popup)
+		if (maximized && !menus.menu && !filters.popup)
 			restoreOnEscape(e, block, () => setMaximized(false));
 		toggleOnShortcut(e, block, () => setMaximized(!maximized));
 	}}
@@ -2056,9 +1100,9 @@
 			{charts}
 			{labelOf}
 		/>
-		{#if treeCells && treeMeasure}
+		{#if treemap && treeMeasure}
 			<TreemapChart
-				cells={treeCells}
+				cells={treemap}
 				title={t('table.sumOf', { column: labelOf(treeMeasure) })}
 				onclose={() => (treemapOn = false)}
 			/>
@@ -2073,235 +1117,49 @@
 		>
 			<!-- Every row of a small table is visible, so search and paging would be noise.
 			     CSV export lives in the right-click menu for all tables. -->
-			{#if toolbar}
-				<!-- contain: inline-size keeps the toolbar from widening the block; the table alone sets the width. -->
-				<div
-					class="au-table-toolbar toolbar"
-					use:arrowsBetweenButtons
-				>
-					<!-- First, so they stay put whatever else the toolbar holds: the host lays the data out by them. -->
-					{#if hostTools}{@render hostTools()}{/if}
-					{#if searchOpen}
-						<div class="search-field search">
-							<IconSearch aria-hidden="true" />
-							<!-- svelte-ignore a11y_autofocus -->
-							<input
-								type="search"
-								bind:this={searchInput}
-								placeholder={searchLabel}
-								aria-label={searchLabel}
-								bind:value={rv.query}
-								oninput={() => (rv.page = 0)}
-								onkeydown={(e) => {
-									if (e.key === 'Escape') {
-										closeSearch();
-										refocus();
-									} else if (e.key === 'Enter' || e.key === 'ArrowDown') {
-										// Off to the matching rows, the search kept.
-										e.preventDefault();
-										rv.searchNow();
-										refocus();
-									}
-								}}
-								onblur={() => !rv.query && closeSearch()}
-								autofocus
-								class="search-input"
-							/>
-							<button
-								class="close-search"
-								onmousedown={(e) => e.preventDefault()}
-								onclick={closeSearch}
-								aria-label={t('table.closeSearch')}
-							>
-								<IconX aria-hidden="true" />
-							</button>
-						</div>
-						<span
-							class="matches readout"
-							aria-live="polite"
-							aria-busy={rv.searched.progress !== undefined}
-						>
-							{searchReadout}
-						</span>
-						{#if rv.searched.progress !== undefined}
-							<button
-								class="{BUTTON} stop-search"
-								onclick={() => rv.stopSearch()}
-								use:tooltip={t('find.stopTitle')}
-							>
-								{t('find.stop')}
-							</button>
-						{/if}
-					{:else}
-						<button
-							class="{ICON_BUTTON} tool search-rows"
-							onclick={() => (searchOpen = true)}
-							aria-label={t('table.searchItems')}
-							use:tooltip={t('table.searchItems')}
-						>
-							<IconSearch aria-hidden="true" />
-						</button>
-						<!-- One column (a list of values) has nothing to choose between. -->
-						{#if cm.available.length > 1}
-							<button
-								class="{ICON_BUTTON} tool"
-								onclick={(e) =>
-									(menu = { ...below(e.currentTarget), columns: true })}
-								aria-label={cm.hiddenCount
-									? t('table.chooseColumnsWithHidden', {
-											count: cm.hiddenCount,
-											n: fmtCount(cm.hiddenCount)
-										})
-									: t('table.chooseColumns')}
-								use:tooltip={hiddenTitle}
-							>
-								<IconColumns aria-hidden="true" />
-								{#if cm.hiddenCount}
-									<span class="hidden-count">
-										{fmtCount(cm.hiddenCount)}
-									</span>
-								{/if}
-							</button>
-						{/if}
-						{#if hasModes}{@render modes()}{/if}
-						{@render moreButton('all')}
-					{/if}
-					{#if pagerAt.above}{@render pager()}{/if}
-					{#if pivot}
-						<button
-							class="{BUTTON} differences"
-							aria-pressed={rv.differencesOnly}
-							disabled={rv.diffCount === 0 && !rv.differencesOnly}
-							onclick={() => {
-								rv.differencesOnly = !rv.differencesOnly;
-								rv.page = 0;
-							}}
-						>
-							{rv.diffToggleLabel}
-						</button>
-						{@render comparisonMenu?.()}
-					{/if}
-					{#if treeSource && cm.columns.includes(treeSource.column)}
-						<button
-							class="{BUTTON} tree-mode"
-							onclick={() => {
-								rv.treeMode = !rv.treeMode;
-								rv.page = 0;
-							}}
-							use:tooltip={rv.treeMode
-								? t('table.flatTitle')
-								: t('table.treeModeTitle')}
-						>
-							{rv.treeMode ? t('table.flat') : t('table.tree')}
-						</button>
-						{#if rv.tree}
-							<!-- The top level has no line to right-click: the whole tree opens and closes here. -->
-							<button
-								class="{ICON_BUTTON} tool"
-								aria-label={t('table.expandAll')}
-								use:tooltip={t('table.expandAllTitle')}
-								onclick={() => rv.setOpenAll(true)}
-							>
-								<IconChevronsUpDown aria-hidden="true" />
-							</button>
-							<button
-								class="{ICON_BUTTON} tool"
-								aria-label={t('table.collapseAll')}
-								use:tooltip={t('table.collapseAllTitle')}
-								onclick={() => rv.setOpenAll(false)}
-							>
-								<IconChevronsDownUp aria-hidden="true" />
-							</button>
-							{#if treeMeasure}
-								<button
-									class="{ICON_BUTTON} tool"
-									class:on={treemapOn}
-									aria-pressed={treemapOn}
-									aria-label={t('table.treemap')}
-									use:tooltip={t('table.treemapTitle', {
-										column: labelOf(treeMeasure)
-									})}
-									onclick={() => (treemapOn = !treemapOn)}
-								>
-									<IconLayoutDashboard aria-hidden="true" />
-								</button>
-							{/if}
-						{/if}
-					{/if}
-					<FilterChips
-						filters={filters.shown}
-						{labelOf}
-						describe={(c, f) => filters.describe(c, f)}
-						onopen={openFilterUnder}
-						onremove={removeFilter}
-					/>
-					{@render toolbarNoteText()}
-				</div>
-			{:else if (hasModes || hostTools) && depth === 0 && !nested}
-				<!-- A small table at the top of a document keeps the way to cards and code, and only that. -->
-				<div
-					class="au-table-toolbar toolbar"
-					use:arrowsBetweenButtons
-				>
-					{#if hostTools}{@render hostTools()}{:else}{@render modes()}{/if}
-					{#if oncode && !hostTools}{@render moreButton('code')}{/if}
-					{@render toolbarNoteText()}
-				</div>
+			{#if toolbar || ((hasModes || hostTools) && depth === 0 && !nested)}
+				<TableToolbar
+					full={toolbar}
+					{rv}
+					{cm}
+					{menus}
+					{hostTools}
+					{searchOpen}
+					bind:searchInput
+					onopensearch={() => (searchOpen = true)}
+					onclosesearch={closeSearch}
+					onleave={refocus}
+					{hasModes}
+					{cardsPerRow}
+					onmode={setMode}
+					moreOn={sel.on || maximized}
+					code={!!oncode}
+					pager={pagerAt.above ? pager : undefined}
+					pivot={!!pivot}
+					{comparisonMenu}
+					treeToggle={!!treeSource && cm.columns.includes(treeSource.column)}
+					{treeMeasure}
+					bind:treemapOn
+					onfilteropen={openFilterUnder}
+					onfilterremove={removeFilter}
+					{note}
+				/>
 			{/if}
 			{@render belowToolbar?.()}
 
 			{#if sel.on}
-				<div class="au-selection tool-row">
-					<SelectionCount
-						selected={sel.rows.length}
-						total={navRows.length}
-					/>
-					{#if sel.columns.size}
-						<span class="picked-columns">
-							{t('table.columnsPicked', {
-								n: fmtCount(pickedColumns.columns.length),
-								count: pickedColumns.columns.length
-							})}
-						</span>
-					{/if}
-					<!-- Copy as Ctrl+C does; Copy as… for a format of its own. -->
-					<button
-						class="{ICON_BUTTON} csv"
-						disabled={!pickedRows.length}
-						use:tooltip={t('table.copyTableTitle')}
-						onclick={() => {
-							copyFormats(copied(pickedRows), box);
-						}}
-					>
-						<IconCopy aria-hidden="true" />
-						<span>{t('table.copy')}</span>
-					</button>
-					<button
-						class="{ICON_BUTTON} csv"
-						disabled={!pickedRows.length}
-						use:tooltip={t('table.copyAsTitle')}
-						onclick={(e) => openCopyAs(e.currentTarget)}
-					>
-						<span>{t('table.copyAsButton')}</span>
-					</button>
-					<button
-						class="{ICON_BUTTON} csv"
-						disabled={!pickedRows.length}
-						aria-label={t('table.downloadCsv')}
-						use:tooltip={t('table.downloadCsv')}
-						onclick={() => downloadCsvFile('table.csv', pickedCsv())}
-					>
-						<IconDownload aria-hidden="true" />
-						<span>{t('table.csv')}</span>
-					</button>
-					<SelectionActions
-						{sel}
-						commands={pickedOn(sel.rows)}
-					/>
-					<span class="keys">
-						{t('table.selectionKeys')}
-					</span>
-				</div>
+				<SelectionBar
+					{sel}
+					total={navRows.length}
+					pickedColumns={pickedColumns.columns.length}
+					canCopy={pickedRows.length > 0}
+					oncopy={() => {
+						copyFormats(copied(pickedRows), box);
+					}}
+					oncopyas={(at) => menus.openCopyAs(at)}
+					ondownload={() => downloadCsvFile('table.csv', pickedCsv())}
+					commands={menus.pickedOn(sel.rows)}
+				/>
 			{/if}
 			<!-- Scrolls both ways so the header and totals can stick: a sticky cell only sticks
 			     inside its nearest scrolling box, and horizontal overflow already makes this one.
@@ -2400,189 +1258,23 @@
 								</th>
 							{/if}
 							{#snippet headCell(c: ColumnKey, i: number)}
-								{@const pa = pins.attrs(c)}
-								<th
-									data-key={c}
-									data-pin-start={pinSide(c) === 'start' ? c : undefined}
-									data-pin-end={pinSide(c) === 'end' ? c : undefined}
-									style={pa.style}
-									style:min-width={minWidth(c)}
-									style:width={widthOf(c)}
-									class:au-sized={!!widthOf(c)}
-									oncontextmenu={(e) => columnMenu(e, c)}
-									class="au-th head-cell {pa.class}"
-									class:au-picked-column={sel.columns.has(c)}
-									class:au-th-num={cm.numeric[i]}
-									dir={cm.numeric[i] ? undefined : 'auto'}
-									aria-sort={rv.activeSort?.column === c
-										? ARIA_SORT[rv.activeSort.dir]
-										: undefined}
-								>
-									<!-- One row on the heading's baseline; its icons center on the capitals (.line-icon). -->
-
-									<span class="heading">
-										{#if sel.on}
-											<!-- Picks the column for copying, as a row's checkbox picks the row. -->
-											<input
-												type="checkbox"
-												class="checkbox au-pick-column"
-												aria-label={t('table.pickColumn', {
-													column: labelOf(c)
-												})}
-												checked={sel.columns.has(c)}
-												onclick={(e) => sel.pickColumn(e, c)}
-											/>
-										{/if}
-										<!-- Required columns no row holds have no cells: the header names them. -->
-										{#if cm.missingColumns && c === cm.columns[0]}
-											<span
-												class="au-invalid au-missing-columns"
-												role="img"
-												use:tooltip={cm.missingColumns}
-												aria-label={cm.missingColumns}
-											></span>
-										{/if}
-										{#if renaming === c && renameEdit(c)}
-											<RenameField
-												edit={renameEdit(c)!}
-												ondone={() => (renaming = undefined)}
-											/>
-										{:else}
-											<button
-												class="au-th-sort"
-												onkeydown={(e) => {
-													if (e.key === 'F2' && renameEdit(c)) renaming = c;
-												}}
-												onclick={(e) =>
-													e.shiftKey ? rv.addSort(c) : toggleSort(c)}
-												use:tooltip={[
-													cm.columnOptions.get(c)?.description,
-													keyTooltip(c, cm.headers[i]),
-													derivedNote(c)
-												]
-													.filter(Boolean)
-													.join('\n') || undefined}
-											>
-												{#if cm.projections.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
-													<!-- Not in the data as such: pulled up from inside a field, calculated, or converted. -->
-													{@const Mark =
-														cm.convertedFrom.has(c)
-														|| calculated?.includes(c)
-														|| listProjection(c)
-														|| timeProjection(c)
-															? IconCalculator
-															: IconCornerDownRight}
-													<Mark
-														class="au-derived derived line-icon"
-														aria-label={Mark === IconCalculator
-															? t('table.calculated')
-															: t('table.fromNestedField')}
-													/>
-												{/if}
-												{@render hiddenText(cm.headers[i])}
-												{#if cm.unclear[i]}
-													<span
-														class="au-unclear-unit"
-														role="img"
-														use:tooltip={cm.unclear[i]}
-														aria-label={cm.unclear[i]}
-													>
-														<IconCircleQuestionMark
-															class="unclear line-icon"
-															aria-hidden="true"
-														/>
-													</span>
-												{/if}
-												{#if sortPlace(c) >= 0}
-													{@const sortAt = sortPlace(c)}
-													{@const Arrow =
-														rv.sortKeys[sortAt].dir === 'asc'
-															? IconChevronUp
-															: IconChevronDown}
-													<Arrow
-														class="sort-arrow line-icon"
-														aria-hidden="true"
-													/>
-													<!-- Sorted by several columns: each one's place in the sort. -->
-													{#if rv.sortKeys.length > 1}
-														<span
-															class="au-sort-place"
-															use:tooltip={sortAt > 0
-																? t('table.sortsTies')
-																: undefined}
-														>
-															{fmtCount(sortAt + 1)}
-														</span>
-													{/if}
-													{#if rv.mixedMoney(c)}
-														<span
-															class="au-sorted-by-currency"
-															role="img"
-															use:tooltip={t('table.sortedByCurrency')}
-															aria-label={t('table.sortedByCurrency')}
-														>
-															<IconTriangleAlert
-																class="currency-warning line-icon"
-																aria-hidden="true"
-															/>
-														</span>
-													{/if}
-												{:else}
-													<!-- Unsorted: both arrows, shown while the heading is hovered or focused. -->
-													<SpriteIcon
-														name="chevrons-up-down"
-														class="au-th-sort-icon line-icon"
-													/>
-												{/if}
-											</button>
-										{/if}
-										<!-- A funnel: faint until the header is hovered, blue while it filters. -->
-										<button
-											class="au-th-filter"
-											class:au-th-filter-on={filters.shown.has(c)}
-											use:tooltip={filters.shown.has(c)
-												? t('table.filteredBy', {
-														filter: filters.describe(c, filters.shown.get(c)!)
-													})
-												: t('filter.title', { column: cm.headers[i] })}
-											aria-label={t('filter.title', {
-												column: cm.headers[i]
-											})}
-											onclick={(e) => openFilterUnder(e, c)}
-										>
-											<SpriteIcon
-												name="funnel"
-												class="funnel"
-											/>
-										</button>
-									</span>
-									<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
-									{#if stripsShown && !mixedMoney(c)}
-										{@const counted = filters.stripOf(c)}
-										{#if counted}
-											<ValueStrip
-												strip={counted}
-												valueText={(v) =>
-													isPrimitive(v.sample)
-														? cm.formatted(c, v.sample).text
-														: v.key}
-												edgeText={(n, dates) => stripEdge(c, n, dates)}
-												toneOf={(v) => chipTone(cm.formatted(c, v.sample))}
-												onpick={(p) => pickFromStrip(c, p)}
-											/>
-										{/if}
-									{/if}
-									<!-- Drag to size the column; a double-click sizes it to its content again. -->
-									<span
-										class="au-resize"
-										class:au-resize-start={pinSide(c) === 'end'}
-										class:au-resizing={resizing === c}
-										aria-hidden="true"
-										use:tooltip={t('table.resizeTitle')}
-										onpointerdown={(e) => startResize(e, c)}
-										ondblclick={() => userWidths.set(c, null)}
-									></span>
-								</th>
+								<HeadCell
+									{c}
+									{i}
+									{cm}
+									{rv}
+									{sel}
+									{menus}
+									{widths}
+									{pins}
+									{calculated}
+									{derivedNote}
+									strips={stripsShown}
+									count={fmtCount}
+									edgeText={stripEdge}
+									onpick={pickFromStrip}
+									onfilter={openFilterUnder}
+								/>
 							{/snippet}
 							{#each strip.lead as c, i (c)}
 								{@render headCell(c, i)}
@@ -2633,7 +1325,7 @@
 									class="au-group"
 									data-depth={line.depth}
 									class:au-differs={line.flagged > 0}
-									oncontextmenu={(e) => openGroupMenu(e, line)}
+									oncontextmenu={(e) => menus.openGroupMenu(e, line)}
 								>
 									{#if subtotals}
 										{@render groupCells(line, subtotals)}
@@ -2693,16 +1385,16 @@
 							{showIndex}
 							{pins}
 							{aggLabel}
-							oncontextmenu={columnMenu}
+							oncontextmenu={menus.columnMenu}
 						/>
 					{/if}
 				</table>
 			</div>
-			{#if printCut}
+			{#if printed.cut}
 				<p class="print-cut">
 					{t('table.printedColumns', {
-						shown: fmtCount(printCut.shown),
-						total: fmtCount(printCut.total)
+						shown: fmtCount(printed.cut.shown),
+						total: fmtCount(printed.cut.total)
 					})}
 				</p>
 			{/if}
@@ -2739,78 +1431,20 @@
 	{/if}
 
 	<!-- Inside the block, so they move with it when it's maximized and open above the overlay. -->
-	{#if menu}
-		<ContextMenu
-			x={menu.x}
-			y={menu.y}
-			items={menuItems}
-			onclose={() => {
-				menu = undefined;
-				refocus();
-			}}
-		/>
-	{/if}
-
-	{#if noteEditing && noteKeyField !== undefined}
-		{@const ne = noteEditing}
-		{@const keyField = noteKeyField}
-		<NoteEditor
-			x={ne.x}
-			y={ne.y}
-			title={ne.title}
-			text={(ne.field
-				? noteOn(notes, ne.key, ne.field)
-				: itemNote(notes, ne.key, keyField)) ?? ''}
-			onsave={(text) => {
-				userNotes = withNote(notes, ne.key, ne.field, text, keyField);
-				noteEditing = undefined;
-				refocus();
-			}}
-			onclose={() => {
-				noteEditing = undefined;
-				refocus();
-			}}
-		/>
-	{/if}
-
-	{#if settingsPanel}
-		<ColumnSettings
-			panel={settingsPanel}
-			onclose={() => {
-				settingsOf = undefined;
-				refocus();
-			}}
-		/>
-	{/if}
-
-	{#if filters.popup && filters.choices}
-		{@const c = filters.popup.column}
-		{@const spread = filters.stripOf(c)}
-		<FilterMenu
-			x={filters.popup.x}
-			y={filters.popup.y}
-			label={labelOf(c)}
-			kind={filters.choices.kind}
-			values={filters.choices.values}
-			range={filters.choices.range}
-			days={filters.choices.days}
-			unique={filters.choices.unique}
-			empties={filters.choices.empties}
-			format={(v) =>
-				isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
-			bins={spread?.kind === 'bins' && !mixedMoney(c) ? spread : undefined}
-			edgeText={(n, dates) => stripEdge(c, n, dates)}
-			current={filters.active.get(c)}
-			onchange={(f) => {
+	<!-- Made only while one is open: a table nested in a cell pays nothing for its popups until then. -->
+	{#if menus.menu || menus.noteEditing || menus.settingsOf || filters.popup}
+		<TablePopups
+			{menus}
+			{filters}
+			{labelOf}
+			formatted={(c, v) => cm.formatted(c, v).text}
+			{mixedMoney}
+			edgeText={stripEdge}
+			onfilter={(c, f) => {
 				filters.set(c, f);
 				rv.page = 0;
 			}}
-			onclose={() => {
-				filters.close();
-				refocus();
-			}}
-			{...footerOf(c)}
-			naming={namingOf(c)}
+			onclosed={refocus}
 		/>
 	{/if}
 </div>
@@ -2912,41 +1546,6 @@
 	{/each}
 {/snippet}
 
-{#snippet toolbarNoteText()}
-	{#if note?.text}<span
-			class="toolbar-note"
-			{@attach note.shown}
-		>
-			{note.text}
-		</span>{/if}
-{/snippet}
-
-{#snippet moreButton(which: 'all' | 'code')}
-	<!-- What the toolbar has no room for, a click away: picking items, code, the whole window. -->
-	<button
-		class="{ICON_BUTTON} tool more"
-		class:on={which === 'all' && (sel.on || maximized)}
-		aria-haspopup="menu"
-		aria-expanded={!!menu?.more}
-		aria-label={t('table.more')}
-		use:tooltip={t('table.more')}
-		onclick={(e) => (menu = { ...below(e.currentTarget), more: which })}
-	>
-		<IconEllipsis aria-hidden="true" />
-	</button>
-{/snippet}
-
-{#snippet modes()}
-	<!-- Code is in the … menu: the switch keeps to the two ways of showing the table. -->
-	<TableModes
-		mode={cm.cards ? 'cards' : 'rows'}
-		perRow={cardsPerRow}
-		withCode={false}
-		onmode={setMode}
-		onperrow={(n) => (cm.userCardsPerRow = n)}
-	/>
-{/snippet}
-
 {#snippet rowCheckbox(row: Row)}
 	<!-- Picks the row while selecting: in its own cell, or in its card's corner side by side. -->
 	<input
@@ -2986,11 +1585,14 @@
 		data-path={pivot || placeOf ? undefined : pathAttr(s, [...path, row.key])}
 		id={cursorOn ? rowId(row.key) : undefined}
 		aria-selected={sel.on ? sel.selected.has(row.key) : undefined}
-		onclickcapture={(e) => runClick(e, commandsOn(row.key), editOn(row.key))}
-		onauxclickcapture={(e) => runClick(e, commandsOn(row.key), editOn(row.key))}
+		onclickcapture={(e) =>
+			runClick(e, menus.commandsOn(row.key), menus.editOn(row.key))}
+		onauxclickcapture={(e) =>
+			runClick(e, menus.commandsOn(row.key), menus.editOn(row.key))}
 		onmousedown={(e) => sel.holdText(e)}
 		onclick={(e) => sel.clickRow(e, row)}
-		onkeydown={(e) => runKey(e, commandsOn(row.key), editOn(row.key))}
+		onkeydown={(e) =>
+			runKey(e, menus.commandsOn(row.key), menus.editOn(row.key))}
 	>
 		{#if sel.on}
 			<td
@@ -3011,7 +1613,7 @@
 		<!-- One cell; the loops below render the pinned columns and the window's, without a block
 		     per cell to tell a column from a spacer (thousands of them, in nested tables). -->
 		{#snippet dataCell(c: ColumnKey, i: number)}
-			{@const f = cellFacts(line, c, i)}
+			{@const f = cellModel.cellFacts(line, c, i)}
 			{@const v = f.v}
 			{@const shows = f.shows}
 			<!-- --value / --t (0 = column min, 1 = max) let custom CSS color-code numbers. -->
@@ -3033,7 +1635,8 @@
 				class:au-invalid={!!f.invalid}
 				class:au-repeated={f.keyMark?.kind === 'repeated'}
 				class:au-key-note={f.keyMark?.kind === 'note'}
-				oncontextmenu={(e) => columnMenu(e, c, v ?? null, row.cells, row.key)}
+				oncontextmenu={(e) =>
+					menus.columnMenu(e, c, v ?? null, row.cells, row.key)}
 				style:--value={f.pos === undefined ? undefined : String(v)}
 				style:--t={f.pos === undefined ? undefined : f.pos.toFixed(4)}
 				style:--scale-bg={f.scaleBg}
@@ -3049,7 +1652,7 @@
 					&& sel.active === row.key
 					&& sel.activeColumn === c}
 				dir={f.layout === 'au-td-num' ? undefined : 'auto'}
-				class:au-sized={!!widthOf(c)}
+				class:au-sized={!!widths.widthOf(c)}
 			>
 				{#if f.was}
 					<!-- What the cell held before, struck through, ahead of what it holds now. -->
@@ -3057,15 +1660,15 @@
 						class="au-was was"
 						use:tooltip={t('table.before')}
 					>
-						{wasText(row, c)}
+						{cellModel.wasText(row, c)}
 					</span>
 				{/if}
-				{#if editing && editing.row === row.key && c === columnKey(editing.edit.column)}
-					{@const edit = editing.edit}
+				{#if menus.editing && menus.editing.row === row.key && c === columnKey(menus.editing.edit.column)}
+					{@const edit = menus.editing.edit}
 					<RenameField
 						{edit}
 						ondone={() => {
-							editing = undefined;
+							menus.editing = undefined;
 							refocus();
 						}}
 					/>
@@ -3102,7 +1705,7 @@
 						format={(n) => cm.formatted(c, n, row.cells).text}
 					/>
 				{:else if shows.as === 'ref'}
-					{@const open = cellOpen(row, c)}
+					{@const open = cellModel.cellOpen(row, c)}
 					<!-- A reference reads as a link to what it names, and opens it in the row below. -->
 					<button
 						class="au-expand au-ref"
@@ -3113,7 +1716,7 @@
 								ref: refOf(v) ?? (typeof v === 'string' ? v : '')
 							}
 						)}
-						onclick={() => toggle(row, c)}
+						onclick={() => cellModel.toggle(row, c)}
 					>
 						<SpriteIcon
 							name="chevron-right"
@@ -3122,13 +1725,13 @@
 						{shows.ref.name}
 					</button>
 				{:else if shows.as === 'long'}
-					{@const open = cellOpen(row, c)}
+					{@const open = cellModel.cellOpen(row, c)}
 					<!-- Too much for a column: a glimpse here, all of it in the row below. -->
 					<button
 						class="au-expand au-long"
 						aria-expanded={open}
 						use:tooltip={open ? t('cell.close') : t('cell.openText')}
-						onclick={() => toggle(row, c)}
+						onclick={() => cellModel.toggle(row, c)}
 					>
 						<SpriteIcon
 							name="chevron-right"
@@ -3143,7 +1746,7 @@
 						/>
 					</button>
 				{:else if shows.as === 'image'}
-					{@const open = cellOpen(row, c)}
+					{@const open = cellModel.cellOpen(row, c)}
 					{@const o = v as Record<string, unknown>}
 					<!-- An object that wraps an image ({ url, width, height }) shows as the image; the rest
 					     opens below. -->
@@ -3158,7 +1761,7 @@
 							class="au-expand"
 							aria-expanded={open}
 							use:tooltip={open ? t('cell.close') : t('cell.openImageFields')}
-							onclick={() => toggle(row, c)}
+							onclick={() => cellModel.toggle(row, c)}
 						>
 							<SpriteIcon
 								name="chevron-right"
@@ -3167,18 +1770,18 @@
 						</button>
 					</span>
 				{:else if shows.as === 'complex'}
-					{@const open = cellOpen(row, c)}
+					{@const open = cellModel.cellOpen(row, c)}
 					{@const list = Array.isArray(unwrap(v))}
 					{@const summary =
 						c === GROUP_ROWS && Array.isArray(v)
 							? t('count.items', { count: v.length, n: fmtCount(v.length) })
 							: summarize(v, cm.columnOptions.get(c)?.title, s.format.locale)}
-					{@const form = list ? undefined : formOf(row, c, summary)}
+					{@const form = list ? undefined : cellModel.formOf(row, c, summary)}
 					<!-- An object reads { its title }, a list [ its count ]: what opens, before it does. -->
 					<button
 						class="au-expand"
 						aria-expanded={open}
-						onclick={() => toggle(row, c)}
+						onclick={() => cellModel.toggle(row, c)}
 					>
 						<!-- Brackets as a quiet cue (the label carries the meaning): light and tight. -->
 						<span class="au-bracket">{list ? '[' : '{'}</span>
@@ -3280,7 +1883,7 @@
 			{@render dataCell(c, strip.trailStart + j)}
 		{/each}
 	</tr>
-	{@const openCol = openColumn(row)}
+	{@const openCol = cellModel.openColumn(row)}
 	<!-- Made again for each row, as its cells' views are: what opens below belongs to its row. -->
 	{#key row.key}
 		{#if detailed.length}
@@ -3306,7 +1909,7 @@
 							.closest('.details > [data-key]')
 							?.getAttribute('data-key');
 						if (c)
-							columnMenu(
+							menus.columnMenu(
 								e,
 								columnKey(c),
 								row.cells[c] ?? null,
@@ -3333,7 +1936,7 @@
 						{#each detailed as c (c)}
 							<div
 								data-key={c}
-								class:structured={isStructure(row.cells[c], c)}
+								class:structured={cellModel.isStructure(row.cells[c], c)}
 							>
 								{#if cm.details.length > 1 || cm.cards}
 									<span class="detail-label">
@@ -3345,10 +1948,10 @@
 								<span class="detail-value">
 									{#if isPrimitive(row.cells[c])}
 										<Primitive
-											key={primitiveKey(row, c)}
+											key={cellModel.primitiveKey(row, c)}
 											value={row.cells[c]}
 											parent={parentOf(row, c)}
-											path={cellPath(row, c)}
+											path={cellModel.cellPath(row, c)}
 											fieldOptions={cm.columnOptions.get(c)}
 											open
 										/>
@@ -3357,7 +1960,7 @@
 											value={row.cells[c]}
 											key={c}
 											parent={row.cells}
-											path={cellPath(row, c)}
+											path={cellModel.cellPath(row, c)}
 											fieldOptions={cm.columnOptions.get(c)}
 											depth={depth + 1}
 										/>
@@ -3371,106 +1974,31 @@
 		{/if}
 		{#if openCol !== undefined && pivot}
 			<!-- A comparison opens the whole row: each column's value under its own header. -->
-			<tr>
-				{#if sel.on}
-					<td
-						class="opened {pins.attrs(PIN_SELECT).class}"
-						style={pins.attrs(PIN_SELECT).style}
-					></td>
-				{/if}
-				{#snippet comparedCell(c: ColumnKey)}
-					{@const v = row.cells[c]}
-					{@const pa = pins.attrs(c)}
-					<td
-						class="opened compared-cell {pa.class}"
-						style={pa.style}
-					>
-						{#if c !== KEY_COLUMN && unwrap(v) !== v}
-							<!-- JSON in a string: a document of its own. -->
-							<JsonDocument
-								value={unwrap(v)}
-								key={String(row.key)}
-								path={[...path, row.key, c]}
-								fieldOptions={cm.columnOptions.get(c)}
-								depth={depth + 1}
-							/>
-						{:else if c !== KEY_COLUMN && v !== undefined}
-							<Value
-								value={v}
-								key={String(row.key)}
-								parent={row.cells}
-								path={[...path, row.key, c]}
-								fieldOptions={cm.columnOptions.get(c)}
-								depth={depth + 1}
-							/>
-						{/if}
-					</td>
-				{/snippet}
-				{#each strip.lead as c (c)}
-					{@render comparedCell(c)}
-				{/each}
-				{#if strip.before > 0}
-					<td
-						class="au-gap opened gap"
-						aria-hidden="true"
-					></td>
-				{/if}
-				{#each strip.shown as c (c)}
-					{@render comparedCell(c)}
-				{/each}
-				{#if strip.after > 0}
-					<td
-						class="au-gap opened gap"
-						aria-hidden="true"
-					></td>
-				{/if}
-				{#each strip.trail as c (c)}
-					{@render comparedCell(c)}
-				{/each}
-			</tr>
+			<OpenedRow
+				{row}
+				{path}
+				{depth}
+				optionsOf={(c) => cm.columnOptions.get(c)}
+				compared={{ strip, selecting: sel.on, pins }}
+			/>
 		{:else if openCol !== undefined}
-			{@const ref = refTarget(row.cells[openCol], openCol)}
-			{@const openPath = ref?.path ?? cellPath(row, openCol)}
-			<tr>
-				<td
-					colspan={span}
-					data-path={pathAttr(s, openPath)}
-					class="opened open-cell"
-				>
-					<div
-						class="open-body"
-						style:width="{boxWidth - 24}px"
-					>
-						{#if !ref && longText(row.cells[openCol], openCol)}
-							<Primitive
-								key={primitiveKey(row, openCol)}
-								value={row.cells[openCol]}
-								parent={parentOf(row, openCol)}
-								path={openPath}
-								fieldOptions={cm.columnOptions.get(openCol)}
-								open
-							/>
-						{:else if !ref && unwrap(row.cells[openCol]) !== row.cells[openCol]}
-							<JsonDocument
-								value={unwrap(row.cells[openCol])}
-								key={openCol}
-								path={openPath}
-								fieldOptions={cm.columnOptions.get(openCol)}
-								depth={depth + 1}
-							/>
-						{:else}
-							<Value
-								value={ref ? ref.value : row.cells[openCol]}
-								key={openCol}
-								parent={row.cells}
-								path={openPath}
-								fieldOptions={cm.columnOptions.get(openCol)}
-								depth={depth + 1}
-							/>
-						{/if}
-					</div>
-				</td>
-			</tr>
+			{@const ref = cellModel.refTarget(row.cells[openCol], openCol)}
+			<OpenedRow
+				{row}
+				{path}
+				{depth}
+				optionsOf={(c) => cm.columnOptions.get(c)}
+				open={{
+					column: openCol,
+					span,
+					width: boxWidth,
+					ref,
+					at: ref?.path ?? cellModel.cellPath(row, openCol),
+					long: !ref && cellModel.longText(row.cells[openCol], openCol),
+					key: cellModel.primitiveKey(row, openCol),
+					parent: parentOf(row, openCol)
+				}}
+			/>
 		{/if}
 	{/key}
 {/snippet}
@@ -3501,70 +2029,6 @@
 		}
 		:global(.au-maximized) .sized-to-table.centered {
 			margin-inline: auto;
-		}
-		.toolbar {
-			display: flex;
-			min-height: 1.75rem;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.5rem;
-			contain: inline-size;
-			/* On paper its buttons are gone: no height of its own, and the gap below it comes back
-			   only with something printed in it (filter chips, the pager). */
-			@media print {
-				min-height: 0;
-				margin-bottom: -0.5rem;
-				& > :global(*) {
-					margin-bottom: 0.5rem;
-				}
-			}
-		}
-		.search {
-			max-width: 20rem;
-			border-color: var(--color-accent-solid);
-		}
-		.search-input {
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-		}
-		.close-search {
-			padding-inline: 0.5rem;
-			color: var(--color-muted);
-			@media (hover: hover) {
-				&:hover {
-					color: var(--color-ink-soft);
-				}
-			}
-			& > :global(svg) {
-				width: 0.875rem;
-				height: 0.875rem;
-			}
-		}
-		.matches {
-			flex-shrink: 0;
-		}
-		.search-rows > :global(svg) {
-			color: var(--color-muted);
-		}
-		.hidden-count {
-			margin-left: 0.25rem;
-			font-size: var(--text-xs);
-			line-height: var(--text-xs--line-height);
-			font-variant-numeric: tabular-nums;
-		}
-		.differences,
-		.tree-mode {
-			flex-shrink: 0;
-		}
-		.differences[aria-pressed='true'] {
-			border-color: var(--color-changed-line);
-			background-color: var(--color-changed-soft);
-			color: var(--color-changed-ink);
-		}
-		.keys {
-			@media (width < 40rem) {
-				display: none;
-			}
 		}
 		.scroll-box {
 			width: 100%;
@@ -3614,39 +2078,6 @@
 			text-align: right;
 			font-weight: 500;
 			color: var(--color-muted);
-		}
-		.heading {
-			display: inline-flex;
-			align-items: baseline;
-		}
-		.head-cell :global(.derived) {
-			color: var(--color-info);
-		}
-		.head-cell :global(.sort-arrow) {
-			color: var(--color-accent);
-		}
-		/* In the heading's flex line, on the text's baseline by its bottom: down to the capitals' middle. */
-		.au-pick-column {
-			position: relative;
-			top: calc(6.5px - 0.5cap);
-			margin-inline-end: 0.375rem;
-			font: inherit;
-		}
-		.au-sort-place {
-			margin-inline-start: -0.15em;
-			color: var(--color-accent);
-			font-size: 0.75em;
-			font-variant-numeric: tabular-nums;
-		}
-		.head-cell :global(.currency-warning) {
-			color: var(--color-warn);
-		}
-		.head-cell :global(.unclear) {
-			color: var(--color-faint);
-		}
-		.head-cell :global(.funnel) {
-			width: 0.875em;
-			height: 0.875em;
 		}
 		.gap {
 			padding: 0;
@@ -3902,10 +2333,6 @@
 				}
 			}
 		}
-		/* An icon, then its words. */
-		.csv > span {
-			margin-left: 0.25rem;
-		}
 		/* Cards side by side: at most --cards-per-row on a line, fewer where each would be
 		   narrower than 16rem. The rows above the cards, and their own checkbox cells, don't show:
 		   a card carries its checkbox and index in its corner. */
@@ -3968,26 +2395,6 @@
 				outline: 2px solid var(--color-accent);
 				outline-offset: -1px;
 			}
-		}
-		/* An opened row's cells, set apart from the rows around them. */
-		.opened {
-			border-bottom: 1px solid var(--color-line);
-			background-color: color-mix(
-				in oklab,
-				var(--color-subtle) 60%,
-				transparent
-			);
-		}
-		.compared-cell {
-			padding: 0.75rem;
-			vertical-align: top;
-		}
-		.open-cell {
-			padding: 0.75rem;
-		}
-		.open-body {
-			position: sticky;
-			left: 0.75rem;
 		}
 	}
 </style>

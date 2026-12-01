@@ -1,0 +1,286 @@
+<script lang="ts">
+	// Shows a column's heading: its name and marks, the sort button and arrow, the filter's funnel,
+	// the strip of how its values divide up, and the edge to drag its width by.
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import {
+		listProjection,
+		timeProjection
+	} from '@arbitrary-ui/core/infer/project';
+	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
+	import { keyTooltip } from '@arbitrary-ui/core/infer/values';
+	import IconCalculator from '~icons/lucide/calculator';
+	import IconChevronDown from '~icons/lucide/chevron-down';
+	import IconChevronUp from '~icons/lucide/chevron-up';
+	import IconCircleQuestionMark from '~icons/lucide/circle-question-mark';
+	import IconCornerDownRight from '~icons/lucide/corner-down-right';
+	import IconTriangleAlert from '~icons/lucide/triangle-alert';
+	import type { ColumnModel } from './column-model.svelte';
+	import type { ColumnWidths } from './column-widths.svelte';
+	import { hiddenText } from './HiddenText.svelte';
+	import type { PinOffsets } from './pins.svelte';
+	import RenameField from './RenameField.svelte';
+	import type { RowView } from './row-view.svelte';
+	import type { RowSelection } from './selection.svelte';
+	import SpriteIcon from './SpriteIcon.svelte';
+	import type { TableMenus } from './table-menus.svelte';
+	import { ARIA_SORT } from './table-view';
+	import { tooltip } from './tooltip';
+	import ValueStrip from './ValueStrip.svelte';
+	import { chipTone, type StripPick } from './value-strip';
+
+	let {
+		c,
+		i,
+		cm,
+		rv,
+		sel,
+		menus,
+		widths,
+		pins,
+		calculated,
+		derivedNote,
+		strips,
+		count,
+		edgeText,
+		onpick,
+		onfilter
+	}: {
+		c: ColumnKey;
+		/** Holds the column's place among the table's columns. */
+		i: number;
+		cm: ColumnModel;
+		rv: RowView;
+		sel: RowSelection;
+		menus: TableMenus;
+		widths: ColumnWidths;
+		pins: PinOffsets;
+		/** Lists columns the caller calculated: marked as such. */
+		calculated?: ColumnKey[];
+		/** Says why the column isn't in the data as such: converted, calculated, or pulled up. */
+		derivedNote: (c: ColumnKey) => string | undefined;
+		/** Tells whether the table has rows enough for the strips under its headings. */
+		strips: boolean;
+		count: (n: number) => string;
+		/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */
+		edgeText: (c: ColumnKey, n: number, dates: boolean) => string;
+		/** Filters to what was clicked in the strip. */
+		onpick: (c: ColumnKey, p: StripPick) => void;
+		/** Opens the column's filter under its funnel. */
+		onfilter: (e: MouseEvent, c: ColumnKey) => void;
+	} = $props();
+
+	const filters = $derived(rv.filters);
+	const pa = $derived(pins.attrs(c));
+	const pinSide = $derived(cm.pinSide(c));
+	/** Finds the column's place in the sort, from 0; -1 when the rows aren't sorted by it. */
+	const sortAt = $derived(rv.sortKeys.findIndex((k) => k.column === c));
+</script>
+
+<th
+	data-key={c}
+	data-pin-start={pinSide === 'start' ? c : undefined}
+	data-pin-end={pinSide === 'end' ? c : undefined}
+	style={pa.style}
+	style:min-width={widths.minWidth(c)}
+	style:width={widths.widthOf(c)}
+	class:au-sized={!!widths.widthOf(c)}
+	oncontextmenu={(e) => menus.columnMenu(e, c)}
+	class="au-th head-cell {pa.class}"
+	class:au-picked-column={sel.columns.has(c)}
+	class:au-th-num={cm.numeric[i]}
+	dir={cm.numeric[i] ? undefined : 'auto'}
+	aria-sort={rv.activeSort?.column === c
+		? ARIA_SORT[rv.activeSort.dir]
+		: undefined}
+>
+	<!-- One row on the heading's baseline; its icons center on the capitals (.line-icon). -->
+	<span class="heading">
+		{#if sel.on}
+			<!-- Picks the column for copying, as a row's checkbox picks the row. -->
+			<input
+				type="checkbox"
+				class="checkbox au-pick-column"
+				aria-label={t('table.pickColumn', { column: cm.labelOf(c) })}
+				checked={sel.columns.has(c)}
+				onclick={(e) => sel.pickColumn(e, c)}
+			/>
+		{/if}
+		<!-- Required columns no row holds have no cells: the header names them. -->
+		{#if cm.missingColumns && c === cm.columns[0]}
+			<span
+				class="au-invalid au-missing-columns"
+				role="img"
+				use:tooltip={cm.missingColumns}
+				aria-label={cm.missingColumns}
+			></span>
+		{/if}
+		{#if menus.renaming === c && menus.renameEdit(c)}
+			<RenameField
+				edit={menus.renameEdit(c)!}
+				ondone={() => (menus.renaming = undefined)}
+			/>
+		{:else}
+			<button
+				class="au-th-sort"
+				onkeydown={(e) => {
+					if (e.key === 'F2' && menus.renameEdit(c)) menus.renaming = c;
+				}}
+				onclick={(e) => (e.shiftKey ? rv.addSort(c) : rv.toggleSort(c))}
+				use:tooltip={[
+					cm.columnOptions.get(c)?.description,
+					keyTooltip(c, cm.headers[i]),
+					derivedNote(c)
+				]
+					.filter(Boolean)
+					.join('\n') || undefined}
+			>
+				{#if cm.projections.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
+					<!-- Not in the data as such: pulled up from inside a field, calculated, or converted. -->
+					{@const Mark =
+						cm.convertedFrom.has(c)
+						|| calculated?.includes(c)
+						|| listProjection(c)
+						|| timeProjection(c)
+							? IconCalculator
+							: IconCornerDownRight}
+					<Mark
+						class="au-derived derived line-icon"
+						aria-label={Mark === IconCalculator
+							? t('table.calculated')
+							: t('table.fromNestedField')}
+					/>
+				{/if}
+				{@render hiddenText(cm.headers[i])}
+				{#if cm.unclear[i]}
+					<span
+						class="au-unclear-unit"
+						role="img"
+						use:tooltip={cm.unclear[i]}
+						aria-label={cm.unclear[i]}
+					>
+						<IconCircleQuestionMark
+							class="unclear line-icon"
+							aria-hidden="true"
+						/>
+					</span>
+				{/if}
+				{#if sortAt >= 0}
+					{@const Arrow =
+						rv.sortKeys[sortAt].dir === 'asc' ? IconChevronUp : IconChevronDown}
+					<Arrow
+						class="sort-arrow line-icon"
+						aria-hidden="true"
+					/>
+					<!-- Sorted by several columns: each one's place in the sort. -->
+					{#if rv.sortKeys.length > 1}
+						<span
+							class="au-sort-place"
+							use:tooltip={sortAt > 0 ? t('table.sortsTies') : undefined}
+						>
+							{count(sortAt + 1)}
+						</span>
+					{/if}
+					{#if rv.mixedMoney(c)}
+						<span
+							class="au-sorted-by-currency"
+							role="img"
+							use:tooltip={t('table.sortedByCurrency')}
+							aria-label={t('table.sortedByCurrency')}
+						>
+							<IconTriangleAlert
+								class="currency-warning line-icon"
+								aria-hidden="true"
+							/>
+						</span>
+					{/if}
+				{:else}
+					<!-- Unsorted: both arrows, shown while the heading is hovered or focused. -->
+					<SpriteIcon
+						name="chevrons-up-down"
+						class="au-th-sort-icon line-icon"
+					/>
+				{/if}
+			</button>
+		{/if}
+		<!-- A funnel: faint until the header is hovered, blue while it filters. -->
+		<button
+			class="au-th-filter"
+			class:au-th-filter-on={filters.shown.has(c)}
+			use:tooltip={filters.shown.has(c)
+				? t('table.filteredBy', {
+						filter: filters.describe(c, filters.shown.get(c)!)
+					})
+				: t('filter.title', { column: cm.headers[i] })}
+			aria-label={t('filter.title', { column: cm.headers[i] })}
+			onclick={(e) => onfilter(e, c)}
+		>
+			<SpriteIcon
+				name="funnel"
+				class="funnel"
+			/>
+		</button>
+	</span>
+	<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
+	{#if strips && !rv.mixedMoney(c)}
+		{@const counted = filters.stripOf(c)}
+		{#if counted}
+			<ValueStrip
+				strip={counted}
+				valueText={(v) =>
+					isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
+				edgeText={(n, dates) => edgeText(c, n, dates)}
+				toneOf={(v) => chipTone(cm.formatted(c, v.sample))}
+				onpick={(p) => onpick(c, p)}
+			/>
+		{/if}
+	{/if}
+	<!-- Drag to size the column; a double-click sizes it to its content again. -->
+	<span
+		class="au-resize"
+		class:au-resize-start={pinSide === 'end'}
+		class:au-resizing={widths.resizing === c}
+		aria-hidden="true"
+		use:tooltip={t('table.resizeTitle')}
+		onpointerdown={(e) => widths.startResize(e, c)}
+		ondblclick={() => widths.reset(c)}
+	></span>
+</th>
+
+<style>
+	@layer reset, base, components;
+	@layer components {
+		.heading {
+			display: inline-flex;
+			align-items: baseline;
+		}
+		.head-cell :global(.derived) {
+			color: var(--color-info);
+		}
+		.head-cell :global(.sort-arrow) {
+			color: var(--color-accent);
+		}
+		/* In the heading's flex line, on the text's baseline by its bottom: down to the capitals' middle. */
+		.au-pick-column {
+			position: relative;
+			top: calc(6.5px - 0.5cap);
+			margin-inline-end: 0.375rem;
+			font: inherit;
+		}
+		.au-sort-place {
+			margin-inline-start: -0.15em;
+			color: var(--color-accent);
+			font-size: 0.75em;
+			font-variant-numeric: tabular-nums;
+		}
+		.head-cell :global(.currency-warning) {
+			color: var(--color-warn);
+		}
+		.head-cell :global(.unclear) {
+			color: var(--color-faint);
+		}
+		.head-cell :global(.funnel) {
+			width: 0.875em;
+			height: 0.875em;
+		}
+	}
+</style>

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { cellsAt, tidyCells, type TreemapNode } from './treemap-cells';
+import { columnKey, type Row } from '@arbitrary-ui/core/infer/shape';
+import { buildTree } from '@arbitrary-ui/core/infer/tree';
+import {
+	cellsAt,
+	tidyCells,
+	treeCells,
+	treeMeasure,
+	type TreemapNode
+} from './treemap-cells';
 
 const cell = (
 	label: string,
@@ -52,5 +60,62 @@ describe('cellsAt', () => {
 	it('stops where the path stops leading: a name that is gone, a cell with no cells', () => {
 		expect(labels(cellsAt(top, ['gone']))).toEqual(['src', 'README.md']);
 		expect(labels(cellsAt(top, ['src', 'a.ts']))).toEqual(['a.ts', 'b.ts']);
+	});
+});
+
+describe('treeMeasure', () => {
+	const [size, cost] = [columnKey('size'), columnKey('cost')];
+
+	it('takes the summed column the measure names, else the first', () => {
+		expect(treeMeasure([size, cost], cost)).toBe(cost);
+		expect(treeMeasure([size, cost], undefined)).toBe(size);
+		expect(treeMeasure([size, cost], columnKey('count'))).toBe(size);
+	});
+
+	it('has none where the table sums nothing', () => {
+		expect(treeMeasure([], cost)).toBeUndefined();
+	});
+});
+
+describe('treeCells', () => {
+	const [path, size] = [columnKey('path'), columnKey('size')];
+	const rows: Row[] = [
+		{ key: 0, cells: { path: 'src/a.ts', size: 50 } },
+		{ key: 1, cells: { path: 'src/b.ts', size: 25.5 } },
+		{ key: 2, cells: { path: 'README.md', size: '40' } }
+	];
+	const tree = buildTree(
+		rows,
+		(r) => String(r.cells.path).split('/'),
+		() => false
+	);
+	const cells = treeCells(tree, size, {
+		keyColumn: path,
+		text: (n, cells) => (cells ? `${n} B` : `${n} B in all`)
+	});
+
+	it('sizes a row by its amount and a group by its rows’ sum', () => {
+		expect(cells.map((c) => [c.label, c.value])).toEqual([
+			['src', 75.5],
+			['README.md', 40]
+		]);
+		expect(cells[0].children!.map((c) => [c.label, c.value])).toEqual([
+			['a.ts', 50],
+			['b.ts', 25.5]
+		]);
+	});
+
+	it('writes a row’s amount with its row, and a group’s sum without one', () => {
+		expect(cells[0].display).toBe('75.5 B in all');
+		expect(cells[0].children![0].display).toBe('50 B');
+	});
+
+	it('names a row with no segments of its own by its key column', () => {
+		const [own] = treeCells(
+			[{ kind: 'leaf', row: rows[2], label: [], depth: 0 }],
+			size,
+			{ keyColumn: path, text: String }
+		);
+		expect(own.label).toBe('README.md');
 	});
 });

@@ -1,3 +1,7 @@
+import { exactSum } from '@arbitrary-ui/core/infer/exact-sum';
+import { amountOf } from '@arbitrary-ui/core/infer/guards';
+import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
+import type { TreeNode } from '@arbitrary-ui/core/infer/tree';
 import type { Slice } from './pie-slices';
 
 /** Describes a treemap's cell: a group's share, and the cells inside it where it has any (a folder's). */
@@ -21,4 +25,48 @@ export function cellsAt(top: TreemapNode[], path: string[]): TreemapNode[] {
 		level = next;
 	}
 	return level;
+}
+
+/**
+ * Finds the column a tree table's treemap sizes its rectangles by: among the columns it sums, the
+ * one `measure` names (a measure of one currency's amounts names its column), else the first.
+ * None where the table sums nothing.
+ */
+export function treeMeasure(
+	summed: readonly ColumnKey[],
+	measure: ColumnKey | undefined
+): ColumnKey | undefined {
+	return summed.find((c) => c === measure) ?? summed[0];
+}
+
+/**
+ * Turns a tree table's lines into a treemap's cells: a row by its amount in `column`, a group by its
+ * rows' sum. A cell is named by its segments; a group's own row has none, and goes by the value
+ * in the tree's column (`keyColumn`).
+ */
+export function treeCells(
+	tree: readonly TreeNode[],
+	column: ColumnKey,
+	o: {
+		keyColumn?: ColumnKey;
+		/** Writes an amount as the column shows it, with its row's cells where it has a row. */
+		text: (n: number, cells?: Row['cells']) => string;
+	}
+): TreemapNode[] {
+	const named = (n: TreeNode) => {
+		if (n.label.length || n.kind !== 'leaf' || o.keyColumn === undefined)
+			return n.label.join(' › ');
+		const v = n.row.cells[o.keyColumn];
+		return typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+	};
+	const node = (n: TreeNode): TreemapNode => {
+		if (n.kind === 'leaf') {
+			const v = amountOf(n.row.cells[column]) ?? 0;
+			return { label: named(n), value: v, display: o.text(v, n.row.cells) };
+		}
+		const children = n.children.map(node);
+		const sum = Number(exactSum(children.map((k) => k.value)));
+		return { label: named(n), value: sum, display: o.text(sum), children };
+	};
+	return tree.map(node);
 }
