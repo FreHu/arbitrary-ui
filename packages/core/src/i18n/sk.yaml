@@ -869,7 +869,7 @@ extension:
       few {Pred otvorením panela stránka načítala {n} odpovede s dátami.}
       other {Pred otvorením panela stránka načítala {n} odpovedí s dátami.}}
   # Side panel note in place of that one when some responses weren't captured while it watched:
-  # too large, or read by the page as bytes. {n} is the count, formatted.
+  # too large, or asked for by the page as HTML. {n} is the count, formatted.
   notCaptured: |-
     {count, plural,
       one {{n} odpoveď s dátami nezachytená}
@@ -878,7 +878,7 @@ extension:
   # Beside one in that list: why it wasn't captured.
   missedBefore: 'pred otvorením panela'
   missedTooLarge: 'viac ako 20 MB'
-  missedNotText: 'stránka ju číta ako bajty'
+  missedNotText: 'stránka ju číta ako HTML'
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Načítať znova a zachytiť'
   reloadToCaptureTitle: 'Načíta stránku znova: panel zachytí všetko, čo načíta, od začiatku.'

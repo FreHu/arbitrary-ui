@@ -71,6 +71,42 @@ async function hooked(type: string, body: string, watch?: boolean) {
 	return posted;
 }
 
+/** Runs hook.js over a stand-in XHR that loads `response` as `responseType`, and returns what it posts. */
+async function hookedXhr(
+	type: string,
+	responseType: XMLHttpRequestResponseType,
+	response: unknown
+) {
+	const posted: { arbitraryUi: string; text?: string; size?: number }[] = [];
+	const win = {
+		fetch: async () => undefined,
+		addEventListener: () => {},
+		postMessage: (m: (typeof posted)[number]) => posted.push(m)
+	};
+	class XMLHttpRequest {
+		load?: () => void;
+		status = 200;
+		responseURL = 'https://example.com/api';
+		responseType = responseType;
+		response = response;
+		open() {}
+		addEventListener(_: string, f: () => void) {
+			this.load = f;
+		}
+		getResponseHeader = () => type;
+	}
+	new Function('window', 'location', 'XMLHttpRequest', script('hook.js'))(
+		win,
+		{ origin: 'https://example.com' },
+		XMLHttpRequest
+	);
+	const xhr = new XMLHttpRequest();
+	xhr.open();
+	xhr.load?.();
+	await new Promise((r) => setTimeout(r));
+	return posted;
+}
+
 const captured = async (type: string, body: string) =>
 	(await hooked(type, body, true)).some((m) => m.arbitraryUi === 'capture');
 
@@ -351,6 +387,39 @@ describe('hook.js', () => {
 		expect(
 			(await hooked('application/json', '{"a":1}', false))[0]
 		).not.toHaveProperty('text');
+	});
+
+	it('reads JSON an XHR took as bytes, a blob or an array buffer, as its text', async () => {
+		const body = '{"a":"ř"}';
+		for (const response of [
+			new Blob([body]),
+			new TextEncoder().encode(body).buffer
+		])
+			expect(
+				await hookedXhr(
+					'application/json',
+					response instanceof Blob ? 'blob' : 'arraybuffer',
+					response
+				)
+			).toEqual([
+				expect.objectContaining({ arbitraryUi: 'capture', text: body })
+			]);
+	});
+
+	it('lists bytes over MAX_BYTES as missed, without decoding them', async () => {
+		expect(
+			await hookedXhr(
+				'application/json',
+				'arraybuffer',
+				new ArrayBuffer(MAX_BYTES + 1)
+			)
+		).toEqual([
+			expect.objectContaining({
+				arbitraryUi: 'missed',
+				size: MAX_BYTES + 1,
+				why: 'tooLarge'
+			})
+		]);
 	});
 
 	it('reads bodies before relay.js has said, as a panel may be waiting', async () => {

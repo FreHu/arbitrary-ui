@@ -146,8 +146,8 @@ export interface Missed {
 	at: number;
 	count: number;
 	/**
-	 * Gives why it wasn't captured while a panel watched: over MAX_BYTES, or a body the page read as
-	 * bytes (a blob, an array buffer). Unset: it loaded before a panel watched.
+	 * Gives why it wasn't captured while a panel watched: over MAX_BYTES, or a body the page asked an
+	 * XHR to parse as HTML, which gives none for JSON. Unset: it loaded before a panel watched.
 	 */
 	why?: MissedWhy;
 }

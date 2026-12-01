@@ -854,7 +854,7 @@ extension:
       one {Loaded {n} data response before this panel opened.}
       other {Loaded {n} data responses before this panel opened.}}
   # Side panel note in place of that one when some responses weren't captured while it watched:
-  # too large, or read by the page as bytes. {n} is the count, formatted.
+  # too large, or asked for by the page as HTML. {n} is the count, formatted.
   notCaptured: |-
     {count, plural,
       one {{n} data response not captured}
@@ -862,7 +862,7 @@ extension:
   # Beside one in that list: why it wasn't captured.
   missedBefore: 'before this panel opened'
   missedTooLarge: 'over 20 MB'
-  missedNotText: 'read by the page as bytes'
+  missedNotText: 'read by the page as HTML'
   # Button beside that note: reloads the page so the panel captures its responses.
   reloadToCapture: 'Reload to capture'
   reloadToCaptureTitle: 'Reload the page: the panel reads what it loads from the start.'

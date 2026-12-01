@@ -338,7 +338,7 @@
 	"extension.notCaptured": "{count, plural,\n  one {{n} odpověď s daty nezachycena}\n  few {{n} odpovědi s daty nezachyceny}\n  other {{n} odpovědí s daty nezachyceno}}",
 	"extension.missedBefore": "před otevřením panelu",
 	"extension.missedTooLarge": "přes 20 MB",
-	"extension.missedNotText": "stránka ji čte jako bajty",
+	"extension.missedNotText": "stránka ji čte jako HTML",
 	"extension.reloadToCapture": "Načíst znovu a zachytit",
 	"extension.reloadToCaptureTitle": "Načte stránku znovu: panel zachytí vše, co načte, od začátku.",
 	"extension.noCaptures": "Tato stránka zatím nenačetla žádná data.",

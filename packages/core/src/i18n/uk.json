@@ -338,7 +338,7 @@
 	"extension.notCaptured": "{count, plural,\n  one {{n} відповідь з даними не перехоплено}\n  few {{n} відповіді з даними не перехоплено}\n  many {{n} відповідей з даними не перехоплено}\n  other {{n} відповіді з даними не перехоплено}}",
 	"extension.missedBefore": "до відкриття панелі",
 	"extension.missedTooLarge": "понад 20 МБ",
-	"extension.missedNotText": "сторінка читає її як байти",
+	"extension.missedNotText": "сторінка читає її як HTML",
 	"extension.reloadToCapture": "Перезавантажити й захопити",
 	"extension.reloadToCaptureTitle": "Перезавантажує сторінку: панель захопить усе, що вона завантажить, від початку.",
 	"extension.noCaptures": "Ця сторінка ще не завантажила даних.",

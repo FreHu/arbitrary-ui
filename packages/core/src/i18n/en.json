@@ -338,7 +338,7 @@
 	"extension.notCaptured": "{count, plural,\n  one {{n} data response not captured}\n  other {{n} data responses not captured}}",
 	"extension.missedBefore": "before this panel opened",
 	"extension.missedTooLarge": "over 20 MB",
-	"extension.missedNotText": "read by the page as bytes",
+	"extension.missedNotText": "read by the page as HTML",
 	"extension.reloadToCapture": "Reload to capture",
 	"extension.reloadToCaptureTitle": "Reload the page: the panel reads what it loads from the start.",
 	"extension.noCaptures": "No data loaded on this page yet.",

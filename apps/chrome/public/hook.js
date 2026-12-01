@@ -130,17 +130,41 @@
 				if (!isCaptured(type)) return;
 				const t = this.responseType;
 				const asText = t === '' || t === 'text';
+				/** @type {ArrayBuffer | Blob | undefined} */
+				const bytes =
+					t === 'arraybuffer' || t === 'blob' ? this.response : undefined;
+				const byteSize = bytes instanceof Blob ? bytes.size : bytes?.byteLength;
 				if (!reading()) {
-					// The page holds the text already: its length costs nothing.
+					// The page holds the body already: its length costs nothing.
 					postMissed(
 						method,
 						this.responseURL || url,
 						this.status,
-						asText ? this.responseText.length : undefined
+						asText ? this.responseText.length : byteSize
 					);
 					return;
 				}
-				// Blobs and array buffers aren't read: the page asked for bytes, not text.
+				// Bytes with a JSON or XML type are that text: read them, unless too large to.
+				if (bytes && byteSize !== undefined) {
+					if (byteSize > MAX_BYTES)
+						return postMissed(
+							method,
+							this.responseURL || url,
+							this.status,
+							byteSize,
+							'tooLarge'
+						);
+					const decoded =
+						bytes instanceof Blob
+							? bytes.text()
+							: Promise.resolve(new TextDecoder().decode(bytes));
+					decoded
+						.then((text) =>
+							post(method, this.responseURL || url, this.status, text, type)
+						)
+						.catch(() => {});
+					return;
+				}
 				let text;
 				if (asText) text = this.responseText;
 				else if (t === 'json') text = JSON.stringify(this.response);
