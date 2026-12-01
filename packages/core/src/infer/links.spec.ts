@@ -20,6 +20,20 @@ describe('websites without a scheme', () => {
 	});
 });
 
+describe('a web address with a user name before @', () => {
+	it('shows the site it goes to, the address as written in its tooltip', () => {
+		const url = 'https://bank.example.com@evil.example/login';
+		expect(formatValue('profile', url)).toMatchObject({
+			kind: 'url',
+			text: 'evil.example/login',
+			title: url
+		});
+		expect(
+			formatValue('profile', 'https://bank.example.com:pw@evil.example').text
+		).toBe('evil.example');
+	});
+});
+
 describe('phone numbers', () => {
 	it('dial the digits, keeping a leading +', () => {
 		expect(formatValue('phone', '+420 777 123 456')).toMatchObject({

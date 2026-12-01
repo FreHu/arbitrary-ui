@@ -197,7 +197,11 @@ export function siteOf(url: string | undefined): string | undefined {
 	}
 }
 
-/** Returns the address without its scheme and query; the fragment stays, as it can be all that tells two apart (JSON-LD's `/#organization` and `/#website`). */
+/**
+ * Returns the address without its scheme and query; the fragment stays, as it can be all that tells two
+ * apart (JSON-LD's `/#organization` and `/#website`). A user name before `@` goes too, so
+ * `https://bank.example.com@evil.example` reads as the site it opens: `evil.example`.
+ */
 export function shortUrl(s: string): string {
 	try {
 		const u = new URL(s);
