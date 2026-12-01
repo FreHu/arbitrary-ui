@@ -23,6 +23,7 @@ import type { TextRange } from './locate';
 import { memoLong } from './memo';
 import { calloutContainersHtml } from './callout-containers';
 import {
+	isContentsMarker,
 	isWikiPicture,
 	wikiHref,
 	wikiLinksHtml,
@@ -102,6 +103,8 @@ export type MarkdownBlock =
 			 */
 			comments?: AuiOptions;
 	  }
+	/** A table of contents other tools write alone in a paragraph (`[[_TOC_]]`, `[TOC]`, `[[toc]]`): the page's headings. */
+	| { kind: 'contents' }
 	| MarkdownEmbed;
 
 /**
@@ -509,6 +512,8 @@ export function markdownSearchShape(doc: MarkdownDoc): {
 		frontMatter: doc.frontMatter,
 		blocks: doc.blocks.map((b, i) => {
 			if (b.kind === 'embed') return { caption: b.caption };
+			// The headings it lists are found where they are.
+			if (b.kind === 'contents') return {};
 			return b.kind === 'text' && parts[i]?.length
 				? {
 						kind: 'text',
@@ -777,7 +782,7 @@ function shownText(text: string) {
 		const value = text.slice(token.start.offset, token.end.offset);
 		switch (token.type) {
 			case 'wikiLinkTarget':
-				wikiName = wikiShown(value);
+				wikiName = isContentsMarker(value) ? `[[${value}]]` : wikiShown(value);
 				return undefined;
 			case 'wikiLinkAlias':
 				wikiName = undefined;
@@ -800,6 +805,29 @@ function shownText(text: string) {
 				return !hidden && SHOWN.has(token.type) ? value : undefined;
 		}
 	};
+}
+
+/**
+ * Matches the tables of contents other tools write: GitLab's and Azure DevOps' `[[_TOC_]]`, GitLab's,
+ * MkDocs' and Typora's `[TOC]`, VitePress' `[[toc]]`.
+ */
+const CONTENTS_MARKER = /^(?:\[\[_toc_\]\]|\[\[toc\]\]|\[toc\])$/i;
+
+/**
+ * Tells whether the paragraph whose enter is `events[at]` is a table of contents marker and nothing
+ * else. A `[TOC]` that a definition makes a link stays the link.
+ */
+function contentsAt(
+	events: ReturnType<typeof tokenize>,
+	at: number,
+	text: string
+): boolean {
+	const paragraph = events[at][1];
+	const written = text.slice(paragraph.start.offset, paragraph.end.offset);
+	if (!CONTENTS_MARKER.test(written.trim())) return false;
+	for (let i = at + 1; i < events.length && events[i][1] !== paragraph; i++)
+		if (events[i][1].type === 'link') return false;
+	return true;
 }
 
 /**
@@ -1042,6 +1070,17 @@ function blocks(
 				lift(data, start, end);
 				continue;
 			}
+		}
+		// A table of contents marker alone in its paragraph at the top is lifted out to list the headings.
+		if (
+			top
+			&& !table
+			&& htmlOpen === 0
+			&& token.type === 'paragraph'
+			&& contentsAt(events, e, text)
+		) {
+			lift({ kind: 'contents' }, start, end);
+			continue;
 		}
 		// A link alone in its paragraph at the top, titled `embed`, is lifted out to show its file.
 		if (

@@ -6,6 +6,8 @@
 //   ![[floor.png]]               keeps. With `!` the file shows in place: a picture as itself, a note
 //   ![[floor.png|300]]           or a data file as an embed when alone in its paragraph. A picture's
 //                                `|300` or `|300x200` is its size.
+//   [[_TOC_]]  [[toc]]           Other tools' tables of contents name no note: read as one piece,
+//                                their underscores make nothing italic, and they show as written.
 //
 // Apart from wiki-links-html.ts, which turns them into HTML, so that a worker timing the reading
 // carries no more than this. In a table, a `|` splits the cell: note apps write `\|` there.
@@ -43,7 +45,6 @@ const PIPE = 124;
 const BACKSLASH = 92;
 
 /** Matches a table of contents other tools write in double brackets, which names no note. */
-const CONTENTS = /^\s*(?:_toc_|_tosp_|toc)\s*$/i;
 
 const wikiLink: Construct = { name: 'wikiLink', tokenize, add: 'before' };
 
@@ -60,8 +61,6 @@ function tokenize(
 ): State {
 	let type: 'wikiLink' | 'wikiEmbed' = 'wikiLink';
 	let size = 0;
-	/** Holds the target as read so far. */
-	let written = '';
 	return start;
 
 	function start(code: Code): State | undefined {
@@ -102,7 +101,6 @@ function tokenize(
 			return separator(code);
 		}
 		if (code === BACKSLASH) return escapedPipe(code);
-		if (code !== null && code > 0) written += String.fromCodePoint(code);
 		effects.consume(code);
 		return target;
 	}
@@ -151,12 +149,7 @@ function tokenize(
 	}
 	function close(code: Code): State | undefined {
 		if (code !== RIGHT) return nok(code);
-		if (size === 0) {
-			// A table of contents other tools write in brackets (Azure DevOps' `[[_TOC_]]`,
-			// VitePress' `[[toc]]`) names no note.
-			if (CONTENTS.test(written)) return nok(code);
-			effects.enter('wikiLinkMarker');
-		}
+		if (size === 0) effects.enter('wikiLinkMarker');
 		effects.consume(code);
 		size++;
 		if (size < 2) return close;

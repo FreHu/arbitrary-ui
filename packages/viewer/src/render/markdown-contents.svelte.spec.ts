@@ -159,3 +159,32 @@ describe("a markdown document's outline", () => {
 			.toBe(true);
 	});
 });
+
+describe('a table of contents the text asks for', () => {
+	renderOnce(async () => {
+		await page.viewport(1400, 800);
+		await showMarkdown(
+			['# Guide', '[[_TOC_]]', LONG.replace('# Release notes\n\n', '')].join(
+				'\n\n'
+			)
+		);
+	});
+
+	it('lists the headings under the title in its place, nested, each a link to its anchor', async () => {
+		const toc = page.getByRole('navigation', { name: t('document.contents') });
+		await expect
+			.element(toc.getByRole('link', { name: 'Fixed in 3', exact: true }))
+			.toHaveAttribute('href', '#fixed-in-3');
+		const nested = document.querySelector('.au-markdown-toc ul ul a');
+		expect(nested?.textContent).toBe('Fixed in 1');
+		expect(document.body.textContent).not.toContain('[[_TOC_]]');
+	});
+
+	it('goes to a heading on a click', async () => {
+		await page
+			.getByRole('navigation', { name: t('document.contents') })
+			.getByRole('link', { name: 'Version 9', exact: true })
+			.click();
+		await expect.poll(() => Math.abs(headingTop('Version 9'))).toBeLessThan(40);
+	});
+});

@@ -22,6 +22,7 @@
 	import MarkdownData from './MarkdownData.svelte';
 	import MarkdownEmbed from './MarkdownEmbed.svelte';
 	import MarkdownTable from './MarkdownTable.svelte';
+	import MarkdownToc from './MarkdownToc.svelte';
 	import Value from './Value.svelte';
 	import type { Path } from '@arbitrary-ui/core/infer/aui';
 	import { enclosingWebImages, pageWebImages } from './web-images.svelte';
@@ -182,6 +183,14 @@
 						else shownFiles.delete(i);
 					}}
 				/>
+			{:else if block.kind === 'contents'}
+				{#if article}
+					<MarkdownToc
+						{headings}
+						root={article}
+						{rootOf}
+					/>
+				{/if}
 			{:else}
 				<MarkdownData
 					{block}

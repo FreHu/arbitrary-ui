@@ -5,6 +5,7 @@
 ### Everywhere
 
 - An embedded markdown file reads as a section of the document: its title stands in for the link's caption, its headings sit under the section it's in, and the outline lists them.
+- A table of contents written as `[[_TOC_]]`, `[TOC]` or `[[toc]]` on its own line now lists the page's headings there, and Azure DevOps' `[[_TOSP_]]` shows as written (used to lose its underscores to italics).
 
 ## [0.4.0] - 2026-12-01
 

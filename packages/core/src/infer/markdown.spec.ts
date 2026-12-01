@@ -40,6 +40,19 @@ describe('parseMarkdown', () => {
 		});
 	});
 
+	it('lifts out a table of contents marker alone in its paragraph, as GitLab, MkDocs, Typora and VitePress write it', () => {
+		for (const marker of ['[[_TOC_]]', '[TOC]', '[[toc]]', '[toc]'])
+			expect(
+				parseMarkdown(`# T\n\n${marker}\n\n## A\n`).blocks.map((b) => b.kind)
+			).toEqual(['text', 'contents', 'text']);
+		const kinds = (text: string) =>
+			parseMarkdown(text).blocks.map((b) => b.kind);
+		// In a sentence, a link its definition makes, Azure DevOps' subpages: text as written.
+		expect(kinds('See [TOC] here.\n')).toEqual(['text']);
+		expect(kinds('[TOC]\n\n[toc]: https://example.com\n')).toEqual(['text']);
+		expect(kinds('[[_TOSP_]]\n')).toEqual(['text']);
+	});
+
 	it('keeps the text in order, each table lifted out as typed rows', () => {
 		expect(doc.blocks.map((b) => b.kind)).toEqual([
 			'text',

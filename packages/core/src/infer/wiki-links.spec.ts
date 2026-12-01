@@ -53,6 +53,12 @@ describe('a link between notes', () => {
 		expect(html('[[_TOC_]]')).not.toContain('href');
 	});
 
+	it('shows a table of contents marker as written, its underscores no italics', () => {
+		expect(html('See [[_TOSP_]] and [[_TOC_]].')).toBe(
+			'<p>See [[_TOSP_]] and [[_TOC_]].</p>'
+		);
+	});
+
 	it('leaves markdown links and footnotes as they were', () => {
 		expect(html('[plan](plan.md) and [^1]\n\n[^1]: Note.')).toContain(
 			'<a href="plan.md">plan</a>'

@@ -6,6 +6,7 @@ import {
 import {
 	contentsLists,
 	contentsOf,
+	contentsTree,
 	embedShift,
 	hasContents,
 	headingRows,
@@ -212,5 +213,20 @@ describe('an embedded markdown file in the outline', () => {
 		expect(opensWithHeading(read('Intro first.\n\n# Then a title\n'))).toBe(
 			false
 		);
+	});
+});
+
+describe('a table of contents the text asks for', () => {
+	it('nests each heading under the last shallower one, the title apart', () => {
+		const h = headingsOf('# T\n\n## A\n\n### B\n\n#### C\n\n## D\n\n### E\n');
+		const text = (nodes: ReturnType<typeof contentsTree>): unknown[] =>
+			nodes.map((n) => [
+				h[n.i].text,
+				...(n.under.length ? [text(n.under)] : [])
+			]);
+		expect(text(contentsTree(h))).toEqual([
+			['A', [['B', [['C']]]]],
+			['D', [['E']]]
+		]);
 	});
 });

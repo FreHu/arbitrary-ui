@@ -37,7 +37,8 @@ function blockNames(doc: MarkdownDoc): BlockNames {
 	let h = -1;
 	doc.blocks.forEach((b, i) => {
 		while (h + 1 < headings.length && headings[h + 1].block < i) h++;
-		if (b.kind === 'text') return;
+		// A table of contents holds nothing options could reach.
+		if (b.kind === 'text' || b.kind === 'contents') return;
 		if (b.kind !== 'table' && b.name && !places.has(b.name)) {
 			places.set(b.name, i);
 			names.set(i, b.name);

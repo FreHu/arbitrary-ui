@@ -4,6 +4,7 @@
 	import {
 		contentsLists,
 		contentsOf,
+		headingElement,
 		type PlacedHeading
 	} from './markdown-contents';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -43,27 +44,7 @@
 	let reading = $state(-1);
 	const lists = $derived(contentsLists(headings, all, reading));
 
-	/** Finds the element a heading renders as, by its place among its block's elements. */
-	function headingElement(i: number): HTMLElement | undefined {
-		const h = headings[i];
-		const file = h.embed === undefined ? root : rootOf(h.embed);
-		// The file's own blocks: an embedded file's sit inside one of the document's.
-		const box = file?.querySelector(
-			`:scope > .body > [data-block="${h.block}"] .au-markdown`
-		);
-		if (!box) return undefined;
-		const parts = [...box.children].filter(
-			(el) => !el.matches('section[data-footnotes]')
-		);
-		const el = parts[h.part];
-		if (el?.matches('h1,h2,h3,h4,h5,h6')) return el as HTMLElement;
-		// The text's own HTML numbers the elements differently: the block's nth heading.
-		const nth = headings.filter(
-			(o, j) => j < i && o.embed === h.embed && o.block === h.block
-		).length;
-		return parts.filter((p) => p.matches('h1,h2,h3,h4,h5,h6'))[nth] as
-			HTMLElement | undefined;
-	}
+	const elementOf = (i: number) => headingElement(headings, i, root, rootOf);
 
 	let height = $state<number>();
 
@@ -74,7 +55,7 @@
 		const scroller = scrollerOf(root);
 		let elements: (HTMLElement | undefined)[] = [];
 		const elementAt = (i: number) => {
-			if (!elements[i]?.isConnected) elements[i] = headingElement(i);
+			if (!elements[i]?.isConnected) elements[i] = elementOf(i);
 			return elements[i];
 		};
 		let frame = 0;
@@ -123,7 +104,7 @@
 	let folding = $state<HTMLDetailsElement>();
 
 	function pick(i: number) {
-		const el = headingElement(i);
+		const el = elementOf(i);
 		if (!el) return;
 		// Folded again, the box takes one line; the page then moves back by what it covers.
 		if (folding) folding.open = false;

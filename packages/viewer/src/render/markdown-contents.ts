@@ -68,6 +68,59 @@ export function placedHeadings(
 	return placed;
 }
 
+/** Holds an entry of a table of contents: a heading, by its place, and the headings under it. */
+export interface ContentsNode {
+	i: number;
+	under: ContentsNode[];
+}
+
+/**
+ * Nests the headings under the title as a table of contents lists them: each under the last one
+ * above it at a shallower level.
+ */
+export function contentsTree(headings: MarkdownHeading[]): ContentsNode[] {
+	const top: ContentsNode[] = [];
+	const open: { level: number; node: ContentsNode }[] = [];
+	for (const i of contentsOf(headings)) {
+		const node = { i, under: [] };
+		const level = headings[i].level;
+		while (open.length && open[open.length - 1].level >= level) open.pop();
+		(open.length ? open[open.length - 1].node.under : top).push(node);
+		open.push({ level, node });
+	}
+	return top;
+}
+
+/**
+ * Finds the element the heading at `i` renders as, by its place among its block's elements, in
+ * `root` (the document's rendered file) or the file its embed shows (`rootOf`).
+ */
+export function headingElement(
+	headings: PlacedHeading[],
+	i: number,
+	root: HTMLElement,
+	rootOf: (embed: number) => HTMLElement | undefined
+): HTMLElement | undefined {
+	const h = headings[i];
+	const file = h.embed === undefined ? root : rootOf(h.embed);
+	// The file's own blocks: an embedded file's sit inside one of the document's.
+	const box = file?.querySelector(
+		`:scope > .body > [data-block="${h.block}"] .au-markdown`
+	);
+	if (!box) return undefined;
+	const parts = [...box.children].filter(
+		(el) => !el.matches('section[data-footnotes]')
+	);
+	const el = parts[h.part];
+	if (el?.matches('h1,h2,h3,h4,h5,h6')) return el as HTMLElement;
+	// The text's own HTML numbers the elements differently: the block's nth heading.
+	const nth = headings.filter(
+		(o, j) => j < i && o.embed === h.embed && o.block === h.block
+	).length;
+	return parts.filter((p) => p.matches('h1,h2,h3,h4,h5,h6'))[nth] as
+		HTMLElement | undefined;
+}
+
 /** Tells whether a markdown file opens with a heading, which can stand for it where it's embedded. */
 export function opensWithHeading(doc: MarkdownDoc): boolean {
 	const first = markdownHeadings(doc)[0];

@@ -67,6 +67,15 @@ export const isWikiPicture = (t: WikiTarget) =>
 	!!t.file && PICTURE_FILE.test(t.file);
 
 /** Turns links between notes into links, and `![[picture]]` into the picture; other files shown in place stay links. */
+const CONTENTS = /^\s*(?:_toc_|_tosp_|toc)\s*$/i;
+
+/**
+ * Tells whether a `[[…]]` holds a table of contents other tools write (Azure DevOps' `[[_TOC_]]` and
+ * `[[_TOSP_]]`, VitePress' `[[toc]]`), which names no note. It reads as one piece, so its underscores
+ * don't make the word italic, and shows as written.
+ */
+export const isContentsMarker = (target: string) => CONTENTS.test(target);
+
 export function wikiLinksHtml(): HtmlExtension {
 	let target = '';
 	let alias: string | undefined;
@@ -75,6 +84,10 @@ export function wikiLinksHtml(): HtmlExtension {
 		alias = undefined;
 	}
 	function link(this: CompileContext): undefined {
+		if (isContentsMarker(target)) {
+			this.raw(escapeHtml(`[[${target}]]`));
+			return;
+		}
 		const href = escapeHtml(wikiHref(wikiTarget(target)));
 		const text = escapeHtml(alias?.trim() || wikiShown(target));
 		this.tag(`<a href="${href}">${text}</a>`);
