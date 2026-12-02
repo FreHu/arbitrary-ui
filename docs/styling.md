@@ -307,7 +307,7 @@ An element that adapts to its own width uses a native container query against th
 ```css
 .fields {
 	grid-template-columns: minmax(0, 1fr);
-	@container (width >= 48rem) {
+	@container (width >= 32rem) {
 		grid-template-columns: fit-content(14rem) minmax(0, 1fr);
 	}
 }

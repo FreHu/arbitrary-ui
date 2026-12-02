@@ -377,21 +377,22 @@
 		gap: 0.75rem;
 		min-width: 0;
 	}
-	/* Label | value, one field per line; label above value where the object is narrow. */
+	/* Label | value, one field per line. Under 32rem the label goes above its value: beside a label of up
+	   to 14rem, the value would get less than 18rem. */
 	.au-fields {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 0.5rem 1rem;
 		font-size: var(--text-sm);
 		line-height: var(--text-sm--line-height);
-		@container (width >= 48rem) {
+		@container (width >= 32rem) {
 			grid-template-columns: fit-content(14rem) minmax(0, 1fr);
 			row-gap: 0.25rem;
 		}
 	}
 	.au-field {
 		min-width: 0;
-		@container (width >= 48rem) {
+		@container (width >= 32rem) {
 			grid-column: span 2 / span 2;
 			display: grid;
 			grid-template-columns: subgrid;
@@ -425,7 +426,7 @@
 		}
 	}
 	/* Code takes the whole row, label above: it's read as a block. */
-	@container (width >= 48rem) {
+	@container (width >= 32rem) {
 		.au-field-block {
 			display: block;
 		}
@@ -452,7 +453,7 @@
 		font-size: var(--text-xs);
 		line-height: var(--text-xs--line-height);
 		color: var(--color-muted);
-		@container (width >= 48rem) {
+		@container (width >= 32rem) {
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}

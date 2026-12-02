@@ -74,9 +74,24 @@ describe('a field list', () => {
 		]);
 	});
 
-	it('in a narrow pane: a label above its value, a section’s table as wide as the section', async () => {
-		// A pane beside an editor on a laptop, or a tablet: narrower still, a phone.
+	it('in a pane beside an editor on a laptop, a label beside its value', async () => {
 		await page.viewport(700, 844);
+		await render(Preview, {
+			value: {
+				about: 'Arbitrary UI turns any JSON into a page you can read.',
+				started: 'today'
+			}
+		});
+		await expect.element(page.getByText('today')).toBeVisible();
+		const field = document.querySelector('.au-field[data-key="about"]')!;
+		const label = field.querySelector('.au-label')!.getBoundingClientRect();
+		const value = field.querySelector('.au-value')!.getBoundingClientRect();
+		expect(label.right).toBeLessThanOrEqual(value.left);
+	});
+
+	it('in a narrow pane: a label above its value, a section’s table as wide as the section', async () => {
+		// A phone: a pane beside an editor on a laptop has room for the label beside its value.
+		await page.viewport(390, 844);
 		await render(Preview, {
 			value: {
 				about: 'Arbitrary UI turns any JSON into a page you can read.',
