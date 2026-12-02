@@ -1,9 +1,10 @@
 <script lang="ts">
 	/**
 	 * Shows, in the top bar, where what shows sits: the folders above it, each a click from showing in
-	 * Files, or else the open document's name.
+	 * Files, or else the open document's name. Left and Right move between its folders, Home and End to the ends.
 	 */
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { arrowsBetweenButtons } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { tooltip } from '@arbitrary-ui/viewer/render/tooltip';
 	import type { Folders, TrailStep } from './folders.svelte.ts';
 	import './top-bar.css';
@@ -31,6 +32,7 @@
 	<nav
 		{id}
 		class="trail"
+		use:arrowsBetweenButtons
 		aria-label={t('app.folderPath')}
 	>
 		<ol>

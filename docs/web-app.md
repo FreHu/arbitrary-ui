@@ -50,7 +50,7 @@ In the data, **Go to…** lists every object something refers to, the most refer
 
 The **Files** pane browses folders: the home page, the examples and the folders you opened, as a tree, as a flat list of every file below the folder, or as icons. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
 
-A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. A middle click does what a click does. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. The folder Files shows is underlined in that path. When Files shows a folder off the file's path, it has a path of its own above it.
+A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. A middle click does what a click does. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. The folder Files shows is underlined in that path. When Files shows a folder off the file's path, it has a path of its own above it. In a path, Left and Right move between its folders.
 
 When another program is writing to a file, the view follows along.
 
