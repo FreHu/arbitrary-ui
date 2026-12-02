@@ -8,7 +8,7 @@ import type {
 	Flowchart,
 	Shape
 } from './flowchart';
-import type { Measured } from './measure';
+import type { Measured } from '@arbitrary-ui/viewer/render/diagram/measure';
 
 export interface PlacedNode extends FlowNode {
 	x: number;

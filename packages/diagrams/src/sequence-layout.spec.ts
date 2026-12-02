@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Measured } from './measure';
+import type { Measured } from '@arbitrary-ui/viewer/render/diagram/measure';
 import { parseSequence } from './sequence';
 import { placeSequence } from './sequence-layout';
 

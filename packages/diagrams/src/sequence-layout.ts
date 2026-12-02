@@ -1,6 +1,6 @@
 // Places a sequence diagram: a column per participant, wide enough for the messages and notes
 // between them, and a row per step going down. No layout library: the order is the diagram's.
-import type { Measured } from './measure';
+import type { Measured } from '@arbitrary-ui/viewer/render/diagram/measure';
 import type { BlockKind, Head, Participant, Sequence } from './sequence';
 
 export interface PlacedParticipant extends Participant {

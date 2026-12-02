@@ -9,8 +9,9 @@
 	import type { Direction, Flowchart } from './flowchart';
 	import { placeFlowchart, type PlacedNode, type Spacing } from './layout';
 	import { t } from './i18n/index';
-	import { measurer } from './measure';
-	import TextLines from './TextLines.svelte';
+	import { measurer } from '@arbitrary-ui/viewer/render/diagram/measure';
+	import TextLines from '@arbitrary-ui/viewer/render/diagram/TextLines.svelte';
+	import { edgePath } from '@arbitrary-ui/viewer/render/diagram/edge-path';
 
 	/**
 	 * Draws a flowchart in the viewer's colors: dagre places it, SVG draws it, the page's font
@@ -124,21 +125,6 @@
 		return n.shape === 'round' ? 8 : 3;
 	}
 
-	/** Returns an edge's line through its points, smoothed at each bend unless the reader asked for straight. */
-	function line(points: { x: number; y: number }[]): string {
-		if (points.length < 3 || !curved)
-			return points.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ');
-		let d = `M${points[0].x},${points[0].y}`;
-		for (let i = 1; i < points.length - 1; i++) {
-			const p = points[i];
-			const next = points[i + 1];
-			const mx = i === points.length - 2 ? next.x : (p.x + next.x) / 2;
-			const my = i === points.length - 2 ? next.y : (p.y + next.y) / 2;
-			d += ` Q${p.x},${p.y} ${mx},${my}`;
-		}
-		return d;
-	}
-
 	const marker = (end: string, side: 'start' | 'end') =>
 		end === 'none' ? undefined : `url(#${uid}-${end}-${side})`;
 </script>
@@ -181,7 +167,7 @@
 			{#if e.line !== 'invisible'}
 				<path
 					class="edge line {e.line}"
-					d={line(e.points)}
+					d={edgePath(e.points, curved)}
 					marker-start={marker(e.start, 'start')}
 					marker-end={marker(e.end, 'end')}
 				/>

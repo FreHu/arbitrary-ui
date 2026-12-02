@@ -3,7 +3,7 @@
 	import type { MenuItem } from '@arbitrary-ui/viewer/render/menu';
 	import Diagram from './Diagram.svelte';
 	import { t } from './i18n/index';
-	import { measurer } from './measure';
+	import { measurer } from '@arbitrary-ui/viewer/render/diagram/measure';
 	import type { Head, Sequence } from './sequence';
 	import {
 		placeSequence,
@@ -11,7 +11,7 @@
 		type PlacedMessage,
 		type PlacedParticipant
 	} from './sequence-layout';
-	import TextLines from './TextLines.svelte';
+	import TextLines from '@arbitrary-ui/viewer/render/diagram/TextLines.svelte';
 
 	/**
 	 * Draws a sequence diagram in the viewer's colors: a lifeline per participant, messages going
