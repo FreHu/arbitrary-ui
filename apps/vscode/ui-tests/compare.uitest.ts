@@ -63,6 +63,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			example('comparisons/appsettings')
 		],
 		files: {
+			'notes/draft.md': '# Plan\n\nPack on Friday.\n',
+			'notes/final.md': '# Plan\n\nPack on Thursday.\n',
 			'cities/before.json': '{ "city": "Brno" }',
 			'cities/after.json': utf16('{ "city": "Plzeň" }'),
 			'shop/aui.json': '{ "status": { "label": { "en": "State" } } }',
@@ -108,6 +110,20 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await page
 				.locator('.tab', { hasText: 'Compare package.before + package.after' })
 				.waitFor();
+		}));
+
+	test("Compare in Arbitrary UI on two markdown files opens VS Code's own diff of their text", () =>
+		vs.run('compare-markdown', async ({ page, step }) => {
+			await step('pick both notes, right-click → Compare in Arbitrary UI');
+			await explorerRow(page, 'notes').click();
+			await explorerRow(page, 'draft.md').click();
+			await explorerRow(page, 'final.md').click({ modifiers: ['Control'] });
+			await explorerRow(page, 'final.md').click({ button: 'right' });
+			await pickContextMenu(page, 'Compare in Arbitrary UI');
+
+			await step('a text diff, the first picked on the left');
+			await page.locator('.tab', { hasText: 'draft.md ↔ final.md' }).waitFor();
+			await page.locator('.monaco-diff-editor').first().waitFor();
 		}));
 
 	test("VS Code's Compare Selected on two pictures shows one over the other, their details compared", () =>

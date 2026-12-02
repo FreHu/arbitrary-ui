@@ -4,6 +4,7 @@
 //   active, with its sidecars (options, CSS);
 // - a comparison: several files picked in the Explorer, or a folder's, combined into one
 //   document (see combineFiles); one panel per set of files.
+import { readerKindOf } from '@arbitrary-ui/core/infer/file-names';
 import { messageOf } from '@arbitrary-ui/core/infer/guards';
 import {
 	auiOwner,
@@ -124,6 +125,21 @@ export function activate(context: vscode.ExtensionContext) {
 			(uri?: vscode.Uri, uris?: vscode.Uri[]) => {
 				const picked = uris ?? (uri ? [uri] : []);
 				const names = picked.map(fileName);
+				// Two markdown files: the preview compares data, not text, so VS Code's own diff does.
+				if (
+					picked.length === 2
+					&& names.every((n) => readerKindOf(n) === 'markdown')
+				) {
+					inBackground(
+						vscode.commands.executeCommand(
+							'vscode.diff',
+							picked[0],
+							picked[1],
+							`${names[0]} ↔ ${names[1]}`
+						)
+					);
+					return;
+				}
 				const files = picked.filter((_, i) => isComparedFile(names[i], names));
 				compare(
 					context,
