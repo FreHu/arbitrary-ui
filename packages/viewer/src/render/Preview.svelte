@@ -1096,19 +1096,18 @@
 		}
 		/* Where a jump from the editor landed. */
 		:global(.au-flash) {
-			animation: au-flash 1.6s ease-out;
+			animation: au-flash 1.5s ease-in-out;
 		}
+		/* Fades a tint in, holds it, then lets it go; no ring, so a large
+		   block isn't boxed in. */
 		@keyframes au-flash {
-			from {
-				box-shadow: 0 0 0 2px var(--color-accent-solid);
+			10%,
+			35% {
 				background-color: color-mix(
 					in oklab,
-					var(--color-accent) 18%,
+					var(--color-accent) 14%,
 					transparent
 				);
-			}
-			to {
-				box-shadow: 0 0 0 2px transparent;
 			}
 		}
 	}
