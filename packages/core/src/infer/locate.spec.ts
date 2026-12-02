@@ -271,7 +271,8 @@ describe('markdown', () => {
 	it('a table as written: its pipes, in markdown', () => {
 		expect(sourceOf(md, ['blocks', 1, 'rows'], 'markdown')).toEqual({
 			text: '| Id | Name |\n|---|---|\n| 781 | Ann \\| Bo |\n| 782 | Cy |',
-			language: 'md'
+			language: 'md',
+			line: 10
 		});
 		expect(sourceOf(md, ['blocks', 0, 'text'], 'markdown')).toBeUndefined();
 	});
@@ -283,7 +284,8 @@ describe('sourceOf', () => {
 			'{\n\t"orders": [\n\t\t// first\n\t\t{ "id": 1 },\n\t\t{ "id": 2 }\n\t]\n}';
 		expect(sourceOf(json, ['orders'])).toEqual({
 			text: '[\n\t// first\n\t{ "id": 1 },\n\t{ "id": 2 }\n]',
-			language: 'json'
+			language: 'json',
+			line: 2
 		});
 		expect(sourceOf(json, [])?.text).toBe(json);
 	});
@@ -292,7 +294,8 @@ describe('sourceOf', () => {
 			'spec:\n  ports:\n    - port: 80 # http\n    - port: 443\nkind: Service\n';
 		expect(sourceOf(yaml, ['spec', 'ports'], 'yaml')).toEqual({
 			text: '- port: 80 # http\n- port: 443',
-			language: 'yaml'
+			language: 'yaml',
+			line: 3
 		});
 	});
 	it('nothing where the text doesn’t hold exactly that value', () => {

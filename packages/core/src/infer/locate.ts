@@ -382,6 +382,8 @@ function locateYaml(text: string, path: Path): TextRange | undefined {
 export interface ValueSource {
 	text: string;
 	language: string;
+	/** Says which line of the text it starts on, from 1: its lines are numbered as the file's. */
+	line: number;
 }
 
 /**
@@ -397,7 +399,23 @@ export function sourceOf(
 	const found = exactRange(text, path, format);
 	if (!found) return undefined;
 	const [range, language] = found;
-	return { text: outdented(text, range), language };
+	return {
+		text: outdented(text, range),
+		language,
+		line: lineAt(text, range.start)
+	};
+}
+
+/** Counts which line of `text` the character at `offset` is on, from 1. */
+function lineAt(text: string, offset: number): number {
+	let line = 1;
+	for (
+		let i = text.indexOf('\n');
+		i !== -1 && i < offset;
+		i = text.indexOf('\n', i + 1)
+	)
+		line++;
+	return line;
 }
 
 function exactRange(

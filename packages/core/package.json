@@ -10,6 +10,7 @@
 	},
 	"dependencies": {
 		"@cfworker/json-schema": "4.1.6",
+		"@twinkleplop/annotation": "0.1.10",
 		"@twinkleplop/bash": "0.1.10",
 		"@twinkleplop/c": "0.2.4",
 		"@twinkleplop/core": "0.4.1",
@@ -41,6 +42,7 @@
 		"d3-array": "3.2.5",
 		"decode-named-character-reference": "1.3.0",
 		"devalue": "5.9.4",
+		"diff": "9.0.0",
 		"intl-messageformat": "^12.2.0",
 		"json-p3": "3.0.3",
 		"jsonc-parser": "^3.3.1",

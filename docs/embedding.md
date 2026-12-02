@@ -29,7 +29,7 @@ The script is `apps/element/build/arbitrary-ui.js`, built by `npm run build:elem
 
 - What only some data needs, such as the math renderer, loads from `chunks/` when a document needs it.
 - The fonts are files in `assets/`. The browser fetches only the alphabets a page uses, and none when you set fonts of your own ([below](#styles)).
-- Serve `chunks/` and `assets/` with `Cache-Control: public, max-age=31536000, immutable`. Their names change with every build, so a browser never needs to ask again. The first page with code on it downloads the code coloring (about 80 KB), and later pages get it from the cache.
+- Serve `chunks/` and `assets/` with `Cache-Control: public, max-age=31536000, immutable`. Their names change with every build, so a browser never needs to ask again. The first page with code on it downloads the code coloring (about 85 KB), and later pages get it from the cache.
 
 The tag takes the data you set before its script ran, so your own scripts can run first.
 

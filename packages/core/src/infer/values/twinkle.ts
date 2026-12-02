@@ -6,9 +6,15 @@ import {
 	goto,
 	match,
 	on,
+	to_lines,
+	type AnnotationPlugin,
+	type LanguageOptions,
+	type OverlayItem,
+	type TokenizeResult,
 	type GrammarState
 } from '@twinkleplop/core';
 import { compile, define_grammar } from '@twinkleplop/core/compile';
+import { shiki_notation } from '@twinkleplop/annotation/shiki';
 import { tokenize as bash } from '@twinkleplop/bash';
 import { tokenize as c } from '@twinkleplop/c';
 import { tokenize as cpp } from '@twinkleplop/cpp';
@@ -38,16 +44,15 @@ import { tokenize as yaml } from '@twinkleplop/yaml';
 import type { SyntaxKind, SyntaxToken } from './syntax';
 import type { TwinkleLanguage } from './twinkle-languages';
 
-/** Holds what a tokenizer returns: [type, start, end] triplets, and the type names they index. */
-interface Tokenized {
-	tokens: Uint32Array;
-	token_types: string[];
-}
-type Tokenizer = (input: string) => Tokenized;
-type Factory = () => Tokenizer;
+/** Reads code into twinkleplop's tokens: [type, start, end] triplets, and the type names they index. */
+type Tokenizer = (input: string) => TokenizeResult;
+type Factory = (options?: LanguageOptions) => Tokenizer;
 
 /** Lists twinkleplop's languages by the names syntax.ts gives them; CSV's grammar is ours. */
-const FACTORIES: Record<Exclude<TwinkleLanguage, 'csv' | 'tsv'>, Factory> = {
+const FACTORIES: Record<
+	Exclude<TwinkleLanguage, 'csv' | 'tsv' | 'plain'>,
+	Factory
+> = {
 	bash,
 	c,
 	cpp,
@@ -168,6 +173,27 @@ function csvGrammar(delimiter: string) {
 	return define_grammar({ name: 'csv', states });
 }
 
+/**
+ * Makes, once, a tokenizer that colors nothing: text in a language without a grammar still renders
+ * through twinkleplop, so its lines and marked ranges (a diff's changed words) show as any code's.
+ */
+function plainTokenizer(): Tokenizer {
+	let made_ = made.get('plain');
+	if (!made_) {
+		made_ = create_language(
+			compile(
+				define_grammar({
+					name: 'plain',
+					states: { text: { rules: [fallback()] } }
+				})
+			),
+			[]
+		)();
+		made.set('plain', made_);
+	}
+	return made_;
+}
+
 /** Makes a CSV tokenizer for `delimiter`, once per delimiter. */
 function csvTokenizer(delimiter: string): Tokenizer {
 	const key = `csv:${delimiter}`;
@@ -179,15 +205,88 @@ function csvTokenizer(delimiter: string): Tokenizer {
 	return made_;
 }
 
-/** Retypes a JSON string followed by `:` as a key, as speed-highlight's grammar colors it. */
-function jsonKeys(tokens: SyntaxToken[]) {
-	for (let i = 0; i < tokens.length; i++) {
-		if (tokens[i].kind !== 'string') continue;
-		let j = i + 1;
-		while (j < tokens.length && !tokens[j].kind && !tokens[j].text.trim()) j++;
-		if (tokens[j]?.text.trimStart().startsWith(':'))
-			tokens[i].kind = 'variable';
+/** Finds the tokenizer for `lang`, made once; undefined for a language it has no grammar for. */
+function tokenizerOf(
+	lang: string,
+	delimiter?: string,
+	notation = false
+): Tokenizer | undefined {
+	if (lang === 'csv' || lang === 'tsv')
+		return csvTokenizer(lang === 'tsv' ? '\t' : delimiter || ',');
+	if (lang === 'plain') return plainTokenizer();
+	if (!Object.hasOwn(FACTORIES, lang)) return undefined;
+	const key = notation ? `${lang}:notation` : lang;
+	let tokenize = made.get(key);
+	if (!tokenize) {
+		const make = FACTORIES[lang as keyof typeof FACTORIES];
+		tokenize = notation
+			? make({ annotation: { plugins: [SHIKI_NOTATION], on_error: () => {} } })
+			: make();
+		made.set(key, tokenize);
 	}
+	return tokenize;
+}
+
+/**
+ * Reads Shiki's notation in code (`// [!code ++]`, `[!code focus:2]`, `[!code word:total]`), as docs
+ * written for VitePress and other Shiki sites mark lines and words: the markers go, and the lines and
+ * words they name get an `au-code-<kind>` class (diff-add, diff-del, highlight, focus, error, warning,
+ * info). Prefixed, as `info` and `error` alone are classes of the page's own.
+ */
+const SHIKI_NOTATION: AnnotationPlugin = (() => {
+	const plugin = shiki_notation();
+	return {
+		...plugin,
+		handle(input) {
+			const out = plugin.handle(input);
+			return out?.overlays
+				? {
+						...out,
+						overlays: out.overlays.map((o) =>
+							'classification' in o
+								? { ...o, classification: `au-code-${o.classification}` }
+								: o
+						)
+					}
+				: out;
+		}
+	};
+})();
+
+/** Holds code read by twinkleplop: what its renderer takes, and the kind each token colors as, by its start. */
+interface Read {
+	result: TokenizeResult;
+	kinds: Map<number, SyntaxKind>;
+}
+
+/**
+ * Reads code with `lang`'s grammar and gives each token the kind the viewer colors it as. A JSON
+ * string followed by `:` is a key, colored apart from the strings it names.
+ */
+function read(
+	text: string,
+	lang: string,
+	delimiter?: string,
+	notation = false
+): Read | undefined {
+	const tokenize = tokenizerOf(lang, delimiter, notation);
+	if (!tokenize) return undefined;
+	const result = tokenize(text);
+	const { tokens, token_types } = result;
+	const keys = lang === 'json' || lang === 'jsonc';
+	const kinds = new Map<number, SyntaxKind>();
+	for (let i = 0; i < tokens.length; i += 3) {
+		let kind = KINDS[token_types[tokens[i]]];
+		if (
+			keys
+			&& kind === 'string'
+			&& token_types[tokens[i + 3]] === 'punctuation'
+			&& text.startsWith(':', tokens[i + 4])
+		)
+			kind = 'variable';
+		if (kind) kinds.set(tokens[i + 1], kind);
+	}
+	return { result, kinds };
 }
 
 /**
@@ -199,19 +298,9 @@ export function twinkleTokens(
 	lang: string,
 	delimiter?: string
 ): SyntaxToken[] | undefined {
-	let tokenize: Tokenizer | undefined;
-	if (lang === 'csv' || lang === 'tsv')
-		tokenize = csvTokenizer(lang === 'tsv' ? '\t' : delimiter || ',');
-	else if (Object.hasOwn(FACTORIES, lang)) {
-		tokenize = made.get(lang);
-		if (!tokenize) {
-			const make = FACTORIES[lang as keyof typeof FACTORIES];
-			tokenize = make();
-			made.set(lang, tokenize);
-		}
-	}
-	if (!tokenize) return undefined;
-	const { tokens, token_types } = tokenize(text);
+	const r = read(text, lang, delimiter);
+	if (!r) return undefined;
+	const { tokens } = r.result;
 	const out: SyntaxToken[] = [];
 	const push = (piece: string, kind: SyntaxKind | undefined) => {
 		if (!piece) return;
@@ -224,10 +313,67 @@ export function twinkleTokens(
 		const start = tokens[i + 1];
 		const end = tokens[i + 2];
 		if (start > at) push(text.slice(at, start), undefined);
-		push(text.slice(start, end), KINDS[token_types[tokens[i]]]);
+		push(text.slice(start, end), r.kinds.get(start));
 		at = Math.max(at, end);
 	}
 	push(text.slice(at), undefined);
-	if (lang === 'json' || lang === 'jsonc') jsonKeys(out);
 	return out;
+}
+
+/** Describes how code renders beyond its colors. */
+export interface TwinkleRender {
+	/** Picks a CSV's delimiter (a TSV's is a tab). */
+	delimiter?: string;
+	/** Marks ranges and lines of the code with classes (twinkleplop's overlays). */
+	overlays?: OverlayItem[];
+	/** Numbers the lines, from 1 or from `start`. */
+	lineNumbers?: boolean | { start: number };
+	/**
+	 * Reads Shiki's notation (`// [!code ++]`): for code an author wrote to show, such as a markdown
+	 * code block, never for data shown as written, whose text must stay whole.
+	 */
+	notation?: boolean;
+	/**
+	 * Swaps a string literal for other HTML: given its text, returns what builds that HTML from the
+	 * literal as rendered, or undefined to keep it.
+	 */
+	swap?: (literal: string) => ((rendered: string) => string) | undefined;
+}
+
+/** Matches a token the swap marked: its whole span, the literal inside not split by an overlay. */
+const SWAPPED = /<span class="[^"]*" data-au-swap="(\d+)">([^<]*)<\/span>/g;
+
+/**
+ * Turns code into HTML with twinkleplop's renderer, a `span.l` per line and each token in its
+ * `au-syntax-<kind>` class; undefined for a language it has no grammar for.
+ */
+export function twinkleHtml(
+	text: string,
+	lang: string,
+	render: TwinkleRender = {}
+): string | undefined {
+	const r = read(text, lang, render.delimiter, render.notation);
+	if (!r) return undefined;
+	const swaps: ((rendered: string) => string)[] = [];
+	const html = to_lines(text, r.result, {
+		...(render.overlays && { overlays: render.overlays }),
+		...(render.lineNumbers && { line_numbers: render.lineNumbers }),
+		token: (_type, start, end) => {
+			const kind = r.kinds.get(start);
+			if (!kind) return undefined;
+			const swap =
+				kind === 'string' ? render.swap?.(text.slice(start, end)) : undefined;
+			if (!swap) return { class: `au-syntax-${kind}` };
+			swaps.push(swap);
+			return {
+				class: `au-syntax-${kind}`,
+				attrs: { 'data-au-swap': swaps.length - 1 }
+			};
+		}
+	});
+	return swaps.length
+		? html.replace(SWAPPED, (span, i: string) =>
+				swaps[Number(i)](span.replace(/ data-au-swap="\d+"/, ''))
+			)
+		: html;
 }

@@ -18,6 +18,7 @@
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
 - **Code is colored by twinkleplop** (`infer/values/syntax.ts`, `twinkle.ts`):
   - Its grammars color the languages `twinkle-languages.ts` names, XML through HTML's, and CSV and TSV by column with a grammar of ours. Any other language shows plain.
+  - `syntaxHtml` renders through twinkleplop's renderer (`to_lines` in `twinkleHtml`): a `span.l` per line, each token's `au-syntax-<kind>` class added by a token hook. Marked ranges and lines (its overlays) and line numbers come through `SyntaxRender`. The base64 JSON swap (`highlight.ts`) marks a string token in the hook and replaces its span afterwards.
   - It is about 76 KB gzipped, so it loads on first use (`syntax-loader.svelte.ts`), or when a markdown document with code is read (`prepareSyntax`). Code shows plain until then and colors once it arrives: keep `syntaxHtml` and `syntaxTokens` called inside a `$derived`.
   - In a twinkleplop grammar, `goto` switches state without consuming the character: a state that `goto`s itself on a character loops forever and freezes the page. Give a new grammar a spec of awkward inputs (empty, line breaks of both kinds, an unclosed quote), and run it under `timeout`: a synchronous loop hangs vitest past its own time limit.
 

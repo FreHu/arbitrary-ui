@@ -2,8 +2,10 @@ import { escapeHtml } from './escape-html';
 import { loadSyntaxSoon, twinkle } from './syntax-loader.svelte';
 import { isTwinkleLanguage, type TwinkleLanguage } from './twinkle-languages';
 import { own } from '../record';
+import type { TwinkleRender } from './twinkle';
 
 export { loadSyntax } from './syntax-loader.svelte';
+export type { TwinkleRender as SyntaxRender } from './twinkle';
 
 // Colors code by its language's grammar alone. highlight.ts adds decoding base64 JSON inside it,
 // which needs the UI's words and a JSON formatter: a page that only colors code (the site's) imports
@@ -32,11 +34,10 @@ export type SyntaxKind =
 	| 'column3'
 	| 'column4';
 
+/** Holds a piece of code and the kind it colors as; none for plain text. */
 export interface SyntaxToken {
 	text: string;
 	kind?: SyntaxKind;
-	/** Holds the JSON of a string literal of base64 JSON, indented and colored, to show instead. */
-	decoded?: SyntaxToken[];
 }
 
 /** Maps a fence's info string, or a code language's name, to the grammar that reads it. */
@@ -109,43 +110,35 @@ export function prepareSyntax(language: string) {
 	if (syntaxLanguage(language)) loadSyntaxSoon();
 }
 
-/** Decodes a string literal into tokens to show instead (highlight.ts: base64 JSON), or undefined. */
-export type Decode = (literal: string) => SyntaxToken[] | undefined;
-
 /**
  * Splits code into colored pieces; returns undefined for a language there's no grammar for. Until
- * the grammars have loaded, the code is one plain piece. With `decode`, a string literal it decodes
- * carries what it decodes to (outside JSON). `delimiter` is a CSV's.
+ * the grammars have loaded, the code is one plain piece. `delimiter` is a CSV's.
  */
 export function syntaxTokens(
 	text: string,
 	language: string,
-	decode?: Decode,
 	delimiter?: string
 ): SyntaxToken[] | undefined {
 	const lang = syntaxLanguage(language);
 	if (!lang) return undefined;
-	const out = twinkle()?.twinkleTokens(text, lang, delimiter) ?? [{ text }];
-	if (decode && lang !== 'json' && lang !== 'jsonc')
-		for (const token of out)
-			if (token.kind === 'string') token.decoded = decode(token.text);
-	return out;
+	return twinkle()?.twinkleTokens(text, lang, delimiter) ?? [{ text }];
 }
-
-/** Turns a colored piece into HTML: its text escaped, in an `au-syntax-<kind>` span when it has a kind. */
-export const tokenHtml = (token: SyntaxToken): string =>
-	token.kind
-		? `<span class="au-syntax-${token.kind}">${escapeHtml(token.text)}</span>`
-		: escapeHtml(token.text);
 
 /** Past this, a span per colored piece weighs the page down: the code shows uncolored. */
 export const MAX_COLORED = 200_000;
 
 /**
- * Turns code into HTML: its text escaped, each colored piece in an `au-syntax-<kind>` span.
- * Undefined for a language without a grammar, or for code past `MAX_COLORED`.
+ * Turns code into HTML: a `span.l` per line, each colored piece in an `au-syntax-<kind>` class, and
+ * what `render` asks for (marked ranges, line numbers). Until the grammars have loaded, the code
+ * escaped and nothing more. Undefined for a language without a grammar, or for code past `MAX_COLORED`.
  */
-export function syntaxHtml(text: string, language: string): string | undefined {
+export function syntaxHtml(
+	text: string,
+	language: string,
+	render?: TwinkleRender
+): string | undefined {
 	if (text.length > MAX_COLORED) return undefined;
-	return syntaxTokens(text, language)?.map(tokenHtml).join('');
+	const lang = syntaxLanguage(language);
+	if (!lang) return undefined;
+	return twinkle()?.twinkleHtml(text, lang, render) ?? escapeHtml(text);
 }

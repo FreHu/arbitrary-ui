@@ -25,8 +25,20 @@ async function showText(
 	return () => edits;
 }
 
-const code = () =>
-	document.querySelector<HTMLElement>('.au-code-view pre')?.textContent;
+/** Reads the code shown, without its line numbers: what Copy gives. */
+function code() {
+	const pre = document.querySelector<HTMLElement>('.au-code-view pre');
+	if (!pre) return undefined;
+	const copy = pre.cloneNode(true) as HTMLElement;
+	for (const n of copy.querySelectorAll('.ln')) n.remove();
+	return copy.textContent;
+}
+
+/** Lists the line numbers beside the code shown. */
+const lineNumbers = () =>
+	[...document.querySelectorAll('.au-code-view pre .ln')].map((n) =>
+		n.textContent?.trim()
+	);
 
 const orders = `{
 	"orders": [
@@ -47,6 +59,8 @@ describe('a table shown as code', () => {
 			.toBe(
 				'[\n\t// the first one\n\t{ "id": 1, "city": "Brno" },\n\t{ "id": 2, "city": "Vienna" }\n]'
 			);
+		// Numbered as the file numbers them: the list starts on its second line.
+		expect(lineNumbers()).toEqual(['2', '3', '4', '5', '6']);
 		expect(document.querySelector('.au-table')).toBeNull();
 		await expect.poll(edits).toEqual([
 			{
@@ -156,6 +170,8 @@ describe('a table shown as code', () => {
 			'orders.yaml'
 		);
 		await expect.poll(code).toBe('[{"id":1}]');
+		// Written out here, not the file's text: no file's lines to number.
+		expect(lineNumbers()).toEqual([]);
 		const pre = document.querySelector('.au-code-view pre')!;
 		expect(pre.classList).toContain('au-json');
 		expect(pre.querySelector('.au-syntax-number')).toBeTruthy();

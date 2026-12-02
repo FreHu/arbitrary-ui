@@ -39,12 +39,18 @@
 	const code = $derived(
 		(asWritten && s.text && sourceOf(s.text.text, path, s.text.format)) || {
 			text: compactJson(value),
-			language: 'json'
+			language: 'json',
+			line: undefined
 		}
 	);
+	// The file's own lines are numbered as the file numbers them; JSON written out here has no file.
 	const html = $derived(
 		markHiddenHtml(
-			syntaxHtml(code.text, code.language) ?? escapeHtml(code.text)
+			syntaxHtml(
+				code.text,
+				code.language,
+				code.line === undefined ? {} : { lineNumbers: { start: code.line } }
+			) ?? escapeHtml(code.text)
 		)
 	);
 	/** Holds what fills the window from the toolbar: the toolbar and the code. */

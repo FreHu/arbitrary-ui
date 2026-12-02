@@ -444,7 +444,8 @@ const finish = (
 				: `<a href="${src}" class="au-image-link">${alt || src}</a>`;
 		})
 		.replace(FENCED, (block, open: string, lang: string, code: string) => {
-			const colored = syntaxHtml(unescapeHtml(code), lang);
+			// Written to be shown: Shiki's notation marks its lines and words, as on the docs site it came from.
+			const colored = syntaxHtml(unescapeHtml(code), lang, { notation: true });
 			const pre =
 				colored === undefined ? block : `${open}${colored}</code></pre>`;
 			const figure = fence?.(lang);

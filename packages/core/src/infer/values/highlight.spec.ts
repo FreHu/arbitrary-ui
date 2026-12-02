@@ -10,6 +10,12 @@ import { markdownHtml } from '../markdown';
 // Twinkleplop loads on first use: the specs read what code colors as once it's here.
 beforeAll(loadSyntax);
 
+/** Matches a piece of HTML `html` colored as `kind`, whatever other classes its span has. */
+const colored = (kind: string, html: string) =>
+	new RegExp(
+		`<span class="[^"]*\\bau-syntax-${kind}\\b[^"]*"[^>]*>${html.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</span>`
+	);
+
 const kindOf = (text: string, lang: string, piece: string) =>
 	syntaxTokens(text, lang)?.find((t) => t.text.trim() === piece)?.kind;
 
@@ -70,6 +76,20 @@ describe('syntax highlighting', () => {
 		expect(kindOf(json, 'json', '"a"')).toBe('string');
 	});
 
+	it('renders plain text whole, line by line, with its marked ranges and nothing colored', () => {
+		for (const text of ['', 'a', 'Pack on Friday.\r\nCall Ann.\n', '\n\n'])
+			expect(
+				syntaxHtml(text, 'plain')!
+					.replace(/<[^>]+>/g, '')
+					.replaceAll('&#39;', "'")
+			).toBe(text);
+		const html = syntaxHtml('Pack on Friday.', 'plain', {
+			overlays: [{ start: 8, end: 14, class: 'au-diff-word' }]
+		})!;
+		expect(html).toContain('<span class="tok au-diff-word">Friday</span>');
+		expect(html).not.toContain('au-syntax');
+	});
+
 	it('colors XML as HTML reads it: its tags, attributes and comments', () => {
 		const xml = '<x:item id="1"><!-- note --></x:item>';
 		expect(syntaxLanguage('xml')).toBe('html');
@@ -116,7 +136,7 @@ describe('syntax highlighting', () => {
 		)!;
 		expect(html).toContain('class="au-decoded-toggle badge info"');
 		expect(html).toContain('<span class="au-decoded-original" hidden>');
-		expect(html).toContain(literal);
+		expect(html).toMatch(colored('string', literal.replaceAll("'", '&#39;')));
 		// Indented, and the number as written: re-serialized, it would lose digits.
 		const decoded =
 			/<span class="au-decoded-text">(.*?)<\/span><span class="au-decoded-original"/s
@@ -144,11 +164,35 @@ describe('syntax highlighting', () => {
 describe('markdown code blocks', () => {
 	it('colors a fenced block in a language it knows', () => {
 		const html = markdownHtml("```sql\nselect 'a<b' from t\n```\n");
-		expect(html).toContain('<span class="au-syntax-keyword">select</span>');
-		expect(html).toContain(`<span class="au-syntax-string">'a&lt;b'</span>`);
+		expect(html).toMatch(colored('keyword', 'select'));
+		expect(html).toMatch(colored('string', '&#39;a&lt;b&#39;'));
 		expect(html).toMatch(
 			/^<div class="code-box"><div class="code-frame"><pre class="code-block"><code class="language-sql">/
 		);
+	});
+
+	it('reads Shiki’s notation in a code block: its lines and words marked, its markers gone', () => {
+		const md = [
+			'```ts',
+			'const a = 1; // [!code --]',
+			'const a = 2; // [!code ++]',
+			'// [!code focus]',
+			'const total = a; // [!code word:total]',
+			'```',
+			''
+		].join('\n');
+		const html = markdownHtml(md);
+		expect(html).toMatch(/<span class="l au-code-diff-del">[^\n]*const/);
+		expect(html).toMatch(/<span class="l au-code-diff-add">[^\n]*const/);
+		expect(html).toMatch(/<span class="l au-code-focus">/);
+		expect(html).toMatch(/class="tok au-code-highlight"><span[^>]*>total/);
+		expect(html).not.toContain('[!code');
+	});
+
+	it('leaves the notation as written in code that isn’t a markdown block: data shows whole', () => {
+		const html = syntaxHtml('const a = 1; // [!code ++]', 'ts')!;
+		expect(html).toContain('[!code ++]');
+		expect(html).not.toContain('au-code-');
 	});
 
 	it('leaves a block in another language, or none, as written', () => {
