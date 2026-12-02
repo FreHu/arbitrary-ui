@@ -49,6 +49,23 @@ async function showWithCommands(ran: string[]) {
 	});
 }
 
+/**
+ * Shows six files, more than a small table shows without a toolbar, whose Select items this is, with
+ * the host's `commands` on a row and on rows picked; then picks the first two.
+ */
+async function pickTwo(commands: {
+	rowCommands: (path: Path) => RowCommand[];
+	pickedCommands: (paths: Path[]) => RowCommand[];
+}) {
+	const many = Array.from({ length: 6 }, (_, i) => ({
+		path: `f${i}.json`,
+		size: i
+	}));
+	await show(many, {}, undefined, commands);
+	await fromMore('Select items');
+	await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
+}
+
 describe("a host's commands on a row", () => {
 	it('come first in its menu, each with its key, named by the row’s path', async () => {
 		const asked: Path[] = [];
@@ -107,12 +124,7 @@ describe("a host's commands on a row", () => {
 
 	it('on rows picked, the selection bar offers the host’s commands on them all, their keys too', async () => {
 		const ran: Path[][] = [];
-		// More rows than a small table shows without a toolbar, whose Select items this is.
-		const many = Array.from({ length: 6 }, (_, i) => ({
-			path: `f${i}.json`,
-			size: i
-		}));
-		await show(many, {}, undefined, {
+		await pickTwo({
 			rowCommands: () => [],
 			pickedCommands: (paths) => [
 				{
@@ -122,8 +134,6 @@ describe("a host's commands on a row", () => {
 				}
 			]
 		});
-		await fromMore('Select items');
-		await userEvent.keyboard('{ArrowDown} {Shift>}{ArrowDown}{/Shift}');
 		const button = page.getByRole('button', { name: 'Delete…' });
 		await expect.element(button).toHaveAttribute('aria-keyshortcuts', 'Delete');
 		await button.click();
@@ -133,6 +143,24 @@ describe("a host's commands on a row", () => {
 			[[0], [1]],
 			[[0], [1]]
 		]);
+	});
+
+	it('a right-click on one of several rows picked opens the commands on them all; on another row, its own', async () => {
+		const ran: Path[][] = [];
+		await pickTwo({
+			rowCommands: () => [{ label: 'Rename…', run: () => {} }],
+			pickedCommands: (paths) => [
+				{ label: 'Compare', run: () => ran.push(paths) }
+			]
+		});
+		rightClick('1');
+		await page.getByRole('menuitem', { name: 'Compare' }).click();
+		expect(ran).toEqual([[[0], [1]]]);
+		rightClick('3');
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Rename…' }))
+			.toBeVisible();
+		expect(page.getByRole('menuitem', { name: 'Compare' }).query()).toBeNull();
 	});
 
 	it('an edit command turns the row’s cell into a field: its part picked, a problem said under it, Escape leaving it', async () => {

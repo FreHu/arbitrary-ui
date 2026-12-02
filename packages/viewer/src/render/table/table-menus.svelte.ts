@@ -47,6 +47,7 @@ import {
 	commandItems,
 	commandsOn as hostCommandsOn,
 	pickedOn as hostPickedOn,
+	rowMenuItems,
 	type RowEdit
 } from './row-commands';
 import type { RowView } from './row-view.svelte';
@@ -508,11 +509,16 @@ export class TableMenus {
 					rows
 				);
 
-	/** Lists the host's commands on the right-clicked row, which then make its whole menu. */
+	/**
+	 * Lists the host's commands on the right-clicked row, which then make its whole menu: on all the
+	 * picked rows when it is one of several picked.
+	 */
 	#hostRowItems(row: Row['key'] | undefined): MenuItem[] {
 		return row === undefined
 			? []
-			: commandItems(this.commandsOn(row), this.editOn(row));
+			: rowMenuItems(row, this.#host.selection.rows, this.pickedOn, () =>
+					commandItems(this.commandsOn(row), this.editOn(row))
+				);
 	}
 
 	/**

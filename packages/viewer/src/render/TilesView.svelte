@@ -36,6 +36,7 @@
 		commandItems,
 		commandsOn as hostCommandsOn,
 		pickedOn as hostPickedOn,
+		rowMenuItems,
 		runClick,
 		runKey,
 		type RowEdit
@@ -265,7 +266,9 @@
 
 	let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 	function openMenu(e: MouseEvent, i: number) {
-		const items = commandItems(commandsOn(i), editOn(i));
+		const items = rowMenuItems(String(i), sel.rows, pickedOn, () =>
+			commandItems(commandsOn(i), editOn(i))
+		);
 		if (!items.length) return;
 		e.preventDefault();
 		menu = {

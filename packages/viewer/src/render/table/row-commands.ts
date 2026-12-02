@@ -195,6 +195,22 @@ export const commandsOn = (
 	key: Path[number]
 ): RowCommand[] => rowCommands?.([...path, key]) ?? [];
 
+/**
+ * Builds the menu of the right-clicked row `key`: the picked rows' commands when it is one of several
+ * picked and the host offers some, else its own (`own`).
+ */
+export function rowMenuItems<R extends { key: Path[number] }>(
+	key: Path[number],
+	picked: readonly R[],
+	several: (picked: readonly R[]) => RowCommand[],
+	own: () => MenuItem[]
+): MenuItem[] {
+	const among =
+		picked.length > 1 && picked.some((r) => String(r.key) === String(key));
+	const commands = among ? several(picked) : [];
+	return commands.length ? commandItems(commands) : own();
+}
+
 /** Lists what a host can do with several rows picked together; none when nothing is picked or it offers none. */
 export const pickedOn = (
 	pickedCommands: PickedCommands | undefined,
