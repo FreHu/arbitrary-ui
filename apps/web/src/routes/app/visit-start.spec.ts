@@ -59,6 +59,18 @@ describe('visitStart', () => {
 		});
 	});
 
+	it('opens a dev file in its own panes: no home page, no example or last file under it', () => {
+		const v = at('?devfile=../.scratch/claude/a.parquet', {
+			text: 'mine',
+			exampleId: orders.id
+		});
+		expect(v).toMatchObject({
+			home: false,
+			loadsExample: false,
+			reopensLast: false
+		});
+	});
+
 	it('lets what the browser extension hands over win over the rest', () => {
 		const v = at('?from=extension&folder=handbook');
 		expect(v).toMatchObject({

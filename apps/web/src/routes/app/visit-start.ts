@@ -46,17 +46,22 @@ export function visitStart(
 	const example =
 		linkedExample
 		?? (text === null ? (keptExample ?? examples[0]) : keptExample);
-	const handedOff = new URLSearchParams(search).get('from') === 'extension';
-	const home = !linkedExample && !linkedFile && !address.place && !handedOff;
+	const query = new URLSearchParams(search);
+	const handedOff = query.get('from') === 'extension';
+	// Dev only (dev-files.ts): the files it names open over everything, in the document's own panes.
+	const devFile = query.has('devfile');
+	const home =
+		!linkedExample && !linkedFile && !address.place && !handedOff && !devFile;
 	return {
 		linkedFile,
 		text,
 		example,
 		handedOff,
 		home,
-		loadsExample: !!example && !home,
+		loadsExample: !!example && !home && !devFile,
 		// Files' folder, beside whatever document the address names.
 		showsPlace: !!address.place && !handedOff,
-		reopensLast: !home && !address.place && !handedOff && !linkedExample
+		reopensLast:
+			!home && !address.place && !handedOff && !linkedExample && !devFile
 	};
 }

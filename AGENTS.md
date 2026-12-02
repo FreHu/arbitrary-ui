@@ -82,7 +82,7 @@ npm run install:vscode             # packs the extension and installs it into th
 npm run test:vscode                # the extension in a real VS Code, each test recorded to screenshots/vscode-ui-tests/
 npm run dev:phone                  # dev server on 127.0.0.1, for scripts/phone.ts on a USB phone (skill: phone-testing)
 # open a file in the running app by its address, without the file picker (automation can't operate it):
-#   http://localhost:5317/app?devfile=../.scratch/claude/orders.json   (repeat devfile= for several)
+#   http://localhost:5317/app?devfile=../.scratch/claude/orders.json   (repeat devfile= for several; &layout=, &panes= pick the panes)
 # dev server only (scripts/dev-files.ts); paths from the repo root, inside .scratch/, ../.scratch/ or packages/examples/
 npm run build:cli                  # apps/cli/build/cli.mjs
 npm run build:element              # apps/element/build/arbitrary-ui.js, the <arbitrary-ui> tag
