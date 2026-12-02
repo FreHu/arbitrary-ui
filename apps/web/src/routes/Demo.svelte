@@ -2,12 +2,14 @@
 	import { exampleFile } from '#web/example-files.ts';
 	import { tabAfterKey } from '@arbitrary-ui/viewer/render/tab-keys';
 	import { exampleFromLink } from '@arbitrary-ui/core/examples';
+	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+	import { syntaxLanguage } from '@arbitrary-ui/core/infer/values/syntax';
 	import { examples, type Example } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
 	import { onMount, untrack } from 'svelte';
 	import CrossFade from './CrossFade.svelte';
 	import FileBar from './FileBar.svelte';
-	import { jsonTokens, type Token } from './json-tokens';
+	import CodeText from './CodeText.svelte';
 	import { backlog, LIVE, logLine } from './live-log';
 	import { inBackground, loadTag, tagThemes, type TagTheme } from './tag';
 	import TagView from './TagView.svelte';
@@ -160,17 +162,25 @@
 	let showText = $state(false);
 	const LONG_LINE = 200;
 	/** Holds what the file view showed last, kept while it fades out, not re-colored on every live line then. */
-	let lastTokens: Token[] = [];
-	/** Colors the text, each line cut short: a sound inside the data is one line of 200,000 characters. */
-	const tokens = $derived.by(() => {
-		if (!showText || !doc) return lastTokens;
-		lastTokens = jsonTokens(
-			doc.text
+	let lastText: { text: string; lang?: string } = { text: '' };
+	/**
+	 * Gives the text to color by its file's language, each line cut short: a sound inside the data is
+	 * one line of 200,000 characters.
+	 */
+	const fileText = $derived.by(() => {
+		if (!showText || !doc) return lastText;
+		lastText = {
+			text: doc.text
 				.split('\n')
 				.map((l) => (l.length > LONG_LINE ? `${l.slice(0, LONG_LINE)}…` : l))
-				.join('\n')
-		);
-		return lastTokens;
+				.join('\n'),
+			// The live log writes a JSON object a line, as pino does: JSON's grammar colors its keys.
+			lang:
+				current === LIVE
+					? 'json'
+					: doc.name && syntaxLanguage(extensionOf(doc.name))
+		};
+		return lastText;
 	});
 
 	function onKeydown(e: KeyboardEvent, i: number) {
@@ -251,9 +261,10 @@
 					{/if}
 				{/snippet}
 				{#snippet file()}
-					<pre class="text">{#each tokens as t, i (i)}{#if t.kind}<span
-									class={t.kind}>{t.text}</span
-								>{:else}{t.text}{/if}{/each}</pre>
+					<pre class="text"><CodeText
+							text={fileText.text}
+							lang={fileText.lang}
+						/></pre>
 				{/snippet}
 			</CrossFade>
 		</div>
@@ -333,21 +344,6 @@
 			word-break: break-all;
 			white-space: pre-wrap;
 			color: var(--color-ink-soft);
-		}
-		.text .key {
-			color: var(--color-key);
-		}
-		.text .string {
-			color: var(--color-syntax-string);
-		}
-		.text .number {
-			color: var(--color-syntax-number);
-		}
-		.text .literal {
-			color: var(--color-syntax-boolean);
-		}
-		.text .punct {
-			color: var(--color-muted);
 		}
 	}
 </style>
