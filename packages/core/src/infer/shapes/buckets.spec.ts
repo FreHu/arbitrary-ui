@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bucketKey, bucketLabel, pickBucket } from './buckets';
+import {
+	bucketKey,
+	bucketLabel,
+	calendar,
+	dayNumber,
+	pickBucket
+} from './buckets';
 import { GROUP_COUNT, groupRows } from '../table';
 import { at, rowsOf } from '../infer-testing';
 import { toDate } from '../values/dates';
@@ -16,6 +22,52 @@ describe('date buckets', () => {
 		['2026-03-15T23:30:00Z', 'day', 'Europe/Prague', '2026-03-16']
 	] as const)('%s by %s in %s → %s', (iso, bucket, zone, expected) => {
 		expect(bucketKey(at(iso), bucket, zone)).toBe(expected);
+	});
+	it('reads the same day from the date’s getters as Intl does, in the reader’s zone and in UTC', () => {
+		const local = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+		const formats = new Map(
+			[local, 'UTC'].map((timeZone) => [
+				timeZone,
+				new Intl.DateTimeFormat('en-US', {
+					timeZone,
+					year: 'numeric',
+					month: 'numeric',
+					day: 'numeric'
+				})
+			])
+		);
+		const viaIntl = (d: Date, timeZone: string) => {
+			const p = Object.fromEntries(
+				formats
+					.get(timeZone)!
+					.formatToParts(d)
+					.map((x) => [x.type, Number(x.value)])
+			);
+			return { y: p.year, m: p.month, d: p.day };
+		};
+		// Every 97 minutes over two years: across both DST changes, and each minute of the day
+		// in turn, as 97 shares no factor with a day's 1440 minutes.
+		const start = Date.UTC(2025, 0, 1);
+		const wrong: string[] = [];
+		for (let t = start; t < start + 2 * 366 * 86_400_000; t += 97 * 60_000) {
+			const d = new Date(t);
+			for (const [got, zone] of [
+				[calendar(d), local],
+				[calendar(d, local), local],
+				[calendar(d, 'UTC'), 'UTC']
+			] as const)
+				if (JSON.stringify(got) !== JSON.stringify(viaIntl(d, zone)))
+					wrong.push(`${d.toISOString()} in ${zone}`);
+		}
+		expect(wrong).toEqual([]);
+	});
+	it('counts days from 1970 in the zone asked for, before 1970 and in the first century too', () => {
+		expect(dayNumber(at('1970-01-02T23:30:00Z'), 'UTC')).toBe(1);
+		expect(dayNumber(at('1970-01-02T23:30:00Z'), 'Europe/Prague')).toBe(2);
+		expect(dayNumber(at('1969-12-31T12:00:00Z'), 'UTC')).toBe(-1);
+		const d = new Date(0);
+		d.setUTCFullYear(50, 0, 1);
+		expect(dayNumber(d, 'UTC')).toBe(d.getTime() / 86_400_000);
 	});
 	it.each([
 		['2026-03', 'month', 'Mar 2026'],

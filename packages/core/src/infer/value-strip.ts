@@ -2,7 +2,7 @@
 // numbers or dates spread. The same rows as the column's filter menu (every other filter applied),
 // so the two give the same numbers; what the column's own filter drops is counted apart.
 import { MAX_SERIES } from './shapes/bars';
-import { bucketKey } from './shapes/buckets';
+import { dayNumber } from './shapes/buckets';
 import { toDate } from './values/dates';
 import { DAY_MS } from './values/time-units';
 import {
@@ -80,7 +80,7 @@ export function valueStrip(
 		const dates = kind === 'date';
 		const points = pool.flatMap((r) => {
 			const v = r.cells[c];
-			const n = dates ? dayNumber(v, timeZone) : amountOf(v);
+			const n = dates ? dayOf(v, timeZone) : amountOf(v);
 			return n === undefined || !Number.isFinite(n)
 				? []
 				: [{ n, kept: kept(r) }];
@@ -150,9 +150,9 @@ export const edgeDay = (edge: number) =>
  * Counts the days from 1970-01-01 to the day `v` falls on in `timeZone`: whole numbers, so the
  * histogram's bars hold whole days.
  */
-function dayNumber(v: unknown, timeZone?: string): number | undefined {
+function dayOf(v: unknown, timeZone?: string): number | undefined {
 	const d = toDate(v);
-	return d && Date.parse(bucketKey(d, 'day', timeZone)) / DAY_MS;
+	return d && dayNumber(d, timeZone);
 }
 
 /** Remembers each table's distinct values per column: counted once, not on every filter change. */
