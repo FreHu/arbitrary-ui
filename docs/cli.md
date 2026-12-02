@@ -42,7 +42,7 @@ With a local tarball, give npx `--package`. If you give it a bare Windows path i
 
 ### 1. The data
 
-It reads what the app reads: JSON, JSONC, YAML, TOML, CSV, Excel workbooks, logs, NDJSON, markdown, and sound, picture and video files.
+It reads what the app reads: JSON, JSONC, YAML, TOML, CSV, Excel workbooks, Parquet, logs, NDJSON, markdown, and sound, picture and video files.
 
 ### 2. What lies beside it
 

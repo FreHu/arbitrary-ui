@@ -18,7 +18,7 @@ Every part shows the data the same way ([the viewer](docs/viewer.md)). Each one 
 
 ## What it does
 
-- **Reads** JSON, YAML, TOML, XML, CSV, Excel workbooks, logs and markdown, including files other tools break on.
+- **Reads** JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown, including files other tools break on.
 - **Formats values** as what they are, such as money, dates, sizes, durations, statuses and encoded data.
 - **Shows lists as tables** you can sort, filter, search, group, total and chart.
 - **Compares files.** Configs and translations show side by side, two exports item by item.
@@ -32,7 +32,7 @@ You decide how a file shows with files you keep beside it, such as an aui file o
 
 ## Media, formulas and diagrams
 
-Sound files, pictures and video open as players and pictures, with what their files say about them. Excel workbooks open as a table per sheet. Formulas and diagrams in markdown are drawn. Details: [sound and music](packages/music/README.md), [pictures](packages/pictures/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
+Sound files, pictures and video open as players and pictures, with what their files say about them. Excel workbooks open as a table per sheet, Parquet files as their table. Formulas and diagrams in markdown are drawn. Details: [sound and music](packages/music/README.md), [pictures](packages/pictures/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
 
 ## Running it yourself
 

@@ -13,6 +13,7 @@
 		"@arbitrary-ui/diagrams": "*",
 		"@arbitrary-ui/math": "*",
 		"@arbitrary-ui/music": "*",
+		"@arbitrary-ui/parquet": "*",
 		"@arbitrary-ui/pictures": "*",
 		"@arbitrary-ui/spreadsheets": "*",
 		"@arbitrary-ui/video": "*",

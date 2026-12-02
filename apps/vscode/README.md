@@ -1,6 +1,6 @@
 # Arbitrary UI
 
-Arbitrary UI shows a readable page beside the text of a data file. You get tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, logs and markdown. And all of that inside markdown too!
+Arbitrary UI shows a readable page beside the text of a data file. You get tables you can sort, filter and group, formatted values, charts and comparisons. It reads JSON, YAML, TOML, XML, CSV, Excel workbooks, Parquet, logs and markdown. And all of that inside markdown too!
 
 Nothing you open leaves your machine. External links in the data load only when you agree, or when you turn on `arbitraryUi.loadWebMedia`.
 
@@ -13,7 +13,7 @@ A JSON file opened beside its text:
 - **Open Arbitrary UI to the Side** opens one preview that follows the active file, like VS Code's Markdown preview. Rename the file, or a folder holding it, in VS Code and the preview follows it. You find it as a button in a data file's editor title, or in the file's context menu in the Explorer.
 - The preview updates when you save. Changes you haven't saved yet don't show.
 - A new file you haven't saved (Ctrl+N) shows as you type. Its language mode says how it reads: pick YAML or Markdown with **Change Language Mode**. As plain text, it shows as data only when it plainly is, such as JSON, CSV or a log. **Save view** on it asks where to save the file first, then writes the view beside it.
-- The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor. A picture, sound or workbook has no text to select in, so there the value is shown in the preview instead, and on an animation's frame, the frame.
+- The value under the cursor scrolls into view in the preview. **Alt+click** a value in the preview to select it in the editor. A picture, sound, workbook or Parquet file has no text to select in, so there the value is shown in the preview instead, and on an animation's frame, the frame.
 - **The preview's top line** holds the document's search (also Ctrl+F), **Show as** and the display settings. A markdown file's holds the display settings, the search and the button that shows its outline, and stays at the top as you scroll, however wide the pane.
 - **Show as** shows the document in one of three ways. The next preview opens the way you last picked.
   - as the preview

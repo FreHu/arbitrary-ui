@@ -1,0 +1,20 @@
+{
+	"name": "@arbitrary-ui/parquet",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"description": "A plugin: opens Parquet files as their table.",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"dependencies": {
+		"@arbitrary-ui/core": "*",
+		"@arbitrary-ui/viewer": "*",
+		"fzstd": "0.1.1",
+		"hyparquet": "1.34.0",
+		"hyparquet-compressors": "1.1.3"
+	},
+	"devDependencies": {
+		"hyparquet-writer": "0.18.2"
+	}
+}

@@ -256,7 +256,7 @@ const TYPE_ICONS: Record<string, TileIcon> = {
 			'file-json': 'json jsonc json5 ndjson jsonl geojson ipynb har',
 			'file-code':
 				'yaml yml xml toml ini html htm css scss less js mjs cjs jsx ts mts cts tsx svelte vue graphql gql sql py rb go rs java kt c h cpp cs php sh ps1 bat lua',
-			table: 'csv tsv xlsx xls ods',
+			table: 'csv tsv xlsx xls ods parquet',
 			'file-text': 'md markdown txt log pdf docx doc odt rtf',
 			image: 'png jpg jpeg webp gif avif heic heif tif tiff bmp svg',
 			music: 'mp3 wav flac ogg oga opus m4a aac mid midi',

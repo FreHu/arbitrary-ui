@@ -1,6 +1,7 @@
 import type { Example } from '@arbitrary-ui/core/examples';
 import { musicExamples } from '@arbitrary-ui/music/examples/index';
 import { picturesExamples } from '@arbitrary-ui/pictures/examples/index';
+import { parquetExamples } from '@arbitrary-ui/parquet/examples/index';
 import { spreadsheetsExamples } from '@arbitrary-ui/spreadsheets/examples/index';
 
 /**
@@ -11,5 +12,6 @@ import { spreadsheetsExamples } from '@arbitrary-ui/spreadsheets/examples/index'
 export const shippedExamples: Record<string, Example[]> = {
 	music: musicExamples,
 	pictures: picturesExamples,
-	spreadsheets: spreadsheetsExamples
+	spreadsheets: spreadsheetsExamples,
+	parquet: parquetExamples
 };

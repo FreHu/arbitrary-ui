@@ -14,6 +14,7 @@
 		"packages/math/src",
 		"packages/diagrams/src",
 		"packages/spreadsheets/src",
+		"packages/parquet/src",
 		"packages/shipped/src",
 		"apps/element/src"
 	]

@@ -18,6 +18,7 @@ const aboveCore = [
 			'@arbitrary-ui/math',
 			'@arbitrary-ui/diagrams',
 			'@arbitrary-ui/spreadsheets',
+			'@arbitrary-ui/parquet',
 			'@arbitrary-ui/shipped',
 			'**/music/src/**',
 			'**/pictures/src/**',
@@ -25,6 +26,7 @@ const aboveCore = [
 			'**/math/src/**',
 			'**/diagrams/src/**',
 			'**/spreadsheets/src/**',
+			'**/parquet/src/**',
 			'**/shipped/src/**',
 			'@arbitrary-ui/examples',
 			'@arbitrary-ui/web',
@@ -247,6 +249,7 @@ export default defineConfig(
 								'@arbitrary-ui/math',
 								'@arbitrary-ui/diagrams',
 								'@arbitrary-ui/spreadsheets',
+								'@arbitrary-ui/parquet',
 								'@arbitrary-ui/shipped',
 								'**/music/src/**',
 								'**/pictures/src/**',
@@ -254,6 +257,7 @@ export default defineConfig(
 								'**/math/src/**',
 								'**/diagrams/src/**',
 								'**/spreadsheets/src/**',
+								'**/parquet/src/**',
 								'**/shipped/src/**',
 								'@arbitrary-ui/examples',
 								'@arbitrary-ui/web',
@@ -303,7 +307,8 @@ export default defineConfig(
 			'packages/video/src/**',
 			'packages/math/src/**',
 			'packages/diagrams/src/**',
-			'packages/spreadsheets/src/**'
+			'packages/spreadsheets/src/**',
+			'packages/parquet/src/**'
 		],
 		rules: {
 			'no-restricted-imports': [

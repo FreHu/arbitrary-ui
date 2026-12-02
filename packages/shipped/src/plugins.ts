@@ -3,6 +3,7 @@ import { music } from '@arbitrary-ui/music/viewer';
 import { diagrams } from '@arbitrary-ui/diagrams/viewer';
 import { math } from '@arbitrary-ui/math/viewer';
 import { pictures } from '@arbitrary-ui/pictures/viewer';
+import { parquet } from '@arbitrary-ui/parquet/viewer';
 import { spreadsheets } from '@arbitrary-ui/spreadsheets/viewer';
 import { video } from '@arbitrary-ui/video/viewer';
 
@@ -13,5 +14,6 @@ export const shipped: ViewerPlugin[] = [
 	video,
 	math,
 	diagrams,
-	spreadsheets
+	spreadsheets,
+	parquet
 ];

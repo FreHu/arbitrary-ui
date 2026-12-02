@@ -12,7 +12,7 @@ const node = (name: string, root: string, specs = 'src') => ({
 	plugins: plugins(),
 	root,
 	// Binary examples a spec reads whole (`?inline`), which Vite doesn't know as assets.
-	assetsInclude: ['**/*.xlsx'],
+	assetsInclude: ['**/*.xlsx', '**/*.parquet'],
 	test: {
 		name,
 		environment: 'node' as const,
@@ -76,6 +76,7 @@ export default defineConfig({
 			node('math', 'packages/math'),
 			node('diagrams', 'packages/diagrams'),
 			node('spreadsheets', 'packages/spreadsheets'),
+			node('parquet', 'packages/parquet'),
 			node('shipped', 'packages/shipped'),
 			node('examples', 'packages/examples'),
 			node('web', 'apps/web'),

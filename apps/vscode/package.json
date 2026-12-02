@@ -199,6 +199,9 @@
 						"filenamePattern": "*.xlsx"
 					},
 					{
+						"filenamePattern": "*.parquet"
+					},
+					{
 						"filenamePattern": "*.md"
 					},
 					{
