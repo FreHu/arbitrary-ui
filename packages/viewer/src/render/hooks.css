@@ -610,12 +610,30 @@
 		color: var(--color-muted);
 		font-style: italic;
 	}
-	.au-syntax-error,
 	.au-syntax-removed {
 		color: var(--color-removed);
 	}
 	.au-syntax-added {
 		color: var(--color-added);
+	}
+	/* A CSV's columns, each in a color meant for text, as the editor colors them; delimiters muted. */
+	.au-syntax-delimiter {
+		color: var(--color-muted);
+	}
+	.au-syntax-column0 {
+		color: var(--color-ink);
+	}
+	.au-syntax-column1 {
+		color: var(--color-key);
+	}
+	.au-syntax-column2 {
+		color: var(--color-good-ink);
+	}
+	.au-syntax-column3 {
+		color: var(--color-info-ink);
+	}
+	.au-syntax-column4 {
+		color: var(--color-warn-ink);
 	}
 
 	/* A literal shown decoded: its badge says so, and a click shows it as written. The tint marks

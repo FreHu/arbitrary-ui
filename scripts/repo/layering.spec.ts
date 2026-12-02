@@ -15,9 +15,11 @@ describe('core', () => {
 	it('has no components', () => {
 		expect(src('**/*.svelte')).toEqual([]);
 	});
-	it('is plain TypeScript apart from two runes modules', () => {
+	it('is plain TypeScript apart from the runes modules named here', () => {
 		expect(src('**/*.svelte.ts')).toEqual([
 			'i18n/language.svelte.ts',
+			// Colors code again once twinkleplop, loaded on first use, is there.
+			'infer/values/syntax-loader.svelte.ts',
 			'input/debounced.svelte.ts'
 		]);
 	});

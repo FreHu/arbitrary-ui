@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { syntaxHtml, syntaxLanguage, syntaxTokens } from './highlight';
+import { beforeAll, describe, expect, it } from 'vitest';
+import {
+	loadSyntax,
+	syntaxHtml,
+	syntaxLanguage,
+	syntaxTokens
+} from './highlight';
 import { markdownHtml } from '../markdown';
+
+// Twinkleplop loads on first use: the specs read what code colors as once it's here.
+beforeAll(loadSyntax);
 
 const kindOf = (text: string, lang: string, piece: string) =>
 	syntaxTokens(text, lang)?.find((t) => t.text.trim() === piece)?.kind;
@@ -15,6 +23,65 @@ describe('syntax highlighting', () => {
 		expect(kindOf(q, 'sql', '-- note')).toBe('comment');
 		expect(kindOf(q, 'sql', 'NULL')).toBe('boolean');
 		expect(kindOf(q, 'sql', '3')).toBe('number');
+	});
+
+	it('colors a CSV by column, a quoted field with its delimiters and line breaks in one color, by the delimiter its parser guesses', () => {
+		const csv = 'id;note;n\n1;"a;b\nc ""q""";2\n';
+		const pieces = syntaxTokens(csv, 'csv')!
+			.filter((t) => t.kind !== 'delimiter' && t.text.trim())
+			.map((t) => `${t.kind} ${t.text.trim()}`);
+		expect(pieces).toEqual([
+			'column0 id',
+			'column1 note',
+			'column2 n',
+			'column0 1',
+			'column1 "a;b\nc ""q"""',
+			'column2 2'
+		]);
+		expect(syntaxTokens('a\tb', 'tsv')!.map((t) => t.kind)).toEqual([
+			'column0',
+			'delimiter',
+			'column1'
+		]);
+	});
+
+	it('colors any CSV to its end, its text kept whole: line breaks of either kind, a quote never closed, empty fields', () => {
+		for (const csv of [
+			'',
+			',',
+			'a,b\r\n1,2\r\n',
+			'a,,\n,,\n',
+			'"unclosed,\nstill',
+			'a,""\n"",b',
+			'"x""',
+			'\n\n\r\r'
+		])
+			expect(
+				syntaxTokens(csv, 'csv')!
+					.map((t) => t.text)
+					.join('')
+			).toBe(csv);
+	});
+
+	it('colors JSON’s keys apart from its strings', () => {
+		const json = '{ "name": "Ann", "tags": ["a"] }';
+		expect(kindOf(json, 'json', '"name"')).toBe('variable');
+		expect(kindOf(json, 'json', '"Ann"')).toBe('string');
+		expect(kindOf(json, 'json', '"a"')).toBe('string');
+	});
+
+	it('colors XML as HTML reads it: its tags, attributes and comments', () => {
+		const xml = '<x:item id="1"><!-- note --></x:item>';
+		expect(syntaxLanguage('xml')).toBe('html');
+		expect(kindOf(xml, 'xml', 'x:item')).toBe('keyword');
+		expect(kindOf(xml, 'xml', 'id')).toBe('variable');
+		expect(kindOf(xml, 'xml', '"1"')).toBe('string');
+	});
+
+	it('colors TSX, C++ and a shell session as their own languages', () => {
+		expect(syntaxLanguage('tsx')).toBe('tsx');
+		expect(syntaxLanguage('c++')).toBe('cpp');
+		expect(kindOf('const a = <B c={1} />;', 'tsx', 'const')).toBe('keyword');
 	});
 
 	it('colors a SQL variable without the comma after it', () => {
@@ -76,11 +143,9 @@ describe('syntax highlighting', () => {
 
 describe('markdown code blocks', () => {
 	it('colors a fenced block in a language it knows', () => {
-		const html = markdownHtml('```sql\nselect "a<b" from t\n```\n');
+		const html = markdownHtml("```sql\nselect 'a<b' from t\n```\n");
 		expect(html).toContain('<span class="au-syntax-keyword">select</span>');
-		expect(html).toContain(
-			'<span class="au-syntax-string">&quot;a&lt;b&quot;</span>'
-		);
+		expect(html).toContain(`<span class="au-syntax-string">'a&lt;b'</span>`);
 		expect(html).toMatch(
 			/^<div class="code-box"><div class="code-frame"><pre class="code-block"><code class="language-sql">/
 		);

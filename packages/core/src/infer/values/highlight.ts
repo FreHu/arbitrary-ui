@@ -2,16 +2,23 @@
 // with a badge that swaps the literal back: what the viewer's code blocks and values use.
 import { applyEdits, format } from 'jsonc-parser';
 import { t } from '../../i18n/language.svelte';
+import { delimiterOf } from '../formats/csv';
 import { decodeBase64, parseBase64Json } from '../formats/encoded';
 import { escapeHtml } from './escape-html';
 import {
 	MAX_COLORED,
+	syntaxLanguage,
 	syntaxTokens as grammarTokens,
 	tokenHtml,
 	type SyntaxToken
 } from './syntax';
 
-export { syntaxLanguage, type SyntaxKind, type SyntaxToken } from './syntax';
+export {
+	loadSyntax,
+	syntaxLanguage,
+	type SyntaxKind,
+	type SyntaxToken
+} from './syntax';
 
 /** Matches a quoted literal of base64, at least as long as `{"a":1}` encodes to. */
 const QUOTED_BASE64 = /^(['"`])([A-Za-z0-9+/_-]{12,}={0,2})\1$/;
@@ -33,13 +40,20 @@ function decodedJson(literal: string): SyntaxToken[] | undefined {
 }
 
 /**
- * Splits code into colored pieces, a string literal of base64 JSON carrying the JSON it holds;
- * returns undefined for a language there's no grammar for.
+ * Splits code into colored pieces, a string literal of base64 JSON carrying the JSON it holds, a
+ * CSV's columns told apart by the delimiter its parser guesses; returns undefined for a language
+ * there's no grammar for.
  */
 export const syntaxTokens = (
 	text: string,
 	language: string
-): SyntaxToken[] | undefined => grammarTokens(text, language, decodedJson);
+): SyntaxToken[] | undefined =>
+	grammarTokens(
+		text,
+		language,
+		decodedJson,
+		syntaxLanguage(language) === 'csv' ? delimiterOf(text) : undefined
+	);
 
 const tokensHtml = (tokens: SyntaxToken[]): string =>
 	tokens

@@ -16,6 +16,10 @@
   - `markQuoted` records quoted field indexes on `row.quoted` (`QuotedRow` in `papaparse.d.ts`) so `parseDelimited` distinguishes `""` from empty and `"NA"` from bare `NA`.
   - Drop each part once upstream ships it.
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
+- **Code is colored by twinkleplop** (`infer/values/syntax.ts`, `twinkle.ts`):
+  - Its grammars color the languages `twinkle-languages.ts` names, XML through HTML's, and CSV and TSV by column with a grammar of ours. Any other language shows plain.
+  - It is about 76 KB gzipped, so it loads on first use (`syntax-loader.svelte.ts`), or when a markdown document with code is read (`prepareSyntax`). Code shows plain until then and colors once it arrives: keep `syntaxHtml` and `syntaxTokens` called inside a `$derived`.
+  - In a twinkleplop grammar, `goto` switches state without consuming the character: a state that `goto`s itself on a character loops forever and freezes the page. Give a new grammar a spec of awkward inputs (empty, line breaks of both kinds, an unclosed quote), and run it under `timeout`: a synchronous loop hangs vitest past its own time limit.
 
 ## Testing
 

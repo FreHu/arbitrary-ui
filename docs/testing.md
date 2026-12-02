@@ -88,6 +88,8 @@ Timings on a fast development machine are a best case. Run the measurement with 
 
 ## Helpers for specs
 
+Browser specs start with twinkleplop's grammars loaded (`browser-setup.ts`), so code renders colored once, as it does for a reader once the first code on a page has loaded them. A node spec that checks how code is colored calls `loadSyntax()` first, in a `beforeAll`.
+
 Code that only specs use goes in a file named for it, beside the code it serves:
 
 - `*-testing.ts`

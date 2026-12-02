@@ -35,6 +35,7 @@ import { calloutsHtml, type CalloutKind } from './markdown/callouts';
 import { markdownSyntaxes } from '../plugins';
 import { escapeHtml } from './values/escape-html';
 import { syntaxHtml } from './values/highlight';
+import { prepareSyntax } from './values/syntax';
 import { parseYaml } from './formats/yaml';
 import { readToml } from './formats/toml';
 // A cycle: wire reads a markdown file through this module. Each only calls the other, never at load.
@@ -115,6 +116,18 @@ function fenceFile(lang: string): string | undefined {
 	const name = `block.${lang}`;
 	const kind = readerKindOf(name);
 	return kind && kind !== 'markdown' ? name : undefined;
+}
+
+/** Matches each fence's language, at the start of a line: `typescript` in ```` ```typescript ````. */
+const FENCE_LANGUAGES = /^ {0,3}(?:`{3,}|~{3,})[ \t]*([^\s`{]+)/gm;
+
+/**
+ * Starts loading what colors the text's code blocks while the document is still being read, so the
+ * code shows colored sooner. A block of data (```` ```csv ````) shows as a table, not code.
+ */
+function prepareFences(text: string) {
+	for (const [, lang] of text.matchAll(FENCE_LANGUAGES))
+		if (!fenceFile(lang)) prepareSyntax(lang);
 }
 
 /** Tells whether a name says markdown: `.md`, `.markdown`. */
@@ -643,6 +656,7 @@ function read(
 		}
 	}
 	const parsed = blocks(body, text.length - body.length, options);
+	prepareFences(body);
 	const doc = new MarkdownDoc(frontMatter, parsed.blocks);
 	PARTS.set(doc, parsed.parts);
 	TOKENS.set(doc, { text: body, events: parsed.events });

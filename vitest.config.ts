@@ -59,6 +59,7 @@ const browser = {
 		// for Hyper-V, which move at boot. Where it is taken (another worktree's run), Vite moves to
 		// the next free port: strictPort stays off.
 		api: { port: 5320 },
+		setupFiles: ['packages/viewer/src/render/browser-setup.ts'],
 		include: ['{packages,apps}/*/src/**/*.svelte.{test,spec}.{js,ts}']
 	}
 };
