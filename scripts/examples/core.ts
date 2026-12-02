@@ -7,7 +7,7 @@ import { runnerImport } from 'vite';
 export const { schemaFromData } = (
 	await runnerImport<
 		typeof import('../../packages/core/src/infer/schema/schema-from-data.ts')
-	>('./packages/core/src/infer/schema-from-data.ts', {
+	>('./packages/core/src/infer/schema/schema-from-data.ts', {
 		configFile: false,
 		logLevel: 'silent',
 		plugins: [svelte({ compilerOptions: { runes: true } })]
