@@ -228,6 +228,21 @@ export const preferredKey = (candidates: string[], by: string | undefined) =>
 	by !== undefined && candidates.includes(by) ? by : candidates[0];
 
 /** Builds two lists of rows, as two files of them opened together are. */
+/**
+ * Finds the two texts a text diff compares: an object of exactly two strings, keyed as the files
+ * they were read from, first before, then after.
+ */
+export function textPair(
+	value: unknown
+): { before: [string, string]; after: [string, string] } | undefined {
+	if (!isPlainObject(value)) return undefined;
+	const entries = Object.entries(value);
+	if (entries.length !== 2 || !entries.every(([, v]) => typeof v === 'string'))
+		return undefined;
+	const [before, after] = entries as [string, string][];
+	return { before, after };
+}
+
 export function rowLists(
 	value: unknown
 ): [string, Rows, string, Rows] | undefined {

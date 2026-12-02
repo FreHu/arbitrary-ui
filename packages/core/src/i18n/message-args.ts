@@ -296,6 +296,8 @@ export interface MessageArgs {
 	'compare.ignoreCase': never;
 	'compare.ignoreMenu': never;
 	'compare.ignoreTitle': never;
+	'compare.linesAdded': { count: number; n: string | number };
+	'compare.linesRemoved': { count: number; n: string | number };
 	'compare.missed': { count: number; items: string | number; n: string | number };
 	'compare.notCompared': never;
 	'compare.notSaved': never;
@@ -312,10 +314,13 @@ export interface MessageArgs {
 	'compare.ruleWithin': { n: string | number };
 	'compare.ruleWithinShare': { share: string | number };
 	'compare.rulesFrom': { count: number; file: string | number; n: string | number };
+	'compare.textsSame': never;
+	'compare.textsTooDifferent': never;
 	'compare.timesEveryItem': { count: number; fields: string | number };
 	'compare.tolerance': never;
 	'compare.toleranceTitle': never;
 	'compare.trim': never;
+	'compare.unchangedLines': { count: number; n: string | number };
 	'compare.unordered': never;
 	'compare.within': never;
 	'count.items': { count: number; n: string | number };

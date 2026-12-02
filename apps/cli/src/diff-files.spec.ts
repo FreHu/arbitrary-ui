@@ -88,6 +88,26 @@ describe('diffFiles', () => {
 		expect(some.length).toBe(all.length - 2);
 	});
 
+	it('two markdown files: their difference line by line, as git diff writes it, in the order of their names', async () => {
+		const paths = write({
+			'plan.final.md': '# Plan\n\nPack on Thursday.\n',
+			'plan.draft.md': '# Plan\n\nPack on Friday.\n'
+		});
+		expect((await diffFiles(paths, { ...o, format: 'markdown' })).text).toBe(
+			[
+				'===================================================================',
+				'--- plan.draft.md',
+				'+++ plan.final.md',
+				'@@ -1,3 +1,3 @@',
+				' # Plan',
+				' ',
+				'-Pack on Friday.',
+				'+Pack on Thursday.',
+				''
+			].join('\n')
+		);
+	});
+
 	it('two CSV exports: rows by their key, in the order of their names', async () => {
 		const paths = write({
 			'prices.2026-10.csv': 'sku,price\nA,1\nB,3\n',

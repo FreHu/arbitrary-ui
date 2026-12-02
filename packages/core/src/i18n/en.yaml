@@ -621,6 +621,17 @@ column:
   sincePrevious: '{column} · since previous'
 
 compare:
+  # Over two texts compared side by side (two markdown files): how many lines only the first has,
+  # changed ones included. {n} is the count, formatted.
+  linesRemoved: '{count, plural, one {{n} line removed} other {{n} lines removed}}'
+  # The same, for the lines only the second text has.
+  linesAdded: '{count, plural, one {{n} line added} other {{n} lines added}}'
+  # Button between two texts compared side by side, where lines both have are folded away.
+  unchangedLines: '{count, plural, one {Show {n} unchanged line} other {Show {n} unchanged lines}}'
+  # Over two texts compared side by side that are the same.
+  textsSame: 'The two texts are the same.'
+  # In place of two texts compared side by side when they differ too much to compare in time.
+  textsTooDifferent: 'These texts differ too much to compare line by line.'
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Ignore…'

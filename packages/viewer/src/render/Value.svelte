@@ -5,6 +5,7 @@
 	// Loads views only some documents need when one first shows (lazy.ts).
 	import { lazy } from './lazy';
 	const DiffView = lazy(() => import('./DiffView.svelte'));
+	const TextDiff = lazy(() => import('./TextDiff.svelte'));
 	const Heatmap = lazy(() => import('./charts/Heatmap.svelte'));
 	const GraphView = lazy(() => import('./diagram/GraphView.svelte'));
 	const TilesView = lazy(() => import('./TilesView.svelte'));
@@ -219,6 +220,12 @@
 			{path}
 			{fieldOptions}
 			{depth}
+		/>
+	{:else if shown.kind === 'textDiff'}
+		<TextDiff
+			before={shown.before}
+			after={shown.after}
+			language={shown.language}
 		/>
 	{:else if shown.kind === 'heatmap'}
 		<!-- The grid drawn against its labeled axes, the numbers themselves below. -->

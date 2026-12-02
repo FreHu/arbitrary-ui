@@ -8,6 +8,8 @@ import {
 	markdownOf
 } from '@arbitrary-ui/core/infer/patch';
 import { parseResponse } from '@arbitrary-ui/core/infer/wire';
+import { textPair } from '@arbitrary-ui/core/infer/diff';
+import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
 import {
 	auiOwner,
@@ -94,7 +96,17 @@ export async function diffFiles(
 		warnings,
 		o.language
 	);
-	const compared = comparisonOf(parseResponse(c.text).value, auiOptions);
+	const value = parseResponse(c.text).value;
+	// Two texts (markdown): their difference line by line, as `git diff` writes it.
+	const texts = textPair(value);
+	if (texts) {
+		const [a, b] = c.sources.map((s) => files[s.index].name);
+		return {
+			text: unifiedDiff(a, b, texts.before[1], texts.after[1]),
+			warnings
+		};
+	}
+	const compared = comparisonOf(value, auiOptions);
 	if (!compared)
 		throw new Error(
 			'diff compares two objects, or two lists of rows; these files are neither.'

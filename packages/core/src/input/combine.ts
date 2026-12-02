@@ -10,7 +10,8 @@ import {
 import { t } from '../i18n/language.svelte';
 import { isLogName } from '../infer/formats/logs';
 import { editAui } from '../infer/aui-edit';
-import { parseResponse } from '../infer/wire';
+import { parseResponse, readsAsText } from '../infer/wire';
+import { extensionOf } from './file-name';
 import { parseXml } from '../infer/formats/xml';
 import { readerKindOf } from '../infer/file-names';
 import { isMarkdownName } from '../infer/markdown';
@@ -235,6 +236,40 @@ export function partsAui(
 		problems
 	};
 }
+/**
+ * Names the language two texts share by their extension (`md`, `ts`), to color them as; none when
+ * their extensions differ. One without a grammar (`txt`) shows plain.
+ */
+function sharedLanguage(files: InputFile[]): string | undefined {
+	const [a, b] = files.map((f) =>
+		isMarkdownName(f.name) ? 'md' : extensionOf(f.name)
+	);
+	return a && a === b ? a : undefined;
+}
+
+/**
+ * Compares two texts as texts: each under its file's key as a string, shown as a text diff (`view:
+ * "diff"` over texts), colored as `language` when it names one.
+ */
+function compareTexts(
+	files: InputFile[],
+	inOrder: boolean,
+	language: string | undefined
+): Omit<Combined, 'parts' | 'problems'> {
+	const order = files.map((f, index) => ({ ...f, index }));
+	if (!inOrder)
+		order.sort((a, b) =>
+			a.name.localeCompare(b.name, undefined, { numeric: true })
+		);
+	const keys = fileKeys(order.map((f) => f.name));
+	return {
+		text: `${stringify(Object.fromEntries(order.map((f, i) => [keys[i], f.text])), '\t')}\n`,
+		auiText: `${stringify({ $: { view: 'diff', ...(language && { language }) } }, '\t')}\n`,
+		skipped: [],
+		sources: order.map((f, i) => ({ index: f.index, key: keys[i] }))
+	};
+}
+
 function combineData(
 	files: InputFile[],
 	inOrder: boolean,
@@ -265,6 +300,9 @@ function combineData(
 			skipped: [],
 			sources: [{ index: 0 }]
 		};
+	// Two texts (markdown, code, notes): side by side, line by line, the earlier name first.
+	if (files.length === 2 && files.every((f) => readsAsText(f.name, f.text)))
+		return compareTexts(files, inOrder, sharedLanguage(files));
 	const skipped: Combined['skipped'] = [];
 	const ok: (InputFile & ReturnType<typeof parseFile> & { index: number })[] =
 		[];

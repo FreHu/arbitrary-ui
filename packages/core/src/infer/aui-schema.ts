@@ -346,7 +346,7 @@ const OPTION_PROPERTIES = {
 				],
 				[
 					'diff',
-					'Shows one table of what was added, removed and changed between two lists of items. It works on an object of exactly two lists, such as `{ "before": […], "after": […] }`. Items are matched by a key column.'
+					'Shows one table of what was added, removed and changed between two lists of items. It works on an object of exactly two lists, such as `{ "before": […], "after": […] }`. Items are matched by a key column. On an object of exactly two texts, it shows them side by side, line by line, with the changed words marked.'
 				],
 				...pluginViews()
 					.filter((v) => v.fromOptions)

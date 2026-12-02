@@ -6,7 +6,7 @@ import {
 	type PluginViewContext
 } from '../plugins';
 import { gridAxes, type GridAxes } from './shapes/axes';
-import { rowLists } from './diff';
+import { rowLists, textPair } from './diff';
 import { graphOf, type Graph } from './shapes/graph';
 import { isBranch } from './find';
 import type { FieldOptions, Path } from './aui';
@@ -29,6 +29,15 @@ export type ValueView =
 	| {
 			kind: 'diff';
 			lists: NonNullable<ReturnType<typeof rowLists>>;
+			data: 'none';
+	  }
+	| {
+			kind: 'textDiff';
+			/** Holds the first text compared, by its key: its file's. */
+			before: [string, string];
+			after: [string, string];
+			/** Names the texts' language, to color them: `md`. */
+			language?: string;
 			data: 'none';
 	  }
 	| { kind: 'heatmap'; axes: GridAxes; data: 'below' }
@@ -88,6 +97,14 @@ export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
 	if (graph) out.push({ kind: 'graph', graph, data: 'folded' });
 	const lists = asked === 'diff' ? rowLists(value) : undefined;
 	if (lists) out.push({ kind: 'diff', lists, data: 'none' });
+	const texts = asked === 'diff' && !lists ? textPair(value) : undefined;
+	if (texts)
+		out.push({
+			kind: 'textDiff',
+			...texts,
+			language: fieldOptions?.language,
+			data: 'none'
+		});
 	const axes = asIs ? gridAxes(value, key, parent) : undefined;
 	if (
 		axes

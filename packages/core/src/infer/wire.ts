@@ -21,7 +21,7 @@ import { readYaml, yamlComments } from './formats/yaml';
 import { jsonDuplicates, type DuplicateKey } from './duplicates';
 import { pathPattern, rootPattern, type AuiOptions } from './aui';
 import { columnKey } from './shape';
-import { parseMarkdown } from './markdown';
+import { isMarkdownName, parseMarkdown } from './markdown';
 import { fileTypeOf } from '../plugins';
 import { extensionOf } from '../input/file-name';
 import { isDataName, readerKindOf } from './file-names';
@@ -123,6 +123,15 @@ function readText(text: string, options: ReadOptions): Parsed {
 }
 
 /** Shows text as the text it is. */
+/**
+ * Tells whether a file reads as text rather than data, so two of them compare as texts: markdown,
+ * source code (`app.ts`), or a text file (`notes.txt`, `LICENSE`) that isn't plainly data inside.
+ */
+export const readsAsText = (name: string, text: string) =>
+	isMarkdownName(name)
+	|| isCodeFile(name)
+	|| (isTextName(name) && typeof readText(text, {}).value === 'string');
+
 const asText = (text: string): Parsed => ({
 	value: text,
 	comments: { $: { format: 'text' } }

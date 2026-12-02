@@ -42,6 +42,49 @@ describe('fileKeys', () => {
 	});
 });
 
+describe('two markdown files compared', () => {
+	it('are their texts side by side, a text diff colored as markdown, the earlier name first', () => {
+		const c = combineFiles([
+			{ name: 'plan.final.md', text: '# Plan\nThursday\n' },
+			{ name: 'plan.draft.md', text: '# Plan\nFriday\n' }
+		]);
+		expect(parseJson(c.text)).toEqual({
+			draft: '# Plan\nFriday\n',
+			final: '# Plan\nThursday\n'
+		});
+		expect(parseJson(c.auiText!)).toEqual({
+			$: { view: 'diff', language: 'md' }
+		});
+		expect(c.sources).toEqual([
+			{ index: 1, key: 'draft' },
+			{ index: 0, key: 'final' }
+		]);
+	});
+});
+
+describe('two texts compared', () => {
+	const texts = (a: string, b: string, at = 'one', bt = 'two') =>
+		combineFiles([
+			{ name: a, text: at },
+			{ name: b, text: bt }
+		]);
+	it('notes and code compare as texts, colored as the extension they share names', () => {
+		expect(parseJson(texts('a.txt', 'b.txt').auiText!)).toEqual({
+			$: { view: 'diff', language: 'txt' }
+		});
+		expect(parseJson(texts('a.ts', 'b.ts').auiText!)).toEqual({
+			$: { view: 'diff', language: 'ts' }
+		});
+		expect(parseJson(texts('a.md', 'notes.txt').auiText!)).toEqual({
+			$: { view: 'diff' }
+		});
+	});
+	it('a text file holding data compares as that data', () => {
+		const c = texts('a.txt', 'b.txt', '{ "a": 1 }', '{ "a": 2 }');
+		expect(parseJson(c.auiText!)).toEqual({ $: { view: 'pivot' } });
+	});
+});
+
 describe('combineFiles', () => {
 	const prod = {
 		name: 'config.prod.json',
