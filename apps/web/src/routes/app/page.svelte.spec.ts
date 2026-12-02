@@ -416,7 +416,7 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 			'b.json': '{"x":2}',
 			'bad.json': '{'
 		});
-		await expect.poll(printedName).toBe('a + b + bad');
+		await expect.poll(printedName).toBe('a and 2 more files');
 		await expect.element(skipped()).toBeVisible();
 		goBackTo({ example: 'orders' });
 		await expect.poll(printedName).toBe(ORDERS);
@@ -594,9 +594,9 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toHaveValue('Brno');
 	});
 
-	it('opens a subfolder in place, and the path above goes back up', async () => {
+	it('as icons, opens a subfolder in place, and the path above goes back up', async () => {
 		await rememberFolder(FILES);
-		await openFolderApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec', mode: 'small' });
 		await page.getByRole('link', { name: 'notes' }).click();
 		await expect
 			.element(page.getByRole('link', { name: 'plan.json' }))
@@ -610,7 +610,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			.toBeVisible();
 	});
 
-	it('makes a file and a folder in the folder on show, asking their names', async () => {
+	it('makes a file and a folder in the folder on show, asking their names: the folder, empty, a row of its own', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
 		const answers = ['made.json', 'drafts'];
@@ -623,9 +623,14 @@ describe('a folder', { timeout: 60_000 }, () => {
 				.element(page.getByRole('link', { name: 'made.json' }))
 				.toBeVisible();
 			await page.getByRole('button', { name: t('folders.newFolder') }).click();
+			// A folder line like the others', with nothing to open.
 			await expect
-				.element(page.getByRole('link', { name: 'drafts' }))
-				.toBeVisible();
+				.poll(() =>
+					[...document.querySelectorAll('tr.au-group .group-label')].map((l) =>
+						l.textContent?.trim()
+					)
+				)
+				.toContain('drafts');
 			expect(asked.mock.calls.map(([q]) => q)).toEqual([
 				t('folders.newFileName'),
 				t('folders.newFolderName')
@@ -824,7 +829,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 			'node_modules/lib/index.json': '{}',
 			'notes/deep/later.json': '[]'
 		});
-		await openFolderApp({ folder: 'page-spec' });
+		await openFolderApp({ folder: 'page-spec', mode: 'small' });
 		await expect
 			.element(page.getByRole('link', { name: 'node_modules' }))
 			.toBeVisible();
@@ -881,6 +886,27 @@ describe('a folder', { timeout: 60_000 }, () => {
 				(tr) => tr.querySelector('.group-label')?.textContent?.trim() === name
 			);
 	}
+
+	it('beside an open file, the top bar marks the folder Files shows on its path; Files has a path of its own only off it', async () => {
+		const line = await openTree();
+		await page.getByRole('link', { name: 'cities.json' }).click();
+		await expect
+			.poll(trailNames)
+			.toEqual([t('app.home'), 'page-spec', 'cities.json']);
+		const here = () =>
+			[...document.querySelectorAll('#trail .here')].map((b) =>
+				b.textContent.trim()
+			);
+		await expect.poll(here).toEqual(['page-spec']);
+		expect(document.querySelector('.files-path')).toBeNull();
+		await expect.poll(() => line('notes')).toBeTruthy();
+		rightClick(line('notes')!);
+		await page.getByRole('menuitem', { name: t('folders.open') }).click();
+		await expect
+			.poll(() => document.querySelector('.files-path')?.textContent)
+			.toContain('notes');
+		expect(here()).toEqual([]);
+	});
 
 	it('as a tree, a folder’s line says how big it is, and the footer how big all of it is', async () => {
 		const line = await openTree();
@@ -955,24 +981,16 @@ describe('a folder', { timeout: 60_000 }, () => {
 		}
 	});
 
-	it('a folder’s row makes a file or folder in it and copies its path; a file’s copies its own', async () => {
+	it('a file’s row has its own commands, each with its icon, and nothing of the column’s menu', async () => {
 		await rememberFolder(FILES);
 		await openFolderApp({ folder: 'page-spec' });
 		const row = (name: string) =>
 			page.getByRole('link', { name, exact: true }).element().closest('td')!;
 		await expect
-			.element(page.getByRole('link', { name: 'notes' }))
+			.element(page.getByRole('link', { name: 'cities.json' }))
 			.toBeVisible();
-		rightClick(row('notes'));
-		await expect.element(page.getByRole('menu')).toBeVisible();
-		const lines = menuLines();
-		expect(lines).toContain(t('folders.newFile'));
-		expect(lines).toContain(t('folders.newFolder'));
-		expect(lines).toContain(t('folders.copyPath'));
-		await userEvent.keyboard('{Escape}');
 		rightClick(row('cities.json'));
 		await expect.element(page.getByRole('menu')).toBeVisible();
-		// The file's own commands, each with its icon, and nothing of the column's menu.
 		expect(menuLines()).toEqual([
 			// A click opens it beside Files, as Enter does; a Shift-click in Files' place.
 			`${t('folders.open')} Enter`,
@@ -987,7 +1005,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		).toHaveLength(6);
 	});
 
-	it('reads the columns that start hidden once shown: what .gitignore leaves out, and a kind of file’s own', async () => {
+	it('reads the columns that start hidden once shown: a kind of file’s own; the tree leaves out what .gitignore names', async () => {
 		install(decks);
 		try {
 			await rememberFolder({
@@ -1000,7 +1018,6 @@ describe('a folder', { timeout: 60_000 }, () => {
 				{ folder: 'page-spec' },
 				{
 					'arbitrary-ui:folder-aui:f:': JSON.stringify({
-						ignored: { hidden: false },
 						slides: { hidden: false }
 					})
 				}
@@ -1009,11 +1026,10 @@ describe('a folder', { timeout: 60_000 }, () => {
 				[...document.querySelectorAll('.au-table tbody tr')].find((tr) =>
 					tr.textContent?.includes(name)
 				)?.textContent ?? '';
-			await expect
-				.poll(() => row('talk.deck'))
-				.toMatch(new RegExp(`${t('value.no')}\\s*5`));
-			await expect.poll(() => row('debug.log')).toContain(t('value.yes'));
-			expect(row('build')).toContain(t('value.yes'));
+			await expect.poll(() => row('talk.deck')).toMatch(/14 B\s*5/);
+			// The tree lists the folder first and leaves out what .gitignore names once it has read it.
+			await expect.poll(() => row('debug.log')).toBe('');
+			expect(row('out.json')).toBe('');
 		} finally {
 			uninstall('decks');
 		}

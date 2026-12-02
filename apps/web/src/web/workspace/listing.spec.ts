@@ -21,7 +21,7 @@ describe("a folder's files as rows", () => {
 			['exports/2026/March.CSV', 'csv', 'exports/2026'],
 			['exports/a.yaml', 'yaml', 'exports'],
 			['b.json', 'json', ''],
-			['README', '', '']
+			['README', undefined, '']
 		]);
 	});
 
@@ -30,6 +30,36 @@ describe("a folder's files as rows", () => {
 			fileRows({ files }, new Map(), 'exports').map((r) => r.path)
 		).toEqual(['2026/March.CSV', 'a.yaml']);
 		expect(fileRows({ files }, new Map(), 'export')).toEqual([]);
+	});
+
+	it('every file below, and a folder holding nothing as a row of its own, before the files beside it', () => {
+		const rows = fileRows(
+			{ files, dirs: ['empty', 'exports', 'exports/2026', 'exports/old'] },
+			new Map(),
+			''
+		);
+		expect(rows.map((r) => [r.key, r.path, r.type, r.folder])).toEqual([
+			['empty', 'empty/', 'folder', ''],
+			[
+				'exports/2026/March.CSV',
+				'exports/2026/March.CSV',
+				'csv',
+				'exports/2026'
+			],
+			['exports/old', 'exports/old/', 'folder', 'exports'],
+			['exports/a.yaml', 'exports/a.yaml', 'yaml', 'exports'],
+			['b.json', 'b.json', 'json', ''],
+			['README', 'README', undefined, '']
+		]);
+		expect(
+			fileRows({ files, dirs: ['exports/old'] }, new Map(), 'exports').map(
+				(r) => [r.key, r.path]
+			)
+		).toEqual([
+			['exports/2026/March.CSV', '2026/March.CSV'],
+			['exports/old', 'old/'],
+			['exports/a.yaml', 'a.yaml']
+		]);
 	});
 
 	it("one level: a folder's subfolders first, those whose files aren't listed too, then its files", () => {
@@ -41,7 +71,7 @@ describe("a folder's files as rows", () => {
 			['empty', 'folder'],
 			['exports', 'folder'],
 			['b.json', 'json'],
-			['README', '']
+			['README', undefined]
 		]);
 		expect(
 			levelRows({ files, dirs: ['exports/old'] }, new Map(), 'exports').map(

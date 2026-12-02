@@ -35,6 +35,7 @@ import type { FolderFile as DiskFile } from '#web/workspace/folder.ts';
 import {
 	FOLDER_MODES,
 	isFolderRow,
+	listsAllBelow,
 	readColumns,
 	readDetails,
 	readOnShow,
@@ -130,8 +131,15 @@ const levelFiles = (o: Opened, dir: string) =>
 const sameFiles = (a: readonly DiskFile[], b: readonly DiskFile[]) =>
 	a.length === b.length && a.every((f, i) => f === b[i]);
 
-/** Describes a step of a path in the top bar: a folder to show, or (no `folder`) what shows. */
-export type TrailStep = { name: string; folder?: { id: string; dir: string } };
+/**
+ * Describes a step of a path in the top bar: a folder to show, or (no `folder`) what shows. `here`
+ * marks the folder Files shows, on the open document's path.
+ */
+export type TrailStep = {
+	name: string;
+	folder?: { id: string; dir: string };
+	here?: true;
+};
 
 export class Folders implements KindHost {
 	/** Holds the folder the Files pane shows as a table of its files; a document opening leaves it there. */
@@ -178,7 +186,7 @@ export class Folders implements KindHost {
 
 	/** Holds how folders show, the reader's last pick: one level at a time, or as a tree. */
 	mode = $state<FolderMode>(
-		oneOf(load(STORE.folderMode), FOLDER_MODES, 'details')
+		oneOf(load(STORE.folderMode), FOLDER_MODES, 'tree')
 	);
 
 	/** Holds the rows the table shows: a row the table names by its place is found here; not state. */
@@ -207,7 +215,7 @@ export class Folders implements KindHost {
 					this.host.numberLocale()
 				)
 			);
-		const tree = at.mode === 'tree' && treeOf(o, at.dir)?.tree;
+		const tree = listsAllBelow(at.mode) && treeOf(o, at.dir)?.tree;
 		if (tree && !tree.done)
 			out.push(
 				t('folders.walking', {
@@ -317,6 +325,22 @@ export class Folders implements KindHost {
 	 * click from showing in Files. Empty for a document from no folder.
 	 */
 	readonly docTrail = $derived.by((): TrailStep[] => {
+		const at = this.onShow;
+		return this.#documentSteps().map((s) =>
+			at && s.folder?.id === at.id && s.folder.dir === at.dir
+				? { ...s, here: true }
+				: s
+		);
+	});
+
+	/**
+	 * Says whether the folder Files shows is a step of the open document's path: the top bar marks it,
+	 * and Files carries no path of its own.
+	 */
+	readonly onDocTrail = $derived(this.docTrail.some((s) => s.here));
+
+	/** Lists the open document's path, unmarked (docTrail). */
+	#documentSteps(): TrailStep[] {
 		const tg = this.togetherOn;
 		if (tg) return [...this.#foldersTo(tg.id, tg.dir), { name: tg.name }];
 		const cur = this.ws.current;
@@ -334,7 +358,7 @@ export class Folders implements KindHost {
 					{ name: example.name }
 				]
 			: [];
-	});
+	}
 
 	readonly ws: Workspace;
 	readonly host: FoldersHost;
@@ -353,7 +377,10 @@ export class Folders implements KindHost {
 				const at = this.changeable;
 				if (at && document.visibilityState === 'visible')
 					inBackground(
-						this.ws.refresh(at.id, { dir: at.dir, tree: at.mode === 'tree' })
+						this.ws.refresh(at.id, {
+							dir: at.dir,
+							tree: listsAllBelow(at.mode)
+						})
 					);
 			};
 			addEventListener('focus', refresh);
@@ -375,7 +402,7 @@ export class Folders implements KindHost {
 					untrack(() => inBackground(this.ws.ensureLevel(at.id, at.dir)));
 					return;
 				}
-				if (at.mode === 'tree')
+				if (listsAllBelow(at.mode))
 					untrack(() => inBackground(this.ws.ensureTree(at.id, at.dir)));
 			}
 			const rows = kind.rows(at.dir, at.mode);
@@ -530,7 +557,7 @@ export class Folders implements KindHost {
 		rows: readonly FileRow[]
 	) {
 		const shown = this.#shownOnRead(kind, at);
-		if (shown.has('ignored') && at.mode !== 'tree')
+		if (shown.has('ignored') && !listsAllBelow(at.mode))
 			this.#readIgnored(at.id, at.dir);
 		if (fileColumns().some((c) => shown.has(c.key)))
 			this.#readFiles(at.id, rows, this.#columnsAsked, readColumns);
@@ -659,6 +686,12 @@ export class Folders implements KindHost {
 			name,
 			text: this.host.text()
 		};
+	}
+
+	/** Opens files of the folder `id`, by their paths from its root, compared together; the folder stays in Files. */
+	async compare(id: string, paths: readonly string[]) {
+		const { read, unreadable, folderAui } = await this.ws.readPaths(id, paths);
+		this.host.showFiles(read, unreadable, undefined, folderAui);
 	}
 
 	/** Finds a file a folder's table names by its path from the folder on show: a picture for its tile. */

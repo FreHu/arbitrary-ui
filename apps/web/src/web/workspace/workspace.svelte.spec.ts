@@ -568,6 +568,27 @@ describe('the workspace', () => {
 		).rejects.toThrow();
 		expect(ws.opened[0].files).toEqual([]);
 	});
+	it('reads files picked in a folder to compare, each with its own aui file and the folders’ above them', async () => {
+		await file(root, 'aui.json', '{"total":{}}');
+		const sub = await root.getDirectoryHandle('exports', { create: true });
+		await file(sub, 'a.json', '[1]');
+		await file(sub, 'a.aui.json', '{"id":{}}');
+		await file(sub, 'b.json', '[2]');
+		await file(sub, 'c.json', '[3]');
+		const ws = await folderWorkspace();
+		await ws.ensureLevel('f', 'exports');
+		const { read, unreadable, folderAui } = await ws.readPaths('f', [
+			'exports/a.json',
+			'exports/b.json'
+		]);
+		expect(read.map((r) => r.name).sort()).toEqual([
+			'a.aui.json',
+			'a.json',
+			'b.json'
+		]);
+		expect(unreadable).toEqual([]);
+		expect(folderAui.map((a) => a.text)).toEqual(['{"total":{}}']);
+	});
 	it('duplicates a file byte for byte beside it, its options along', async () => {
 		const bytes = new Uint8Array([0, 255, 10, 13, 128]);
 		await file(root, 'clip.json', bytes);

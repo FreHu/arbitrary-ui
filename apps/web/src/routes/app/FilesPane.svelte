@@ -57,7 +57,8 @@
 	<FolderTools {folders} />
 {/snippet}
 
-{#if ownPath && folders.trail.length}
+<!-- On the document's path, the top bar marks where Files is: a path here would repeat it. -->
+{#if ownPath && folders.trail.length && !folders.onDocTrail}
 	<div class="files-path">
 		<HeaderName
 			{folders}

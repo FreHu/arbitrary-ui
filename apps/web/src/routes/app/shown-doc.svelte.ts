@@ -11,6 +11,7 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
+import { namesTogether } from './files-to-show.ts';
 import type { FromBytes, ParsedText } from './parsed-text.svelte.ts';
 
 /**
@@ -127,7 +128,10 @@ export class ShownDoc {
 		}
 		return (
 			this.openedFolder
-			?? (this.opened.map((f) => f.name).join(' + ') || undefined)
+			?? (namesTogether(
+				this.opened.map((f) => f.name).filter((n) => !isAuiFile(n))
+			)
+				|| undefined)
 		);
 	});
 	/** Names the document for a title and an export: its file without the extension, the example, the files opened. */

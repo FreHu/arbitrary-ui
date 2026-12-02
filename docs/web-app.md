@@ -6,7 +6,7 @@ What the preview shows is in [viewer.md](viewer.md). This doc covers what the ap
 
 ## Opening data
 
-You can paste data, open files or a folder, or drop them on the page. In browsers other than Chrome or Edge on a computer, a dropped folder opens at most 200 files and 4 levels of folders, and says when it was cut short. Several files picked or dropped together are compared, each with its own aui file. Their rules are kept in an aui file you pick once ([customizing.md](customizing.md#comparison-rules)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
+You can paste data, open files or a folder, or drop them on the page. In browsers other than Chrome or Edge on a computer, a dropped folder opens at most 200 files and 4 levels of folders, and says when it was cut short. Several files picked or dropped together are compared, each with its own aui file, and so are files selected together in an opened folder (**Compare** over its table, or on a selected file's right-click menu). Their rules are kept in an aui file you pick once ([customizing.md](customizing.md#comparison-rules)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
 
 Viewing works in any current browser. These need Chrome or Edge on a computer:
 
@@ -48,9 +48,9 @@ In the data, **Go to…** lists every object something refers to, the most refer
 
 ## Folders
 
-The **Files** pane browses folders: the home page, the examples and the folders you opened, as a table, a tree or icons. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
+The **Files** pane browses folders: the home page, the examples and the folders you opened, as a tree, as a flat list of every file below the folder, or as icons. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
 
-A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. A middle click does what a click does. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. While the file is beside it, Files shows its own folder's path above it.
+A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. A middle click does what a click does. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. The folder Files shows is underlined in that path. When Files shows a folder off the file's path, it has a path of its own above it.
 
 When another program is writing to a file, the view follows along.
 

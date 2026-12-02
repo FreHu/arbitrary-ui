@@ -62,9 +62,10 @@ export interface MessageArgs {
 	'app.exportPdf': never;
 	'app.exportSchema': never;
 	'app.fileProblem': { error: string | number; file: string | number };
+	'app.filesHere': never;
 	'app.fillPane': never;
 	'app.fillPaneTitle': never;
-	'app.folderDetails': never;
+	'app.folderFlat': never;
 	'app.folderMode': never;
 	'app.folderPath': never;
 	'app.fonts': never;
@@ -110,6 +111,7 @@ export interface MessageArgs {
 	'app.openedGone': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedNotAllowed': { kind: 'file' | 'folder'; name: string | number };
 	'app.openedUnreadable': { kind: 'file' | 'folder'; name: string | number; reason: string | number };
+	'app.openedWithMore': { count: number; first: string | number; n: string | number };
 	'app.optionReference': never;
 	'app.optionReferencePane': never;
 	'app.optionReferenceTitle': never;
@@ -509,6 +511,7 @@ export interface MessageArgs {
 	'find.wholeDocument': never;
 	'folders.changeFailed': { reason: string | number };
 	'folders.changedColumn': never;
+	'folders.compare': never;
 	'folders.copyPath': never;
 	'folders.delete': never;
 	'folders.deleteConfirm': { kind: 'file' | 'folder'; name: string | number };

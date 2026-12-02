@@ -68,6 +68,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Top bar, naming several files opened together: the first one's name and how many others. {first}
+  # is a file name, e.g. orders.json.
+  openedWithMore: '{first} and {count, plural, one {{n} more file} other {{n} more files}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Home'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
@@ -82,12 +85,14 @@ app:
   iconsLarge: 'L'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Large icons'
+  # Tooltip on the folder in the top bar's path that the Files pane shows, beside the open document.
+  filesHere: 'Shown in Files'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Folder path'
-  # Screen-reader name of the buttons that pick how a folder shows: Details or Tree.
+  # Screen-reader name of the buttons that pick how a folder shows: Tree, Flat or icons.
   folderMode: 'Show the folder as'
-  # Button: shows a folder's own files and subfolders as a table, one level at a time.
-  folderDetails: 'Details'
+  # Button: shows every file below a folder in one table, each by its path, not nested.
+  folderFlat: 'Flat'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Opening your files…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
@@ -1877,6 +1882,8 @@ folders:
   deleteConfirmWith: "Delete “{name}” with {others}? They're deleted from disk, not moved to the recycle bin."
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplicate'
+  # Button over a folder's table when two or more files are selected: opens them compared together.
+  compare: 'Compare'
   # Under the field a name is typed into: the typed name is empty or has a character file names
   # can't have.
   nameInvalid: 'Pick a name without / \ : * ? " < > |'

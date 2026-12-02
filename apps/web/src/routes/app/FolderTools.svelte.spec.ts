@@ -5,10 +5,10 @@ import type { Folders } from './folders.svelte.ts';
 import FolderTools from './FolderTools.svelte';
 import '@arbitrary-ui/viewer/render/layout.css';
 
-/** Builds a folder `docs` shown as details, changeable or not: as much of Folders as the tools use. */
+/** Builds a folder `docs` shown as a tree, changeable or not: as much of Folders as the tools use. */
 function folder(changeable: boolean) {
 	const used = {
-		onShow: { id: 'f', dir: 'docs', mode: 'details' },
+		onShow: { id: 'f', dir: 'docs', mode: 'tree' },
 		togetherOn: undefined,
 		togetherTypes: [],
 		changeable,
@@ -23,10 +23,10 @@ describe("a folder table's tools", () => {
 		const f = folder(false);
 		await render(FolderTools, { folders: f });
 		await expect
-			.element(page.getByRole('button', { name: 'Details' }))
+			.element(page.getByRole('button', { name: 'Tree' }))
 			.toHaveAttribute('aria-pressed', 'true');
-		await page.getByRole('button', { name: 'Tree' }).click();
-		expect(f.show).toHaveBeenCalledWith('f', 'docs', 'tree');
+		await page.getByRole('button', { name: 'Flat' }).click();
+		expect(f.show).toHaveBeenCalledWith('f', 'docs', 'flat');
 		await expect
 			.element(page.getByRole('button', { name: 'New file…' }))
 			.not.toBeInTheDocument();

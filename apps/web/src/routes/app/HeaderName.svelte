@@ -40,6 +40,8 @@
 						{@const to = step.folder}
 						<button
 							class="link"
+							class:here={step.here}
+							use:tooltip={step.here ? t('app.filesHere') : undefined}
 							onclick={() => folders.show(to.id, to.dir)}
 						>
 							{step.name}
@@ -101,6 +103,14 @@
 			}
 			& .link {
 				color: var(--color-muted);
+			}
+			/* The folder Files shows, beside the document. */
+			& .link.here {
+				color: var(--color-ink-soft);
+				text-decoration: underline;
+				text-decoration-color: var(--color-accent-solid);
+				text-decoration-thickness: 2px;
+				text-underline-offset: 0.3em;
 			}
 		}
 	}

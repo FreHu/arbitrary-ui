@@ -96,14 +96,14 @@ describe('addressQuery', () => {
 	});
 
 	it('names Files’ folder beside the open file where they share it, and beside an example', () => {
-		const place = { folder: 'notes', dir: '', mode: 'details' };
+		const place = { folder: 'notes', dir: '', mode: 'flat' };
 		const q = addressQuery('', {
 			...layout,
 			place,
 			inFolder: { folder: 'notes', file: 'a/b.json' }
 		});
 		expect(q).toBe(
-			'?folder=notes&dir&file=a/b.json&mode=details&layout=stacked&panes=preview,editor'
+			'?folder=notes&dir&file=a/b.json&mode=flat&layout=stacked&panes=preview,editor'
 		);
 		expect(readAddress(q)).toMatchObject({
 			inFolder: { folder: 'notes', file: 'a/b.json' },
@@ -205,12 +205,12 @@ describe('placeOf', () => {
 		expect(placeOf('?layout=side&from=extension')).toBe('');
 	});
 
-	it('is the same place in Details, Tree or as icons; a playlist is somewhere else', () => {
-		expect(placeOf('?folder=demo&mode=details')).toBe(
+	it('is the same place as a tree, flat or as icons; a playlist is somewhere else', () => {
+		expect(placeOf('?folder=demo&mode=flat')).toBe(
 			placeOf('?folder=demo&mode=large')
 		);
 		expect(placeOf('?folder=demo&mode=playlist')).not.toBe(
-			placeOf('?folder=demo&mode=details')
+			placeOf('?folder=demo&mode=flat')
 		);
 	});
 });

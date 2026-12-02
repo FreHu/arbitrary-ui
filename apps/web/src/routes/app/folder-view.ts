@@ -6,6 +6,7 @@ import IconFilePlus from '~icons/lucide/file-plus';
 import IconFileText from '~icons/lucide/file-text';
 import IconFolderOpen from '~icons/lucide/folder-open';
 import IconFolderPlus from '~icons/lucide/folder-plus';
+import IconGitCompare from '~icons/lucide/git-compare';
 import IconPencil from '~icons/lucide/pencil';
 import IconTrash from '~icons/lucide/trash-2';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -64,6 +65,8 @@ export interface FolderDoes {
 	enter(path: string): void;
 	/** Writes a count in the reader's number format. */
 	count(n: number): string;
+	/** Opens the files at `paths` from the opened folder's root compared together; not in the examples. */
+	compare?(paths: string[]): void;
 	/** Changes files on disk (rename, duplicate, delete), where the folder is the reader's own; not in the examples. */
 	changes?: { ws: Workspace; id: string; failed: (e: unknown) => void };
 }
@@ -194,19 +197,28 @@ export function folderGroupCommands(
 }
 
 /**
- * Lists the commands on several rows picked at once, where the folder may be changed: duplicate them
- * when all are files, delete them (Delete), asking once.
+ * Lists the commands on several rows picked at once: compare them when they are two or more files;
+ * where the folder may be changed, duplicate them when all are files, delete them (Delete), asking
+ * once.
  */
 export function folderPickedCommands(
 	rows: () => readonly FileRow[],
 	does: FolderDoes
 ): PickedCommands {
 	return (paths) => {
-		const c = does.changes;
 		const picked = paths
 			.map((p) => rowAt(rows(), p))
 			.filter((r): r is FileRow => !!r);
-		if (!c || !picked.length) return [];
+		const out: RowCommand[] = [];
+		const { compare } = does;
+		if (compare && picked.length > 1 && !picked.some(isFolderRow))
+			out.push({
+				label: t('folders.compare'),
+				icon: IconGitCompare,
+				run: () => compare(picked.map((r) => r.key))
+			});
+		const c = does.changes;
+		if (!c || !picked.length) return out;
 		// A file or folder inside a picked folder goes with it.
 		const top = picked.filter(
 			(r) =>
@@ -216,16 +228,17 @@ export function folderPickedCommands(
 		);
 		const attempt = (work: () => Promise<unknown>) => () =>
 			inBackground(work().catch(c.failed));
-		const out: RowCommand[] = [];
 		if (!top.some(isFolderRow))
 			out.push({
 				label: t('folders.duplicate'),
+				icon: IconCopyPlus,
 				run: attempt(async () => {
 					for (const r of top) await c.ws.duplicate(c.id, r.key);
 				})
 			});
 		out.push({
 			label: t('folders.delete'),
+			icon: IconTrash,
 			key: 'Delete',
 			run: attempt(async () => {
 				if (top.length === 1) {

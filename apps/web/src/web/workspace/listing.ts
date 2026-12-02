@@ -9,24 +9,29 @@ import { isOneOf } from '@arbitrary-ui/core/infer/guards';
 import { columnKey, REST } from '@arbitrary-ui/core/infer/shape';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { extensionOf } from '@arbitrary-ui/core/input/file-name';
+import { folderOf } from '@arbitrary-ui/core/input/folder-path';
 import { settleAll } from '@arbitrary-ui/core/input/settle';
 import { isBinaryFile } from '@arbitrary-ui/core/input/sidecar';
 import { fileColumns, fileTypeOf } from '@arbitrary-ui/core/plugins';
 import type { FolderFile } from './folder.ts';
 
-/** Lists the modes: one level as a table, every file as a tree, or one level as icons of a size. */
-export const FOLDER_MODES = ['details', 'tree', ...TILE_SIZES] as const;
+/** Lists the modes: every file below the folder as a tree or as one flat table, or one level as icons of a size. */
+export const FOLDER_MODES = ['tree', 'flat', ...TILE_SIZES] as const;
 export type FolderMode = (typeof FOLDER_MODES)[number];
 
+/** Tells whether a mode lists every file below the folder, so the whole folder is read: the tree and flat. */
+export const listsAllBelow = (mode: FolderMode) =>
+	mode === 'tree' || mode === 'flat';
+
 /**
- * Holds a row: a file, or (in details) a subfolder, `type` "folder". `path` is from the folder on
+ * Holds a row: a file, or (in icons) a subfolder, `type` "folder". `path` is from the folder on
  * show; `size` and `modified` once a file's details are read.
  */
 export interface FileRow {
 	/** Names what the row stands for, hidden: its path from the opened folder's root, or what a home page tile opens. */
 	key: string;
 	path: string;
-	type: string;
+	type?: string;
 	size?: number;
 	modified?: string;
 	folder?: string;
@@ -56,7 +61,8 @@ export interface ListedFile {
 	type?: string;
 }
 
-const typeOf = (f: ListedFile) => f.type ?? extensionOf(f.name);
+/** Gives a file's type: its extension, or none for a file without one (`.gitignore`, `README`). */
+const typeOf = (f: ListedFile) => f.type ?? (extensionOf(f.name) || undefined);
 
 /**
  * Holds a folder's listing: an opened folder's files as far as its folders are listed, or the
@@ -107,7 +113,8 @@ function foldersFirst(a: { path: string }, b: { path: string }) {
 
 /**
  * Lists every file in `dir` ('' for the opened folder itself), at any depth, its path from `dir`,
- * by path, each folder's subfolders first; none `listed.skipped` leaves out.
+ * by path, each folder's subfolders first; none `listed.skipped` leaves out. A folder holding
+ * nothing listed is a row of its own, which a file can't stand in for.
  */
 export function fileRows(
 	listed: Listed,
@@ -116,28 +123,38 @@ export function fileRows(
 ): FileRow[] {
 	const prefix = dir ? `${dir}/` : '';
 	const skipped = new Set(listed.skipped);
+	const shown = (path: string) =>
+		path.startsWith(prefix) && !(skipped.size && underSkipped(skipped, path));
 	const inDir = listed.files
-		.filter(
-			(f) =>
-				f.path.startsWith(prefix)
-				&& !(skipped.size && underSkipped(skipped, f.path))
-		)
+		.filter((f) => shown(f.path))
 		.map((f) => ({ f, path: f.path.slice(prefix.length) }));
-	return (listed.ordered ? inDir : inDir.sort(foldersFirst)).map(
-		({ f, path }) => {
-			const slash = path.lastIndexOf('/');
-			return {
-				key: f.path,
-				path,
-				...details.get(f.path),
-				type: typeOf(f),
-				...unopened(f.name),
-				folder: slash < 0 ? '' : path.slice(0, slash)
-			};
-		}
+	const holders = new Set(
+		[...listed.files.map((f) => f.path), ...(listed.dirs ?? [])].map(folderOf)
 	);
+	const empty = (listed.dirs ?? [])
+		.filter((d) => shown(d) && d !== dir && !holders.has(d))
+		.map((d) => ({ f: undefined, path: d.slice(prefix.length) }));
+	// A folder sorts by its path and a slash, so it comes before the files beside it.
+	const sortPath = (r: { f?: ListedFile; path: string }) =>
+		r.f ? r.path : `${r.path}/`;
+	const rows = [...inDir, ...empty];
+	if (!listed.ordered)
+		rows.sort((a, b) =>
+			foldersFirst({ path: sortPath(a) }, { path: sortPath(b) })
+		);
+	return rows.map(({ f, path }) => {
+		const slash = path.lastIndexOf('/');
+		const key = prefix + path;
+		return {
+			key,
+			// A slash at the end: the tree shows it as a folder, with nothing to open.
+			path: f ? path : `${path}/`,
+			...details.get(key),
+			...(f ? { type: typeOf(f), ...unopened(f.name) } : { type: FOLDER }),
+			folder: slash < 0 ? '' : path.slice(0, slash)
+		};
+	});
 }
-
 /** Lists what `dir` holds itself: its subfolders first, then its files. */
 export function levelRows(
 	listed: Listed,
@@ -184,7 +201,7 @@ export const folderRows = (
 	details?: FileDetails,
 	dir = ''
 ) =>
-	mode === 'tree'
+	listsAllBelow(mode)
 		? fileRows(listed, details, dir)
 		: levelRows(listed, details, dir);
 
@@ -277,6 +294,8 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 			// No pages in a table of files: it scrolls, as a file manager's list does. Tiles still page,
 			// their controls under them, where a file manager's status bar sits.
 			pager: isOneOf(TILE_SIZES, mode) ? 'bottom' : 'none',
+			// A file manager's list has no bars of how its sizes and dates spread.
+			valueStrips: false,
 			// A table even of one file, which would otherwise show as that row's fields.
 			...(!isOneOf(TILE_SIZES, mode) && { view: 'table' }),
 			...(mode === 'tree' && { tree: columnKey('path') }),
@@ -294,16 +313,15 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 			linkUnless: columnKey('binary')
 		},
 		type: { label: t('folders.typeColumn'), icons: TYPE_ICONS },
-		// In the tree, each folder's line, and the footer for all of it: its size, and its newest change.
 		modified: {
 			label: t('folders.changedColumn'),
-			dateFormat: 'relative',
-			...(mode === 'tree' && { aggregate: 'max' as const })
+			dateFormat: 'relative'
 		},
+		// Totaled on each folder's line in the tree, and in the footer for all of it.
 		size: {
 			label: t('folders.sizeColumn'),
 			format: 'bytes',
-			...(mode === 'tree' && { aggregate: 'sum' as const })
+			...(listsAllBelow(mode) && { aggregate: 'sum' as const })
 		},
 		// Read only once shown (readOnShow): a folder's .gitignore files, a kind of file's own.
 		ignored: {

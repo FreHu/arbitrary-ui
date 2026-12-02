@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Decoded, ReadFile } from '@arbitrary-ui/core/input/decode';
-import { filesToShow } from './files-to-show';
+import { filesToShow, namesTogether } from './files-to-show';
 
 /** Reads `text` as the file `name`, its encoding known unless `by` says otherwise. */
 const file = (
@@ -109,5 +109,16 @@ describe('filesToShow', () => {
 		expect(s.content.folderAui).toEqual(above);
 		expect(s.content.parts).toEqual({ '$.a.id': { label: 'A id' } });
 		expect(s.comparedProblems).toEqual([]);
+	});
+});
+
+describe('namesTogether', () => {
+	it('names two files by both, more by the first and how many others', () => {
+		expect(namesTogether(['a.json'])).toBe('a.json');
+		expect(namesTogether(['a.json', 'b.json'])).toBe('a.json + b.json');
+		expect(
+			namesTogether(Array.from({ length: 11 }, (_, i) => `p${i}.webp`))
+		).toBe('p0.webp and 10 more files');
+		expect(namesTogether(['a', 'b', 'c'])).toBe('a and 2 more files');
 	});
 });

@@ -1,6 +1,6 @@
 <script lang="ts">
 	/**
-	 * Shows, in a folder table's toolbar, how the folder shows (details, tree, icon sizes), what its
+	 * Shows, in a folder table's toolbar, how the folder shows (tree, flat, icon sizes), what its
 	 * files make together, and New file and New folder where it can be changed.
 	 */
 	import IconFilePlus from '~icons/lucide/file-plus';
@@ -18,8 +18,8 @@
 
 	/** Gives each mode's button its label, and a tooltip where the label is a letter. */
 	const LABELS: Record<FolderMode, () => { label: string; title?: string }> = {
-		details: () => ({ label: t('app.folderDetails') }),
 		tree: () => ({ label: t('table.tree') }),
+		flat: () => ({ label: t('app.folderFlat') }),
 		small: () => ({
 			label: t('app.iconsSmall'),
 			title: t('app.iconsSmallTitle')

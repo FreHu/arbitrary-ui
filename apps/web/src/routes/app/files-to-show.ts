@@ -4,6 +4,8 @@ import {
 } from '@arbitrary-ui/core/input/combine';
 import { uncertain, type ReadFile } from '@arbitrary-ui/core/input/decode';
 import { fileStem } from '@arbitrary-ui/core/input/file-name';
+import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	isAuiFile,
 	isSchemaOfAnother,
@@ -12,6 +14,20 @@ import {
 import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import type { Loaded } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
+
+/**
+ * Names files opened together in a line: two by both names ("a + b"), more by the first and how many
+ * others ("a and 10 more files"), so a gallery of a folder's pictures doesn't fill the title bar.
+ */
+export function namesTogether(names: readonly string[]): string {
+	if (names.length <= 2) return names.join(' + ');
+	const count = names.length - 1;
+	return t('app.openedWithMore', {
+		first: names[0],
+		count,
+		n: formatCount(count, undefined)
+	});
+}
 
 /** Holds a document's text and what came beside it: an example's, a file's, files opened together. */
 export type Content = Omit<Loaded, 'file' | 'unreadable'>;
@@ -82,7 +98,7 @@ export function filesToShow(
 		},
 		opened: read,
 		openedFolder: folder,
-		openedName: folder ?? files.map((f) => fileStem(f.name)).join(' + '),
+		openedName: folder ?? namesTogether(files.map((f) => fileStem(f.name))),
 		guessed: read.filter((f) => uncertain(f.decoded)),
 		skipped,
 		comparedProblems: c.problems,

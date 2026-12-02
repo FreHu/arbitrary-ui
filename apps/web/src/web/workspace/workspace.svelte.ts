@@ -1213,7 +1213,27 @@ export class Workspace {
 		await this.ensureLevel(id, dir);
 		const o = this.openedOf(id);
 		const group = togetherIn(o?.files ?? [], dir).find((g) => g.type === type);
-		const files = group?.files ?? [];
+		return this.#readInFolder(id, group?.files ?? []);
+	}
+
+	/**
+	 * Reads files of the opened folder `id` by their paths from its root, to compare: each with its own
+	 * aui file, and the `aui.json` files above them up to the opened folder, nearest first.
+	 */
+	readPaths(id: string, paths: readonly string[]) {
+		const want = paths.flatMap((p) => [
+			p,
+			joinPath(folderOf(p), sidecarNames(baseName(p)).aui)
+		]);
+		const files = (this.openedOf(id)?.files ?? []).filter((f) =>
+			want.includes(f.path)
+		);
+		return this.#readInFolder(id, files);
+	}
+
+	/** Reads `files` of the opened folder `id`, with the `aui.json` files above them. */
+	async #readInFolder(id: string, files: readonly FolderFile[]) {
+		const o = this.openedOf(id);
 		// eslint-disable-next-line no-restricted-syntax -- the files settle one by one inside; the folders' aui files read beside them
 		const [read, folderAui] = await Promise.all([
 			settleAll(
@@ -1225,7 +1245,7 @@ export class Workspace {
 			o?.entry.kind === 'folder' && files.length
 				? readFolderAui(
 						o.entry.handle,
-						files.map((f) => f.path)
+						files.filter((f) => !isAuiFile(f.path)).map((f) => f.path)
 					).catch(() => [])
 				: []
 		]);

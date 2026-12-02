@@ -112,7 +112,7 @@ export function placeOf(search: string): string {
 	return (
 		[...q]
 			.filter(([k]) => PLACE_PARAMS.has(k))
-			// How a folder shows (Details, Tree, icons) is a view of the same place; a playlist isn't.
+			// How a folder shows (Tree, Flat, icons) is a view of the same place; a playlist isn't.
 			.filter(([k, v]) => k !== 'mode' || !isOneOf(FOLDER_MODES, v))
 			.map(([k, v]) => `${k}=${v}`)
 			.join('&')

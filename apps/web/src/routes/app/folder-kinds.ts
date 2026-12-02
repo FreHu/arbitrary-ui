@@ -17,6 +17,7 @@ import type {
 import {
 	fileTableOptions,
 	folderRows,
+	listsAllBelow,
 	type FileDetails,
 	type FileRow,
 	type FolderMode,
@@ -78,6 +79,8 @@ export interface KindHost {
 	showSettings(): void;
 	/** Holds the sizes and dates read of the opened folder `id`'s files. */
 	details(id: string): FileDetails | undefined;
+	/** Opens files of the folder `id`, by their paths from its root, compared together. */
+	compare(id: string, paths: readonly string[]): Promise<void>;
 	/** Says, over the table, why something the reader asked for failed. */
 	fail(message: string): void;
 	/** Forgets folders and files the reader opened; they stay on disk. */
@@ -141,6 +144,9 @@ function doesFor(
 		},
 		enter: (path) => h.show(kind.id, path, at.mode),
 		count: (n) => formatCount(n, h.host.numberLocale()),
+		...(kind.onDisk && {
+			compare: (paths: string[]) => inBackground(h.compare(kind.id, paths))
+		}),
 		...(changes && {
 			changes: {
 				ws: h.ws,
@@ -163,8 +169,9 @@ export function openedKind(h: KindHost, id: string): FolderKind {
 		},
 		rows(dir, mode) {
 			const listed = kind.listed() ?? { files: [] };
-			const skipped =
-				mode === 'tree' ? h.ws.treeOf(id, dir)?.tree.skipped : undefined;
+			const skipped = listsAllBelow(mode)
+				? h.ws.treeOf(id, dir)?.tree.skipped
+				: undefined;
 			return folderRows(mode, { ...listed, skipped }, h.details(id), dir);
 		},
 		baseOptions: fileTableOptions,
