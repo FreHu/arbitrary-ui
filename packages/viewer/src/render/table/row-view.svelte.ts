@@ -25,6 +25,7 @@ import {
 import {
 	buildTree,
 	visibleNodes,
+	type IsBranch,
 	type TreeGroup,
 	type TreeNode
 } from '@arbitrary-ui/core/infer/shapes/tree';
@@ -44,6 +45,8 @@ import { toggleIn, type Total } from './table-view';
 export interface TreeSource {
 	column: ColumnKey;
 	segments: (r: Row) => string[];
+	/** Tells whether a row stands for a group with nothing in it (an empty folder) rather than a line. */
+	isBranch?: IsBranch;
 }
 
 /** Sets how long typing in the search box pauses before the rows are searched. */
@@ -530,7 +533,12 @@ export class RowView {
 	readonly tree = $derived.by(() => {
 		const tree = this.#host.tree();
 		if (!this.treeOn || !tree) return undefined;
-		const nodes = buildTree(this.sorted, tree.segments, this.differs);
+		const nodes = buildTree(
+			this.sorted,
+			tree.segments,
+			this.differs,
+			tree.isBranch
+		);
 		// Sorted by a column the table totals, groups rank by their totals among their siblings, as
 		// a folder's size ranks it beside its files; otherwise by their first row, as they come.
 		const on = this.activeSort;

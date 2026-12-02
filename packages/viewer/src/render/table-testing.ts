@@ -1,4 +1,5 @@
 // Renders a document as the page does, without the editor, for the render specs.
+import type { Snippet } from 'svelte';
 import { afterAll, expect } from 'vitest';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import { page, userEvent } from 'vitest/browser';
@@ -34,6 +35,7 @@ export async function show(
 		groupCommands?: GroupCommands;
 		openLink?: OpenLink;
 		rulesFrom?: RulesFrom;
+		tableTools?: Snippet;
 	} = {}
 ) {
 	await page.viewport(1400, 1000);

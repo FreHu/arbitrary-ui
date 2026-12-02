@@ -1,3 +1,4 @@
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { columnKey } from '@arbitrary-ui/core/infer/shape';
@@ -165,6 +166,36 @@ describe('a tree option', () => {
 		expect(
 			page.getByRole('button', { name: 'Expand all', exact: true }).query()
 		).toBeNull();
+	});
+
+	it('under a host’s own modes (a folder’s Tree and Flat), no Flat button of its own; the tree still opens and closes', async () => {
+		await show(many, tree, undefined, {
+			tableTools: createRawSnippet(() => ({
+				render: () => '<span>host modes</span>'
+			}))
+		});
+		await expect.element(page.getByText('host modes')).toBeVisible();
+		expect(
+			page.getByRole('button', { name: 'Flat', exact: true }).query()
+		).toBeNull();
+		await page.getByRole('button', { name: 'Expand all', exact: true }).click();
+		await expect.poll(groups).toEqual(['docs', 'guide', 'src › lib']);
+	});
+
+	it('a path ending in a slash is a folder line with nothing to open, named and counted as the others', async () => {
+		await show([...files, { path: 'drafts/' }, { path: 'docs/old/' }], tree);
+		await expect.poll(groups).toEqual(['docs', 'drafts']);
+		const line = (name: string) =>
+			[...document.querySelectorAll<HTMLElement>('tr.au-group')].find(
+				(tr) => tr.querySelector('.group-label')?.textContent?.trim() === name
+			)!;
+		const drafts = line('drafts').querySelector('.group-toggle')!;
+		expect(drafts.hasAttribute('aria-expanded')).toBe(false);
+		expect(drafts.textContent).toContain('0 items');
+		(drafts as HTMLElement).click();
+		await expect.poll(groups).toEqual(['docs', 'drafts']);
+		(line('docs').querySelector('.group-toggle') as HTMLElement).click();
+		await expect.poll(groups).toEqual(['docs', 'guide', 'old', 'drafts']);
 	});
 
 	it('Expand all opens 32 levels, no deeper: nobody reads further, and opening it all could freeze the page', async () => {

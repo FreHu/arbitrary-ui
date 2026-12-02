@@ -963,6 +963,12 @@ describe('value strips', () => {
 		expect(document.querySelector('.au-value-strip')).toBeNull();
 	});
 
+	it('a table with "valueStrips": false has none, however many items', async () => {
+		const scores = Array.from({ length: 20 }, (_, i) => ({ score: i + 1 }));
+		await show(scores, { $: { valueStrips: false } });
+		expect(document.querySelector('.au-value-strip')).toBeNull();
+	});
+
 	// What the figures say, for numbers and dates, is value-strip.spec.ts's: here, that a bar shows them.
 	it('a column of numbers says how they spread on hover, and marks its quartiles; dates their median', async () => {
 		await show(

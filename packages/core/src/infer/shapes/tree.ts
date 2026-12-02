@@ -27,6 +27,12 @@ interface Draft {
 	row?: Row;
 }
 
+/**
+ * Tells whether a row stands for a group rather than a line of its own: an empty folder, which keeps
+ * its group line with nothing under it.
+ */
+export type IsBranch = (r: Row) => boolean;
+
 const SEP = '\u0000';
 
 /** Lists the key segments a group stands for, from the root: `["app"]`, `["paths", "/orders"]`. */
@@ -35,12 +41,14 @@ export const groupSegments = (g: TreeGroup) => g.id.split(SEP);
 /**
  * Groups rows by their key segments, keeping the order rows arrive in (so a sort carries over).
  * A group with a single child merges into it: `paths` › `/orders` › `get` becomes one group
- * labeled with all three when nothing branches in between.
+ * labeled with all three when nothing branches in between. A row `isBranch` says stands for a group
+ * makes only that group: a folder with nothing in it is an empty group, not a line.
  */
 export function buildTree(
 	rows: Row[],
 	segmentsOf: (r: Row) => string[],
-	isFlagged: (r: Row) => boolean
+	isFlagged: (r: Row) => boolean,
+	isBranch?: IsBranch
 ): TreeNode[] {
 	const root: Draft = { children: new Map() };
 	for (const r of rows) {
@@ -50,7 +58,7 @@ export function buildTree(
 			if (!next) node.children.set(s, (next = { children: new Map() }));
 			node = next;
 		}
-		node.row = r;
+		if (!isBranch?.(r)) node.row = r;
 	}
 	return finish(root, [], 0, isFlagged);
 }

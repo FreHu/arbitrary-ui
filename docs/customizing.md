@@ -254,6 +254,8 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25.
 - **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
   - `"none"`: no pages. The table scrolls through every item, and only the items on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
+- **`valueStrips`**: `false` leaves out the bars under each heading that show how the column's values divide up. Unset, a table of 20 items or more shows them.
+- **`tree`**, on the table: the column of `/`-separated paths (`"docs/setup.md"`) to nest its items by. Each folder is a line that opens and closes, and each item is named by the last part of its path. A path ending in `/` (`"drafts/"`) is a folder of its own, shown even with nothing in it. A button switches between the tree and the flat table.
 - **`sort`**, on the table (`$` for a root list, `orders` for a list inside): the column it opens sorted by. Give `"amount"`, or `{ "by": "amount", "dir": "desc" }`.
 - **`filter`**, on a column: what it opens filtered to. You can change or clear it, and once cleared, it stays cleared. The filters are:
   - `["paid", "shipped"]`: these values. `null` keeps empty cells.

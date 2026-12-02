@@ -452,6 +452,11 @@ const OPTION_PROPERTIES = {
 			]
 		]
 	),
+	valueStrips: {
+		type: 'boolean',
+		description:
+			"Leaves out, when false, the bars under each heading that show how the column's values divide up. Set it on the table. Without it, a table of 20 items or more shows them."
+	},
 	collapsed: {
 		type: 'boolean',
 		description:
@@ -672,7 +677,7 @@ const OPTION_PROPERTIES = {
 	tree: {
 		type: 'string',
 		description:
-			'Nests the table\'s items as a tree, by the /-separated paths in this column, such as "docs/setup.md". Set it on the table. Each folder is a line that opens and closes. Each item is named by the last segment of its path. A button switches between the tree and the flat table.'
+			'Nests the table\'s items as a tree, by the /-separated paths in this column, such as "docs/setup.md". Set it on the table. Each folder is a line that opens and closes. Each item is named by the last segment of its path. A path ending in a slash, such as "drafts/", is a folder of its own, shown even with nothing in it. A button switches between the tree and the flat table.'
 	},
 	period: choices(
 		'Sets the period each group spans, when `"groupBy"` names a date column. Periods follow the time zone the dates are shown in. The chart above draws one bar or point per period, in time order. Without it, the period is the one that gives a handful to a few dozen groups over the span of the dates. That is a day up to 45 days, a week up to 26 weeks, a month up to 4 years, a quarter up to 12 years, and a year beyond. It is ignored unless the grouped column holds dates.',

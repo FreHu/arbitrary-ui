@@ -296,6 +296,11 @@
 								? String(v).split('/').filter(Boolean)
 								: [];
 						return parts.length ? parts : [String(r.key)];
+					},
+					// A path ending in a slash names a folder, which shows as one even with nothing in it.
+					isBranch: (r) => {
+						const v = r.cells[column];
+						return typeof v === 'string' && v.length > 1 && v.endsWith('/');
 					}
 				}
 			: undefined;
@@ -948,7 +953,11 @@
 	 * pivot has none: its rows are fields and its columns sides of a comparison, so a column holds
 	 * values of unrelated fields that no share or spread compares.
 	 */
-	const stripsShown = $derived(!pivot && cm.rows.length >= STRIP_MIN_ROWS);
+	const stripsShown = $derived(
+		!pivot
+			&& cm.rows.length >= STRIP_MIN_ROWS
+			&& fieldOptions?.valueStrips !== false
+	);
 
 	/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */
 	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {
@@ -1451,14 +1460,21 @@
 
 {#snippet groupToggle(line: TreeGroup)}
 	{@const open = isOpen(line)}
+	<!-- An empty group (a folder with nothing in it) has nothing to open: no chevron, its place kept. -->
+	{@const empty = line.children.length === 0}
 	<!-- Sticks at its indent, so scrolling sideways keeps the section named. -->
 	<button
 		class="group-toggle"
 		style:left="{0.75 + line.depth * 1.25}rem"
-		aria-expanded={open}
-		onclick={() => toggleGroup(line)}
+		aria-expanded={empty ? undefined : open}
+		onclick={() => {
+			if (!empty) toggleGroup(line);
+		}}
 	>
-		<span class="group-chevron">
+		<span
+			class="group-chevron"
+			class:empty
+		>
 			<IconChevronRight
 				class="chevron line-icon {open ? 'open' : ''}"
 				aria-hidden="true"
@@ -2124,6 +2140,9 @@
 			& :global(.chevron) {
 				--line-icon-size: 0.875em;
 			}
+			&.empty {
+				visibility: hidden;
+			}
 		}
 		@media (hover: hover) {
 			.group-toggle:hover .group-chevron {
@@ -2135,10 +2154,11 @@
 			font-size: 0.92em;
 			overflow-wrap: anywhere;
 		}
+		/* The name reads stronger than the count beside it. */
 		.group-label {
-			color: var(--color-muted);
+			color: var(--color-ink-soft);
 			&.flagged {
-				color: var(--color-ink-soft);
+				color: var(--color-ink);
 			}
 		}
 		.group-size,

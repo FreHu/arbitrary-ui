@@ -265,18 +265,21 @@
 			{@render comparisonMenu?.()}
 		{/if}
 		{#if treeToggle}
-			<button
-				class="{BUTTON} tree-mode"
-				onclick={() => {
-					rv.treeMode = !rv.treeMode;
-					rv.page = 0;
-				}}
-				use:tooltip={rv.treeMode
-					? t('table.flatTitle')
-					: t('table.treeModeTitle')}
-			>
-				{rv.treeMode ? t('table.flat') : t('table.tree')}
-			</button>
+			<!-- A host with modes of its own (a folder's Tree and Flat) switches between them there. -->
+			{#if !hostTools}
+				<button
+					class="{BUTTON} tree-mode"
+					onclick={() => {
+						rv.treeMode = !rv.treeMode;
+						rv.page = 0;
+					}}
+					use:tooltip={rv.treeMode
+						? t('table.flatTitle')
+						: t('table.treeModeTitle')}
+				>
+					{rv.treeMode ? t('table.flat') : t('table.tree')}
+				</button>
+			{/if}
 			{#if rv.tree}
 				<!-- The top level has no line to right-click: the whole tree opens and closes here. -->
 				<button

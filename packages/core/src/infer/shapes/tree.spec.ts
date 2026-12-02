@@ -131,4 +131,25 @@ describe('buildTree', () => {
 		);
 		expect(outline(t)).toEqual([{ a: ['', 'b'] }]);
 	});
+	it('a row that stands for a group is that group, empty: a folder with nothing in it', () => {
+		const rows = [
+			'docs/a.md',
+			'docs/empty/',
+			'drafts/',
+			'.scratch/claude/'
+		].map((path, i): Row => ({ key: String(i), cells: { path } }));
+		const path = (r: Row) => String(r.cells.path);
+		const t = buildTree(
+			rows,
+			(r) => path(r).split('/').filter(Boolean),
+			() => false,
+			(r) => path(r).endsWith('/')
+		);
+		expect(outline(t)).toEqual([
+			{ docs: ['a.md', { empty: [] }] },
+			{ drafts: [] },
+			{ '.scratch › claude': [] }
+		]);
+		expect((t[1] as TreeGroup).size).toBe(0);
+	});
 });
