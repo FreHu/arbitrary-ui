@@ -666,6 +666,12 @@
 		);
 	}
 
+	/** Explains a row's jump to another box: where its reference leads, or else what the field holds. */
+	const jumpTip = (row: Row, box: Box) =>
+		row.target
+			? targetTip(row.target)
+			: summary(row.field, row.key || box.key, n, numbersFormat);
+
 	/** Lists the places that refer to the object a box of the data draws: what its "used by" offers. */
 	function referrersOf(box: Box): Place[] {
 		if (mode !== 'data' || !box.place) return [];
@@ -1260,14 +1266,7 @@
 									<button
 										class="link jump"
 										aria-label={row.target && refersTo(row.target.name)}
-										use:tooltip={row.target
-											? targetTip(row.target)
-											: summary(
-													row.field,
-													row.key || box.key,
-													n,
-													numbersFormat
-												)}
+										use:tooltip={jumpTip(row, box)}
 										onclick={() => show(target)}
 									>
 										{#if row.target}
@@ -1283,14 +1282,7 @@
 										class="link jump"
 										aria-expanded={!row.closed}
 										aria-label={row.target && refersTo(row.target.name)}
-										use:tooltip={row.target
-											? targetTip(row.target)
-											: summary(
-													row.field,
-													row.key || box.key,
-													n,
-													numbersFormat
-												)}
+										use:tooltip={jumpTip(row, box)}
 										onclick={() =>
 											row.closed ? open.add(shape) : open.delete(shape)}
 									>
