@@ -40,6 +40,7 @@
 	} from '@arbitrary-ui/core/infer/shape';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { refOf } from '@arbitrary-ui/core/infer/schema/refs';
+	import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
 	import {
 		GROUP_COUNT,
 		GROUP_ROWS,
@@ -951,12 +952,14 @@
 	/**
 	 * Shows the strips under the headings where there are rows enough for a shape to tell anything. A
 	 * pivot has none: its rows are fields and its columns sides of a comparison, so a column holds
-	 * values of unrelated fields that no share or spread compares.
+	 * values of unrelated fields that no share or spread compares. Past the rows a guess reads
+	 * (SAMPLE_SIZE), a table shows none unless its options ask for them: each strip counts every
+	 * row, and on a million rows they took 1.4 s of the open.
 	 */
 	const stripsShown = $derived(
 		!pivot
 			&& cm.rows.length >= STRIP_MIN_ROWS
-			&& fieldOptions?.valueStrips !== false
+			&& (fieldOptions?.valueStrips ?? cm.rows.length <= SAMPLE_SIZE)
 	);
 
 	/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */

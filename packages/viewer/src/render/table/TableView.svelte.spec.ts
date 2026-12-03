@@ -40,6 +40,7 @@ import {
 	text
 } from '../table-testing';
 import { MIN_COLUMN_WIDTH } from './column-window';
+import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
 import { reportOf } from '../../report';
 
 /** Holds enough rows for a toolbar, few enough for one page. */
@@ -961,6 +962,16 @@ describe('value strips', () => {
 	it('a small table has none: you read its rows', async () => {
 		await show(orders);
 		expect(document.querySelector('.au-value-strip')).toBeNull();
+	});
+
+	it('a table past the rows a guess reads has none, unless "valueStrips": true asks', async () => {
+		const many = Array.from({ length: SAMPLE_SIZE + 1 }, (_, i) => ({
+			score: i % 7
+		}));
+		await show(many);
+		expect(document.querySelector('.au-value-strip')).toBeNull();
+		await show(many, { $: { valueStrips: true } });
+		expect(document.querySelector('.au-value-strip')).not.toBeNull();
 	});
 
 	it('a table with "valueStrips": false has none, however many items', async () => {
