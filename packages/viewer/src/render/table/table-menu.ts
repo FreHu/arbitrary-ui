@@ -56,7 +56,7 @@ import type { MenuItem, MenuOption } from '../menu';
 import type { PinSide } from './table-columns';
 import { DATE_STYLES } from './table-view';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 
 /**
  * Builds the one line of everything copyable: the right-clicked cell's value, the column's values one per
@@ -861,7 +861,7 @@ export type Uniqueness = 'all' | 'first' | false;
 const uniqueness = new WeakMap<Row[], Map<ColumnKey, Uniqueness>>();
 
 /**
- * Tells whether the column's rows, up to SAMPLE_SIZE of them, each hold a value and no two the
+ * Tells whether the column's rows, up to sampleSize() of them, each hold a value and no two the
  * same. `all` where that is every row: certain, so what would only count the rows can go. `first`
  * where there are more, unread: an option, nothing hidden for it. It stops at the first empty or
  * repeated value.
@@ -872,7 +872,7 @@ export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
 	const known = byColumn?.get(column);
 	if (known !== undefined) return known;
 	if (!byColumn) uniqueness.set(rows, (byColumn = new Map()));
-	const read = Math.min(rows.length, SAMPLE_SIZE);
+	const read = Math.min(rows.length, sampleSize());
 	const seen = new Set<RawText>();
 	let found: Uniqueness = read === rows.length ? 'all' : 'first';
 	for (let i = 0; i < read; i++) {

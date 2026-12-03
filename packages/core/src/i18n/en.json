@@ -778,6 +778,8 @@
 	"settings.pageSize": "Items per page",
 	"settings.pageSizeAuto": "Automatic",
 	"settings.pageSizeTitle": "How many items a table starts with on a page, unless configured otherwise.",
+	"settings.sampleSize": "Items read to judge columns",
+	"settings.sampleSizeTitle": "A table's first items, up to this many, decide which columns hold identifiers, which start hidden, and what the structure shows. A table with more items shows no bars under its headings. More is slower on big files.",
 	"settings.missingWords": "Words for no value",
 	"settings.missingWordsTitle": "Cells with one of these words count as empty in a column of numbers or dates, such as NULL or NA. Separate them with spaces. A column of text keeps them as written.",
 	"settings.pager": "Page controls",

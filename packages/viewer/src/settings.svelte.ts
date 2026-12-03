@@ -2,6 +2,7 @@
 // extension's panels): what they are, where they are kept, and what the viewer takes from them.
 // DisplaySettingsFields.svelte sets them: in a popup (DisplaySettingsMenu.svelte) or on a host's settings page.
 import { MISSING_WORDS } from '@arbitrary-ui/core/infer/missing-words';
+import { setSampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import { load, oneOf, save } from '@arbitrary-ui/core/input/storage';
 import { lightWhilePrinting, useFonts, useTextSize } from './colorScheme';
 import {
@@ -48,6 +49,7 @@ const STORE = {
 	savesView: 'arbitrary-ui:saves-view',
 	pageSize: 'arbitrary-ui:page-size',
 	pager: 'arbitrary-ui:pager',
+	sampleSize: 'arbitrary-ui:sample-size',
 	missing: 'arbitrary-ui:missing'
 };
 
@@ -62,6 +64,10 @@ export const PAGE_SIZE_CHOICES = [
 	'500'
 ] as const;
 export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
+
+/** Lists how many items a guess about a table may read (see sampleSize); past it, no strips. */
+export const SAMPLE_SIZE_CHOICES = ['1000', '5000', '20000', '100000'] as const;
+export type SampleSizeChoice = (typeof SAMPLE_SIZE_CHOICES)[number];
 
 /** Names the settings a host may keep in a place of its own and leave out of the menu (VS Code). */
 export type HostSetting = 'theme' | 'look' | 'fonts' | 'language' | 'webMedia';
@@ -114,6 +120,9 @@ export class DisplaySettings {
 
 	/** Holds where a table puts its page buttons and the rows-per-page pick. */
 	pager = $state<PagerPlace>('both');
+
+	/** Holds how many items a guess about a table reads, and the most a table may have to show its strips. */
+	sampleSize = $state<SampleSizeChoice>('5000');
 
 	/**
 	 * Holds the words that mean a missing value in a table's column of numbers or dates, separated by
@@ -191,6 +200,11 @@ export class DisplaySettings {
 		this.savesView = read(STORE.savesView) === 'on';
 		this.pageSize = oneOf(read(STORE.pageSize), PAGE_SIZE_CHOICES, 'auto');
 		this.pager = oneOf(read(STORE.pager), PAGER_PLACES, 'both');
+		this.sampleSize = oneOf(
+			read(STORE.sampleSize),
+			SAMPLE_SIZE_CHOICES,
+			'5000'
+		);
 		this.missingText = read(STORE.missing) ?? MISSING_WORDS.join(' ');
 	}
 
@@ -250,6 +264,9 @@ export class DisplaySettings {
 		$effect(() => save(STORE.savesView, this.savesView ? 'on' : 'off'));
 		$effect(() => save(STORE.pageSize, this.pageSize));
 		$effect(() => save(STORE.pager, this.pager));
+		$effect(() => save(STORE.sampleSize, this.sampleSize));
+		// The guesses read it from core, where no setting reaches: set it there.
+		$effect(() => setSampleSize(Number(this.sampleSize)));
 		$effect(() => save(STORE.missing, this.missingText));
 	}
 }

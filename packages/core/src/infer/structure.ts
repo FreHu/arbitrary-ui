@@ -8,7 +8,7 @@
  */
 import { isDateText } from './values/date-text';
 import { isBranch } from './find';
-import { SAMPLE_SIZE } from './sample';
+import { sampleSize } from './sample.svelte';
 
 /** Describes what an object, list or map holds, merged over every place it occurs. */
 export type MergedShape = ObjectShape | ListShape | MapShape;
@@ -28,7 +28,7 @@ export interface ListShape extends ShapeBase {
 	kind: 'list';
 	/** Counts the items in all, over every list merged. */
 	items: number;
-	/** Counts the items walked: at most `SAMPLE_SIZE` over every list merged. */
+	/** Counts the items walked: at most `sampleSize()` over every list merged. */
 	read: number;
 	/** Holds the shortest and longest list. */
 	minLength: number;
@@ -45,7 +45,7 @@ export interface MapShape extends ShapeBase {
 	kind: 'map';
 	/** Counts the keys in all, over every map merged. */
 	keys: number;
-	/** Counts the values walked: at most `SAMPLE_SIZE` over every map merged. */
+	/** Counts the values walked: at most `sampleSize()` over every map merged. */
 	read: number;
 	/** Holds a few of its keys, for the reader to recognize it by. */
 	sampleKeys: string[];
@@ -202,6 +202,7 @@ function place(
 /** Builds the document's structure, rooted in a field that holds the document once. */
 export function structureOf(value: unknown): Field {
 	const root = newField();
+	const limit = sampleSize();
 	const todo: [MergedShape, object][] = [];
 	const first = place(root, value);
 	if (first) todo.push(first);
@@ -218,13 +219,13 @@ export function structureOf(value: unknown): Field {
 			shape.items += list.length;
 			shape.minLength = Math.min(shape.minLength, list.length);
 			shape.maxLength = Math.max(shape.maxLength, list.length);
-			const take = Math.min(list.length, SAMPLE_SIZE - shape.read);
+			const take = Math.min(list.length, limit - shape.read);
 			shape.read += take;
 			for (let i = 0; i < take; i++) into(shape.item, list[i]);
 		} else if (shape.kind === 'map') {
 			const keys = Object.keys(v);
 			shape.keys += keys.length;
-			const take = Math.min(keys.length, SAMPLE_SIZE - shape.read);
+			const take = Math.min(keys.length, limit - shape.read);
 			shape.read += take;
 			for (let i = 0; i < take; i++) {
 				const k = keys[i];
@@ -246,7 +247,7 @@ export function structureOf(value: unknown): Field {
 	return root;
 }
 
-/** Tells whether some list or map in the structure was walked only in part (see SAMPLE_SIZE). */
+/** Tells whether some list or map in the structure was walked only in part (see sampleSize). */
 export function readInPart(root: Field): boolean {
 	for (const f of fieldsOf(root))
 		if (

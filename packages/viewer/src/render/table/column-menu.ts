@@ -21,7 +21,7 @@ import type {
 import type { Conversion } from '@arbitrary-ui/core/infer/values/convert';
 import type { Extent } from '@arbitrary-ui/core/infer/guards';
 import { stringify } from '@arbitrary-ui/core/infer/json';
-import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import {
 	isPrimitive,
 	KEY_COLUMN,
@@ -179,8 +179,8 @@ export function uniqueSaid(
 	if (found === 'all')
 		return t('filter.allUnique', { n: count(rowCount), count: rowCount });
 	return t('filter.firstUnique', {
-		n: count(SAMPLE_SIZE),
-		count: SAMPLE_SIZE
+		n: count(sampleSize()),
+		count: sampleSize()
 	});
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_SIZE } from './sample';
+import { sampleSize } from './sample.svelte';
 import {
 	readInPart,
 	sameKind,
@@ -22,25 +22,25 @@ describe('reading part of a long list', () => {
 	const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i }));
 
 	it('walks the first items of a long list but counts them all', () => {
-		const root = structureOf(rows(SAMPLE_SIZE + 10));
+		const root = structureOf(rows(sampleSize() + 10));
 		const list = root.list!;
-		expect(list.items).toBe(SAMPLE_SIZE + 10);
-		expect(list.item.object!.count).toBe(SAMPLE_SIZE);
+		expect(list.items).toBe(sampleSize() + 10);
+		expect(list.item.object!.count).toBe(sampleSize());
 		expect(list.item.object!.fields.get('id')!.values.max).toBe(
-			SAMPLE_SIZE - 1
+			sampleSize() - 1
 		);
 		expect(readInPart(root)).toBe(true);
 	});
 
 	it('reads a list no longer than the sample whole', () => {
-		expect(readInPart(structureOf(rows(SAMPLE_SIZE)))).toBe(false);
+		expect(readInPart(structureOf(rows(sampleSize())))).toBe(false);
 	});
 
 	it('shares the sample among the lists merged into one shape', () => {
-		const groups = Array.from({ length: 4 }, () => rows(SAMPLE_SIZE / 2));
+		const groups = Array.from({ length: 4 }, () => rows(sampleSize() / 2));
 		const inner = structureOf(groups).list!.item.list!;
-		expect(inner.items).toBe(SAMPLE_SIZE * 2);
-		expect(inner.read).toBe(SAMPLE_SIZE);
+		expect(inner.items).toBe(sampleSize() * 2);
+		expect(inner.read).toBe(sampleSize());
 	});
 });
 

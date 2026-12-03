@@ -13,7 +13,7 @@ import {
 } from './filters';
 import { amountOf } from './guards';
 import { summarize, type Summary } from './summary';
-import { firstSample } from './sample';
+import { firstSample } from './sample.svelte';
 import type { Row } from './shape';
 import { histogram, itemCount, type ColumnKind, type RawText } from './table';
 

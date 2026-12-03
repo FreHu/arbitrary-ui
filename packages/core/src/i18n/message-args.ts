@@ -803,6 +803,8 @@ export interface MessageArgs {
 	'settings.pagerBottom': never;
 	'settings.pagerTitle': never;
 	'settings.pagerTop': never;
+	'settings.sampleSize': never;
+	'settings.sampleSizeTitle': never;
 	'settings.sectionAppearance': never;
 	'settings.sectionLanguage': never;
 	'settings.sectionPrivacy': never;

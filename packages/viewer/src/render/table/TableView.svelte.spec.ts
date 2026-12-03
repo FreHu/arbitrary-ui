@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { watchCopies } from '../clipboard-testing';
@@ -40,7 +40,11 @@ import {
 	text
 } from '../table-testing';
 import { MIN_COLUMN_WIDTH } from './column-window';
-import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+import {
+	DEFAULT_SAMPLE_SIZE,
+	sampleSize,
+	setSampleSize
+} from '@arbitrary-ui/core/infer/sample.svelte';
 import { reportOf } from '../../report';
 
 /** Holds enough rows for a toolbar, few enough for one page. */
@@ -965,13 +969,24 @@ describe('value strips', () => {
 	});
 
 	it('a table past the rows a guess reads has none, unless "valueStrips": true asks', async () => {
-		const many = Array.from({ length: SAMPLE_SIZE + 1 }, (_, i) => ({
+		const many = Array.from({ length: sampleSize() + 1 }, (_, i) => ({
 			score: i % 7
 		}));
 		await show(many);
 		expect(document.querySelector('.au-value-strip')).toBeNull();
 		await show(many, { $: { valueStrips: true } });
 		expect(document.querySelector('.au-value-strip')).not.toBeNull();
+	});
+
+	it('the limit follows the reader’s setting', async () => {
+		setSampleSize(19);
+		onTestFinished(() => setSampleSize(DEFAULT_SAMPLE_SIZE));
+		await show(Array.from({ length: 20 }, (_, i) => ({ score: i % 7 })));
+		expect(document.querySelector('.au-value-strip')).toBeNull();
+		setSampleSize(20);
+		await expect
+			.poll(() => document.querySelector('.au-value-strip'))
+			.not.toBeNull();
 	});
 
 	it('a table with "valueStrips": false has none, however many items', async () => {

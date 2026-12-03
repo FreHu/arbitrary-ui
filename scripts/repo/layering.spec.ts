@@ -18,6 +18,8 @@ describe('core', () => {
 	it('is plain TypeScript apart from the runes modules named here', () => {
 		expect(src('**/*.svelte.ts')).toEqual([
 			'i18n/language.svelte.ts',
+			// Reads the guesses' limit from the reader's display setting, as views follow it.
+			'infer/sample.svelte.ts',
 			// Colors code again once twinkleplop, loaded on first use, is there.
 			'infer/values/syntax-loader.svelte.ts',
 			'input/debounced.svelte.ts'

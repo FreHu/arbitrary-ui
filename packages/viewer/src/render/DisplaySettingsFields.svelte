@@ -2,9 +2,11 @@
 	import type { Snippet } from 'svelte';
 	import { fallbackChain } from '@arbitrary-ui/core/i18n/index';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { DATA_LOCALES, UI_LANGUAGES } from '../locales';
 	import {
 		PAGE_SIZE_CHOICES,
+		SAMPLE_SIZE_CHOICES,
 		type DisplaySettings,
 		type HostSetting
 	} from '../settings.svelte';
@@ -241,6 +243,20 @@
 			>
 				{#each PAGE_SIZE_CHOICES as size (size)}<option value={size}>
 						{size === 'auto' ? t('settings.pageSizeAuto') : size}
+					</option>{/each}
+			</select>
+		</label>
+		<label
+			class="field small-label"
+			use:tooltip={t('settings.sampleSizeTitle')}
+		>
+			{t('settings.sampleSize')}
+			<select
+				bind:value={settings.sampleSize}
+				class="form-control"
+			>
+				{#each SAMPLE_SIZE_CHOICES as size (size)}<option value={size}>
+						{formatCount(Number(size), settings.language)}
 					</option>{/each}
 			</select>
 		</label>

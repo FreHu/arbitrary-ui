@@ -15,7 +15,7 @@
 	import { DocumentFind, findStatus } from '../find/document-find.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
-	import { SAMPLE_SIZE } from '@arbitrary-ui/core/infer/sample';
+	import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 	import { readInPart, structureOf } from '@arbitrary-ui/core/infer/structure';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
@@ -1444,11 +1444,11 @@
 				class="read-in-part"
 				tabindex="0"
 				use:tooltip={t('structure.readInPartTitle', {
-					n: n(SAMPLE_SIZE),
-					count: SAMPLE_SIZE
+					n: n(sampleSize()),
+					count: sampleSize()
 				})}
 			>
-				{t('structure.readInPart', { n: n(SAMPLE_SIZE), count: SAMPLE_SIZE })}
+				{t('structure.readInPart', { n: n(sampleSize()), count: sampleSize() })}
 			</span>
 		{/if}
 		<!-- Which diagram: one box per kind of object, or the objects themselves. -->

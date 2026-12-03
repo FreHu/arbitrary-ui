@@ -2,7 +2,7 @@
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { firstSample } from '@arbitrary-ui/core/infer/sample';
+import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import {
 	addConvertedColumns,
 	detectRateField,

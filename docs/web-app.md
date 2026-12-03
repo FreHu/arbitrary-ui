@@ -26,7 +26,7 @@ The button beside the search at the bottom fills the window with the pane you la
 
 The editor marks problems where they are written: keys written twice, CSV rows out of place, and values that break the schema. Hover a value to see what the preview reads it as and how it shows it, such as "Date and time · 25 Nov 2024, 14:00". In the aui file's and CSS tabs, the editor offers the data's field names as you type them. A CSV shows each column in its own color, so you can see which value lands in which column. An empty aui file or CSS tab says what it is for and offers a first option or two that name the file's own fields; a click puts one in.
 
-The diagram reads the first 5,000 items of each list. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
+The diagram reads the first items of each list, 5,000 unless **Items read to judge columns** in the display settings says otherwise. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
 
 The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path, such as `$.orders[].status`, ready for the aui file, and opens or closes everything below it.
 

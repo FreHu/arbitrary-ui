@@ -455,7 +455,7 @@ const OPTION_PROPERTIES = {
 	valueStrips: {
 		type: 'boolean',
 		description:
-			"Leaves out, when false, the bars under each heading that show how the column's values divide up. Set it on the table. Without it, a table of 20 to 5,000 items shows them; true shows them on a bigger table too."
+			"Leaves out, when false, the bars under each heading that show how the column's values divide up. Set it on the table. Without it, a table of 20 items or more shows them, up to the reader's Items read to judge columns (5,000 unless changed); true shows them on a bigger table too."
 	},
 	collapsed: {
 		type: 'boolean',

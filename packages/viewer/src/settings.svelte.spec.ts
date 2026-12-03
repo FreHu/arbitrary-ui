@@ -3,6 +3,11 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import {
+	DEFAULT_SAMPLE_SIZE,
+	sampleSize,
+	setSampleSize
+} from '@arbitrary-ui/core/infer/sample.svelte';
 import './render/layout.css';
 import DisplaySettingsMenu from './render/DisplaySettingsMenu.svelte';
 import { DisplaySettings, type SettingsStore } from './settings.svelte';
@@ -45,6 +50,27 @@ describe('display settings kept by the host', () => {
 		expect(settings.pager).toBe('top');
 	});
 
+	it('set how many items a guess reads, where core reads it, and 5,000 until changed', () => {
+		const { store, values } = hostStore();
+		const settings = new DisplaySettings(store);
+		const stop = $effect.root(() => settings.keep());
+		onTestFinished(() => {
+			stop();
+			setSampleSize(DEFAULT_SAMPLE_SIZE);
+		});
+		flushSync();
+		expect(sampleSize()).toBe(5000);
+		settings.sampleSize = '20000';
+		flushSync();
+		expect(sampleSize()).toBe(20_000);
+		expect(values['arbitrary-ui:sample-size']).toBe('20000');
+		// What isn't a choice falls back to the default.
+		values['arbitrary-ui:sample-size'] = '7';
+		settings.load();
+		flushSync();
+		expect(sampleSize()).toBe(5000);
+	});
+
 	it('keep the words for a missing value as typed: the usual ones until changed', () => {
 		const { store, values } = hostStore();
 		const settings = new DisplaySettings(store);
@@ -72,7 +98,7 @@ describe('display settings kept by the host', () => {
 		await expect
 			.element(menu.getByRole('combobox', { name: t('settings.pageSize') }))
 			.toBeVisible();
-		expect(menu.getByRole('combobox').elements()).toHaveLength(7);
+		expect(menu.getByRole('combobox').elements()).toHaveLength(8);
 		expect(menu.getByRole('checkbox').elements()).toHaveLength(0);
 	});
 });

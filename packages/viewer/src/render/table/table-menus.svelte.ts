@@ -603,7 +603,7 @@ export class TableMenus {
 	) {
 		const h = this.#host;
 		const cm = h.columns;
-		// Read up to SAMPLE_SIZE rows as the menu opens, never more: all of a smaller table,
+		// Read up to sampleSize() rows as the menu opens, never more: all of a smaller table,
 		// certain; a bigger table's first rows, only an option.
 		const found = uniqueAmong(cm.rows, column);
 		const facts = this.#factsOf(column, found);
