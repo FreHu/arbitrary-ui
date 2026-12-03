@@ -75,9 +75,7 @@ describe('a text diff', () => {
 
 describe('folding unchanged lines', () => {
 	const rows = (kinds: string) =>
-		[...kinds].map(
-			(k) => ({ kind: k === 's' ? 'same' : 'changed' }) as DiffRow
-		);
+		[...kinds].map((k): DiffRow => ({ kind: k === 's' ? 'same' : 'changed' }));
 
 	it('keeps three lines around each change and folds the rest of a long run', () => {
 		expect(foldsOf(rows('ssssssssscsssssssss'))).toEqual([

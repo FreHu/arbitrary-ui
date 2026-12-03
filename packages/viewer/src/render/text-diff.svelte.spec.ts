@@ -20,7 +20,7 @@ const rows = () => {
 	const out: string[] = [];
 	for (let i = 0; i < cells.length;) {
 		if (cells[i].classList.contains('fold')) {
-			out.push(cells[i].textContent!.trim());
+			out.push(cells[i].textContent.trim());
 			i++;
 			continue;
 		}
