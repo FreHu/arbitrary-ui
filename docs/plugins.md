@@ -129,6 +129,7 @@ core  ←  viewer  ←  plugins (music, anyone's)  ←  shipped  ←  apps (web,
   - A text type opens as its text, for the plugin's value kinds to recognize (lyrics).
   - A type with `document` opens as what its bytes say (a sound file), and is never saved back. It also gets when the file last changed, where the host knows (`FileFacts`). Browsers don't tell when a file was made.
   - `document` may return `withOptions(document, auiOptions)`: options its file states (a workbook's number formats). They reach `ReadFile.auiOptions`, and every host lays them under the rest (`withComments` in `packages/viewer/src/source.ts`).
+  - `document` may return `inPart(document, { shown, total })` for a big file read only in part (a Parquet file's first rows). It reaches `ReadFile.part`, and the page says how many of how many it holds. A host that can read the file again offers Read all, which calls `document` with `FileFacts.whole`. Hosts with no page to say it on (the command line, exports, comparisons, the schema command) always ask for `whole`.
   - `companion` joins a same-named file's text to it (`song.lrc` by `song.mp3`).
   - `together` gives the options (`rootOptions`) for several files opened at once (a playlist).
 - **`messages`**: its words.

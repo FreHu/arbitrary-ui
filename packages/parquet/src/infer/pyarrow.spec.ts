@@ -67,3 +67,47 @@ describe('files pyarrow wrote', () => {
 		);
 	});
 });
+
+describe('the columns, from the footer', () => {
+	it('give each type, its empty values, its range, and a text column’s few values', async () => {
+		const { summary } = await readParquet(
+			await bytes(files['./pyarrow/zstd.parquet']),
+			{ rowsFor: () => 0 }
+		);
+		const of = (c: string) => summary.find((s) => s.column === c);
+		expect(of('id')).toEqual({
+			column: 'id',
+			type: 'INT64',
+			empty: 1,
+			min: 1,
+			max: 2
+		});
+		expect(of('city')).toMatchObject({
+			type: 'STRING',
+			distinct: 2,
+			values: ['Brno', 'Kosice']
+		});
+		expect(of('price')).toMatchObject({ type: 'DECIMAL(10,2)', empty: 1 });
+		expect(of('born')).toMatchObject({ type: 'DATE', min: '1815-12-10' });
+		// A wall-clock time keeps no zone, as in the rows.
+		expect(of('at_local')).toMatchObject({ min: '2026-01-02T03:04:05.000' });
+		expect(of('tags')).toEqual({ column: 'tags', type: 'LIST' });
+		expect(of('addr')).toEqual({ column: 'addr', type: 'STRUCT' });
+		// Bytes that aren't text list no values.
+		expect(of('blob')).not.toHaveProperty('values');
+	});
+
+	it('list no values where the writer gave up on the dictionary, and read none of it', async () => {
+		const { summary } = await readParquet(
+			await bytes(files['./pyarrow/gave-up.parquet']),
+			{ rowsFor: () => 0 }
+		);
+		expect(summary.find((s) => s.column === 'city')).toMatchObject({
+			distinct: 4,
+			values: ['Brno', 'Kosice', 'Praha', 'Wien']
+		});
+		expect(summary.find((s) => s.column === 'note')).not.toHaveProperty(
+			'distinct'
+		);
+	});
+});

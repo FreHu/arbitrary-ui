@@ -42,7 +42,8 @@ describe('ShownDoc', () => {
 			skippedFiles: [{ name: 'b.json', error: 'x' }],
 			comparedProblems: [{ name: 'orders.aui.json', error: 'x' }],
 			fromBytes: { text: '', value: 1 },
-			documentOptions: {}
+			documentOptions: {},
+			partOf: file('big.parquet')
 		};
 		expect(Object.keys(filled).sort()).toEqual([...FORGOTTEN].sort());
 		Object.assign(shown, filled);

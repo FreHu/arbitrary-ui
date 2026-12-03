@@ -918,6 +918,31 @@ orders:
 		expect(heading('Price').innerText.trim()).toBe('PRICE');
 	});
 
+	it('says when the document holds only the first items of its file, and Read all asks the host for the rest', async () => {
+		const readWhole = vi.fn();
+		await render(Viewer, {
+			doc: doc(CSV, { part: { shown: 5000, total: 3_000_000 }, readWhole })
+		});
+		await expect
+			.element(page.getByText('Showing the first 5,000 of 3,000,000 items.'))
+			.toBeVisible();
+		await page.getByRole('button', { name: t('app.readAll') }).click();
+		expect(readWhole).toHaveBeenCalledOnce();
+	});
+
+	it('says so without Read all where the host can’t read the rest', async () => {
+		await render(Viewer, {
+			doc: doc(CSV, { part: { shown: 5000, total: 3_000_000 } })
+		});
+		await expect.poll(rows).toBe(3);
+		expect(
+			page.getByText('Showing the first 5,000 of 3,000,000 items.').elements()
+		).toHaveLength(1);
+		expect(
+			page.getByRole('button', { name: t('app.readAll') }).elements()
+		).toHaveLength(0);
+	});
+
 	it('asks before writing a table change into the options; Always save writes it and says so for every file', async () => {
 		const saveView = vi.fn();
 		await render(Viewer, { doc: doc(CSV, { saveView }) });

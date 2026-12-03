@@ -159,6 +159,14 @@ app:
   # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
   # yet. "The view" covers tables, objects and comparisons alike.
   viewNotInOptions: "What you changed in the view isn't saved yet."
+  # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
+  partShown: '{count, plural, one {Showing the first item of {total}.} other {Showing the first {n} of {total} items.}}'
+  # Button on that strip: reads every item of the file.
+  readAll: 'Read all'
+  # The same button while it reads.
+  readingAll: 'Reading…'
+  # Tooltip on that button: what it does and what it costs.
+  readAllTitle: 'Read all {total} items. A big file takes a while to open, and the page uses more memory.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Save view'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.

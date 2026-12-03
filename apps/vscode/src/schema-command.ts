@@ -28,8 +28,10 @@ async function readData(uri: vscode.Uri): Promise<string> {
 			? new TextDecoder().decode(await vscode.workspace.fs.readFile(at))
 			: undefined;
 	};
-	return (await readWithCompanion(file, beside, vscode.env.language)).decoded
-		.text;
+	// A schema made from part of a file would miss what the rest holds.
+	return (
+		await readWithCompanion(file, beside, vscode.env.language, { whole: true })
+	).decoded.text;
 }
 
 /** Writes the schema of the saved data file at `uri` beside it, asking before replacing one. */

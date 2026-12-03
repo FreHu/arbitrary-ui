@@ -124,7 +124,11 @@ export interface MessageArgs {
 	'app.paneOutline': never;
 	'app.paneRight': never;
 	'app.paneTop': never;
+	'app.partShown': { count: number; n: string | number; total: string | number };
 	'app.preview': never;
+	'app.readAll': never;
+	'app.readAllTitle': { total: string | number };
+	'app.readingAll': never;
 	'app.relativeDates': never;
 	'app.rereadFailed': { name: string | number; reason: string | number };
 	'app.resetExample': never;

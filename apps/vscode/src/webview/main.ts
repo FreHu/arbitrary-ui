@@ -7,7 +7,7 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
-import { fileTypeOf } from '@arbitrary-ui/core/plugins';
+import { fileTypeOf, type DocumentPart } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
 import type { WebMedia } from '@arbitrary-ui/viewer/render/context';
@@ -206,23 +206,33 @@ function localFile(path: string): Promise<Blob | undefined> {
  * Turns a file's bytes into the text they show as: a document of what they say (a sound file's tags, with the
  * `companion` beside it joined, its lyrics), or their text in the encoding they're in (a BOM,
  * UTF-8, else the likeliest), as every host reads a data file. A document comes with what its file
- * states about how it shows (a workbook's number formats).
+ * states about how it shows (a workbook's number formats). `whole` reads every item of a big file
+ * (FileFacts.whole); without it, a document says when it holds only the first (`part`).
  */
 async function textOf(
 	name: string,
 	bytes: Uint8Array<ArrayBuffer>,
 	modified: number,
-	companion?: string
-): Promise<{ text: string; auiOptions?: AuiOptions }> {
+	companion?: string,
+	whole = false
+): Promise<{ text: string; auiOptions?: AuiOptions; part?: DocumentPart }> {
 	if (!fromBytes(name))
 		return { text: decodeBytes(bytes, navigator.language).text };
 	const read = await readFile(
 		new File([bytes], name, { lastModified: modified }),
 		companion,
-		navigator.language
+		navigator.language,
+		{ whole }
 	);
-	return { text: read.decoded.text, auiOptions: read.auiOptions };
+	return {
+		text: read.decoded.text,
+		auiOptions: read.auiOptions,
+		part: read.part
+	};
 }
+
+/** Names the file the reader chose Read all for: it reads whole from then on, as it changes too. */
+let readWhole: string | undefined;
 
 let docs = 0;
 
@@ -266,10 +276,23 @@ async function receive(m: ToWebview) {
 		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const { text, auiOptions: fileOptions } =
-			typeof m.text === 'string'
-				? { text: m.text, auiOptions: undefined }
-				: await textOf(m.name, m.text, m.modified, m.companion);
+		const {
+			text,
+			auiOptions: fileOptions,
+			part
+		}: {
+			text: string;
+			auiOptions?: AuiOptions;
+			part?: DocumentPart;
+		} = typeof m.text === 'string'
+			? { text: m.text, auiOptions: undefined }
+			: await textOf(
+					m.name,
+					m.text,
+					m.modified,
+					m.companion,
+					readWhole === m.name
+				);
 		// A newer one came while this was read.
 		if (doc !== docs) return;
 		showInSource = (range, path) => {
@@ -298,6 +321,12 @@ async function receive(m: ToWebview) {
 				schemaFiles: m.schemaFiles,
 				text,
 				name: m.name,
+				part,
+				// Reads the same message again, the file whole this time.
+				readWhole: () => {
+					readWhole = m.name;
+					inBackground(receive(m));
+				},
 				css: m.css ?? '',
 				saveView: (edits, always) =>
 					host.postMessage({

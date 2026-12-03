@@ -1,13 +1,20 @@
 // Reads a Parquet file into its rows, as plain JSON values the viewer's tables show. hyparquet and
 // the codecs load when a Parquet file is read: a page that shows none loads none of them.
 import type { FileMetaData, ParquetParsers, SchemaElement } from 'hyparquet';
+import { decompressor } from './dictionary';
+import { columnSummary, type ColumnSummary } from './summary';
 
 const MS_PER_DAY = 86_400_000;
 
-/** Holds what a Parquet file opens as: its column names in the file's order, and a record per row. */
+/**
+ * Holds what a Parquet file opens as: its column names in the file's order, a record per row read,
+ * how many rows the file holds, and its columns described from the footer.
+ */
 export interface ParquetTable {
 	columns: string[];
 	records: Record<string, unknown>[];
+	total: number;
+	summary: ColumnSummary[];
 }
 
 /** Writes timestamps and dates as ISO text, as the spreadsheets' do: the document stays plain JSON. */
@@ -24,52 +31,74 @@ const isoTime = (ms: number) => new Date(ms).toISOString();
 export const isParquet = (head: Uint8Array) =>
 	head[0] === 0x50 && head[1] === 0x41 && head[2] === 0x52 && head[3] === 0x31;
 
-/** Reads every row of a Parquet file. */
-export async function readParquet(bytes: Uint8Array): Promise<ParquetTable> {
-	const [{ parquetMetadata, parquetReadObjects }, { codecs }] =
-		await Promise.all([import('hyparquet'), import('./codecs')]);
+/**
+ * Reads a Parquet file's rows and describes its columns: every row, or as many as `rowsFor` picks
+ * once the footer says how many there are.
+ */
+export async function readParquet(
+	bytes: Uint8Array,
+	{ rowsFor }: { rowsFor?: (total: number) => number | undefined } = {}
+): Promise<ParquetTable> {
+	const [
+		{ parquetMetadata, parquetReadObjects, snappyUncompress },
+		{ codecs }
+	] = await Promise.all([import('hyparquet'), import('./codecs')]);
 	const file = bytes.buffer.slice(
 		bytes.byteOffset,
 		bytes.byteOffset + bytes.byteLength
 	) as ArrayBuffer;
-	const metadata = parquetMetadata(file);
+	const metadata = parquetMetadata(file, { parsers });
+	const total = Number(metadata.num_rows);
+	const rowEnd = rowsFor?.(total);
 	const rows = await parquetReadObjects({
 		file,
 		metadata,
 		parsers,
 		// Bytes without a text annotation stay bytes; plain() shows them as text when they are.
 		utf8: false,
-		compressors: codecs
+		compressors: codecs,
+		...(rowEnd !== undefined && rowEnd < total && { rowEnd })
 	});
-	const columns = topColumns(metadata);
+	const top = topColumns(metadata);
+	const columns = top.map((e) => e.name);
 	const local = new Set(localTimestamps(metadata));
+	const shown = (c: string, v: unknown) => {
+		const value = plain(v);
+		return local.has(c) && typeof value === 'string'
+			? value.replace(/Z$/, '')
+			: value;
+	};
 	return {
 		columns,
+		total,
+		summary: columnSummary(
+			metadata,
+			bytes,
+			top,
+			shown,
+			decompressor(snappyUncompress, codecs)
+		),
 		records: rows.map((row) => {
 			const record: Record<string, unknown> = {};
 			for (const c of columns) {
-				const value = plain(row[c]);
-				if (value === null || value === undefined) continue;
-				record[c] =
-					local.has(c) && typeof value === 'string'
-						? value.replace(/Z$/, '')
-						: value;
+				const value = shown(c, row[c]);
+				if (value !== null && value !== undefined) record[c] = value;
 			}
 			return record;
 		})
 	};
 }
 
-/** Names the file's top-level columns; a struct's or list's own fields stay inside its value. */
-function topColumns(metadata: FileMetaData): string[] {
+/** Lists the file's top-level columns; a struct's or list's own fields stay inside its value. */
+function topColumns(metadata: FileMetaData): SchemaElement[] {
 	const [root, ...rest] = metadata.schema;
-	const names: string[] = [];
+	const top: SchemaElement[] = [];
 	let i = 0;
 	for (let n = 0; n < (root.num_children ?? 0); n++) {
-		names.push(rest[i].name);
+		top.push(rest[i]);
 		i += descendants(rest, i) + 1;
 	}
-	return names;
+	return top;
 }
 
 /** Counts the schema elements under the one at `i`, in Parquet's depth-first list. */

@@ -65,6 +65,11 @@ export interface PluginView<Model = unknown> {
 export interface FileFacts {
 	/** Says when it last changed, in ms since 1970; unset where the host doesn't know. */
 	modified?: number;
+	/**
+	 * Asks for every item, however big the file: the reader chose Read all, or the host has no
+	 * page to show a part on (the command line). Unset, a type may read only the start (inPart).
+	 */
+	whole?: boolean;
 }
 
 /**
@@ -130,15 +135,27 @@ export interface FileType {
 
 const WITH_OPTIONS = Symbol('document with options');
 
-/** Holds a document read from a file's bytes, with the options its file states (withOptions). */
-export interface DocumentWithOptions {
-	readonly [WITH_OPTIONS]: {
-		document: Record<string, unknown>;
-		auiOptions: AuiOptions;
-	};
+/**
+ * Says a document holds only the first items of its file: `shown` of `total`. A host offers to
+ * read the rest (FileFacts.whole).
+ */
+export interface DocumentPart {
+	shown: number;
+	total: number;
 }
 
-/** Holds what FileType.document returns: the document, or the document with its file's options. */
+/** Holds what FileType.document returns beside the document: its file's options, and whether it's a part. */
+interface OpenedFacts {
+	auiOptions?: AuiOptions;
+	part?: DocumentPart;
+}
+
+/** Holds a document read from a file's bytes, with what its file states (withOptions, inPart). */
+export interface DocumentWithOptions {
+	readonly [WITH_OPTIONS]: OpenedFacts & { document: Record<string, unknown> };
+}
+
+/** Holds what FileType.document returns: the document, or the document with its file's facts. */
 export type OpenedDocument = Record<string, unknown> | DocumentWithOptions;
 
 /**
@@ -146,15 +163,26 @@ export type OpenedDocument = Record<string, unknown> | DocumentWithOptions;
  * the reader's own options and the schema's, which win; they're never written to the aui file.
  */
 export const withOptions = (
-	document: Record<string, unknown>,
+	opened: OpenedDocument,
 	auiOptions: AuiOptions
-): DocumentWithOptions => ({ [WITH_OPTIONS]: { document, auiOptions } });
+): DocumentWithOptions => {
+	const parts = openedParts(opened);
+	return { [WITH_OPTIONS]: { ...parts, auiOptions } };
+};
 
-/** Splits what FileType.document returned into the document and the options that came with it. */
-export function openedParts(opened: OpenedDocument): {
-	document: Record<string, unknown>;
-	auiOptions?: AuiOptions;
-} {
+/** Marks a document as holding only the first items of its file (DocumentPart). */
+export const inPart = (
+	opened: OpenedDocument,
+	part: DocumentPart
+): DocumentWithOptions => {
+	const parts = openedParts(opened);
+	return { [WITH_OPTIONS]: { ...parts, part } };
+};
+
+/** Splits what FileType.document returned into the document and the facts that came with it. */
+export function openedParts(
+	opened: OpenedDocument
+): OpenedFacts & { document: Record<string, unknown> } {
 	return WITH_OPTIONS in opened ? opened[WITH_OPTIONS] : { document: opened };
 }
 

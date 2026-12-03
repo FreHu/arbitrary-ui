@@ -30,7 +30,7 @@
 </script>
 
 <div
-	class="au-save-view banner note screen-only bar"
+	class="au-save-view banner note screen-only banner-row"
 	role="status"
 >
 	<div class="message">{t('app.viewNotInOptions')}</div>
@@ -70,29 +70,6 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.bar {
-			display: flex;
-			align-items: center;
-			gap: 0.75rem;
-		}
-		.message {
-			flex: 1;
-			min-width: 0;
-		}
-		.action {
-			flex-shrink: 0;
-			&:disabled {
-				opacity: 0.5;
-			}
-			@media (hover: hover) {
-				&:hover {
-					text-decoration-line: underline;
-				}
-				&:disabled:hover {
-					text-decoration-line: none;
-				}
-			}
-		}
 		.save {
 			font-weight: 500;
 		}

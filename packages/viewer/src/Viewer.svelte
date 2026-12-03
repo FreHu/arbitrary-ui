@@ -21,6 +21,7 @@
 	import type { DocSource } from './render/doc-source';
 	import ValueViewer from './ValueViewer.svelte';
 	import SaveViewBar from './render/SaveViewBar.svelte';
+	import PartBar from './render/PartBar.svelte';
 	import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 
@@ -180,6 +181,12 @@
 	<MarkdownAsText />
 {:else if read.tooComplex}
 	<TooComplex complexity={read.tooComplex} />
+{/if}
+{#if doc.part}
+	<PartBar
+		part={doc.part}
+		onreadall={doc.readWhole}
+	/>
 {/if}
 {#if doc.saveView && viewEdits.length && !doc.savesView}
 	<SaveViewBar

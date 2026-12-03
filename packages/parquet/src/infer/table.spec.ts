@@ -2,7 +2,8 @@ import { readFile } from '@arbitrary-ui/core/input/decode';
 import { install } from '@arbitrary-ui/core/plugins';
 import { parquetWriteBuffer } from 'hyparquet-writer';
 import { describe, expect, it } from 'vitest';
-import { parquetCore } from '../core';
+import { parquetCore, WHOLE_UP_TO } from '../core';
+import { sampleSize } from '@arbitrary-ui/core/infer/sample.svelte';
 import { isParquet, plain, readParquet } from './table';
 
 const orders = () =>
@@ -79,10 +80,51 @@ describe('a .parquet file', () => {
 		expect(isParquet(new TextEncoder().encode('id,qty'))).toBe(false);
 	});
 
-	it('opens as a table named after the file', async () => {
+	it('opens as its columns, then a table named after the file', async () => {
 		const doc = (await readFile(new File([orders()], 'shop/orders.parquet')))
 			.value as Record<string, unknown[]>;
-		expect(Object.keys(doc)).toEqual(['orders']);
+		expect(Object.keys(doc)).toEqual(['columns', 'orders']);
 		expect(doc.orders).toHaveLength(3);
+		expect(doc.columns[0]).toMatchObject({ column: 'id', type: 'STRING' });
+	});
+
+	describe('past WHOLE_UP_TO rows', () => {
+		const big = () =>
+			new File(
+				[
+					parquetWriteBuffer({
+						columnData: [
+							{
+								name: 'n',
+								data: Array.from({ length: WHOLE_UP_TO + 1 }, (_, i) => i),
+								type: 'INT32'
+							}
+						]
+					})
+				],
+				'big.parquet'
+			);
+
+		it('opens as its first rows, saying how many of how many', async () => {
+			const read = await readFile(big());
+			const rows = (read.value as Record<string, unknown[]>).big;
+			expect(rows).toHaveLength(sampleSize());
+			expect(read.part).toEqual({
+				shown: sampleSize(),
+				total: WHOLE_UP_TO + 1
+			});
+			// The columns still describe every row: the footer covers the whole file.
+			expect(
+				(read.value as Record<string, unknown[]>).columns[0]
+			).toMatchObject({ column: 'n', min: 0, max: WHOLE_UP_TO });
+		});
+
+		it('opens whole when asked', async () => {
+			const read = await readFile(big(), undefined, undefined, { whole: true });
+			expect((read.value as Record<string, unknown[]>).big).toHaveLength(
+				WHOLE_UP_TO + 1
+			);
+			expect(read.part).toBeUndefined();
+		});
 	});
 });

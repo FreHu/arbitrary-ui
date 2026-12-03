@@ -96,6 +96,7 @@
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
 	import {
 		readAs,
+		readFile,
 		readFiles,
 		uncertain,
 		type ReadFile
@@ -131,6 +132,7 @@
 		type FindScope
 	} from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
 	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
+	import PartBar from '@arbitrary-ui/viewer/render/PartBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
@@ -583,7 +585,35 @@
 
 	async function openFiles(list: FileList | File[], folder?: string) {
 		const { read, unreadable } = await readFiles(list, ws.textLocale);
-		showFiles(read, unreadable, folder);
+		showFiles(await wholeWhenTogether(read), unreadable, folder);
+	}
+
+	/**
+	 * Reads whole the files read in part (a big Parquet file's first rows) when several open
+	 * together: compared or combined, a part would stand for the file with nothing saying so.
+	 */
+	const wholeWhenTogether = (read: ReadFile[]) =>
+		read.length < 2
+			? read
+			: Promise.all(
+					read.map((f) =>
+						f.part && f.file
+							? readFile(f.file, undefined, ws.textLocale, { whole: true })
+							: f
+					)
+				);
+
+	/** Reads the shown file whole, where it showed only its first items, and shows all of them. */
+	async function readWhole() {
+		const file = shown.partOf?.file;
+		if (!file) return;
+		const read = await readFile(file, undefined, ws.textLocale, {
+			whole: true
+		});
+		if (shown.partOf?.file !== file) return;
+		shown.readFromBytes(read);
+		arrived = read.decoded.text;
+		text = read.decoded.text;
 	}
 
 	/**
@@ -597,7 +627,7 @@
 		if ('open' in opens) await openDoc(opens.open);
 		else if ('compare' in opens) {
 			const { read, unreadable } = await ws.readFiles(opens.compare);
-			showFiles(read, unreadable);
+			showFiles(await wholeWhenTogether(read), unreadable);
 		} else {
 			const { once, folders, cut } = opens;
 			await openFiles(once, folders.length === 1 ? folders[0] : undefined);
@@ -709,7 +739,7 @@
 	async function openPicked(picked: Current[]) {
 		if (picked.length > 1) {
 			const { read, unreadable } = await ws.readFiles(picked);
-			showFiles(read, unreadable);
+			showFiles(await wholeWhenTogether(read), unreadable);
 			shown.compared = picked;
 		} else if (picked[0]) await openDoc(picked[0]);
 	}
@@ -1761,6 +1791,12 @@
 			{/if}
 			{#if exampleChanged}
 				<ExampleChangedBar onreset={resetExample} />
+			{/if}
+			{#if shown.partOf?.part && text === arrived}
+				<PartBar
+					part={shown.partOf.part}
+					onreadall={() => inBackground(readWhole())}
+				/>
 			{/if}
 			{#if viewEdits.length && !keepsView}
 				<SaveViewBar

@@ -61,7 +61,9 @@ const BLANK = {
 	 */
 	fromBytes: undefined as FromBytes | undefined,
 	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other option. */
-	documentOptions: undefined as AuiOptions | undefined
+	documentOptions: undefined as AuiOptions | undefined,
+	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
+	partOf: undefined as ReadFile | undefined
 };
 
 /**
@@ -90,6 +92,7 @@ export class ShownDoc {
 	comparedProblems = $state.raw(BLANK.comparedProblems);
 	fromBytes = $state.raw(BLANK.fromBytes);
 	documentOptions = $state.raw(BLANK.documentOptions);
+	partOf = $state.raw(BLANK.partOf);
 
 	/** Names the open file: in a folder by its path, a single file by its own. */
 	currentName = $derived.by(() => {
@@ -168,6 +171,7 @@ export class ShownDoc {
 	readFromBytes(f: ReadFile | undefined) {
 		if (f?.value) this.fromBytes = { text: f.decoded.text, value: f.value };
 		this.documentOptions = f?.auiOptions;
+		this.partOf = f?.part ? f : undefined;
 	}
 }
 

@@ -156,7 +156,8 @@ export async function readDataFile(
 	});
 	const beside = async (name: string) =>
 		textOf(join(dirname(path), name)) || undefined;
-	const read = await readWithCompanion(file, beside, locale);
+	// An exported page or report holds every item: it has no Read all.
+	const read = await readWithCompanion(file, beside, locale, { whole: true });
 	return { text: read.decoded.text, auiOptions: read.auiOptions };
 }
 

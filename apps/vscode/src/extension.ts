@@ -1377,7 +1377,9 @@ const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 		const read = await readFile(
 			new File([bytes], name, { lastModified: await modifiedOf(u) }),
 			undefined,
-			vscode.env.language
+			vscode.env.language,
+			// A comparison takes every item: compared in part, a part would stand for the file.
+			{ whole: true }
 		);
 		return read.decoded.text;
 	});

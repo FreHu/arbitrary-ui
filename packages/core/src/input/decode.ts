@@ -1,5 +1,10 @@
 import { analyse } from 'chardet';
-import { fileTypeOfBytes, openedParts, SNIFF_BYTES } from '../plugins';
+import {
+	fileTypeOfBytes,
+	openedParts,
+	SNIFF_BYTES,
+	type DocumentPart
+} from '../plugins';
 import type { AuiOptions } from '../infer/aui';
 import type { SkippedFile } from './combine';
 import { bomEncoding } from './bom';
@@ -161,6 +166,8 @@ export interface ReadFile {
 	value?: Record<string, unknown>;
 	/** Holds what that file states about how its document shows (a workbook's number formats), under the reader's options. */
 	auiOptions?: AuiOptions;
+	/** Says the document holds only the first items of its file (DocumentPart): readFile with `whole` reads them all. */
+	part?: DocumentPart;
 	/** Marks a file whose bytes are another kind than its name says (`song.mp3` that is a PNG), opened as what they are. */
 	misnamed?: boolean;
 }
@@ -173,18 +180,23 @@ const bytesOf = async (blob: Blob) => new Uint8Array(await blob.arrayBuffer());
  * a large file's ends (FileType.reads) gets those, never the whole. Its `lastModified` is when it
  * last changed: a host that makes a File from bytes alone sets it from the file system, or to 0
  * where it doesn't know (the File constructor's default, now, would be wrong).
+ * `whole` asks a type that may read only the start of a big file for every item (FileFacts.whole).
  */
 export async function readFile(
 	file: File,
 	companion?: string,
-	locale?: string
+	locale?: string,
+	{ whole }: { whole?: boolean } = {}
 ): Promise<ReadFile> {
 	const head = await bytesOf(file.slice(0, SNIFF_BYTES));
 	const { type, misnamed } = fileTypeOfBytes(file.name, head);
 	if (type?.document) {
 		const reads = type.reads;
 		const partly = reads && file.size > reads.head + reads.tail;
-		const facts = file.lastModified > 0 ? { modified: file.lastModified } : {};
+		const facts = {
+			...(file.lastModified > 0 && { modified: file.lastModified }),
+			...(whole && { whole })
+		};
 		const opened = partly
 			? await type.document(
 					file.name,
@@ -196,7 +208,7 @@ export async function readFile(
 					facts
 				)
 			: await type.document(file.name, await bytesOf(file), undefined, facts);
-		const { document, auiOptions } = openedParts(opened);
+		const { document, auiOptions, part } = openedParts(opened);
 		const doc =
 			companion && type.companion
 				? type.companion.join(document, companion)
@@ -207,6 +219,7 @@ export async function readFile(
 			file,
 			value: doc,
 			...(auiOptions && { auiOptions }),
+			...(part && { part }),
 			...(misnamed && { misnamed }),
 			decoded: {
 				text: `${stringify(doc, '\t')}\n`,
@@ -225,15 +238,16 @@ export async function readFile(
 
 /**
  * Reads a data file with the file beside it that joins its document (a song's `.lrc`), which
- * `beside` reads by name, undefined when it isn't there.
+ * `beside` reads by name, undefined when it isn't there. `whole` as readFile's.
  */
 export async function readWithCompanion(
 	file: File,
 	beside: (name: string) => Promise<string | undefined>,
-	locale?: string
+	locale?: string,
+	o: { whole?: boolean } = {}
 ): Promise<ReadFile> {
 	const companion = companionName(file.name);
-	return readFile(file, companion && (await beside(companion)), locale);
+	return readFile(file, companion && (await beside(companion)), locale, o);
 }
 
 /**

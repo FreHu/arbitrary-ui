@@ -3,6 +3,7 @@ import type { AuiOptions, Path } from '@arbitrary-ui/core/infer/aui';
 import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import type { DocumentPart } from '@arbitrary-ui/core/plugins';
 import type { LocalFile, Paging, RulesFrom, WebMedia } from './render/context';
 import type { OpenLink } from './render/links';
 import type { DocumentView } from './render/views';
@@ -72,6 +73,10 @@ export interface ViewerDoc extends ViewerSettings {
 	 * and the cursor still point into `text`.
 	 */
 	value?: unknown;
+	/** Says `value` holds only the first items of its file (a big Parquet file), for a strip that says so. */
+	part?: DocumentPart;
+	/** Reads the whole file and shows it, for a host that can: the strip then offers Read all. */
+	readWhole?: () => void;
 	/** Holds the file's name, when there is one: a `.md` file reads as markdown, and only by its name. */
 	name?: string;
 	/**

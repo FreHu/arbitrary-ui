@@ -19,3 +19,7 @@ t = pa.table({
 for c in ['NONE', 'SNAPPY', 'GZIP', 'ZSTD', 'BROTLI', 'LZ4']:
   pq.write_table(t, f'{out}/{c.lower()}.parquet', compression=c)
 pq.write_table(t, f'{out}/v1.parquet', version='1.0', use_deprecated_int96_timestamps=True, data_page_version='1.0')
+# A text column of unique values whose dictionary pyarrow gives up on (a 1 KB limit here, 1 MB by
+# default), beside one of four values whose dictionary holds them all.
+t = pa.table({'city': [['Brno', 'Praha', 'Kosice', 'Wien'][i % 4] for i in range(2000)], 'note': [f'note {i:05d}' for i in range(2000)]})
+pq.write_table(t, f'{out}/gave-up.parquet', dictionary_pagesize_limit=1024)
