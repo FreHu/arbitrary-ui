@@ -2,9 +2,11 @@
  * Opens a file in the app through the file input with the CPU profiler on, until the table counts
  * every row, and says where the time went: self time by package and by function. With `--paths`,
  * it also prints the calls that lead to the functions named, and how long each path took. The
- * profile is saved beside the file (`<file>.cpuprofile`), for DevTools' Performance panel.
+ * profile is saved beside the file (`<file>.cpuprofile`), for DevTools' Performance panel. With
+ * `--read-all`, a file that opens as its first rows (a big Parquet file) opens first, unmeasured,
+ * and what is measured is Read all, until the table counts every row.
  *
- *   node scripts/profile-open.ts <file> <rows> [--top 25] [--paths calendar,stringify]   (dev server)
+ *   node scripts/profile-open.ts <file> <rows> [--top 25] [--paths calendar,stringify] [--read-all]   (dev server)
  *
  * The dev server serves each module as its own file, so a function's name and line are the source's.
  */
@@ -19,6 +21,8 @@ const option = (name: string) => {
 };
 const top = Number(option('--top') ?? 25);
 const paths = option('--paths')?.split(',') ?? [];
+const readAll = args.includes('--read-all');
+if (readAll) args.splice(args.indexOf('--read-all'), 1);
 const [file, rowsArg] = args;
 const rows = Number(rowsArg);
 if (!file || !rows) {
@@ -71,9 +75,15 @@ try {
 	const { page, cdp } = await openApp(browser);
 	await cdp.send('Profiler.enable');
 	await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+	const input = page.locator('input[type=file]').first();
+	if (readAll) {
+		await input.setInputFiles(file);
+		await page.locator('.au-part').waitFor({ timeout: 600_000 });
+	}
 	await cdp.send('Profiler.start');
 	const t = Date.now();
-	await page.locator('input[type=file]').first().setInputFiles(file);
+	if (readAll) await page.getByRole('button', { name: 'Read all' }).click();
+	else await input.setInputFiles(file);
 	await tableShown(page, rows, 600_000);
 	await painted(page);
 	const wall = Date.now() - t;
