@@ -57,7 +57,9 @@ export function columnSummary(
 			s,
 			figures(chunks, (v) => plain(element.name, v))
 		);
-		const values = dictionaryValues(bytes, metadata, element.name, decompress);
+		const values = valuesOrNone(() =>
+			dictionaryValues(bytes, metadata, element.name, decompress)
+		);
 		if (values) {
 			s.distinct = values.size;
 			if (values.size <= LISTED_VALUES)
@@ -65,6 +67,18 @@ export function columnSummary(
 		}
 		return s;
 	});
+}
+
+/**
+ * Reads a column's distinct values, or none where its dictionary is damaged: the summary goes
+ * without them, and the file still opens, its rows read by hyparquet, which says if they can't be.
+ */
+function valuesOrNone(read: () => Set<string> | undefined) {
+	try {
+		return read();
+	} catch {
+		return undefined;
+	}
 }
 
 /** Sums the empty values and finds the lowest and highest over every row group's statistics. */
