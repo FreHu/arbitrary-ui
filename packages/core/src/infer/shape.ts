@@ -20,7 +20,7 @@ import type { View } from './aui';
 import type { CompareRules } from './compare';
 import { stringify } from './json';
 import { keyWords } from './keys';
-import { t } from '../i18n/language.svelte';
+import { t, uiLanguage } from '../i18n/language.svelte';
 import { formatMoneyObject, formatValue, isChipListKey } from './values';
 import { parseJsonString } from './json';
 import { moneyOf } from './values/money';
@@ -244,8 +244,21 @@ export function isPositional(value: unknown[]): boolean {
 	return mixed;
 }
 
+/**
+ * Remembers each list's shape, by its key and the language its labels are in. A document is never
+ * changed in place, and several views ask the same of one list: on 3M rows, five asked as a table
+ * opened, each walking every row.
+ */
+const shapes = new WeakMap<unknown[], Map<string, Shape>>();
+
 export function detectShape(value: unknown, key?: string): Shape {
-	return ownCells(shapeOf(value, key));
+	if (!Array.isArray(value)) return ownCells(shapeOf(value, key));
+	const of = `${uiLanguage()}\n${key ?? ''}`;
+	let known = shapes.get(value);
+	if (!known) shapes.set(value, (known = new Map()));
+	let shape = known.get(of);
+	if (!shape) known.set(of, (shape = ownCells(shapeOf(value, key))));
+	return shape;
 }
 
 /**

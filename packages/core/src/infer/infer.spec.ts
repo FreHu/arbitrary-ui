@@ -1638,3 +1638,15 @@ describe('decimals as written', () => {
 		).toBe('576.20');
 	});
 });
+
+describe('a list’s shape', () => {
+	it('is worked out once: every view asking of the same list gets the same answer', () => {
+		const rows = [{ city: 'Brno' }, { city: 'Wien' }];
+		const first = detectShape(rows);
+		expect(detectShape(rows)).toBe(first);
+		// Another list of the same rows is another document: its shape is its own, alike.
+		const copy = [...rows];
+		expect(detectShape(copy)).not.toBe(first);
+		expect(detectShape(copy)).toEqual(first);
+	});
+});
