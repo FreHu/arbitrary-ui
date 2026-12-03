@@ -1,3 +1,4 @@
+import { UnreadableFile } from './unreadable';
 import { messageOf } from '../infer/guards';
 import type { SkippedFile } from './combine';
 
@@ -15,11 +16,19 @@ export async function settleAll<T, R>(
 	const unreadable: SkippedFile[] = [];
 	settled.forEach((s, i) => {
 		if (s.status === 'fulfilled') out.push(s.value);
-		else
-			unreadable.push({
-				name: nameOf(items[i]),
-				error: messageOf(s.reason)
-			});
+		else unreadable.push(skipped(nameOf(items[i]), s.reason));
 	});
 	return { read: out, unreadable };
+}
+
+/** Says why `name` couldn't be read: a UnreadableFile in the reader's words, its detail kept; else the error's message. */
+export function skipped(name: string, reason: unknown): SkippedFile {
+	if (reason instanceof UnreadableFile)
+		return {
+			name,
+			error: reason.why,
+			plain: true,
+			...(reason.detail !== undefined && { detail: reason.detail })
+		};
+	return { name, error: messageOf(reason) };
 }

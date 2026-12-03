@@ -168,6 +168,8 @@ export interface MessageArgs {
 	'app.schemaReplaceTab': never;
 	'app.schemaWritten': { name: string | number };
 	'app.skippedFile': { error: string | number; name: string | number };
+	'app.skippedFileDetail': { detail: string | number };
+	'app.skippedFileWhy': { name: string | number; why: string | number };
 	'app.starterBold': never;
 	'app.starterBoldColumn': never;
 	'app.starterColumns': never;

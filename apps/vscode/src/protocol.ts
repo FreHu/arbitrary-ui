@@ -157,6 +157,8 @@ export type ToHost =
 	| { type: 'showInSource'; start: number; end: number; file?: number }
 	/** Files a comparison left out, and why. */
 	| { type: 'skipped'; files: SkippedFile[] }
+	/** The shown file, read from its bytes, couldn't be read, and why: the preview keeps what it showed. */
+	| { type: 'unreadable'; file: SkippedFile }
 	/** What the files beside the shown data say wrong (core's sidecarOptions), none included. */
 	| { type: 'problems'; files: FileProblem[] }
 	/**

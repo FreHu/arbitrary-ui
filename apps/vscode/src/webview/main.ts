@@ -7,6 +7,7 @@ import type { TextRange } from '@arbitrary-ui/core/infer/locate';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import { skipped } from '@arbitrary-ui/core/input/settle';
 import { fileTypeOf, type DocumentPart } from '@arbitrary-ui/core/plugins';
 import { mountViewer } from '@arbitrary-ui/viewer/mount.svelte.ts';
 import type { ViewerDoc } from '@arbitrary-ui/viewer/types';
@@ -287,22 +288,23 @@ async function receive(m: ToWebview) {
 		const doc = ++docs;
 		shown =
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
-		const {
-			text,
-			value,
-			auiOptions: fileOptions,
-			part
-		}: Opened = typeof m.text === 'string'
-			? { text: m.text }
-			: await textOf(
-					m.name,
-					m.text,
-					m.modified,
-					m.companion,
-					readWhole === m.name
-				);
+		const opened: Opened | undefined =
+			typeof m.text === 'string'
+				? { text: m.text }
+				: await textOf(
+						m.name,
+						m.text,
+						m.modified,
+						m.companion,
+						readWhole === m.name
+					).catch((e: unknown) => {
+						// The host says why; the preview keeps what it showed.
+						host.postMessage({ type: 'unreadable', file: skipped(m.name, e) });
+						return undefined;
+					});
 		// A newer one came while this was read.
-		if (doc !== docs) return;
+		if (!opened || doc !== docs) return;
+		const { text, value, auiOptions: fileOptions, part } = opened;
 		showInSource = (range, path) => {
 			if (fromBytes(m.name)) viewer?.reveal(path);
 			else if (range) host.postMessage({ type: 'showInSource', ...range });

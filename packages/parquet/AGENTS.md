@@ -11,6 +11,7 @@
   - A dictionary is read only where the footer says it holds every value of its column chunk: no data page fell back to PLAIN (`encoding_stats`). Without that record, only a dictionary under 64 KB is read.
   - Only text columns. Numbers get min and max from the footer's statistics.
   - Measured on 3M rows: 0.2 KB of dictionaries for a column of 4 values, 36 KB for 5,000; a column of unique values reads none.
+- **A file that fails says why in the reader's words** (`src/infer/problem.ts`): one of five reasons, by the file's last bytes (PAR1, or PARE when encrypted) and hyparquet's message, which stays as detail. Only "unsupported" names a missing feature; "unhandled" is a value hyparquet doesn't recognize, which is damage. The summary's own dictionary reader never fails a file: a damaged dictionary only leaves its values out.
 - **Document is plain JSON**, as the spreadsheets plugin's is: timestamps and dates as ISO text, integers as numbers where they fit and BigInt past 2^53, bytes as text or hex, nulls left out.
   - What plain() can't tell from a value goes by the column's type (`columnFormats` in `table.ts`): wall-clock timestamps without `Z`, times of day as `13:45:30.123`, INTERVAL as an ISO 8601 duration.
   - INT96 timestamps read as instants (`Z`), as Spark writes them; pyarrow reads them as wall-clock times, as Impala writes them. A choice, not a fact of the file.

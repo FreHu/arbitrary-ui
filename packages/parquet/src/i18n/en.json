@@ -1,0 +1,9 @@
+{
+	"parquet.notParquet": "it isn't a Parquet file, or it was cut short. Download or copy it again.",
+	"parquet.encrypted": "it's encrypted. Open it with the tool that holds its key.",
+	"parquet.unsupportedCodec": "it's compressed with {codec}, which can't be read here yet.",
+	"parquet.unsupportedEncoding": "it stores values as {encoding}, which can't be read here yet.",
+	"parquet.unsupported": "it uses a part of Parquet that can't be read here yet.",
+	"parquet.tooBig": "it's too big to read whole in this page.",
+	"parquet.damaged": "it looks damaged, so it can't be read. A copy from where it came from may be whole."
+}

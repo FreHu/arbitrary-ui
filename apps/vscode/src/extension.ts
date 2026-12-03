@@ -30,6 +30,7 @@ import {
 } from '@arbitrary-ui/core/input/folder-path';
 import { escapeHtml } from '@arbitrary-ui/core/infer/values/escape-html';
 import { decodeBytes, readFile } from '@arbitrary-ui/core/input/decode';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import { extensionStart } from '@arbitrary-ui/core/input/file-name';
 import { fileTypeOf } from '@arbitrary-ui/core/plugins';
 import {
@@ -551,6 +552,32 @@ abstract class Panel {
 		);
 	}
 
+	/**
+	 * Says why the shown file, read from its bytes in the preview, couldn't be read: in the reader's
+	 * words where the reader gave them, with Details for the library's own message; not twice running.
+	 */
+	private async saySkipped(f: SkippedFile) {
+		const said = `${f.name} ${f.error}`;
+		if (said === this.unreadable) return;
+		this.unreadable = said;
+		const text = f.plain
+			? vscode.l10n.t('Arbitrary UI: skipped {name}: {why}', {
+					name: f.name,
+					why: f.error
+				})
+			: vscode.l10n.t(
+					"Arbitrary UI: couldn't read {name} ({reason}); the preview isn't up to date.",
+					{ name: f.name, reason: f.error }
+				);
+		const details = vscode.l10n.t('Details');
+		const picked = await vscode.window.showWarningMessage(
+			text,
+			...(f.detail ? [details] : [])
+		);
+		if (picked === details && f.detail)
+			await vscode.window.showWarningMessage(f.detail, { modal: true });
+	}
+
 	private readonly context: vscode.ExtensionContext;
 
 	/**
@@ -658,6 +685,7 @@ abstract class Panel {
 			inBackground(this.readBeside(m.id, m.path));
 		else if (m.type === 'openLink')
 			inBackground(this.openLink(m.id, m.href, m.create));
+		else if (m.type === 'unreadable') inBackground(this.saySkipped(m.file));
 		else if (m.type === 'keep') {
 			const values = { ...keptOf(this.context), [m.key]: m.value };
 			inBackground(this.context.globalState.update(KEPT_STATE, values));

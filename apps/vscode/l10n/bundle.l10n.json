@@ -29,5 +29,7 @@
 	"Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.": "Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.",
 	"Licensed to {licensee} until {date}.": "Licensed to {licensee} until {date}.",
 	"The license key for {licensee} expired on {date}. Click to enter this year's key.": "The license key for {licensee} expired on {date}. Click to enter this year's key.",
-	"The license key in the settings doesn't check out. Click to paste it again, whole.": "The license key in the settings doesn't check out. Click to paste it again, whole."
+	"The license key in the settings doesn't check out. Click to paste it again, whole.": "The license key in the settings doesn't check out. Click to paste it again, whole.",
+	"Arbitrary UI: skipped {name}: {why}": "Arbitrary UI: skipped {name}: {why}",
+	"Details": "Details"
 }

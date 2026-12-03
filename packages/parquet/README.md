@@ -33,6 +33,10 @@ A file of more than 100,000 rows opens as its first rows: as many as **Items rea
 
 Where there's no page to show a part on, the whole file is read: the command line, exported pages, files compared together, and making a schema.
 
+### A file that doesn't open
+
+It says why in plain words: it isn't a Parquet file or was cut short, it's encrypted, it uses a compression or an encoding that can't be read here yet (named), it's too big to read whole, or it looks damaged. The reading library's own message stays one step away, for a bug report: a tooltip in the web app, Details in VS Code.
+
 The file is read on your machine; nothing is sent anywhere.
 
 The example library has a bike-share's trips: when each ride started and ended, the stations, the distance, the fare and its tags.

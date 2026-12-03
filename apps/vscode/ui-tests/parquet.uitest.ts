@@ -36,11 +36,17 @@ const big = new Uint8Array(
 	})
 );
 
+/** Holds the trips with their first column's data overwritten: the file is damaged. */
+const damaged = trips.slice();
+damaged.fill(0xff, 4, 400);
+
 describe('Parquet files', () => {
 	const vs = session('parquet', {
 		files: {
 			'trips.parquet': trips,
 			'big.parquet': big,
+			// The column's data overwritten: the footer reads, the rows don't.
+			'damaged.parquet': damaged,
 			'cities.json': '[{ "city": "Brno", "people": 400000 }]'
 		}
 	});
@@ -72,5 +78,18 @@ describe('Parquet files', () => {
 			await view
 				.getByText('Showing the first 5,000 of 100,001 items.')
 				.waitFor({ state: 'detached' });
+		}));
+
+	test('a damaged Parquet file says so in plain words, with Details for the reader’s own message', () =>
+		vs.run('parquet-damaged', async ({ page, step }) => {
+			await step('open damaged.parquet with Arbitrary UI');
+			await openWithArbitraryUi(page, 'damaged.parquet');
+
+			await step('a warning says it looks damaged, and offers Details');
+			const toast = page.locator('.notification-toast', {
+				hasText: 'Arbitrary UI: skipped damaged.parquet: it looks damaged'
+			});
+			await toast.waitFor({ timeout: 20_000 });
+			await toast.getByRole('button', { name: 'Details' }).waitFor();
 		}));
 });
