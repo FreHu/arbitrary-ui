@@ -57,11 +57,17 @@ const columnsOf = (rows: Rows) => {
 	return [...seen];
 };
 
-/** Decides whether a column's values tell rows apart in both lists: filled, text or numbers, unique. */
-const keysBoth = (before: Rows, after: Rows, c: string): boolean =>
-	!before.some((r) => r[c] === '')
-	&& !after.some((r) => r[c] === '')
-	&& uniqueIn([before, after], c) !== undefined;
+/**
+ * Decides whether a column's values tell rows apart in both lists: filled, text or numbers, unique.
+ * One list given as both sides (notes kept by item) is read once.
+ */
+const keysBoth = (before: Rows, after: Rows, c: string): boolean => {
+	const lists = before === after ? [before] : [before, after];
+	return (
+		lists.every((l) => !l.some((r) => r[c] === ''))
+		&& uniqueIn(lists, c) !== undefined
+	);
+};
 
 /** Ranks what makes a column a good key: an ID or code beats a handle beats a name, which can change. */
 const KEY_RANK: Record<number, number> = {
@@ -73,7 +79,10 @@ const KEY_RANK: Record<number, number> = {
 
 /** Lists the columns rows could match by, best first: unique in both lists, ID-like names first. */
 export function keyCandidates(before: Rows, after: Rows): string[] {
-	const both = columnsOf(before).filter((c) => columnsOf(after).includes(c));
+	const afterColumns = new Set(before === after ? [] : columnsOf(after));
+	const both = columnsOf(before).filter(
+		(c) => before === after || afterColumns.has(c)
+	);
 	return both
 		.filter((c) => keysBoth(before, after, c))
 		.map((c, i) => ({

@@ -284,6 +284,8 @@ export class TableMenus {
 
 	/** Finds the note a cell shows: the item's on its key field's cell, else the value's. */
 	noteText(row: Row, c: ColumnKey): string | undefined {
+		// Without notes there's nothing to find: no cell asks for the key field, which reads every row.
+		if (!this.notes) return undefined;
 		const key = this.#itemKeyOf(row);
 		const field = this.noteKeyField;
 		if (!key || field === undefined) return undefined;
