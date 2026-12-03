@@ -1,4 +1,4 @@
-import type { Plugin } from '@arbitrary-ui/core/plugins';
+import { inPart, type Plugin } from '@arbitrary-ui/core/plugins';
 
 /**
  * Defines a made-up plugin for the web app's specs: `.deck` files read from their bytes, a `.notes` file
@@ -11,7 +11,11 @@ export const decks: Plugin = {
 		{
 			extensions: ['.deck'],
 			mime: 'application/octet-stream',
-			document: (name, bytes) => ({ deck: name, bytes: bytes.length }),
+			// A deck named `big…` opens in part, as a big Parquet file does, until asked for all of it.
+			document: (name, bytes, _end, facts) =>
+				/^big/.test(name) && !facts?.whole
+					? inPart({ deck: name, part: true }, { shown: 1, total: 2 })
+					: { deck: name, bytes: bytes.length },
 			companion: {
 				extension: '.notes',
 				join: (doc, notes) => ({ ...doc, notes })

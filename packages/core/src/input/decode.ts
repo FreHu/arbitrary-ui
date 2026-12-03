@@ -162,7 +162,10 @@ export interface ReadFile {
 	decoded: Decoded;
 	/** Holds the file itself, for one read from its bytes: its document names it, for the viewer to read back. */
 	file?: File;
-	/** Holds the document of a file read from its bytes, to show as it is. `decoded.text` is that document as JSON, for the editor. */
+	/**
+	 * Holds the document of a file read from its bytes, to show as it is. `decoded.text` is that
+	 * document as JSON, written when first read: a host that shows the value never pays for it.
+	 */
 	value?: Record<string, unknown>;
 	/** Holds what that file states about how its document shows (a workbook's number formats), under the reader's options. */
 	auiOptions?: AuiOptions;
@@ -213,6 +216,9 @@ export async function readFile(
 			companion && type.companion
 				? type.companion.join(document, companion)
 				: document;
+		// The document as JSON, written when first asked for: a host that shows `value` never needs it,
+		// and for a million rows it is hundreds of MB.
+		let text: string | undefined;
 		return {
 			name: file.name,
 			bytes: new Uint8Array(0),
@@ -222,7 +228,9 @@ export async function readFile(
 			...(part && { part }),
 			...(misnamed && { misnamed }),
 			decoded: {
-				text: `${stringify(doc, '\t')}\n`,
+				get text() {
+					return (text ??= `${stringify(doc, '\t')}\n`);
+				},
 				encoding: 'utf-8',
 				by: 'utf-8'
 			}

@@ -1,4 +1,5 @@
 import {
+	aloneAui,
 	combineFiles,
 	type SkippedFile
 } from '@arbitrary-ui/core/input/combine';
@@ -70,23 +71,49 @@ export function filesToShow(
 ): FilesShown {
 	const misnamed = read.filter((f) => f.misnamed).map((f) => f.name);
 	if (read.length === 0) return { misnamed, skipped: unreadable };
-	const all = read.map((f) => ({ name: f.name, text: f.decoded.text }));
+	// Each file's text is read only when asked for: one read from its bytes writes it as JSON then.
+	const all = read.map((f) => ({
+		name: f.name,
+		get text() {
+			return f.decoded.text;
+		}
+	}));
 	const names = all.map((f) => f.name);
 	const files = all.filter(
 		(f) => !isAuiFile(f.name) && !isSchemaOfAnother(f.name, names)
 	);
 	if (files.length === 0)
 		return { misnamed, skipped: unreadable.length ? unreadable : undefined };
+	const schema =
+		files.length === 1
+			? all.find((f) => f.name === sidecarNames(files[0].name).schema)?.text
+			: undefined;
+	// One file read from its bytes shows its document as it is: no text for the editor, which a
+	// document made from files doesn't show, and none parsed back (combineFiles would do both).
+	const lone = files.length === 1 && read.find((f) => f.name === files[0].name);
+	if (lone && lone.value)
+		return {
+			misnamed,
+			content: {
+				text: '',
+				auiText: aloneAui(all, lone.name),
+				...(folderAui.length && { folderAui }),
+				schema
+			},
+			opened: read,
+			openedFolder: folder,
+			openedName: folder ?? fileStem(lone.name),
+			guessed: [],
+			skipped: unreadable,
+			comparedProblems: [],
+			aboutOpened: ''
+		};
 	const c = combineFiles([...files, ...all.filter((f) => isAuiFile(f.name))]);
 	const skipped = [...unreadable, ...c.skipped];
 	// One empty file opens as itself, to be written in; several make nothing to show.
 	const oneEmpty = files.length === 1 && files[0].text === '';
 	if (!c.text && !oneEmpty) return { misnamed, skipped };
 	const compared = c.sources.length > 1;
-	const schema =
-		files.length === 1
-			? all.find((f) => f.name === sidecarNames(files[0].name).schema)?.text
-			: undefined;
 	return {
 		misnamed,
 		content: {

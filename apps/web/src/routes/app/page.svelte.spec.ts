@@ -408,6 +408,44 @@ describe('files the system opens with the installed app', () => {
 });
 
 describe('what opens replaces what showed', { timeout: 60_000 }, () => {
+	it('a file read from its bytes after another: its own document, though neither has text', async () => {
+		install(decks);
+		try {
+			await openApp({ example: 'orders' });
+			await expect.poll(printedName).toBe(ORDERS);
+			const deck = () =>
+				document
+					.querySelector(`section.pane[aria-label="${t('app.preview')}"]`)
+					?.textContent?.match(/\w+\.deck/)?.[0];
+			openFiles({ 'first.deck': 'abc' });
+			await expect.poll(deck).toBe('first.deck');
+			openFiles({ 'second.deck': 'abcdef' });
+			await expect.poll(deck).toBe('second.deck');
+		} finally {
+			uninstall('decks');
+		}
+	});
+
+	it('a file read in part, read whole: the rest shows, and the strip goes', async () => {
+		install(decks);
+		try {
+			await openApp({ example: 'orders' });
+			await expect.poll(printedName).toBe(ORDERS);
+			openFiles({ 'big.deck': 'abcdef' });
+			const readAll = page.getByRole('button', { name: t('app.readAll') });
+			await expect.element(readAll).toBeVisible();
+			await readAll.click();
+			const preview = () =>
+				document.querySelector(`section.pane[aria-label="${t('app.preview')}"]`)
+					?.textContent ?? '';
+			// The whole deck counts its bytes; the part didn't.
+			await expect.poll(preview).toMatch(/Bytes\s*6/);
+			await expect.element(readAll).not.toBeInTheDocument();
+		} finally {
+			uninstall('decks');
+		}
+	});
+
 	it('an example after files opened together: its name, and no word about a file skipped among them', async () => {
 		await openApp({ example: 'orders' });
 		await expect.poll(printedName).toBe(ORDERS);

@@ -31,6 +31,31 @@ describe('filesToShow', () => {
 		});
 	});
 
+	it('shows one file read from its bytes as its document, its JSON never written, its aui file kept', () => {
+		let written = 0;
+		const parquet: ReadFile = {
+			name: 'trips.parquet',
+			bytes: new Uint8Array(),
+			value: { trips: [{ km: 2 }] },
+			decoded: {
+				get text() {
+					written++;
+					return '{"trips":[{"km":2}]}';
+				},
+				encoding: 'utf-8',
+				by: 'utf-8'
+			}
+		};
+		const aui = file('trips.aui.json', '{"$.trips": {"sort": "km"}}');
+		const s = filesToShow([parquet, aui]);
+		expect(s).toMatchObject({
+			content: { text: '', auiText: aui.decoded.text },
+			aboutOpened: '',
+			openedName: 'trips'
+		});
+		expect(written).toBe(0);
+	});
+
 	it('compares several, keeping their files for an export', () => {
 		const a = file('a.json', '{"x":1}');
 		const b = file('b.json', '{"x":2}');

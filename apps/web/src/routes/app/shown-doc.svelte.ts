@@ -167,9 +167,14 @@ export class ShownDoc {
 		Object.assign(this, BLANK);
 	}
 
-	/** Keeps what a file read from its bytes states, and its value while the editor holds its text. */
-	readFromBytes(f: ReadFile | undefined) {
-		if (f?.value) this.fromBytes = { text: f.decoded.text, value: f.value };
+	/**
+	 * Keeps what a file read from its bytes states, and its value while the editor holds `text`: its
+	 * JSON for a file opened from a folder, whose Data tab shows; '' for one opened or dropped, whose
+	 * editor doesn't (a document made from files), so its JSON is never written for it.
+	 */
+	readFromBytes(f: ReadFile | undefined, text?: string) {
+		if (f?.value)
+			this.fromBytes = { text: text ?? f.decoded.text, value: f.value };
 		this.documentOptions = f?.auiOptions;
 		this.partOf = f?.part ? f : undefined;
 	}

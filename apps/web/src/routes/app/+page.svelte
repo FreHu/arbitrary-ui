@@ -611,9 +611,13 @@
 			whole: true
 		});
 		if (shown.partOf?.file !== file) return;
-		shown.readFromBytes(read);
-		arrived = read.decoded.text;
-		text = read.decoded.text;
+		// Opened or dropped, it shows no text (filesToShow); from a folder, its JSON in the Data tab.
+		const opened = shown.aboutOpened !== undefined;
+		const shownText = opened ? '' : read.decoded.text;
+		if (opened) shown.opened = [read];
+		shown.readFromBytes(read, shownText);
+		arrived = shownText;
+		text = shownText;
 	}
 
 	/**
@@ -689,7 +693,7 @@
 		forgetShown();
 		// One file read from its bytes shows as its value and keeps what it states; files compared
 		// together don't.
-		if (read.length === 1) shown.readFromBytes(read[0]);
+		if (read.length === 1) shown.readFromBytes(read[0], s.content.text);
 		shown.opened = s.opened;
 		shown.openedFolder = s.openedFolder;
 		shown.openedName = s.openedName;
@@ -840,6 +844,11 @@
 		if (words === readWith) return;
 		readWith = words;
 		untrack(() => parse(text));
+	});
+	// A file opened from its bytes shows no text (filesToShow): another such file, or the same one
+	// read whole, leaves the text '' as it was, so its document is read when it changes, not the text.
+	$effect(() => {
+		if (shown.fromBytes) untrack(() => parse(text));
 	});
 
 	/**
@@ -1449,7 +1458,12 @@
 		() => ({
 			work: {
 				name: exportName,
-				text,
+				// A file opened from its bytes shows no text: its JSON is written when an export asks.
+				get text() {
+					return text === '' && shown.fromBytes && shown.opened.length === 1
+						? shown.opened[0].decoded.text
+						: text;
+				},
 				value: parsed.value,
 				auiOptions: exportOptions,
 				auiText,

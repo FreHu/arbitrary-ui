@@ -153,14 +153,10 @@ export function combineFiles(
 	const sources = c.sources.map((s) => ({ ...s, index: data[s.index].index }));
 	const dataNames = data.map((f) => f.name);
 	const alone = sources.length === 1 && sources[0].key === undefined;
-	const auiText = files.find(
-		(f) =>
-			isAuiFile(f.name)
-			&& (alone
-				? auiOwner(f.name, [files[sources[0].index].name])
-					|| !auiOwner(f.name, dataNames)
-				: !auiOwner(f.name, dataNames))
-	)?.text;
+	const auiText = alone
+		? aloneAui(files, files[sources[0].index].name)
+		: files.find((f) => isAuiFile(f.name) && !auiOwner(f.name, dataNames))
+				?.text;
 	const parts = alone ? { problems: [] } : partsAui(files, sources);
 	return {
 		...c,
@@ -171,6 +167,19 @@ export function combineFiles(
 		...('file' in parts && { parts: parts.file }),
 		problems: parts.problems
 	};
+}
+
+/**
+ * Finds the text of the aui file that applies to data file `name` opened alone among `files`: its
+ * own, or one that names no file there.
+ */
+export function aloneAui(files: InputFile[], name: string): string | undefined {
+	const dataNames = files.flatMap((f) => (isAuiFile(f.name) ? [] : [f.name]));
+	return files.find(
+		(f) =>
+			isAuiFile(f.name)
+			&& (auiOwner(f.name, [name]) || !auiOwner(f.name, dataNames))
+	)?.text;
 }
 
 /** Returns the aui file's text, with the view the files' combining asks for where its `$` names none. */
