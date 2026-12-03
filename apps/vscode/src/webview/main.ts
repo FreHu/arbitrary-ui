@@ -207,7 +207,9 @@ function localFile(path: string): Promise<Blob | undefined> {
  * `companion` beside it joined, its lyrics), or their text in the encoding they're in (a BOM,
  * UTF-8, else the likeliest), as every host reads a data file. A document comes with what its file
  * states about how it shows (a workbook's number formats). `whole` reads every item of a big file
- * (FileFacts.whole); without it, a document says when it holds only the first (`part`).
+ * (FileFacts.whole); without it, a document says when it holds only the first (`part`). A
+ * document read from bytes comes as its `value`, with no text: nothing here shows or selects in it,
+ * and writing it as JSON for the viewer to parse back cost seconds on a million rows.
  */
 async function textOf(
 	name: string,
@@ -215,7 +217,7 @@ async function textOf(
 	modified: number,
 	companion?: string,
 	whole = false
-): Promise<{ text: string; auiOptions?: AuiOptions; part?: DocumentPart }> {
+): Promise<Opened> {
 	if (!fromBytes(name))
 		return { text: decodeBytes(bytes, navigator.language).text };
 	const read = await readFile(
@@ -225,10 +227,19 @@ async function textOf(
 		{ whole }
 	);
 	return {
-		text: read.decoded.text,
+		text: '',
+		value: read.value,
 		auiOptions: read.auiOptions,
 		part: read.part
 	};
+}
+
+/** Holds what a file opens as: its text, or a document read from its bytes with what its file states. */
+interface Opened {
+	text: string;
+	value?: unknown;
+	auiOptions?: AuiOptions;
+	part?: DocumentPart;
 }
 
 /** Names the file the reader chose Read all for: it reads whole from then on, as it changes too. */
@@ -278,14 +289,11 @@ async function receive(m: ToWebview) {
 			typeof m.text === 'string' ? undefined : { name: m.name, bytes: m.text };
 		const {
 			text,
+			value,
 			auiOptions: fileOptions,
 			part
-		}: {
-			text: string;
-			auiOptions?: AuiOptions;
-			part?: DocumentPart;
-		} = typeof m.text === 'string'
-			? { text: m.text, auiOptions: undefined }
+		}: Opened = typeof m.text === 'string'
+			? { text: m.text }
 			: await textOf(
 					m.name,
 					m.text,
@@ -320,6 +328,9 @@ async function receive(m: ToWebview) {
 				schema: m.schema,
 				schemaFiles: m.schemaFiles,
 				text,
+				// Always named: the viewer keeps what a change leaves out, and a text file after a
+				// picture or a Parquet file would show the last one's value.
+				value,
 				name: m.name,
 				part,
 				// Reads the same message again, the file whole this time.
