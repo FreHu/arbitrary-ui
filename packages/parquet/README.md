@@ -19,10 +19,12 @@ First comes a table of the file's columns, read from the file's footer without r
 Then the rows, in a table named after the file (`orders.parquet` opens as `orders`), its columns in the file's order:
 
 - **Every compression Parquet files use** opens: Snappy, gzip, Zstandard, Brotli, LZ4 and none.
-- **Timestamps and dates** show as dates. A timestamp stored as an instant shows in your time zone. One stored as a wall-clock time, without a time zone, shows as written.
+- **Files from the common writers open the same as pyarrow reads them**, cell for cell: DuckDB, Polars, Delta Lake's, pyarrow, and Spark's layout, with every encoding and both data page versions.
+- **Timestamps and dates** show as dates. A timestamp stored as an instant shows in your time zone. One stored as a wall-clock time, without a time zone, shows as written. Spark's and Impala's older INT96 timestamps are read as instants, as Spark writes them.
+- **Times of day** show as times (`13:45:30.123`), and **intervals** as durations.
 - **Large integers stay exact.** An integer past what a JavaScript number holds exactly (2^53) keeps all its digits.
 - **Structs, lists and maps** stay nested in their cells, as they would in JSON.
-- **Bytes** show as text when they are UTF-8 text, and as hex when they aren't.
+- **Bytes** show as text when they are UTF-8 text, and as hex when they aren't. So does a BSON column, which no reader here decodes: the rest of the file still opens.
 - **A missing value is a missing field**, as an empty cell is in a CSV.
 
 ### Big files

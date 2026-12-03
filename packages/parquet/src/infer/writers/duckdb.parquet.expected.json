@@ -1,0 +1,102 @@
+[
+	{
+		"id": 1,
+		"city": "Brno",
+		"dec9": 12.5,
+		"dec18": 1234567.8901,
+		"dec38": 1.2345678901234567e19,
+		"f32": 1.5,
+		"f64": 2.25,
+		"text": "žluťoučký kůň",
+		"bytes": "00ff",
+		"day": "2026-01-02",
+		"clock": "13:45:30.123",
+		"naive": "2026-01-02T03:04:05.678",
+		"instant": "2026-01-02T03:04:05.678Z",
+		"flag": true,
+		"ints": [1, 2, 3],
+		"pairs": [
+			{
+				"a": 1,
+				"b": "x"
+			},
+			{
+				"a": 2
+			}
+		],
+		"nested": {
+			"x": 1,
+			"tags": ["p", "q"]
+		},
+		"attrs": {
+			"k1": 1,
+			"k2": 2
+		},
+		"grid": [[1, 2], [3]],
+		"uid": "a1b2c3d4-0000-4000-8000-000000000001",
+		"u8": 42,
+		"u64": "18446744073709551615n",
+		"huge": 1.7014118346046923e38
+	},
+	{
+		"id": 2,
+		"city": "Praha",
+		"dec9": -0.01,
+		"dec18": 0.0,
+		"dec38": -1.0,
+		"f32": "NaN",
+		"f64": "Infinity",
+		"text": "",
+		"bytes": "hi",
+		"day": "1815-12-10",
+		"clock": "00:00:00",
+		"naive": "1969-12-31T23:59:59.999",
+		"instant": "2262-04-11T23:47:16.000Z",
+		"flag": false,
+		"ints": [],
+		"pairs": [],
+		"nested": {
+			"tags": []
+		},
+		"attrs": {},
+		"grid": [[], [null]],
+		"uid": "a1b2c3d4-0000-4000-8000-000000000002",
+		"u8": 0,
+		"u64": 0,
+		"huge": -1.7014118346046923e38
+	},
+	{
+		"id": 3,
+		"city": "Košice",
+		"dec9": 9999999.99,
+		"dec18": -100000000000000.0,
+		"dec38": 1e-10,
+		"f32": "-Infinity",
+		"f64": -0.0,
+		"text": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ",
+		"bytes": "",
+		"day": "9999-12-31",
+		"clock": "23:59:59.999999",
+		"naive": "0001-01-01T00:00:00.000",
+		"instant": "1970-01-01T00:00:00.000Z",
+		"flag": true,
+		"ints": [null],
+		"pairs": [
+			{
+				"b": "z"
+			}
+		],
+		"nested": {
+			"x": 3
+		},
+		"attrs": {
+			"k": null
+		},
+		"u8": 255,
+		"u64": "9007199254740993n",
+		"huge": 0.0
+	},
+	{
+		"id": 4
+	}
+]

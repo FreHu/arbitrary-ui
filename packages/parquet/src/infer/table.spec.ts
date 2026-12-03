@@ -63,6 +63,33 @@ describe('readParquet', () => {
 	});
 });
 
+describe('a column the reader can’t decode', () => {
+	it('shows a BSON column as its bytes, and the rest of the file as usual', async () => {
+		const bson = new Uint8Array([12, 0, 0, 0, 16, 97, 0, 1, 0, 0, 0, 0]);
+		const file = new Uint8Array(
+			parquetWriteBuffer({
+				columnData: [
+					{ name: 'id', data: [1] },
+					{ name: 'doc', data: [bson] }
+				],
+				schema: [
+					{ name: 'root', num_children: 2 },
+					{ name: 'id', type: 'INT32', repetition_type: 'REQUIRED' },
+					{
+						name: 'doc',
+						type: 'BYTE_ARRAY',
+						repetition_type: 'OPTIONAL',
+						converted_type: 'BSON',
+						logical_type: { type: 'BSON' }
+					}
+				]
+			})
+		);
+		const { records } = await readParquet(file);
+		expect(records).toEqual([{ id: 1, doc: '0c0000001061000100000000' }]);
+	});
+});
+
 describe('plain', () => {
 	it('turns bytes into hex, typed arrays into lists, infinities into text', () => {
 		expect(plain(new Uint8Array([0, 255]))).toBe('00ff');

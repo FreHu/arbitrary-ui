@@ -1,0 +1,32 @@
+[
+	{
+		"id": 1,
+		"city": "Brno",
+		"f32": 1.5,
+		"f64": 2.25,
+		"text": "žluťoučký kůň",
+		"bytes": "00ff",
+		"u8": 42
+	},
+	{
+		"id": 2,
+		"city": "Praha",
+		"f32": "NaN",
+		"f64": "Infinity",
+		"text": "",
+		"bytes": "hi",
+		"u8": 0
+	},
+	{
+		"id": 3,
+		"city": "Košice",
+		"f32": "-Infinity",
+		"f64": -0.0,
+		"text": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long ",
+		"bytes": "",
+		"u8": 255
+	},
+	{
+		"id": 4
+	}
+]
