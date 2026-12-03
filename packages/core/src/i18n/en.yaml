@@ -1860,7 +1860,7 @@ settings:
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
   sampleSize: 'Items read to judge columns'
   # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no bars under its headings.
-  sampleSizeTitle: 'A table''s first items, up to this many, decide which columns hold identifiers, which start hidden, and what the structure shows. A table with more items shows no bars under its headings. More is slower on big files.'
+  sampleSizeTitle: "A table's first items, up to this many, decide which columns hold identifiers, which start hidden, and what the structure shows. A table with more items shows no bars under its headings. More is slower on big files."
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Words for no value'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
