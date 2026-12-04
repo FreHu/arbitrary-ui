@@ -341,7 +341,7 @@
 			title={f.title}
 			value={typeof value === 'string' ? value : undefined}
 		/>
-	{:else if f.kind === 'url'}
+	{:else if f.kind === 'link'}
 		<!-- Too narrow, an address reads "services.odata.org/V2/…/Orders(10248)", cut as the plain
 		     values below are; one with no end to keep is cut at the end. -->
 		<a

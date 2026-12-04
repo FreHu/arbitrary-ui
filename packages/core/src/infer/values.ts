@@ -101,7 +101,7 @@ type BuiltinKind =
 	| 'duration'
 	| 'number'
 	| 'date'
-	| 'url'
+	| 'link'
 	| 'image'
 	| 'email'
 	| 'color'
@@ -814,7 +814,7 @@ function formatAs(
 			if (NO_WORDS.has(word)) return boolText(false);
 			return undefined;
 		}
-		case 'url':
+		case 'link':
 		case 'image':
 			if (kind === 'image' && typeof value === 'string') {
 				const inline = imageFormatted(value, o);
@@ -823,7 +823,7 @@ function formatAs(
 			return typeof value === 'string' && HTTP_URL.test(value)
 				? {
 						kind,
-						text: kind === 'url' ? shortUrl(value) : value,
+						text: kind === 'link' ? shortUrl(value) : value,
 						title: value,
 						href: value
 					}
@@ -1104,7 +1104,7 @@ function guess(
 		if (duration) return duration;
 		if (HTTP_URL.test(s)) {
 			return {
-				kind: isImageLink(s, words) ? 'image' : 'url',
+				kind: isImageLink(s, words) ? 'image' : 'link',
 				text: shortUrl(s),
 				title: s,
 				href: s
@@ -1116,7 +1116,7 @@ function guess(
 		const site = siteLink(words, s);
 		if (site)
 			return {
-				kind: 'url',
+				kind: 'link',
 				text: s,
 				title: site,
 				href: site

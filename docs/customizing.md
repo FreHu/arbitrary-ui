@@ -149,7 +149,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 
 - **`format`**: how to show the value. It is ignored when the value can't be shown that way. The formats are:
   - `text`, `plain`, `number`, `money`, `percent`, `bytes`, `duration`, `date`
-  - `chip`, `bool`, `url`, `image`, `email`, `color`, `json`, `markdown`
+  - `chip`, `bool`, `link`, `image`, `email`, `color`, `json`, `markdown`
   - `code`: as written, in the code font, such as a shell command or an expression. CSS, HTML, XML and SQL show as a block, laid out.
   - `audio`: a sound the value links to or carries, with a player
 
@@ -696,7 +696,7 @@ Paths in an aui file, for a JUnit report and an RSS feed:
 		"hidden": true
 	},
 	"$.rss.channel.item[].guid[\"#text\"]": {
-		"format": "url"
+		"format": "link"
 	}
 }
 ```

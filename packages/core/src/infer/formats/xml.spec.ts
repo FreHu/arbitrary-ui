@@ -226,7 +226,7 @@ describe('parseXml', () => {
 		const auiOptions = {
 			'$.testsuites.testsuite[].testcase[].@time': { label: 'Seconds' },
 			'$.rss.channel.atom:link': { hidden: true },
-			'$.rss.channel.item[].guid["#text"]': { format: 'url' }
+			'$.rss.channel.item[].guid["#text"]': { format: 'link' }
 		};
 		expect(
 			matchingKeys(auiOptions, [

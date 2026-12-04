@@ -169,7 +169,7 @@ describe('formatValue with options', () => {
 			formatValue('x', 'abc', undefined, EN_UTC, { format: 'money' }).kind
 		).toBe('text');
 		expect(
-			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'url' }).kind
+			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'link' }).kind
 		).toBe('text');
 	});
 	it('sourceZone takes a zone the browser knows', () => {

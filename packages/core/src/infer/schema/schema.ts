@@ -149,9 +149,9 @@ const FORMATS: Record<string, FieldOptions['format']> = {
 	date: 'date',
 	email: 'email',
 	'idn-email': 'email',
-	uri: 'url',
-	iri: 'url',
-	url: 'url',
+	uri: 'link',
+	iri: 'link',
+	url: 'link',
 	duration: 'duration'
 };
 

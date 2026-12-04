@@ -107,7 +107,7 @@ function primitiveKind(
 			return 'chip';
 		case 'email':
 			return 'email';
-		case 'url':
+		case 'link':
 			return 'link';
 		case 'code':
 		case 'aria':

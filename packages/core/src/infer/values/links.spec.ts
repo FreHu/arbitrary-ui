@@ -5,7 +5,7 @@ import { formatValue } from '../values';
 describe('websites without a scheme', () => {
 	it('a domain under a website key links to it over https', () => {
 		expect(formatValue('website', 'example.com')).toMatchObject({
-			kind: 'url',
+			kind: 'link',
 			text: 'example.com',
 			href: 'https://example.com'
 		});
@@ -14,9 +14,9 @@ describe('websites without a scheme', () => {
 		);
 	});
 	it('not under other keys, nor for text that is not a domain', () => {
-		expect(formatValue('fileName', 'report.pdf').kind).not.toBe('url');
-		expect(formatValue('website', 'coming soon').kind).not.toBe('url');
-		expect(formatValue('website', 'v1.2').kind).not.toBe('url');
+		expect(formatValue('fileName', 'report.pdf').kind).not.toBe('link');
+		expect(formatValue('website', 'coming soon').kind).not.toBe('link');
+		expect(formatValue('website', 'v1.2').kind).not.toBe('link');
 	});
 });
 
@@ -24,7 +24,7 @@ describe('a web address with a user name before @', () => {
 	it('shows the site it goes to, the address as written in its tooltip', () => {
 		const url = 'https://bank.example.com@evil.example/login';
 		expect(formatValue('profile', url)).toMatchObject({
-			kind: 'url',
+			kind: 'link',
 			text: 'evil.example/login',
 			title: url
 		});

@@ -1308,7 +1308,7 @@ menu:
       duration {Duration}
       date {Date}
       chip {Category}
-      url {Link}
+      link {Link}
       image {Picture}
       email {Email}
       color {Color}

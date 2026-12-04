@@ -698,7 +698,7 @@ describe('formatValue strings', () => {
 	});
 	it.each([
 		['x', '2024-13-45', 'text'],
-		['homepage', 'https://example.com/a', 'url'],
+		['homepage', 'https://example.com/a', 'link'],
 		['x', 'https://example.com/a.png', 'image'],
 		['avatar', 'https://example.com/u/1', 'image'],
 		['x', 'ann@example.com', 'email'],
@@ -779,11 +779,11 @@ describe('formatValue strings', () => {
 		expect(fmt('homepage', 'https://example.com/a?b=1').title).toBe(
 			'https://example.com/a?b=1'
 		);
-		expect(fmt('url', 'https://example.com/').text).toBe('example.com');
-		expect(fmt('url', 'https://example.com/#org').text).toBe(
+		expect(fmt('link', 'https://example.com/').text).toBe('example.com');
+		expect(fmt('link', 'https://example.com/#org').text).toBe(
 			'example.com/#org'
 		);
-		expect(fmt('url', 'https://example.com/a?b=1#c').text).toBe(
+		expect(fmt('link', 'https://example.com/a?b=1#c').text).toBe(
 			'example.com/a?…#c'
 		);
 		expect(keyTooltip('orderNumber', 'Order number')).toBeUndefined();

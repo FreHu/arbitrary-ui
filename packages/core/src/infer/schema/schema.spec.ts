@@ -213,7 +213,7 @@ describe('schemaOptions', () => {
 		expect(at('priority')?.values).toEqual({ lo: 'Low', hi: 'High' });
 	});
 	it('follows references, merges allOf, reads a nullable field as itself', () => {
-		expect(at('site')).toEqual({ format: 'url' });
+		expect(at('site')).toEqual({ format: 'link' });
 		expect(at('customer')).toEqual({ label: 'Customer' });
 		expect(at('customer', 'email')).toEqual({ format: 'email' });
 	});

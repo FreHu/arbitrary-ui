@@ -21,7 +21,7 @@ export const EXCEPTION_SHARE = 0.001;
 const FORMAT_OF_KIND: Record<string, (s: string) => string | undefined> = {
 	date: (s) => (s.length === 10 ? 'date' : 'date-time'),
 	email: () => 'email',
-	url: () => 'uri',
+	link: () => 'uri',
 	duration: () => 'duration'
 };
 /** Lists the kinds whose values can be an enum's: words, not identifiers, numbers or dates. */

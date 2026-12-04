@@ -40,7 +40,7 @@ const FORMATS = [
 	'duration',
 	'date',
 	'chip',
-	'url',
+	'link',
 	'image',
 	'email',
 	'color',

@@ -206,7 +206,7 @@ const OPTION_PROPERTIES = {
 					'bool',
 					'Shows a yes/no mark. `true`, `1`, `yes`, `y` and `on` read as yes, `false`, `0`, `no`, `n` and `off` as no, in any case. Anything else shows as it would without the format.'
 				],
-				['url', 'Shows an http(s) link'],
+				['link', 'Shows an http(s) link'],
 				[
 					'image',
 					'Shows an image from base64, a data URI or an http(s) URL. A URL shows as a link until the reader turns on web media.'

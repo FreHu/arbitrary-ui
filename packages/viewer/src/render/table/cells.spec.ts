@@ -36,7 +36,7 @@ describe('cellTail', () => {
 
 	it('keeps an address’s end, but not a link’s', () => {
 		const url = {
-			kind: 'url',
+			kind: 'link',
 			href: 'https://a.example/Orders(10248)',
 			text: 'a.example/Orders(10248)'
 		};
