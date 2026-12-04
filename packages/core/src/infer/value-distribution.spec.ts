@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { MAX_SERIES } from './shapes/bars';
 import type { Row } from './shape';
 import { DAY_MS } from './values/time-units';
-import { valueStrip } from './value-strip';
+import { valueDistribution } from './value-distribution';
 
 const rows = (values: unknown[]): Row[] =>
 	values.map((v, i) => ({ key: i, cells: { c: v } }));
 
-describe('valueStrip', () => {
+describe('valueDistribution', () => {
 	it('shares a few values, most common first, and counts what the filter keeps', () => {
-		const s = valueStrip(
+		const s = valueDistribution(
 			rows(['paid', 'shipped', 'paid', 'paid', 'cancelled', 'shipped']),
 			'c',
 			'other',
@@ -27,10 +27,10 @@ describe('valueStrip', () => {
 		});
 	});
 
-	it('has no strip for lists of objects, whose cells read only how many', () => {
+	it('has no value distribution for lists of objects, whose cells read only how many', () => {
 		const list = (n: number) => Array.from({ length: n }, (_, i) => ({ i }));
 		expect(
-			valueStrip(rows([list(2), list(2), list(3), list(1)]), 'c', 'other')
+			valueDistribution(rows([list(2), list(2), list(3), list(1)]), 'c', 'other')
 		).toBeUndefined();
 	});
 
@@ -38,7 +38,7 @@ describe('valueStrip', () => {
 		const values = Array.from({ length: MAX_SERIES + 3 }, (_, i) =>
 			Array.from({ length: 20 - i }, () => `v${i}`)
 		).flat();
-		const s = valueStrip(rows(values), 'c', 'other');
+		const s = valueDistribution(rows(values), 'c', 'other');
 		if (s?.kind !== 'shares') throw new Error('expected shares');
 		expect(s.shares).toHaveLength(MAX_SERIES - 1);
 		expect(s.rest?.values).toBe(4);
@@ -49,19 +49,19 @@ describe('valueStrip', () => {
 
 	it('draws nothing for identifiers, every value different', () => {
 		const ids = Array.from({ length: 100 }, (_, i) => `id-${i}`);
-		expect(valueStrip(rows(ids), 'c', 'other')).toBeUndefined();
+		expect(valueDistribution(rows(ids), 'c', 'other')).toBeUndefined();
 	});
 
 	it('judges identifiers by every row, not the few a filter leaves', () => {
 		const all = rows(Array.from({ length: 100 }, (_, i) => `id-${i}`));
-		expect(valueStrip(all.slice(0, 5), 'c', 'other', { all })).toBeUndefined();
+		expect(valueDistribution(all.slice(0, 5), 'c', 'other', { all })).toBeUndefined();
 		const statuses = rows(Array.from({ length: 100 }, (_, i) => `s${i % 4}`));
-		const strip = (n: number) =>
-			valueStrip(statuses.slice(0, n), 'c', 'other', { all: statuses });
-		// A value repeats among the rows left: a strip.
-		expect(strip(5)).toBeDefined();
+		const distribution = (n: number) =>
+			valueDistribution(statuses.slice(0, n), 'c', 'other', { all: statuses });
+		// A value repeats among the rows left: a value distribution.
+		expect(distribution(5)).toBeDefined();
 		// Each row left with its own value: none.
-		expect(strip(4)).toBeUndefined();
+		expect(distribution(4)).toBeUndefined();
 	});
 
 	it('judges a big table by its first rows, as unique there is probably unique', () => {
@@ -69,14 +69,14 @@ describe('valueStrip', () => {
 		const all = rows(
 			Array.from({ length: 10_000 }, (_, i) => `id-${i % 5000}`)
 		);
-		// Rows left with a repeat (id-0 twice), which alone would make a strip.
+		// Rows left with a repeat (id-0 twice), which alone would make a value distribution.
 		const pool = [all[0], all[5000], all[1]];
-		expect(valueStrip(pool, 'c', 'other', { all })).toBeUndefined();
+		expect(valueDistribution(pool, 'c', 'other', { all })).toBeUndefined();
 	});
 
 	it('bins numbers, the filter’s range kept, the top value in the last bin', () => {
 		const values = Array.from({ length: 100 }, (_, i) => i);
-		const s = valueStrip(rows(values), 'c', 'measure', {
+		const s = valueDistribution(rows(values), 'c', 'measure', {
 			keeps: (r) => (r.cells.c as number) < 50
 		});
 		if (s?.kind !== 'bins') throw new Error('expected bins');
@@ -87,7 +87,7 @@ describe('valueStrip', () => {
 	});
 
 	it('bins dates by whole days, in the reader’s time zone', () => {
-		const s = valueStrip(
+		const s = valueDistribution(
 			rows([
 				'2026-01-01T10:00:00Z',
 				'2026-02-01T23:30:00Z',

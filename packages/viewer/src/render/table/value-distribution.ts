@@ -1,9 +1,9 @@
-// What the strip under a column's heading says and how it is colored: ValueStrip.svelte draws it,
+// What the value distribution under a column's heading says and how it is colored: ValueDistribution.svelte draws it,
 // FilterMenu writes a bar's line with binText.
 import type {
-	ValueStrip,
-	StripShare
-} from '@arbitrary-ui/core/infer/value-strip';
+	ValueDistribution,
+	DistributionShare
+} from '@arbitrary-ui/core/infer/value-distribution';
 import type { Aggregate, RawText } from '@arbitrary-ui/core/infer/table';
 import type { Formatted, Tone } from '@arbitrary-ui/core/infer/values';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
@@ -11,10 +11,10 @@ import { aggregateLabel } from './table-view';
 import { share } from '../charts/chart.svelte';
 import { seriesVar } from '../charts/palette';
 
-type Bins = Extract<ValueStrip, { kind: 'bins' }>;
+type Bins = Extract<ValueDistribution, { kind: 'bins' }>;
 
-/** Names what a click on the strip picked: a value, the folded rest, or a bin of numbers or dates. */
-export type StripPick =
+/** Names what a click on the value distribution picked: a value, the folded rest, or a bin of numbers or dates. */
+export type DistributionPick =
 	| { kind: 'share'; key: RawText }
 	| { kind: 'rest' }
 	| {
@@ -49,8 +49,8 @@ export const chipTone = (f: Formatted): Tone | undefined =>
  * value shown as none (an empty cell) is neutral; a column with no chips takes the palette.
  */
 export function shareColors(
-	shares: StripShare[],
-	toneOf: ((v: StripShare) => Tone | undefined) | undefined
+	shares: DistributionShare[],
+	toneOf: ((v: DistributionShare) => Tone | undefined) | undefined
 ): string[] {
 	const tones = shares.map((v) => toneOf?.(v));
 	return tones.some((t) => t !== undefined)
@@ -67,8 +67,8 @@ export const shareText = (
 	count: (n: number) => string
 ) =>
 	kept
-		? t('table.stripShare', { value: label, n: count(n), share: share(n, of) })
-		: t('table.stripDropped', { value: label, n: count(n) });
+		? t('table.distributionShare', { value: label, n: count(n), share: share(n, of) })
+		: t('table.distributionDropped', { value: label, n: count(n) });
 
 /**
  * Writes bar `i`'s span and rows, for its tooltip: `100 – 200 · 1,204`. Whole numbers hold the
@@ -84,8 +84,8 @@ export function binText(
 	const last = bins.discrete ? bins.edges[i + 1] - 1 : bins.edges[i + 1];
 	const n = count(bins.counts[i]);
 	return last === from
-		? t('table.stripValue', { value: edgeText(from, bins.dates), n })
-		: t('table.stripBin', {
+		? t('table.distributionValue', { value: edgeText(from, bins.dates), n })
+		: t('table.distributionBin', {
 				from: edgeText(from, bins.dates),
 				to: edgeText(last, bins.dates),
 				n
@@ -148,7 +148,7 @@ export function binFigures(
 }
 
 /**
- * Places the quartiles over the bars, 0 to 1 across the strip, the median strongest: the strip reads
+ * Places the quartiles over the bars, 0 to 1 across the value distribution, the median strongest: the distribution reads
  * as a box plot too. Each bar is as wide as the next, so a value sits in its bar's share of the width.
  */
 export function quartileTicks(bins: Bins): { at: number; median: boolean }[] {

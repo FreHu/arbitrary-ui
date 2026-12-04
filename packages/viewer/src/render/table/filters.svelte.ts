@@ -36,9 +36,9 @@ import {
 import { type FormatOptions } from '@arbitrary-ui/core/infer/values';
 import { toDate } from '@arbitrary-ui/core/infer/values/dates';
 import {
-	valueStrip,
-	type ValueStrip
-} from '@arbitrary-ui/core/infer/value-strip';
+	valueDistribution,
+	type ValueDistribution
+} from '@arbitrary-ui/core/infer/value-distribution';
 
 /** Holds what a table hands its column filters: its columns and rows, and how it shows a value. */
 export interface FiltersHost {
@@ -118,10 +118,10 @@ export class ColumnFilters {
 	}
 
 	/**
-	 * Counts column `c` for the strip under its heading, over the same rows as its filter menu; what
+	 * Counts column `c` for the value distribution under its heading, over the same rows as its filter menu; what
 	 * its own filter drops is counted apart.
 	 */
-	stripOf(c: ColumnKey): ValueStrip | undefined {
+	distributionOf(c: ColumnKey): ValueDistribution | undefined {
 		const pool = this.poolFor(c);
 		const own = this.active.get(c);
 		const { timeZone, locale } = this.#host.format();
@@ -130,7 +130,7 @@ export class ColumnFilters {
 			own
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity
 			&& new Set(applyFilters(pool, new Map([[c, own]]), timeZone));
-		return valueStrip(pool, c, this.#host.kindOf(c), {
+		return valueDistribution(pool, c, this.#host.kindOf(c), {
 			keeps: kept ? (r) => kept.has(r) : undefined,
 			locale,
 			timeZone,

@@ -8,7 +8,7 @@ let size = $state(DEFAULT_SAMPLE_SIZE);
  * are unique, which columns start hidden, what the structure says about each field. Past it, the
  * rest is counted but not looked at, so a file of a million rows costs what one of 5,000 does. A
  * guess read from part of the data says so where it shows. A table with more rows than this
- * shows no strips under its headings, which count every row. Reactive: a view that reads it
+ * shows no value distribution under its headings, which count every row. Reactive: a view that reads it
  * follows the reader's setting.
  */
 export const sampleSize = () => size;

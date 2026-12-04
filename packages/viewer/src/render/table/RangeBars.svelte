@@ -1,12 +1,12 @@
 <script lang="ts">
-	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
+	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { tooltip } from '../tooltip';
 
-	type Bins = Extract<ValueStrip, { kind: 'bins' }>;
+	type Bins = Extract<ValueDistribution, { kind: 'bins' }>;
 
 	/**
-	 * Draws how a column's numbers or dates spread, as the strip under its heading does but taller,
+	 * Draws how a column's numbers or dates spread, as the value distribution under its heading does but taller,
 	 * and lets a drag across the bars pick a span: the filter's fields fill in from it. A click picks
 	 * one bar. Pointer only: the fields beside it take the same span from the keyboard.
 	 */

@@ -933,14 +933,14 @@ describe('the date filter', () => {
 	});
 });
 
-describe('value strips', () => {
-	const strip = (key: string, part: string) => [
+describe('value distribution', () => {
+	const distribution = (key: string, part: string) => [
 		...document.querySelectorAll<HTMLButtonElement>(
-			`th[data-key="${key}"] .au-value-strip ${part}`
+			`th[data-key="${key}"] .au-value-distribution ${part}`
 		)
 	];
 	const labels = (key: string) =>
-		strip(key, '.segment').map((s) => s.getAttribute('aria-label'));
+		distribution(key, '.segment').map((s) => s.getAttribute('aria-label'));
 
 	it('values shown as chips keep their chip’s color beside an empty cell', async () => {
 		const types = ['md', 'json', 'yaml', ''];
@@ -955,7 +955,7 @@ describe('value strips', () => {
 				.find((c) => c.textContent?.trim() === text)
 				?.style.getPropertyValue('--h');
 		const segment = (value: string) =>
-			strip('type', '.segment').find((s) =>
+			distribution('type', '.segment').find((s) =>
 				s.getAttribute('aria-label')?.startsWith(`${value} ·`)
 			)?.style.backgroundColor;
 		for (const t of ['md', 'json', 'yaml'])
@@ -965,37 +965,37 @@ describe('value strips', () => {
 
 	it('a small table has none: you read its rows', async () => {
 		await show(orders);
-		expect(document.querySelector('.au-value-strip')).toBeNull();
+		expect(document.querySelector('.au-value-distribution')).toBeNull();
 	});
 
-	it('a table past the rows a guess reads has none, unless "valueStrips": true asks', async () => {
+	it('a table past the rows a guess reads has none, unless "valueDistribution": true asks', async () => {
 		const many = Array.from({ length: sampleSize() + 1 }, (_, i) => ({
 			score: i % 7
 		}));
 		await show(many);
-		expect(document.querySelector('.au-value-strip')).toBeNull();
-		await show(many, { $: { valueStrips: true } });
-		expect(document.querySelector('.au-value-strip')).not.toBeNull();
+		expect(document.querySelector('.au-value-distribution')).toBeNull();
+		await show(many, { $: { valueDistribution: true } });
+		expect(document.querySelector('.au-value-distribution')).not.toBeNull();
 	});
 
 	it('the limit follows the reader’s setting', async () => {
 		setSampleSize(19);
 		onTestFinished(() => setSampleSize(DEFAULT_SAMPLE_SIZE));
 		await show(Array.from({ length: 20 }, (_, i) => ({ score: i % 7 })));
-		expect(document.querySelector('.au-value-strip')).toBeNull();
+		expect(document.querySelector('.au-value-distribution')).toBeNull();
 		setSampleSize(20);
 		await expect
-			.poll(() => document.querySelector('.au-value-strip'))
+			.poll(() => document.querySelector('.au-value-distribution'))
 			.not.toBeNull();
 	});
 
-	it('a table with "valueStrips": false has none, however many items', async () => {
+	it('a table with "valueDistribution": false has none, however many items', async () => {
 		const scores = Array.from({ length: 20 }, (_, i) => ({ score: i + 1 }));
-		await show(scores, { $: { valueStrips: false } });
-		expect(document.querySelector('.au-value-strip')).toBeNull();
+		await show(scores, { $: { valueDistribution: false } });
+		expect(document.querySelector('.au-value-distribution')).toBeNull();
 	});
 
-	// What the figures say, for numbers and dates, is value-strip.spec.ts's: here, that a bar shows them.
+	// What the figures say, for numbers and dates, is value-distribution.spec.ts's: here, that a bar shows them.
 	it('a column of numbers says how they spread on hover, and marks its quartiles; dates their median', async () => {
 		await show(
 			Array.from({ length: 20 }, (_, i) => ({
@@ -1003,28 +1003,28 @@ describe('value strips', () => {
 				day: `2026-01-${String(i + 1).padStart(2, '0')}`
 			}))
 		);
-		const tip = strip('score', '.bin')[0].dataset.tooltip!;
+		const tip = distribution('score', '.bin')[0].dataset.tooltip!;
 		const [bar, count] = tip.split('\n');
-		expect(bar).toBe(t('table.stripBin', { from: '0', to: '4', n: '4' }));
+		expect(bar).toBe(t('table.distributionBin', { from: '0', to: '4', n: '4' }));
 		expect(count).toBe(figure('count', '20'));
 		const ticks = [
 			...document.querySelectorAll<HTMLElement>(
-				'th[data-key="score"] .au-value-strip .tick'
+				'th[data-key="score"] .au-value-distribution .tick'
 			)
 		];
 		expect(ticks).toHaveLength(3);
 		expect(ticks.filter((t) => t.classList.contains('median'))).toHaveLength(1);
 
-		const dates = strip('day', '.bin')[0].dataset.tooltip!.split('\n');
+		const dates = distribution('day', '.bin')[0].dataset.tooltip!.split('\n');
 		expect(dates[2]).toMatch(/^Earliest .+ · Median .+ · Latest .+$/);
 	});
 
 	it('a click keeps one value, the others faint and counted; again clears it', async () => {
 		await show(large);
-		expect(strip('id', '*')).toHaveLength(0);
-		expect(strip('items', '.bin').length).toBeGreaterThan(1);
+		expect(distribution('id', '*')).toHaveLength(0);
+		expect(distribution('items', '.bin').length).toBeGreaterThan(1);
 		// Euros, crowns and dollars: no bars that would set them side by side.
-		expect(strip('amount', '*')).toHaveLength(0);
+		expect(distribution('amount', '*')).toHaveLength(0);
 		await page
 			.getByRole('button', { name: t('filter.title', { column: 'Amount' }) })
 			.click();
@@ -1032,33 +1032,33 @@ describe('value strips', () => {
 		await userEvent.keyboard('{Escape}');
 		// Each status in its chip's color, not a palette slot.
 		const color = (value: string) =>
-			strip('status', '.segment').find((s) =>
+			distribution('status', '.segment').find((s) =>
 				s.getAttribute('aria-label')?.startsWith(`${value} ·`)
 			)?.style.backgroundColor;
 		expect(color('cancelled')).toBe('var(--color-bad)');
 		expect(color('pending')).toBe('var(--color-warn)');
 		const first = labels('status')[0]!;
 		const value = first.split(' · ')[0];
-		strip('status', '.segment')[0].click();
+		distribution('status', '.segment')[0].click();
 		await expect.poll(range).toBe(rangeOf('1', '25', first.split(' · ')[1]));
 		expect(
 			labels('status').filter((l) => !l?.endsWith('filtered out'))
 		).toEqual([first]);
 		expect(page.getByRole('button', { name: `Status: ${value}` })).toBeTruthy();
-		// Down to a few rows, each order its own number: still identifiers, still no strip.
+		// Down to a few rows, each order its own number: still identifiers, still no value distribution.
 		const city = labels('city')[0]!;
-		strip('city', '.segment')[0].click();
+		distribution('city', '.segment')[0].click();
 		await expect.poll(range).toMatch(` of ${city.split(' · ')[1]}`);
-		expect(strip('id', '*')).toHaveLength(0);
-		expect(strip('orderNumber', '*')).toHaveLength(0);
-		strip('city', '.segment')[0].click();
-		strip('status', '.segment')[0].click();
+		expect(distribution('id', '*')).toHaveLength(0);
+		expect(distribution('orderNumber', '*')).toHaveLength(0);
+		distribution('city', '.segment')[0].click();
+		distribution('status', '.segment')[0].click();
 		await expect.poll(range).toBe(rangeOf('1', '25', '2,000'));
 	});
 
 	it('a bar of whole numbers keeps its one value', async () => {
 		await show(large);
-		const bar = strip('items', '.bin')[0];
+		const bar = distribution('items', '.bin')[0];
 		const [value, n] = bar.getAttribute('aria-label')!.split(' · ');
 		bar.click();
 		await expect.poll(range).toBe(rangeOf('1', '25', n));
@@ -1293,14 +1293,14 @@ describe('comparisons', () => {
 		expect(table().querySelectorAll('.au-diff')).toHaveLength(0);
 		expect(table().querySelectorAll('.au-differs').length).toBeGreaterThan(0);
 	});
-	it('a comparison has no strips: its columns are sides, each holding unrelated fields', async () => {
+	it('a comparison has no value distribution: its columns are sides, each holding unrelated fields', async () => {
 		const side = (v: string) =>
 			Object.fromEntries(
 				Array.from({ length: 25 }, (_, i) => [`setting${i}`, i % 3 ? v : 'on'])
 			);
 		await show({ staging: side('a'), production: side('b') });
 		expect(bodyRows().length).toBeGreaterThanOrEqual(20);
-		expect(table().querySelector('.au-value-strip')).toBeNull();
+		expect(table().querySelector('.au-value-distribution')).toBeNull();
 	});
 	it('settings that differ between environments are washed', async () => {
 		await show(environments);

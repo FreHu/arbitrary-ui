@@ -1,4 +1,4 @@
-// Counts what a column holds for the strip under its heading: shares of its values, or how its
+// Counts what a column holds for the value distribution under its heading: shares of its values, or how its
 // numbers or dates spread. The same rows as the column's filter menu (every other filter applied),
 // so the two give the same numbers; what the column's own filter drops is counted apart.
 import { MAX_SERIES } from './shapes/bars';
@@ -18,15 +18,15 @@ import type { Row } from './shape';
 import { histogram, itemCount, type ColumnKind, type RawText } from './table';
 
 /** Holds one value's share: how many rows hold it, and how many of them the column's filter keeps. */
-export interface StripShare extends ValueCount {
+export interface DistributionShare extends ValueCount {
 	kept: number;
 }
 
-export type ValueStrip =
+export type ValueDistribution =
 	| {
 			kind: 'shares';
 			/** Lists the values with a color of their own, most common first. */
-			shares: StripShare[];
+			shares: DistributionShare[];
 			/** Holds the values folded into one neutral segment: how many, and their rows. */
 			rest?: { values: number; count: number; kept: number };
 			total: number;
@@ -45,24 +45,24 @@ export type ValueStrip =
 			/** Marks whole numbers in whole-number bins: bin `i` holds `edges[i]` to `edges[i + 1] - 1`. */
 			discrete: boolean;
 			/**
-			 * Sums up the same rows the bars count: what hovering the strip says (median, spread), and
+			 * Sums up the same rows the bars count: what hovering the value distribution says (median, spread), and
 			 * where its ticks mark the quartiles. Dates as times in ms.
 			 */
 			summary: Summary;
 	  };
 
-/** Sets how many bars a column of numbers or dates gets at most: the strip is a column wide. */
+/** Sets how many bars a column of numbers or dates gets at most: the value distribution is a column wide. */
 const MAX_BINS = 24;
 
 /**
  * Counts column `c` over `pool`, the rows every other filter leaves. `keeps` tells whether the
- * column's own filter keeps a row; without one, every row is kept. Returns undefined where a strip
+ * column's own filter keeps a row; without one, every row is kept. Returns undefined where a value distribution
  * would say nothing: no rows, a column of identifiers, or rows left that each hold their own value.
  * `all` holds every row of the table: a column is judged an identifier by them (its first rows, in
  * a big table), whatever the filters leave. Dates are counted by their day in `timeZone`, so a bar
  * holds whole days and a span of bars is a span of days.
  */
-export function valueStrip(
+export function valueDistribution(
 	pool: Row[],
 	c: string,
 	kind: ColumnKind,
@@ -72,7 +72,7 @@ export function valueStrip(
 		timeZone?: string;
 		all?: Row[];
 	} = {}
-): ValueStrip | undefined {
+): ValueDistribution | undefined {
 	if (!pool.length) return undefined;
 	const { keeps, locale, timeZone, all = pool } = o;
 	const kept = keeps ?? (() => true);
@@ -113,7 +113,7 @@ export function valueStrip(
 	// Lists of objects read "3 items": shares of those texts say only which sizes repeat.
 	if (pool.some((r) => itemCount(r.cells[c]) !== undefined)) return undefined;
 	const counts = valueCounts(pool, c, locale);
-	// The rows left, each its own value: a strip of equal parts says no more than the rows.
+	// The rows left, each its own value: a value distribution of equal parts says no more than the rows.
 	if (pool.length > 1 && counts.length === pool.length) return undefined;
 	const keptOf = new Map<RawText, number>();
 	if (keeps)

@@ -78,7 +78,7 @@
 
 {#if filters.popup && filters.choices}
 	{@const c = filters.popup.column}
-	{@const spread = filters.stripOf(c)}
+	{@const spread = filters.distributionOf(c)}
 	<FilterMenu
 		x={filters.popup.x}
 		y={filters.popup.y}

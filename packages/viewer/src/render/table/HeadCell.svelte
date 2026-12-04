@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Shows a column's heading: its name and marks, the sort button and arrow, the filter's funnel,
-	// the strip of how its values divide up, and the edge to drag its width by.
+	// the value distribution, how its values divide up, and the edge to drag its width by.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
 		listProjection,
@@ -25,8 +25,8 @@
 	import type { TableMenus } from './table-menus.svelte';
 	import { ARIA_SORT } from './table-view';
 	import { tooltip } from '../tooltip';
-	import ValueStrip from './ValueStrip.svelte';
-	import { chipTone, type StripPick } from './value-strip';
+	import ValueDistribution from './ValueDistribution.svelte';
+	import { chipTone, type DistributionPick } from './value-distribution';
 
 	let {
 		c,
@@ -39,7 +39,7 @@
 		pins,
 		calculated,
 		derivedNote,
-		strips,
+		distributions,
 		count,
 		edgeText,
 		onpick,
@@ -58,13 +58,13 @@
 		calculated?: ColumnKey[];
 		/** Says why the column isn't in the data as such: converted, calculated, or pulled up. */
 		derivedNote: (c: ColumnKey) => string | undefined;
-		/** Tells whether the table has rows enough for the strips under its headings. */
-		strips: boolean;
+		/** Tells whether the table has rows enough for the value distribution under its headings. */
+		distributions: boolean;
 		count: (n: number) => string;
-		/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */
+		/** Writes a value distribution bar's edge: an amount as shown in its column, a time as its day. */
 		edgeText: (c: ColumnKey, n: number, dates: boolean) => string;
-		/** Filters to what was clicked in the strip. */
-		onpick: (c: ColumnKey, p: StripPick) => void;
+		/** Filters to what was clicked in the value distribution. */
+		onpick: (c: ColumnKey, p: DistributionPick) => void;
 		/** Opens the column's filter under its funnel. */
 		onfilter: (e: MouseEvent, c: ColumnKey) => void;
 	} = $props();
@@ -221,11 +221,11 @@
 		</button>
 	</span>
 	<!-- Amounts in several currencies get no bars: 1,000 CZK and 1,000 USD aren't the same height. -->
-	{#if strips && !rv.mixedMoney(c)}
-		{@const counted = filters.stripOf(c)}
+	{#if distributions && !rv.mixedMoney(c)}
+		{@const counted = filters.distributionOf(c)}
 		{#if counted}
-			<ValueStrip
-				strip={counted}
+			<ValueDistribution
+				distribution={counted}
 				valueText={(v) =>
 					isPrimitive(v.sample) ? cm.formatted(c, v.sample).text : v.key}
 				edgeText={(n, dates) => edgeText(c, n, dates)}

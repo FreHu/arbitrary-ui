@@ -1862,8 +1862,8 @@ settings:
   pageSizeTitle: 'How many items a table starts with on a page, unless configured otherwise.'
   # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
   sampleSize: 'Items read to judge columns'
-  # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no bars under its headings.
-  sampleSizeTitle: "A table's first items, up to this many, decide which columns hold identifiers, which start hidden, and what the structure shows. A table with more items shows no bars under its headings. More is slower on big files."
+  # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
+  sampleSizeTitle: "A table's first items, up to this many, decide which columns hold identifiers, which start hidden, and what the structure shows. A table with more items shows no value distribution under its headings. More is slower on big files."
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Words for no value'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
@@ -2201,7 +2201,7 @@ table:
   pickColumn: 'Pick the “{column}” column'
   # Under a table, while cells are picked: how many of them hold a value.
   pickedCells: '{count, plural, one {# cell} other {{n} cells}}'
-  # A figure over cells and its value: under a table for the picked cells, and in a column strip's
+  # A figure over cells and its value: under a table for the picked cells, and in a value distribution's
   # tooltip, e.g. "Sum 1 234,50 €". {figure} is the figure's name (Sum, Median, Max…).
   figure: '{figure} {value}'
   # Item in a table's … menu: shows one row per column, with its counts and how its values spread,
@@ -2214,7 +2214,7 @@ table:
   # Heading of the summary of every column's first column: which column each row sums up.
   summaryColumn: 'Column'
   # How many cells of a column are empty: a column of the summary of every column, and a figure in
-  # a column strip's tooltip.
+  # a value distribution's tooltip.
   emptyCount: 'Empty'
   # Keyboard and mouse help line shown in selection mode, listing keys and what each does; keep the key names
   # (Space, Shift, Ctrl, Enter).
@@ -2230,18 +2230,18 @@ table:
   # Tooltip of the toolbar button that turns on item selection mode; the part in brackets lists
   # keyboard shortcuts (F, 1–9 are keys).
   selectItemsTitle: "Select items (keyboard navigation: F searches, 1–9 open a column's menu)"
-  # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value
+  # Tooltip of a bar of the value distribution under a number or date column's heading: the rows whose value
   # falls between {from} and {to}. {n} is their number, e.g. 100 – 200 · 1,204.
-  stripBin: '{from} – {to} · {n}'
-  # Tooltip of a segment of the strip under a column's heading whose value the column's filter
+  distributionBin: '{from} – {to} · {n}'
+  # Tooltip of a segment of the value distribution under a column's heading whose value the column's filter
   # leaves out. {value} is the value, {n} its rows, e.g. cancelled · 7,598 · filtered out.
-  stripDropped: '{value} · {n} · filtered out'
-  # Tooltip of a segment of the strip under a column's heading: one value's rows. {value} is the
+  distributionDropped: '{value} · {n} · filtered out'
+  # Tooltip of a segment of the value distribution under a column's heading: one value's rows. {value} is the
   # value, {n} its rows, {share} their share of the rows, e.g. paid · 14,304 · 31%.
-  stripShare: '{value} · {n} · {share}'
-  # Tooltip of a bar of the strip under a number column's heading that holds one value alone.
+  distributionShare: '{value} · {n} · {share}'
+  # Tooltip of a bar of the value distribution under a number column's heading that holds one value alone.
   # {value} is the value, {n} its rows, e.g. 3 · 1,204.
-  stripValue: '{value} · {n}'
+  distributionValue: '{value} · {n}'
   # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
   sumOf: 'Σ {column}'
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language

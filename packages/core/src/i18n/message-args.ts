@@ -909,6 +909,10 @@ export interface MessageArgs {
 	'table.csv': never;
 	'table.differencesOnly': { n: string | number };
 	'table.distribution': { column: string | number };
+	'table.distributionBin': { from: string | number; n: string | number; to: string | number };
+	'table.distributionDropped': { n: string | number; value: string | number };
+	'table.distributionShare': { n: string | number; share: string | number; value: string | number };
+	'table.distributionValue': { n: string | number; value: string | number };
 	'table.doneSelecting': never;
 	'table.downloadCsv': never;
 	'table.emptyCount': never;
@@ -979,10 +983,6 @@ export interface MessageArgs {
 	'table.sortsTies': never;
 	'table.splitBackTitle': { name: string | number };
 	'table.splitRows': never;
-	'table.stripBin': { from: string | number; n: string | number; to: string | number };
-	'table.stripDropped': { n: string | number; value: string | number };
-	'table.stripShare': { n: string | number; share: string | number; value: string | number };
-	'table.stripValue': { n: string | number; value: string | number };
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
 	'table.summarizeColumns': never;

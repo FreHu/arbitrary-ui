@@ -22,14 +22,14 @@
 	import type { ColumnKind, RawText } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
-	import type { ValueStrip } from '@arbitrary-ui/core/infer/value-strip';
-	import { spanFilter } from './strip-filter';
+	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
+	import { spanFilter } from './distribution-filter';
 	import { DAY_MS } from '@arbitrary-ui/core/infer/values/time-units';
 	import { countFormatter } from '../context';
 	import { floating } from '../floating';
 	import DateField from './DateField.svelte';
 	import RangeBars from './RangeBars.svelte';
-	import { binText } from './value-strip';
+	import { binText } from './value-distribution';
 
 	let {
 		x,
@@ -54,7 +54,7 @@
 		naming
 	}: {
 		/** Holds how a number or date column spreads, for picking a span by dragging across it. */
-		bins?: Extract<ValueStrip, { kind: 'bins' }>;
+		bins?: Extract<ValueDistribution, { kind: 'bins' }>;
 		/** Writes a bar's edge: an amount as shown in its column, a time in ms as its day. */
 		edgeText?: (n: number, dates: boolean) => string;
 		/** Counts the column's empty cells by kind, and the filled ones. */
@@ -278,7 +278,7 @@
 			};
 		return undefined;
 	});
-	/** Writes bar `i`'s span and count, as the strip under the heading does. */
+	/** Writes bar `i`'s span and count, as the value distribution under the heading does. */
 	const barLabel = (i: number) =>
 		bins && edgeText ? binText(bins, i, edgeText, count) : '';
 

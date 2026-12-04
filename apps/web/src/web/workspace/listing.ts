@@ -295,7 +295,7 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 			// their controls under them, where a file manager's status bar sits.
 			pager: isOneOf(TILE_SIZES, mode) ? 'bottom' : 'none',
 			// A file manager's list has no bars of how its sizes and dates spread.
-			valueStrips: false,
+			valueDistribution: false,
 			// A table even of one file, which would otherwise show as that row's fields.
 			...(!isOneOf(TILE_SIZES, mode) && { view: 'table' }),
 			...(mode === 'tree' && { tree: columnKey('path') }),

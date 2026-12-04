@@ -2227,16 +2227,16 @@ table:
   selectItemsTitle: 'Vybrať položky (ovládanie klávesnicou: F hľadá, 1–9 otvorí menu stĺpca)'
   # Tooltip of a bar of the strip under a number or date column's heading: the rows whose value
   # falls between {from} and {to}. {n} is their number, e.g. 100 – 200 · 1,204.
-  stripBin: '{from} – {to} · {n}'
+  distributionBin: '{from} – {to} · {n}'
   # Tooltip of a segment of the strip under a column's heading whose value the column's filter
   # leaves out. {value} is the value, {n} its rows, e.g. cancelled · 7,598 · filtered out.
-  stripDropped: '{value} · {n} · odfiltrované'
+  distributionDropped: '{value} · {n} · odfiltrované'
   # Tooltip of a segment of the strip under a column's heading: one value's rows. {value} is the
   # value, {n} its rows, {share} their share of the rows, e.g. paid · 14,304 · 31%.
-  stripShare: '{value} · {n} · {share}'
+  distributionShare: '{value} · {n} · {share}'
   # Tooltip of a bar of the strip under a number column's heading that holds one value alone.
   # {value} is the value, {n} its rows, e.g. 3 · 1,204.
-  stripValue: '{value} · {n}'
+  distributionValue: '{value} · {n}'
   # Name of a calculated column: the sum of a column. {column} is a heading, e.g. Σ Revenue.
   sumOf: 'Σ {column}'
   # Short symbol (Σ) beside a footer total meaning 'sum'; keep as the sum sign unless your language

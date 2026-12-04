@@ -1,7 +1,7 @@
 import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 import type { RawText } from '@arbitrary-ui/core/infer/table';
 import { describe, expect, it } from 'vitest';
-import { spanFilter, stripFilter } from './strip-filter';
+import { spanFilter, distributionFilter } from './distribution-filter';
 
 const day = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 
@@ -53,7 +53,7 @@ describe('spanFilter', () => {
 	});
 });
 
-describe('stripFilter', () => {
+describe('distributionFilter', () => {
 	const bin = {
 		kind: 'bin',
 		from: 1,
@@ -64,9 +64,9 @@ describe('stripFilter', () => {
 
 	it('keeps the clicked value alone, or the clicked bar', () => {
 		expect(
-			stripFilter(undefined, { kind: 'share', key: 'paid' as RawText })
+			distributionFilter(undefined, { kind: 'share', key: 'paid' as RawText })
 		).toEqual({ kind: 'values', keep: new Set(['paid']) });
-		expect(stripFilter(undefined, bin)).toMatchObject({
+		expect(distributionFilter(undefined, bin)).toMatchObject({
 			kind: 'range',
 			min: 1,
 			max: 3
@@ -75,13 +75,13 @@ describe('stripFilter', () => {
 
 	it('clears the filter when clicked on what it keeps already', () => {
 		const share = { kind: 'share', key: 'paid' as RawText } as const;
-		expect(stripFilter(stripFilter(undefined, share), share)).toBeUndefined();
-		expect(stripFilter({ kind: 'range', min: 1, max: 3 }, bin)).toBeUndefined();
+		expect(distributionFilter(distributionFilter(undefined, share), share)).toBeUndefined();
+		expect(distributionFilter({ kind: 'range', min: 1, max: 3 }, bin)).toBeUndefined();
 	});
 
 	it('starts afresh, the values ticked off in the filter menu dropped', () => {
 		expect(
-			stripFilter({ kind: 'range', min: 1, max: 3, except: [2] }, bin)
+			distributionFilter({ kind: 'range', min: 1, max: 3, except: [2] }, bin)
 		).toMatchObject({ kind: 'range', min: 1, max: 3, except: undefined });
 	});
 });

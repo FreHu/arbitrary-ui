@@ -1,9 +1,9 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { Row } from '@arbitrary-ui/core/infer/shape';
 import {
-	valueStrip,
-	type ValueStrip
-} from '@arbitrary-ui/core/infer/value-strip';
+	valueDistribution,
+	type ValueDistribution
+} from '@arbitrary-ui/core/infer/value-distribution';
 import { describe, expect, it } from 'vitest';
 import {
 	binFigures,
@@ -13,17 +13,17 @@ import {
 	shareColors,
 	shareText,
 	toneColor
-} from './value-strip';
+} from './value-distribution';
 
 const rows = (values: unknown[]): Row[] =>
 	values.map((v, i) => ({ key: i, cells: { c: v } }));
 const bins = (values: unknown[], kind: 'measure' | 'date' = 'measure') => {
-	const s = valueStrip(rows(values), 'c', kind, { timeZone: 'UTC' });
+	const s = valueDistribution(rows(values), 'c', kind, { timeZone: 'UTC' });
 	if (s?.kind !== 'bins') throw new Error('expected bins');
 	return s;
 };
 const shares = (values: unknown[]) => {
-	const s = valueStrip(rows(values), 'c', 'other');
+	const s = valueDistribution(rows(values), 'c', 'other');
 	if (s?.kind !== 'shares') throw new Error('expected shares');
 	return s;
 };
@@ -75,37 +75,37 @@ describe('shareColors', () => {
 describe('shareText', () => {
 	it('says a value’s rows and share, or that the filter drops it', () => {
 		expect(shareText('paid', 3, 3, 6, count)).toBe(
-			t('table.stripShare', { value: 'paid', n: '3', share: '50%' })
+			t('table.distributionShare', { value: 'paid', n: '3', share: '50%' })
 		);
 		expect(shareText('paid', 3, 0, 6, count)).toBe(
-			t('table.stripDropped', { value: 'paid', n: '3' })
+			t('table.distributionDropped', { value: 'paid', n: '3' })
 		);
 	});
 });
 
 describe('binText', () => {
-	const strip = (
+	const distribution = (
 		edges: number[],
 		discrete: boolean
-	): Extract<ValueStrip, { kind: 'bins' }> => ({
+	): Extract<ValueDistribution, { kind: 'bins' }> => ({
 		...bins(ONE_TO_TWENTY),
 		edges,
 		counts: edges.slice(1).map(() => 5),
 		discrete
 	});
 	it('names a span of whole numbers up to the next edge less one', () => {
-		expect(binText(strip([0, 5, 10], true), 0, edge, count)).toBe(
-			t('table.stripBin', { from: '0', to: '4', n: '5' })
+		expect(binText(distribution([0, 5, 10], true), 0, edge, count)).toBe(
+			t('table.distributionBin', { from: '0', to: '4', n: '5' })
 		);
 	});
 	it('names a bar of one value alone', () => {
-		expect(binText(strip([3, 4], true), 0, edge, count)).toBe(
-			t('table.stripValue', { value: '3', n: '5' })
+		expect(binText(distribution([3, 4], true), 0, edge, count)).toBe(
+			t('table.distributionValue', { value: '3', n: '5' })
 		);
 	});
 	it('runs a span of amounts to the next edge', () => {
-		expect(binText(strip([0, 2.5], false), 0, edge, count)).toBe(
-			t('table.stripBin', { from: '0', to: '2.5', n: '5' })
+		expect(binText(distribution([0, 2.5], false), 0, edge, count)).toBe(
+			t('table.distributionBin', { from: '0', to: '2.5', n: '5' })
 		);
 	});
 });
@@ -149,7 +149,7 @@ describe('binFigures', () => {
 });
 
 describe('quartileTicks', () => {
-	it('places the quartiles across the strip, the median marked', () => {
+	it('places the quartiles across the value distribution, the median marked', () => {
 		const ticks = quartileTicks(bins(ONE_TO_TWENTY));
 		expect(ticks.map((k) => k.median)).toEqual([false, true, false]);
 		const at = ticks.map((k) => k.at);
@@ -157,7 +157,7 @@ describe('quartileTicks', () => {
 		expect(at[0]).toBeGreaterThan(0);
 		expect(at[2]).toBeLessThan(1);
 	});
-	it('keeps a value past the last edge inside the strip', () => {
+	it('keeps a value past the last edge inside the distribution', () => {
 		const s = bins(ONE_TO_TWENTY);
 		const ticks = quartileTicks({ ...s, summary: { ...s.summary, q3: 1e9 } });
 		expect(ticks[2].at).toBe(1);

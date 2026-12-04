@@ -288,8 +288,8 @@ export interface FieldOptions {
 	 * `none`: no pages, every row in one, only those on screen drawn.
 	 */
 	pager?: PagerPlace | 'none';
-	/** Leaves out, when false, the strip under each heading that shows how the column's values divide up. */
-	valueStrips?: boolean;
+	/** Leaves out, when false, the value distribution under each heading that shows how the column's values divide up. */
+	valueDistribution?: boolean;
 	collapsed?: boolean;
 	/** Shows a total of a table column in the footer row. */
 	aggregate?: Aggregate;
@@ -1091,7 +1091,7 @@ export function readAui(
 				case 'detail':
 				case 'cards':
 				case 'collapsed':
-				case 'valueStrips':
+				case 'valueDistribution':
 					if (typeof v === 'boolean') fieldOptions[k] = v;
 					else bad();
 					break;

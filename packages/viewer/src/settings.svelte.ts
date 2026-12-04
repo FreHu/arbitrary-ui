@@ -69,7 +69,7 @@ export const PAGE_SIZE_CHOICES = [
 ] as const;
 export type PageSizeChoice = (typeof PAGE_SIZE_CHOICES)[number];
 
-/** Lists how many items a guess about a table may read (see sampleSize); past it, no strips. */
+/** Lists how many items a guess about a table may read (see sampleSize); past it, no value distribution. */
 export const SAMPLE_SIZE_CHOICES = ['1000', '5000', '20000', '100000'] as const;
 export type SampleSizeChoice = (typeof SAMPLE_SIZE_CHOICES)[number];
 
@@ -131,7 +131,7 @@ export class DisplaySettings {
 	/** Holds where a table puts its page buttons and the rows-per-page pick. */
 	pager = $state<PagerPlace>('both');
 
-	/** Holds how many items a guess about a table reads, and the most a table may have to show its strips. */
+	/** Holds how many items a guess about a table reads, and the most a table may have to show its value distribution. */
 	sampleSize = $state<SampleSizeChoice>('5000');
 
 	/**

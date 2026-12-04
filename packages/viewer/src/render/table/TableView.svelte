@@ -67,15 +67,15 @@
 		treeMeasure as measureOf,
 		type TreemapNode
 	} from '../charts/treemap-cells';
-	import type { StripPick } from './value-strip';
+	import type { DistributionPick } from './value-distribution';
 	import { pagerPlaces } from './pager-places';
 	import { bucketLabel } from '@arbitrary-ui/core/infer/shapes/buckets';
-	import { edgeDay } from '@arbitrary-ui/core/infer/value-strip';
-	import { stripFilter } from './strip-filter';
+	import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
+	import { distributionFilter } from './distribution-filter';
 	import { browseKey, type CursorLayout } from './cursor-keys';
 	import * as picking from './picked-copy';
 
-	/** Sets how many rows a table needs before its headings show their strips: fewer, and you read the rows. */
+	/** Sets how many rows a table needs before its headings show their value distribution: fewer, and you read the rows. */
 	const STRIP_MIN_ROWS = 20;
 
 	import EmptyValue from '../EmptyValue.svelte';
@@ -950,29 +950,29 @@
 	}
 
 	/**
-	 * Shows the strips under the headings where there are rows enough for a shape to tell anything. A
+	 * Shows the value distribution under the headings where there are rows enough for a shape to tell anything. A
 	 * pivot has none: its rows are fields and its columns sides of a comparison, so a column holds
 	 * values of unrelated fields that no share or spread compares. Past the rows a guess reads
 	 * (sampleSize, a display setting), a table shows none unless its options ask for them: each
-	 * strip counts every row, and on a million rows they took 1.4 s of the open.
+	 * value distribution counts every row, and on a million rows they took 1.4 s of the open.
 	 */
-	const stripsShown = $derived(
+	const distributionsShown = $derived(
 		!pivot
 			&& cm.rows.length >= STRIP_MIN_ROWS
-			&& (fieldOptions?.valueStrips ?? cm.rows.length <= sampleSize())
+			&& (fieldOptions?.valueDistribution ?? cm.rows.length <= sampleSize())
 	);
 
-	/** Writes a strip bar's edge: an amount as shown in its column, a time as its day. */
-	function stripEdge(c: ColumnKey, n: number, dates: boolean): string {
+	/** Writes a value distribution bar's edge: an amount as shown in its column, a time as its day. */
+	function distributionEdge(c: ColumnKey, n: number, dates: boolean): string {
 		if (!dates) return cm.formatted(c, n).text;
 		return bucketLabel(edgeDay(n), 'day', s.format.locale);
 	}
 
 	/**
-	 * Filters to what was clicked in a heading's strip: a value, or a bar's span. Clicking what the
+	 * Filters to what was clicked in a heading's value distribution: a value, or a bar's span. Clicking what the
 	 * column is already filtered to clears it; the folded rest opens the filter menu.
 	 */
-	function pickFromStrip(c: ColumnKey, p: StripPick) {
+	function pickFromDistribution(c: ColumnKey, p: DistributionPick) {
 		if (p.kind === 'rest') {
 			const th = box?.querySelector(`th[data-key="${CSS.escape(c)}"]`);
 			if (!th) return;
@@ -980,7 +980,7 @@
 			filters.open(c, x, y);
 			return;
 		}
-		filters.set(c, stripFilter(filters.active.get(c), p));
+		filters.set(c, distributionFilter(filters.active.get(c), p));
 		rv.page = 0;
 	}
 
@@ -1281,10 +1281,10 @@
 									{pins}
 									{calculated}
 									{derivedNote}
-									strips={stripsShown}
+									distributions={distributionsShown}
 									count={fmtCount}
-									edgeText={stripEdge}
-									onpick={pickFromStrip}
+									edgeText={distributionEdge}
+									onpick={pickFromDistribution}
 									onfilter={openFilterUnder}
 								/>
 							{/snippet}
@@ -1451,7 +1451,7 @@
 			{labelOf}
 			formatted={(c, v) => cm.formatted(c, v).text}
 			{mixedMoney}
-			edgeText={stripEdge}
+			edgeText={distributionEdge}
 			onfilter={(c, f) => {
 				filters.set(c, f);
 				rv.page = 0;
