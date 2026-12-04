@@ -50,6 +50,10 @@ const browser = {
 		// in a worker (select, search, the schema check) takes longer than that to answer while the
 		// whole suite runs. A poll that passes still returns the moment it does.
 		expect: { poll: { timeout: 15_000 } },
+		// After every node project has finished, not beside them: with both at once, their workers and
+		// Chromium's pages compete for the CPU, and one or two waits per run ran past their limit, a
+		// different spec each time.
+		sequence: { groupOrder: 1 },
 		browser: {
 			enabled: true,
 			provider: playwright(),

@@ -23,6 +23,8 @@ Specs sit beside the code they check.
 
 Every rendering spec, `npm test` and the VS Code UI tests share one Chromium and one VS Code on the machine. Don't start a second run beside a running one.
 
+`npm test` runs the rendering specs after the node specs, not beside them (`sequence.groupOrder` in `vitest.config.ts`). With both at once, the CPU ran short and a different wait ran past its limit on each run.
+
 `node scripts/browser-lock.ts -- <command>` runs a command only while no other run holds the lock:
 
 - When another run holds the lock, it says who holds it and what they run, and exits 75.
