@@ -46,10 +46,8 @@ describe('lint keeps dependencies running one way', () => {
 	const options = new Map<string, Linter.RuleEntry>();
 	beforeAll(async () => {
 		for (const file of [core, viewer, music, math, diagrams]) {
-			const config = (await eslint.calculateConfigForFile(
-				path.join(root, file)
-			)) as Linter.Config;
-			const entry = config.rules?.['no-restricted-imports'];
+			const config = await eslint.calculateConfigForFile(path.join(root, file));
+			const entry = config?.rules?.['no-restricted-imports'];
 			if (!entry)
 				throw new Error(`${file}: no no-restricted-imports in the config`);
 			options.set(file, entry);

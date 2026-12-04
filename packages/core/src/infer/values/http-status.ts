@@ -1,8 +1,6 @@
 // HTTP status codes: which keys hold one, the tone its class reads in, and its reason phrase.
-import statuses from 'statuses';
+import { message } from 'statuses';
 import type { Tone } from '../values';
-
-const PHRASES: Readonly<Record<string, string | undefined>> = statuses.message;
 
 /** Holds the words before a key's last `code` that make it an HTTP status: `statusCode`, `response_code`. */
 const CODE_OF = new Set(['status', 'response', 'http']);
@@ -37,5 +35,5 @@ export function httpStatusOf(
 	const tone: Tone = [undefined, 'neutral', 'good', 'neutral', 'warn', 'bad'][
 		Math.floor(n / 100)
 	] as Tone;
-	return { tone, phrase: PHRASES[String(n)] };
+	return { tone, phrase: message[n] };
 }
