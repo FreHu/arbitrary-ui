@@ -105,7 +105,7 @@ export function auiOf(raw: string): AuiOptions {
 	return auiOptions;
 }
 
-/** Shows `data` with `options`; the edits Save to options would write, read when asked. */
+/** Shows `data` with `options`; the edits Save view would write, read when asked. */
 export async function showReporting(data: unknown, auiOptions = '{}') {
 	let edits: AuiEdit[] = [];
 	await show(data, auiOf(auiOptions), undefined, {

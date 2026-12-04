@@ -18,7 +18,7 @@ import { headingAnchors } from './heading-anchors';
 interface BlockNames {
 	/** Finds a block's place by its fence's name or `#` and its heading's anchor. */
 	places: Map<string, number>;
-	/** Gives the name Save to options writes for the block at a place: its own, else its heading's. */
+	/** Gives the name Save view writes for the block at a place: its own, else its heading's. */
 	names: Map<number, string>;
 }
 

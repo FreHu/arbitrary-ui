@@ -82,7 +82,7 @@ describe('a table split into rows', () => {
 			'departments',
 			'projects'
 		]);
-		// Save to options keeps it, as the lists to split along.
+		// Save view keeps it, as the lists to split along.
 		expect(edits()).toContainEqual({
 			pattern: '$',
 			option: 'unnest',

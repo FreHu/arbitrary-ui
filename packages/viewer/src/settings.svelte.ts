@@ -122,7 +122,7 @@ export class DisplaySettings {
 	keys = $state<'labels' | 'names'>('labels');
 	/** Media loads from the web without asking: off until the reader says so. */
 	webMediaOn = $state(false);
-	/** What the reader changes in a table goes into its file's options at once, without Save to options. */
+	/** What the reader changes in a table goes into its aui file at once, without Save view. */
 	savesView = $state(false);
 
 	/** Holds the rows per page a table starts with when its options don't say. */

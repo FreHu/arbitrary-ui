@@ -385,7 +385,7 @@ function readName(uri: vscode.Uri): string {
 const themeSetting = () =>
 	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', 'slate');
 
-/** Tells whether what the reader changes in the preview's tables goes into the options without Save to options. */
+/** Tells whether what the reader changes in the preview's tables goes into the aui file without Save view. */
 const savesViewSetting = () =>
 	vscode.workspace
 		.getConfiguration('arbitraryUi')

@@ -7,7 +7,7 @@ import Preview from './Preview.svelte';
 import { bodyRows, fromMore, renderView, rightClick } from './table-testing';
 import './layout.css';
 
-/** Reads `text` as a host reads it (`name` says markdown) and shows it with its text; the edits Save to options would write. */
+/** Reads `text` as a host reads it (`name` says markdown) and shows it with its text; the edits Save view would write. */
 async function showText(
 	text: string,
 	auiOptions: AuiOptions = {},

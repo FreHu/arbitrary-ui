@@ -121,7 +121,7 @@ describe('comparison rules, without the options', () => {
 	});
 
 	// Turns rules on: last.
-	it('the Ignore… menu turns a rule on, and Save to options would write it on the comparison', async () => {
+	it('the Ignore… menu turns a rule on, and Save view would write it on the comparison', async () => {
 		await userEvent.click(
 			page.getByRole('button', { name: t('compare.ignore') })
 		);

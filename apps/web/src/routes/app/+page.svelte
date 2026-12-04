@@ -1188,7 +1188,7 @@
 		untrack(() => parseWithOwnOptions(text));
 	});
 
-	/** Holds what the reader changed in the preview's tables against the options: Save to options writes it. */
+	/** Holds what the reader changed in the preview's tables against the options: Save view writes it. */
 	let viewEdits = $state.raw<AuiEdit[]>([]);
 	/** Counts Discards: each makes the preview anew, as the options describe it. */
 	let previewRun = $state(0);
@@ -1246,7 +1246,7 @@
 	);
 
 	// An example keeps what the reader changes in its tables at once: there's no file to write, and
-	// its own options are a click away (ExampleChangedBar). A file waits for Save to options, unless the
+	// its own options are a click away (ExampleChangedBar). A file waits for Save view, unless the
 	// reader chose to save at once. (A folder's table in Files keeps its own, per folder: FilesPane.)
 	/** Tells whether files picked together are compared: Save view writes into their rules file. */
 	const comparing = $derived(shown.compared.length > 1);

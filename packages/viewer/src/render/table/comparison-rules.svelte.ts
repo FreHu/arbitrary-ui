@@ -32,7 +32,7 @@ export interface ComparisonHost {
 
 /**
  * Holds a comparison's rules: the options' `compare` on it, with what the reader changed from its menu
- * over them until Save to options writes it there.
+ * over them until Save view writes it there.
  */
 export class ComparisonRules {
 	#o: ComparisonHost;
