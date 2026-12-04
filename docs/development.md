@@ -199,8 +199,8 @@ The release job signs in to the store's API as a Google service account, with no
 3. **A Workload Identity pool** (IAM → Workload Identity Federation) with an OIDC provider:
    - issuer `https://token.actions.githubusercontent.com`
    - attribute mapping `google.subject` = `assertion.sub`
-   - condition `assertion.sub == 'repo:FreHu/arbitrary-ui:environment:release'`
-4. **Let the pool act as the account**: on the service account's Principals with access, grant **Workload Identity User** to `principal://iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/subject/repo:FreHu/arbitrary-ui:environment:release`.
+   - condition `assertion.repository_id == "1448043098" && assertion.environment == "release"`: the repository by its ID, which survives a rename
+4. **Let the pool act as the account**: on the service account's Principals with access, grant **Workload Identity User** to `principal://iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/subject/repo:FreHu@5097067/arbitrary-ui@1448043098:environment:release`. That is the job's `sub`: this repository's tokens use GitHub's immutable subject, with the owner's and the repository's IDs (`gh api repos/FreHu/arbitrary-ui/actions/oidc/customization/sub` shows its prefix).
 5. **The `release` environment's variables**:
    - `CHROME_PUBLISHER_ID`: Publisher → Settings in the Dashboard
    - `CHROME_ITEM_ID`: the extension's ID, on the item's Package tab
