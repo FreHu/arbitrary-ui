@@ -8,7 +8,7 @@
 
 <text
 	class={className}
-	y={`${-((lines.length - 1) * LINE) / 2}em`}
+	y="{-((lines.length - 1) * LINE) / 2}em"
 >
 	{#each lines as l, k (k)}
 		<tspan

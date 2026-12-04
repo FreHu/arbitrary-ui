@@ -92,6 +92,26 @@ export default defineConfig(
 		rules: { 'svelte/prefer-const': 'error' }
 	},
 	{
+		// Svelte rules beyond the recommended set. Left out on purpose:
+		// - require-optimized-style-attribute: Svelte 5 writes every style attribute as one string, so
+		//   only style: directives update per property, and prefer-style-directive asks for those.
+		// - no-add-event-listener: some listeners here are native on purpose, to run before the ones
+		//   Svelte attaches at the root (ObjectView's field menu).
+		// - prefer-derived-over-derived-by: `$derived.by(() => …)` may read what is declared after it,
+		//   a field the constructor sets or a const further down; TypeScript rejects that in `$derived(…)`.
+		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
+		rules: {
+			'svelte/prefer-style-directive': 'error',
+			'svelte/prefer-attribute-interpolation': 'error',
+			'svelte/prefer-class-directive': 'error',
+			'svelte/no-bind-value-on-checkable-inputs': 'error',
+			'svelte/no-conflicting-module-names': 'error',
+			'svelte/no-nested-style-tag': 'error',
+			'svelte/valid-style-parse': 'error',
+			'svelte/require-event-prefix': 'error'
+		}
+	},
+	{
 		// Runs the rules that need types on everything a tsconfig includes. Of the plain scripts, only the
 		// extension's that apps/chrome/tsconfig.json checks; the site's and dev-reload.js have none.
 		files: [

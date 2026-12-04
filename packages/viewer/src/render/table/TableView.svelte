@@ -1771,7 +1771,7 @@
 					     opens below. -->
 					<span class="au-image-object">
 						<Primitive
-							key={`${f.key}.${shows.image}`}
+							key="{f.key}.{shows.image}"
 							value={o[shows.image]}
 							parent={o}
 							clamp

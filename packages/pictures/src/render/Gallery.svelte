@@ -188,7 +188,7 @@
 	label={open === undefined ? undefined : names[open]}
 	previous={t('pictures.gallery.previous')}
 	next={t('pictures.gallery.next')}
-	{step}
+	onstep={step}
 	thumbOf={(i) => thumbs[i]}
 >
 	{#snippet title(i)}

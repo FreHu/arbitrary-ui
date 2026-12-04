@@ -186,7 +186,8 @@ Copy, the words themselves:
 
 - Never move a DOM node Svelte rendered (re-parenting a popup to escape `overflow`): Svelte removes blocks by node range, leaves zombies. Show it in top layer instead (`floating.ts`: `popover` + `showPopover()`).
 - Parsed documents are `$state.raw`: deep proxies made walking 100k rows ~100x slower.
-- `$derived` declarations must come before their first use in the script.
+- `$derived(expr)` must come after everything `expr` reads: svelte-check types it as a call that runs on the spot, though Svelte compiles it lazily.
+  - `$derived.by(() => …)` may read what is declared later (a const further down, a field the constructor sets). That's why `svelte/prefer-derived-over-derived-by` is off: its fix breaks those.
 
 ## Commits
 

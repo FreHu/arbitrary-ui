@@ -220,7 +220,7 @@
 		label={open === undefined ? undefined : position(open)}
 		previous={t('pictures.frames.previous')}
 		next={t('pictures.frames.next')}
-		{step}
+		onstep={step}
 		thumbOf={(i) => thumbButtons[i]}
 	>
 		{#snippet title(i)}

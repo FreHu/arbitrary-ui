@@ -17,7 +17,7 @@
 		label,
 		previous,
 		next,
-		step,
+		onstep,
 		thumbOf,
 		title,
 		children
@@ -27,7 +27,7 @@
 		label: string | undefined;
 		previous: string;
 		next: string;
-		step: (by: number) => void;
+		onstep: (by: number) => void;
 		thumbOf: (i: number) => HTMLElement | undefined;
 		title: Snippet<[number]>;
 		children: Snippet<[number]>;
@@ -47,8 +47,8 @@
 
 	function onkeydown(e: KeyboardEvent) {
 		if (e.altKey || e.ctrlKey || e.metaKey) return;
-		if (e.key === 'ArrowLeft') step(-1);
-		else if (e.key === 'ArrowRight') step(1);
+		if (e.key === 'ArrowLeft') onstep(-1);
+		else if (e.key === 'ArrowRight') onstep(1);
 		else return;
 		e.preventDefault();
 	}
@@ -68,7 +68,7 @@
 				class="tool-button tool-icon-button compact"
 				aria-label={previous}
 				use:tooltip={t('pictures.gallery.previousTitle')}
-				onclick={() => step(-1)}
+				onclick={() => onstep(-1)}
 			>
 				<IconChevronLeft aria-hidden="true" />
 			</button>
@@ -76,7 +76,7 @@
 				class="tool-button tool-icon-button compact"
 				aria-label={next}
 				use:tooltip={t('pictures.gallery.nextTitle')}
-				onclick={() => step(1)}
+				onclick={() => onstep(1)}
 			>
 				<IconChevronRight aria-hidden="true" />
 			</button>

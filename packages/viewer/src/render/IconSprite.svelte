@@ -6,7 +6,10 @@
 <svg
 	class="au-sprite"
 	aria-hidden="true"
-	style="position: absolute; width: 0; height: 0; overflow: hidden"
+	style:position="absolute"
+	style:width="0"
+	style:overflow="hidden"
+	style:height="0"
 >
 	{#each Object.entries(SPRITE) as [name, Icon] (name)}
 		<symbol

@@ -42,7 +42,7 @@
 		{#each nodes as node (node.i)}
 			<li>
 				<a
-					href={`#${anchors[node.i]}`}
+					href="#{anchors[node.i]}"
 					onclick={(e) => go(e, node.i)}
 				>
 					{headings[node.i].text}
