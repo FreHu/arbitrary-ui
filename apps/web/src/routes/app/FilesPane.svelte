@@ -42,6 +42,11 @@
 	const listing = $derived(folders.listing);
 	const onShow = $derived(folders.onShow);
 	const auiOptions = $derived(parseAui(listing?.auiOptions ?? '{}').auiOptions);
+	/** Names the open document's row as the table keys it, by its place in the listing: the table marks it. */
+	const openRow = $derived.by(() => {
+		const at = listing?.rows.findIndex((r) => r.key === folders.openKey) ?? -1;
+		return at < 0 ? undefined : String(at);
+	});
 
 	/** Holds what the reader changed in the table, kept once they stop for a moment. */
 	let edits = $state.raw<AuiEdit[]>([]);
@@ -88,6 +93,8 @@
 			{auiOptions}
 			actionTiles={onShow.id === HOME_FOLDER ? isHomeTile : undefined}
 			tableTools={onShow.id === HOME_FOLDER ? undefined : folderTools}
+			{openRow}
+			treeOpen
 			onviewedits={(e) => (edits = e)}
 			openLink={() => ({ failed: true })}
 			rowCommands={folders.rowCommands}

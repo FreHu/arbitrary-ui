@@ -36,6 +36,8 @@ export async function show(
 		openLink?: OpenLink;
 		rulesFrom?: RulesFrom;
 		tableTools?: Snippet;
+		openRow?: string;
+		treeOpen?: boolean;
 	} = {}
 ) {
 	await page.viewport(1400, 1000);

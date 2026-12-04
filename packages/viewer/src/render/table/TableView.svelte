@@ -317,6 +317,7 @@
 		previous: () => previous,
 		onlyIn: () => onlyIn,
 		settings: s,
+		treeOpen: () => depth === 0 && !nested && !!s.treeOpen,
 		count: fmtCount
 	});
 	const { filters, differs, isOpen, toggleGroup, mixedMoney } = rv;
@@ -393,6 +394,8 @@
 	);
 	/** Holds the host's layout buttons, for the document's top table alone (RenderSettings.tableTools). */
 	const hostTools = $derived(depth === 0 && !nested ? s.tableTools : undefined);
+	/** Holds the key of the item the host has open beside the table, for the top table alone (RenderSettings.openRow). */
+	const openRow = $derived(depth === 0 && !nested ? s.openRow : undefined);
 	/** Tells whether rows, cards and code are offered: not for a comparison, nor a list of bare values, nor where the host lays it out. */
 	const hasModes = $derived(!pivot && cm.available.length > 1 && !hostTools);
 
@@ -1600,6 +1603,8 @@
 		class:au-differs={rv.diffs && differs(row)}
 		class:au-selected={sel.selected.has(row.key)}
 		class:au-active={cursorOn && sel.active === row.key}
+		class:au-open={openRow === String(row.key)}
+		aria-current={openRow === String(row.key) ? 'true' : undefined}
 		data-row={row.key}
 		data-path={pivot || placeOf ? undefined : pathAttr(s, [...path, row.key])}
 		id={cursorOn ? rowId(row.key) : undefined}

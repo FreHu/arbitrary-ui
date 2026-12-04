@@ -129,6 +129,8 @@
 		webMedia,
 		paging,
 		tableTools,
+		openRow,
+		treeOpen,
 		actionTiles,
 		onviewedits,
 		onschemaerrors,
@@ -193,8 +195,12 @@
 		webMedia?: WebMedia;
 		/** Sets how the reader wants tables paged; unset, each starts with its own default and both controls. */
 		paging?: Paging;
-		/** Puts the host's own layout buttons in the top table's toolbar, in place of Rows, Cards and Code. */
+		/** Puts the host's own layout buttons in the top table's toolbar, in place of Table, Cards and Code. */
 		tableTools?: Snippet;
+		/** Names the item the host has open beside the top table, by its key: the table marks it. */
+		openRow?: string;
+		/** Starts the top table with its tree open, when it is small. */
+		treeOpen?: boolean;
 		/** Tells which tiles are the host's actions rather than items: a line of their own, never picked. */
 		actionTiles?: (row: Record<string, unknown>) => boolean;
 		/**
@@ -483,6 +489,12 @@
 		},
 		get tableTools() {
 			return tableTools;
+		},
+		get openRow() {
+			return openRow;
+		},
+		get treeOpen() {
+			return treeOpen;
 		},
 		get localFile() {
 			return localFile;

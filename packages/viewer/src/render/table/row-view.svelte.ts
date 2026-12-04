@@ -107,6 +107,8 @@ export interface RowViewHost {
 	/** Lists a diff's rows only one side has: totals count them on that side only. */
 	onlyIn: () => Map<RowKey, 'before' | 'after'> | undefined;
 	settings: RenderSettings;
+	/** Tells whether the host asks this table's tree to start open (RenderSettings.treeOpen). */
+	treeOpen?: () => boolean;
 	/** Writes a count in the reader's language. */
 	count: (n: number) => string;
 }
@@ -550,11 +552,13 @@ export class RowView {
 
 	/**
 	 * Groups with something to look at start open: all of them when the result is small or
-	 * searched, else the top level. Groups where nothing differs start closed.
+	 * searched, else the top level. Groups where nothing differs start closed, unless the host asks
+	 * for the tree open (a folder's listing) and it is small.
 	 */
 	#openByDefault = (g: TreeGroup) =>
 		!!this.#searchedFor
-		|| (g.flagged > 0 && (this.sorted.length <= 200 || g.depth === 0));
+		|| (g.flagged > 0 && (this.sorted.length <= 200 || g.depth === 0))
+		|| (!!this.#host.treeOpen?.() && this.sorted.length <= 200);
 
 	isOpen = (g: TreeGroup) => this.#openByDefault(g) !== this.toggled.has(g.id);
 	toggleGroup = (g: TreeGroup) => toggleIn(this.toggled, g.id);

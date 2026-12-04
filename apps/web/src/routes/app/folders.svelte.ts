@@ -339,6 +339,20 @@ export class Folders implements KindHost {
 	 */
 	readonly onDocTrail = $derived(this.docTrail.some((s) => s.here));
 
+	/**
+	 * Names the open document's row in the folder on show, by its key (the path from the folder's
+	 * root), so the listing marks it; none when the document isn't in that folder.
+	 */
+	readonly openKey = $derived.by((): string | undefined => {
+		const on = this.onShow;
+		if (!on) return undefined;
+		const cur = this.ws.current;
+		if (cur?.path && cur.id === on.id) return cur.path;
+		if (on.id !== EXAMPLES_FOLDER) return undefined;
+		const example = this.#examples.whereIs(this.host.exampleId());
+		return example && `${example.dir}/${example.name}`;
+	});
+
 	/** Lists the open document's path, unmarked (docTrail). */
 	#documentSteps(): TrailStep[] {
 		const tg = this.togetherOn;

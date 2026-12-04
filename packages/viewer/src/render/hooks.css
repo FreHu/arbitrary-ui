@@ -1129,6 +1129,7 @@
 	.au-passed,
 	.au-expected,
 	.au-selected > td,
+	.au-open > td,
 	.au-picked-column {
 		background-image:
 			linear-gradient(var(--wash), var(--wash)),
@@ -1168,6 +1169,11 @@
 		}
 	}
 
+	/* The item the host has open beside the table (a file in a folder's listing): washed as a
+   selection is, so you see where you are. */
+	.au-open > td {
+		--wash: color-mix(in oklab, var(--color-accent) 12%, transparent);
+	}
 	/* Selection mode: selected rows and picked columns washed, the cells where they cross (what
    copying takes) deeper; the keyboard's row outlined. */
 	.au-selected > td,

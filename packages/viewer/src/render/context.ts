@@ -84,9 +84,13 @@ export interface RenderSettings {
 	readonly paging?: Paging;
 	/**
 	 * Holds the host's own layout buttons for the document's top table, shown in its toolbar in
-	 * place of Rows, Cards and Code (the web app's folder: details, tree, icon sizes). Unset, those.
+	 * place of Table, Cards and Code (the web app's folder: tree, flat, icon sizes). Unset, those.
 	 */
 	readonly tableTools?: Snippet;
+	/** Names the item the host has open beside the document's top table, by its key: the table marks it (`.au-open`). */
+	readonly openRow?: string;
+	/** Starts the document's top table with its tree open, when it is small (a folder's listing). */
+	readonly treeOpen?: boolean;
 	/**
 	 * Tells which tiles are the host's actions rather than items (the web app's home page: Open
 	 * folder, Open files…): shown on a line of their own after the items, never picked.

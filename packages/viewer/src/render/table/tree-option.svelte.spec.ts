@@ -49,6 +49,14 @@ describe('a tree option', () => {
 		expect(opened.at(-1)).toBe('docs/guide/setup.md');
 	});
 
+	it('starts open when the host asks and the tree is small, the item the host has open marked', async () => {
+		await show(files, tree, undefined, { treeOpen: true, openRow: '0' });
+		expect(groups()).toEqual(['docs', 'guide']);
+		const current = document.querySelector('tr[aria-current="true"]');
+		expect(current?.classList.contains('au-open')).toBe(true);
+		expect(current?.textContent).toContain('setup.md');
+	});
+
 	it('a group line totals its own rows under each column the table totals', async () => {
 		const subtotal = (label: string) =>
 			[...document.querySelectorAll('tr.au-group')]
