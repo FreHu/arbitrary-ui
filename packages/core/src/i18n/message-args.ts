@@ -976,11 +976,11 @@ export interface MessageArgs {
 	'table.selectedOf': { selected: string | number; total: string | number };
 	'table.selectionKeys': never;
 	'table.showAs': never;
-	'table.showRows': never;
+	'table.showItems': never;
 	'table.sortedByCurrency': never;
 	'table.sortsTies': never;
 	'table.splitBackTitle': { name: string | number };
-	'table.splitRows': never;
+	'table.splitItems': never;
 	'table.sumOf': { column: string | number };
 	'table.sumSign': never;
 	'table.summarizeColumns': never;

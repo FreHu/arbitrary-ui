@@ -96,7 +96,7 @@
 			class="link"
 			onclick={onclose}
 		>
-			{t('table.showRows')}
+			{t('table.showItems')}
 		</button>
 	</p>
 {/snippet}

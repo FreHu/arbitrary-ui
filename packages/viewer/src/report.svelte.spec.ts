@@ -53,7 +53,7 @@ describe('the report counts what the page shows', () => {
 			})
 		);
 		const table = await compare(rows, auiOptions);
-		expect(table).toMatchObject({ rows: 3, shown: 2 });
+		expect(table).toMatchObject({ items: 3, shown: 2 });
 		expect(table.totals[0]).toMatchObject({ column: 'amount', value: 25 });
 		await expect
 			.poll(() => shownTotals().get('amount'))

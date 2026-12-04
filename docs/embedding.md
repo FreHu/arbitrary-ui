@@ -95,7 +95,7 @@ An Alt+click on a value fires `show-in-source`, which bubbles out of the tag. It
 
 - `range`: where the value sits in `text`, as `{ start, end }`. It is unset for a value the text doesn't have, such as a column the options add.
 - `path`: the value's keys and indexes, such as `[1, "sku"]`.
-- `file`: with `files`, the file the value is in, and `path` is its place in that file. There is no `range` then. A row of a comparison is in every file, so it has a `path` alone.
+- `file`: with `files`, the file the value is in, and `path` is its place in that file. There is no `range` then. An item of a comparison is in every file, so it has a `path` alone.
 
 ### Styles
 

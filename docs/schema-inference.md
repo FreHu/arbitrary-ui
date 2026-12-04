@@ -7,7 +7,7 @@ Say your team receives an orders export every week and has never had a descripti
 - what type each field is
 - which fields hold dates, emails and links
 - which fields take only a few values
-- which fields every row has
+- which fields every item has
 
 Every rule says in a comment what it rests on. A value that looks like a mistake, such as one `shiped` among a thousand `shipped`, is left outside the schema. That way the page and the command both point at it.
 
@@ -66,7 +66,7 @@ $[].total: In all 1,200 items. All 1,199 are whole numbers. Exceptions: 1 string
 
 The paths are written the way an aui file names fields:
 
-- `$[]` for every row of a list
+- `$[]` for every item of a list
 - `.*` for every entry of an object keyed by name (`$.locales.*.decimal`)
 
 [cli.md](cli.md#installing) says how to install the command.
@@ -451,7 +451,7 @@ An agent with no schema to start from runs `infer-schema` first. It reads the wa
 
 ## Limits
 
-- **It describes one file.** A status the file doesn't hold isn't in the `enum`. A field every row of this file has may still be optional.
+- **It describes one file.** A status the file doesn't hold isn't in the `enum`. A field every item of this file has may still be optional.
 - **A short list of names becomes an `enum`** when the field is named neither like a name nor like a person. For example, 60 orders from 4 people in a field called `placedBy` give an `enum` of the 4 names.
 - **No titles or descriptions.** The data doesn't say what a field means.
 - **Only the formats JSON Schema defines.** Money, percentages and colors, which the viewer recognizes, have no JSON Schema format.

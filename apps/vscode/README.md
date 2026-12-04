@@ -60,7 +60,7 @@ For `orders.json`, the preview also reads these files:
 
 The **display settings** button on the preview's top line sets the rest, as in the web app:
 
-- rows per page, and where the page buttons go
+- items per page, and where the page buttons go
 - how numbers and dates are written
 - the time zone and relative dates
 - headings as written in the data

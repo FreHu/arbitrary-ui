@@ -53,4 +53,4 @@ In VS Code, **Compare Selected** on two images opens this comparison in place of
 
 A folder's table in the web app can also show **Dimensions**, **Taken** and **Camera** for its images. These columns are hidden at first; you show them from the column list. They are read from each image's first 256 KB.
 
-Any data whose rows each hold an image shows this way under `"view": "gallery"`. The image can be a path in the opened folder or one in the data.
+Any data whose items each hold an image shows this way under `"view": "gallery"`. The image can be a path in the opened folder or one in the data.

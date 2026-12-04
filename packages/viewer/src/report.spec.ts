@@ -27,7 +27,7 @@ describe('reportOf', () => {
 				{ a: 1, b: 'x' },
 				{ a: 2, b: 'y' }
 			])
-		).toEqual([{ path: '$', rows: 2, shown: 2, filters: [], totals: [] }]);
+		).toEqual([{ path: '$', items: 2, shown: 2, filters: [], totals: [] }]);
 	});
 
 	it('counts the rows a filter the options set keeps, and totals those alone', () => {
@@ -40,7 +40,7 @@ describe('reportOf', () => {
 			{ status: { filter: ['paid'] }, amount: { aggregate: 'sum' } }
 		);
 		expect(table).toMatchObject({
-			rows: 3,
+			items: 3,
 			shown: 2,
 			filters: [{ column: 'status', filter: ['paid'] }],
 			totals: [
@@ -76,20 +76,20 @@ describe('reportOf', () => {
 		expect(
 			groups.list.map((g) => ({
 				label: g.label,
-				rows: g.rows,
+				items: g.items,
 				measure: g.measure.value,
 				total: g.totals[0].value
 			}))
 		).toEqual([
 			{
 				label: 'Prague',
-				rows: 2,
+				items: 2,
 				measure: { CZK: 900, EUR: 20 },
 				total: { CZK: 900, EUR: 20 }
 			},
 			{
 				label: 'Brno',
-				rows: 2,
+				items: 2,
 				measure: { CZK: 30, EUR: 50 },
 				total: { CZK: 30, EUR: 50 }
 			}
@@ -123,7 +123,7 @@ describe('reportOf', () => {
 			{ $: { groupBy: 'date', period: 'quarter', measure: 'units' } }
 		);
 		expect(table.groups!.period).toBe('quarter');
-		expect(table.groups!.list.map((g) => [g.rows, g.measure.value])).toEqual([
+		expect(table.groups!.list.map((g) => [g.items, g.measure.value])).toEqual([
 			[2, 3],
 			[1, 5],
 			[1, 3]
@@ -146,7 +146,7 @@ describe('reportOf', () => {
 				{ name: 'Bo', city: 'Praha' }
 			]
 		});
-		expect(tables.map((t) => [t.path, t.rows])).toEqual([
+		expect(tables.map((t) => [t.path, t.items])).toEqual([
 			['$.orders', 2],
 			['$.customers', 2]
 		]);

@@ -4,7 +4,7 @@ Turns a data file into a page you can read: tables, charts, graphs and formatted
 
 ```sh
 npx arbitrary-ui export orders.json            # writes orders.html: one file, opens offline
-npx arbitrary-ui report orders.json            # the numbers the page shows, as JSON: rows, totals, groups
+npx arbitrary-ui report orders.json            # the numbers the page shows, as JSON: items, totals, groups
 npx arbitrary-ui --help                        # every command
 ```
 

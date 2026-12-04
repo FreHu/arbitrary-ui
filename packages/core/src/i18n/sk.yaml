@@ -1403,10 +1403,10 @@ menu:
   scatter: 'Bodový graf'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Každá položka ako bod: tento stĺpec vodorovne, iný číselný stĺpec zvislo'
-  # Column menu item, on a column of lists of objects: makes a row of each object, beside the row it sat in.
-  split: 'Rozdeliť na riadky'
+  # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
+  split: 'Položka pre každý prvok'
   # Tooltip on that item.
-  splitTitle: 'Riadok pre každú položku zoznamu, vedľa riadku, z ktorého pochádza'
+  splitTitle: 'Položka pre každý objekt v zozname, vedľa položky, z ktorej pochádza'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Vybrať…'
@@ -2200,8 +2200,8 @@ table:
   summarizeColumns: 'Zhrnúť stĺpce'
   # Above the summary of every column: what it sums up. {columns} and {rows} are counts.
   summaryOf: '{columnCount, plural, one {# stĺpec} few {{columns} stĺpce} many {{columns} stĺpca} other {{columns} stĺpcov}} z {rowCount, plural, one {# položky} few {{rows} položiek} other {{rows} položiek}}'
-  # Button above the summary of every column: shows the rows again.
-  showRows: 'Zobraziť položky'
+  # Button above the summary of every column: shows the items again.
+  showItems: 'Zobraziť položky'
   # Heading of the summary of every column's first column: which column each row sums up.
   summaryColumn: 'Stĺpec'
   # How many cells of a column are empty: a column of the summary of every column, and a figure in
@@ -2255,10 +2255,10 @@ table:
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Obnoviť veľkosť'
-  # Line above a table split into rows: names the lists it was split along, each a button back to it.
-  splitRows: 'Rozdelené na riadky'
-  # Tooltip on a list named in that line: goes back to a row per item of it.
-  splitBackTitle: 'Späť na riadok pre každú položku z {name}'
+  # Line above a table whose lists became items: names the lists, each a button back to it.
+  splitItems: 'Položka pre každý prvok'
+  # Tooltip on a list named in that line: goes back to one item for each of it.
+  splitBackTitle: 'Späť na položku pre každý prvok z {name}'
 
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.

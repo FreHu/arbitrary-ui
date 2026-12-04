@@ -22,9 +22,9 @@
 
 <nav
 	class="au-split-line split-line"
-	aria-label={t('table.splitRows')}
+	aria-label={t('table.splitItems')}
 >
-	<span class="label">{t('table.splitRows')}</span>
+	<span class="label">{t('table.splitItems')}</span>
 	<ol>
 		{#each names as name, i (i)}
 			<li>

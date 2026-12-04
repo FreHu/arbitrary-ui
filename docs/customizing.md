@@ -285,7 +285,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - A masked or selected document, or a host without the text, writes it out as JSON.
   - A table's **…** menu sets it (**Show as code**), and so does its right-click menu. The **Table** and **Cards** buttons above the code take it off.
   - **Save view** writes either on the table's own path.
-- **`pivot`**: turns `{ a: {…}, b: {…} }` into one row per key, with a column for each of `a` and `b`. It's automatic for:
+- **`pivot`**: turns `{ a: {…}, b: {…} }` into one item per key, with a column for each of `a` and `b`. It's automatic for:
   - translations keyed by language, with missing keys highlighted
   - configs keyed by environment, with differences highlighted
 - **`diff`**: compares two lists of items, matched by a key column. On two texts (`{ "draft": "…", "final": "…" }`), it shows them side by side, line by line, colored as `language` names. Both comparisons of data, `pivot` and `diff`, follow the `compare` rules; two texts are compared as written. See [Comparison rules](#comparison-rules).

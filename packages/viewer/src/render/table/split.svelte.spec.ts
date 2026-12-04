@@ -49,7 +49,7 @@ const splitLine = () =>
 
 /** Finds the line above a split table, which names the lists it was split along. */
 const splitNav = () =>
-	page.getByRole('navigation', { name: t('table.splitRows') });
+	page.getByRole('navigation', { name: t('table.splitItems') });
 
 /** Splits a column's lists into rows, from its menu. */
 async function split(label: string) {

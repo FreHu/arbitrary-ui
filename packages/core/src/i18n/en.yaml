@@ -1420,10 +1420,10 @@ menu:
   scatter: 'Scatter'
   # Tooltip of the Scatter item in a column's menu.
   scatterTitle: 'Each item as a dot: this column across, another number column up'
-  # Column menu item, on a column of lists of objects: makes a row of each object, beside the row it sat in.
-  split: 'Split into rows'
+  # Column menu item, on a column of lists of objects: makes an item of each object, beside the item it sat in.
+  split: 'One item for each'
   # Tooltip on that item.
-  splitTitle: 'A row for each item in the list, next to the row it came from'
+  splitTitle: 'An item for each object in the list, next to the item it came from'
   # Item in the Items submenu: turns on row selection mode (checkboxes). The ellipsis shows that more
   # follows.
   select: 'Select…'
@@ -2207,8 +2207,8 @@ table:
   summarizeColumns: 'Summarize columns'
   # Above the summary of every column: what it sums up. {columns} and {rows} are counts.
   summaryOf: '{columnCount, plural, one {# column} other {{columns} columns}} over {rowCount, plural, one {# item} other {{rows} items}}'
-  # Button above the summary of every column: shows the rows again.
-  showRows: 'Show the items'
+  # Button above the summary of every column: shows the items again.
+  showItems: 'Show the items'
   # Heading of the summary of every column's first column: which column each row sums up.
   summaryColumn: 'Column'
   # How many cells of a column are empty: a column of the summary of every column, and a figure in
@@ -2262,10 +2262,10 @@ table:
   # Returns a maximized table to its normal size: a toolbar button's screen-reader name, and a
   # menu item.
   restoreSize: 'Restore size'
-  # Line above a table split into rows: names the lists it was split along, each a button back to it.
-  splitRows: 'Split into rows'
-  # Tooltip on a list named in that line: goes back to a row per item of it.
-  splitBackTitle: 'Back to a row per item of {name}'
+  # Line above a table whose lists became items: names the lists, each a button back to it.
+  splitItems: 'One item for each'
+  # Tooltip on a list named in that line: goes back to one item for each of it.
+  splitBackTitle: 'Back to one item for each of {name}'
 
 # How a single value is shown in a table cell, an opened row or a list: badges, tooltips, expand
 # and collapse links, screen-reader names.

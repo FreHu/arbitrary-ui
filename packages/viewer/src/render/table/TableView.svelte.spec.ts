@@ -1117,7 +1117,7 @@ describe('the summary of every column', () => {
 			bodyRows()[0].querySelector('td[data-key="column"]')?.textContent?.trim()
 		).toBe('Note');
 
-		await page.getByRole('button', { name: t('table.showRows') }).click();
+		await page.getByRole('button', { name: t('table.showItems') }).click();
 		await expect.poll(() => bodyRows().length).toBe(12);
 	});
 });

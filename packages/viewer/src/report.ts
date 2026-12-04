@@ -1,4 +1,4 @@
-// Reports what the page counts, as data: each table's rows, the rows the filters its options set keep, the totals
+// Reports what the page counts, as data: each table's items, the items the filters its options set keep, the totals
 // its options ask for and its groups with the chart's measure. Computed by the same steps a table
 // takes (see ColumnModel, RowView, GroupedTable) through the same functions (table-columns.ts,
 // table-figures.ts), so an agent that quotes these numbers quotes what the page shows.
@@ -67,8 +67,8 @@ export interface ReportTotal extends Figure {
 export interface ReportGroup {
 	/** Holds the group's value as the page heads it: the value, or its period ("March 2026"). */
 	label: string;
-	rows: number;
-	/** Holds the chart's bar or slice for this group: the measure's sum, or the row count. */
+	items: number;
+	/** Holds the chart's bar or slice for this group: the measure's sum, or the item count. */
 	measure: Figure;
 	totals: ReportTotal[];
 }
@@ -76,8 +76,8 @@ export interface ReportGroup {
 export interface ReportTable {
 	/** Says where the table sits: `$` for the document, `$.orders` for a list inside it. */
 	path: string;
-	rows: number;
-	/** Counts the rows the filters the options set keep; what the totals and groups count. */
+	items: number;
+	/** Counts the items the filters the options set keep; what the totals and groups count. */
 	shown: number;
 	/** Lists the columns the options filter, and how (as the options write it). */
 	filters: { column: string; filter: unknown }[];
@@ -219,7 +219,7 @@ function tableReport(
 
 	const table: ReportTable = {
 		path: everyRowPattern(path),
-		rows: rows.length,
+		items: rows.length,
 		shown: shown.length,
 		filters: [...filters.keys()].map((c) => ({
 			column: c,
@@ -304,7 +304,7 @@ function groupsOf(
 						);
 			return {
 				label,
-				rows: count,
+				items: count,
 				measure: byCount
 					? {
 							value: count,

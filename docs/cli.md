@@ -108,7 +108,7 @@ One of:
 - each field's type
 - the formats JSON Schema defines that the viewer recognizes
 - the few values a field takes
-- the fields every row has
+- the fields every item has
 - a `$comment` on each, saying what it rests on
 
 `--comments stdout` lists the explanations apart, and `--comments none` leaves them out.
@@ -213,7 +213,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
   - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
   - With `--root`, the `aui.json` of every folder from each file's up to the root.
 - **Which comes first.**
-  - Two lists of rows are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
+  - Two lists of items are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
 - **Two texts**, such as markdown files, notes or source code, compare as text. The output is their difference line by line, as `git diff` writes it, the earlier name first. `--format` doesn't change it.
 - **Two images, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
@@ -223,7 +223,7 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - **The patch** lists each value's change first. Then come removals, from the end of a list back. Then come additions at its end. So it applies in order. It doesn't reorder: a list matched by id or as a set comes out in the first file's order, with additions at the end.
 - **`--lang`** sets the list's language (`en`, `cs`, `sk`, `uk`).
 - **Output.** It prints the text, or with `-o` writes it and prints the path.
-- **Errors.** It stops with exit code 1 when it gets more or fewer than two files that can be read, or files that aren't two objects or two lists of rows.
+- **Errors.** It stops with exit code 1 when it gets more or fewer than two files that can be read, or files that aren't two objects or two lists of items.
 
 The app's comparisons copy the same two formats from **Copy differences…**.
 
@@ -231,11 +231,11 @@ The app's comparisons copy the same two formats from **Copy differences…**.
 
 `arbitrary-ui report` prints, as JSON, the numbers the page shows. For each table, that is:
 
-- its rows
-- the rows its filters keep
+- its items
+- the items its filters keep
 - the totals its options ask for (`aggregate`)
 - the notes on its items, by item key, in the aui file's form (`notes`)
-- with `groupBy`, each group's rows, totals and the chart's measure
+- with `groupBy`, each group's items, totals and the chart's measure
 
 It takes the same options as export, so the numbers are the ones the exported page would show.
 
@@ -249,7 +249,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 	"tables": [
 		{
 			"path": "$",
-			"rows": 400,
+			"items": 400,
 			"shown": 400,
 			"filters": [],
 			"totals": [
@@ -269,7 +269,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 				"list": [
 					{
 						"label": "Online",
-						"rows": 199,
+						"items": 199,
 						"measure": { "value": 64631.63, "text": "€64,631.63" },
 						"totals": []
 					}
@@ -280,7 +280,7 @@ arbitrary-ui report sales.json --options sales.aui.json
 }
 ```
 
-- **Every row, counted by the page's code.** The same functions the table uses count the totals and groups, over every row the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
+- **Every item, counted by the page's code.** The same functions the table uses count the totals and groups, over every item the filters keep. A spec renders the page and holds the report's numbers to the ones on screen.
 - **Each figure twice.** `value` is the plain number, such as `1234.5`. `text` is the figure as shown, in `--lang`, `--locale` and `--tz`.
 - **A money total, or a group's measure, over more than one currency** gives one total per currency. `value` holds each currency's total by its code, such as `{ "CZK": 900, "EUR": 50 }`, and `text` writes them as shown: `CZK 900.00 · €50.00`. A `measure` of one currency's amounts is named in the aui file's form, `{ "column": "amount", "currency": "EUR" }`, and each group's measure sums that currency's amounts alone.
 - **Which tables.** Those at the top of the document's nesting, by their path (`$`, `$.orders`). A table inside a row, such as each order's line items, isn't reported. The reader opens those one row at a time.
@@ -346,7 +346,7 @@ It is the app's search, using the same code.
 - Each match is `{ path, line, text, ranges }`:
   - `text` is the value. For a long value, it is the 160 characters around its first match, with `cutStart` or `cutEnd` when it is cut there.
   - `ranges` says where the matches are in `text`, as `[start, end)`.
-- A field name that matches comes once per place in the data, after the values. It has `"key": true`, and `count`, how many rows have it.
+- A field name that matches comes once per place in the data, after the values. It has `"key": true`, and `count`, how many items have it.
 - `--max <n>` lists the first n matches. The default is 1000, as the app lists. Stderr says how many there are in all.
 - Nothing found stops it with exit code 1.
 - `--select <jsonpath>` searches only what the query finds. Unless it is given, a `select` option on `$` does the same, as on the page. Paths stay the file's.
@@ -382,13 +382,13 @@ It is the app's search, using the same code.
   - Look for a name, an id or an error with `arbitrary-ui search <file> <text>`.
   - Each answer comes with its path, to `select` next, and its line, to read around or quote.
   - A markdown file's tables are `$.blocks[*].rows`. Each match's `section` says which heading it is under.
-- **Not sure of the shape?** Search for a field's name. A key that matches comes back once per place, with how many rows have it. Its path is the query to select them by (`$.orders[0].email` → `$.orders[*].email`).
+- **Not sure of the shape?** Search for a field's name. A key that matches comes back once per place, with how many items have it. Its path is the query to select them by (`$.orders[0].email` → `$.orders[*].email`).
 - **A large file, and the person wants one part of it on the page?** Use `--select` rather than writing a new file.
 - **Export first without options** and look at what the page does on its own. Add options only for what it gets wrong.
 - **Write options to a file** beside your work rather than inline. Shells quote JSON differently.
 - **Treat every `warning:` as a mistake to fix.** An ignored option does nothing on the page.
 - **Name the person's file in the title** with `--title` or a `heading` option, when the file's name says little.
-- **Asked for a number**, such as a total, the biggest group or how many rows match? Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
+- **Asked for a number**, such as a total, the biggest group or how many items match? Put it in the options (`aggregate`, `groupBy`, `filter`), run `arbitrary-ui report` and quote its figures. Don't add up what you read of the file. On a large file you won't have read every row, and the person's page counts them all.
 - **Asked for the page in another language?**
   1. Word the field names in the aui file beside the data, `<name>.aui.json`, and the values where they read as words: `{ "amount": { "label": { "cs": "Částka" } }, "status": { "label": { "cs": "Stav" }, "values": { "paid": { "cs": "zaplaceno" } } } }`. See [customizing.md](customizing.md).
   2. Export with `--lang <lang>`. The interface's own words come with the language.

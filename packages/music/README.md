@@ -159,7 +159,7 @@ It runs on the graphics card. There it can read only the sound and draw only pix
 ## Options
 
 - `"format": "audio"`: a player for any link, a `data:audio/…` URI or base64 sound.
-- `"view": "playlist"`: plays rows that each hold a sound, one after another.
+- `"view": "playlist"`: plays items that each hold a sound, one after another.
 
 ## CSS hooks
 
