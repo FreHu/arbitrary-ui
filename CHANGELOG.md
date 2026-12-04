@@ -4,22 +4,35 @@
 
 ### Everywhere
 
-- An embedded markdown file reads as a section of the document: its title stands in for the link's caption, its headings sit under the section it's in, and the outline lists them.
-- A table of contents written as `[[_TOC_]]`, `[TOC]` or `[[toc]]` on its own line now lists the page's headings there, and Azure DevOps' `[[_TOSP_]]` shows as written (used to lose its underscores to italics).
-- A Serilog (CLEF) log whose message fills in a whole number past 2^53 no longer fails to open.
-- A JWT whose header holds a whole number past 2^53 now shows (used to show an error in its place).
+- Added support for parquet files. There are still improvements to be made in tems of performance but a million rows should open comfortably.
+- Somehow I had fancy comparison UIs but no text diff, so now I also have that (mostly a concern of the web app, vscode has its own diffs anyway)
+- Things that had several names now have one, in the app and the docs (images, boolean, link, box plot, theme).
+
+### Web app
+
+- Improvements to new user flow - the initial panels make more sense, there are a few basic tips (the app didn't really explain you can drag&drop files to it or just paste text), example library opens expanded with the first one in preview.
+- Ctrl+S on pasted data saves it as a new file.
 
 ## [0.4.0] - 2026-12-01
 
 ### Everywhere
 
-- A column's settings panel, opened from its menu, now allows setting: name and description, format, decimals, currency, text style, a mask (a card number as `•••• 4242`), colors and dates, and what an unclear value means (a duration's unit, a time zone), with a preview of the value
-- An object's field, in a card or an object view, has its own right-click and settings
-- F2 on a column's heading renames the column in place.
-- A column's filter can set labels for its enum values (`P` as "Paid") and colors for its chips.
+- There is a column settings panel in the right click menu, it has:
+  - name and description
+  - format
+  - decimals
+  - currency
+  - text style
+  - masking (a card number as `•••• 4242`)
+  - colors and date formats
+  - units 
+  - time zone 
+with a preview of the value. More will follow, the plan is for everything settable in the aui file to also be possible from the UI.
+- Properties in card view now also have a right click menu like they would in a table column
+- F2 on a column heading renames the column in place.
+- A column filter can set labels for its enum values (`P` as "Paid") and colors for its chips.
 - A field with `"format": "email"` whose value isn't an address is no longer a mail link to nowhere.
-- A list or object under a `format` option shows as it would without one (used to read "[object Object]").
-- A markdown link titled `embed`, alone on its line (`[Timings](timings.csv "embed")`), shows the data file or markdown file beside it in place (example: Release check report).
+- A markdown link titled `embed`, (`[Timings](timings.csv "embed")`) embeds the file contents in place, works for data or another markdown document. Headings in an embedded markdown file are shifted to make sense in the main one (nothing changes in the embedded file)
 - A click in a table after dragging across its cells no longer keeps one row selected.
 - TOML files (`Cargo.toml`, `pyproject.toml`, Hugo's settings) are now supported, and Hugo's `+++` front matter reads in markdown; new example: Python project.
 - Obsidian's links between notes work in markdown: `[[Note]]`, `[[Note#Heading|text]]`, `![[picture.png|300]]`, and `![[Note]]` or `![[data.csv]]` on its own line shows that file in place; block ids (`^id`) no longer show.
@@ -30,21 +43,21 @@
 
 ### VS Code
 
-- The preview's lines, tables and surfaces are drawn against your color theme's background, so a heading's underline and a table's borders show in every theme (used to be near invisible in most).
-- A markdown file's preview keeps settings, search and the outline button sticky. The dark bar above the folded Contents is gone.
+- Heading underlines and a table borders show in every theme (used to be near invisible in most).
+- A markdown file's preview keeps settings, search and the outline button sticky. Fixed the dark bar above the folded Contents.
 
 ## [0.3.0] - 2026-11-30
 
 ### Everywhere
 
-- An Apollo cache's `__ref` links open what they point to, as `$ref` does.
-- A UTF-16 file opens as its text again (used to open as a sound when the music plugin took its first bytes for an MP3's).
-- Two pictures opened together (two screenshots of one page) show one over the other with a handle to drag across, faded over each other, only where they differ, every differing pixel marked and counted, or each one's content in its own color; their details compared below.
-- New Pictures examples: a screenshot, two screenshots compared, and an animated GIF with its frames.
-- A picture shows when its file last changed, and a gallery's Date sort uses it for pictures without a date taken, such as screenshots.
-- An animated GIF, PNG or WebP lists its frames, when each starts and how long it shows, with a filmstrip of them to step through.
-- A gallery scrolls smoothly: its thumbnails are made small once, and an animated GIF plays only when opened.
-- A table column that no item fills starts hidden, as a rarely filled one does in a long table: a gallery of screenshots no longer shows empty Taken, Camera and Location.
+- An Apollo cache's `__ref` links open what they point to.
+- A UTF-16 file opens as its text again (was mistaken for a sound when the music plugin took its first bytes for an MP3's).
+- Two images opened together show as a diff - there are multiple diff modes, the default is a draggable handle that shows part of each image. The file properties like dimensions or file size also get a diff.
+- New examples: a screenshot, two screenshots compared, and an animated GIF with its frames.
+- An image shows when its file last changed (used to show metadata about when it was taken, which a screenshot just doesn't have)
+- An animated GIF, PNG or WebP has a preview that shows its individual frames in addition to the playing gif, with data like starting time and duration in a table. You can step through the frames like an image gallery.
+- Improved performance of the gallery view.
+- A table column that no item fills starts hidden, for example a gallery of screenshots no longer shows empty Taken, Camera and Location columns
 
 ### Web app
 
@@ -52,19 +65,18 @@
 
 ### VS Code
 
-- Compare Selected on two pictures, and a changed picture in Source Control, open that comparison instead of two previews side by side.
-- Compare Folder on a folder of pictures shows their thumbnails (used to show each as missing).
-- Alt+click in a picture, sound or workbook shows the value in the preview, and on an animation's frame row, that frame (used to warn that the file can't be opened as text).
+- Compare Selected on two images, and a changed image in Source Control, open that comparison instead of two previews side by side.
+- Compare Folder on a folder of images shows their thumbnails (used to show each as missing).
 
 ### Browser extension
 
 - Lists a Nuxt page's state with each of its `useAsyncData` results, and an Apollo cache in Next.js or Nuxt state as its own entry.
-- A Page entry shows what a page's markup says without showing it: title and description with their length, canonical, robots, hreflang, Open Graph, Twitter cards and the other meta tags. It marks a missing title or two of them, a canonical link to another page, and hreflang links missing the page itself or an x-default.
+- A Page entry shows basic things from the page markup - title and description with their length, canonical, robots, hreflang, Open Graph, Twitter cards and the other meta tags. It marks a missing title or two of them, a canonical link to another page, and hreflang links missing the page itself or an x-default.
 - A JSON-LD block that isn't valid JSON is listed with why, instead of left out.
 
 ### Command line
 
-- `arbitrary-ui diff` compares two pictures, or two sounds: what the app shows of each, such as size, colors and tags.
+- `arbitrary-ui diff` compares two images, or two sounds: what the app shows of each, such as size, colors and tags.
 - `arbitrary-ui page` reads a saved web page as the browser extension's side panel reads a live one: its metadata, JSON-LD, and Next.js, Nuxt, Apollo and SvelteKit data.
 
 ### `<arbitrary-ui>` tag
