@@ -154,6 +154,7 @@
 	} from '#web/workspace/drop.ts';
 	import {
 		DEFAULT_ROWS,
+		DEFAULT_SPLIT,
 		withJumpTarget,
 		withDocument,
 		withEditorForEmpty,
@@ -1504,7 +1505,7 @@
 	/** Sets the share of the main area below which no pane gets narrower or shorter. */
 	const MIN_SPLIT = 15;
 	/** Holds the editor's share of the width, in %, when side by side. */
-	let split = $state(Number(load(STORE.split)) || 50);
+	let split = $state(Number(load(STORE.split)) || DEFAULT_SPLIT);
 	/** Holds the first pane's share of the height, in %, when one is above the other. */
 	let rows = $state(initial.rows);
 	/** A splitter is being dragged: no text gets selected meanwhile. */
@@ -2075,7 +2076,7 @@
 					bind:dragging
 					min={MIN_SPLIT}
 					max={100 - MIN_SPLIT}
-					reset={50}
+					reset={DEFAULT_SPLIT}
 					step={2}
 					at={(e) => share(e, false)}
 					label={t('app.resizeSplit')}

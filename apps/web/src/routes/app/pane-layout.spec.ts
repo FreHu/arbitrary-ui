@@ -169,10 +169,10 @@ const NOTHING: StoredLayout = {
 };
 
 describe('initialLayout', () => {
-	it('opens a first visit with Files alone, leading with the reader’s files', () => {
+	it('opens a first visit with Files alone, side by side with what opens, leading with the reader’s files', () => {
 		expect(initialLayout(NOTHING, true)).toEqual({
 			panes: ['files', 'none'],
-			stacked: true,
+			stacked: false,
 			rows: DEFAULT_ROWS,
 			fromLink: false
 		});

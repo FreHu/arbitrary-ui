@@ -63,7 +63,7 @@ describe('a link’s layout', () => {
 	});
 
 	it('naming the reader’s own layout is no link: a change keeps only what changed', () => {
-		const shown = opened('?layout=stacked&panes=files,none');
+		const shown = opened('?layout=side&panes=files,none');
 		shown.panes = ['preview', 'outline'];
 		flushSync();
 		expect(kept()).toMatchObject({ panes: 'preview,outline', stacked: null });

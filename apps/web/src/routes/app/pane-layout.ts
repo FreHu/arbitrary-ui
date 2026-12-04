@@ -20,6 +20,9 @@ export const PANES: Pane[] = [
 /** Sets the first pane's share of the height, in %, when one is above the other, until the reader drags it. */
 export const DEFAULT_ROWS = 67;
 
+/** Sets the first pane's share of the width, in %, when the two are side by side, until the reader drags it: the preview after it gets the room. */
+export const DEFAULT_SPLIT = 35;
+
 /** Maps the arrangement the layout buttons picked to its panes, for a reader who picked one. */
 const OLD_LAYOUT: Record<string, [Pane, Pane]> = {
 	side: ['editor', 'preview'],
@@ -60,8 +63,9 @@ export interface LinkedLayout {
 
 /**
  * Picks the main area a link names, else the one the reader left, else a first visit's: Files alone,
- * the preview joining it once a file opens. A phone shows one pane at a time. `fromLink`: the link shows it otherwise than the reader would
- * have it, so what shows isn't theirs to keep until they change it.
+ * the preview joining it side by side once a file opens. A phone shows one pane at a time.
+ * `fromLink`: the link shows it otherwise than the reader would have it, so what shows isn't theirs
+ * to keep until they change it.
  */
 export function initialLayout(
 	stored: StoredLayout,
@@ -72,7 +76,7 @@ export function initialLayout(
 		panes: initialPanes(stored, wide),
 		stacked:
 			stored.stacked === null
-				? (stored.layout ?? 'below') === 'below'
+				? (stored.layout ?? 'beside') === 'below'
 				: stored.stacked === 'true'
 	};
 	const panes = linked.panes ?? own.panes;
