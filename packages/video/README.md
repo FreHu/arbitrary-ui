@@ -34,7 +34,7 @@ Picture subtitles (PGS, VobSub) are only listed in the details.
 
 ### Other cases
 
-- A `.webm` that holds only sound opens as a song, through the Music plugin.
+- A `.webm` that holds only sound opens as a song.
 - A path to a video file in the opened folder, written in data, plays the same way. In a table cell it stays a path.
 
 The headers are read according to the formats' specs: [Matroska](https://www.matroska.org/technical/elements.html) (WebM is a subset of it) and ISO/IEC 14496-12 (MP4, QuickTime).

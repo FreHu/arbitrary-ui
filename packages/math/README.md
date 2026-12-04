@@ -21,6 +21,4 @@ A single `$` only starts a formula when it is followed by no space. The closing 
 - Chemical formulas and units (`\ce{2H2 + O2 -> 2H2O}`, `\pu{-286 kJ/mol}`, the mhchem package's) and the physics package's shorthand (`\dv`, `\pdv`, `\ket`, `\curl`) draw too.
 - `\href` and the other commands that make links or load anything are left out.
 
-Without the plugin, formulas stay as written. `$…$` stays text, and math blocks show as code under the caption "Formula".
-
 `\(…\)` and `\[…\]` aren't read. In markdown, `\(` is an escaped bracket, so its backslash is gone before a formula could be found.

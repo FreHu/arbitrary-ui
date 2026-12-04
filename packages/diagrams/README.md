@@ -11,8 +11,8 @@ Mermaid diagrams in markdown are drawn: flowcharts, sequence and state diagrams,
 
 A diagram stays as its code, under the caption "Mermaid diagram", when:
 
-- it has a line the plugin can't read
-- it is a kind of Mermaid diagram the plugin doesn't draw
+- it has a line that can't be read
+- it is a kind of Mermaid diagram that isn't drawn
 
 A drawing that's wrong would be worse than the code.
 
