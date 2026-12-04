@@ -90,7 +90,7 @@
 		vertical-align: baseline;
 	}
 
-	/* Pictures and media are blocks that fit their box, keeping their proportions. */
+	/* Images and media are blocks that fit their box, keeping their proportions. */
 	img,
 	svg,
 	video,

@@ -47,7 +47,7 @@ describe('the tiles view', () => {
 		expect(asked).toEqual(['orders.json', 'docs']);
 	});
 
-	it("shows a row's picture, from the folder, in place of its icon", async () => {
+	it("shows a row's image, from the folder, in place of its icon", async () => {
 		const png = new Blob([new Uint8Array([137, 80, 78, 71])], {
 			type: 'image/png'
 		});

@@ -94,7 +94,7 @@ export class ParsedText {
 		};
 		// Read once already: the page reads its text as it starts, and again once the text has stopped
 		// changing. Reading it anew would make a new document of the same one, which every view then
-		// draws again, and a picture's file is read again.
+		// draws again, and an image's file is read again.
 		if (this.#last && sameRead(this.#last, read)) {
 			// Back to the text it read after an edit that didn't read: what was wrong is gone.
 			this.error = undefined;

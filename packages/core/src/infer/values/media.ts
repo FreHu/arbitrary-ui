@@ -52,11 +52,11 @@ const IMAGE_KEY = new Set([
 	'banner'
 ]);
 
-/** Decides whether a web address is a picture's: by its extension, or a key that names one (`avatar`). */
+/** Decides whether a web address is an image's: by its extension, or a key that names one (`avatar`). */
 export const isImageLink = (s: string, words: readonly string[]): boolean =>
 	IMAGE_EXT.test(s) || words.some((w) => IMAGE_KEY.has(w));
 
-/** Formats a picture's path beside the data file, read from its folder when the host can. */
+/** Formats an image's path beside the data file, read from its folder when the host can. */
 export function localImage(s: string, parent: unknown): Formatted | undefined {
 	const local = localPath(s);
 	const stated = asFile(s) ? statedType(parent) : undefined;

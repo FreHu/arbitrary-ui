@@ -424,7 +424,7 @@ describe('the treemap example', () => {
 		await userEvent.unhover(cells()[0].querySelector('rect')!);
 	});
 
-	it('copies as a picture, an SVG or CSV, like the other charts', async () => {
+	it('copies as an image, an SVG or CSV, like the other charts', async () => {
 		rightClick(figure());
 		await expect
 			.poll(

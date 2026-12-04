@@ -19,7 +19,7 @@ describe('images', () => {
 			.toBe(`data:image/png;base64,${png}`);
 	});
 
-	it('an SVG shows as a picture and nothing in it runs or fetches: its scripts, handlers, outside images', async () => {
+	it('an SVG shows as an image and nothing in it runs or fetches: its scripts, handlers, outside images', async () => {
 		// The broken image's onerror runs if this markup is ever put in the page (checked by hand:
 		// inserted as a fragment it fires; the script and an onload don't, inserted that way).
 		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" onload="window.svgHit = 'onload'">

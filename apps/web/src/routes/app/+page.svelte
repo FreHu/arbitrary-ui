@@ -874,7 +874,7 @@
 	 * and a value Alt+clicked anywhere else marks its row in the structure.
 	 */
 	async function showInEditor(e: MouseEvent) {
-		// A document made from files' bytes (a workbook, pictures) has no text to jump to: no jump, no Back step.
+		// A document made from files' bytes (a workbook, images) has no text to jump to: no jump, no Back step.
 		if (madeFromFiles) return;
 		const hit = altClickedValue(e, text, parsed.format, parsed.value);
 		if (!hit) return;

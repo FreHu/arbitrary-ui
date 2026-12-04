@@ -581,7 +581,7 @@ export function valuesTutorial(): Example {
 	const page = markdownPage([
 		`# Values that read themselves
 
-Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or a picture. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
+Data rarely says what its values are. A number may be a date, a size or a price; a string may hold JSON, a token or an image. The page reads each value from its field's name and its form, and shows it as what it is. Each block below is data as it comes; hover a value for what the data holds.
 
 ## A record
 
@@ -599,7 +599,7 @@ Milliseconds since 1970 under a key that says so, durations, sizes, IDs, a pair 
 		},
 		`## Strings that hold something else
 
-A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, a picture in base64 or a data address shows, and CSS, SQL and HTML are colored as code.`,
+A JSON web token opens into its header and claims, with when it expires. Base64 that holds JSON is decoded, an image in base64 or a data address shows, and CSS, SQL and HTML are colored as code.`,
 		json(stringsWithContent(), 'strings'),
 		`A webhook log stores each payload as a string of JSON. It opens in place, as the object it is.`,
 		json(JSON_IN_A_STRING, 'json-in-strings'),

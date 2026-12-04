@@ -23,7 +23,7 @@ export function localFileTitle(
 	return state.missing ? localFileProblem(path) : undefined;
 }
 
-/** Names a picture that stands in the text where its file isn't shown. */
+/** Names an image that stands in the text where its file isn't shown. */
 export function localImageCaption(name: string, unreadable: boolean): string {
 	return unreadable
 		? t('value.markdownImageUnreadable', { name })

@@ -11,7 +11,7 @@
 
 	/**
 	 * Draws a pie, its legend beside it. Right-click to put the slices largest first or take it along as
-	 * a picture or its values as CSV; `menu` adds the caller's own lines above those.
+	 * an image or its values as CSV; `menu` adds the caller's own lines above those.
 	 */
 	let {
 		slices: given,

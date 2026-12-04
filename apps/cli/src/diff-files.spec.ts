@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-// Pictures are read through their plugin, as the command installs it.
+// Images are read through their plugin, as the command installs it.
 import '@arbitrary-ui/shipped/install-core';
 import { diffFiles } from './diff-files';
 import { TempFolder } from './files-testing';
@@ -246,10 +246,10 @@ describe('diffFiles', () => {
 		expect(patch).toHaveLength(1);
 	});
 
-	it("compares two pictures' details, as the app does under them; the field naming each file is no difference", async () => {
+	it("compares two images' details, as the app does under them; the field naming each file is no difference", async () => {
 		const pair = join(
 			import.meta.dirname,
-			'../../../packages/pictures/src/examples/pictures/landing-page-light-and-dark'
+			'../../../packages/images/src/examples/images/landing-page-light-and-dark'
 		);
 		const files = ['1-light.png', '2-dark.png'].map((n) => join(pair, n));
 		const patch = JSON.parse(
@@ -261,7 +261,7 @@ describe('diffFiles', () => {
 			path: '/fileSize',
 			value: 80033
 		});
-		expect(patch.map((p) => p.path)).not.toContain('/picture');
+		expect(patch.map((p) => p.path)).not.toContain('/image');
 		expect(patch.map((p) => p.path)).not.toContain('/width');
 	});
 });

@@ -122,11 +122,11 @@ Each point is a line such as `Campaign A: [0.3, 0.6]`. Its name shows beside its
 - a point's `radius`, `color` and `:::class`
 - `classDef`
 
-Its right-click menu copies or downloads the chart as a picture or as CSV. **Show the code** is added to it.
+Its right-click menu copies or downloads the chart as an image or as CSV. **Show the code** is added to it.
 
 ## Mermaid XY charts
 
-A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the viewer's own bar chart. It has the viewer's colors, tooltips and right-click menu, which copies or downloads it as a picture or as CSV. **Show the code** is added to the menu.
+A ` ```mermaid ` block that starts with `xychart-beta` or `xychart` shows as the viewer's own bar chart. It has the viewer's colors, tooltips and right-click menu, which copies or downloads it as an image or as CSV. **Show the code** is added to the menu.
 
 It reads the following, as [Mermaid's documentation](https://mermaid.js.org/syntax/xyChart.html) and its grammar describe them:
 
@@ -150,7 +150,7 @@ One block draws one chart:
 - The axis titles run along their axes.
 - Hovering over a category shows every series' value there.
 - The legend names each series.
-- The picture and the CSV include the lines.
+- The image and the CSV include the lines.
 - An unnamed series takes the y axis' title when it's the only series. Otherwise it is named "Series 2" and so on.
 
 ### Where it differs from Mermaid, on purpose

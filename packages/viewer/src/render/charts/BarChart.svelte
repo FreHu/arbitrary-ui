@@ -59,7 +59,7 @@
 		valueTitle?: string;
 		/** Sets the value axis from `min` to `max`, in place of one fitted to the values; ignored when a value falls outside it. */
 		range?: { min: number; max: number };
-		/** Adds the caller's own lines above the right-click menu's picture and CSV. */
+		/** Adds the caller's own lines above the right-click menu's image and CSV. */
 		menu?: () => MenuItem[];
 		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
 		described?: { title?: string; description?: string };

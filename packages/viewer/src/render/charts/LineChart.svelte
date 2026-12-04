@@ -20,7 +20,7 @@
 		stack: Stack;
 		title: string;
 		format: (n: number) => string;
-		/** Adds the caller's own lines above the right-click menu's picture and CSV. */
+		/** Adds the caller's own lines above the right-click menu's image and CSV. */
 		menu?: () => MenuItem[];
 	} = $props();
 

@@ -68,7 +68,7 @@ describe('names every object inherits', () => {
 		expect(isDurationUnit('constructor' as never)).toBe(false);
 	});
 
-	it('a picture, code block or callout named by one is no known kind', () => {
+	it('an image, code block or callout named by one is no known kind', () => {
 		expect(imageOf('data:image/constructor;base64,AAAA')?.format).toBe(
 			'CONSTRUCTOR'
 		);

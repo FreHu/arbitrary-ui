@@ -1022,7 +1022,7 @@ export interface MessageArgs {
 	'value.emptyObject': never;
 	'value.encodedBase64Json': never;
 	'value.encodedJwt': never;
-	'value.fieldKind': { kind: 'boolean' | 'chip' | 'code' | 'color' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'picture' | 'text' };
+	'value.fieldKind': { kind: 'boolean' | 'chip' | 'code' | 'color' | 'cut' | 'date' | 'duration' | 'email' | 'id' | 'image' | 'json' | 'link' | 'list' | 'markdown' | 'money' | 'number' | 'object' | 'text' };
 	'value.hiddenControl': { code: string | number; name: string | number };
 	'value.hiddenDirection': { code: string | number; name: string | number };
 	'value.hiddenInvisible': { code: string | number; name: string | number };

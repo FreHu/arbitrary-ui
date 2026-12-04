@@ -133,7 +133,7 @@ describe('bitmaps, and images in an Access OLE Object field', () => {
 		...new Array(24).fill(0),
 		...[0x20, 0x40, 0x80, 0]
 	]);
-	/** Wraps a file as Access stores a picture: its OLE header, OLE 1.0's, the file, then bytes past it. */
+	/** Wraps a file as Access stores an image: its OLE header, OLE 1.0's, the file, then bytes past it. */
 	const inAccessOle = (file: Uint8Array) => {
 		const names = [...text('Bitmap Image\0'), ...text('Paint.Picture\0')];
 		return Uint8Array.from([
@@ -171,7 +171,7 @@ describe('bitmaps, and images in an Access OLE Object field', () => {
 			)
 		).toBeUndefined();
 	});
-	it('takes the picture out of the wrapper Access puts around it, as base64, PostgreSQL hex or bytes', () => {
+	it('takes the image out of the wrapper Access puts around it, as base64, PostgreSQL hex or bytes', () => {
 		const ole = inAccessOle(bmp);
 		expect(imageOf(ole.toBase64())).toEqual(shown);
 		expect(imageOf(`\\x${ole.toHex()}`)).toEqual(shown);

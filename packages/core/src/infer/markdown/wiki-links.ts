@@ -3,8 +3,8 @@
 //   [[Shelf plan]]               Obsidian, Foam, Logseq, Dendron: a link to the note `Shelf plan.md`,
 //   [[Shelf plan|the plan]]      shown as its name, or as the text after `|`; `#` names a heading in it
 //   [[Shelf plan#Zone C]]        (`[[#Zone C]]` one in this note), `#^` a block, which nothing here
-//   ![[floor.png]]               keeps. With `!` the file shows in place: a picture as itself, a note
-//   ![[floor.png|300]]           or a data file as an embed when alone in its paragraph. A picture's
+//   ![[floor.png]]               keeps. With `!` the file shows in place: an image as itself, a note
+//   ![[floor.png|300]]           or a data file as an embed when alone in its paragraph. An image's
 //                                `|300` or `|300x200` is its size.
 //   [[_TOC_]]  [[toc]]           Other tools' tables of contents name no note: read as one piece,
 //                                their underscores make nothing italic, and they show as written.

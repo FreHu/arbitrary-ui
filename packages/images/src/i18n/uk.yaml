@@ -1,0 +1,99 @@
+# Image files: a folder of them shown as a gallery of thumbnails, with their details in a table.
+images:
+  folder:
+    # Button among a folder's modes (Tree, Flat, icons): its images as thumbnails.
+    mode: 'Gallery'
+    # Screen-reader name of that button. {name} is the folder name.
+    showFolder: 'Показати зображення з «{name}»'
+    # Tooltip on that button.
+    showFolderTitle: 'Усі на одній сторінці як мініатюри, а під ними в таблиці — коли й чим знято кожне'
+  gallery:
+    # Caption over the thumbnails. {n} is the number of images.
+    count: '{count, plural, one {{n} зображення} few {{n} зображення} many {{n} зображень} other {{n} зображення}}'
+    # Caption over the thumbnails while the table under them narrows them. {n} is how many show,
+    # {total} how many there are.
+    countOf: '{n} з {total} зображень'
+    # Label before the two buttons that order the thumbnails.
+    sortBy: 'Упорядкувати за'
+    # The buttons: by the file's name, or by date: when the image was taken, else when its file last changed.
+    byName: 'Назвою'
+    byDate: 'Датою'
+    # Tooltip on the Date button.
+    byDateTitle: 'Коли кожне знято, інакше коли востаннє змінився його файл; спершу найдавніші. Зображення без обох дат — у кінці.'
+    # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
+    # The file isn't in the opened folder, or no folder is open.
+    missing: 'Цього зображення немає у відкритій папці, або жодну папку не відкрито: відкрийте папку, у якій воно лежить.'
+    # The file is there but couldn't be read. {reason} is the browser's, in English.
+    readFailed: 'Не вдалося прочитати це зображення: {reason}. Відкрийте його папку ще раз.'
+    # The file was read, but the browser couldn't draw it.
+    damaged: 'Браузер не може показати це зображення: файл пошкоджено або це не зображення.'
+    # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.
+    cantShow: 'Браузер не показує зображення {format}, а в цьому файлі немає мініатюри: відкрийте його в застосунку для фото.'
+    # On the small preview a HEIC or TIFF file carries, shown in its place. {format} as above.
+    preview: 'Браузер не показує зображення {format}: це мала мініатюра, збережена у файлі.'
+    # Under the large image: where it is among them. {at} is its number, e.g. 3; {total} how many
+    # there are.
+    position: '{at} з {total}'
+    # Icon buttons beside the large image, and their tooltips: the arrow keys and Esc do the same.
+    previous: 'Попереднє зображення'
+    previousTitle: 'Те саме робить стрілка ліворуч.'
+    next: 'Наступне зображення'
+    nextTitle: 'Те саме робить стрілка праворуч.'
+    close: 'Закрити'
+    closeTitle: 'Те саме робить Esc.'
+    # The table of the images' details under the thumbnails: its column headings.
+    name: 'Назва'
+    taken: 'Знято'
+    # When the image's file last changed: a screenshot's only date.
+    modified: 'Змінено'
+    camera: 'Камера'
+    fileSize: 'Розмір'
+    dimensions: 'Розміри'
+    location: 'Місце'
+    # An image's size in pixels in that table. {width} and {height} are numbers, e.g. 4,000.
+    pixels: '{width} × {height}'
+    # Where it was taken in that table. {latitude} and {longitude} are degrees, e.g. 50.08333.
+    place: '{latitude}; {longitude}'
+  # Two images opened together (two screenshots of one page), one over the other.
+  compare:
+    # Screen-reader name of the dropdown that picks how the two show.
+    modes: 'Показати обидва зображення'
+    # A mode: the first on the left of a handle dragged across, the second on its right.
+    slider: 'Повзунок'
+    # A mode: the first over the second, as see-through as a slider beside the dropdown sets.
+    fade: 'Накладання'
+    # A mode: only where they differ shows; equal pixels go black.
+    difference: 'Різниця'
+    # A mode: every pixel that differs marked red over a faded copy, counted.
+    highlight: 'Підсвічування'
+    # A mode: what stands out in the first image red, in the second cyan, what both have gray.
+    colors: 'Два кольори'
+    # Screen-reader name of the Slider's handle. {first} and {second} are the files' names.
+    handle: 'Де закінчується «{first}» і починається «{second}»'
+    # Screen-reader name of Fade's slider. {first} and {second} as above.
+    fadeHandle: 'Наскільки «{first}» видно поверх «{second}»'
+    # Under the images while Highlight or Two colors works out the pixels.
+    comparing: 'Порівнюються пікселі…'
+    # Under the images in Highlight. {n} is the count, e.g. 1,204; {share} its share of the image, e.g. 0.3%.
+    differ: '{count, plural, =0 {Жоден піксель не відрізняється.} one {Відрізняється {n} піксель, {share} зображення.} few {Відрізняються {n} пікселі, {share} зображення.} many {Відрізняються {n} пікселів, {share} зображення.} other {Відрізняються {n} пікселя, {share} зображення.}}'
+    # Under the images in Two colors. {first} and {second} as above.
+    colorsLegend: 'Що виділяється в «{first}», червоне, в «{second}» — блакитне; спільне — сіре.'
+  # An animated image (GIF, PNG, WebP): its frames.
+  animation:
+    # An animated image's table of frames: the heading over when each frame starts.
+    start: 'Початок'
+    # The heading over how long a frame shows, and beside how long the whole animation lasts.
+    duration: 'Тривалість'
+  frames:
+    # Screen-reader name of a frame's thumbnail in the filmstrip. {n} is its number, e.g. 3; {time} when it starts, e.g. 1.2 s.
+    frame: 'Кадр {n}, о {time}'
+    # Over a frame shown large. {at} is its number, {total} how many there are.
+    position: 'Кадр {at} з {total}'
+    # Icon buttons beside the frame shown large.
+    previous: 'Попередній кадр'
+    next: 'Наступний кадр'
+  # Column headings a folder's table can show for images, hidden until shown: what their headers and EXIF say.
+  column:
+    dimensions: 'Розміри'
+    taken: 'Знято'
+    camera: 'Камера'

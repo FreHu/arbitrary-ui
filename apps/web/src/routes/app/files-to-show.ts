@@ -18,7 +18,7 @@ import type { Compared } from './exporting.svelte.ts';
 
 /**
  * Names files opened together in a line: two by both names ("a + b"), more by the first and how many
- * others ("a and 10 more files"), so a gallery of a folder's pictures doesn't fill the title bar.
+ * others ("a and 10 more files"), so a gallery of a folder's images doesn't fill the title bar.
  */
 export function namesTogether(names: readonly string[]): string {
 	if (names.length <= 2) return names.join(' + ');

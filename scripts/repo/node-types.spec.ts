@@ -13,7 +13,7 @@ const BROWSER = [
 	'packages/core',
 	'packages/viewer',
 	'packages/music',
-	'packages/pictures',
+	'packages/images',
 	'packages/video',
 	'packages/math',
 	'packages/diagrams',

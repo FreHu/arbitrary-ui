@@ -119,7 +119,7 @@
 	let clampHides = $state(false);
 	const isLarge = shownLarge();
 	/**
-	 * Tells whether this is the picture the document is about (see markShownLarge): fitted to the pane, never past its
+	 * Tells whether this is the image the document is about (see markShownLarge): fitted to the pane, never past its
 	 * own size, where elsewhere an image is a thumbnail. A click shows it at its own size.
 	 */
 	const large = $derived(
@@ -387,7 +387,7 @@
 		{@const still = large && !reduced && !showFull}
 		<!-- Large and already at its own size, a click has nothing more to show. -->
 		<button
-			class={['au-image au-inline-image picture', large && 'au-image-large']}
+			class={['au-image au-inline-image image-box', large && 'au-image-large']}
 			disabled={still}
 			aria-expanded={still ? undefined : showFull}
 			data-wide={showFull || undefined}
@@ -760,7 +760,7 @@
 			white-space: nowrap;
 			vertical-align: bottom;
 		}
-		.picture {
+		.image-box {
 			display: inline-flex;
 			max-width: 100%;
 			flex-direction: column;
@@ -785,7 +785,7 @@
 				max-height: 24rem;
 				max-width: 100%;
 			}
-			/* The whole picture in the pane's width and most of its height (the viewport's outside
+			/* The whole image in the pane's width and most of its height (the viewport's outside
 			   a size container), the details starting below it. */
 			&.fit {
 				height: auto;

@@ -108,7 +108,7 @@ export interface FolderKind {
 	groups?(at: ShownFolder): GroupCommands;
 	/** Opens the file at `path` as the document, in the preview. */
 	open(path: string): void;
-	/** Finds a file its table names (`dir` its folder): a picture for its tile; none in the examples. */
+	/** Finds a file its table names (`dir` its folder): an image for its tile; none in the examples. */
 	localFile?(dir: string, path: string): Promise<Blob | undefined>;
 	/** Says how the address names `dir` shown in `mode`; undefined for the home page. */
 	place(dir: string, mode?: string): FolderPlace | undefined;

@@ -1,6 +1,6 @@
 // Turns the links note apps write between notes (wiki-links.ts) into what markdown would write for
 // them: `[[Shelf plan#Zone C|the plan]]` is a link to `Shelf plan.md#zone-c`, `![[floor.png|300]]` a
-// picture 300 px wide. The viewer's links and pictures by a path then take them from there. A
+// image 300 px wide. The viewer's links and images by a path then take them from there. A
 // note's name is a path from the note's folder: note apps also find a name anywhere in the vault,
 // which nothing here can look through.
 import type { CompileContext, HtmlExtension } from 'micromark-util-types';
@@ -8,11 +8,11 @@ import { escapeHtml } from '../values/escape-html';
 import { readerKindOf } from '../file-names';
 import { headingAnchor } from './heading-anchors';
 
-/** Matches the files a note app shows in place by their name: pictures, sound, video, PDF. */
+/** Matches the files a note app shows in place by their name: images, sound, video, PDF. */
 const MEDIA_FILE =
 	/\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico|mp3|wav|ogg|m4a|flac|webm|mp4|mov|pdf)$/i;
-/** Matches a picture's name. */
-const PICTURE_FILE = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
+/** Matches an image's name. */
+const IMAGE_FILE = /\.(?:png|jpe?g|gif|webp|avif|svg|bmp|ico)$/i;
 
 /** Holds what a link between notes names: a file (none for this note), and a heading in it. */
 export interface WikiTarget {
@@ -53,7 +53,7 @@ export function wikiShown(target: string): string {
 	return shown ? `${name.trim()} › ${shown}` : name.trim();
 }
 
-/** Reads a picture's size after `|`: `300` (its width) or `300x200`; undefined for any other text. */
+/** Reads an image's size after `|`: `300` (its width) or `300x200`; undefined for any other text. */
 export function wikiSize(
 	alias: string | undefined
 ): { width: number; height?: number } | undefined {
@@ -62,11 +62,11 @@ export function wikiSize(
 	return { width: Number(m[1]), height: m[2] ? Number(m[2]) : undefined };
 }
 
-/** Tells whether a target is a picture, which `![[…]]` shows as itself. */
-export const isWikiPicture = (t: WikiTarget) =>
-	!!t.file && PICTURE_FILE.test(t.file);
+/** Tells whether a target is an image, which `![[…]]` shows as itself. */
+export const isWikiImage = (t: WikiTarget) =>
+	!!t.file && IMAGE_FILE.test(t.file);
 
-/** Turns links between notes into links, and `![[picture]]` into the picture; other files shown in place stay links. */
+/** Turns links between notes into links, and `![[image]]` into the image; other files shown in place stay links. */
 const CONTENTS = /^\s*(?:_toc_|_tosp_|toc)\s*$/i;
 
 /**
@@ -104,7 +104,7 @@ export function wikiLinksHtml(): HtmlExtension {
 			wikiLink: link,
 			wikiEmbed() {
 				const at = wikiTarget(target);
-				if (!isWikiPicture(at)) return link.call(this);
+				if (!isWikiImage(at)) return link.call(this);
 				const size = wikiSize(alias);
 				const alt = escapeHtml(
 					size ? wikiShown(target) : alias?.trim() || wikiShown(target)

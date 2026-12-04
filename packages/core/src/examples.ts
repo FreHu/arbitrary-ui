@@ -30,7 +30,7 @@ export interface Example {
 	/** Holds a folder example's files by name, combined as if opened together. */
 	files?: Record<string, Loader>;
 	/**
-	 * Holds a folder example's files read from their bytes by a plugin's file type (two pictures), by
+	 * Holds a folder example's files read from their bytes by a plugin's file type (two images), by
 	 * name, combined as if opened together. `beside` holds them too, for the document naming them.
 	 */
 	openedFiles?: Record<string, () => Promise<Blob>>;
@@ -48,7 +48,7 @@ export interface Example {
 	/**
 	 * Holds files in folders of its category that its data names by path (`claude-md/song.wav`, a music
 	 * block's), read as an opened folder's would be; for one read from its bytes, its own file, which
-	 * its document names (a picture's).
+	 * its document names (an image's).
 	 */
 	beside?: Record<string, () => Promise<Blob>>;
 }
@@ -160,7 +160,7 @@ function byFolder(
  * Builds examples from `import.meta.glob` results over a folder of categories, paths as `./category/…`:
  * every data file is an example, `name.aui.json`, `name.css` and `name.schema.json` beside it its
  * sidecars; a folder of data files inside a category is one example, its files opened together, and so
- * is a folder of files a plugin reads from their bytes (`openedFolders`, two pictures). An
+ * is a folder of files a plugin reads from their bytes (`openedFolders`, two images). An
  * `aui.json` in a category applies to its examples, one beside the categories (`./aui.json`) to every
  * example, as a folder's does to the files below it.
  */
@@ -177,7 +177,7 @@ export function examplesFrom(
 		beside?: Record<string, Loader>;
 		/** Holds examples read from their bytes by a plugin's file type, as URLs (`?url`): `./tables/workbook.xlsx`. */
 		opened?: Record<string, Loader>;
-		/** Holds folder examples of such files, as URLs (`?url`): `./pictures/two-screenshots/light.png`. */
+		/** Holds folder examples of such files, as URLs (`?url`): `./images/two-screenshots/light.png`. */
 		openedFolders?: Record<string, Loader>;
 	},
 	order: ExampleOrder = {}
@@ -235,7 +235,7 @@ export function examplesFrom(
 			const [, category, file] = path.split('/');
 			const id = fileStem(file);
 			const bytes = blobAt(url);
-			// Its document may name the file itself (a picture's), for the viewer to read back.
+			// Its document may name the file itself (an image's), for the viewer to read back.
 			return {
 				id,
 				file,

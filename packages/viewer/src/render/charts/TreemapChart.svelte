@@ -27,7 +27,7 @@
 	 * they stay near square): every cell however many, where a pie would fold the tail into "Other".
 	 * The biggest take the palette's colors, the rest its neutral one. Cells with cells of their own
 	 * (a tree's groups) show those inside them, under a strip with their name, and open on a click
-	 * (Enter), a path above going back up. Right-click to take it along as a picture or its values as
+	 * (Enter), a path above going back up. Right-click to take it along as an image or its values as
 	 * CSV; `menu` adds the caller's own lines above those.
 	 */
 	let {

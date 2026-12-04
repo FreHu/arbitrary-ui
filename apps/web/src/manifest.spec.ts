@@ -26,7 +26,7 @@ describe('the kinds of file the installed app offers to open from the system', (
 		expect(read.filter((ext) => !claimed.includes(ext))).toEqual([]);
 	});
 
-	it('leave pictures and video to the system’s own viewers and players', () => {
+	it('leave images and video to the system’s own viewers and players', () => {
 		const types = manifest.file_handlers.flatMap((h) => Object.keys(h.accept));
 		expect(types.filter((t) => /^(image|video)\//.test(t))).toEqual([]);
 		expect(claimed).not.toContain('.webm');

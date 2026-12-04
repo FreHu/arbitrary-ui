@@ -37,7 +37,7 @@ export interface FileRow {
 	folder?: string;
 	/** Says whether the folder's `.gitignore` files leave it out, once read (its column shown). */
 	ignored?: boolean;
-	/** Holds what a kind of file's own columns show (a picture's dimensions), once read: see FileColumns. */
+	/** Holds what a kind of file's own columns show (an image's dimensions), once read: see FileColumns. */
 	[column: string]: unknown;
 	/** Marks a file the app lists but can't show (an archive, a program): its name is no link. */
 	binary?: true;
@@ -305,7 +305,7 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 				tileSize: mode
 			})
 		},
-		// Text, so a picture's path is a link to it rather than a picture of its own.
+		// Text, so an image's path is a link to it rather than an image of its own.
 		path: {
 			label: t('folders.fileColumn'),
 			format: 'text',

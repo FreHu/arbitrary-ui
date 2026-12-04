@@ -1,0 +1,99 @@
+# Image files: a folder of them shown as a gallery of thumbnails, with their details in a table.
+images:
+  folder:
+    # Button among a folder's modes (Tree, Flat, icons): its images as thumbnails.
+    mode: 'Galerie'
+    # Screen-reader name of that button. {name} is the folder name.
+    showFolder: 'Zobrazit obrázky ze složky „{name}“'
+    # Tooltip on that button.
+    showFolderTitle: 'Všechny na jedné stránce jako náhledy, pod nimi v tabulce, kdy a čím byl který pořízen'
+  gallery:
+    # Caption over the thumbnails. {n} is the number of images.
+    count: '{count, plural, one {{n} obrázek} few {{n} obrázky} other {{n} obrázků}}'
+    # Caption over the thumbnails while the table under them narrows them. {n} is how many show,
+    # {total} how many there are.
+    countOf: '{n} z {total} obrázků'
+    # Label before the two buttons that order the thumbnails.
+    sortBy: 'Seřadit podle'
+    # The buttons: by the file's name, or by date: when the image was taken, else when its file last changed.
+    byName: 'Názvu'
+    byDate: 'Data'
+    # Tooltip on the Date button.
+    byDateTitle: 'Kdy byl který pořízen, jinak kdy se naposledy změnil jeho soubor; nejstarší první. Obrázky bez obojího nakonec.'
+    # Tooltips on a thumbnail or the large image when it doesn't show, saying why.
+    # The file isn't in the opened folder, or no folder is open.
+    missing: 'Tento obrázek v otevřené složce není, nebo není otevřená žádná složka: otevřete složku, ve které je.'
+    # The file is there but couldn't be read. {reason} is the browser's, in English.
+    readFailed: 'Tento obrázek se nepodařilo přečíst: {reason}. Otevřete jeho složku znovu.'
+    # The file was read, but the browser couldn't draw it.
+    damaged: 'Prohlížeč tento obrázek neumí vykreslit: soubor je poškozený, nebo to není obrázek.'
+    # The browser doesn't draw the format, and the file carries no preview. {format} is HEIC or TIFF.
+    cantShow: 'Prohlížeč obrázky {format} nezobrazí a tento v sobě nemá náhled: otevřete ho v aplikaci na fotky.'
+    # On the small preview a HEIC or TIFF file carries, shown in its place. {format} as above.
+    preview: 'Prohlížeč obrázky {format} nezobrazí: toto je malý náhled uložený v souboru.'
+    # Under the large image: where it is among them. {at} is its number, e.g. 3; {total} how many
+    # there are.
+    position: '{at} z {total}'
+    # Icon buttons beside the large image, and their tooltips: the arrow keys and Esc do the same.
+    previous: 'Předchozí obrázek'
+    previousTitle: 'Totéž udělá šipka doleva.'
+    next: 'Další obrázek'
+    nextTitle: 'Totéž udělá šipka doprava.'
+    close: 'Zavřít'
+    closeTitle: 'Totéž udělá Esc.'
+    # The table of the images' details under the thumbnails: its column headings.
+    name: 'Název'
+    taken: 'Pořízeno'
+    # When the image's file last changed: a screenshot's only date.
+    modified: 'Změněno'
+    camera: 'Fotoaparát'
+    fileSize: 'Velikost'
+    dimensions: 'Rozměry'
+    location: 'Místo'
+    # An image's size in pixels in that table. {width} and {height} are numbers, e.g. 4,000.
+    pixels: '{width} × {height}'
+    # Where it was taken in that table. {latitude} and {longitude} are degrees, e.g. 50.08333.
+    place: '{latitude}; {longitude}'
+  # Two images opened together (two screenshots of one page), one over the other.
+  compare:
+    # Screen-reader name of the dropdown that picks how the two show.
+    modes: 'Zobrazit oba obrázky'
+    # A mode: the first on the left of a handle dragged across, the second on its right.
+    slider: 'Posuvník'
+    # A mode: the first over the second, as see-through as a slider beside the dropdown sets.
+    fade: 'Prolnutí'
+    # A mode: only where they differ shows; equal pixels go black.
+    difference: 'Rozdíl'
+    # A mode: every pixel that differs marked red over a faded copy, counted.
+    highlight: 'Zvýraznění'
+    # A mode: what stands out in the first image red, in the second cyan, what both have gray.
+    colors: 'Dvě barvy'
+    # Screen-reader name of the Slider's handle. {first} and {second} are the files' names.
+    handle: 'Kde končí „{first}“ a začíná „{second}“'
+    # Screen-reader name of Fade's slider. {first} and {second} as above.
+    fadeHandle: 'Jak moc „{first}“ prosvítá přes „{second}“'
+    # Under the images while Highlight or Two colors works out the pixels.
+    comparing: 'Porovnávají se pixely…'
+    # Under the images in Highlight. {n} is the count, e.g. 1,204; {share} its share of the image, e.g. 0.3%.
+    differ: '{count, plural, =0 {Žádné pixely se neliší.} one {Liší se {n} pixel, {share} obrázku.} few {Liší se {n} pixely, {share} obrázku.} other {Liší se {n} pixelů, {share} obrázku.}}'
+    # Under the images in Two colors. {first} and {second} as above.
+    colorsLegend: 'Co vystupuje v „{first}“, je červené, v „{second}“ azurové; co mají oba, je šedé.'
+  # An animated image (GIF, PNG, WebP): its frames.
+  animation:
+    # An animated image's table of frames: the heading over when each frame starts.
+    start: 'Začíná'
+    # The heading over how long a frame shows, and beside how long the whole animation lasts.
+    duration: 'Trvání'
+  frames:
+    # Screen-reader name of a frame's thumbnail in the filmstrip. {n} is its number, e.g. 3; {time} when it starts, e.g. 1.2 s.
+    frame: 'Snímek {n}, v čase {time}'
+    # Over a frame shown large. {at} is its number, {total} how many there are.
+    position: 'Snímek {at} z {total}'
+    # Icon buttons beside the frame shown large.
+    previous: 'Předchozí snímek'
+    next: 'Další snímek'
+  # Column headings a folder's table can show for images, hidden until shown: what their headers and EXIF say.
+  column:
+    dimensions: 'Rozměry'
+    taken: 'Pořízeno'
+    camera: 'Fotoaparát'

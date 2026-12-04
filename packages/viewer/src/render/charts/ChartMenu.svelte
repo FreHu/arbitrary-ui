@@ -5,7 +5,7 @@
 	import PointerMenu from '../PointerMenu.svelte';
 
 	/**
-	 * Shows a chart's right-click menu: its own lines, then taking it along as a picture and its values
+	 * Shows a chart's right-click menu: its own lines, then taking it along as an image and its values
 	 * as CSV. `title` names the downloaded files.
 	 */
 	let {

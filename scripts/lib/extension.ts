@@ -102,7 +102,7 @@ export async function openSidePanel(
 		`chrome-extension://${new URL(worker.url()).host}/sidepanel.html?tab=${tabId}`
 	);
 	// An unpacked extension shows the developer's choice of app (web or local); an installed one
-	// never does, so a picture of the panel leaves it out.
+	// never does, so an image of the panel leaves it out.
 	if (o.asInstalled)
 		await panel.addStyleTag({
 			content:

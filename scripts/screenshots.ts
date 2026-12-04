@@ -1,5 +1,5 @@
 /**
- * Records the pictures and GIFs the Marketplace page, the Web Store listing and the docs show, one
+ * Records the images and GIFs the Marketplace page, the Web Store listing and the docs show, one
  * scene per file in ./screenshots/scenes/. VS Code scenes run in the pinned, dark VS Code the UI
  * tests use (apps/vscode/ui-tests/harness.ts); Chrome scenes load build/extension on the made-up
  * shop in apps/chrome/test-site/. The annotation library is vendored in ./screenshots/lib (from

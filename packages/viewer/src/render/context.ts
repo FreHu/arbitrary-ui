@@ -414,7 +414,7 @@ export type ShownLarge = (
 const [getShownLarge, setShownLarge, hasShownLarge] =
 	createContext<ShownLarge>();
 /**
- * Marks which images below are what the document is about (an opened picture file's picture),
+ * Marks which images below are what the document is about (an opened image file's image),
  * for a plugin's object layout: shown fitted to the pane, not as a thumbnail.
  */
 export const markShownLarge = (is: ShownLarge) => setShownLarge(is);

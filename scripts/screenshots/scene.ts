@@ -15,7 +15,7 @@ import {
 import { serveTestSite, TEST_SITE } from '../lib/test-site.ts';
 import { annotate, clearAnnotations } from './lib/annotate.mjs';
 
-/** Describes one still of a GIF: the picture and how long it shows. */
+/** Describes one still of a GIF: the image and how long it shows. */
 export interface Frame {
 	png: Buffer;
 	holdMs: number;
@@ -69,7 +69,7 @@ export interface SiteAndPanel {
 
 /**
  * Opens `path` of the made-up site beside the dark side panel, runs `body`, and sets the two stills
- * it returns side by side in one picture the size the Web Store takes. Playwright can't open
+ * it returns side by side in one image the size the Web Store takes. Playwright can't open
  * Chrome's own side panel, so the panel's page is screenshotted on its own.
  */
 export async function siteBesidePanel(
@@ -101,7 +101,7 @@ export async function siteBesidePanel(
 	}
 }
 
-/** Sets two screenshots side by side in one store-sized picture. */
+/** Sets two screenshots side by side in one store-sized image. */
 async function sideBySide(ctx: BrowserContext, left: Buffer, right: Buffer) {
 	const both = await ctx.newPage();
 	await both.setViewportSize({ width: STORE_WIDTH, height: STORE_HEIGHT });

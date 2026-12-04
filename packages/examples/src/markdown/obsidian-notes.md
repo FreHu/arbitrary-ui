@@ -6,7 +6,7 @@ status: in progress
 
 # Obsidian notes
 
-What a note in an Obsidian vault holds besides markdown: links between notes, embeds, callouts, highlights, tags. The note it links to and the picture it shows sit in [obsidian-notes/](obsidian-notes/).
+What a note in an Obsidian vault holds besides markdown: links between notes, embeds, callouts, highlights, tags. The note it links to and the image it shows sit in [obsidian-notes/](obsidian-notes/).
 
 ## Links between notes
 

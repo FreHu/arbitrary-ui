@@ -48,7 +48,7 @@ export interface DocMessage {
 	text: string | Uint8Array<ArrayBuffer>;
 	/** Holds the file's name: a `.md` file reads as markdown by it. */
 	name: string;
-	/** Says when the file last changed, in ms; 0 where unknown (an untitled one). A picture's document shows it. */
+	/** Says when the file last changed, in ms; 0 where unknown (an untitled one). An image's document shows it. */
 	modified: number;
 	/** Holds its aui file beside it, `name.aui.json`, if there is one. */
 	auiText?: string;

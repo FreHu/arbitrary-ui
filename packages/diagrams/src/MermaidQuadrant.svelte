@@ -8,7 +8,7 @@
 	/**
 	 * Draws a Mermaid quadrant chart as the viewer's own: its points named beside them, the square plot
 	 * split at the middle of its 0–1 axes, the quarters named, each axis's ends under its halves and
-	 * no numbers, as Mermaid draws it. The right-click menu (picture, CSV) has "Show the code" added.
+	 * no numbers, as Mermaid draws it. The right-click menu (image, CSV) has "Show the code" added.
 	 */
 	let { chart, described }: { chart: Quadrant; described?: Described } =
 		$props();

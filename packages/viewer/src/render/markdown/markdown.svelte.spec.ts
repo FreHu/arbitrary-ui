@@ -339,7 +339,7 @@ describe('markdown', () => {
 		expect([box.checked, box.disabled]).toEqual([true, true]);
 	});
 
-	it('shows an image inside the data, in markdown or HTML, a picture’s sources too', async () => {
+	it('shows an image inside the data, in markdown or HTML, an image’s sources too', async () => {
 		const dot = 'data:image/svg+xml;base64,PHN2Zy8+';
 		await render(Preview, {
 			value: parseMarkdown(

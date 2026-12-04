@@ -143,7 +143,7 @@ function parseFile(f: InputFile): { value: unknown; converted?: boolean } {
  * document's options too. The files are ordered by their names, the base file first, unless
  * `inOrder` keeps the order given (a diff's old side, then its new one). Files of one plugin type
  * that open together as a list (a gallery, a playlist) are compared instead when `keyed`, each under
- * its key, without the field that names its own file (a picture's): that always differs.
+ * its key, without the field that names its own file (an image's): that always differs.
  */
 export function combineFiles(
 	files: InputFile[],

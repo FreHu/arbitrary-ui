@@ -297,7 +297,7 @@ npm run package:vscode             # builds, then writes apps/vscode/vsix/arbitr
 code --install-extension apps/vscode/vsix/arbitrary-ui-vscode-<version>.vsix
 ```
 
-`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the pictures in `media/`, the root's changelog and license, and its icon. `scripts/package-vscode.ts` packs a staged copy whose `name` is `arbitrary-ui`, so the extension's ID is `frehu.arbitrary-ui`: the workspace package is `arbitrary-ui-vscode`, because the command line's npm package holds that name. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
+`apps/vscode/.vscodeignore` decides what the VSIX holds: the build, the manifest, the extension's own README with the images in `media/`, the root's changelog and license, and its icon. `scripts/package-vscode.ts` packs a staged copy whose `name` is `arbitrary-ui`, so the extension's ID is `frehu.arbitrary-ui`: the workspace package is `arbitrary-ui-vscode`, because the command line's npm package holds that name. The workspace packages are bundled into the build, so it packs no `node_modules` (`--no-dependencies`).
 
 ### UI tests
 
@@ -323,9 +323,9 @@ The first run downloads a pinned VS Code into `.vscode-test/`. Every session is 
 
 [plugins.md](plugins.md) covers why plugins exist, what a plugin may and may not do, the hooks, how to add or leave one out, and the backlog. Music (`packages/music`) is the worked example of each hook.
 
-## Pictures for the store pages and docs
+## Images for the store pages and docs
 
-`npm run screenshots` records the pictures and GIFs that the Marketplace page, the Web Store listing and the docs show. Each one is a scene in `scripts/screenshots/scenes/`, so you can record it again after the UI changes.
+`npm run screenshots` records the images and GIFs that the Marketplace page, the Web Store listing and the docs show. Each one is a scene in `scripts/screenshots/scenes/`, so you can record it again after the UI changes.
 
 - **VS Code scenes** run in the same pinned VS Code as the UI tests, in its dark theme, on copies of the examples.
 - **Chrome scenes** load `build/extension` on a made-up shop: `apps/chrome/test-site/`, served by `scripts/lib/test-site.ts` with no server and no network.
@@ -342,7 +342,7 @@ A GIF's frames also land in `screenshots/media-frames/<scene>/`, since image vie
 
 Where a scene publishes:
 
-- **The extension's pictures** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, so they show on GitHub and in your editor. The Marketplace shows a README's pictures only from an `https` address, not from the VSIX, and VS Code shows the Marketplace's copy. So the site serves the same files at `/vscode/media/` (`vscodeMedia` in `apps/web/vite.config.ts`), and `npm run package:vscode` rewrites the README's links to there (`--baseImagesUrl`, from core's `SITE`). The rewrite also has vsce refuse SVG pictures and pictures over `http`. `readme.spec.ts` checks each picture is in `media/`, so the site has it.
+- **The extension's images** go to `apps/vscode/media/`, which the VSIX carries. Its README links them by relative path, so they show on GitHub and in your editor. The Marketplace shows a README's images only from an `https` address, not from the VSIX, and VS Code shows the Marketplace's copy. So the site serves the same files at `/vscode/media/` (`vscodeMedia` in `apps/web/vite.config.ts`), and `npm run package:vscode` rewrites the README's links to there (`--baseImagesUrl`, from core's `SITE`). The rewrite also has vsce refuse SVG images and images over `http`. `readme.spec.ts` checks each image is in `media/`, so the site has it.
 - **The Web Store's screenshots** go to `apps/chrome/store/`, for uploading with the listing. The extension doesn't carry them.
 
 ## Checks against the running app

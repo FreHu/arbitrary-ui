@@ -48,7 +48,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 - What it reads can come with options of its own, such as a workbook's number formats. Your aui file and a schema win over them.
 - A file of the same name can join it, such as `song.lrc` beside `song.mp3`.
 - A folder holding several such files can offer to open them as one, such as playing the folder as a playlist.
-- A kind of file can add columns to a folder's table, such as a picture's dimensions or a song's length. They are hidden until you show one. Only then does the plugin read the files on show, from as few of their bytes as it needs.
+- A kind of file can add columns to a folder's table, such as an image's dimensions or a song's length. They are hidden until you show one. Only then does the plugin read the files on show, from as few of their bytes as it needs.
 
 ## What a plugin can't do
 
@@ -64,7 +64,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
 2. **Export the plugin twice.** Music's are `packages/music/src/core.ts` and `viewer.ts`.
    - its core half (`Plugin`): kinds of value, views, file types, messages
    - the whole of it (`ViewerPlugin`): the same, plus components, icons and object layout
-   - what only some documents need goes behind `import()` where it is used: pictures' EXIF reader (`exifr`), math's renderer (`temml`), a workbook's reader. A component goes through the viewer's `lazy` (`lazy(() => import('./Player.svelte'))`), as music's players, diagrams' drawing and video's player do. The web app and the `<arbitrary-ui>` tag then load it only when a document needs it. The registration itself stays small, because every page loads it.
+   - what only some documents need goes behind `import()` where it is used: images' EXIF reader (`exifr`), math's renderer (`temml`), a workbook's reader. A component goes through the viewer's `lazy` (`lazy(() => import('./Player.svelte'))`), as music's players, diagrams' drawing and video's player do. The web app and the `<arbitrary-ui>` tag then load it only when a document needs it. The registration itself stays small, because every page loads it.
 3. **Give it a README** for readers, and its examples in `src/examples/category/`. For the examples:
    - Core's `examplesFrom` lists them, in the order its `order` gives: each category's examples, and the app's category a new one of its own follows (`after`).
    - An example's name is its id and its link, so it can't be one the app or another plugin uses.
@@ -72,7 +72,7 @@ If a team wrote its feature straight into those, it would sit in the same lines 
    - A generator in `scripts/generate-examples.ts` runs with `npm run examples`.
    - Add the folder to `.vscode/examples.code-workspace`, for the VS Code extension's F5 window.
    - A binary file that opens through the plugin's own kind of file, such as a workbook, goes to `examplesFrom` as `opened` (`?url`). It is read as an opened file is, and its document shows as JSON.
-   - A folder of such files, opened together as one example (two pictures compared), goes to `examplesFrom` as `openedFolders` (`?url`).
+   - A folder of such files, opened together as one example (two images compared), goes to `examplesFrom` as `openedFolders` (`?url`).
    - Files an example names by path go in a folder of its category, such as music's `audio/claude-md/`. Give that folder to `examplesFrom` as `beside` (`?url`). The web app reads them as an opened folder's files.
 4. **List it in `packages/shipped`:**
    - the whole plugin in `plugins.ts`

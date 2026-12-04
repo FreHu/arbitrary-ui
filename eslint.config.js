@@ -13,7 +13,7 @@ const aboveCore = [
 		group: [
 			'@arbitrary-ui/viewer',
 			'@arbitrary-ui/music',
-			'@arbitrary-ui/pictures',
+			'@arbitrary-ui/images',
 			'@arbitrary-ui/video',
 			'@arbitrary-ui/math',
 			'@arbitrary-ui/diagrams',
@@ -21,7 +21,7 @@ const aboveCore = [
 			'@arbitrary-ui/parquet',
 			'@arbitrary-ui/shipped',
 			'**/music/src/**',
-			'**/pictures/src/**',
+			'**/images/src/**',
 			'**/video/src/**',
 			'**/math/src/**',
 			'**/diagrams/src/**',
@@ -264,7 +264,7 @@ export default defineConfig(
 						{
 							group: [
 								'@arbitrary-ui/music',
-								'@arbitrary-ui/pictures',
+								'@arbitrary-ui/images',
 								'@arbitrary-ui/video',
 								'@arbitrary-ui/math',
 								'@arbitrary-ui/diagrams',
@@ -272,7 +272,7 @@ export default defineConfig(
 								'@arbitrary-ui/parquet',
 								'@arbitrary-ui/shipped',
 								'**/music/src/**',
-								'**/pictures/src/**',
+								'**/images/src/**',
 								'**/video/src/**',
 								'**/math/src/**',
 								'**/diagrams/src/**',
@@ -323,7 +323,7 @@ export default defineConfig(
 		// A plugin builds on core and the viewer, not on the build that ships it nor on the apps.
 		files: [
 			'packages/music/src/**',
-			'packages/pictures/src/**',
+			'packages/images/src/**',
 			'packages/video/src/**',
 			'packages/math/src/**',
 			'packages/diagrams/src/**',

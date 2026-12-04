@@ -174,7 +174,7 @@
 		}
 	}
 
-	/* A thumbnail with its caption under it, lit under the pointer: a gallery's pictures, a filmstrip's frames. */
+	/* A thumbnail with its caption under it, lit under the pointer: a gallery's images, a filmstrip's frames. */
 	.thumb-button {
 		display: flex;
 		flex-direction: column;

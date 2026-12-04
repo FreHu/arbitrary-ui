@@ -41,7 +41,7 @@ describe("a plugin's examples", () => {
 			file: 'three-marks.tally'
 		});
 		expect(JSON.parse((await loadExample(e)).text)).toEqual({ marks: 3 });
-		// Its own file lies beside its document, which may name it (a picture's).
+		// Its own file lies beside its document, which may name it (an image's).
 		expect(Object.keys(e.beside!)).toEqual(['three-marks.tally']);
 		uninstall('tallies');
 	});

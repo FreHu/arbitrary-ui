@@ -8,11 +8,11 @@
  * on the Marketplace and Open VSX: don't change PUBLISHED_NAME.
  *
  * The VSIX's files are .vscodeignore's: the build, the manifest and its words, the README with its
- * pictures, the icon, and the root's CHANGELOG.md and LICENSE.md.
+ * images, the icon, and the root's CHANGELOG.md and LICENSE.md.
  *
- * The README's pictures link to the site, which serves the same files at /vscode/media/: the
- * Marketplace shows a README's pictures only from an https address, not from the VSIX, and VS Code
- * shows the Marketplace's copy. The rewrite also has vsce refuse SVG pictures and http ones.
+ * The README's images link to the site, which serves the same files at /vscode/media/: the
+ * Marketplace shows a README's images only from an https address, not from the VSIX, and VS Code
+ * shows the Marketplace's copy. The rewrite also has vsce refuse SVG images and http ones.
  */
 import { spawnSync } from 'node:child_process';
 import {

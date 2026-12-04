@@ -543,7 +543,7 @@ export function formatValue(
 		else if (numeric < 0) direction = 'bad';
 	}
 	// A "linkTemplate" option makes the cell a link wherever the value is simple enough. An image's
-	// href is its source, so a link would replace the picture.
+	// href is its source, so a link would replace the image.
 	const link =
 		fieldOptions?.linkTemplate
 		&& f.kind !== 'image'

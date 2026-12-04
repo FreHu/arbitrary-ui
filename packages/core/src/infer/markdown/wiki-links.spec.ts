@@ -70,7 +70,7 @@ describe('a link between notes', () => {
 });
 
 describe('a file shown in place', () => {
-	it('shows a picture as itself, at the size after |', () => {
+	it('shows an image as itself, at the size after |', () => {
 		expect(html('![[floor plan.png]]')).toBe(
 			'<p><img src="floor%20plan.png" alt="floor plan.png" /></p>'
 		);

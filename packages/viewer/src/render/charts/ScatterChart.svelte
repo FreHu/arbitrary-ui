@@ -76,7 +76,7 @@
 		ends?: { x?: readonly string[]; y?: readonly string[] };
 		/** Shows the axes' numbers and gridlines; off where positions mean nothing (Mermaid's 0–1). */
 		numbered?: boolean;
-		/** Adds the caller's own lines above the right-click menu's (picture, CSV): a diagram's code. */
+		/** Adds the caller's own lines above the right-click menu's (image, CSV): a diagram's code. */
 		menu?: () => MenuItem[];
 		/** Names and describes it for screen readers in the author's words (a diagram's `accTitle`, `accDescr`). */
 		described?: { title?: string; description?: string };

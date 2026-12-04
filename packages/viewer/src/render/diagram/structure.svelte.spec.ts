@@ -69,7 +69,7 @@ describe('DocumentDiagram', () => {
 		await expect.poll(kinds).toMatchObject({
 			id: 'id',
 			email: 'email',
-			avatar: 'picture',
+			avatar: 'image',
 			homepage: 'link',
 			verified: 'boolean',
 			createdAt: 'date',

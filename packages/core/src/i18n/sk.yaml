@@ -76,7 +76,7 @@ app:
   iconsMedium: 'M'
   # Tooltip of the M button over a folder.
   iconsMediumTitle: 'Stredné ikony'
-  # Button over a folder in the preview: shows it as large icons, pictures big. One letter, for Large.
+  # Button over a folder in the preview: shows it as large icons, images big. One letter, for Large.
   iconsLarge: 'L'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Veľké ikony'
@@ -421,7 +421,7 @@ app:
   # an older or newer extension. "Open raw" names the extension's button.
   handoffUnreadable: 'Rozšírenie prehliadača poslalo niečo, čo táto verzia aplikácie nevie prečítať. Aktualizujte rozšírenie, alebo v ňom použite „Otvoriť text“ a text sem vložte.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
-  # picture): they open as what their bytes are. {names} is the file names, listed.
+  # image): they open as what their bytes are. {names} is the file names, listed.
   misnamed: '{names}: názov súboru hovorí jeden typ, obsah iný. Otvorené podľa obsahu.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
@@ -552,7 +552,7 @@ chart:
   csvUpperQuartile: 'Horný kvartil'
   # Line in a network chart's right-click menu: where its nodes go (chart.layoutOf).
   graphLayout: 'Rozloženie'
-  # Line in a chart's right-click menu: the chart as a picture, copied or downloaded.
+  # Line in a chart's right-click menu: the chart as an image, copied or downloaded.
   image: 'Obrázok'
   # A choice on a network chart's Layout line. {layout} is data (where the data puts each node), tree,
   # force (linked nodes pulled together) or layered (each link pointing down a layer).
@@ -2418,7 +2418,7 @@ value:
       id {Identifikátor}
       code {Kód}
       color {Farba}
-      picture {Obrázok}
+      image {Obrázok}
       object {Objekt}
       list {Zoznam}
       json {JSON zapísaný ako text}

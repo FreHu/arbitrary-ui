@@ -330,7 +330,7 @@ const OPTION_PROPERTIES = {
 				['chips', 'Shows a list of simple values as chips'],
 				[
 					'tiles',
-					'Shows a list of objects as tiles in a grid, as a file manager shows icons. Each tile is named by its `"title"` field. It shows a picture the item holds, or the icon its `"icons"` option gives.'
+					'Shows a list of objects as tiles in a grid, as a file manager shows icons. Each tile is named by its `"title"` field. It shows an image the item holds, or the icon its `"icons"` option gives.'
 				],
 				[
 					'json',
@@ -591,7 +591,7 @@ const OPTION_PROPERTIES = {
 		[
 			['small', 'Small, with many to a row and small icons'],
 			['medium', 'Medium'],
-			['large', 'Large, with pictures big enough to tell apart']
+			['large', 'Large, with images big enough to tell apart']
 		] satisfies [TileSize, string][]
 	),
 	badge: {
@@ -606,7 +606,7 @@ const OPTION_PROPERTIES = {
 			TILE_ICONS.map((i) => [i, i] as [TileIcon, string])
 		),
 		description:
-			'Sets the icon an item\'s tile shows for each value of this column, for example { "folder": "folder", "json": "file-json" }. Set it on a column, with "view": "tiles" on the list. A tile whose item holds a picture shows the picture instead.'
+			'Sets the icon an item\'s tile shows for each value of this column, for example { "folder": "folder", "json": "file-json" }. Set it on a column, with "view": "tiles" on the list. A tile whose item holds an image shows the image instead.'
 	},
 	tones: {
 		type: 'object',

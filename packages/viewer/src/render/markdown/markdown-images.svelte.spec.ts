@@ -8,7 +8,7 @@ import Preview from '../Preview.svelte';
 import { renderOnce, renderView } from '../table-testing';
 import '../layout.css';
 
-const picture = () =>
+const image = () =>
 	new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>'], {
 		type: 'image/svg+xml'
 	});
@@ -43,7 +43,7 @@ function showFile(
 		localFile: (path: string) => {
 			asked.push(path);
 			const at = folderPath(folderOf(file), path);
-			return Promise.resolve(at && FOLDER.has(at) ? picture() : undefined);
+			return Promise.resolve(at && FOLDER.has(at) ? image() : undefined);
 		}
 	});
 }

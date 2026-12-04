@@ -13,7 +13,7 @@ What a folder of markdown links to, and what a viewer has to resolve.
 - To a heading in another file: [Install](setup.md#install), [Usage](../README.md#usage)
 - To a heading with spaces and punctuation: [Code in many languages](setup.md#code-in-many-languages)
 - From the folder's root, as GitHub reads a leading slash: [README](/README.md), [setup](/docs/setup.md)
-- To a file with a space in its name: [a picture](../assets/my%20image.png), and unescaped: [a picture](<../assets/my image.png>)
+- To a file with a space in its name: [an image](../assets/my%20image.png), and unescaped: [an image](<../assets/my image.png>)
 - To a file with an upper-case extension: [UPPER.PNG](../assets/UPPER.PNG)
 - To a folder, not a file: [the examples](../examples/), [docs](./)
 - To data, not markdown: [the stock table](../data/stock.md)

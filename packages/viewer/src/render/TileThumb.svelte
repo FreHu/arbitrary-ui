@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Shows a tile's picture: from the opened folder by its path, read through the host, or in the data.
+	// Shows a tile's image: from the opened folder by its path, read through the host, or in the data.
 	import { settings } from './context';
 	import { FileBeside } from './file-beside.svelte';
 
@@ -8,7 +8,7 @@
 		fallback
 	}: {
 		source: { local: string } | { inline: string };
-		/** Shows while the picture is read, and in its place when it can't be. */
+		/** Shows while the image is read, and in its place when it can't be. */
 		fallback: import('svelte').Snippet;
 	} = $props();
 
@@ -21,7 +21,7 @@
 
 {#if url}
 	<img
-		class="au-tile-picture picture"
+		class="au-tile-image image"
 		src={url}
 		alt=""
 		loading="lazy"
@@ -34,7 +34,7 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		.picture {
+		.image {
 			width: 100%;
 			height: 100%;
 			object-fit: contain;

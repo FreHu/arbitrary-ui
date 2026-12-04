@@ -32,7 +32,7 @@ You decide how a file shows with files you keep beside it, such as an aui file o
 
 ## Media, formulas and diagrams
 
-Sound files, pictures and video open as players and pictures, with what their files say about them. Excel workbooks open as a table per sheet, Parquet files as their table. Formulas and diagrams in markdown are drawn. Details: [sound and music](packages/music/README.md), [pictures](packages/pictures/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
+Images, sound files and video open with what their files say about them, the sound and video in a player. Excel workbooks open as a table per sheet, Parquet files as their table. Formulas and diagrams in markdown are drawn. Details: [sound and music](packages/music/README.md), [images](packages/images/README.md), [video](packages/video/README.md), [spreadsheets](packages/spreadsheets/README.md), [Parquet](packages/parquet/README.md), [formulas](packages/math/README.md), [diagrams](packages/diagrams/README.md).
 
 ## Running it yourself
 

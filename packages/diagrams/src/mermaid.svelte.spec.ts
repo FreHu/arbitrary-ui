@@ -388,7 +388,7 @@ describe('Mermaid diagrams', () => {
 			[...figure.querySelectorAll('text.axis-title')].map((t) => t.textContent)
 		).toEqual(['Orders', 'Month']);
 
-		// Its menu: the code added to the picture and the CSV.
+		// Its menu: the code added to the image and the CSV.
 		await showCodeFrom(figure, (menu) =>
 			expect(menu.textContent).toMatch(/Image.*CSV/)
 		);

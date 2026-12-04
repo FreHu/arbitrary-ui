@@ -71,7 +71,7 @@ export default defineConfig({
 			node('core', 'packages/core'),
 			node('viewer', 'packages/viewer'),
 			node('music', 'packages/music'),
-			node('pictures', 'packages/pictures'),
+			node('images', 'packages/images'),
 			node('video', 'packages/video'),
 			node('math', 'packages/math'),
 			node('diagrams', 'packages/diagrams'),

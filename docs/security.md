@@ -157,7 +157,7 @@ You open them with the browser's file picker, or by drag and drop.
 
 ### Installing it
 
-The browser's "Install app" gives the app a window of its own. It also lists the app in the operating system's **Open with** for data files and sounds ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)). The data files are JSON, JSONC, NDJSON, YAML, CSV, TSV, XML, logs and Markdown. `manifest.spec.ts` holds the list to what the app opens. Pictures and video are left to the system's own apps.
+The browser's "Install app" gives the app a window of its own. It also lists the app in the operating system's **Open with** for data files and sounds ([`manifest.webmanifest`](../apps/web/static/manifest.webmanifest)). The data files are JSON, JSONC, NDJSON, YAML, CSV, TSV, XML, logs and Markdown. `manifest.spec.ts` holds the list to what the app opens. Images and video are left to the system's own apps.
 
 A file opened that way reaches the app the same way as a file you pick:
 

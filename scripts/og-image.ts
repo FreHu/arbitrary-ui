@@ -1,4 +1,4 @@
-// Writes apps/web/static/og.png, the picture a link to the landing page shows in chats and on
+// Writes apps/web/static/og.png, the image a link to the landing page shows in chats and on
 // social sites: the page's first screen, light, once the demo's table is up. Laid out 1600 wide
 // and scaled to 1200×630, so the headline and a few rows of the table both fit. Run it against
 // the dev server after changing what the top of the page looks like.

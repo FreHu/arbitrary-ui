@@ -10,7 +10,7 @@
 	/**
 	 * Draws a Mermaid XY chart as the viewer's own bar chart: its bars side by side in each category, its
 	 * lines over them on the same scale, with the axis titles and the y range. The right-click menu
-	 * (picture, CSV) has "Show the code" added.
+	 * (image, CSV) has "Show the code" added.
 	 */
 	let { chart, described }: { chart: XyChart; described?: Described } =
 		$props();

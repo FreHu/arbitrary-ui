@@ -25,7 +25,7 @@ export const FIELD_KINDS = [
 	'id',
 	'code',
 	'color',
-	'picture',
+	'image',
 	'object',
 	'list',
 	'json',
@@ -48,7 +48,7 @@ export const FIELD_ICON: Record<FieldKind, SpriteName> = {
 	id: 'kind-id',
 	code: 'kind-code',
 	color: 'kind-color',
-	picture: 'kind-picture',
+	image: 'kind-image',
 	object: 'kind-object',
 	list: 'kind-list',
 	json: 'kind-json',
@@ -115,7 +115,7 @@ function primitiveKind(
 		case 'color':
 			return 'color';
 		case 'image':
-			return 'picture';
+			return 'image';
 		case 'json':
 			// Text that holds JSON names it; decoded base64 or a token reads as what it holds.
 			if (!f.encoded) return 'json';

@@ -127,7 +127,7 @@ export interface FileType {
 		icon?: string;
 	};
 	/**
-	 * Adds columns to a folder's table for files of this kind (a picture's dimensions, a song's
+	 * Adds columns to a folder's table for files of this kind (an image's dimensions, a song's
 	 * length), hidden until the reader shows one: only then are the files read, those on show.
 	 */
 	columns?: FileColumns;

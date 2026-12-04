@@ -127,7 +127,7 @@ describe('markdown embeds', () => {
 			'../t.csv',
 			'data/../../t.csv',
 			'file:///c:/t.csv',
-			'picture.png',
+			'image.png',
 			'notes.txt',
 			'C:\\data\\t.csv'
 		])

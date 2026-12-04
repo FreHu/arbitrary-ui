@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Shows objects as tiles in a grid, as a file manager shows icons: each a picture it holds, or the
+	// Shows objects as tiles in a grid, as a file manager shows icons: each an image it holds, or the
 	// icon a column's `icons` option gives its value, over its name. The name is the title field's
 	// value as shown in a cell, its link too; a right-click offers the host's actions on the row.
 	import type { Component } from 'svelte';
@@ -110,8 +110,8 @@
 		new Map(keys.map((k) => [k, optionsAt(s, [...path, 0, k])]))
 	);
 
-	/** Finds the picture a row holds: from the opened folder by its path, or in the data. */
-	function pictureOf(row: Record<string, unknown>) {
+	/** Finds the image a row holds: from the opened folder by its path, or in the data. */
+	function imageOf(row: Record<string, unknown>) {
 		for (const k of keys) {
 			const v = row[k];
 			if (typeof v !== 'string') continue;
@@ -336,7 +336,7 @@
 </div>
 
 {#snippet tile(row: Record<string, unknown>, i: number, action: boolean)}
-	{@const picture = pictureOf(row)}
+	{@const image = imageOf(row)}
 	{@const iconName = iconOf(row)}
 	{@const badge = badgeOf(row)}
 	<!-- The keys and clicks come from the tile's link, which takes the focus; while picking, from the grid. -->
@@ -382,9 +382,9 @@
 					class="icon"
 				/>
 			{/snippet}
-			{#if picture}
+			{#if image}
 				<TileThumb
-					source={picture}
+					source={image}
 					fallback={icon}
 				/>
 			{:else}
@@ -489,7 +489,7 @@
 					background-color: var(--color-subtle);
 				}
 			}
-			/* The name's link covers the whole tile: a click on the picture opens it too. */
+			/* The name's link covers the whole tile: a click on the image opens it too. */
 			& .name :global(a)::after {
 				content: '';
 				position: absolute;

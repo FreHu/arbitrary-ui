@@ -449,12 +449,12 @@ function compare(
 }
 
 /**
- * Turns VS Code's diff of two pictures (Compare Selected, a changed picture in Source Control) into a
+ * Turns VS Code's diff of two images (Compare Selected, a changed image in Source Control) into a
  * comparison in the same place: VS Code shows the two sides of a custom editor's diff as two
  * separate previews side by side, never one over the other.
  */
 const diffSides = new (class {
-	/** Holds the pictures whose editor just opened, for a moment: two at once may be a diff's sides. */
+	/** Holds the images whose editor just opened, for a moment: two at once may be a diff's sides. */
 	private recent: vscode.Uri[] = [];
 	private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -678,7 +678,7 @@ abstract class Panel {
 			inBackground(this.send(early));
 		} else if (m.type === 'showInSource') {
 			const uri = this.fileAt(m.file);
-			// A file read from its bytes (a picture) has no text to select in: the webview reveals there.
+			// A file read from its bytes (an image) has no text to select in: the webview reveals there.
 			if (uri && !fileTypeOf(fileName(uri))?.document)
 				inBackground(select(uri, m.start, m.end));
 		} else if (m.type === 'readBeside')
@@ -737,7 +737,7 @@ abstract class Panel {
 		};
 	}
 
-	/** Lists the shown files the data may name by their names alone (a compared picture's own document); none by default. */
+	/** Lists the shown files the data may name by their names alone (a compared image's own document); none by default. */
 	protected namedFiles(): { name: string; uri: vscode.Uri }[] {
 		return [];
 	}
@@ -1395,7 +1395,7 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 /**
  * Reads a compared file as the web app reads files opened together, or why it can't be read: text in
  * the encoding it is in (a BOM, UTF-8, else the likeliest), a file a plugin opens from its bytes (a
- * workbook) as the document it makes, as JSON, under `name` (a picture's document names its file).
+ * workbook) as the document it makes, as JSON, under `name` (an image's document names its file).
  */
 const readDataOrWhy = (uri: vscode.Uri, name: string) =>
 	readOrWhy(uri, async (u) => {

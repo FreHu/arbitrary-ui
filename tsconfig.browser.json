@@ -9,7 +9,7 @@
 	"include": [
 		"packages/viewer/src",
 		"packages/music/src",
-		"packages/pictures/src",
+		"packages/images/src",
 		"packages/video/src",
 		"packages/math/src",
 		"packages/diagrams/src",

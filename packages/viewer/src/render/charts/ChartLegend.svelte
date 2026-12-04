@@ -10,7 +10,7 @@
 
 	/**
 	 * Lists what each color of a chart stands for, a swatch then its name. `chart-image.ts` reads the
-	 * `.legend-item` and `.swatch` classes to draw the legend into an exported picture. `below` sets it
+	 * `.legend-item` and `.swatch` classes to draw the legend into an exported image. `below` sets it
 	 * under a plot in the quiet text color.
 	 */
 	let { items, below = false }: { items: LegendItem[]; below?: boolean } =

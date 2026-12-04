@@ -24,7 +24,7 @@ import { memoLong } from './memo';
 import { calloutContainersHtml } from './markdown/callout-containers';
 import {
 	isContentsMarker,
-	isWikiPicture,
+	isWikiImage,
 	wikiHref,
 	wikiLinksHtml,
 	wikiShown,
@@ -927,7 +927,7 @@ function embedAt(
 /**
  * Reads the paragraph whose enter is `events[at]` as an embed when it is a note app's `![[…]]` and nothing
  * else, naming a note or a data file beside the document (embedTarget): `![[Shelf plan]]`,
- * `![[stock.csv|Stock]]`. Undefined for one that stays in the text (a picture, a file of another kind);
+ * `![[stock.csv|Stock]]`. Undefined for one that stays in the text (an image, a file of another kind);
  * null when the paragraph is no such link, for the other kinds of embed to read.
  */
 function wikiEmbedAt(
@@ -954,7 +954,7 @@ function wikiEmbedAt(
 		else if (token.type === 'wikiLinkAlias') alias = slice;
 	}
 	const parts = wikiTarget(target);
-	if (!parts.file || isWikiPicture(parts)) return undefined;
+	if (!parts.file || isWikiImage(parts)) return undefined;
 	// The note alone: a heading or a block in it (`#Zone C`, `#^id`) shows the whole note.
 	const href = wikiHref({ file: parts.file });
 	const found = embedTarget(href);

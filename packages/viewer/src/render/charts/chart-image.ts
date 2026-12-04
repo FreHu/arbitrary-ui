@@ -1,4 +1,4 @@
-// Turns a chart into one picture: its title, its plot and its legend, which the page lays out as HTML
+// Turns a chart into one image: its title, its plot and its legend, which the page lays out as HTML
 // around the plot's SVG, drawn together as one SVG, or a PNG of it.
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { copyImage, copyText } from '../clipboard';
@@ -174,7 +174,7 @@ export const pngItem = (
 	);
 
 /**
- * Builds the menu lines that take a chart along as a picture, PNG and SVG; none for a chart drawn without
+ * Builds the menu lines that take a chart along as an image, PNG and SVG; none for a chart drawn without
  * an SVG. `name` names the downloaded files.
  */
 export function imageItems(

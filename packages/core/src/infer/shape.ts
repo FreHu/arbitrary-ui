@@ -961,7 +961,7 @@ const MAX_IMAGE_FIELDS = 6;
  * Finds the field holding the image an object wraps, `{ url, width, height, alt }` as schema.org,
  * Shopify and Contentful write one, or `{ path, backgroundColor }`: the only field that reads as
  * an image, beside plain values that describe it. An object with a title (a product with its
- * picture) is named by that instead; one with several images (a set of sizes) has no one to show.
+ * image) is named by that instead; one with several images (a set of sizes) has no one to show.
  * `key`, the object's own (`featuredImage`), says an address without an image's extension is one.
  */
 export function imageField(o: unknown, key?: string): string | undefined {

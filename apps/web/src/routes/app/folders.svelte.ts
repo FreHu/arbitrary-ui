@@ -241,7 +241,7 @@ export class Folders implements KindHost {
 		return tg && this.host.text() === tg.text ? tg : undefined;
 	});
 
-	/** Lists what the folder on show can open together, by its files' types: its songs, its pictures. */
+	/** Lists what the folder on show can open together, by its files' types: its songs, its images. */
 	readonly togetherTypes = $derived.by(() => {
 		const at = this.onShow;
 		return at ? this.togetherTypesIn(at.id, at.dir) : [];
@@ -694,7 +694,7 @@ export class Folders implements KindHost {
 		this.host.showFiles(read, unreadable, undefined, folderAui);
 	}
 
-	/** Finds a file a folder's table names by its path from the folder on show: a picture for its tile. */
+	/** Finds a file a folder's table names by its path from the folder on show: an image for its tile. */
 	async inShownFolder(
 		at: ShownFolder,
 		path: string

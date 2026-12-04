@@ -48,7 +48,7 @@ let viewer: ReturnType<typeof mountViewer> | undefined;
 
 /**
  * Selects the range an Alt+click points at: in the one file's text, or for a comparison, in one of its
- * files. A file read from its bytes (a picture, a sound) has no text to select it in: the value is
+ * files. A file read from its bytes (an image, a sound) has no text to select it in: the value is
  * revealed in the preview instead, where a view may show it (a frame in the filmstrip).
  */
 let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
@@ -182,7 +182,7 @@ async function openLink(href: string): Promise<LinkOpened> {
 	};
 }
 
-/** Tells whether a file opens as what its bytes say (a picture, a sound), not as its text. */
+/** Tells whether a file opens as what its bytes say (an image, a sound), not as its text. */
 const fromBytes = (name: string) => !!fileTypeOf(name)?.document;
 
 /** Holds the shown file's bytes, when it was sent as bytes: what its own document names it by plays from them. */
@@ -333,7 +333,7 @@ async function receive(m: ToWebview) {
 				schemaFiles: m.schemaFiles,
 				text,
 				// Always named: the viewer keeps what a change leaves out, and a text file after a
-				// picture or a Parquet file would show the last one's value.
+				// image or a Parquet file would show the last one's value.
 				value,
 				name: m.name,
 				part,

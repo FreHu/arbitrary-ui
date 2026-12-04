@@ -76,7 +76,7 @@ app:
   iconsMedium: 'M'
   # Tooltip of the M button over a folder.
   iconsMediumTitle: 'Medium icons'
-  # Button over a folder in the preview: shows it as large icons, pictures big. One letter, for Large.
+  # Button over a folder in the preview: shows it as large icons, images big. One letter, for Large.
   iconsLarge: 'L'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Large icons'
@@ -417,7 +417,7 @@ app:
   # an older or newer extension. "Open raw" names the extension's button.
   handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
-  # picture): they open as what their bytes are. {names} is the file names, listed.
+  # image): they open as what their bytes are. {names} is the file names, listed.
   misnamed: '{names}: це не те, що каже назва. Відкрито за справжнім вмістом файлу; перейменування виправить назву.'
   # Editor tab label. CSS is the name of the style sheet language; keep it.
   tabCss: 'CSS'
@@ -550,7 +550,7 @@ chart:
   csvUpperQuartile: 'Верхній квартиль'
   # Line in a network chart's right-click menu: where its nodes go (chart.layoutOf).
   graphLayout: 'Розташування'
-  # Line in a chart's right-click menu: the chart as a picture, copied or downloaded.
+  # Line in a chart's right-click menu: the chart as an image, copied or downloaded.
   image: 'Зображення'
   # A choice on a network chart's Layout line. {layout} is data (where the data puts each node), tree,
   # force (linked nodes pulled together) or layered (each link pointing down a layer).
@@ -2426,7 +2426,7 @@ value:
       id {Ідентифікатор}
       code {Код}
       color {Колір}
-      picture {Зображення}
+      image {Зображення}
       object {Об’єкт}
       list {Список}
       json {JSON, записаний як текст}

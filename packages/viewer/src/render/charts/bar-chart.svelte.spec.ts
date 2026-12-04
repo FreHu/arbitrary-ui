@@ -79,7 +79,7 @@ describe('bar chart', () => {
 			pointer(hits[1], 'pointerleave', 'mouse');
 			await expect.poll(tipText).toBeUndefined();
 
-			// The picture draws the lines.
+			// The image draws the lines.
 			expect(chartSvg(figure)?.querySelector('polyline')).toBeTruthy();
 		});
 

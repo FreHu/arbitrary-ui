@@ -12,8 +12,8 @@ import { CSP_DIRECTIVES } from './src/csp.ts';
 const VSCODE_MEDIA = join(import.meta.dirname, '..', 'vscode', 'media');
 
 /**
- * Serves the VS Code extension's README pictures at /vscode/media/. The Marketplace shows a README's
- * pictures only from an https address, and VS Code shows the Marketplace's copy of it; the VSIX's own
+ * Serves the VS Code extension's README images at /vscode/media/. The Marketplace shows a README's
+ * images only from an https address, and VS Code shows the Marketplace's copy of it; the VSIX's own
  * files aren't served. `npm run package:vscode` points the README's links here (`--baseImagesUrl`).
  */
 const vscodeMedia: Plugin = {

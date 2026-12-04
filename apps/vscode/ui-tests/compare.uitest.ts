@@ -33,18 +33,18 @@ const workbook = new Uint8Array(
 	)
 );
 
-/** Reads a picture of the extension's own (its icon, a Marketplace screenshot) by its path from here. */
-const picture = (path: string) =>
+/** Reads an image of the extension's own (its icon, a Marketplace screenshot) by its path from here. */
+const image = (path: string) =>
 	new Uint8Array(readFileSync(join(import.meta.dirname, path)));
 
 /**
- * Waits until `count` pictures at `selector` are drawn: read from their files, not shown as missing.
- * An img is decoded; a canvas (a gallery's thumbnail) has its picture's pixels.
+ * Waits until `count` images at `selector` are drawn: read from their files, not shown as missing.
+ * An img is decoded; a canvas (a gallery's thumbnail) has its image's pixels.
  */
 async function drawn(view: FrameLocator, selector: string, count: number) {
-	const pictures = view.locator(selector);
-	await pictures.nth(count - 1).waitFor();
-	await pictures.evaluateAll((all) =>
+	const images = view.locator(selector);
+	await images.nth(count - 1).waitFor();
+	await images.evaluateAll((all) =>
 		Promise.all(
 			all.map((p) =>
 				p instanceof HTMLImageElement
@@ -53,7 +53,7 @@ async function drawn(view: FrameLocator, selector: string, count: number) {
 			)
 		)
 	);
-	assert.equal(await pictures.count(), count);
+	assert.equal(await images.count(), count);
 }
 
 describe('comparing files, and files saved as UTF-16', () => {
@@ -81,11 +81,11 @@ describe('comparing files, and files saved as UTF-16', () => {
 			'deliveries/tuesday.json': '{ "parcel": "p2", "status": "LATE" }',
 			'workbooks/may.xlsx': workbook,
 			'workbooks/june.xlsx': workbook,
-			'shots/icon.png': picture('../icon.png'),
-			'shots/compare-folder.png': picture('../media/compare-folder.png'),
-			'album/icon.png': picture('../icon.png'),
-			'album/compare-folder.png': picture('../media/compare-folder.png'),
-			'album/follow-cursor.gif': picture('../media/follow-cursor.gif')
+			'shots/icon.png': image('../icon.png'),
+			'shots/compare-folder.png': image('../media/compare-folder.png'),
+			'album/icon.png': image('../icon.png'),
+			'album/compare-folder.png': image('../media/compare-folder.png'),
+			'album/follow-cursor.gif': image('../media/follow-cursor.gif')
 		}
 	});
 
@@ -126,9 +126,9 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await page.locator('.monaco-diff-editor').first().waitFor();
 		}));
 
-	test("VS Code's Compare Selected on two pictures shows one over the other, their details compared", () =>
-		vs.run('compare-pictures', async ({ page, step }) => {
-			await step('pick both pictures, right-click → Compare Selected');
+	test("VS Code's Compare Selected on two images shows one over the other, their details compared", () =>
+		vs.run('compare-images', async ({ page, step }) => {
+			await step('pick both images, right-click → Compare Selected');
 			await explorerRow(page, 'shots').click();
 			await explorerRow(page, 'compare-folder.png').click();
 			await explorerRow(page, 'icon.png').click({ modifiers: ['Control'] });
@@ -143,12 +143,12 @@ describe('comparing files, and files saved as UTF-16', () => {
 				.waitFor();
 			const view = preview(page);
 			await view.getByRole('slider').waitFor();
-			await drawn(view, '.au-picture-compare img', 2);
+			await drawn(view, '.au-image-compare img', 2);
 			await previewShows(view, 'Differences only');
 
 			await step('Highlight counts the pixels that differ');
 			await view
-				.getByRole('combobox', { name: 'Show the two pictures' })
+				.getByRole('combobox', { name: 'Show the two images' })
 				.selectOption({ label: 'Highlight' });
 			await previewShows(view, 'pixels differ');
 			assert.deepEqual(await headings(view), [
@@ -192,8 +192,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			);
 		}));
 
-	test('a diff of two pictures keeps its sides: the one selected for compare first, whatever the names', () =>
-		vs.run('compare-pictures-order', async ({ page, step }) => {
+	test('a diff of two images keeps its sides: the one selected for compare first, whatever the names', () =>
+		vs.run('compare-images-order', async ({ page, step }) => {
 			await step(
 				'icon.png → Select for Compare, compare-folder.png → Compare with Selected'
 			);
@@ -214,8 +214,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 			]);
 		}));
 
-	test('Compare Folder in Arbitrary UI on a folder of pictures shows each in the gallery', () =>
-		vs.run('compare-folder-pictures', async ({ page, step }) => {
+	test('Compare Folder in Arbitrary UI on a folder of images shows each in the gallery', () =>
+		vs.run('compare-folder-images', async ({ page, step }) => {
 			await step('right-click album → Compare Folder in Arbitrary UI');
 			await explorerMenu(page, 'album', 'Compare Folder in Arbitrary UI');
 

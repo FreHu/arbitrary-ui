@@ -1,5 +1,5 @@
 // Reading a binary file's header fields: what plugins that read files from their bytes (sound
-// tags and streams, picture headers) share.
+// tags and streams, image headers) share.
 
 /** Reads `n` bytes from `at` as Latin-1 text: a four-character code, a signature. */
 export const ascii = (b: Uint8Array, at: number, n: number) =>

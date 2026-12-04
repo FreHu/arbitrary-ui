@@ -52,7 +52,7 @@ describe('the image an object wraps', () => {
 		).toBe('src');
 	});
 
-	it('is not a record that has a picture: that is named by its title', () => {
+	it('is not a record that has an image: that is named by its title', () => {
 		expect(
 			imageField({ name: 'Stillwater kettle', image: `${CDN}/front.jpg` })
 		).toBeUndefined();
