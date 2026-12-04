@@ -58,7 +58,7 @@
 	"app.dateStyle": "Styl data",
 	"app.dateStyleTitle": "Sloupce s vlastním stylem data si ho ponechají.",
 	"app.dismiss": "Zavřít",
-	"app.viewNotInOptions": "Co jste v zobrazení změnili, zatím není uložené.",
+	"app.viewNotInOptions": "Vaše změny zobrazení zatím nejsou uložené v aui souboru.",
 	"app.saveView": "Uložit zobrazení",
 	"app.saveViewTitle": "Zapíše je do souboru {file}, takže se data takto otevřou znovu, tady i v exportech.",
 	"app.saveViewInvalid": "{file} není platný JSON; nejdřív ho opravte.",

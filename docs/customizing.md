@@ -51,7 +51,7 @@ A column hidden or shown is written only where it differs from the default, whic
 
 ### Saving what you set in a table
 
-Until what you set is in the aui file, a strip above the preview says "What you changed in the view isn't saved yet." and offers three choices:
+Until what you set is in the aui file, a strip above the preview says "Your changes to the view aren't saved in the aui file yet." and offers three choices:
 
 - **Save view** writes it into the aui file, on the table's own path (`"$.orders"`, `"$.orders[].status"`). It leaves the rest of the file as it was.
 - **Always save** does the same, and from then on saves every file's view changes at once. The settings turn this off again: **Save view changes at once** in the web app, `arbitraryUi.saveViewAutomatically` in VS Code.

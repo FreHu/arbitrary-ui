@@ -58,7 +58,7 @@
 	"app.dateStyle": "Вигляд дат",
 	"app.dateStyleTitle": "Стовпці з власним виглядом дат зберігають його.",
 	"app.dismiss": "Закрити",
-	"app.viewNotInOptions": "Ваші зміни в таблицях ще не збережено.",
+	"app.viewNotInOptions": "Ваші зміни в поданні ще не збережено у файлі aui.",
 	"app.saveView": "Зберегти вигляд",
 	"app.saveViewTitle": "Записує їх у {file}, тож дані знову відкриватимуться так, тут і в експортах.",
 	"app.saveViewInvalid": "{file} не є коректним JSON; спершу виправте його.",

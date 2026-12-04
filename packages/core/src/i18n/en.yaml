@@ -158,7 +158,7 @@ app:
   # Strip above the preview when the reader sorted, filtered, added totals, hid columns, wrote a
   # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
   # yet. "The view" covers tables, objects and comparisons alike.
-  viewNotInOptions: "What you changed in the view isn't saved yet."
+  viewNotInOptions: "Your changes to the view aren't saved in the aui file yet."
   # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
   partShown: '{count, plural, one {Showing the first item of {total}.} other {Showing the first {n} of {total} items.}}'
   # Button on that strip: reads every item of the file.

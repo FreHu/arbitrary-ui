@@ -149,7 +149,7 @@ app:
   # Strip above the preview when the reader sorted, filtered, added totals, hid columns, wrote a
   # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
   # yet. "The view" covers tables, objects and comparisons alike.
-  viewNotInOptions: 'Čo ste zmenili v zobrazení, zatiaľ nie je uložené.'
+  viewNotInOptions: 'Vaše zmeny zobrazenia zatiaľ nie sú uložené v aui súbore.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Uložiť zobrazenie'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.

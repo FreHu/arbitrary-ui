@@ -61,7 +61,7 @@
 	"app.dateStyle": "Date style",
 	"app.dateStyleTitle": "Columns with their own date style keep it.",
 	"app.dismiss": "Dismiss",
-	"app.viewNotInOptions": "What you changed in the view isn't saved yet.",
+	"app.viewNotInOptions": "Your changes to the view aren't saved in the aui file yet.",
 	"app.partShown": "{count, plural, one {Showing the first item of {total}.} other {Showing the first {n} of {total} items.}}",
 	"app.readAll": "Read all",
 	"app.readingAll": "Reading…",
