@@ -1293,11 +1293,11 @@ menu:
       duration {Doba trvání}
       date {Datum}
       chip {Kategorie}
-      url {Odkaz}
+      link {Odkaz}
       image {Obrázek}
       email {E-mail}
       color {Barva}
-      bool {Ano nebo ne}
+      boolean {Ano nebo ne}
       json {JSON}
       markdown {Markdown}
       code {Kód}
@@ -1398,7 +1398,7 @@ menu:
   detailOffTitle: 'Zobrazit znovu jako sloupec'
   # Section heading in a column's menu above a list of nested fields; ticking one pulls it up as a
   # column, and the button at the end of its line pulls it up below the rows.
-  showAsColumns: 'Vytáhnout'
+  showAsColumns: 'Zobrazit jako sloupce'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Odebrat'
@@ -1738,7 +1738,7 @@ structure:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
   drawing: 'Diagram: šipkami se pohybujete mezi poli a po spojnicích'
   # The field holds true or false.
-  booleans: 'ano/ne'
+  booleans: 'true nebo false'
   # How many different values the field holds.
   distinct: '{count, plural, one {{n} unikátní} few {{n} unikátní} other {{n} unikátních}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
@@ -2112,7 +2112,7 @@ table:
   previousPage: 'Předchozí stránka'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
-  addedHere: 'Vytaženo z vnořeného pole, v datech jako sloupec není'
+  addedHere: 'Přidáno z vnořeného pole, v datech jako sloupec není'
   # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
   range: '{first}–{last} z {total}'
   # Tooltip on a cell that references another record; clicking closes the record shown below the
@@ -2139,7 +2139,7 @@ table:
   # its items show: as rows, as cards or as code.
   showAs: 'Zobrazit jako'
   # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
-  modeTable: 'Řádky'
+  modeTable: 'Tabulka'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Karty'
   modeCardsTitle: 'Každá položka jako karta s jejími poli'
@@ -2410,7 +2410,7 @@ value:
       money {Částka}
       date {Datum a čas}
       duration {Doba trvání}
-      bool {Ano nebo ne}
+      boolean {Ano nebo ne}
       chip {Kategorie}
       email {E-mailová adresa}
       link {Odkaz}

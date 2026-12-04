@@ -1301,11 +1301,11 @@ menu:
       duration {Тривалість}
       date {Дата}
       chip {Категорія}
-      url {Посилання}
+      link {Посилання}
       image {Зображення}
       email {Ел. пошта}
       color {Колір}
-      bool {Так чи ні}
+      boolean {Так чи ні}
       json {JSON}
       markdown {Markdown}
       code {Код}
@@ -1406,7 +1406,7 @@ menu:
   detailOffTitle: 'Знову показати як стовпець'
   # Section heading in a column's menu above a list of nested fields; ticking one pulls it up as a
   # column, and the button at the end of its line pulls it up below the rows.
-  showAsColumns: 'Підняти'
+  showAsColumns: 'Показати як стовпці'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Вилучити'
@@ -1744,7 +1744,7 @@ structure:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
   drawing: 'Діаграма: стрілками переходьте між полями й уздовж ліній'
   # The field holds true or false.
-  booleans: 'так/ні'
+  booleans: 'true або false'
   # How many different values the field holds.
   distinct: '{count, plural, one {{n} унікальне} few {{n} унікальні} many {{n} унікальних} other {{n} унікального}}'
   # Button at the foot of a box: shows its {n} fields not yet listed.
@@ -2118,7 +2118,7 @@ table:
   previousPage: 'Попередня сторінка'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
-  addedHere: 'Узято з вкладеного поля, у даних такого стовпця немає'
+  addedHere: 'Додано з вкладеного поля, у даних такого стовпця немає'
   # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
   range: '{first}–{last} з {total}'
   # Tooltip on a cell that references another record; clicking closes the record shown below the
@@ -2145,7 +2145,7 @@ table:
   # its items show: as rows, as cards or as code.
   showAs: 'Показати як'
   # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
-  modeTable: 'Рядки'
+  modeTable: 'Таблиця'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Картки'
   modeCardsTitle: 'Кожен елемент — картка з його полями'
@@ -2418,7 +2418,7 @@ value:
       money {Сума грошей}
       date {Дата й час}
       duration {Тривалість}
-      bool {Так або ні}
+      boolean {Так або ні}
       chip {Категорія}
       email {Адреса електронної пошти}
       link {Посилання}
