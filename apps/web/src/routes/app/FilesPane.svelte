@@ -83,6 +83,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
 	class="preview-scroll"
+	class:home={onShow?.id === HOME_FOLDER}
 	{onkeydown}
 >
 	{#if listing && onShow}
@@ -108,7 +109,7 @@
 			{find}
 			ownSearch={false}
 			localFile={(path) => folders.inShownFolder(onShow, path)}
-			class="preview-fill"
+			class={onShow.id === HOME_FOLDER ? undefined : 'preview-fill'}
 		/>
 		{#if onShow.id === HOME_FOLDER}
 			<!-- Ways in that nothing else on the page shows: in the background, read once and passed over. -->
@@ -124,14 +125,23 @@
 <style>
 	@layer reset, base, components;
 	@layer components {
-		/* The home page's tips, under its tiles: muted, small, one per line. */
+		/* The home page's tips: centered in the room the tiles leave, muted, in the background. */
+		.home {
+			display: flex;
+			flex-direction: column;
+		}
 		.tips {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
 			margin: 0;
-			padding: 0 1rem 1rem;
+			padding: 1rem;
 			list-style: none;
+			text-align: center;
 			color: var(--color-muted);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
 		}
 		/* The folder's path, over its table while the top bar names the document beside it. */
 		.files-path {
