@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { flushSync } from 'svelte';
 import { DocumentFind } from './document-find.svelte';
 import Outline from '../diagram/Outline.svelte';
-import DocumentDiagram from '../diagram/DocumentDiagram.svelte';
+import DocumentStructure from '../diagram/DocumentStructure.svelte';
 import '../layout.css';
 
 const value = {
@@ -25,7 +25,7 @@ describe('a find shared by the outline and the structure', () => {
 		});
 		find.setDocument(value);
 		await render(Outline, { value, find });
-		await render(DocumentDiagram, { value, find });
+		await render(DocumentStructure, { value, find });
 		expect(document.querySelector('.au-outline-search')).toBeNull();
 		expect(document.querySelector('.au-structure-search')).toBeNull();
 

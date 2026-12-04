@@ -125,7 +125,7 @@
 	import IconSlidersHorizontal from '~icons/lucide/sliders-horizontal';
 	import SettingsPage from './SettingsPage.svelte';
 	import Outline from '@arbitrary-ui/viewer/render/diagram/Outline.svelte';
-	import DocumentDiagram from '@arbitrary-ui/viewer/render/diagram/DocumentDiagram.svelte';
+	import DocumentStructure from '@arbitrary-ui/viewer/render/diagram/DocumentStructure.svelte';
 	import { formatCount, formatList } from '@arbitrary-ui/core/i18n/intl';
 	import {
 		DocumentFind,
@@ -2148,12 +2148,12 @@
 					<section
 						class="pane screen-only {SLOT[i]}"
 						class:faded={parsed.error}
-						aria-label={t('app.paneDiagram')}
+						aria-label={t('app.paneStructure')}
 						data-slot={i}
 						onclickcapture={startInBackground(showInEditor)}
 					>
 						{#if parsed.hasValue}
-							<DocumentDiagram
+							<DocumentStructure
 								value={parsed.value}
 								{find}
 								locale={format.locale}

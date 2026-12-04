@@ -28,7 +28,7 @@
 		editor: 'app.paneEditor',
 		preview: 'app.preview',
 		outline: 'app.paneOutline',
-		structure: 'app.paneDiagram',
+		structure: 'app.paneStructure',
 		none: 'app.paneNothing'
 	};
 	/** Names each select, by where its pane is. */

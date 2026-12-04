@@ -10,7 +10,7 @@ import {
 } from '../table-testing';
 import { page, userEvent } from 'vitest/browser';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import DocumentDiagram from './DocumentDiagram.svelte';
+import DocumentStructure from './DocumentStructure.svelte';
 import { orders, ordersSchema as schema } from './diagram-schema-testing';
 import '../layout.css';
 
@@ -19,7 +19,7 @@ const heads = () =>
 		(h) => h.textContent?.replace(/\s+/g, ' ').trim()
 	);
 
-describe('DocumentDiagram', () => {
+describe('DocumentStructure', () => {
 	it('draws a list of objects as one box, its fields summed up', async () => {
 		await page.viewport(1200, 800);
 		const rows = Array.from({ length: 1000 }, (_, i) => ({
@@ -27,7 +27,7 @@ describe('DocumentDiagram', () => {
 			status: ['paid', 'shipped'][i % 2],
 			lines: [{ sku: 'a' }]
 		}));
-		await render(DocumentDiagram, { value: { orders: rows } });
+		await render(DocumentStructure, { value: { orders: rows } });
 		await expect
 			.poll(heads)
 			.toEqual([
@@ -58,7 +58,7 @@ describe('DocumentDiagram', () => {
 			orders: [{ amount: 12.5, currency: 'EUR' }],
 			bio: null
 		};
-		await render(DocumentDiagram, { value: user });
+		await render(DocumentStructure, { value: user });
 		const kinds = () =>
 			Object.fromEntries(
 				[...document.querySelectorAll('.au-structure-box .name')].map((n) => [
@@ -117,21 +117,21 @@ describe('DocumentDiagram', () => {
 		};
 		const press = (key: string) => userEvent.keyboard(key);
 		/** Picks a diagram by its button, through the DOM: the buttons sit at the pane's foot, under boxes panned there. */
-		const pickDiagram = (name: string) =>
+		const pickMode = (name: string) =>
 			[...document.querySelectorAll<HTMLButtonElement>('.au-structure .mode')]
 				.find((b) => b.textContent?.trim() === name)!
 				.click();
 
 		/** Renders the view in a pane of a set height, like a host's: it fits its drawing to that. */
 		const showInPane = async (props: Record<string, unknown>) => {
-			const shown = await render(DocumentDiagram, props);
+			const shown = await render(DocumentStructure, props);
 			shown.container.style.height = '800px';
 			return shown;
 		};
 
 		it('marks the row a place in the document stands in, pointed at from elsewhere', async () => {
 			await page.viewport(1200, 800);
-			await render(DocumentDiagram, {
+			await render(DocumentStructure, {
 				value: doc,
 				reveal: { path: ['orders', 1, 'coupon'], seq: 1 }
 			});
@@ -143,7 +143,7 @@ describe('DocumentDiagram', () => {
 
 		it('gives an Alt+clicked row the path of the first place it stands for, where the host maps paths', async () => {
 			await page.viewport(1200, 800);
-			const shown = await render(DocumentDiagram, {
+			const shown = await render(DocumentStructure, {
 				value: doc,
 				markPaths: true
 			});
@@ -375,7 +375,7 @@ describe('DocumentDiagram', () => {
 				}
 			};
 			await showInPane({ value: api });
-			pickDiagram(t('structure.modeData'));
+			pickMode(t('structure.modeObjects'));
 			// The top object and its few children, each its own keys.
 			await expect.poll(boxKeys).toEqual(['$', 'paths', 'components']);
 			expect(rowEl('paths', '/orders')!.textContent).toContain(
@@ -430,7 +430,7 @@ describe('DocumentDiagram', () => {
 			await expect.poll(selection).toBe('Order head');
 
 			// Back to the structure, its own boxes; the choice is kept, so the next spec starts there too.
-			pickDiagram(t('structure.modeStructure'));
+			pickMode(t('structure.modeOverview'));
 			await expect
 				.poll(() => document.querySelector('.au-structure .used-by'))
 				.toBeNull();
@@ -456,7 +456,7 @@ describe('DocumentDiagram', () => {
 			await showInPane({ value: api });
 			// The structure has no references to start from: no picker.
 			expect(document.querySelector('.au-structure .go-to')).toBeNull();
-			pickDiagram(t('structure.modeData'));
+			pickMode(t('structure.modeObjects'));
 			const goTo = () =>
 				document.querySelector<HTMLButtonElement>('.au-structure .go-to')!;
 			await expect.poll(goTo).not.toBeNull();
@@ -485,7 +485,7 @@ describe('DocumentDiagram', () => {
 			await expect.element(page.getByRole('dialog')).toBeVisible();
 			await page.getByRole('button', { name: t('structure.goToTop') }).click();
 			await expect.poll(boxKeys).toEqual(['$', 'info', 'paths', 'components']);
-			pickDiagram(t('structure.modeStructure'));
+			pickMode(t('structure.modeOverview'));
 		});
 	});
 
@@ -517,7 +517,7 @@ describe('DocumentDiagram', () => {
 		it('starts off, and lays the schema over the structure when its button is pressed', async () => {
 			localStorage.removeItem('arbitrary-ui:structure-schema');
 			await page.viewport(1400, 900);
-			await render(DocumentDiagram, { value: orders, schema });
+			await render(DocumentStructure, { value: orders, schema });
 			await expect
 				.poll(() => chipsAt('$', 'status'))
 				.toEqual(['paid', 'shipped']);
@@ -560,7 +560,7 @@ describe('DocumentDiagram', () => {
 
 		it('offers no button without a schema', async () => {
 			await page.viewport(1400, 900);
-			await render(DocumentDiagram, { value: orders });
+			await render(DocumentStructure, { value: orders });
 			await expect.poll(() => rowText('$', 'id')).toBeDefined();
 			expect(document.querySelector('.schema-toggle')).toBeNull();
 		});
@@ -577,7 +577,7 @@ describe('DocumentDiagram', () => {
 		);
 		renderOnce(async () => {
 			await page.viewport(900, 500);
-			await renderView(DocumentDiagram, { value });
+			await renderView(DocumentStructure, { value });
 			await expect.poll(() => heads().length).toBe(25);
 		});
 

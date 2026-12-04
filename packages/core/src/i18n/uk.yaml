@@ -364,9 +364,9 @@ app:
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Структура'
-  # Option in each pane's dropdown, and the screen-reader name of that pane: a diagram of
-  # the document, a box per kind of object or per object with its references followed.
-  paneDiagram: 'Діаграма'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
+  # structure as boxes and lines, a box per kind of object or per object with its references followed.
+  paneStructure: 'Структура'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Права панель'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -1690,29 +1690,29 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ те саме, що «{name}»'
-  # Button over the data diagram: opens a list of the objects references point to, to start the diagram at one.
+  # Button over the Objects view: opens a list of the objects references point to, to start from one.
   goTo: 'Перейти до…'
   # Tooltip on it.
-  goToTitle: 'Почати діаграму з об’єкта, на який щось посилається, знайденого за назвою'
+  goToTitle: 'Почати з об’єкта, на який щось посилається, знайденого за назвою'
   # Placeholder and screen-reader name of the field that narrows that list by name.
   goToSearch: 'Знайти назву…'
-  # First line of the list once the diagram starts elsewhere: starts it at the top of the file again.
+  # First line of the list once the view starts elsewhere: starts it at the top of the file again.
   goToTop: 'З початку файлу'
   # The list when no name matches what was typed.
   goToNone: 'Жодна назва не підходить'
   # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
   goToMore: '{count, plural, one {Ще {n}; друкуйте, щоб звузити список.} few {Ще {n}; друкуйте, щоб звузити список.} other {Ще {n}; друкуйте, щоб звузити список.}}'
-  # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
-  modes: 'Діаграма'
-  # Button: draws the structure, one box per kind of object.
-  modeStructure: 'Структура'
+  # Screen-reader name of the pair of buttons that pick what the Structure pane draws.
+  modes: 'Структура'
+  # Button: draws an overview, one box per kind of object.
+  modeOverview: 'Огляд'
   # Tooltip on it.
-  modeStructureTitle: 'Одна рамка для кожного виду об’єктів, елементи кожного списку злиті в неї'
-  # Button: draws the data itself, one box per object; references lead where they point.
-  modeData: 'Дані'
+  modeOverviewTitle: 'Одна рамка для кожного виду об’єктів, елементи кожного списку злиті в неї'
+  # Button: draws each object, one box per object; references lead where they point.
+  modeObjects: 'Об’єкти'
   # Tooltip on it.
-  modeDataTitle: 'Одна рамка для кожного об’єкта, відкривається по одній; посилання веде туди, куди вказує.'
-  # Beside the diagram's buttons when a long list was read only in part: its figures come from its first {n} items
+  modeObjectsTitle: 'Одна рамка для кожного об’єкта, відкривається по одній; посилання веде туди, куди вказує.'
+  # Beside the Structure pane's buttons when a long list was read only in part: its figures come from its first {n} items
   readInPart: '{count, plural, one {З першого елемента} other {З перших {n} елементів}}'
   # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
   readInPartTitle: '{count, plural, one {Списки читаються лише до першого елемента: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту.} other {Списки, довші за {n} елементів, читаються лише до цієї межі: діапазони, унікальні значення й те, як часто поле заповнене, можуть не враховувати решту.}}'
@@ -1737,9 +1737,9 @@ structure:
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Шукати поля й значення…'
-  # Screen-reader name of the diagram, which a click on a field gives the keyboard:
+  # Screen-reader name of the drawing in the Structure pane, which a click on a field gives the keyboard:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
-  drawing: 'Діаграма: стрілками переходьте між полями й уздовж ліній'
+  drawing: 'Структура: стрілками переходьте між полями й уздовж ліній'
   # The field holds true or false.
   booleans: 'true або false'
   # How many different values the field holds.
@@ -2632,7 +2632,7 @@ changelog:
 
 # The whole document, as the preview shows it.
 document:
-  # Name of the list of ways to show the document: Preview, Outline, Diagram.
+  # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Показати як'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.

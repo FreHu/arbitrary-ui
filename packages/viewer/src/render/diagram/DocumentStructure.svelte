@@ -135,8 +135,8 @@
 	// The data drawn, not its structure: a box per object, opened one at a time, a reference leading
 	// to what it points to. The reader picks which; the choice is kept.
 	const MODE_KEY = 'arbitrary-ui:structure-mode';
-	let mode = $state<'structure' | 'data'>(
-		loadSetting(MODE_KEY) === 'data' ? 'data' : 'structure'
+	let mode = $state<'overview' | 'objects'>(
+		loadSetting(MODE_KEY) === 'objects' ? 'objects' : 'overview'
 	);
 	$effect(() => saveSetting(MODE_KEY, mode));
 	const model = $derived(new DataModel(value));
@@ -159,15 +159,15 @@
 		untrack(() => startAt(m, []));
 	});
 	/** Picks the boxes drawn, and those showing every row, of the drawing shown. */
-	const open = $derived(mode === 'data' ? dataDrawn : drawn);
-	const openAllRows = $derived(mode === 'data' ? dataAllRows : allRows);
+	const open = $derived(mode === 'objects' ? dataDrawn : drawn);
+	const openAllRows = $derived(mode === 'objects' ? dataAllRows : allRows);
 	/** Finds where the drawing shown draws a place in the document. */
 	const matchFor = (path: Path) =>
-		mode === 'data'
+		mode === 'objects'
 			? dataMatchAt(model, path, start)
 			: matchAt(structure, path);
-	/** Lists what the data's references point to, where the diagram may start; read only in the data. */
-	const targets = $derived(mode === 'data' ? model.targets() : []);
+	/** Lists what the data's references point to, where the Objects view may start; read only there. */
+	const targets = $derived(mode === 'objects' ? model.targets() : []);
 	/** Holds where the "Go to…" picker is open. */
 	let goToAt = $state.raw<{ x: number; y: number }>();
 	/** Starts the diagram at a picked object, fits it, and selects its box for the keyboard. */
@@ -189,7 +189,7 @@
 	const hasSchema = $derived(!!schema?.trim());
 	/** Finds what the schema says at a pattern; unset while the overlay is off, or the schema doesn't parse. */
 	const schemaPlace = $derived.by(() => {
-		if (!overlay || mode === 'data' || !schema?.trim()) return undefined;
+		if (!overlay || mode === 'objects' || !schema?.trim()) return undefined;
 		try {
 			return schemaAt(parseJson(schema), parsedFiles(schemaFiles));
 		} catch {
@@ -217,7 +217,7 @@
 	);
 
 	const boxes = $derived(
-		mode === 'data'
+		mode === 'objects'
 			? layOutData(model, {
 					drawn: dataDrawn,
 					allRows: dataAllRows,
@@ -582,7 +582,7 @@
 					]
 				: []),
 			// The data has no end below a box to expand to: it collapses what is drawn.
-			...(shape && mode === 'structure'
+			...(shape && mode === 'overview'
 				? [
 						{
 							label: t('structure.expandAll'),
@@ -599,9 +599,9 @@
 							onclick: () => {
 								// A header keeps its own box: what hangs from it goes.
 								const under =
-									mode === 'data' ? drawnUnder(box, row) : shapesUnder(shape);
+									mode === 'objects' ? drawnUnder(box, row) : shapesUnder(shape);
 								for (const s of under) if (s !== box.shape) open.delete(s);
-								if (mode === 'data')
+								if (mode === 'objects')
 									for (const s of [box.shape, ...under]) usedByOpen.delete(s);
 							}
 						}
@@ -634,7 +634,7 @@
 	/** Tells whether a box's header offers its objects as a table: a box of the structure that stands for several. */
 	const asTable = (box: Box, row: string | undefined) =>
 		row === undefined
-		&& mode === 'structure'
+		&& mode === 'overview'
 		&& box.over > 1
 		&& (box.shape.kind === 'object'
 			|| (box.shape.kind === 'list' ? box.shape.item : box.shape.value).object
@@ -674,7 +674,7 @@
 
 	/** Lists the places that refer to the object a box of the data draws: what its "used by" offers. */
 	function referrersOf(box: Box): Place[] {
-		if (mode !== 'data' || !box.place) return [];
+		if (mode !== 'objects' || !box.place) return [];
 		return model.referrers(valueAtPlace(value, box.place));
 	}
 	/** Limits the places a "used by" menu lists. */
@@ -1437,7 +1437,7 @@
 		</svg>
 	{/if}
 	<div class="zoom">
-		{#if mode === 'structure' && readInPart(structure)}
+		{#if mode === 'overview' && readInPart(structure)}
 			<!-- Focusable, so a keyboard reaches the tooltip that says what reading in part leaves out. -->
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<span
@@ -1451,20 +1451,20 @@
 				{t('structure.readInPart', { n: n(sampleSize()), count: sampleSize() })}
 			</span>
 		{/if}
-		<!-- Which diagram: one box per kind of object, or the objects themselves. -->
+		<!-- Which view: the overview, one box per kind of object, or the objects themselves. -->
 		<div
 			class="modes"
 			role="group"
 			aria-label={t('structure.modes')}
 		>
-			{#each ['structure', 'data'] as const as m (m)}
+			{#each ['overview', 'objects'] as const as m (m)}
 				<button
 					class="zoom-button mode"
 					aria-pressed={mode === m}
 					use:tooltip={t(
-						m === 'structure'
-							? 'structure.modeStructureTitle'
-							: 'structure.modeDataTitle'
+						m === 'overview'
+							? 'structure.modeOverviewTitle'
+							: 'structure.modeObjectsTitle'
 					)}
 					onclick={() => {
 						mode = m;
@@ -1473,13 +1473,13 @@
 					}}
 				>
 					{t(
-						m === 'structure' ? 'structure.modeStructure' : 'structure.modeData'
+						m === 'overview' ? 'structure.modeOverview' : 'structure.modeObjects'
 					)}
 				</button>
 			{/each}
 		</div>
 		{#if targets.length}
-			<!-- Starts the data diagram at an object something refers to, picked by name. -->
+			<!-- Starts the Objects view at an object something refers to, picked by name. -->
 			<button
 				class="zoom-button go-to"
 				aria-haspopup="dialog"
@@ -1493,7 +1493,7 @@
 				{t('structure.goTo')}
 			</button>
 		{/if}
-		{#if hasSchema && mode === 'structure'}
+		{#if hasSchema && mode === 'overview'}
 			<button
 				class="zoom-button schema-toggle"
 				aria-pressed={overlay}
@@ -1704,7 +1704,7 @@
 			opacity: 0.55;
 			font-style: italic;
 		}
-		/* The two diagrams, side by side as one control. */
+		/* The two views, side by side as one control. */
 		.modes {
 			display: flex;
 			& .mode + .mode {

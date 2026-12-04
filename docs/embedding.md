@@ -72,7 +72,7 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 | `keys`                            | `names`: field names as written (`unit_price`). Unset: as headings (Unit price)                                                               |
 | `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                                                             |
 | `text-size`                       | `small`, `large`, `larger`. Unset: the page's own size                                                                                        |
-| `view`                            | `outline`: the data as a tree; `structure`: a diagram of its kinds of objects. Unset: the preview                                             |
+| `view`                            | `outline`: the data as a tree; `structure`: its structure, as boxes and lines. Unset: the preview                                             |
 | `missing`                         | Words that mean no value in a column of numbers or dates, separated by spaces: `NULL NA`. Unset: the usual ones                               |
 | `web-media`                       | `on`: images and sounds from the web load without asking. Unset: the reader is asked, and "Always" holds for every tag until the page reloads |
 | `brand`, `brand-link`, `no-brand` | The line under the document ([below](#the-line-under-the-document))                                                                           |

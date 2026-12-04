@@ -383,9 +383,9 @@ app:
   # Option in each pane's dropdown, and the screen-reader name of that pane: the data as it is
   # written, keys and values indented, each object and list opened with a click.
   paneOutline: 'Outline'
-  # Option in each pane's dropdown, and the screen-reader name of that pane: a diagram of
-  # the document, a box per kind of object or per object with its references followed.
-  paneDiagram: 'Diagram'
+  # Option in each pane's dropdown, and the screen-reader name of that pane: the document's
+  # structure as boxes and lines, a box per kind of object or per object with its references followed.
+  paneStructure: 'Structure'
   # Screen-reader name of the dropdown that picks what the right pane shows.
   paneRight: 'Right pane'
   # Screen-reader name of the dropdown that picks what the top pane shows.
@@ -1685,29 +1685,29 @@ structure:
   # A row that holds the same kind of object as a box above it (a schema inside a schema, a
   # tree's children): it points there instead of drawing it again. {name} is that box's key.
   sameAs: '↺ same as “{name}”'
-  # Button over the data diagram: opens a list of the objects references point to, to start the diagram at one.
+  # Button over the Objects view: opens a list of the objects references point to, to start from one.
   goTo: 'Go to…'
   # Tooltip on it.
-  goToTitle: 'Start the diagram at an object something refers to, found by its name'
+  goToTitle: 'Start from an object something refers to, found by its name'
   # Placeholder and screen-reader name of the field that narrows that list by name.
   goToSearch: 'Find a name…'
-  # First line of the list once the diagram starts elsewhere: starts it at the top of the file again.
+  # First line of the list once the view starts elsewhere: starts it at the top of the file again.
   goToTop: 'From the top of the file'
   # The list when no name matches what was typed.
   goToNone: 'No name matches'
   # Under the list when it is cut short: how many more lines ({n}) typing would bring in.
   goToMore: '{count, plural, one {{n} more; type to narrow the list.} other {{n} more; type to narrow the list.}}'
-  # Screen-reader name of the pair of buttons that pick which diagram the pane draws.
-  modes: 'Diagram'
-  # Button: draws the structure, one box per kind of object.
-  modeStructure: 'Structure'
+  # Screen-reader name of the pair of buttons that pick what the Structure pane draws.
+  modes: 'Structure'
+  # Button: draws an overview, one box per kind of object.
+  modeOverview: 'Overview'
   # Tooltip on it.
-  modeStructureTitle: "One box for each kind of object, every list's items merged into it"
-  # Button: draws the data itself, one box per object; references lead where they point.
-  modeData: 'Data'
+  modeOverviewTitle: "One box for each kind of object, every list's items merged into it"
+  # Button: draws each object, one box per object; references lead where they point.
+  modeObjects: 'Objects'
   # Tooltip on it.
-  modeDataTitle: 'One box for each object, opened one at a time; a reference leads to what it points to.'
-  # Beside the diagram's buttons when a long list was read only in part: its figures come from its first {n} items
+  modeObjectsTitle: 'One box for each object, opened one at a time; a reference leads to what it points to.'
+  # Beside the Structure pane's buttons when a long list was read only in part: its figures come from its first {n} items
   readInPart: '{count, plural, one {From the first item} other {From the first {n} items}}'
   # Tooltip of readInPart: what reading only the first {n} items of a list leaves out
   readInPartTitle: '{count, plural, one {Lists are read only to their first item: ranges, unique values and how often a field is filled may leave the rest out.} other {Lists longer than {n} items are read only that far: ranges, unique values and how often a field is filled may leave the rest out.}}'
@@ -1732,9 +1732,9 @@ structure:
   # Placeholder and screen-reader name of the search box over the structure: finds field names
   # and the values fields hold, in boxes drawn or not.
   search: 'Search fields and values…'
-  # Screen-reader name of the diagram, which a click on a field gives the keyboard:
+  # Screen-reader name of the drawing in the Structure pane, which a click on a field gives the keyboard:
   # up and down move through a box, right follows a line to the box it leads to, left comes back.
-  drawing: 'Diagram: the arrow keys move between fields and along the lines'
+  drawing: 'Structure: the arrow keys move between fields and along the lines'
   # The field holds true or false.
   booleans: 'true or false'
   # How many different values the field holds.
@@ -2624,7 +2624,7 @@ changelog:
 
 # The whole document, as shown in the preview.
 document:
-  # Name of the list of ways to show the document: Preview, Outline, Diagram.
+  # Name of the list of ways to show the document: Preview, Outline, Structure.
   showAs: 'Show as'
   # Name of a markdown document's list of its headings, beside its text, for screen readers; each
   # one a click away.

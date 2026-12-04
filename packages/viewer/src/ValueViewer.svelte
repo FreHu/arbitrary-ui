@@ -4,8 +4,8 @@
 >
 	// Loads views only some documents need when one first shows (lazy.ts).
 	import { lazy } from './render/lazy';
-	const DocumentDiagram = lazy(
-		() => import('./render/diagram/DocumentDiagram.svelte')
+	const DocumentStructure = lazy(
+		() => import('./render/diagram/DocumentStructure.svelte')
 	);
 	const Outline = lazy(() => import('./render/diagram/Outline.svelte'));
 </script>
@@ -133,7 +133,7 @@
 	</div>
 {:else if view === 'structure'}
 	<div class="au-root viewer-root pane-root">
-		<DocumentDiagram
+		<DocumentStructure
 			{value}
 			locale={settings.format.locale}
 			schema={settings.schema}

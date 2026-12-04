@@ -16,7 +16,7 @@ Viewing works in any current browser. These need Chrome or Edge on a computer:
 
 ## Panes
 
-The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or a diagram of it. On a phone the app shows one pane at a time. An empty file opens in the editor, in place of the preview, because there is nothing to show but what you write. Your panes come back with the next file.
+The app has two panes. Each one shows **Files**, the editor, the preview, an outline of the data as written, or its **Structure**. On a phone the app shows one pane at a time. An empty file opens in the editor, in place of the preview, because there is nothing to show but what you write. Your panes come back with the next file.
 
 The button beside the search at the bottom fills the window with the pane you last clicked in, and Esc shows the rest again. A table or code block still fills the window from its own corner.
 
@@ -26,25 +26,25 @@ The button beside the search at the bottom fills the window with the pane you la
 
 The editor marks problems where they are written: keys written twice, CSV rows out of place, and values that break the schema. Hover a value to see what the preview reads it as and how it shows it, such as "Date and time · 25 Nov 2024, 14:00". In the aui file's and CSS tabs, the editor offers the data's field names as you type them. A CSV shows each column in its own color, so you can see which value lands in which column. An empty aui file or CSS tab says what it is for and offers a first option or two that name the file's own fields; a click puts one in.
 
-The diagram reads the first items of each list, 5,000 unless **Items read to judge columns** in the display settings says otherwise. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
+The Structure pane reads the first items of each list, 5,000 unless **Items read to judge columns** in the display settings says otherwise. It still counts every item, but ranges, unique values and how often a field is filled come from those first ones. A note beside its buttons says so when a list is longer.
 
-The diagram answers the preview and the outline the same way. Alt+click a value, and the diagram marks the field it belongs to. Alt+click a field in the diagram, and the preview shows its first value. A field's right-click menu copies its path, such as `$.orders[].status`, ready for the aui file, and opens or closes everything below it.
+The Structure pane answers the preview and the outline the same way. Alt+click a value, and it marks the field the value belongs to. Alt+click a field there, and the preview shows its first value. A field's right-click menu copies its path, such as `$.orders[].status`, ready for the aui file, and opens or closes everything below it.
 
-Click a field in the diagram to select it, then move with the keyboard:
+Click a field in the Structure pane to select it, then move with the keyboard:
 
 - **Up** and **Down** move through its box.
 - **Right** follows the field's line to the box it leads to, opening it if it is closed. **Left** goes back.
 - On a field of references, such as OpenAPI's `$ref`, **Right** goes to the box they point to. An arrow → before the box's name says where they point, and a click on it goes there too. A field whose references point to other files says so; one whose references point to places the file doesn't have says they are missing.
 - **Enter** opens or closes what the field holds. **Alt+Enter** does what Alt+click does.
 
-With a schema, the diagram's **Schema** button lays the schema over the structure ([customizing.md](customizing.md#the-schema-over-the-structure)).
+With a schema, the Structure pane's **Schema** button lays the schema over the structure ([customizing.md](customizing.md#the-schema-over-the-structure)).
 
-The diagram draws either the structure or the data, by its **Structure** and **Data** buttons:
+The Structure pane draws an overview or the objects themselves, by its **Overview** and **Objects** buttons:
 
-- **Structure** draws one box for each kind of object, with every list's items merged into it. Right-click a box that stands for several objects and pick **Open as table** to see them all as a table, with its charts, filters and column menus. Each row starts with what it sits under: a column for each list above it, naming its parent there.
-- **Data** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to shows an arrow ← and how many places do. Click it for a list of those places, grouped by where they sit, and pick one to draw it beside the box.
+- **Overview** draws one box for each kind of object, with every list's items merged into it. Right-click a box that stands for several objects and pick **Open as table** to see them all as a table, with its charts, filters and column menus. Each row starts with what it sits under: a column for each list above it, naming its parent there.
+- **Objects** draws the objects themselves, one box each, opened one at a time from the field that holds them. A reference, such as `$ref`, opens the object it points to. A box that something refers to shows an arrow ← and how many places do. Click it for a list of those places, grouped by where they sit, and pick one to draw it beside the box.
 
-In the data, **Go to…** lists every object something refers to, the most referred to first. Type to narrow the list by name, and pick one to start the diagram there instead of at the top of the file. Search then looks inside that object only. The list's first line takes you back to the top.
+In **Objects**, **Go to…** lists every object something refers to, the most referred to first. Type to narrow the list by name, and pick one to start there instead of at the top of the file. Search then looks inside that object only. The list's first line takes you back to the top.
 
 ## Folders
 

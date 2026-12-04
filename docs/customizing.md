@@ -622,7 +622,7 @@ The check runs beside the page, so a large file shows first and its flags follow
 
 ### The schema over the structure
 
-The diagram's **Schema** button lays the schema over the structure. It shows how well the data covers what the schema allows, which flags on single values can't:
+The Structure pane's **Schema** button lays the schema over the structure. It shows how well the data covers what the schema allows, which flags on single values can't:
 
 - fields the schema names that no object has, as rows of their own
 - fields the data has that the schema doesn't name
