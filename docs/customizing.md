@@ -37,7 +37,7 @@ Most of what a table's menus set can also go into the aui file:
 - a scatter plot
 - the page size
 - hidden, pinned and below-the-row columns, and their widths
-- fields pulled up from nested objects
+- fields added as columns from nested objects
 - color scales and their range, date styles and conversions
 - how a column's values read: format, the code's language, decimals, what the numbers are written in, currency, text style and where long text is cut, mask
 - what an unclear value means: its unit, its clock, or the time zone its times were written in, offered where the column's heading marks it unclear
@@ -237,7 +237,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - Without `"..."`, the list is the only columns the table has. The others aren't in its column list either.
   - Only the first `"..."` counts, and a column you name twice shows once, where you first named it. `"…"` counts as `"..."` too, as some editors turn three dots into it. A field the data itself names `...` or `…` can't be listed: it shows among the rest.
   - A column can be worked out from others. One you list after `"..."` shows beside the column it comes from:
-    - `"customer.name"`: a nested field, as **Show as a column** in the right-click menu pulls it up.
+    - `"customer.name"`: a nested field, as **Show as columns** in the right-click menu adds it.
     - `"lineItems[].sku"`: every item's field, joined in one cell. `"lineItems[].total:sum"` adds them up, and `"lineItems[]:count"` counts the items.
     - `"events[].at:span"`: the time from the earliest date in the list to the latest.
     - `"placedAt→deliveredAt"`: the time from one date to the other.
@@ -245,7 +245,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - A currency conversion (`convert`) adds its own column, such as `amount_EUR`, which you can list too.
   - To start a column hidden but keep it in the column list, set `hidden` on it instead.
 - **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
-- Columns pulled up or converted aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
+- Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.
 - **`pinned`**: keep a column at an edge while the table scrolls sideways. `"start"` pins it to the edge the table starts from, the left, and `"end"` to the other, for example a total or a status. Without the option a column scrolls with the rest. The one exception is a comparison's key column, which starts pinned at the start. You can also set it from the column's menu.
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.

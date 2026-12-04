@@ -359,7 +359,7 @@ export class TableMenus {
 			saves: !!h.settings.fieldChoices && !!h.settings.viewEdits,
 			pivot: !!h.pivot(),
 			groupable: h.groupable(),
-			pulledUp: cm.projections.includes(column),
+			added: cm.addedColumns.includes(column),
 			converted: cm.convertedFrom.has(column),
 			calculated: !!h.calculated()?.includes(column)
 		});
@@ -679,8 +679,8 @@ export class TableMenus {
 			charts: h.charts,
 			split: split && (() => split(column)),
 			objectLists: () => this.#holdsObjectLists(column),
-			remove: cm.userProjections.includes(column)
-				? () => cm.removeProjection(column)
+			remove: cm.readerAddedColumns.includes(column)
+				? () => cm.removeAddedColumn(column)
 				: undefined,
 			sort: {
 				dir: rv.sortKeys.find((k) => k.column === column)?.dir,

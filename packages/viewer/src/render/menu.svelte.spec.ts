@@ -365,13 +365,13 @@ describe('the column menu', () => {
 			}
 		]);
 		const lines = await openMenu('Data');
-		expect(lines.join('\n')).toContain(`» ${t('menu.projectColumn')}`);
+		expect(lines.join('\n')).toContain(`» ${t('menu.showAsColumns')}`);
 		expect(lines).toContain('Message');
 		await page.getByRole('menuitem', { name: 'Message', exact: true }).click();
 		expect(menuLines()).toContain('Content');
 		await page.getByRole('menuitem', { name: 'Content', exact: true }).click();
 		expect(menuLines().join('\n')).toContain('Text');
-		// The fields are list projections: their columns will be calculated, as in the header.
+		// The fields are list addedColumns: their columns will be calculated, as in the header.
 		expect(
 			document.querySelectorAll(
 				`.item-mark[data-tooltip="${t('table.calculated')}"]`

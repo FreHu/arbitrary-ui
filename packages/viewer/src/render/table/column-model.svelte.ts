@@ -23,15 +23,15 @@ import {
 	type Label
 } from '@arbitrary-ui/core/infer/keys';
 import {
-	addProjectedColumns,
-	projectionsFromOptions,
+	fillAddedColumns,
+	addedColumnsFromOptions,
 	isDurationPath,
 	listLabel,
-	listProjection,
+	listPathOf,
 	timeLabel,
-	timeProjection,
-	withProjections as orderWithProjections
-} from '@arbitrary-ui/core/infer/project';
+	timePathOf,
+	withAddedColumns as orderWithAddedColumns
+} from '@arbitrary-ui/core/infer/added-columns';
 import {
 	isComparedColumn,
 	KEY_COLUMN,
@@ -89,7 +89,7 @@ import { mixesCurrencies } from './table-figures';
 
 /** Holds what a table hands its columns: its data and options, and where it sits in the document. */
 export interface ColumnModelHost {
-	/** Holds the rows as given, before projections and conversions. */
+	/** Holds the rows as given, before addedColumns and conversions. */
 	rows: () => Row[];
 	/** Holds the data's own columns. */
 	columns: () => ColumnKey[];
@@ -106,7 +106,7 @@ export interface ColumnModelHost {
 }
 
 /**
- * Holds a table's columns: the data's, fields pulled up, money converted; which show, in what order,
+ * Holds a table's columns: the data's, fields added from inside others, money converted; which show, in what order,
  * pinned or as details; their options, labels, kinds and ranges; and what the reader changed of
  * them from the menu, over the options. Works on all the rows, never on what a search or filter
  * leaves, so a column doesn't change as the reader narrows the rows.
@@ -115,10 +115,10 @@ export class ColumnModel {
 	#host: ColumnModelHost;
 
 	/**
-	 * Projected columns pull a nested field up into the table, e.g. `customer.name`. They come
+	 * Added columns bring a nested field into the table, e.g. `customer.name`. They come
 	 * from dotted paths in a `columns` option or from the right-click menu.
 	 */
-	userProjections = $state<string[]>([]);
+	readerAddedColumns = $state<string[]>([]);
 	/** Holds menu choices of date style per column, layered over the options. */
 	readonly userDateFormats = new SvelteMap<string, DateFormat>();
 	/** Holds menu choices; `null` turns off a conversion that came from an option. */
@@ -139,14 +139,14 @@ export class ColumnModel {
 	readonly userScales = new SvelteMap<string, ColorScale | null>();
 	/**
 	 * Holds the data's own columns hidden to start with (hiddenAtStart); added ones (conversions,
-	 * projections) aren't in the rows yet.
+	 * addedColumns) aren't in the rows yet.
 	 */
 	readonly #atStart: Set<ColumnKey>;
 
 	constructor(host: ColumnModelHost) {
 		this.#host = host;
 		const saved = untrack(() => host.settings.layouts.get(host.layout));
-		this.userProjections = saved?.projections ?? [];
+		this.readerAddedColumns = saved?.addedColumns ?? [];
 		this.userHidden = new SvelteMap(saved?.hidden);
 		this.userPins = new SvelteMap(saved?.pins);
 		this.userDetails = new SvelteMap(saved?.details);
@@ -162,7 +162,7 @@ export class ColumnModel {
 		// Kept outside the table, so it survives the table being closed and opened again.
 		$effect(() => {
 			host.settings.layouts.set(host.layout, {
-				projections: this.userProjections,
+				addedColumns: this.readerAddedColumns,
 				hidden: [...this.userHidden],
 				pins: [...this.userPins],
 				details: [...this.userDetails],
@@ -182,35 +182,35 @@ export class ColumnModel {
 		return extra ? { ...resolved, ...extra } : resolved;
 	};
 
-	readonly projections = $derived.by(() =>
-		projectionsFromOptions(
+	readonly addedColumns = $derived.by(() =>
+		addedColumnsFromOptions(
 			this.#host.fieldOptions(),
 			this.#host.columns(),
-			this.userProjections
+			this.readerAddedColumns
 		)
 	);
 
-	/** Lists the columns the options name, rather than the menu: the worked-out ones among them are pulled up. */
-	readonly projectionsFromOptions: string[] = $derived.by(() =>
+	/** Lists the columns the options name, rather than the menu: the worked-out ones among them are added. */
+	readonly addedColumnsFromOptions: string[] = $derived.by(() =>
 		(this.#host.fieldOptions()?.columns ?? []).filter((c) => c !== REST)
 	);
 
-	readonly projected = $derived.by(() =>
-		addProjectedColumns(this.#host.rows(), this.projections)
+	readonly filled = $derived.by(() =>
+		fillAddedColumns(this.#host.rows(), this.addedColumns)
 	);
 
-	readonly withProjections = $derived.by(() =>
-		orderWithProjections(this.#host.columns(), this.projections)
+	readonly withAddedColumns = $derived.by(() =>
+		orderWithAddedColumns(this.#host.columns(), this.addedColumns)
 	);
 
-	/** Finds the object a projected cell came from, so its siblings (e.g. `currency`) apply. */
+	/** Finds the object an added cell came from, so its siblings (e.g. `currency`) apply. */
 	parentOf = (row: Row, c: ColumnKey) =>
-		this.projected.parents.get(row.key)?.get(c) ?? row.cells;
+		this.filled.parents.get(row.key)?.get(c) ?? row.cells;
 
 	/** Formats a joined list's items, each like its field; returns undefined for other cells. */
 	listShown = (row: Row, c: ColumnKey): string | undefined => {
-		const values = this.projected.items.get(row.key)?.get(c);
-		const list = values && listProjection(c);
+		const values = this.filled.items.get(row.key)?.get(c);
+		const list = values && listPathOf(c);
 		if (!list) return undefined;
 		const field = list.field.at(-1);
 		const parent = this.parentOf(row, c);
@@ -222,7 +222,7 @@ export class ColumnModel {
 
 	readonly baseOptions = $derived(
 		new Map<string, FieldOptions | undefined>(
-			this.withProjections.map((c) => {
+			this.withAddedColumns.map((c) => {
 				const fieldOptions = this.resolveColumnOptions(c);
 				// Time between dates comes out in milliseconds: shown as a duration, "1.5 d".
 				return [
@@ -255,7 +255,7 @@ export class ColumnModel {
 
 	readonly conversions = $derived(
 		new Map(
-			this.withProjections.flatMap((c) => {
+			this.withAddedColumns.flatMap((c) => {
 				const conv = this.conversionOf(c);
 				return conv ? [[c, conv] as [string, Conversion]] : [];
 			})
@@ -264,7 +264,7 @@ export class ColumnModel {
 
 	/** Each conversion adds a column beside its source, e.g. `amount_EUR`; the source is left as is. */
 	readonly converted = $derived(
-		addConvertedColumns(this.projected.rows, this.conversions)
+		addConvertedColumns(this.filled.rows, this.conversions)
 	);
 
 	/** Holds every row, with its pulled-up fields and converted amounts. */
@@ -274,7 +274,7 @@ export class ColumnModel {
 	);
 
 	readonly allColumns = $derived(
-		withConversions(this.withProjections, this.converted.columns)
+		withConversions(this.withAddedColumns, this.converted.columns)
 	);
 
 	/** Holds the columns whose namespace prefix their heading keeps, as another column has the same name without it. */
@@ -283,7 +283,7 @@ export class ColumnModel {
 	readonly mixedChips = $derived.by(() =>
 		mixedChipColumns(
 			this.#host.rows().slice(0, SAMPLE_ROWS),
-			this.withProjections,
+			this.withAddedColumns,
 			(c) => this.baseOptions.get(c),
 			this.#host.settings.format
 		)
@@ -338,7 +338,7 @@ export class ColumnModel {
 			this.allColumns,
 			fieldOptions?.columns,
 			this.converted.columns,
-			new Set(this.projections)
+			new Set(this.addedColumns)
 		);
 		return ordered.filter(
 			(c) =>
@@ -545,22 +545,22 @@ export class ColumnModel {
 			this.#keepPrefix.has(k)
 		);
 
-	/** Finds a list or time projection's own heading, unless an option names it or names are shown raw. */
+	/** Finds a list or time addedColumn's own heading, unless an option names it or names are shown raw. */
 	#derivedLabel(c: ColumnKey): string | undefined {
 		if (
 			this.columnOptions.get(c)?.label
 			|| this.#host.settings.format.keys === 'names'
 		)
 			return undefined;
-		const list = listProjection(c);
+		const list = listPathOf(c);
 		if (list) return listLabel(list, this.#fieldLabel);
-		const time = timeProjection(c);
+		const time = timePathOf(c);
 		if (time) return timeLabel(time, this.#fieldLabel);
 	}
 
-	/** Drops a column the menu pulled up. */
-	removeProjection(column: ColumnKey) {
-		this.userProjections = this.userProjections.filter((p) => p !== column);
+	/** Drops a column the menu added. */
+	removeAddedColumn(column: ColumnKey) {
+		this.readerAddedColumns = this.readerAddedColumns.filter((p) => p !== column);
 	}
 
 	/** Lists the fields `column` can lend the table, ticked while shown as columns. */
@@ -572,11 +572,11 @@ export class ColumnModel {
 			this.isDateColumn
 		);
 		return paths.map((p) => {
-			const present = this.projections.includes(p) && !this.isHidden(p);
+			const present = this.addedColumns.includes(p) && !this.isHidden(p);
 			const detail = present && this.isDetail(p);
 			const shown = present && !detail;
-			const list = listProjection(p);
-			const time = timeProjection(p);
+			const list = listPathOf(p);
+			const time = timePathOf(p);
 			let groups: string[] = [];
 			let label: string;
 			if (list) {
@@ -608,8 +608,8 @@ export class ColumnModel {
 			}
 			const show = () => {
 				this.userHidden.set(p, false);
-				if (!this.projections.includes(p))
-					this.userProjections = [...this.userProjections, p];
+				if (!this.addedColumns.includes(p))
+					this.readerAddedColumns = [...this.readerAddedColumns, p];
 			};
 			return {
 				label,
@@ -623,7 +623,7 @@ export class ColumnModel {
 						return;
 					}
 					if (shown) {
-						if (this.userProjections.includes(p)) this.removeProjection(p);
+						if (this.readerAddedColumns.includes(p)) this.removeAddedColumn(p);
 						else this.userHidden.set(p, true);
 						return;
 					}

@@ -190,16 +190,16 @@ export function tableViewEdits(
 			choices.cardsPerRow,
 			fieldOptions?.cardsPerRow
 		),
-		// Fields pulled up from the menu, after what the options already list: after "...", each stays
+		// Fields added from the menu, after what the options already list: after "...", each stays
 		// beside its source, as it shows.
 		...edit(
 			path,
 			'columns',
-			cm.userProjections.some((p) => !cm.projectionsFromOptions.includes(p))
+			cm.readerAddedColumns.some((p) => !cm.addedColumnsFromOptions.includes(p))
 				? [
 						...new Set([
 							...(fieldOptions?.columns ?? [REST]),
-							...cm.userProjections.map(columnKey)
+							...cm.readerAddedColumns.map(columnKey)
 						])
 					]
 				: undefined,

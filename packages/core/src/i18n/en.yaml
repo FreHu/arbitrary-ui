@@ -1408,12 +1408,12 @@ menu:
   detailTitle: 'Show in full on a line under each row, across the table'
   # Tooltip of that button while the column shows under each row: makes it a column again.
   detailOffTitle: 'Show as a column again'
-  # Icon button at the end of a field's line under projectColumn: shows that field in full on a line
+  # Icon button at the end of a field's line under showAsColumns: shows that field in full on a line
   # under each row instead of as a column. {field} is the field's name.
   detailField: 'Show {field} below the row'
-  # Section heading in a column's menu above a list of nested fields; ticking one pulls it up as a
-  # column, and the button at the end of its line pulls it up below the rows.
-  projectColumn: 'Pull up'
+  # Section heading in a column's menu above a list of nested fields; ticking one shows it as a
+  # column, and the button at the end of its line shows it below the rows.
+  showAsColumns: 'Show as columns'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Remove'
@@ -2118,7 +2118,7 @@ table:
   previousPage: 'Previous page'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
-  pulledUpHere: 'Pulled up from a nested field, not in the data as a column'
+  addedHere: 'Added from a nested field, not in the data as a column'
   # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
   range: '{first}–{last} of {total}'
   # Tooltip on a cell that references another record; clicking closes the record shown below the

@@ -1,4 +1,4 @@
-// Writes the columns options add to a table (fields pulled up from nested objects and lists, time spans,
+// Writes the columns options add to a table (fields from nested objects and lists, time spans,
 // converted money) into the data as real fields, for software that can't read the
 // nesting. Computed by the code that fills the table, so the copy holds what the table shows.
 import { isPlainObject } from './guards';

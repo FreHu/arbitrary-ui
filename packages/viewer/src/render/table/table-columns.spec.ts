@@ -4,7 +4,7 @@ import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { KEY_COLUMN, REST, columnKey } from '@arbitrary-ui/core/infer/shape';
 import { cols, rowsOf } from '@arbitrary-ui/core/infer/infer-testing';
 import { withConversions } from '@arbitrary-ui/core/infer/values/convert';
-import { withProjections } from '@arbitrary-ui/core/infer/project';
+import { withAddedColumns } from '@arbitrary-ui/core/infer/added-columns';
 import {
 	hiddenAtStart,
 	hiddenColumnsTitle,
@@ -107,7 +107,7 @@ const context = (o: Partial<OptionsContext> = {}): OptionsContext => ({
 describe('column order', () => {
 	it('pulled-up fields follow their root column', () => {
 		expect(
-			withProjections(
+			withAddedColumns(
 				cols('id', 'customer', 'total'),
 				cols('customer.name', 'lines[]:count')
 			)

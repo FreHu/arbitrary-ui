@@ -684,7 +684,6 @@ export interface MessageArgs {
 	'menu.pinEndTitle': never;
 	'menu.pinStart': never;
 	'menu.pinStartTitle': never;
-	'menu.projectColumn': never;
 	'menu.remove': never;
 	'menu.renameLabel': { column: string | number };
 	'menu.scatter': never;
@@ -693,6 +692,7 @@ export interface MessageArgs {
 	'menu.selectTitle': never;
 	'menu.showAllColumns': never;
 	'menu.showAsCode': never;
+	'menu.showAsColumns': never;
 	'menu.sort': never;
 	'menu.sortAscending': never;
 	'menu.sortAscendingTitle': never;
@@ -881,6 +881,7 @@ export interface MessageArgs {
 	'structure.usedByTitle': { count: number; n: string | number };
 	'structure.zoomIn': never;
 	'structure.zoomOut': never;
+	'table.addedHere': never;
 	'table.before': never;
 	'table.calculated': never;
 	'table.calculatedHere': never;
@@ -957,7 +958,6 @@ export interface MessageArgs {
 	'table.pickedCells': { count: number; n: string | number };
 	'table.previousPage': never;
 	'table.printedColumns': { shown: string | number; total: string | number };
-	'table.pulledUpHere': never;
 	'table.range': { first: string | number; last: string | number; total: string | number };
 	'table.refCloseTitle': { ref: string | number };
 	'table.refOpenTitle': { ref: string | number };

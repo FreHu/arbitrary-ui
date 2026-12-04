@@ -51,17 +51,17 @@ export function leafPaths(
 	return [...out].slice(0, limit).map(columnKey);
 }
 
-/** Names the column a projection is read from: `customer.name` → `customer`, if the table has it. */
-export function projectionRoot(
+/** Names the column a addedColumn is read from: `customer.name` → `customer`, if the table has it. */
+export function addedColumnSource(
 	path: string,
 	columns: readonly string[]
 ): string | undefined {
-	const list = listProjection(path);
+	const list = listPathOf(path);
 	if (list) {
 		const root = list.list[0];
 		return columns.includes(root) ? root : undefined;
 	}
-	const span = timeProjection(path);
+	const span = timePathOf(path);
 	if (span) {
 		const from = span.of === 'since' ? span.column : span.from;
 		const to = span.of === 'since' ? span.column : span.to;
@@ -72,11 +72,11 @@ export function projectionRoot(
 }
 
 /**
- * Describes a projection through a list: `lineItems[].name` joins the items' names, `lineItems[].total:sum`
+ * Describes a addedColumn through a list: `lineItems[].name` joins the items' names, `lineItems[].total:sum`
  * adds up their totals, `lineItems[]:count` counts them. The list may sit deeper
  * (`order.lines[].sku`), and the field too (`lines[].product.name`).
  */
-export interface ListProjection {
+export interface ListPath {
 	/** Gives the path to the list, from the row. */
 	list: string[];
 	/** Gives the path to the field in each item; empty for a count. */
@@ -87,7 +87,7 @@ export interface ListProjection {
 
 const LIST_PATH = /^([^[\]:]+)\[\](?:\.([^[\]:]+))?(?::(sum|count|span))?$/;
 
-export function listProjection(path: string): ListProjection | undefined {
+export function listPathOf(path: string): ListPath | undefined {
 	const m = LIST_PATH.exec(path);
 	if (!m) return undefined;
 	const [, list, field, agg] = m;
@@ -112,12 +112,12 @@ export function listProjection(path: string): ListProjection | undefined {
  * time order (an event log's gaps, whatever the table is sorted by), `placedAt→deliveredAt`
  * the time from one column to another in the same row.
  */
-export type TimeProjection =
+export type TimePath =
 	{ of: 'since'; column: string } | { of: 'between'; from: string; to: string };
 
 const ARROW = '→';
 
-export function timeProjection(path: string): TimeProjection | undefined {
+export function timePathOf(path: string): TimePath | undefined {
 	if (path.endsWith(':since') && !path.includes('[]'))
 		return { of: 'since', column: path.slice(0, -':since'.length) };
 	const parts = path.split(ARROW);
@@ -135,11 +135,11 @@ export const betweenKey = (from: string, to: string) =>
 
 /** Tells whether a derived column holds a time span in milliseconds, so it formats as a duration. */
 export function isDurationPath(path: string): boolean {
-	return !!timeProjection(path) || listProjection(path)?.of === 'span';
+	return !!timePathOf(path) || listPathOf(path)?.of === 'span';
 }
 
 export function timeLabel(
-	p: TimeProjection,
+	p: TimePath,
 	name: (key: string) => string
 ): string {
 	return p.of === 'since'
@@ -149,11 +149,11 @@ export function timeLabel(
 
 const ms = (v: unknown) => toDate(v)?.getTime();
 
-/** Fills the time projections into rows already copied for the other projections. */
-function projectTimes(
+/** Fills the time addedColumns into rows already copied for the other addedColumns. */
+function fillTimeColumns(
 	rows: Row[],
 	out: Row[],
-	paths: readonly (readonly [string, TimeProjection])[]
+	paths: readonly (readonly [string, TimePath])[]
 ) {
 	for (const [p, t] of paths) {
 		if (t.of === 'between') {
@@ -175,9 +175,9 @@ function projectTimes(
 	}
 }
 
-/** Builds a list projection's heading: `Line Items · Name`, `Line Items · Σ Total`, `Line Items · Count`. */
+/** Builds a list addedColumn's heading: `Line Items · Name`, `Line Items · Σ Total`, `Line Items · Count`. */
 export function listLabel(
-	p: ListProjection,
+	p: ListPath,
 	name: (key: string) => string
 ): string {
 	const list = name(p.list.at(-1)!);
@@ -187,7 +187,7 @@ export function listLabel(
 	return `${list} · ${p.of === 'sum' ? `Σ ${field}` : field}`;
 }
 
-/** Separates a list projection's values so they read as a list and split back on ", ". */
+/** Separates a list addedColumn's values so they read as a list and split back on ", ". */
 const LIST_SEPARATOR = ', ';
 
 /** Finds a single unambiguous currency on the row itself or one of its direct object fields (`payment.currency`). */
@@ -205,7 +205,7 @@ function rowCurrency(cells: Record<string, unknown>): string | undefined {
 }
 
 /**
- * Picks the parent object for a list projection's formatting: the items' own currency when they share
+ * Picks the parent object for a list addedColumn's formatting: the items' own currency when they share
  * one, none when items mix currencies, else the row's own currency (`currency` or `payment.currency`).
  */
 function listParent(
@@ -236,9 +236,9 @@ function listParent(
 	return first ? { ...first, currency: fallback } : { currency: fallback };
 }
 
-function projectList(
+function listCell(
 	cells: Record<string, unknown>,
-	p: ListProjection
+	p: ListPath
 ): { value: unknown; parent: unknown; items?: unknown[] } {
 	const items = valueAt(cells, p.list);
 	if (!Array.isArray(items)) return { value: undefined, parent: undefined };
@@ -305,14 +305,14 @@ export function listPaths(
 }
 
 /**
- * Adds one column per projected path, holding the nested value; the source column stays.
- * `parents` maps each projected cell to the object it came from, so formatting can use that
- * object's siblings (a projected `payment.amount` finds `payment.currency`).
+ * Adds one column per added path, holding the nested value; the source column stays.
+ * `parents` maps each added cell to the object it came from, so formatting can use that
+ * object's siblings (an added `payment.amount` finds `payment.currency`).
  * `items` keeps a joined list's values one by one, so each can be shown the way its field is
  * (a date in the reader's format), while the cell holds the joined text to sort and export.
  * Paths the rows already carry as real keys are left alone.
  */
-export function addProjectedColumns(
+export function fillAddedColumns(
 	rows: Row[],
 	paths: readonly string[]
 ): {
@@ -332,23 +332,23 @@ export function addProjectedColumns(
 		};
 	// Time spans between rows need all of them at once, so they're filled in afterwards.
 	const times = missing.flatMap((p) => {
-		const t = timeProjection(p);
+		const t = timePathOf(p);
 		return t ? [[p, t] as const] : [];
 	});
 	const split = missing
-		.filter((p) => !timeProjection(p))
-		.map((p) => [p, p.split('.'), listProjection(p)] as const);
+		.filter((p) => !timePathOf(p))
+		.map((p) => [p, p.split('.'), listPathOf(p)] as const);
 	const out = rows.map((r) => {
 		const cells = { ...r.cells };
 		const map = new Map<string, unknown>();
 		const lists = new Map<string, unknown[]>();
 		for (const [p, parts, list] of split) {
 			if (list) {
-				const projectedList = projectList(r.cells, list);
-				cells[p] = projectedList.value;
-				if (isPlainObject(projectedList.parent))
-					map.set(p, projectedList.parent);
-				if (projectedList.items) lists.set(p, projectedList.items);
+				const listed = listCell(r.cells, list);
+				cells[p] = listed.value;
+				if (isPlainObject(listed.parent))
+					map.set(p, listed.parent);
+				if (listed.items) lists.set(p, listed.items);
 				continue;
 			}
 			const parent = valueAt(r.cells, parts.slice(0, -1));
@@ -360,7 +360,7 @@ export function addProjectedColumns(
 		if (lists.size) items.set(r.key, lists);
 		return { key: r.key, cells };
 	});
-	projectTimes(rows, out, times);
+	fillTimeColumns(rows, out, times);
 	return {
 		rows: out,
 		parents,
@@ -372,25 +372,25 @@ export function addProjectedColumns(
  * Lists the columns a table's `columns` option works out from others, with `extra` ones (the
  * reader's), each once: those the data lacks and can be read from one of its columns.
  */
-export function projectionsFromOptions(
+export function addedColumnsFromOptions(
 	fieldOptions: { columns?: readonly string[] } | undefined,
 	base: readonly ColumnKey[],
 	extra: readonly string[] = []
 ): ColumnKey[] {
 	return [...new Set([...(fieldOptions?.columns ?? []), ...extra])]
 		.map(columnKey)
-		.filter((p) => p !== REST && !base.includes(p) && projectionRoot(p, base));
+		.filter((p) => p !== REST && !base.includes(p) && addedColumnSource(p, base));
 }
 
-/** Orders the source columns with each projection right after its root column. */
-export function withProjections(
+/** Orders the source columns with each addedColumn right after its root column. */
+export function withAddedColumns(
 	base: ColumnKey[],
-	projections: ColumnKey[]
+	addedColumns: ColumnKey[]
 ): ColumnKey[] {
 	return base
-		.filter((c) => !projections.includes(c))
+		.filter((c) => !addedColumns.includes(c))
 		.flatMap((c) => [
 			c,
-			...projections.filter((p) => projectionRoot(p, base) === c)
+			...addedColumns.filter((p) => addedColumnSource(p, base) === c)
 		]);
 }

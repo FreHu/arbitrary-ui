@@ -15,7 +15,7 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { currencyIn } from '@arbitrary-ui/core/infer/values/money';
-import { isDurationPath } from '@arbitrary-ui/core/infer/project';
+import { isDurationPath } from '@arbitrary-ui/core/infer/added-columns';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
 import {
 	innerPlaces,

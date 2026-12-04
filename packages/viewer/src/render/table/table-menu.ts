@@ -768,7 +768,7 @@ export function addColumnItems(
 	}
 	const leaf = (f: (typeof fields)[number]): MenuItem => ({
 		label: f.label,
-		// Either target pulled up checks the line; the button says which one.
+		// Either target added checks the line; the button says which one.
 		checked: f.shown || f.detail,
 		keepOpen: true,
 		onclick: f.toggle,
@@ -803,7 +803,7 @@ export function addColumnItems(
 		});
 	return [
 		{ separator: true },
-		{ heading: t('menu.projectColumn') },
+		{ heading: t('menu.showAsColumns') },
 		...render(root, [])
 	];
 }

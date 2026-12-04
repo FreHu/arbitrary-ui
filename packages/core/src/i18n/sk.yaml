@@ -1389,7 +1389,7 @@ menu:
   # Icon button at the top of a column's menu, beside the pins: shows the column in full on a line under
   # each row instead of in a column. Its name, read by screen readers.
   detail: 'Zobraziť pod riadkom'
-  # Icon button at the end of a field's line under projectColumn: shows that field in full on a line
+  # Icon button at the end of a field's line under showAsColumns: shows that field in full on a line
   # under each row instead of as a column. {field} is the field's name.
   detailField: 'Zobraziť {field} pod riadkom'
   # Tooltip of that button while the column is still a column.
@@ -1398,7 +1398,7 @@ menu:
   detailOffTitle: 'Zobraziť znova ako stĺpec'
   # Section heading in a column's menu above a list of nested fields; ticking one pulls it up as a
   # column, and the button at the end of its line pulls it up below the rows.
-  projectColumn: 'Vytiahnuť'
+  showAsColumns: 'Vytiahnuť'
   # Item in a column's menu: removes a column that was added from the menu (not from the data).
   # 'Remove' is a verb.
   remove: 'Odobrať'
@@ -2112,7 +2112,7 @@ table:
   previousPage: 'Predchádzajúca stránka'
   # Tooltip on a column heading: the column shows a field from inside nested data and is not a
   # column of the data itself.
-  pulledUpHere: 'Vytiahnuté z vnoreného poľa, v dátach ako stĺpec nie je'
+  addedHere: 'Vytiahnuté z vnoreného poľa, v dátach ako stĺpec nie je'
   # {first}–{last} of {total}: the rows shown on this page, e.g. 1–25 of 1,200.
   range: '{first}–{last} z {total}'
   # Tooltip on a cell that references another record; clicking closes the record shown below the

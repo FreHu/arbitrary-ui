@@ -439,7 +439,7 @@ export function noteItems(
 
 /**
  * Tells whether a column's options can be set from its menu, where the host can save them: a column
- * of the data's own, not one pulled up, calculated or converted, which has no field of its own.
+ * of the data's own, not one added from inside a field, calculated or converted, which has no field of its own.
  */
 export function ownsFieldOptions(
 	column: ColumnKey,
@@ -447,7 +447,7 @@ export function ownsFieldOptions(
 		saves: boolean;
 		pivot: boolean;
 		groupable: boolean;
-		pulledUp: boolean;
+		added: boolean;
 		converted: boolean;
 		calculated: boolean;
 	}
@@ -458,7 +458,7 @@ export function ownsFieldOptions(
 		&& o.groupable
 		&& column !== KEY_COLUMN
 		&& column !== VALUE_COLUMN
-		&& !o.pulledUp
+		&& !o.added
 		&& !o.converted
 		&& !o.calculated
 	);

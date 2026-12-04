@@ -12,7 +12,7 @@ import {
 	leafPaths,
 	listPaths,
 	sinceKey
-} from '@arbitrary-ui/core/infer/project';
+} from '@arbitrary-ui/core/infer/added-columns';
 import {
 	isComparedColumn,
 	KEY_COLUMN,

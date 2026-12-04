@@ -489,7 +489,7 @@ export function formatValue(
 	o: FormatOptions = {},
 	fieldOptions?: FieldOptions
 ): Formatted {
-	// A list projection's sum formats like its field: `lineItems[].total:sum` reads as a total. Most
+	// A list addedColumn's sum formats like its field: `lineItems[].total:sum` reads as a total. Most
 	// keys have no colon: no new string per value for them (a search formats every cell).
 	const words = key
 		? keyWords(key.includes(':') ? key.replace(/:(sum|count)$/, '') : key)

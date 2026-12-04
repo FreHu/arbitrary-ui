@@ -34,7 +34,7 @@ import { byCurrency } from './table-figures';
 /** Describes what a table hands its charts: its rows and columns, and how it names and shows them. */
 export interface ChartsHost {
 	fieldOptions: () => FieldOptions | undefined;
-	/** Gives the rows as the table was given them, before projections and conversions. */
+	/** Gives the rows as the table was given them, before addedColumns and conversions. */
 	input: () => Row[];
 	rows: () => Row[];
 	/** Gives the rows matching the search and filters: what the charts draw. */

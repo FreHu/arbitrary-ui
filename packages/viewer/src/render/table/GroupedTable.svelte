@@ -146,7 +146,7 @@
 			if (c === group) continue;
 			const key = fn === 'count' || fn === 'distinct' ? groupAggKey(fn, c) : c;
 			calculated.push(key);
-			// A sum reads `Σ Revenue`, as a list's sum pulled up into a column does.
+			// A sum reads `Σ Revenue`, as a list's sum added as a column does.
 			names[key] =
 				fn === 'sum'
 					? t('table.sumOf', { column: labelOf(c) })

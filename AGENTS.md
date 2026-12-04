@@ -167,7 +167,7 @@ Copy, the words themselves:
 
 - **Say what is there and what happens.** "Data files", not "JSON files", when YAML + CSV open too. Tooltip says the consequence: "Saving writes your version over the one on disk".
 - **The reader's words, not ours.**
-  - no implementation terms ("Project column", "Locale"): say what reader gets ("Show as a column", "Language").
+  - no implementation terms ("Project column", "Locale"): say what reader gets ("Show as columns", "Language").
   - formats keep their names, in capitals: JSON, CSV, JWT, URL, HTML.
 - **No positions.** Layout moves: "into the editor", never "on the left".
 - **Label is short; tooltip adds what it can't**: scope, consequence, shortcut ("Fill the window with this table; Esc restores it").

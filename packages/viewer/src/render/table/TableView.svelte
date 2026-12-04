@@ -17,9 +17,9 @@
 	import { below } from '../floating';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import {
-		listProjection,
-		timeProjection
-	} from '@arbitrary-ui/core/infer/project';
+		listPathOf,
+		timePathOf
+	} from '@arbitrary-ui/core/infer/added-columns';
 
 	import {
 		isCutShort,
@@ -622,17 +622,17 @@
 		rv.page = 0;
 	}
 
-	/** Says why a column isn't in the data as such: converted, calculated, or pulled up from inside a field. */
+	/** Says why a column isn't in the data as such: converted, calculated, or added from inside a field. */
 	function derivedNote(c: ColumnKey): string | undefined {
 		if (cm.convertedFrom.has(c))
 			return t('table.convertedHere', {
 				source: labelOf(cm.convertedFrom.get(c) as ColumnKey)
 			});
 		if (calculated?.includes(c)) return t('table.calculatedHere');
-		if (!cm.projections.includes(c)) return undefined;
-		return listProjection(c) || timeProjection(c)
+		if (!cm.addedColumns.includes(c)) return undefined;
+		return listPathOf(c) || timePathOf(c)
 			? t('table.calculatedHere')
-			: t('table.pulledUpHere');
+			: t('table.addedHere');
 	}
 
 	const layoutWidth = $derived.by(() => {

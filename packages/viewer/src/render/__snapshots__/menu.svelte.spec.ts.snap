@@ -26,7 +26,7 @@ exports[`the column menu > a list column offers its items’ fields, sums and co
   "  Download",
   "Show as code",
   "—",
-  "» Pull up",
+  "» Show as columns",
   "SKU [Show SKU below the row]",
   "Name [Show Name below the row]",
   "Quantity [Show Quantity below the row]",
@@ -64,7 +64,7 @@ exports[`the column menu > an object column offers its fields as columns 1`] = `
   "  Download",
   "Show as code",
   "—",
-  "» Pull up",
+  "» Show as columns",
   "ID [Show ID below the row]",
   "Name [Show Name below the row]",
   "Email [Show Email below the row]",
@@ -99,7 +99,7 @@ exports[`the orders table > the column menu > a date column: date styles, time s
   "  Download",
   "Show as code",
   "—",
-  "» Pull up",
+  "» Show as columns",
   "Time since previous [Show Time since previous below the row]",
 ]
 `;

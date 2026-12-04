@@ -20,10 +20,10 @@ import { MarkdownDoc } from './markdown';
 import { placeBlockOptions } from './markdown/markdown-options';
 import { normalize } from './formats/normalize';
 import {
-	addProjectedColumns,
-	projectionsFromOptions,
-	withProjections
-} from './project';
+	fillAddedColumns,
+	addedColumnsFromOptions,
+	withAddedColumns
+} from './added-columns';
 import { normalizeRefs } from './schema/refs';
 import type { ColumnKey, Row, Shape } from './shape';
 import { shapeView, viewsOf } from './views';
@@ -112,7 +112,7 @@ export interface ShownTable {
 	ordered: ColumnKey[];
 	/** Holds the columns the options convert, by column. */
 	conversions: Map<string, Conversion>;
-	/** Holds every row with the fields pulled up and converted. */
+	/** Holds every row with the added and converted fields. */
 	rows: Row[];
 	/** Holds each converted column, by the column it converts. */
 	converted: Map<string, ColumnKey>;
@@ -144,15 +144,15 @@ export function shownTable(
 	const { shape } = shapeView(views);
 	if (shape.kind !== 'table' || shape.pivot) return undefined;
 
-	const projections = projectionsFromOptions(fieldOptions, shape.columns);
-	const projected = addProjectedColumns(shape.rows, projections);
-	const ordered = withProjections(shape.columns, projections);
+	const addedColumns = addedColumnsFromOptions(fieldOptions, shape.columns);
+	const filled = fillAddedColumns(shape.rows, addedColumns);
+	const ordered = withAddedColumns(shape.columns, addedColumns);
 	const conversions = new Map<string, Conversion>();
 	for (const c of ordered) {
 		const convert = optionsAt([...path, EACH, c])?.convert;
 		if (convert) conversions.set(c, convert);
 	}
-	const converted = addConvertedColumns(projected.rows, conversions);
+	const converted = addConvertedColumns(filled.rows, conversions);
 	return {
 		shape,
 		fieldOptions,

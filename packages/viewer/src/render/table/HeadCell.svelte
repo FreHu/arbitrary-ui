@@ -3,9 +3,9 @@
 	// the value distribution, how its values divide up, and the edge to drag its width by.
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import {
-		listProjection,
-		timeProjection
-	} from '@arbitrary-ui/core/infer/project';
+		listPathOf,
+		timePathOf
+	} from '@arbitrary-ui/core/infer/added-columns';
 	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import { keyTooltip } from '@arbitrary-ui/core/infer/values';
 	import IconCalculator from '~icons/lucide/calculator';
@@ -56,7 +56,7 @@
 		pins: PinOffsets;
 		/** Lists columns the caller calculated: marked as such. */
 		calculated?: ColumnKey[];
-		/** Says why the column isn't in the data as such: converted, calculated, or pulled up. */
+		/** Says why the column isn't in the data as such: converted, calculated, or added from inside a field. */
 		derivedNote: (c: ColumnKey) => string | undefined;
 		/** Tells whether the table has rows enough for the value distribution under its headings. */
 		distributions: boolean;
@@ -134,13 +134,13 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 			>
-				{#if cm.projections.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
-					<!-- Not in the data as such: pulled up from inside a field, calculated, or converted. -->
+				{#if cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c)}
+					<!-- Not in the data as such: added from inside a field, calculated, or converted. -->
 					{@const Mark =
 						cm.convertedFrom.has(c)
 						|| calculated?.includes(c)
-						|| listProjection(c)
-						|| timeProjection(c)
+						|| listPathOf(c)
+						|| timePathOf(c)
 							? IconCalculator
 							: IconCornerDownRight}
 					<Mark

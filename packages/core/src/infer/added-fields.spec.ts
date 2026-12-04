@@ -158,7 +158,7 @@ describe('fields the options add, written into the data', () => {
 		]);
 	});
 
-	it('a masked field stays masked, also where a column pulls it up', () => {
+	it('a masked field stays masked, also where a column adds it', () => {
 		const { value } = addFields(orders, {
 			name: { mask: 'redact' },
 			$: { columns: ['...', 'customer.name'] }

@@ -304,7 +304,7 @@ export function revealBelow(
 
 export interface TableLayout {
 	/** Holds columns added from the menu: nested fields, list joins and sums, time spans. */
-	projections: string[];
+	addedColumns: string[];
 	/** Marks columns hidden (`true`) or shown from the menu, over the options and the rare-column rule. */
 	hidden: [string, boolean][];
 	pins: [string, PinSide | false][];

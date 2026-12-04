@@ -361,7 +361,7 @@ describe('ownsFieldOptions', () => {
 			saves: true,
 			pivot: false,
 			groupable: true,
-			pulledUp: false,
+			added: false,
 			converted: false,
 			calculated: false,
 			...over
@@ -377,7 +377,7 @@ describe('ownsFieldOptions', () => {
 	it('has none for a column with no field of its own', () => {
 		expect(owns(KEY_COLUMN)).toBe(false);
 		expect(owns(VALUE_COLUMN)).toBe(false);
-		expect(owns(PRICE, { pulledUp: true })).toBe(false);
+		expect(owns(PRICE, { added: true })).toBe(false);
 		expect(owns(PRICE, { converted: true })).toBe(false);
 		expect(owns(PRICE, { calculated: true })).toBe(false);
 	});

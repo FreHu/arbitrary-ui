@@ -263,7 +263,7 @@ describe('the view as edits to the options', () => {
 			]);
 	});
 
-	it('a field pulled up and a width dragged to are written too', async () => {
+	it('a field added as a column and a width dragged to are written too', async () => {
 		let edits: AuiEdit[] = [];
 		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
 		const th = heading('Customer');

@@ -141,7 +141,7 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 
 Options can add columns that aren't in the file. The app marks them as calculated. Examples:
 
-- a nested field pulled up (`"columns": ["...", "customer.name"]`)
+- a nested field added as a column (`"columns": ["...", "customer.name"]`)
 - a list's items joined, summed or counted (`lineItems[].total:sum`)
 - the time between two dates (`placedAt→deliveredAt`)
 - money converted (`convert`)

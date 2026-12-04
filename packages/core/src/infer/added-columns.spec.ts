@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-	addProjectedColumns,
+	fillAddedColumns,
 	isDurationPath,
 	leafPaths,
 	listLabel,
 	listPaths,
-	listProjection,
-	projectionRoot
-} from './project';
+	listPathOf,
+	addedColumnSource
+} from './added-columns';
 import { valueAt } from './guards';
 import { rowsOf } from './infer-testing';
 import { formatValue } from './values';
@@ -33,7 +33,7 @@ const rows = [
 	}
 ];
 
-describe('projection', () => {
+describe('addedColumn', () => {
 	it('reads paths and lists primitive leaves a few levels down', () => {
 		expect(valueAt(rows[0].cells, ['customer', 'address', 'city'])).toBe(
 			'Prague'
@@ -74,25 +74,25 @@ describe('projection', () => {
 			'data.message.content[].type',
 			'data.message.content[].text'
 		]);
-		expect(projectionRoot('data.message.content[].text', ['data'])).toBe(
+		expect(addedColumnSource('data.message.content[].text', ['data'])).toBe(
 			'data'
 		);
 		expect(
-			listLabel(listProjection('data.message.content[].text')!, (k) => k)
+			listLabel(listPathOf('data.message.content[].text')!, (k) => k)
 		).toContain('text');
-		const { rows: out } = addProjectedColumns(log, [
+		const { rows: out } = fillAddedColumns(log, [
 			'data.message.content[].text'
 		]);
 		expect(out[1].cells['data.message.content[].text']).toBe('Hello.');
 	});
-	it('a projection needs its root column', () => {
-		expect(projectionRoot('customer.name', ['id', 'customer'])).toBe(
+	it('a addedColumn needs its root column', () => {
+		expect(addedColumnSource('customer.name', ['id', 'customer'])).toBe(
 			'customer'
 		);
-		expect(projectionRoot('customer.name', ['id'])).toBeUndefined();
-		expect(projectionRoot('customer', ['customer'])).toBeUndefined();
+		expect(addedColumnSource('customer.name', ['id'])).toBeUndefined();
+		expect(addedColumnSource('customer', ['customer'])).toBeUndefined();
 	});
-	const { rows: out, parents } = addProjectedColumns(rows, [
+	const { rows: out, parents } = fillAddedColumns(rows, [
 		'customer.name',
 		'payment.amount'
 	]);
@@ -107,11 +107,11 @@ describe('projection', () => {
 		).toBe('€12.50');
 	});
 	it('rows that already carry the column are reused', () => {
-		expect(addProjectedColumns(out, ['customer.name']).rows).toBe(out);
+		expect(fillAddedColumns(out, ['customer.name']).rows).toBe(out);
 	});
 });
 
-describe('list projections', () => {
+describe('list addedColumns', () => {
 	const orders = [
 		{
 			key: 0,
@@ -137,32 +137,32 @@ describe('list projections', () => {
 		{ key: 2, cells: { id: 'ORD-3', lineItems: null } }
 	];
 	it('parses paths, and refuses what they are not', () => {
-		expect(listProjection('lineItems[].total:sum')).toEqual({
+		expect(listPathOf('lineItems[].total:sum')).toEqual({
 			list: ['lineItems'],
 			field: ['total'],
 			of: 'sum'
 		});
-		expect(listProjection('order.lines[].product.name')).toMatchObject({
+		expect(listPathOf('order.lines[].product.name')).toMatchObject({
 			list: ['order', 'lines'],
 			field: ['product', 'name'],
 			of: 'list'
 		});
-		expect(listProjection('lineItems[]:count')?.of).toBe('count');
-		expect(listProjection('lineItems[]')).toBeUndefined();
-		expect(listProjection('customer.name')).toBeUndefined();
-		expect(projectionRoot('lineItems[].name', ['id', 'lineItems'])).toBe(
+		expect(listPathOf('lineItems[]:count')?.of).toBe('count');
+		expect(listPathOf('lineItems[]')).toBeUndefined();
+		expect(listPathOf('customer.name')).toBeUndefined();
+		expect(addedColumnSource('lineItems[].name', ['id', 'lineItems'])).toBe(
 			'lineItems'
 		);
 	});
 	it('sums big integers with the rest, as a column total does', () => {
-		const { rows: out } = addProjectedColumns(
+		const { rows: out } = fillAddedColumns(
 			rowsOf([{ lines: [{ n: 5n }, { n: 2 }] }]),
 			['lines[].n:sum']
 		);
 		expect(out[0].cells['lines[].n:sum']).toBe(7);
 	});
 	it('joins, sums and counts the items', () => {
-		const { rows: out, parents } = addProjectedColumns(orders, [
+		const { rows: out, parents } = fillAddedColumns(orders, [
 			'lineItems[].name',
 			'lineItems[].total:sum',
 			'lineItems[]:count'
@@ -204,7 +204,7 @@ describe('list projections', () => {
 				}
 			}
 		];
-		const withRowCurrency = addProjectedColumns(rowCurrencyRows, [
+		const withRowCurrency = fillAddedColumns(rowCurrencyRows, [
 			'lineItems[].total:sum'
 		]);
 		const fromRow = formatValue(
@@ -241,7 +241,7 @@ describe('list projections', () => {
 			{ key: 3, cells: { status: 'lost', at: null } }
 		];
 		const hour = 3_600_000;
-		const since = addProjectedColumns(events, ['at:since']).rows;
+		const since = fillAddedColumns(events, ['at:since']).rows;
 		// In time order, whatever order the rows come in; the earliest and the undated have none.
 		expect(since.map((r) => r.cells['at:since'])).toEqual([
 			36 * hour,
@@ -259,7 +259,7 @@ describe('list projections', () => {
 				}
 			}
 		];
-		const out = addProjectedColumns(orders2, [
+		const out = fillAddedColumns(orders2, [
 			'placedAt→deliveredAt',
 			'history[].at:span'
 		]).rows[0].cells;
@@ -267,9 +267,9 @@ describe('list projections', () => {
 		expect(out['history[].at:span']).toBe(72 * hour);
 		expect(listPaths(orders2, 'history')).toContain('history[].at:span');
 		expect(
-			projectionRoot('placedAt→deliveredAt', ['placedAt', 'deliveredAt'])
+			addedColumnSource('placedAt→deliveredAt', ['placedAt', 'deliveredAt'])
 		).toBe('placedAt');
-		expect(projectionRoot('placedAt→nope', ['placedAt'])).toBeUndefined();
+		expect(addedColumnSource('placedAt→nope', ['placedAt'])).toBeUndefined();
 		expect(isDurationPath('at:since')).toBe(true);
 		expect(isDurationPath('lineItems[].total:sum')).toBe(false);
 		// A duration formats as one once the column's options say so; the tooltip is exact.
@@ -283,7 +283,7 @@ describe('list projections', () => {
 		expect(gap.text).toBe('1.5 d');
 		expect(gap.title).toBe('1 d 12 h · 129,600,000 ms');
 		// A joined list keeps its items, so each can be formatted like its field.
-		const { items } = addProjectedColumns(orders2, ['history[].at']);
+		const { items } = fillAddedColumns(orders2, ['history[].at']);
 		expect(items.get(0)?.get('history[].at')).toEqual([
 			'2026-07-14T23:18:00Z',
 			'2026-07-13T11:18:00Z',
@@ -292,10 +292,10 @@ describe('list projections', () => {
 	});
 	it('labels say where the value comes from', () => {
 		const name = (k: string) => k[0].toUpperCase() + k.slice(1);
-		expect(listLabel(listProjection('lineItems[].total:sum')!, name)).toBe(
+		expect(listLabel(listPathOf('lineItems[].total:sum')!, name)).toBe(
 			'LineItems · Σ Total'
 		);
-		expect(listLabel(listProjection('lineItems[]:count')!, name)).toBe(
+		expect(listLabel(listPathOf('lineItems[]:count')!, name)).toBe(
 			'LineItems · Count'
 		);
 	});

@@ -30,7 +30,7 @@ Text written right to left, such as Arabic, Hebrew, Persian or Urdu, reads in it
 A list of objects becomes a table you can sort, filter, search, group, total and chart. You can:
 
 - pin, resize and hide columns
-- pull up nested fields as columns
+- show nested fields as columns
 - show items as cards or as the file's own text
 
 Large tables are split into pages.
