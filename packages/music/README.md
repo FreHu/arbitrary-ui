@@ -1,6 +1,6 @@
 # Music
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It covers sound and music:
+Sound and music:
 
 - Sound files and sounds inside data play.
 - Synchronized lyrics follow the sound.

@@ -1,6 +1,6 @@
 # Parquet
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). A Parquet file opens as its table, with a table of its columns above it.
+A Parquet file opens as a table of its rows, with a table of its columns above it.
 
 ## Parquet files
 

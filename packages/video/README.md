@@ -1,6 +1,6 @@
 # Video
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). A video file opens as the video, together with what its file says about it.
+Open a video and it plays, with what the file knows about it: its length, size and codecs, and its sound and subtitle tracks.
 
 ## Video files
 

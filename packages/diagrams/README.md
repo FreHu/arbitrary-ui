@@ -1,8 +1,6 @@
 # Diagrams
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It draws Mermaid diagrams in markdown: flowcharts, sequence and state diagrams, and pie, quadrant and XY charts. They take the viewer's own colors, light and dark, in every theme.
-
-Flowcharts, sequence and state diagrams are most of the Mermaid in markdown files. On GitHub, about 70% are flowcharts, 15% sequence diagrams and 3% state diagrams.
+Mermaid diagrams in markdown are drawn: flowcharts, sequence and state diagrams, and pie, quadrant and XY charts. They take the page's colors, light and dark, in every theme.
 
 ## Every diagram
 

@@ -1,6 +1,6 @@
 # Math
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). It draws formulas written in TeX inside markdown.
+Formulas written in TeX inside markdown are drawn as formulas.
 
 ## Formulas in markdown
 

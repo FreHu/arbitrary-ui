@@ -1,6 +1,6 @@
 # Pictures
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). A picture file opens as the picture, together with what its file says about it.
+Open a photo, a screenshot or any other picture, and you see it with what the file knows about it: when and where it was taken, the camera, its size and colors. A folder of pictures opens as a gallery, and two pictures compare.
 
 ## Picture files
 

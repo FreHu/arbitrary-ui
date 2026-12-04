@@ -1,6 +1,6 @@
 # Spreadsheets
 
-A plugin for Arbitrary UI ([what plugins are](../../docs/plugins.md)). An Excel workbook opens as its tables, one per sheet.
+An Excel workbook opens as a table for each sheet.
 
 ## Excel workbooks
 
