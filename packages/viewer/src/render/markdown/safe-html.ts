@@ -154,6 +154,8 @@ export function safeHtml(
 		ALLOW_DATA_ATTR: false,
 		RETURN_DOM_FRAGMENT: true
 	});
+	// Comes back null only for XHTML that doesn't parse, and this parses HTML: shows nothing then.
+	if (!fragment) return '';
 	for (const input of fragment.querySelectorAll('input'))
 		if (input.type === 'checkbox') input.disabled = true;
 		else input.remove();
