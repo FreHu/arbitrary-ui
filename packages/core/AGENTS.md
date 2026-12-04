@@ -9,6 +9,9 @@
   - `input/file-name.ts` and `license/key.ts` import nothing (plain Node scripts load them directly).
 - `infer/sample.svelte.ts` holds how many items a guess reads, as `$state` the display settings set (`setSampleSize`). Read `sampleSize()` or `firstSample` inside a `$derived`, so a view follows the setting; a walk reads it once at its start.
 - `infer/file-names.ts` is the single source of truth for data file extensions, readers, and picker types (`readerKindOf`, `isDataName`, `pickerTypes`).
+- **A sidecar** (`input/sidecar.ts`, `sidecarNames`, `sidecarOptions`) is a file of ours beside the data that says how to show it: its aui file, its CSS, its schema, and the folder's `aui.json`.
+  - A **companion** is different: another data file joined to it by name (`song.lrc` beside `song.mp3`, `companionName`).
+  - The word is for code only. Users read "the aui file, CSS and schema beside the data"; the CLI's `--data-only` skips them all.
 - `infer/jsonpath.ts` runs user regexes on a backtracking engine — callers must run it in a stoppable worker.
 - `infer/formats/csv.ts` references `papaparse.d.ts` by comment instead of `@types/papaparse`, which would pull Node globals into every bundle.
 - **PapaParse is patched** (`patches/papaparse+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)):

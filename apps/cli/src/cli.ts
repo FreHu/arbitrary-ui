@@ -60,14 +60,14 @@ diff options:
                          file to the second (default: markdown)
   -o, --out <file>       Write it there and print its path (default: to stdout)
   --options <file|-|json>  Options laid over the aui files
-  --no-sidecars          Ignore the aui files beside the data
+  --data-only            Read the data file alone: no aui file, CSS or schema beside it
   --root <folder>        Read aui.json from the files' folders up to this one (default: the
                          folder that holds both)
   --lang <tag>           The list's language: en, cs, sk, uk (default: the system's)
 
 report options:
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --schema, --no-sidecars, --root, --lang, --locale, --tz, --keys, --select
+  --options, --schema, --data-only, --root, --lang, --locale, --tz, --keys, --select
                          As for export: the numbers are the page's export would write
 
 page options:
@@ -79,18 +79,18 @@ select options:
   --values               Print the values only, without paths and lines
   --lines                One match a line (JSON Lines), for piping
   -o, --out <file>       Write it there and print its path (default: to stdout)
-  --options, --no-sidecars  As for export: values the options mask stay masked
+  --options, --data-only  As for export: values the options mask stay masked
 
 search options:
   --regex                Read <text> as a regular expression, in which case matters
                          (default: every word, case and accents aside)
   --select <jsonpath>    Search only what this query finds (default: the select option)
   --max <n>              List the first n matches, count the rest (default: 1000)
-  --lines, -o, --options, --no-sidecars    As for select
+  --lines, -o, --options, --data-only    As for select
 
 add-fields options:
   -o, --out <file>       Where to write the copy (default: <name>.with-fields.<ext> here)
-  --options, --schema, --no-sidecars    As for export
+  --options, --schema, --data-only    As for export
 
 Export options:
   -o, --out <file>       Where to write the page (default: <name>.html here)
@@ -98,7 +98,7 @@ Export options:
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
   --css <file|->         CSS after the data's own
   --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css
-  --no-sidecars          Ignore the aui file, CSS and schema beside the data
+  --data-only            Read the data file alone: no aui file, CSS or schema beside it
   --root <folder>        Read aui.json from the data's folder up to this one (default: its own folder only)
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
   --locale <tag>         Numbers and dates in this locale (default: --lang, else the reader's)
@@ -213,7 +213,7 @@ const OUT_FLAG = { out: { type: 'string', short: 'o' } } as const;
 const SOURCE_FLAGS = {
 	...OUT_FLAG,
 	options: { type: 'string' },
-	'no-sidecars': { type: 'boolean' }
+	'data-only': { type: 'boolean' }
 } as const;
 
 /** Holds the flags of every command that reads a data file with everything beside it. */
@@ -234,7 +234,7 @@ const PAGE_FLAGS = {
 const pageOptions = (v: {
 	options?: string;
 	schema?: string;
-	'no-sidecars'?: boolean;
+	'data-only'?: boolean;
 	root?: string;
 	lang?: string;
 	locale?: string;
@@ -255,11 +255,11 @@ const pageOptions = (v: {
 const readOptions = (v: {
 	options?: string;
 	schema?: string;
-	'no-sidecars'?: boolean;
+	'data-only'?: boolean;
 }) => ({
 	auiText: textArg(v.options, true),
 	schema: schemaArg(v.schema),
-	sidecars: !v['no-sidecars']
+	sidecars: !v['data-only']
 });
 
 const warn = (warnings: string[]) => {
@@ -403,7 +403,7 @@ async function diffCommand(args: string[]) {
 		{
 			auiText: textArg(values.options, true),
 			format: oneOf('format', values.format, DIFF_FORMATS) ?? 'markdown',
-			sidecars: !values['no-sidecars'],
+			sidecars: !values['data-only'],
 			root: values.root === undefined ? undefined : resolve(values.root),
 			language
 		}

@@ -159,7 +159,7 @@ describe('diffFiles', () => {
 		).rejects.toThrow(/^rules\.aui\.json: not JSON\./);
 	});
 
-	it('reads the folder’s aui.json up to --root, and none with --no-sidecars', async () => {
+	it('reads the folder’s aui.json up to --root, and none with --data-only', async () => {
 		const [a, b] = write({
 			'a.json': '{"id": 1, "at": "x"}',
 			'b.json': '{"id": 2, "at": "y"}',

@@ -53,7 +53,7 @@ It reads the files beside the data, by the same names the app uses:
 - the `aui.json` of the data's folder, which applies to every data file in it
 - the schema: `orders.schema.json`, or the file the data's own `"$schema"` points to within its folder
 
-A YAML file's comments describe its values. `--no-sidecars` leaves all of these out.
+A YAML file's comments describe its values. `--data-only` reads the data file alone, none of the files above.
 
 A file has no opened folder here, so by default only the `aui.json` beside the data is read (`diff` reads more, see [The differences between two files](#the-differences-between-two-files)). `--root <folder>` stands for the folder the app would have open:
 
@@ -164,7 +164,7 @@ arbitrary-ui add-fields orders.csv --options view.aui.json -o flat.csv
   - A converted amount is a number rounded to its currency's cents.
   - A time between dates is in milliseconds.
   - A joined list is text (`Shoes, Coffee`).
-- **The same options as export.** It reads the aui files beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--no-sidecars` for none. Nothing is written beside the copy: no aui file, CSS or schema.
+- **The same options as export.** It reads the aui files beside the data, `--options` over them, `--schema` in place of the schema beside it, and `--data-only` for none. Nothing is written beside the copy: no aui file, CSS or schema.
 - **What it prints.** The path of the copy, and to stderr each table's new fields (`added $: customer.name, lineItems[].total:sum`).
   - When no option adds a column, the copy holds the data as it is, and a warning says so.
   - It refuses to write over the file it reads.
@@ -371,7 +371,7 @@ It is the app's search, using the same code.
   - The path beside it stays as it is, so a path from `search` goes straight into `select`.
 - **`line`** counts from 1. It is the line of the file the value starts on, or the line of the match inside a long value. A value the file's text doesn't hold has no line. An example is a sound file's tags.
 - **The values are the page's.** A field with a `mask` option prints masked, and `search` doesn't find it by its value as written, as an exported page wouldn't.
-- **Options.** `--options` lays more options over the ones beside the data. `--no-sidecars` reads none. `-o` writes the JSON to a file and prints its path.
+- **Options.** `--options` lays more options over the ones beside the data. `--data-only` reads none. `-o` writes the JSON to a file and prints its path.
 - **A file the app can't read**, such as JSON cut short, stops both commands with exit code 1. The message names the file and where it stopped. The app still reads JSON cut short _inside_ a value, such as a log's clipped body, and searches it as its text.
 - **Output is JSON** whether or not stdout is a terminal.
 
