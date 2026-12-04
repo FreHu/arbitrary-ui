@@ -56,7 +56,7 @@ Keep in step with code:
   - fails on shipped package whose license isn't on its allowlist.
   - writes notices, an SBOM, `LICENSE.md` into output.
   - a build config takes its plugins from `appPlugins` in `scripts/vite-common.ts`, which puts the license check first: a new one gets it by using it.
-  - widening allowlist = owner's decision, not a fix for a failing build.
+  - widening allowlist = the maintainer's decision, not a fix for a failing build.
 - **Chrome extension asks for no site at install** (no `content_scripts`, no `host_permissions`; `capture.spec.ts` holds manifest to it).
   - hostile update can reach only sites a person granted: don't widen manifest to make something easier.
 
@@ -195,4 +195,4 @@ One commit per change, on main. Subject = what user now sees, short, one clause 
 
 `CHANGELOG.md` is drafted from commit history before release using the `changelog` skill (`.claude/skills/changelog/SKILL.md`), not per commit (`changelog.spec.ts` enforces its structure).
 
-A `v*` tag releases everything at one version, in two commands the owner runs: `npm run release -- <1.2.3>` (version, commit, then CI's checks: audit, examples, check, lint, suite; then tag. nothing leaves the machine), then `npm run ship` (push, wait for the tag's checks, then the release workflow: GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store that is set up). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.
+A `v*` tag releases everything at one version, in two commands the maintainer runs: `npm run release -- <1.2.3>` (version, commit, then CI's checks: audit, examples, check, lint, suite; then tag. nothing leaves the machine), then `npm run ship` (push, wait for the tag's checks, then the release workflow: GitHub Release with the VSIX, Chrome zips + CLI tarball, `production`, the branch Cloudflare Pages serves, moved to the tag, then the extensions to each store that is set up). push to main only builds a preview + runs CI ([docs/development.md](docs/development.md), "Deploying", "Releasing"). agents never tag or release.
