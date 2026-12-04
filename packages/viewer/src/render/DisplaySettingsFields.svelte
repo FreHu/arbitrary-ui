@@ -58,16 +58,16 @@
 		const add = (language: string) => {
 			if (!offered.includes(language)) offered.push(language);
 		};
-		if (settings.locale) add(settings.locale);
+		if (settings.pickedLanguage) add(settings.pickedLanguage);
 		for (const l of addedLanguages)
 			if (!UI_LANGUAGES.some((x) => fallbackChain(x).includes(l))) add(l);
 		return offered;
 	});
 	/** Lists the formats the picker offers, and one a host set that isn't among them. */
-	const dataLocales = $derived(
-		settings.dataLocale
-			&& !(DATA_LOCALES as readonly string[]).includes(settings.dataLocale)
-			? [...DATA_LOCALES, settings.dataLocale]
+	const locales = $derived(
+		settings.pickedLocale
+			&& !(DATA_LOCALES as readonly string[]).includes(settings.pickedLocale)
+			? [...DATA_LOCALES, settings.pickedLocale]
 			: DATA_LOCALES
 	);
 	/** Lists the themes as the picker groups them: built in, then the host's own groups. */
@@ -156,7 +156,7 @@
 			<label class="field small-label">
 				{t('settings.language')}
 				<select
-					bind:value={settings.locale}
+					bind:value={settings.pickedLanguage}
 					class="form-control"
 				>
 					<option value="">{t('settings.browserLanguage')}</option>
@@ -169,11 +169,11 @@
 		<label class="field small-label">
 			{t('settings.dataFormat')}
 			<select
-				bind:value={settings.dataLocale}
+				bind:value={settings.pickedLocale}
 				class="form-control"
 			>
 				<option value="">{t('settings.formatsAsLanguage')}</option>
-				{#each dataLocales as id (id)}<option value={id}>
+				{#each locales as id (id)}<option value={id}>
 						{endonym(id)}
 					</option>{/each}
 			</select>

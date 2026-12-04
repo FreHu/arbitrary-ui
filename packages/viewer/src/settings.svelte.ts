@@ -44,8 +44,8 @@ const STORE = {
 	theme: 'arbitrary-ui:theme',
 	fonts: 'arbitrary-ui:fonts',
 	textSize: 'arbitrary-ui:text-size',
-	locale: 'arbitrary-ui:locale',
-	dataLocale: 'arbitrary-ui:data-locale',
+	pickedLanguage: 'arbitrary-ui:language',
+	pickedLocale: 'arbitrary-ui:locale',
 	timeZone: 'arbitrary-ui:tz',
 	dates: 'arbitrary-ui:dates',
 	keys: 'arbitrary-ui:keys',
@@ -111,9 +111,9 @@ export class DisplaySettings {
 	fonts = $state<Fonts>('app');
 	textSize = $state<TextSize>('default');
 	/** Holds the reader's language; empty follows the browser's. */
-	locale = $state('');
-	/** Holds the locale for numbers and dates when it differs from the language; empty follows the language. */
-	dataLocale = $state('');
+	pickedLanguage = $state('');
+	/** Holds the locale numbers and dates are formatted in; empty follows the language. */
+	pickedLocale = $state('');
 	/** Holds the time zone; empty for local time. */
 	timeZone = $state('');
 	dates = $state<'absolute' | 'relative'>('absolute');
@@ -151,10 +151,10 @@ export class DisplaySettings {
 	);
 
 	/** Holds the picked language, else the browser's. */
-	readonly language = $derived(this.locale || navigator.language);
+	readonly language = $derived(this.pickedLanguage || navigator.language);
 	/** Holds what the viewer formats values by. */
 	readonly format = $derived({
-		locale: this.dataLocale || this.locale || undefined,
+		locale: this.pickedLocale || this.pickedLanguage || undefined,
 		timeZone: this.timeZone || undefined,
 		dates: this.dates,
 		keys: this.keys
@@ -206,8 +206,8 @@ export class DisplaySettings {
 		this.theme = read(STORE.theme) || DEFAULT_THEME;
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
-		this.locale = read(STORE.locale) ?? '';
-		this.dataLocale = read(STORE.dataLocale) ?? '';
+		this.pickedLanguage = read(STORE.pickedLanguage) ?? '';
+		this.pickedLocale = read(STORE.pickedLocale) ?? '';
 		this.timeZone = read(STORE.timeZone) ?? '';
 		this.dates = oneOf(read(STORE.dates), ['absolute', 'relative'], 'absolute');
 		this.keys = oneOf(read(STORE.keys), ['labels', 'names'], 'labels');
@@ -270,8 +270,8 @@ export class DisplaySettings {
 		$effect(() => save(STORE.theme, this.theme));
 		$effect(() => save(STORE.fonts, this.fonts));
 		$effect(() => save(STORE.textSize, this.textSize));
-		$effect(() => save(STORE.locale, this.locale));
-		$effect(() => save(STORE.dataLocale, this.dataLocale));
+		$effect(() => save(STORE.pickedLanguage, this.pickedLanguage));
+		$effect(() => save(STORE.pickedLocale, this.pickedLocale));
 		$effect(() => save(STORE.timeZone, this.timeZone));
 		$effect(() => save(STORE.dates, this.dates));
 		$effect(() => save(STORE.keys, this.keys));
