@@ -715,6 +715,13 @@
 		{
 			text: () => text,
 			exampleId: () => shown.exampleId,
+			nothingOpen: () =>
+				!restoring
+				&& !examplePicked
+				&& !ws.current
+				&& !shown.exampleId
+				&& !shown.opened.length
+				&& !text.trim(),
 			showFilesPane,
 			showDocumentHere: () => (panes = documentInFilesPlace(panes)),
 			// A file or example clicked again while it is the document shows it as it is: not read anew,

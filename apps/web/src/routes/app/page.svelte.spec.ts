@@ -1168,12 +1168,15 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(await listEntries()).toEqual([]);
 	});
 
-	it('the examples open from the home page as a folder too', async () => {
+	it('the examples open from the home page as a folder too, the first opening beside them when nothing is open', async () => {
 		await openFolderApp();
 		await page.getByRole('link', { name: t('folders.examples') }).click();
 		await expect
-			.poll(trailNames)
+			.poll(() => trailNames().slice(0, 2))
 			.toEqual([t('app.home'), t('folders.examples')]);
+		await expect
+			.element(page.getByRole('heading', { name: 'Welcome to Arbitrary UI' }))
+			.toBeVisible();
 	});
 });
 

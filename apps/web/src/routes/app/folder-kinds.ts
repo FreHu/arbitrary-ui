@@ -45,6 +45,8 @@ export interface FoldersHost {
 	text(): string;
 	/** Returns the example the editor holds, '' for none. */
 	exampleId(): string;
+	/** Tells whether no document is open or on its way: no file, example or text, and nothing restoring. */
+	nothingOpen(): boolean;
 	/** Brings the Files pane into view: beside the document, or in its place on a phone. */
 	showFilesPane(): void;
 	/** Shows the document in the Files pane's own place: a file opened with Shift. */

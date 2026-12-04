@@ -642,6 +642,11 @@ export class Folders implements KindHost {
 		};
 		this.#shown = at;
 		this.host.showFilesPane();
+		// The examples with nothing open beside them open their first, which the table has focused.
+		if (id === EXAMPLES_FOLDER && this.host.nothingOpen()) {
+			const first = rows.find((r) => r.type !== 'folder');
+			if (first) kind.open(first.key);
+		}
 	}
 
 	/** Shows the home page: where the examples and everything the reader opened are a click away. */
