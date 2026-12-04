@@ -180,14 +180,35 @@ The release job publishes the files it attached to the release, so each store ge
 | ------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VS Code Marketplace                   | the `.vsix`                                                     | no secret: a Trusted Publishing policy on publisher `frehu` (Marketplace publisher page) naming owner `FreHu`, repository `arbitrary-ui`, workflow `release.yml`, environment `release`; then the variable `MARKETPLACE_PUBLISH` set to `true`. For a private repository, release within 48 hours of creating the policy: its first use activates it                       |
 | Open VSX (Cursor, Windsurf, VSCodium) | the same `.vsix`                                                | no token: a trusted publisher on the extension at open-vsx.org naming `FreHu/arbitrary-ui`, `release.yml` (not `.yaml`: the name must match exactly), environment `release`, then the variable `OPENVSX_PUBLISH` set to `true`. A private repository gets a one-time registration code: pass it to the first release as `npm run ship -- -f ovsx-registration-code=<code>` |
+| Chrome Web Store                      | `arbitrary-ui-chrome-<version>.zip`, submitted for review       | no secret: a Google service account the job signs in as through Workload Identity Federation ([below](#the-chrome-web-store)); variables `CHROME_PUBLISHER_ID`, `CHROME_ITEM_ID`, `CHROME_SERVICE_ACCOUNT`, `CHROME_WORKLOAD_PROVIDER`, then `CHROME_PUBLISH` set to `true`                                                                                                |
 | Microsoft Edge Add-ons                | `arbitrary-ui-chrome-<version>.zip`, submitted for review       | secret `EDGE_API_KEY`, variables `EDGE_CLIENT_ID` and `EDGE_PRODUCT_ID`, from Partner Center's Publish API page                                                                                                                                                                                                                                                            |
 | npm                                   | `arbitrary-ui-cli-<version>.tgz`, as the package `arbitrary-ui` | no secret: a trusted publisher on the package's npmjs.com settings naming this repository, `release.yml` and the `release` environment; then the variable `NPM_PUBLISH` set to `true`                                                                                                                                                                                      |
 
 - **The first Edge submission is made by hand** in Partner Center, with its listing and privacy answers. The API only updates a product that exists. `scripts/publish-edge.ts` uploads the zip and submits it, and fails with Edge's own message when either step fails.
 - **The first Open VSX publish is made by hand** (`npx ovsx publish <vsix> -p <token>`, a token from open-vsx.org's settings, once the `frehu` namespace is claimed): its trusted publisher is set on an extension that exists.
 - **The first npm publish is made by hand** (`npm publish arbitrary-ui-cli-<version>.tgz --access public`, signed in with 2FA): a trusted publisher can only be set on a package that exists.
-- **The Chrome Web Store** isn't automated yet. Upload the same zip in its dashboard.
-- **Edge reviews each version** before it goes live. A re-run of a tag that Edge already has fails at that step; the Marketplace and Open VSX skip a version they already have.
+- **The first Chrome Web Store version is uploaded by hand** in its Developer Dashboard, with its listing and privacy answers. The API only updates an item that exists. `scripts/publish-chrome.ts` uploads the zip and submits it for review.
+- **Chrome and Edge review each version** before it goes live. A re-run of a tag that Edge already has fails at that step. Chrome, the Marketplace and Open VSX skip a version they already have.
+
+#### The Chrome Web Store
+
+The release job signs in to the store's API as a Google service account, with no key stored anywhere. Google's Workload Identity Federation trusts the job's GitHub OIDC token, as npm does, and only from this repository's `release` environment. You set it up once:
+
+1. **A Google Cloud project** with these APIs enabled: Chrome Web Store API, IAM Service Account Credentials API, Security Token Service API.
+2. **A service account** in that project, with no roles. Add its email in the Developer Dashboard, Publisher → Settings: a publisher takes one service account.
+3. **A Workload Identity pool** (IAM → Workload Identity Federation) with an OIDC provider:
+   - issuer `https://token.actions.githubusercontent.com`
+   - attribute mapping `google.subject` = `assertion.sub`
+   - condition `assertion.sub == 'repo:FreHu/arbitrary-ui:environment:release'`
+4. **Let the pool act as the account**: on the service account's Principals with access, grant **Workload Identity User** to `principal://iam.googleapis.com/projects/<number>/locations/global/workloadIdentityPools/<pool>/subject/repo:FreHu/arbitrary-ui:environment:release`.
+5. **The `release` environment's variables**:
+   - `CHROME_PUBLISHER_ID`: Publisher → Settings in the Dashboard
+   - `CHROME_ITEM_ID`: the extension's ID, on the item's Package tab
+   - `CHROME_SERVICE_ACCOUNT`: the account's email
+   - `CHROME_WORKLOAD_PROVIDER`: `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>`
+   - `CHROME_PUBLISH`: `true`
+
+The project number is on the project's dashboard, not its ID. A wrong condition or subject fails at the token exchange, with Google's message in the step's log.
 
 ### Notes and re-runs
 

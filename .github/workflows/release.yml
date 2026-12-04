@@ -8,7 +8,7 @@
 #    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
 #    Cloudflare Pages serves, to the tag, and publishes the same files to each store set up for it
 #    (docs/development.md, "The stores"): the VS Code extension to the Marketplace and Open VSX,
-#    the browser extension to Edge Add-ons, and the command line to npm.
+#    the browser extension to the Chrome Web Store and Edge Add-ons, and the command line to npm.
 #
 # See "Releasing" in docs/development.md.
 name: Release
@@ -169,6 +169,19 @@ jobs:
           else
             npm publish "release/arbitrary-ui-cli-${TAG#v}.tgz" --access public
           fi
+      # No key for the Chrome Web Store either: the script trades this job's OIDC token for a
+      # Google service account's through Workload Identity Federation, whose provider accepts only
+      # this repository's `release` environment. CHROME_PUBLISH (a variable) turns the step on.
+      # Chrome reviews each version; a re-run skips one the store already has.
+      - name: Submit to the Chrome Web Store
+        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.CHROME_PUBLISH == 'true' }}
+        env:
+          CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
+          CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
+          CHROME_SERVICE_ACCOUNT: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          CHROME_WORKLOAD_PROVIDER: ${{ vars.CHROME_WORKLOAD_PROVIDER }}
+          TAG: ${{ github.ref_name }}
+        run: node scripts/publish-chrome.ts "release/arbitrary-ui-chrome-${TAG#v}.zip"
       # Edge reviews each submission before it goes live; a re-run submits the same version again,
       # which Edge refuses once that version is under review or published.
       - name: Submit to Edge Add-ons

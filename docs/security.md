@@ -290,7 +290,7 @@ None of it is kept. Each is read again for the next panel.
 - Its manifest asks for nothing: no permissions, no sites, no side panel, no page scripts.
 - It reads DevTools' own network log, only while DevTools is open.
 
-The extension isn't in the Chrome Web Store yet. It is built from source and loaded unpacked.
+The Chrome Web Store has the whole extension. The DevTools-only build isn't in the store: you build it from source and load it unpacked.
 
 ## What the hosting provider sees
 
