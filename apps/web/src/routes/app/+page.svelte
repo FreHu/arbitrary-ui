@@ -362,7 +362,7 @@
 	const exampleOptionsKey = (id: string) => `arbitrary-ui:example-aui:${id}`;
 
 	/** Remembers the last text put in the editor whole, by opening an example or a file rather than typing. */
-	let arrived: string | undefined;
+	let arrived = $state<string>();
 	/** Holds the options that came with it: they apply as it shows, not after the typing pause. */
 	let arrivedOptions: string | undefined;
 	/** Holds the data's JSON Schema, from beside it (see schemaOptions). */
@@ -1158,7 +1158,10 @@
 		() => text,
 		// Parsing 10 MB takes ~15 ms, so large documents wait longer for typing to pause.
 		// Text that arrived whole, from an example or a file, isn't being typed: no wait.
-		(src) => (src === arrived ? 0 : 150 + Math.min(1000, src.length / 20_000)),
+		(src) =>
+			src === untrack(() => arrived)
+				? 0
+				: 150 + Math.min(1000, src.length / 20_000),
 		(src) => {
 			parseWithOwnOptions(src);
 			if (shown.loadedText !== undefined && src !== shown.loadedText)

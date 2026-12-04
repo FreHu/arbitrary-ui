@@ -7,9 +7,6 @@
 - `copyText`, `copyFormats`, and `copyImage` (`render/clipboard.ts`) are the only promise-returning calls ESLint exempts from `no-floating-promises`.
 - Inline workers (`search.worker.ts`, `select.worker.ts`, `validate.worker.ts`) are bundled into every host's single-file build — keep `select-work.ts` free of UI imports.
 - Links from user data never target app routes — those components disable `svelte/no-navigation-without-resolve` with an explanatory comment.
-- **Svelte is patched** (`patches/svelte+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)):
-  - Passes a visited set through `schedule_possible_effect_self_invalidation` so diamond derived graphs in tables aren't walked exponentially (fixed a 30–48 s freeze → 4 ms).
-  - Not upstream yet: Svelte upgrades fail `npm install` until the patch is rebased or dropped once upstream fixes the walk.
 
 ## Testing
 
