@@ -33,7 +33,6 @@
 	"app.iconsLargeTitle": "Large icons",
 	"app.folderPath": "Folder path",
 	"app.folderMode": "Show the folder as",
-	"app.folderDetails": "Details",
 	"app.restoring": "Відкриваю ваші файли…",
 	"app.restoringFolder": "{count, plural, =0 {Відкриваю ваші файли: переглядаю «{name}»…} other {Відкриваю ваші файли: переглядаю «{name}», поки що {n} елементів…}}",
 	"app.restoringSkip": "Пропустити",

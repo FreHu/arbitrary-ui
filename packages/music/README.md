@@ -61,7 +61,7 @@ They're read from each song's tags at its start and its last 64 KB, never from t
 
 ## Playlists
 
-To get a playlist, open several songs together. Or, in a folder that holds songs, pick **Playlist** among its modes, beside Details and Tree. The songs are in file-name order.
+To get a playlist, open several songs together. Or, in a folder that holds songs, pick **Playlist** among its modes, beside Tree, Flat and the icons. The songs are in file-name order.
 
 - The track playing fills the page.
 - The songs are listed beside it, under the playing song's cover when it has one.

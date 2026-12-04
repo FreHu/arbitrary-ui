@@ -28,7 +28,7 @@ In VS Code, **Open With… → Arbitrary UI** on a picture opens it this way. VS
 
 ## A folder of pictures
 
-In the web app, a folder that holds two or more pictures offers **Gallery** among its modes, beside Details and Tree. The pictures open together as a gallery, in the order of their names.
+In the web app, a folder that holds two or more pictures offers **Gallery** among its modes, beside Tree, Flat and the icons. The pictures open together as a gallery, in the order of their names.
 
 - **Thumbnails** are ordered by name or by date, with pictures without a date last. The date is when a picture was taken, else when its file last changed: a screenshot carries no EXIF, so that is its only date. They are read from the files themselves as they scroll into view, and each is made small once, so scrolling stays smooth. An animated GIF shows its first frame there and plays when opened. Nothing is fetched from the web.
 - **A click** shows one picture large, over the page, with all its details. The arrow keys step to the previous and next picture, and Esc closes it.

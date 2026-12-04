@@ -33,7 +33,6 @@
 	"app.iconsLargeTitle": "Velké ikony",
 	"app.folderPath": "Cesta ke složce",
 	"app.folderMode": "Zobrazit složku jako",
-	"app.folderDetails": "Podrobnosti",
 	"app.restoring": "Otevírám vaše soubory…",
 	"app.restoringFolder": "{count, plural, =0 {Otevírám vaše soubory: procházím „{name}“…} one {Otevírám vaše soubory: procházím „{name}“, zatím {n} položka…} few {Otevírám vaše soubory: procházím „{name}“, zatím {n} položky…} other {Otevírám vaše soubory: procházím „{name}“, zatím {n} položek…}}",
 	"app.restoringSkip": "Přeskočit",

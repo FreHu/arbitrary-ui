@@ -1,7 +1,7 @@
 # Picture files: a folder of them shown as a gallery of thumbnails, with their details in a table.
 pictures:
   folder:
-    # Button among a folder's modes (Details, Tree, icons): its pictures as thumbnails.
+    # Button among a folder's modes (Tree, Flat, icons): its pictures as thumbnails.
     mode: 'Galéria'
     # Screen-reader name of that button. {name} is the folder name.
     showFolder: 'Zobraziť obrázky z priečinka „{name}“'

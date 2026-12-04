@@ -131,7 +131,7 @@ music:
     # drawn at before it's stretched to fit, e.g. 58 fps · 1280 × 720.
     fps: '{fps} fps · {width} × {height}'
   folder:
-    # Button among a folder's modes (Details, Tree, icons): plays its songs one after another.
+    # Button among a folder's modes (Tree, Flat, icons): plays its songs one after another.
     mode: 'Playlist'
     # Screen-reader name of that button. {name} is the folder name.
     playFolder: 'Prehrať skladby z priečinka „{name}“'
