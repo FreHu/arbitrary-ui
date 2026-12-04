@@ -66,6 +66,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Top bar, naming several files opened together: the first one's name and how many others. {first}
+  # is a file name, e.g. orders.json.
+  openedWithMore: '{first} і ще {count, plural, one {{n} файл} few {{n} файли} many {{n} файлів} other {{n} файлу}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Home'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
@@ -80,10 +83,14 @@ app:
   iconsLarge: 'L'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Large icons'
+  # Tooltip on the folder in the top bar's path that the Files pane shows, beside the open document.
+  filesHere: 'Показано у Файлах'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Folder path'
   # Screen-reader name of the buttons that pick how a folder shows: Tree, Flat or icons.
-  folderMode: 'Show the folder as'
+  folderMode: 'Показати теку як'
+  # Button: shows every file below a folder in one table, each by its path, not nested.
+  folderFlat: 'Список'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Відкриваю ваші файли…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
@@ -150,6 +157,14 @@ app:
   # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
   # yet. "The view" covers tables, objects and comparisons alike.
   viewNotInOptions: 'Ваші зміни в поданні ще не збережено у файлі aui.'
+  # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
+  partShown: '{count, plural, one {Показано перший елемент із {total}.} few {Показано перші {n} елементи із {total}.} many {Показано перші {n} елементів із {total}.} other {Показано перші {n} елемента із {total}.}}'
+  # Button on that strip: reads every item of the file.
+  readAll: 'Прочитати все'
+  # The same button while it reads.
+  readingAll: 'Читаю…'
+  # Tooltip on that button: what it does and what it costs.
+  readAllTitle: 'Прочитати всі {total} елементів. Великий файл відкривається довше, і сторінка займає більше пам’яті.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Зберегти вигляд'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
@@ -409,6 +424,11 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Пропущено {name}: не вдалося прочитати ({error}).'
+  # Warning line where the reason is already in the reader's words, e.g. "it looks damaged, so it
+  # can't be read." {name} is a file name, shown in bold; {why} is translated already.
+  skippedFileWhy: 'Пропущено {name}: {why}'
+  # Tooltip on that line: the reader library's own message, in English, for a bug report.
+  skippedFileDetail: 'Подробиці: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
@@ -614,6 +634,17 @@ column:
   sincePrevious: '{column} · від попереднього'
 
 compare:
+  # Over two texts compared side by side (two markdown files): how many lines only the first has,
+  # changed ones included. {n} is the count, formatted.
+  linesRemoved: '{count, plural, one {{n} рядок вилучено} few {{n} рядки вилучено} many {{n} рядків вилучено} other {{n} рядка вилучено}}'
+  # The same, for the lines only the second text has.
+  linesAdded: '{count, plural, one {{n} рядок додано} few {{n} рядки додано} many {{n} рядків додано} other {{n} рядка додано}}'
+  # Button between two texts compared side by side, where lines both have are folded away.
+  unchangedLines: '{count, plural, one {Показати {n} незмінений рядок} few {Показати {n} незмінені рядки} many {Показати {n} незмінених рядків} other {Показати {n} незмінених рядка}}'
+  # Over two texts compared side by side that are the same.
+  textsSame: 'Обидва тексти однакові.'
+  # In place of two texts compared side by side when they differ too much to compare in time.
+  textsTooDifferent: 'Тексти надто різні, щоб порівняти їх рядок за рядком.'
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Не зважати на…'
@@ -1852,6 +1883,10 @@ settings:
   pageSizeAuto: 'Автоматично'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Скільки елементів таблиця показує на сторінці спочатку, якщо не налаштовано інакше.'
+  # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
+  sampleSize: 'Елементів для оцінки стовпців'
+  # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
+  sampleSizeTitle: 'Стільки перших елементів таблиці визначають, які стовпці містять ідентифікатори, які спочатку приховані і що покаже структура. Таблиця з більшою кількістю елементів не показує під заголовками розподіл значень. Більше — повільніше на великих файлах.'
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Слова для відсутнього значення'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
@@ -1866,6 +1901,13 @@ settings:
   pagerBoth: 'Над таблицею і під нею'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Де таблиця тримає кнопки сторінок і вибір кількості елементів на сторінці'
+  # Heading of the web app's settings section that puts the app back as on a first visit, and the
+  # button in it. 'Start over' is a verb.
+  startOver: 'Почати спочатку'
+  # Text under that heading: what starting over forgets and what it keeps.
+  startOverHint: 'Забуває відкриті файли й теки, ваші налаштування й розкладку, а також вставлений текст, якого немає у файлі, як під час першого відвідування. Файли лишаються там, де є, і ваш ліцензійний ключ теж.'
+  # Asked before starting over.
+  startOverConfirm: 'Почати спочатку, як під час першого відвідування? Вставлений текст, якого немає у файлі, буде втрачено.'
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
@@ -1896,6 +1938,8 @@ folders:
   deleteConfirmWith: 'Видалити «{name}» разом із {others}? Їх буде видалено з диска, а не переміщено в кошик.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Дублювати'
+  # Button over a folder's table when two or more files are selected: opens them compared together.
+  compare: 'Порівняти'
   # Under the field a name is typed into: the typed name is empty or has a character file names
   # can't have.
   nameInvalid: 'Виберіть назву без / \ : * ? " < > |'

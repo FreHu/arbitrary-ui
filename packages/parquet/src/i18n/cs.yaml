@@ -1,0 +1,17 @@
+# Reasons a Parquet file couldn't be read. Each follows "Skipped {name}: ", so it starts in lower
+# case and is a full sentence or two.
+parquet:
+  # The file doesn't end as a Parquet file does, or ends too early: it isn't one, or the copy is incomplete.
+  notParquet: 'nejde o soubor Parquet, nebo je useknutý. Stáhněte nebo zkopírujte ho znovu.'
+  # The file uses Parquet's encryption.
+  encrypted: 'je zašifrovaný. Otevřete ho v nástroji, který má jeho klíč.'
+  # The file is compressed with a method this reader lacks. {codec} is its name as Parquet writes it, e.g. LZO.
+  unsupportedCodec: 'je komprimovaný pomocí {codec}, který tady zatím nejde přečíst.'
+  # The file stores values in a way this reader lacks. {encoding} is its name as Parquet writes it, e.g. BIT_PACKED.
+  unsupportedEncoding: 'ukládá hodnoty jako {encoding}, což tady zatím nejde přečíst.'
+  # The file uses another part of Parquet this reader lacks.
+  unsupported: 'používá část formátu Parquet, kterou tady zatím nejde přečíst.'
+  # Reading the whole file needs more memory, or a longer text, than the page has.
+  tooBig: 'je moc velký na to, aby ho tato stránka přečetla celý.'
+  # Anything else: the file's bytes don't make sense where they should.
+  damaged: 'vypadá poškozeně, a proto ho nejde přečíst. Kopie z místa, odkud pochází, může být celá.'

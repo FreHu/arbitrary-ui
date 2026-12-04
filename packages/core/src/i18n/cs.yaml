@@ -66,6 +66,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Top bar, naming several files opened together: the first one's name and how many others. {first}
+  # is a file name, e.g. orders.json.
+  openedWithMore: '{first} a {count, plural, one {{n} další soubor} few {{n} další soubory} other {{n} dalších souborů}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Domů'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
@@ -80,10 +83,14 @@ app:
   iconsLarge: 'V'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Velké ikony'
+  # Tooltip on the folder in the top bar's path that the Files pane shows, beside the open document.
+  filesHere: 'Zobrazeno v Souborech'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Cesta ke složce'
   # Screen-reader name of the buttons that pick how a folder shows: Tree, Flat or icons.
   folderMode: 'Zobrazit složku jako'
+  # Button: shows every file below a folder in one table, each by its path, not nested.
+  folderFlat: 'Seznam'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Otevírám vaše soubory…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
@@ -150,6 +157,14 @@ app:
   # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
   # yet. "The view" covers tables, objects and comparisons alike.
   viewNotInOptions: 'Vaše změny zobrazení zatím nejsou uložené v aui souboru.'
+  # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
+  partShown: '{count, plural, one {Zobrazena je první položka z {total}.} few {Zobrazeny jsou první {n} položky z {total}.} other {Zobrazeno je prvních {n} položek z {total}.}}'
+  # Button on that strip: reads every item of the file.
+  readAll: 'Načíst vše'
+  # The same button while it reads.
+  readingAll: 'Načítám…'
+  # Tooltip on that button: what it does and what it costs.
+  readAllTitle: 'Načíst všech {total} položek. Velký soubor se otevírá déle a stránka zabere víc paměti.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Uložit zobrazení'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
@@ -413,6 +428,11 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Soubor {name} byl přeskočen: nepodařilo se ho přečíst ({error}).'
+  # Warning line where the reason is already in the reader's words, e.g. "it looks damaged, so it
+  # can't be read." {name} is a file name, shown in bold; {why} is translated already.
+  skippedFileWhy: 'Soubor {name} byl přeskočen: {why}'
+  # Tooltip on that line: the reader library's own message, in English, for a bug report.
+  skippedFileDetail: 'Podrobnosti: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Příklad se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
@@ -615,6 +635,17 @@ column:
   sincePrevious: '{column} · od předchozího'
 
 compare:
+  # Over two texts compared side by side (two markdown files): how many lines only the first has,
+  # changed ones included. {n} is the count, formatted.
+  linesRemoved: '{count, plural, one {{n} odebraný řádek} few {{n} odebrané řádky} other {{n} odebraných řádků}}'
+  # The same, for the lines only the second text has.
+  linesAdded: '{count, plural, one {{n} přidaný řádek} few {{n} přidané řádky} other {{n} přidaných řádků}}'
+  # Button between two texts compared side by side, where lines both have are folded away.
+  unchangedLines: '{count, plural, one {Zobrazit {n} nezměněný řádek} few {Zobrazit {n} nezměněné řádky} other {Zobrazit {n} nezměněných řádků}}'
+  # Over two texts compared side by side that are the same.
+  textsSame: 'Oba texty jsou stejné.'
+  # In place of two texts compared side by side when they differ too much to compare in time.
+  textsTooDifferent: 'Texty se liší příliš na to, aby šly porovnat řádek po řádku.'
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Ignorovat…'
@@ -1846,6 +1877,10 @@ settings:
   pageSizeAuto: 'Automaticky'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Kolik položek má stránka tabulky na začátku, pokud není nastaveno jinak.'
+  # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
+  sampleSize: 'Položek pro odhad sloupců'
+  # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
+  sampleSizeTitle: 'Prvních tolik položek tabulky rozhoduje, které sloupce obsahují identifikátory, které jsou na začátku skryté a co ukáže struktura. Tabulka s více položkami neukazuje pod nadpisy rozložení hodnot. Víc je u velkých souborů pomalejší.'
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Slova pro chybějící hodnotu'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
@@ -1860,6 +1895,13 @@ settings:
   pagerBoth: 'Nad tabulkou i pod ní'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Kde má tabulka tlačítka stránek a volbu počtu položek na stránku'
+  # Heading of the web app's settings section that puts the app back as on a first visit, and the
+  # button in it. 'Start over' is a verb.
+  startOver: 'Začít znovu'
+  # Text under that heading: what starting over forgets and what it keeps.
+  startOverHint: 'Zapomene otevřené soubory a složky, vaše nastavení a rozvržení a vložený text, který není v souboru, jako při první návštěvě. Soubory zůstanou, kde jsou, a stejně tak váš licenční klíč.'
+  # Asked before starting over.
+  startOverConfirm: 'Začít znovu jako při první návštěvě? Vložený text, který není v souboru, se ztratí.'
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
@@ -1890,6 +1932,8 @@ folders:
   deleteConfirmWith: 'Smazat „{name}“ i {others}? Smažou se z disku, nepřesunou se do koše.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplikovat'
+  # Button over a folder's table when two or more files are selected: opens them compared together.
+  compare: 'Porovnat'
   # Under the field a name is typed into: the typed name is empty or has a character file names
   # can't have.
   nameInvalid: 'Zvolte název bez / \ : * ? " < > |'

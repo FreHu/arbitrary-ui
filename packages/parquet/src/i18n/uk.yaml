@@ -1,0 +1,17 @@
+# Reasons a Parquet file couldn't be read. Each follows "Skipped {name}: ", so it starts in lower
+# case and is a full sentence or two.
+parquet:
+  # The file doesn't end as a Parquet file does, or ends too early: it isn't one, or the copy is incomplete.
+  notParquet: 'це не файл Parquet, або його обрізано. Завантажте або скопіюйте його ще раз.'
+  # The file uses Parquet's encryption.
+  encrypted: 'його зашифровано. Відкрийте його в інструменті, який має ключ.'
+  # The file is compressed with a method this reader lacks. {codec} is its name as Parquet writes it, e.g. LZO.
+  unsupportedCodec: 'його стиснуто за допомогою {codec}, який тут поки що не читається.'
+  # The file stores values in a way this reader lacks. {encoding} is its name as Parquet writes it, e.g. BIT_PACKED.
+  unsupportedEncoding: 'він зберігає значення як {encoding}, що тут поки що не читається.'
+  # The file uses another part of Parquet this reader lacks.
+  unsupported: 'він використовує частину формату Parquet, яка тут поки що не читається.'
+  # Reading the whole file needs more memory, or a longer text, than the page has.
+  tooBig: 'він завеликий, щоб ця сторінка прочитала його цілком.'
+  # Anything else: the file's bytes don't make sense where they should.
+  damaged: 'схоже, його пошкоджено, тому його не вдається прочитати. Копія з місця, звідки він походить, може бути цілою.'

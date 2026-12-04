@@ -5,6 +5,8 @@
 	"Compare {title}": "Porovnání {title}",
 	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: vynecháno z porovnání: {files}",
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: zobrazení se nepodařilo uložit, soubor {name} není objekt JSON. Opravte ho a uložte znovu.",
+	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: zobrazení se nepodařilo uložit, soubor {name} přestává být platným JSON na řádku {line}. Opravte ho a uložte znovu.",
+	"Open": "Otevřít",
 	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: zobrazení se nepodařilo zapsat do souboru {name}.",
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: zobrazení se nepodařilo zapsat do souboru {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: zobrazení je zapsané v souboru {name}, který má neuložené změny; uložte ho a náhled změny ukáže.",
@@ -27,5 +29,7 @@
 	"Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.": "Zdarma pro osobní použití a pro firmy s méně než 100 lidmi a obratem do 1 milionu USD. Kliknutím zadáte licenční klíč.",
 	"Licensed to {licensee} until {date}.": "Licencováno pro {licensee} do {date}.",
 	"The license key for {licensee} expired on {date}. Click to enter this year's key.": "Licenční klíč pro {licensee} vypršel {date}. Kliknutím zadáte klíč na letošní rok.",
-	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Licenční klíč v nastavení neprošel ověřením. Kliknutím ho vložíte znovu, celý."
+	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Licenční klíč v nastavení neprošel ověřením. Kliknutím ho vložíte znovu, celý.",
+	"Arbitrary UI: skipped {name}: {why}": "Arbitrary UI: soubor {name} byl přeskočen: {why}",
+	"Details": "Podrobnosti"
 }

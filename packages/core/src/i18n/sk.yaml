@@ -66,6 +66,9 @@ aggregate:
 
 # Main page of the web app: header toolbar, editor tabs, preview pane, banners and errors.
 app:
+  # Top bar, naming several files opened together: the first one's name and how many others. {first}
+  # is a file name, e.g. orders.json.
+  openedWithMore: '{first} a {count, plural, one {{n} ďalší súbor} few {{n} ďalšie súbory} other {{n} ďalších súborov}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Domov'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
@@ -80,10 +83,14 @@ app:
   iconsLarge: 'L'
   # Tooltip of the L button over a folder.
   iconsLargeTitle: 'Veľké ikony'
+  # Tooltip on the folder in the top bar's path that the Files pane shows, beside the open document.
+  filesHere: 'Zobrazené v Súboroch'
   # Screen-reader name of the path above a folder shown in the preview: the folder and those it's in.
   folderPath: 'Cesta k priečinku'
   # Screen-reader name of the buttons that pick how a folder shows: Tree, Flat or icons.
   folderMode: 'Zobraziť priečinok ako'
+  # Button: shows every file below a folder in one table, each by its path, not nested.
+  folderFlat: 'Zoznam'
   # Status strip while the page restores the folders and the file opened last time.
   restoring: 'Otváram vaše súbory…'
   # The same strip while a remembered folder is being listed: {name} is the folder, {count} and
@@ -150,6 +157,14 @@ app:
   # note or set a comparison rule in a way the aui file (the options beside the data) doesn't say
   # yet. "The view" covers tables, objects and comparisons alike.
   viewNotInOptions: 'Vaše zmeny zobrazenia zatiaľ nie sú uložené v aui súbore.'
+  # Strip above a big file opened as its first items only (a Parquet file of millions of rows). n and total are formatted counts.
+  partShown: '{count, plural, one {Zobrazená je prvá položka z {total}.} few {Zobrazené sú prvé {n} položky z {total}.} other {Zobrazených je prvých {n} položiek z {total}.}}'
+  # Button on that strip: reads every item of the file.
+  readAll: 'Načítať všetko'
+  # The same button while it reads.
+  readingAll: 'Načítavam…'
+  # Tooltip on that button: what it does and what it costs.
+  readAllTitle: 'Načítať všetkých {total} položiek. Veľký súbor sa otvára dlhšie a stránka zaberie viac pamäte.'
   # Button in that strip: writes them into the aui file.
   saveView: 'Uložiť zobrazenie'
   # Tooltip of saveView. {file} is the aui file's name, e.g. orders.aui.json.
@@ -413,6 +428,11 @@ app:
   # Warning line. {name} is a file name, e.g. orders.csv, shown in bold; {error} is the reason, in
   # English.
   skippedFile: 'Preskočený súbor {name}: nepodarilo sa ho prečítať ({error}).'
+  # Warning line where the reason is already in the reader's words, e.g. "it looks damaged, so it
+  # can't be read." {name} is a file name, shown in bold; {why} is translated already.
+  skippedFileWhy: 'Preskočený súbor {name}: {why}'
+  # Tooltip on that line: the reader library's own message, in English, for a bug report.
+  skippedFileDetail: 'Podrobnosti: {detail}'
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Príklad sa nepodarilo načítať: možno ste offline, alebo sa web medzitým aktualizoval. Načítajte stránku znova.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
@@ -615,6 +635,17 @@ column:
   sincePrevious: '{column} · od predchádzajúceho'
 
 compare:
+  # Over two texts compared side by side (two markdown files): how many lines only the first has,
+  # changed ones included. {n} is the count, formatted.
+  linesRemoved: '{count, plural, one {{n} odobratý riadok} few {{n} odobraté riadky} other {{n} odobratých riadkov}}'
+  # The same, for the lines only the second text has.
+  linesAdded: '{count, plural, one {{n} pridaný riadok} few {{n} pridané riadky} other {{n} pridaných riadkov}}'
+  # Button between two texts compared side by side, where lines both have are folded away.
+  unchangedLines: '{count, plural, one {Zobraziť {n} nezmenený riadok} few {Zobraziť {n} nezmenené riadky} other {Zobraziť {n} nezmenených riadkov}}'
+  # Over two texts compared side by side that are the same.
+  textsSame: 'Oba texty sú rovnaké.'
+  # In place of two texts compared side by side when they differ too much to compare in time.
+  textsTooDifferent: 'Texty sa líšia príliš na to, aby sa dali porovnať riadok po riadku.'
   # Button in a comparison's toolbar (files opened together, a diff of two lists): opens a menu
   # of the differences to leave out (letter case, spaces, list order, small number differences).
   ignore: 'Nevšímať si…'
@@ -1846,6 +1877,10 @@ settings:
   pageSizeAuto: 'Automaticky'
   # Tooltip on that dropdown: what it sets, and what overrides it.
   pageSizeTitle: 'Koľko položiek má stránka tabuľky na začiatku, ak nie je nastavené inak.'
+  # Label above the dropdown that chooses how many of a table's first items are read to judge its columns (1,000 to 100,000).
+  sampleSize: 'Položiek na odhad stĺpcov'
+  # Tooltip on that dropdown: what the first items decide, and that a bigger table shows no value distribution under its headings.
+  sampleSizeTitle: 'Prvých toľko položiek tabuľky rozhoduje, ktoré stĺpce obsahujú identifikátory, ktoré sú na začiatku skryté a čo ukáže štruktúra. Tabuľka s viacerými položkami neukazuje pod nadpismi rozloženie hodnôt. Viac je pri veľkých súboroch pomalšie.'
   # Label above the text field listing the words, separated by spaces, that mean "no value" in a column of numbers or dates (NULL, NA, -).
   missingWords: 'Slová pre chýbajúcu hodnotu'
   # Tooltip on that field: what the words do, and that a column of text keeps them. NULL and NA stay as written: they are what files contain.
@@ -1860,6 +1895,13 @@ settings:
   pagerBoth: 'Nad tabuľkou aj pod ňou'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Kde má tabuľka tlačidlá strán a výber počtu položiek na stránku'
+  # Heading of the web app's settings section that puts the app back as on a first visit, and the
+  # button in it. 'Start over' is a verb.
+  startOver: 'Začať odznova'
+  # Text under that heading: what starting over forgets and what it keeps.
+  startOverHint: 'Zabudne otvorené súbory a priečinky, vaše nastavenia a rozloženie a vložený text, ktorý nie je v súbore, ako pri prvej návšteve. Súbory zostanú, kde sú, a rovnako aj váš licenčný kľúč.'
+  # Asked before starting over.
+  startOverConfirm: 'Začať odznova ako pri prvej návšteve? Vložený text, ktorý nie je v súbore, sa stratí.'
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.
@@ -1890,6 +1932,8 @@ folders:
   deleteConfirmWith: 'Zmazať „{name}“ aj {others}? Zmažú sa z disku, nepresunú sa do koša.'
   # Context menu item on a file: makes a copy beside it, named e.g. orders copy.json.
   duplicate: 'Duplikovať'
+  # Button over a folder's table when two or more files are selected: opens them compared together.
+  compare: 'Porovnať'
   # Under the field a name is typed into: the typed name is empty or has a character file names
   # can't have.
   nameInvalid: 'Zvoľte názov bez / \ : * ? " < > |'

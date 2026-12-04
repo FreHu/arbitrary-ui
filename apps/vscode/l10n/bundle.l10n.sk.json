@@ -5,6 +5,8 @@
 	"Compare {title}": "Porovnanie {title}",
 	"Arbitrary UI: left out of the comparison: {files}": "Arbitrary UI: vynechané z porovnania: {files}",
 	"Arbitrary UI: couldn't save the view: {name} isn't a JSON object. Fix it, then save again.": "Arbitrary UI: zobrazenie sa nepodarilo uložiť, súbor {name} nie je objekt JSON. Opravte ho a uložte znova.",
+	"Arbitrary UI: couldn't save the view: {name} stops reading as JSON on line {line}. Fix it, then save again.": "Arbitrary UI: zobrazenie sa nepodarilo uložiť, súbor {name} prestáva byť platný JSON na riadku {line}. Opravte ho a uložte znova.",
+	"Open": "Otvoriť",
 	"Arbitrary UI: couldn't write the view into {name}.": "Arbitrary UI: zobrazenie sa nepodarilo zapísať do súboru {name}.",
 	"Arbitrary UI: couldn't write the view into {name}: {reason}": "Arbitrary UI: zobrazenie sa nepodarilo zapísať do súboru {name}: {reason}",
 	"Arbitrary UI: the view is in {name}, which has unsaved changes; save it to see them in the preview.": "Arbitrary UI: zobrazenie je zapísané v súbore {name}, ktorý má neuložené zmeny; uložte ho a náhľad ho ukáže.",
@@ -27,5 +29,7 @@
 	"Free for personal use and for companies under 100 people and $1M revenue. Click to enter a license key.": "Zadarmo na osobné použitie a pre firmy s menej ako 100 ľuďmi a obratom do 1 milióna USD. Kliknutím zadáte licenčný kľúč.",
 	"Licensed to {licensee} until {date}.": "Licencované pre {licensee} do {date}.",
 	"The license key for {licensee} expired on {date}. Click to enter this year's key.": "Licenčný kľúč pre {licensee} vypršal {date}. Kliknutím zadáte kľúč na tento rok.",
-	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Licenčný kľúč v nastaveniach neprešiel overením. Kliknutím ho vložíte znova, celý."
+	"The license key in the settings doesn't check out. Click to paste it again, whole.": "Licenčný kľúč v nastaveniach neprešiel overením. Kliknutím ho vložíte znova, celý.",
+	"Arbitrary UI: skipped {name}: {why}": "Arbitrary UI: preskočený súbor {name}: {why}",
+	"Details": "Podrobnosti"
 }

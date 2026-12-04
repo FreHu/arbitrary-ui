@@ -1,0 +1,9 @@
+{
+	"parquet.notParquet": "nejde o soubor Parquet, nebo je useknutý. Stáhněte nebo zkopírujte ho znovu.",
+	"parquet.encrypted": "je zašifrovaný. Otevřete ho v nástroji, který má jeho klíč.",
+	"parquet.unsupportedCodec": "je komprimovaný pomocí {codec}, který tady zatím nejde přečíst.",
+	"parquet.unsupportedEncoding": "ukládá hodnoty jako {encoding}, což tady zatím nejde přečíst.",
+	"parquet.unsupported": "používá část formátu Parquet, kterou tady zatím nejde přečíst.",
+	"parquet.tooBig": "je moc velký na to, aby ho tato stránka přečetla celý.",
+	"parquet.damaged": "vypadá poškozeně, a proto ho nejde přečíst. Kopie z místa, odkud pochází, může být celá."
+}
