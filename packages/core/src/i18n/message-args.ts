@@ -944,8 +944,7 @@ export interface MessageArgs {
 	'table.modeCardsTitle': never;
 	'table.modeCode': never;
 	'table.modeCodeTitle': never;
-	'table.modeRows': never;
-	'table.modeRowsTitle': never;
+	'table.modeTable': never;
 	'table.more': never;
 	'table.nextPage': never;
 	'table.noDifferences': never;

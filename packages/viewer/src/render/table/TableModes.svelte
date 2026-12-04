@@ -27,8 +27,9 @@
 		onperrow?: (n: number) => void;
 	} = $props();
 
+	// A table needs no more said than its name: its tooltip is the name.
 	const MODES: [TableMode, PlainKey, PlainKey, Component][] = [
-		['rows', 'table.modeRows', 'table.modeRowsTitle', IconTable],
+		['table', 'table.modeTable', 'table.modeTable', IconTable],
 		['cards', 'table.modeCards', 'table.modeCardsTitle', IconLayoutGrid],
 		['code', 'table.modeCode', 'table.modeCodeTitle', IconBraces]
 	];

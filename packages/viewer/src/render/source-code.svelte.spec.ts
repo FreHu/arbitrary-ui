@@ -70,7 +70,7 @@ describe('a table shown as code', () => {
 			}
 		]);
 
-		await page.getByRole('button', { name: 'Rows', exact: true }).click();
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
 		await expect.poll(() => bodyRows().length).toBe(2);
 		await expect.poll(edits).toEqual([]);
 	});
@@ -83,7 +83,7 @@ describe('a table shown as code', () => {
 		}))
 	});
 
-	it('the toolbar switches rows, cards and code; back from code as cards, then as the reader leaves it', async () => {
+	it('the toolbar switches table, cards and code; back from code as cards, then as the reader leaves it', async () => {
 		// Wide enough for cards side by side: on a phone the number of them per line isn't offered.
 		await page.viewport(1400, 1000);
 		await showText(many);
@@ -93,7 +93,7 @@ describe('a table shown as code', () => {
 			modes.getByRole('button', { name, exact: true });
 		const cards = () => document.querySelectorAll('.au-cards .au-detail');
 		await expect
-			.element(button('Rows'))
+			.element(button('Table'))
 			.toHaveAttribute('aria-pressed', 'true');
 		expect(
 			page.getByRole('spinbutton', { name: 'Cards per row' }).query()
@@ -116,7 +116,7 @@ describe('a table shown as code', () => {
 
 		await fromMore('Show as code');
 		await expect.poll(code).toContain('"city":"Brno"');
-		await button('Rows').click();
+		await button('Table').click();
 		await expect.poll(() => bodyRows().length).toBeGreaterThan(5);
 		expect(cards()).toHaveLength(0);
 	});
@@ -152,7 +152,7 @@ describe('a table shown as code', () => {
 			'prices.md'
 		);
 		await expect.poll(code).toBe('| Item | Price |\n|:--|--:|\n| Tea | 3.50 |');
-		await page.getByRole('button', { name: 'Rows', exact: true }).click();
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
 		await expect.poll(() => bodyRows().length).toBe(1);
 		await expect.poll(edits).toEqual([
 			{
@@ -179,7 +179,7 @@ describe('a table shown as code', () => {
 			page.getByRole('button', { name: 'Copy', exact: true }).query()
 		).toBeTruthy();
 		expect(
-			page.getByRole('button', { name: 'Rows', exact: true }).query()
+			page.getByRole('button', { name: 'Table', exact: true }).query()
 		).toBeNull();
 	});
 

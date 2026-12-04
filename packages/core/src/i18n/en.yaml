@@ -2142,11 +2142,10 @@ table:
   # Tooltip and screen-reader name of the drop-down choosing how many items each page shows.
   itemsPerPage: 'Items per page'
   # Screen-reader name of the buttons in a table's toolbar, and above its code, that switch how
-  # its items show: as rows, as cards or as code.
+  # its items show: as a table, as cards or as code.
   showAs: 'Show as'
-  # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
-  modeRows: 'Rows'
-  modeRowsTitle: 'Each item a row, its fields in columns'
+  # Button in that group (its screen-reader name and its tooltip): the items as a table.
+  modeTable: 'Table'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Cards'
   modeCardsTitle: 'Each item a card of its fields'

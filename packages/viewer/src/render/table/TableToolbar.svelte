@@ -148,7 +148,7 @@
 {#snippet modes()}
 	<!-- Code is in the … menu: the switch keeps to the two ways of showing the table. -->
 	<TableModes
-		mode={cm.cards ? 'cards' : 'rows'}
+		mode={cm.cards ? 'cards' : 'table'}
 		perRow={cardsPerRow}
 		withCode={false}
 		{onmode}

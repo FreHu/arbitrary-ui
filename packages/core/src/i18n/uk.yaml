@@ -2145,8 +2145,7 @@ table:
   # its items show: as rows, as cards or as code.
   showAs: 'Показати як'
   # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
-  modeRows: 'Рядки'
-  modeRowsTitle: 'Кожен елемент — рядок, його поля в стовпцях'
+  modeTable: 'Рядки'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Картки'
   modeCardsTitle: 'Кожен елемент — картка з його полями'

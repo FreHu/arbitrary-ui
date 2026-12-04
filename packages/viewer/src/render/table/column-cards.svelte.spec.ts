@@ -94,7 +94,7 @@ describe('cards', () => {
 	it('every column below its row, a card per row; Rows, columns again', async () => {
 		const edits = await showReporting(orders);
 		await expect
-			.element(modeButton(t('table.modeRows')))
+			.element(modeButton(t('table.modeTable')))
 			.toHaveAttribute('aria-pressed', 'true');
 		await modeButton(t('table.modeCards')).click();
 		await expect.poll(headings).toEqual([]);
@@ -119,7 +119,7 @@ describe('cards', () => {
 			}
 		]);
 
-		await modeButton(t('table.modeRows')).click();
+		await modeButton(t('table.modeTable')).click();
 		await expect.poll(headings).toContain('status');
 		expect(table().classList).not.toContain('au-cards');
 		expect(detailKeys()).toEqual([]);
@@ -146,7 +146,7 @@ describe('cards', () => {
 			}
 		]);
 		// Off again: back to how the options opened it.
-		await modeButton(t('table.modeRows')).click();
+		await modeButton(t('table.modeTable')).click();
 		await expect.poll(headings).toEqual(['status']);
 		await expect.poll(edits).toEqual([]);
 	});
@@ -154,7 +154,7 @@ describe('cards', () => {
 	it('cards an option made, turned off, come off the table', async () => {
 		const edits = await showReporting(orders, '{ "$": { "cards": true } }');
 		await expect.poll(headings).toEqual([]);
-		await modeButton(t('table.modeRows')).click();
+		await modeButton(t('table.modeTable')).click();
 		await expect.poll(() => headings().length).toBeGreaterThan(5);
 		expect(detailKeys()).toEqual([]);
 		await expect.poll(edits).toEqual([
@@ -427,7 +427,7 @@ describe('cards', () => {
 		modeButton(t('table.modeCards')).element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).toEqual([]);
-		modeButton(t('table.modeRows')).element().focus();
+		modeButton(t('table.modeTable')).element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).toContain('status');
 		chooser().element().focus();

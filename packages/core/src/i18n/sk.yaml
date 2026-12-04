@@ -2139,8 +2139,7 @@ table:
   # its items show: as rows, as cards or as code.
   showAs: 'Zobraziť ako'
   # Button in that group (its screen-reader name) and its tooltip: each item a row of a table.
-  modeRows: 'Riadky'
-  modeRowsTitle: 'Každá položka ako riadok, jej polia v stĺpcoch'
+  modeTable: 'Riadky'
   # Button in that group: each item a card listing its fields.
   modeCards: 'Karty'
   modeCardsTitle: 'Každá položka ako karta s jej poľami'
