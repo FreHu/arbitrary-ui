@@ -192,8 +192,8 @@ app:
   dropFiles: 'Presuňte sem súbory alebo priečinky a otvoria sa · viac súborov sa zobrazí na porovnanie.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Editory'
-  # Placeholder in the empty preview. An example is one of the sample documents on the home page.
-  empty: 'Vložte dáta do editora alebo vyberte príklad.'
+  # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
+  empty: 'Otvorte súbor, presuňte ho sem alebo vyberte príklad.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   exactDates: 'Presné dátumy'
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the

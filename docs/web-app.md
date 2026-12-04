@@ -1,6 +1,6 @@
 # The web app
 
-The web app is at https://ui.arbitrary.one/app. It shows the data's preview with its text under it. The home page has your own files and folders, the examples and the settings.
+The web app is at https://ui.arbitrary.one/app. It opens on your files: the home page has the files and folders you opened, the examples and the settings. A file you open shows its preview beside them. Its text is a pane you can add.
 
 What the preview shows is in [viewer.md](viewer.md). This doc covers what the app adds around it.
 

@@ -192,8 +192,8 @@ app:
   dropFiles: 'Перетягніть файли або теки сюди, щоб відкрити їх · кілька файлів відкриються для порівняння.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Редактори'
-  # Placeholder in the empty preview. An example is one of the sample documents on the home page.
-  empty: 'Вставте дані в редактор або виберіть приклад.'
+  # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
+  empty: 'Відкрийте файл, перетягніть його сюди або виберіть приклад.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   exactDates: 'Точні дати'
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the

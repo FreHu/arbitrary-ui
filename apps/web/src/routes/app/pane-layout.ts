@@ -59,9 +59,8 @@ export interface LinkedLayout {
 }
 
 /**
- * Picks the main area a link names, else the one the reader left, else a viewer's default: the
- * preview on top with most of the height and the editor under it. A phone has no room for the
- * editor: it starts without it. `fromLink`: the link shows it otherwise than the reader would
+ * Picks the main area a link names, else the one the reader left, else a first visit's: Files alone,
+ * the preview joining it once a file opens. A phone shows one pane at a time. `fromLink`: the link shows it otherwise than the reader would
  * have it, so what shows isn't theirs to keep until they change it.
  */
 export function initialLayout(
@@ -96,7 +95,8 @@ function initialPanes(stored: StoredLayout, wide: boolean): [Pane, Pane] {
 		return saved as [Pane, Pane];
 	const old = OLD_LAYOUT[stored.layout ?? ''];
 	if (old) return old;
-	return wide ? ['preview', 'editor'] : ['none', 'preview'];
+	// The app leads with the reader's files, not a text editor: a file opened adds the preview beside them.
+	return wide ? ['files', 'none'] : ['none', 'preview'];
 }
 
 /**

@@ -211,8 +211,8 @@ app:
   dropFiles: 'Drop files or folders to open them · several files are combined for comparison.'
   # Screen-reader name of the group of editor tabs (Data, the aui file, CSS, Schema).
   editors: 'Editors'
-  # Placeholder in the empty preview. An example is one of the sample documents on the home page.
-  empty: 'Paste data into the editor, or pick an example.'
+  # Placeholder in a pane showing the document (the preview, the outline, the structure) when none is open. An example is one of the sample documents on the home page.
+  empty: 'Open a file, drop one here, or pick an example.'
   # Option in the date style dropdown: dates shown in full, e.g. 12 March 2025.
   exactDates: 'Exact dates'
   # Toolbar button label (hidden on narrow screens, where only its icon shows). A verb: saves the

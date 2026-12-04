@@ -450,6 +450,8 @@
 					shown.loadedText = editorText(l.text);
 					exampleOptions = l.auiText;
 				}
+				// A first visit opens on Files alone: the example joins it, as one opened from there does.
+				showDocumentPane();
 			},
 			() => toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' })
 		);

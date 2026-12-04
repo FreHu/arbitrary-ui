@@ -169,9 +169,9 @@ const NOTHING: StoredLayout = {
 };
 
 describe('initialLayout', () => {
-	it('opens a first visit with the preview on top, most of the height, and the editor under it', () => {
+	it('opens a first visit with Files alone, leading with the reader’s files', () => {
 		expect(initialLayout(NOTHING, true)).toEqual({
-			panes: ['preview', 'editor'],
+			panes: ['files', 'none'],
 			stacked: true,
 			rows: DEFAULT_ROWS,
 			fromLink: false
@@ -249,6 +249,6 @@ describe('initialLayout', () => {
 				},
 				true
 			)
-		).toMatchObject({ panes: ['preview', 'editor'], rows: DEFAULT_ROWS });
+		).toMatchObject({ panes: ['files', 'none'], rows: DEFAULT_ROWS });
 	});
 });

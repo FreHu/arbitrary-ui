@@ -32,7 +32,7 @@ Keep in step with code:
 ## What the product is
 
 - **A viewer first.** Every host = reading data + asking it questions; text is there to correct or annotate it.
-  - web app gives view the room (preview on top, editor under it). doesn't rebuild a code editor's features: whoever wants an editor has one, VS Code preview sits beside it.
+  - web app leads with the reader's files and gives the view the room: a first visit opens on Files, a file adds the preview, the text editor is a pane the reader adds. doesn't rebuild a code editor's features: whoever wants an editor has one, VS Code preview sits beside it.
 - **One viewer everywhere.** Hosts mount same viewer (`packages/viewer`), show same thing same way.
   - feature goes into viewer, not one host.
   - host adds only what only it can do (its files, menus, storage).
