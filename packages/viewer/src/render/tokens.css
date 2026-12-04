@@ -95,8 +95,8 @@
 		/* Tables and cards: the page lifted toward white. */
 		--color-surface: color-mix(in oklab, var(--color-canvas), white 70%);
 	}
-	:root[data-theme='dark'],
-	:root[data-theme='dark'] .au-root {
+	:root[data-color-scheme='dark'],
+	:root[data-color-scheme='dark'] .au-root {
 		--color-canvas: oklch(14.1% 0.005 285.823);
 		--color-ink: oklch(96.7% 0.001 286.375);
 		--color-accent: oklch(74.6% 0.16 232.661);
@@ -280,7 +280,7 @@
 	:root {
 		color-scheme: light;
 	}
-	:root[data-theme='dark'] {
+	:root[data-color-scheme='dark'] {
 		color-scheme: dark;
 	}
 	/* The reader's text size: the page's font size scaled, which every size (in rem or em) follows. */

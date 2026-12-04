@@ -1,7 +1,7 @@
 // The viewer's stylesheet is written for a page of its own: inside a shadow root `:root` matches
 // nothing, and Chromium ignores the fonts it declares.
 
-/** Names the element inside the shadow root the viewer draws in; it carries `data-theme` and `data-fonts`. */
+/** Names the element inside the shadow root the viewer draws in; it carries `data-color-scheme` and `data-fonts`. */
 export const PAGE_CLASS = 'au-page';
 
 /** Rewrites CSS written for a page so it works inside the shadow root: its `:root` is the viewer's element. */

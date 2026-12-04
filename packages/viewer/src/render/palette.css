@@ -20,7 +20,7 @@
 		--scale-pos: #2a78d6;
 		--scale-neg: #e34948;
 	}
-	:root[data-theme='dark'] {
+	:root[data-color-scheme='dark'] {
 		--cat-surface: #09090b;
 		--cat-1: #3987e5;
 		--cat-2: #d95926;

@@ -62,7 +62,7 @@
 	     arbitraryUi.loadWebMedia, arbitraryUi.saveViewAutomatically. -->
 	<DisplaySettingsMenu
 		{settings}
-		omit={['theme', 'look', 'fonts', 'language', 'webMedia']}
+		omit={['colorScheme', 'theme', 'fonts', 'language', 'webMedia']}
 		class="form-control tool-icon-button top-button"
 	/>
 {/snippet}

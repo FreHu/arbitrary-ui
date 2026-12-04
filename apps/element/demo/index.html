@@ -53,17 +53,18 @@
 			<label>
 				Theme
 				<select id="theme">
-					<option value="">Default</option>
-					<option value="paper">Paper</option>
+					<option value="slate">Slate</option>
+					<option value="color-blind-safe">Color-blind safe</option>
 					<option value="nord">Nord</option>
-					<option value="outline">Outline</option>
+					<option value="paper">Paper</option>
+					<option value="raw">Raw</option>
 					<option value="terminal">Terminal</option>
 				</select>
 			</label>
 			<label>
-				Mode
-				<select id="mode">
-					<option value="">The reader's</option>
+				Light or dark
+				<select id="color-scheme">
+					<option value="">The device's</option>
 					<option value="light">Light</option>
 					<option value="dark">Dark</option>
 				</select>
@@ -115,10 +116,10 @@
 				(view.text = orders(++count));
 			document.getElementById('theme').onchange = (e) =>
 				view.setAttribute('theme', e.target.value);
-			document.getElementById('mode').onchange = (e) =>
-				e.target.value
-					? view.setAttribute('mode', e.target.value)
-					: view.removeAttribute('mode');
+			document.getElementById('color-scheme').onchange = (e) => {
+				view.toggleAttribute('light', e.target.value === 'light');
+				view.toggleAttribute('dark', e.target.value === 'dark');
+			};
 			view.addEventListener('show-in-source', (e) => {
 				document.getElementById('clicked').textContent = JSON.stringify(
 					e.detail.path

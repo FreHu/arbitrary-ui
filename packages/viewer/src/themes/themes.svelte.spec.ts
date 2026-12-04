@@ -22,7 +22,7 @@ const paper = builtInTheme('paper')!;
 const style = () => getComputedStyle(document.querySelector('.au-root')!);
 
 afterEach(() => {
-	delete document.documentElement.dataset.theme;
+	delete document.documentElement.dataset.colorScheme;
 });
 
 describe('themes', () => {
@@ -32,9 +32,12 @@ describe('themes', () => {
 			'Nord',
 			'Paper',
 			'Raw',
+			'Slate',
 			'Terminal'
 		]);
-		for (const t of builtInThemes) expect(t.css).toContain('{');
+		// Slate is the base styles every theme draws over, so it sets nothing itself.
+		for (const t of builtInThemes)
+			if (t.id !== 'builtin:slate') expect(t.css).toContain('{');
 	});
 	it('Raw frames a section in ink, square, and a section inside it with one rule', async () => {
 		const raw = builtInTheme('raw')!;
@@ -68,7 +71,7 @@ describe('themes', () => {
 		});
 
 		it('its dark version follows the page', async () => {
-			document.documentElement.dataset.theme = 'dark';
+			document.documentElement.dataset.colorScheme = 'dark';
 			await expect.poll(() => style().backgroundColor).toBe('rgb(22, 18, 14)');
 		});
 	});
@@ -100,7 +103,7 @@ describe('a theme on the page around the preview', () => {
 			// A role mixed from the theme's colors, as in the preview.
 			expect(page().getPropertyValue('--color-tint')).toContain('#241f19');
 			const light = page().getPropertyValue('--color-surface');
-			document.documentElement.dataset.theme = 'dark';
+			document.documentElement.dataset.colorScheme = 'dark';
 			expect(page().getPropertyValue('--color-surface')).not.toBe(light);
 		} finally {
 			el.remove();

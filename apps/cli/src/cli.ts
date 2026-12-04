@@ -97,7 +97,7 @@ Export options:
   --options <file|-|json>  Options laid over the ones beside the data; - reads stdin
   --schema <file|-|json> A JSON Schema of the data, in place of the one beside it
   --css <file|->         CSS after the data's own
-  --theme <name|file>    color-blind-safe, paper, nord, raw, terminal, or a .theme.css
+  --theme <name|file>    slate (default), color-blind-safe, paper, nord, raw, terminal, or a .theme.css
   --no-sidecars          Ignore the aui file, CSS and schema beside the data
   --root <folder>        Read aui.json from the data's folder up to this one (default: its own folder only)
   --lang <tag>           The page's language: en, cs, sk, uk (default: the system's)
@@ -105,7 +105,7 @@ Export options:
   --tz <zone>            Times in this zone (default: the reader's)
   --dates <absolute|relative>
   --keys <labels|names>  Headings from the keys' labels or as written
-  --mode <light|dark>    Default: the reader's
+  --dark, --light        Default: as the reader's device is set
   --fonts <app|system>   system: the reader's fonts, and the page carries none (smaller)
   --title <text>         Default: the heading option, else the file's name
   --brand <text>         The line under the page (default: Arbitrary UI, linking to its site)
@@ -144,6 +144,17 @@ function oneOf<T extends string>(
 ): T | undefined {
 	if (value === undefined || isOneOf(allowed, value)) return value;
 	throw new Error(`--${flag}: ${value}? One of ${allowed.join(', ')}.`);
+}
+
+/** Picks light or dark from --dark and --light; neither follows the reader's device. */
+function colorSchemeArg(
+	dark: boolean | undefined,
+	light: boolean | undefined
+): 'light' | 'dark' | undefined {
+	if (dark && light) throw new Error('--dark and --light: pick one.');
+	if (dark) return 'dark';
+	if (light) return 'light';
+	return undefined;
 }
 
 /** Builds the page's brand line from --brand, --brand-link and --no-brand; unset, the product's. */
@@ -273,7 +284,8 @@ async function exportCommand(args: string[]) {
 		css: { type: 'string' },
 		theme: { type: 'string' },
 		dates: { type: 'string' },
-		mode: { type: 'string' },
+		dark: { type: 'boolean' },
+		light: { type: 'boolean' },
 		fonts: { type: 'string' },
 		title: { type: 'string' },
 		brand: { type: 'string' },
@@ -288,7 +300,7 @@ async function exportCommand(args: string[]) {
 		css: textArg(values.css, false),
 		theme: values.theme,
 		dates: oneOf('dates', values.dates, ['absolute', 'relative']),
-		mode: oneOf('mode', values.mode, ['light', 'dark']),
+		colorScheme: colorSchemeArg(values.dark, values.light),
 		fonts: oneOf('fonts', values.fonts, ['app', 'system']),
 		title: values.title,
 		brand: brandArg(values.brand, values['brand-link'], values['no-brand'])

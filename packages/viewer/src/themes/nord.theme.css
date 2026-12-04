@@ -22,7 +22,7 @@
 	--scale-neg: #bf616a;
 }
 
-:root[data-theme='dark'] & {
+:root[data-color-scheme='dark'] & {
 	--color-canvas: #242933;
 	--color-surface: #2e3440;
 	--color-ink: #e5e9f0;

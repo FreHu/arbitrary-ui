@@ -64,7 +64,7 @@
 	let {
 		value = $bindable(''),
 		dark = false,
-		look,
+		measureKey,
 		language = 'json',
 		uri,
 		share,
@@ -76,8 +76,8 @@
 	}: {
 		value?: string;
 		dark?: boolean;
-		/** Holds the page's theme and fonts, by any value that changes with them: the editor measures its text again. */
-		look?: string;
+		/** Measures the text again whenever this changes: give it the theme and fonts. */
+		measureKey?: string;
 		language?: EditorLanguage;
 		/** Sets the text's address; lets the JSON schema registered for it apply. */
 		uri?: string;
@@ -331,7 +331,7 @@
 	});
 
 	$effect(() => {
-		void look;
+		void measureKey;
 		// After the page's own effects, which set the theme's fonts: the editor measures glyphs.
 		const frame = requestAnimationFrame(() => view?.requestMeasure());
 		return () => cancelAnimationFrame(frame);

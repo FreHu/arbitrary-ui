@@ -25,7 +25,7 @@ async function show(text: string, reference: boolean, width = 900) {
 		text,
 		reference,
 		dark: false,
-		look: '',
+		measureKey: '',
 		format: { locale: 'en-US', timeZone: 'UTC' },
 		theme: '',
 		starters: () => auiStarters(structureOf(ORDERS))

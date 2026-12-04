@@ -5,7 +5,6 @@
 	"command.previewFolder": "Porovnat složku v Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál.",
-	"config.theme.plain": "Slate",
 	"config.followCursor.description": "Synchronizovat pozici kurzoru v editoru s náhledem. Dokud má soubor neuložené změny, je to pozastavené: náhled ukazuje, co je uložené.",
 	"config.saveViewAutomatically.description": "Co v náhledu změníte (řazení, skryté sloupce, poznámky, pravidla porovnání), se hned zapíše do aui souboru vedle dat (name.aui.json). Když je vypnuto, počká na Uložit zobrazení.",
 	"config.loadWebMedia.description": "Načítat média z webu v náhledu automaticky. Když se některé načte, jeho web se dozví vaši IP adresu a že jste soubor otevřeli. Je-li vypnuto, tak se vás nejdřív zeptá.",

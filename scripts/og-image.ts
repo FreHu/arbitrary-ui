@@ -17,7 +17,7 @@ await withBrowser(async (browser) => {
 		beforeLoad: (page) =>
 			page.addInitScript(() => {
 				try {
-					localStorage.setItem('arbitrary-ui:theme', 'light');
+					localStorage.setItem('arbitrary-ui:color-scheme', 'light');
 				} catch {
 					/* the light default stands */
 				}

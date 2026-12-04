@@ -71,7 +71,7 @@
 			: DATA_LOCALES
 	);
 	/** Lists the themes as the picker groups them: built in, then the host's own groups. */
-	const lookGroups = $derived([
+	const themeGroups = $derived([
 		{ label: t('app.builtInThemes'), themes: builtInThemes },
 		...settings.ownThemes
 	]);
@@ -82,17 +82,16 @@
 		<legend class="section-title">{t('settings.sectionAppearance')}</legend>
 		<!-- The theme, then light or dark, on one line: two short picks of how it looks. -->
 		<div class="pair">
-			{#if offered('look')}
+			{#if offered('theme')}
 				<label class="field small-label">
-					{t('app.look')}
+					{t('app.theme')}
 					<select
-						bind:value={settings.look}
+						bind:value={settings.theme}
 						class="form-control"
 					>
-						<option value="">{t('app.defaultLook')}</option>
 						<!-- Grouped only when the reader has themes of their own: built in says nothing alone. -->
 						{#if settings.ownThemes.length}
-							{#each lookGroups as g (g.label)}<optgroup label={g.label}>
+							{#each themeGroups as g (g.label)}<optgroup label={g.label}>
 									{#each g.themes as th (th.id)}<option value={th.id}>
 											{th.name}
 										</option>{/each}
@@ -105,16 +104,16 @@
 					</select>
 				</label>
 			{/if}
-			{#if offered('theme')}
+			{#if offered('colorScheme')}
 				<label class="field small-label">
-					{t('app.theme')}
+					{t('app.colorScheme')}
 					<select
-						bind:value={settings.theme}
+						bind:value={settings.colorScheme}
 						class="form-control"
 					>
-						<option value="system">{t('app.themeSystem')}</option>
-						<option value="light">{t('app.themeLight')}</option>
-						<option value="dark">{t('app.themeDark')}</option>
+						<option value="system">{t('app.colorSchemeSystem')}</option>
+						<option value="light">{t('app.colorSchemeLight')}</option>
+						<option value="dark">{t('app.colorSchemeDark')}</option>
 					</select>
 				</label>
 			{/if}

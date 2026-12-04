@@ -93,7 +93,7 @@ A JSONPath query ([RFC 9535](https://www.rfc-editor.org/rfc/rfc9535)), for when 
 
 One of:
 
-- a built-in theme: `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`
+- a built-in theme: `slate` (unset), `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`
 - a `name.theme.css` beside the data, by its name
 - a path to a `.theme.css`
 
@@ -128,7 +128,7 @@ A value that looks like a mistake (1 in 1,000 or fewer) is left outside the sche
 | `--dates <absolute\|relative>` | `absolute`                                                       |
 | `--keys <labels\|names>`       | `labels`: headings from the keys' labels                         |
 | `--root <folder>`              | the data's folder: no `aui.json` above it is read                |
-| `--mode <light\|dark>`         | the reader's                                                     |
+| `--dark`, `--light`            | as the reader's device is set                                    |
 | `--fonts <app\|system>`        | `app`: Inter and JetBrains Mono; `system` carries no fonts       |
 | `--title <text>`               | the `heading` option on `$`, else the file's name                |
 | `--brand <text>`               | Arbitrary UI, linking to its site: the small line under the page |

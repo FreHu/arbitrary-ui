@@ -1,7 +1,7 @@
 // Holds the color-blind-safe theme to what it promises: WCAG 2.2 AA contrast for every text and
 // every mark that carries meaning, in light and dark, and its meanings apart as readers with each
 // common color-vision deficiency see them. `VITE_CONTRAST_ALL=1` measures every built-in theme
-// and the default look too, and writes what fails in them to .scratch/frederik/theme-contrast.txt;
+// (Slate among them), and writes what fails in them to .scratch/frederik/theme-contrast.txt;
 // only this theme has to pass.
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { commands, page, userEvent } from 'vitest/browser';
@@ -25,20 +25,11 @@ import '../render/layout.css';
 
 const accessible = builtInTheme('color-blind-safe')!;
 const ALL = import.meta.env.VITE_CONTRAST_ALL === '1';
-const themes: Theme[] = ALL
-	? [
-			{
-				id: 'default',
-				name: 'Default look',
-				css: ''
-			},
-			...builtInThemes
-		]
-	: [accessible];
+const themes: Theme[] = ALL ? builtInThemes : [accessible];
 const MODES = ['light', 'dark'] as const;
 
 afterEach(() => {
-	delete document.documentElement.dataset.theme;
+	delete document.documentElement.dataset.colorScheme;
 });
 
 /** Collects what fails in every theme, with VITE_CONTRAST_ALL: the browser's console doesn't reach the terminal. */
@@ -170,7 +161,7 @@ describe('the color-blind-safe theme', () => {
 
 	it('meets WCAG AA in every text the examples show, light and dark', async () => {
 		await page.viewport(1400, 1000);
-		// The page around the preview, as the hosts paint it: the default look sets no background.
+		// The page around the preview, as the hosts paint it: Slate sets no background.
 		document.body.style.background = 'var(--color-canvas)';
 		const all = examples();
 		const failures: Failure[] = [];
@@ -210,7 +201,7 @@ describe('the color-blind-safe theme', () => {
 			for (const theme of themes) {
 				await rerender({ theme: theme.css });
 				for (const mode of MODES) {
-					document.documentElement.dataset.theme = mode;
+					document.documentElement.dataset.colorScheme = mode;
 					await frame();
 					if (menu) await openColumnMenu();
 					for (const f of measureText())
@@ -269,7 +260,7 @@ describe('the color-blind-safe theme', () => {
 			await rerender({ theme: theme.css });
 			const close: string[] = [];
 			for (const mode of MODES) {
-				document.documentElement.dataset.theme = mode;
+				document.documentElement.dataset.colorScheme = mode;
 				await frame();
 				for (const [a, b] of MEANINGS)
 					for (const v of VISION) {
@@ -284,15 +275,11 @@ describe('the color-blind-safe theme', () => {
 			return close;
 		}
 
-		it('the check tells: the default look’s red and green come too close for a reader without red or green cones', async () => {
-			const close = await tooClose({
-				id: 'default',
-				name: 'Default',
-				css: ''
-			});
+		it('the check tells: Slate’s red and green come too close for a reader without red or green cones', async () => {
+			const close = await tooClose(builtInTheme('slate')!);
 			expect(close).toEqual(
 				expect.arrayContaining([
-					expect.stringMatching(/^Default \(light\): good\/bad in deuteranopia/)
+					expect.stringMatching(/^Slate \(light\): good\/bad in deuteranopia/)
 				])
 			);
 		});
@@ -302,7 +289,7 @@ describe('the color-blind-safe theme', () => {
 			for (const theme of themes) {
 				await rerender({ theme: theme.css });
 				for (const mode of MODES) {
-					document.documentElement.dataset.theme = mode;
+					document.documentElement.dataset.colorScheme = mode;
 					await frame();
 					for (const [fg, bg, need] of PAIRS) {
 						const ratio = contrast(role(fg), role(bg));

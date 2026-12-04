@@ -84,7 +84,7 @@ The tokens are custom properties in `tokens.css`, on `:root` (and `:host`). A th
 Components color by role where one fits, so a theme restyles a meaning in light and dark at once.
 
 - A role is mixed (`color-mix()`) from the few colors a theme sets. The mix is the same in light and dark.
-- Only those colors, and the surface, have a dark value, under `:root[data-theme='dark']` in `tokens.css`.
+- Only those colors, and the surface, have a dark value, under `:root[data-color-scheme='dark']` in `tokens.css`.
 - There are no scales of steps. `--color-red-500` or `--color-accent-700` draws nothing, and `scripts/repo/color-roles.spec.ts` fails on one.
 
 A few colors ignore the theme on purpose:
@@ -112,7 +112,7 @@ An icon, a mark or a badge in a line of text centers on the middle of that text'
 - **Several chips are a line of text**, inline and spaced by margin, not a flex box. A box has no line for them to sit on, so they would sit at its top instead of on the text beside them.
 - **Sizes inside a line are in `em` and `cap`**, and sizes of the page in `rem`. The **Text size** setting (`data-text-size`, `--text-scale` in `tokens.css`) and the browser's own font size both change the `html` font size, so both scale together.
 
-`packages/viewer/src/render/alignment.svelte.spec.ts` holds the viewer to this. It checks each look, with the system's fonts and at two page font sizes, in:
+`packages/viewer/src/render/alignment.svelte.spec.ts` holds the viewer to this. It checks Slate, Paper's serif and Terminal's monospace, with the system's fonts and at two page font sizes, in:
 
 - a field list, a table, section titles and cell openers
 - a task list, the outline and the contents
@@ -182,7 +182,7 @@ Svelte only scopes what it sees in the component's own markup. Reach the rest th
 - **A class passed to a child component** (`<IconX class="icon">`, a `class` prop on any component). The element belongs to the child, so it has no hash. Write `.close :global(.icon)`.
 - **Markup from `{@html}`** (markdown, highlighted code). Write `.body :global(p)`.
 - **A class added from TypeScript** (`classList.add`, `className =`, an action). The element may be scoped, but the class isn't one Svelte saw, and Svelte drops an unused selector. Write `.row:global(.flash)`. A class set in markup with `class:on={…}` or `class={…}` is scoped as usual.
-- **Dark mode** beyond the roles switching. Write `:global([data-theme='dark']) .x { … }`.
+- **Dark mode** beyond the roles switching. Write `:global([data-color-scheme='dark']) .x { … }`.
 
 ### Shared patterns
 
@@ -294,11 +294,11 @@ The price cards are written out on each of the two pages, drawn by the `site-*` 
 
 ## Dark mode
 
-In dark mode, the page carries `data-theme='dark'`. In the tag, the element `mountViewer` was given carries it instead. The color roles then switch to their dark values.
+In dark mode, the page carries `data-color-scheme='dark'`. In the tag, the element `mountViewer` was given carries it instead. The color roles then switch to their dark values.
 
 - A component that colors by role needs nothing more.
-- A component that needs a different rule in dark writes `:global([data-theme='dark']) .x { … }` in its `<style>`.
-- A global stylesheet writes `[data-theme='dark'] .au-x`.
+- A component that needs a different rule in dark writes `:global([data-color-scheme='dark']) .x { … }` in its `<style>`.
+- A global stylesheet writes `[data-color-scheme='dark'] .au-x`.
 
 ## Container queries and breakpoints
 

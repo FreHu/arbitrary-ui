@@ -7,7 +7,7 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 - Import `src/web/` via `#web/...`; route files import neighbors relatively.
 - `src/web/workspace/` must read files with `settleAll` (`@arbitrary-ui/core/input/settle`), never `Promise.all` (one missing file must not fail the rest; enforced by `eslint.config.js`).
 - `ssr` is off globally (`+layout.ts`); a site page is public/indexed (`sitemap.xml`) only when its own `+page.ts` sets both `ssr` and `prerender`. `/app` prerenders as an empty shell only.
-- `static/theme.js` runs outside the build before first paint — it cannot import modules and must stay in sync with `DisplaySettings`'s storage key (`theme-script.svelte.spec.ts`).
+- `static/color-scheme.js` runs outside the build before first paint — it cannot import modules and must stay in sync with `DisplaySettings`'s storage key (`color-scheme-script.svelte.spec.ts`).
 - `npm run dev` and `npm run build` build `static/export/` (`build:export`) and `static/embed/` (`build:tag`) first.
 - `CodeEditor.svelte` drops to plain text (no syntax highlighting, checks, or bracket matching) for documents over ~1 MB or lines over 20,000 chars.
 - Adding a field to `ShownDoc` (`src/routes/app/shown-doc.svelte.ts`) requires resetting it in `BLANK` (`forget()`).

@@ -299,14 +299,14 @@ describe('<arbitrary-ui>', () => {
 	});
 
 	it("keeps its color scheme on itself: the page's html keeps its own", async () => {
-		document.documentElement.dataset.theme = 'page-own';
+		document.documentElement.dataset.colorScheme = 'page-own';
 		try {
-			const el = tag({ mode: 'dark', theme: 'paper' });
+			const el = tag({ dark: '', theme: 'paper' });
 			el.text = JSON.stringify(ORDERS);
 			await expect.poll(() => rows(el)).toBe(2);
 			const page = shadow(el).querySelector<HTMLElement>('.au-page')!;
-			expect(page.dataset.theme).toBe('dark');
-			expect(document.documentElement.dataset.theme).toBe('page-own');
+			expect(page.dataset.colorScheme).toBe('dark');
+			expect(document.documentElement.dataset.colorScheme).toBe('page-own');
 			// The theme's stylesheet goes inside, where it reaches the view.
 			expect(
 				shadow(el).querySelector('style[data-arbitrary-ui="theme"]')
@@ -316,19 +316,20 @@ describe('<arbitrary-ui>', () => {
 			).toBeNull();
 
 			const dark = getComputedStyle(page).backgroundColor;
-			el.setAttribute('mode', 'light');
-			await expect.poll(() => page.dataset.theme).toBe('light');
+			el.removeAttribute('dark');
+			el.setAttribute('light', '');
+			await expect.poll(() => page.dataset.colorScheme).toBe('light');
 			expect(getComputedStyle(page).backgroundColor).not.toBe(dark);
 		} finally {
-			delete document.documentElement.dataset.theme;
+			delete document.documentElement.dataset.colorScheme;
 		}
 	});
 
 	it("takes a theme file of the page's own as its css, dark values included", async () => {
-		const el = tag({ mode: 'light' });
+		const el = tag({ light: '' });
 		el.css = `
 			& { --color-accent: #0b5cad; }
-			:root[data-theme='dark'] & { --color-accent: #6fb0f0; }
+			:root[data-color-scheme='dark'] & { --color-accent: #6fb0f0; }
 		`;
 		el.text = JSON.stringify(ORDERS);
 		await expect.poll(() => rows(el)).toBe(2);
@@ -336,7 +337,8 @@ describe('<arbitrary-ui>', () => {
 		const accent = () =>
 			getComputedStyle(root).getPropertyValue('--color-accent').trim();
 		expect(accent()).toBe('#0b5cad');
-		el.setAttribute('mode', 'dark');
+		el.removeAttribute('light');
+		el.setAttribute('dark', '');
 		await expect.poll(accent).toBe('#6fb0f0');
 	});
 

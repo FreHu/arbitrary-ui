@@ -1,4 +1,4 @@
-// Defines themes: CSS for the preview, between the default look and a file's own CSS. The built-in ones
+// Defines themes: CSS for the preview, between Slate (the preview's own styles) and a file's own CSS. The built-in ones
 // are every `name.theme.css` next to this file; a reader's own come from `.theme.css` files in an
 // opened folder. See paper.theme.css for what a theme can set.
 import { THEME_SUFFIX } from '@arbitrary-ui/core/input/sidecar';
@@ -26,7 +26,7 @@ export function themeOf(id: string, fileName: string, css: string): Theme {
 
 /**
  * Picks three colors to show a theme by in a list: its page, its accent and its first chart
- * color, as its light version sets them. Ones it leaves alone show the default look's.
+ * color, as its light version sets them. Ones it leaves alone show Slate's.
  */
 export function swatch(css: string): [string, string, string] {
 	const value = (name: string, fallback: string) =>

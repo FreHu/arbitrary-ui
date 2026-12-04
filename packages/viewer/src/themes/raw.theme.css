@@ -58,7 +58,7 @@
 	--scrollbar-radius: 0;
 }
 
-:root[data-theme='dark'] & {
+:root[data-color-scheme='dark'] & {
 	--color-canvas: #141413;
 	--color-surface: #141413;
 	--color-subtle: #141413;

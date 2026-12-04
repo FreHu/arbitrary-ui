@@ -33,8 +33,8 @@ export interface ViewerSettings {
 	/** Holds the UI's language, and catalogs beyond the bundled ones. */
 	language: string;
 	catalogs?: Record<string, Catalog>;
-	/** Unset follows the reader's light or dark mode. */
-	mode?: 'light' | 'dark';
+	/** Picks light or dark; unset follows the reader's device. */
+	colorScheme?: 'light' | 'dark';
 	/** Picks the fonts: `system` is the reader's own fonts, and an export carries none. Unset: Inter and JetBrains Mono. */
 	fonts?: Fonts;
 	/** Picks the text size. Unset: the page's own size. */

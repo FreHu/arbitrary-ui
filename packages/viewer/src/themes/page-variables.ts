@@ -41,7 +41,7 @@ export function pageVariables(themeCss: string): string {
 	return out.join('\n');
 }
 
-/** Turns `&` into `:root` and `:root[data-theme='dark'] &` into `:root[data-theme='dark']`; any other context, none. */
+/** Turns `&` into `:root` and `:root[data-color-scheme='dark'] &` into `:root[data-color-scheme='dark']`; any other context, none. */
 function pageSelector(selector: string): string | undefined {
 	const parts = selector
 		.split(',')

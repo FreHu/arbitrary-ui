@@ -78,8 +78,8 @@
 	const LIVE_LINES = 300;
 
 	let current = $state<(typeof DEMOS)[number]['id']>(DEMOS[0].id);
-	/** Holds the built-in theme picked, as the tag's `theme` attribute takes it; empty is the default look. */
-	let theme = $state('');
+	/** Holds the built-in theme picked, as the tag's `theme` attribute takes it. */
+	let theme = $state('slate');
 	/** Lists the tag's built-in themes, once its script has loaded. */
 	let themes = $state<TagTheme[]>([]);
 	let doc = $state.raw<Shown>();
@@ -218,7 +218,6 @@
 		<label class="theme">
 			Theme
 			<select bind:value={theme}>
-				<option value="">Default</option>
 				{#each themes as t (t.name)}
 					<option
 						value={t.name}

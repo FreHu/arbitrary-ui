@@ -48,7 +48,7 @@
 	--scale-neg: #d55e00;
 }
 
-:root[data-theme='dark'] & {
+:root[data-color-scheme='dark'] & {
 	--color-canvas: #090a0c;
 	--color-ink: #f2f3f7;
 	--color-accent: #e588bc;

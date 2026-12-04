@@ -269,7 +269,7 @@
 			stroke: var(--color-faint);
 			stroke-width: 1;
 		}
-		:global([data-theme='dark']) .whisker {
+		:global([data-color-scheme='dark']) .whisker {
 			stroke: var(--color-muted);
 		}
 		.box {

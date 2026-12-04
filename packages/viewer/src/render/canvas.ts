@@ -20,7 +20,7 @@ export function watchSize(box: HTMLElement, changed: () => void): () => void {
 	const shadow = shadowOf(box);
 	theme.observe(shadow ?? document.documentElement, {
 		attributes: true,
-		attributeFilter: ['data-theme'],
+		attributeFilter: ['data-color-scheme'],
 		subtree: !!shadow
 	});
 	return () => {

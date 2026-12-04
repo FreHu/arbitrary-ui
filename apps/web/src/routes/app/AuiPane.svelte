@@ -18,7 +18,7 @@
 		text = $bindable(),
 		editor = $bindable(),
 		dark,
-		look,
+		measureKey,
 		reference,
 		format,
 		theme,
@@ -31,7 +31,7 @@
 		/** Holds the editor, for the tab's Format button. */
 		editor?: CodeEditor;
 		dark: boolean;
-		look: string;
+		measureKey: string;
 		/** Shows the reference beside the options. */
 		reference: boolean;
 		format: FormatOptions;
@@ -80,7 +80,7 @@
 			share="aui"
 			bind:value={text}
 			{dark}
-			{look}
+			{measureKey}
 			uri={AUI_URI}
 			oncursor={(offset) => (cursor = offset)}
 			{suggest}

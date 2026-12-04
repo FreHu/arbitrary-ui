@@ -2,7 +2,7 @@
 	// Shows the site's pages' header: the name home, their sections, and the way into the app.
 	import { resolve } from '$app/paths';
 	import Logo from '@arbitrary-ui/viewer/render/Logo.svelte';
-	import ThemeToggle from './ThemeToggle.svelte';
+	import ColorSchemeToggle from './ColorSchemeToggle.svelte';
 
 	export interface SiteLink {
 		route: '/' | '/business';
@@ -36,7 +36,7 @@
 			{/each}
 		</div>
 		<div class="end">
-			<ThemeToggle />
+			<ColorSchemeToggle />
 			<a
 				href={resolve('/app')}
 				class="primary-button open"

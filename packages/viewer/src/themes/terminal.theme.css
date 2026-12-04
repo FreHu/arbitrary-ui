@@ -32,7 +32,7 @@
 	color-scheme: dark;
 }
 
-:root[data-theme='dark'] & {
+:root[data-color-scheme='dark'] & {
 	--color-canvas: #050805;
 	--color-surface: #050805;
 	--color-on-accent: #050805;

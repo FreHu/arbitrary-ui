@@ -604,17 +604,17 @@ describe('a viewer', () => {
 		await expect.element(page.getByRole('alert')).toBeVisible();
 	});
 
-	it('follows the mode it is given, and the host can update it after mounting', async () => {
-		const v = mounted(doc('[{"id":1,"name":"a"}]', { mode: 'dark' }));
+	it('follows the light or dark it is given, and the host can update it after mounting', async () => {
+		const v = mounted(doc('[{"id":1,"name":"a"}]', { colorScheme: 'dark' }));
 		await expect
-			.poll(() => document.documentElement.dataset.theme)
+			.poll(() => document.documentElement.dataset.colorScheme)
 			.toBe('dark');
 		v.update({
-			mode: 'light',
+			colorScheme: 'light',
 			text: '[{"id":1,"name":"a"},{"id":2,"name":"b"},{"id":3,"name":"c"}]'
 		});
 		await expect
-			.poll(() => document.documentElement.dataset.theme)
+			.poll(() => document.documentElement.dataset.colorScheme)
 			.toBe('light');
 		await expect.poll(rows).toBe(3);
 	});

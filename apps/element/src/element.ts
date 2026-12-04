@@ -120,7 +120,8 @@ export class ArbitraryUiElement extends HTMLElement {
 	static observedAttributes = [
 		'theme',
 		'lang',
-		'mode',
+		'dark',
+		'light',
 		'locale',
 		'time-zone',
 		'dates',
@@ -495,7 +496,9 @@ export class ArbitraryUiElement extends HTMLElement {
 			theme: scoped(builtInTheme(attr('theme') ?? '')?.css ?? ''),
 			css: scoped(this.#css),
 			language,
-			mode: oneOf(this.getAttribute('mode'), ['light', 'dark']),
+			colorScheme: (['dark', 'light'] as const).find((s) =>
+				this.hasAttribute(s)
+			),
 			fonts: oneOf(this.getAttribute('fonts'), ['app', 'system']),
 			textSize: oneOf(this.getAttribute('text-size'), TEXT_SIZES),
 			webMedia: this.#webMedia(),

@@ -1358,7 +1358,7 @@
 				&& tabOf(editors2) === 'data')
 	);
 
-	const theme = $derived(display.theme);
+	const colorScheme = $derived(display.colorScheme);
 	const dark = $derived(display.dark);
 	const fonts = $derived(display.fonts);
 	const webMedia = display.webMedia;
@@ -1402,7 +1402,7 @@
 		theme: display.themeCss,
 		css: appliedCss,
 		language,
-		mode: theme === 'system' ? undefined : theme,
+		colorScheme: colorScheme === 'system' ? undefined : colorScheme,
 		fonts,
 		licensee: license.licensee
 	});
@@ -1654,7 +1654,7 @@
 						share="data"
 						bind:value={text}
 						{dark}
-						look="{display.look} {fonts}"
+						measureKey="{display.theme} {fonts}"
 						language={dataLanguage}
 						marks={dataMarks}
 						explain={explainData}
@@ -1670,7 +1670,7 @@
 						starters={() => auiStarters(dataShape())}
 						bind:dragging
 						{dark}
-						look="{display.look} {fonts}"
+						measureKey="{display.theme} {fonts}"
 						reference={optionReference}
 						format={settings.format}
 						theme={settings.theme}
@@ -1681,7 +1681,7 @@
 						share="css"
 						bind:value={css}
 						{dark}
-						look="{display.look} {fonts}"
+						measureKey="{display.theme} {fonts}"
 						language="css"
 						suggest={suggestCss}
 					/>
@@ -1703,7 +1703,7 @@
 							share="schema"
 							bind:value={schemaText}
 							{dark}
-							look="{display.look} {fonts}"
+							measureKey="{display.theme} {fonts}"
 							language="json"
 						/>
 						{#if !schemaText.trim()}

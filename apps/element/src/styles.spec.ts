@@ -13,10 +13,10 @@ describe('scoped', () => {
 	it("makes a page's :root the viewer's element, in every form the stylesheets write it", () => {
 		expect(
 			scoped(
-				":root,:host{--a:1}:root[data-theme='dark'] &{--b:2}:root[data-fonts=system]{}"
+				":root,:host{--a:1}:root[data-color-scheme='dark'] &{--b:2}:root[data-fonts=system]{}"
 			)
 		).toBe(
-			".au-page,:host{--a:1}.au-page[data-theme='dark'] &{--b:2}.au-page[data-fonts=system]{}"
+			".au-page,:host{--a:1}.au-page[data-color-scheme='dark'] &{--b:2}.au-page[data-fonts=system]{}"
 		);
 	});
 

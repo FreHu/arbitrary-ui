@@ -20,7 +20,7 @@ describe('themes', () => {
 		// The light version: the first value wins over a dark one later in the file.
 		expect(
 			swatch(
-				'& { --color-accent: #111; } :root[data-theme=dark] & { --color-accent: #eee; }'
+				'& { --color-accent: #111; } :root[data-color-scheme=dark] & { --color-accent: #eee; }'
 			)[1]
 		).toBe('#111');
 	});

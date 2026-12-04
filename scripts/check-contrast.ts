@@ -177,7 +177,7 @@ const all = await withBrowser(async (browser) => {
 	const all: Finding[] = [];
 	for (const theme of ['light', 'dark']) {
 		await page.evaluate(
-			(t) => localStorage.setItem('arbitrary-ui:theme', t),
+			(t) => localStorage.setItem('arbitrary-ui:color-scheme', t),
 			theme
 		);
 		for (const where of EXAMPLES) {

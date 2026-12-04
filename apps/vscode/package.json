@@ -32,9 +32,9 @@
 			"properties": {
 				"arbitraryUi.theme": {
 					"type": "string",
-					"default": "",
+					"default": "slate",
 					"enum": [
-						"",
+						"slate",
 						"color-blind-safe",
 						"paper",
 						"nord",
@@ -42,7 +42,7 @@
 						"terminal"
 					],
 					"enumItemLabels": [
-						"%config.theme.plain%",
+						"Slate",
 						"Color-blind safe",
 						"Paper",
 						"Nord",

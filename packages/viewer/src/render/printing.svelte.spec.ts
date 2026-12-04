@@ -52,11 +52,11 @@ describe('printing', () => {
 
 	it('prints in light colors, and goes back after', () => {
 		const stop = lightWhilePrinting();
-		document.documentElement.dataset.theme = 'dark';
+		document.documentElement.dataset.colorScheme = 'dark';
 		print('beforeprint');
-		expect(document.documentElement.dataset.theme).toBe('light');
+		expect(document.documentElement.dataset.colorScheme).toBe('light');
 		print('afterprint');
-		expect(document.documentElement.dataset.theme).toBe('dark');
+		expect(document.documentElement.dataset.colorScheme).toBe('dark');
 		stop();
 	});
 });

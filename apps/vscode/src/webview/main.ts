@@ -37,8 +37,8 @@ declare function acquireVsCodeApi(): {
 
 const host = acquireVsCodeApi();
 
-/** Reads the theme VS Code marks on the body: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
-const mode = (): 'light' | 'dark' =>
+/** Reads light or dark from the class VS Code's theme marks the body with: `vscode-light`, `vscode-dark`, `vscode-high-contrast`… */
+const colorScheme = (): 'light' | 'dark' =>
 	document.body.classList.contains('vscode-light')
 	|| document.body.classList.contains('vscode-high-contrast-light')
 		? 'light'
@@ -53,7 +53,9 @@ let viewer: ReturnType<typeof mountViewer> | undefined;
  */
 let showInSource: (range: TextRange | undefined, path: Path) => void = () => {};
 
-new MutationObserver(() => viewer?.update({ mode: mode() })).observe(
+new MutationObserver(() =>
+	viewer?.update({ colorScheme: colorScheme() })
+).observe(
 	document.body,
 	{ attributes: true, attributeFilter: ['class'] }
 );
@@ -85,7 +87,7 @@ const settings = (m: {
 	theme: builtInTheme(m.theme)?.css ?? '',
 	language: m.language,
 	webMedia: webMedia(m.webMedia),
-	mode: mode(),
+	colorScheme: colorScheme(),
 	// The reader installed the extension by its name and opened this from its command.
 	brand: false as const,
 	...chosen

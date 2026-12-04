@@ -99,14 +99,14 @@
 		duplicates?: DuplicateKey[];
 		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
-		/** Points to the element carrying the color scheme and fonts (`data-theme`); unset, the page's html. */
+		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
 		scheme?: HTMLElement;
 		/** Receives what the reader changed in the view against the options, each time it changes (see Preview). */
 		onviewedits?: (edits: AuiEdit[]) => void;
 	} = $props();
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
-	$effect(() => followColorScheme(settings.mode, scheme));
+	$effect(() => followColorScheme(settings.colorScheme, scheme));
 	$effect(() => useFonts(settings.fonts, scheme));
 	$effect(() => useTextSize(settings.textSize, scheme));
 </script>

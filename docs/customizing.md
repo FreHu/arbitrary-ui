@@ -755,7 +755,7 @@ A folder's `aui.json` applies to every data file in its folder and in the folder
 
 ## Custom CSS
 
-The CSS tab applies to the preview only: every rule is nested under `.au-root`. Use `&` for the root itself. For example, `[data-theme="dark"] & .au-th { … }` applies in dark mode.
+The CSS tab applies to the preview only: every rule is nested under `.au-root`. Use `&` for the root itself. For example, `[data-color-scheme="dark"] & .au-th { … }` applies in dark mode.
 
 ```css
 .au-th {
@@ -868,8 +868,8 @@ For anything else, number cells carry two CSS custom properties:
 
 A theme restyles the preview. Its colors carry to the page around it too, such as the web app's header and editor, or the browser extension panel's list and buttons. You pick it in the display settings.
 
-- Its variables on `&` (and `:root[data-theme='dark'] &`) apply to the whole page. Its other rules reach the preview only.
-- It applies after the default look (**Slate**) and before a file's own CSS, so a file still has the last word.
+- Its variables on `&` (and `:root[data-color-scheme='dark'] &`) apply to the whole page. Its other rules reach the preview only.
+- It applies after **Slate**, the preview's own styles, and before a file's own CSS, so a file still has the last word.
 - Each theme has a light and a dark version.
 
 ### Built-in themes and your own
@@ -911,7 +911,7 @@ A theme is the same kind of CSS as the CSS tab. Most of it is a few colors on `&
 
 The meanings are named for what they mean, not their hue. So a theme for readers who can't tell red from green sets `--color-good` to a blue and leaves the rest.
 
-Each color set in `&` serves dark mode too. Give it its dark value in `:root[data-theme='dark'] & { … }`.
+Each color set in `&` serves dark mode too. Give it its dark value in `:root[data-color-scheme='dark'] & { … }`.
 
 Every other color is a role mixed from these, so a theme gets them for free. Where a mix isn't what a theme wants, the theme sets the role itself:
 
@@ -941,7 +941,7 @@ Every other color is a role mixed from these, so a theme gets them for free. Whe
 	--color-accent: #0b5cad;
 	background: var(--color-canvas);
 }
-:root[data-theme='dark'] & {
+:root[data-color-scheme='dark'] & {
 	--color-canvas: #0b1a2a;
 	--color-ink: #e6f0fa;
 	--color-accent: #6fb0f0;

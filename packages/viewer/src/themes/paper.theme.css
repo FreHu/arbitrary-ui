@@ -1,7 +1,7 @@
 /* Paper: warm paper and ink, serif text. */
 
 /*
- * A theme is CSS for the preview, applied after the default look and before a file's own CSS.
+ * A theme is CSS for the preview, applied after Slate (the preview's own styles) and before a file's own CSS.
  * It is nested inside the preview's root (.au-root): `&` is that root, other rules reach what's
  * inside it. Most of a theme is a few colors on `&`; every other color is mixed from them
  * (tokens.css), and a host that shows more than the preview (the web app's header, sidebar and
@@ -12,7 +12,7 @@
  *   --color-on-accent    text on a filled accent button (white by default)
  *   --color-good, -bad, -warn, -info    what a value means (optional)
  *   --cat-1 … --cat-8, --cat-other, --scale-pos, --scale-neg    chart colors (optional)
- * Each in `&` for light and again in `:root[data-theme='dark'] & { … }` for dark; one set only in
+ * Each in `&` for light and again in `:root[data-color-scheme='dark'] & { … }` for dark; one set only in
  * `&` serves both. Any mixed role can be set too, where the mix isn't what the theme wants:
  * --color-surface (tables and cards), -subtle, -tint, -line, -muted, -accent-soft, -good-tint and
  * the rest (tokens.css lists them).
@@ -40,7 +40,7 @@
 	--scale-neg: #b5443c;
 }
 
-:root[data-theme='dark'] & {
+:root[data-color-scheme='dark'] & {
 	--color-canvas: #16120e;
 	--color-surface: #1c1813;
 	--color-ink: #f3eee2;

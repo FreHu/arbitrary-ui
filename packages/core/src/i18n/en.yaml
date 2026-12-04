@@ -268,8 +268,8 @@ app:
   schemaBreakTitle: 'Show it in the editor'
   # The Export button’s label once PDF is picked; it opens the print dialog.
   exportPdf: 'PDF…'
-  # Label above the dropdown in the display settings that picks one theme (a visual style).
-  look: 'Theme'
+  # Label above the dropdown in the display settings that picks one theme (a visual style: Slate, Paper, Nord…).
+  theme: 'Theme'
   # Label above the dropdown in the display settings that chooses the fonts text is drawn in.
   fonts: 'Fonts'
   # Option in the fonts dropdown: the two fonts the app brings along, by their names.
@@ -449,15 +449,13 @@ app:
   tabSchema: 'Schema'
   # Label above the dropdown in the display settings that chooses light or dark colors (not the
   # named theme, which the Theme dropdown below it picks).
-  theme: 'Light or dark'
-  # Name of the default theme in the theme list: the preview with no theme applied. A name, like the other themes' (Paper, Nord, Terminal), which stay in English: keep it as it is.
-  defaultLook: 'Slate'
+  colorScheme: 'Light or dark'
   # Option in the light-or-dark dropdown: follow the operating system's light or dark setting.
-  themeSystem: 'System'
+  colorSchemeSystem: 'System'
   # Option in the light-or-dark dropdown.
-  themeLight: 'Light'
+  colorSchemeLight: 'Light'
   # Option in the light-or-dark dropdown.
-  themeDark: 'Dark'
+  colorSchemeDark: 'Dark'
   # Label above the dropdown that chooses the time zone used to show dates.
   timeZone: 'Time zone for dates'
 

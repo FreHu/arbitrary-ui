@@ -914,8 +914,8 @@
 		color: var(--color-muted);
 		font-size: 0.9em;
 	}
-	[data-theme='dark'] .au-markdown img[src$='#gh-light-mode-only'],
-	[data-theme='light'] .au-markdown img[src$='#gh-dark-mode-only'] {
+	[data-color-scheme='dark'] .au-markdown img[src$='#gh-light-mode-only'],
+	[data-color-scheme='light'] .au-markdown img[src$='#gh-dark-mode-only'] {
 		display: none;
 	}
 	/* A callout (`> [!WARNING]`): a box colored by its kind, its title after the kind's icon

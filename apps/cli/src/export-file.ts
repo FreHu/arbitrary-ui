@@ -78,7 +78,8 @@ export interface ExportOptions extends ReadOptions {
 	timeZone?: string;
 	dates?: 'absolute' | 'relative';
 	keys?: 'labels' | 'names';
-	mode?: 'light' | 'dark';
+	/** Picks light or dark; unset follows the reader's device. */
+	colorScheme?: 'light' | 'dark';
 	fonts?: Fonts;
 	title?: string;
 	/** Holds a JSONPath query (RFC 9535): the page shows and carries only what it finds. */
@@ -233,7 +234,7 @@ function themeCss(
 	if (css !== undefined) return css;
 	const names = builtInThemes.map((t) => builtInName(t));
 	warnings.push(
-		`Theme "${theme}" not found: not built in (${names.join(', ')}), no ${theme}.theme.css beside the data. Exported without a theme.`
+		`Theme "${theme}" not found: not built in (${names.join(', ')}), no ${theme}.theme.css beside the data. Exported in Slate.`
 	);
 	return '';
 }
@@ -431,7 +432,7 @@ export async function exportFile(
 			css,
 			language: o.language,
 			catalogs: { [o.language]: resolvedCatalog(o.language) },
-			mode: o.mode,
+			colorScheme: o.colorScheme,
 			fonts: o.fonts,
 			brand: o.brand
 		},

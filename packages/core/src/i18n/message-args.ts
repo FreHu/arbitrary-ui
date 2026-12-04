@@ -20,6 +20,10 @@ export interface MessageArgs {
 	'app.auiIntroTitle': never;
 	'app.auiTabTitle': never;
 	'app.builtInThemes': never;
+	'app.colorScheme': never;
+	'app.colorSchemeDark': never;
+	'app.colorSchemeLight': never;
+	'app.colorSchemeSystem': never;
 	'app.conflict': never;
 	'app.copyReport': never;
 	'app.cssIntro': never;
@@ -28,7 +32,6 @@ export interface MessageArgs {
 	'app.cursorSectionTitle': { path: string | number };
 	'app.dateStyle': never;
 	'app.dateStyleTitle': never;
-	'app.defaultLook': never;
 	'app.discardView': never;
 	'app.discardViewAsOpened': never;
 	'app.discardViewTitle': { file: string | number };
@@ -102,7 +105,6 @@ export interface MessageArgs {
 	'app.linkUnsupported': { file: string | number; folder: string | number };
 	'app.loadFromDisk': never;
 	'app.localTime': never;
-	'app.look': never;
 	'app.makeSchema': never;
 	'app.makeSchemaTitle': never;
 	'app.misnamed': { names: string | number };
@@ -188,9 +190,6 @@ export interface MessageArgs {
 	'app.textSizeSmall': never;
 	'app.textSizeTitle': never;
 	'app.theme': never;
-	'app.themeDark': never;
-	'app.themeLight': never;
-	'app.themeSystem': never;
 	'app.timeZone': never;
 	'app.viewNotInOptions': never;
 	'aui.errorAddGone': { pattern: string | number };

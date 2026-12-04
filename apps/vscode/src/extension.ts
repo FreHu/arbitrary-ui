@@ -383,7 +383,7 @@ function readName(uri: vscode.Uri): string {
 
 /** Gives the built-in theme picked in the settings, by name: `paper`, `nord`…; empty for the plain look. */
 const themeSetting = () =>
-	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', '');
+	vscode.workspace.getConfiguration('arbitraryUi').get<string>('theme', 'slate');
 
 /** Tells whether what the reader changes in the preview's tables goes into the options without Save to options. */
 const savesViewSetting = () =>

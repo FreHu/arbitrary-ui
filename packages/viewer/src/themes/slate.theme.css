@@ -1,0 +1,6 @@
+/* Slate: neutral grays with a blue accent. */
+
+/*
+ * Slate is the preview's own styles (tokens.css, palette.css), which every other theme is drawn
+ * over: it sets nothing here. See paper.theme.css for what a theme can set.
+ */

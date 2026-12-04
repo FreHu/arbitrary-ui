@@ -56,10 +56,10 @@ const KNOWN: { rule: string; pages: RegExp; why: string }[] = [];
 /** Names the theme that promises AA contrast: axe holds its pages to color-contrast too. */
 const AA_THEME = 'color-blind-safe';
 
-/** Lists the themes the examples show in: the AA one, or every one in mode `themes` ('' is the default look). */
+/** Lists the themes the examples show in: the AA one, or every built-in one in mode `themes`. */
 const THEMES =
 	import.meta.env.MODE === 'themes'
-		? ['', ...builtInThemes.map((t) => builtInName(t) ?? '')]
+		? builtInThemes.map((t) => builtInName(t) ?? t.id)
 		: [AA_THEME];
 
 /** Lists rules reported, not held to, on a page in another theme than AA_THEME. */
@@ -189,7 +189,7 @@ async function showExample(e: Example, mode: 'light' | 'dark', theme: string) {
 			css: l.css,
 			theme: builtInTheme(theme)?.css ?? '',
 			language: 'en',
-			mode,
+			colorScheme: mode,
 			format: { locale: 'en-US', timeZone: 'UTC' }
 		}
 	});
@@ -201,15 +201,15 @@ async function showExample(e: Example, mode: 'light' | 'dark', theme: string) {
 const example = (id: string) => all.find((e) => e.id === id)!;
 
 /**
- * Sets the color scheme as a host's mode does (`data-theme`; the CSS and the canvases follow it),
+ * Sets the color scheme as a host's mode does (`data-color-scheme`; the CSS and the canvases follow it),
  * so a page rendered once is audited in light and then in dark. The listener it adds for printing
  * goes at once.
  */
 const scheme = (mode: 'light' | 'dark') => followColorScheme(mode)();
 
-/** Names a page by its example, and its theme when that isn't the AA one ('' is the default look). */
+/** Names a page by its example, and its theme when that isn't the AA one. */
 const pageName = (id: string, theme: string) =>
-	theme === AA_THEME ? id : `${id} (${theme || 'default'})`;
+	theme === AA_THEME ? id : `${id} (${theme})`;
 
 // Renders each example once per theme, audited in light, then in dark on the same page.
 describe.for(
@@ -424,7 +424,7 @@ describe('what a reader opens', () => {
 
 	describe('in a comparison', () => {
 		renderOnce(() =>
-			showExample(example('api-responses-with-comparison-rules'), 'light', '')
+			showExample(example('api-responses-with-comparison-rules'), 'light', 'slate')
 		);
 
 		inLightAndDark(

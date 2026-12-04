@@ -22,22 +22,26 @@ export const browserFormat = () => ({
 	timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
 });
 
-export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
-export type ThemeChoice = (typeof THEME_CHOICES)[number];
+/** Lists the reader's light or dark choices: `system` follows the device. */
+export const COLOR_SCHEME_CHOICES = ['system', 'light', 'dark'] as const;
+export type ColorSchemeChoice = (typeof COLOR_SCHEME_CHOICES)[number];
 
 /**
- * Names where the theme choice is kept. The web app's static/theme.js reads it before the first
- * paint, outside the build: theme-script.svelte.spec.ts holds the two together.
+ * Names where the light or dark choice is kept. The web app's static/color-scheme.js reads it before the
+ * first paint, outside the build: color-scheme-script.svelte.spec.ts holds the two together.
  */
-export const THEME_KEY = 'arbitrary-ui:theme';
+export const COLOR_SCHEME_KEY = 'arbitrary-ui:color-scheme';
+
+/** Names the theme the preview starts in. */
+export const DEFAULT_THEME = 'builtin:slate';
 
 /**
  * Holds their keys in the store: the page's own storage, so each host (and each origin) has its own,
  * or one the host keeps (SettingsStore).
  */
 const STORE = {
-	theme: THEME_KEY,
-	look: 'arbitrary-ui:look',
+	colorScheme: COLOR_SCHEME_KEY,
+	theme: 'arbitrary-ui:theme',
 	fonts: 'arbitrary-ui:fonts',
 	textSize: 'arbitrary-ui:text-size',
 	locale: 'arbitrary-ui:locale',
@@ -70,7 +74,12 @@ export const SAMPLE_SIZE_CHOICES = ['1000', '5000', '20000', '100000'] as const;
 export type SampleSizeChoice = (typeof SAMPLE_SIZE_CHOICES)[number];
 
 /** Names the settings a host may keep in a place of its own and leave out of the menu (VS Code). */
-export type HostSetting = 'theme' | 'look' | 'fonts' | 'language' | 'webMedia';
+export type HostSetting =
+	| 'colorScheme'
+	| 'theme'
+	| 'fonts'
+	| 'language'
+	| 'webMedia';
 
 /** Describes where a host keeps the settings: the page's own storage, or the host's (a VS Code webview's). */
 export interface SettingsStore {
@@ -81,10 +90,11 @@ export interface SettingsStore {
 const pageStorage: SettingsStore = { load, save };
 
 export class DisplaySettings {
-	theme = $state<ThemeChoice>('system');
+	/** Holds light, dark, or following the device. */
+	colorScheme = $state<ColorSchemeChoice>('system');
 
-	/** Holds the preview's theme, by id (`builtin:paper`); empty is the default look. */
-	look = $state('');
+	/** Holds the preview's theme, by id (`builtin:paper`). */
+	theme = $state(DEFAULT_THEME);
 	/** Holds the themes the host has beyond the built-in ones, a group each (an opened folder's own). */
 	ownThemes = $state.raw<{ label: string; themes: Theme[] }[]>([]);
 	/** Lists every theme the reader can pick, the built-in ones first. */
@@ -93,9 +103,9 @@ export class DisplaySettings {
 		...this.ownThemes.flatMap((g) => g.themes)
 	]);
 
-	/** Holds the picked theme's CSS, for the preview; empty for the default look. */
+	/** Holds the picked theme's CSS, for the preview; empty for Slate, which the base styles draw. */
 	readonly themeCss = $derived(
-		this.themes.find((t) => t.id === this.look)?.css ?? ''
+		this.themes.find((t) => t.id === this.theme)?.css ?? ''
 	);
 
 	fonts = $state<Fonts>('app');
@@ -136,7 +146,8 @@ export class DisplaySettings {
 
 	#systemDark = $state(matchMedia('(prefers-color-scheme: dark)').matches);
 	readonly dark = $derived(
-		this.theme === 'dark' || (this.theme === 'system' && this.#systemDark)
+		this.colorScheme === 'dark'
+			|| (this.colorScheme === 'system' && this.#systemDark)
 	);
 
 	/** Holds the picked language, else the browser's. */
@@ -187,8 +198,12 @@ export class DisplaySettings {
 	/** Reads every setting from the store: at the start, and again when another place changed them. */
 	load() {
 		const read = (key: string) => this.#store.load(key);
-		this.theme = oneOf(read(STORE.theme), THEME_CHOICES, 'system');
-		this.look = read(STORE.look) ?? '';
+		this.colorScheme = oneOf(
+			read(STORE.colorScheme),
+			COLOR_SCHEME_CHOICES,
+			'system'
+		);
+		this.theme = read(STORE.theme) || DEFAULT_THEME;
 		this.fonts = oneOf(read(STORE.fonts), ['app', 'system'], 'app');
 		this.textSize = oneOf(read(STORE.textSize), TEXT_SIZES, 'default');
 		this.locale = read(STORE.locale) ?? '';
@@ -226,7 +241,7 @@ export class DisplaySettings {
 				return () => media.removeEventListener('change', on);
 			});
 		$effect(() => {
-			document.documentElement.dataset.theme = this.dark ? 'dark' : 'light';
+			document.documentElement.dataset.colorScheme = this.dark ? 'dark' : 'light';
 		});
 		$effect(lightWhilePrinting);
 		// The theme's colors on the whole page, so what the host draws around the preview matches.
@@ -251,8 +266,8 @@ export class DisplaySettings {
 	 */
 	keep() {
 		const save = (key: string, value: string) => this.#store.save(key, value);
+		$effect(() => save(STORE.colorScheme, this.colorScheme));
 		$effect(() => save(STORE.theme, this.theme));
-		$effect(() => save(STORE.look, this.look));
 		$effect(() => save(STORE.fonts, this.fonts));
 		$effect(() => save(STORE.textSize, this.textSize));
 		$effect(() => save(STORE.locale, this.locale));

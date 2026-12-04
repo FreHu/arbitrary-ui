@@ -92,7 +92,7 @@ const CASES: {
 	fonts?: string;
 	textSize?: string;
 }[] = [
-	{ name: 'the default look' },
+	{ name: 'Slate' },
 	{ name: 'the reader’s system fonts', fonts: 'system' },
 	{ name: 'Paper’s serif', theme: 'paper' },
 	{ name: 'Terminal’s monospace', theme: 'terminal' },

@@ -63,8 +63,8 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 
 | Attribute                         | Values                                                                                                                                        |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`                           | `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: the default look                                                               |
-| `mode`                            | `light`, `dark`. Unset: the reader's                                                                                                          |
+| `theme`                           | `slate`, `color-blind-safe`, `paper`, `nord`, `raw`, `terminal`. Unset: `slate`                                                               |
+| `dark`, `light`                   | Present: that one. Unset: as the reader's device is set                                                                                       |
 | `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                                                              |
 | `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                                                         |
 | `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                                                     |
@@ -106,7 +106,7 @@ The tag draws in a **shadow root**: a private part of the page. The page's style
 - Properties that inherit, such as font, color and letter spacing, would cross into the shadow root through the tag. The view resets them and starts from its own.
 - Fonts (`@font-face`, for Inter and JetBrains Mono) only count in the document, so the tag adds them there once. They style nothing on the page. A family the page already declares (`Inter Variable`, `JetBrains Mono Variable`) is left to the page's own faces, so the browser fetches those files once.
 - Your own fonts: declare them in your page's stylesheet, then name them in the `css` property: `& { --font-sans: 'Acme Sans', sans-serif; --font-mono: 'Acme Mono', monospace; }`. The tag's own font files are then never fetched. `fonts="system"` uses the reader's system fonts.
-- Light or dark is set on the tag's own element inside the shadow root. The page's `<html>` keeps its own `data-theme`.
+- Light or dark is set on the tag's own element inside the shadow root. The page's `<html>` keeps its own `data-color-scheme`.
 - The page can style the tag's box (`arbitrary-ui { border: … }`) and the line under the document (`arbitrary-ui::part(brand)`), but nothing inside. The tag is a block unless the page says otherwise.
 
 ### What the page's security policy must allow

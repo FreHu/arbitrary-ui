@@ -21,7 +21,7 @@
 		--color-accent: var(--house-ink);
 		--color-surface: color-mix(in oklab, var(--color-canvas), white 55%);
 	}
-	:root[data-theme='dark'] .house {
+	:root[data-color-scheme='dark'] .house {
 		--house-ink: oklch(78% 0.1 268);
 		--house-cut: oklch(72% 0.16 40);
 

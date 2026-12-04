@@ -21,7 +21,7 @@
 		/** Takes an aui file's options, as an object or its text. */
 		options: object | string;
 		css?: string;
-		/** Names a built-in theme, as the tag's `theme` attribute takes it; empty is the default look. */
+		/** Names a built-in theme, as the tag's `theme` attribute takes it; empty is Slate. */
 		theme?: string;
 		localFile?: (path: string) => Promise<Blob | undefined>;
 	} = $props();
@@ -29,17 +29,20 @@
 	let tag = $state<Tag>();
 	let loaded = $state(false);
 	/** Holds the page's light or dark, which the tag follows, also when the header's toggle switches it. */
-	let mode = $state<'light' | 'dark'>();
+	let colorScheme = $state<'light' | 'dark'>();
 
 	onMount(() => {
 		const html = document.documentElement;
 		const follow = () => {
-			const theme = html.dataset.theme;
-			mode = theme === 'dark' || theme === 'light' ? theme : undefined;
+			const shown = html.dataset.colorScheme;
+			colorScheme = shown === 'dark' || shown === 'light' ? shown : undefined;
 		};
 		follow();
 		const watch = new MutationObserver(follow);
-		watch.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+		watch.observe(html, {
+			attributes: true,
+			attributeFilter: ['data-color-scheme']
+		});
 		inBackground(loadTag().then(() => (loaded = true)));
 		return () => watch.disconnect();
 	});
@@ -59,7 +62,8 @@
 <arbitrary-ui
 	bind:this={tag}
 	theme={theme || undefined}
-	{mode}
+	dark={colorScheme === 'dark' ? '' : undefined}
+	light={colorScheme === 'light' ? '' : undefined}
 	lang="en"
 	no-brand
 	license-key={SITE_LICENSE_KEY}

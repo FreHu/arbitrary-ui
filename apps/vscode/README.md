@@ -53,7 +53,7 @@ For `orders.json`, the preview also reads these files:
 
 ## Settings
 
-- `arbitraryUi.theme`: a built-in look (Color-blind safe, Paper, Nord, Raw, Terminal), or the default, Slate.
+- `arbitraryUi.theme`: a built-in theme: Slate (the default), Color-blind safe, Paper, Nord, Raw or Terminal.
 - `arbitraryUi.followCursor`: bring the value under the cursor into view (on by default).
 - `arbitraryUi.saveViewAutomatically`: write every change to a table's view into its aui file at once. The preview's **Always save** turns it on.
 - `arbitraryUi.loadWebMedia`: load media from the web without asking. **Always load from the web** turns it on.

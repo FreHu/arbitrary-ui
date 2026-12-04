@@ -16,7 +16,7 @@ describe('how a color reads', () => {
 			expect(
 				deltaE(simulate([128, 128, 128], kind), [128, 128, 128])
 			).toBeLessThan(0.01);
-		// The default look's bad and good text.
+		// Slate's bad and good text.
 		const [red, green] = [hex('#c10007'), hex('#007a55')];
 		const normal = deltaE(red, green);
 		const apart = (kind: 'protanopia' | 'deuteranopia' | 'tritanopia') =>

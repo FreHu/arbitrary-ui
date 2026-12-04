@@ -20,7 +20,7 @@ export function useTextSize(
 
 /**
  * Prints in light colors whatever the screen shows: paper is white, and dark ink costs less
- * than a dark page. `data-theme` turns light before printing, so themes and canvas charts redraw
+ * than a dark page. `data-color-scheme` turns light before printing, so themes and canvas charts redraw
  * too, and back after. Returns what stops it.
  */
 export function lightWhilePrinting(
@@ -28,11 +28,11 @@ export function lightWhilePrinting(
 ): () => void {
 	let shown: string | undefined;
 	const before = () => {
-		shown = root.dataset.theme;
-		root.dataset.theme = 'light';
+		shown = root.dataset.colorScheme;
+		root.dataset.colorScheme = 'light';
 	};
 	const after = () => {
-		if (shown !== undefined) root.dataset.theme = shown;
+		if (shown !== undefined) root.dataset.colorScheme = shown;
 		shown = undefined;
 	};
 	addEventListener('beforeprint', before);
@@ -44,21 +44,21 @@ export function lightWhilePrinting(
 }
 
 /**
- * Sets the page's color scheme (`data-theme`, which the renderer's dark variant reads): the mode
+ * Sets the page's color scheme (`data-color-scheme`, which the renderer's dark variant reads): the one
  * given, else the system's, followed as it changes; light when printed. Returns what stops
  * following.
  */
 export function followColorScheme(
-	mode?: 'light' | 'dark',
+	colorScheme?: 'light' | 'dark',
 	root: HTMLElement = document.documentElement
 ): () => void {
 	const printing = lightWhilePrinting(root);
-	if (mode) {
-		root.dataset.theme = mode;
+	if (colorScheme) {
+		root.dataset.colorScheme = colorScheme;
 		return printing;
 	}
 	const dark = matchMedia('(prefers-color-scheme: dark)');
-	const apply = () => (root.dataset.theme = dark.matches ? 'dark' : 'light');
+	const apply = () => (root.dataset.colorScheme = dark.matches ? 'dark' : 'light');
 	apply();
 	dark.addEventListener('change', apply);
 	return () => {

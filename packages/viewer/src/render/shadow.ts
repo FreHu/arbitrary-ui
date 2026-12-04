@@ -38,5 +38,5 @@ export const styleParent = (node: Node): ParentNode =>
 export function overlayParent(node: Element): ParentNode {
 	const shadow = shadowOf(node);
 	if (!shadow) return document.body;
-	return node.closest('[data-theme]') ?? shadow;
+	return node.closest('[data-color-scheme]') ?? shadow;
 }
