@@ -153,7 +153,7 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 		),
 		vscode.commands.registerCommand(
-			'arbitraryUi.previewFolder',
+			'arbitraryUi.openFolder',
 			async (folder?: vscode.Uri) => {
 				if (!folder) return;
 				const entries = await vscode.workspace.fs.readDirectory(folder);

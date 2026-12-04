@@ -112,8 +112,8 @@
 				"title": "%command.compare%"
 			},
 			{
-				"command": "arbitraryUi.previewFolder",
-				"title": "%command.previewFolder%"
+				"command": "arbitraryUi.openFolder",
+				"title": "%command.openFolder%"
 			},
 			{
 				"command": "arbitraryUi.inferSchema",
@@ -217,7 +217,7 @@
 					"when": "false"
 				},
 				{
-					"command": "arbitraryUi.previewFolder",
+					"command": "arbitraryUi.openFolder",
 					"when": "false"
 				},
 				{
@@ -237,7 +237,7 @@
 					"group": "3_compare"
 				},
 				{
-					"command": "arbitraryUi.previewFolder",
+					"command": "arbitraryUi.openFolder",
 					"when": "explorerResourceIsFolder",
 					"group": "3_compare"
 				}

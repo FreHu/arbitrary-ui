@@ -180,7 +180,7 @@ It is declared in [`apps/vscode/package.json`](../apps/vscode/package.json).
 It activates only when a preview opens (`onWebviewPanel:arbitraryUi.preview`). That happens from:
 
 - **Open Arbitrary UI to the Side**
-- **Compare in Arbitrary UI** or **Compare Folder in Arbitrary UI**
+- **Compare in Arbitrary UI** or **Open Folder in Arbitrary UI**
 - opening a markdown or sound file with it (`onCustomEditor:arbitraryUi.file`). It is offered in **Open With…**, and is never the default unless you make it one.
 
 ### Reads

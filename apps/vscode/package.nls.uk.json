@@ -2,7 +2,7 @@
 	"description": "Довільний вхід -> зрозумілий результат. Перетворює будь-який файл даних — JSON, JSONC, YAML, CSV, XML, журнал, окремо чи всередині markdown — на інтерактивний перегляд із таблицями, діаграмами, графами й порівняннями.",
 	"command.openPreview": "Відкрити Arbitrary UI збоку",
 	"command.compare": "Порівняти в Arbitrary UI",
-	"command.previewFolder": "Порівняти теку в Arbitrary UI",
+	"command.openFolder": "Відкрити теку в Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "Вбудований вигляд перегляду. Власний CSS файлу (name.css поруч із ним) і далі діє поверх нього.",
 	"config.followCursor.description": "Синхронізувати позицію курсора в редакторі з переглядом. Поки у файлі є незбережені зміни, це призупинено: перегляд показує збережене.",

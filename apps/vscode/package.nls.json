@@ -2,7 +2,7 @@
 	"description": "Arbitrary input -> Reasonable output. Turns any data file you throw at it - JSON, JSONC, YAML, CSV, XML, log - standalone or inside markdown - into an interactive preview with tables, charts, diagrams and comparisons.",
 	"command.openPreview": "Open Arbitrary UI to the Side",
 	"command.compare": "Compare in Arbitrary UI",
-	"command.previewFolder": "Compare Folder in Arbitrary UI",
+	"command.openFolder": "Open Folder in Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "A built-in look for the preview. A file's own CSS (name.css beside it) still applies on top.",
 	"config.followCursor.description": "Synchronize editor cursor position with the preview. Paused while the file has unsaved changes: the preview shows what's saved.",

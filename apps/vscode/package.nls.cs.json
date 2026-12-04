@@ -2,7 +2,7 @@
 	"description": "Libovolný vstup -> rozumný výstup. Udělá z jakéhokoli datového souboru – JSON, JSONC, YAML, CSV, XML, log, samostatně i uvnitř Markdownu – interaktivní náhled s tabulkami, grafy, diagramy a porovnáními.",
 	"command.openPreview": "Otevřít Arbitrary UI vedle",
 	"command.compare": "Porovnat v Arbitrary UI",
-	"command.previewFolder": "Porovnat složku v Arbitrary UI",
+	"command.openFolder": "Otevřít složku v Arbitrary UI",
 	"customEditor.file": "Arbitrary UI",
 	"config.theme.description": "Vestavěný vzhled náhledu. Vlastní CSS souboru (name.css vedle něj) platí dál.",
 	"config.followCursor.description": "Synchronizovat pozici kurzoru v editoru s náhledem. Dokud má soubor neuložené změny, je to pozastavené: náhled ukazuje, co je uložené.",

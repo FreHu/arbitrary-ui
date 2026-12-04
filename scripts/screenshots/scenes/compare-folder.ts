@@ -17,7 +17,7 @@ export default {
 				await explorerMenu(
 					page,
 					'appsettings',
-					'Compare Folder in Arbitrary UI'
+					'Open Folder in Arbitrary UI'
 				);
 				const view = preview(page);
 				await view.locator('.au-root').first().waitFor({ timeout: 20_000 });

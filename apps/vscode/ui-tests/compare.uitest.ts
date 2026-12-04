@@ -214,10 +214,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 			]);
 		}));
 
-	test('Compare Folder in Arbitrary UI on a folder of images shows each in the gallery', () =>
+	test('Open Folder in Arbitrary UI on a folder of images shows each in the gallery', () =>
 		vs.run('compare-folder-images', async ({ page, step }) => {
-			await step('right-click album → Compare Folder in Arbitrary UI');
-			await explorerMenu(page, 'album', 'Compare Folder in Arbitrary UI');
+			await step('right-click album → Open Folder in Arbitrary UI');
+			await explorerMenu(page, 'album', 'Open Folder in Arbitrary UI');
 
 			await step('the three thumbnails drawn from the files');
 			await drawn(preview(page), '.au-gallery-thumb canvas', 3);
@@ -226,10 +226,10 @@ describe('comparing files, and files saved as UTF-16', () => {
 			await previewShows(preview(page), 'Modified');
 		}));
 
-	test('Compare Folder in Arbitrary UI combines the files of a folder', () =>
+	test('Open Folder in Arbitrary UI combines the files of a folder', () =>
 		vs.run('compare-folder', async ({ page, step }) => {
-			await step('right-click appsettings → Compare Folder in Arbitrary UI');
-			await explorerMenu(page, 'appsettings', 'Compare Folder in Arbitrary UI');
+			await step('right-click appsettings → Open Folder in Arbitrary UI');
+			await explorerMenu(page, 'appsettings', 'Open Folder in Arbitrary UI');
 
 			await step('one preview, a column per file');
 			const view = preview(page);
@@ -239,8 +239,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 
 	test('a compared file saved as UTF-16 shows its text, its encoding found the same way in every host', () =>
 		vs.run('compare-utf16', async ({ page, step }) => {
-			await step('right-click cities → Compare Folder in Arbitrary UI');
-			await explorerMenu(page, 'cities', 'Compare Folder in Arbitrary UI');
+			await step('right-click cities → Open Folder in Arbitrary UI');
+			await explorerMenu(page, 'cities', 'Open Folder in Arbitrary UI');
 
 			await step('after.json, saved as UTF-16, reads Plzeň beside Brno');
 			const view = preview(page);
@@ -326,8 +326,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 
 	test('two workbooks compare as the documents they open as, none left out', () =>
 		vs.run('compare-workbooks', async ({ page, step }) => {
-			await step('right-click workbooks → Compare Folder in Arbitrary UI');
-			await explorerMenu(page, 'workbooks', 'Compare Folder in Arbitrary UI');
+			await step('right-click workbooks → Open Folder in Arbitrary UI');
+			await explorerMenu(page, 'workbooks', 'Open Folder in Arbitrary UI');
 
 			await step(
 				'both read through the spreadsheets plugin: their sheets show'
@@ -346,8 +346,8 @@ describe('comparing files, and files saved as UTF-16', () => {
 
 	test("a compared folder's aui.json labels all its files, each file's own aui file its part", () =>
 		vs.run('compare-aui', async ({ page, step }) => {
-			await step('right-click shop → Compare Folder in Arbitrary UI');
-			await explorerMenu(page, 'shop', 'Compare Folder in Arbitrary UI');
+			await step('right-click shop → Open Folder in Arbitrary UI');
+			await explorerMenu(page, 'shop', 'Open Folder in Arbitrary UI');
 
 			await step(
 				"the orders' status as orders.aui.json labels it, the invoices' as aui.json does"
