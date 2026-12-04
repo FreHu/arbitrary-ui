@@ -47,6 +47,8 @@ export interface FoldersHost {
 	exampleId(): string;
 	/** Tells whether no document is open or on its way: no file, example or text, and nothing restoring. */
 	nothingOpen(): boolean;
+	/** Closes the open document, its text with it: the file it came from was forgotten. */
+	closeDocument(): void;
 	/** Brings the Files pane into view: beside the document, or in its place on a phone. */
 	showFilesPane(): void;
 	/** Shows the document in the Files pane's own place: a file opened with Shift. */

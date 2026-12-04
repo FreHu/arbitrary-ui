@@ -1168,6 +1168,25 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(await listEntries()).toEqual([]);
 	});
 
+	it('forgetting the folder of the open file closes it, so it doesn’t come back on the next visit', async () => {
+		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		await openApp({ folder: 'page-spec', file: 'cities.json' });
+		await expect.element(page.getByText('Brno')).toBeVisible();
+		await page.getByRole('button', { name: t('app.home') }).click();
+		await page.getByRole('link', { name: 'page-spec' }).click({
+			button: 'right'
+		});
+		await page
+			.getByRole('menuitem', {
+				name: t('folders.forget', { name: 'page-spec' })
+			})
+			.click();
+		await expect.poll(() => page.getByText('Brno').query()).toBeNull();
+		await expect
+			.poll(() => localStorage.getItem('arbitrary-ui:text') ?? '')
+			.toBe('');
+	});
+
 	it('the examples open from the home page as a folder too, the first opening beside them when nothing is open', async () => {
 		await openFolderApp();
 		await page.getByRole('link', { name: t('folders.examples') }).click();

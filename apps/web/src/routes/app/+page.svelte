@@ -722,6 +722,14 @@
 				&& !shown.exampleId
 				&& !shown.opened.length
 				&& !text.trim(),
+			closeDocument: () => {
+				examplePicked = '';
+				shown.forget();
+				onDisk.forget();
+				parsed.forget();
+				text = '';
+				remove(STORE.text);
+			},
 			showFilesPane,
 			showDocumentHere: () => (panes = documentInFilesPlace(panes)),
 			// A file or example clicked again while it is the document shows it as it is: not read anew,

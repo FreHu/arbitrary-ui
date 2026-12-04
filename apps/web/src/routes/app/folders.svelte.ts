@@ -727,7 +727,10 @@ export class Folders implements KindHost {
 			(async () => {
 				for (const o of opened) {
 					removeStarting(auiKey(o.entry.id, ''));
+					// The document open from it goes with it, so nothing of it is kept or comes back.
+					const wasOpen = this.ws.current?.id === o.entry.id;
 					await this.ws.forget(o.entry.id);
+					if (wasOpen) this.host.closeDocument();
 				}
 			})()
 		);
