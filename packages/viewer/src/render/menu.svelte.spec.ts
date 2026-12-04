@@ -541,6 +541,9 @@ describe('on a phone', () => {
 	it('the menu is a sheet along the bottom edge, inside the screen', async () => {
 		await show(orders);
 		await page.viewport(400, 800);
+		// The resize closes an open menu: let it land before opening one.
+		await expect.poll(() => innerWidth).toBe(400);
+		await settled();
 		await openMenu('Customer');
 		const r = document.querySelector('.au-menu')!.getBoundingClientRect();
 		expect(r.left).toBe(8);

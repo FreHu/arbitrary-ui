@@ -95,6 +95,14 @@ async function rememberFolder(
 	});
 }
 
+/** Forgets the home page's tile `name` through Forget in its right-click menu. */
+async function forgetTile(name: string) {
+	await page.getByRole('link', { name }).click({ button: 'right' });
+	await page
+		.getByRole('menuitem', { name: t('folders.forget', { name }) })
+		.click();
+}
+
 /** Finds the dialog that asks before a delete, once it shows, and checks its heading. */
 async function deleteDialog() {
 	await expect
@@ -1167,14 +1175,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		expect(
 			page.getByRole('button', { name: t('table.selectItems') }).query()
 		).toBeNull();
-		await page.getByRole('link', { name: 'page-spec' }).click({
-			button: 'right'
-		});
-		await page
-			.getByRole('menuitem', {
-				name: t('folders.forget', { name: 'page-spec' })
-			})
-			.click();
+		await forgetTile('page-spec');
 		await expect
 			.element(page.getByRole('link', { name: 'page-spec' }))
 			.not.toBeInTheDocument();
@@ -1186,14 +1187,7 @@ describe('a folder', { timeout: 60_000 }, () => {
 		await openApp({ folder: 'page-spec', file: 'cities.json' });
 		await expect.element(page.getByText('Brno')).toBeVisible();
 		await page.getByRole('button', { name: t('app.home') }).click();
-		await page.getByRole('link', { name: 'page-spec' }).click({
-			button: 'right'
-		});
-		await page
-			.getByRole('menuitem', {
-				name: t('folders.forget', { name: 'page-spec' })
-			})
-			.click();
+		await forgetTile('page-spec');
 		await expect.poll(() => page.getByText('Brno').query()).toBeNull();
 		await expect
 			.poll(() => localStorage.getItem('arbitrary-ui:text') ?? '')
