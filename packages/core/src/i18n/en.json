@@ -108,7 +108,7 @@
 	"app.schemaDownloaded": "Saved “{name}” to your downloads. Put it beside the data file to have the data checked against it.",
 	"app.schemaReplaceTab": "Replace the schema in this tab with one made from the data?",
 	"app.makeSchema": "Make from the data",
-	"app.makeSchemaTitle": "Write a schema from what the data holds, in place of this one",
+	"app.makeSchemaTitle": "Write a schema from the data, in place of this one",
 	"app.schemaEmpty": "No schema yet. A schema says what the data may hold, and the page checks each value against it.",
 	"app.schemaBreaks": "{count, plural, one {{n} value looks like a mistake and is left outside it:} other {{n} values look like mistakes and are left outside it:}}",
 	"app.schemaBreaksMore": "{count, plural, one {…and {n} more} other {…and {n} more}}",

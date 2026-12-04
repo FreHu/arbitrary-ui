@@ -240,7 +240,7 @@ app:
   # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
   makeSchema: 'Створити з даних'
   # Tooltip on that button, when the tab already holds a schema.
-  makeSchemaTitle: 'Написати схему з того, що містять дані, замість цієї'
+  makeSchemaTitle: 'Написати схему з даних, замість цієї'
   # Shown in the empty Schema tab, above the Make from the data button.
   schemaEmpty: 'Схеми ще немає. Схема каже, що можуть містити дані, і сторінка перевіряє за нею кожне значення.'
   # Above the list of values the new schema refuses, each by its path in the data.

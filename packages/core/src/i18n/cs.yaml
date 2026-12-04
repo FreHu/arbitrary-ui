@@ -240,7 +240,7 @@ app:
   # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
   makeSchema: 'Vytvořit z dat'
   # Tooltip on that button, when the tab already holds a schema.
-  makeSchemaTitle: 'Napsat schéma z toho, co data obsahují, místo tohoto'
+  makeSchemaTitle: 'Napsat schéma z dat místo tohoto'
   # Shown in the empty Schema tab, above the Make from the data button.
   schemaEmpty: 'Zatím žádné schéma. Schéma říká, co smějí data obsahovat, a stránka podle něj kontroluje každou hodnotu.'
   # Above the list of values the new schema refuses, each by its path in the data.
