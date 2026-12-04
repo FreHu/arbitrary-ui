@@ -78,7 +78,7 @@ app:
   # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
   homeTipDrop: 'Drop files or a folder anywhere on the page to open them.'
   homeTipPaste: 'Paste data with Ctrl+V to read it.'
-  homeTipInstall: "Install the app from your browser's menu, and data files open in it from your file manager."
+  homeTipInstall: 'Install the app from your browser''s address bar to open files and folders from your file system.'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.

@@ -28,7 +28,7 @@
 	"app.home": "Domov",
 	"app.homeTipDrop": "Presuňte na stránku súbory alebo priečinok a otvoria sa.",
 	"app.homeTipPaste": "Vložte dáta pomocou Ctrl+V a zobrazia sa.",
-	"app.homeTipInstall": "Nainštalujte si aplikáciu z menu prehliadača a dátové súbory sa v nej budú otvárať priamo zo správcu súborov.",
+	"app.homeTipInstall": "Nainštalujte si aplikáciu z panela s adresou v prehliadači a otvárajte súbory a priečinky priamo zo svojho počítača.",
 	"app.iconsSmall": "S",
 	"app.iconsSmallTitle": "Malé ikony",
 	"app.iconsMedium": "M",

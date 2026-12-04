@@ -28,7 +28,7 @@
 	"app.home": "Home",
 	"app.homeTipDrop": "Drop files or a folder anywhere on the page to open them.",
 	"app.homeTipPaste": "Paste data with Ctrl+V to read it.",
-	"app.homeTipInstall": "Install the app from your browser's menu, and data files open in it from your file manager.",
+	"app.homeTipInstall": "Install the app from your browser's address bar to open files and folders from your file system.",
 	"app.iconsSmall": "S",
 	"app.iconsSmallTitle": "Small icons",
 	"app.iconsMedium": "M",
