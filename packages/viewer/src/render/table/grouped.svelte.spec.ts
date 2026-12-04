@@ -223,7 +223,7 @@ describe('grouped tables', () => {
 
 	it('bars grouped by an object column are labeled as its cells read, not [object Object]', async () => {
 		await show(nested, {
-			$: { groupBy: columnKey('customer'), chart: 'bars' }
+			$: { groupBy: columnKey('customer'), chart: 'bar' }
 		});
 		await expect
 			.poll(() => document.querySelector('figure.au-bars'))
@@ -348,7 +348,7 @@ describe('the pie chart example', () => {
 
 		await page
 			.getByRole('combobox', { name: t('group.chartKind'), exact: true })
-			.selectOptions(t('group.bars'));
+			.selectOptions(t('group.bar'));
 		expect(document.querySelectorAll('figure.au-pie')).toHaveLength(0);
 		expect(document.querySelectorAll('figure.au-bars')).toHaveLength(1);
 

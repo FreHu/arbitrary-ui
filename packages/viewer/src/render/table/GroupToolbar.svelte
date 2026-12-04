@@ -27,7 +27,7 @@
 		onbucket,
 		onungroup,
 		chart = $bindable(),
-		columns,
+		overTime,
 		spreadable,
 		measures,
 		measure = $bindable(),
@@ -48,8 +48,8 @@
 		onbucket: (b: DateBucket | 'exact') => void;
 		onungroup: () => void;
 		chart: ChartKind | undefined;
-		/** The bars stand up as columns, running over time. */
-		columns: boolean;
+		/** Tells whether the groups are periods of time: then a line can run over them. */
+		overTime: boolean;
 		/** The rows have a number column, whose values each group's box plot can show. */
 		spreadable: boolean;
 		measures: { key: ColumnKey; label: string }[];
@@ -97,9 +97,10 @@
 	</button>
 	{#if groupCount >= 2}
 		{@const kinds = [
-			['bars', t(columns ? 'group.columns' : 'group.bars')],
-			// A line runs over time: only beside columns.
-			...(columns ? ([['line', t('group.line')]] as const) : []),
+			['bar', t('group.bar')],
+			['column', t('group.column')],
+			// A line runs over time: only when the groups are periods.
+			...(overTime ? ([['line', t('group.line')]] as const) : []),
 			['pie', t('group.pie')],
 			['treemap', t('group.treemap')],
 			...(spreadable ? ([['boxPlot', t('group.boxPlot')]] as const) : [])

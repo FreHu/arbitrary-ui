@@ -323,7 +323,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   - A click on a group opens it, and a path above goes back up.
   - The toolbar's Treemap button opens and closes it too.
 - **`groupBy` with `chart`, `measure` and `split`**:
-  - `chart` is `bars`, `line`, `pie`, `treemap` or `boxPlot`.
+  - `chart` is `bar` (horizontal), `column` (vertical), `line`, `pie`, `treemap` or `boxPlot`.
   - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts items. For `boxPlot`, it is the column whose values it spreads. A column of amounts in several currencies gets a measure per currency. To pick one, write `"measure": { "column": "amount", "currency": "EUR" }`. Save view writes it that way. `"measure": "amount"` names the column, and its first currency stands for it.
   - `split` is the column to stack by, one with 2 to 12 values.
   - Without `groupBy`, they do nothing.
@@ -346,7 +346,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
   	"$": {
   		"groupBy": "date",
   		"period": "quarter",
-  		"chart": "bars",
+  		"chart": "column",
   		"measure": "units"
   	}
   }

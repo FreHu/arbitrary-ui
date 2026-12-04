@@ -70,7 +70,7 @@ date,region,channel,product,units,revenue
 2025-06-25,Central Europe,Store,Running Shoes,3,438.56
 ```
 
-To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Pie**, **Box plot**) and what stacks it (**by channel**). **Pie** shows each region's share; **Box plot** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
+To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Column**, **Pie**, **Box plot**) and what stacks it (**by channel**). **Pie** shows each region's share; **Box plot** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
 
 ## Over time
 

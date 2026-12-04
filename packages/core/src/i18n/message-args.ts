@@ -552,7 +552,7 @@ export interface MessageArgs {
 	'folders.unlisted': { count: number; n: string | number; names: string | number };
 	'folders.walking': { count: number; n: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
-	'group.bars': never;
+	'group.bar': never;
 	'group.boxPlot': never;
 	'group.bucketedColumn': { bucket: string | number; column: string | number };
 	'group.byBucket': { bucket: 'day' | 'month' | 'quarter' | 'week' | 'year' };
@@ -560,7 +560,7 @@ export interface MessageArgs {
 	'group.chartMeasure': never;
 	'group.chartTitle': { group: string | number; measure: string | number };
 	'group.chartTitleSplit': { group: string | number; measure: string | number; split: string | number };
-	'group.columns': never;
+	'group.column': never;
 	'group.exactTime': never;
 	'group.groupDatesBy': never;
 	'group.groupedBy': never;

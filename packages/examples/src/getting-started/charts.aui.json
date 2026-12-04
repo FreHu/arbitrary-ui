@@ -1,7 +1,7 @@
 {
 	"$.blocks.by-region": {
 		"groupBy": "region",
-		"chart": "bars",
+		"chart": "bar",
 		"measure": "revenue",
 		"split": "channel"
 	},
@@ -13,7 +13,7 @@
 	"$.blocks.by-quarter": {
 		"groupBy": "date",
 		"period": "quarter",
-		"chart": "bars",
+		"chart": "column",
 		"measure": "units",
 		"split": "channel"
 	},

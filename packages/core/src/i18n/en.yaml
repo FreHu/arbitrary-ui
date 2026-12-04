@@ -1099,7 +1099,7 @@ group:
   # Max, …) and {column} the column it applies to, e.g. Average price.
   aggregateOf: '{aggregate} {column}'
   # Button label that shows the grouped table as a bar chart with horizontal bars.
-  bars: 'Bar'
+  bar: 'Bar'
   # Heading of the grouping column when dates are grouped by a calendar unit. {column} is the date
   # column, e.g. Created (month).
   # {bucket} is the calendar unit, named by the browser in the UI's language: "quarter", "čtvrtletí"
@@ -1120,7 +1120,7 @@ group:
   # is grouped by and {split} the column each bar is stacked by, e.g. Count by country and status.
   chartTitleSplit: '{measure} by {group} and {split}'
   # Button label that shows the grouped table as a bar chart with vertical bars.
-  columns: 'Column'
+  column: 'Column'
   # Option in the date-grouping drop-down: do not group dates into calendar units, use each exact
   # date and time.
   exactTime: 'Exact time'

@@ -1,7 +1,7 @@
 {
 	"$.blocks.stacked": {
 		"groupBy": "product",
-		"chart": "bars",
+		"chart": "bar",
 		"measure": "revenue",
 		"split": "channel"
 	},

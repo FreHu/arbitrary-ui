@@ -209,13 +209,15 @@
 	const shares = $derived(sharesOf(inputs, chartMeasure));
 	const pie = $derived(pieOf(inputs, chartMeasure, shares));
 	const splits = $derived(
-		drawn === 'bars' || drawn === 'line' ? splitsOf(inputs, chartMeasure) : []
+		drawn === 'bar' || drawn === 'column' || drawn === 'line'
+			? splitsOf(inputs, chartMeasure)
+			: []
 	);
 	const activeSplit = $derived(
 		split && splits.includes(split) ? split : undefined
 	);
 	const bars = $derived(
-		drawn === 'bars' || drawn === 'line'
+		drawn === 'bar' || drawn === 'column' || drawn === 'line'
 			? barsOf(inputs, chartMeasure, activeSplit, drawn)
 			: undefined
 	);
@@ -249,7 +251,7 @@
 		onbucket={(b) => (dateBucket = b)}
 		{onungroup}
 		bind:chart
-		columns={!!bucket}
+		overTime={!!bucket}
 		spreadable={numberColumns.length > 0}
 		measures={drawn === 'boxPlot' ? numberColumns : measures}
 		bind:measure

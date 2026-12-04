@@ -406,12 +406,12 @@ describe('parseAui', () => {
 	});
 	it('chart options', () => {
 		const { auiOptions, errors } = parseAui(
-			'{"$": {"groupBy": "region", "period": "week", "chart": "bars", "measure": "revenue", "split": "channel"}, "x": {"chart": "donut", "period": "fortnight"}}'
+			'{"$": {"groupBy": "region", "period": "week", "chart": "bar", "measure": "revenue", "split": "channel"}, "x": {"chart": "donut", "period": "fortnight"}}'
 		);
 		expect(auiOptions.$).toEqual({
 			groupBy: 'region',
 			period: 'week',
-			chart: 'bars',
+			chart: 'bar',
 			measure: 'revenue',
 			split: 'channel'
 		});

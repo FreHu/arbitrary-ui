@@ -1,7 +1,7 @@
 {
 	"$": {
 		"groupBy": "region",
-		"chart": "bars",
+		"chart": "bar",
 		"measure": "revenue",
 		"split": "channel"
 	},

@@ -220,12 +220,12 @@ Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by
 			name: 'by-region',
 			auiOptions: {
 				groupBy: 'region',
-				chart: 'bars',
+				chart: 'bar',
 				measure: 'revenue',
 				split: 'channel'
 			}
 		},
-		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Pie**, **Box plot**) and what stacks it (**by channel**). **Pie** shows each region's share; **Box plot** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
+		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Column**, **Pie**, **Box plot**) and what stacks it (**by channel**). **Pie** shows each region's share; **Box plot** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
 
 ## Over time
 
@@ -236,7 +236,7 @@ The same sales grouped by their date. A date column groups by a stretch of time,
 			auiOptions: {
 				groupBy: 'date',
 				period: 'quarter',
-				chart: 'bars',
+				chart: 'column',
 				measure: 'units',
 				split: 'channel'
 			}
@@ -670,7 +670,7 @@ Sales by product, each bar split by the channel that sold it.`,
 			...json(sold, 'stacked'),
 			auiOptions: {
 				groupBy: 'product',
-				chart: 'bars',
+				chart: 'bar',
 				measure: 'revenue',
 				split: 'channel'
 			},

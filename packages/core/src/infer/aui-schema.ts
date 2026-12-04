@@ -798,14 +798,21 @@ const OPTION_PROPERTIES = {
 	chart: choices(
 		'Sets the chart shown above the groups. Set it on the table, with `"groupBy"`.',
 		[
-			['bars', 'Bars, drawn as columns when grouped by date'],
-			['line', 'A line when grouped by date, otherwise bars'],
+			['bar', 'Horizontal bars, one for each group'],
+			[
+				'column',
+				'Vertical bars: the usual way to draw groups that are periods of time'
+			],
+			['line', 'A line when grouped by date, otherwise horizontal bars'],
 			['pie', "Each group's share of the whole"],
 			[
 				'treemap',
 				"Each group's share of the whole, as a rectangle sized by it. It shows every group, however many, the biggest first."
 			],
-			['boxPlot', 'A box plot of each group\'s values in the `"measure"` column']
+			[
+				'boxPlot',
+				'A box plot of each group\'s values in the `"measure"` column'
+			]
 		] satisfies [ChartKind, string][]
 	),
 	measure: {

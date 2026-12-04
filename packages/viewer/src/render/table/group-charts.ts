@@ -141,7 +141,7 @@ export const pickedMeasure = (list: Measured[], measure: ColumnKey) =>
 export const drawnChart = (
 	chart: ChartKind | undefined,
 	bucket: DateBucket | undefined
-): ChartKind | undefined => (chart === 'line' && !bucket ? 'bars' : chart);
+): ChartKind | undefined => (chart === 'line' && !bucket ? 'bar' : chart);
 
 /** Lists a group's members the measure is over: those in its currency, if it has one. */
 export function membersOf(
@@ -295,7 +295,7 @@ export function barsOf(
 				notAmounts: false
 			};
 	// Split bars stack: a segment below zero is left out here, so they rank by what's drawn. Lines keep it.
-	if (sp && drawn === 'bars') stack = stackable(stack);
+	if (sp && (drawn === 'bar' || drawn === 'column')) stack = stackable(stack);
 	// Periods stay in time order; categories rank by what's measured, not by row count.
 	if (!i.bucket) stack.bars.sort((a, b) => b.total - a.total);
 	const names = { measure: m.label, group: inSentence(i.labelOf(i.group)) };
@@ -303,7 +303,7 @@ export function barsOf(
 		stack,
 		// The summed rows' shared fields, e.g. one currency for every total.
 		format: (n: number) => measureText(i, m, n, m.shared),
-		vertical: !!i.bucket,
+		vertical: drawn === 'column',
 		title: sp
 			? t('group.chartTitleSplit', {
 					...names,

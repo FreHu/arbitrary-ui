@@ -194,7 +194,7 @@ describe('bars and lines', () => {
 	const m = numberColumnsOf(i)[0];
 
 	it('ranks categories by what is measured, biggest first', () => {
-		const bars = barsOf(i, m, undefined, 'bars');
+		const bars = barsOf(i, m, undefined, 'bar');
 		expect(bars.stack.bars.map((b) => [b.label, b.total])).toEqual([
 			['Feb', 60],
 			['Mar', 30],
@@ -207,7 +207,7 @@ describe('bars and lines', () => {
 	});
 
 	it('keeps periods in time order and draws them as columns', () => {
-		const bars = barsOf({ ...i, bucket: 'month' }, m, undefined, 'bars');
+		const bars = barsOf({ ...i, bucket: 'month' }, m, undefined, 'column');
 		expect(bars.stack.bars.map((b) => b.label)).toEqual(
 			i.groups.map((r) => r.cells.month)
 		);
@@ -215,7 +215,7 @@ describe('bars and lines', () => {
 	});
 
 	it('stacks by a column: a series per value, titled with the split', () => {
-		const bars = barsOf(i, m, columnKey('channel'), 'bars');
+		const bars = barsOf(i, m, columnKey('channel'), 'bar');
 		expect(bars.stack.series.map((s) => s.label)).toEqual(['Shop', 'Web']);
 		expect(bars.stack.bars.find((b) => b.label === 'Feb')?.values).toEqual([
 			40, 20
@@ -231,7 +231,7 @@ describe('bars and lines', () => {
 
 	it('counts the items of a group when the measure is the count', () => {
 		const count = measuresOf(i, [])[0];
-		const bars = barsOf(i, count, undefined, 'bars');
+		const bars = barsOf(i, count, undefined, 'bar');
 		expect(bars.stack.bars.map((b) => [b.label, b.total])).toEqual([
 			['Feb', 2],
 			['Jan', 1],
@@ -321,7 +321,7 @@ describe('spread chart', () => {
 
 describe('drawnChart', () => {
 	it('draws bars for a line over anything but periods', () => {
-		expect(drawnChart('line', undefined)).toBe('bars');
+		expect(drawnChart('line', undefined)).toBe('bar');
 		expect(drawnChart('line', 'month')).toBe('line');
 		expect(drawnChart('pie', undefined)).toBe('pie');
 		expect(drawnChart(undefined, undefined)).toBeUndefined();

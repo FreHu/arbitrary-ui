@@ -2,7 +2,7 @@
 	"$": {
 		"groupBy": "date",
 		"period": "quarter",
-		"chart": "bars",
+		"chart": "column",
 		"measure": "units",
 		"split": "channel"
 	},

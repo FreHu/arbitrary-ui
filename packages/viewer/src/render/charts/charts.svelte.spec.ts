@@ -389,7 +389,7 @@ describe('a bar chart’s values as CSV', () => {
 					hours: { aggregate: 'sum' },
 					$: {
 						groupBy: 'team',
-						chart: 'bars',
+						chart: 'bar',
 						measure: 'hours'
 					}
 				})
