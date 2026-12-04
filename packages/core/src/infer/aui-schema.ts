@@ -203,7 +203,7 @@ const OPTION_PROPERTIES = {
 					'Shows the value as a colored label. `"tones"` sets its color.'
 				],
 				[
-					'bool',
+					'boolean',
 					'Shows a yes/no mark. `true`, `1`, `yes`, `y` and `on` read as yes, `false`, `0`, `no`, `n` and `off` as no, in any case. Anything else shows as it would without the format.'
 				],
 				['link', 'Shows an http(s) link'],

@@ -543,14 +543,14 @@
 		text-decoration-skip-ink: none;
 		text-underline-offset: 0.2em;
 	}
-	.au-bool {
+	.au-boolean {
 		position: relative;
 		display: inline-flex;
 		/* 1.1em tall, centered on the text's capitals. */
 		vertical-align: calc(0.5cap - 0.55em);
 		color: var(--color-muted);
 	}
-	.au-bool-yes {
+	.au-boolean-yes {
 		color: var(--color-good);
 	}
 	/* A value as a pill: its shape and size are a badge's (blocks.css), its color its tone's. */

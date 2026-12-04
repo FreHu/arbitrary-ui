@@ -97,7 +97,7 @@ describe('copies', () => {
 			...over
 		});
 		expect(spreadsheetValueOf(3, f())).toBe(3);
-		expect(spreadsheetValueOf('yes', f({ bool: true }))).toBe(true);
+		expect(spreadsheetValueOf('yes', f({ yes: true }))).toBe(true);
 		expect(spreadsheetValueOf('00501', f())).toBeUndefined();
 		expect(
 			spreadsheetValueOf({ amount: '12.50', currencyCode: 'EUR' }, f())

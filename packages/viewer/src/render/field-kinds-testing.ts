@@ -23,7 +23,7 @@ export const EXPECTED = {
 	name: 'text',
 	markdownDescription: 'markdown',
 	placedAt: 'date',
-	paid: 'bool',
+	paid: 'boolean',
 	status: 'chip',
 	email: 'email',
 	website: 'link',

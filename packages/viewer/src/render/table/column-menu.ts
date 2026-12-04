@@ -557,7 +557,7 @@ export function valueNaming(
 	set: OptionSetter
 ): ValueNaming {
 	return {
-		tones: kind === 'chip' || kind === 'bool' || own?.format === 'chip',
+		tones: kind === 'chip' || kind === 'boolean' || own?.format === 'chip',
 		toneOf: (key) => own?.tones?.[key],
 		rename: (key, name) => set('values', withKey(own?.values, key, name)),
 		setTone: (key, tone) => set('tones', withKey(own?.tones, key, tone))

@@ -25,7 +25,7 @@ const FORMAT_OF_KIND: Record<string, (s: string) => string | undefined> = {
 	duration: () => 'duration'
 };
 /** Lists the kinds whose values can be an enum's: words, not identifiers, numbers or dates. */
-const ENUM_KINDS = new Set(['chip', 'text', 'bool']);
+const ENUM_KINDS = new Set(['chip', 'text', 'boolean']);
 /**
  * Lists the last words of keys whose values are never an enum, however few a sample holds:
  * - prose: a log's message (ECS `message`, pino, bunyan and logfmt `msg`), a description, a note;

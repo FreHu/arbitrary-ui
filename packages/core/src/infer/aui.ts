@@ -44,7 +44,7 @@ const FORMATS = [
 	'image',
 	'email',
 	'color',
-	'bool',
+	'boolean',
 	'json',
 	'markdown',
 	'code'

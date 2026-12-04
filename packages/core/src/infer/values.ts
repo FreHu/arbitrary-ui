@@ -93,7 +93,7 @@ import { t } from '../i18n/language.svelte';
 
 type BuiltinKind =
 	| 'null'
-	| 'bool'
+	| 'boolean'
 	| 'plain'
 	| 'money'
 	| 'percent'
@@ -157,8 +157,8 @@ export interface Formatted {
 	aria?: { nodes: AriaNode[]; caption: string; glimpse: string };
 	/** Holds what a plugin's kind carries for its component. */
 	data?: unknown;
-	/** Holds the truth value behind `kind: 'bool'`. */
-	bool?: boolean;
+	/** Holds the truth value behind `kind: 'boolean'`: true is yes. */
+	yes?: boolean;
 	/**
 	 * Holds the moment behind `kind: 'date'`: when, whether the text names a time of day, and the zone
 	 * it is read in (UTC for a day alone). A copy for a spreadsheet writes it as the cell's date.
@@ -571,7 +571,7 @@ export function formatValue(
 		title: masked ? undefined : tooltip,
 		href: masked ? undefined : (link?.href ?? f.href),
 		tone:
-			tone && (f.kind === 'chip' || f.kind === 'bool')
+			tone && (f.kind === 'chip' || f.kind === 'boolean')
 				? tone
 				: (direction ?? f.tone)
 	};
@@ -622,14 +622,14 @@ export function keyTooltip(key: string, label: string): string | undefined {
 	return squash(key) === squash(label) ? undefined : key;
 }
 
-/** Lists what `"format": "bool"` reads as yes and as no, lowercase: a boolean, 1 or 0, the usual words. */
+/** Lists what `"format": "boolean"` reads as yes and as no, lowercase: a boolean, 1 or 0, the usual words. */
 const YES_WORDS = new Set(['true', '1', 'yes', 'y', 'on']);
 const NO_WORDS = new Set(['false', '0', 'no', 'n', 'off']);
 
 const boolText = (b: boolean): Formatted => ({
-	kind: 'bool',
+	kind: 'boolean',
 	text: b ? t('value.yes') : t('value.no'),
-	bool: b,
+	yes: b,
 	tone: b ? 'good' : 'neutral'
 });
 
@@ -807,7 +807,7 @@ function formatAs(
 				title: http?.phrase
 			};
 		}
-		case 'bool': {
+		case 'boolean': {
 			// Only a yes or no as written: "delivered" is no answer to either.
 			const word = raw.trim().toLowerCase();
 			if (YES_WORDS.has(word)) return boolText(true);

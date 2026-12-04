@@ -320,12 +320,12 @@
 		/>
 	{:else if f.kind === 'null'}
 		<span class="au-null">{f.text}</span>
-	{:else if f.kind === 'bool'}
-		{@const yes = !!f.bool}
+	{:else if f.kind === 'boolean'}
+		{@const yes = !!f.yes}
 		<!-- A mark reads faster down a column than words; the words stay for copying and screen readers. -->
 		<span
-			class="au-bool"
-			class:au-bool-yes={yes}
+			class="au-boolean"
+			class:au-boolean-yes={yes}
 			use:tooltip={String(value)}
 		>
 			<SpriteIcon
@@ -748,7 +748,7 @@
 		.pre-wrap {
 			white-space: pre-wrap;
 		}
-		.au-bool :global(.mark) {
+		.au-boolean :global(.mark) {
 			width: 1.1em;
 			height: 1.1em;
 		}

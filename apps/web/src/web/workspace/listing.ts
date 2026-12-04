@@ -326,7 +326,7 @@ export function fileTableOptions(mode: FolderMode): AuiOptions {
 		// Read only once shown (readOnShow): a folder's .gitignore files, a kind of file's own.
 		ignored: {
 			label: t('folders.ignoredColumn'),
-			format: 'bool',
+			format: 'boolean',
 			hidden: true
 		},
 		...Object.fromEntries(

@@ -38,7 +38,7 @@ export const SPRITE = {
 	'kind-money': IconBanknote,
 	'kind-date': IconCalendar,
 	'kind-duration': IconTimer,
-	'kind-bool': IconSquareCheck,
+	'kind-boolean': IconSquareCheck,
 	'kind-chip': IconTag,
 	'kind-email': IconAtSign,
 	'kind-link': IconLink,

@@ -62,7 +62,7 @@ function offsets() {
 	return [...document.querySelectorAll('.au-field')].flatMap((field) => {
 		const line = capMiddle(field.querySelector('.au-label')!);
 		const marks = field.querySelectorAll(
-			'.au-kind, .au-bool, .au-chip, .badge'
+			'.au-kind, .au-boolean, .au-chip, .badge'
 		);
 		return [...marks].map((m) => ({
 			field: field.getAttribute('data-key'),
@@ -183,7 +183,7 @@ describe('a table lines up', () => {
 					?? [...tr.querySelectorAll('td')].find((td) =>
 						td.textContent?.includes('Ann')
 					)!;
-				off.push(...offLine(name, tr.querySelectorAll('.au-bool, .au-chip')));
+				off.push(...offLine(name, tr.querySelectorAll('.au-boolean, .au-chip')));
 			}
 			expect(heads.length).toBeGreaterThan(5);
 			expect(off).toEqual([]);

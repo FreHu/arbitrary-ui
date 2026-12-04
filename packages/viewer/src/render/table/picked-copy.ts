@@ -108,7 +108,7 @@ export function spreadsheetValueOf(
 	f: Formatted
 ): ShownCell['value'] {
 	if (f.moment) return f.moment;
-	if (typeof f.bool === 'boolean') return f.bool;
+	if (typeof f.yes === 'boolean') return f.yes;
 	if (typeof v === 'number') return v;
 	return moneyOf(v)?.amount;
 }

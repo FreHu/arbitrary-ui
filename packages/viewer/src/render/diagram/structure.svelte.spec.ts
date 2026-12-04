@@ -71,7 +71,7 @@ describe('DocumentDiagram', () => {
 			email: 'email',
 			avatar: 'picture',
 			homepage: 'link',
-			verified: 'bool',
+			verified: 'boolean',
 			createdAt: 'date',
 			lastLoginAt: 'date',
 			favoriteColor: 'color',

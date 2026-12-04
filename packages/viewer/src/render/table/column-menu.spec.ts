@@ -420,7 +420,7 @@ describe('columnPanel', () => {
 describe('valueNaming', () => {
 	it('colors chips and yes/no marks only', () => {
 		expect(valueNaming('chip', undefined, nothing).tones).toBe(true);
-		expect(valueNaming('bool', undefined, nothing).tones).toBe(true);
+		expect(valueNaming('boolean', undefined, nothing).tones).toBe(true);
 		expect(valueNaming('text', { format: 'chip' }, nothing).tones).toBe(true);
 		expect(valueNaming('text', undefined, nothing).tones).toBe(false);
 	});

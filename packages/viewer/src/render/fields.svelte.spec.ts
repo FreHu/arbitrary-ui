@@ -241,9 +241,9 @@ describe('a list mixing booleans with other values', () => {
 			.toBeVisible();
 		const pinned = document.querySelector('[data-key="pinned"]')!;
 		const flags = document.querySelector('[data-key="flags"]')!;
-		expect(pinned.querySelectorAll('.au-bool')).toHaveLength(0);
+		expect(pinned.querySelectorAll('.au-boolean')).toHaveLength(0);
 		expect(pinned.textContent).toContain('true');
 		expect(pinned.textContent).toContain('false');
-		expect(flags.querySelectorAll('.au-bool').length).toBeGreaterThan(0);
+		expect(flags.querySelectorAll('.au-boolean').length).toBeGreaterThan(0);
 	});
 });

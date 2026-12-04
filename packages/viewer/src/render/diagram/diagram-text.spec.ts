@@ -77,9 +77,9 @@ describe('a row summary', () => {
 		expect(said([{ port: 8080 }, { port: 9090 }], 'port')).toBe('8080 · 9090');
 	});
 
-	it('says a lone boolean as it is, mixed ones as true/false, and a null', () => {
+	it('says a lone boolean as it is, mixed ones as true or false, and a null', () => {
 		expect(said([{ a: true }], 'a')).toBe('true');
-		expect(said([{ a: true }, { a: false }], 'a')).toBe('true/false');
+		expect(said([{ a: true }, { a: false }], 'a')).toBe('true or false');
 		expect(said([{ a: null }, { a: 'x' }], 'a')).toBe('x · null');
 	});
 

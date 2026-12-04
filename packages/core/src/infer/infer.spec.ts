@@ -635,7 +635,7 @@ describe('formatValue numbers', () => {
 		// Words ending in "id" aren't ids.
 		// Money words need a stated currency to read as money; see the spec below.
 		['paid', 1234.5, 'number'],
-		['valid', true, 'bool'],
+		['valid', true, 'boolean'],
 		['total', '99.9', 'number'],
 		// The abbreviation exports write: QuickBooks' TotalAmt, a gateway's txn_amt.
 		['TotalAmt', 1234.5, 'number'],
@@ -664,15 +664,15 @@ describe('formatValue strings', () => {
 				formatValue('customer', person, undefined, EN_UTC, { format }).text
 			).toBe(detected);
 	});
-	it('format "bool" takes a yes or no as written, in any case, and leaves anything else as detected', () => {
+	it('format "boolean" takes a yes or no as written, in any case, and leaves anything else as detected', () => {
 		const as = (v: unknown) =>
-			formatValue('x', v, undefined, EN_UTC, { format: 'bool' });
+			formatValue('x', v, undefined, EN_UTC, { format: 'boolean' });
 		for (const yes of [true, 1, 'Yes', 'y', 'ON', 'true'])
-			expect(as(yes)).toMatchObject({ kind: 'bool', bool: true });
+			expect(as(yes)).toMatchObject({ kind: 'boolean', yes: true });
 		for (const no of [false, 0, 'No', 'n', 'off', 'FALSE'])
-			expect(as(no)).toMatchObject({ kind: 'bool', bool: false });
-		expect(as('delivered').kind).not.toBe('bool');
-		expect(as(42).kind).not.toBe('bool');
+			expect(as(no)).toMatchObject({ kind: 'boolean', yes: false });
+		expect(as('delivered').kind).not.toBe('boolean');
+		expect(as(42).kind).not.toBe('boolean');
 	});
 	it('format "color" takes a CSS color and leaves anything else as detected', () => {
 		const as = (v: string) =>
