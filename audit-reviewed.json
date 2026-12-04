@@ -1,7 +1,12 @@
 {
 	"GHSA-g3hv-75wg-m249": {
 		"package": "minimatch",
-		"why": "A denial of service through crafted glob patterns. Only eslint brings minimatch 10 (it asks for ^10.2.5, so no 11.0.1), and it matches the file patterns of this repo's own eslint config and command line, at lint time; no reader's input reaches it, and nothing of it ships.",
-		"reviewed": "2026-11-14"
+		"why": "A denial of service through crafted glob patterns. Only @vscode/vsce brings minimatch 10 (it asks for ^10.2.6, and no 10.x has the fix); eslint and typescript-eslint use 11. vsce matches the patterns of the extension's own .vscodeignore and files list, at packaging time; no reader's input reaches it, and nothing of it ships.",
+		"reviewed": "2026-12-04"
+	},
+	"GHSA-c859-jr93-m5j4": {
+		"package": "minimatch",
+		"why": "minimatch.escape() can return a pattern that matches more or less than the literal input. Only @vscode/vsce brings an affected minimatch (10, no fixed 10.x), and vsce never calls escape(): it passes the extension's own ignore patterns to minimatch() at packaging time. Nothing of it ships.",
+		"reviewed": "2026-12-04"
 	}
 }
