@@ -201,8 +201,8 @@
 		pickedMeasure(numberColumns, measure) ?? numberColumns[0]
 	);
 	const drawn = $derived(drawnChart(chart, bucket));
-	const spreadChart = $derived(
-		drawn === 'spread' && spreadColumn
+	const boxPlotChart = $derived(
+		drawn === 'boxPlot' && spreadColumn
 			? spreadChartOf(inputs, spreadColumn)
 			: undefined
 	);
@@ -251,7 +251,7 @@
 		bind:chart
 		columns={!!bucket}
 		spreadable={numberColumns.length > 0}
-		measures={drawn === 'spread' ? numberColumns : measures}
+		measures={drawn === 'boxPlot' ? numberColumns : measures}
 		bind:measure
 		{splits}
 		bind:split
@@ -273,11 +273,11 @@
 			vertical={bars.vertical}
 		/>
 	{/if}
-	{#if spreadChart}
+	{#if boxPlotChart}
 		<BoxPlot
-			groups={spreadChart.groups}
-			title={spreadChart.title}
-			format={spreadChart.format}
+			groups={boxPlotChart.groups}
+			title={boxPlotChart.title}
+			format={boxPlotChart.format}
 		/>
 	{/if}
 	{#if drawn === 'pie'}

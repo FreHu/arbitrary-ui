@@ -1,7 +1,7 @@
 {
 	"$": {
 		"groupBy": "carrier",
-		"chart": "spread",
+		"chart": "boxPlot",
 		"measure": "hours"
 	},
 	"$[].hours": {

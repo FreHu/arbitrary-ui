@@ -102,7 +102,7 @@
 			...(columns ? ([['line', t('group.line')]] as const) : []),
 			['pie', t('group.pie')],
 			['treemap', t('group.treemap')],
-			...(spreadable ? ([['spread', t('group.spread')]] as const) : [])
+			...(spreadable ? ([['boxPlot', t('group.boxPlot')]] as const) : [])
 		] as const}
 		<!-- One drop-down, not a button per kind: the row stays short enough for a phone. -->
 		<select

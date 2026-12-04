@@ -997,5 +997,5 @@ The same orders, arranged with a few clicks, each saved to the aui file beside t
 
 - **A page** (`.html`): this table as it is here, pinned, with columns added and masked, still sorting and filtering, for someone without the app. It opens offline; the e-mail is masked inside it too, not just hidden.
 - **A PDF**: the rows and totals shown, for paper or a message.
-- **The data with the added columns**: a copy of the file where the pulled-up name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. `arbitrary-ui add-fields` writes the same from a terminal.
+- **The data with the added columns**: a copy of the file where the added name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. `arbitrary-ui add-fields` writes the same from a terminal.
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.

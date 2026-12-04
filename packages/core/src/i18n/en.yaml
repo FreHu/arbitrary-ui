@@ -596,14 +596,14 @@ chart:
   # Legend under a box plot (a chart of how values are spread out) explaining its symbols: the box
   # is the middle half of the values, the bar inside it is the median, dots are outliers, and ›
   # marks an outlier beyond the visible scale.
-  spreadKey: 'box: the middle half · bar: median · dots: outliers, › past the scale'
+  boxPlotKey: 'box: the middle half · bar: median · dots: outliers, › past the scale'
   # Box plot tooltip line. {median} is the middle value of the group, formatted, e.g. 42.5.
-  spreadMedian: 'Median {median}'
+  boxPlotMedian: 'Median {median}'
   # Box plot tooltip line: the range holding the middle half of the values, from the first to the
   # third quartile. {q1} and {q3} are formatted numbers.
-  spreadMiddle: 'Middle half {q1} – {q3}'
+  boxPlotMiddle: 'Middle half {q1} – {q3}'
   # Box plot tooltip line: the smallest and largest values. {min} and {max} are formatted numbers.
-  spreadRange: 'From {min} to {max}'
+  boxPlotRange: 'From {min} to {max}'
   # Tooltip line on a stacked bar: the sum of all its parts. {total} is a formatted value, e.g.
   # 1,250.
   total: 'Total {total}'
@@ -1146,9 +1146,8 @@ group:
   treemap: 'Treemap'
   # Label of a calendar quarter. {quarter} is 1 to 4 and {year} the year, e.g. Q3 2025.
   quarterOfYear: 'Q{quarter} {year}'
-  # Button label that shows the grouped table as a box plot (how values are spread out within each
-  # group).
-  spread: 'Spread'
+  # Option that shows the grouped table as a box plot: how values spread within each group.
+  boxPlot: 'Box plot'
   # Name of a drop-down that picks the column whose values split each bar into colored parts.
   stackBy: 'Stack by'
   stackByTitle: "Stack each bar by this column's values"

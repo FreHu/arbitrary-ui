@@ -53,7 +53,7 @@
 	},
 	"$.blocks.spread": {
 		"groupBy": "carrier",
-		"chart": "spread",
+		"chart": "boxPlot",
 		"measure": "hours"
 	},
 	"$.blocks.spread[].hours": {

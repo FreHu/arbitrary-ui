@@ -805,7 +805,7 @@ const OPTION_PROPERTIES = {
 				'treemap',
 				"Each group's share of the whole, as a rectangle sized by it. It shows every group, however many, the biggest first."
 			],
-			['spread', 'A box plot of each group\'s values in the `"measure"` column']
+			['boxPlot', 'A box plot of each group\'s values in the `"measure"` column']
 		] satisfies [ChartKind, string][]
 	),
 	measure: {
@@ -831,7 +831,7 @@ const OPTION_PROPERTIES = {
 			}
 		],
 		description:
-			'Names the number column whose sum per group the chart shows, whether or not the table totals it. Set it on the table, with "groupBy". Without it, the chart counts items. For "spread", it names the number column whose values the box plots show. For a column of amounts in several currencies, you can take one currency\'s amounts alone: { "column": "amount", "currency": "EUR" }.'
+			'Names the number column whose sum per group the chart shows, whether or not the table totals it. Set it on the table, with "groupBy". Without it, the chart counts items. For "boxPlot", it names the number column whose values the box plots show. For a column of amounts in several currencies, you can take one currency\'s amounts alone: { "column": "amount", "currency": "EUR" }.'
 	},
 	split: {
 		type: 'string',

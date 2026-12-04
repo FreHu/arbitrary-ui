@@ -225,7 +225,7 @@ Sixty sales from a year and a half, as a spreadsheet would copy them. Grouped by
 				split: 'channel'
 			}
 		},
-		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Pie**, **Spread**) and what stacks it (**by channel**). **Pie** shows each region's share; **Spread** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
+		`To get here from the plain table: right-click the Region heading, **Group by**. The toolbar over the chart then picks what each bar adds up (**Σ Revenue**), how it is drawn (the chart drop-down: **Bar**, **Pie**, **Box plot**) and what stacks it (**by channel**). **Pie** shows each region's share; **Box plot** draws how the single sales in each region spread out, the typical one and the outliers. Under the chart, each region opens to its rows.
 
 ## Over time
 
@@ -510,7 +510,7 @@ The same orders, arranged with a few clicks, each saved to the aui file beside t
 
 - **A page** (\`.html\`): this table as it is here, pinned, with columns added and masked, still sorting and filtering, for someone without the app. It opens offline; the e-mail is masked inside it too, not just hidden.
 - **A PDF**: the rows and totals shown, for paper or a message.
-- **The data with the added columns**: a copy of the file where the pulled-up name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. \`arbitrary-ui add-fields\` writes the same from a terminal.
+- **The data with the added columns**: a copy of the file where the added name, e-mail and subtotal are real fields of each order, for a spreadsheet or a database import that can't read the nesting. In the file's own format, masks included. \`arbitrary-ui add-fields\` writes the same from a terminal.
 - **Data and settings, zipped**: the data with its aui file, CSS and schema, for someone who will open it here and keep arranging.`
 	]);
 	return {
@@ -716,7 +716,7 @@ Daily visitors over months, a line per channel, where columns would be too thin 
 Delivery times per carrier: a box for the middle half, a line at the median, whiskers to the rest, the outliers as dots. Ranked by median, the fastest first.`,
 		{
 			...json(deliveries(200), 'spread'),
-			auiOptions: { groupBy: 'carrier', chart: 'spread', measure: 'hours' },
+			auiOptions: { groupBy: 'carrier', chart: 'boxPlot', measure: 'hours' },
 			columns: {
 				hours: { label: 'Delivery time (h)', aggregate: 'avg' }
 			}

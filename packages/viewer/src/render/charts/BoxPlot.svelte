@@ -97,7 +97,7 @@
 >
 	<figcaption class="caption">
 		<span class="chart-title">{title}</span>
-		<span class="key">{t('chart.spreadKey')}</span>
+		<span class="key">{t('chart.boxPlotKey')}</span>
 	</figcaption>
 	<div
 		class="plot"
@@ -226,13 +226,13 @@
 		>
 			<div class="tip-head">{g.label}</div>
 			<div class="tip-line">
-				{t('chart.spreadMedian', { median: format(s.median) })}
+				{t('chart.boxPlotMedian', { median: format(s.median) })}
 			</div>
 			<div class="tip-line">
-				{t('chart.spreadMiddle', { q1: format(s.q1), q3: format(s.q3) })}
+				{t('chart.boxPlotMiddle', { q1: format(s.q1), q3: format(s.q3) })}
 			</div>
 			<div class="tip-line">
-				{t('chart.spreadRange', { min: format(s.min), max: format(s.max) })}
+				{t('chart.boxPlotRange', { min: format(s.min), max: format(s.max) })}
 			</div>
 			<div class="tip-note">
 				{t('chart.values', {

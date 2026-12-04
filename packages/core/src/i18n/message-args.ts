@@ -210,6 +210,10 @@ export interface MessageArgs {
 	'chart.barsFirst': { count: number; shown: string | number; total: string | number };
 	'chart.binRange': { from: string | number; to: string | number };
 	'chart.binRangeLast': { from: string | number; to: string | number };
+	'chart.boxPlotKey': never;
+	'chart.boxPlotMedian': { median: string | number };
+	'chart.boxPlotMiddle': { q1: string | number; q3: string | number };
+	'chart.boxPlotRange': { max: string | number; min: string | number };
 	'chart.candles': never;
 	'chart.close': { title: string | number };
 	'chart.colorBy': never;
@@ -252,10 +256,6 @@ export interface MessageArgs {
 	'chart.scatterAgainst': never;
 	'chart.scatterLabel': { count: number; title: string | number; x: string | number; y: string | number };
 	'chart.scatterTitle': { x: string | number; y: string | number };
-	'chart.spreadKey': never;
-	'chart.spreadMedian': { median: string | number };
-	'chart.spreadMiddle': { q1: string | number; q3: string | number };
-	'chart.spreadRange': { max: string | number; min: string | number };
 	'chart.total': { total: string | number };
 	'chart.treemapOpen': { name: string | number };
 	'chart.treemapPath': never;
@@ -553,6 +553,7 @@ export interface MessageArgs {
 	'folders.walking': { count: number; n: string | number };
 	'group.aggregateOf': { aggregate: string | number; column: string | number };
 	'group.bars': never;
+	'group.boxPlot': never;
 	'group.bucketedColumn': { bucket: string | number; column: string | number };
 	'group.byBucket': { bucket: 'day' | 'month' | 'quarter' | 'week' | 'year' };
 	'group.chartKind': never;
@@ -569,7 +570,6 @@ export interface MessageArgs {
 	'group.other': { count: string | number };
 	'group.pie': never;
 	'group.quarterOfYear': { quarter: string | number; year: string | number };
-	'group.spread': never;
 	'group.stackBy': never;
 	'group.stackByTitle': never;
 	'group.stackedBy': { column: string | number };
