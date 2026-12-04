@@ -1158,7 +1158,7 @@ aui:
   # {pattern} is a path.
   errorFolderFieldName: '"{pattern}": aui.json složky má klíče podle názvu pole, ne podle cesty.'
   # The whole file must be a JSON object whose keys are field names or paths.
-  errorNotObject: 'Aui soubor musí být objekt s klíči podle názvu nebo cesty pole.'
+  errorNotObject: 'Celý aui soubor musí být objekt s klíči podle názvu nebo cesty pole.'
   # An option that applies to the whole document, set on a field. {pattern} is the field name or path
   # it was set on, e.g. orders; {option} the option name, e.g. heading.
   errorRootOnly: '"{pattern}".{option}: jen u "$", celého dokumentu.'

@@ -2,6 +2,8 @@
 # Edit this file, then run `npm run i18n` to write en.json, which the app reads.
 # Messages are ICU MessageFormat. Quote every message, or write it as a block (| or >).
 # A comment above a message gives translators its context.
+# "aui" (the aui file, orders.aui.json) stays in lowercase Latin letters in every language: it is
+# the file's extension. The word for "file" changes its form as the sentence needs; "aui" never does.
 
 # Words used in several places across the UI.
 common:

@@ -452,7 +452,7 @@
 	"aui.errorEntryNotObject": "\"{pattern}\": očakáva sa objekt.",
 	"aui.errorCompareInPart": "\"{pattern}\".compare: pri porovnaní súborov to patrí do aui súboru otvoreného spolu s nimi alebo do aui.json priečinka, nie do vlastného súboru jedného z nich.",
 	"aui.errorFolderFieldName": "\"{pattern}\": aui.json priečinka má kľúče podľa názvu poľa, nie podľa cesty.",
-	"aui.errorNotObject": "Aui súbor musí byť objekt s kľúčmi podľa názvu alebo cesty poľa.",
+	"aui.errorNotObject": "Celý aui súbor musí byť objekt s kľúčmi podľa názvu alebo cesty poľa.",
 	"aui.errorRootOnly": "\"{pattern}\".{option}: len pri \"$\", celom dokumente.",
 	"aui.errorSelect": "\"$\".select: nie je dotaz JSONPath: {message} (znak {at}).",
 	"aui.errorUnknownOption": "\"{pattern}\": neznáma možnosť \"{option}\".",
