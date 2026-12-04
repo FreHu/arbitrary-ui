@@ -46,6 +46,7 @@
 	import { glider } from './glide.ts';
 	import { heldModifier, typingIn } from './shortcuts.ts';
 	import { Folders } from './folders.svelte.ts';
+	import { HOME_FOLDER } from './folder-view';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
 	import {
@@ -500,15 +501,32 @@
 	const SKIP_AFTER = 3000;
 	onMount(() => {
 		const offerSkip = setTimeout(() => (restoreSkippable = true), SKIP_AFTER);
+		/** Opens `text` as the document, in place of what was open: pasted, or handed over by the extension. */
+		const openText = (text: string) => {
+			ws.current = undefined;
+			forgetShown();
+			showContent({ text });
+			editors.tab = 'data';
+		};
 		const stop = receiveFromExtension(
-			(h) => {
-				ws.current = undefined;
-				forgetShown();
-				showContent({ text: h.text });
-				editors.tab = 'data';
-			},
+			(h) => openText(h.text),
 			() => toast(t('app.handoffUnreadable'), undefined, { tone: 'error' })
 		);
+		// Pasted anywhere but into a field, the text opens as the document, as a dropped file does.
+		const onPaste = (e: ClipboardEvent) => {
+			const at = e.target instanceof Element ? e.target : null;
+			if (
+				at?.closest(
+					'input, textarea, [contenteditable]:not([contenteditable="false"])'
+				)
+			)
+				return;
+			const pasted = e.clipboardData?.getData('text/plain') ?? '';
+			if (!pasted.trim()) return;
+			e.preventDefault();
+			openText(pasted);
+		};
+		document.addEventListener('paste', onPaste);
 		// The home page shows at once; the opened folders join it as they list.
 		if (start.home) folders.showHome();
 		// A link to the settings opens them over it.
@@ -539,6 +557,7 @@
 		);
 		return () => {
 			stop();
+			document.removeEventListener('paste', onPaste);
 			clearTimeout(offerSkip);
 		};
 	});
@@ -2199,6 +2218,7 @@
 			: settings}
 		locale={format.locale}
 		disabled={!findable}
+		findHidden={finding === filesFind && folders.onShow?.id === HOME_FOLDER}
 		bind:input={findInput}
 		bind:dragging
 		filled={filled !== undefined}

@@ -71,6 +71,10 @@ app:
   openedWithMore: '{first} a {count, plural, one {{n} další soubor} few {{n} další soubory} other {{n} dalších souborů}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Domů'
+  # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
+  homeTipDrop: 'Přetáhněte na stránku soubory nebo složku a otevřou se.'
+  homeTipPaste: 'Vložte data pomocí Ctrl+V a zobrazí se.'
+  homeTipInstall: 'Nainstalujte si aplikaci z nabídky prohlížeče a datové soubory se v ní budou otevírat přímo ze správce souborů.'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'M'
   # Tooltip of the S button over a folder.

@@ -75,6 +75,10 @@ app:
   openedWithMore: '{first} and {count, plural, one {{n} more file} other {{n} more files}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Home'
+  # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
+  homeTipDrop: 'Drop files or a folder anywhere on the page to open them.'
+  homeTipPaste: 'Paste data with Ctrl+V to read it.'
+  homeTipInstall: "Install the app from your browser's menu, and data files open in it from your file manager."
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.

@@ -71,6 +71,10 @@ app:
   openedWithMore: '{first} і ще {count, plural, one {{n} файл} few {{n} файли} many {{n} файлів} other {{n} файлу}}'
   # The app's home page, first in the path in the top bar: the examples and every folder and file the reader opened, as big icons.
   home: 'Home'
+  # Tips under the home page's icons, in the background: ways in that nothing else on the page shows.
+  homeTipDrop: 'Перетягніть на сторінку файли або теку, щоб відкрити їх.'
+  homeTipPaste: 'Вставте дані через Ctrl+V, щоб їх переглянути.'
+  homeTipInstall: 'Установіть застосунок із меню браузера, і файли даних відкриватимуться в ньому просто з файлового менеджера.'
   # Button over a folder in the preview: shows it as small icons. One letter, for Small.
   iconsSmall: 'S'
   # Tooltip of the S button over a folder.

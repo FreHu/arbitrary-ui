@@ -5,6 +5,7 @@
 	 * over it. A file opened from it becomes the document, in the preview; the folder stays here.
 	 * What the reader changes in its table (a sort, a group) is kept for that folder in this browser.
 	 */
+	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { parseAui } from '@arbitrary-ui/core/infer/aui';
 	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import Preview from '@arbitrary-ui/viewer/render/Preview.svelte';
@@ -109,12 +110,29 @@
 			localFile={(path) => folders.inShownFolder(onShow, path)}
 			class="preview-fill"
 		/>
+		{#if onShow.id === HOME_FOLDER}
+			<!-- Ways in that nothing else on the page shows: in the background, read once and passed over. -->
+			<ul class="tips">
+				<li>{t('app.homeTipDrop')}</li>
+				<li>{t('app.homeTipPaste')}</li>
+				<li>{t('app.homeTipInstall')}</li>
+			</ul>
+		{/if}
 	{/if}
 </div>
 
 <style>
 	@layer reset, base, components;
 	@layer components {
+		/* The home page's tips, under its tiles: muted, small, one per line. */
+		.tips {
+			margin: 0;
+			padding: 0 1rem 1rem;
+			list-style: none;
+			color: var(--color-muted);
+			font-size: var(--text-sm);
+			line-height: var(--text-sm--line-height);
+		}
 		/* The folder's path, over its table while the top bar names the document beside it. */
 		.files-path {
 			flex-shrink: 0;

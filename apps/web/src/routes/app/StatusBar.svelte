@@ -23,6 +23,7 @@
 		words,
 		locale,
 		disabled,
+		findHidden = false,
 		input = $bindable(),
 		dragging = $bindable(false),
 		filled,
@@ -47,6 +48,8 @@
 		locale?: string;
 		/** No pane shows the data: there is nothing to find in. */
 		disabled: boolean;
+		/** Leaves the search out: what shows has nothing worth finding (the home page's tiles). */
+		findHidden?: boolean;
 		/** Holds the box, for Ctrl+F to go to. */
 		input?: HTMLInputElement;
 		/** Says whether the list's splitter is being dragged. */
@@ -111,6 +114,7 @@
 		bind:this={bar}
 		class="au-status-bar status-bar"
 	>
+		{#if !findHidden}
 		<div class="au-status-find find">
 			<DocumentFindBox
 				{find}
@@ -138,6 +142,7 @@
 				{disabled}
 			/>
 		</div>
+		{/if}
 		<!-- Here rather than on each pane: one button, taking none of the panes' width. -->
 		<MaximizeButton
 			maximized={filled}

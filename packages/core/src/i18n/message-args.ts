@@ -86,6 +86,9 @@ export interface MessageArgs {
 	'app.headingsLabels': never;
 	'app.headingsTitle': never;
 	'app.home': never;
+	'app.homeTipDrop': never;
+	'app.homeTipInstall': never;
+	'app.homeTipPaste': never;
 	'app.iconsLarge': never;
 	'app.iconsLargeTitle': never;
 	'app.iconsMedium': never;

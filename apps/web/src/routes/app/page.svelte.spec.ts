@@ -1145,6 +1145,19 @@ describe('a folder', { timeout: 60_000 }, () => {
 		).toBeNull();
 	});
 
+	it('the home page tips how to open data and has no search; data pasted on the page opens', async () => {
+		await openFolderApp();
+		await expect.element(page.getByText(t('app.homeTipDrop'))).toBeVisible();
+		await expect.element(page.getByText(t('app.homeTipPaste'))).toBeVisible();
+		expect(document.querySelector('.au-status-find')).toBeNull();
+		const pasted = new DataTransfer();
+		pasted.setData('text/plain', '[{"city":"Ostrava"}]');
+		document.body.dispatchEvent(
+			new ClipboardEvent('paste', { clipboardData: pasted, bubbles: true })
+		);
+		await expect.element(page.getByText('Ostrava')).toBeVisible();
+	});
+
 	it('offers no picking on the home page; a tile is forgotten from its menu and stays on disk', async () => {
 		await rememberFolder({ 'one.json': '[1]' });
 		await openFolderApp();
