@@ -154,8 +154,9 @@ Across packages:
 
 Every visible text goes through `t(key, values)` from `@arbitrary-ui/core/i18n/language.svelte`.
 
-- **Write English only during normal work**: update `en.yaml` (and `apps/vscode/package.nls.json` / `l10n/bundle.l10n.json`) and run `npm run i18n`, which writes `en.json` + `message-args.ts`.
-  - Non-English translations (`cs`, `sk`, `uk`) are added before release via the `translate` skill (`.claude/skills/translate/SKILL.md`); cross-language parity checks run when `VITE_CHECK_TRANSLATIONS=1` (`npm run release`, `npm run tag`, tag CI).
+- **New messages are written in English only**: update `en.yaml` (and `apps/vscode/package.nls.json` / `l10n/bundle.l10n.json`) and run `npm run i18n`, which writes `en.json` + `message-args.ts`.
+  - Non-English translations (`cs`, `sk`, `uk`) of new messages are added before release via the `translate` skill (`.claude/skills/translate/SKILL.md`); cross-language parity checks run when `VITE_CHECK_TRANSLATIONS=1` (`npm run release`, `npm run tag`, tag CI).
+  - **A change to an English message that is already translated updates its translations in the same change**, and so does a renamed key or select branch (`{format, select, link {…}}`). The translation pass only fills in what was never translated; it can't tell a stale translation from a current one.
   - Key picked at run time = `PlainKey`.
 - **Messages are quoted or blocks**: unquoted, YAML cuts an ICU message at `{` or ` #`.
 - **A sentence is one ICU message** with placeholders; plurals are ICU plurals. Never glue translated fragments in code, never compare shown text in logic.
