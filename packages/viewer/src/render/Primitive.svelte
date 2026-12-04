@@ -346,7 +346,7 @@
 		     values below are; one with no end to keep is cut at the end. -->
 		<a
 			class={[
-				'au-url',
+				'au-link',
 				'url-link',
 				clamp && (tail === undefined ? 'cut-url' : 'au-ellipsis cut url-cut')
 			]}

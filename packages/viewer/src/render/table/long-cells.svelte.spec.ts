@@ -161,7 +161,7 @@ describe('a long address in a cell', () => {
 			{ id: at(10248), customer: 'VINET' },
 			{ id: at(10249), customer: 'TOMSP' }
 		]);
-		const link = document.querySelector<HTMLAnchorElement>('a.au-url')!;
+		const link = document.querySelector<HTMLAnchorElement>('a.au-link')!;
 		await expect.poll(() => link.hasAttribute('data-overflowing')).toBe(true);
 		expect(link.dataset.end).toBe('/Orders(10248)');
 		expect(getComputedStyle(link, '::after').content).toContain(
