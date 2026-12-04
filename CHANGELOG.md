@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.5.0] - 2026-12-04
 
 ### Everywhere
 
-- Added support for parquet files. There are still improvements to be made in tems of performance but a million rows should open comfortably.
+- Added support for parquet files. There are still improvements to be made in terms of performance but a million rows should open comfortably.
 - Somehow I had fancy comparison UIs but no text diff, so now I also have that (mostly a concern of the web app, vscode has its own diffs anyway)
 - Things that had several names now have one, in the app and the docs (images, boolean, link, box plot, theme).
 
@@ -17,7 +17,7 @@
 
 ### Everywhere
 
-- There is a column settings panel in the right click menu, it has:
+- There is a column settings panel in the right click menu, with a preview of the value. More will follow, the plan is for everything settable in the aui file to also be possible from the UI. It has:
   - name and description
   - format
   - decimals
@@ -25,9 +25,8 @@
   - text style
   - masking (a card number as `•••• 4242`)
   - colors and date formats
-  - units 
-  - time zone 
-with a preview of the value. More will follow, the plan is for everything settable in the aui file to also be possible from the UI.
+  - units
+  - time zone
 - Properties in card view now also have a right click menu like they would in a table column
 - F2 on a column heading renames the column in place.
 - A column filter can set labels for its enum values (`P` as "Paid") and colors for its chips.
