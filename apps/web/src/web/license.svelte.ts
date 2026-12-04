@@ -14,13 +14,14 @@ import {
 import { load, remove, save } from '@arbitrary-ui/core/input/storage';
 import { SITE } from '@arbitrary-ui/core/site';
 
-const KEY = 'arbitrary-ui:license-key';
+/** Names where the license key is kept; starting over leaves it. */
+export const LICENSE_KEY = 'arbitrary-ui:license-key';
 /** Names the file a self-hosted copy carries the key in, beside its pages. */
 export const KEY_FILE = 'license-key.txt';
 
 export class License {
 	/** Holds the key typed or pasted into the settings. */
-	#typed = $state(load(KEY) ?? '');
+	#typed = $state(load(LICENSE_KEY) ?? '');
 	/** Holds the key from the file beside a self-hosted copy, once read. */
 	#fromFile = $state('');
 	/** Holds what checking the key in force found; unset while there is none or it is being checked. */
@@ -52,8 +53,8 @@ export class License {
 	/** Keeps the key typed into the settings, or forgets it when blank, and checks again. */
 	setTyped(key: string) {
 		this.#typed = key;
-		if (key.trim()) save(KEY, key.trim());
-		else remove(KEY);
+		if (key.trim()) save(LICENSE_KEY, key.trim());
+		else remove(LICENSE_KEY);
 		return this.#recheck();
 	}
 

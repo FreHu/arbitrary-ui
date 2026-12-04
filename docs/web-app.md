@@ -77,6 +77,10 @@ The status bar names the license the app runs under: **Arbitrary UI · Free**, o
 - **A key per person:** paste it into **License key** on the Settings page. It is checked in the browser and kept there.
 - **A key for everyone, self-hosted:** put it in `license-key.txt` beside the app's pages. The app reads it from its own host when it opens. A key pasted in the settings wins over it.
 
+## Starting over
+
+**Start over** on the Settings page puts the app back as on a first visit. It forgets the files and folders you opened, your settings and layout, and text you pasted that isn't in a file. The files themselves stay where they are, and so does your license key. It asks first.
+
 ## What's new
 
 The **What's new** tile on the home page lists what changed in each version ([CHANGELOG.md](../CHANGELOG.md)). It is marked while it holds changes since your last look.

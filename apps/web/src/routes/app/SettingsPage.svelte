@@ -10,6 +10,7 @@
 	import DisplaySettingsFields from '@arbitrary-ui/viewer/render/DisplaySettingsFields.svelte';
 	import type { DisplaySettings } from '@arbitrary-ui/viewer/settings.svelte.ts';
 	import type { License } from '#web/license.svelte.ts';
+	import { startOver } from '#web/start-over.ts';
 
 	let {
 		display,
@@ -65,7 +66,7 @@
 			savesView
 		/>
 		<section
-			class="license"
+			class="part"
 			aria-labelledby="{keyId}-heading"
 		>
 			<h3
@@ -106,6 +107,30 @@
 				{t('license.keyHint')}
 			</p>
 		</section>
+		<section
+			class="part"
+			aria-labelledby="{keyId}-start-over"
+		>
+			<h3
+				id="{keyId}-start-over"
+				class="section-title"
+			>
+				{t('settings.startOver')}
+			</h3>
+			<p class="hint">{t('settings.startOverHint')}</p>
+			<button
+				class="secondary-button start-over"
+				onclick={() => {
+					if (!confirm(t('settings.startOverConfirm'))) return;
+					// Reloads without the address's query, so nothing it names opens again.
+					inBackground(
+						startOver().then(() => location.assign(location.pathname))
+					);
+				}}
+			>
+				{t('settings.startOver')}
+			</button>
+		</section>
 	</div>
 </section>
 
@@ -136,13 +161,18 @@
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
 		}
-		.license {
+		/* A section below the display settings: the license key, starting over. */
+		.part {
 			display: flex;
 			flex-direction: column;
 			gap: 0.375rem;
 			margin-top: 1.5rem;
 			font-size: var(--text-sm);
 			line-height: var(--text-sm--line-height);
+		}
+		/* The button keeps its own width, not the column's. */
+		.start-over {
+			align-self: flex-start;
 		}
 		.section-title {
 			margin-bottom: 0.25rem;

@@ -1877,6 +1877,13 @@ settings:
   pagerBoth: 'Above and below the table'
   # Tooltip on that dropdown: what the page buttons hold.
   pagerTitle: 'Where a table puts its page buttons and the choice of items per page'
+  # Heading of the web app's settings section that puts the app back as on a first visit, and the
+  # button in it. 'Start over' is a verb.
+  startOver: 'Start over'
+  # Text under that heading: what starting over forgets and what it keeps.
+  startOverHint: "Forgets the files and folders you opened, your settings and layout, and text you pasted that isn't in a file, as on a first visit. The files stay where they are, and so does your license key."
+  # Asked before starting over.
+  startOverConfirm: "Start over as on a first visit? Text you pasted that isn't in a file is lost."
 
 # Folder tables: the home page, the examples and an opened folder shown as a table of its files,
 # and the menu on a file or folder in one.

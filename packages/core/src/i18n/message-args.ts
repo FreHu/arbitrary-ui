@@ -813,6 +813,9 @@ export interface MessageArgs {
 	'settings.sectionLanguage': never;
 	'settings.sectionPrivacy': never;
 	'settings.sectionTables': never;
+	'settings.startOver': never;
+	'settings.startOverConfirm': never;
+	'settings.startOverHint': never;
 	'settings.title': never;
 	'structure.allowedAllTitle': { allowed: string | number };
 	'structure.allowedRange': { max: string | number; min: string | number };
