@@ -237,10 +237,8 @@ app:
   schemaDownloaded: '«{name}» збережено в завантаження. Покладіть її поруч із файлом даних, і дані перевірятимуться за нею.'
   # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
   schemaReplaceTab: 'Замінити схему в цій вкладці схемою, створеною з даних?'
-  # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
+  # Button in the Schema tab: writes a JSON Schema made from the data into it.
   makeSchema: 'Створити з даних'
-  # Tooltip on that button, when the tab already holds a schema.
-  makeSchemaTitle: 'Написати схему з даних, замість цієї'
   # Shown in the empty Schema tab, above the Make from the data button.
   schemaEmpty: 'Схеми ще немає. Схема каже, що можуть містити дані, і сторінка перевіряє за нею кожне значення.'
   # Above the list of values the new schema refuses, each by its path in the data.

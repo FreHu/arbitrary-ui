@@ -101,7 +101,6 @@
 	"app.schemaDownloaded": "„{name}“ je v stiahnutých súboroch. Dajte ju vedľa dátového súboru a dáta sa podľa nej budú kontrolovať.",
 	"app.schemaReplaceTab": "Nahradiť schému na tejto karte schémou vytvorenou z dát?",
 	"app.makeSchema": "Vytvoriť z dát",
-	"app.makeSchemaTitle": "Vytvoriť schému z dát namiesto tejto",
 	"app.schemaEmpty": "Zatiaľ žiadna schéma. Schéma hovorí, čo smú dáta obsahovať, a stránka podľa nej kontroluje každú hodnotu.",
 	"app.schemaBreaks": "{count, plural, one {{n} hodnota vyzerá ako chyba a zostala mimo schémy:} few {{n} hodnoty vyzerajú ako chyby a zostali mimo schémy:} many {{n} hodnoty vyzerá ako chyby a zostalo mimo schémy:} other {{n} hodnôt vyzerá ako chyby a zostalo mimo schémy:}}",
 	"app.schemaBreaksMore": "{count, plural, one {…a {n} ďalšia} few {…a {n} ďalšie} many {…a {n} ďalších} other {…a {n} ďalších}}",

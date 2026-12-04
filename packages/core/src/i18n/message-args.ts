@@ -106,7 +106,6 @@ export interface MessageArgs {
 	'app.loadFromDisk': never;
 	'app.localTime': never;
 	'app.makeSchema': never;
-	'app.makeSchemaTitle': never;
 	'app.misnamed': { names: string | number };
 	'app.moreErrors': { count: number };
 	'app.openFiles': never;

@@ -101,7 +101,6 @@
 	"app.schemaDownloaded": "„{name}“ je ve stažených souborech. Dejte ho vedle datového souboru a data se podle něj budou kontrolovat.",
 	"app.schemaReplaceTab": "Nahradit schéma v této záložce schématem vytvořeným z dat?",
 	"app.makeSchema": "Vytvořit z dat",
-	"app.makeSchemaTitle": "Napsat schéma z dat místo tohoto",
 	"app.schemaEmpty": "Zatím žádné schéma. Schéma říká, co smějí data obsahovat, a stránka podle něj kontroluje každou hodnotu.",
 	"app.schemaBreaks": "{count, plural, one {{n} hodnota vypadá jako chyba a zůstala mimo schéma:} few {{n} hodnoty vypadají jako chyby a zůstaly mimo schéma:} many {{n} hodnoty vypadá jako chyby a zůstalo mimo schéma:} other {{n} hodnot vypadá jako chyby a zůstalo mimo schéma:}}",
 	"app.schemaBreaksMore": "{count, plural, one {…a {n} další} few {…a {n} další} many {…a {n} dalších} other {…a {n} dalších}}",

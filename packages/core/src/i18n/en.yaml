@@ -254,10 +254,8 @@ app:
   schemaDownloaded: 'Saved “{name}” to your downloads. Put it beside the data file to have the data checked against it.'
   # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
   schemaReplaceTab: 'Replace the schema in this tab with one made from the data?'
-  # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
+  # Button in the Schema tab: writes a JSON Schema made from the data into it.
   makeSchema: 'Make from the data'
-  # Tooltip on that button, when the tab already holds a schema.
-  makeSchemaTitle: 'Write a schema from the data, in place of this one'
   # Shown in the empty Schema tab, above the Make from the data button.
   schemaEmpty: 'No schema yet. A schema says what the data may hold, and the page checks each value against it.'
   # Above the list of values the new schema refuses, each by its path in the data.

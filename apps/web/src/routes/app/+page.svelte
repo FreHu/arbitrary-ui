@@ -1630,7 +1630,6 @@
 					<button
 						class="file-action small-label"
 						disabled={!exporting.canSchema}
-						use:tooltip={t('app.makeSchemaTitle')}
 						onclick={() => exporting.makeSchemaInTab()}
 					>
 						{t('app.makeSchema')}

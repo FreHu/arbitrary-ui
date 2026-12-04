@@ -237,10 +237,8 @@ app:
   schemaDownloaded: '„{name}“ je v stiahnutých súboroch. Dajte ju vedľa dátového súboru a dáta sa podľa nej budú kontrolovať.'
   # Asked before a schema made from the data replaces the one in the Schema tab, where the data has no file.
   schemaReplaceTab: 'Nahradiť schému na tejto karte schémou vytvorenou z dát?'
-  # Button in the Schema tab: writes a JSON Schema from what the data holds into it.
+  # Button in the Schema tab: writes a JSON Schema made from the data into it.
   makeSchema: 'Vytvoriť z dát'
-  # Tooltip on that button, when the tab already holds a schema.
-  makeSchemaTitle: 'Vytvoriť schému z dát namiesto tejto'
   # Shown in the empty Schema tab, above the Make from the data button.
   schemaEmpty: 'Zatiaľ žiadna schéma. Schéma hovorí, čo smú dáta obsahovať, a stránka podľa nej kontroluje každú hodnotu.'
   # Above the list of values the new schema refuses, each by its path in the data.
