@@ -8,7 +8,7 @@
 #    whose notes are the version's CHANGELOG.md lines, moves `production`, the branch
 #    Cloudflare Pages serves, to the tag, and publishes the same files to each store set up for it
 #    (docs/development.md, "The stores"): the VS Code extension to the Marketplace and Open VSX,
-#    the browser extension to the Chrome Web Store and Edge Add-ons, and the command line to npm.
+#    the browser extension to the Chrome Web Store, and the command line to npm.
 #
 # See "Releasing" in docs/development.md.
 name: Release
@@ -109,19 +109,14 @@ jobs:
       # Pages builds the site from `production`. Only forward: releasing an older tag again fails
       # here, and the site is rolled back in Pages' Deployments list instead.
       - name: Put the site at this release
+        id: site
         run: git push origin "HEAD:refs/heads/production"
 
-      # The stores come last, once the site they link to is live. A store not set up yet (no token,
-      # or its switch variable unset) is skipped, so a release works before every account exists.
-      # Edge's key reaches only this step and its own, never `npm ci` and its install scripts.
-      - name: Which stores to publish to
-        id: stores
-        env:
-          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-        run: echo "edge=${EDGE_API_KEY:+yes}" >> "$GITHUB_OUTPUT"
+      # The stores come last, once the site they link to is live. A store not set up yet (its switch
+      # variable unset) is skipped, so a release works before every account exists.
       # Each store gets the file this job built and attached to the release, so what ships matches
       # SHA256SUMS.txt. --skip-duplicate lets a re-run of the same tag pass the stores that already
-      # have it. Each store runs when everything before the stores passed, whatever another store did:
+      # have it. Each store runs once the site step passed, whatever another store did:
       # one store refusing doesn't keep the release from the rest, and the run still fails.
       # Every store's trusted publisher names this file as `release.yml`: a registration that says
       # `release.yaml` never matches the run's token.
@@ -130,14 +125,14 @@ jobs:
       # `release` environment (Azure DevOps' global tokens, which vsce needed, end on 2026-12-01).
       # MARKETPLACE_PUBLISH (a variable) turns the step on once the policy exists.
       - name: Publish to the VS Code Marketplace
-        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.MARKETPLACE_PUBLISH == 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.MARKETPLACE_PUBLISH == 'true' }}
         run: npx vsce publish --oidc --skip-duplicate --packagePath release/arbitrary-ui-vscode-*.vsix
       # Open VSX trusts this workflow the same way, through a trusted publisher on the extension.
       # For a private repository, registering one gives a code that its first publish passes: the
       # ovsx-registration-code input of that one run. Read from the event file and masked before use,
       # as an input in an expression or a step's env would print in the log.
       - name: Publish to Open VSX
-        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.OPENVSX_PUBLISH == 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.OPENVSX_PUBLISH == 'true' }}
         # Open VSX answers any mismatch with the same "No trusted publisher matches the presented
         # token", so the log says whether a code came and what the token claims, to compare with the
         # registration at open-vsx.org/user-settings/trusted-publishers. The claims aren't secret;
@@ -160,7 +155,7 @@ jobs:
       # this workflow and the `release` environment. NPM_PUBLISH (a variable) turns the step on once
       # that is set up. npm never takes a version twice, so a re-run skips one it has.
       - name: Publish the command line to npm
-        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.NPM_PUBLISH == 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.NPM_PUBLISH == 'true' }}
         env:
           TAG: ${{ github.ref_name }}
         run: |
@@ -174,7 +169,7 @@ jobs:
       # this repository's `release` environment. CHROME_PUBLISH (a variable) turns the step on.
       # Chrome reviews each version; a re-run skips one the store already has.
       - name: Submit to the Chrome Web Store
-        if: ${{ !cancelled() && steps.stores.outcome == 'success' && vars.CHROME_PUBLISH == 'true' }}
+        if: ${{ !cancelled() && steps.site.outcome == 'success' && vars.CHROME_PUBLISH == 'true' }}
         env:
           CHROME_PUBLISHER_ID: ${{ vars.CHROME_PUBLISHER_ID }}
           CHROME_ITEM_ID: ${{ vars.CHROME_ITEM_ID }}
@@ -182,14 +177,3 @@ jobs:
           CHROME_WORKLOAD_PROVIDER: ${{ vars.CHROME_WORKLOAD_PROVIDER }}
           TAG: ${{ github.ref_name }}
         run: node scripts/publish-chrome.ts "release/arbitrary-ui-chrome-${TAG#v}.zip"
-      # Edge reviews each submission before it goes live; a re-run submits the same version again,
-      # which Edge refuses once that version is under review or published.
-      - name: Submit to Edge Add-ons
-        if: ${{ !cancelled() && steps.stores.outcome == 'success' && steps.stores.outputs.edge }}
-        env:
-          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID }}
-          EDGE_CLIENT_ID: ${{ vars.EDGE_CLIENT_ID }}
-          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          node scripts/publish-edge.ts "release/arbitrary-ui-chrome-${TAG#v}.zip" "Release $TAG: https://ui.arbitrary.one/app"

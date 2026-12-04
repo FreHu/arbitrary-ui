@@ -63,7 +63,7 @@
 			id: 'stores',
 			title: 'Stores and downloads',
 			points: [
-				'The Chrome Web Store, Microsoft Edge Add-ons, the VS Code Marketplace, Open VSX and npm handle installs and updates, each under its own privacy policy. From them I receive only totals, such as the number of installs.'
+				'The Chrome Web Store, the VS Code Marketplace, Open VSX and npm handle installs and updates, each under its own privacy policy. From them I receive only totals, such as the number of installs.'
 			]
 		}
 	];
