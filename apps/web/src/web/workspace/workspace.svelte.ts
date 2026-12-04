@@ -828,6 +828,30 @@ export class Workspace {
 	}
 
 	/**
+	 * Saves `text`, which no file holds (pasted, an example), as a new file where the reader picks,
+	 * named like `suggestedName`, and remembers it as a file picked is. Returns it to open; undefined
+	 * when cancelled, or saved under a name that isn't a data file's.
+	 */
+	async saveNew(
+		text: string,
+		suggestedName: string
+	): Promise<Current | undefined> {
+		let h: FileSystemFileHandle;
+		try {
+			h = await window.showSaveFilePicker({
+				id: 'save-new',
+				suggestedName,
+				types: [{ description: t('files.pickerData'), accept: pickerAccept() }]
+			});
+		} catch {
+			return undefined; // cancelled
+		}
+		await writeFile(h, text);
+		const [at] = await this.addFiles([h]);
+		return at;
+	}
+
+	/**
 	 * Remembers files picked or dropped, as pickFiles does. An aui file picked with several data files
 	 * that belongs to none of them by name keeps the rules of their comparison.
 	 */

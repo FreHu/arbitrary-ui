@@ -6,7 +6,7 @@ What the preview shows is in [viewer.md](viewer.md). This doc covers what the ap
 
 ## Opening data
 
-You can open files or a folder, drop them anywhere on the page, or paste data: pasted anywhere but into a text field, it opens as the document. In browsers other than Chrome or Edge on a computer, a dropped folder opens at most 200 files and 4 levels of folders, and says when it was cut short. Several files picked or dropped together are compared, each with its own aui file, and so are files selected together in an opened folder (**Compare** over its table, or on a selected file's right-click menu). Their rules are kept in an aui file you pick once ([customizing.md](customizing.md#comparison-rules)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
+You can open files or a folder, drop them anywhere on the page, or paste data: pasted anywhere but into a text field, it opens as the document. **Ctrl+S** saves pasted data, or an example, as a new file where you pick, and keeps that file open, so the next Ctrl+S saves to it. In browsers other than Chrome or Edge on a computer, a dropped folder opens at most 200 files and 4 levels of folders, and says when it was cut short. Several files picked or dropped together are compared, each with its own aui file, and so are files selected together in an opened folder (**Compare** over its table, or on a selected file's right-click menu). Their rules are kept in an aui file you pick once ([customizing.md](customizing.md#comparison-rules)). If you install the app from the browser, it works offline and appears in the system's **Open with** menu for data files.
 
 Viewing works in any current browser. These need Chrome or Edge on a computer:
 

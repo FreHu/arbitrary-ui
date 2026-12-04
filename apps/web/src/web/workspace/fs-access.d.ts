@@ -57,6 +57,8 @@ interface Window {
 		startIn?: FileSystemHandle | 'documents' | 'downloads' | 'desktop';
 	}): Promise<FileSystemDirectoryHandle>;
 	showSaveFilePicker(o?: {
+		/** Names the picker, so the browser opens it where the last one of that name was left. */
+		id?: string;
 		suggestedName?: string;
 		types?: FilePickerAcceptType[];
 		startIn?: FileSystemHandle | 'documents' | 'downloads' | 'desktop';

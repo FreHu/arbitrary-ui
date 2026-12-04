@@ -459,6 +459,26 @@
 		);
 	}
 
+	/** Names the extension a text saved as a new file takes, by what it reads as. */
+	const SAVED_EXTENSION: Record<TextFormat, string> = {
+		json: 'json',
+		yaml: 'yaml',
+		toml: 'toml',
+		csv: 'csv',
+		log: 'log',
+		markdown: 'md',
+		xml: 'xml'
+	};
+	/**
+	 * Saves text no file holds (pasted, an example) as a new file where the reader picks, then opens
+	 * that file, so the next Ctrl+S saves to it.
+	 */
+	async function saveAsNew() {
+		const name = `${shown.exampleId || 'data'}.${SAVED_EXTENSION[parsed.format]}`;
+		const at = await ws.saveNew(text, name);
+		if (at) await openDoc(at);
+	}
+
 	/** Shows a file from disk, with the options and CSS beside it. */
 	async function openDoc(at: Current) {
 		const d = await ws.load(at);
@@ -1947,9 +1967,12 @@
 		}
 		if (held !== 'mod') return;
 		const key = e.key.toLowerCase();
-		if (key === 's' && ws.current) {
+		// Ctrl+S saves the file open; text no file holds (pasted, an example) as a new one. Never the
+		// browser's own Save, which would save the app's page.
+		if (key === 's') {
 			e.preventDefault();
-			inBackground(onDisk.save());
+			if (ws.current) inBackground(onDisk.save());
+			else if (text.trim() && !shown.comparison) inBackground(saveAsNew());
 		}
 		// Ctrl+F: the status bar's find, but in the editor (its own find, over the file's text) and in
 		// the status bar's box itself (the browser's find, for the words around the values).

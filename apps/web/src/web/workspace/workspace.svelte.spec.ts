@@ -815,6 +815,40 @@ describe('the pickers', () => {
 		);
 	});
 
+	it('text no file holds saves as a new file where the reader picks, remembered as a file picked is', async () => {
+		const ws = new Workspace();
+		await ws.init();
+		let suggested: string | undefined;
+		let at: Awaited<ReturnType<Workspace['saveNew']>>;
+		await withPickers(
+			{
+				showSaveFilePicker: async (options) => {
+					suggested = options?.suggestedName;
+					return file(root, 'pasted.json', '');
+				}
+			},
+			async () => {
+				at = await ws.saveNew('[{"city":"Brno"}]', 'data.json');
+			}
+		);
+		expect(suggested).toBe('data.json');
+		expect(await readText(await root.getFileHandle('pasted.json'))).toBe(
+			'[{"city":"Brno"}]'
+		);
+		expect(at).toBeDefined();
+		expect((await ws.load(at!))?.text).toBe('[{"city":"Brno"}]');
+		expect((await listEntries()).map((e) => e.name)).toEqual(['pasted.json']);
+	});
+
+	it('a cancelled save as a new file remembers nothing', async () => {
+		const ws = new Workspace();
+		await ws.init();
+		await withPickers({ showSaveFilePicker: cancelled }, async () => {
+			expect(await ws.saveNew('[1]', 'data.json')).toBeUndefined();
+		});
+		expect(await listEntries()).toEqual([]);
+	});
+
 	it('a cancelled save writes nothing', async () => {
 		const { ws } = await openedFile('a.json', '{}');
 		await withPickers({ showSaveFilePicker: cancelled }, async () => {
