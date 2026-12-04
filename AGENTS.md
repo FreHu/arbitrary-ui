@@ -47,6 +47,8 @@ Keep in step with code:
   - new feature needing network follows same pattern: off until asked for, says what leaves.
   - what data names otherwise comes from folder reader opened, through host.
   - each host's security policy holds the line. its spec fails on a remote source added without a reason (`apps/web/src/csp.spec.ts`, `apps/vscode/src/csp.spec.ts`, Chrome manifest in `capture.spec.ts`). how each host does it: [docs/security.md](docs/security.md).
+- **Other products are named only where the code works with them.** "Excel and Google Sheets paste it as cells", "as pyarrow reads it", "Swagger 2.0" belong; comparisons with tools a reader might use instead (what they lack, what they get wrong) don't, in code, docs, examples or catalogs.
+  - Except behavior tested on a named product, which stays named: the example **What tools get wrong** shows what Excel did to the values when tried. A generic "a spreadsheet" would claim more than was tested.
 - **Generalize from standards and real data, not one sample.**
   - detection fitting one pasted file = overfitting.
   - find the convention (format specs, field-name conventions, real files from public repos), test against several files.

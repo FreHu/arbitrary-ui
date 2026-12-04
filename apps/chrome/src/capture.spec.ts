@@ -549,7 +549,7 @@ describe('the page itself, when the tab shows a file', () => {
 		relayed([], {
 			href,
 			contentType,
-			text: '{"name":"jsonhero"}',
+			text: '{"name":"orders"}',
 			loading
 		}).documents;
 
@@ -563,7 +563,7 @@ describe('the page itself, when the tab shows a file', () => {
 				{
 					url: 'https://raw.example.com/repo/package.json',
 					contentType: 'text/plain',
-					text: '{"name":"jsonhero"}'
+					text: '{"name":"orders"}'
 				}
 			]);
 	});
