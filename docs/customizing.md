@@ -128,7 +128,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log
   - in a table of 2 items or more, a column that no item fills, except in a log
   - OData's own fields, in any table: `__metadata`, a column of `__deferred` links, and `@odata.*` and `odata.*` annotations. `__metadata` and `@odata.type` stay when the items' types differ.
-- **`mask`**: hide the value itself. Copies, charts, exported pages and the command line only ever get the mask, so the value never leaves your machine through them. Search in the app still finds the value as written: the file you opened still holds it, and the mask only keeps it off the screen. An exported page doesn't hold it, so its search can't find it. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). By contrast, `hidden` only stops showing a field, and an exported page still carries it. The masks are:
+- **`mask`**: hide the value. Copies, charts, exported pages and the command line only ever get the mask, so the value never leaves your machine through them. Search in the app still finds the value as written: the file you opened still holds it, and the mask only keeps it off the screen. An exported page doesn't hold it, so its search can't find it. In a markdown file it reaches the data in its code blocks, its tables and its front matter (`"$.blocks[3].value[].email"`, or a field name). By contrast, `hidden` only stops showing a field, and an exported page still carries it. The masks are:
   - `"redact"`: a fixed-length `••••••••`, however long the value was.
   - `"ends"`: the last letters and digits, a quarter of them and at most 4, with separators kept: `•••• •••• •••• 4242`, `+••• ••• ••• 456`. You can recognize it by its end, but it shows the value's length and layout.
   - `"prefix"`: a secret's kind and its first few characters, then `…`: `sk_live_51Hx…`, `ghp_16C7…`. It shows which key it is, but not its length.
@@ -848,7 +848,7 @@ The `scale` option sets one up front: `"amount": { "scale": "shade" }`.
 
 For anything else, number cells carry two CSS custom properties:
 
-- `--value`: the raw number.
+- `--value`: the number as written.
 - `--t`: where it sits in its column, from `0` (the lowest) to `1` (the highest), over all items, not just the page shown. With a `range`, it is where the number sits in that range.
 
 ```css
@@ -862,7 +862,7 @@ For anything else, number cells carry two CSS custom properties:
 }
 ```
 
-`--t` compares raw numbers, so a column mixing currencies is scaled as if they were one unit.
+`--t` compares the numbers as written, so a column mixing currencies is scaled as if they were one unit.
 
 ## Themes
 

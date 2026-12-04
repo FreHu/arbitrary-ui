@@ -11,7 +11,7 @@ import { runQuery } from './jsonpath';
 import { tokenAmount } from './values/money';
 import { jsonPatch, valueChanges } from './patch';
 import { schemaFromData } from './schema/schema-from-data';
-import { rawText } from './table';
+import { valueText } from './table';
 import { EN_UTC } from './infer-testing';
 import { validate } from './schema/validate';
 import { formatValue } from './values';
@@ -114,7 +114,7 @@ describe('integers past 2^53', () => {
 			'other',
 			() => []
 		);
-		expect(filter).toEqual({ kind: 'values', keep: new Set([rawText(ID)]) });
+		expect(filter).toEqual({ kind: 'values', keep: new Set([valueText(ID)]) });
 	});
 
 	it('a JSONPath filter finds one, and returns it exact', () => {

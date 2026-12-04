@@ -12,10 +12,10 @@ import {
 } from './aui';
 import {
 	compareTextIn,
-	rawText,
+	valueText,
 	scaledAmount,
 	type ColumnKind,
-	type RawText
+	type ValueText
 } from './table';
 import { toDate } from './values/dates';
 
@@ -25,7 +25,7 @@ import { toDate } from './values/dates';
  */
 export type ColumnFilter =
 	/** Keeps these values, by their raw text; `''` keeps empty cells. */
-	| { kind: 'values'; keep: Set<RawText> }
+	| { kind: 'values'; keep: Set<ValueText> }
 	/** Keeps numbers between the bounds, but not those in `except`. */
 	| { kind: 'range'; min?: number; max?: number; except?: number[] }
 	/**
@@ -71,17 +71,17 @@ export function emptyCounts(rows: Row[], column: string): EmptyCounts {
  */
 export function asChecklist(
 	f: ColumnFilter | undefined,
-	all: readonly RawText[]
+	all: readonly ValueText[]
 ): ColumnFilter | undefined {
 	if (f?.kind === 'empty')
-		return { kind: 'values', keep: new Set(['' as RawText]) };
+		return { kind: 'values', keep: new Set(['' as ValueText]) };
 	if (f?.kind === 'notEmpty')
 		return { kind: 'values', keep: new Set(all.filter((k) => k !== '')) };
 	return f;
 }
 
 /** Keys a value a filter option names as the filter does: its raw text, `''` for an empty cell. */
-const keyOf = (v: FilterValue) => (v === null ? '' : rawText(v)) as RawText;
+const keyOf = (v: FilterValue) => (v === null ? '' : valueText(v)) as ValueText;
 
 /**
  * Reads an aui file's filter for a column. `except` alone goes by what the column holds: numbers
@@ -91,7 +91,7 @@ const keyOf = (v: FilterValue) => (v === null ? '' : rawText(v)) as RawText;
 export function filterFromOption(
 	h: FilterOption,
 	kind: ColumnKind,
-	all: () => readonly RawText[]
+	all: () => readonly ValueText[]
 ): ColumnFilter | undefined {
 	if (h === 'duplicates') return { kind: 'duplicates' };
 	if (h === 'empty') return { kind: 'empty' };
@@ -139,9 +139,9 @@ export function filterFromOption(
  */
 export function optionFromFilter(
 	f: ColumnFilter,
-	all: readonly RawText[]
+	all: readonly ValueText[]
 ): FilterOption | undefined {
-	const value = (k: RawText): FilterValue => (k === '' ? null : k);
+	const value = (k: ValueText): FilterValue => (k === '' ? null : k);
 	switch (f.kind) {
 		case 'values': {
 			if (!f.keep.size) return undefined;
@@ -220,7 +220,7 @@ export function matchesFilter(
 		}
 		case 'match': {
 			if (isEmpty(v)) return false;
-			const text = rawText(v);
+			const text = valueText(v);
 			return f.terms.some((t) =>
 				f.exact
 					? text.toLowerCase() === t.toLowerCase()
@@ -246,7 +246,7 @@ export function duplicateKeys(rows: Row[], column: string): Set<string> {
 	for (const r of rows) {
 		const v = r.cells[column];
 		if (isEmpty(v)) continue;
-		const k = rawText(v);
+		const k = valueText(v);
 		if (seen.has(k)) twice.add(k);
 		else seen.add(k);
 	}
@@ -286,7 +286,7 @@ export function applyFilters(
 		list.every(([c, f]) => {
 			const v = r.cells[c];
 			if (f.kind === 'duplicates')
-				return !isEmpty(v) && dupes.get(c)!.has(rawText(v));
+				return !isEmpty(v) && dupes.get(c)!.has(valueText(v));
 			return matchesFilter(v, f, timeZone);
 		})
 	);
@@ -298,8 +298,8 @@ export function applyFilters(
  */
 export function toggleValues(
 	current: ColumnFilter | undefined,
-	all: RawText[],
-	keys: RawText[],
+	all: ValueText[],
+	keys: ValueText[],
 	on: boolean
 ): ColumnFilter | undefined {
 	const keep = new Set(current?.kind === 'values' ? current.keep : all);
@@ -317,8 +317,8 @@ export function toggleValues(
  */
 export function selectShown(
 	current: ColumnFilter | undefined,
-	all: RawText[],
-	shown: RawText[]
+	all: ValueText[],
+	shown: ValueText[]
 ): ColumnFilter | undefined {
 	if (current?.kind === 'values')
 		return toggleValues(current, all, shown, true);
@@ -330,22 +330,22 @@ export function selectShown(
  * shows ("3 items", "Cleo Müller"). No two lists of line items are alike, so their JSON would
  * make a checklist of one entry per row.
  */
-export function valueKey(v: unknown): RawText {
-	return isPrimitive(v) ? rawText(v) : (summarize(v) as RawText);
+export function valueKey(v: unknown): ValueText {
+	return isPrimitive(v) ? valueText(v) : (summarize(v) as ValueText);
 }
 
 export interface ValueCount {
 	/** Holds {@link valueKey}, the filter's key; `''` for empty cells. */
-	key: RawText;
+	key: ValueText;
 	/** Holds a cell with this value, for formatting the checklist entry like the column. */
 	sample: unknown;
 	count: number;
 }
 
-const distinct = new WeakMap<Row[], Map<string, RawText[]>>();
+const distinct = new WeakMap<Row[], Map<string, ValueText[]>>();
 
 /** Lists every value key a column holds (see valueKey), counted once per rows array. */
-export function columnValueKeys(rows: Row[], column: string): RawText[] {
+export function columnValueKeys(rows: Row[], column: string): ValueText[] {
 	let byColumn = distinct.get(rows);
 	if (!byColumn) distinct.set(rows, (byColumn = new Map()));
 	let keys = byColumn.get(column);
@@ -362,7 +362,7 @@ export function valueCounts(
 	column: string,
 	locale?: string
 ): ValueCount[] {
-	const counts = new Map<RawText, ValueCount>();
+	const counts = new Map<ValueText, ValueCount>();
 	for (const r of rows) {
 		const v = r.cells[column];
 		const key = valueKey(v);
@@ -417,13 +417,13 @@ export function describeFilter(
 	formatNumber: (n: number) => string,
 	formatDay: (day: string) => string,
 	/** Formats a kept value as shown in the column; `''` is an empty cell. */
-	formatKey: (key: RawText) => string = (k) => k,
+	formatKey: (key: ValueText) => string = (k) => k,
 	/** Lists every value the column holds, to name what a filter leaves out when that's shorter. */
-	all?: readonly RawText[]
+	all?: readonly ValueText[]
 ): string {
 	switch (f.kind) {
 		case 'values': {
-			const names = (keys: Iterable<RawText>, type: Intl.ListFormatType) =>
+			const names = (keys: Iterable<ValueText>, type: Intl.ListFormatType) =>
 				listOf(
 					[...keys].map((k) => (k ? formatKey(k) : t('common.empty'))),
 					type

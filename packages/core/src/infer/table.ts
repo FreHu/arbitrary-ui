@@ -53,11 +53,11 @@ export function cellText(
  * Holds a value's identity as text ("1234.5"), what filters, grouping and duplicates go by; `''` for
  * an empty cell. Not what the reader sees ("€1,234.50"), which is formatValue's text.
  */
-export type RawText = Brand<string, 'RawText'>;
+export type ValueText = Brand<string, 'ValueText'>;
 
-export function rawText(value: unknown): RawText {
-	if (value === undefined || value === null) return '' as RawText;
-	return (isPrimitive(value) ? String(value) : stringify(value)) as RawText;
+export function valueText(value: unknown): ValueText {
+	if (value === undefined || value === null) return '' as ValueText;
+	return (isPrimitive(value) ? String(value) : stringify(value)) as ValueText;
 }
 
 const collators = new Map<string, Intl.Collator>();
@@ -109,7 +109,7 @@ interface SortKey {
 	/** Holds a list of objects' length: its cell reads "3 items", so it sorts by how many. */
 	count?: number;
 	/** Holds the text the value sorts by: as written, or for an object or a list of values the text its cell shows. */
-	text: RawText;
+	text: ValueText;
 }
 
 /**
@@ -117,10 +117,10 @@ interface SortKey {
  * what the reader sees. A list of plain values (chips) reads as its values, in order; an object
  * as its summary (title, name, its one or two fields). Its JSON text where the summary says nothing.
  */
-function shownText(value: object, title?: string, locale?: string): RawText {
-	if (Array.isArray(value)) return value.map(rawText).join(', ') as RawText;
+function shownText(value: object, title?: string, locale?: string): ValueText {
+	if (Array.isArray(value)) return value.map(valueText).join(', ') as ValueText;
 	const summary = summarize(value, title, locale);
-	return (summary === UNSUMMARIZED ? rawText(value) : summary) as RawText;
+	return (summary === UNSUMMARIZED ? valueText(value) : summary) as ValueText;
 }
 
 /** Works out what comparing a value needs; `title` and `locale` read an object as its cell does. */
@@ -131,7 +131,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 			rank: r,
 			value,
 			numeric: false,
-			text: '' as RawText
+			text: '' as ValueText
 		};
 	const text = typeof value === 'string';
 	const money = moneyOf(value)?.amount;
@@ -145,7 +145,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 			text:
 				items === undefined
 					? shownText(value as object, title, locale)
-					: ('' as RawText)
+					: ('' as ValueText)
 		};
 	}
 	return {
@@ -155,7 +155,7 @@ function sortKey(value: unknown, title?: string, locale?: string): SortKey {
 		money,
 		ms: text ? parseDuration(value, true, { twoPart: 'm:ss' })?.ms : undefined,
 		version: text ? parseSemver(value) : undefined,
-		text: rawText(value)
+		text: valueText(value)
 	};
 }
 
@@ -476,7 +476,7 @@ export function aggregate(rows: Row[], column: string, fn: Aggregate): unknown {
 		case 'count':
 			return values.length;
 		case 'distinct':
-			return new Set(values.map(rawText)).size;
+			return new Set(values.map(valueText)).size;
 		case 'sum':
 		case 'avg': {
 			const texts = writtenTexts(rows, column);
@@ -654,7 +654,7 @@ export function differingCells(
 ): Set<string> {
 	if (same) return differingBy(row, columns, same);
 	const keyOf = (c: string) =>
-		c in row.cells ? rawText(row.cells[c]) : internalKey('missing');
+		c in row.cells ? valueText(row.cells[c]) : internalKey('missing');
 	const counts = new Map<string, number>();
 	for (const c of columns)
 		counts.set(keyOf(c), (counts.get(keyOf(c)) ?? 0) + 1);
@@ -776,7 +776,7 @@ export function groupRows(
 ): { columns: ColumnKey[]; rows: Row[] } {
 	const groups = new Map<string, Row[]>();
 	for (const r of rows) {
-		const k = by ? (by.key(r.cells[column]) ?? '') : rawText(r.cells[column]);
+		const k = by ? (by.key(r.cells[column]) ?? '') : valueText(r.cells[column]);
 		let g = groups.get(k);
 		if (!g) groups.set(k, (g = []));
 		g.push(r);
@@ -811,7 +811,7 @@ export function groupRows(
 			setOwn(cells, key, aggregate(members, c, fn) ?? null);
 		cells[GROUP_ROWS] = members.map((m) => m.cells);
 		// A period's label names it in headings; it's as unique as its key.
-		const name = by ? k && by.label(k) : rawText(members[0].cells[column]);
+		const name = by ? k && by.label(k) : valueText(members[0].cells[column]);
 		return { key: name || internalKey('empty'), cells };
 	});
 	return {
@@ -873,9 +873,9 @@ const line = (
 
 /**
  * Writes a cell for an exported file or a copy: its raw text, and `-0` as written (`String(-0)` is
- * `"0"`; rawText keeps that, so filters and groups take `-0` and `0` as one value).
+ * `"0"`; valueText keeps that, so filters and groups take `-0` and `0` as one value).
  */
-const exportText = (v: unknown) => (Object.is(v, -0) ? '-0' : rawText(v));
+const exportText = (v: unknown) => (Object.is(v, -0) ? '-0' : valueText(v));
 
 /**
  * Writes one column's values for pasting elsewhere (a list of order IDs into a query or a ticket):

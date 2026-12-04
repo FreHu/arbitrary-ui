@@ -38,7 +38,7 @@
 	"music.track": "Track {n}",
 	"music.value.audio": "Audio",
 	"music.value.lyrics": "{count, plural, one {Lyrics · {n} line} other {Lyrics · {n} lines}}",
-	"music.value.midiNote": "MIDI {raw}",
+	"music.value.midiNote": "MIDI {number}",
 	"music.value.waveform": "Waveform · {count, plural, one {{n} column} other {{n} columns}}",
 	"music.value.waveformTimed": "Waveform · {count, plural, one {{n} column} other {{n} columns}} · {duration}",
 	"music.bar.label": "Song playing",

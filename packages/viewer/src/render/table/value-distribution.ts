@@ -4,7 +4,7 @@ import type {
 	ValueDistribution,
 	DistributionShare
 } from '@arbitrary-ui/core/infer/value-distribution';
-import type { Aggregate, RawText } from '@arbitrary-ui/core/infer/table';
+import type { Aggregate, ValueText } from '@arbitrary-ui/core/infer/table';
 import type { Formatted, Tone } from '@arbitrary-ui/core/infer/values';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { aggregateLabel } from './table-view';
@@ -15,7 +15,7 @@ type Bins = Extract<ValueDistribution, { kind: 'bins' }>;
 
 /** Names what a click on the value distribution picked: a value, the folded rest, or a bin of numbers or dates. */
 export type DistributionPick =
-	| { kind: 'share'; key: RawText }
+	| { kind: 'share'; key: ValueText }
 	| { kind: 'rest' }
 	| {
 			kind: 'bin';

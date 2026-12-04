@@ -324,17 +324,17 @@ await panel
 	.selectOption('');
 await panel.keyboard.press('Escape');
 
-// "Open raw" puts the captured text in a tab of its own.
+// "Open as text" puts the captured text in a tab of its own.
 const [raw] = await Promise.all([
 	ctx.waitForEvent('page'),
-	panel.getByRole('button', { name: 'Open raw' }).click()
+	panel.getByRole('button', { name: 'Open as text' }).click()
 ]);
 await raw.waitForLoadState();
-const rawText = await raw.evaluate(() => document.body.innerText);
+const valueText = await raw.evaluate(() => document.body.innerText);
 console.log(
 	'raw tab:',
 	raw.url().startsWith('blob:') ? 'blob' : raw.url(),
-	JSON.parse(rawText.match(/\{[\s\S]*\}/)![0]).items.length,
+	JSON.parse(valueText.match(/\{[\s\S]*\}/)![0]).items.length,
 	'items'
 );
 // "Open in app" hands the response to the web app, tab to tab: the local dev server here.

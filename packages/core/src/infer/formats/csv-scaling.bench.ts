@@ -9,7 +9,7 @@ import { expect, test } from 'vitest';
 import { exampleText } from '../../examples-testing';
 import { csvField } from './csv-field';
 import { parseDelimited, typedRows } from './csv';
-import { rawText } from '../table';
+import { valueText } from '../table';
 
 const base = JSON.parse(await exampleText('tables/huge-table.json')) as Record<
 	string,
@@ -20,7 +20,7 @@ const orders = Array.from({ length: N }, (_, i) => base[i % base.length]);
 const keys = Object.keys(orders[0]);
 const csv = [
 	keys.join(','),
-	...orders.map((r) => keys.map((k) => csvField(rawText(r[k]))).join(','))
+	...orders.map((r) => keys.map((k) => csvField(valueText(r[k]))).join(','))
 ].join('\n');
 const papa = () => Papa.parse<string[]>(csv, { skipEmptyLines: 'greedy' });
 

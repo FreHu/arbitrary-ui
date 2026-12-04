@@ -4,7 +4,7 @@
 // the work. A matcher per query tests only the rows indexed since it last looked.
 import { fold, queryWords } from './fold';
 import { isPrimitive, type Row } from './shape';
-import { cellText, rawText } from './table';
+import { cellText, valueText } from './table';
 import type { FormatOptions } from './values';
 
 /** Separates two columns' text in a row: no search token can reach across it. */
@@ -51,7 +51,7 @@ export class SearchIndex {
 			for (let i = this.#rawDone; i < end; i++) {
 				const cells = this.rows[i].cells;
 				let text = '';
-				for (const c of cols) text += rawText(cells[c]) + SEP;
+				for (const c of cols) text += valueText(cells[c]) + SEP;
 				this.#raw[i] = fold(text);
 			}
 			this.#rawDone = end;
@@ -66,7 +66,7 @@ export class SearchIndex {
 					const v = row.cells[c];
 					if (!isPrimitive(v) || v === null || v === undefined) continue;
 					const shown = cellText(c, v, row, this.#o);
-					if (shown !== rawText(v)) text += shown + SEP;
+					if (shown !== valueText(v)) text += shown + SEP;
 				}
 				this.#shown[i] = text && fold(text);
 			}

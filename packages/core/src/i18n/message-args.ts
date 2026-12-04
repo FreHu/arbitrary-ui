@@ -417,10 +417,10 @@ export interface MessageArgs {
 	'extension.noXDefault': never;
 	'extension.notCaptured': { count: number; n: string | number };
 	'extension.object': never;
+	'extension.openAsText': never;
+	'extension.openAsTextTitle': never;
 	'extension.openInApp': never;
 	'extension.openInAppTitle': { url: string | number };
-	'extension.openRaw': never;
-	'extension.openRawTitle': never;
 	'extension.pageCanonicalsNote': { count: number; n: string | number };
 	'extension.pageDescriptionsNote': { count: number; n: string | number };
 	'extension.pageNoTitle': never;
@@ -1008,7 +1008,7 @@ export interface MessageArgs {
 	'value.clockUnclear': never;
 	'value.codeWrap': never;
 	'value.codeWrapTitle': never;
-	'value.copyOriginal': never;
+	'value.copyAsWritten': never;
 	'value.cutBase64JsonBadge': never;
 	'value.cutJsonBadge': never;
 	'value.cutValue': never;

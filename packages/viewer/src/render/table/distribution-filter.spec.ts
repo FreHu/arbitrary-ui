@@ -1,5 +1,5 @@
 import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
-import type { RawText } from '@arbitrary-ui/core/infer/table';
+import type { ValueText } from '@arbitrary-ui/core/infer/table';
 import { describe, expect, it } from 'vitest';
 import { spanFilter, distributionFilter } from './distribution-filter';
 
@@ -64,7 +64,7 @@ describe('distributionFilter', () => {
 
 	it('keeps the clicked value alone, or the clicked bar', () => {
 		expect(
-			distributionFilter(undefined, { kind: 'share', key: 'paid' as RawText })
+			distributionFilter(undefined, { kind: 'share', key: 'paid' as ValueText })
 		).toEqual({ kind: 'values', keep: new Set(['paid']) });
 		expect(distributionFilter(undefined, bin)).toMatchObject({
 			kind: 'range',
@@ -74,7 +74,7 @@ describe('distributionFilter', () => {
 	});
 
 	it('clears the filter when clicked on what it keeps already', () => {
-		const share = { kind: 'share', key: 'paid' as RawText } as const;
+		const share = { kind: 'share', key: 'paid' as ValueText } as const;
 		expect(distributionFilter(distributionFilter(undefined, share), share)).toBeUndefined();
 		expect(distributionFilter({ kind: 'range', min: 1, max: 3 }, bin)).toBeUndefined();
 	});

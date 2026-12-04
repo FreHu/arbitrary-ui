@@ -414,7 +414,7 @@ app:
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Не вдалося завантажити приклад: можливо, ви офлайн або сайт тим часом оновився. Перезавантажте сторінку.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
-  # an older or newer extension. "Open raw" names the extension's button.
+  # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Розширення браузера надіслало те, що ця версія застосунку не може прочитати. Оновіть розширення або натисніть у ньому «Відкрити текст» і вставте текст сюди.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # image): they open as what their bytes are. {names} is the file names, listed.
@@ -914,8 +914,8 @@ extension:
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
   openInAppTitle: 'Відкрити цю відповідь у застосунку Arbitrary UI ({url}), щоб редагувати її та змінити її вигляд. Вона передається просто з вкладки у вкладку, без жодного сервера.'
   # Button opening the response's unformatted text in a new browser tab.
-  openRaw: 'Відкрити текст'
-  openRawTitle: 'Відкрити текст відповіді в новій вкладці'
+  openAsText: 'Відкрити текст'
+  openAsTextTitle: 'Відкрити текст відповіді в новій вкладці'
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'позиційний'
@@ -2296,7 +2296,7 @@ value:
   # Tooltip on that button.
   codeWrapTitle: 'Переносити довгі рядки в цьому блоці'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
-  copyOriginal: 'Копіювати оригінал'
+  copyAsWritten: 'Копіювати як записано'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Зображення {format}, пошкоджене під час експорту'
   # Tooltip on a damaged image. The export is the program that produced the data file.

@@ -436,8 +436,8 @@ app:
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: "Couldn't load the example: you may be offline, or the site was updated. Reload the page to try again."
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
-  # an older or newer extension. "Open raw" names the extension's button.
-  handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open raw” and paste the text here."
+  # an older or newer extension. "Open as text" names the extension's button.
+  handoffUnreadable: "The browser extension sent something this version of the app can't read. Update the extension, or use its “Open as text” and paste the text here."
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # image): they open as what their bytes are. {names} is the file names, listed.
   misnamed: '{names}: the file name says one type, the contents another. Opened by its contents.'
@@ -933,8 +933,8 @@ extension:
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
   openInAppTitle: 'Open this response in the Arbitrary UI app ({url}), to edit it and change how it looks. It passes straight from tab to tab, through no server.'
   # Button opening the response's unformatted text in a new browser tab.
-  openRaw: 'Open raw'
-  openRawTitle: 'Open the response text in a new tab'
+  openAsText: 'Open as text'
+  openAsTextTitle: 'Open the response text in a new tab'
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'positional'
@@ -2292,7 +2292,7 @@ value:
   # Tooltip on that button.
   codeWrapTitle: 'Wrap long lines in this block'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
-  copyOriginal: 'Copy the original'
+  copyAsWritten: 'Copy as written'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: '{format} image, damaged in export'
   # Tooltip on a damaged image. The export is the program that produced the data file.

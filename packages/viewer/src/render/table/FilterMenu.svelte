@@ -19,7 +19,7 @@
 		type ValueCount
 	} from '@arbitrary-ui/core/infer/filters';
 	import type { Extent } from '@arbitrary-ui/core/infer/guards';
-	import type { ColumnKind, RawText } from '@arbitrary-ui/core/infer/table';
+	import type { ColumnKind, ValueText } from '@arbitrary-ui/core/infer/table';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { fold } from '@arbitrary-ui/core/infer/fold';
 	import type { ValueDistribution } from '@arbitrary-ui/core/infer/value-distribution';
@@ -174,10 +174,10 @@
 	const allKeys = $derived(values.map((v) => v.key));
 	/** Turns the filter into a checklist: an empty or not-empty one ticks what it keeps. */
 	const checklist = $derived(asChecklist(current, allKeys));
-	const kept = (key: RawText) =>
+	const kept = (key: ValueText) =>
 		checklist?.kind !== 'values' || checklist.keep.has(key);
 
-	const toggleValue = (key: RawText, on: boolean) =>
+	const toggleValue = (key: ValueText, on: boolean) =>
 		onchange(toggleValues(checklist, allKeys, [key], on));
 	/** Selecting keeps what the search shows (see selectShown); clearing unticks it, the rest as is. */
 	const setShown = (on: boolean) => {

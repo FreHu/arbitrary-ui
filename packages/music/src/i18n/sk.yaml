@@ -89,8 +89,8 @@ music:
     # Caption of synchronized lyrics where there is no room for them (a table cell). {n} is the
     # number of sung lines, already formatted.
     lyrics: '{count, plural, one {Text · {n} riadok} few {Text · {n} riadky} other {Text · {n} riadkov}}'
-    # Tooltip on a note name such as C4. {raw} is the original MIDI number, e.g. 60; MIDI stays as is.
-    midiNote: 'MIDI {raw}'
+    # Tooltip on a note name such as C4. {number} is its MIDI number, e.g. 60; MIDI stays as is.
+    midiNote: 'MIDI {number}'
     # Caption under a sound wave drawing. {n} is the number of bars drawn.
     waveform: 'Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}}'
     # Caption under a sound wave drawing. {n} is the number of bars, {duration} the clip length, e.g.

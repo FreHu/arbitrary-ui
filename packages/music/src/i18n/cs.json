@@ -38,7 +38,7 @@
 	"music.track": "Stopa {n}",
 	"music.value.audio": "Zvuk",
 	"music.value.lyrics": "{count, plural, one {Text · {n} řádek} few {Text · {n} řádky} other {Text · {n} řádků}}",
-	"music.value.midiNote": "MIDI {raw}",
+	"music.value.midiNote": "MIDI {number}",
 	"music.value.waveform": "Průběh · {count, plural, one {{n} sloupec} few {{n} sloupce} other {{n} sloupců}}",
 	"music.value.waveformTimed": "Průběh · {count, plural, one {{n} sloupec} few {{n} sloupce} other {{n} sloupců}} · {duration}",
 	"music.bar.label": "Hrající skladba",

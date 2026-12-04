@@ -40,7 +40,7 @@ import {
 	numericRange,
 	percentScaleOf,
 	rangePosition,
-	rawText,
+	valueText,
 	sortRows,
 	toCsv
 } from './table';
@@ -1374,7 +1374,7 @@ describe('table ops', () => {
 			{ key: 1, cells: { a: 0 } }
 		];
 		expect(toCsv(cols('a'), labels('A'), rows)).toBe('A\r\n-0\r\n0\r\n');
-		expect(rawText(-0)).toBe(rawText(0));
+		expect(valueText(-0)).toBe(valueText(0));
 	});
 });
 

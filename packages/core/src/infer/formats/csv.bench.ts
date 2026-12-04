@@ -9,7 +9,7 @@ import { exampleText } from '../../examples-testing';
 import { csvField } from './csv-field';
 import Papa from 'papaparse';
 import { looksDelimited, parseDelimited, rowRanges, typedRows } from './csv';
-import { rawText } from '../table';
+import { valueText } from '../table';
 import { parseResponse } from '../wire';
 
 const orders = JSON.parse(
@@ -18,7 +18,7 @@ const orders = JSON.parse(
 
 function toCsv(rows: Record<string, unknown>[]): string {
 	const keys = Object.keys(rows[0]);
-	const cell = (v: unknown) => csvField(rawText(v));
+	const cell = (v: unknown) => csvField(valueText(v));
 	return [
 		keys.join(','),
 		...rows.map((r) => keys.map((k) => cell(r[k])).join(','))

@@ -5,7 +5,7 @@
 	import type { Candles } from '@arbitrary-ui/core/infer/shapes/candles';
 	import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 	import { axis } from '@arbitrary-ui/core/infer/shapes/scatter';
-	import { rawText } from '@arbitrary-ui/core/infer/table';
+	import { valueText } from '@arbitrary-ui/core/infer/table';
 	import {
 		formatValue,
 		type FormatOptions
@@ -65,22 +65,22 @@
 	const vy = (v: number) => volumeTop + VOL_H - (v / volMax) * VOL_H;
 	const height = $derived(volumeTop + (hasVolume ? VOL_H : 0) + AXIS_H);
 
-	const valueText = (
+	const shownText = (
 		column: string,
 		v: unknown,
 		fieldOptions = optionsOf(column)
 	) => formatValue(column, v, undefined, format, fieldOptions).text;
-	const priceText = (v: number) => valueText(candles.columns.close, v);
+	const priceText = (v: number) => shownText(candles.columns.close, v);
 	/** Writes an axis price with as many decimals as its step needs: €46, not €46.00. */
 	const tickText = (v: number) =>
-		valueText(candles.columns.close, v, {
+		shownText(candles.columns.close, v, {
 			...optionsOf(candles.columns.close),
 			decimals: prices.digits
 		});
 	const volumeText = (v: number) =>
-		candles.columns.volume ? valueText(candles.columns.volume, v) : '';
+		candles.columns.volume ? shownText(candles.columns.volume, v) : '';
 	const timeText = (value: unknown) =>
-		candles.columns.time ? valueText(candles.columns.time, value) : '';
+		candles.columns.time ? shownText(candles.columns.time, value) : '';
 
 	/** Tracks the candle under the pointer: the slot it's in, across the whole height. */
 	const tip = new PointerTip<number>();
@@ -111,7 +111,7 @@
 			(c): c is string => c !== undefined
 		);
 		return headedRows(names.map(labelOf), candles.candles, (c) => [
-			...(time ? [rawText(c.time)] : []),
+			...(time ? [valueText(c.time)] : []),
 			c.open,
 			c.high,
 			c.low,

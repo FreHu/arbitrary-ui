@@ -260,7 +260,7 @@
 		onclick={(e) => {
 			copyText(f.text, e.currentTarget);
 		}}
-		use:tooltip={t('value.copyOriginal')}
+		use:tooltip={t('value.copyAsWritten')}
 	>
 		{t('common.copy')}
 	</button>

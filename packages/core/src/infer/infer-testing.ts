@@ -1,7 +1,7 @@
 // Holds fixtures and helpers shared by the infer specs.
 import { asLabel } from './keys';
 import { columnKey, type Shape } from './shape';
-import { rawText } from './table';
+import { valueText } from './table';
 import type { FormatOptions } from './values';
 
 /** Pins formatting to one locale and zone, so expected text doesn't depend on the machine. */
@@ -23,7 +23,7 @@ export const aliasBomb = [
 
 export const cols = (...keys: string[]) => keys.map(columnKey);
 export const labels = (...texts: string[]) => texts.map(asLabel);
-export const raws = (...values: unknown[]) => values.map(rawText);
+export const raws = (...values: unknown[]) => values.map(valueText);
 
 /** Builds table rows keyed by position. */
 export const rowsOf = <C extends Record<string, unknown>>(cells: C[]) =>

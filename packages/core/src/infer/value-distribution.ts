@@ -15,7 +15,7 @@ import { amountOf } from './guards';
 import { summarize, type Summary } from './summary';
 import { firstSample } from './sample.svelte';
 import type { Row } from './shape';
-import { histogram, itemCount, type ColumnKind, type RawText } from './table';
+import { histogram, itemCount, type ColumnKind, type ValueText } from './table';
 
 /** Holds one value's share: how many rows hold it, and how many of them the column's filter keeps. */
 export interface DistributionShare extends ValueCount {
@@ -115,7 +115,7 @@ export function valueDistribution(
 	const counts = valueCounts(pool, c, locale);
 	// The rows left, each its own value: a value distribution of equal parts says no more than the rows.
 	if (pool.length > 1 && counts.length === pool.length) return undefined;
-	const keptOf = new Map<RawText, number>();
+	const keptOf = new Map<ValueText, number>();
 	if (keeps)
 		for (const r of pool) {
 			if (!keeps(r)) continue;

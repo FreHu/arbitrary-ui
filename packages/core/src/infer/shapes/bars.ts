@@ -1,7 +1,7 @@
 import { t } from '../../i18n/language.svelte';
 import { amountOf, internalKey } from '../guards';
 import { exactSum } from '../exact-sum';
-import { rawText } from '../table';
+import { valueText } from '../table';
 import { isPrimitive } from '../shape';
 
 /** Limits series to one color per validated palette slot; past that, the smallest series fold into "Other". */
@@ -63,7 +63,7 @@ export function stackBars(
 		// Each segment's amounts, added once at the end as written (exactSum): its length and its CSV.
 		const amounts = new Map<string, number[]>();
 		for (const m of g.members) {
-			const k = rawText(m[split]);
+			const k = valueText(m[split]);
 			const n = amount(m, measure);
 			if (n === undefined) {
 				notAmounts = true;
@@ -141,7 +141,7 @@ export function splitCandidates<C extends string>(
 		for (const r of sample) {
 			const v = r[c];
 			if (!isPrimitive(v)) return false;
-			seen.add(rawText(v));
+			seen.add(valueText(v));
 			if (seen.size > MAX_SPLIT_VALUES) return false;
 		}
 		return seen.size >= 2;

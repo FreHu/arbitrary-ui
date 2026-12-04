@@ -18,7 +18,7 @@ import {
 import { parseAui, type FilterOption } from './aui';
 import { useLanguage } from '../i18n/language.svelte';
 import { keysOf as keys, raws, rowsOf } from './infer-testing';
-import type { ColumnKind, RawText } from './table';
+import type { ColumnKind, ValueText } from './table';
 
 const rows = rowsOf([
 	{
@@ -248,7 +248,7 @@ describe('column filters', () => {
 	});
 	it('an empty checklist filters nothing: it is a step towards ticking some', () => {
 		const f = new Map([
-			['city', { kind: 'values' as const, keep: new Set<RawText>() }]
+			['city', { kind: 'values' as const, keep: new Set<ValueText>() }]
 		]);
 		expect(keys(applyFilters(rows, f))).toEqual([0, 1, 2, 3]);
 	});

@@ -38,7 +38,7 @@
 	"music.track": "Stopa {n}",
 	"music.value.audio": "Zvuk",
 	"music.value.lyrics": "{count, plural, one {Text · {n} riadok} few {Text · {n} riadky} other {Text · {n} riadkov}}",
-	"music.value.midiNote": "MIDI {raw}",
+	"music.value.midiNote": "MIDI {number}",
 	"music.value.waveform": "Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}}",
 	"music.value.waveformTimed": "Priebeh · {count, plural, one {{n} stĺpec} few {{n} stĺpce} other {{n} stĺpcov}} · {duration}",
 	"music.bar.label": "Prehrávaná skladba",

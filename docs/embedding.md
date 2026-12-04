@@ -68,7 +68,7 @@ Attributes hold small settings in the markup. Changing one updates the view. Tab
 | `lang`                            | The UI's language: `en`, `cs`, `sk`, `uk`. Unset: the page's, else the browser's                                                              |
 | `locale`                          | Numbers and dates in this locale. Unset: the reader's                                                                                         |
 | `time-zone`                       | Times in this zone (`Europe/Prague`). Unset: the reader's                                                                                     |
-| `dates`                           | `relative`: "3 days ago". Unset: the date itself                                                                                              |
+| `dates`                           | `relative`: "3 days ago". Unset: the date, in the reader's format                                                                             |
 | `keys`                            | `names`: field names as written (`unit_price`). Unset: as headings (Unit price)                                                               |
 | `fonts`                           | `system`: the reader's own fonts. Unset: Inter and JetBrains Mono                                                                             |
 | `text-size`                       | `small`, `large`, `larger`. Unset: the page's own size                                                                                        |

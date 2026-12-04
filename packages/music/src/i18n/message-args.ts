@@ -85,7 +85,7 @@ export interface MessageArgs {
 	'music.track': { n: string | number };
 	'music.value.audio': never;
 	'music.value.lyrics': { count: number; n: string | number };
-	'music.value.midiNote': { raw: string | number };
+	'music.value.midiNote': { number: string | number };
 	'music.value.waveform': { count: number; n: string | number };
 	'music.value.waveformTimed': { count: number; duration: string | number; n: string | number };
 }

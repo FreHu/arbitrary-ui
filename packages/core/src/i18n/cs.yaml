@@ -418,7 +418,7 @@ app:
   # Brief message at the bottom of the window when a built-in example's data didn't arrive.
   exampleLoadFailed: 'Příklad se nepodařilo načíst: možná jste offline, nebo se web mezitím aktualizoval. Načtěte stránku znovu.'
   # Brief message when the browser extension opened the app with a response in a shape it can't read:
-  # an older or newer extension. "Open raw" names the extension's button.
+  # an older or newer extension. "Open as text" names the extension's button.
   handoffUnreadable: 'Rozšíření prohlížeče poslalo něco, co tato verze aplikace neumí přečíst. Aktualizujte rozšíření, nebo v něm použijte „Otevřít text“ a text sem vložte.'
   # Brief message when files opened are another kind than their names say (a song.mp3 that is a
   # image): they open as what their bytes are. {names} is the file names, listed.
@@ -911,8 +911,8 @@ extension:
   # Tooltip of the Open in app button. {url} is the app's address, e.g. https://example.org.
   openInAppTitle: 'Otevřít tuto odpověď v aplikaci Arbitrary UI ({url}), kde ji můžete upravit a změnit, jak vypadá. Předá se přímo z karty do karty, bez serveru.'
   # Button opening the response's unformatted text in a new browser tab.
-  openRaw: 'Otevřít text'
-  openRawTitle: 'Otevřít text odpovědi na nové kartě'
+  openAsText: 'Otevřít text'
+  openAsTextTitle: 'Otevřít text odpovědi na nové kartě'
   # Short label on a captured response whose rows are arrays without field names, like serialized
   # protobuf.
   positional: 'poziční'
@@ -2288,7 +2288,7 @@ value:
   # Tooltip on that button.
   codeWrapTitle: 'Zalomit dlouhé řádky v tomto bloku'
   # Tooltip of the Copy button: copies the text as it is in the file, not as displayed.
-  copyOriginal: 'Zkopírovat originál'
+  copyAsWritten: 'Zkopírovat, jak je zapsáno'
   # Placeholder where an image could not be shown. {format} is the image type, e.g. PNG.
   damagedImage: 'Obrázek {format}, poškozený při exportu'
   # Tooltip on a damaged image. The export is the program that produced the data file.

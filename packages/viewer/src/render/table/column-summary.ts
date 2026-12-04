@@ -7,7 +7,7 @@ import {
 	type Row
 } from '@arbitrary-ui/core/infer/shape';
 import { summarize } from '@arbitrary-ui/core/infer/summary';
-import { rawText, type ColumnKind } from '@arbitrary-ui/core/infer/table';
+import { valueText, type ColumnKind } from '@arbitrary-ui/core/infer/table';
 
 /**
  * Lists the summary's columns: which column, how many values, how many empty, how many different, then
@@ -87,7 +87,7 @@ function summaryRow(
 		column: label,
 		count: filled.length,
 		empty: values.length - filled.length,
-		distinct: new Set(filled.map(rawText)).size
+		distinct: new Set(filled.map(valueText)).size
 	};
 	const kind = o.kindOf(c);
 	const dates = kind === 'date';

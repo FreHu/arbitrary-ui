@@ -5,7 +5,7 @@ import {
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { edgeDay } from '@arbitrary-ui/core/infer/value-distribution';
-import type { RawText } from '@arbitrary-ui/core/infer/table';
+import type { ValueText } from '@arbitrary-ui/core/infer/table';
 
 /** Holds a span of bars: the first bar's start to the last bar's end, which is the next bar's start. */
 export interface BarSpan {
@@ -43,7 +43,7 @@ export function spanFilter(
 
 /** Holds what was clicked in a heading's value distribution: a value's share, or a bar. */
 export type DistributionFilterPick =
-	{ kind: 'share'; key: RawText } | ({ kind: 'bin' } & BarSpan);
+	{ kind: 'share'; key: ValueText } | ({ kind: 'bin' } & BarSpan);
 
 /**
  * Gives the column's filter after a click in its value distribution: the value alone, or the bar's span. A click

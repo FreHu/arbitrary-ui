@@ -159,7 +159,7 @@ export const musicCore = {
 					? {
 							kind: 'plain',
 							text: note,
-							title: t('music.value.midiNote', { raw: String(n) })
+							title: t('music.value.midiNote', { number: String(n) })
 						}
 					: undefined;
 			}

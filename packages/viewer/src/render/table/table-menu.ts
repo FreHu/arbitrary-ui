@@ -45,7 +45,7 @@ import { valueKinds } from '@arbitrary-ui/core/plugins';
 import { maskOne } from '@arbitrary-ui/core/infer/values/mask';
 import { valueKey } from '@arbitrary-ui/core/infer/filters';
 import type { ColumnKey, Row } from '@arbitrary-ui/core/infer/shape';
-import type { RawText } from '@arbitrary-ui/core/infer/table';
+import type { ValueText } from '@arbitrary-ui/core/infer/table';
 import {
 	STATISTICS,
 	type Aggregate,
@@ -873,7 +873,7 @@ export function uniqueAmong(rows: Row[], column: ColumnKey): Uniqueness {
 	if (known !== undefined) return known;
 	if (!byColumn) uniqueness.set(rows, (byColumn = new Map()));
 	const read = Math.min(rows.length, sampleSize());
-	const seen = new Set<RawText>();
+	const seen = new Set<ValueText>();
 	let found: Uniqueness = read === rows.length ? 'all' : 'first';
 	for (let i = 0; i < read; i++) {
 		const key = valueKey(rows[i].cells[column]);

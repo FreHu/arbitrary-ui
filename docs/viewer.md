@@ -21,7 +21,7 @@ A file that other tools break on still opens. A broken quote or an unexpected en
 
 Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. A code written in digits, such as an HTTP status, is a category: it is counted, never summed. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. A reference to another file in the opened folder opens what it points to there; a URL stays unread. External links stay links, and nothing is fetched.
 
-Characters you can't see or tell apart are marked in values, keys, headings, markdown and code. These include invisible characters, ones that turn the direction of the text, unusual spaces, control characters, and a Cyrillic or Greek letter inside a Latin word. Each mark's tooltip names the character. Copying the text still copies exactly what the data holds.
+Characters you can't see or tell apart are marked in values, keys, headings, markdown and code. These include invisible characters, ones that turn the direction of the text, unusual spaces, control characters, and a Cyrillic or Greek letter inside a Latin word. Each mark's tooltip names the character. Copying the text still copies it as written.
 
 Text written right to left, such as Arabic, Hebrew, Persian or Urdu, reads in its own direction, whatever the language of the page. The numbers and Latin words inside it stay where its reader expects them. In a table, such a cell and its heading line up on the right. In markdown, each paragraph, heading, list, quote and callout runs the way its text does, its list markers and bars on that side; code stays left to right. Charts still lay their labels out left to right.
 

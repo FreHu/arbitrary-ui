@@ -117,7 +117,7 @@
 	 * Opens the captured text in a tab of its own, as a blob URL: the browser's JSON viewer (with its
 	 * pretty-print toggle) takes over from there.
 	 */
-	function openRaw(c: Capture) {
+	function openAsText(c: Capture) {
 		const type = c.text.trimStart().match(/^[[{]/)
 			? 'application/json'
 			: 'text/plain';
@@ -236,10 +236,10 @@
 			{/if}
 			<button
 				class="{btn} opener"
-				onclick={() => openRaw(current)}
-				use:tooltip={t('extension.openRawTitle')}
+				onclick={() => openAsText(current)}
+				use:tooltip={t('extension.openAsTextTitle')}
 			>
-				{t('extension.openRaw')}
+				{t('extension.openAsText')}
 				<IconExternalLink
 					class="icon"
 					aria-hidden="true"
