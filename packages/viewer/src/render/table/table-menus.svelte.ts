@@ -217,7 +217,10 @@ export class TableMenus {
 	/** Opens the side panel on this table's columns, and on a column's settings when one is named. */
 	openPanel(column?: ColumnKey, row?: Row['key']) {
 		if (column) this.settingsOf = { column, row };
-		this.#panel.show(this.panelSource);
+		this.#panel.show(
+			this.panelSource,
+			this.#host.box()?.closest<HTMLElement>('.au-table-block') ?? undefined
+		);
 	}
 
 	/** Shows every column again, as columns: the items leave cards too. */

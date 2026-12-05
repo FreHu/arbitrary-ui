@@ -71,6 +71,7 @@
 	import SidePanel from './SidePanel.svelte';
 	import {
 		markSidePanel,
+		PANEL_ANCHOR_ROOM_REM,
 		PANEL_BESIDE_REM,
 		SidePanel as SidePanelState,
 		type PanelSource
@@ -742,6 +743,31 @@
 		);
 		observer.observe(root);
 		return () => observer.disconnect();
+	});
+
+	/**
+	 * Keeps what the panel was opened for in sight where it docks below, over the page's lower part: a
+	 * table with too little of itself above the panel scrolls up to its top. One already in sight, or
+	 * scrolled into, stays where it is.
+	 */
+	$effect(() => {
+		const anchor = panel.anchor;
+		if (!panel.source || roomBeside || !anchor) return;
+		const frame = requestAnimationFrame(() => {
+			const aside = root.querySelector<HTMLElement>(':scope > .au-side-panel');
+			if (!aside || !anchor.isConnected) return;
+			const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+			const room =
+				aside.getBoundingClientRect().top - anchor.getBoundingClientRect().top;
+			if (room >= PANEL_ANCHOR_ROOM_REM * rem) return;
+			anchor.scrollIntoView({
+				block: 'start',
+				behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+					? 'auto'
+					: 'smooth'
+			});
+		});
+		return () => cancelAnimationFrame(frame);
 	});
 
 	/** Holds what became of the last link the host couldn't open, said under it. */

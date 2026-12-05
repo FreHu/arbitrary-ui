@@ -12,6 +12,12 @@ import './layout.css';
 
 // The side panel: where it docks, by the viewer's own width, and what its column list does.
 
+/** Finds the table's columns button, clicked as the DOM does: the page scrolls under it in these specs. */
+const columnsButton = () =>
+	table()
+		.closest('.au-table-block')!
+		.querySelector<HTMLButtonElement>('button[aria-label^="Choose columns"]')!;
+
 const headings = () =>
 	[...table().querySelectorAll(':scope > thead th[data-key]')].map((th) =>
 		th.getAttribute('data-key')
@@ -46,6 +52,51 @@ describe('the side panel', () => {
 		expect(panel.top).toBeGreaterThanOrEqual(after.top);
 		expect(panel.left).toBeLessThan(after.right);
 		await page.viewport(1400, 900);
+	});
+
+	it('docked below, scrolls a table it would hide up into sight, and leaves one in sight alone', async () => {
+		await showReporting(orders);
+		await page.viewport(420, 800);
+		await expect.poll(() => innerWidth).toBe(420);
+		// The page above the table, as a document's other blocks are: its top just above the window's bottom.
+		const spacer = document.createElement('div');
+		spacer.style.height = '1600px';
+		document.body.prepend(spacer);
+		try {
+			scrollTo(0, 0);
+			scrollBy(0, table().getBoundingClientRect().top - (innerHeight - 60));
+			columnsButton().click();
+			await expect
+				.poll(() => document.querySelector('.au-root.below'))
+				.toBeTruthy();
+			// The page may end before the table reaches the top: enough of it shows above the panel.
+			const room = () =>
+				sidePanel()!.getBoundingClientRect().top
+				- table().closest('.au-table-block')!.getBoundingClientRect().top;
+			await expect.poll(room).toBeGreaterThanOrEqual(8 * 16);
+			// The scroll is smooth: it ends before the next step reads where the page is.
+			let last = -1;
+			await expect
+				.poll(async () => {
+					const was = last;
+					last = scrollY;
+					await new Promise((r) => setTimeout(r, 100));
+					return scrollY === was;
+				})
+				.toBe(true);
+			// Opened again with the table in sight, the page stays put.
+			sidePanel()!.querySelector<HTMLButtonElement>('header button')!.click();
+			const top = scrollY;
+			columnsButton().click();
+			await expect
+				.poll(() => document.querySelector('.au-root.below'))
+				.toBeTruthy();
+			await new Promise((r) => setTimeout(r, 300));
+			expect(scrollY).toBe(top);
+		} finally {
+			spacer.remove();
+			await page.viewport(1400, 900);
+		}
 	});
 
 	it('moves a column from the keys, and Save view writes the order with the rest after it', async () => {

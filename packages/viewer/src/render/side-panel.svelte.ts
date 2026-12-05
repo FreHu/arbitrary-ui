@@ -12,6 +12,12 @@ import type { MenuItem } from './menu';
  */
 export const PANEL_BESIDE_REM = 53;
 
+/**
+ * Sets how much of a table, its toolbar and first rows, must show above the panel docked below it,
+ * in rem: with less, opening the panel scrolls the table up to its top.
+ */
+export const PANEL_ANCHOR_ROOM_REM = 8;
+
 /** Describes a column's settings as the panel lays them out (see ColumnSettings). */
 export interface SettingsPanel {
 	column: string;
@@ -66,9 +72,13 @@ export class SidePanel {
 	/** Holds what the panel is about; unset while it's closed. */
 	source = $state.raw<PanelSource>();
 
-	/** Opens the panel on a table or a field, or switches it to another. */
-	show(source: PanelSource) {
+	/** Holds what the panel was opened for, kept in sight above it where it docks below (Preview). */
+	anchor = $state.raw<HTMLElement>();
+
+	/** Opens the panel on a table or a field, or switches it to another; `anchor` is what it's about on the page. */
+	show(source: PanelSource, anchor?: HTMLElement) {
 		this.source = source;
+		this.anchor = anchor;
 	}
 
 	/** Closes the panel, and the settings open in it. */
