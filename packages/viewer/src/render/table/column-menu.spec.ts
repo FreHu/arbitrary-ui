@@ -241,9 +241,12 @@ describe('columnMenuItems', () => {
 	});
 
 	it("gives a small table's menu what its missing toolbar would", () => {
-		expect(lines(menu())).not.toContain('Price');
-		const small = lines(menu({ toolbar: false }));
+		const full = lines(menu({ code: nothing }));
+		expect(full).not.toContain('Price');
+		expect(full).not.toContain(t('menu.showAsCode'));
+		const small = lines(menu({ toolbar: false, code: nothing }));
 		expect(small).toContain('Price');
+		expect(small).toContain(t('menu.showAsCode'));
 		expect(small.some((l) => l.startsWith(`${t('common.items')}:`))).toBe(true);
 	});
 });

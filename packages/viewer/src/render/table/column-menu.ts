@@ -187,8 +187,8 @@ export function uniqueSaid(
 /**
  * Lists a column's right-click menu: its heading, then the right-clicked value's filter, the
  * comparison's lines, the column's sections, its settings and notes; copying after; columns to
- * add from it last, as the list can run long. A small table has no toolbar, so selecting,
- * maximizing and the column list come here instead.
+ * add from it last, as the list can run long. A small table has no toolbar, so showing it as code,
+ * selecting, maximizing and the column list come here instead.
  */
 export function columnMenuItems(o: {
 	/** Holds the right-clicked column; unset off a heading-less part of the table. */
@@ -262,9 +262,13 @@ export function columnMenuItems(o: {
 			csv: o.copy.csv
 		})
 	);
-	if (o.code) items.push({ label: t('menu.showAsCode'), onclick: o.code });
 	if (!o.toolbar)
-		items.push(rowsItem(o.rows), { separator: true }, ...o.columns());
+		items.push(
+			...(o.code ? [{ label: t('menu.showAsCode'), onclick: o.code }] : []),
+			rowsItem(o.rows),
+			{ separator: true },
+			...o.columns()
+		);
 	if (h) items.push(...addColumnItems(h.addable));
 	return items;
 }

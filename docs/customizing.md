@@ -283,7 +283,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`code`**: the structure as written, colored, with Copy.
   - Comments and spacing are kept. It shows without its key, in the file's language. A markdown table shows as its pipes.
   - A masked or selected document, or a host without the text, writes it out as JSON.
-  - A table's **…** menu sets it (**Show as code**), and so does its right-click menu. The **Table** and **Cards** buttons above the code take it off.
+  - A table's **…** menu sets it (**Show as code**), and so does the right-click menu of a table too small for a toolbar. The **Table** and **Cards** buttons above the code take it off.
   - **Save view** writes either on the table's own path.
 - **`pivot`**: turns `{ a: {…}, b: {…} }` into one item per key, with a column for each of `a` and `b`. It's automatic for:
   - translations keyed by language, with missing keys highlighted

@@ -37,7 +37,6 @@ exports[`orders with exchange rates > a money column’s menu with a rate field:
   "  Comma separated",
   "  CSV",
   "  Download",
-  "Show as code",
 ]
 `;
 
@@ -57,6 +56,5 @@ exports[`pinned columns > a pinned column’s menu offers Unpin 1`] = `
   "  Comma separated",
   "  CSV",
   "  Download",
-  "Show as code",
 ]
 `;
