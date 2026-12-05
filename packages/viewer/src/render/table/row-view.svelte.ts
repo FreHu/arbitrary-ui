@@ -317,7 +317,9 @@ export class RowView {
 			this.#host.columns.rows,
 			this.#host.columns.columns,
 			this.#searchedFor,
-			this.#host.settings.format
+			this.#host.settings.format,
+			// What the table shows with its options: a renamed value is found by its name.
+			this.#host.columns.columnOptions
 		)
 	);
 

@@ -104,6 +104,22 @@ describe('SearchIndex', () => {
 		expect(found('yes')).toEqual([]);
 	});
 
+	it('finds a value by what its column’s options make it show: a renamed one by its name', () => {
+		const t = table([
+			{ id: 1, status: 'paid' },
+			{ id: 2, status: 'refunded' }
+		]);
+		const options = new Map([['status', { values: { paid: 'Settled' } }]]);
+		const found = (q: string) =>
+			keys(filterRows(t.rows, t.columns, q, O, options));
+		expect(found('settled')).toEqual([0]);
+		// As written too: the file says paid.
+		expect(found('paid')).toEqual([0]);
+		expect(keys(filterRows(t.rows.slice(), t.columns, 'settled', O))).toEqual(
+			[]
+		);
+	});
+
 	it('a new query on a built index tests a few thousand rows at a time when told to stop', () => {
 		const many = table(
 			Array.from({ length: 20_000 }, (_, i) => ({

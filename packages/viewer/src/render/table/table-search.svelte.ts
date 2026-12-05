@@ -5,6 +5,7 @@ import { fold } from '@arbitrary-ui/core/infer/fold';
 import { searchIndex } from '@arbitrary-ui/core/infer/search';
 import type { Row } from '@arbitrary-ui/core/infer/shape';
 import type { FormatOptions } from '@arbitrary-ui/core/infer/values';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { inBackground } from '../in-background';
 
 /** Limits the work between two chances for the page to paint and take input. */
@@ -51,6 +52,7 @@ interface Run extends Searched {
 	columns: string[];
 	query: string;
 	o: FormatOptions | undefined;
+	options: ReadonlyMap<string, FieldOptions | undefined> | undefined;
 }
 
 export class TableSearch {
@@ -70,7 +72,9 @@ export class TableSearch {
 		rows: Row[],
 		columns: string[],
 		query: string,
-		o: FormatOptions | undefined
+		o: FormatOptions | undefined,
+		/** Gives each column's options, as the table shows it with them. */
+		options?: ReadonlyMap<string, FieldOptions | undefined>
 	): Searched {
 		if (!fold(query).trim()) {
 			this.#run = undefined;
@@ -83,9 +87,10 @@ export class TableSearch {
 			|| r.of !== rows
 			|| r.query !== query
 			|| r.o !== o
+			|| r.options !== options
 			|| r.columns.join('\u0000') !== columns.join('\u0000')
 		)
-			this.#start(rows, columns, query, o);
+			this.#start(rows, columns, query, o, options);
 		const run = this.#run!;
 		const p = this.#published;
 		return p?.id === run.id ? p : run;
@@ -95,10 +100,11 @@ export class TableSearch {
 		rows: Row[],
 		columns: string[],
 		query: string,
-		o: FormatOptions | undefined
+		o: FormatOptions | undefined,
+		options: ReadonlyMap<string, FieldOptions | undefined> | undefined
 	) {
 		const id = ++this.#id;
-		const index = searchIndex(rows, columns, o);
+		const index = searchIndex(rows, columns, o, options);
 		const matcher = index.matcher(query);
 		// One slice: index what's left within it, then test what's indexed within another.
 		const slice = () => {
@@ -114,6 +120,7 @@ export class TableSearch {
 			columns,
 			query,
 			o,
+			options,
 			rows: first,
 			progress: finished ? undefined : matcher.progress
 		};

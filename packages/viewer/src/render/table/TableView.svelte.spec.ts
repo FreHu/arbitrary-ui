@@ -1142,6 +1142,18 @@ describe('the summary of every column', () => {
 });
 
 describe('search', () => {
+	it('finds a value by what the column’s options make it show: a renamed one by its name', async () => {
+		await show(
+			orders,
+			auiOf('{ "$[].status": { "values": { "paid": "Settled" } } }')
+		);
+		await page.getByRole('button', { name: t('table.searchItems') }).click();
+		await userEvent.keyboard('settled{Enter}');
+		await expect
+			.poll(() => new Set(cells('status')))
+			.toEqual(new Set(['Settled']));
+	});
+
 	it('searches once typing pauses; Enter and an emptied box don’t wait', async () => {
 		await show(orders);
 		const before = bodyRows().length;
