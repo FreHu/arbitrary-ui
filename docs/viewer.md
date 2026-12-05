@@ -19,7 +19,7 @@ A file that other tools break on still opens. A broken quote or an unexpected en
 
 ## How values read
 
-Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. A code written in digits, such as an HTTP status, is a category: it is counted, never summed. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. A reference to another file in the opened folder opens what it points to there; a URL stays unread. External links stay links, and nothing is fetched.
+Values are formatted as what they are, such as numbers, money, dates, sizes, durations, statuses and links. A number whose name ends in a unit, such as `distance_km`, `weightKg` or `tempC`, shows that unit after it, and **Auto** in its column's **Format** says the unit came from the name. A code written in digits, such as an HTTP status, is a category: it is counted, never summed. Encoded data, such as JSON in a string, base64 or tokens, is decoded. Embedded images show, and references open what they point to. A reference to another file in the opened folder opens what it points to there; a URL stays unread. External links stay links, and nothing is fetched.
 
 Characters you can't see or tell apart are marked in values, keys, headings, markdown and code. These include invisible characters, ones that turn the direction of the text, unusual spaces, control characters, and a Cyrillic or Greek letter inside a Latin word. Each mark's tooltip names the character. Copying the text still copies it as written.
 

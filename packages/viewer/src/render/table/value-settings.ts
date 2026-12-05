@@ -6,6 +6,8 @@
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { unitsLike, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { CLOCK_READINGS } from '@arbitrary-ui/core/infer/values/durations';
+import { unitOf } from '@arbitrary-ui/core/infer/values/units';
+import { keyWords } from '@arbitrary-ui/core/infer/keys';
 import { isPrimitive } from '@arbitrary-ui/core/infer/shape';
 import {
 	formatValue,
@@ -145,8 +147,25 @@ function detectedName(f: ValueField): string | undefined {
 		...f.own,
 		format: undefined
 	});
+	if (!kind) return undefined;
 	// The `other` kind takes the message's own `other` line, which its arguments' type doesn't list.
-	return (
-		kind && t('value.fieldKind', { kind: kind as Exclude<FieldKind, 'other'> })
-	);
+	const name = t('value.fieldKind', {
+		kind: kind as Exclude<FieldKind, 'other'>
+	});
+	// A unit the name ends in (`distance_km`) shows after each number: Auto says where it came from.
+	const unit = kind === 'number' && f.key ? unitOf(keyWords(f.key)) : undefined;
+	if (!unit) return name;
+	const shown =
+		'label' in unit
+			? unit.label
+			: new Intl.NumberFormat(f.format.locale, {
+					style: 'unit',
+					unit: unit.intl,
+					unitDisplay: 'long'
+				})
+					.formatToParts(2)
+					.filter((p) => p.type === 'unit')
+					.map((p) => p.value)
+					.join('');
+	return t('menu.formatKindInUnit', { kind: name, unit: shown });
 }

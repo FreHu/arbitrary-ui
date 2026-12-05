@@ -663,6 +663,7 @@ export interface MessageArgs {
 	'menu.format': never;
 	'menu.formatAuto': never;
 	'menu.formatAutoKind': { kind: string | number };
+	'menu.formatKindInUnit': { kind: string | number; unit: string | number };
 	'menu.formatName': { format: 'boolean' | 'bytes' | 'chip' | 'code' | 'color' | 'date' | 'duration' | 'email' | 'image' | 'json' | 'link' | 'markdown' | 'money' | 'number' | 'percent' | 'plain' | 'text' };
 	'menu.graphTitle': never;
 	'menu.group': never;

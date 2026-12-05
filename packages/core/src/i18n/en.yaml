@@ -1300,6 +1300,9 @@ menu:
   formatAuto: 'Auto'
   # The same, naming what the value is read as without a format. {kind} is a kind's name, e.g. Date and time.
   formatAutoKind: 'Auto: {kind}'
+  # The kind, for numbers whose unit the column's name states (distance_km): Auto: Number in
+  # kilometers, from its name. {kind} as above, {unit} the unit's name in the reader's language.
+  formatKindInUnit: '{kind} in {unit}, from its name'
   formatName: |-
     {format, select,
       text {Text}
