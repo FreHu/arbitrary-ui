@@ -14,6 +14,7 @@
 	import { BUTTON } from './table/table-view';
 	import TableModes from './table/TableModes.svelte';
 	import { toolbarNote } from './toolbar-note.svelte';
+	import { tooltip } from './tooltip';
 
 	/**
 	 * Shows a value as code, colored, in the frame markdown's code blocks have: as written in the file
@@ -36,8 +37,11 @@
 	} = $props();
 
 	const s = settings();
+	const written = $derived(
+		asWritten && s.text ? sourceOf(s.text.text, path, s.text.format) : undefined
+	);
 	const code = $derived(
-		(asWritten && s.text && sourceOf(s.text.text, path, s.text.format)) || {
+		written || {
 			text: compactJson(value),
 			language: 'json',
 			line: undefined
@@ -105,6 +109,15 @@
 					{pre}
 					toolbar
 				/>
+			{/if}
+			{#if !written}
+				<!-- Says the code isn't the file's text: Parquet's items, or items picked out of the file. -->
+				<span
+					class="toolbar-note"
+					use:tooltip={t('table.codeAsJsonTitle')}
+				>
+					{t('table.codeAsJson')}
+				</span>
 			{/if}
 			{#if note?.text}<span
 					class="toolbar-note"

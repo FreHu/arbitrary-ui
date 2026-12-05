@@ -2178,7 +2178,11 @@ table:
   modeCardsTitle: 'Each item a card of its fields'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Code'
-  modeCodeTitle: 'The items as written in the file'
+  modeCodeTitle: "The items as written in the file, or as JSON where the file isn't text"
+  # Note in the toolbar above the code, where the items show written out as JSON rather than as the
+  # file's text: a file that isn't text (Parquet, a spreadsheet), or items picked out of the file.
+  codeAsJson: 'Written out as JSON'
+  codeAsJsonTitle: "The file doesn't hold these items as text, so they show as JSON."
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Cards per row'

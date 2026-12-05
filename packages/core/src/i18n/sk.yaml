@@ -2190,7 +2190,7 @@ table:
   modeCardsTitle: 'Každá položka ako karta s jej poľami'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Kód'
-  modeCodeTitle: 'Položky tak, ako sú zapísané v súbore'
+  modeCodeTitle: 'Položky tak, ako sú zapísané v súbore, alebo ako JSON, keď súbor nie je text'
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Kariet vedľa seba'

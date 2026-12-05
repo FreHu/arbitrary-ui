@@ -899,7 +899,7 @@
 	"table.modeCards": "Karty",
 	"table.modeCardsTitle": "Každá položka ako karta s jej poľami",
 	"table.modeCode": "Kód",
-	"table.modeCodeTitle": "Položky tak, ako sú zapísané v súbore",
+	"table.modeCodeTitle": "Položky tak, ako sú zapísané v súbore, alebo ako JSON, keď súbor nie je text",
 	"table.cardsPerRow": "Kariet vedľa seba",
 	"table.cardsPerRowTitle": "Koľko kariet stojí vedľa seba; do úzkeho panela sa ich zmestí menej.",
 	"table.expandAll": "Rozbaliť všetko",

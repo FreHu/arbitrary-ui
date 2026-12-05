@@ -2196,7 +2196,7 @@ table:
   modeCardsTitle: 'Кожен елемент — картка з його полями'
   # Button in that group: the items as the file's text (or JSON) instead of a table.
   modeCode: 'Код'
-  modeCodeTitle: 'Елементи так, як їх записано у файлі'
+  modeCodeTitle: 'Елементи так, як їх записано у файлі, або як JSON, коли файл не текстовий'
   # Screen-reader name and tooltip of the number box beside the Cards button: how many cards sit
   # side by side.
   cardsPerRow: 'Карток поруч'

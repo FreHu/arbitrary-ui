@@ -906,6 +906,8 @@ export interface MessageArgs {
 	'table.clearFiltersButton': never;
 	'table.clearSearchButton': never;
 	'table.closeSearch': never;
+	'table.codeAsJson': never;
+	'table.codeAsJsonTitle': never;
 	'table.collapseAll': never;
 	'table.collapseAllTitle': never;
 	'table.columnsPicked': { count: number; n: string | number };

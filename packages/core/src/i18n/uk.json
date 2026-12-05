@@ -899,7 +899,7 @@
 	"table.modeCards": "Картки",
 	"table.modeCardsTitle": "Кожен елемент — картка з його полями",
 	"table.modeCode": "Код",
-	"table.modeCodeTitle": "Елементи так, як їх записано у файлі",
+	"table.modeCodeTitle": "Елементи так, як їх записано у файлі, або як JSON, коли файл не текстовий",
 	"table.cardsPerRow": "Карток поруч",
 	"table.cardsPerRowTitle": "Скільки карток стоїть поруч; у вузькій панелі вміщується менше.",
 	"table.expandAll": "Розгорнути все",

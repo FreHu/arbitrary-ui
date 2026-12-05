@@ -61,6 +61,7 @@ describe('a table shown as code', () => {
 			);
 		// Numbered as the file numbers them: the list starts on its second line.
 		expect(lineNumbers()).toEqual(['2', '3', '4', '5', '6']);
+		expect(page.getByText('Written out as JSON').elements()).toEqual([]);
 		expect(document.querySelector('.au-table')).toBeNull();
 		await expect.poll(edits).toEqual([
 			{
@@ -190,5 +191,7 @@ describe('a table shown as code', () => {
 		});
 		await expect.poll(code).toBe('[{"name":"ci","token":"••••••••"}]');
 		expect(code()).not.toContain('sk_live');
+		// Not the file's text, and said so above it.
+		await expect.element(page.getByText('Written out as JSON')).toBeVisible();
 	});
 });
