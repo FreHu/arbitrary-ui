@@ -27,7 +27,7 @@ describe('SearchIndex', () => {
 		index.step(() => ++steps >= 4); // the raw pass in, the shown one not yet
 		const midway = index.progress;
 
-		it('matches on raw text once the raw pass is in, and on shown text ("Jan 15", "Yes") once that is', () => {
+		it('matches on raw text once the raw pass is in, and on shown text ("Jan 15") once that is', () => {
 			expect(index.rawDone).toBe(true);
 			expect(index.done).toBe(false);
 			expect(index.matcher('brno').update()).toHaveLength(500);
@@ -38,7 +38,7 @@ describe('SearchIndex', () => {
 			expect(keys(jan.update())).toEqual(
 				keys(rows).filter((k) => Number(k) % 12 === 0)
 			);
-			expect(index.matcher('yes brno').update()).toHaveLength(167);
+			expect(index.matcher('mar brno').update()).toHaveLength(84);
 		});
 
 		// After the test above finished building it.
@@ -51,15 +51,57 @@ describe('SearchIndex', () => {
 
 	it('streams the same rows, in order, as a search built at once', () => {
 		const index = new SearchIndex(rows, columns, O);
-		const m = index.matcher('praha yes');
+		const m = index.matcher('praha jan');
 		let n = 0;
 		while (!index.done) {
 			index.step(() => ++n % 3 === 0);
 			m.update();
 		}
 		expect(keys(m.update())).toEqual(
-			keys(filterRows(rows.slice(), columns, 'praha yes', O))
+			keys(filterRows(rows.slice(), columns, 'praha jan', O))
 		);
+	});
+
+	it('finds an amount only whole, a date by its words, text inside it, and true or false not at all', () => {
+		const t = table([
+			{
+				id: 4,
+				ref: 'A-4410',
+				amount: 1830.91,
+				at: '2026-03-04T10:00:00Z',
+				paid: true
+			},
+			{
+				id: 14,
+				ref: 'B-1',
+				amount: 4,
+				at: '2024-01-15T10:00:00Z',
+				paid: false
+			},
+			{
+				id: 100064,
+				ref: 'C-2',
+				amount: 12.5,
+				at: '2025-07-20T10:00:00Z',
+				paid: true
+			}
+		]);
+		const found = (q: string) =>
+			keys(filterRows(t.rows, t.columns, q, O)).map(
+				(k) => t.rows[Number(k)].cells.id
+			);
+		// A 4 as a whole value, or inside text (A-4410); not 14, 2024 or 100064.
+		expect(found('4')).toEqual([4, 14]);
+		// An order number whole; an amount as written or as shown.
+		expect(found('100064')).toEqual([100064]);
+		expect(found('1830.91')).toEqual([4]);
+		expect(found('1,830.91')).toEqual([4]);
+		// A date by the words it shows.
+		expect(found('mar')).toEqual([4]);
+		expect(found('2024')).toEqual([14]);
+		// True and false show as an icon: nothing to find.
+		expect(found('true')).toEqual([]);
+		expect(found('yes')).toEqual([]);
 	});
 
 	it('a new query on a built index tests a few thousand rows at a time when told to stop', () => {
