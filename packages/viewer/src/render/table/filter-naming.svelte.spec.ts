@@ -87,4 +87,20 @@ describe('naming values in a column’s filter', () => {
 				value: { refunded: 'bad' }
 			});
 	});
+
+	it('Only lies over the count, clear of the rename button', async () => {
+		await openFilter();
+		const only = page
+			.getByRole('button', {
+				name: t('filter.onlyValue', { value: 'refunded' })
+			})
+			.element();
+		const line = only.closest('li')!;
+		const box = (sel: string) =>
+			line.querySelector(sel)!.getBoundingClientRect();
+		const o = only.getBoundingClientRect();
+		expect(o.right).toBeLessThanOrEqual(box('.rename').left);
+		expect(o.right).toBeGreaterThanOrEqual(box('.count').right);
+		await userEvent.keyboard('{Escape}');
+	});
 });

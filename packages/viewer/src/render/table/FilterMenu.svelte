@@ -490,21 +490,32 @@
 							}}
 						/>
 					{:else}
-						<label class="check-label value">
-							<input
-								type="checkbox"
-								checked={kept(v.key)}
-								onchange={(e) => toggleValue(v.key, e.currentTarget.checked)}
-								class="checkbox"
-							/>
-							<span
-								class="name"
-								class:empty={v.key === ''}
+						<!-- With a pointer, Only lies over the count: the two share this box, the rename tools after it. -->
+						<span class="pick">
+							<label class="check-label value">
+								<input
+									type="checkbox"
+									checked={kept(v.key)}
+									onchange={(e) => toggleValue(v.key, e.currentTarget.checked)}
+									class="checkbox"
+								/>
+								<span
+									class="name"
+									class:empty={v.key === ''}
+								>
+									{shown}
+								</span>
+								<span class="hint count">{v.count}</span>
+							</label>
+							<button
+								class="link small only"
+								aria-label={t('filter.onlyValue', { value: shown })}
+								onclick={() =>
+									onchange(selectShown(undefined, allKeys, [v.key]))}
 							>
-								{shown}
-							</span>
-							<span class="hint count">{v.count}</span>
-						</label>
+								{t('filter.only')}
+							</button>
+						</span>
 					{/if}
 					{#if naming && v.key !== '' && renamingKey !== v.key}
 						<button
@@ -537,15 +548,6 @@
 							</select>
 						{/if}
 					{/if}
-					<button
-						class="link small only"
-						aria-label={t('filter.onlyValue', {
-							value: v.key === '' ? t('common.empty') : format(v)
-						})}
-						onclick={() => onchange(selectShown(undefined, allKeys, [v.key]))}
-					>
-						{t('filter.only')}
-					</button>
 				</li>
 			{:else}
 				<li class="hint none">
@@ -748,8 +750,14 @@
 			}
 		}
 		.values li {
+			display: flex;
+			align-items: center;
+		}
+		.pick {
 			position: relative;
 			display: flex;
+			flex: 1;
+			min-width: 0;
 			align-items: center;
 			& .value {
 				flex: 1;
@@ -783,7 +791,7 @@
 			.only {
 				position: absolute;
 				inset-block: 0;
-				right: 0.25rem;
+				right: 0;
 				background-color: var(--color-tint);
 				opacity: 0;
 				&:focus-visible {
