@@ -25,20 +25,35 @@
 
 	let {
 		panel,
+		nested = false,
 		onclose
 	}: {
 		panel: SettingsPanel;
+		/** Opens under the column's line in the panel's list, which names it: no header of its own. */
+		nested?: boolean;
 		onclose: () => void;
 	} = $props();
 
 	let aside = $state<HTMLElement>();
 
 	// Opening a column's settings brings the keys there, as a popup would; an edit, which builds the
-	// settings anew for the same column, leaves them where they are.
+	// settings anew for the same column, leaves them where they are. Under its line, the panel
+	// scrolls the line to its top, below the panel's own heading.
 	const column = $derived(panel.column);
 	$effect(() => {
 		void column;
-		aside?.querySelector<HTMLElement>('.close')?.focus({ preventScroll: true });
+		if (!aside) return;
+		aside
+			.querySelector<HTMLElement>(nested ? 'input, button' : '.close')
+			?.focus({ preventScroll: true });
+		const line = nested ? aside.closest('li') : undefined;
+		const scroller = line?.closest<HTMLElement>('.au-side-panel');
+		if (!line || !scroller) return;
+		const head = scroller.querySelector<HTMLElement>(':scope > .head');
+		scroller.scrollTop +=
+			line.getBoundingClientRect().top
+			- scroller.getBoundingClientRect().top
+			- (head?.offsetHeight ?? 0);
 	});
 
 	/** Says what a group is set to while closed: its ticked line with its preview, or each row's pick. */
@@ -82,25 +97,29 @@
 		onclose();
 	}}
 >
-	<header class="head panel-head">
-		{#if panel.kind}
-			<FieldIcon kind={panel.kind} />
-		{/if}
-		<span class="panel-title">
-			{panel.title}
-			{#if panel.subtitle}<span class="subtitle">{panel.subtitle}</span>{/if}
-		</span>
-		<button
-			class="tool-button compact close"
-			aria-label={t('columnSettings.close')}
-			onclick={onclose}
-		>
-			<IconX
-				class="icon"
-				aria-hidden="true"
-			/>
-		</button>
-	</header>
+	{#if nested}
+		{#if panel.subtitle}<p class="subtitle nested">{panel.subtitle}</p>{/if}
+	{:else}
+		<header class="head panel-head">
+			{#if panel.kind}
+				<FieldIcon kind={panel.kind} />
+			{/if}
+			<span class="panel-title">
+				{panel.title}
+				{#if panel.subtitle}<span class="subtitle">{panel.subtitle}</span>{/if}
+			</span>
+			<button
+				class="tool-button compact close"
+				aria-label={t('columnSettings.close')}
+				onclick={onclose}
+			>
+				<IconX
+					class="icon"
+					aria-hidden="true"
+				/>
+			</button>
+		</header>
+	{/if}
 
 	{#if panel.label || panel.description}
 		<section>
@@ -275,6 +294,10 @@
 			font-size: var(--text-xs, 0.75rem);
 			font-weight: 400;
 			text-overflow: ellipsis;
+			&.nested {
+				margin: 0;
+				padding: 0.375rem 0.75rem 0;
+			}
 		}
 		.section {
 			margin: 0;

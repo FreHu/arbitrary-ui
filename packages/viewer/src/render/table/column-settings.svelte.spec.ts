@@ -129,8 +129,12 @@ describe('the column settings panel', () => {
 	it('opening another column’s settings switches the panel to it', async () => {
 		await openSettings(heading('Duration'));
 		expect(document.querySelectorAll('.au-column-settings')).toHaveLength(1);
+		// Under its own line in the panel's list.
 		expect(
-			settingsPanel()!.querySelector('.panel-title')?.textContent?.trim()
+			settingsPanel()!
+				.closest('li')
+				?.querySelector('.label')
+				?.textContent?.trim()
 		).toBe('Duration');
 	});
 
@@ -227,7 +231,7 @@ describe('the column settings panel', () => {
 	});
 
 	it('Esc closes it', async () => {
-		settingsPanel()!.querySelector<HTMLElement>('.close')!.focus();
+		settingsPanel()!.querySelector<HTMLElement>('input, button')!.focus();
 		await userEvent.keyboard('{Escape}');
 		await expect.poll(settingsPanel).toBeNull();
 	});

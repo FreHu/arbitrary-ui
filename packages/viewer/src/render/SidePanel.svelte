@@ -101,60 +101,73 @@
 							class:open={settings?.column === c.key}
 							ondragenter={() => (dragging &&= { ...dragging, to: at })}
 						>
-							<span
-								class="grip"
-								draggable={!!source.move}
-								role="presentation"
-								ondragstart={(e) => {
-									e.dataTransfer?.setData('text/plain', c.key);
-									dragging = { key: c.key, to: at };
-								}}
-								ondragend={() => (dragging = undefined)}
-							>
-								<IconGripVertical
-									class="icon"
-									aria-hidden="true"
-								/>
-							</span>
-							<input
-								type="checkbox"
-								class="shown"
-								checked={c.shown}
-								disabled={c.last}
-								aria-label={t('sidePanel.show', { column: c.label })}
-								onchange={() => source.toggle?.(c.key)}
-							/>
-							<button
-								class="pick"
-								aria-pressed={settings?.column === c.key}
-								onclick={() => source.select?.(c.key)}
-								onkeydown={(e) => step(e, c, at)}
-							>
-								{#if c.kind}<FieldIcon kind={c.kind} />{/if}
-								<span class="label">{c.label}</span>
-								{#if c.pinned}
-									<IconPin
-										class="icon pinned"
-										aria-label={c.pinned === 'start'
-											? t('sidePanel.pinnedStart')
-											: t('sidePanel.pinnedEnd')}
-									/>
-								{/if}
-							</button>
-							{#if source.toggleDetail}
-								<button
-									class="tool-button compact detail"
-									class:on={c.detail}
-									aria-pressed={c.detail}
-									aria-label={t('menu.detailField', { field: c.label })}
-									use:tooltip={t('menu.detailField', { field: c.label })}
-									onclick={() => source.toggleDetail?.(c.key)}
+							<div class="line">
+								<span
+									class="grip"
+									draggable={!!source.move}
+									role="presentation"
+									ondragstart={(e) => {
+										e.dataTransfer?.setData('text/plain', c.key);
+										dragging = { key: c.key, to: at };
+									}}
+									ondragend={() => (dragging = undefined)}
 								>
-									<IconPanelBottom
+									<IconGripVertical
 										class="icon"
 										aria-hidden="true"
 									/>
+								</span>
+								<input
+									type="checkbox"
+									class="shown"
+									checked={c.shown}
+									disabled={c.last}
+									aria-label={t('sidePanel.show', { column: c.label })}
+									onchange={() => source.toggle?.(c.key)}
+								/>
+								<button
+									class="pick"
+									aria-expanded={settings?.column === c.key}
+									onclick={() =>
+										settings?.column === c.key
+											? source.closeSettings()
+											: source.select?.(c.key)}
+									onkeydown={(e) => step(e, c, at)}
+								>
+									{#if c.kind}<FieldIcon kind={c.kind} />{/if}
+									<span class="label">{c.label}</span>
+									{#if c.pinned}
+										<IconPin
+											class="icon pinned"
+											aria-label={c.pinned === 'start'
+												? t('sidePanel.pinnedStart')
+												: t('sidePanel.pinnedEnd')}
+										/>
+									{/if}
 								</button>
+								{#if source.toggleDetail}
+									<button
+										class="tool-button compact detail"
+										class:on={c.detail}
+										aria-pressed={c.detail}
+										aria-label={t('menu.detailField', { field: c.label })}
+										use:tooltip={t('menu.detailField', { field: c.label })}
+										onclick={() => source.toggleDetail?.(c.key)}
+									>
+										<IconPanelBottom
+											class="icon"
+											aria-hidden="true"
+										/>
+									</button>
+								{/if}
+							</div>
+							{#if settings?.column === c.key}
+								<!-- Its settings open under its line: the row clicked is the row that opens. -->
+								<ColumnSettings
+									panel={settings}
+									nested
+									onclose={() => source.closeSettings()}
+								/>
 							{/if}
 						</li>
 					{/each}
@@ -162,7 +175,8 @@
 			</section>
 		{/if}
 
-		{#if settings}
+		<!-- A field's settings, or a column the list doesn't hold: the panel is theirs. -->
+		{#if settings && !columns.some((c) => c.key === settings.column)}
 			<ColumnSettings
 				panel={settings}
 				onclose={() => source.closeSettings()}
@@ -215,17 +229,25 @@
 			border-bottom: 1px solid var(--color-line-faint);
 		}
 		.row {
-			display: flex;
-			align-items: center;
-			gap: 0.25rem;
 			border-top: 2px solid transparent;
 			border-radius: var(--radius-md);
 			&.target {
 				border-top-color: var(--color-accent);
 			}
+			/* Open: its line and its settings read as one block. */
 			&.open {
-				background-color: var(--color-accent-soft);
+				margin-block: 0.25rem;
+				border: 1px solid var(--color-accent-line);
+				& > .line {
+					border-radius: var(--radius-md) var(--radius-md) 0 0;
+					background-color: var(--color-accent-soft);
+				}
 			}
+		}
+		.line {
+			display: flex;
+			align-items: center;
+			gap: 0.25rem;
 		}
 		.grip {
 			display: flex;

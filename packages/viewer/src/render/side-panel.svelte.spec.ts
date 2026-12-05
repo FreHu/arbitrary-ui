@@ -120,6 +120,27 @@ describe('the side panel', () => {
 		expect(written.at(-1)).toBe('...');
 	});
 
+	it('opens a column’s settings under its line, and closes them from it again', async () => {
+		await showReporting(orders);
+		await openColumnsPanel();
+		const line = () =>
+			sidePanel()!.querySelectorAll<HTMLElement>('.list > li')[1];
+		const pick = () => line().querySelector<HTMLElement>('.pick')!;
+		pick().click();
+		await expect
+			.poll(() => line().querySelector('.au-column-settings'))
+			.toBeTruthy();
+		expect(pick().getAttribute('aria-expanded')).toBe('true');
+		// One open at a time, and only under its own line.
+		expect(sidePanel()!.querySelectorAll('.au-column-settings')).toHaveLength(
+			1
+		);
+		pick().click();
+		await expect
+			.poll(() => sidePanel()!.querySelector('.au-column-settings'))
+			.toBeNull();
+	});
+
 	it('closes from its ✕ and with Esc', async () => {
 		await showReporting(orders);
 		await openColumnsPanel();
