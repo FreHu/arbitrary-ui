@@ -820,6 +820,13 @@ export interface MessageArgs {
 	'settings.startOverConfirm': never;
 	'settings.startOverHint': never;
 	'settings.title': never;
+	'sidePanel.close': never;
+	'sidePanel.columns': never;
+	'sidePanel.pinnedEnd': never;
+	'sidePanel.pinnedStart': never;
+	'sidePanel.show': { column: string | number };
+	'sidePanel.thisTable': never;
+	'sidePanel.title': { name: string | number };
 	'structure.allowedAllTitle': { allowed: string | number };
 	'structure.allowedRange': { max: string | number; min: string | number };
 	'structure.allowedTitle': { allowed: string | number; unused: string | number };

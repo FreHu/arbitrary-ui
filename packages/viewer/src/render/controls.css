@@ -351,4 +351,34 @@
 			rotate: 90deg;
 		}
 	}
+
+	/* A box laid over or beside the page: a note, the side panel. */
+	.panel {
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-lg);
+		background-color: var(--color-surface);
+		color: var(--color-ink);
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+	}
+
+	/* A panel's heading line, kept in sight while the panel scrolls: its title, then its buttons. */
+	.panel-head {
+		position: sticky;
+		top: 0;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+		border-bottom: 1px solid var(--color-line-faint);
+		background-color: var(--color-surface);
+	}
+	.panel-title {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
 }

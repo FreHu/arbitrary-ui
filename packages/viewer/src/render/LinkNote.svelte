@@ -76,7 +76,7 @@
 </script>
 
 <div
-	class="au-link-note"
+	class="au-link-note panel"
 	role="status"
 	use:place={anchor}
 >
@@ -118,12 +118,6 @@
 			gap: 0.5rem 0.75rem;
 			max-width: min(27rem, calc(100vw - 2rem));
 			padding: 0.5rem 0.75rem;
-			border: 1px solid var(--color-line);
-			border-radius: var(--radius-lg);
-			background-color: var(--color-surface);
-			color: var(--color-ink);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
 			box-shadow: var(--shadow-lg);
 		}
 	}

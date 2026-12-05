@@ -258,6 +258,43 @@ export async function closeMenu() {
 export const settingsPanel = () =>
 	document.querySelector<HTMLElement>('.au-column-settings');
 
+/** Finds the side panel, while it shows. */
+export const sidePanel = () =>
+	document.querySelector<HTMLElement>('.au-side-panel');
+
+/** Opens the side panel from the outermost table's columns button, unless it shows already. */
+export async function openColumnsPanel() {
+	if (!sidePanel())
+		await page
+			.getByRole('button', { name: t('table.chooseColumns'), exact: false })
+			.first()
+			.click();
+	await expect.poll(sidePanel).toBeTruthy();
+}
+
+/**
+ * Lists the side panel's columns as lines: the heading, `[x]` while shown, `(below)` while shown
+ * on a line below each row.
+ */
+export const panelColumns = () =>
+	[...(sidePanel()?.querySelectorAll('.list li') ?? [])].map((li) => {
+		const label = li.querySelector('.label')?.textContent?.trim() ?? '';
+		const shown = li.querySelector<HTMLInputElement>('input.shown')?.checked;
+		const below =
+			li.querySelector('.detail')?.getAttribute('aria-pressed') === 'true';
+		return `${label}${shown ? ' [x]' : ''}${below ? ' (below)' : ''}`;
+	});
+
+/** Finds the side panel's checkbox that shows or hides a column, by its heading. */
+export const panelShown = (column: string) =>
+	page.getByRole('checkbox', { name: t('sidePanel.show', { column }) });
+
+/** Finds the side panel's button that shows a column below each row, by its heading. */
+export const panelBelow = (column: string) =>
+	page.getByRole('button', {
+		name: t('menu.detailField', { field: column })
+	});
+
 /**
  * Right-clicks `target` (a heading or a cell) and opens its column's settings panel from the menu;
  * resolves once the panel shows.

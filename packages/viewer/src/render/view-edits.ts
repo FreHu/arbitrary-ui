@@ -122,6 +122,29 @@ export interface TableChoices {
 	notes?: ItemNotes;
 }
 
+/**
+ * Writes the `columns` option the table now needs, or undefined where the options' own still say it.
+ * An order the reader dragged lists every column in it, then "...", so a column the data brings later
+ * still shows, last. Otherwise fields added from the menu go after what the options already list:
+ * after "...", each stays beside its source, as it shows.
+ */
+function columnsOption(
+	cm: ColumnModel,
+	fieldOptions: FieldOptions | undefined
+): ColumnKey[] | undefined {
+	if (cm.userOrder) return [...cm.available, REST];
+	if (
+		!cm.readerAddedColumns.some((p) => !cm.addedColumnsFromOptions.includes(p))
+	)
+		return undefined;
+	return [
+		...new Set([
+			...(fieldOptions?.columns ?? [REST]),
+			...cm.readerAddedColumns.map(columnKey)
+		])
+	];
+}
+
 /** Lists every edit that would make the options say what the table now shows. */
 export function tableViewEdits(
 	auiOptions: AuiOptions,
@@ -190,19 +213,10 @@ export function tableViewEdits(
 			choices.cardsPerRow,
 			fieldOptions?.cardsPerRow
 		),
-		// Fields added from the menu, after what the options already list: after "...", each stays
-		// beside its source, as it shows.
 		...edit(
 			path,
 			'columns',
-			cm.readerAddedColumns.some((p) => !cm.addedColumnsFromOptions.includes(p))
-				? [
-						...new Set([
-							...(fieldOptions?.columns ?? [REST]),
-							...cm.readerAddedColumns.map(columnKey)
-						])
-					]
-				: undefined,
+			columnsOption(cm, fieldOptions),
 			fieldOptions?.columns
 		),
 		...own.flatMap((c) => {

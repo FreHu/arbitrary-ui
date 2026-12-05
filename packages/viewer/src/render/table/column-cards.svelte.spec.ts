@@ -5,9 +5,12 @@ import orders from '@arbitrary-ui/examples/tables/orders.json';
 import nested from '@arbitrary-ui/examples/tables/orders-with-nested-objects.json';
 import {
 	fromMore,
-	menuLines,
+	openColumnsPanel,
+	panelBelow,
+	panelColumns,
 	rightClick,
 	showReporting,
+	sidePanel,
 	table
 } from '../table-testing';
 
@@ -33,21 +36,13 @@ const modeButton = (name: string) =>
 describe('a column shown below its row from the column chooser', () => {
 	it('moves out of the columns into each row’s detail, and back', async () => {
 		const edits = await showReporting(orders);
-		await chooser().click();
-		expect(menuLines()).toContain(
-			`Status [x] [${t('menu.detailField', { field: 'Status' })}]`
-		);
-		await page
-			.getByRole('menuitemcheckbox', {
-				name: t('menu.detailField', { field: 'Status' })
-			})
-			.click();
+		await openColumnsPanel();
+		expect(panelColumns()).toContain('Status [x]');
+		await panelBelow('Status').click();
 		await expect.poll(headings).not.toContain('status');
 		expect(detailKeys()[0]).toEqual(['status']);
 		// Still shown, so still ticked; the button says where.
-		expect(menuLines()).toContain(
-			`Status [x] [${t('menu.detailField', { field: 'Status' })}] [x]`
-		);
+		expect(panelColumns()).toContain('Status [x] (below)');
 		await expect.poll(edits).toEqual([
 			{
 				pattern: '$[].status',
@@ -56,11 +51,7 @@ describe('a column shown below its row from the column chooser', () => {
 			}
 		]);
 
-		await page
-			.getByRole('menuitemcheckbox', {
-				name: t('menu.detailField', { field: 'Status' })
-			})
-			.click();
+		await panelBelow('Status').click();
 		await expect.poll(headings).toContain('status');
 		expect(detailKeys()).toEqual([]);
 		await expect.poll(edits).toEqual([]);
@@ -76,15 +67,9 @@ describe('a column shown below its row from the column chooser', () => {
 
 	it('a hidden column comes back below its row, not as a column', async () => {
 		await showReporting(orders, '{ "status": { "hidden": true } }');
-		await chooser().click();
-		expect(menuLines()).toContain(
-			`Status [${t('menu.detailField', { field: 'Status' })}]`
-		);
-		await page
-			.getByRole('menuitemcheckbox', {
-				name: t('menu.detailField', { field: 'Status' })
-			})
-			.click();
+		await openColumnsPanel();
+		expect(panelColumns()).toContain('Status');
+		await panelBelow('Status').click();
 		await expect.poll(() => detailKeys()[0]).toEqual(['status']);
 		expect(headings()).not.toContain('status');
 	});
@@ -404,18 +389,12 @@ describe('cards', () => {
 
 	it('Show all columns ends them too, and keeps a detail chosen before', async () => {
 		await showReporting(orders);
-		await chooser().click();
-		await page
-			.getByRole('menuitemcheckbox', {
-				name: t('menu.detailField', { field: 'Status' })
-			})
-			.click();
-		await userEvent.keyboard('{Escape}');
+		await openColumnsPanel();
+		await panelBelow('Status').click();
 		await modeButton(t('table.modeCards')).click();
 		await expect.poll(headings).toEqual([]);
-		await chooser().click();
 		await page
-			.getByRole('menuitem', { name: t('menu.showAllColumns'), exact: true })
+			.getByRole('button', { name: t('menu.showAllColumns'), exact: true })
 			.click();
 		await expect.poll(headings).toContain('city');
 		expect(headings()).not.toContain('status');
@@ -432,14 +411,9 @@ describe('cards', () => {
 		await expect.poll(headings).toContain('status');
 		chooser().element().focus();
 		await userEvent.keyboard('{Enter}');
-		await expect.element(page.getByRole('menu')).toBeVisible();
-		const idButton = page.getByRole('menuitemcheckbox', {
-			name: t('menu.detailField', { field: 'ID' })
-		});
-		// Down to the first column's button, past its line.
-		for (let i = 0; i < 4 && document.activeElement !== idButton.element(); i++)
-			await userEvent.keyboard('{ArrowDown}');
-		await expect.element(idButton).toHaveFocus();
+		await expect.poll(sidePanel).toBeTruthy();
+		// The panel's buttons are buttons: Tab reaches them, Enter presses.
+		panelBelow('ID').element().focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(headings).not.toContain('id');
 	});

@@ -1,9 +1,8 @@
 <script lang="ts">
-	// Shows a table's popups: its open menu, the note being written, a column's settings panel, and a
-	// column's filter. Each closes back to the table, whose keys then work again (`onclosed`).
+	// Shows a table's popups: its open menu, the note being written, and a column's filter. Each closes
+	// back to the table, whose keys then work again (`onclosed`).
 	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
-	import ColumnSettings from './ColumnSettings.svelte';
 	import ContextMenu from '../ContextMenu.svelte';
 	import FilterMenu from './FilterMenu.svelte';
 	import type { ColumnFilters } from './filters.svelte';
@@ -61,16 +60,6 @@
 		}}
 		onclose={() => {
 			menus.noteEditing = undefined;
-			onclosed();
-		}}
-	/>
-{/if}
-
-{#if menus.settingsPanel}
-	<ColumnSettings
-		panel={menus.settingsPanel}
-		onclose={() => {
-			menus.settingsOf = undefined;
 			onclosed();
 		}}
 	/>

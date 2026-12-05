@@ -41,7 +41,9 @@ describe('the heading option', () => {
 		await expect.element(h1).toHaveTextContent('Q3 returns');
 		// First on the page but for the search's button, and the only page heading.
 		expect(
-			document.querySelector('.au-root > :not(.au-find-opener, .au-find)')
+			document.querySelector(
+				'.au-root > .au-doc > :not(.au-find-opener, .au-find)'
+			)
 		).toBe(h1.element());
 		expect(document.querySelectorAll('h1')).toHaveLength(1);
 		expect(parseFloat(getComputedStyle(h1.element()).fontSize)).toBeGreaterThan(

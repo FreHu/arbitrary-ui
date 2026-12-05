@@ -183,7 +183,9 @@ describe('a table lines up', () => {
 					?? [...tr.querySelectorAll('td')].find((td) =>
 						td.textContent?.includes('Ann')
 					)!;
-				off.push(...offLine(name, tr.querySelectorAll('.au-boolean, .au-chip')));
+				off.push(
+					...offLine(name, tr.querySelectorAll('.au-boolean, .au-chip'))
+				);
 			}
 			expect(heads.length).toBeGreaterThan(5);
 			expect(off).toEqual([]);

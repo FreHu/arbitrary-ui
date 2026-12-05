@@ -1,8 +1,8 @@
 <!--
-	Shows a column's settings beside the table: its name, how its values read, its part in the table.
-	It stays open while you click in it or in the table; ✕ or Esc closes it, and opening another column's
-	settings switches it. Its lines are the same items the column menu's builders make, laid out as
-	fields: a group is a field that opens in place, showing what it is set to while closed.
+	Shows a column's settings in the side panel: its name, how its values read, its part in the table.
+	✕ or Esc closes them, and opening another column's settings switches them. Its lines are the same
+	items the column menu's builders make, laid out as fields: a group is a field that opens in place,
+	showing what it is set to while closed.
 -->
 <script
 	lang="ts"
@@ -12,58 +12,33 @@
 
 	/** Holds the groups open in any panel, by key: they stay open across columns and panels. */
 	const openGroups = new SvelteSet<string>();
-	/** Closes the panel open now: one panel at a time across every table. */
-	let closeOpen: (() => void) | undefined;
 </script>
 
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
 	import IconX from '~icons/lucide/x';
 	import IconChevronRight from '~icons/lucide/chevron-right';
 	import IconCheck from '~icons/lucide/check';
 	import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type { FieldKind } from '../field-kinds';
 	import FieldIcon from '../FieldIcon.svelte';
 	import type { MenuItem, MenuOption } from '../menu';
+	import type { SettingsPanel } from '../side-panel.svelte';
 
 	let {
 		panel,
 		onclose
 	}: {
-		panel: {
-			column: string;
-			title: string;
-			/** Says what its settings apply to: "In every item of Orders". */
-			subtitle?: string;
-			kind: FieldKind | undefined;
-			/** Renames the column (the `label` option); unset where nothing can save it. */
-			label?: { value: string; set: (text: string) => void };
-			/** Says what the column means (the `description` option); unset where nothing can save it. */
-			description?: { value: string; set: (text: string) => void };
-			sections: { heading: string; items: MenuItem[] }[];
-		};
+		panel: SettingsPanel;
 		onclose: () => void;
 	} = $props();
 
 	let aside = $state<HTMLElement>();
 
-	onMount(() => {
-		const close = untrack(() => onclose);
-		closeOpen?.();
-		closeOpen = close;
-		aside?.showPopover();
-		// Esc anywhere in it closes it; on the element itself, as a panel takes no click of its own.
-		const escape = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape') return;
-			e.stopPropagation();
-			close();
-		};
-		aside?.addEventListener('keydown', escape);
-		aside?.querySelector<HTMLElement>('.close')?.focus();
-		return () => {
-			aside?.removeEventListener('keydown', escape);
-			if (closeOpen === close) closeOpen = undefined;
-		};
+	// Opening a column's settings brings the keys there, as a popup would; an edit, which builds the
+	// settings anew for the same column, leaves them where they are.
+	const column = $derived(panel.column);
+	$effect(() => {
+		void column;
+		aside?.querySelector<HTMLElement>('.close')?.focus({ preventScroll: true });
 	});
 
 	/** Says what a group is set to while closed: its ticked line with its preview, or each row's pick. */
@@ -95,17 +70,23 @@
 	}
 </script>
 
+<!-- Esc anywhere in it closes it: a key the fields and buttons inside it pass up. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <aside
 	bind:this={aside}
-	popover="manual"
-	class="au-column-settings popup"
+	class="au-column-settings"
 	aria-label={t('columnSettings.title', { column: panel.title })}
+	onkeydown={(e) => {
+		if (e.key !== 'Escape') return;
+		e.stopPropagation();
+		onclose();
+	}}
 >
-	<header class="head">
+	<header class="head panel-head">
 		{#if panel.kind}
 			<FieldIcon kind={panel.kind} />
 		{/if}
-		<span class="title">
+		<span class="panel-title">
 			{panel.title}
 			{#if panel.subtitle}<span class="subtitle">{panel.subtitle}</span>{/if}
 		</span>
@@ -282,41 +263,10 @@
 	@layer reset, base, components;
 	@layer components {
 		.au-column-settings {
-			inset: 0.75rem 0.75rem auto auto;
-			width: min(22rem, calc(100vw - 1.5rem));
-			max-height: calc(100dvh - 1.5rem);
-			margin: 0;
 			padding: 0 0 0.5rem;
-			overflow-y: auto;
-			color: var(--color-ink);
-			font-size: var(--text-sm);
-			line-height: var(--text-sm--line-height);
-			/* On a phone, a sheet along the bottom edge. */
-			@media (width < 640px) {
-				inset: auto 0 0 0;
-				width: auto;
-				max-height: 60dvh;
-				border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-			}
 		}
 		.head {
-			position: sticky;
-			top: 0;
 			z-index: 1;
-			display: flex;
-			align-items: center;
-			gap: 0.5rem;
-			padding: 0.5rem 0.5rem 0.5rem 0.75rem;
-			border-bottom: 1px solid var(--color-line-faint);
-			background-color: var(--color-surface);
-		}
-		.title {
-			flex: 1;
-			min-width: 0;
-			overflow: hidden;
-			font-weight: 600;
-			text-overflow: ellipsis;
-			white-space: nowrap;
 		}
 		.subtitle {
 			display: block;

@@ -228,8 +228,9 @@
 			{#if cm.available.length > 1}
 				<button
 					class="{ICON_BUTTON} tool"
-					onclick={(e) =>
-						(menus.menu = { ...below(e.currentTarget), columns: true })}
+					class:on={menus.panelOpen}
+					aria-pressed={menus.panelOpen}
+					onclick={() => menus.togglePanel()}
 					aria-label={cm.hiddenCount
 						? t('table.chooseColumnsWithHidden', {
 								count: cm.hiddenCount,

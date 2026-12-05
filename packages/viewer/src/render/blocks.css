@@ -260,6 +260,7 @@
 	@media (hover: hover) {
 		:not(.au-maximized)
 			> .au-root:not(:hover)
+			> .au-doc
 			> .corner-tools:not(:focus-within) {
 			opacity: 0;
 		}

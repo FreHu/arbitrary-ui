@@ -68,7 +68,13 @@
 	import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 	import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 	import ContextMenu from './ContextMenu.svelte';
-	import ColumnSettings from './table/ColumnSettings.svelte';
+	import SidePanel from './SidePanel.svelte';
+	import {
+		markSidePanel,
+		PANEL_BESIDE_REM,
+		SidePanel as SidePanelState,
+		type PanelSource
+	} from './side-panel.svelte';
 	import { fieldKind } from './field-kinds';
 	import type { MenuItem } from './menu';
 	import { valueSettings, type OptionSetter } from './table/value-settings';
@@ -595,7 +601,10 @@
 			{
 				label: t('fieldSettings.open'),
 				icon: IconSettings,
-				onclick: () => (fieldPanelAt = m.path)
+				onclick: () => {
+					fieldPanelAt = m.path;
+					panel.show(fieldSource);
+				}
 			}
 		];
 	});
@@ -700,6 +709,40 @@
 	});
 
 	let root: HTMLDivElement;
+
+	/** Holds the side panel the tables below publish to (side-panel.svelte.ts). */
+	const panel = new SidePanelState();
+	markSidePanel(panel);
+	/** Shows a field's settings in the panel, as a table shows a column's. */
+	const fieldSource: PanelSource = {
+		get title() {
+			return fieldPanel?.title ?? '';
+		},
+		settings: () => fieldPanel,
+		closeSettings: () => {
+			fieldPanelAt = undefined;
+			panel.forget(fieldSource);
+		}
+	};
+	/**
+	 * Tells whether the viewer's own box has room for the panel beside the document: the panel and a
+	 * useful strip of table. Narrower, the panel goes below, as on a phone; a window or a host's pane
+	 * alike, by the viewer's width, not the screen's.
+	 */
+	let roomBeside = $state(true);
+	$effect(() => {
+		const measure = (width: number) => {
+			const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+			roomBeside = width >= PANEL_BESIDE_REM * rem;
+		};
+		// At once, so a narrow viewer never shows the panel beside for a frame; then as it resizes.
+		measure(root.clientWidth);
+		const observer = new ResizeObserver(([entry]) =>
+			measure(entry.contentRect.width)
+		);
+		observer.observe(root);
+		return () => observer.disconnect();
+	});
 
 	/** Holds what became of the last link the host couldn't open, said under it. */
 	let linkNote = $state<{
@@ -985,75 +1028,80 @@
 	bind:this={root}
 	data-listed={listedPaths}
 	class="au-root root {className}"
+	class:beside={!!panel.source && roomBeside}
+	class:below={!!panel.source && !roomBeside}
 	lang={format.locale}
 	use:maximize={maximized}
 >
-	{#if ownSearch}
-		<DocumentSearch
-			value={doc.value}
-			source={searchSource}
-			onreveal={revealFound}
-			onfind={(f) => (ownFind = f)}
-			tools={maximizable || outlined ? docTools : undefined}
-			opener={searchOpener}
-			opens={openSearch}
-		/>
-	{:else if maximizable || outlined}
-		<div class="au-doc-tools corner-tools screen-only">
-			{@render docTools()}
-		</div>
-	{/if}
-	{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
-	{#if 'pending' in shown}
-		<p class="au-select au-select-running note">
-			{t('select.running', { query: query! })}
-		</p>
-	{:else if 'deeperThan' in shown}
-		<p class="au-select au-select-error note error">
-			{t('select.tooDeep', {
-				query: query!,
-				n: formatCount(shown.deeperThan, format.locale)
-			})}
-		</p>
-	{:else if 'none' in shown}
-		<p class="au-select au-select-none note">
-			{t('select.none', { query: query! })}
-		</p>
-	{:else if doc.value instanceof MarkdownDoc}
-		<MarkdownDocument doc={doc.value} />
-	{:else}
-		{#if query && shown.count !== undefined}
-			<p class="au-select au-select-caption note caption">
-				{t('select.caption', {
-					query,
-					count: shown.count,
-					n: formatCount(shown.count, format.locale)
+	<div class="au-doc doc">
+		{#if ownSearch}
+			<DocumentSearch
+				value={doc.value}
+				source={searchSource}
+				onreveal={revealFound}
+				onfind={(f) => (ownFind = f)}
+				tools={maximizable || outlined ? docTools : undefined}
+				opener={searchOpener}
+				opens={openSearch}
+			/>
+		{:else if maximizable || outlined}
+			<div class="au-doc-tools corner-tools screen-only">
+				{@render docTools()}
+			</div>
+		{/if}
+		{#if heading}<h1 class="au-heading">{heading}</h1>{/if}
+		{#if 'pending' in shown}
+			<p class="au-select au-select-running note">
+				{t('select.running', { query: query! })}
+			</p>
+		{:else if 'deeperThan' in shown}
+			<p class="au-select au-select-error note error">
+				{t('select.tooDeep', {
+					query: query!,
+					n: formatCount(shown.deeperThan, format.locale)
 				})}
 			</p>
-		{/if}
-		{#if check.unchecked && !listed}
-			<p class="au-schema-unchecked note error">
-				{check.unchecked === 'lost'
-					? t('schemaUnchecked.lost')
-					: t('schemaUnchecked.reason', {
-							message: check.unchecked.reason
-						})}
+		{:else if 'none' in shown}
+			<p class="au-select au-select-none note">
+				{t('select.none', { query: query! })}
 			</p>
+		{:else if doc.value instanceof MarkdownDoc}
+			<MarkdownDocument doc={doc.value} />
+		{:else}
+			{#if query && shown.count !== undefined}
+				<p class="au-select au-select-caption note caption">
+					{t('select.caption', {
+						query,
+						count: shown.count,
+						n: formatCount(shown.count, format.locale)
+					})}
+				</p>
+			{/if}
+			{#if check.unchecked && !listed}
+				<p class="au-schema-unchecked note error">
+					{check.unchecked === 'lost'
+						? t('schemaUnchecked.lost')
+						: t('schemaUnchecked.reason', {
+								message: check.unchecked.reason
+							})}
+				</p>
+			{/if}
+			<!-- The root's own failure (its shape, its plugin's check): each value below has its own. -->
+			<svelte:boundary
+				onerror={(e) => console.error('Showing the document failed:', e)}
+			>
+				<Value
+					value={doc.value}
+					path={shownPath}
+					{key}
+				/>
+				{#snippet failed()}
+					<RenderFailed value={doc.value} />
+				{/snippet}
+			</svelte:boundary>
 		{/if}
-		<!-- The root's own failure (its shape, its plugin's check): each value below has its own. -->
-		<svelte:boundary
-			onerror={(e) => console.error('Showing the document failed:', e)}
-		>
-			<Value
-				value={doc.value}
-				path={shownPath}
-				{key}
-			/>
-			{#snippet failed()}
-				<RenderFailed value={doc.value} />
-			{/snippet}
-		</svelte:boundary>
-	{/if}
+	</div>
+	<SidePanel {panel} />
 	<IconSprite />
 	{#key linkNote}
 		{#if linkNote}
@@ -1071,12 +1119,6 @@
 			onclose={() => (fieldMenuAt = undefined)}
 		/>
 	{/if}
-	{#if fieldPanel}
-		<ColumnSettings
-			panel={fieldPanel}
-			onclose={() => (fieldPanelAt = undefined)}
-		/>
-	{/if}
 </div>
 
 <style>
@@ -1087,12 +1129,48 @@
 			position: relative;
 			color: var(--color-ink);
 		}
+		.doc {
+			min-width: 0;
+		}
 		/* The gutter they stand in: 24px buttons and a gap on each side, so they cover none of the
 		   content. It replaces the host's right padding (hence the selector's weight over a host's
 		   class); on paper the buttons are gone and the host's padding stays. */
 		@media screen {
-			.au-root.root:has(> :global(.corner-tools)) {
+			.au-root.root:has(> .doc > :global(.corner-tools)) {
 				padding-right: 2rem;
+			}
+		}
+		/* The side panel never moves the document's top-left corner: beside it on the right where the
+		   viewer has room for both, along the bottom where it hasn't. It stays in view as the document
+		   scrolls, as tall as the scrolling box at most (`cqh`: a host's sized container, else the
+		   window). */
+		.root.beside {
+			display: flex;
+			align-items: flex-start;
+			gap: 1rem;
+			& > .doc {
+				flex: 1;
+			}
+			& > :global(.au-side-panel) {
+				position: sticky;
+				top: 0.5rem;
+				flex: none;
+				width: 22rem;
+				max-height: calc(100cqh - 1rem);
+			}
+		}
+		.root.below > :global(.au-side-panel) {
+			position: sticky;
+			bottom: 0;
+			z-index: 30;
+			max-height: 50cqh;
+			margin-top: 0.75rem;
+			border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+			box-shadow: var(--shadow-lg, 0 -4px 16px rgb(0 0 0 / 0.15));
+		}
+		@media print {
+			.root :global(.au-side-panel) {
+				display: none;
 			}
 		}
 		.note {

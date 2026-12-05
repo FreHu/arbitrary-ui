@@ -14,6 +14,7 @@ import {
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import {
+	columnKey,
 	isPrimitive,
 	type ColumnKey,
 	type PivotKind,
@@ -51,6 +52,12 @@ import {
 	type RowEdit
 } from './row-commands';
 import type { RowView } from './row-view.svelte';
+import {
+	sidePanel,
+	type PanelSource,
+	type SidePanel
+} from '../side-panel.svelte';
+import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import type { RowSelection } from './selection.svelte';
 import type { TableChartState } from './table-charts.svelte';
 import type { PinSide } from './table-columns';
@@ -150,8 +157,81 @@ export class TableMenus {
 	/** Holds the column whose heading shows as a field to rename it. */
 	renaming = $state<ColumnKey>();
 
+	/** Holds the viewer's side panel, which this table shows its columns and settings in. */
+	readonly #panel: SidePanel;
+
+	/** Describes this table to the side panel: its columns, and the settings of the column picked. */
+	readonly panelSource: PanelSource;
+
 	constructor(host: TableMenusHost) {
 		this.#host = host;
+		this.#panel = sidePanel();
+		const cm = host.columns;
+		this.panelSource = {
+			get title() {
+				const last = host.path().at(-1);
+				return typeof last === 'string'
+					? keyLabel(last, host.settings.format)
+					: t('sidePanel.thisTable');
+			},
+			columns: () => {
+				const shown = cm.columns.length;
+				return cm.available.map((c) => {
+					const hidden = cm.isHidden(c);
+					return {
+						key: c,
+						label: cm.labelOf(c),
+						kind: cm.fieldKindOf(c),
+						shown: !hidden,
+						last: !hidden && shown <= 1,
+						pinned: cm.pinSide(c),
+						detail: cm.isDetail(c)
+					};
+				});
+			},
+			toggle: (c) => this.#toggleColumn(columnKey(c)),
+			move: (c, to) => cm.moveColumn(c, to),
+			toggleDetail: (c) => cm.toggleDetail(columnKey(c)),
+			// As the column chooser offers it: while a column is hidden, or the items show as cards.
+			showAll: () =>
+				cm.hiddenCount || cm.cards ? () => this.#showAllColumns() : undefined,
+			select: (c) => (this.settingsOf = { column: columnKey(c) }),
+			settings: () => this.settingsPanel,
+			closeSettings: () => (this.settingsOf = undefined)
+		};
+		// A table that goes away takes its panel with it.
+		$effect(() => () => this.#panel.forget(this.panelSource));
+	}
+
+	/** Tells whether the side panel shows this table. */
+	get panelOpen(): boolean {
+		return this.#panel.source === this.panelSource;
+	}
+
+	/** Opens the side panel on this table, or closes it when it shows this table already. */
+	togglePanel() {
+		if (this.panelOpen) this.#panel.close();
+		else this.openPanel();
+	}
+
+	/** Opens the side panel on this table's columns, and on a column's settings when one is named. */
+	openPanel(column?: ColumnKey, row?: Row['key']) {
+		if (column) this.settingsOf = { column, row };
+		this.#panel.show(this.panelSource);
+	}
+
+	/** Shows every column again, as columns: the items leave cards too. */
+	#showAllColumns() {
+		const cm = this.#host.columns;
+		if (cm.cards) cm.setCards(false);
+		for (const c of cm.available) cm.userHidden.set(c, false);
+	}
+
+	/** Shows a hidden column, or hides a shown one; among cards, a column shown again joins them. */
+	#toggleColumn(c: ColumnKey) {
+		const cm = this.#host.columns;
+		if (cm.isHidden(c) && cm.cards) cm.toggleDetail(c);
+		else cm.userHidden.set(c, !cm.isHidden(c));
 	}
 
 	/**
@@ -626,7 +706,7 @@ export class TableMenus {
 			filter: h.rows.filters.menuLine(column, cell, cells),
 			compare: h.compareItems()?.(column, row) ?? [],
 			sections: this.#sectionsOf(column, facts),
-			openSettings: () => (this.settingsOf = { column, row }),
+			openSettings: () => this.openPanel(column, row),
 			notes: this.#rowNotes(column, row),
 			addable: cm.addableFields(column)
 		};
@@ -642,15 +722,8 @@ export class TableMenus {
 				detail: cm.isDetail(c)
 			})),
 			hiddenCount: cm.hiddenCount,
-			showAll: () => {
-				if (cm.cards) cm.setCards(false);
-				for (const c of cm.available) cm.userHidden.set(c, false);
-			},
-			toggle: (c) => {
-				// Shown again among cards, it joins them.
-				if (cm.isHidden(c) && cm.cards) cm.toggleDetail(c);
-				else cm.userHidden.set(c, !cm.isHidden(c));
-			},
+			showAll: () => this.#showAllColumns(),
+			toggle: (c) => this.#toggleColumn(c),
 			toggleDetail: cm.toggleDetail,
 			cards: cm.cards,
 			visibleCount: cm.columns.length

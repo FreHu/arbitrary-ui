@@ -326,17 +326,28 @@ describe('what a reader opens', () => {
 		renderOnce(() => show(nested));
 
 		inLightAndDark(
-			'the column chooser',
-			'state-column-chooser',
+			'the side panel, its columns and a column’s settings',
+			'state-side-panel',
 			async () => {
 				await page
 					.getByRole('button', {
 						name: new RegExp(`^${t('table.chooseColumns')}`)
 					})
 					.click();
-				await expect.element(page.getByRole('menu')).toBeVisible();
+				await page
+					.getByRole('button', { name: 'Status', exact: true })
+					.last()
+					.click();
+				await expect
+					.element(page.getByRole('complementary').first())
+					.toBeVisible();
 			},
-			() => escape('[role=menu]')
+			async () => {
+				await page.getByRole('button', { name: t('sidePanel.close') }).click();
+				await expect
+					.poll(() => document.querySelector('.au-side-panel'))
+					.toBeNull();
+			}
 		);
 
 		inLightAndDark(
@@ -424,7 +435,11 @@ describe('what a reader opens', () => {
 
 	describe('in a comparison', () => {
 		renderOnce(() =>
-			showExample(example('api-responses-with-comparison-rules'), 'light', 'slate')
+			showExample(
+				example('api-responses-with-comparison-rules'),
+				'light',
+				'slate'
+			)
 		);
 
 		inLightAndDark(

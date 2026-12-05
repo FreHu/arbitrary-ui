@@ -75,8 +75,12 @@ describe('distributionFilter', () => {
 
 	it('clears the filter when clicked on what it keeps already', () => {
 		const share = { kind: 'share', key: 'paid' as ValueText } as const;
-		expect(distributionFilter(distributionFilter(undefined, share), share)).toBeUndefined();
-		expect(distributionFilter({ kind: 'range', min: 1, max: 3 }, bin)).toBeUndefined();
+		expect(
+			distributionFilter(distributionFilter(undefined, share), share)
+		).toBeUndefined();
+		expect(
+			distributionFilter({ kind: 'range', min: 1, max: 3 }, bin)
+		).toBeUndefined();
 	});
 
 	it('starts afresh, the values ticked off in the filter menu dropped', () => {

@@ -9,6 +9,7 @@ import {
 	hiddenAtStart,
 	hiddenColumnsTitle,
 	optionsForColumn,
+	inReaderOrder,
 	orderFromOptions,
 	mixedChipColumns,
 	pinnedToEdges,
@@ -278,5 +279,25 @@ describe('column options', () => {
 			decimals: 0,
 			aggregate: 'sum'
 		});
+	});
+});
+
+describe('inReaderOrder', () => {
+	const c = (...keys: string[]) => keys.map(columnKey);
+
+	it('keeps the columns as given without an order', () => {
+		expect(inReaderOrder(c('a', 'b'), undefined)).toEqual(c('a', 'b'));
+	});
+
+	it('puts the columns the order names first, then the rest in their own order', () => {
+		expect(inReaderOrder(c('a', 'b', 'c', 'd'), ['c', 'a'])).toEqual(
+			c('c', 'a', 'b', 'd')
+		);
+	});
+
+	it('skips names the table no longer has, and adds a column it has since', () => {
+		expect(inReaderOrder(c('a', 'b', 'new'), ['b', 'gone', 'a'])).toEqual(
+			c('b', 'a', 'new')
+		);
 	});
 });

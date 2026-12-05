@@ -29,7 +29,7 @@ Text written right to left, such as Arabic, Hebrew, Persian or Urdu, reads in it
 
 A list of objects becomes a table you can sort, filter, search, group, total and chart. You can:
 
-- pin, resize and hide columns
+- pin, resize, hide and reorder columns, from the side panel beside the table (below it where the window is narrow)
 - show nested fields as columns
 - show items as cards or as the file's own text
 

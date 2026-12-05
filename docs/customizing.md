@@ -43,9 +43,9 @@ Most of what a table's menus set can also go into the aui file:
 - what an unclear value means: its unit, its clock, or the time zone its times were written in, offered where the column's heading marks it unclear
 - the column that names the items (`title`)
 
-A column's settings panel holds how its values read and its name: **Column settings…** in its menu opens it beside the table, where it stays while you work, and each choice there shows the value you right-clicked as it would read. Options only the aui file keeps show where the view can be saved.
+The side panel holds a table's columns and a column's settings. The columns button in the table's toolbar opens it, and **Column settings…** in a column's menu opens it on that column. It sits beside the table where the window, or the pane the preview is in, has room for both, and below the table where it hasn't, as on a phone; either way the table doesn't move. Its list shows or hides each column, shows one on a line below each row, and moves a column by dragging its grip, or with Alt+↑ and Alt+↓. Picking a column there shows its settings: how its values read and its name, each choice showing the value you right-clicked as it would read. Options only the aui file keeps show where the view can be saved; an order you dragged is saved as the `columns` option, the columns in your order and then `"..."`.
 
-An object's field, in a card, a detail row or an object view, takes its own right-click: **Field settings…** opens the same panel for it. What it sets applies to that field in every item of its list (`"$.orders[].customer.name"`), never to one item alone. Right-click the field's name for the field itself, or inside its value for the deepest field there.
+An object's field, in a card, a detail row or an object view, takes its own right-click: **Field settings…** opens the same settings in the side panel. What it sets applies to that field in every item of its list (`"$.orders[].customer.name"`), never to one item alone. Right-click the field's name for the field itself, or inside its value for the deepest field there.
 
 A column hidden or shown is written only where it differs from the default, which hides the columns that few items fill.
 

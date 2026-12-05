@@ -67,7 +67,11 @@ export const shareText = (
 	count: (n: number) => string
 ) =>
 	kept
-		? t('table.distributionShare', { value: label, n: count(n), share: share(n, of) })
+		? t('table.distributionShare', {
+				value: label,
+				n: count(n),
+				share: share(n, of)
+			})
 		: t('table.distributionDropped', { value: label, n: count(n) });
 
 /**

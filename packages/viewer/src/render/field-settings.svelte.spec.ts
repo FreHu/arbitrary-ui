@@ -72,9 +72,9 @@ describe('a customer’s fields in cards', () => {
 			page.getByRole('menuitem', { name: t('fieldSettings.open') })
 		);
 		await expect.poll(settingsPanel).toBeTruthy();
-		expect(settingsPanel()!.querySelector('.title')?.textContent).toContain(
-			'Customer › Name'
-		);
+		expect(
+			settingsPanel()!.querySelector('.panel-title')?.textContent
+		).toContain('Customer › Name');
 		await openPanelGroup(t('menu.mask'));
 		await panelClick(t('menu.maskRedact'));
 		await expect

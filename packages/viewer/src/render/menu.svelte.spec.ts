@@ -19,11 +19,15 @@ import {
 	heading,
 	auiOf,
 	menuLines,
+	openColumnsPanel,
 	openHeadingMenu as openMenu,
+	panelColumns,
+	panelShown,
 	renderOnce,
 	rightClick,
 	settled,
-	show
+	show,
+	sidePanel
 } from './table-testing';
 
 /** Right-clicks a body cell of the column keyed `key`, on the given row. */
@@ -103,24 +107,22 @@ describe('the orders table', () => {
 			await closeMenu();
 		});
 
-		it('the right-click menu leaves out the columns, selecting and maximizing; the toolbar has them, its columns button listing the columns', async () => {
+		it('the right-click menu leaves out the columns, selecting and maximizing; the toolbar has them, its columns button opening the side panel’s list', async () => {
 			const right = await openMenu('Status');
 			expect(right).not.toContain(`» ${t('menu.columns')}`);
 			expect(right).not.toContain(`${t('common.items')}:`);
 			await closeMenu();
+			await openColumnsPanel();
+			expect(panelColumns()).toContain('Status [x]');
+			// Nothing hidden: nothing to show again.
+			expect(
+				sidePanel()!.querySelector('.show-all'),
+				'Show all columns, with none hidden'
+			).toBeNull();
 			await page
 				.getByRole('button', { name: t('table.chooseColumns'), exact: false })
 				.click();
-			const lines = menuLines();
-			// Always first, off while nothing is hidden, so the list doesn't move when it turns on.
-			expect(lines.slice(0, 2)).toEqual([
-				`${t('menu.showAllColumns')} (off)`,
-				`» ${t('menu.columns')}`
-			]);
-			expect(lines).toContain(
-				`Status [x] [${t('menu.detailField', { field: 'Status' })}]`
-			);
-			await closeMenu();
+			await expect.poll(sidePanel).toBeNull();
 		});
 	});
 
@@ -233,15 +235,9 @@ describe('the column menu', () => {
 	it('a column the options hide is listed, off, and comes back with a click', async () => {
 		await show(orders, auiOf('{ "status": { "hidden": true } }'));
 		expect(document.querySelector('th[data-key="status"]')).toBe(null);
-		await page
-			.getByRole('button', { name: t('table.chooseColumns'), exact: false })
-			.click();
-		expect(menuLines()).toContain(
-			`Status [${t('menu.detailField', { field: 'Status' })}]`
-		);
-		await page
-			.getByRole('menuitemcheckbox', { name: 'Status', exact: true })
-			.click();
+		await openColumnsPanel();
+		expect(panelColumns()).toContain('Status');
+		await panelShown('Status').click();
 		await expect
 			.poll(() => document.querySelector('th[data-key="status"]'))
 			.not.toBe(null);
@@ -271,12 +267,8 @@ describe('the column menu', () => {
 		expect(document.querySelector('th[data-key="Customer"]')).not.toBe(null);
 		expect(document.querySelector('th[data-key="__metadata"]')).toBe(null);
 		expect(document.querySelector('th[data-key="Items"]')).toBe(null);
-		await page
-			.getByRole('button', { name: t('table.chooseColumns'), exact: false })
-			.click();
-		await page
-			.getByRole('menuitemcheckbox', { name: '__metadata', exact: true })
-			.click();
+		await openColumnsPanel();
+		await panelShown('__metadata').click();
 		await expect
 			.poll(() => document.querySelector('th[data-key="__metadata"]'))
 			.not.toBe(null);

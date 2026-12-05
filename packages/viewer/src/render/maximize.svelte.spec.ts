@@ -119,7 +119,7 @@ describe("the document's corner buttons", () => {
 	const root = () =>
 		document.querySelector<HTMLElement>('.au-root:not(.au-maximized)')!;
 	const tools = () =>
-		root().querySelector<HTMLElement>(':scope > .au-doc-tools')!;
+		root().querySelector<HTMLElement>(':scope > .au-doc > .au-doc-tools')!;
 	const opacity = () => getComputedStyle(tools()).opacity;
 
 	describe('of a document padded as a host pads it', () => {

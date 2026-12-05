@@ -1817,6 +1817,23 @@ fieldSettings:
   # The same, where the list has no name of its own (a list in a list).
   scopeAny: 'In every item of the list'
 
+# The panel beside a table (below it in a narrow window): its columns, and the settings of the one picked.
+sidePanel:
+  # Screen-reader name of the panel. {name} is the table's or field's name, e.g. Orders.
+  title: 'Panel of {name}'
+  # Screen-reader name of the panel's ✕.
+  close: 'Close the panel'
+  # The panel's heading for a table that has no name of its own (the whole document is the table).
+  thisTable: 'This table'
+  # Heading of the list of the table's columns in the panel.
+  columns: 'Columns'
+  # Screen-reader name of the checkbox beside a column in that list. {column} is its heading.
+  show: 'Show {column}'
+  # Screen-reader name of the pin beside a column pinned to the edge the table starts from.
+  pinnedStart: 'Pinned to the start'
+  # The same, pinned to the other edge.
+  pinnedEnd: 'Pinned to the end'
+
 columnSettings:
   # Line in a column’s menu: opens its settings panel.
   open: 'Column settings…'

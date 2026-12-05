@@ -318,6 +318,8 @@ export interface TableLayout {
 	widths?: [string, number | null][];
 	/** Holds how many cards the reader set side by side. */
 	cardsPerRow?: number;
+	/** Holds the order the reader dragged the columns into, by key (see inReaderOrder). */
+	order?: string[];
 }
 
 /**

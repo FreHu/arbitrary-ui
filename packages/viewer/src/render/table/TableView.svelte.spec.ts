@@ -1005,7 +1005,9 @@ describe('value distribution', () => {
 		);
 		const tip = distribution('score', '.bin')[0].dataset.tooltip!;
 		const [bar, count] = tip.split('\n');
-		expect(bar).toBe(t('table.distributionBin', { from: '0', to: '4', n: '4' }));
+		expect(bar).toBe(
+			t('table.distributionBin', { from: '0', to: '4', n: '4' })
+		);
 		expect(count).toBe(figure('count', '20'));
 		const ticks = [
 			...document.querySelectorAll<HTMLElement>(

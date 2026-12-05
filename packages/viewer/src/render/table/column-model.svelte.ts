@@ -33,6 +33,7 @@ import {
 	withAddedColumns as orderWithAddedColumns
 } from '@arbitrary-ui/core/infer/added-columns';
 import {
+	columnKey,
 	isComparedColumn,
 	KEY_COLUMN,
 	NOTE_COLUMN,
@@ -72,6 +73,7 @@ import {
 	addablePaths,
 	optionsForColumn,
 	firstFilled,
+	inReaderOrder,
 	orderFromOptions,
 	isDateColumn,
 	kindFromFirst,
@@ -137,6 +139,8 @@ export class ColumnModel {
 	readonly userAggregates = new SvelteMap<string, Aggregate | null>();
 	/** Holds color scales from the menu; `null` turns off one an option set. */
 	readonly userScales = new SvelteMap<string, ColorScale | null>();
+	/** Holds the order the reader dragged the columns into, by key; unset, the options' order holds. */
+	userOrder = $state<string[]>();
 	/**
 	 * Holds the data's own columns hidden to start with (hiddenAtStart); added ones (conversions,
 	 * addedColumns) aren't in the rows yet.
@@ -152,6 +156,7 @@ export class ColumnModel {
 		this.userDetails = new SvelteMap(saved?.details);
 		this.userWidths = new SvelteMap(saved?.widths);
 		this.userCardsPerRow = saved?.cardsPerRow;
+		this.userOrder = saved?.order;
 		this.#atStart = untrack(() =>
 			hiddenAtStart(
 				firstSample(host.rows()),
@@ -167,7 +172,8 @@ export class ColumnModel {
 				pins: [...this.userPins],
 				details: [...this.userDetails],
 				widths: [...this.userWidths],
-				cardsPerRow: this.userCardsPerRow
+				cardsPerRow: this.userCardsPerRow,
+				order: this.userOrder
 			});
 		});
 	}
@@ -340,13 +346,24 @@ export class ColumnModel {
 			this.converted.columns,
 			new Set(this.addedColumns)
 		);
-		return ordered.filter(
+		const kept = ordered.filter(
 			(c) =>
 				// A .NET `$id` only exists for `$ref`s to find; links name their target instead.
 				!(c === '$id' && this.#host.settings.ids.size)
 				&& !(c === '__typename' && this.#sameTypename)
 		);
+		return inReaderOrder(kept, this.userOrder);
 	});
+
+	/**
+	 * Moves a column to sit at `to` among the columns available, as the side panel's list drags it;
+	 * the order is the reader's from then on, kept with the table's layout.
+	 */
+	moveColumn(key: string, to: number) {
+		const order = this.available.filter((c) => c !== key);
+		order.splice(Math.max(0, Math.min(to, order.length)), 0, columnKey(key));
+		this.userOrder = order;
+	}
 
 	/**
 	 * Tells whether a column starts hidden before anyone picks: few rows fill it, or it holds OData's

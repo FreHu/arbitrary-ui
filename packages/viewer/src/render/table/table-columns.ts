@@ -14,6 +14,7 @@ import {
 	sinceKey
 } from '@arbitrary-ui/core/infer/added-columns';
 import {
+	columnKey,
 	isComparedColumn,
 	KEY_COLUMN,
 	NOTE_COLUMN,
@@ -196,6 +197,22 @@ function convertedOptions(
 		// A total belongs on the converted column; on the mixed source it means nothing.
 		aggregate: own?.aggregate ?? srcOptions?.aggregate
 	};
+}
+
+/**
+ * Puts columns in the order the reader dragged them into: those `order` names first, in its order,
+ * then any it doesn't name (a column the data or the reader brought since) in their own order. Names
+ * `order` has that the table no longer has are skipped. Without an order, the columns stay as given.
+ */
+export function inReaderOrder(
+	columns: readonly ColumnKey[],
+	order: readonly string[] | undefined
+): ColumnKey[] {
+	if (!order) return [...columns];
+	const present = new Set<string>(columns);
+	const named = order.filter((c) => present.has(c)).map(columnKey);
+	const placed = new Set<string>(named);
+	return [...new Set([...named, ...columns.filter((c) => !placed.has(c))])];
 }
 
 /**

@@ -1447,7 +1447,7 @@
 
 	<!-- Inside the block, so they move with it when it's maximized and open above the overlay. -->
 	<!-- Made only while one is open: a table nested in a cell pays nothing for its popups until then. -->
-	{#if menus.menu || menus.noteEditing || menus.settingsOf || filters.popup}
+	{#if menus.menu || menus.noteEditing || filters.popup}
 		<TablePopups
 			{menus}
 			{filters}

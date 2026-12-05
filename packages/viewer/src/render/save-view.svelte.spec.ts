@@ -15,7 +15,9 @@ import {
 	rightClick,
 	show,
 	showReporting,
-	csvRows
+	csvRows,
+	openColumnsPanel,
+	panelShown
 } from './table-testing';
 import { euroGroupMeasures, mixedCurrencyRows } from './currency-testing';
 const overTime = csvRows(overTimeCsv);
@@ -30,12 +32,10 @@ async function fromCell(key: string, label: string) {
 		.click();
 }
 
-/** Shows or hides a column from the column chooser. */
+/** Shows or hides a column from the side panel's list. */
 async function chooseColumn(name: string) {
-	await page
-		.getByRole('button', { name: t('table.chooseColumns'), exact: false })
-		.click();
-	await page.getByRole('menuitemcheckbox', { name, exact: true }).click();
+	await openColumnsPanel();
+	await panelShown(name).click();
 }
 
 describe('the view as edits to the options', () => {
