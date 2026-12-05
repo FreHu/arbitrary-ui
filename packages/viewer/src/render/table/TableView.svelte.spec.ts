@@ -750,6 +750,23 @@ describe('filters', () => {
 		await expect.element(chip).not.toBeInTheDocument();
 	});
 
+	it('a long filter’s chip wraps inside the table’s width', async () => {
+		const long = Array(12).fill('handle with care').join(' ');
+		const { auiOptions } = parseAui(
+			JSON.stringify({ customer: { filter: { contains: [long] } } }),
+			'en'
+		);
+		await show(orders, auiOptions);
+		await page.viewport(420, 800);
+		const chip = page.getByRole('button', { name: /^Customer:/ });
+		await expect.element(chip).toBeVisible();
+		const box = chip.element().closest('.chip')!.getBoundingClientRect();
+		const room = table().parentElement!.getBoundingClientRect();
+		expect(box.right).toBeLessThanOrEqual(room.right + 1);
+		expect(box.height).toBeGreaterThan(40);
+		await page.viewport(1400, 1000);
+	});
+
 	it('only keeps one value; a click outside applies it, Esc leaves the table as it was', async () => {
 		await show(orders);
 		const before = bodyRows().length;

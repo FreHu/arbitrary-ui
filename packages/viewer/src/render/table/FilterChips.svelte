@@ -47,7 +47,10 @@
 		.chip {
 			display: inline-flex;
 			flex-shrink: 0;
-			align-items: center;
+			/* A long filter wraps inside the row, its ✕ staying on the first line. */
+			align-items: flex-start;
+			max-width: 100%;
+			overflow-wrap: anywhere;
 			border: 1px solid var(--color-accent-line);
 			border-radius: var(--radius-md);
 			background-color: var(--color-accent-soft);
@@ -56,7 +59,9 @@
 			color: var(--color-accent);
 		}
 		.open {
+			min-width: 0;
 			padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+			text-align: start;
 		}
 		.remove {
 			padding: 0.25rem 0.375rem;
