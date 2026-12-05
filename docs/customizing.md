@@ -244,6 +244,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
     - `"time:since"`: the time since the item before, in time order, such as the gaps in an event log.
   - A currency conversion (`convert`) adds its own column, such as `amount_EUR`, which you can list too.
   - To start a column hidden but keep it in the column list, set `hidden` on it instead.
+- A list of one item usually reads as a list of fields. With `columns` or `cards` set on its place it is a table, so it has the same columns as its siblings with more items.
 - **`unnest`**, on the table: lists of objects to split it along, named in turn. `["departments", "projects"]` on a table of companies gives one item per project of each department. Each item starts with what it sits under, a column per list: the company, then the department. **Split into rows** in a column's menu does the same, one list at a time, and a line above the table goes back a step.
 - Columns added from nested fields, or converted, aren't in the file. `arbitrary-ui add-fields` writes a copy of the file where they are ([cli.md](cli.md#a-copy-with-the-added-columns)).
 - **`width`**, on a column: its width in pixels, as dragging its edge sets it. A double-click on the edge still fits it to its content.

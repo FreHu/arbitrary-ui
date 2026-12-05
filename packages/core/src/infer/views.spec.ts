@@ -2,6 +2,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { install, uninstall } from '../plugins';
 import type { FieldOptions } from './aui';
 import { HEATMAP_MAX_CELLS, shapeView, viewsOf } from './views';
+import { columnKey, REST } from './shape';
 
 const views = (
 	value: unknown,
@@ -38,6 +39,17 @@ describe('viewsOf', () => {
 		]);
 		expect(rows.map((v) => v.kind)).toEqual(['shape']);
 		expect(shapeView(rows).shape.kind).toBe('table');
+	});
+
+	it('shows a list of one object as a table where options only a table uses are set on it', () => {
+		const one = [{ price: 4, qty: 2 }];
+		const shape = (o?: FieldOptions) => shapeView(views(one, o)).shape.kind;
+		expect(shape()).not.toBe('table');
+		expect(shape({ columns: [columnKey('qty'), REST] })).toBe('table');
+		expect(shape({ cards: true })).toBe('table');
+		// A view asked for wins, and values that aren't objects aren't a table.
+		expect(shape({ cards: true, view: 'object' })).toBe('object');
+		expect(shapeView(views([1], { cards: true })).shape.kind).not.toBe('table');
 	});
 
 	it('draws a network with its rows folded below, unless a view option asks for another view', () => {

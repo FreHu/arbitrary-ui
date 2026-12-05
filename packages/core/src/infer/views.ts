@@ -9,6 +9,7 @@ import { gridAxes, type GridAxes } from './shapes/axes';
 import { rowLists, textPair } from './diff';
 import { graphOf, type Graph } from './shapes/graph';
 import { isBranch } from './find';
+import { isPlainObject } from './guards';
 import type { FieldOptions, Path } from './aui';
 import { shapeFor, type ViewShape } from './shape';
 import { splitTable, type Unnested } from './unnest';
@@ -113,10 +114,30 @@ export function viewsOf(value: unknown, c: ViewContext): ValueView[] {
 		out.push({ kind: 'heatmap', axes, data: 'below' });
 	out.push({
 		kind: 'shape',
-		shape: emptyTable(value, fieldOptions) ?? shapeFor(value, key, asked),
+		shape:
+			emptyTable(value, fieldOptions)
+			?? shapeFor(
+				value,
+				key,
+				asIs && wantsTable(value, fieldOptions) ? 'table' : asked
+			),
 		axes
 	});
 	return out;
+}
+
+/**
+ * Tells whether options only a table uses (`columns`, `cards`) are set on a list of objects: it
+ * shows as a table however few its items, so one with a single item gets the same columns as its
+ * siblings with several, rather than a field list of every field.
+ */
+function wantsTable(value: unknown, fieldOptions: FieldOptions | undefined) {
+	return (
+		!!(fieldOptions?.columns?.length || fieldOptions?.cards)
+		&& Array.isArray(value)
+		&& value.length > 0
+		&& value.every(isPlainObject)
+	);
 }
 
 /**
