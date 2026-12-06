@@ -4,6 +4,7 @@
 		"description": "Every option of the aui file, written by npm run aui-options from the options' definitions."
 	},
 	"option": {
+		"labelHidden": true,
 		"pinned": "start",
 		"format": "plain",
 		"description": "The option's name; a part of an object option after a dot, such as convert.rate."

@@ -1965,12 +1965,16 @@
 							: undefined}
 					>
 						{#each detailed as c (c)}
+							<!-- A column whose label is off gives its value the label's room; screen readers
+							     still hear the label. -->
+							{@const unlabeled = !!cm.columnOptions.get(c)?.labelHidden}
 							<div
 								data-key={c}
 								class:structured={cellModel.isStructure(row.cells[c], c)}
+								class:unlabeled
 							>
 								{#if cm.details.length > 1 || cm.cards}
-									<span class="detail-label">
+									<span class={['detail-label', unlabeled && 'sr-only']}>
 										<FieldIcon kind={cm.detailKinds.get(c)} />{cm.headers[
 											cm.columns.indexOf(c)
 										]}
@@ -2336,6 +2340,9 @@
 				& > div {
 					display: grid;
 					grid-template-columns: subgrid;
+					grid-column: 1 / -1;
+				}
+				& > div.unlabeled > .detail-value {
 					grid-column: 1 / -1;
 				}
 				/* An object, list or table goes under its label, on a guide line as a nested

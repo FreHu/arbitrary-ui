@@ -313,7 +313,11 @@
 				{@attach fieldMenuOn([...path, aside.key])}
 			>
 				<h3
-					class={['au-label', keyMarkClass(markOf(aside))]}
+					class={[
+						'au-label',
+						aside.fieldOptions?.labelHidden && 'sr-only',
+						keyMarkClass(markOf(aside))
+					]}
 					use:tooltip={fieldTip(aside, keyTooltip(aside.key, aside.label))}
 				>
 					{@render hiddenText(aside.label)}
@@ -341,9 +345,11 @@
 			<dl class="au-fields">
 				{#each inline as f (f.key)}
 					{@const whole = layout.wholeRow.includes(f.key)}
-					{@const heading = !!headingLevel(f.fieldOptions)}
+					{@const heading =
+						!!headingLevel(f.fieldOptions) || !!f.fieldOptions?.labelHidden}
 					{@const invalid = invalidTitle(s, [...path, f.key])}
-					<!-- A value the `text` option makes a heading is its own label: it takes the row. -->
+					<!-- A value the `text` option makes a heading is its own label, as is one whose label
+					     is off: it takes the row, its label left to screen readers. -->
 					<div
 						class="au-field"
 						class:au-field-block={isCode(f.value) || whole || heading}

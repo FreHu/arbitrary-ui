@@ -177,6 +177,10 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	label: wording(
 		'Shows this name for the field or column instead of its key. Without it, the key shows in readable form, so "orderNumber" reads "Order Number".'
 	),
+	labelHidden: {
+		description:
+			"Hides the field's name where it sits beside its value when true: in cards, in a row's detail and among an object's fields. The value then takes the name's room. Screen readers still hear the name, its \"label\" in the reader's language. A table column keeps its header, which holds sorting and the column menu."
+	},
 	heading: {
 		description:
 			'Sets the document\'s heading, shown large above everything. Only on "$", the whole document. An exported page uses it as its title. In the app, it also names the exported file. On the command line, --title overrides it. It is not the same as the "title" option.'

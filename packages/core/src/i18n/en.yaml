@@ -1360,6 +1360,8 @@ menu:
   colorRange: 'Range of the colors'
   colorRangeTitle: 'The values the colors run between, low to high, such as 1 – 5. Empty: the column’s lowest and highest.'
   namesItems: 'Names the items'
+  # Switch in a column's settings, among cards or a row's details: shows the column's name beside its value. Off, the value takes the name's room.
+  showLabel: 'Show label'
   renameLabel: 'New name for “{column}”'
   # Item in the Copy submenu: saves the matching rows as a CSV file. 'Download' is a verb.
   download: 'Download'

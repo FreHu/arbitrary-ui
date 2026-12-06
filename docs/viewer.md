@@ -47,6 +47,8 @@ A list of objects becomes a table you can sort, filter, search, group, total and
 - add a column worked out by a formula
 - show items as cards or as the file's own text
 
+Among cards, a column's settings offer **Show label**. Off, the column's value takes the room of its name, so a name or title column reads as the card's heading. **Save view** writes it as the aui file's `"labelHidden": true` ([customizing.md](customizing.md)).
+
 Large tables are split into pages.
 
 **New column** in a column's right-click menu lists what the column can add: its nested fields, and formulas to start from, such as a text's first word or a date's year. **Add a column with a formula…** in the table's **…** menu starts from nothing. The formula box suggests the table's fields and the functions that fit as you type, and says what's wrong with a fix where it knows one; under it, what the formula gives for the first items. A computed column's menu opens its formula again, to change or remove it. What went wrong with a formula shows as a chip above the table, which opens it. **Save view** writes the formulas as the aui file's `compute` option ([customizing.md](customizing.md)).

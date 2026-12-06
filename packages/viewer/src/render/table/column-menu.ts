@@ -528,8 +528,14 @@ export function columnPanel(o: {
 	shows: MenuItem[];
 	/** Holds whether the column names the table's items (the `title` option), and how to change it. */
 	namesItems: { on: boolean; toggle: () => void };
+	/**
+	 * Holds whether the column's label shows beside its value (the `labelHidden` option hides it);
+	 * unset where it has no label beside its value, as a column under its header.
+	 */
+	labelShown?: boolean;
 }) {
 	const { set } = o;
+	const shown = o.labelShown;
 	return {
 		column: o.column,
 		title: o.label,
@@ -552,7 +558,16 @@ export function columnPanel(o: {
 								label: t('menu.namesItems'),
 								checked: o.namesItems.on,
 								onclick: o.namesItems.toggle
-							}
+							},
+							...(shown === undefined
+								? []
+								: [
+										{
+											label: t('menu.showLabel'),
+											checked: shown,
+											onclick: () => set('labelHidden', shown || undefined)
+										}
+									])
 						]
 					: []
 			}

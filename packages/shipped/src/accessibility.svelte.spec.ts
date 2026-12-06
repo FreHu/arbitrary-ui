@@ -322,6 +322,33 @@ describe('what a reader opens', () => {
 		);
 	});
 
+	describe('with labels turned off', () => {
+		// A field and a card's field with `"labelHidden": true`: their names stay for screen readers.
+		renderOnce(() =>
+			show(
+				{
+					title: 'Team',
+					owner: 'Ann',
+					people: [
+						{ name: 'Ann', role: 'Lead' },
+						{ name: 'Bo', role: 'Design' }
+					]
+				},
+				{
+					title: { labelHidden: true },
+					people: { cards: true },
+					name: { labelHidden: true }
+				}
+			)
+		);
+
+		inLightAndDark('an object’s field and cards', 'state-labels-off', () =>
+			expect
+				.poll(() => document.querySelectorAll('.detail-label.sr-only').length)
+				.toBeGreaterThan(0)
+		);
+	});
+
 	describe('in a table of nested objects', () => {
 		renderOnce(() => show(nested));
 

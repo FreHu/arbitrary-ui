@@ -344,6 +344,11 @@ export class TableMenus {
 			set: this.#fieldSetter(column),
 			description: cm.columnOptions.get(column)?.description,
 			shows: [...this.#fieldItems(column, row), ...this.#columnLooks(column)],
+			// A label shows beside the value only in cards and among several details.
+			labelShown:
+				cm.isDetail(column) && (cm.cards || cm.details.length > 1)
+					? !cm.columnOptions.get(column)?.labelHidden
+					: undefined,
 			namesItems: {
 				on: title === column,
 				toggle: () =>

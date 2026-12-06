@@ -128,6 +128,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - Without it, a key reads as words: `orderTotal` → "Order Total", `priceCZK` → "Price CZK".
   - A heading a person wrote shows as written. That covers every heading of a markdown table, and a CSV header with a space or a sign in it (`Value (CZK)`, `Unit price`).
   - A CSV header shaped like a key (`unit_price`) reads as a key does.
+- **`labelHidden`**: `true` hides the name where it sits beside its value: in cards, in a row's detail and among an object's fields. The value then takes the name's room. Screen readers still hear the name, in the reader's language when `label` gives one. A table column keeps its header, which holds sorting and the column menu. **Show label** in the column's settings, among cards or details, turns it off and on.
 - **`description`**: what the field means, shown on hover over its name. The column's settings panel sets it.
 - **`hidden`**: don't show the field. A table column starts hidden but stays in the column list, so you can show it. `false` shows a column that would otherwise start hidden. These start hidden on their own:
   - in a table of 50 items or more, a column that fewer than 1 in 20 items fill, except in a log

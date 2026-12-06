@@ -565,6 +565,7 @@
 	"menu.colorRange": "Range of the colors",
 	"menu.colorRangeTitle": "The values the colors run between, low to high, such as 1 – 5. Empty: the column’s lowest and highest.",
 	"menu.namesItems": "Names the items",
+	"menu.showLabel": "Show label",
 	"menu.renameLabel": "New name for “{column}”",
 	"menu.download": "Download",
 	"menu.downloadTitle": "Download the matching items as a CSV file",

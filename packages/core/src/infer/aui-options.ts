@@ -609,6 +609,11 @@ export const OPTIONS = {
 		invalid: [5, { english: 'Amount' }, { en: 5 }]
 	}),
 	/**
+	 * Hides the field's name where it sits beside its value: in cards, a row's detail and an object's
+	 * fields. Screen readers still hear it; a table column keeps its header.
+	 */
+	labelHidden: flag(),
+	/**
 	 * Sets the document's heading, big above everything, whatever the data holds; an exported page's
 	 * title too. On the root `$` only.
 	 */
