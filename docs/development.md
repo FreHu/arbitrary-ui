@@ -386,7 +386,7 @@ To know a table is up, they wait for its `au:table` performance mark (`tableShow
 `patches/` holds changes to installed packages, made with [patch-package](https://github.com/ds300/patch-package). `npm install` and `npm ci` apply them afterwards (`postinstall`). An install fails when a patch no longer applies, which happens when that package is upgraded.
 
 - To change a patch, edit the package's files in `node_modules/`, then run `npx patch-package <package>`. It rewrites the patch file.
-- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), PapaParse in [packages/core/AGENTS.md](../packages/core/AGENTS.md), Temml in [packages/math/AGENTS.md](../packages/math/AGENTS.md).
+- A patch says in the `AGENTS.md` of the package that needs it what it changes and why: `read-excel-file` in [packages/spreadsheets/AGENTS.md](../packages/spreadsheets/AGENTS.md), PapaParse in [packages/core/AGENTS.md](../packages/core/AGENTS.md), Temml in [packages/math/AGENTS.md](../packages/math/AGENTS.md). The one for Vitest's Playwright provider, which only the specs use, is in [testing.md](testing.md).
 - Vite keeps a copy of each dependency for the dev server and the browser specs (`node_modules/.vite/`). Changing a patch's files by hand doesn't refresh that copy: delete `node_modules/.vite/` after it, or the specs run against the old code.
 - A patch reaches only the files it changes. A package whose `browser` field names another file (PapaParse's names its minified copy) is pointed at the patched one in `scripts/vite-common.ts`.
 - A patch is a stopgap: each one is also proposed upstream, and dropped once upstream ships it.

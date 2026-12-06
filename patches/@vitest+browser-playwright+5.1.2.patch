@@ -1,0 +1,52 @@
+diff --git a/node_modules/@vitest/browser-playwright/dist/index.js b/node_modules/@vitest/browser-playwright/dist/index.js
+index 08671d5..7140dff 100644
+--- a/node_modules/@vitest/browser-playwright/dist/index.js
++++ b/node_modules/@vitest/browser-playwright/dist/index.js
+@@ -1434,21 +1434,33 @@ class PlaywrightBrowserProvider {
+ 		return {
+ 			page,
+ 			context: this.contexts.get(sessionId),
+-			frame() {
+-				return new Promise((resolve, reject) => {
+-					const frame = page.frame("vitest-iframe");
+-					if (frame) {
+-						return resolve(frame);
++			// Patched (vitest-dev/vitest#11876, #11928): looking the frame up by name can return the
++			// previous file's iframe, detached since, or none while Playwright hasn't listed the new one.
++			// The iframe's src names the test file it runs; its element gives the frame the server knows.
++			async frame() {
++				const testPath = this.testPath;
++				const isOwnIframeId = (url) => {
++					const iframeId = URL.parse(url, page.url())?.searchParams.get("iframeId");
++					return testPath === undefined ? iframeId != null : iframeId === testPath || iframeId === "__vitest_all__";
++				};
++				const listed = page.frames().findLast((frame) => !frame.isDetached() && frame.parentFrame() === page.mainFrame() && isOwnIframeId(frame.url()));
++				if (listed) {
++					return listed;
++				}
++				const iframes = await page.locator("iframe[data-vitest=\"true\"]").elementHandles();
++				try {
++					for (const iframe of iframes) {
++						if (isOwnIframeId(await iframe.getAttribute("src") ?? "")) {
++							const frame = await iframe.contentFrame();
++							if (frame) {
++								return frame;
++							}
++						}
+ 					}
+-					const timeout = setTimeout(() => {
+-						const err = new Error(`Cannot find "vitest-iframe" on the page. This is a bug in Vitest, please report it.`);
+-						reject(err);
+-					}, 1e3).unref();
+-					page.on("frameattached", (frame) => {
+-						clearTimeout(timeout);
+-						resolve(frame);
+-					});
+-				});
++				} finally {
++					await Promise.all(iframes.map((iframe) => iframe.dispose().catch(() => {})));
++				}
++				throw new Error(`Cannot find the tester iframe for "${testPath}" on the page.`);
+ 			},
+ 			get iframe() {
+ 				return page.frameLocator("[data-vitest=\"true\"]");
