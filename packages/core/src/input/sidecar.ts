@@ -48,6 +48,19 @@ export function folderAuiPaths(dataPath: string): string[] {
 		.concat(FOLDER_AUI);
 }
 
+/**
+ * Tells which folder `aui.json` files among `paths` (by path from the opened folder) the folders'
+ * layers of the data files there already read (folderAuiPaths): a host that reads those leaves them
+ * out of the files it combines, so each applies, and says what's wrong with it, once.
+ */
+export function folderAuiReadAbove(paths: readonly string[]): Set<string> {
+	const name = (p: string) => p.slice(p.lastIndexOf('/') + 1);
+	const above = new Set(
+		paths.filter((p) => !isAuiFile(name(p))).flatMap(folderAuiPaths)
+	);
+	return new Set(paths.filter((p) => isFolderAui(name(p)) && above.has(p)));
+}
+
 /** Names the file that joins a data file's document, by its type: `song.lrc` for `song.mp3`. */
 export function companionName(name: string): string | undefined {
 	const companion = fileTypeOf(name)?.companion;

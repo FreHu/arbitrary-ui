@@ -30,6 +30,9 @@ const o = { sidecars: true, language: 'en' } as const;
 
 const folder = new TempFolder();
 const write = (files: Record<string, string>) => folder.writeAll(files);
+/** Lists the paths a JSON Patch changes. */
+const patchPaths = (text: string) =>
+	(JSON.parse(text) as { path: string }[]).map((op) => op.path);
 
 describe('diffFiles', () => {
 	const calls = example(
@@ -329,6 +332,20 @@ describe('diffFiles', () => {
 		expect(await paths(false)).toEqual(['/id', '/at']);
 	});
 
+	it('says once what is wrong in the folder’s aui.json, given with the files too', async () => {
+		const [a, b, aui] = write({
+			'a.json': '{"id": 1, "at": "x"}',
+			'b.json': '{"id": 2, "at": "y"}',
+			'aui.json': '{ "$": { "heading": "Runs" }, "at": { "compare": false } }'
+		});
+		const { text, warnings } = await diffFiles([a, b, aui], {
+			...o,
+			format: 'patch'
+		});
+		expect(patchPaths(text)).toEqual(['/id']);
+		expect(warnings.filter((w) => w.includes('aui.json'))).toHaveLength(1);
+	});
+
 	it('without --root, reads the aui.json of the folder that holds both files, and those below it', async () => {
 		const [a, b] = write({
 			'prod/a.json': '{"id": 1, "at": "x", "by": "p"}',
@@ -337,9 +354,7 @@ describe('diffFiles', () => {
 			'prod/aui.json': '{ "by": { "compare": false } }'
 		});
 		const { text } = await diffFiles([a, b], { ...o, format: 'patch' });
-		expect(
-			(JSON.parse(text) as { path: string }[]).map((op) => op.path)
-		).toEqual(['/id']);
+		expect(patchPaths(text)).toEqual(['/id']);
 	});
 
 	it('reads each data file’s own aui file beside it, and names what it says wrong', async () => {

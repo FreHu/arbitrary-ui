@@ -6,6 +6,7 @@ import {
 	comparisonAuiName,
 	FOLDER_AUI,
 	folderAuiPaths,
+	folderAuiReadAbove,
 	isAuiFile,
 	isBinaryFile,
 	isDataFile,
@@ -90,6 +91,21 @@ describe('comparisonAuiName', () => {
 		expect(comparisonAuiName(['a.json', 'b.json', 'a.aui.json'])).toBe(
 			undefined
 		);
+	});
+});
+
+describe('folderAuiReadAbove', () => {
+	it('names the aui.json files above the data among the paths, not one beside no data file', () => {
+		expect(
+			folderAuiReadAbove([
+				'q3/a.json',
+				'q3/b.json',
+				'q3/aui.json',
+				'aui.json',
+				'other/aui.json',
+				'q3/rules.aui.json'
+			])
+		).toEqual(new Set(['q3/aui.json', 'aui.json']));
 	});
 });
 

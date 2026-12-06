@@ -15,6 +15,7 @@ import { unifiedDiff } from '@arbitrary-ui/core/infer/text-diff';
 import { combineFiles, type InputFile } from '@arbitrary-ui/core/input/combine';
 import {
 	comparisonAuiName,
+	folderAuiReadAbove,
 	isAuiFile,
 	sidecarNames
 } from '@arbitrary-ui/core/input/sidecar';
@@ -53,11 +54,20 @@ export async function diffFiles(
 	paths: string[],
 	o: DiffOptions
 ): Promise<{ text: string; warnings: string[] }> {
+	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
+	const root = o.root ?? sharedFolder(dataPaths.map((p) => dirname(p)));
+	// An aui.json the folders' layers read applies there alone, said wrong once.
+	const fromRoot = (p: string) => relative(root!, p).split(sep).join('/');
+	const readAbove =
+		o.sidecars && root !== undefined
+			? folderAuiReadAbove(paths.map(fromRoot))
+			: new Set<string>();
 	// Read as export reads data: a UTF-16 or Windows-1250 CSV decoded, not taken as UTF-8.
 	const files: InputFile[] = await Promise.all(
-		paths.map(async (p) => ({ name: basename(p), text: await readData(p) }))
+		paths
+			.filter((p) => !readAbove.has(fromRoot(p)))
+			.map(async (p) => ({ name: basename(p), text: await readData(p) }))
 	);
-	const dataPaths = paths.filter((p) => !isAuiFile(basename(p)));
 	const warnings: string[] = [];
 	if (o.sidecars)
 		for (const p of dataPaths) {
@@ -79,7 +89,6 @@ export async function diffFiles(
 	const own = readAui(c.auiText ?? '');
 	if (own.invalid)
 		throw new Error(`${auiName}: not JSON. ${own.errors.join(' ')}`);
-	const root = o.root ?? sharedFolder(dataPaths.map((p) => dirname(p)));
 	const folders =
 		o.sidecars && root !== undefined
 			? await folderAuiOf(dataPaths, root, warnings)

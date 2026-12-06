@@ -11,6 +11,7 @@ import {
 	companionName,
 	dataStem,
 	folderAuiPaths,
+	folderAuiReadAbove,
 	isDataFile,
 	isAuiFile,
 	localSchemaPath,
@@ -1201,10 +1202,14 @@ class Comparison extends Panel {
 			readFolderAuiAt(this.folderAui),
 			readNamed(picked)
 		]);
-		// A file gone from disk, or locked, is left out and said, not compared as empty.
+		// A file gone from disk, or locked, is left out and said, not compared as empty. An aui.json the
+		// folders' layers read applies there alone, said wrong once.
+		const above = readAboveOf(this.folderAui);
 		const read = this.files.flatMap((uri, i) => {
 			const r = reads[i];
-			return 'text' in r ? [{ uri, name: this.names[i], text: r.text }] : [];
+			return 'text' in r && !above.has(uri.toString())
+				? [{ uri, name: this.names[i], text: r.text }]
+				: [];
 		});
 		const unreadable = this.files.flatMap((uri, i) => {
 			const r = reads[i];
@@ -1484,6 +1489,16 @@ function folderAuiOf(uris: vscode.Uri[]): FolderAuiAt {
 		uris: places.map((p) => vscode.Uri.joinPath(root, p))
 	};
 }
+
+/** Lists, as URIs, the folder `aui.json` files among the opened ones that `at`'s layers read (core's folderAuiReadAbove). */
+const readAboveOf = (at: FolderAuiAt): Set<string> =>
+	new Set(
+		at.root
+			? [...folderAuiReadAbove(at.paths)].map((p) =>
+					vscode.Uri.joinPath(at.root!, p).toString()
+				)
+			: []
+	);
 
 /** Reads the folder `aui.json` files `at` finds, nearest first (core's readFolderAui). */
 const readFolderAuiAt = async (at: FolderAuiAt): Promise<FolderAui[]> =>
