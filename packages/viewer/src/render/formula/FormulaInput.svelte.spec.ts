@@ -25,7 +25,7 @@ const options = () =>
 	);
 
 async function start(value = '') {
-	render(FormulaInput, { value, row });
+	await render(FormulaInput, { value, row });
 	await userEvent.click(box());
 }
 
@@ -135,7 +135,7 @@ describe('FormulaInput', () => {
 			field === 'status'
 				? new Map<unknown, number>([['paid', 312]])
 				: undefined;
-		render(FormulaInput, { value: "statuss == 'Paid'", row, valuesOf });
+		await render(FormulaInput, { value: "statuss == 'Paid'", row, valuesOf });
 		await expect
 			.element(
 				page.getByText(
@@ -195,7 +195,7 @@ describe('FormulaInput’s list, at the word it completes', () => {
 						['refunded', 4]
 					])
 				: undefined;
-		render(FormulaInput, { value: '', row, valuesOf });
+		await render(FormulaInput, { value: '', row, valuesOf });
 		await userEvent.click(box());
 		await userEvent.keyboard("status == '");
 		await expect.poll(options).toEqual(['paid', 'refunded']);

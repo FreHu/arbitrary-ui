@@ -222,7 +222,9 @@ export function textOf(v: unknown): string {
 	if (v instanceof Money) return `${v.amount} ${v.currency}`;
 	if (Array.isArray(v)) return v.map(textOf).join(', ');
 	if (typeof v === 'object') return stringify(v);
-	return String(v as string | number | boolean | bigint);
+	// Past the checks above, only a string, number, boolean or bigint is left.
+	const primitive = v as string | number | boolean | bigint;
+	return String(primitive);
 }
 
 /**
