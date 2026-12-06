@@ -78,13 +78,15 @@ const patternOf = (segments: readonly (string | number)[]): string =>
 /**
  * Returns the options with each key that names a block (`$.blocks.sales`, `$.blocks["#over-time"].city`)
  * turned into the block's place (`$.blocks[3].value`, `$.blocks[5].rows.city`); the options themselves
- * where none does. A name no block has stays as it was, reaching nothing.
+ * where none does. A name no block has stays as it was, reaching nothing. `under`: where `doc` sits
+ * in the document the options name, as a compared file sits under its key (`$.first.blocks.sales`).
  */
 export function placeBlockOptions(
 	auiOptions: AuiOptions,
-	doc: MarkdownDoc
+	doc: MarkdownDoc,
+	under: Path = []
 ): AuiOptions {
-	const placed = namedKeys(auiOptions, doc);
+	const placed = namedKeys(auiOptions, doc, under);
 	if (!placed.size) return auiOptions;
 	const out = { ...auiOptions };
 	for (const [key, at] of placed) {
@@ -100,11 +102,17 @@ export function placeBlockOptions(
  */
 function namedKeys(
 	auiOptions: AuiOptions,
-	doc: MarkdownDoc
+	doc: MarkdownDoc,
+	under: Path = []
 ): Map<string, string> {
 	const out = new Map<string, string>();
+	const prefix = pathPattern(under);
 	for (const key of Object.keys(auiOptions)) {
-		const segments = parsePattern(key);
+		const all = parsePattern(key);
+		const segments =
+			all && under.every((s, i) => all[i] === String(s))
+				? all.slice(under.length)
+				: undefined;
 		const name = segments?.[0] === 'blocks' ? segments[1] : undefined;
 		if (!segments || !name || name === '*' || /^\d+$/.test(name)) continue;
 		const i = blockNames(doc).places.get(name);
@@ -112,7 +120,7 @@ function namedKeys(
 		const field = fieldOf(doc, i);
 		const rest = segments.slice(2);
 		if (rest[0] === field) rest.shift();
-		out.set(key, patternOf(['blocks', i, field, ...rest]));
+		out.set(key, prefix + patternOf(['blocks', i, field, ...rest]).slice(1));
 	}
 	return out;
 }

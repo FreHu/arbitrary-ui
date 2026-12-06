@@ -212,14 +212,17 @@ arbitrary-ui diff prices.2026-09.csv prices.2026-10.csv --format patch -o change
 - `order.shipping.estimatedDelivery`: `2026-11-12` → `2026-11-14`
 ```
 
-- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--no-sidecars` reads none of those.
+- **The rules.** An `.aui.json` given with the files that belongs to neither of them by name holds the comparison's rules, as in the app ([Comparison rules](customizing.md#comparison-rules)). They cover fields not compared, lists in any order, a tolerance for numbers, letter case, and spaces at the ends of text. `--options` lays more over it. Each data file's own `.aui.json` beside it applies to its part. `--data-only` reads neither those nor the folders' `aui.json`.
 - **Folders' `aui.json`.** These apply to both files:
   - Without `--root`, the `aui.json` of the deepest folder that holds both files, and of each folder below it down to each file.
   - With `--root`, the `aui.json` of every folder from each file's up to the root.
 - **Which comes first.**
   - Two lists of items are ordered by their names (`prices.2026-09` before `prices.2026-10`), as the app does.
   - Two objects are taken as given, with a base file first (`appsettings.json` before `appsettings.Production.json`).
-- **Masks.** A field with a `mask` option is compared and written masked, as the app shows the comparison. So two values that mask alike count as the same. Two texts (below) compare as written: a mask doesn't reach them.
+- **Masks.** A field with a `mask` option is compared and written masked, as the app shows the comparison. So two values that mask alike count as the same.
+  - Two markdown files are masked where the app masks them: front matter, tables and code blocks of data, by name or by path (`$.blocks.sales[].email`). Each masked value is written over its place in the text, and the texts are then compared. Where a value has no exact place, such as in TOML front matter, its whole line is masked.
+  - Any other text is masked whole by a mask on `$`.
+  - `--data-only` gives the difference as written, since it skips the aui files beside the data and the folders' `aui.json`.
 - **Two texts**, such as markdown files, notes or source code, compare as text. The output is their difference line by line, as `git diff` writes it, the earlier name first. `--format` doesn't change it.
 - **Two images, or two sounds,** compare what the app shows under them: format, size, colors, when each was taken, an animation's frames. The field naming each one's own file is left out, since it always differs.
 - **Two objects** are compared key by key. Lists of objects match by their id field (`id`, `key`, `name`…) or by the rules' `by`, wherever they sit.

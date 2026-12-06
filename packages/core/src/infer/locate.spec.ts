@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { delimitedLayout, fieldRanges } from './formats/csv';
-import { locate, pathAt, sourceOf, type TextFormat } from './locate';
+import {
+	locate,
+	pathAt,
+	sourceOf,
+	valueRange,
+	type TextFormat
+} from './locate';
 
 const at = (
 	text: string,
@@ -303,5 +309,68 @@ describe('sourceOf', () => {
 		expect(sourceOf('a: 1\n', ['b'], 'yaml')).toBeUndefined();
 		expect(sourceOf('a,b\n1,2\n', [0], 'csv')).toBeUndefined();
 		expect(sourceOf('<a/>', [], 'xml')).toBeUndefined();
+	});
+});
+
+describe('valueRange', () => {
+	const value = (
+		text: string,
+		path: (string | number)[],
+		format: TextFormat = 'json'
+	) => {
+		const r = valueRange(text, path, format);
+		return r && text.slice(r.start, r.end);
+	};
+
+	it('JSON, YAML and CSV: the value without its key, a string without its quotes', () => {
+		expect(value('{ "a": { "b": "x\\"y" }, "n": 5 }', ['a', 'b'])).toBe(
+			'x\\"y'
+		);
+		expect(value('{ "a": { "b": 1 } }', ['a'])).toBe('{ "b": 1 }');
+		expect(value('{ "n": 5 }', ['n'])).toBe('5');
+		expect(value("a: 'it''s'\nb: plain # note\n", ['a'], 'yaml')).toBe("it''s");
+		expect(value("a: 'it''s'\nb: plain # note\n", ['b'], 'yaml')).toBe('plain');
+		expect(value('a,b\n1,"x,y"\n', [0, 'b'], 'csv')).toBe('x,y');
+		expect(value('a,b\n1,2\n', [0], 'csv')).toBe('1,2');
+	});
+
+	it('nothing where the text has no range of that value alone', () => {
+		expect(value('{ "a": 1 }', ['a', 'b'])).toBeUndefined();
+		expect(value('a,b\n1,2\n', [0, 'c'], 'csv')).toBeUndefined();
+		expect(value('a = 1\n', ['a'], 'toml')).toBeUndefined();
+		expect(value('<a/>', [], 'xml')).toBeUndefined();
+	});
+
+	it('markdown: a front matter field’s value, a table’s cell, a value in a fence of data', () => {
+		const md = [
+			'---',
+			'title: "Keys"',
+			'---',
+			'| Name | Email |',
+			'|---|---|',
+			'| Ann | [ann@x.com](mailto:ann@x.com) |',
+			'',
+			'```json',
+			'{ "card": "4242" }',
+			'```',
+			''
+		].join('\n');
+		const at = (path: (string | number)[]) => value(md, path, 'markdown');
+		expect(at(['frontMatter', 'title'])).toBe('Keys');
+		expect(at(['blocks', 0, 'rows', 0, 'Email'])).toBe(
+			'[ann@x.com](mailto:ann@x.com)'
+		);
+		expect(at(['blocks', 0, 'rows', 0])).toBe(
+			'| Ann | [ann@x.com](mailto:ann@x.com) |'
+		);
+		expect(at(['blocks', 1, 'value', 'card'])).toBe('4242');
+		expect(at(['blocks', 1, 'value'])).toBe('{ "card": "4242" }');
+		// A table whole, a column it doesn't have, a path the fence's code doesn't have.
+		expect(at(['blocks', 0, 'rows'])).toBeUndefined();
+		expect(at(['blocks', 0, 'rows', 0, 'Phone'])).toBeUndefined();
+		expect(at(['blocks', 1, 'value', 'other'])).toBeUndefined();
+		expect(
+			value('+++\na = 1\n+++\n', ['frontMatter', 'a'], 'markdown')
+		).toBeUndefined();
 	});
 });

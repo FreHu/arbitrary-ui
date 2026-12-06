@@ -102,6 +102,74 @@ function locateMarkdown(text: string, path: Path): TextRange | undefined {
 	return (column < 0 ? undefined : tableCells(text, row)[column]) ?? row;
 }
 
+/**
+ * Finds where the value at `path` alone is written: without its key, a string without its quotes, a
+ * table's cell as written in it (its markup kept). Undefined where the text has no range of exactly
+ * that value: a path it has only part of, TOML, XML, a log's field, a table whole. What writes over a
+ * value (a mask) then takes the lines locate finds instead.
+ */
+export function valueRange(
+	text: string,
+	path: Path,
+	format: TextFormat = 'json'
+): TextRange | undefined {
+	if (format === 'markdown') return markdownValueRange(text, path);
+	let r: TextRange | undefined;
+	if (format === 'json') r = exactJson(text, path);
+	else if (format === 'yaml') r = exactYaml(text, path);
+	else if (format === 'csv') {
+		const place = delimitedPlace(text, path);
+		r = place?.exact ? place.range : undefined;
+	}
+	return r && unquoted(text, r);
+}
+
+/** Returns the range inside a quoted string's quotes, the range itself for any other value. */
+function unquoted(text: string, r: TextRange): TextRange {
+	const q = text[r.start];
+	return (q === '"' || q === "'")
+		&& r.end - r.start >= 2
+		&& text[r.end - 1] === q
+		? { start: r.start + 1, end: r.end - 1 }
+		: r;
+}
+
+function markdownValueRange(text: string, path: Path): TextRange | undefined {
+	const layout = markdownLayout(text);
+	if (path[0] === 'frontMatter') {
+		const front = layout.frontMatter;
+		if (!front || layout.frontMatterFormat === 'toml') return undefined;
+		const inner = valueRange(
+			text.slice(front.start, front.end),
+			path.slice(1),
+			'yaml'
+		);
+		return inner && shifted(inner, front.start);
+	}
+	if (path[0] !== 'blocks') return undefined;
+	const i = Number(path[1]);
+	const block = layout.blocks[i];
+	if (!block) return undefined;
+	const fence = path[2] === 'value' && fenceCode(text, i);
+	if (fence) {
+		const { code, format } = fence;
+		if (path.length === 3) return code;
+		const inner = valueRange(
+			text.slice(code.start, code.end),
+			path.slice(3),
+			format
+		);
+		return inner && shifted(inner, code.start);
+	}
+	if (!block.rows || path[2] !== 'rows' || path.length < 4) return undefined;
+	const row = block.rows[Number(path[3])];
+	if (!row || path.length === 4) return row;
+	const column = block.columns!.indexOf(String(path[4]));
+	return path.length === 5 && column >= 0
+		? tableCells(text, row)[column]
+		: undefined;
+}
+
 /** Finds a table row's cells, between its unescaped pipes, trimmed. */
 function tableCells(text: string, row: TextRange): TextRange[] {
 	const cells: TextRange[] = [];
@@ -183,21 +251,39 @@ function delimitedRows(text: string, rows: number) {
  * Finds a CSV's row, or the field of it the path names; a column the header doesn't have (computed),
  * the row. With details before the table, a detail's line, or a row under the table's field.
  */
-function locateDelimited(text: string, path: Path): TextRange | undefined {
+const locateDelimited = (text: string, path: Path) =>
+	delimitedPlace(text, path)?.range;
+
+/**
+ * Finds what locateDelimited finds, and whether it is the value at `path` alone: a row asked for, or
+ * its field. A detail's line holds its name too.
+ */
+function delimitedPlace(
+	text: string,
+	path: Path
+): { range: TextRange; exact: boolean } | undefined {
 	const { details, table } = delimitedRows(text, 1);
 	if (table !== undefined) {
 		if (path[0] !== table) {
 			const detail = details?.find((d) => d.name === String(path[0]));
-			return detail && { start: detail.start, end: detail.end };
+			return (
+				detail && {
+					range: { start: detail.start, end: detail.end },
+					exact: false
+				}
+			);
 		}
 		path = path.slice(1);
 	}
 	const index = Number(path[0]);
 	const { rows, names, delimiter } = delimitedRows(text, index + 1);
 	const row = rows[index];
+	if (!row) return undefined;
 	const column = path.length > 1 ? fieldIndex(names, String(path[1])) : -1;
-	if (!row || column < 0) return row;
-	return fieldRanges(text, row, delimiter)[column] ?? row;
+	const field =
+		column < 0 ? undefined : fieldRanges(text, row, delimiter)[column];
+	if (field) return { range: field, exact: path.length === 2 };
+	return { range: row, exact: path.length === 1 };
 }
 
 /**

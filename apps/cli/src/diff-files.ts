@@ -2,6 +2,8 @@
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
 import { basename, dirname, relative, sep } from 'node:path';
 import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
+import { maskedText } from '@arbitrary-ui/core/infer/masked-text';
 import { inLanguage, readAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,
@@ -98,12 +100,15 @@ export async function diffFiles(
 		o.language
 	);
 	const value = parseResponse(c.text).value;
-	// Two texts (markdown): their difference line by line, as `git diff` writes it.
+	// Two texts (markdown): each masked as written, then their difference line by line, as `git diff`
+	// writes it.
 	const texts = textPair(value);
 	if (texts) {
 		const [a, b] = c.sources.map((s) => files[s.index].name);
+		const shown = ([key, text]: [string, string], name: string) =>
+			maskedText(text, key, isMarkdownName(name), auiOptions);
 		return {
-			text: unifiedDiff(a, b, texts.before[1], texts.after[1]),
+			text: unifiedDiff(a, b, shown(texts.before, a), shown(texts.after, b)),
 			warnings
 		};
 	}

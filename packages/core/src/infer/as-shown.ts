@@ -34,10 +34,17 @@ export interface Readied {
 	ids: Map<string, unknown>;
 }
 
-/** Returns the options with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places (P). */
-export const placedOptions = (value: unknown, auiOptions: AuiOptions) =>
+/**
+ * Returns the options with a markdown file's block names (`$.blocks.sales`) turned into the blocks' places
+ * (P). `path`: where `value` sits in the document the options name.
+ */
+export const placedOptions = (
+	value: unknown,
+	auiOptions: AuiOptions,
+	path: Path = []
+) =>
 	value instanceof MarkdownDoc
-		? placeBlockOptions(auiOptions, value)
+		? placeBlockOptions(auiOptions, value, path)
 		: auiOptions;
 
 /**

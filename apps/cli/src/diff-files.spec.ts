@@ -124,6 +124,144 @@ describe('diffFiles', () => {
 		);
 	});
 
+	describe('masks reach two markdown files as written', () => {
+		/** Diffs `before` and `after`, written as a.md and b.md, under `aui` laid over as --options. */
+		const diffMd = async (
+			before: string,
+			after: string,
+			aui?: string,
+			own: Record<string, string> = {}
+		) => {
+			const [a, b] = write({ 'a.md': before, 'b.md': after, ...own });
+			return (
+				await diffFiles([a, b], {
+					...o,
+					format: 'markdown',
+					...(aui && { auiText: aui })
+				})
+			).text;
+		};
+		const hunk = (lines: string[]) =>
+			[
+				'===================================================================',
+				'--- a.md',
+				'+++ b.md',
+				...lines,
+				''
+			].join('\n');
+
+		it('a front matter field, by its name: the value alone, its quotes kept', async () => {
+			const md = (token: string) =>
+				`---\ntitle: Keys\ntoken: "${token}"\n---\n# Keys\n`;
+			expect(
+				await diffMd(
+					md('sk_live_aaaaaaaaaaaaaaaa'),
+					md('sk_live_bbbbbbbbbbbbbbbb'),
+					'{ "token": { "mask": "redact" } }'
+				)
+			).toBe(hunk([]));
+			const text = await diffMd(
+				md('sk_live_aaaaaaaaaaaaaaaa'),
+				md('sk_live_bbbbbbbbbbbbbbbb'),
+				'{ "token": { "mask": "prefix" } }'
+			);
+			expect(text).not.toMatch(/a{5}|b{5}/);
+			expect(text).toBe(
+				hunk([
+					'@@ -1,5 +1,5 @@',
+					' ---',
+					' title: Keys',
+					'-token: "sk_live_aaaa…"',
+					'+token: "sk_live_bbbb…"',
+					' ---',
+					' # Keys'
+				])
+			);
+		});
+
+		it('a table cell, by its column: the cell alone, its link with it', async () => {
+			const md = (email: string) =>
+				`| Name | Email |\n|---|---|\n| Ann | [${email}](mailto:${email}) |\n| Bo | — |\n`;
+			const text = await diffMd(
+				md('ann@x.com'),
+				md('ann@y.com'),
+				'{ "Email": { "mask": "email" } }'
+			);
+			expect(text).not.toMatch(/ann@|mailto/);
+			expect(text).toContain('-| Ann | a•••@x.com |\n+| Ann | a•••@y.com |');
+		});
+
+		it('a field in a fenced JSON block, by its path', async () => {
+			const md = (card: string) =>
+				`Paid:\n\n\`\`\`json\n{ "card": "${card}", "amount": 5 }\n\`\`\`\n`;
+			const text = await diffMd(
+				md('4111 1111 1111 1111'),
+				md('4111 1111 1111 4242'),
+				'{ "$.b.blocks[1].value.card": { "mask": "ends" }, "$.a.blocks[1].value.card": { "mask": "ends" } }'
+			);
+			expect(text).not.toContain('4111');
+			expect(text).toContain(
+				'-{ "card": "•••• •••• •••• 1111", "amount": 5 }\n+{ "card": "•••• •••• •••• 4242", "amount": 5 }'
+			);
+		});
+
+		it('a data block by its name, from each file’s own aui file', async () => {
+			const md = (email: string) =>
+				`# Sales\n\n\`\`\`csv #sales\nwho,total\n${email},5\n\`\`\`\n`;
+			const own = { mask: 'email' };
+			const text = await diffMd(md('ann@x.com'), md('bo@x.com'), undefined, {
+				'a.aui.json': JSON.stringify({ '$.blocks.sales[].who': own }),
+				'b.aui.json': JSON.stringify({ '$.blocks.sales[].who': own })
+			});
+			expect(text).not.toMatch(/ann@|bo@/);
+			expect(text).toContain('-a•••@x.com,5\n+b•••@x.com,5');
+		});
+
+		it('a value with no place of its own (TOML front matter) masks its whole line', async () => {
+			const md = (pin: string) => `+++\npin = "${pin}"\nother = 1\n+++\nText\n`;
+			const text = await diffMd(
+				md('1234'),
+				md('5678'),
+				'{ "pin": { "mask": "redact" } }'
+			);
+			expect(text).toBe(hunk([]));
+		});
+
+		it('a plain text masked on $ is masked whole: its own aui file’s, or the comparison’s for both', async () => {
+			const [a, b] = write({
+				'a.txt': 'secret one\n',
+				'b.txt': 'secret two\n',
+				'a.txt.aui.json': '{ "$": { "mask": "redact" } }'
+			});
+			const { text } = await diffFiles([a, b], { ...o, format: 'markdown' });
+			expect(text).not.toContain('secret one');
+			expect(text).toContain('-••••••••\n');
+			expect(text).toContain('+secret two');
+			const both = await diffFiles([a, b], {
+				...o,
+				format: 'markdown',
+				auiText: '{ "$": { "mask": "ends" } }'
+			});
+			expect(both.text).not.toContain('secret');
+			expect(both.text).toContain('-•••••• •ne\n+•••••• •wo\n');
+		});
+
+		it('a pair with nothing masked diffs byte for byte as written', async () => {
+			const before =
+				'---\ntitle: "A"\n---\n| Who | Mail |\n|---|---|\n| Ann | ann@x.com |\r\n\n```json\n{"k": "v"}\n```\n';
+			const after = before.replace('ann@x.com', 'ann@y.com');
+			const masked = await diffMd(
+				before,
+				after,
+				'{ "other": { "mask": "redact" } }'
+			);
+			expect(masked).toBe(await diffMd(before, after));
+			expect(masked).toContain(
+				'-| Ann | ann@x.com |\r\n+| Ann | ann@y.com |\r'
+			);
+		});
+	});
+
 	it('two CSV exports: rows by their key, in the order of their names', async () => {
 		const paths = write({
 			'prices.2026-10.csv': 'sku,price\nA,1\nB,3\n',

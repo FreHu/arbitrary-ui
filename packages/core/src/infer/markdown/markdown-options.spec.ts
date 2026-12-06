@@ -106,6 +106,36 @@ describe('markdown block names', () => {
 		expect(placed['$.blocks[3].value']).toEqual({ pageSize: 5 });
 	});
 
+	it('places names under the file’s key when the file sits under one (two files compared)', () => {
+		const placed = placeBlockOptions(
+			auiOptions(
+				JSON.stringify({
+					'$.first.blocks.orders[].email': { mask: 'redact' },
+					'$["my notes"].blocks.sales': { groupBy: 'region' },
+					'$.blocks.sales': { label: 'x' }
+				})
+			),
+			doc,
+			['first']
+		);
+		expect(Object.keys(placed).sort()).toEqual(
+			[
+				'$.first.blocks[3].value[].email',
+				'$["my notes"].blocks.sales',
+				'$.blocks.sales'
+			].sort()
+		);
+		expect(
+			Object.keys(
+				placeBlockOptions(
+					auiOptions('{ "$[\\"my notes\\"].blocks.sales": { "label": "x" } }'),
+					doc,
+					['my notes']
+				)
+			)
+		).toEqual(['$["my notes"].blocks[1].value']);
+	});
+
 	it('names a block’s place for saving: by its own name, else by its heading’s anchor', () => {
 		expect(nameBlockPattern('$.blocks[1].value', doc)).toBe('$.blocks.sales');
 		expect(nameBlockPattern('$.blocks[3].value[].email', doc)).toBe(
