@@ -28,10 +28,8 @@
 
 	// Made once the plugins are installed (the page's layout installs them), with their formats and views.
 	const schema = auiSchema();
-	const options = schema.additionalProperties.properties as Record<
-		string,
-		OptionEntry
-	>;
+	// The root's entry offers every option, those only the whole document takes too.
+	const options = schema.properties.$.properties as Record<string, OptionEntry>;
 	const auiOptions = parseAui(readingOptions).auiOptions;
 
 	const at = $derived(

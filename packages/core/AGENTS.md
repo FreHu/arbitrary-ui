@@ -15,6 +15,10 @@
 - **`infer/as-shown.ts` turns a parsed document into what the page shows**: markdown block names placed, the `select` query's matches taken on the values as written, masks at each part's place in the document (two texts compared masked as written, through `maskedText` and `masked-text.ts`), then wrappers unwrapped and `$ref`s resolved.
   - Preview, exported pages, zipped files, markdown embeds and every command printing what the page shows go through it. A caller that needs more (Preview's values as written, the CLI's raw paths) builds on its steps; it doesn't copy them.
   - Lint (`scripts/eslint/through-as-shown.js`) lets only it and specs import `maskValue`, `normalize` and `normalizeRefs`.
+- **Each aui file option is defined once**, in `OPTIONS` (`infer/aui-options.ts`), with the builders in `aui-option.ts` (`text`, `flag`, `whole`, `oneOf`, `column`, `custom`):
+  - The definition gives its reader (readAui's errors come from it), its JSON Schema rules and its type. `WrittenOptions` and `FieldOptions` are mapped from `OPTIONS`, so a new option needs nothing else in `aui.ts`.
+  - Its words are in `OPTION_TEXTS` (`aui-schema.ts`), laid out as its rules are. They're typed by option and, for fixed values, by value, so a missing one fails to compile. They stay out of the definitions, so readAui doesn't carry them into every host.
+  - Every option carries examples. `aui-options.spec.ts` runs them through readAui and through the editor's own checker (`vscode-json-languageservice`): both take `valid`, both refuse `invalid`, and only readAui refuses `readerOnly`. Use `readerOnly` only for a check JSON Schema can't express, such as a time zone or a JSONPath query.
 - `infer/jsonpath.ts` runs user regexes on a backtracking engine — callers must run it in a stoppable worker.
 - `infer/formats/csv.ts` references `papaparse.d.ts` by comment instead of `@types/papaparse`, which would pull Node globals into every bundle.
 - **PapaParse is patched** (`patches/papaparse+<version>.patch`, [docs/development.md](../../docs/development.md#patched-dependencies)):

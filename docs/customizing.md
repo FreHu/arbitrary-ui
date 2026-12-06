@@ -139,12 +139,15 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 
   The column's settings panel sets it too, under **Mask**. Picking one masks the whole document at once.
 
-- **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open and deeper ones closed.
+- **`collapsed`**: start a section closed (`false` to start it open). Unset, the document's top two levels start open, and so does a section that is all its parent holds.
 - **`title`**: the field that names these objects in summaries, such as `"method"` for payments. Without it, the first of these wins:
   1. a name-like field (`name`, `displayName`…)
-  2. a code (`orderNumber`, `sku`)
-  3. an id
-  4. a category
+  2. a handle (`username`, `email`, `slug`)
+  3. a code (`orderNumber`, `sku`)
+  4. an id
+  5. a category
+
+  Text longer than 40 characters is passed over.
 
 #### How a value shows
 
@@ -172,7 +175,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `null`, an empty string, a structure, a chip or an image gets no link.
   - The option belongs to whoever wrote it: nothing is fetched until you click the link.
   - A link that needs two fields, such as a coordinate, can't be expressed.
-- **`text`**: a simple value styled as markdown would style it: `h1`–`h6`, `bold`, `italic`, `underline`. Give one, or a list (`["h2", "bold"]`) with one heading level at most.
+- **`text`**: a simple value styled as markdown would style it: `h1`–`h6`, `bold`, `italic`, `underline`. Give one, or a list (`["h2", "bold"]`) of different styles with one heading level at most.
   - In an object, a heading takes the field's row, without its name.
   - In a table cell it only looks like a heading.
   - Chips keep their own size.
@@ -194,7 +197,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - These go by their own rules: percentages, bytes, durations, a key with its own scale (`cost_micros`), and a column under a `multiplier`.
   - `decimals` wins over it.
   - JSON and YAML numbers don't set it. Once read, they are values, and most writers drop a trailing zero anyway.
-- **`multiplier`**: multiply a number before showing it, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover shows the value as written, as `1234 × 10000`.
+- **`multiplier`**: multiply a number before showing it, by any number but 0, for a column written in thousands or 万元. With `10000`, `1,234` reads as `12,340,000`. Totals scale with it. The hover shows the value as written, as `1234 × 10000`.
 - **`dateFormat`**: `auto`, `date`, `datetime`, `time`, `month` ("Jan 2026"), `iso`, or `relative` ("3 days ago", with the exact date on hover). You can also set it per column in its settings panel.
 - **`sourceClock`**: what a two-part clock under a duration counts.
   - `h:mm`, such as a flight's `2:15` or a timesheet's `7:30`.
@@ -261,7 +264,7 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
 - **`detail`**: show a column in full on a line under each row, instead of as a column, for example a description or a message. Search, sort and filters still use it.
 - **`cards`**, on the table: `true` shows every column below its row, so each item reads as a card of fields. An object, list or table shows under its label, indented. The toolbar's **Cards** does the same, and **Save view** writes it so. A column's own `"detail": false` keeps it a column.
 - **`cardsPerRow`**, on the table, with cards: lays up to that many cards side by side, and fewer where the pane is too narrow for them. The number beside the toolbar's **Cards** sets it too, and **Save view** writes it. On a phone only one card fits, so the number isn't shown there.
-- **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25.
+- **`pageSize`**: items per page. Unset, the reader's **Items per page** in the display settings applies, else 25, or 100 in a table shown as a tree.
 - **`pager`**: where the page buttons sit: `"top"`, `"bottom"` or `"both"`. With `"bottom"`, the item count shows even on one page. Unset, it follows the reader's display settings. Set, it wins over them for this table.
   - `"none"`: no pages. The table scrolls through every item, and only the items on screen are drawn, so even a table of many thousands opens at once. The web app's folder tables use it.
 - **`valueDistribution`**: `false` leaves out the value distribution under each heading, how the column's values divide up. Unset, a table of 20 items or more shows it, up to the reader's **Items read to judge columns** in the display settings (5,000 unless changed): past that, counting every item slows opening. `true` shows it on a bigger table too.
@@ -272,11 +275,11 @@ A markdown file's tables, code blocks of data and embedded files are reached by 
   - `{ "except": ["Vienna"] }`: every value but these. On a number or date column, give numbers or `yyyy-mm-dd` days.
   - `{ "min": 100, "max": 500 }`, or either alone. Add `except` for numbers inside the range to leave out.
   - `{ "from": "2026-03-01", "to": "2026-03-31" }`: days in the display time zone, or either alone. Add `except` for days to leave out.
-  - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text, ignoring case.
+  - `{ "contains": ["X-"] }` or `{ "equals": ["ORD-1", "ORD-2"] }`: text. `contains` ignores case and accents, so `"zofie"` keeps `Žofie`. `equals` ignores case only.
   - `"duplicates"`: items whose value appears more than once.
   - `"empty"`: empty cells, on any kind of column. Empty means no such field (shown as —), `null` or `""`.
   - `"notEmpty"`: every other cell. `0`, `false` and `[]` are values.
-  - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`). This is for an API where they mean different things: never sent, cleared, typed blank.
+  - `{ "empty": ["null", "emptyString"] }`: only these kinds of empty: `"missing"` (no such field), `"null"`, `"emptyString"` (`""`), each once. This is for an API where they mean different things: never sent, cleared, typed blank.
 - **`aggregate`**: a total in the footer row: `count`, `distinct`, `sum`, `avg`, `min`, `max` (numbers and dates; text has none), or how the values spread: `median`, `stdev` (sample standard deviation, as Excel's `STDEV.S`), `range`, `p90`, `p95`, `p99` (as Excel's `PERCENTILE.INC`). A percentile needs enough values to mean more than the extreme one: 10 for p90, 20 for p95, 100 for p99. Dates take `median` too. You can also set it from the column's menu. In a table shown as a tree:
   - Each group's line carries its own items' total under the column too.
   - Sorting by that column ranks each level's groups by their totals, beside its items. For example, a folder ranks by its size.
@@ -335,7 +338,7 @@ Chart options go on the table: on `$` when the data is the list itself, or on th
 - **`groupBy` with `chart`, `measure` and `split`**:
   - `chart` is `bar` (horizontal), `column` (vertical), `line`, `pie`, `treemap` or `boxPlot`.
   - `measure` is the number column whose sum per group the chart shows, with or without a total on it in the table. Unset, the chart counts items. For `boxPlot`, it is the column whose values it spreads. A column of amounts in several currencies gets a measure per currency. To pick one, write `"measure": { "column": "amount", "currency": "EUR" }`. Save view writes it that way. `"measure": "amount"` names the column, and its first currency stands for it.
-  - `split` is the column to stack by, one with 2 to 12 values.
+  - `split` is the column to stack by, one with 2 to 12 values among its first 2,000 items.
   - Without `groupBy`, they do nothing.
   - A `line` over groups that aren't dates draws bars.
 
@@ -440,6 +443,7 @@ A money column whose items use different currencies can't be summed as it is. `c
 
 - **`rate`**: a field on each item. The amount is multiplied by it, or divided with `divide: true`, for "units per target" rates. The data can't tell the two apart, so the option has to say.
 - **`rates`**: a fixed table keyed by the item's `currency` field. 1 unit of the key is that many units of `to`.
+- It needs `rate` or `rates`. A key it doesn't know, or a value of the wrong type, drops the whole `convert`, and the aui file's errors say so.
 - Items already in `to` need no rate.
 - Items that can't be converted are left out of totals, rather than added in the wrong unit.
 - The converted column is an ordinary column: you can total, sort, group, chart and export it. An `aggregate` on the source moves to it, because a total of mixed currencies means nothing.

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n/language.svelte';
-import { auiSchema } from './aui-schema';
 import { REST } from './shape';
 import {
 	EACH,
@@ -179,105 +178,10 @@ describe('formatValue with options', () => {
 			formatValue('x', 'not a url', undefined, EN_UTC, { format: 'link' }).kind
 		).toBe('text');
 	});
-	it('sourceZone takes a zone the browser knows', () => {
-		const { auiOptions, errors } = parseAui(
-			'{"a": {"sourceZone": "Europe/Prague"}, "b": {"sourceZone": "Mars/Olympus"}}'
-		);
-		expect(auiOptions.a?.sourceZone).toBe('Europe/Prague');
-		expect(auiOptions.b?.sourceZone).toBeUndefined();
-		expect(errors).toHaveLength(1);
-	});
-	it('pageSize takes 1 to 1000, in the schema as in parseAui', () => {
-		const { auiOptions, errors } = parseAui(
-			'{"a": {"pageSize": 1}, "b": {"pageSize": 1000}, "c": {"pageSize": 0}, "d": {"pageSize": 1001}}'
-		);
-		expect([auiOptions.a?.pageSize, auiOptions.b?.pageSize]).toEqual([1, 1000]);
-		expect([auiOptions.c?.pageSize, auiOptions.d?.pageSize]).toEqual([
-			undefined,
-			undefined
-		]);
-		expect(errors).toHaveLength(2);
-		const schema = (
-			auiSchema().additionalProperties.properties as Record<
-				string,
-				{ minimum?: number; maximum?: number }
-			>
-		).pageSize;
-		expect([schema.minimum, schema.maximum]).toEqual([1, 1000]);
-		// Options a host hands over unparsed: held to the range.
+	it('pageSizeOf holds options a host hands over unparsed to the range', () => {
 		expect([0, 5000, 2.5].map((n) => pageSizeOf({ pageSize: n }))).toEqual([
 			1, 1000, 2
 		]);
-	});
-	it('takes every option the schema offers', () => {
-		const unknown = (option: string) =>
-			t('aui.errorUnknownOption', { pattern: 'x', option });
-		const offered = Object.keys(auiSchema().additionalProperties.properties);
-		// A value no option takes: each may be refused as a bad value, never as unknown.
-		const { errors } = parseAui(
-			JSON.stringify({
-				x: Object.fromEntries([...offered, 'bogus'].map((k) => [k, {}]))
-			})
-		);
-		expect(errors).toContain(unknown('bogus'));
-		for (const k of offered) expect(errors, k).not.toContain(unknown(k));
-	});
-	it('a range is two numbers, low to high', () => {
-		const { auiOptions, errors } = parseAui(
-			'{"a": {"range": [1, 5]}, "b": {"range": [5, 1]}, "c": {"range": [1]}, "d": {"range": [0, "9"]}}'
-		);
-		expect(auiOptions.a?.range).toEqual([1, 5]);
-		expect(
-			[auiOptions.b, auiOptions.c, auiOptions.d].map((h) => h?.range)
-		).toEqual([undefined, undefined, undefined]);
-		expect(errors).toHaveLength(3);
-	});
-	it('a link template names {value} in an http(s) URL', () => {
-		const { auiOptions, errors } = parseAui(
-			JSON.stringify({
-				a: { linkTemplate: 'https://example.com/{value}' },
-				b: { linkTemplate: 'https://example.com/no-token' },
-				c: { linkTemplate: 'javascript:alert({value})' },
-				d: { linkTemplate: 'ftp://example.com/{value}' },
-				e: { linkTemplate: 42 },
-				f: { linkTemplate: '{value}://example.com' }
-			})
-		);
-		expect(auiOptions.a?.linkTemplate).toBe('https://example.com/{value}');
-		expect(
-			[
-				auiOptions.b,
-				auiOptions.c,
-				auiOptions.d,
-				auiOptions.e,
-				auiOptions.f
-			].map((h) => h?.linkTemplate)
-		).toEqual([undefined, undefined, undefined, undefined, undefined]);
-		expect(errors).toHaveLength(5);
-	});
-	it('a sourceUnit is one the number formatter knows, bp included', () => {
-		const { auiOptions, errors } = parseAui(
-			'{"a": {"sourceUnit": "bp"}, "b": {"sourceUnit": "Mbps"}, "c": {"sourceUnit": "bit"}}'
-		);
-		expect([auiOptions.a?.sourceUnit, auiOptions.b?.sourceUnit]).toEqual([
-			'bp',
-			'Mbps'
-		]);
-		expect(auiOptions.c?.sourceUnit).toBeUndefined();
-		expect(errors).toHaveLength(1);
-	});
-	it('a multiplier is a finite number that isn’t zero', () => {
-		const { auiOptions, errors } = parseAui(
-			'{"a": {"multiplier": 10000}, "b": {"multiplier": 0}, "c": {"multiplier": "x"}, "d": {"multiplier": 0.01}}'
-		);
-		expect([auiOptions.a?.multiplier, auiOptions.d?.multiplier]).toEqual([
-			10000, 0.01
-		]);
-		expect([auiOptions.b, auiOptions.c].map((h) => h?.multiplier)).toEqual([
-			undefined,
-			undefined
-		]);
-		expect(errors).toHaveLength(2);
 	});
 	it('decimals stop at the 100 a number format takes', () => {
 		const { auiOptions, errors } = parseAui(
@@ -423,13 +327,6 @@ describe('parseAui', () => {
 			split: 'channel'
 		});
 		expect(errors).toHaveLength(2);
-		const props = Object.keys(
-			(auiSchema() as { additionalProperties: { properties: object } })
-				.additionalProperties.properties
-		);
-		expect(props).toEqual(
-			expect.arrayContaining(['groupBy', 'period', 'chart', 'measure', 'split'])
-		);
 	});
 });
 
