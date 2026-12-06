@@ -1,7 +1,8 @@
 {
 	"$": {
 		"pager": "none",
-		"description": "Every option of the aui file, written by npm run aui-options from the options' definitions."
+		"description": "Every option of the aui file, written by npm run aui-options from the options' definitions.",
+		"cards": true
 	},
 	"option": {
 		"labelHidden": true,
@@ -27,5 +28,11 @@
 	"description": {
 		"width": 640,
 		"description": "What the option does, as the editor's hover says it."
+	},
+	"$[].description": {
+		"labelHidden": true
+	},
+	"$[].option": {
+		"text": ["h3"]
 	}
 }
