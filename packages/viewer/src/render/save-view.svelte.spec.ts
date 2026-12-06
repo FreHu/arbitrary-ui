@@ -17,7 +17,8 @@ import {
 	showReporting,
 	csvRows,
 	openColumnsPanel,
-	panelShown
+	panelShown,
+	settled
 } from './table-testing';
 import { euroGroupMeasures, mixedCurrencyRows } from './currency-testing';
 const overTime = csvRows(overTimeCsv);
@@ -183,16 +184,17 @@ describe('the view as edits to the options', () => {
 		};
 		await choose('Customer', t('menu.pinStart'));
 		await choose('City', t('menu.group'));
+		// In the order they were made.
 		await expect.poll(edits).toEqual([
-			{
-				pattern: '$',
-				option: 'groupBy',
-				value: 'city'
-			},
 			{
 				pattern: '$[].customer',
 				option: 'pinned',
 				value: 'start'
+			},
+			{
+				pattern: '$',
+				option: 'groupBy',
+				value: 'city'
 			}
 		]);
 	});
@@ -350,5 +352,73 @@ describe('the view as edits to the options', () => {
 				value: undefined
 			}
 		]);
+	});
+});
+
+describe('a table opened in a row', () => {
+	/** Opens or closes the line items of order `at`, a table of several. */
+	const toggleLines = (at: number) =>
+		bodyRows()
+			[at].querySelector<HTMLElement>('td[data-key="lineItems"] .au-expand')!
+			.click();
+	const several = nested
+		.map((o, i) => (o.lineItems.length > 1 ? i : -1))
+		.filter((i) => i >= 0);
+	/** Finds a heading of the tables opened in rows, by its text. */
+	const inner = (text: string) =>
+		[...document.querySelectorAll<HTMLElement>('td[colspan] th')].find((th) =>
+			th.textContent?.includes(text)
+		);
+	const sortedEdit = {
+		pattern: '$[].lineItems',
+		option: 'sort',
+		value: { by: 'quantity', dir: 'asc' }
+	};
+	const hiddenEdit = {
+		pattern: '$[].lineItems[].unitPrice',
+		option: 'hidden',
+		value: true
+	};
+
+	/** Sorts the opened table by Quantity and hides its Unit Price column. */
+	async function sortAndHide() {
+		await expect.poll(() => inner('Quantity')).toBeTruthy();
+		await userEvent.click(inner('Quantity')!.querySelector('button')!);
+		rightClick(inner('Unit')!);
+		await expect.element(page.getByRole('menu')).toBeVisible();
+		await settled();
+		[...document.querySelectorAll<HTMLElement>('[role^=menuitem]')]
+			.find((b) => b.getAttribute('aria-label') === t('menu.hide'))!
+			.click();
+		await expect.poll(() => inner('Unit')).toBeUndefined();
+	}
+
+	it('keeps its choices in Save view once closed', async () => {
+		let edits: AuiEdit[] = [];
+		await show(nested, {}, undefined, { onviewedits: (e) => (edits = e) });
+		toggleLines(several[0]);
+		await sortAndHide();
+		toggleLines(several[0]);
+		await expect.poll(() => inner('Quantity')).toBeUndefined();
+		await settled();
+		expect(edits).toEqual([sortedEdit, hiddenEdit]);
+	});
+
+	it('opened again, shows as the reader left it, and so does every other row’s', async () => {
+		await show(nested, {}, undefined, { onviewedits: () => {} });
+		toggleLines(several[0]);
+		await sortAndHide();
+		toggleLines(several[0]);
+		await expect.poll(() => inner('Quantity')).toBeUndefined();
+		toggleLines(several[0]);
+		await expect.poll(() => inner('Quantity')).toBeTruthy();
+		expect(inner('Quantity')!.getAttribute('aria-sort')).toBe('ascending');
+		expect(inner('Unit')).toBeUndefined();
+		toggleLines(several[0]);
+		await expect.poll(() => inner('Quantity')).toBeUndefined();
+		toggleLines(several[1]);
+		await expect.poll(() => inner('Quantity')).toBeTruthy();
+		expect(inner('Quantity')!.getAttribute('aria-sort')).toBe('ascending');
+		expect(inner('Unit')).toBeUndefined();
 	});
 });

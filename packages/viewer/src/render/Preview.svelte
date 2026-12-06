@@ -15,6 +15,7 @@
 	import {
 		choiceEdits,
 		shownOptions as withChoices,
+		writtenEdits,
 		ViewChoices
 	} from '../document/view-choices.svelte';
 	import { styleParent } from './shadow';
@@ -33,7 +34,6 @@
 	} from '@arbitrary-ui/core/infer/markdown';
 	import {
 		markOpenApi,
-		newLayouts,
 		pathStartsWith,
 		optionsAt,
 		setSettings,
@@ -362,12 +362,6 @@
 			? (shownPath.at(-1) as string)
 			: undefined
 	);
-	/** Column layouts belong to one document; another starts with none. A mask picked keeps them. */
-	const layouts = $derived.by(() => {
-		void asRead;
-		return newLayouts();
-	});
-
 	/** Holds the latest of the host's reveals and the document search's. */
 	let revealed = $state.raw<Reveal>();
 	/**
@@ -435,8 +429,8 @@
 
 	markOpenApi(() => isOpenApi(doc.value));
 	const rendering: RenderSettings = {
-		get layouts() {
-			return layouts;
+		get fileOptions() {
+			return auiOptions;
 		},
 		get auiOptions() {
 			return shownOptions;
@@ -649,7 +643,7 @@
 	// A markdown file's block is saved under the key its options already use, else by its name, which editing
 	// the text can't move.
 	$effect(() => {
-		const edits = [...viewEdits.values(), choiceChanges].flat();
+		const edits = [...viewEdits.values(), writtenEdits(choiceChanges)].flat();
 		onviewedits?.(
 			value instanceof MarkdownDoc
 				? edits.map((e) => ({

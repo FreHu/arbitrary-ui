@@ -1,5 +1,3 @@
-// The options and the reader's default changing after the start are effects, which don't run in
-// Node: the rendering specs (page-size, paging) cover those.
 import { describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
@@ -59,6 +57,28 @@ describe('Paged', () => {
 		expect(p.count).toBe(12);
 		p.page = 1;
 		expect(p.rangeText).toBe(range('101', '200', '1,200'));
+	});
+
+	it('hands a size picked to the host as a choice, the default as none; a lasting size is no choice', () => {
+		let options: FieldOptions | undefined;
+		const chosen: (number | null)[] = [];
+		const p = new Paged({
+			fieldOptions: () => options,
+			defaultSize: () => 25,
+			count: () => 1200,
+			format: String,
+			choose: (size) => {
+				chosen.push(size);
+				options = size === null ? undefined : { pageSize: size };
+			}
+		});
+		p.size = 50;
+		expect(p.size).toBe(50);
+		p.lasting = 100;
+		expect(p.size).toBe(100);
+		p.size = 25;
+		expect(chosen).toEqual([50, null]);
+		expect(p.size).toBe(25);
 	});
 
 	it('says which items the page shows, of how many, the last page ending at the count', () => {

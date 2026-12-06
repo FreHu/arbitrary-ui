@@ -10,7 +10,6 @@ import {
 import {
 	EACH,
 	type FieldOptions,
-	type ItemNotes,
 	type Path
 } from '@arbitrary-ui/core/infer/aui';
 import {
@@ -154,8 +153,6 @@ export class TableMenus {
 
 	/** Holds the open menu; unset while none is. */
 	menu = $state<TableMenu>();
-	/** Holds the notes as the reader changed them here, over the options'; untouched, undefined. */
-	userNotes = $state<ItemNotes>();
 	noteEditing = $state<NoteEditing>();
 	/** Holds the column whose settings panel is open, and the row it was opened on, for the previews. */
 	settingsOf = $state<{ column: ColumnKey; row?: Row['key'] }>();
@@ -237,21 +234,20 @@ export class TableMenus {
 	#showAllColumns() {
 		const cm = this.#host.columns;
 		if (cm.cards) cm.setCards(false);
-		for (const c of cm.available) cm.userHidden.set(c, false);
+		for (const c of cm.available) cm.setHidden(c, false);
 	}
 
 	/** Shows a hidden column, or hides a shown one; among cards, a column shown again joins them. */
 	#toggleColumn(c: ColumnKey) {
 		const cm = this.#host.columns;
 		if (cm.isHidden(c) && cm.cards) cm.toggleDetail(c);
-		else cm.userHidden.set(c, !cm.isHidden(c));
+		else cm.setHidden(c, !cm.isHidden(c));
 	}
 
 	/** Gives what removes a column the reader added: one from inside a field, or a computed one. */
 	#removerOf(column: ColumnKey): (() => void) | undefined {
 		const cm = this.#host.columns;
-		if (cm.readerAddedColumns.includes(column))
-			return () => cm.removeAddedColumn(column);
+		if (cm.addedByReader(column)) return () => cm.removeAddedColumn(column);
 		if (cm.computed?.kinds.has(column)) return () => cm.removeFormula(column);
 		return undefined;
 	}
@@ -292,9 +288,7 @@ export class TableMenus {
 			by
 		) as ColumnKey | undefined;
 	});
-	readonly notes = $derived.by(
-		() => this.userNotes ?? this.#host.fieldOptions()?.notes
-	);
+	readonly notes = $derived.by(() => this.#host.fieldOptions()?.notes);
 
 	// Derives the items so check marks follow toggles while the menu stays open.
 	readonly items = $derived.by((): MenuItem[] => {
@@ -439,8 +433,13 @@ export class TableMenus {
 	saveNote(text: string) {
 		const ne = this.noteEditing;
 		const field = this.noteKeyField;
-		if (ne && field !== undefined)
-			this.userNotes = withNote(this.notes, ne.key, ne.field, text, field);
+		if (ne && field !== undefined) {
+			const notes = withNote(this.notes, ne.key, ne.field, text, field);
+			this.#host.columns.setTableOption(
+				'notes',
+				Object.keys(notes).length ? notes : null
+			);
+		}
 		this.noteEditing = undefined;
 	}
 
@@ -449,7 +448,7 @@ export class TableMenus {
 		const h = this.#host;
 		if (
 			row === undefined
-			|| !h.settings.viewEdits
+			|| !h.settings.savesView
 			|| h.pivot()
 			|| !h.groupable()
 		)
@@ -531,11 +530,11 @@ export class TableMenus {
 			range: cm.ranges[cm.columns.indexOf(column)],
 			measure: cm.kindOf(column) === 'measure',
 			scale: cm.scaleOf(column),
-			setScale: (sc) => cm.userScales.set(column, sc),
+			setScale: (sc) => cm.setScale(column, sc),
 			span: this.#spanSetter(column),
 			date: cm.isDateColumn(column),
 			dateFormat: cm.columnOptions.get(column)?.dateFormat ?? 'auto',
-			setDateFormat: (style) => cm.userDateFormats.set(column, style)
+			setDateFormat: (style) => cm.setDateFormat(column, style)
 		});
 	}
 
@@ -742,11 +741,11 @@ export class TableMenus {
 			count: h.count,
 			header: {
 				canHide: cm.columns.length > 1,
-				hide: () => cm.userHidden.set(column, true),
+				hide: () => cm.setHidden(column, true),
 				pinned: cm.pinSide(column),
-				pin: (side: PinSide | false) => cm.userPins.set(column, side),
+				pin: (side: PinSide | false) => cm.setPin(column, side),
 				detail: cm.isDetail(column),
-				toggleDetail: () => cm.userDetails.set(column, !cm.isDetail(column))
+				toggleDetail: () => cm.setDetail(column, !cm.isDetail(column))
 			},
 			filter: h.rows.filters.menuLine(column, cell, cells),
 			compare: h.compareItems()?.(column, row) ?? [],
@@ -830,14 +829,14 @@ export class TableMenus {
 						currency: () => baseCurrency(cm.rows, rate),
 						converted: cm.convertedFrom.has(column),
 						current: cm.conversionOf(column),
-						set: (c) => cm.userConversions.set(column, c)
+						set: (c) => cm.setConversion(column, c)
 					}
 				: undefined,
 			total: {
 				current: cm.aggregateOf(column),
 				allowed: aggregatesFor(cm.kindOf(column)),
 				label: (fn) => cm.aggLabel(fn, column),
-				set: (fn) => cm.userAggregates.set(column, fn)
+				set: (fn) => cm.setAggregate(column, fn)
 			}
 		});
 	}
@@ -854,7 +853,7 @@ export class TableMenus {
 			total: {
 				current: cm.aggregateOf(column),
 				allowed: aggregatesFor(cm.kindOf(column)),
-				set: (fn) => cm.userAggregates.set(column, fn)
+				set: (fn) => cm.setAggregate(column, fn)
 			},
 			more: (x, y) => {
 				this.menu = { x, y, column, fromFilter: true };

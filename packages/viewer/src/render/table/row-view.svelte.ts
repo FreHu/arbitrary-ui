@@ -141,8 +141,13 @@ export class RowView {
 		clearTimeout(this.#pause);
 		this.#searchedFor = this.#typed;
 	}
-	/** Holds the reader's sort; unset follows the options', `null` is none. */
-	sort = $state<{ column: ColumnKey; dir: SortDir } | null>();
+	/** Sorts by one column, or with `null` by none: the reader's choice of the `sort` option. */
+	#chooseSort(sort: { column: ColumnKey; dir: SortDir } | null) {
+		this.#host.columns.setTableOption(
+			'sort',
+			sort && { by: sort.column, dir: sort.dir }
+		);
+	}
 	readonly #paged: Paged;
 	get pageSize() {
 		return this.#paged.size;
@@ -150,6 +155,15 @@ export class RowView {
 
 	set pageSize(size: number) {
 		this.#paged.size = size;
+	}
+
+	/** Holds a page size for as long as something lasts (see Paged.lasting). */
+	get lasting() {
+		return this.#paged.lasting;
+	}
+
+	set lasting(size: number | undefined) {
+		this.#paged.lasting = size;
 	}
 
 	get page() {
@@ -182,7 +196,8 @@ export class RowView {
 			fieldOptions: host.fieldOptions,
 			defaultSize: () => this.defaultPageSize(),
 			count: () => this.lines.length,
-			format: host.count
+			format: host.count,
+			choose: (size) => cm.setTableOption('pageSize', size)
 		});
 		$effect(() => () => this.#search.stop());
 		this.filters = new ColumnFilters({
@@ -191,7 +206,8 @@ export class RowView {
 			kindOf: (c) => cm.kindOf(c),
 			format: () => host.settings.format,
 			shown: (c, v, cells) => cm.formatted(c, v, cells).text,
-			fromOptions: () => this.#filtersFromOptions
+			fromOptions: () => this.#filtersFromOptions,
+			choose: (c, filter) => cm.setColumnOption(c, 'filter', filter)
 		});
 	}
 
@@ -218,7 +234,7 @@ export class RowView {
 			this.thenBy = this.thenBy.map((k, i) => (i === at ? { column, dir } : k));
 		else {
 			if (!column || column !== this.activeSort?.column) this.thenBy = [];
-			this.sort = column ? { column, dir } : null;
+			this.#chooseSort(column ? { column, dir } : null);
 		}
 		this.page = 0;
 	}
@@ -243,7 +259,7 @@ export class RowView {
 		else if (keys[at].dir === 'asc')
 			next = keys.map((k, i) => (i === at ? { column, dir: 'desc' } : k));
 		else next = keys.filter((_, i) => i !== at);
-		this.sort = next[0] ?? null;
+		this.#chooseSort(next[0] ?? null);
 		this.thenBy = next.slice(1);
 		this.page = 0;
 	}
@@ -471,16 +487,11 @@ export class RowView {
 		return out;
 	};
 
-	// The component outlives its data (switching examples reuses it), so state naming a column
-	// the current data doesn't have is ignored rather than shown as an empty sort or detail row.
-	// `null`: the reader cleared the sort the options set.
+	// A sort naming a column the data doesn't have (options written for other data) is ignored
+	// rather than shown as an empty sort.
 	readonly activeSort = $derived.by(() => {
-		const fieldOptions = this.#host.fieldOptions();
-		const fromOptions = fieldOptions?.sort && {
-			column: fieldOptions.sort.by,
-			dir: fieldOptions.sort.dir
-		};
-		const on = this.sort === undefined ? fromOptions : this.sort;
+		const sort = this.#host.fieldOptions()?.sort;
+		const on = sort && { column: sort.by, dir: sort.dir };
 		return on && this.#host.columns.columns.includes(on.column)
 			? on
 			: undefined;

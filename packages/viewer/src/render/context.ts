@@ -12,7 +12,6 @@ import {
 } from '@arbitrary-ui/core/infer/aui';
 import { formatCount, numberFormat } from '@arbitrary-ui/core/i18n/intl';
 import type { TextFormat } from '@arbitrary-ui/core/infer/locate';
-import type { PinSide } from './table/table-columns';
 import type {
 	GroupCommands,
 	PickedCommands,
@@ -58,11 +57,8 @@ export interface RenderSettings {
 	readonly root: unknown;
 	/** Maps .NET `$id` to object (see normalizeRefs); empty for other documents. */
 	readonly ids: Map<string, unknown>;
-	/**
-	 * Holds what the user changed about each table's columns, by table position (see layoutKey). A table
-	 * opened inside a row is made anew each time; this is how it keeps its added columns.
-	 */
-	readonly layouts: Map<string, TableLayout>;
+	/** Holds the options as the files write them, before the reader's choices (`auiOptions` shows those). */
+	readonly fileOptions?: AuiOptions;
 	/** Holds a path to bring into view: sections open, tables page to its row, lists show it. */
 	readonly reveal?: Reveal;
 	/** Holds what the document's JSON Schema says (see schemaOptions), under the reader's options. */
@@ -279,34 +275,6 @@ export function revealBelow(
 	return reveal.path.slice(at.length);
 }
 
-export interface TableLayout {
-	/** Holds columns added from the menu: nested fields, list joins and sums, time spans. */
-	addedColumns: string[];
-	/** Marks columns hidden (`true`) or shown from the menu, over the options and the rare-column rule. */
-	hidden: [string, boolean][];
-	pins: [string, PinSide | false][];
-	/** Marks columns shown on a line under each row, or back in their column, from the menu. */
-	details?: [string, boolean][];
-	/** Holds column widths in px, dragged at the heading's edge. */
-	widths?: [string, number | null][];
-	/** Holds how many cards the reader set side by side. */
-	cardsPerRow?: number;
-	/** Holds the reader's formulas by column name, over the `compute` option's; `null` removes one of its. */
-	compute?: [string, string | null][];
-	/** Holds the order the reader dragged the columns into, by key (see inReaderOrder). */
-	order?: string[];
-}
-
-/**
- * Builds a table's position with row numbers as `*`: every order's history is one table to the user,
- * so a column added to one shows in all of them.
- */
-export const layoutKey = (path: Path, part = '') =>
-	[...path.map((p) => (typeof p === 'number' ? '*' : p)), part].join('\u0000');
-
-/** Is not reactive on purpose: tables read it once when made and write it when they change. */
-export const newLayouts = () => new Map<string, TableLayout>();
-
 const [getSettings, setSettings, hasSettings] = createContext<RenderSettings>();
 export { setSettings };
 
@@ -410,7 +378,6 @@ export const settings = (): RenderSettings =>
 		format: {},
 		root: undefined,
 		ids: new Map(),
-		layouts: newLayouts(),
 		markPaths: false
 	}));
 

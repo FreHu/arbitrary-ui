@@ -4,6 +4,7 @@ import {
 	layered,
 	pathPattern,
 	resolveOptions,
+	writtenMeasure,
 	type AuiOptions,
 	type FieldOptions,
 	type Path
@@ -131,12 +132,14 @@ export class ViewChoices {
 	}
 }
 
-/** Finds the option at `path` before any choice: the file's over the schema's. */
-const baseAt = (base: ChoiceBase, path: Path) =>
-	layered(
-		resolveOptions(base.schemaOptions, path),
-		resolveOptions(base.auiOptions, path)
-	);
+/** Finds the option at `path` before any choice: the file's over the schema's, the document root's for `[]`. */
+export const optionsBefore = (base: ChoiceBase, path: Path) =>
+	path.length
+		? layered(
+				resolveOptions(base.schemaOptions, path),
+				resolveOptions(base.auiOptions, path)
+			)
+		: layered(base.schemaOptions?.['$'], base.auiOptions['$']);
 
 /** Lists the edits that make the file's options say what the choices show: what Save view writes. */
 export function choiceEdits(
@@ -144,13 +147,43 @@ export function choiceEdits(
 	base: ChoiceBase
 ): AuiEdit[] {
 	return choices.flatMap(({ path, option, value, exact }) => {
-		const from = baseAt(base, path)?.[option];
+		const from = optionsBefore(base, path)?.[option];
 		if (!exact || value === null)
 			return auiEdit(base.auiOptions, path, option, value, from);
 		return stringify(value) === stringify(from)
 			? []
 			: [{ pattern: pathPattern(path), option, value }];
 	});
+}
+
+/**
+ * Writes edits as the aui file spells them, for Save view: the choices hold options as read (a measure of
+ * one currency's amounts is one key), the file writes some another way (`{ column, currency }`).
+ */
+export const writtenEdits = (edits: readonly AuiEdit[]): AuiEdit[] =>
+	edits.map((e) =>
+		e.option === 'measure' && typeof e.value === 'string'
+			? { ...e, value: writtenMeasure(e.value) }
+			: e
+	);
+
+/**
+ * Makes a reader of part of the options that gives back the same value while it says the same: each
+ * choice makes the options shown anew, and what a part feeds (every row filled again) shouldn't run
+ * for a choice elsewhere. For a `$derived.by`.
+ */
+export function sameWhileEqual<T>(read: () => T): () => T {
+	let last: T;
+	let written: string | undefined;
+	return () => {
+		const now = read();
+		const key = stringify(now ?? null);
+		if (key !== written) {
+			written = key;
+			last = now;
+		}
+		return last;
+	};
 }
 
 /** Lays the edits over the file's options: the options as shown. */

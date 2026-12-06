@@ -9,7 +9,6 @@ import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { keyLabel } from '@arbitrary-ui/core/infer/keys';
 import { leafPaths, listPaths } from '@arbitrary-ui/core/infer/added-columns';
 import {
-	columnKey,
 	isComparedColumn,
 	KEY_COLUMN,
 	NOTE_COLUMN,
@@ -23,7 +22,6 @@ import { isEmpty } from '@arbitrary-ui/core/infer/guards';
 import {
 	formatValue,
 	languageLabel,
-	type DateFormat,
 	type FormatOptions
 } from '@arbitrary-ui/core/infer/values';
 import { columnKind, type ColumnKind } from '@arbitrary-ui/core/infer/table';
@@ -119,7 +117,6 @@ export interface OptionsContext {
 	/** Works as `base`, for a column the options name directly (a converted column's own option). */
 	resolve: (c: ColumnKey) => FieldOptions | undefined;
 	mixedChips: ReadonlySet<string>;
-	dateStyle: (c: string) => DateFormat | undefined;
 	/** Maps a converted column to its source. */
 	convertedFrom: ReadonlyMap<string, string>;
 	conversions: ReadonlyMap<string, Conversion>;
@@ -151,12 +148,9 @@ export function optionsForColumn(
 		return { label: languageLabel(c, o.format.locale), ...base };
 	if (o.pivot) return { label: c, ...base };
 	// A column that would mix chips and text reads as text throughout.
-	const fromOptions =
-		!base?.format && o.mixedChips.has(c)
-			? { ...base, format: 'text' as const }
-			: base;
-	const style = o.dateStyle(c);
-	return style ? { ...fromOptions, dateFormat: style } : fromOptions;
+	return !base?.format && o.mixedChips.has(c)
+		? { ...base, format: 'text' as const }
+		: base;
 }
 
 /** A converted column reads as money in the target currency, named after its source. */
@@ -180,22 +174,6 @@ function convertedOptions(
 		// A total belongs on the converted column; on the mixed source it means nothing.
 		aggregate: own?.aggregate ?? srcOptions?.aggregate
 	};
-}
-
-/**
- * Puts columns in the order the reader dragged them into: those `order` names first, in its order,
- * then any it doesn't name (a column the data or the reader brought since) in their own order. Names
- * `order` has that the table no longer has are skipped. Without an order, the columns stay as given.
- */
-export function inReaderOrder(
-	columns: readonly ColumnKey[],
-	order: readonly string[] | undefined
-): ColumnKey[] {
-	if (!order) return [...columns];
-	const present = new Set<string>(columns);
-	const named = order.filter((c) => present.has(c)).map(columnKey);
-	const placed = new Set<string>(named);
-	return [...new Set([...named, ...columns.filter((c) => !placed.has(c))])];
 }
 
 /**

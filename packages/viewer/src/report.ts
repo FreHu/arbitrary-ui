@@ -259,7 +259,6 @@ function tableReport(
 				base: (x) => base.get(x),
 				resolve,
 				mixedChips,
-				dateStyle: () => undefined,
 				convertedFrom,
 				conversions
 			})

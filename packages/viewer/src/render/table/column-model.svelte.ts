@@ -1,6 +1,11 @@
 /* eslint-disable svelte/prefer-svelte-reactivity -- the Maps and Sets here are derived values, built whole and never changed in place */
 import { untrack } from 'svelte';
-import { SvelteMap } from 'svelte/reactivity';
+import {
+	optionsBefore,
+	sameWhileEqual,
+	type ViewChoices,
+	type ChoiceWhere
+} from '../../document/view-choices.svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { firstSample } from '@arbitrary-ui/core/infer/sample.svelte';
 import { isIdColumn } from '@arbitrary-ui/core/infer/shown-table';
@@ -83,7 +88,6 @@ import {
 	addablePaths,
 	optionsForColumn,
 	firstFilled,
-	inReaderOrder,
 	orderFromOptions,
 	isDateColumn,
 	kindFromFirst,
@@ -105,6 +109,7 @@ export interface ColumnModelHost {
 	rows: () => Row[];
 	/** Holds the data's own columns. */
 	columns: () => ColumnKey[];
+	/** Holds the table's options as shown: the reader's choices among them. */
 	fieldOptions: () => FieldOptions | undefined;
 	path: () => Path;
 	/** Layers options over the resolved ones, e.g. a grouped view's already-converted sums. */
@@ -113,48 +118,27 @@ export interface ColumnModelHost {
 	/** Gives header names to synthetic columns, e.g. a grouped view's counts. */
 	labels: () => Record<string, string> | undefined;
 	settings: RenderSettings;
-	/** Holds this table's place in the document (see layoutKey): what the reader changed is kept under it. */
-	layout: string;
+	/** Holds the reader's choices: the document's, or the table's own where it is shown outside one (a spec). */
+	choices: ViewChoices;
+	/**
+	 * Names the table's scope where its options aren't the document's to write (a grouped table, a
+	 * comparison): what the reader chooses in it is kept apart and never saved (see ViewChoices).
+	 */
+	scope?: string;
 	/** Gives what a diff or pivot says of the rows, where the table shows one. */
 	comparison?: () => Comparison | undefined;
 }
 
 /**
  * Holds a table's columns: the data's, fields added from inside others, money converted; which show, in what order,
- * pinned or as details; their options, labels, kinds and ranges; and what the reader changed of
- * them from the menu, over the options. Works on all the rows, never on what a search or filter
- * leaves, so a column doesn't change as the reader narrows the rows.
+ * pinned or as details; their options, labels, kinds and ranges. What the reader changes from the menu is a
+ * choice in the document's ViewChoices, read back through the options. Works on all the rows, never on what a
+ * search or filter leaves, so a column doesn't change as the reader narrows the rows.
  */
 export class ColumnModel {
 	#host: ColumnModelHost;
-
-	/**
-	 * Added columns bring a nested field into the table, e.g. `customer.name`. They come
-	 * from dotted paths in a `columns` option or from the right-click menu.
-	 */
-	readerAddedColumns = $state<string[]>([]);
-	/** Holds menu choices of date style per column, layered over the options. */
-	readonly userDateFormats = new SvelteMap<string, DateFormat>();
-	/** Holds menu choices; `null` turns off a conversion that came from an option. */
-	readonly userConversions = new SvelteMap<string, Conversion | null>();
-	/** Marks a column hidden (`true`) or shown from the menu, over the options, and the rare-column rule. */
-	readonly userHidden: SvelteMap<string, boolean>;
-	/** Holds pins from the menu; an option's `pinned` otherwise, and a comparison's key column. */
-	readonly userPins: SvelteMap<string, PinSide | false>;
-	/** Holds detail columns from the menu; an option's `detail` otherwise. */
-	readonly userDetails: SvelteMap<string, boolean>;
-	/** Holds the widths in px a column's edge was dragged to; `null`, fitted to its content by a double-click. */
-	readonly userWidths: SvelteMap<string, number | null>;
-	/** Holds how many cards the reader set side by side, over the `cardsPerRow` option. */
-	userCardsPerRow = $state<number>();
-	/** Holds menu choices; `null` turns off an aggregate that came from an option. */
-	readonly userAggregates = new SvelteMap<string, Aggregate | null>();
-	/** Holds color scales from the menu; `null` turns off one an option set. */
-	readonly userScales = new SvelteMap<string, ColorScale | null>();
-	/** Holds the order the reader dragged the columns into, by key; unset, the options' order holds. */
-	/** Holds the reader's formulas by column name, over the `compute` option's; `null` removes one of its. */
-	readonly userCompute: SvelteMap<string, string | null>;
-	userOrder = $state<string[]>();
+	/** Holds the reader's choices (see ColumnModelHost.choices). */
+	readonly #choices: ViewChoices;
 	/**
 	 * Holds the data's own columns hidden to start with (hiddenAtStart); added ones (conversions,
 	 * addedColumns) aren't in the rows yet.
@@ -163,15 +147,7 @@ export class ColumnModel {
 
 	constructor(host: ColumnModelHost) {
 		this.#host = host;
-		const saved = untrack(() => host.settings.layouts.get(host.layout));
-		this.readerAddedColumns = saved?.addedColumns ?? [];
-		this.userHidden = new SvelteMap(saved?.hidden);
-		this.userPins = new SvelteMap(saved?.pins);
-		this.userDetails = new SvelteMap(saved?.details);
-		this.userWidths = new SvelteMap(saved?.widths);
-		this.userCardsPerRow = saved?.cardsPerRow;
-		this.userCompute = new SvelteMap(saved?.compute);
-		this.userOrder = saved?.order;
+		this.#choices = host.choices;
 		this.#atStart = untrack(() =>
 			hiddenAtStart(
 				firstSample(host.rows()),
@@ -179,43 +155,102 @@ export class ColumnModel {
 				!!host.settings.log
 			)
 		);
-		// Kept outside the table, so it survives the table being closed and opened again.
-		$effect(() => {
-			host.settings.layouts.set(host.layout, {
-				addedColumns: this.readerAddedColumns,
-				hidden: [...this.userHidden],
-				pins: [...this.userPins],
-				details: [...this.userDetails],
-				widths: [...this.userWidths],
-				cardsPerRow: this.userCardsPerRow,
-				compute: [...this.userCompute],
-				order: this.userOrder
-			});
-		});
 	}
+
+	/** Gives where a column's path is: the same field in every row. */
+	#columnAt = (c: ColumnKey): Path => [...this.#host.path(), EACH, c];
+
+	/**
+	 * Says where a choice on column `c`, or the table, goes: apart where the table's options aren't the
+	 * document's, and for the key and value columns, which no option names.
+	 */
+	#where(c?: ColumnKey): ChoiceWhere {
+		const scope =
+			this.#host.scope
+			?? (c === KEY_COLUMN || c === VALUE_COLUMN ? 'own' : undefined);
+		return scope === undefined ? {} : { scope };
+	}
+
+	/** Sets an option of column `c` as the reader chose it: `null` turns it off, `undefined` forgets it. */
+	setColumnOption<O extends keyof FieldOptions>(
+		c: ColumnKey,
+		option: O,
+		value: FieldOptions[O] | null | undefined
+	) {
+		this.#choices.set(this.#columnAt(c), option, value, this.#where(c));
+	}
+
+	/** Sets an option of the table as the reader chose it (see setColumnOption). */
+	setTableOption<O extends keyof FieldOptions>(
+		option: O,
+		value: FieldOptions[O] | null | undefined
+	) {
+		this.#choices.set(this.#host.path(), option, value, this.#where());
+	}
+
+	/** Reads the reader's choice of an option on column `c`: undefined untouched, `null` turned off. */
+	#chosen<O extends keyof FieldOptions>(c: ColumnKey, option: O) {
+		return this.#choices.chosen(this.#columnAt(c), option, this.#where(c));
+	}
+
+	/**
+	 * Holds the `columns` and `compute` options, the same value while they say the same: a choice on the
+	 * table (a sort) makes its options anew, and the columns shouldn't fill and work out every row again.
+	 */
+	readonly #columnsOption = $derived.by(
+		sameWhileEqual(() => this.#host.fieldOptions()?.columns)
+	);
+	readonly #computeOption = $derived.by(
+		sameWhileEqual(() => this.#host.fieldOptions()?.compute)
+	);
+
+	/** Holds the table's options as the files write them, before the reader's choices. */
+	readonly #fileOptions = $derived.by(() => {
+		const file = this.#host.settings.fileOptions;
+		return (
+			file
+			&& optionsBefore(
+				{ auiOptions: file, schemaOptions: this.#host.settings.schemaOptions },
+				this.#host.path()
+			)
+		);
+	});
 
 	/** Resolves the per-column option for "any row" so index-specific rules don't hit whole columns. */
 	resolveColumnOptions = (c: ColumnKey): FieldOptions | undefined => {
-		const resolved =
+		const at = this.#columnAt(c);
+		const fromOptions =
 			c === KEY_COLUMN || c === VALUE_COLUMN
 				? undefined
-				: optionsAt(this.#host.settings, [...this.#host.path(), EACH, c]);
+				: optionsAt(this.#host.settings, at);
+		const { scope } = this.#where(c);
+		const resolved =
+			scope === undefined
+				? fromOptions
+				: this.#choices.scopedOver(scope, at, fromOptions);
 		const extra = this.#host.overrides()?.[c];
 		return extra ? { ...resolved, ...extra } : resolved;
 	};
 
 	readonly addedColumns = $derived.by(() =>
 		addedColumnsFromOptions(
-			this.#host.fieldOptions(),
-			this.#host.columns(),
-			this.readerAddedColumns
+			{ columns: this.#columnsOption },
+			this.#host.columns()
 		)
 	);
 
-	/** Lists the columns the options name, rather than the menu: the worked-out ones among them are added. */
-	readonly addedColumnsFromOptions: string[] = $derived.by(() =>
-		(this.#host.fieldOptions()?.columns ?? []).filter((c) => c !== REST)
-	);
+	/** Tells whether the reader added a column from the menu, rather than the options naming it. */
+	addedByReader = (c: ColumnKey) =>
+		this.addedColumns.includes(c) && !this.#fileOptions?.columns?.includes(c);
+
+	/** Writes the `columns` option with `next` for its list: the reader's order and added columns. */
+	#setColumns(next: readonly string[]) {
+		const all = next.length === 1 && next[0] === REST;
+		this.setTableOption(
+			'columns',
+			all && !this.#fileOptions?.columns ? undefined : next.map(columnKey)
+		);
+	}
 
 	readonly filled = $derived.by(() =>
 		fillAddedColumns(this.#host.rows(), this.addedColumns)
@@ -252,10 +287,11 @@ export class ColumnModel {
 	isDateColumn = (c: ColumnKey): boolean =>
 		isDateColumn(this.rows, c, this.#host.settings.format, this.#ownOptions(c));
 
-	conversionOf = (c: ColumnKey) =>
-		this.userConversions.has(c)
-			? (this.userConversions.get(c) ?? undefined)
-			: this.baseOptions.get(c)?.convert;
+	conversionOf = (c: ColumnKey) => this.baseOptions.get(c)?.convert;
+
+	/** Converts a column's amounts as the reader picked; `null` turns off the options' conversion. */
+	setConversion = (c: ColumnKey, conversion: Conversion | null) =>
+		this.setColumnOption(c, 'convert', conversion);
 
 	readonly conversions = $derived(
 		new Map(
@@ -275,36 +311,30 @@ export class ColumnModel {
 		withConversions(this.withAddedColumns, this.converted.columns)
 	);
 
-	/**
-	 * Holds the table's formulas by column name: the `compute` option's, with the reader's over them,
-	 * the reader's new ones last. Undefined when there are none.
-	 */
+	/** Holds the table's formulas by column name, as the `compute` option shown says; undefined when there are none. */
 	readonly compute = $derived.by(() => {
-		const out: Record<string, string> = {
-			...this.#host.fieldOptions()?.compute
-		};
-		for (const [name, formula] of this.userCompute)
-			if (formula === null) delete out[name];
-			else out[name] = formula;
-		return Object.keys(out).length ? out : undefined;
+		const compute = this.#computeOption;
+		return compute && Object.keys(compute).length ? compute : undefined;
 	});
 
-	/** Tells whether a computed column's formula came from the reader, not the options. */
+	/** Tells whether a computed column's formula came from the reader, not the files' options. */
 	isReaderFormula = (name: string) =>
-		this.userCompute.get(name) != null
-		&& this.#host.fieldOptions()?.compute?.[name] === undefined;
+		this.compute?.[name] !== undefined
+		&& this.#fileOptions?.compute?.[name] === undefined;
 
 	/** Sets a column's formula, renaming the column when `from` names its old name. */
 	setFormula(name: string, formula: string, from?: string) {
-		if (from !== undefined && from !== name) this.removeFormula(from);
-		this.userCompute.set(name, formula);
+		const next = { ...this.compute };
+		if (from !== undefined && from !== name) delete next[from];
+		next[name] = formula;
+		this.setTableOption('compute', next);
 	}
 
-	/** Removes a computed column: the reader's is forgotten, the options' turned off. */
+	/** Removes a computed column's formula. */
 	removeFormula(name: string) {
-		if (this.#host.fieldOptions()?.compute?.[name] === undefined)
-			this.userCompute.delete(name);
-		else this.userCompute.set(name, null);
+		const next = { ...this.compute };
+		delete next[name];
+		this.setTableOption('compute', Object.keys(next).length ? next : null);
 	}
 
 	/** Holds the columns the formulas work out, after the pulled-up and converted ones, which they can read. */
@@ -432,7 +462,6 @@ export class ColumnModel {
 			base: (c) => this.#ownOptions(c),
 			resolve: this.resolveColumnOptions,
 			mixedChips: this.mixedChips,
-			dateStyle: (c) => this.userDateFormats.get(c),
 			convertedFrom: this.convertedFrom,
 			conversions: this.conversions
 		};
@@ -469,10 +498,9 @@ export class ColumnModel {
 
 	/** Lists the table's columns, in option order, hidden ones too (see isHidden): the column menu lists them all. */
 	readonly available = $derived.by(() => {
-		const fieldOptions = this.#host.fieldOptions();
 		const ordered = orderFromOptions(
 			this.allColumns,
-			fieldOptions?.columns,
+			this.#columnsOption,
 			this.converted.columns,
 			new Set(this.addedColumns)
 		);
@@ -481,17 +509,18 @@ export class ColumnModel {
 				!isIdColumn(c, this.#host.settings.ids)
 				&& !(c === '__typename' && this.#sameTypename)
 		);
-		return inReaderOrder(kept, this.userOrder);
+		return kept;
 	});
 
 	/**
-	 * Moves a column to sit at `to` among the columns available, as the side panel's list drags it;
-	 * the order is the reader's from then on, kept with the table's layout.
+	 * Moves a column to sit at `to` among the columns available, as the side panel's list drags it:
+	 * the `columns` option lists them all in the reader's order, then "...", so a column the data brings
+	 * later still shows, last.
 	 */
 	moveColumn(key: string, to: number) {
-		const order = this.available.filter((c) => c !== key);
+		const order: string[] = this.available.filter((c) => c !== key);
 		order.splice(Math.max(0, Math.min(to, order.length)), 0, columnKey(key));
-		this.userOrder = order;
+		this.#setColumns([...order, REST]);
 	}
 
 	/**
@@ -499,27 +528,67 @@ export class ColumnModel {
 	 * own fields (hiddenAtStart).
 	 */
 	startsHidden = (c: ColumnKey) => this.#atStart.has(c);
-	/** Tells whether a column is hidden: by the menu, else by the options, else as it starts. Listed in the menu either way. */
+	/** Tells whether a column is hidden: by the options, else as it starts. Listed in the menu either way. */
 	isHidden = (c: ColumnKey) =>
-		this.userHidden.get(c)
-		?? this.columnOptions.get(c)?.hidden
-		?? this.startsHidden(c);
+		this.columnOptions.get(c)?.hidden ?? this.startsHidden(c);
+
+	/** Hides or shows a column: an option only where that differs from how the column starts. */
+	setHidden = (c: ColumnKey, hidden: boolean) =>
+		this.setColumnOption(
+			c,
+			'hidden',
+			hidden === this.startsHidden(c) ? null : hidden
+		);
 
 	/** Tells whether a column is shown in full on a line under each row instead of in a column of its own. */
 	isDetail = (c: ColumnKey) =>
-		this.userDetails.get(c)
-		?? this.columnOptions.get(c)?.detail
+		this.columnOptions.get(c)?.detail
 		?? this.#host.fieldOptions()?.cards
 		?? false;
 
+	/**
+	 * Shows the columns `detail` names under each row, or back in their columns. Every shown column a detail
+	 * is the table's `cards`; otherwise each column says, and cards the options set are turned off.
+	 */
+	setDetails(detail: ReadonlyMap<ColumnKey, boolean>) {
+		const now = new Map(
+			this.available.map((c) => [c, detail.get(c) ?? this.isDetail(c)])
+		);
+		const shown = this.available.filter((c) => !this.isHidden(c));
+		if (shown.length && shown.every((c) => now.get(c))) {
+			this.setTableOption('cards', true);
+			for (const c of shown) {
+				this.setColumnOption(c, 'detail', undefined);
+				// Among cards, a column kept out of them by its option joins them.
+				if (this.resolveColumnOptions(c)?.detail === false)
+					this.setColumnOption(c, 'detail', null);
+			}
+			return;
+		}
+		const cardsBefore = !!this.#host.fieldOptions()?.cards;
+		if (cardsBefore) this.setTableOption('cards', null);
+		const touched = cardsBefore ? this.available : [...detail.keys()];
+		for (const c of touched)
+			this.setColumnOption(c, 'detail', now.get(c) ? true : null);
+	}
+
+	/** Shows one column under each row, or back in its column. */
+	setDetail = (c: ColumnKey, detail: boolean) =>
+		this.setDetails(new Map([[c, detail]]));
+
 	pinSide = (c: ColumnKey): PinSide | undefined => {
 		if (this.isDetail(c)) return undefined;
+		// Unpinned by the reader: the pivot's key column too.
+		if (this.#chosen(c, 'pinned') === null) return undefined;
 		const p =
-			this.userPins.get(c)
-			?? this.columnOptions.get(c)?.pinned
+			this.columnOptions.get(c)?.pinned
 			?? (this.#host.pivot() && c === KEY_COLUMN ? 'start' : undefined);
 		return p || undefined;
 	};
+
+	/** Pins a column at a side, or with `false` back in its place. */
+	setPin = (c: ColumnKey, side: PinSide | false) =>
+		this.setColumnOption(c, 'pinned', side === false ? null : side);
 
 	/**
 	 * Lists every column, detail ones last: search, sorting and filters see them all, while the header
@@ -579,32 +648,43 @@ export class ColumnModel {
 	}
 
 	/** Remembers the detail choices from before cards were turned on, for turning them off again. */
-	#beforeCards: [string, boolean][] | undefined;
+	#beforeCards:
+		| {
+				cards: boolean | null | undefined;
+				details: Map<ColumnKey, boolean | null | undefined>;
+		  }
+		| undefined;
 
-	/** Turns cards on (every shown column a detail) or off (the choices from before, else every one a column). */
+	/** Turns cards on (every shown column a detail) or off (the reader's choices from before, else every one a column). */
 	setCards = (on: boolean) => {
 		if (on) {
-			this.#beforeCards = [...this.userDetails];
-			for (const c of this.columns) this.userDetails.set(c, true);
+			this.#beforeCards = {
+				cards: this.#choices.chosen(this.#host.path(), 'cards', this.#where()),
+				details: new Map(
+					this.available.map((c) => [c, this.#chosen(c, 'detail')])
+				)
+			};
+			this.setDetails(new Map(this.columns.map((c) => [c, true])));
 			return;
 		}
 		const before = this.#beforeCards;
 		this.#beforeCards = undefined;
 		if (before) {
-			this.userDetails.clear();
-			for (const [c, detail] of before) this.userDetails.set(c, detail);
+			this.setTableOption('cards', before.cards);
+			for (const [c, detail] of before.details)
+				this.setColumnOption(c, 'detail', detail);
 		}
 		// Options that make every column a detail would leave the cards on.
 		if (this.cards)
-			for (const c of this.columns) this.userDetails.set(c, false);
+			this.setDetails(new Map(this.columns.map((c) => [c, false])));
 	};
 
 	/** Cycles a column: hidden → shown as a detail; a detail → a column; a column → a detail. */
 	toggleDetail = (c: ColumnKey) => {
 		if (this.isHidden(c)) {
-			this.userHidden.set(c, false);
-			this.userDetails.set(c, true);
-		} else this.userDetails.set(c, !this.isDetail(c));
+			this.setHidden(c, false);
+			this.setDetail(c, true);
+		} else this.setDetail(c, !this.isDetail(c));
 	};
 
 	readonly pinnedStartCount = $derived(
@@ -625,9 +705,15 @@ export class ColumnModel {
 		aggregateLabel(fn, this.kindOf(c) === 'date');
 
 	scaleOf = (c: ColumnKey): ColorScale | undefined =>
-		this.userScales.has(c)
-			? (this.userScales.get(c) ?? undefined)
-			: this.columnOptions.get(c)?.scale;
+		this.columnOptions.get(c)?.scale;
+
+	/** Colors a column's cells by a scale the reader picked; `null` turns off the options'. */
+	setScale = (c: ColumnKey, scale: ColorScale | null) =>
+		this.setColumnOption(c, 'scale', scale);
+
+	/** Shows a column's dates in the style picked; automatic is no option at all. */
+	setDateFormat = (c: ColumnKey, style: DateFormat) =>
+		this.setColumnOption(c, 'dateFormat', style === 'auto' ? null : style);
 
 	/** Gives a cell's color by value (see scale.ts), for the cells of a column with a scale. */
 	cellScale = (
@@ -643,8 +729,14 @@ export class ColumnModel {
 		return scaleLayer(scaleFill(scale, n, at, range));
 	};
 
-	aggregateOf = (c: ColumnKey) => {
-		if (this.userAggregates.has(c)) return this.userAggregates.get(c);
+	/** Totals a column as the reader picked; `null` turns off the options' total. */
+	setAggregate = (c: ColumnKey, fn: Aggregate | null) =>
+		this.setColumnOption(c, 'aggregate', fn);
+
+	aggregateOf = (c: ColumnKey): Aggregate | null | undefined => {
+		// The reader's pick holds even where the rules below would give none or another.
+		const chosen = this.#chosen(c, 'aggregate');
+		if (chosen !== undefined) return chosen;
 		// The option's total moved to the converted column; summing mixed currencies is noise.
 		if (this.converted.columns.has(c)) return undefined;
 		// In a pivot, how many keys each column fills is the first question.
@@ -702,11 +794,18 @@ export class ColumnModel {
 		if (list) return listLabel(list, this.#fieldLabel);
 	}
 
-	/** Drops a column the menu added. */
+	/** Lists what the `columns` option shown says, "..." standing for every column it doesn't name. */
+	readonly #columnsListed = $derived.by(() => this.#columnsOption ?? [REST]);
+
+	/** Adds a field from inside another as a column: after what the options list, beside its source. */
+	#addColumn(column: ColumnKey) {
+		if (!this.addedColumns.includes(column))
+			this.#setColumns([...this.#columnsListed, column]);
+	}
+
+	/** Drops a column added from inside another. */
 	removeAddedColumn(column: ColumnKey) {
-		this.readerAddedColumns = this.readerAddedColumns.filter(
-			(p) => p !== column
-		);
+		this.#setColumns(this.#columnsListed.filter((p) => p !== column));
 	}
 
 	/** Lists the fields `column` can lend the table, ticked while shown as columns. */
@@ -730,9 +829,8 @@ export class ColumnModel {
 				label = this.#fieldLabel(parts.at(-1)!);
 			}
 			const show = () => {
-				this.userHidden.set(p, false);
-				if (!this.addedColumns.includes(p))
-					this.readerAddedColumns = [...this.readerAddedColumns, p];
+				this.setHidden(p, false);
+				this.#addColumn(p);
 			};
 			return {
 				label,
@@ -742,24 +840,24 @@ export class ColumnModel {
 				calculated: !!list,
 				toggle: () => {
 					if (detail) {
-						this.userDetails.set(p, false);
+						this.setDetail(p, false);
 						return;
 					}
 					if (shown) {
-						if (this.readerAddedColumns.includes(p)) this.removeAddedColumn(p);
-						else this.userHidden.set(p, true);
+						if (this.addedByReader(p)) this.removeAddedColumn(p);
+						else this.setHidden(p, true);
 						return;
 					}
-					this.userDetails.set(p, false);
+					this.setDetail(p, false);
 					show();
 				},
 				toggleDetail: () => {
 					if (!present) {
 						show();
-						this.userDetails.set(p, true);
+						this.setDetail(p, true);
 						return;
 					}
-					this.userDetails.set(p, !detail);
+					this.setDetail(p, !detail);
 				}
 			};
 		});
@@ -794,13 +892,13 @@ export class ColumnModel {
 				toggle: () => {
 					if (shown) this.removeFormula(name);
 					else {
-						this.userHidden.set(name, false);
+						this.setHidden(columnKey(name), false);
 						this.setFormula(name, formula);
 					}
 				},
 				toggleDetail: () => {
 					if (!shown) this.setFormula(name, formula);
-					this.userDetails.set(name, !this.isDetail(columnKey(name)));
+					this.setDetail(columnKey(name), !this.isDetail(columnKey(name)));
 				}
 			};
 		});

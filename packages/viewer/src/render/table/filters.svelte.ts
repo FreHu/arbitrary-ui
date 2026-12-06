@@ -1,4 +1,3 @@
-import { SvelteMap } from 'svelte/reactivity';
 import {
 	bucketKey,
 	bucketLabel
@@ -11,12 +10,14 @@ import {
 	filtersNothing,
 	isMostlyUnique,
 	leaveOut,
+	optionFromFilter,
 	toggleValues,
 	valueCounts,
 	valueKey,
 	type ColumnFilter
 } from '@arbitrary-ui/core/infer/filters';
 import { formatCount } from '@arbitrary-ui/core/i18n/intl';
+import type { FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	amountOf,
@@ -50,8 +51,10 @@ export interface FiltersHost {
 	format: () => FormatOptions;
 	/** Formats a value as shown in its column: `true` as "Yes", a status as its chip's text. */
 	shown: (c: ColumnKey, value: unknown, cells: Row['cells']) => string;
-	/** Holds the filters the options open the table with, which the reader's own replace. */
+	/** Holds the filters the options shown give: the reader's are choices among them. */
 	fromOptions: () => ReadonlyMap<ColumnKey, ColumnFilter>;
+	/** Sets a column's `filter` option as the reader chose it; `null` takes the options' off. */
+	choose: (c: ColumnKey, filter: FieldOptions['filter'] | null) => void;
 }
 
 /** Describes what the menu's filter line offers: see `filterItem`. */
@@ -74,23 +77,24 @@ function only(
  * the values the other filters leave, like a spreadsheet's.
  */
 export class ColumnFilters {
-	/**
-	 * Holds the reader's filters, by column, also ones this data's columns lack; `null` where they
-	 * cleared one the options set.
-	 */
-	readonly all = new SvelteMap<ColumnKey, ColumnFilter | null>();
 	/** Holds the popup, at the button or chip that opened it. */
 	popup = $state<{ column: ColumnKey; x: number; y: number }>();
+	/**
+	 * Holds the filter of the popup's column while it is edited: one with nothing ticked yet is no
+	 * option, so it lives here until the popup closes.
+	 */
+	#editing = $state<{ column: ColumnKey; filter: ColumnFilter | undefined }>();
 	#host: FiltersHost;
 
-	/** Holds the filters on columns this data has: the ones the options set, with the reader's over them. */
+	/** Holds the filters on columns this data has, as the options shown give them, the one being edited over them. */
 	readonly active = $derived.by(() => {
+		const editing = this.#editing;
 		const fromOptions = [...this.#host.fromOptions()].filter(
-			([c]) => !this.all.has(c)
+			([c]) => c !== editing?.column
 		);
-		const own = [...this.all].filter(
-			(e): e is [ColumnKey, ColumnFilter] => e[1] !== null
-		);
+		const own: [ColumnKey, ColumnFilter][] = editing?.filter
+			? [[editing.column, editing.filter]]
+			: [];
 		return only([...fromOptions, ...own], (c) =>
 			this.#host.available().includes(c)
 		);
@@ -195,17 +199,22 @@ export class ColumnFilters {
 		};
 	}
 
-	/** Sets a column's filter, or drops it with `undefined`, one the options set too. */
+	/**
+	 * Sets a column's filter, or drops it with `undefined`, one the options set too: the reader's choice
+	 * of its `filter` option. The popup's column keeps it as set until the popup closes.
+	 */
 	set(column: ColumnKey, f: ColumnFilter | undefined) {
-		if (f) this.all.set(column, f);
-		else if (this.#host.fromOptions().has(column)) this.all.set(column, null);
-		else this.all.delete(column);
+		if (this.popup?.column === column) this.#editing = { column, filter: f };
+		const option =
+			f && optionFromFilter(f, columnValueKeys(this.#host.rows(), column));
+		this.#host.choose(column, option ?? null);
 	}
 
 	/** Closes the popup; a filter left with nothing ticked goes with it. */
 	close() {
 		const c = this.popup?.column;
 		const f = c && this.active.get(c);
+		this.#editing = undefined;
 		if (c && f && filtersNothing(f)) this.set(c, undefined);
 		this.popup = undefined;
 	}

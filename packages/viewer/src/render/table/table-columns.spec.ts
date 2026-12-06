@@ -9,7 +9,6 @@ import {
 	hiddenAtStart,
 	hiddenColumnsTitle,
 	optionsForColumn,
-	inReaderOrder,
 	orderFromOptions,
 	mixedChipColumns,
 	pinnedToEdges,
@@ -99,7 +98,6 @@ const context = (o: Partial<OptionsContext> = {}): OptionsContext => ({
 	base: () => undefined,
 	resolve: () => undefined,
 	mixedChips: new Set(),
-	dateStyle: () => undefined,
 	convertedFrom: new Map(),
 	conversions: new Map(),
 	...o
@@ -230,19 +228,17 @@ describe('mixed chips', () => {
 describe('column options', () => {
 	const base: Record<string, FieldOptions> = { status: { label: 'State' } };
 
-	it('a mixed chip column gets the text format unless an option picked one; date styles apply', () => {
+	it('a mixed chip column gets the text format unless an option picked one', () => {
 		const o = context({
 			base: (c) => base[c],
-			mixedChips: new Set(['status', 'created']),
-			dateStyle: (c) => (c === 'created' ? 'relative' : undefined)
+			mixedChips: new Set(['status', 'created'])
 		});
 		expect(optionsForColumn(columnKey('status'), o)).toEqual({
 			label: 'State',
 			format: 'text'
 		});
 		expect(optionsForColumn(columnKey('created'), o)).toEqual({
-			format: 'text',
-			dateFormat: 'relative'
+			format: 'text'
 		});
 	});
 
@@ -279,25 +275,5 @@ describe('column options', () => {
 			decimals: 0,
 			aggregate: 'sum'
 		});
-	});
-});
-
-describe('inReaderOrder', () => {
-	const c = (...keys: string[]) => keys.map(columnKey);
-
-	it('keeps the columns as given without an order', () => {
-		expect(inReaderOrder(c('a', 'b'), undefined)).toEqual(c('a', 'b'));
-	});
-
-	it('puts the columns the order names first, then the rest in their own order', () => {
-		expect(inReaderOrder(c('a', 'b', 'c', 'd'), ['c', 'a'])).toEqual(
-			c('c', 'a', 'b', 'd')
-		);
-	});
-
-	it('skips names the table no longer has, and adds a column it has since', () => {
-		expect(inReaderOrder(c('a', 'b', 'new'), ['b', 'gone', 'a'])).toEqual(
-			c('b', 'a', 'new')
-		);
 	});
 });

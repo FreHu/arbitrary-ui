@@ -17,6 +17,8 @@ export class ColumnWidths {
 	readonly windowing = new WindowedColumns();
 	/** Holds the column whose edge is being dragged. */
 	resizing = $state<ColumnKey>();
+	/** Holds the width the dragged column has reached, until the drag ends and sets it as the reader's choice. */
+	#dragged = $state<number>();
 	/** Holds estimated widths by column, for columns not yet measured; only spacers use them. */
 	// A cache, not state: nothing should re-run when it fills.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
@@ -30,10 +32,9 @@ export class ColumnWidths {
 
 	/** Gives a column's width in px: dragged to, else as the options set it; unset sizes to the content. */
 	sized(c: ColumnKey): number | undefined {
-		const { userWidths, columnOptions } = this.#cm;
-		return userWidths.has(c)
-			? (userWidths.get(c) ?? undefined)
-			: columnOptions.get(c)?.width;
+		if (c === this.resizing && this.#dragged !== undefined)
+			return this.#dragged;
+		return this.#cm.columnOptions.get(c)?.width;
 	}
 
 	/** Gives a column's CSS width as sized (`sized`); unset sizes to the content. */
@@ -78,17 +79,23 @@ export class ColumnWidths {
 		followPointer(
 			e,
 			(dx) =>
-				this.#cm.userWidths.set(
-					c,
-					Math.max(MIN_COLUMN_WIDTH, Math.round(from + dir * dx))
-				),
-			() => (this.resizing = undefined)
+				(this.#dragged = Math.max(
+					MIN_COLUMN_WIDTH,
+					Math.round(from + dir * dx)
+				)),
+			() => {
+				// One choice per drag, not one per pointer move: each makes the options anew.
+				if (this.#dragged !== undefined)
+					this.#cm.setColumnOption(c, 'width', this.#dragged);
+				this.#dragged = undefined;
+				this.resizing = undefined;
+			}
 		);
 		this.resizing = c;
 	}
 
 	/** Sizes the column to its content again: a double-click on its edge. */
 	reset(c: ColumnKey) {
-		this.#cm.userWidths.set(c, null);
+		this.#cm.setColumnOption(c, 'width', null);
 	}
 }

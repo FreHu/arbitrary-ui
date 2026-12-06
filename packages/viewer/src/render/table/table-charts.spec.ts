@@ -20,7 +20,8 @@ const hostOf = (rows: Row[], mixedMoney: boolean): ChartsHost => ({
 	labelOf: () => asLabel('Amount'),
 	optionsForColumn: () => undefined,
 	format: () => TEST_FORMAT,
-	mixedMoney: () => mixedMoney
+	mixedMoney: () => mixedMoney,
+	setScatter: () => {}
 });
 
 const histOf = (rows: Row[], mixedMoney: boolean) => {

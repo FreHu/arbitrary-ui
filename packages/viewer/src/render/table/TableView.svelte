@@ -48,7 +48,6 @@
 		type TreeGroup,
 		type TreeNode
 	} from '@arbitrary-ui/core/infer/shapes/tree';
-	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		measureParts,
 		type ChartKind,
@@ -120,7 +119,6 @@
 		countFormatter,
 		keyNoteAt,
 		inTable,
-		layoutKey,
 		markInTable,
 		pathAttr,
 		revealBelow,
@@ -133,8 +131,7 @@
 	import { segmentsOf, type Comparison } from './comparison';
 	import { RowView, type TreeSource } from './row-view.svelte';
 	import { RowWindow } from './row-window.svelte';
-	import { tableViewEdits } from '../view-edits';
-	import { offerViewEdits } from '../view-edits-offer.svelte';
+	import { ViewChoices } from '../../document/view-choices.svelte';
 	import Sparkline from '../charts/Sparkline.svelte';
 
 	import Value from '../Value.svelte';
@@ -143,7 +140,7 @@
 		columns: columnsProp,
 		rows: rowsProp,
 		path = [],
-		fieldOptions,
+		fieldOptions: givenOptions,
 		depth = 0,
 		labels,
 		groupable = true,
@@ -242,6 +239,22 @@
 	});
 
 	const s = settings();
+	/** Holds the reader's choices: the document's, or this table's own where it is shown outside one. */
+	const choices = s.choices ?? new ViewChoices();
+	/**
+	 * Names the scope of a table whose options aren't the document's to write, a pivot's or a group's:
+	 * what the reader chooses in it is kept apart, never saved (see ViewChoices).
+	 */
+	const scope = untrack(() => {
+		if (pivot) return 'pivot';
+		return groupable ? undefined : 'grouped';
+	});
+	/** Holds the table's options as shown: a scoped table's choices laid over the ones it is given. */
+	const fieldOptions = $derived(
+		scope === undefined
+			? givenOptions
+			: choices.scopedOver(scope, path, givenOptions)
+	);
 	/** Marks a table inside another table's opened row: that table scrolls, this one just grows. */
 	const nested = untrack(() => nestedProp) ?? inTable();
 	markInTable();
@@ -255,10 +268,8 @@
 		pivot: () => pivot,
 		labels: () => labels,
 		settings: s,
-		layout: layoutKey(
-			untrack(() => path),
-			untrack(() => groupable) ? '' : 'grouped'
-		),
+		choices,
+		scope,
 		comparison: () => comparison
 	});
 	const fmtCount = countFormatter();
@@ -309,21 +320,19 @@
 	});
 	const { parentOf, isDateColumn, aggLabel, aggregateOf, labelOf, kindOf } = cm;
 
-	/**
-	 * Holds grouping and chart as the option sets them, until the user picks; a changed option (edited, or
-	 * another document with the same columns) applies again. Primitives, so a new option object
-	 * with the same values leaves the user's choice alone.
-	 */
-	const groupFromOptions = $derived(fieldOptions?.groupBy);
-	const chartFromOptions = $derived(fieldOptions?.chart);
-	const splitFromOptions = $derived(fieldOptions?.split);
-	const measureFromOptions = $derived(fieldOptions?.measure);
-	let groupBy = $derived<ColumnKey | undefined>(groupFromOptions);
+	/** Holds the grouping and its chart as the options shown say: the reader's picks are choices among them. */
+	const groupBy = $derived<ColumnKey | undefined>(fieldOptions?.groupBy);
 	const activeGroup = $derived(
 		groupBy && cm.available.includes(groupBy) ? groupBy : undefined
 	);
-	/** Holds the period a date column groups by, as the options set it or as picked; unset picks one from the dates' span. */
-	let dateBucket = $derived<GroupPeriod | undefined>(fieldOptions?.period);
+	/** Holds the period a date column groups by; unset picks one from the dates' span. */
+	const dateBucket = $derived<GroupPeriod | undefined>(fieldOptions?.period);
+	const chart = $derived<ChartKind | undefined>(fieldOptions?.chart);
+	const split = $derived<ColumnKey | undefined>(fieldOptions?.split);
+	const pieMeasure = $derived(fieldOptions?.measure ?? GROUP_COUNT);
+	/** Sets what the rows are added up by: the count is no option at all. */
+	const setMeasure = (m: string) =>
+		cm.setTableOption('measure', m === GROUP_COUNT ? null : columnKey(m));
 
 	/**
 	 * The grouped table can't resolve a converted column's options by path, so hand them over; its
@@ -339,16 +348,16 @@
 		])
 	);
 
-	let chart = $derived<ChartKind | undefined>(chartFromOptions);
-	let split = $derived<ColumnKey | undefined>(splitFromOptions);
-	let pieMeasure = $derived(measureFromOptions ?? GROUP_COUNT);
 	/** Shows the summary of every column in the rows' place (ColumnSummary): the … menu's Summarize columns. */
 	let summarizing = $state(false);
 
-	function groupOn(column: ColumnKey) {
-		groupBy = column;
-		dateBucket = undefined;
-		rv.query = '';
+	/** Groups the rows by `column`, or with none ungroups them; a period picked for another column goes. */
+	function groupOn(column: ColumnKey | undefined) {
+		cm.setTableOption('groupBy', column ?? null);
+		if (column) {
+			cm.setTableOption('period', null);
+			rv.query = '';
+		}
 	}
 
 	/** Holds the scroll box's inner width, scrollbar excluded: an open detail row fills exactly this. */
@@ -361,9 +370,7 @@
 		cm.columns.length === 1 && cm.columns[0] === VALUE_COLUMN
 	);
 	/** Counts the cards side by side, as the `cardsPerRow` option says: one unless cards are on. */
-	const cardsPerRow = $derived(
-		cm.cards ? (cm.userCardsPerRow ?? fieldOptions?.cardsPerRow ?? 1) : 1
-	);
+	const cardsPerRow = $derived(cm.cards ? (fieldOptions?.cardsPerRow ?? 1) : 1);
 	// Picked above its code: back in that mode.
 	untrack(() => {
 		if (startCards === undefined) return;
@@ -441,27 +448,16 @@
 	/** Marks the table as shown over the whole window (see maximize.ts). */
 	let maximized = $state(false);
 	let block = $state<HTMLElement>();
-	/** Remembers the page size before maximizing, given back on restore unless the user picked another. */
-	let sizeBefore = $state<number>();
 	const MAXIMIZED_PAGE = 100;
-	/** Holds the page size the reader chose: maximizing's window of rows is for as long as it lasts, not a choice to keep. */
-	const chosenPageSize = $derived(
-		maximized && sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE
-			? sizeBefore
-			: rv.pageSize
-	);
+	/**
+	 * Fills the window with the table or gives it back. Maximized, a page holds a window's worth of rows
+	 * for as long as it lasts (Paged.lasting): no choice of the reader's, unless they pick a size then.
+	 */
 	function setMaximized(on: boolean) {
 		if (on === maximized) return;
 		maximized = on;
-		if (on) {
-			sizeBefore = rv.pageSize;
-			// A window's worth of rows rather than the inline view's few.
-			if (rv.pageSize < MAXIMIZED_PAGE) rv.pageSize = MAXIMIZED_PAGE;
-		} else {
-			if (sizeBefore !== undefined && rv.pageSize === MAXIMIZED_PAGE)
-				rv.pageSize = sizeBefore;
-			sizeBefore = undefined;
-		}
+		rv.lasting =
+			on && rv.pageSize < MAXIMIZED_PAGE ? MAXIMIZED_PAGE : undefined;
 		rv.page = 0;
 	}
 
@@ -479,28 +475,6 @@
 			|| rv.formulaProblems.length > 0
 	);
 
-	/**
-	 * Collects what the reader changed here against the options, as edits to them. Not a pivot's or a
-	 * group's table, which are made from the data rather than read from it.
-	 */
-	const viewEdits = $derived.by((): AuiEdit[] =>
-		!s.viewEdits || pivot || !groupable
-			? []
-			: tableViewEdits(s.auiOptions, path, fieldOptions, cm, {
-					sort: rv.sort,
-					groupBy,
-					period: dateBucket,
-					chart,
-					split,
-					measure: pieMeasure,
-					scatter: charts.scatterOf,
-					pageSize:
-						chosenPageSize === rv.defaultPageSize() ? null : chosenPageSize,
-					cardsPerRow: cm.userCardsPerRow === 1 ? null : cm.userCardsPerRow,
-					filters: filters.all,
-					notes: menus.userNotes
-				})
-	);
 	// Runs after the DOM update: the rows are on the page. What scripts and profiles wait for (`au:table`).
 	$effect(() => {
 		void rv.visible;
@@ -508,7 +482,6 @@
 			detail: { rows: cm.rows.length, nested }
 		});
 	});
-	offerViewEdits(s, () => viewEdits);
 	const numberColumns = $derived(cm.columns.filter((_, i) => cm.numeric[i]));
 	const charts = new TableChartState({
 		fieldOptions: () => fieldOptions,
@@ -521,7 +494,8 @@
 		labelOf: (c) => labelOf(c),
 		optionsForColumn: (c) => cm.columnOptions.get(c),
 		format: () => s.format,
-		mixedMoney: (c) => mixedMoney(c)
+		mixedMoney: (c) => mixedMoney(c),
+		setScatter: (sc) => cm.setTableOption('scatter', sc)
 	});
 	const menus: TableMenus = new TableMenus({
 		settings: s,
@@ -1050,11 +1024,13 @@
 			{path}
 			{depth}
 			{nested}
-			bind:dateBucket
-			bind:chart
-			bind:split
-			bind:measure={pieMeasure}
-			onungroup={() => (groupBy = undefined)}
+			bind:dateBucket={
+				() => dateBucket, (p) => cm.setTableOption('period', p ?? null)
+			}
+			bind:chart={() => chart, (c) => cm.setTableOption('chart', c ?? null)}
+			bind:split={() => split, (c) => cm.setTableOption('split', c ?? null)}
+			bind:measure={() => pieMeasure, setMeasure}
+			onungroup={() => groupOn(undefined)}
 			ongroup={groupOn}
 		>
 			<MaximizeButton

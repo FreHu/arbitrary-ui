@@ -1,4 +1,3 @@
-import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { pageSizeOf, type FieldOptions } from '@arbitrary-ui/core/infer/aui';
 import { PAGE_SIZES } from './table-view';
@@ -12,41 +11,45 @@ export interface PagedHost {
 	count: () => number;
 	/** Writes a count in the reader's language. */
 	format: (n: number) => string;
+	/**
+	 * Keeps a size the reader picked as their choice of the `pageSize` option (see ViewChoices); `null`
+	 * for the default. Unset, the view keeps the pick itself.
+	 */
+	choose?: (size: number | null) => void;
 }
 
 /**
- * Holds a view's pages: how many items a page holds (the `pageSize` option's, else the reader's or the
- * view's default, else what the reader picked), which one shows, and the range it covers. A table
- * and the tiles page the same way, so no view draws every item of a big list at once.
+ * Holds a view's pages: how many items a page holds (what the reader picked, else the `pageSize`
+ * option's, else the view's default), which one shows, and the range it covers. A table and the tiles
+ * page the same way, so no view draws every item of a big list at once.
  */
 export class Paged {
 	readonly #host: PagedHost;
-	size = $state(25);
+	/** Holds the size picked, where the host doesn't keep it as a choice. */
+	#picked = $state<number>();
+	/** Holds a size for as long as something lasts (a table filling the window), over the chosen one. */
+	lasting = $state<number>();
 	page = $state(0);
 
 	constructor(host: PagedHost) {
 		this.#host = host;
-		let fromOptions = untrack(() => pageSizeOf(host.fieldOptions()));
-		this.size = untrack(() => fromOptions ?? host.defaultSize());
-		// An option that changes its size, or drops it, wins over the reader's pick; other option edits
-		// leave the pick alone.
-		$effect(() => {
-			const size = pageSizeOf(host.fieldOptions());
-			if (size === fromOptions) return;
-			fromOptions = size;
-			this.size = size ?? untrack(() => host.defaultSize());
-		});
-		// The reader's default changing moves the views that still have the default, not the ones
-		// where they picked a size.
-		let defaulted = untrack(() => host.defaultSize());
-		$effect(() => {
-			const next = host.defaultSize();
-			untrack(() => {
-				if (fromOptions === undefined && this.size === defaulted)
-					this.size = next;
-				defaulted = next;
-			});
-		});
+	}
+
+	/** Holds how many items a page holds. Picking one makes it the reader's choice. */
+	get size(): number {
+		return (
+			this.lasting
+			?? this.#picked
+			?? pageSizeOf(this.#host.fieldOptions())
+			?? this.#host.defaultSize()
+		);
+	}
+
+	set size(size: number) {
+		this.lasting = undefined;
+		const { choose } = this.#host;
+		if (choose) choose(size === this.#host.defaultSize() ? null : size);
+		else this.#picked = size;
 	}
 
 	/** Lists the sizes the reader can pick: the usual ones, and the one the page has. */

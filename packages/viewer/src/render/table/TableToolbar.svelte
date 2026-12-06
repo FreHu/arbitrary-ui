@@ -152,7 +152,7 @@
 		perRow={cardsPerRow}
 		withCode={false}
 		{onmode}
-		onperrow={(n) => (cm.userCardsPerRow = n)}
+		onperrow={(n) => cm.setTableOption('cardsPerRow', n === 1 ? null : n)}
 	/>
 {/snippet}
 

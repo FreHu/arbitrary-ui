@@ -28,6 +28,7 @@ Every host shows a document the same way while its text changes:
 - The strip saying only a file's first items show goes once you edit its text.
 - What the file states about how it shows, such as a workbook's number formats, sits under the text's own comments, which sit under the schema's options and yours.
 - **Save view** writes what you changed by clicking into the aui file. While the aui file isn't JSON, Save view is off and nothing saves at once.
+- What you change by clicking stays with the document until you save it, discard it or open another document. It stays while the text changes, and in a table opened in a row after you close the row. A change there applies to every row's table, as Save view writes it.
 - The outline shows numbers as the text writes them, such as `1.50`.
 
 ## How values read

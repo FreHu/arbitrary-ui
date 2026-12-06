@@ -1,5 +1,3 @@
-import { stringify } from '@arbitrary-ui/core/infer/json';
-import { untrack } from 'svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import {
 	SPLIT_SAMPLE,
@@ -47,6 +45,8 @@ export interface ChartsHost {
 	format: () => FormatOptions;
 	/** Tells whether the column's amounts are in more than one currency. */
 	mixedMoney: (c: ColumnKey) => boolean;
+	/** Sets the `scatter` option as the reader chose it; `null` closes the dots. */
+	setScatter: (scatter: NonNullable<FieldOptions['scatter']> | null) => void;
 }
 
 type Ends = [ColumnKey, ColumnKey];
@@ -57,8 +57,15 @@ export class TableChartState {
 	#host: ChartsHost;
 
 	histColumn = $state<ColumnKey>();
-	/** Holds the rows as dots, one number column against another; the option can open it. */
-	scatterOf = $state<Scatter>();
+	/** Holds the rows as dots, one number column against another, as the `scatter` option shown says. */
+	get scatterOf(): Scatter | undefined {
+		return this.#host.fieldOptions()?.scatter;
+	}
+
+	/** Opens the dots on other columns, or closes them: the reader's choice. */
+	set scatterOf(scatter: Scatter | undefined) {
+		this.#host.setScatter(scatter ?? null);
+	}
 	/** Holds the two columns each row joins when the rows show as a graph; an option can open it. */
 	graphEnds = $derived.by((): Ends | undefined => {
 		const fieldOptions = this.#host.fieldOptions();
@@ -71,16 +78,6 @@ export class TableChartState {
 
 	constructor(host: ChartsHost) {
 		this.#host = host;
-		this.scatterOf = untrack(() => host.fieldOptions()?.scatter);
-		// The option arrives after the table is made (an example's options load beside it) and changes as
-		// it's edited; re-parsed but the same, it leaves the reader's choice alone.
-		const scatterOptions = $derived(
-			stringify(host.fieldOptions()?.scatter ?? null)
-		);
-		$effect(() => {
-			const sc = JSON.parse(scatterOptions) as Scatter | null;
-			untrack(() => (this.scatterOf = sc ?? undefined));
-		});
 	}
 
 	/** Holds the rows matching the search and filters, as links between the two columns' values. */

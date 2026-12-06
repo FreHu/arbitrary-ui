@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import '../render/layout.css';
-import { bodyRows, rightClick } from '../render/table-testing';
+import { bodyRows, heading, rightClick } from '../render/table-testing';
 import { viewerDoc as doc } from './doc-testing';
 import Viewer from '../Viewer.svelte';
 
@@ -13,6 +13,7 @@ const MORE =
 	'[{"id":1,"city":"Brno"},{"id":2,"city":"Vienna"},{"id":3,"city":"Linz"}]';
 
 const code = () => document.querySelector('.au-code-view pre');
+const sortOf = (text: string) => heading(text).getAttribute('aria-sort');
 
 async function showAsCode() {
 	await expect.poll(() => bodyRows().length).toBeGreaterThan(0);
@@ -37,5 +38,18 @@ describe('the reader’s choices', () => {
 		props.doc = doc(MORE, { name: 'more-orders.json' });
 		await expect.poll(() => bodyRows().length).toBe(3);
 		expect(code()).toBeNull();
+	});
+
+	it('of a table start empty for another document of the same shape, and stay for the same one', async () => {
+		const props = $state({ doc: doc(ORDERS, { name: 'orders.json' }) });
+		await render(Viewer, props);
+		await expect.poll(() => bodyRows().length).toBe(2);
+		await userEvent.click(heading('City').querySelector('button')!);
+		await expect.poll(() => sortOf('City')).toBe('ascending');
+		props.doc = doc(MORE, { name: 'orders.json' });
+		await expect.poll(() => bodyRows().length).toBe(3);
+		expect(sortOf('City')).toBe('ascending');
+		props.doc = doc(MORE, { name: 'more-orders.json' });
+		await expect.poll(() => sortOf('City')).toBeNull();
 	});
 });
