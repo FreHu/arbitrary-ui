@@ -19,6 +19,10 @@
   - Greedy `skipEmptyLines` checks cells one by one instead of joining each row (upstream PR #1197).
   - `markQuoted` records quoted field indexes on `row.quoted` (`QuotedRow` in `papaparse.d.ts`) so `parseDelimited` distinguishes `""` from empty and `"NA"` from bare `NA`.
   - Drop each part once upstream ships it.
+- **Formulas** (`infer/formula/`) are a language of our own: a cut-down JavaScript expression with paths into nested data (`lines[qty > 5].total`).
+  - `syntax.ts` reads the text into a tree and never throws: a mistake is a problem with its place, a missing part a `missing` node, and what is left open at the end is closed. So a formula still being typed has a tree that completion reads (`complete.ts`).
+  - `functions.ts` is the fixed list of functions. `x.f(y)` is `f(x, y)`; whether a call takes a list whole or reads each item depends only on that list.
+  - `shapes.ts` guesses what each field holds from its values, nested records and lists included.
 - `infer/unicode/` is third-party reference data for specs only — nothing ships, and its notice stays beside it.
 - **Code is colored by twinkleplop** (`infer/values/syntax.ts`, `twinkle.ts`):
   - Its grammars color the languages `twinkle-languages.ts` names, XML through HTML's, and CSV and TSV by column with a grammar of ours. Any other language shows plain.
