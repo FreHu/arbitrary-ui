@@ -139,3 +139,52 @@ describe('completeFormula', () => {
 		expect(at('price * 2|')).toBeUndefined();
 	});
 });
+
+describe('completing a value inside a text', () => {
+	const valuesOf = (field: string) =>
+		field === 'status'
+			? new Map<unknown, number>([
+					['paid', 312],
+					['pending', 40],
+					["won't ship", 2],
+					[null, 3]
+				])
+			: undefined;
+	const offer = (marked: string) => {
+		const cursor = marked.indexOf('|');
+		const text = marked.replace('|', '');
+		const c = completeFormula(text, cursor, row, valuesOf);
+		return (
+			c && {
+				labels: c.items.map((i) => i.label),
+				written: (label: string) => {
+					const item = c.items.find((i) => i.label === label)!;
+					return text.slice(0, c.from) + item.insert + text.slice(c.to);
+				}
+			}
+		);
+	};
+
+	it('offers the field’s values, the most frequent first, as written', () => {
+		const c = offer("status == 'p|")!;
+		expect(c.labels).toEqual(['paid', 'pending', "won't ship"]);
+		expect(c.written('paid')).toBe("status == 'paid'");
+		expect(offer("status != 'PA|")!.labels).toEqual(['paid']);
+	});
+
+	it('closes the quote, escapes one inside, and replaces a closing quote already there', () => {
+		expect(offer("status == '|")!.written("won't ship")).toBe(
+			"status == 'won\\'t ship'"
+		);
+		expect(offer("status == 'pa|'")!.written('paid')).toBe("status == 'paid'");
+		expect(offer('status == "pe|')!.written('pending')).toBe(
+			'status == "pending"'
+		);
+	});
+
+	it('offers them in a list after in, and nothing for a text compared with no field', () => {
+		expect(offer("status in ['paid', 'pe|")!.labels).toEqual(['pending']);
+		expect(offer("name == 'p|")).toBeUndefined();
+		expect(offer("'p|")).toBeUndefined();
+	});
+});

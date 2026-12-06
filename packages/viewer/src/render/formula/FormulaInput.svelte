@@ -20,6 +20,7 @@
 		type TextFix,
 		type TokenColor
 	} from '@arbitrary-ui/core/infer/formula/syntax';
+	import { formatCount } from '@arbitrary-ui/core/i18n/intl';
 	import { inBackground } from '../in-background';
 	import {
 		checkFormula,
@@ -50,6 +51,7 @@
 	const id = $props.id();
 	let box = $state<HTMLTextAreaElement>();
 	let list = $state<HTMLElement>();
+	let copy = $state<HTMLElement>();
 	let offered = $state<Completions>();
 	let active = $state(0);
 	let focused = $state(false);
@@ -62,8 +64,13 @@
 	);
 	const settled = (end: number) => !focused || end < value.trimEnd().length;
 	const problem = $derived.by(() => {
-		const p = problems.find(
-			(x) => !focused || x.start < value.trimEnd().length
+		// A text, a name or a part still open where you type stays quiet until it's closed or you leave.
+		const open = (x: (typeof problems)[number]) =>
+			x.code === 'unclosedText'
+			|| x.code === 'unclosedName'
+			|| x.code === 'expected';
+		const p = problems.find((x) =>
+			open(x) ? settled(x.end) : !focused || x.start < value.trimEnd().length
 		);
 		if (p)
 			return {
@@ -115,18 +122,18 @@
 	/** Opens the suggestions for where the cursor is, or closes them where nothing fits. */
 	function suggest() {
 		if (!box) return;
-		const c = completeFormula(value, box.selectionStart, row);
+		const c = completeFormula(value, box.selectionStart, row, valuesOf);
 		offered = c?.items.length ? c : undefined;
 		active = 0;
 	}
 
 	const close = () => (offered = undefined);
 
-	/** Opens the list while a name, a dot or an opening bracket is typed; closes it otherwise. */
+	/** Opens the list while a name, a dot, an opening bracket or a quote is typed; closes it otherwise. */
 	function typed() {
 		if (!box) return;
 		const before = value[box.selectionStart - 1] ?? '';
-		if (/[\p{L}\p{N}_.`[(,]/u.test(before)) suggest();
+		if (/[\p{L}\p{N}_.`[(,'"]/u.test(before)) suggest();
 		else close();
 	}
 
@@ -193,7 +200,7 @@
 		if (quote && /[p{L}p{N}_]/u.test(value[start - 1] ?? '')) return false;
 		inBackground(
 			change({ start, end, insert: key + close }, start + 1).then(() => {
-				if (key === '(' || key === '[') typed();
+				if (key === '(' || key === '[' || quote) typed();
 			})
 		);
 		return true;
@@ -264,14 +271,42 @@
 		}
 	}
 
-	// Under the box, in the top layer, so a panel's scroll box doesn't cut the list off.
+	/**
+	 * Finds where a place in the text is drawn: in the colored copy, which lays the text out letter
+	 * for letter as the box does. Undefined where the copy has no such place.
+	 */
+	function placeBox(at: number): DOMRect | undefined {
+		if (!copy) return undefined;
+		const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+		let left = at;
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			const length = n.textContent?.length ?? 0;
+			if (left <= length) {
+				const range = document.createRange();
+				range.setStart(n, left);
+				range.setEnd(n, left);
+				const r = range.getBoundingClientRect();
+				return r.height ? r : undefined;
+			}
+			left -= length;
+		}
+		return undefined;
+	}
+
+	// Under the word it completes, in the top layer, so a panel's scroll box doesn't cut the list
+	// off; kept inside the window.
 	$effect(() => {
 		if (!list || !box || !offered) return;
 		const r = box.getBoundingClientRect();
+		const at = placeBox(offered.from);
+		const width = Math.max(list.offsetWidth, 200);
+		const left = Math.max(
+			0,
+			Math.min(at?.left ?? r.left, innerWidth - width - 8)
+		);
 		Object.assign(list.style, {
-			left: `${r.left}px`,
-			top: `${r.bottom + 2}px`,
-			minWidth: `${Math.min(r.width, 320)}px`
+			left: `${left}px`,
+			top: `${(at?.bottom ?? r.bottom) + 2}px`
 		});
 		if (!list.matches(':popover-open')) list.showPopover();
 	});
@@ -282,10 +317,12 @@
 			?.scrollIntoView({ block: 'nearest' });
 	});
 
-	const detailOf = (item: Completion) =>
-		item.kind === 'function'
-			? item.detail.slice(item.label.length)
-			: item.detail && kindText(item.detail);
+	/** Says what a suggestion is: a function's values, what a field holds, how many items have a value. */
+	function detailOf(item: Completion): string {
+		if (item.kind === 'function') return item.detail.slice(item.label.length);
+		if (item.kind === 'value') return formatCount(Number(item.detail), locale);
+		return item.detail && kindText(item.detail);
+	}
 </script>
 
 <div class="formula-input">
@@ -293,6 +330,7 @@
 		<!-- The colors: the box's own text is transparent over this copy, letter for letter. A space
 		     at the end keeps a last empty line its height. -->
 		<pre
+			bind:this={copy}
 			class="form-control highlight"
 			aria-hidden="true">{#each pieces as p, i (i)}<span class={p.class}
 					>{p.text}</span
@@ -420,6 +458,7 @@
 		}
 		.suggestions {
 			position: fixed;
+			min-width: 12rem;
 			inset: auto;
 			margin: 0;
 			padding: 0.25rem;

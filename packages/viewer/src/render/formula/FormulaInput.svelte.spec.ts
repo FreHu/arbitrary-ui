@@ -172,3 +172,36 @@ describe('FormulaInput', () => {
 			.toBeVisible();
 	});
 });
+
+describe('FormulaInput’s list, at the word it completes', () => {
+	it('opens under the word being typed, not at the box’s start', async () => {
+		await start('customer.name.lower() == customer.');
+		await userEvent.keyboard('{End}{Control>} {/Control}');
+		await expect
+			.poll(() => document.querySelector('[role="listbox"]'))
+			.toBeTruthy();
+		const listLeft = document
+			.querySelector('[role="listbox"]')!
+			.getBoundingClientRect().left;
+		const boxLeft = box().element().getBoundingClientRect().left;
+		expect(listLeft).toBeGreaterThan(boxLeft + 100);
+	});
+
+	it('offers the compared field’s values inside a text, as soon as its quote opens', async () => {
+		const valuesOf = (field: string) =>
+			field === 'status'
+				? new Map<unknown, number>([
+						['paid', 312],
+						['refunded', 4]
+					])
+				: undefined;
+		render(FormulaInput, { value: '', row, valuesOf });
+		await userEvent.click(box());
+		await userEvent.keyboard("status == '");
+		await expect.poll(options).toEqual(['paid', 'refunded']);
+		// The text is still open where you type: no note about its closing quote yet.
+		expect(document.querySelector('.problem')).toBeNull();
+		await userEvent.keyboard('re{Enter}');
+		await expect.element(box()).toHaveValue("status == 'refunded'");
+	});
+});

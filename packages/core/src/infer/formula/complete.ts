@@ -26,7 +26,7 @@ export interface Completion {
 	label: string;
 	/** Holds what picking it writes in place of what was typed. */
 	insert: string;
-	kind: 'field' | 'function' | 'keyword';
+	kind: 'field' | 'function' | 'keyword' | 'value';
 	/** Says what a field holds (`number`, `list`), or a function's signature. */
 	detail: ScalarKind | 'list' | 'record' | string;
 }
@@ -52,11 +52,13 @@ const NAME_PART = /[\p{L}\p{N}_]/u;
 export function completeFormula(
 	text: string,
 	cursor: number,
-	row: RecordShape
+	row: RecordShape,
+	valuesOf?: (field: string) => ReadonlyMap<unknown, number> | undefined
 ): Completions | undefined {
 	const before = text.slice(0, cursor);
 	const { node, problems } = parseFormula(before);
-	if (problems.some((p) => p.code === 'unclosedText')) return undefined;
+	if (problems.some((p) => p.code === 'unclosedText'))
+		return valuesOf && valueCompletions(text, before, node, valuesOf);
 	const place = placeAt(node, cursor, { item: row, row }, false);
 	if (!place) return undefined;
 	const items =
@@ -82,6 +84,71 @@ export function completeFormula(
 		to: wordEnd(text, cursor, before[place.from] === '`'),
 		items: matching(items, typed)
 	};
+}
+
+/** Holds how many of a field's values a text's suggestions list, the most frequent first. */
+const VALUES_SHOWN = 50;
+
+/**
+ * Offers a field's values inside a text being typed where it's compared with the field:
+ * `status == 'pa`, `status in ['paid', 're`. Each is written as the value, closing quote included.
+ */
+function valueCompletions(
+	text: string,
+	before: string,
+	node: Node,
+	valuesOf: (field: string) => ReadonlyMap<unknown, number> | undefined
+): Completions | undefined {
+	const chain: Node[] = [node];
+	for (let last = childrenOf(node).at(-1); last; last = childrenOf(last).at(-1))
+		chain.push(last);
+	const literal = chain.at(-1);
+	if (literal?.type !== 'text') return undefined;
+	const compared = comparedWith(chain.at(-2), chain.at(-3));
+	if (compared?.type !== 'name') return undefined;
+	const counts = valuesOf(compared.name);
+	if (!counts) return undefined;
+	const quote = before[literal.start];
+	const typed = fold(literal.value);
+	const items = [...counts]
+		.filter(
+			([v]) => typeof v === 'string' && v !== '' && fold(v).includes(typed)
+		)
+		// Those starting with what was typed first, then those holding it; each the most frequent first.
+		.sort(
+			(a, b) =>
+				Number(!fold(a[0] as string).startsWith(typed))
+					- Number(!fold(b[0] as string).startsWith(typed)) || b[1] - a[1]
+		)
+		.slice(0, VALUES_SHOWN)
+		.map(([v, n]): Completion => {
+			const value = v as string;
+			const escaped = value
+				.replaceAll('\\', '\\\\')
+				.replaceAll(quote, `\\${quote}`);
+			return {
+				label: value,
+				insert: `${quote}${escaped}${quote}`,
+				kind: 'value',
+				detail: String(n)
+			};
+		});
+	if (!items.length) return undefined;
+	// The pick replaces the text from its opening quote, and a closing quote already there.
+	const closing = text[before.length] === quote ? 1 : 0;
+	return { from: literal.start, to: before.length + closing, items };
+}
+
+/** Finds what a text is compared with: the other side of `==` or `!=`, or what's before `in` its list. */
+function comparedWith(
+	parent: Node | undefined,
+	grandparent: Node | undefined
+): Node | undefined {
+	if (parent?.type === 'binary' && (parent.op === '==' || parent.op === '!='))
+		return parent.left;
+	if (parent?.type === 'list' && grandparent?.type === 'binary')
+		return grandparent.op === 'in' ? grandparent.left : undefined;
+	return undefined;
 }
 
 /** Finds where the word the text ends in starts; its length when it ends in none. */
