@@ -277,9 +277,17 @@ export class ColumnModel {
 			.join(', ');
 	};
 
-	readonly baseOptions = $derived(
-		new Map<string, FieldOptions | undefined>(
-			this.withAddedColumns.map((c) => [c, this.resolveColumnOptions(c)])
+	/**
+	 * Holds each column's options, the same map while every column's say the same: a choice on the table
+	 * (a sort) makes the options anew, and the columns' ranges shouldn't be worked out again for it.
+	 */
+	readonly baseOptions = $derived.by(
+		sameWhileEqual(
+			() =>
+				new Map<string, FieldOptions | undefined>(
+					this.withAddedColumns.map((c) => [c, this.resolveColumnOptions(c)])
+				),
+			(m) => stringify([...m])
 		)
 	);
 
@@ -592,18 +600,21 @@ export class ColumnModel {
 
 	/**
 	 * Lists every column, detail ones last: search, sorting and filters see them all, while the header
-	 * and the cells stop before the details (see `details`), so indexes into this stay aligned.
+	 * and the cells stop before the details (see `details`), so indexes into this stay aligned. The same
+	 * list while it holds the same columns, so a choice on the table (a sort) doesn't work their ranges out again.
 	 */
-	readonly columns = $derived.by(() => {
-		const ordered = pinnedToEdges(
-			this.available.filter((c) => !this.isHidden(c)),
-			this.pinSide
-		);
-		return [
-			...ordered.filter((c) => !this.isDetail(c)),
-			...ordered.filter(this.isDetail)
-		];
-	});
+	readonly columns = $derived.by(
+		sameWhileEqual((): ColumnKey[] => {
+			const ordered = pinnedToEdges(
+				this.available.filter((c) => !this.isHidden(c)),
+				this.pinSide
+			);
+			return [
+				...ordered.filter((c) => !this.isDetail(c)),
+				...ordered.filter(this.isDetail)
+			];
+		})
+	);
 
 	readonly details = $derived(this.columns.filter(this.isDetail));
 	/** Tells whether every shown column sits below its row, so each row reads as a card of fields. */

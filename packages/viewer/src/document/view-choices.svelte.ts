@@ -185,16 +185,19 @@ export const writtenEdits = (edits: readonly AuiEdit[]): AuiEdit[] =>
 	);
 
 /**
- * Makes a reader of part of the options that gives back the same value while it says the same: each
- * choice makes the options shown anew, and what a part feeds (every row filled again) shouldn't run
- * for a choice elsewhere. For a `$derived.by`.
+ * Makes a reader of part of the options that gives back the same value while it says the same (as `write`
+ * writes it, JSON by default): each choice makes the options shown anew, and what a part feeds (every
+ * row filled again) shouldn't run for a choice elsewhere. For a `$derived.by`.
  */
-export function sameWhileEqual<T>(read: () => T): () => T {
+export function sameWhileEqual<T>(
+	read: () => T,
+	write: (value: T) => string = (v) => stringify(v ?? null)
+): () => T {
 	let last: T;
 	let written: string | undefined;
 	return () => {
 		const now = read();
-		const key = stringify(now ?? null);
+		const key = write(now);
 		if (key !== written) {
 			written = key;
 			last = now;
