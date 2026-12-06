@@ -6,6 +6,15 @@ import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
 import noPromiseHandler from './scripts/eslint/no-promise-handler.js';
+import throughAsShown from './scripts/eslint/through-as-shown.js';
+
+/** Holds the repo's own rules, one plugin object every block that uses them shares. */
+const local = {
+	rules: {
+		'no-promise-handler': noPromiseHandler,
+		'through-as-shown': throughAsShown
+	}
+};
 
 /** Lists what core may not import: nothing above it. */
 const aboveCore = [
@@ -195,8 +204,15 @@ export default defineConfig(
 	{
 		// Applies no-misused-promises to what it can't see: Svelte's on* attributes and props.
 		files: ['**/*.svelte'],
-		plugins: { local: { rules: { 'no-promise-handler': noPromiseHandler } } },
+		plugins: { local },
 		rules: { 'local/no-promise-handler': 'error' }
+	},
+	{
+		// What the page shows is made in one place (core/infer/as-shown.ts); specs test the steps alone.
+		files: ['packages/*/src/**', 'apps/*/src/**', 'scripts/**'],
+		ignores: ['packages/core/src/infer/as-shown.ts', '**/*.spec.ts'],
+		plugins: { local },
+		rules: { 'local/through-as-shown': 'error' }
 	},
 	{
 		// A value read from a file may hold a BigInt (an integer past 2^53), and JSON.stringify throws on
