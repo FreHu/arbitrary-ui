@@ -592,6 +592,33 @@ describe('what opens replaces what showed', { timeout: 60_000 }, () => {
 		expect(localStorage.getItem('arbitrary-ui:current')).toBeNull();
 	});
 
+	it('an example, then files picked: the editor keeps the tab it shows, empty where they have no such file', async () => {
+		/** Names the editor's tab on show by what it holds: data, aui, css or schema. */
+		const selectedTab = () =>
+			document
+				.querySelector('[role=tab][aria-selected=true]')
+				?.id.split('-tab-')[1];
+		/** Returns the text of the editor in the tab on show. */
+		const editorText = () => {
+			const tab = document.querySelector('[role=tab][aria-selected=true]');
+			const panel = document.getElementById(
+				tab?.getAttribute('aria-controls') ?? ''
+			);
+			return panel?.querySelector('.cm-content')?.textContent.trim();
+		};
+		await openApp(
+			{ example: 'orders', layout: 'side', panes: 'editor,preview' },
+			{ 'arbitrary-ui:tab': 'aui' }
+		);
+		await expect.poll(printedName).toBe('Orders');
+		expect(selectedTab()).toBe('aui');
+		await expect.poll(editorText).not.toBe('');
+		openFiles({ 'a.json': '{"x":1}' });
+		await expect.poll(printedName).toBe('a');
+		expect(selectedTab()).toBe('aui');
+		await expect.poll(editorText).toBe('');
+	});
+
 	it('what the browser extension hands over, after files picked: named by none of them', async () => {
 		// A real window stands in for the extension's page: the app takes a handoff only from its opener.
 		const frame = document.body.appendChild(document.createElement('iframe'));
@@ -1241,15 +1268,24 @@ describe('a folder', { timeout: 60_000 }, () => {
 	});
 
 	it('forgetting the folder of the open file closes it, so it doesn’t come back on the next visit', async () => {
-		await rememberFolder({ 'cities.json': '[{"city":"Brno"}]' });
+		await rememberFolder({
+			'cities.json': '[{"city":"Brno"}]',
+			'cities.aui.json': '{"city": {"label": "Town"}}',
+			'cities.css': '.town {}'
+		});
 		await openApp({ folder: 'page-spec', file: 'cities.json' });
 		await expect.element(page.getByText('Brno')).toBeVisible();
+		await expect
+			.poll(() => localStorage.getItem('arbitrary-ui:css'))
+			.toBe('.town {}');
 		await page.getByRole('button', { name: t('app.home') }).click();
 		await forgetTile('page-spec');
 		await expect.poll(() => page.getByText('Brno').query()).toBeNull();
-		await expect
-			.poll(() => localStorage.getItem('arbitrary-ui:text') ?? '')
-			.toBe('');
+		// Its options and CSS go with it, as its text does.
+		for (const key of ['text', 'aui', 'css', 'aui-around'])
+			await expect
+				.poll(() => localStorage.getItem(`arbitrary-ui:${key}`) ?? '')
+				.toMatch(/^(|\{\})$/);
 	});
 
 	it('the examples open from the home page as a folder too, the first opening beside them when nothing is open', async () => {

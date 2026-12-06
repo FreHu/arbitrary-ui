@@ -239,6 +239,12 @@ export class Workspace {
 	/** Holds what the reader opened; raw, as a folder's files can number tens of thousands. */
 	opened = $state.raw<Opened[]>([]);
 	current = $state<Current>();
+	/** Runs when the open file goes from here: deleted, or the file or folder it is in forgotten. */
+	#closed = () => {};
+	/** Has `f` run when the open file goes from here (deleted, forgotten), for the document shown to close. */
+	onClosed(f: () => void) {
+		this.#closed = f;
+	}
 	/** Holds themes from `.theme.css` files in the opened folders. */
 	themes = $state<Theme[]>([]);
 
@@ -662,6 +668,7 @@ export class Workspace {
 		if (this.current?.id === id && (was === path || isInFolder(path, was))) {
 			this.current = undefined;
 			this.#open = undefined;
+			this.#closed();
 		}
 		await this.#relist(id, dir);
 	}
@@ -1070,7 +1077,11 @@ export class Workspace {
 	async forget(id: string) {
 		await deleteEntry(id);
 		this.opened = this.opened.filter((o) => o.entry.id !== id);
-		if (this.current?.id === id) this.current = undefined;
+		if (this.current?.id === id) {
+			this.current = undefined;
+			this.#open = undefined;
+			this.#closed();
+		}
 		await this.refreshThemes();
 	}
 

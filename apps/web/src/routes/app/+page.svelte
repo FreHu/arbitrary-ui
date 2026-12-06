@@ -26,7 +26,7 @@
 	import SidecarProblems from './SidecarProblems.svelte';
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
-	import { FileOnDisk } from './file-on-disk.svelte.ts';
+	import { exampleOptionsKey, OpenDocument } from './open-document.svelte.ts';
 	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 	import {
 		ViewEdits,
@@ -35,9 +35,7 @@
 	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
 	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
 	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
-	import { ShownDoc } from './shown-doc.svelte.ts';
 	import { visitStart } from './visit-start.ts';
-	import { filesToShow, type Content } from './files-to-show.ts';
 	import { followLink } from './follow-link.ts';
 	import {
 		cssSuggester,
@@ -47,7 +45,7 @@
 		problemMarks
 	} from './editor-help.ts';
 	import type { SchemaErrors } from '@arbitrary-ui/viewer/render/schema-index';
-	import { Exporting, type Compared } from './exporting.svelte.ts';
+	import { Exporting } from './exporting.svelte.ts';
 	import { syncAddress } from './address-sync.svelte.ts';
 	import { WaitingLink } from './waiting-link.svelte.ts';
 	import { glider } from './glide.ts';
@@ -56,32 +54,21 @@
 	import { HOME_FOLDER } from './folder-view';
 	import DeleteDialog from './DeleteDialog.svelte';
 	import SchemaMadeBar from './SchemaMadeBar.svelte';
-	import {
-		examples,
-		exampleGroups,
-		loadExample,
-		type LoadedExample
-	} from '@arbitrary-ui/examples';
+	import { examples, exampleGroups } from '@arbitrary-ui/examples';
 	import { shippedExamples } from '@arbitrary-ui/shipped/examples';
 	import {
 		fieldNamesOf,
 		parseAui,
-		readAui,
 		sameAui,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import {
-		editAui,
-		withAuiEdits,
-		type AuiEdit
-	} from '@arbitrary-ui/core/infer/aui-edit';
+	import { editAui, withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
 	} from '@arbitrary-ui/core/i18n/index';
 	import { t, useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
 	import { extensionOf } from '@arbitrary-ui/core/input/file-name';
-	import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 	import { isPlainObject } from '@arbitrary-ui/core/infer/guards';
 	import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
 	import { comparisonAuiName } from '@arbitrary-ui/core/input/sidecar';
@@ -97,15 +84,7 @@
 	} from '@arbitrary-ui/core/infer/locate';
 	import { altClickedValue } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
-	import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 	import { debounced } from '@arbitrary-ui/core/input/debounced.svelte';
-	import {
-		readAs,
-		readFile,
-		readFiles,
-		uncertain,
-		type ReadFile
-	} from '@arbitrary-ui/core/input/decode';
 	import { receiveFromExtension } from '@arbitrary-ui/core/input/handoff';
 	import {
 		load,
@@ -144,8 +123,6 @@
 		Workspace,
 		isCurrent,
 		supported,
-		type Current,
-		type Loaded,
 		type Sidecar
 	} from '#web/workspace/workspace.svelte.ts';
 	import {
@@ -220,9 +197,6 @@
 		{ text: load(STORE.text), exampleId: load(STORE.example) },
 		allExamples
 	);
-	let text = $state(start.text ?? '');
-	let auiText = $state(load(STORE.auiText) ?? '');
-	let css = $state(load(STORE.css) ?? '');
 	/** The screen is wide enough for panes side by side. */
 	const wideQuery = matchMedia('(min-width: 768px)');
 	let wide = $state(wideQuery.matches);
@@ -290,21 +264,51 @@
 	let changesSince = $state<{ since: string | null }>();
 	/** Holds what the editor's text reads as. */
 	const parsed = new DocumentState();
-	/** Holds what belongs to the document shown: the files it came from, its example, its names. */
-	const shown = new ShownDoc(ws, allExamples, parsed, start.example);
+	/** Holds the document shown, and opens another in its place: each way in is one call there. */
+	const od = new OpenDocument(
+		{ ws, examples: allExamples, parsed },
+		{
+			opened: () => {
+				showDocumentPane();
+				inFiles = false;
+			},
+			read: () => parse(shown.text),
+			closed: () => {
+				for (const key of [
+					STORE.text,
+					STORE.auiText,
+					STORE.css,
+					STORE.auiAround
+				])
+					remove(key);
+			},
+			locale: () => format.locale
+		},
+		{
+			text: start.text ?? '',
+			auiText: load(STORE.auiText) ?? '',
+			css: load(STORE.css) ?? '',
+			auiAround: loadJson(STORE.auiAround, isPlainObject, {}),
+			exampleId: start.example?.id ?? '',
+			besideExample: start.example
+		}
+	);
+	/** Holds what belongs to the document shown: its text and the files beside it, where it came from, its names. */
+	const shown = $derived(od.shown);
+	const onDisk = od.onDisk;
 	/**
 	 * The document is that text, made from the files' tags: it exists only as a preview. Editing
 	 * the text changes nothing in the files, so no Data tab; the main area shows the preview alone,
 	 * and the reader's panes come back with the next document.
 	 */
 	const madeFromFiles = $derived(
-		shown.aboutOpened !== undefined && text === shown.aboutOpened
+		shown.aboutOpened !== undefined && shown.text === shown.aboutOpened
 	);
 	/** Says a file is open and empty: there is nothing to show but its text, and nothing to do but write it. */
 	const emptyFile = $derived(
 		(!!ws.current || shown.opened.length > 0)
 			&& !shown.fromBytes
-			&& !text.trim()
+			&& !shown.text.trim()
 	);
 	/**
 	 * Picks the panes as arranged: the reader's; for a document made from files, whose text means
@@ -360,110 +364,18 @@
 			editors.tab === 'data' ? 'aui' : 'data'
 		)
 	);
-	/** Holds the picked example's own options, to tell the reader's changes from them and to reset to. */
-	let exampleOptions = $state<string>();
-	/** Names where an example's options, as this browser changed them, are kept: they come back with it. */
-	const exampleOptionsKey = (id: string) => `arbitrary-ui:example-aui:${id}`;
+	$effect(() => save(STORE.auiAround, JSON.stringify(shown.auiAround)));
 
-	/** Remembers the last text put in the editor whole, by opening an example or a file rather than typing. */
-	let arrived = $state<string>();
-	/** Holds the options that came with it: they apply as it shows, not after the typing pause. */
-	let arrivedOptions: string | undefined;
-	/** Holds the data's JSON Schema, from beside it (see schemaOptions). */
-	let schemaText = $state('');
-	/** Names where the schema was read, by path from the data's folder; unset, `name.schema.json`. */
-	let schemaPath = $state<string>();
-	/** Holds the files its `$ref`s reach, by path from its folder. */
-	let schemaRefFiles = $state.raw<Record<string, string>>({});
-	/**
-	 * Holds the aui files that apply around the data's own, read only here: its folders' `aui.json`, and
-	 * what the own aui files of files opened together say of their parts.
-	 */
-	let auiAround = $state.raw<Pick<Content, 'folderAui' | 'parts'>>(
-		loadJson(STORE.auiAround, isPlainObject, {})
-	);
-	$effect(() => save(STORE.auiAround, JSON.stringify(auiAround)));
-
-	/**
-	 * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
-	 * starts with one), which the editor drops, so the example would read as edited away.
-	 */
-	const editorText = (s: string) => s.replace(/^\uFEFF/, '');
-
-	/** Puts `c` in the editors whole: what isn't in it is empty, not left from before. */
-	function showContent(c: Content) {
-		arrived = c.text;
-		text = c.text;
-		auiText = c.auiText ?? '';
-		arrivedOptions = auiText;
-		css = c.css ?? '';
-		auiAround = {
-			...(c.folderAui && { folderAui: c.folderAui }),
-			...(c.parts && { parts: c.parts })
-		};
-		schemaText = c.schema ?? '';
-		schemaPath = c.schemaPath;
-		schemaRefFiles = c.schemaFiles ?? {};
-	}
-
-	/**
-	 * Names the example last asked for, until it shows or something else opens: an earlier one whose
-	 * files load later is dropped, not shown over what opened since (see pickExample).
-	 */
-	let examplePicked = '';
-
-	/**
-	 * Forgets what belonged to the document shown before something else opens: its files, example,
-	 * name, and the banners about them. Leaves `ws.current` to the caller, as `ws.load` sets it.
-	 */
-	function forgetShown() {
-		// Whatever opens now wins over an example still loading.
-		examplePicked = '';
-		shown.forget();
-		onDisk.forget();
-		parsed.opened();
-		carriedEdits = [];
-		showDocumentPane();
-		inFiles = false;
-	}
-
-	function apply(l: LoadedExample) {
-		shown.comparison = l.files && {
-			files: l.files,
-			text: l.text,
-			auiText: l.auiText
-		};
-		shown.guessed = [];
-		const body = editorText(l.text);
-		shown.loadedText = body;
-		showContent({ ...l, text: body });
-		exampleOptions = l.auiText;
-		auiText =
-			(shown.exampleId && load(exampleOptionsKey(shown.exampleId)))
-			|| l.auiText;
-		arrivedOptions = auiText;
-		shown.documentOptions = l.documentOptions;
-	}
-
-	if (start.example && start.loadsExample) {
-		const first = (examplePicked = start.example.id);
-		loadExample(start.example).then(
-			(l) => {
-				// A file from disk opened meanwhile, from the last visit, or the extension handed one over;
-				// or another example, picked before this one loaded.
-				if (ws.current || start.handedOff || examplePicked !== first) return;
-				examplePicked = '';
-				if (start.text === null) apply(l);
-				else {
-					shown.loadedText = editorText(l.text);
-					exampleOptions = l.auiText;
-				}
-				// A first visit opens on Files alone: the example joins it, as one opened from there does.
-				showDocumentPane();
-			},
+	if (start.example && start.loadsExample)
+		od.startExample(
+			start.example,
+			start.text !== null,
+			() => !start.handedOff
+		).then(
+			// A first visit opens on Files alone: the example joins it, as one opened from there does.
+			(shows) => shows && showDocumentPane(),
 			() => toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' })
 		);
-	}
 
 	/** Names the extension a text saved as a new file takes, by what it reads as. */
 	const SAVED_EXTENSION: Record<TextFormat, string> = {
@@ -481,40 +393,17 @@
 	 */
 	async function saveAsNew() {
 		const name = `${shown.exampleId || 'data'}.${SAVED_EXTENSION[parsed.format]}`;
-		const at = await ws.saveNew(text, name);
-		if (at) await openDoc(at);
-	}
-
-	/** Shows a file from disk, with the options and CSS beside it. */
-	async function openDoc(at: Current) {
-		const d = await ws.load(at);
-		if (!d) return;
-		forgetShown();
-		shown.skippedFiles = d.unreadable ?? [];
-		showLoaded(d);
-		editors.tab = 'data';
+		const at = await ws.saveNew(shown.text, name);
+		if (at) await od.openFile(at);
 	}
 
 	/** Opens a file in the open document's folder from a link, at the heading it names. */
 	async function openLinked(id: string, path: string, fragment?: string) {
-		await openDoc({ id, path });
-		shown.linkedHeading = fragment ? { fragment } : undefined;
+		await od.openFile(
+			{ id, path },
+			{ linkedHeading: fragment ? { fragment } : undefined }
+		);
 	}
-
-	/** Shows the open file as read from disk: on opening it, and again when it changed there. */
-	function showLoaded(d: Loaded) {
-		shown.readFromBytes(d.file);
-		shown.guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
-		onDisk.read(d);
-		showContent(d);
-	}
-
-	/** Keeps the open file in step with its copy on disk. */
-	const onDisk = new FileOnDisk(ws, {
-		text: () => text,
-		show: showLoaded,
-		guessed: (files) => (shown.guessed = files)
-	});
 
 	// The file open last time opens again, read fresh from disk, when the browser still allows it.
 	// Read before the effect below runs, which clears it while nothing is open yet.
@@ -527,15 +416,8 @@
 	const SKIP_AFTER = 3000;
 	onMount(() => {
 		const offerSkip = setTimeout(() => (restoreSkippable = true), SKIP_AFTER);
-		/** Opens `text` as the document, in place of what was open: pasted, or handed over by the extension. */
-		const openText = (text: string) => {
-			ws.current = undefined;
-			forgetShown();
-			showContent({ text });
-			editors.tab = 'data';
-		};
 		const stop = receiveFromExtension(
-			(h) => openText(h.text),
+			(h) => od.openText(h.text),
 			() => toast(t('app.handoffUnreadable'), undefined, { tone: 'error' })
 		);
 		// Pasted anywhere but into a field, the text opens as the document, as a dropped file does.
@@ -550,7 +432,7 @@
 			const pasted = e.clipboardData?.getData('text/plain') ?? '';
 			if (!pasted.trim()) return;
 			e.preventDefault();
-			openText(pasted);
+			od.openText(pasted);
 		};
 		document.addEventListener('paste', onPaste);
 		// The home page shows at once; the opened folders join it as they list.
@@ -574,11 +456,11 @@
 				if (start.showsPlace) await showAddress(address);
 				// A link's file that can't open yet leaves the page as a visit without it opens.
 				if (lastFile && start.reopensLast && !ws.current && !shown.exampleId)
-					await openDoc(lastFile);
+					await od.openFile(lastFile);
 				linkWait.wait(waiting);
 				// Dev only: the files the address names with ?devfile=, over whatever came back.
 				const dev = await devFiles(location.search);
-				if (dev.length) await openFiles(dev);
+				if (dev.length) await od.openFiles(dev);
 			})().finally(() => (restoring = false))
 		);
 		return () => {
@@ -601,72 +483,21 @@
 			: undefined;
 	});
 	/** Holds a link's file in a folder that couldn't open yet, until the reader opens something else. */
-	const linkWait = new WaitingLink(ws, openDoc, () =>
-		JSON.stringify([ws.current ?? null, shown.exampleId, shown.opened.length])
+	const linkWait = new WaitingLink(
+		ws,
+		async (at) => void (await od.openFile(at)),
+		() =>
+			JSON.stringify([ws.current ?? null, shown.exampleId, shown.opened.length])
 	);
 
-	/**
-	 * Shows the example once its files are loaded, its name and text together. Its name set first
-	 * would have the text shown meanwhile, the last document's, read under it: a parse error for a
-	 * frame. The last document stays until then.
-	 */
+	/** Opens the example `id` names, once its files are loaded (OpenDocument.openExample). */
 	async function pickExample(id: string) {
 		const e = allExamples.find((x) => x.id === id);
-		if (!e) return;
-		examplePicked = id;
-		try {
-			const l = await loadExample(e);
-			if (examplePicked !== id) return;
-			ws.current = undefined;
-			forgetShown();
-			shown.exampleId = id;
-			shown.besideExample = e;
-			apply(l);
-		} catch {
-			if (examplePicked === id)
-				toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' });
-		}
+		if (e) await od.openExample(e);
 	}
 
 	let dropping = $state(false);
 	let fileInput: HTMLInputElement;
-
-	async function openFiles(list: FileList | File[], folder?: string) {
-		const { read, unreadable } = await readFiles(list, ws.textLocale);
-		showFiles(await wholeWhenTogether(read), unreadable, folder);
-	}
-
-	/**
-	 * Reads whole the files read in part (a big Parquet file's first rows) when several open
-	 * together: compared or combined, a part would stand for the file with nothing saying so.
-	 */
-	const wholeWhenTogether = (read: ReadFile[]) =>
-		read.length < 2
-			? read
-			: Promise.all(
-					read.map((f) =>
-						f.part && f.file
-							? readFile(f.file, undefined, ws.textLocale, { whole: true })
-							: f
-					)
-				);
-
-	/** Reads the shown file whole, where it showed only its first items, and shows all of them. */
-	async function readWhole() {
-		const file = shown.partOf?.file;
-		if (!file) return;
-		const read = await readFile(file, undefined, ws.textLocale, {
-			whole: true
-		});
-		if (shown.partOf?.file !== file) return;
-		// Opened or dropped, it shows no text (filesToShow); from a folder, its JSON in the Data tab.
-		const opened = shown.aboutOpened !== undefined;
-		const shownText = opened ? '' : read.decoded.text;
-		if (opened) shown.opened = [read];
-		shown.readFromBytes(read, shownText);
-		arrived = shownText;
-		text = shownText;
-	}
 
 	/**
 	 * Opens what was dropped: a folder as Open folder opens it, files as Open files… does; where the
@@ -676,13 +507,12 @@
 	async function openDropped(drop: Drop) {
 		const opens = await openDrop(ws, drop);
 		if (!opens) return;
-		if ('open' in opens) await openDoc(opens.open);
-		else if ('compare' in opens) {
-			const { read, unreadable } = await ws.readFiles(opens.compare);
-			showFiles(await wholeWhenTogether(read), unreadable);
-		} else {
+		if ('open' in opens) await od.openFile(opens.open);
+		else if ('compare' in opens)
+			await od.openRemembered(opens.compare, { rules: false });
+		else {
 			const { once, folders, cut } = opens;
-			await openFiles(once, folders.length === 1 ? folders[0] : undefined);
+			await od.openFiles(once, folders.length === 1 ? folders[0] : undefined);
 			if (!folders.length) return;
 			const names = formatList(format.locale, 'conjunction', folders);
 			toast(
@@ -700,105 +530,35 @@
 		}
 	}
 
-	/** Reads a shown file again as another encoding. */
-	function pickEncoding(name: string, encoding: string) {
-		if (ws.current) {
-			const f = ws.readAs(encoding);
-			if (!f) return;
-			shown.guessed = [f];
-			onDisk.text = f.decoded.text;
-			arrived = f.decoded.text;
-			text = f.decoded.text;
-			return;
-		}
-		showFiles(
-			shown.opened.map((f) => (f.name === name ? readAs(f, encoding) : f))
-		);
-	}
-
-	/** Shows files opened or dropped together, as filesToShow decides; where none reads, says why. */
-	/** Holds what showFiles showed last, for Back to show files compared again (keepComparison). */
-	let lastFilesShown:
-		| {
-				read: ReadFile[];
-				unreadable: SkippedFile[];
-				folder?: string;
-				folderAui?: FolderAui[];
-		  }
-		| undefined;
-	function showFiles(
-		read: ReadFile[],
-		unreadable: SkippedFile[] = [],
-		folder?: string,
-		folderAui?: FolderAui[]
-	) {
-		const s = filesToShow(read, unreadable, folder, folderAui);
-		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
-		if (s.misnamed.length)
-			toast(
-				t('app.misnamed', {
-					names: formatList(format.locale, 'conjunction', s.misnamed)
-				}),
-				undefined,
-				{ tone: 'warn' }
-			);
-		if (!('content' in s)) {
-			if (s.skipped) shown.skippedFiles = s.skipped;
-			return;
-		}
-		ws.current = undefined;
-		forgetShown();
-		lastFilesShown = { read, unreadable, folder, folderAui };
-		// One file read from its bytes shows as its value and keeps what it states; files compared
-		// together don't.
-		if (read.length === 1) shown.readFromBytes(read[0], s.content.text);
-		shown.opened = s.opened;
-		shown.openedFolder = s.openedFolder;
-		shown.openedName = s.openedName;
-		shown.guessed = s.guessed;
-		shown.skippedFiles = s.skipped;
-		shown.comparedProblems = s.comparedProblems;
-		shown.comparison = s.comparison;
-		shown.aboutOpened = s.aboutOpened;
-		showContent(s.content);
-		editors.tab = 'data';
-	}
-
 	/** Shows folders as tables of their files: the home page, the examples, a folder opened. */
 	const folders = new Folders(
 		ws,
 		{
-			text: () => text,
+			text: () => shown.text,
 			exampleId: () => shown.exampleId,
 			nothingOpen: () =>
 				!restoring
-				&& !examplePicked
+				&& !od.examplePending
 				&& !ws.current
 				&& !shown.exampleId
 				&& !shown.opened.length
-				&& !text.trim(),
-			closeDocument: () => {
-				examplePicked = '';
-				shown.forget();
-				onDisk.forget();
-				parsed.opened();
-				text = '';
-				remove(STORE.text);
-			},
+				&& !shown.text.trim(),
 			showFilesPane,
 			showDocumentHere: () => (panes = documentInFilesPlace(panes)),
 			// A file or example clicked again while it is the document shows it as it is: not read anew,
 			// its edits kept, nothing in the top bar going away and coming back.
-			openDoc: (at) =>
-				ws.current?.id === at.id && ws.current.path === at.path
-					? Promise.resolve(showOpenDocument())
-					: openDoc(at),
+			openDoc: async (at) => {
+				if (ws.current?.id === at.id && ws.current.path === at.path)
+					showOpenDocument();
+				else await od.openFile(at);
+			},
 			openExample: (id) => {
 				if (id === shown.exampleId && parsed.hasValue)
 					return Promise.resolve(showOpenDocument());
 				return pickExample(id);
 			},
-			showFiles,
+			showFiles: (read, unreadable, folder, folderAui) =>
+				void od.openRead(read, unreadable, folder, folderAui),
 			pickFiles,
 			numberLocale: () => format.locale,
 			showChangelog: () => (changesSince = { since: changelog.open() }),
@@ -810,22 +570,14 @@
 	/** Asks for files: one opens, several compare; where the browser can't keep them, read once. */
 	async function pickFiles() {
 		if (!supported()) return fileInput.click();
-		await openPicked(await ws.pickFiles());
-	}
-	/** Opens remembered files: one as itself, several together. */
-	async function openPicked(picked: Current[]) {
-		if (picked.length > 1) {
-			const { read, unreadable } = await ws.readFiles(picked);
-			showFiles(await wholeWhenTogether(read), unreadable);
-			shown.compared = picked;
-		} else if (picked[0]) await openDoc(picked[0]);
+		await od.openRemembered(await ws.pickFiles());
 	}
 	/** Opens files the system opened with the installed app ("Open with"), as files picked here are. */
 	async function openLaunched(handles: readonly FileSystemHandle[]) {
 		const files = handles.filter(
 			(h): h is FileSystemFileHandle => h.kind === 'file'
 		);
-		if (files.length) await openPicked(await ws.addFiles(files));
+		if (files.length) await od.openRemembered(await ws.addFiles(files));
 	}
 
 	/**
@@ -834,11 +586,7 @@
 	 */
 	async function showAddress(a: Address, view?: ViewState) {
 		await showPlace(a);
-		const kept =
-			view?.comparison === undefined
-				? undefined
-				: keptComparisons.get(view.comparison);
-		if (kept && shown.comparison !== kept.comparison) reopenComparison(kept);
+		if (view?.comparison !== undefined) od.reopenComparison(view.comparison);
 		at = a.at && { path: a.at, name: shown.shownName };
 		if (!view && !a.at) return;
 		if (view) panes = view.panes;
@@ -908,8 +656,15 @@
 	const display = new DisplaySettings();
 	display.apply();
 
+	/** Remembers what the last read was of: the document, its text and its name, to read each once. */
+	let readOf: { doc: unknown; text: string; name: string | undefined } = {
+		doc: undefined,
+		text: '',
+		name: undefined
+	};
 	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
+		readOf = { doc: shown, text: src, name: shown.dataName };
 		parsed.readText(
 			{
 				text: src,
@@ -917,7 +672,7 @@
 				fromBytes: shown.fromBytes,
 				options: { missing: display.missing }
 			},
-			() => parse(text)
+			() => parse(shown.text)
 		);
 	}
 	// The reader's words for a missing value change what a table's cells read as: read the text again
@@ -927,12 +682,7 @@
 		const words = display.missingText;
 		if (words === readWith) return;
 		readWith = words;
-		untrack(() => parse(text));
-	});
-	// A file opened from its bytes shows no text (filesToShow): another such file, or the same one
-	// read whole, leaves the text '' as it was, so its document is read when it changes, not the text.
-	$effect(() => {
-		if (shown.fromBytes) untrack(() => parse(text));
+		untrack(() => parse(shown.text));
 	});
 
 	/**
@@ -960,7 +710,7 @@
 	async function showInEditor(e: MouseEvent) {
 		// A document made from files' bytes (a workbook, images) has no text to jump to: no jump, no Back step.
 		if (madeFromFiles) return;
-		const hit = altClickedValue(e, text, parsed.format, parsed.value);
+		const hit = altClickedValue(e, shown.text, parsed.format, parsed.value);
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
@@ -997,7 +747,7 @@
 	 */
 	async function showInComparedFile(path: Path, from: Element) {
 		const c = shown.comparison;
-		if (!c?.sources || !c.inputs || c.text !== text) return false;
+		if (!c?.sources || !c.inputs || c.text !== shown.text) return false;
 		const hit = sourceAt({ sources: c.sources }, c.inputs, path);
 		if (!hit) return false;
 		const remembered = shown.compared.find((at) => ws.nameOf(at) === hit.name);
@@ -1008,8 +758,8 @@
 		const opening = Promise.withResolvers<void>();
 		jumped(hit.path, from, opening.promise);
 		try {
-			if (remembered) await openDoc(remembered);
-			else showFiles([read!]);
+			if (remembered) await od.openFile(remembered);
+			else od.openRead([read!]);
 		} finally {
 			opening.resolve();
 		}
@@ -1052,7 +802,7 @@
 		format: TextFormat = parsed.format
 	) {
 		if (madeFromFiles) return;
-		const range = locate(text, path, format);
+		const range = locate(shown.text, path, format);
 		if (!range) return;
 		jumped(path, from);
 		inBackground(selectInEditor(range, from));
@@ -1108,56 +858,8 @@
 		panes: [panes[0], panes[1]],
 		preview: previewScroller()?.scrollTop,
 		editor: dataEditors().of.data?.place(),
-		comparison: keepComparison()
+		comparison: od.keepComparison(viewEdits.edits)
 	});
-
-	/** Holds files compared that a jump left, by the number a history entry names them by (ViewState.comparison). */
-	// Not state: only Back reads it, nothing draws from it.
-	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const keptComparisons = new Map<number, KeptComparison>();
-	interface KeptComparison {
-		/** Holds the comparison as it showed, to tell whether it still does. */
-		comparison: Compared;
-		files: NonNullable<typeof lastFilesShown>;
-		compared: Current[];
-		rulesName: string | undefined;
-		auiText: string;
-		arrivedOptions: string | undefined;
-		/** Holds the view choices not saved yet: they show again over the options. */
-		edits: AuiEdit[];
-	}
-	/**
-	 * Keeps the files compared that show, with their rules file, options and unsaved view choices, for
-	 * Back to show again: in memory, as files dropped can't go into a history entry. None where no
-	 * comparison shows.
-	 */
-	function keepComparison(): number | undefined {
-		const comparison = shown.comparison;
-		if (!comparison || !lastFilesShown) return undefined;
-		const id = keptComparisons.size + 1;
-		keptComparisons.set(id, {
-			comparison,
-			files: lastFilesShown,
-			compared: shown.compared,
-			rulesName: shown.rulesName,
-			auiText,
-			arrivedOptions,
-			edits: viewEdits.edits
-		});
-		return id;
-	}
-
-	/** Shows files compared that a jump left again, as they were: rules file, options and unsaved view choices. */
-	function reopenComparison(k: KeptComparison) {
-		const { read, unreadable, folder, folderAui } = k.files;
-		showFiles(read, unreadable, folder, folderAui);
-		shown.compared = k.compared;
-		shown.rulesName = k.rulesName;
-		auiText = k.auiText;
-		arrivedOptions = k.arrivedOptions;
-		applyOptions(auiText);
-		carriedEdits = k.edits;
-	}
 
 	/** Puts the preview's scroll and the data editor's selection back where `viewNow` found them. */
 	function restoreView(view: ViewState) {
@@ -1170,7 +872,7 @@
 	/** Brings the value at `path` into view in every pane that shows the document, opening none. */
 	function revealAt(path: Path) {
 		revealPath(path);
-		const range = dataShown && locate(text, path, parsed.format);
+		const range = dataShown && locate(shown.text, path, parsed.format);
 		if (range) dataEditors().of.data?.select(range.start, range.end);
 	}
 
@@ -1305,7 +1007,7 @@
 	});
 	/** Jumps from the data editor `from` to the value at `offset`, in the preview beside it. */
 	function showInPreview(offset: number, from: Element) {
-		const path = pathAt(text, offset, parsed.format);
+		const path = pathAt(shown.text, offset, parsed.format);
 		jumped(path, from);
 		// The outline follows the cursor as well as the preview does.
 		if (!panes.includes('outline'))
@@ -1313,30 +1015,18 @@
 		revealPath(path);
 	}
 
-	/**
-	 * Parses `src` with its own options when it arrived with them, so it is drawn once and never with
-	 * the last document's: a big table under the home page's `tiles` view built every row as a tile.
-	 */
-	function parseWithOwnOptions(src: string) {
-		if (
-			src === arrived
-			&& arrivedOptions !== undefined
-			&& arrivedOptions === auiText
-		)
-			applyOptions(arrivedOptions);
-		parse(src);
-	}
-	parse(untrack(() => text));
+	parse(untrack(() => shown.text));
 	debounced(
-		() => text,
+		() => shown.text,
 		// Parsing 10 MB takes ~15 ms, so large documents wait longer for typing to pause.
 		// Text that arrived whole, from an example or a file, isn't being typed: no wait.
 		(src) =>
-			src === untrack(() => arrived)
+			src === untrack(() => shown.arrived)
 				? 0
 				: 150 + Math.min(1000, src.length / 20_000),
 		(src) => {
-			parseWithOwnOptions(src);
+			// A document that opened was read as it did (OpenDocument's host.read): not again.
+			if (readOf.doc !== shown || readOf.text !== src) parse(src);
 			if (shown.loadedText !== undefined && src !== shown.loadedText)
 				shown.exampleId = '';
 			// Not kept (too big, storage full, or about files the next visit won't have): the older
@@ -1352,64 +1042,46 @@
 
 	// What the text reads as depends on its file's name too (`.md` is markdown). The last visit's
 	// file comes back after its saved text was read, under no name, and with the same text, which
-	// the parse above never reads again: a new name reads it again.
-	let parsedName = untrack(() => shown.dataName);
+	// the parse above never reads again; an example edited away loses its name: a new name reads it again.
 	$effect(() => {
 		const name = shown.dataName;
-		if (name === parsedName) return;
-		parsedName = name;
-		untrack(() => parseWithOwnOptions(text));
+		if (name === readOf.name) return;
+		untrack(() => parse(shown.text));
 	});
 
 	/** Holds what the reader changed in the preview's tables against the options: Save view writes it. */
 	const viewEdits = new ViewEdits();
-	/**
-	 * Holds view choices not saved yet that came back with a comparison (reopenComparison): the
-	 * preview shows them over the options, and Save view writes them with the new ones.
-	 */
-	let carriedEdits = $state.raw<AuiEdit[]>([]);
-	// Discard drops them too; anything else opening does.
+	// Discard drops the view choices that came back with a comparison too; anything else opening does.
 	let discards = 0;
 	$effect(() => {
 		const run = viewEdits.run;
 		if (run === discards) return;
 		discards = run;
-		carriedEdits = [];
+		untrack(() => (shown.carriedEdits = []));
 	});
 	/** Holds the options the preview shows: the file's, with the carried view choices over them. */
 	const previewOptions = $derived.by(() =>
-		carriedEdits.length
-			? withAuiEdits(settings.auiOptions, carriedEdits)
+		shown.carriedEdits.length
+			? withAuiEdits(settings.auiOptions, shown.carriedEdits)
 			: settings.auiOptions
 	);
 
 	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
-	let auiRead = $state.raw(readAui(untrack(() => auiText)));
-	/** Remembers the options text `options` was read from: the same text again is read once. */
-	let auiFrom = untrack(() => auiText);
-	/** Applies options text to the preview; half-typed JSON keeps the last that parsed. */
-	function applyOptions(src: string) {
-		if (src === auiFrom) return;
-		auiFrom = src;
-		const next = readAui(src);
-		auiRead = next.invalid
-			? { ...next, file: untrack(() => auiRead.file) }
-			: next;
-	}
-	let appliedCss = $state(untrack(() => css));
+	// What arrives with a document applies at once (ShownDoc's constructor).
 	debounced(
-		() => auiText,
+		() => shown.auiText,
 		200,
 		(src) => {
-			applyOptions(src);
+			const doc = shown;
+			doc.applyOptions(src);
 			save(STORE.auiText, src);
 			// Beside an open file only once they parse: half-typed JSON there would break its reader.
-			if (!auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
+			if (!doc.auiRead.invalid) inBackground(onDisk.saveBeside('aui', src));
 			// Into the comparison's rules file, once there is one and the text changed since it arrived.
-			if (!auiRead.invalid && src !== untrack(() => arrivedOptions))
+			if (!doc.auiRead.invalid && src !== doc.arrivedOptions)
 				inBackground(saveComparisonRules(src, false));
-			const id = untrack(() => shown.exampleId);
-			const own = untrack(() => exampleOptions);
+			const id = doc.exampleId;
+			const own = doc.exampleOptions;
 			if (id && own !== undefined) {
 				if (sameAui(src, own)) remove(exampleOptionsKey(id));
 				else save(exampleOptionsKey(id), src);
@@ -1417,17 +1089,17 @@
 		}
 	);
 	debounced(
-		() => css,
+		() => shown.css,
 		200,
 		(src) => {
-			appliedCss = src;
+			shown.appliedCss = src;
 			save(STORE.css, src);
 			inBackground(onDisk.saveBeside('css', src));
 		}
 	);
 	// Beside an open file only once it parses, as the options: half-typed JSON there would break its reader.
 	debounced(
-		() => schemaText,
+		() => shown.schemaText,
 		200,
 		(src) => {
 			if (untrack(() => schemaParses))
@@ -1460,10 +1132,11 @@
 	 * of many comparisons. `ask`, from a click: asks where when there is none yet.
 	 */
 	async function saveComparisonRules(src: string, ask: boolean) {
-		const at = untrack(() => shown.compared);
-		if (at.length < 2) return;
-		const r = await ws.saveComparisonRules(at, src, ask);
-		if (r && 'written' in r) shown.rulesName = r.written;
+		// The document it is for: another may have opened by the time the write is done.
+		const doc = untrack(() => shown);
+		if (doc.compared.length < 2) return;
+		const r = await ws.saveComparisonRules(doc.compared, src, ask);
+		if (r && 'written' in r) doc.rulesName = r.written;
 		else if (r)
 			toast(
 				t('app.rulesFileOwned', { name: r.ownAui, data: r.of }),
@@ -1479,28 +1152,26 @@
 	 */
 	const saveView = $derived<SaveView>({
 		file: comparing ? comparisonRulesName : shown.auiName,
-		invalid: auiRead.invalid,
+		invalid: shown.auiRead.invalid,
 		atOnce: !!shown.exampleId || display.savesView,
 		save: (edits, how) => {
-			auiText = editAui(
-				untrack(() => auiText),
-				edits
-			);
+			const doc = untrack(() => shown);
+			doc.auiText = editAui(doc.auiText, edits);
 			// In the options now: the preview needn't lay them over any more.
-			carriedEdits = [];
+			doc.carriedEdits = [];
 			if (how?.always) display.savesView = true;
 			else if (!how?.atOnce && comparing)
-				inBackground(saveComparisonRules(auiText, true));
+				inBackground(saveComparisonRules(doc.auiText, true));
 		}
 	});
 	const exampleChanged = $derived(
 		!!shown.exampleId
-			&& exampleOptions !== undefined
-			&& !sameAui(auiText, exampleOptions)
+			&& shown.exampleOptions !== undefined
+			&& !sameAui(shown.auiText, shown.exampleOptions)
 	);
 	function resetExample() {
-		if (exampleOptions === undefined) return;
-		auiText = exampleOptions;
+		if (shown.exampleOptions === undefined) return;
+		shown.auiText = shown.exampleOptions;
 		remove(exampleOptionsKey(shown.exampleId));
 		viewEdits.discard();
 	}
@@ -1566,13 +1237,16 @@
 	 */
 	const fromSidecars = $derived(
 		documentOptions({
-			aui: auiRead.file,
-			folders: auiAround.folderAui,
-			parts: auiAround.parts,
-			schema: schemaText,
-			schemaFiles: schemaRefFiles,
+			aui: shown.auiRead.file,
+			folders: shown.auiAround.folderAui,
+			parts: shown.auiAround.parts,
+			schema: shown.schemaText,
+			schemaFiles: shown.schemaRefFiles,
 			language,
-			names: { data: shown.currentName ?? 'data.json', schema: schemaPath },
+			names: {
+				data: shown.currentName ?? 'data.json',
+				schema: shown.schemaPath
+			},
 			comments: parsed.comments,
 			fileOptions: shown.documentOptions
 		})
@@ -1588,12 +1262,12 @@
 	const settings: ViewerSettings = $derived({
 		auiOptions: shownOptions,
 		schemaOptions: underOptions,
-		schema: schemaText || undefined,
-		schemaFiles: schemaRefFiles,
+		schema: shown.schemaText || undefined,
+		schemaFiles: shown.schemaRefFiles,
 		format,
 		paging: display.paging,
 		theme: display.themeCss,
-		css: appliedCss,
+		css: shown.appliedCss,
 		language,
 		colorScheme: colorScheme === 'system' ? undefined : colorScheme,
 		fonts,
@@ -1621,9 +1295,9 @@
 	);
 	/** Says what the value at an offset of the data's text reads as, while the text is the one read. */
 	const explainData = (offset: number) =>
-		parsed.readFrom === text
+		parsed.readFrom === shown.text
 			? explainAt(
-					text,
+					shown.text,
 					parsed.format,
 					parsed.value,
 					{ under: underOptions, over: shownOptions },
@@ -1658,17 +1332,19 @@
 				name: exportName,
 				// A file opened from its bytes shows no text: its JSON is written when an export asks.
 				get text() {
-					return text === '' && shown.fromBytes && shown.opened.length === 1
+					return shown.text === ''
+						&& shown.fromBytes
+						&& shown.opened.length === 1
 						? shown.opened[0].decoded.text
-						: text;
+						: shown.text;
 				},
 				value: parsed.value,
 				auiOptions: exportOptions,
-				auiText,
-				css,
-				schema: schemaText,
-				schemaFiles: schemaRefFiles,
-				folderAui: auiAround.folderAui
+				auiText: shown.auiText,
+				css: shown.css,
+				schema: shown.schemaText,
+				schemaFiles: shown.schemaRefFiles,
+				folderAui: shown.auiAround.folderAui
 			},
 			title: pageTitle(exportOptions, shown.docName),
 			printedName: shown.printedName,
@@ -1679,9 +1355,9 @@
 			comparison: shown.comparison
 		}),
 		(schema) => {
-			schemaText = schema;
-			schemaPath = undefined;
-			schemaRefFiles = {};
+			shown.schemaText = schema;
+			shown.schemaPath = undefined;
+			shown.schemaRefFiles = {};
 		}
 	);
 	// Before rendering, so the page doesn't draw once in the old language.
@@ -1730,9 +1406,9 @@
 	];
 	/** Tells whether the Schema tab's text reads as JSON: only then is it written beside the data. */
 	const schemaParses = $derived.by(() => {
-		if (!schemaText.trim()) return true;
+		if (!shown.schemaText.trim()) return true;
 		try {
-			JSON.parse(schemaText);
+			JSON.parse(shown.schemaText);
 			return true;
 		} catch {
 			return false;
@@ -1747,14 +1423,14 @@
 	}
 	const tabBadge = $derived<Record<Tab, string | undefined>>({
 		data: parsed.error ? '!' : undefined,
-		aui: auiRead.errors.length ? '!' : optionCount(auiRead.file),
-		css: appliedCss.trim() ? '•' : undefined,
+		aui: shown.auiRead.errors.length ? '!' : optionCount(shown.auiRead.file),
+		css: shown.appliedCss.trim() ? '•' : undefined,
 		schema: schemaBadge()
 	});
 	/** Marks the Schema tab: `!` where its text isn't JSON, `•` where it holds a schema. */
 	function schemaBadge() {
 		if (!schemaParses) return '!';
-		return schemaText.trim() ? '•' : undefined;
+		return shown.schemaText.trim() ? '•' : undefined;
 	}
 </script>
 
@@ -1789,9 +1465,9 @@
 							const side = tab;
 							const kind = sidecarOf(side);
 							const src = {
-								aui: auiText,
-								css,
-								schema: schemaText
+								aui: shown.auiText,
+								css: shown.css,
+								schema: shown.schemaText
 							}[side];
 							await onDisk.pickBeside(kind, src);
 						})}
@@ -1822,7 +1498,7 @@
 					</button>
 				{/if}
 				<!-- Empty, the tab offers the same in its own middle. -->
-				{#if tab === 'schema' && schemaText.trim()}
+				{#if tab === 'schema' && shown.schemaText.trim()}
 					<button
 						class="file-action small-label"
 						disabled={!exporting.canSchema}
@@ -1847,7 +1523,7 @@
 					<CodeEditor
 						bind:this={pane.of.data}
 						share="data"
-						bind:value={text}
+						bind:value={shown.text}
 						{dark}
 						measureKey="{display.theme} {fonts}"
 						language={dataLanguage}
@@ -1855,11 +1531,11 @@
 						explain={explainData}
 						onreveal={showInPreview}
 						oncursor={(offset) =>
-							(cursorPath = pathAt(text, offset, parsed.format))}
+							(cursorPath = pathAt(shown.text, offset, parsed.format))}
 					/>
 				{:else if id === 'aui'}
 					<AuiPane
-						bind:text={auiText}
+						bind:text={shown.auiText}
 						bind:editor={pane.of.aui}
 						suggest={suggestKeys}
 						starters={() => auiStarters(dataShape())}
@@ -1874,19 +1550,19 @@
 					<CodeEditor
 						bind:this={pane.of.css}
 						share="css"
-						bind:value={css}
+						bind:value={shown.css}
 						{dark}
 						measureKey="{display.theme} {fonts}"
 						language="css"
 						suggest={suggestCss}
 					/>
-					{#if !css.trim()}
+					{#if !shown.css.trim()}
 						<EditorIntro
 							title={t('app.cssIntroTitle')}
 							about={t('app.cssIntro')}
 							starters={cssStarters(dataShape())}
 							onpick={(picked) => {
-								css = picked;
+								shown.css = picked;
 								pane.of.css?.select(picked.length, picked.length);
 							}}
 						/>
@@ -1896,12 +1572,12 @@
 						<CodeEditor
 							bind:this={pane.of.schema}
 							share="schema"
-							bind:value={schemaText}
+							bind:value={shown.schemaText}
 							{dark}
 							measureKey="{display.theme} {fonts}"
 							language="json"
 						/>
-						{#if !schemaText.trim()}
+						{#if !shown.schemaText.trim()}
 							<div class="schema-empty">
 								<p>{t('app.schemaEmpty')}</p>
 								<button
@@ -1941,7 +1617,7 @@
 				hideError={restoring}
 				onrevealrow={(path, from) => selectPathInEditor(path, from, 'csv')}
 				part={shown.partOf?.part}
-				onreadall={() => inBackground(readWhole())}
+				onreadall={() => inBackground(od.readWhole())}
 				edits={viewEdits}
 				{saveView}
 			>
@@ -1964,7 +1640,7 @@
 						<EncodingNotice
 							files={shown.guessed}
 							saving={!!ws.current}
-							onpick={pickEncoding}
+							onpick={(name, encoding) => od.readAs(name, encoding)}
 						/>
 					{/if}
 					{#if onDisk.savedAsUtf8 && ws.current}
@@ -1999,7 +1675,7 @@
 					{/if}
 					<SidecarProblems
 						file={shown.auiName}
-						auiErrors={auiRead.errors}
+						auiErrors={shown.auiRead.errors}
 						problems={sidecarProblems}
 					/>
 				{/snippet}
@@ -2008,7 +1684,7 @@
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
 		<DocumentBody
 			read={parsed.read}
-			{text}
+			text={shown.text}
 			edits={viewEdits}
 			onaltclick={madeFromFiles
 				? undefined
@@ -2026,7 +1702,9 @@
 				value={parsed.value}
 				maximizable={false}
 				onviewedits={(e) =>
-					viewEdits.take(carriedEdits.length ? [...carriedEdits, ...e] : e)}
+					viewEdits.take(
+						shown.carriedEdits.length ? [...shown.carriedEdits, ...e] : e
+					)}
 				onschemaerrors={(e) => (schemaErrors = e)}
 				onscope={(scope) => (findScope = { of: parsed.value, scope })}
 				duplicates={parsed.duplicates}
@@ -2094,7 +1772,8 @@
 		if (key === 's') {
 			e.preventDefault();
 			if (ws.current) inBackground(onDisk.save());
-			else if (text.trim() && !shown.comparison) inBackground(saveAsNew());
+			else if (shown.text.trim() && !shown.comparison)
+				inBackground(saveAsNew());
 		}
 		// Ctrl+F: the status bar's find, but in the editor (its own find, over the file's text) and in
 		// the status bar's box itself (the browser's find, for the words around the values).
@@ -2187,7 +1866,7 @@
 			class="file-input"
 			onchange={(e) => {
 				const input = e.currentTarget;
-				if (input.files) inBackground(openFiles(input.files), input);
+				if (input.files) inBackground(od.openFiles(input.files), input);
 				input.value = '';
 			}}
 		/>
@@ -2341,8 +2020,8 @@
 								locale={format.locale}
 								reveal={structureReveal}
 								markPaths
-								schema={schemaText || undefined}
-								schemaFiles={schemaRefFiles}
+								schema={shown.schemaText || undefined}
+								schemaFiles={shown.schemaRefFiles}
 							/>
 						{:else}
 							<p class="empty padded">{t('app.empty')}</p>

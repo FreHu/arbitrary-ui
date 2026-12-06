@@ -1,0 +1,425 @@
+// Owns the document the app page shows: each way of opening one is one call here that puts a new
+// ShownDoc in place of the old, so nothing of the document before stays behind.
+import {
+	loadExample,
+	type Example,
+	type LoadedExample
+} from '@arbitrary-ui/examples';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
+import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
+import {
+	readAs,
+	readFile,
+	readFiles,
+	uncertain,
+	type ReadFile
+} from '@arbitrary-ui/core/input/decode';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
+import { load } from '@arbitrary-ui/core/input/storage';
+import { formatList } from '@arbitrary-ui/core/i18n/intl';
+import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { toast } from '@arbitrary-ui/viewer/render/toast';
+import type {
+	Current,
+	Loaded,
+	Workspace
+} from '#web/workspace/workspace.svelte.ts';
+import type { Compared } from './exporting.svelte.ts';
+import { FileOnDisk } from './file-on-disk.svelte.ts';
+import { filesToShow } from './files-to-show.ts';
+import {
+	contentOf,
+	ShownDoc,
+	type FilesRead,
+	type ShownContext,
+	type ShownInit
+} from './shown-doc.svelte.ts';
+
+/** Describes what the page does around an open: bring the document into view, read its text. */
+export interface OpenDocumentHost {
+	/** Brings the document just opened into view, and makes it what the reader is at. */
+	opened(): void;
+	/** Reads the document's text at once: on opening, and when its file was read again. */
+	read(): void;
+	/** Forgets what the browser keeps of a document closed, so it doesn't come back on the next visit. */
+	closed(): void;
+	/** Gives the locale numbers and lists are written in, for a note about the files. */
+	locale(): string | undefined;
+}
+
+/** Holds files compared that a jump left, to show again on Back as they were. */
+export interface KeptComparison {
+	/** Holds the comparison as it showed, to tell whether it still does. */
+	comparison: Compared;
+	files: FilesRead;
+	compared: Current[];
+	rulesName: string | undefined;
+	auiText: string;
+	arrivedOptions: string | undefined;
+	/** Holds the view choices not saved yet: they show again over the options. */
+	edits: AuiEdit[];
+}
+
+/** Names where an example's options, as this browser changed them, are kept: they come back with it. */
+export const exampleOptionsKey = (id: string) =>
+	`arbitrary-ui:example-aui:${id}`;
+
+/**
+ * Returns an example's text as the editor will hold it: without a byte-order mark (a spreadsheet's CSV
+ * starts with one), which the editor drops, so the example would read as edited away.
+ */
+const editorText = (s: string) => s.replace(/^\uFEFF/, '');
+
+/** Holds what an example opens with: its text, the files beside it, and the options this browser kept for it. */
+function exampleContent(l: LoadedExample, id: string): ShownInit {
+	const body = editorText(l.text);
+	const auiText = load(exampleOptionsKey(id)) || l.auiText;
+	return {
+		...contentOf({ ...l, text: body }),
+		auiText,
+		arrivedOptions: auiText,
+		exampleOptions: l.auiText,
+		loadedText: body,
+		comparison: l.files && {
+			files: l.files,
+			text: l.text,
+			auiText: l.auiText
+		},
+		documentOptions: l.documentOptions
+	};
+}
+
+/**
+ * Reads whole the files read in part (a big Parquet file's first rows) when several open together:
+ * compared or combined, a part would stand for the file with nothing saying so.
+ */
+const wholeWhenTogether = (read: ReadFile[], locale: string | undefined) =>
+	read.length < 2
+		? read
+		: Promise.all(
+				read.map((f) =>
+					f.part && f.file
+						? readFile(f.file, undefined, locale, { whole: true })
+						: f
+				)
+			);
+
+/**
+ * Holds the document the app page shows, and opens another in its place. Each way in builds a new
+ * ShownDoc and replaces the old one whole; reading the same document again (from disk, in another
+ * encoding, whole) changes it in place.
+ */
+export class OpenDocument {
+	/** Holds the document shown. */
+	shown = $state.raw() as ShownDoc;
+	/** Keeps the open file in step with its copy on disk. */
+	readonly onDisk: FileOnDisk;
+
+	#ctx: ShownContext;
+	#ws: Workspace;
+	#host: OpenDocumentHost;
+	/**
+	 * Names the example last asked for, until it shows or something else opens: an earlier one whose
+	 * files load later is dropped, not shown over what opened since.
+	 */
+	#examplePicked = $state('');
+	/** Holds files compared that a jump left, by the number a history entry names them by. */
+	// Not state: only Back reads it, nothing draws from it.
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	#kept = new Map<number, KeptComparison>();
+
+	/** Starts on `init`, what the last visit left or nothing. */
+	constructor(ctx: ShownContext, host: OpenDocumentHost, init: ShownInit = {}) {
+		this.#ctx = ctx;
+		this.#ws = ctx.ws;
+		this.#host = host;
+		this.shown = new ShownDoc(ctx, init);
+		this.onDisk = new FileOnDisk(ctx.ws, {
+			text: () => this.shown.text,
+			show: (d) => this.reread(d),
+			guessed: (files) => (this.shown.guessed = files)
+		});
+		// A file deleted here, or the folder it is in forgotten, closes with it.
+		ctx.ws.onClosed(() => this.close());
+	}
+
+	/** Says an example was asked for and hasn't shown yet. */
+	get examplePending() {
+		return !!this.#examplePicked;
+	}
+
+	/**
+	 * Puts `next` in place of the document shown. `fromDisk`: the file `ws.load` just made the open
+	 * one, else no file is. `shows`: brings it into view, as opening one does.
+	 */
+	#replace(next: ShownDoc, how: { fromDisk?: Loaded; shows?: boolean } = {}) {
+		// Whatever opens now wins over an example still loading.
+		this.#examplePicked = '';
+		if (!how.fromDisk) this.#ws.current = undefined;
+		this.onDisk.forget();
+		if (how.fromDisk) this.onDisk.read(how.fromDisk);
+		this.#ctx.parsed.opened();
+		this.shown = next;
+		this.#host.read();
+		if (how.shows !== false) this.#host.opened();
+	}
+
+	#make(init: ShownInit) {
+		return new ShownDoc(this.#ctx, init);
+	}
+
+	/** Opens a file from disk, with the options and CSS beside it; false where it couldn't be read. */
+	async openFile(
+		at: Current,
+		extra: Pick<ShownInit, 'linkedHeading'> = {}
+	): Promise<boolean> {
+		const d = await this.#ws.load(at);
+		if (!d) return false;
+		const next = this.#make({
+			...contentOf(d),
+			skippedFiles: d.unreadable ?? [],
+			guessed: d.file && uncertain(d.file.decoded) ? [d.file] : [],
+			...extra
+		});
+		next.readFromBytes(d.file);
+		this.#replace(next, { fromDisk: d });
+		return true;
+	}
+
+	/** Shows the open file as read from disk again, when it changed there: the same document. */
+	reread(d: Loaded) {
+		const s = this.shown;
+		s.readFromBytes(d.file);
+		s.guessed = d.file && uncertain(d.file.decoded) ? [d.file] : [];
+		this.onDisk.read(d);
+		Object.assign(s, contentOf(d));
+		s.applyOptions(s.auiText);
+		s.appliedCss = s.css;
+		this.#host.read();
+	}
+
+	/**
+	 * Shows files opened or dropped together, as filesToShow decides; where none reads, says why and
+	 * leaves what shows. `extra` is what the caller knows of them beyond their bytes.
+	 */
+	openRead(
+		read: ReadFile[],
+		unreadable: SkippedFile[] = [],
+		folder?: string,
+		folderAui?: FolderAui[],
+		extra: ShownInit = {},
+		how: { shows?: boolean } = {}
+	): boolean {
+		const s = filesToShow(read, unreadable, folder, folderAui);
+		// Opened as what their bytes are, not their names: said, so a wrong name gets fixed.
+		if (s.misnamed.length)
+			toast(
+				t('app.misnamed', {
+					names: formatList(this.#host.locale(), 'conjunction', s.misnamed)
+				}),
+				undefined,
+				{ tone: 'warn' }
+			);
+		if (!('content' in s)) {
+			if (s.skipped) this.shown.skippedFiles = s.skipped;
+			return false;
+		}
+		const next = this.#make({
+			...contentOf(s.content),
+			filesRead: { read, unreadable, folder, folderAui },
+			opened: s.opened,
+			openedFolder: s.openedFolder,
+			openedName: s.openedName,
+			guessed: s.guessed,
+			skippedFiles: s.skipped,
+			comparedProblems: s.comparedProblems,
+			comparison: s.comparison,
+			aboutOpened: s.aboutOpened,
+			...extra
+		});
+		// One file read from its bytes shows as its value and keeps what it states; files compared
+		// together don't.
+		if (read.length === 1) next.readFromBytes(read[0], s.content.text);
+		this.#replace(next, how);
+		return true;
+	}
+
+	/** Opens files picked or dropped once (Open files…): one as itself, several together. */
+	async openFiles(list: FileList | File[], folder?: string) {
+		const locale = this.#ws.textLocale;
+		const { read, unreadable } = await readFiles(list, locale);
+		this.openRead(await wholeWhenTogether(read, locale), unreadable, folder);
+	}
+
+	/**
+	 * Opens remembered files: one as itself, several together, compared by their rules file unless
+	 * `rules` is false (files dropped).
+	 */
+	async openRemembered(picked: Current[], { rules = true } = {}) {
+		if (picked.length === 1) {
+			await this.openFile(picked[0]);
+			return;
+		}
+		if (!picked.length) return;
+		const { read, unreadable } = await this.#ws.readFiles(picked);
+		this.openRead(
+			await wholeWhenTogether(read, this.#ws.textLocale),
+			unreadable,
+			undefined,
+			undefined,
+			rules ? { compared: picked } : {}
+		);
+	}
+
+	/** Opens `text` as the document: pasted, or handed over by the extension. */
+	openText(text: string) {
+		this.#replace(this.#make(contentOf({ text })));
+	}
+
+	/**
+	 * Shows the example once its files are loaded, its name and text together. Its name set first
+	 * would have the text shown meanwhile, the last document's, read under it: a parse error for a
+	 * frame. The last document stays until then.
+	 */
+	async openExample(e: Example) {
+		this.#examplePicked = e.id;
+		let l: LoadedExample;
+		try {
+			l = await loadExample(e);
+		} catch {
+			if (this.#examplePicked === e.id)
+				toast(t('app.exampleLoadFailed'), undefined, { tone: 'error' });
+			return;
+		}
+		if (this.#examplePicked !== e.id) return;
+		this.#replace(
+			this.#make({
+				exampleId: e.id,
+				besideExample: e,
+				...exampleContent(l, e.id)
+			})
+		);
+	}
+
+	/**
+	 * Loads the example the visit starts on. With `kept`, the text the last visit left shows, and the
+	 * example is only what it is told apart from; else the example shows. False where something else
+	 * opened meanwhile, or `wanted` says it no longer should.
+	 */
+	async startExample(e: Example, kept: boolean, wanted: () => boolean) {
+		this.#examplePicked = e.id;
+		const l = await loadExample(e);
+		// A file from disk opened meanwhile, from the last visit, or the extension handed one over;
+		// or another example, picked before this one loaded.
+		if (this.#ws.current || !wanted() || this.#examplePicked !== e.id)
+			return false;
+		this.#examplePicked = '';
+		if (kept) {
+			this.shown.loadedText = editorText(l.text);
+			this.shown.exampleOptions = l.auiText;
+		} else
+			this.#replace(
+				this.#make({
+					exampleId: e.id,
+					besideExample: e,
+					...exampleContent(l, e.id)
+				}),
+				{ shows: false }
+			);
+		return true;
+	}
+
+	/** Closes the document: nothing shows, and nothing of it is kept for the next visit. */
+	close() {
+		this.#replace(this.#make({}), { shows: false });
+		this.#host.closed();
+	}
+
+	/** Reads a shown file again as another encoding: the same document, the reader's changes kept. */
+	readAs(name: string, encoding: string) {
+		const was = this.shown;
+		if (this.#ws.current) {
+			const f = this.#ws.readAs(encoding);
+			if (!f) return;
+			was.guessed = [f];
+			this.onDisk.text = f.decoded.text;
+			was.arrived = f.decoded.text;
+			was.text = f.decoded.text;
+			return;
+		}
+		const files = was.filesRead;
+		if (!files) return;
+		const edited = was.auiText !== was.arrivedOptions;
+		this.openRead(
+			files.read.map((f) => (f.name === name ? readAs(f, encoding) : f)),
+			files.unreadable,
+			files.folder,
+			files.folderAui,
+			{
+				compared: was.compared,
+				rulesName: was.rulesName,
+				carriedEdits: was.carriedEdits,
+				css: was.css,
+				...(edited && {
+					auiText: was.auiText,
+					arrivedOptions: was.arrivedOptions
+				})
+			},
+			{ shows: false }
+		);
+	}
+
+	/** Reads the shown file whole, where it showed only its first items, and shows all of them. */
+	async readWhole() {
+		const was = this.shown;
+		const file = was.partOf?.file;
+		if (!file) return;
+		const read = await readFile(file, undefined, this.#ws.textLocale, {
+			whole: true
+		});
+		if (this.shown !== was || was.partOf?.file !== file) return;
+		// Opened or dropped, it shows no text (filesToShow); from a folder, its JSON in the Data tab.
+		const opened = was.aboutOpened !== undefined;
+		const text = opened ? '' : read.decoded.text;
+		if (opened) was.opened = [read];
+		was.readFromBytes(read, text);
+		was.arrived = text;
+		was.text = text;
+		this.#host.read();
+	}
+
+	/**
+	 * Keeps the files compared that show, with their rules file, options and `edits` (the view choices
+	 * not saved yet), for Back to show again: in memory, as files dropped can't go into a history entry.
+	 * Returns the number they are kept by; none where no files compared show.
+	 */
+	keepComparison(edits: AuiEdit[]): number | undefined {
+		const s = this.shown;
+		if (!s.comparison || !s.filesRead) return undefined;
+		const id = this.#kept.size + 1;
+		this.#kept.set(id, {
+			comparison: s.comparison,
+			files: s.filesRead,
+			compared: s.compared,
+			rulesName: s.rulesName,
+			auiText: s.auiText,
+			arrivedOptions: s.arrivedOptions,
+			edits
+		});
+		return id;
+	}
+
+	/** Shows files compared that a jump left (keepComparison) again, as they were, unless they still show. */
+	reopenComparison(id: number) {
+		const k = this.#kept.get(id);
+		if (!k || this.shown.comparison === k.comparison) return;
+		const { read, unreadable, folder, folderAui } = k.files;
+		this.openRead(read, unreadable, folder, folderAui, {
+			compared: k.compared,
+			rulesName: k.rulesName,
+			auiText: k.auiText,
+			arrivedOptions: k.arrivedOptions,
+			carriedEdits: k.edits
+		});
+	}
+}

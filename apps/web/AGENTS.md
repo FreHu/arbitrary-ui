@@ -10,11 +10,12 @@ Static SvelteKit app (`adapter-static`): site pages (`/`, `/business`, `/privacy
 - `static/color-scheme.js` runs outside the build before first paint — it cannot import modules and must stay in sync with `DisplaySettings`'s storage key (`color-scheme-script.svelte.spec.ts`).
 - `npm run dev` and `npm run build` build `static/export/` (`build:export`) and `static/embed/` (`build:tag`) first.
 - `CodeEditor.svelte` drops to plain text (no syntax highlighting, checks, or bracket matching) for documents over ~1 MB or lines over 20,000 chars.
-- Adding a field to `ShownDoc` (`src/routes/app/shown-doc.svelte.ts`) requires resetting it in `BLANK` (`forget()`).
+- What belongs to one document (its text, the files beside it, where it came from) is a field of `ShownDoc` (`shown-doc.svelte.ts`). `OpenDocument` (`open-document.svelte.ts`) builds a new one on every open, so a new field starts empty for each document. A new way to open a document is a method there, not code in `+page.svelte`.
 - Service worker (`src/service-worker/`) has its own `tsconfig.json`.
 
 ## Testing
 
 - `web/workspace/workspace.svelte.spec.ts` runs against OPFS via `web/workspace/opfs-testing.ts` (`freshFolder`, `writeFile`, `writeFiles`) and a fake `decks` plugin (`web/workspace/test-plugin.ts`).
+- `routes/app/open-document.svelte.spec.ts` opens every way in after a document that set every field, against OPFS: a new way to open a document adds a row to its `WAYS`.
 - Browser specs run without SvelteKit; `src/kit-testing/` stubs `$app/navigation`, `$app/paths`, and `$app/state` (aliased in `vitest.config.ts`).
 - `export/bundle.spec.ts` shells out to `git check-ignore` to verify `static/export/` stays gitignored.

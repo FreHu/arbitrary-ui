@@ -48,7 +48,7 @@ In **Objects**, **Go to…** lists every object something refers to, the most re
 
 ## Folders
 
-The **Files** pane browses folders: the home page, the examples and the folders you opened, as a tree, as a flat list of every file below the folder, or as icons. The file open beside it is marked, and a small folder or the examples start with every subfolder open. The examples, opened with nothing beside them, open their first. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it.
+The **Files** pane browses folders: the home page, the examples and the folders you opened, as a tree, as a flat list of every file below the folder, or as icons. The file open beside it is marked, and a small folder or the examples start with every subfolder open. The examples, opened with nothing beside them, open their first. An opened folder stays on the home page. Files works as a file manager: you can open, create, rename, duplicate and delete files. A file's aui file and other settings move with it. Deleting the open file closes it, and so does forgetting the folder it is in.
 
 A file you click opens in the preview beside Files, and the folder stays where it is. Shift-click opens it in Files' place instead. A middle click does what a click does. On a phone the file takes the screen, and Back returns to the folder. The path at the top names the open file. The folder Files shows is underlined in that path. When Files shows a folder off the file's path, it has a path of its own above it. In a path, Left and Right move between its folders.
 

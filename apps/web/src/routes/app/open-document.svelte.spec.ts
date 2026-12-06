@@ -1,0 +1,276 @@
+// The open document against the browser's private file system (OPFS): every way in replaces the
+// whole document, and reading the same one again keeps what the reader changed.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { examples } from '@arbitrary-ui/examples';
+import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
+import { freshFolder, writeFiles } from '#web/workspace/opfs-testing.ts';
+import { deleteEntry, listEntries, putEntry } from '#web/workspace/store.ts';
+import { Workspace } from '#web/workspace/workspace.svelte.ts';
+import { OpenDocument } from './open-document.svelte.ts';
+import { ShownDoc } from './shown-doc.svelte.ts';
+
+const allExamples = examples([]);
+
+let root: FileSystemDirectoryHandle;
+let stop = () => {};
+
+beforeEach(async () => {
+	root = await freshFolder('open-document');
+	for (const e of await listEntries()) await deleteEntry(e.id);
+	await writeFiles(root, {
+		'a.json': '{"name": "a"}',
+		'a.aui.json': '{"name": {"label": "Name of a"}}',
+		'a.css': '.a {}',
+		'b.json': '{"name": "b"}',
+		'b.aui.json': '{"name": ',
+		'b.css': '.b {}',
+		'c.json': '{"name": "c"}'
+	});
+	await putEntry({
+		id: 'f',
+		kind: 'folder',
+		name: 'open-document',
+		handle: root,
+		openedAt: 1
+	});
+	for (const name of ['a.json', 'c.json'])
+		await putEntry({
+			id: name,
+			kind: 'file',
+			name,
+			handle: await root.getFileHandle(name),
+			openedAt: 1
+		});
+});
+afterEach(() => stop());
+
+/** Starts an OpenDocument over the workspace remembered above, its host's calls counted. */
+async function start() {
+	const ws = new Workspace();
+	await ws.init();
+	const parsed = new DocumentState();
+	const host = {
+		opened: vi.fn(),
+		read: vi.fn(() =>
+			parsed.readText({
+				text: od.shown.text,
+				name: od.shown.dataName,
+				fromBytes: od.shown.fromBytes
+			})
+		),
+		closed: vi.fn(),
+		locale: () => undefined
+	};
+	let od!: OpenDocument;
+	stop = $effect.root(() => {
+		od = new OpenDocument({ ws, examples: allExamples, parsed }, host);
+	});
+	return { od, ws, host, parsed };
+}
+
+/** Marks what a field of the document before held, to tell it from what a new one starts with. */
+const MARK = Object.freeze({ mark: 'the document before' });
+
+/** Lists ShownDoc's fields: every accessor that can be set, so a field added later is checked too. */
+const FIELDS = Object.entries(
+	Object.getOwnPropertyDescriptors(ShownDoc.prototype)
+)
+	.filter(([, d]) => d.set)
+	.map(([name]) => name);
+
+/** Holds each way of opening a document, and what it alone brings. */
+const WAYS: {
+	way: string;
+	open: (od: OpenDocument) => Promise<unknown>;
+	brings: (od: OpenDocument, ws: Workspace) => void;
+}[] = [
+	{
+		way: 'a file from disk',
+		open: (od) => od.openFile({ id: 'f', path: 'c.json' }),
+		brings: (od, ws) => {
+			expect(ws.current).toEqual({ id: 'f', path: 'c.json' });
+			expect(od.shown.text).toBe('{"name": "c"}');
+		}
+	},
+	{
+		way: 'files opened together',
+		open: (od) =>
+			od.openFiles([
+				new File(['{"n": 1}'], 'x.json'),
+				new File(['{"n": 2}'], 'y.json')
+			]),
+		brings: (od, ws) => {
+			expect(ws.current).toBeUndefined();
+			expect(od.shown.opened.map((f) => f.name)).toEqual(['x.json', 'y.json']);
+		}
+	},
+	{
+		way: 'remembered files compared',
+		open: (od) => od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]),
+		brings: (od) => {
+			expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
+			expect(od.shown.comparison).toBeDefined();
+		}
+	},
+	{
+		way: 'an example',
+		open: (od) => od.openExample(allExamples.find((e) => e.id === 'orders')!),
+		brings: (od, ws) => {
+			expect(ws.current).toBeUndefined();
+			expect(od.shown.exampleId).toBe('orders');
+			expect(od.shown.text).toContain('Ann Berg');
+		}
+	},
+	{
+		way: 'text pasted or handed over',
+		open: async (od) => od.openText('{"pasted": true}'),
+		brings: (od, ws) => {
+			expect(ws.current).toBeUndefined();
+			expect(od.shown.text).toBe('{"pasted": true}');
+		}
+	},
+	{
+		way: 'closing',
+		open: async (od) => od.close(),
+		brings: (od, ws) => {
+			expect(ws.current).toBeUndefined();
+			expect(od.shown.text).toBe('');
+		}
+	}
+];
+
+describe('what opens', () => {
+	it.each(WAYS)(
+		'$way replaces the whole document: nothing the one before held stays',
+		async ({ open, brings }) => {
+			const { od, ws, host } = await start();
+			expect(await od.openFile({ id: 'f', path: 'a.json' })).toBe(true);
+			expect(FIELDS).toEqual(
+				expect.arrayContaining(['text', 'auiText', 'opened', 'auiRead'])
+			);
+			const before = od.shown as unknown as Record<string, unknown>;
+			for (const f of FIELDS) before[f] = MARK;
+			host.read.mockClear();
+			await open(od);
+			const now = od.shown as unknown as Record<string, unknown>;
+			expect(now).not.toBe(before);
+			for (const f of FIELDS) expect(now[f], f).not.toBe(MARK);
+			brings(od, ws);
+			// Read once, as it opened, not after a typing pause.
+			expect(host.read).toHaveBeenCalledOnce();
+		}
+	);
+
+	it('a file from disk brings its options and CSS, applied at once; the next one’s broken options show none of them', async () => {
+		const { od } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Name of a' } });
+		expect(od.shown.appliedCss).toBe('.a {}');
+		await od.openFile({ id: 'f', path: 'b.json' });
+		expect(od.shown.auiRead.invalid).toBeTruthy();
+		expect(od.shown.auiRead.file).toEqual({});
+		expect(od.shown.appliedCss).toBe('.b {}');
+	});
+
+	it('options typed half-way keep the last that parsed, in the same document', async () => {
+		const { od } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		od.shown.applyOptions('{"name": ');
+		expect(od.shown.auiRead.invalid).toBeTruthy();
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Name of a' } });
+	});
+
+	it('files that don’t read leave what shows, and say so', async () => {
+		const { od, host } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		const before = od.shown;
+		host.opened.mockClear();
+		od.openRead([], [{ name: 'gone.json', error: 'not found' }]);
+		expect(od.shown).toBe(before);
+		expect(od.shown.skippedFiles).toEqual([
+			{ name: 'gone.json', error: 'not found' }
+		]);
+		expect(host.opened).not.toHaveBeenCalled();
+	});
+
+	it('an example loading late doesn’t show over what opened meanwhile', async () => {
+		const { od } = await start();
+		const late = od.openExample(allExamples.find((e) => e.id === 'orders')!);
+		od.openText('{"meanwhile": true}');
+		await late;
+		expect(od.shown.text).toBe('{"meanwhile": true}');
+		expect(od.shown.exampleId).toBe('');
+	});
+});
+
+describe('the open file going', () => {
+	it('deleted here, closes: nothing of it shows or is kept', async () => {
+		const { od, ws, host } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		await ws.remove('f', 'a.json');
+		expect(od.shown.text).toBe('');
+		expect(od.shown.auiText).toBe('');
+		expect(od.shown.css).toBe('');
+		expect(host.closed).toHaveBeenCalledOnce();
+	});
+
+	it('its folder forgotten, closes', async () => {
+		const { od, ws, host } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		await ws.forget('f');
+		expect(od.shown.text).toBe('');
+		expect(host.closed).toHaveBeenCalledOnce();
+	});
+
+	it('another file deleted leaves it open', async () => {
+		const { od, ws, host } = await start();
+		await od.openFile({ id: 'f', path: 'a.json' });
+		await ws.remove('f', 'c.json');
+		expect(od.shown.text).toBe('{"name": "a"}');
+		expect(host.closed).not.toHaveBeenCalled();
+	});
+});
+
+describe('files compared, read again', () => {
+	it('in another encoding: the same comparison, its rules file, options typed and view choices kept', async () => {
+		const { od, host } = await start();
+		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
+		const compared = od.shown.compared;
+		od.shown.rulesName = 'calls.aui.json';
+		od.shown.auiText = '{"name": {"label": "Typed"}}';
+		od.shown.carriedEdits = [{ kind: 'hide', path: ['name'] }] as never;
+		host.opened.mockClear();
+		od.readAs('c.json', 'windows-1252');
+		expect(od.shown.compared).toBe(compared);
+		expect(od.shown.rulesName).toBe('calls.aui.json');
+		expect(od.shown.auiText).toBe('{"name": {"label": "Typed"}}');
+		expect(od.shown.carriedEdits).toHaveLength(1);
+		expect(od.shown.guessed.map((f) => f.name)).toContain('c.json');
+		expect(host.opened).not.toHaveBeenCalled();
+	});
+
+	it('Back keeps only files compared that show: an example’s files aren’t the ones read before', async () => {
+		const { od } = await start();
+		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
+		expect(od.keepComparison([])).toBe(1);
+		await od.openExample(
+			allExamples.find((e) => e.id === 'arbitrary-ui-translations')!
+		);
+		expect(od.shown.comparison).toBeDefined();
+		expect(od.keepComparison([])).toBeUndefined();
+	});
+
+	it('Back shows them again as kept: rules file, options and view choices', async () => {
+		const { od } = await start();
+		await od.openRemembered([{ id: 'a.json' }, { id: 'c.json' }]);
+		od.shown.rulesName = 'calls.aui.json';
+		od.shown.auiText = '{"name": {"label": "Typed"}}';
+		const id = od.keepComparison([{ kind: 'hide' }] as never)!;
+		od.openText('{}');
+		od.reopenComparison(id);
+		expect(od.shown.compared).toEqual([{ id: 'a.json' }, { id: 'c.json' }]);
+		expect(od.shown.rulesName).toBe('calls.aui.json');
+		expect(od.shown.auiRead.file).toEqual({ name: { label: 'Typed' } });
+		expect(od.shown.carriedEdits).toHaveLength(1);
+	});
+});

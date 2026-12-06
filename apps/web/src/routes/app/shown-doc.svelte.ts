@@ -1,8 +1,10 @@
 import type { Example } from '@arbitrary-ui/examples';
-import type { AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import { readAui, type AuiOptions } from '@arbitrary-ui/core/infer/aui';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { baseName, fileStem } from '@arbitrary-ui/core/input/file-name';
+import type { FolderAui } from '@arbitrary-ui/core/input/read-beside';
 import {
 	comparisonAuiName,
 	FOLDER_AUI,
@@ -11,89 +13,169 @@ import {
 } from '@arbitrary-ui/core/input/sidecar';
 import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
-import { namesTogether } from './files-to-show.ts';
+import { namesTogether, type Content } from './files-to-show.ts';
 import type { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 import type { FromBytes } from '@arbitrary-ui/viewer/document/read';
 
-/**
- * Holds what nothing has shown yet, and what `forget` puts back. Every field of ShownDoc that belongs
- * to one document is here, so opening another leaves none of it behind. Its lists are shared and
- * never changed in place: a field gets a new list, never a pushed one.
- */
-const BLANK = {
-	/** Holds the files last opened or dropped, kept to read one again in another encoding. */
-	opened: [] as ReadFile[],
-	/** Names the folder they are, when they were played together from one (a folder's songs). */
-	openedFolder: undefined as string | undefined,
-	/** Names the files last opened by picking or dropping, for naming an export. */
-	openedName: '',
-	/**
-	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only
-	 * they can play it, so it isn't kept for the next visit, when they're gone.
-	 */
-	aboutOpened: undefined as string | undefined,
-	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
-	comparison: undefined as Compared | undefined,
-	/** Holds the remembered files compared together, picked or dropped: their rules file is kept by them. */
-	compared: [] as Current[],
-	/** Names the aui file that keeps the comparison's rules, once Save view wrote it. */
-	rulesName: undefined as string | undefined,
-	/** Lists shown files whose encoding was guessed or picked rather than known. */
-	guessed: [] as ReadFile[],
-	/** Names the example the editor still matches; '' once the text is edited away from it. */
-	exampleId: '',
-	/**
-	 * Holds the example last picked, edited or not, until something else opens: the files beside it
-	 * are what its data names by path (a music block's songs).
-	 */
-	besideExample: undefined as Example | undefined,
-	/** Holds the text of the picked example; undefined while it is still loading. */
-	loadedText: undefined as string | undefined,
-	/** Holds the heading a link named in the file it opened, for the preview to scroll to. */
-	linkedHeading: undefined as { fragment: string } | undefined,
-	/** Lists the files that couldn't be read on the last open or drop. */
-	skippedFiles: [] as SkippedFile[],
-	/** Lists what the own aui files of the files compared say wrong: their entries that do are left out. */
-	comparedProblems: [] as SkippedFile[],
-	/**
-	 * Holds a document that shows as a value rather than as the editor's text: a file read from its
-	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a
-	 * folder's rows, with no text at all.
-	 */
-	fromBytes: undefined as FromBytes | undefined,
-	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other option. */
-	documentOptions: undefined as AuiOptions | undefined,
-	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
-	partOf: undefined as ReadFile | undefined
-};
+/** Holds the files opened or dropped together as read, to show them again (another encoding, Back). */
+export interface FilesRead {
+	read: ReadFile[];
+	unreadable: SkippedFile[];
+	folder?: string;
+	folderAui?: FolderAui[];
+}
+
+/** Lends a document what it is named by: the workspace's open file, the examples, what its text reads as. */
+export interface ShownContext {
+	ws: Workspace;
+	examples: readonly Example[];
+	parsed: DocumentState;
+}
+
+/** Lists what a document may start with; what it isn't given starts empty. */
+export type ShownInit = Partial<
+	Pick<
+		ShownDoc,
+		| 'text'
+		| 'auiText'
+		| 'css'
+		| 'schemaText'
+		| 'schemaPath'
+		| 'schemaRefFiles'
+		| 'auiAround'
+		| 'arrived'
+		| 'arrivedOptions'
+		| 'exampleOptions'
+		| 'carriedEdits'
+		| 'filesRead'
+		| 'opened'
+		| 'openedFolder'
+		| 'openedName'
+		| 'aboutOpened'
+		| 'comparison'
+		| 'compared'
+		| 'rulesName'
+		| 'guessed'
+		| 'exampleId'
+		| 'besideExample'
+		| 'loadedText'
+		| 'linkedHeading'
+		| 'skippedFiles'
+		| 'comparedProblems'
+		| 'fromBytes'
+		| 'documentOptions'
+		| 'partOf'
+	>
+>;
+
+/** Holds what the editors take from `c`: its text and the files beside it, empty where it has none. */
+export const contentOf = (c: Content): ShownInit => ({
+	arrived: c.text,
+	text: c.text,
+	auiText: c.auiText ?? '',
+	arrivedOptions: c.auiText ?? '',
+	css: c.css ?? '',
+	auiAround: {
+		...(c.folderAui && { folderAui: c.folderAui }),
+		...(c.parts && { parts: c.parts })
+	},
+	schemaText: c.schema ?? '',
+	schemaPath: c.schemaPath,
+	schemaRefFiles: c.schemaFiles ?? {}
+});
 
 /**
- * Holds what belongs to the document shown, apart from its text and the files beside it: the files it
- * came from, the example it is, what to say about it, and the names it goes by.
+ * Holds everything about one document: its text and the files beside it, where it came from, what
+ * to say about it, and the names it goes by. Each open makes a new one (OpenDocument), so nothing
+ * of the document before can stay behind: a field added here starts empty for every document.
  */
 export class ShownDoc {
 	#ws: Workspace;
 	#examples: readonly Example[];
 	#parsed: DocumentState;
 
+	/** Holds the data editor's text. */
+	text = $state('');
+	/** Holds the aui file's text, as the editor has it. */
+	auiText = $state('');
+	css = $state('');
+	/** Holds the data's JSON Schema, from beside it (see schemaOptions). */
+	schemaText = $state('');
+	/** Names where the schema was read, by path from the data's folder; unset, `name.schema.json`. */
+	schemaPath = $state<string>();
+	/** Holds the files its `$ref`s reach, by path from its folder. */
+	schemaRefFiles = $state.raw<Record<string, string>>({});
+	/**
+	 * Holds the aui files that apply around the data's own, read only here: its folders' `aui.json`, and
+	 * what the own aui files of files opened together say of their parts.
+	 */
+	auiAround = $state.raw<Pick<Content, 'folderAui' | 'parts'>>({});
+	/** Remembers the text put in the editor whole, by opening rather than typing: it is read with no wait. */
+	arrived = $state<string>();
+	/** Holds the options that came with it, to tell the reader's changes from them. */
+	arrivedOptions = $state<string>();
+	/** Holds the example's own options, to tell the reader's changes from them and to reset to. */
+	exampleOptions = $state<string>();
+	/**
+	 * Holds view choices not saved yet that came back with a comparison (OpenDocument.reopenComparison):
+	 * the preview shows them over the options, and Save view writes them with the new ones.
+	 */
+	carriedEdits = $state.raw<AuiEdit[]>([]);
+	/** Holds the files opened or dropped together as read, for another encoding and for Back. */
+	filesRead = $state.raw<FilesRead>();
+
 	// Raw: files carry their bytes; nothing here is changed in place, only replaced.
-	opened = $state.raw(BLANK.opened);
-	openedFolder = $state(BLANK.openedFolder);
-	openedName = $state(BLANK.openedName);
-	aboutOpened = $state(BLANK.aboutOpened);
-	comparison = $state.raw(BLANK.comparison);
-	compared = $state.raw(BLANK.compared);
-	rulesName = $state(BLANK.rulesName);
-	guessed = $state.raw(BLANK.guessed);
-	exampleId = $state(BLANK.exampleId);
-	besideExample = $state.raw(BLANK.besideExample);
-	loadedText = $state(BLANK.loadedText);
-	linkedHeading = $state(BLANK.linkedHeading);
-	skippedFiles = $state.raw(BLANK.skippedFiles);
-	comparedProblems = $state.raw(BLANK.comparedProblems);
-	fromBytes = $state.raw(BLANK.fromBytes);
-	documentOptions = $state.raw(BLANK.documentOptions);
-	partOf = $state.raw(BLANK.partOf);
+	/** Holds the files last opened or dropped, kept to read one again in another encoding. */
+	opened = $state.raw<ReadFile[]>([]);
+	/** Names the folder they are, when they were played together from one (a folder's songs). */
+	openedFolder = $state<string>();
+	/** Names the files last opened by picking or dropping, for naming an export. */
+	openedName = $state('');
+	/**
+	 * Holds a document about files picked or dropped (a song, a playlist): it names them, and only
+	 * they can play it, so it isn't kept for the next visit, when they're gone.
+	 */
+	aboutOpened = $state<string>();
+	/** Holds several files open as one comparison: what Export > the files zips while it's unchanged. */
+	comparison = $state.raw<Compared>();
+	/** Holds the remembered files compared together, picked or dropped: their rules file is kept by them. */
+	compared = $state.raw<Current[]>([]);
+	/** Names the aui file that keeps the comparison's rules, once Save view wrote it. */
+	rulesName = $state<string>();
+	/** Lists shown files whose encoding was guessed or picked rather than known. */
+	guessed = $state.raw<ReadFile[]>([]);
+	/** Names the example the editor still matches; '' once the text is edited away from it. */
+	exampleId = $state('');
+	/**
+	 * Holds the example last picked, edited or not, until something else opens: the files beside it
+	 * are what its data names by path (a music block's songs).
+	 */
+	besideExample = $state.raw<Example>();
+	/** Holds the text of the picked example; undefined while it is still loading. */
+	loadedText = $state<string>();
+	/** Holds the heading a link named in the file it opened, for the preview to scroll to. */
+	linkedHeading = $state<{ fragment: string }>();
+	/** Lists the files that couldn't be read on the last open or drop. */
+	skippedFiles = $state.raw<SkippedFile[]>([]);
+	/** Lists what the own aui files of the files compared say wrong: their entries that do are left out. */
+	comparedProblems = $state.raw<SkippedFile[]>([]);
+	/**
+	 * Holds a document that shows as a value rather than as the editor's text: a file read from its
+	 * bytes, while the editor holds its text unchanged (edited, the text is read instead), or a
+	 * folder's rows, with no text at all.
+	 */
+	fromBytes = $state.raw<FromBytes>();
+	/** Holds what the shown file states about how it shows (a workbook's number formats), under every other option. */
+	documentOptions = $state.raw<AuiOptions>();
+	/** Holds the shown file when it was read only in part (a big Parquet file), to read whole when asked. */
+	partOf = $state.raw<ReadFile>();
+
+	/** Holds the options as last read; half-typed JSON keeps the last that parsed, in this document only. */
+	auiRead = $state.raw(readAui(''));
+	/** Remembers the options text `auiRead` was read from: the same text again is read once. */
+	#auiFrom = '';
+	/** Holds the CSS the preview applies: what arrived at once, the reader's typing after a pause. */
+	appliedCss = $state('');
 
 	/** Names the open file: in a folder by its path, a single file by its own. */
 	currentName = $derived.by(() => {
@@ -148,23 +230,23 @@ export class ShownDoc {
 	/** Holds the name printed under the document, and carried in an export for its print. */
 	printedName = $derived(this.currentName || this.docName);
 
-	/** Starts on `example`, the one the visit opens with, if any. */
-	constructor(
-		ws: Workspace,
-		examples: readonly Example[],
-		parsed: DocumentState,
-		example?: Example
-	) {
-		this.#ws = ws;
-		this.#examples = examples;
-		this.#parsed = parsed;
-		this.exampleId = example?.id ?? '';
-		this.besideExample = example;
+	/** Starts a document with what `init` gives it, its options and CSS applied at once. */
+	constructor(ctx: ShownContext, init: ShownInit = {}) {
+		this.#ws = ctx.ws;
+		this.#examples = ctx.examples;
+		this.#parsed = ctx.parsed;
+		Object.assign(this, init);
+		this.#auiFrom = this.auiText;
+		this.auiRead = readAui(this.auiText);
+		this.appliedCss = this.css;
 	}
 
-	/** Forgets what belonged to the document shown: its files, example, name, and what was said about them. */
-	forget() {
-		Object.assign(this, BLANK);
+	/** Reads `src` as the options the preview shows; half-typed JSON keeps the last that parsed. */
+	applyOptions(src: string) {
+		if (src === this.#auiFrom) return;
+		this.#auiFrom = src;
+		const next = readAui(src);
+		this.auiRead = next.invalid ? { ...next, file: this.auiRead.file } : next;
 	}
 
 	/**
@@ -179,6 +261,3 @@ export class ShownDoc {
 		this.partOf = f?.part ? f : undefined;
 	}
 }
-
-/** Lists the fields `forget` puts back, for its spec. */
-export const FORGOTTEN = Object.keys(BLANK) as (keyof typeof BLANK)[];
