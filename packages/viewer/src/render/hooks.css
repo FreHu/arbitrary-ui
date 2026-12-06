@@ -1332,6 +1332,14 @@
 		background: var(--edge-bg);
 		box-shadow: inset 0 -1px 0 var(--edge-rule, var(--edge-line));
 	}
+	/* The formula row sticks under the names' row, whose height the table measures. */
+	.au-table-box > table > thead > tr.au-formula-row > td {
+		position: sticky;
+		top: var(--au-formula-row-top, 0);
+		z-index: 2;
+		background: var(--edge-bg);
+		box-shadow: inset 0 -1px 0 var(--edge-rule, var(--edge-line));
+	}
 	.au-table-box > table > tfoot > tr > td {
 		position: sticky;
 		bottom: 0;

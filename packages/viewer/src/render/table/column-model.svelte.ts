@@ -319,10 +319,25 @@ export class ColumnModel {
 		withConversions(this.withAddedColumns, this.converted.columns)
 	);
 
-	/** Holds the table's formulas by column name, as the `compute` option shown says; undefined when there are none. */
+	/**
+	 * Holds the formula being written in the header's formula row, worked out as it's typed but not
+	 * kept: a new column's, or a computed column's changed one (`from` its name). Unset while none is.
+	 */
+	formulaDraft = $state<FormulaDraft>();
+
+	/**
+	 * Holds the table's formulas by column name: the `compute` option shown, with the draft over it.
+	 * Undefined when there are none.
+	 */
 	readonly compute = $derived.by(() => {
-		const compute = this.#computeOption;
-		return compute && Object.keys(compute).length ? compute : undefined;
+		const saved = this.#computeOption;
+		const draft = this.formulaDraft;
+		if (!draft) return saved && Object.keys(saved).length ? saved : undefined;
+		const next: Record<string, string> = { ...saved };
+		if (draft.from !== undefined && draft.from !== draft.name)
+			delete next[draft.from];
+		next[draft.name] = draft.text;
+		return next;
 	});
 
 	/** Tells whether a computed column's formula came from the reader, not the files' options. */
@@ -332,7 +347,7 @@ export class ColumnModel {
 
 	/** Sets a column's formula, renaming the column when `from` names its old name. */
 	setFormula(name: string, formula: string, from?: string) {
-		const next = { ...this.compute };
+		const next = { ...this.#computeOption };
 		if (from !== undefined && from !== name) delete next[from];
 		next[name] = formula;
 		this.setTableOption('compute', next);
@@ -340,7 +355,7 @@ export class ColumnModel {
 
 	/** Removes a computed column's formula. */
 	removeFormula(name: string) {
-		const next = { ...this.compute };
+		const next = { ...this.#computeOption };
 		delete next[name];
 		this.setTableOption('compute', Object.keys(next).length ? next : null);
 	}
@@ -405,6 +420,22 @@ export class ColumnModel {
 		};
 	});
 
+	/**
+	 * Lists the formulas that can't run, by name: each gets an empty column, so the formula row has a
+	 * place to fix it. Not one named as a column the table has: that column is there already.
+	 */
+	readonly brokenFormulas = $derived(
+		new Set(
+			(this.computed?.problems ?? [])
+				.filter((p) => p.error && p.error.code !== 'column_exists')
+				.map((p) => p.name)
+		)
+	);
+
+	/** Tells whether a column is worked out by a formula of the table's, one that runs or not. */
+	isFormula = (c: ColumnKey) =>
+		!!this.computed?.kinds.has(c) || this.brokenFormulas.has(c);
+
 	/** Holds what the comparison says of the rows, computed columns' changes among them. */
 	readonly comparison = $derived.by(
 		() => this.computedBefore?.comparison ?? this.#host.comparison?.()
@@ -440,16 +471,27 @@ export class ColumnModel {
 		new Map([...this.converted.columns].map(([src, key]) => [key, src]))
 	);
 
-	// A computed column beside the first column its formula reads: a list's total beside the list.
-	readonly allColumns = $derived(
-		this.computed
-			? placeComputed(
-					this.#withConversions,
-					this.computed.columns,
-					this.computed.reads
-				)
-			: this.#withConversions
-	);
+	// A computed column beside the first column its formula reads: a list's total beside the list. One
+	// that can't run reads nothing: last, or a new one beside the column it was started from.
+	readonly allColumns = $derived.by(() => {
+		if (!this.computed) return this.#withConversions;
+		const out = placeComputed(
+			this.#withConversions,
+			this.computed.columns,
+			this.computed.reads
+		);
+		const draft = this.formulaDraft;
+		for (const name of this.brokenFormulas) {
+			const c = columnKey(name);
+			const after =
+				draft?.name === name && draft.after !== undefined
+					? out.indexOf(draft.after)
+					: -1;
+			if (after < 0) out.push(c);
+			else out.splice(after + 1, 0, c);
+		}
+		return out;
+	});
 
 	/** Holds the columns whose namespace prefix their heading keeps, as another column has the same name without it. */
 	readonly #keepPrefix = $derived(prefixNeeded(this.allColumns));
@@ -1085,4 +1127,15 @@ export class ColumnModel {
 			this.#host.settings.format,
 			this.columnOptions.get(c)
 		);
+}
+
+/** Describes a formula being written in the formula row, before it's kept. */
+export interface FormulaDraft {
+	/** Names the column, as the heading says. */
+	name: string;
+	text: string;
+	/** Names the computed column it changes; unset for a new one. */
+	from?: string;
+	/** Names the column a new one was started from, which it sits beside while it can't run. */
+	after?: ColumnKey;
 }

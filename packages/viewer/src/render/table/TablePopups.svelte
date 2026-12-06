@@ -1,11 +1,9 @@
 <script lang="ts">
-	// Shows a table's popups: its open menu, the note being written, a column's formula, and a column's
-	// filter. Each closes back to the table, whose keys then work again (`onclosed`).
+	// Shows a table's popups: its open menu, the note being written, and a column's filter. Each closes back to the table, whose keys then work again (`onclosed`).
 	import { isPrimitive, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 	import type { ColumnFilter } from '@arbitrary-ui/core/infer/filters';
 	import ContextMenu from '../ContextMenu.svelte';
 	import FilterMenu from './FilterMenu.svelte';
-	import FormulaEditor from './FormulaEditor.svelte';
 	import type { ColumnFilters } from './filters.svelte';
 	import NoteEditor from './NoteEditor.svelte';
 	import type { TableMenus } from './table-menus.svelte';
@@ -17,7 +15,6 @@
 		formatted,
 		mixedMoney,
 		edgeText,
-		locale,
 		onfilter,
 		onclosed
 	}: {
@@ -30,8 +27,6 @@
 		mixedMoney: (c: ColumnKey) => boolean;
 		/** Writes a bar's edge: an amount as shown in its column, a time as its day. */
 		edgeText: (c: ColumnKey, n: number, dates: boolean) => string;
-		/** Formats the counts in the formula box's notes. */
-		locale?: string;
 		/** Sets the column's filter, or clears it. */
 		onfilter: (c: ColumnKey, f: ColumnFilter | undefined) => void;
 		/** Says a popup closed. */
@@ -64,35 +59,6 @@
 		}}
 		onclose={() => {
 			menus.noteEditing = undefined;
-			onclosed();
-		}}
-	/>
-{/if}
-
-{#if menus.formulas.box}
-	{@const box = menus.formulas.box}
-	{@const fe = menus.formulas}
-	<FormulaEditor
-		{box}
-		formula={fe.initial()}
-		columns={fe.columns()}
-		row={fe.row()}
-		valuesOf={fe.valuesOf}
-		{locale}
-		labelOf={(c) => labelOf(c as ColumnKey)}
-		preview={(name, text) => fe.preview(name, text)}
-		onsave={(name, text) => {
-			fe.save(name, text);
-			onclosed();
-		}}
-		onremove={box.name
-			? () => {
-					fe.remove();
-					onclosed();
-				}
-			: undefined}
-		onclose={() => {
-			fe.box = undefined;
 			onclosed();
 		}}
 	/>

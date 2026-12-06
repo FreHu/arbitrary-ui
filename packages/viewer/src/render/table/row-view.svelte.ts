@@ -352,8 +352,10 @@ export class RowView {
 					...p,
 					text: p.text && t('formula.inFirstFile', { problem: p.text })
 				}));
+			// The formula being written says what's wrong in its own field.
+			const draft = cm.formulaDraft?.name;
 			return [...(cm.computed?.problems ?? []).map(worded), ...before].filter(
-				(p) => p.text
+				(p) => p.text && p.name !== draft
 			);
 		}
 	);

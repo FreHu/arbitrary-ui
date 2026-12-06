@@ -12,6 +12,7 @@ import axe from 'axe-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { documentOptions } from '@arbitrary-ui/core/input/sidecar-options';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import { t as musicT } from '@arbitrary-ui/music/i18n/index';
 import { examples, loadExample, type Example } from '@arbitrary-ui/examples';
@@ -346,6 +347,37 @@ describe('what a reader opens', () => {
 			expect
 				.poll(() => document.querySelectorAll('.detail-label.sr-only').length)
 				.toBeGreaterThan(0)
+		);
+	});
+
+	describe('in a table with a computed column', () => {
+		renderOnce(() =>
+			show(
+				orders,
+				parseAui(
+					JSON.stringify({ $: { compute: { doubled: 'items * 2' } } }),
+					'en'
+				).auiOptions
+			)
+		);
+
+		inLightAndDark(
+			'its formula in the formula row, written in, with a mistake said under it',
+			'state-formula-row',
+			async () => {
+				await page
+					.getByRole('button', { name: t('formula.editColumn') })
+					.click();
+				const field = page.getByRole('combobox', {
+					name: t('formula.editTitle', { name: 'Doubled' })
+				});
+				await field.click();
+				await userEvent.keyboard('{Control>}a{/Control}itemz * 2');
+				await expect.element(field).toHaveAttribute('aria-invalid', 'true');
+			},
+			async () => {
+				await userEvent.keyboard('{Escape}');
+			}
 		);
 	});
 

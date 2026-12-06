@@ -161,7 +161,7 @@ export class TableMenus {
 	/** Holds the column whose heading shows as a field to rename it. */
 	renaming = $state<ColumnKey>();
 
-	/** Holds the formula box: a new column's formula, or a computed column's. */
+	/** Holds the formulas being written in the header's formula row. */
 	readonly formulas: FormulaEditing;
 	/** Holds the viewer's side panel, which this table shows its columns and settings in. */
 	readonly #panel: SidePanel;
@@ -171,7 +171,7 @@ export class TableMenus {
 
 	constructor(host: TableMenusHost) {
 		this.#host = host;
-		this.formulas = new FormulaEditing(host.columns, host.settings);
+		this.formulas = new FormulaEditing(host.columns);
 		this.#panel = sidePanel();
 		const cm = host.columns;
 		this.panelSource = {
@@ -248,28 +248,24 @@ export class TableMenus {
 	#removerOf(column: ColumnKey): (() => void) | undefined {
 		const cm = this.#host.columns;
 		if (cm.addedByReader(column)) return () => cm.removeAddedColumn(column);
-		if (cm.computed?.kinds.has(column)) return () => cm.removeFormula(column);
+		if (cm.isFormula(column)) return () => cm.removeFormula(column);
 		return undefined;
 	}
 
-	/** Opens the formula box where the menu was, on a new column's formula, or `name`'s. */
+	/** Puts the keys into `name`'s formula in the formula row, or adds a new column to write one for. */
 	#openFormula(name?: string) {
-		const at = this.menu ?? { x: 0, y: 0 };
-		this.formulas.open({ x: at.x, y: at.y, name });
+		if (name === undefined) this.formulas.add();
+		else this.formulas.focus(name);
 	}
 
 	/**
-	 * Lists what went wrong with the table's formulas for the chips above it, each opening its formula
-	 * below the chip: a formula the data no longer fits may have no column left to open it from.
+	 * Lists what went wrong with the table's formulas for the chips above it, each putting the keys into
+	 * its formula in the formula row.
 	 */
 	formulaProblems(): FormulaProblemChip[] {
 		return this.#host.rows.formulaProblems.map((p) => ({
 			text: p.text,
-			open: (e: MouseEvent) =>
-				this.formulas.open({
-					...below(e.currentTarget as HTMLElement),
-					name: p.name
-				})
+			open: () => this.formulas.focus(p.name)
 		}));
 	}
 
@@ -600,6 +596,7 @@ export class TableMenus {
 	 * name back. None where #fieldSetter allows no options.
 	 */
 	renameEdit(c: ColumnKey): RowEdit | undefined {
+		if (this.#host.columns.isFormula(c)) return this.#formulaRename(c);
 		const set = this.#fieldSetter(c);
 		if (!set) return undefined;
 		const label = this.#host.columns.labelOf(c);
@@ -611,6 +608,17 @@ export class TableMenus {
 				set('label', text || undefined);
 				return Promise.resolve(undefined);
 			}
+		};
+	}
+
+	/** Makes the edit that renames a computed column from its heading: the formula's name, not a label over it. */
+	#formulaRename(c: ColumnKey): RowEdit {
+		const label = this.#host.columns.labelOf(c);
+		return {
+			column: String(c),
+			value: String(c),
+			label: t('menu.renameLabel', { column: label }),
+			save: (text) => Promise.resolve(this.formulas.rename(String(c), text))
 		};
 	}
 
@@ -762,10 +770,7 @@ export class TableMenus {
 							facts.kind,
 							cm.rows.find((r) => r.cells[column] != null)?.cells[column]
 						),
-						open: (start: FormulaStart) => {
-							const at = this.menu ?? { x: 0, y: 0 };
-							this.formulas.open({ x: at.x, y: at.y, start });
-						}
+						open: (start: FormulaStart) => this.formulas.add(start, column)
 					}
 				: undefined
 		};
@@ -812,7 +817,7 @@ export class TableMenus {
 			split: split && (() => split(column)),
 			objectLists: () => this.#holdsObjectLists(column),
 			remove: this.#removerOf(column),
-			formula: cm.computed?.kinds.has(column)
+			formula: cm.isFormula(column)
 				? () => this.#openFormula(column)
 				: undefined,
 			sort: {

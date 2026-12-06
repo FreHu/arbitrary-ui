@@ -52,7 +52,17 @@ Among cards, a column's settings offer **Show label**. Off, the column's value t
 
 Large tables are split into pages.
 
-**New column** in a column's right-click menu lists what the column can add: its nested fields, and formulas to start from, such as a text's first word or a date's year. **Add a column with a formula…** in the table's **…** menu starts from nothing. The formula box suggests the table's fields and the functions that fit as you type, and says what's wrong with a fix where it knows one; under it, what the formula gives for the first items. A computed column's menu opens its formula again, to change or remove it. What went wrong with a formula shows as a chip above the table, which opens it. **Save view** writes the formulas as the aui file's `compute` option ([aui-file.md](aui-file.md#tables)).
+**New column** in a column's right-click menu lists what the column can add: its nested fields, and formulas to start from, such as a text's first word or a date's year. **Add a column with a formula…** in the table's **…** menu starts from nothing.
+
+A computed column's mark on its heading, its menu's **Edit the formula…** and a chip open the formula row under the column names. It runs across the table, sticks with the names, and shows that column as `name = formula`. Both are fields:
+
+- The name renames the column.
+- The formula suggests the table's fields and the functions that fit as you type, and says what's wrong, with a fix where it knows one.
+- The column follows as you type. Enter or leaving a field keeps it; Esc puts back what was there.
+- The column's menu removes it.
+- The row's close button, or Esc with nothing to put back, closes the row.
+
+A formula that can't run keeps an empty column, marked on its name, so you can fix it in place. What went wrong with a formula also shows as a chip above the table, which puts the cursor into it. **Save view** writes the formulas as the aui file's `compute` option ([aui-file.md](aui-file.md#tables)).
 
 A column's footer can total it, or say how its values spread: the median, the standard deviation, the range or a percentile. A money column whose items use different currencies gets one total per currency, in the footer and in each group's row. Its histogram and its grouped charts are split by currency too. A percentile with too few values shows none, and says how many it needs.
 

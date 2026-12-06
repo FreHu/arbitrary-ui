@@ -95,6 +95,7 @@
 	import SelectionBar from './SelectionBar.svelte';
 
 	import TotalsRow from './TotalsRow.svelte';
+	import FormulaRow from './FormulaRow.svelte';
 
 	import { TableMenus } from './table-menus.svelte';
 	import OpenedRow from './OpenedRow.svelte';
@@ -582,9 +583,18 @@
 		rv.page = 0;
 	}
 
+	/** Tells whether the header has its formula row: while it's open on a column the header shows, where the rows are the data's items. */
+	const formulaRow = $derived(
+		groupable
+			&& menus.formulas.open
+			&& cm.columns.some((c) => !cm.isDetail(c) && cm.isFormula(c))
+	);
+	/** Measures the names' row, which the formula row sticks under. */
+	let namesHeight = $state(0);
+
 	/** Says why a column isn't in the data as such: converted, calculated, or added from inside a field. */
 	function derivedNote(c: ColumnKey): string | undefined {
-		const formula = cm.computed?.kinds.has(c) && cm.compute?.[c];
+		const formula = cm.isFormula(c) && cm.compute?.[c];
 		if (formula) return t('formula.computedHere', { formula });
 		if (cm.convertedFrom.has(c))
 			return t('table.convertedHere', {
@@ -1168,6 +1178,9 @@
 					class:au-picking-cells={sel.dragging}
 					style:--cards-per-row={cardsPerRow > 1 ? cardsPerRow : undefined}
 					style:min-width={fixedWidths ? `${fixedMinRem}rem` : undefined}
+					style:--au-formula-row-top={formulaRow
+						? `${namesHeight}px`
+						: undefined}
 					tabindex={0}
 					onkeydown={onBoxKey}
 					oncopy={onTableCopy}
@@ -1195,7 +1208,10 @@
 						</colgroup>
 					{/if}
 					<thead class="head">
-						<tr bind:this={pins.headRow}>
+						<tr
+							bind:this={pins.headRow}
+							bind:offsetHeight={namesHeight}
+						>
 							<!-- The checkbox column exists only while selecting; the toolbar and the
 							     right-click menu turn it on. -->
 							{#if sel.on}
@@ -1273,6 +1289,15 @@
 								{@render headCell(c, strip.trailStart + j)}
 							{/each}
 						</tr>
+						{#if formulaRow}
+							<FormulaRow
+								{cm}
+								formulas={menus.formulas}
+								{span}
+								width={boxWidth}
+								locale={s.format.locale}
+							/>
+						{/if}
 					</thead>
 					<!-- The lines move by their toggles and links, whose keys reach it here; picking rows has keys of its own. -->
 					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
@@ -1405,7 +1430,7 @@
 
 	<!-- Inside the block, so they move with it when it's maximized and open above the overlay. -->
 	<!-- Made only while one is open: a table nested in a cell pays nothing for its popups until then. -->
-	{#if menus.menu || menus.noteEditing || menus.formulas.box || filters.popup}
+	{#if menus.menu || menus.noteEditing || filters.popup}
 		<TablePopups
 			{menus}
 			{filters}
@@ -1413,7 +1438,6 @@
 			formatted={(c, v) => cm.formatted(c, v).text}
 			{mixedMoney}
 			edgeText={distributionEdge}
-			locale={s.format.locale}
 			onfilter={(c, f) => {
 				filters.set(c, f);
 				rv.page = 0;

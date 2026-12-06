@@ -71,6 +71,12 @@
 	const pinSide = $derived(cm.pinSide(c));
 	/** Finds the column's place in the sort, from 0; -1 when the rows aren't sorted by it. */
 	const sortAt = $derived(rv.sortKeys.findIndex((k) => k.column === c));
+	/** Says what's wrong with the column's formula where it can't run. */
+	const broken = $derived(
+		cm.brokenFormulas.has(c)
+			? rv.formulaProblems.find((p) => p.name === c)?.text
+			: undefined
+	);
 </script>
 
 <th
@@ -117,6 +123,20 @@
 				ondone={() => (menus.renaming = undefined)}
 			/>
 		{:else}
+			{#if cm.isFormula(c)}
+				<!-- A formula's mark opens it in the formula row. -->
+				<button
+					class="au-formula-open formula-open"
+					aria-label={t('formula.editColumn')}
+					use:tooltip={derivedNote(c)}
+					onclick={() => menus.formulas.focus(c)}
+				>
+					<IconCalculator
+						class="au-derived derived line-icon"
+						aria-hidden="true"
+					/>
+				</button>
+			{/if}
 			<button
 				class="au-th-sort"
 				onkeydown={(e) => {
@@ -131,13 +151,10 @@
 					.filter(Boolean)
 					.join('\n') || undefined}
 			>
-				{#if cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c) || cm.computed?.kinds.has(c)}
-					<!-- Not in the data as such: added from inside a field, calculated, converted, or a formula's. -->
+				{#if !cm.isFormula(c) && (cm.addedColumns.includes(c) || cm.convertedFrom.has(c) || calculated?.includes(c))}
+					<!-- Not in the data as such: added from inside a field, calculated, or converted. -->
 					{@const Mark =
-						cm.convertedFrom.has(c)
-						|| cm.computed?.kinds.has(c)
-						|| calculated?.includes(c)
-						|| listPathOf(c)
+						cm.convertedFrom.has(c) || calculated?.includes(c) || listPathOf(c)
 							? IconCalculator
 							: IconCornerDownRight}
 					<Mark
@@ -148,6 +165,20 @@
 					/>
 				{/if}
 				{@render hiddenText(cm.headers[i])}
+				{#if broken}
+					<!-- A formula that can't run: its column stays, empty, for the formula row to fix it in. -->
+					<span
+						class="au-formula-broken"
+						role="img"
+						use:tooltip={broken}
+						aria-label={broken}
+					>
+						<IconTriangleAlert
+							class="currency-warning line-icon"
+							aria-hidden="true"
+						/>
+					</span>
+				{/if}
 				{#if cm.unclear[i]}
 					<span
 						class="au-unclear-unit"
@@ -262,6 +293,16 @@
 			top: calc(6.5px - 0.5cap);
 			margin-inline-end: 0.375rem;
 			font: inherit;
+		}
+		.formula-open {
+			/* WCAG 2.5.8's least target, beside the sort button; taken back from the heading's padding above and below. */
+			display: inline-flex;
+			min-width: 24px;
+			min-height: 24px;
+			align-items: center;
+			justify-content: center;
+			margin-block: -6px;
+			margin-inline-end: 0.125rem;
 		}
 		.au-sort-place {
 			margin-inline-start: -0.15em;

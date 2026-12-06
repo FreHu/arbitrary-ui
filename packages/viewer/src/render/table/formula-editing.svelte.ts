@@ -1,126 +1,183 @@
-// Holds the formula being written in a table's formula box, and works out its preview as it's typed:
-// what a column's formula gives for the first items. Saving sets the reader's formula over the
-// options'; Save view writes it into the aui file.
+// Writes formulas in the header's formula row: a new column's, started from a menu, or a computed
+// column's, changed in place. What's typed is worked out into its column as a draft (ColumnModel's
+// formulaDraft) and kept on Enter or on leaving the field; Esc puts back what was there. Save view
+// writes the kept formulas into the aui file.
 import type { FormulaStart } from './formula-starts';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
-import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
-import { computeColumn } from '@arbitrary-ui/core/infer/formula/run';
+import { columnKey, type ColumnKey } from '@arbitrary-ui/core/infer/shape';
 import { valueCounts } from '@arbitrary-ui/core/infer/formula/table';
 import {
 	tableShape,
 	type RecordShape
 } from '@arbitrary-ui/core/infer/formula/shapes';
-import { formatValue } from '@arbitrary-ui/core/infer/values';
 import type { ColumnModel } from './column-model.svelte';
-import type { RenderSettings } from '../context';
-import { faultText } from '../formula/formula-words';
 
-/** Says which formula the box is open on: a new column's, or `name`'s to change it. */
-export interface FormulaBox {
-	x: number;
-	y: number;
-	/** Names the computed column being changed; unset for a new one. */
-	name?: string;
-	/** Holds a formula to start a new column from (formula-starts.ts), the box's text as it opens. */
-	start?: FormulaStart;
+/** Says which formula field takes the keys next, and where its cursor goes. */
+export interface FormulaFocus {
+	name: string;
+	/** Places the cursor in the formula; its end when unset. */
+	caret?: number;
 }
-
-/** Describes what the formula would do: what's wrong, or what it gives, worded for the box. */
-export interface FormulaPreview {
-	/** Says what's wrong that keeps the box from saving; the formula box itself says what's wrong in the text. */
-	error?: string;
-	/** Says what it gives. */
-	text?: string;
-}
-
-/** Holds how many items the preview works the formula out for, and how many values it shows. */
-const TRIED = 50;
-const SHOWN = 3;
 
 export class FormulaEditing {
 	readonly #cm: ColumnModel;
-	readonly #settings: RenderSettings;
 
-	/** Holds where the box is open, and on what; unset while it isn't. */
-	box = $state<FormulaBox>();
+	/** Holds the field to focus once it renders; the field clears it as it takes the focus. */
+	focusing = $state<FormulaFocus>();
+	/** Names the new column whose name the formula row asks for before its formula; its field clears it as it takes the focus. */
+	naming = $state<string>();
+	/** Tells whether the formula row shows: opened by a formula's mark, its menu, a chip or a new column, until closed. */
+	open = $state(false);
+	/** Names the computed column whose formula the formula row shows; the first one when unset or gone. */
+	active = $state<string>();
 
-	constructor(cm: ColumnModel, settings: RenderSettings) {
+	constructor(cm: ColumnModel) {
 		this.#cm = cm;
-		this.#settings = settings;
 	}
 
-	/** Opens the box on a new column's formula, or a computed column's. */
-	open(box: FormulaBox) {
-		this.box = box;
+	/** Picks the column the formula row shows among the computed columns `names` the header has. */
+	shownOf<K extends string>(names: readonly K[]): K | undefined {
+		return names.find((n) => n === this.active) ?? names[0];
 	}
 
-	/** Gives the formula the box opens with: the column's as it stands, a start's, else empty. */
-	initial(): string {
-		const box = this.box;
-		if (!box) return '';
-		if (box.start) return box.start.text;
-		return (box.name && this.#cm.compute?.[box.name]) || '';
+	/** Tells whether `name` has a formula being written, not kept yet. */
+	drafting(name: string): boolean {
+		return this.#cm.formulaDraft?.name === name;
 	}
 
-	/** Lists the columns a formula can read here: every column but the one being changed. */
-	columns(): string[] {
-		const name = this.box?.name;
+	/** Tells whether the draft is a new column's, not kept yet. */
+	isNew(name: string): boolean {
+		const d = this.#cm.formulaDraft;
+		return d?.name === name && d.from === undefined;
+	}
+
+	/** Picks `base` when no column has it, else `base 2`, `base 3`…; with no base, "New column 1", "New column 2"… */
+	#freeName(base?: string): string {
+		const taken: readonly string[] = this.#cm.allColumns;
+		if (base && !taken.includes(base)) return base;
+		for (let n = base ? 2 : 1; ; n++) {
+			const candidate = base
+				? `${base} ${n}`
+				: t('formula.defaultName', { n: String(n) });
+			if (!taken.includes(candidate)) return candidate;
+		}
+	}
+
+	/**
+	 * Adds a new column, from a start or empty, beside `after` while its formula can't run. A start
+	 * names it, and the cursor goes into its formula; without a name, the formula row asks for one first.
+	 */
+	add(start?: FormulaStart, after?: ColumnKey) {
+		this.#revealAll();
+		const name = this.#freeName(start?.name || undefined);
+		this.#cm.formulaDraft = { name, text: start?.text ?? '', after };
+		this.active = name;
+		this.open = true;
+		if (start?.name) this.focusing = { name, caret: start.caret };
+		else this.naming = name;
+	}
+
+	/** Puts the keys into a computed column's formula, showing the column first where it's hidden. */
+	focus(name: string) {
+		const cm = this.#cm;
+		const c = columnKey(name);
+		if (cm.cards) cm.setCards(false);
+		else if (cm.isDetail(c)) cm.setDetail(c, false);
+		if (cm.isHidden(c)) cm.setHidden(c, false);
+		this.active = name;
+		this.open = true;
+		this.focusing = { name };
+	}
+
+	/** Leaves cards for rows, where the header and its formula row show. */
+	#revealAll() {
+		if (this.#cm.cards) this.#cm.setCards(false);
+	}
+
+	/** Works out what's typed into the column, without keeping it. */
+	type(name: string, text: string) {
+		const cm = this.#cm;
+		const draft = cm.formulaDraft;
+		if (draft?.name === name) {
+			if (draft.text !== text) cm.formulaDraft = { ...draft, text };
+			return;
+		}
+		if (cm.compute?.[name] === text) return;
+		cm.formulaDraft = { name, text, from: name };
+	}
+
+	/**
+	 * Keeps the formula: a new column's once it has one, a computed column's changed one. An empty
+	 * one removes nothing: a new column goes, a computed one keeps its formula.
+	 */
+	keep(name: string, text: string) {
+		const cm = this.#cm;
+		const draft = cm.formulaDraft;
+		const formula = text.trim();
+		cm.formulaDraft = undefined;
+		if (!formula) return;
+		if (draft?.name === name && draft.from === undefined)
+			cm.setFormula(name, formula);
+		else if (cm.compute?.[name] !== formula) cm.setFormula(name, formula, name);
+	}
+
+	/**
+	 * Closes the formula row, putting back what wasn't kept. The keys go to the mark of `name`, the
+	 * column it showed, found in the table `from` is in.
+	 */
+	close(from?: Element, name = this.active) {
+		const table = from?.closest('table');
+		this.revert();
+		this.open = false;
+		if (!table || name === undefined) return;
+		requestAnimationFrame(() =>
+			table
+				.querySelector<HTMLElement>(
+					`th[data-key="${CSS.escape(name)}"] .au-formula-open`
+				)
+				?.focus()
+		);
+	}
+
+	/** Puts back what was there: a new column goes, a computed one shows its kept formula again. */
+	revert() {
+		this.#cm.formulaDraft = undefined;
+	}
+
+	/**
+	 * Renames a computed column, or a new one being written: the `compute` option's key, not a label
+	 * over it. Says what's wrong instead where another column has the name.
+	 */
+	rename(from: string, to: string): string | undefined {
+		const cm = this.#cm;
+		const name = to.trim();
+		if (!name || name === from) return undefined;
+		if (cm.allColumns.some((c) => c === name))
+			return t('formula.columnExists', { name });
+		const draft = cm.formulaDraft;
+		if (this.active === from) this.active = name;
+		if (draft?.name === from) {
+			cm.formulaDraft = { ...draft, name };
+			return undefined;
+		}
+		const formula = cm.compute?.[from];
+		if (formula !== undefined) cm.setFormula(name, formula, from);
+		return undefined;
+	}
+
+	/** Lists the columns a formula can read: every column but its own, and the computed ones after it. */
+	columns(name: string): string[] {
 		return this.#cm.allColumns.filter((c) => c !== name);
 	}
 
-	/** Describes the table's items for the box's suggestions and checks: every column but the one being changed. */
-	row(): RecordShape {
-		return tableShape(this.#cm.rows.slice(0, 200), this.columns());
+	/** Describes the table's items for a formula's suggestions and checks: every column but its own. */
+	row(name: string): RecordShape {
+		return tableShape(this.#cm.rows.slice(0, 200), this.columns(name));
 	}
 
-	/** Counts a column's values, for the box's note on a text that differs from them only in case. */
+	/** Counts a column's values, for the note on a text that differs from them only in case. */
 	valuesOf = (field: string): ReadonlyMap<unknown, number> | undefined =>
-		this.columns().includes(field)
+		this.#cm.allColumns.includes(columnKey(field))
 			? valueCounts(this.#cm.rows, field)
 			: undefined;
-
-	/** Works out what the formula would give for the first items, as the box shows it under the field. */
-	preview(name: string, text: string): FormulaPreview {
-		if (!this.box || !text.trim()) return {};
-		if (!name.trim()) return { error: t('formula.nameNeeded') };
-		if (this.columns().includes(name))
-			return { error: t('formula.columnExists', { name }) };
-		const f = compileFormula(text, {
-			timeZone: this.#settings.format.timeZone
-		});
-		// The box says what's wrong with the text itself; nothing to show until it runs.
-		if ('error' in f) return {};
-		const rows = this.#cm.rows.slice(0, TRIED);
-		const run = computeColumn(rows, f);
-		const format = this.#settings.format;
-		const options =
-			run.kind === 'duration'
-				? { format: 'duration' as const, sourceUnit: 'ms' as const }
-				: undefined;
-		const values = run.values
-			.filter((v, i) => !run.errors.has(i) && v !== null)
-			.slice(0, SHOWN)
-			.map((v) => formatValue(name, v, undefined, format, options).text);
-		const first = run.errors.values().next().value;
-		if (!values.length && first) return { text: faultText(first) };
-		return values.length
-			? { text: t('formula.gives', { values: values.join(' · ') }) }
-			: {};
-	}
-
-	/** Keeps the formula under its name. */
-	save(name: string, text: string) {
-		const box = this.box;
-		if (!box) return;
-		this.#cm.setFormula(name.trim(), text.trim(), box.name);
-		this.box = undefined;
-	}
-
-	/** Takes the computed column away. */
-	remove() {
-		const box = this.box;
-		if (!box?.name) return;
-		this.#cm.removeFormula(box.name);
-		this.box = undefined;
-	}
 }

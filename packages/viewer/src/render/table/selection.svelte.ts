@@ -173,7 +173,8 @@ export class RowSelection {
 	 */
 	startDrag(e: MouseEvent) {
 		if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
-		if ((e.target as Element).closest('a, button, input, select')) return;
+		if ((e.target as Element).closest('a, button, input, select, textarea'))
+			return;
 		const at = cellAt(e.target, this.#host.box());
 		const row = at && this.#keyByText.get(at.row);
 		if (!at || row === undefined) return;

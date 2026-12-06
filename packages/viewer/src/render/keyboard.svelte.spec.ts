@@ -2,6 +2,7 @@
 // closing anything puts focus back where it was, not at the top of the page.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
+import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import orders from '@arbitrary-ui/examples/tables/orders.json';
@@ -105,6 +106,34 @@ describe('a table from the keyboard', () => {
 			expect(heading('City').getAttribute('aria-sort')).toBe('descending');
 			expect(focused()).toBe(sortButton('City'));
 		});
+	});
+
+	it('Enter on a formula’s mark opens it in the formula row; Shift+Tab reaches its name; Esc puts the formula back, then closes the row, the keys back on the mark', async () => {
+		await show(
+			orders,
+			parseAui(
+				JSON.stringify({ $: { compute: { doubled: 'items * 2' } } }),
+				'en'
+			).auiOptions
+		);
+		const mark = () =>
+			document.querySelector<HTMLElement>('th .au-formula-open');
+		const formula = () =>
+			document.querySelector<HTMLTextAreaElement>('.au-formula-row textarea');
+		await tabTo(mark);
+		await userEvent.keyboard('{Enter}');
+		await expect.poll(focused).toBe(formula());
+		await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+		expect(focused()?.getAttribute('aria-label')).toBe(t('formula.nameLabel'));
+		await userEvent.keyboard('{Tab}');
+		await userEvent.keyboard('{End} + 1');
+		await expect.poll(() => formula()?.value).toBe('items * 2 + 1');
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(() => formula()?.value).toBe('items * 2');
+		expect(focused()).toBe(formula());
+		await userEvent.keyboard('{Escape}');
+		await expect.poll(formula).toBeNull();
+		await expect.poll(focused).toBe(mark());
 	});
 
 	it('Enter on the funnel opens the filter in its search box; Enter applies what keys set, Esc drops it and puts focus back on the funnel', async () => {

@@ -2862,7 +2862,8 @@ formula:
   problemItems: '{what}: {message} ({n} {count, plural, one {item} other {items}})'
   # A formula that ran so long it was stopped. {what} as above.
   stopped: '{what}: stopped, it took too long'
-  # Tooltip of a chip above a table saying what went wrong with a formula: a click opens it.
+  # Tooltip of a chip above a table saying what went wrong with a formula: a click puts the cursor
+  # into the formula, in the row under the column names.
   problemOpen: 'Change or remove the formula'
   # A computed column named like a column the data already has. {name} is the name.
   columnExists: 'The table already has a column named “{name}”'
@@ -2874,13 +2875,13 @@ formula:
   # {found} is what the value was instead: a word such as text or number, as written by the program.
   notAList: 'A list was needed here'
   wrongKinds: 'These values can’t go together with {op}'
-  # Item in a table's … menu: opens a box to write a formula for a new column.
+  # Item in a table's … menu: adds a column whose formula is written in the row under the column names.
   addColumn: 'Add a column with a formula…'
   # Accordion in a column's right-click menu: every way to add a column from this one, the fields
   # worked out from it and the formulas to start from.
   newColumn: 'New column'
-  # Items in that accordion, after the fields: each opens the formula box with a formula written out
-  # for this column, to change or keep. The ellipsis says the box opens first.
+  # Items in that accordion, after the fields: each adds a column with a formula written out for this
+  # column, to change or keep. The ellipsis says the formula is finished before it's kept.
   startDomain: 'Domain…'
   startFirstWord: 'First word…'
   startContains: 'Contains…'
@@ -2893,10 +2894,10 @@ formula:
   startTimeSince: 'Time since…'
   startCount: 'Number of items…'
   startNot: 'Opposite…'
-  # Last item in that accordion: the formula box with this column's name written in. {column} is
-  # its heading.
+  # Last item in that accordion: a new column whose formula starts with this column's name. {column}
+  # is its heading.
   startCustom: 'Formula with {column}…'
-  # The name the box suggests for the new column, from one of the items above. {column} is the
+  # The name a new column gets from one of the items above. {column} is the
   # heading of the column it starts from, e.g. Email domain.
   nameDomain: '{column} domain'
   nameFirstWord: '{column} first word'
@@ -2910,26 +2911,21 @@ formula:
   nameTimeSince: 'Time since {column}'
   nameCount: 'Number of {column}'
   nameNot: 'Not {column}'
-  # Item in a computed column's menu: opens its formula to change it.
+  # Item in a computed column's menu: puts the cursor into its formula, in the row under the column names.
   editColumn: 'Edit the formula…'
-  # Title of the box where a new column's formula is written.
-  columnTitle: 'A column worked out by a formula'
-  # Title of the box where a computed column's formula is changed. {name} is the column's name.
+  # Screen-reader name of the field under a computed column's name where its formula is changed.
+  # {name} is the column's name.
   editTitle: 'The formula of {name}'
-  # Label of the field for the new column's name.
-  name: 'Name'
-  # Label of the field for the formula, and the mark of a formula among the New column items.
+  # Screen-reader name of the field for a computed column's name, in the row under the column names,
+  # before its formula.
+  nameLabel: 'Column name'
+  # Button and its tooltip at the end of the row under the column names that shows a formula.
+  closeRow: 'Close the formula row'
+  # Mark of a formula among the New column items.
   formula: 'Formula'
-  # What a column's formula gives, under the field: its first values as shown, separated by ·.
-  gives: 'Gives {values}'
-  # Under the field when the column has no name.
-  nameNeeded: 'Give the column a name'
-  # The name a new column's box opens with, selected so typing replaces it. {n} counts up from 1
+  # The name a new column gets, selected in its heading so typing replaces it. {n} counts up from 1
   # to the first one no column has.
   defaultName: 'New column {n}'
-  # Buttons of the box.
-  done: 'Done'
-  remove: 'Remove'
   # Tooltip on a computed column's heading. {formula} as written, e.g. price * qty.
   computedHere: 'Worked out by the formula {formula}, not in the data as a column'
   # A problem above, when it happened only on the first file's items in a comparison of two files:
