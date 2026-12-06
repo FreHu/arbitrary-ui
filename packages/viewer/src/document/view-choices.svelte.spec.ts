@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { columnKey } from '@arbitrary-ui/core/infer/shape';
 import '../render/layout.css';
 import { bodyRows, heading, rightClick } from '../render/table-testing';
 import { viewerDoc as doc } from './doc-testing';
@@ -22,6 +23,16 @@ async function showAsCode() {
 	await expect.poll(code).toBeTruthy();
 }
 
+/** Shows the orders and sorts them by City: a table's choice. */
+async function showSortedByCity() {
+	const props = $state({ doc: doc(ORDERS, { name: 'orders.json' }) });
+	await render(Viewer, props);
+	await expect.poll(() => bodyRows().length).toBe(2);
+	await userEvent.click(heading('City').querySelector('button')!);
+	await expect.poll(() => sortOf('City')).toBe('ascending');
+	return props;
+}
+
 describe('the reader’s choices', () => {
 	it('outlive the same document read again, as its text changes', async () => {
 		const props = $state({ doc: doc(ORDERS, { name: 'orders.json' }) });
@@ -41,15 +52,24 @@ describe('the reader’s choices', () => {
 	});
 
 	it('of a table start empty for another document of the same shape, and stay for the same one', async () => {
-		const props = $state({ doc: doc(ORDERS, { name: 'orders.json' }) });
-		await render(Viewer, props);
-		await expect.poll(() => bodyRows().length).toBe(2);
-		await userEvent.click(heading('City').querySelector('button')!);
-		await expect.poll(() => sortOf('City')).toBe('ascending');
+		const props = await showSortedByCity();
 		props.doc = doc(MORE, { name: 'orders.json' });
 		await expect.poll(() => bodyRows().length).toBe(3);
 		expect(sortOf('City')).toBe('ascending');
 		props.doc = doc(MORE, { name: 'more-orders.json' });
+		await expect.poll(() => sortOf('City')).toBeNull();
+	});
+
+	it('once saved are the aui file’s: an edit of it afterwards takes effect at once', async () => {
+		const props = await showSortedByCity();
+		// Save view wrote the sort into the aui file, which the host hands back.
+		const saved = {
+			$: { sort: { by: columnKey('city'), dir: 'asc' as const } }
+		};
+		props.doc = doc(ORDERS, { name: 'orders.json', auiOptions: saved });
+		await expect.poll(() => sortOf('City')).toBe('ascending');
+		// The reader takes it out of the file by hand.
+		props.doc = doc(ORDERS, { name: 'orders.json', auiOptions: {} });
 		await expect.poll(() => sortOf('City')).toBeNull();
 	});
 });

@@ -251,6 +251,12 @@
 	const choiceChanges = $derived(
 		choiceEdits(choices.list, { auiOptions, schemaOptions })
 	);
+	// The files' options changed (Save view wrote them, or someone edited them): the choices they now say
+	// are the file's, so editing its text again takes effect.
+	$effect.pre(() => {
+		const base = { auiOptions, schemaOptions };
+		untrack(() => choices.forgetWritten(base));
+	});
 	/** Holds the options as the views read them: the reader's choices over the file's, before anything saves them. */
 	const shownOptions = $derived(withChoices(auiOptions, choiceChanges));
 	/**

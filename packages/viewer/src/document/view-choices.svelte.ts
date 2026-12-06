@@ -112,6 +112,15 @@ export class ViewChoices {
 		return [...this.#saved.values()];
 	}
 
+	/**
+	 * Forgets the choices `base`, the files' options, already make: once Save view wrote them, the aui
+	 * file says them, and a later edit of its text takes effect at once instead of being overruled.
+	 */
+	forgetWritten(base: ChoiceBase) {
+		for (const [key, c] of this.#saved)
+			if (!choiceEdits([c], base).length) this.#saved.delete(key);
+	}
+
 	/** Forgets every choice, or starts again with `choices`. */
 	reset(choices: readonly Choice[] = []) {
 		this.#saved.clear();

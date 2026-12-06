@@ -120,6 +120,14 @@ describe('the reader’s choices, as options shown and as edits', () => {
 		expect(choices.list).toEqual([]);
 	});
 
+	it('forgets the choices the files’ options already make, keeping the rest', () => {
+		const choices = new ViewChoices();
+		choices.set(['orders'], 'pageSize', 25);
+		choices.set(['orders'], 'groupBy', columnKey('city'));
+		choices.forgetWritten({ auiOptions: { '$.orders': { pageSize: 25 } } });
+		expect(choices.list.map((c) => c.option)).toEqual(['groupBy']);
+	});
+
 	it('starts again empty, or with the choices it is given', () => {
 		const choices = new ViewChoices();
 		choices.set(['orders'], 'pageSize', 25);
