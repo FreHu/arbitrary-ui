@@ -102,7 +102,7 @@ When you open several files together, they become one document:
 
 - Configs and translations show side by side, one item per key.
 - Two tables are compared item by item, and each item is marked added, removed or changed. A computed column is worked out on each file and compared like the rest. What fails only in the first file, which may have another shape, shows as a chip above the table.
-- Two texts, such as markdown files, notes or source code, are compared side by side and line by line, with the words that changed marked. A line changed is paired with the most alike of the lines that replaced it. Long stretches that didn't change fold away, a click from showing.
+- Two texts, such as markdown files, notes or source code, are compared side by side and line by line, with the words that changed marked. A line changed is paired with the most alike of the lines that replaced it. Long stretches that didn't change fold away, a click from showing. Masks apply to each text as written, a markdown file's front matter and tables included.
 
 Rules leave out differences that don't count ([customizing.md](customizing.md#comparison-rules)). You can copy the differences as a list or as a JSON Patch.
 

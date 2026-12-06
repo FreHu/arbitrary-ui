@@ -1,9 +1,8 @@
 // Runs `arbitrary-ui diff`: compares two data files as the app compares files opened together, under
 // the rules of their aui files, and the differences written as Markdown or a JSON Patch.
 import { basename, dirname, relative, sep } from 'node:path';
-import { masked } from '@arbitrary-ui/core/infer/as-shown';
+import { masked, maskedText } from '@arbitrary-ui/core/infer/as-shown';
 import { isMarkdownName } from '@arbitrary-ui/core/infer/markdown';
-import { maskedText } from '@arbitrary-ui/core/infer/masked-text';
 import { inLanguage, readAui } from '@arbitrary-ui/core/infer/aui';
 import {
 	comparisonOf,

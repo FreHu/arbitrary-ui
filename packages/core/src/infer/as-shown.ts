@@ -3,6 +3,9 @@
 // values as read (S), the masks applied at each part's place in the document (M), then wrappers
 // unwrapped (N) and `$ref`s resolved, keeping their targets by id (R).
 //
+// Two texts compared (`"view": "diff"`) are masked as written (maskedText), so a markdown file's
+// front matter and tables mask in the text itself.
+//
 // Preview, an exported page, the zipped files, the markdown embeds and every command that prints
 // what the page shows go through here, so a mask can't apply in one and not another. Lint holds
 // maskValue, normalize and normalizeRefs to this module.
@@ -11,13 +14,14 @@
 // it finds in the app, and an export carries the same part. Where a page runs it, the query runs
 // in a worker (a hostile regex in a filter), so this module takes its matches rather than running it.
 import { type AuiOptions, type Path } from './aui';
-import { valueAt } from './guards';
+import { isPlainObject, valueAt } from './guards';
 import { runQuery, type Match, type QueryResult } from './jsonpath';
-import { MarkdownDoc } from './markdown';
+import { isMarkdownName, MarkdownDoc, parseMarkdown } from './markdown';
+import { writtenMasked } from './masked-text';
 import { placeBlockOptions } from './markdown/markdown-options';
 import { normalize } from './formats/normalize';
 import { normalizeRefs } from './schema/refs';
-import { maskValue, REDACTED } from './values/mask';
+import { maskOne, maskValue, REDACTED } from './values/mask';
 
 /** Holds what the select option leaves to show, and where it sits in the document. */
 export interface ShownPart {
@@ -68,7 +72,65 @@ export const masked = (
 	value: unknown,
 	auiOptions: AuiOptions | undefined,
 	path: Path = []
-): unknown => maskValue(value, auiOptions, path);
+): unknown => {
+	const shown = maskValue(value, auiOptions, path);
+	return path.length ? shown : maskedTexts(shown, auiOptions);
+};
+
+/**
+ * Masks the two texts a comparison of text files shows (`"view": "diff"` over two strings, each under
+ * its file's key), each as written (maskedText): masked as values, a markdown file's front matter and
+ * table cells would stay in the clear inside its text. A pair with nothing masked comes back as it is.
+ */
+function maskedTexts(
+	value: unknown,
+	auiOptions: AuiOptions | undefined
+): unknown {
+	const root = auiOptions?.$;
+	if (root?.view !== 'diff' || !isPlainObject(value)) return value;
+	const entries = Object.entries(value);
+	if (entries.length !== 2 || !entries.every(([, v]) => typeof v === 'string'))
+		return value;
+	const markdown =
+		typeof root.language === 'string'
+		&& isMarkdownName(`text.${root.language}`);
+	const texts = entries.map(([key, text]) => [
+		key,
+		maskedText(text as string, key, markdown, auiOptions)
+	]);
+	return texts.every(([, text], i) => text === entries[i][1])
+		? value
+		: Object.fromEntries(texts);
+}
+
+/**
+ * Masks text file `text`, which sits under `key` in the document the options name (a compared file's
+ * key). A markdown file's parts are masked as the app masks them, each written over its place in the
+ * text (writtenMasked). Any other text has no parts: a mask on it (`$`, or its key) masks it whole.
+ * A text with nothing masked comes back as it was.
+ */
+export function maskedText(
+	text: string,
+	key: string,
+	markdown: boolean,
+	auiOptions: AuiOptions | undefined
+): string {
+	if (!auiOptions) return text;
+	// The comparison's `$` holds both texts: a mask there masks each whole.
+	const whole = auiOptions.$?.mask;
+	if (whole) return text && maskOne(text, whole);
+	const value: unknown = markdown ? parseMarkdown(text) : text;
+	const shown = (
+		maskValue(
+			{ [key]: value },
+			placedOptions(value, auiOptions, [key])
+		) as Record<string, unknown>
+	)[key];
+	if (shown === value) return text;
+	if (!(shown instanceof MarkdownDoc) || !(value instanceof MarkdownDoc))
+		return typeof shown === 'string' ? shown : REDACTED;
+	return writtenMasked(text, value, shown);
+}
 
 /**
  * Masks each match by its place in the document: `path` is where `value` sits, a match's path is

@@ -29,9 +29,7 @@ const EMAILS = auiOptions('{"$.users[].email": {"mask": "redact"}}');
 describe('the document as shown', () => {
 	it('selects on the values as read, then masks what it found', () => {
 		const query = "$.users[?@.email=='ann@x.com']";
-		expect(
-			shownPart(USERS, [], matchesOf(USERS, query), EMAILS)
-		).toEqual({
+		expect(shownPart(USERS, [], matchesOf(USERS, query), EMAILS)).toEqual({
 			value: { name: 'Ann', email: REDACTED },
 			path: ['users', 0],
 			count: 1
@@ -57,19 +55,15 @@ describe('the document as shown', () => {
 	});
 
 	it('masks a part at the place it was selected from', () => {
-		expect(
-			shownPart(USERS.users, ['users'], undefined, EMAILS).value
-		).toEqual([
+		expect(shownPart(USERS.users, ['users'], undefined, EMAILS).value).toEqual([
 			{ name: 'Ann', email: REDACTED },
 			{ name: 'Bo', email: REDACTED }
 		]);
 		// readAsShown, under the report and formula trial, does the same with --select's part.
-		expect(readAsShown(USERS.users, EMAILS, undefined, ['users']).doc).toEqual(
-			[
-				{ name: 'Ann', email: REDACTED },
-				{ name: 'Bo', email: REDACTED }
-			]
-		);
+		expect(readAsShown(USERS.users, EMAILS, undefined, ['users']).doc).toEqual([
+			{ name: 'Ann', email: REDACTED },
+			{ name: 'Bo', email: REDACTED }
+		]);
 	});
 
 	it('leaves a markdown file whole: no unwrapping turns its table into something else', () => {
@@ -86,10 +80,7 @@ describe('the document as shown', () => {
 	it('keeps each $id’s target, as the page has it', () => {
 		const dotnet = {
 			$id: '1',
-			$values: [
-				{ $id: '2', name: 'Ann' },
-				{ $ref: '2' }
-			]
+			$values: [{ $id: '2', name: 'Ann' }, { $ref: '2' }]
 		};
 		const { ids } = readAsShown(dotnet, {});
 		expect(ids.get('2')).toEqual({ $id: '2', name: 'Ann' });
@@ -146,5 +137,27 @@ describe('the document as shown', () => {
 			value: null,
 			auiOptions: options
 		});
+	});
+});
+
+describe('two texts compared', () => {
+	const md = (token: string) => `---\ntoken: "${token}"\n---\n# Keys\n`;
+	const pair = { a: md('sk_live_aaaaaaaaaaaa'), b: md('sk_live_bbbbbbbbbbbb') };
+
+	it('an export carries each text masked as written, a markdown front matter field by its name', () => {
+		const options = auiOptions(
+			'{ "$": { "view": "diff", "language": "md" }, "token": { "mask": "redact" } }'
+		);
+		const part = exportedPart(pair, options, [], undefined).value as Record<
+			string,
+			string
+		>;
+		expect(part.a).toBe(md(REDACTED));
+		expect(part.b).toBe(md(REDACTED));
+	});
+
+	it('leaves a pair with nothing masked as it is', () => {
+		const options = auiOptions('{ "$": { "view": "diff", "language": "md" } }');
+		expect(exportedPart(pair, options, [], undefined).value).toBe(pair);
 	});
 });

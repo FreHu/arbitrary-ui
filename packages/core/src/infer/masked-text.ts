@@ -1,41 +1,22 @@
-// Masks a text file as written, for what prints it (a diff of two texts): a markdown file's front
-// matter, table cells and data blocks masked where the options say, each written over its own place in
-// the text, the rest kept byte for byte. A text with nothing masked comes back as it was.
-import type { AuiOptions, Path } from './aui';
+// Writes a markdown file's masked parts over the text as written, for what prints or shows the text
+// itself (a comparison of two texts): front matter, table cells and data blocks each written over
+// their own place, the rest kept byte for byte. as-shown.ts's maskedText decides what is masked.
+import type { Path } from './aui';
 import { isPlainObject } from './guards';
-import { masked, placedOptions } from './as-shown';
 import { locate, valueRange, type TextRange } from './locate';
-import { MarkdownDoc, parseMarkdown } from './markdown';
-import { maskOne, REDACTED } from './values/mask';
+import type { MarkdownDoc } from './markdown';
+import { REDACTED } from './values/mask';
 
 /**
- * Masks text file `text`, which sits under `key` in the document the options name (a compared file's
- * key). A markdown file's parts are masked as the app masks them, each written over the value alone
- * where the text has its exact place, else over its whole lines, so nothing masked is left in the clear.
- * Any other text has no parts: a mask on it (`$`, or its key) masks it whole.
+ * Writes over `text`, markdown file `doc` as written, each value masking changed in `shown`: over the
+ * value alone where the text has its exact place, else over its whole lines, so nothing masked is
+ * left in the clear.
  */
-export function maskedText(
+export const writtenMasked = (
 	text: string,
-	key: string,
-	markdown: boolean,
-	auiOptions: AuiOptions | undefined
-): string {
-	if (!auiOptions) return text;
-	// The comparison's `$` holds both texts: a mask there masks each whole.
-	const whole = auiOptions.$?.mask;
-	if (whole) return text && maskOne(text, whole);
-	const value: unknown = markdown ? parseMarkdown(text) : text;
-	const shown = (
-		masked({ [key]: value }, placedOptions(value, auiOptions, [key])) as Record<
-			string,
-			unknown
-		>
-	)[key];
-	if (shown === value) return text;
-	if (!(shown instanceof MarkdownDoc) || !(value instanceof MarkdownDoc))
-		return typeof shown === 'string' ? shown : REDACTED;
-	return writtenOver(text, changes(value, shown));
-}
+	doc: MarkdownDoc,
+	shown: MarkdownDoc
+): string => writtenOver(text, changes(doc, shown));
 
 /** Holds a value the masks changed: its place in the document, and what it reads masked. */
 interface Change {
