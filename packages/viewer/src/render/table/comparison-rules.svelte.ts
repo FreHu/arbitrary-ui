@@ -137,8 +137,11 @@ export class ComparisonRules {
 			+ this.fieldRules.length
 	);
 
-	/** Turns a rule of the whole comparison on or off (`undefined` or `false`), or sets its tolerance. */
-	set(option: Toggle | 'tolerance', value: boolean | Tolerance | undefined) {
+	/** Turns a rule of the whole comparison on or off (`undefined` or `false`), or sets its tolerance or the field its items match by. */
+	set(
+		option: Toggle | 'tolerance' | 'by',
+		value: boolean | Tolerance | string | undefined
+	) {
 		if (this.#o.fieldOptions()?.compare === false) return;
 		const next: Record<string, unknown> = { ...this.current };
 		if (value === undefined || value === false) delete next[option];

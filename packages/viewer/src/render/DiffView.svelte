@@ -75,19 +75,25 @@
 		sides: 2
 	});
 	const candidates = $derived(keyCandidates(before, after));
-	/** Holds the reader's key: a column, `null` for by position, unset for the options' or the best. */
-	let chosen = $state<string | null>();
+	/**
+	 * Marks the rows matched by their position, as the reader picked: no option says that. A key picked
+	 * is the comparison's `compare.by`, a choice Save view writes; without either, the best key matches.
+	 */
+	let byPosition = $state(false);
 	const diff = $derived(
 		diffRows(
 			before,
 			after,
-			chosen === undefined || chosen === null || candidates.includes(chosen)
-				? chosen
-				: undefined,
+			byPosition ? null : undefined,
 			rules.rules,
 			rules.expected
 		)
 	);
+	/** Matches the rows by the field `key`, or with none by their position. */
+	function matchBy(key: string) {
+		byPosition = !key;
+		if (key) rules.set('by', key);
+	}
 	/** Unchanged rows are hidden until asked for: the changes are the point. */
 	let showSame = $state(false);
 
@@ -248,7 +254,7 @@
 			<select
 				class={SELECT}
 				value={diff.key ?? ''}
-				onchange={(e) => (chosen = e.currentTarget.value || null)}
+				onchange={(e) => matchBy(e.currentTarget.value)}
 			>
 				{#each candidates as c (c)}<option value={c}>
 						{keyLabel(c, s.format)}

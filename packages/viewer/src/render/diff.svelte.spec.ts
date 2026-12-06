@@ -7,6 +7,7 @@ import october from '@arbitrary-ui/examples/comparisons/price-list-changes/price
 import { parseAui } from '@arbitrary-ui/core/infer/aui';
 import { combineFiles } from '@arbitrary-ui/core/input/combine';
 import { parseJson } from '@arbitrary-ui/core/infer/json';
+import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 import Preview from './Preview.svelte';
 import './layout.css';
 
@@ -98,6 +99,40 @@ describe('two exports of a table', () => {
 				)
 			)
 		).toBe(true);
+	});
+});
+
+describe('the key two tables are matched by', () => {
+	it('picked, is written by Save view as the comparison’s compare.by; by position, as nothing', async () => {
+		const c = combineFiles([
+			{ name: 'price-list.2026-10.csv', text: october },
+			{ name: 'price-list.2026-09.csv', text: september }
+		]);
+		let edits: AuiEdit[] = [];
+		await render(Preview, {
+			value: parseJson(c.text),
+			auiOptions: parseAui(c.auiText!).auiOptions,
+			onviewedits: (e: AuiEdit[]) => (edits = e)
+		});
+		await expect.poll(() => statuses().length).toBe(10);
+		const select = page.getByRole('combobox', { name: t('diff.matchedBy') });
+		const keys = [
+			...select.element().querySelectorAll<HTMLOptionElement>('option')
+		]
+			.map((o) => o.value)
+			.filter(Boolean);
+		const other = keys.find(
+			(k) => k !== (select.element() as HTMLSelectElement).value
+		)!;
+		await select.selectOptions(other);
+		await expect
+			.poll(() => edits.filter((e) => e.option === 'compare'))
+			.toEqual([
+				expect.objectContaining({ option: 'compare', value: { by: other } })
+			]);
+		await select.selectOptions('');
+		await expect.poll(() => statuses().length).toBeGreaterThan(0);
+		expect(edits.filter((e) => e.option === 'compare')).toHaveLength(1);
 	});
 });
 
