@@ -13,6 +13,7 @@ import {
 import { nameInFormula } from './names';
 import {
 	itemOf,
+	marksMany,
 	shapeOf,
 	type RecordShape,
 	type Scope,
@@ -185,14 +186,6 @@ function valueItems(scope: Scope, inBrackets: boolean): Completion[] {
 			detail: ''
 		}))
 	];
-}
-
-/** Tells whether a part already marks its list with `[ ]` or `.( )`, so a field after it reads each item. */
-function marksMany(node: Node): boolean {
-	if (node.type === 'every' || node.type === 'where' || node.type === 'each')
-		return true;
-	if (node.type === 'field') return marksMany(node.object);
-	return false;
 }
 
 function memberItems(object: Node, scope: Scope): Completion[] {

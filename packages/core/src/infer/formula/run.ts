@@ -1,0 +1,126 @@
+// Works a formula out over a table's items: a column's values, or the items a condition keeps. A
+// formula that fails for one item fails for that item only; one that runs past its time budget
+// stops, and says so. `since()` reads the item before in time order, so it's worked out over the
+// whole table first.
+import type { Row } from '../shape';
+import type { Formula, SinceWindow } from './compile';
+import {
+	asData,
+	compare,
+	Day,
+	DAY_MS,
+	Duration,
+	FormulaFault,
+	isBlank,
+	kindOf,
+	Moment,
+	typed
+} from './values';
+
+/** Holds how long a formula may run over a whole table, in ms, before it stops. */
+export const FORMULA_BUDGET_MS = 2000;
+
+/** Checks the clock every this many items. */
+const CLOCK_EVERY = 1024;
+
+export interface FormulaRun {
+	/** Maps an item's place to why the formula failed for it. */
+	errors: Map<number, FormulaFault>;
+	/** Says the formula ran past its budget; items after the last one worked out have no value. */
+	stopped: boolean;
+}
+
+/** Works a formula out for every item: one value per item as data holds it, null where it failed. */
+export function computeColumn(
+	rows: readonly Row[],
+	formula: Formula,
+	budgetMs = FORMULA_BUDGET_MS
+): FormulaRun & { values: unknown[] } {
+	const values: unknown[] = new Array<unknown>(rows.length).fill(null);
+	const run = overRows(
+		rows,
+		formula,
+		budgetMs,
+		(i, v) => (values[i] = asData(v))
+	);
+	return { values, ...run };
+}
+
+/**
+ * Keeps the items a condition holds for. An empty answer keeps none; an item it fails for isn't
+ * kept and counts as an error, and so does a value that isn't true or false.
+ */
+export function keepRows(
+	rows: readonly Row[],
+	formula: Formula,
+	budgetMs = FORMULA_BUDGET_MS
+): FormulaRun & { kept: Row[] } {
+	const kept: Row[] = [];
+	const run = overRows(rows, formula, budgetMs, (i, v, errors) => {
+		if (v === true) kept.push(rows[i]);
+		else if (v !== false && !isBlank(v))
+			errors.set(i, new FormulaFault('not_a_condition', { found: typeof v }));
+	});
+	return { kept, ...run };
+}
+
+function overRows(
+	rows: readonly Row[],
+	formula: Formula,
+	budgetMs: number,
+	take: (i: number, v: unknown, errors: Map<number, FormulaFault>) => void
+): FormulaRun {
+	const errors = new Map<number, FormulaFault>();
+	const end = performance.now() + budgetMs;
+	for (const w of formula.windows) fillWindow(w, rows, errors);
+	for (let i = 0; i < rows.length; i++) {
+		if (i % CLOCK_EVERY === CLOCK_EVERY - 1 && performance.now() > end)
+			return { errors, stopped: true };
+		let v: unknown;
+		try {
+			v = formula.run(rows[i].cells, i);
+		} catch (e) {
+			if (!(e instanceof FormulaFault)) throw e;
+			errors.set(i, e);
+			continue;
+		}
+		take(i, v, errors);
+	}
+	return { errors, stopped: false };
+}
+
+/** Works out a `since()` over the table: each item's time since the one before it, in time order. */
+function fillWindow(
+	w: SinceWindow,
+	rows: readonly Row[],
+	errors: Map<number, FormulaFault>
+) {
+	const at: unknown[] = rows.map((r, i) => {
+		try {
+			const v = typed(w.at(r.cells));
+			return isBlank(v) ? null : v;
+		} catch (e) {
+			if (!(e instanceof FormulaFault)) throw e;
+			errors.set(i, e);
+			return null;
+		}
+	});
+	const order = at
+		.map((v, i) => i)
+		.filter((i) => at[i] !== null)
+		.sort((a, b) => compare(at[a], at[b], 'since'));
+	const byIndex: (Duration | null)[] = new Array<Duration | null>(
+		rows.length
+	).fill(null);
+	for (let k = 1; k < order.length; k++) {
+		const gap = timeOf(at[order[k]]) - timeOf(at[order[k - 1]]);
+		byIndex[order[k]] = new Duration(gap);
+	}
+	w.byIndex = byIndex;
+}
+
+const timeOf = (v: unknown): number => {
+	if (v instanceof Moment) return v.ms;
+	if (v instanceof Day) return v.n * DAY_MS;
+	throw new FormulaFault('wrong_kinds', { op: 'since', left: kindOf(v) });
+};

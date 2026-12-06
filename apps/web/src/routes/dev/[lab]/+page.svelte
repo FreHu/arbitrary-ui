@@ -13,10 +13,25 @@
 		treeText
 	} from '@arbitrary-ui/core/infer/formula/syntax';
 	import FormulaInput from '@arbitrary-ui/viewer/render/formula/FormulaInput.svelte';
+	import { compileFormula } from '@arbitrary-ui/core/infer/formula/compile';
+	import { computeColumn } from '@arbitrary-ui/core/infer/formula/run';
+	import { stringify } from '@arbitrary-ui/core/infer/json';
 
 	const row = shapeOfValues(orders) as RecordShape;
 	let formula = $state('sum(lineItems[quantity > 1].total)');
 	const parsed = $derived(parseFormula(formula));
+
+	// What the formula gives for the first orders, or why it can't run.
+	const results = $derived.by(() => {
+		const f = compileFormula(formula);
+		if ('error' in f) return [`can't run: ${f.error.code}`];
+		const items = orders.slice(0, 5).map((cells, key) => ({ key, cells }));
+		const run = computeColumn(items, f);
+		return run.values.map((v, i) => {
+			const e = run.errors.get(i);
+			return e ? `fails: ${e.code} ${stringify(e.detail)}` : stringify(v);
+		});
+	});
 
 	function shapeText(s: Shape): string {
 		if (s.kind === 'list') return `list of ${shapeText(s.of)}`;
@@ -59,6 +74,12 @@
 	<dl>
 		<dt>Tree</dt>
 		<dd><code>{treeText(parsed.node)}</code></dd>
+		<dt>Gives</dt>
+		<dd>
+			{#each results as r, i (i)}
+				<div><code>{orders[i]?.orderNumber}</code> {r}</div>
+			{/each}
+		</dd>
 		<dt>Holds</dt>
 		<dd>{shapeText(shapeOf(parsed.node, { item: row, row }))}</dd>
 		<dt>Problems</dt>

@@ -1,0 +1,235 @@
+// The values a formula works with beyond what the data holds as is: a calendar day, a moment, a
+// duration and an amount of money. Data writes them as text and objects, so a value is read as one
+// where an operation needs it: `'2026-03-04'` is a day for `-` and `<`, and text for `upper()`.
+import { isPlainObject, NUMERIC_STRING, order } from '../guards';
+import { stringify } from '../json';
+import { isoMoment } from '../values/dates';
+import { moneyOf } from '../values/money';
+
+export const DAY_MS = 86_400_000;
+
+/** Holds a calendar day, which names no moment until a time zone is chosen: days since 1970-01-01. */
+export class Day {
+	readonly n: number;
+	constructor(n: number) {
+		this.n = n;
+	}
+	get iso(): string {
+		return new Date(this.n * DAY_MS).toISOString().slice(0, 10);
+	}
+	/** Gives the year, month (1 to 12) and day of the month. */
+	get parts(): [number, number, number] {
+		const d = new Date(this.n * DAY_MS);
+		return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
+	}
+	static of(y: number, m: number, d: number): Day {
+		return new Day(Date.UTC(y, m - 1, d) / DAY_MS);
+	}
+}
+
+/** Holds a moment in time, in ms since 1970. */
+export class Moment {
+	readonly ms: number;
+	constructor(ms: number) {
+		this.ms = ms;
+	}
+}
+
+/** Holds a length of time in ms, as the product's duration cells hold it. */
+export class Duration {
+	readonly ms: number;
+	constructor(ms: number) {
+		this.ms = ms;
+	}
+}
+
+/** Holds an amount of money in one currency. */
+export class Money {
+	readonly amount: number;
+	readonly currency: string;
+	constructor(amount: number, currency: string) {
+		this.amount = amount;
+		this.currency = currency;
+	}
+}
+
+/** Names why a formula failed for an item, and what it was looking at. */
+export type FaultCode =
+	| 'different_currencies'
+	| 'wrong_kinds'
+	| 'join_text'
+	| 'not_a_list'
+	| 'list_needs_brackets'
+	| 'not_a_condition'
+	| 'divide_by_zero'
+	| 'too_large'
+	| 'not_whole_days'
+	| 'moment_and_day'
+	| 'bad_date';
+
+/** Describes why a formula failed for one item: thrown inside, caught per item. */
+export class FormulaFault extends Error {
+	readonly code: FaultCode;
+	/** Holds what the message names: an operator, the kinds met, the currencies. */
+	readonly detail: Record<string, string>;
+	constructor(code: FaultCode, detail: Record<string, string> = {}) {
+		super(code);
+		this.code = code;
+		this.detail = detail;
+	}
+}
+
+/** Tells whether a value counts as empty: nothing, null, or empty text. */
+export const isBlank = (v: unknown) =>
+	v === null || v === undefined || v === '';
+
+const DAY_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Reads a value as a day where it is one: a Day, or text `yyyy-mm-dd` naming a real day. */
+export function asDay(v: unknown): Day | undefined {
+	if (v instanceof Day) return v;
+	if (typeof v !== 'string' || !DAY_TEXT.test(v)) return undefined;
+	const [y, m, d] = v.split('-').map(Number);
+	const day = Day.of(y, m, d);
+	const [yy, mm, dd] = day.parts;
+	return yy === y && mm === m && dd === d ? day : undefined;
+}
+
+/** Reads a value as a moment where it is one: a Moment, or ISO text with a time. */
+export function asMoment(v: unknown): Moment | undefined {
+	if (v instanceof Moment) return v;
+	if (typeof v !== 'string' || DAY_TEXT.test(v)) return undefined;
+	const ms = isoMoment(v);
+	return ms === undefined ? undefined : new Moment(ms);
+}
+
+/** Reads a value as money where it is: Money, or an amount with its currency as one object. */
+export function asMoney(v: unknown): Money | undefined {
+	if (v instanceof Money) return v;
+	if (!isPlainObject(v)) return undefined;
+	const m = moneyOf(v);
+	return m && new Money(m.amount, m.currency);
+}
+
+/** Reads a value as a number where it is one: a number, a safe bigint, or text of digits. */
+export function asNumber(v: unknown): number | undefined {
+	if (typeof v === 'number') return v;
+	if (typeof v === 'bigint') {
+		if (
+			v > BigInt(Number.MAX_SAFE_INTEGER)
+			|| v < -BigInt(Number.MAX_SAFE_INTEGER)
+		)
+			throw new FormulaFault('too_large');
+		return Number(v);
+	}
+	if (typeof v === 'string' && NUMERIC_STRING.test(v.trim())) return Number(v);
+	return undefined;
+}
+
+/**
+ * Reads a value as what an operation can work with: a date or money from the text or object that
+ * writes it, a number from digits; text and anything else as it is.
+ */
+export function typed(v: unknown): unknown {
+	if (typeof v === 'string') return asDay(v) ?? asMoment(v) ?? asNumber(v) ?? v;
+	if (typeof v === 'bigint') return asNumber(v);
+	if (isPlainObject(v)) return asMoney(v) ?? v;
+	return v;
+}
+
+/** Names what a value is, for a message. */
+export function kindOf(v: unknown): string {
+	if (isBlank(v)) return 'empty';
+	if (v instanceof Day) return 'day';
+	if (v instanceof Moment) return 'moment';
+	if (v instanceof Duration) return 'duration';
+	if (v instanceof Money) return 'money';
+	if (Array.isArray(v)) return 'list';
+	if (isPlainObject(v)) return 'record';
+	if (typeof v === 'bigint') return 'number';
+	return typeof v === 'string' ? 'text' : typeof v;
+}
+
+/** Decides whether two values are the same: numbers by value, dates by the day or moment, money by both parts. */
+export function same(a: unknown, b: unknown): boolean {
+	if (isBlank(a) || isBlank(b)) return isBlank(a) && isBlank(b);
+	if (typeof a === 'string' && typeof b === 'string') return a === b;
+	const x = typed(a);
+	const y = typed(b);
+	if (x instanceof Day && y instanceof Day) return x.n === y.n;
+	if (x instanceof Moment && y instanceof Moment) return x.ms === y.ms;
+	if (x instanceof Duration && y instanceof Duration) return x.ms === y.ms;
+	if (x instanceof Money && y instanceof Money)
+		return x.amount === y.amount && x.currency === y.currency;
+	if (Array.isArray(x) && Array.isArray(y))
+		return x.length === y.length && x.every((v, i) => same(v, y[i]));
+	// Text that reads as a number compares as text with text, as a number with a number.
+	if (typeof a === 'string' || typeof b === 'string') return a === b;
+	return x === y;
+}
+
+/** Orders two values of one kind: negative, zero or positive. Refuses kinds that have no common order. */
+export function compare(a: unknown, b: unknown, op: string): number {
+	if (
+		typeof a === 'string'
+		&& typeof b === 'string'
+		&& !asDay(a)
+		&& !asMoment(a)
+	)
+		return order(a, b);
+	const x = typed(a);
+	const y = typed(b);
+	if (typeof x === 'number' && typeof y === 'number') return x - y;
+	if (x instanceof Day && y instanceof Day) return x.n - y.n;
+	if (x instanceof Moment && y instanceof Moment) return x.ms - y.ms;
+	if (
+		(x instanceof Day && y instanceof Moment)
+		|| (x instanceof Moment && y instanceof Day)
+	)
+		throw new FormulaFault('moment_and_day');
+	if (x instanceof Duration && y instanceof Duration) return x.ms - y.ms;
+	if (x instanceof Money && y instanceof Money) {
+		sameCurrency(x, y);
+		return x.amount - y.amount;
+	}
+	throw new FormulaFault('wrong_kinds', {
+		op,
+		left: kindOf(a),
+		right: kindOf(b)
+	});
+}
+
+/** Checks two amounts are in one currency, else fails naming both. */
+export function sameCurrency(a: Money, b: Money) {
+	if (a.currency !== b.currency)
+		throw new FormulaFault('different_currencies', {
+			left: a.currency,
+			right: b.currency
+		});
+}
+
+/** Writes a value as text, for `string()` and joining: numbers and dates as written in data, not formatted. */
+export function textOf(v: unknown): string {
+	if (isBlank(v)) return '';
+	if (v instanceof Day) return v.iso;
+	if (v instanceof Moment) return new Date(v.ms).toISOString();
+	if (v instanceof Duration) return `${v.ms / 1000}s`;
+	if (v instanceof Money) return `${v.amount} ${v.currency}`;
+	if (Array.isArray(v)) return v.map(textOf).join(', ');
+	if (typeof v === 'object') return stringify(v);
+	return String(v as string | number | boolean | bigint);
+}
+
+/**
+ * Gives a result back as data holds it, for the table: a day as `yyyy-mm-dd`, a moment as ISO text,
+ * a duration in ms, money as `{ amount, currency }`, a list item by item.
+ */
+export function asData(v: unknown): unknown {
+	if (v === undefined) return null;
+	if (v instanceof Day) return v.iso;
+	if (v instanceof Moment) return new Date(v.ms).toISOString();
+	if (v instanceof Duration) return v.ms;
+	if (v instanceof Money) return { amount: v.amount, currency: v.currency };
+	if (Array.isArray(v)) return v.map(asData);
+	return v;
+}

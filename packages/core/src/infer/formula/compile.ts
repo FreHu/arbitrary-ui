@@ -1,0 +1,576 @@
+// Turns a formula into a function of an item, once: each part of the tree becomes a closure that
+// calls its parts' closures, so running it over a table walks no tree and compiles no code (every
+// host's policy forbids `eval`). What can be refused before any item is refused here: a mistake in
+// the text, an unknown function, a call with the wrong number of values, a pattern that could
+// freeze the page. What fails for one item fails for that item only (`FormulaFault`).
+import { own } from '../record';
+import { isPlainObject } from '../guards';
+import { formulaFunction, takesList, type FormulaFunction } from './functions';
+import { dayIn, LIBRARY, type Clock } from './library';
+import { riskyPattern } from './patterns';
+import { marksMany } from './shapes';
+import {
+	parseFormula,
+	type BinaryOp,
+	type Node,
+	type NodeOf,
+	type SyntaxProblem,
+	UNIT_MS
+} from './syntax';
+import {
+	asDay,
+	compare,
+	Day,
+	DAY_MS,
+	Duration,
+	FormulaFault,
+	isBlank,
+	kindOf,
+	Moment,
+	Money,
+	same,
+	sameCurrency,
+	typed
+} from './values';
+
+/** Names why a formula can't run at all. */
+export type FormulaErrorCode =
+	| 'syntax'
+	| 'unknown_function'
+	| 'arity'
+	| 'all_needs_condition'
+	| 'since_inside'
+	| 'pattern_not_written'
+	| 'unsafe_pattern';
+
+export interface FormulaError {
+	code: FormulaErrorCode;
+	start: number;
+	end: number;
+	/** Holds the parser's problem, for `syntax`. */
+	problem?: SyntaxProblem;
+	/** Holds the function's name, for the codes about a call. */
+	name?: string;
+}
+
+/** Says which day, and which moment, a formula that reads the clock was worked out for. */
+export interface AsOf {
+	day: string;
+	moment?: Date;
+}
+
+export interface Formula {
+	/** Works the formula out for one item; `index` is its place, for what reads the item before. */
+	run(cells: Record<string, unknown>, index?: number): unknown;
+	/** Lists the item's fields the formula reads at its top level. */
+	reads: string[];
+	/** Says what `today()` and `now()` stood for; absent when the formula doesn't read the clock. */
+	asOf?: AsOf;
+	/** Lists the `since()` calls, which need every item in time order before any item runs. */
+	windows: SinceWindow[];
+}
+
+/** Holds a `since()` call: its value per item, worked out over the table, then read by item. */
+export interface SinceWindow {
+	/** Works out the moment `since` reads, for one item. */
+	at(cells: Record<string, unknown>): unknown;
+	/** Holds the time since the item before, in time order, by item place; set before the run. */
+	byIndex?: (Duration | null)[];
+}
+
+export interface CompileOptions {
+	/** Gives `today()`, as `yyyy-mm-dd`; by default the day `now` falls on in `timeZone`. */
+	today?: string;
+	/** Gives `now()`; by default the moment the formula is compiled. */
+	now?: Date;
+	/** Names the zone a moment's day is taken in: the display time zone. */
+	timeZone?: string;
+}
+
+/** Holds what a closure reads: the item names are fields of, the table's item, its place. */
+interface Env {
+	item: unknown;
+	row: Record<string, unknown>;
+	index: number;
+}
+
+type Run = (env: Env) => unknown;
+
+class Refused extends Error {
+	readonly error: FormulaError;
+	constructor(error: FormulaError) {
+		super(error.code);
+		this.error = error;
+	}
+}
+
+/** Compiles a formula, or says why it can't run. */
+export function compileFormula(
+	text: string,
+	options: CompileOptions = {}
+): Formula | { error: FormulaError } {
+	const { node, problems } = parseFormula(text);
+	if (problems.length) {
+		const p = problems[0];
+		return {
+			error: { code: 'syntax', start: p.start, end: p.end, problem: p }
+		};
+	}
+	const now = options.now ?? new Date();
+	const clock: Clock = {
+		now: new Moment(now.getTime()),
+		today:
+			(options.today && asDay(options.today))
+			|| dayIn(new Moment(now.getTime()), options.timeZone),
+		timeZone: options.timeZone
+	};
+	const c = new Compiler(clock);
+	let run: Run;
+	try {
+		run = c.part(node, true);
+	} catch (e) {
+		if (e instanceof Refused) return { error: e.error };
+		throw e;
+	}
+	const formula: Formula = {
+		run: (cells, index = -1) => run({ item: cells, row: cells, index }),
+		reads: [...c.reads],
+		windows: c.windows
+	};
+	if (c.readsClock)
+		formula.asOf = c.readsNow
+			? { day: clock.today.iso, moment: now }
+			: { day: clock.today.iso };
+	return formula;
+}
+
+/** Tells whether a value is true or false, or empty; anything else can't be a condition. */
+function condition(v: unknown): boolean | null {
+	if (v === true || v === false) return v;
+	if (isBlank(v)) return null;
+	throw new FormulaFault('not_a_condition', { found: kindOf(v) });
+}
+
+/** Reads a field of a record as data holds it; nothing for what every object inherits. */
+function field(v: unknown, name: string): unknown {
+	if (isPlainObject(v)) return own(v, name) ?? null;
+	return null;
+}
+
+class Compiler {
+	readonly reads = new Set<string>();
+	readonly windows: SinceWindow[] = [];
+	readsClock = false;
+	readsNow = false;
+	readonly #clock: Clock;
+
+	constructor(clock: Clock) {
+		this.#clock = clock;
+	}
+
+	/** Compiles a part; `top` says names in it are the table's item's fields, not a list item's. */
+	part(node: Node, top: boolean): Run {
+		switch (node.type) {
+			case 'number':
+			case 'text':
+			case 'boolean': {
+				const v = node.value;
+				return () => v;
+			}
+			case 'null':
+			case 'missing':
+				return () => null;
+			case 'duration': {
+				const d = new Duration(node.value * UNIT_MS[node.unit]);
+				return () => d;
+			}
+			case 'list': {
+				const items = node.items.map((n) => this.part(n, top));
+				// A list of values written out is the same for every item: built once.
+				if (node.items.every((n) => PLAIN.has(n.type))) {
+					const fixed = items.map((f) => f({ item: null, row: {}, index: -1 }));
+					return () => fixed;
+				}
+				return (env) => items.map((f) => f(env));
+			}
+			case 'name':
+				return this.#name(node, top);
+			case 'field':
+				return this.#field(node, top);
+			case 'index': {
+				const object = this.part(node.object, top);
+				const i = node.index;
+				return (env) => {
+					const list = this.#list(object(env));
+					return list && (list.at(i) ?? null);
+				};
+			}
+			case 'every': {
+				const object = this.#many(node.object, top);
+				return (env) => this.#list(object(env));
+			}
+			case 'where': {
+				const object = this.#many(node.object, top);
+				const test = this.part(node.condition, false);
+				return (env) =>
+					this.#list(object(env))?.filter(
+						(item) => condition(test({ ...env, item })) === true
+					) ?? null;
+			}
+			case 'each': {
+				const object = this.#many(node.object, top);
+				const body = this.part(node.body, false);
+				return (env) =>
+					this.#list(object(env))?.map((item) => body({ ...env, item }))
+					?? null;
+			}
+			case 'call':
+				return this.#call(node, top);
+			case 'unary':
+				return this.#unary(node, top);
+			case 'binary':
+				return this.#binary(node, top);
+			case 'ternary': {
+				const test = this.part(node.test, top);
+				const then = this.part(node.then, top);
+				const otherwise = this.part(node.otherwise, top);
+				return (env) =>
+					condition(test(env)) === true ? then(env) : otherwise(env);
+			}
+		}
+	}
+
+	#list(v: unknown): unknown[] | null {
+		if (isBlank(v)) return null;
+		if (!Array.isArray(v))
+			throw new FormulaFault('not_a_list', { found: kindOf(v) });
+		return v;
+	}
+
+	/** Compiles a list a bracket follows; a list of lists from a path through a list flattens one level. */
+	#many(node: Node, top: boolean): Run {
+		const object = this.part(node, top);
+		if (!marksMany(node)) return object;
+		return (env) => {
+			const v = object(env);
+			return Array.isArray(v) && v.some(Array.isArray)
+				? v.flatMap((x) => (Array.isArray(x) ? x : [x]))
+				: v;
+		};
+	}
+
+	#name(node: NodeOf<'name'>, top: boolean): Run {
+		const name = node.name;
+		if (name === 'row' && !node.quoted) return (env) => env.row;
+		if (top) {
+			this.reads.add(name);
+			return (env) => field(env.row, name);
+		}
+		return (env) => field(env.item, name);
+	}
+
+	#field(node: NodeOf<'field'>, top: boolean): Run {
+		const object = this.part(node.object, top);
+		const name = node.name;
+		if (
+			top
+			&& node.object.type === 'name'
+			&& node.object.name === 'row'
+			&& !node.object.quoted
+		)
+			this.reads.add(name);
+		const many = marksMany(node.object);
+		return (env) => {
+			const v = object(env);
+			if (!Array.isArray(v)) return field(v, name);
+			if (!many) throw new FormulaFault('list_needs_brackets', { name });
+			return v.map((x) => field(x, name));
+		};
+	}
+
+	#call(node: NodeOf<'call'>, top: boolean): Run {
+		const f = formulaFunction(node.name);
+		const at = { start: node.nameStart, end: node.nameEnd, name: node.name };
+		if (!f) throw new Refused({ code: 'unknown_function', ...at });
+		this.#arity(f, node.args.length, at);
+		if (f.name === 'all') return this.#all(node, top, at);
+		if (f.name === 'since') return this.#since(node, top, at);
+		if (f.name === 'matches') this.#pattern(node.args[1]);
+		if (f.name === 'today' || f.name === 'now') {
+			this.readsClock = true;
+			if (f.name === 'now') this.readsNow = true;
+		}
+		const args = node.args.map((n) => this.part(n, top));
+		const impl = LIBRARY[f.name];
+		const clock = this.#clock;
+		// A function made for one value, after a list marked with [ ], reads each item.
+		if (!takesList(f) && node.args[0] && marksMany(node.args[0]))
+			return (env) => {
+				const [first, ...rest] = args.map((a) => a(env));
+				if (!Array.isArray(first)) return impl([first, ...rest], clock);
+				return first.map((x) => impl([x, ...rest], clock));
+			};
+		return (env) =>
+			impl(
+				args.map((a) => a(env)),
+				clock
+			);
+	}
+
+	#arity(f: FormulaFunction, given: number, at: Omit<FormulaError, 'code'>) {
+		const least = (f.takes.length ? 1 : 0) + f.more.length - (f.optional ?? 0);
+		const most = f.variadic
+			? Infinity
+			: (f.takes.length ? 1 : 0) + f.more.length;
+		if (given < least || given > most)
+			throw new Refused({ code: 'arity', ...at });
+	}
+
+	/** Compiles `all(list[condition])`: whether the condition kept every item of the list. */
+	#all(
+		node: NodeOf<'call'>,
+		top: boolean,
+		at: Omit<FormulaError, 'code'>
+	): Run {
+		const arg = node.args[0];
+		if (arg.type !== 'where')
+			throw new Refused({ code: 'all_needs_condition', ...at });
+		const object = this.#many(arg.object, top);
+		const test = this.part(arg.condition, false);
+		return (env) => {
+			const list = this.#list(object(env));
+			return (
+				list && list.every((item) => condition(test({ ...env, item })) === true)
+			);
+		};
+	}
+
+	/** Compiles `since(at)`: read by item from what the run worked out over the table in time order. */
+	#since(
+		node: NodeOf<'call'>,
+		top: boolean,
+		at: Omit<FormulaError, 'code'>
+	): Run {
+		if (!top) throw new Refused({ code: 'since_inside', ...at });
+		const moment = this.part(node.args[0], true);
+		const window: SinceWindow = {
+			at: (cells) => moment({ item: cells, row: cells, index: -1 })
+		};
+		this.windows.push(window);
+		return (env) => window.byIndex?.[env.index] ?? null;
+	}
+
+	/** Refuses a pattern that isn't written in the formula, or that could backtrack for ever. */
+	#pattern(arg: Node | undefined) {
+		if (!arg) return;
+		if (arg.type !== 'text')
+			throw new Refused({
+				code: 'pattern_not_written',
+				start: arg.start,
+				end: arg.end
+			});
+		if (riskyPattern(arg.value))
+			throw new Refused({
+				code: 'unsafe_pattern',
+				start: arg.start,
+				end: arg.end
+			});
+		try {
+			new RegExp(arg.value, 'u');
+		} catch {
+			throw new Refused({
+				code: 'unsafe_pattern',
+				start: arg.start,
+				end: arg.end
+			});
+		}
+	}
+
+	#unary(node: NodeOf<'unary'>, top: boolean): Run {
+		const operand = this.part(node.operand, top);
+		if (node.op === '!')
+			return (env) => {
+				const v = condition(operand(env));
+				return v === null ? null : !v;
+			};
+		return (env) => negate(operand(env));
+	}
+
+	#binary(node: NodeOf<'binary'>, top: boolean): Run {
+		const left = this.part(node.left, top);
+		const right = this.part(node.right, top);
+		const op = node.op;
+		switch (op) {
+			case '&&':
+				return (env) => {
+					const lv = left(env);
+					if (lv === false) return false;
+					const l = lv === true ? true : condition(lv);
+					if (l === false) return false;
+					const rv = right(env);
+					if (rv === false) return false;
+					const r = rv === true ? true : condition(rv);
+					if (r === false) return false;
+					return l === null || r === null ? null : true;
+				};
+			case '||':
+				return (env) => {
+					const lv = left(env);
+					if (lv === true) return true;
+					const l = lv === false ? false : condition(lv);
+					if (l === true) return true;
+					const rv = right(env);
+					if (rv === true) return true;
+					const r = rv === false ? false : condition(rv);
+					if (r === true) return true;
+					return l === null || r === null ? null : false;
+				};
+			case '==':
+				return (env) => same(left(env), right(env));
+			case '!=':
+				return (env) => !same(left(env), right(env));
+			case 'in':
+				return (env) => {
+					const list = this.#list(right(env));
+					if (!list) return null;
+					const v = left(env);
+					return list.some((x) => same(v, x));
+				};
+			case '<':
+			case '<=':
+			case '>':
+			case '>=': {
+				const order = ORDER[op];
+				return (env) => {
+					const a = left(env);
+					const b = right(env);
+					// Two numbers, the common case, compare on the spot.
+					if (typeof a === 'number' && typeof b === 'number')
+						return order(a - b);
+					if (isBlank(a) || isBlank(b)) return null;
+					return order(compare(a, b, op));
+				};
+			}
+			default:
+				return (env) => arithmetic(op, left(env), right(env));
+		}
+	}
+}
+
+/** Lists the parts that are a value written out, the same for every item. */
+const PLAIN = new Set<Node['type']>([
+	'number',
+	'text',
+	'boolean',
+	'null',
+	'duration'
+]);
+
+const ORDER = {
+	'<': (n: number) => n < 0,
+	'<=': (n: number) => n <= 0,
+	'>': (n: number) => n > 0,
+	'>=': (n: number) => n >= 0
+};
+
+function negate(v: unknown): unknown {
+	if (isBlank(v)) return null;
+	const t = typed(v);
+	if (typeof t === 'number') return -t;
+	if (t instanceof Duration) return new Duration(-t.ms);
+	if (t instanceof Money) return new Money(-t.amount, t.currency);
+	throw new FormulaFault('wrong_kinds', { op: '-', left: kindOf(v) });
+}
+
+/** Works out `+ - * / %` on two values, by what they hold: numbers, money, dates and durations, text joined. */
+function arithmetic(op: BinaryOp, a: unknown, b: unknown): unknown {
+	if (op === '+' && typeof a === 'string' && typeof b === 'string')
+		return a + b;
+	if (isBlank(a) || isBlank(b)) return null;
+	if (op === '+' && (typeof a === 'string') !== (typeof b === 'string')) {
+		const text = typeof a === 'string' ? a : (b as string);
+		if (typed(text) === text)
+			throw new FormulaFault('join_text', {
+				found: kindOf(typeof a === 'string' ? b : a)
+			});
+	}
+	const x = typed(a);
+	const y = typed(b);
+	if (typeof x === 'number' && typeof y === 'number') return numbers(op, x, y);
+	const result = withUnits(op, x, y);
+	if (result !== undefined) return result;
+	throw new FormulaFault('wrong_kinds', {
+		op,
+		left: kindOf(a),
+		right: kindOf(b)
+	});
+}
+
+function numbers(op: BinaryOp, x: number, y: number): number {
+	switch (op) {
+		case '+':
+			return x + y;
+		case '-':
+			return x - y;
+		case '*':
+			return x * y;
+		default:
+			if (y === 0) throw new FormulaFault('divide_by_zero');
+			return op === '/' ? x / y : x % y;
+	}
+}
+
+/** Works out arithmetic on money, days, moments and durations; undefined where the kinds don't mix. */
+function withUnits(op: BinaryOp, x: unknown, y: unknown): unknown {
+	if (x instanceof Money || y instanceof Money) return money(op, x, y);
+	if (op === '-' && x instanceof Day && y instanceof Day)
+		return new Duration((x.n - y.n) * DAY_MS);
+	if (op === '-' && x instanceof Moment && y instanceof Moment)
+		return new Duration(x.ms - y.ms);
+	if (
+		(x instanceof Day && y instanceof Moment)
+		|| (x instanceof Moment && y instanceof Day)
+	)
+		throw new FormulaFault('moment_and_day');
+	if ((op === '+' || op === '-') && y instanceof Duration) {
+		const ms = op === '+' ? y.ms : -y.ms;
+		if (x instanceof Moment) return new Moment(x.ms + ms);
+		if (x instanceof Duration) return new Duration(x.ms + ms);
+		if (x instanceof Day) {
+			if (ms % DAY_MS) throw new FormulaFault('not_whole_days');
+			return new Day(x.n + ms / DAY_MS);
+		}
+	}
+	if (
+		op === '+'
+		&& x instanceof Duration
+		&& (y instanceof Day || y instanceof Moment)
+	)
+		return withUnits('+', y, x);
+	if (
+		x instanceof Duration
+		&& typeof y === 'number'
+		&& (op === '*' || op === '/')
+	)
+		return new Duration(numbers(op, x.ms, y));
+	if (op === '*' && typeof x === 'number' && y instanceof Duration)
+		return new Duration(x * y.ms);
+	if (op === '/' && x instanceof Duration && y instanceof Duration)
+		return numbers('/', x.ms, y.ms);
+	return undefined;
+}
+
+function money(op: BinaryOp, x: unknown, y: unknown): unknown {
+	if (x instanceof Money && y instanceof Money) {
+		sameCurrency(x, y);
+		if (op === '+' || op === '-')
+			return new Money(numbers(op, x.amount, y.amount), x.currency);
+		if (op === '/') return numbers('/', x.amount, y.amount);
+		return undefined;
+	}
+	if (x instanceof Money && typeof y === 'number' && op !== '+' && op !== '-')
+		return new Money(numbers(op, x.amount, y), x.currency);
+	if (y instanceof Money && typeof x === 'number' && op === '*')
+		return new Money(x * y.amount, y.currency);
+	return undefined;
+}

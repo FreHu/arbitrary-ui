@@ -1,0 +1,401 @@
+import { describe, expect, it } from 'vitest';
+import type { Row } from '../shape';
+import {
+	compileFormula,
+	type CompileOptions,
+	type Formula,
+	type FormulaError
+} from './compile';
+import { computeColumn, keepRows } from './run';
+import { asData } from './values';
+
+/** Compiles a formula, failing the spec where it can't. */
+function formula(text: string, options?: CompileOptions): Formula {
+	const f = compileFormula(text, options);
+	if ('error' in f) throw new Error(`${text}: ${f.error.code}`);
+	return f;
+}
+
+/** Works a formula out for one item, as data holds the result. */
+const run = (
+	text: string,
+	cells: Record<string, unknown> = {},
+	options?: CompileOptions
+) => asData(formula(text, options).run(cells));
+
+/** Gives the code an item fails with. */
+function fault(text: string, cells: Record<string, unknown> = {}): string {
+	try {
+		formula(text).run(cells);
+	} catch (e) {
+		return (e as { code: string }).code;
+	}
+	throw new Error(`${text} should fail`);
+}
+
+function error(text: string): FormulaError {
+	const f = compileFormula(text);
+	if (!('error' in f)) throw new Error(`${text} should not compile`);
+	return f.error;
+}
+
+const rows = (...cells: Record<string, unknown>[]): Row[] =>
+	cells.map((c, key) => ({ key, cells: c }));
+
+describe('numbers', () => {
+	it('works out arithmetic, a fraction from two whole numbers', () => {
+		expect(run('price * qty', { price: 2.5, qty: 4 })).toBe(10);
+		expect(run('7 / 2')).toBe(3.5);
+		expect(run('7 % 3')).toBe(1);
+		expect(run('2 * price + 1', { price: 1.5 })).toBe(4);
+	});
+
+	it('reads a number written as text, and refuses an integer too large to hold exactly', () => {
+		expect(run('price * qty', { price: '2.50', qty: 2 })).toBe(5);
+		expect(fault('price * 2', { price: 12345678901234567890n })).toBe(
+			'too_large'
+		);
+	});
+
+	it('refuses dividing by zero for that item', () => {
+		expect(fault('a / b', { a: 1, b: 0 })).toBe('divide_by_zero');
+	});
+
+	it('rounds half away from zero on the decimal digits, and totals a list exactly', () => {
+		expect(run('round(price, 2)', { price: 1.005 })).toBe(1.01);
+		expect(run('round(price)', { price: -2.5 })).toBe(-3);
+		expect(run('price.round(1)', { price: 2.345 })).toBe(2.3);
+		expect(
+			run('sum(lines[].(price * qty))', {
+				lines: [
+					{ price: 0.1, qty: 1 },
+					{ price: 0.2, qty: 1 }
+				]
+			})
+		).toBe(0.3);
+	});
+});
+
+describe('empty cells', () => {
+	it('spreads through arithmetic and comparisons, as SQL does', () => {
+		expect(run('price * qty', { price: null, qty: 3 })).toBeNull();
+		expect(run('price * qty', { qty: 3 })).toBeNull();
+		expect(run('price > 2', {})).toBeNull();
+		expect(run('price == null', {})).toBe(true);
+		expect(run('price != null', { price: 0 })).toBe(true);
+	});
+
+	it('decides && and || where the other side is enough, as SQL does', () => {
+		expect(run('a > 1 && false', {})).toBe(false);
+		expect(run('a > 1 || true', {})).toBe(true);
+		expect(run('a > 1 && true', {})).toBeNull();
+		expect(run('!(a > 1)', {})).toBeNull();
+	});
+
+	it('takes the else branch of an empty condition', () => {
+		expect(run("a > 1 ? 'big' : 'small'", {})).toBe('small');
+	});
+
+	it('gives the first filled value, or the last as written', () => {
+		expect(run('firstOf(price, 0) * qty', { price: '', qty: 3 })).toBe(0);
+		expect(run("firstOf(name, '')", { name: null })).toBe('');
+		expect(run("firstOf(name, '', 'x')", {})).toBe('x');
+	});
+
+	it('reads a missing field of a nested object as empty', () => {
+		expect(run('firstOf(item.discount, 0)', { item: {} })).toBe(0);
+		expect(run('item.discount', { item: { discount: 0.5 } })).toBe(0.5);
+	});
+});
+
+describe('text', () => {
+	it('joins text, and refuses joining text with a number', () => {
+		expect(run("first + ' ' + last", { first: 'Ann', last: 'Berg' })).toBe(
+			'Ann Berg'
+		);
+		expect(fault("name + '-' + qty", { name: 'a', qty: 3 })).toBe('join_text');
+		expect(run("name.upper() + '-' + string(qty)", { name: 'ř', qty: 3 })).toBe(
+			'Ř-3'
+		);
+	});
+
+	it('finds text inside text whatever its case and accents', () => {
+		expect(run("contains(name, 'zofie')", { name: 'Žofie Nováková' })).toBe(
+			true
+		);
+		expect(run("city.startsWith('zur')", { city: 'Zürich' })).toBe(true);
+		expect(run("file.endsWith('.PDF')", { file: 'report.pdf' })).toBe(true);
+	});
+
+	it('compares whole values exactly', () => {
+		expect(run("status == 'paid'", { status: 'Paid' })).toBe(false);
+		expect(run("status in ['paid', 'refunded']", { status: 'refunded' })).toBe(
+			true
+		);
+		expect(run("orderNumber == '100064'", { orderNumber: '100064' })).toBe(
+			true
+		);
+	});
+
+	it('tidies text and matches a pattern written in the formula', () => {
+		expect(run("name.trim().replace('a', 'o')", { name: ' banana ' })).toBe(
+			'bonono'
+		);
+		expect(run("id.matches('^ORD-\\d+$')", { id: 'ORD-12' })).toBe(true);
+		expect(run("id.matches('^ORD-\\d+$')", { id: 'ORD-x' })).toBe(false);
+	});
+
+	it('refuses a pattern that could freeze the page, or one not written in the formula', () => {
+		expect(error("id.matches('(a+)+$')").code).toBe('unsafe_pattern');
+		expect(error('id.matches(pattern)').code).toBe('pattern_not_written');
+	});
+
+	it('reads a field whose name isn’t a plain name in backticks', () => {
+		expect(run('`Unit price` * `in`', { 'Unit price': 4.5, in: 2 })).toBe(9);
+	});
+
+	it('lists only the fields a formula reads at its top level', () => {
+		expect(formula('price * 2 + row.tax').reads).toEqual(['price', 'tax']);
+		expect(formula('count(lines[qty > 1])').reads).toEqual(['lines']);
+	});
+});
+
+describe('money', () => {
+	const eur = (amount: number | string) => ({ amount, currencyCode: 'EUR' });
+
+	it('adds money of one currency, scales it, and keeps the currency', () => {
+		expect(run('total + fee', { total: eur('10.50'), fee: eur(2) })).toEqual({
+			amount: 12.5,
+			currency: 'EUR'
+		});
+		expect(run('round(fee * 1.21, 2)', { fee: eur(10.555) })).toEqual({
+			amount: 12.77,
+			currency: 'EUR'
+		});
+		expect(run('abs(fee)', { fee: eur(-3) })).toEqual({
+			amount: 3,
+			currency: 'EUR'
+		});
+		expect(run('fee / 2', { fee: eur(10) })).toEqual({
+			amount: 5,
+			currency: 'EUR'
+		});
+	});
+
+	it('refuses adding two currencies', () => {
+		expect(
+			fault('total + fee', {
+				total: { amount: 1, currency: 'USD' },
+				fee: eur(2)
+			})
+		).toBe('different_currencies');
+	});
+
+	it('totals a list of money, and reads its parts', () => {
+		expect(run('sum(fees)', { fees: [eur(0.1), eur(0.2)] })).toEqual({
+			amount: 0.3,
+			currency: 'EUR'
+		});
+		expect(run('amount(fee)', { fee: eur(3) })).toBe(3);
+		expect(run('fee.currency()', { fee: eur(3) })).toBe('EUR');
+	});
+});
+
+describe('dates', () => {
+	it('counts the time between two days, and between two moments', () => {
+		expect(
+			run('delivered - placed', {
+				placed: '2026-11-30',
+				delivered: '2026-12-05'
+			})
+		).toBe(5 * 86_400_000);
+		expect(
+			run('b - a', { a: '2026-12-05T10:00:00Z', b: '2026-12-05T12:30:00Z' })
+		).toBe(2.5 * 3_600_000);
+		expect(
+			run('delivered - placed > 3d', {
+				placed: '2026-12-01',
+				delivered: '2026-12-05'
+			})
+		).toBe(true);
+	});
+
+	it('steps by calendar months, and finds the start of a week, a month and a year', () => {
+		const day = (text: string, placed: string) => run(text, { placed });
+		expect(day('placed.addMonths(1)', '2026-01-31')).toBe('2026-02-28');
+		expect(day('placed.addMonths(1)', '2028-01-31')).toBe('2028-02-29');
+		expect(day('placed.addMonths(-13)', '2026-03-31')).toBe('2025-02-28');
+		// 2026-12-05 is a Saturday; its week starts on Monday the 30th.
+		expect(day('placed.startOfWeek()', '2026-12-05')).toBe('2026-11-30');
+		expect(day('placed.startOfWeek()', '1969-12-31')).toBe('1969-12-29');
+		expect(day('placed.startOfMonth()', '2026-12-05')).toBe('2026-12-01');
+		expect(day('startOfYear(placed)', '2026-12-05')).toBe('2026-01-01');
+		expect(day('placed.weekday()', '2026-12-05')).toBe(6);
+		expect(day('addDays(placed, 14)', '2026-12-30')).toBe('2027-01-13');
+	});
+
+	it('adds whole days to a day, any duration to a moment', () => {
+		expect(run('placed + 3d', { placed: '2026-12-30' })).toBe('2027-01-02');
+		expect(fault('placed + 1h', { placed: '2026-12-30' })).toBe(
+			'not_whole_days'
+		);
+		expect(run('at + 90m', { at: '2026-12-05T10:00:00Z' })).toBe(
+			'2026-12-05T11:30:00.000Z'
+		);
+	});
+
+	it('refuses comparing a day with a moment, which needs date()', () => {
+		expect(
+			fault('placed < at', { placed: '2026-12-05', at: '2026-12-05T10:00:00Z' })
+		).toBe('moment_and_day');
+	});
+
+	it('takes the day of a moment in the display time zone', () => {
+		// 23:30 UTC on Dec 5 is already Dec 6 in Prague.
+		const at = { at: '2026-12-05T23:30:00Z' };
+		expect(run('date(at)', at, { timeZone: 'UTC' })).toBe('2026-12-05');
+		expect(run('date(at)', at, { timeZone: 'Europe/Prague' })).toBe(
+			'2026-12-06'
+		);
+		expect(
+			run('date(at) == today()', at, {
+				today: '2026-12-06',
+				timeZone: 'Europe/Prague'
+			})
+		).toBe(true);
+	});
+
+	it('says what today() and now() stood for, fixed for every item', () => {
+		const now = new Date('2026-12-05T14:30:00Z');
+		const lastMonth = formula(
+			'placed >= today().startOfMonth().addMonths(-1) && placed < today().startOfMonth()',
+			{ today: '2026-12-05', now }
+		);
+		expect(lastMonth.asOf).toEqual({ day: '2026-12-05' });
+		expect(lastMonth.run({ placed: '2026-11-03' })).toBe(true);
+		expect(lastMonth.run({ placed: '2026-12-01' })).toBe(false);
+		const lastHours = formula('at > now() - 2h', { today: '2026-12-05', now });
+		expect(lastHours.asOf).toEqual({ day: '2026-12-05', moment: now });
+		expect(lastHours.run({ at: '2026-12-05T13:00:00Z' })).toBe(true);
+		expect(formula('placed.month() == 12').asOf).toBeUndefined();
+	});
+
+	it('counts the time since the item before, in time order', () => {
+		const f = formula('since(at)');
+		const run = computeColumn(
+			rows(
+				{ at: '2026-12-05T10:05:00Z' },
+				{ at: '2026-12-05T10:00:00Z' },
+				{ at: null },
+				{ at: '2026-12-05T10:20:00Z' }
+			),
+			f
+		);
+		expect(run.values).toEqual([300_000, null, null, 900_000]);
+		expect(error('count(lines[since(at) > 1h])').code).toBe('since_inside');
+	});
+});
+
+describe('lists', () => {
+	const order = {
+		lines: [
+			{ sku: 'A-1', qty: 2, price: 4, shipped: true, refund: false },
+			{ sku: 'b-2', qty: 7, price: 1.5, shipped: false, refund: true }
+		],
+		tags: ['gift', 'priority'],
+		minQty: 3
+	};
+
+	it('totals, counts and picks from a list, its items or those a condition keeps', () => {
+		expect(run('sum(lines[].qty)', order)).toBe(9);
+		expect(run('lines[].qty.sum()', order)).toBe(9);
+		expect(run('count(lines[refund])', order)).toBe(1);
+		expect(run('lines[qty > 1].count()', order)).toBe(2);
+		expect(run('lines[0].sku', order)).toBe('A-1');
+		expect(run('lines[-1].sku', order)).toBe('b-2');
+		expect(run('max(lines[].price)', order)).toBe(4);
+		expect(run('avg(lines[].qty)', order)).toBe(4.5);
+		expect(run("join(lines[].sku, '; ')", order)).toBe('A-1; b-2');
+		expect(run('count(lines[qty > row.minQty])', order)).toBe(1);
+	});
+
+	it('asks any, all and none of a list by its condition', () => {
+		expect(run('any(lines[qty > 5])', order)).toBe(true);
+		expect(run('all(lines[shipped])', order)).toBe(false);
+		expect(run('all(lines[qty > 1])', order)).toBe(true);
+		expect(run('none(lines[qty > 10])', order)).toBe(true);
+		expect(run('all(lines[shipped])', { lines: [] })).toBe(true);
+		expect(error('all(lines[])').code).toBe('all_needs_condition');
+	});
+
+	it('reads each item with a function made for one value after [ ]', () => {
+		expect(run('lines[].sku.lower()', order)).toEqual(['a-1', 'b-2']);
+		expect(run("'gift' in tags", order)).toBe(true);
+	});
+
+	it('refuses a field of a list without [ ], which says where one becomes many', () => {
+		expect(fault('lines.sku', order)).toBe('list_needs_brackets');
+		expect(fault('count(lines[qty])', order)).toBe('not_a_condition');
+	});
+
+	it('flattens a path through two lists into one', () => {
+		const orders = {
+			orders: [{ lines: [{ qty: 1 }, { qty: 2 }] }, { lines: [{ qty: 3 }] }]
+		};
+		expect(run('sum(orders[].lines[].qty)', orders)).toBe(6);
+	});
+});
+
+describe('conditions over a table', () => {
+	it('keeps the items a condition holds for, and counts the ones it fails for', () => {
+		const f = formula("status == 'open' && amount > 100");
+		const kept = keepRows(
+			rows(
+				{ status: 'open', amount: 150 },
+				{ status: 'closed', amount: 500 },
+				{ status: 'open', amount: 50 },
+				{ status: 'open' }
+			),
+			f
+		);
+		expect(kept.kept.map((r) => r.key)).toEqual([0]);
+		const failing = keepRows(
+			rows({ amount: 'n/a' }, { amount: 200 }),
+			formula('amount > 100')
+		);
+		expect(failing.kept.map((r) => r.key)).toEqual([1]);
+		expect([...failing.errors.keys()]).toEqual([0]);
+	});
+});
+
+describe('mistakes found before any item', () => {
+	it('points at a mistake in the text, an unknown function, and the wrong number of values', () => {
+		expect(error('price * ')).toMatchObject({ code: 'syntax', start: 8 });
+		expect(error('IF(a, b, c)')).toMatchObject({
+			code: 'unknown_function',
+			name: 'IF',
+			start: 0
+		});
+		expect(error('round()').code).toBe('arity');
+		expect(error('lower(a, b)').code).toBe('arity');
+		expect(compileFormula('max(a, b, c)')).not.toHaveProperty('error');
+	});
+});
+
+describe('formulas from a file someone sent', () => {
+	it.each([
+		'item.__proto__',
+		'item.constructor',
+		'item.toString',
+		'`__proto__`'
+	])('reads %s as a missing field, not JavaScript internals', (text) => {
+		expect(run(text, { item: { a: 1 } })).toBeNull();
+	});
+
+	it('stops a formula past its time budget', () => {
+		const many = rows(
+			...Array.from({ length: 5000 }, () => ({ item: [1, 2, 3] }))
+		);
+		expect(computeColumn(many, formula('sum(item)'), 0).stopped).toBe(true);
+	});
+});

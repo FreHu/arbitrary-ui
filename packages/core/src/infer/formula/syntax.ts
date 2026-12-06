@@ -162,7 +162,7 @@ const ESCAPES: Record<string, string> = {
 	'"': '"'
 };
 
-/** Reads a text in single or double quotes from its opening quote, its escapes undone. */
+/** Reads a text in single or double quotes from its opening quote, its escapes (a new line, a quote, a code point in hex) undone. */
 function readText(
 	text: string,
 	start: number,
@@ -182,7 +182,8 @@ function readText(
 			value += String.fromCharCode(parseInt(hex, 16));
 			i += 6;
 		} else {
-			value += ESCAPES[e] ?? e;
+			// An escape that means nothing keeps its backslash, so `\d` in a pattern stays `\d`.
+			value += ESCAPES[e] ?? `\\${e}`;
 			i += 2;
 		}
 	}

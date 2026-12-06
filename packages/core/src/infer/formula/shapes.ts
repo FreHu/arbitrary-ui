@@ -196,3 +196,18 @@ function binaryShape(op: string, left: Node, right: Node, scope: Scope): Shape {
 }
 
 const isDate = (s: Shape) => s.kind === 'day' || s.kind === 'moment';
+
+/**
+ * Tells whether a part marks its list with `[ ]` or `.( )`, so a field or a function made for one value
+ * after it reads each item: `lines[].sku`, `lines[].sku.lower()`.
+ */
+export function marksMany(node: Node): boolean {
+	if (node.type === 'every' || node.type === 'where' || node.type === 'each')
+		return true;
+	if (node.type === 'field') return marksMany(node.object);
+	if (node.type === 'call' && node.args[0]) {
+		const f = formulaFunction(node.name);
+		return !!f && !takesList(f) && marksMany(node.args[0]);
+	}
+	return false;
+}
