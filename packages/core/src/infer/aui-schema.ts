@@ -183,7 +183,7 @@ export const OPTION_TEXTS: { [K in OptionName]: TextsOf<K> } = {
 	},
 	select: {
 		description:
-			'Shows only what a JSONPath query (RFC 9535) finds, for example "$.data.products" or "$..orders[?@.total > 100]". Only on "$", the whole document. A single match shows as that value and keeps its place in the document. Other options then name it by its paths in the document, such as "$.data.products[].price". Several matches show as a list, which is a document of its own. Other options then name its parts from "$", such as "$[*].price". Options on field names apply in both cases. If the query finds nothing, or isn\'t valid JSONPath, a message says so in place of the document. An exported page carries the whole document and runs the query again when opened. On the command line, the exported page carries only the selection, whether --select or this option asks for it.'
+			'Shows only what a JSONPath query (RFC 9535) finds, for example "$.data.products" or "$..orders[?@.total > 100]". Only on "$", the whole document. A single match shows as that value and keeps its place in the document. Other options then name it by its paths in the document, such as "$.data.products[].price". Several matches show as a list, which is a document of its own. Other options then name its parts from "$", such as "$[*].price". Options on field names apply in both cases. If the query finds nothing, or isn\'t valid JSONPath, a message says so in place of the document. An exported page carries only what the query finds, masked, whether this option or --select on the command line asks for it.'
 	},
 	title: {
 		description:
