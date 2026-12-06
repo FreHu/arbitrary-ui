@@ -105,7 +105,7 @@
 	const edits = new ViewEdits();
 	const saveView = $derived<SaveView | undefined>(
 		doc.saveView && {
-			save: doc.saveView,
+			save: (edits, how) => doc.saveView?.(edits, how?.always),
 			file: doc.auiName ?? (doc.name ? sidecarNames(doc.name).aui : undefined),
 			atOnce: doc.savesView,
 			invalid: doc.auiInvalid

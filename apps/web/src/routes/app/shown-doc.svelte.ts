@@ -12,7 +12,8 @@ import {
 import type { Current, Workspace } from '#web/workspace/workspace.svelte.ts';
 import type { Compared } from './exporting.svelte.ts';
 import { namesTogether } from './files-to-show.ts';
-import type { FromBytes, ParsedText } from './parsed-text.svelte.ts';
+import type { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
+import type { FromBytes } from '@arbitrary-ui/viewer/document/read';
 
 /**
  * Holds what nothing has shown yet, and what `forget` puts back. Every field of ShownDoc that belongs
@@ -73,7 +74,7 @@ const BLANK = {
 export class ShownDoc {
 	#ws: Workspace;
 	#examples: readonly Example[];
-	#parsed: ParsedText;
+	#parsed: DocumentState;
 
 	// Raw: files carry their bytes; nothing here is changed in place, only replaced.
 	opened = $state.raw(BLANK.opened);
@@ -152,7 +153,7 @@ export class ShownDoc {
 	constructor(
 		ws: Workspace,
 		examples: readonly Example[],
-		parsed: ParsedText,
+		parsed: DocumentState,
 		example?: Example
 	) {
 		this.#ws = ws;

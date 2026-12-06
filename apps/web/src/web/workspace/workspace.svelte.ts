@@ -244,6 +244,13 @@ export class Workspace {
 		return this.opened.find((o) => o.entry.id === id);
 	}
 
+	/** Names the file `at` points to: a file in a folder by its path's last part, a single file by its own name. */
+	nameOf(at: Current): string | undefined {
+		if (at.path) return baseName(at.path);
+		const e = this.openedOf(at.id)?.entry;
+		return e?.kind === 'file' ? e.handle.name : undefined;
+	}
+
 	/** Holds the UI's words from `xx.ui.json` files in the opened folders, by language. */
 	catalogs = $state<Record<string, Catalog>>({});
 	/** Holds the reader's data locale, which breaks a tie between Chinese encodings (see decodeBytes). */

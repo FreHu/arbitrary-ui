@@ -19,6 +19,7 @@
 		onaltclick,
 		class: cls = '',
 		empty,
+		head,
 		children
 	}: {
 		read: DocumentRead;
@@ -27,16 +28,19 @@
 		edits?: ViewEdits;
 		/**
 		 * Receives an Alt+click on a value: its path in the document, where it sits in `text` (unset
-		 * for a value the text doesn't have), and the element the click was in. Unset, the click does
+		 * for a value the text doesn't have), this box (`from`) and the element clicked. Unset, the click does
 		 * nothing.
 		 */
 		onaltclick?: (
 			hit: { path: Path; range: TextRange | undefined },
-			from: Element
+			from: Element,
+			target: Element
 		) => void;
 		class?: string;
 		/** Renders while there is no document; unset, a line saying the text is empty, unless the strip above says why it doesn't read. */
 		empty?: Snippet;
+		/** Renders first, whether or not there is a document (the file's name, for paper). */
+		head?: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -46,7 +50,7 @@
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
-		onaltclick(hit, e.currentTarget as Element);
+		onaltclick(hit, e.currentTarget as Element, e.target as Element);
 	}
 </script>
 
@@ -55,6 +59,7 @@
 	class:stale={read.error}
 	onclickcapture={altClick}
 >
+	{@render head?.()}
 	{#if read.hasValue}
 		{#key edits?.run}
 			{@render children()}

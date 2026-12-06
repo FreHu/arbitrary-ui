@@ -3,10 +3,10 @@ import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
 /** Describes how a host keeps what the reader changed in the view (Save view), for one that can. */
 export interface SaveView {
 	/**
-	 * Writes the changes into the document's aui file. `always`: the reader also chose to save such
-	 * changes at once from now on, for every file.
+	 * Writes the changes into the document's aui file: on the reader's Save, or by itself (`atOnce`).
+	 * `always`: the reader also chose to save such changes at once from now on, for every file.
 	 */
-	save(edits: AuiEdit[], always?: boolean): void;
+	save(edits: AuiEdit[], how?: { always?: boolean; atOnce?: boolean }): void;
 	/** Names the aui file they go into; unset, the host asks which. */
 	file?: string;
 	/** Saves at once, without asking (the reader chose so). */

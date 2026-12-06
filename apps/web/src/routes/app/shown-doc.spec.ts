@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Example } from '@arbitrary-ui/examples';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import type { Workspace } from '#web/workspace/workspace.svelte.ts';
-import { ParsedText } from './parsed-text.svelte.ts';
+import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
 import { FORGOTTEN, ShownDoc } from './shown-doc.svelte.ts';
 
 const orders = {
@@ -15,7 +15,7 @@ const folderExample = { id: 'shop', name: 'A shop' } as Example;
 /** Starts a ShownDoc with nothing open on disk, over the examples above. */
 function start(example?: Example) {
 	const ws = { current: undefined } as unknown as Workspace;
-	const parsed = new ParsedText();
+	const parsed = new DocumentState();
 	const shown = new ShownDoc(ws, [orders, folderExample], parsed, example);
 	return { shown, parsed, ws };
 }
@@ -58,7 +58,7 @@ describe('ShownDoc', () => {
 		expect(shown.dataName).toBe('orders.json');
 		expect(shown.docName).toBe('Orders');
 		shown.exampleId = 'shop';
-		parsed.read('a\tb\n1\t2\n', undefined, undefined, () => {});
+		parsed.readText({ text: 'a\tb\n1\t2\n' }, () => {});
 		expect(shown.shownName).toBe('shop.tsv');
 		expect(shown.dataName).toBeUndefined();
 	});

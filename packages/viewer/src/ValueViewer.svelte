@@ -1,95 +1,28 @@
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import { useLanguage } from '@arbitrary-ui/core/i18n/language.svelte';
-	import type {
-		DocumentText,
-		LocalFile,
-		Reveal,
-		WebMedia
-	} from './render/context';
-	import type { OpenLink } from './render/links';
-	import type { DocSource } from './render/doc-source';
 	import DocumentViews from './document/DocumentViews.svelte';
-	import type { DocumentView } from './render/views';
 	import PrintedName from './render/PrintedName.svelte';
 	import BrandLine from './render/BrandLine.svelte';
 	import { followColorScheme, useFonts, useTextSize } from './colorScheme';
-	import type { ViewerSettings } from './types';
-	import type { AuiEdit } from '@arbitrary-ui/core/infer/aui-edit';
-	import type { Path } from '@arbitrary-ui/core/infer/aui';
-	import type { DuplicateKey } from '@arbitrary-ui/core/infer/duplicates';
 
 	/**
 	 * Shows a document already read, as the app shows it, on a page of its own: its language, colors,
-	 * fonts and brand line. Without the text there is nothing to parse or point back into, so no
-	 * parser comes along: what an exported page carries.
+	 * fonts and brand line, around the view picked (DocumentViews, which takes the rest of the props).
+	 * Without the text there is nothing to parse or point back into, so no parser comes along: what an
+	 * exported page carries.
 	 */
 	let {
-		value,
-		path,
-		settings,
-		reveal,
-		markPaths = false,
-		log = false,
-		localFile,
-		webMedia,
-		source,
-		text,
-		duplicates,
-		spellings,
 		printedName,
 		scheme,
-		maximizable = true,
-		searchOpener = true,
-		openSearch,
-		onviewedits,
-		openLink,
-		atHeading,
-		ongo,
-		view = 'preview'
-	}: {
-		/** Picks the preview, the outline or the structure (see DocumentViews). */
-		view?: DocumentView;
-		/** Opens a file a link names (see ViewerHost.openLink). */
-		openLink?: OpenLink;
-		/** Goes to a markdown heading picked in the outline, by its path (see MarkdownOutline). */
-		ongo?: (path: Path) => void;
-		/** Brings into view the heading a link named in the file it opened (see Preview). */
-		atHeading?: { fragment: string };
-		/** A button fills the window with the document (see Preview). */
-		maximizable?: boolean;
-		/** Shows the search's own button (see Preview). */
-		searchOpener?: boolean;
-		/** Each new one opens the search (see Preview). */
-		openSearch?: { seq: number };
-		value: unknown;
-		/** Says where `value` sits in the document it was selected from (see Preview). */
-		path?: Path;
-		settings: ViewerSettings;
-		/** The document was read as a log (see Preview). */
-		log?: boolean;
-		/** Names a path to bring into view and flash, e.g. the editor's cursor; needs `markPaths`. */
-		reveal?: Reveal;
-		/** Values carry their path, for a host with the text: Alt+click and `reveal` use them. */
-		markPaths?: boolean;
-		/** Reads files beside the document (see ViewerHost.localFile). */
-		localFile?: LocalFile;
-		/** Holds the reader's choice to load media from the web, which the host keeps; unset, each asks. */
-		webMedia?: WebMedia;
-		/** Holds text that parses to `value` (see DocSource): the schema check copies that, not the value. */
-		source?: DocSource;
-		/** Holds the text `value` was read from (see Preview): what a value shown as code shows. */
-		text?: DocumentText;
-		/** Lists the keys the text writes more than once in an object (see Preview). */
-		duplicates?: DuplicateKey[];
-		/** Reads a number as the text wrote it, for the outline (see Outline). */
-		spellings?: (path: Path, limit: number) => Map<string, string> | undefined;
+		...views
+	}: Omit<ComponentProps<typeof DocumentViews>, 'class'> & {
 		/** Holds the file's name, printed under the document with the date. */
 		printedName?: string;
 		/** Points to the element carrying the color scheme and fonts (`data-color-scheme`); unset, the page's html. */
 		scheme?: HTMLElement;
-		/** Receives what the reader changed in the view against the options, each time it changes (see Preview). */
-		onviewedits?: (edits: AuiEdit[]) => void;
 	} = $props();
+	const settings = $derived(views.settings);
 
 	$effect.pre(() => useLanguage(settings.language, settings.catalogs));
 	$effect(() => followColorScheme(settings.colorScheme, scheme));
@@ -106,26 +39,7 @@
 	</div>
 {/if}
 <DocumentViews
-	{value}
-	{path}
-	{settings}
-	{reveal}
-	{markPaths}
-	{log}
-	{localFile}
-	{webMedia}
-	{source}
-	{text}
-	{duplicates}
-	{spellings}
-	{maximizable}
-	{searchOpener}
-	{openSearch}
-	{onviewedits}
-	{openLink}
-	{atHeading}
-	{ongo}
-	{view}
+	{...views}
 	class="viewer-root {printedName ? 'printed' : ''}"
 />
 <BrandLine

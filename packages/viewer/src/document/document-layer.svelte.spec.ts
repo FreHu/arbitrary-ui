@@ -4,23 +4,13 @@ import { render } from 'vitest-browser-svelte';
 import { t } from '@arbitrary-ui/core/i18n/language.svelte';
 import '../render/layout.css';
 import { heading, tooltipOf } from '../render/table-testing';
-import type { ViewerDoc } from '../types';
+import { viewerDoc as doc } from './doc-testing';
 import Viewer from '../Viewer.svelte';
 
 // What the document layer does alike in every host, through Viewer.svelte (VS Code, the tag).
 
 const CSV = 'sku,price\nA-1,10\nB-2,20\nC-3,30\n';
 const ORDERS = '[{"id":1,"name":"a"},{"id":2,"name":"b"}]';
-
-const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
-	text,
-	auiOptions: {},
-	format: { locale: 'en-US', timeZone: 'UTC' },
-	theme: '',
-	css: '',
-	language: 'en',
-	...more
-});
 
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 const partShown = 'Showing the first 5,000 of 3,000,000 items.';

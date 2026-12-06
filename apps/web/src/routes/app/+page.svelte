@@ -27,7 +27,14 @@
 	import ExportMenu from './ExportMenu.svelte';
 	import LayoutMenu from './LayoutMenu.svelte';
 	import { FileOnDisk } from './file-on-disk.svelte.ts';
-	import { ParsedText } from './parsed-text.svelte.ts';
+	import { DocumentState } from '@arbitrary-ui/viewer/document/document-state.svelte.ts';
+	import {
+		ViewEdits,
+		type SaveView
+	} from '@arbitrary-ui/viewer/document/view-edits.svelte.ts';
+	import DocumentBars from '@arbitrary-ui/viewer/document/DocumentBars.svelte';
+	import DocumentBody from '@arbitrary-ui/viewer/document/DocumentBody.svelte';
+	import { sourceAt } from '@arbitrary-ui/core/input/combined-source';
 	import { ShownDoc } from './shown-doc.svelte.ts';
 	import { visitStart } from './visit-start.ts';
 	import { filesToShow, type Content } from './files-to-show.ts';
@@ -63,11 +70,7 @@
 		sameAui,
 		type Path
 	} from '@arbitrary-ui/core/infer/aui';
-	import {
-		editAui,
-		withAuiEdits,
-		type AuiEdit
-	} from '@arbitrary-ui/core/infer/aui-edit';
+	import { editAui, withAuiEdits } from '@arbitrary-ui/core/infer/aui-edit';
 	import {
 		resolvedLanguage,
 		type PlainKey
@@ -88,9 +91,6 @@
 		type TextFormat,
 		type TextRange
 	} from '@arbitrary-ui/core/infer/locate';
-	import CsvWarnings from '@arbitrary-ui/viewer/render/CsvWarnings.svelte';
-	import MarkdownAsText from '@arbitrary-ui/viewer/render/markdown/MarkdownAsText.svelte';
-	import TooComplex from '@arbitrary-ui/viewer/render/TooComplex.svelte';
 	import { altClickedValue, withComments } from '@arbitrary-ui/viewer/source';
 	import type { Reveal } from '@arbitrary-ui/viewer/render/context';
 	import type { SkippedFile } from '@arbitrary-ui/core/input/combine';
@@ -132,8 +132,6 @@
 		DocumentFind,
 		type FindScope
 	} from '@arbitrary-ui/viewer/render/find/document-find.svelte.ts';
-	import SaveViewBar from '@arbitrary-ui/viewer/render/SaveViewBar.svelte';
-	import PartBar from '@arbitrary-ui/viewer/render/PartBar.svelte';
 	import ExampleChangedBar from './ExampleChangedBar.svelte';
 	import Banner from './Banner.svelte';
 	import EncodingNotice from './EncodingNotice.svelte';
@@ -287,7 +285,7 @@
 	/** Holds the version seen before the What's new dialog opened; unset while it is closed. */
 	let changesSince = $state<{ since: string | null }>();
 	/** Holds what the editor's text reads as. */
-	const parsed = new ParsedText();
+	const parsed = new DocumentState();
 	/** Holds what belongs to the document shown: the files it came from, its example, its names. */
 	const shown = new ShownDoc(ws, allExamples, parsed, start.example);
 	/**
@@ -416,7 +414,7 @@
 		examplePicked = '';
 		shown.forget();
 		onDisk.forget();
-		parsed.forget();
+		parsed.opened();
 		showDocumentPane();
 		inFiles = false;
 	}
@@ -765,7 +763,7 @@
 				examplePicked = '';
 				shown.forget();
 				onDisk.forget();
-				parsed.forget();
+				parsed.opened();
 				text = '';
 				remove(STORE.text);
 			},
@@ -889,9 +887,15 @@
 
 	/** Reads `src` as the document; a long markdown text checked first reads the editor's text by then. */
 	function parse(src: string) {
-		parsed.read(src, shown.dataName, shown.fromBytes, () => parse(text), {
-			missing: display.missing
-		});
+		parsed.readText(
+			{
+				text: src,
+				name: shown.dataName,
+				fromBytes: shown.fromBytes,
+				options: { missing: display.missing }
+			},
+			() => parse(text)
+		);
 	}
 	// The reader's words for a missing value change what a table's cells read as: read the text again
 	// when they change, not when the page starts (it has just read it).
@@ -937,9 +941,21 @@
 		if (!hit) return;
 		e.preventDefault();
 		e.stopPropagation();
-		const from = e.currentTarget as Element;
+		await showHit(hit, e.currentTarget as Element, e.target as Element);
+	}
+
+	/**
+	 * Shows a value Alt+clicked in a pane (`from`, at `target`) as showInEditor says. In files
+	 * compared, it opens the file the value came from, at the value, as VS Code does.
+	 */
+	async function showHit(
+		hit: { path: Path; range: TextRange | undefined },
+		from: Element,
+		target: Element
+	) {
+		if (await showInComparedFile(hit.path, from)) return;
 		jumped(hit.path, from);
-		const fromStructure = !!(e.target as Element).closest('.au-structure');
+		const fromStructure = !!target.closest('.au-structure');
 		if (fromStructure) revealPath(hit.path);
 		else pointStructureAt(hit.path);
 		// The structure answers the preview or outline where one shows; else, and from anywhere
@@ -949,6 +965,26 @@
 			&& (shownPanes.includes('preview') || shownPanes.includes('outline'));
 		if (hit.range && (shownPanes.includes('editor') || !answered))
 			await selectInEditor(hit.range, from);
+	}
+
+	/**
+	 * Opens the file of files compared that a value at `path` came from, its value selected in the
+	 * editor: a file the app remembers as itself, a file dropped as the file read. False where the
+	 * value is in no one file (an item of a comparison is in each) or the comparison was edited.
+	 */
+	async function showInComparedFile(path: Path, from: Element) {
+		const c = shown.comparison;
+		if (!c?.sources || !c.inputs || c.text !== text) return false;
+		const hit = sourceAt({ sources: c.sources }, c.inputs, path);
+		if (!hit) return false;
+		const remembered = shown.compared.find((at) => ws.nameOf(at) === hit.name);
+		const read = shown.opened.find((f) => f.name === hit.name);
+		if (remembered) await openDoc(remembered);
+		else if (read) showFiles([read]);
+		else return false;
+		jumped(hit.path, from);
+		if (hit.range) await selectInEditor(hit.range, from);
+		return true;
 	}
 
 	/** Finds the pane an element sits in: 0 or 1, as the panes number them. */
@@ -1246,9 +1282,7 @@
 	});
 
 	/** Holds what the reader changed in the preview's tables against the options: Save view writes it. */
-	let viewEdits = $state.raw<AuiEdit[]>([]);
-	/** Counts Discards: each makes the preview anew, as the options describe it. */
-	let previewRun = $state(0);
+	const viewEdits = new ViewEdits();
 
 	// Options and CSS are small and edited in short bursts; a short debounce keeps typing smooth.
 	let auiRead = $state.raw(readAui(untrack(() => auiText)));
@@ -1341,19 +1375,24 @@
 			);
 	}
 
-	const keepsView = $derived(
-		(!!shown.exampleId || display.savesView) && !auiRead.invalid
-	);
-	$effect(() => {
-		const edits = viewEdits;
-		if (!keepsView || !edits.length) return;
-		const id = setTimeout(() => {
+	/**
+	 * Keeps what the reader changed in the view in the aui file's text, which its debounce writes
+	 * beside the file. The reader's Save in a comparison also writes its rules file, asking which
+	 * when there is none yet.
+	 */
+	const saveView = $derived<SaveView>({
+		file: comparing ? comparisonRulesName : shown.auiName,
+		invalid: auiRead.invalid,
+		atOnce: !!shown.exampleId || display.savesView,
+		save: (edits, how) => {
 			auiText = editAui(
 				untrack(() => auiText),
 				edits
 			);
-		}, 300);
-		return () => clearTimeout(id);
+			if (how?.always) display.savesView = true;
+			else if (!how?.atOnce && comparing)
+				inBackground(saveComparisonRules(auiText, true));
+		}
 	});
 	const exampleChanged = $derived(
 		!!shown.exampleId
@@ -1364,7 +1403,7 @@
 		if (exampleOptions === undefined) return;
 		auiText = exampleOptions;
 		remove(exampleOptionsKey(shown.exampleId));
-		previewRun++;
+		viewEdits.discard();
 	}
 
 	// Offers each opened folder's own themes beside the built-in ones.
@@ -1510,7 +1549,9 @@
 	 * export's: the preview's own options stay the file's, against which it works out those changes.
 	 */
 	const exportOptions = $derived(
-		viewEdits.length ? withAuiEdits(shownOptions, viewEdits) : shownOptions
+		viewEdits.edits.length
+			? withAuiEdits(shownOptions, viewEdits.edits)
+			: shownOptions
 	);
 	/** Exports what shows, as it is when an export starts. */
 	const exporting = new Exporting(
@@ -1796,149 +1837,131 @@
 				/>
 			{/if}
 			<!-- While the last visit's file comes back, the text may be read before its name is known. -->
-			{#if parsed.error && !restoring}
-				<Banner
-					tone="error"
-					mono
-				>
-					{parsed.error}
-				</Banner>
-			{:else if parsed.csvProblems}
-				<CsvWarnings
-					problems={parsed.csvProblems}
-					locale={format.locale}
-					onreveal={(path, from) => selectPathInEditor(path, from, 'csv')}
-				/>
-			{:else if parsed.markdownAsText}
-				<MarkdownAsText />
-			{:else if parsed.tooComplex}
-				<TooComplex complexity={parsed.tooComplex} />
-			{/if}
-			{#if linkWait.waiting}
-				<LinkedFileBar
-					link={linkWait.waiting.link}
-					problem={linkWait.waiting.problem}
-					onaction={startInBackground(() => linkWait.retry())}
-					ondismiss={() => (linkWait.waiting = undefined)}
-				/>
-			{/if}
-			{#if ws.current}
-				<DiskNotices
-					{onDisk}
-					name={shown.printedName}
-				/>
-			{/if}
-			{#if shown.guessed.length}
-				<EncodingNotice
-					files={shown.guessed}
-					saving={!!ws.current}
-					onpick={pickEncoding}
-				/>
-			{/if}
-			{#if onDisk.savedAsUtf8 && ws.current}
-				<Banner tone="warn">
-					{t('encoding.savedAsUtf8', {
-						...onDisk.savedAsUtf8,
-						code: `U+${onDisk.savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
-					})}
-					{#snippet actions()}
-						<button onclick={() => (onDisk.savedAsUtf8 = undefined)}>
-							{t('app.dismiss')}
-						</button>
-					{/snippet}
-				</Banner>
-			{/if}
-			{#if shown.skippedFiles.length}
-				<SkippedFiles
-					files={shown.skippedFiles}
-					ondismiss={() => (shown.skippedFiles = [])}
-				/>
-			{/if}
-			{#if exporting.schemaMade && exporting.schemaMade.of === exportName}
-				<SchemaMadeBar
-					made={exporting.schemaMade}
-					locale={format.locale}
-					onreveal={selectPathInEditor}
-					ondismiss={() => (exporting.schemaMade = undefined)}
-				/>
-			{/if}
-			{#if exampleChanged}
-				<ExampleChangedBar onreset={resetExample} />
-			{/if}
-			{#if shown.partOf?.part && text === arrived}
-				<PartBar
-					part={shown.partOf.part}
-					onreadall={() => inBackground(readWhole())}
-				/>
-			{/if}
-			{#if viewEdits.length && !keepsView}
-				<SaveViewBar
-					file={comparing ? comparisonRulesName : shown.auiName}
-					invalid={auiRead.invalid}
-					onsave={() => {
-						auiText = editAui(auiText, viewEdits);
-						if (comparing) inBackground(saveComparisonRules(auiText, true));
-					}}
-					onalways={() => (display.savesView = true)}
-					ondiscard={() => previewRun++}
-				/>
-			{/if}
-			<SidecarProblems
-				file={shown.auiName}
-				auiErrors={auiRead.errors}
-				problems={sidecarProblems}
-			/>
+			<DocumentBars
+				read={parsed.read}
+				locale={format.locale}
+				hideError={restoring}
+				onrevealrow={(path, from) => selectPathInEditor(path, from, 'csv')}
+				part={shown.partOf?.part}
+				onreadall={() => inBackground(readWhole())}
+				edits={viewEdits}
+				{saveView}
+			>
+				{#snippet notices()}
+					{#if linkWait.waiting}
+						<LinkedFileBar
+							link={linkWait.waiting.link}
+							problem={linkWait.waiting.problem}
+							onaction={startInBackground(() => linkWait.retry())}
+							ondismiss={() => (linkWait.waiting = undefined)}
+						/>
+					{/if}
+					{#if ws.current}
+						<DiskNotices
+							{onDisk}
+							name={shown.printedName}
+						/>
+					{/if}
+					{#if shown.guessed.length}
+						<EncodingNotice
+							files={shown.guessed}
+							saving={!!ws.current}
+							onpick={pickEncoding}
+						/>
+					{/if}
+					{#if onDisk.savedAsUtf8 && ws.current}
+						<Banner tone="warn">
+							{t('encoding.savedAsUtf8', {
+								...onDisk.savedAsUtf8,
+								code: `U+${onDisk.savedAsUtf8.char.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`
+							})}
+							{#snippet actions()}
+								<button onclick={() => (onDisk.savedAsUtf8 = undefined)}>
+									{t('app.dismiss')}
+								</button>
+							{/snippet}
+						</Banner>
+					{/if}
+					{#if shown.skippedFiles.length}
+						<SkippedFiles
+							files={shown.skippedFiles}
+							ondismiss={() => (shown.skippedFiles = [])}
+						/>
+					{/if}
+					{#if exporting.schemaMade && exporting.schemaMade.of === exportName}
+						<SchemaMadeBar
+							made={exporting.schemaMade}
+							locale={format.locale}
+							onreveal={selectPathInEditor}
+							ondismiss={() => (exporting.schemaMade = undefined)}
+						/>
+					{/if}
+					{#if exampleChanged}
+						<ExampleChangedBar onreset={resetExample} />
+					{/if}
+					<SidecarProblems
+						file={shown.auiName}
+						auiErrors={auiRead.errors}
+						problems={sidecarProblems}
+					/>
+				{/snippet}
+			</DocumentBars>
 		{/if}
 		<!-- A size container, so a table can fill the pane's height (cqh) and scroll inside it. -->
-		<div
+		<DocumentBody
+			read={parsed.read}
+			{text}
+			edits={viewEdits}
+			onaltclick={madeFromFiles
+				? undefined
+				: (hit, from, target) => inBackground(showHit(hit, from, target))}
 			class="preview-scroll"
-			class:faded={parsed.error}
-			onclickcapture={startInBackground(showInEditor)}
 		>
-			{#if first}
-				<PrintedName name={shown.printedName} />
-			{/if}
-			{#if parsed.hasValue}
-				<!-- Out into the pane's padding, so a theme's background fills the pane;
+			{#snippet head()}
+				{#if first}
+					<PrintedName name={shown.printedName} />
+				{/if}
+			{/snippet}
+			<!-- Out into the pane's padding, so a theme's background fills the pane;
 			     the content stays where the padding puts it. -->
-				{#key previewRun}<Preview
-						value={parsed.value}
-						maximizable={false}
-						onviewedits={(e) => (viewEdits = e)}
-						onschemaerrors={(e) => (schemaErrors = e)}
-						onscope={(scope) => (findScope = { of: parsed.value, scope })}
-						duplicates={parsed.duplicates}
-						openLink={(href) => followLink(ws, href, openLinked)}
-						atHeading={shown.linkedHeading}
-						auiOptions={settings.auiOptions}
-						{rulesFrom}
-						format={settings.format}
-						paging={settings.paging}
-						theme={settings.theme}
-						css={settings.css}
-						{reveal}
-						schemaOptions={settings.schemaOptions}
-						schema={settings.schema}
-						schemaFiles={settings.schemaFiles}
-						source={parsed.source}
-						text={parsed.text}
-						markPaths
-						log={parsed.format === 'log'}
-						ownSearch={false}
-						{find}
-						{webMedia}
-						localFile={async (path) =>
-							shown.opened.find((f) => f.name === path)?.file
-							?? (await ws.fileBeside(path))
-							?? (await exampleFile(shown.besideExample, path))}
-						class="preview-fill"
-					/>{/key}
-			{:else}
+			<Preview
+				value={parsed.value}
+				maximizable={false}
+				onviewedits={viewEdits.take}
+				onschemaerrors={(e) => (schemaErrors = e)}
+				onscope={(scope) => (findScope = { of: parsed.value, scope })}
+				duplicates={parsed.duplicates}
+				openLink={(href) => followLink(ws, href, openLinked)}
+				atHeading={shown.linkedHeading}
+				auiOptions={settings.auiOptions}
+				{rulesFrom}
+				format={settings.format}
+				paging={settings.paging}
+				theme={settings.theme}
+				css={settings.css}
+				{reveal}
+				schemaOptions={settings.schemaOptions}
+				schema={settings.schema}
+				schemaFiles={settings.schemaFiles}
+				source={parsed.source}
+				text={parsed.text}
+				markPaths
+				log={parsed.format === 'log'}
+				ownSearch={false}
+				{find}
+				{webMedia}
+				localFile={async (path) =>
+					shown.opened.find((f) => f.name === path)?.file
+					?? (await ws.fileBeside(path))
+					?? (await exampleFile(shown.besideExample, path))}
+				class="preview-fill"
+			/>
+			{#snippet empty()}
 				<p class="empty">
 					{t('app.empty')}
 				</p>
-			{/if}
-		</div>
+			{/snippet}
+		</DocumentBody>
 	</section>
 {/snippet}
 

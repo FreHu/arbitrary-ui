@@ -12,7 +12,7 @@ import {
 	schemaFile,
 	type SchemaBreaks
 } from '@arbitrary-ui/core/infer/schema/schema-file';
-import type { InputFile } from '@arbitrary-ui/core/input/combine';
+import type { Combined, InputFile } from '@arbitrary-ui/core/input/combine';
 import type { ReadFile } from '@arbitrary-ui/core/input/decode';
 import { sidecarNames } from '@arbitrary-ui/core/input/sidecar';
 import {
@@ -40,6 +40,10 @@ export interface Compared {
 	files: (ReadFile | InputFile)[];
 	text: string;
 	auiText: string;
+	/** Says which of `inputs` is where in `text` (Combined.sources): an Alt+click opens the file a value came from. */
+	sources?: Combined['sources'];
+	/** Lists the files combined, in the order `sources` counts them. */
+	inputs?: InputFile[];
 }
 
 /** Holds what an export takes from the page, as it is when the export starts. */

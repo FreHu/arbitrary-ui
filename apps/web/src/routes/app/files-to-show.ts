@@ -108,7 +108,8 @@ export function filesToShow(
 			comparedProblems: [],
 			aboutOpened: ''
 		};
-	const c = combineFiles([...files, ...all.filter((f) => isAuiFile(f.name))]);
+	const inputs = [...files, ...all.filter((f) => isAuiFile(f.name))];
+	const c = combineFiles(inputs);
 	const skipped = [...unreadable, ...c.skipped];
 	// One empty file opens as itself, to be written in; several make nothing to show.
 	const oneEmpty = files.length === 1 && files[0].text === '';
@@ -130,7 +131,13 @@ export function filesToShow(
 		skipped,
 		comparedProblems: c.problems,
 		comparison: compared
-			? { files: read, text: c.text, auiText: c.auiText ?? '' }
+			? {
+					files: read,
+					text: c.text,
+					auiText: c.auiText ?? '',
+					sources: c.sources,
+					inputs
+				}
 			: undefined,
 		aboutOpened: read.some((f) => f.value) ? c.text : undefined
 	};

@@ -54,7 +54,7 @@
 				? edits.edits
 				: undefined,
 		300,
-		(changed) => changed && saveView?.save(changed)
+		(changed) => changed && saveView?.save(changed, { atOnce: true })
 	);
 </script>
 
@@ -96,7 +96,7 @@
 		file={saveView.file}
 		invalid={saveView.invalid}
 		onsave={() => saveView.save(edits.edits)}
-		onalways={() => saveView.save(edits.edits, true)}
+		onalways={() => saveView.save(edits.edits, { always: true })}
 		ondiscard={() => edits.discard()}
 	/>
 {/if}

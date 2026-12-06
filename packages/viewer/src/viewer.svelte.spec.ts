@@ -9,6 +9,7 @@ import './render/layout.css';
 import { heading, rightClick, tooltipOf } from './render/table-testing';
 import { mountViewer } from './mount.svelte';
 import type { ViewerDoc } from './types';
+import { viewerDoc } from './document/doc-testing';
 import Viewer from './Viewer.svelte';
 
 const CSV = 'sku,price\nA-1,10\nB-2,20\nC-3,30\n';
@@ -19,15 +20,7 @@ const SKUS = [
 	{ sku: 'C-3', price: 30 }
 ];
 
-const doc = (text: string, more: Partial<ViewerDoc> = {}): ViewerDoc => ({
-	text,
-	auiOptions: {},
-	format: { locale: 'en-US', timeZone: 'UTC' },
-	theme: '',
-	css: '',
-	language: 'en',
-	...more
-});
+const doc = viewerDoc;
 
 const rows = () => document.querySelectorAll('.au-table tbody tr').length;
 
